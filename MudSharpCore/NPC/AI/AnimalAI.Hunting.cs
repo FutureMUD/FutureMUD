@@ -30,8 +30,17 @@ public partial class AnimalAI
 	protected override bool HuntPolicyExpired(ICharacter actor, CreaturePursuitEffect hunt) =>
 		!Hunting.EmbodiedControl && (NpcSurvivalAIHelpers.IsThirsty(actor) || !IsHungry(actor));
 	protected override CreaturePursuitEffect CreateHunt(ICharacter actor, ICharacter target) => new AnimalHuntEffect(actor, this, target);
-	protected override bool HuntCompleted(ICharacter actor, CreaturePursuitEffect hunt) =>
-		!Hunting.EmbodiedControl && PredatorAIHelpers.EatLocalCorpseIfHungry(actor);
+	protected override bool HuntCompleted(ICharacter actor, CreaturePursuitEffect hunt)
+	{
+		NpcAgentRuntime.HuntEnded(actor, hunt.EmbodiedControllerId, "You saw the animal you pursued die.");
+		return !Hunting.EmbodiedControl && PredatorAIHelpers.EatLocalCorpseIfHungry(actor);
+	}
+
+	protected override void EndHunt(ICharacter actor, CreaturePursuitEffect hunt)
+	{
+		base.EndHunt(actor, hunt);
+		NpcAgentRuntime.HuntEnded(actor, hunt.EmbodiedControllerId, "Your pursuit has ended. Take stock of your surroundings.");
+	}
 
 	internal bool CanEmbodiedHuntTarget(ICharacter actor, ICharacter target, AIControlledAI controller) =>
 		Hunting.Enabled && Hunting.EmbodiedControl && actor is INPC npc && npc.AIs.Contains(this) &&

@@ -440,7 +440,7 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 	#3tools list|add|remove <tool>#0 - allow inspect, emote, move, position, watch, stop_watching, hide, unhide, sneak, stop_sneaking, search_tracks, warn, engage, truce, stand_down, combat_status, list_strategies, set_strategy, switch_target, get, put, give, drop, open, eat, drink, graze, forage, recall_memory, remember_impression, curriculum, lesson, study, callback, speak, wait
 	#3thinking on|off#0 - enables the opt-in appraisal, routine and reasoning hierarchy
 	#3thinking profile <name|none>#0 - selects a world thinking profile
-	#3thinking route <ambient|direct|followup|periodic|pc-entry|item|handoff|watch|combat> <appraisal|routine|reasoning|off>#0 - routes a wake
+	#3thinking route <ambient|direct|followup|periodic|pc-entry|item|handoff|watch|combat|hunt> <appraisal|routine|reasoning|off>#0 - routes a wake
 	#3thinking mood add <key> <description>#0 - defines a mood; remove <key>; baseline <key>
 	#3thinking routine tools <tool[,tool...]|none>#0 - restricts routine actions to already allowed tools
 	#3thinking override <level> off|clear#0 - defer a level locally or remove its overrides
@@ -520,7 +520,7 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 			var eventName = command.PopSpeech().ToLowerInvariant();
 			var level = command.PopSpeech().ToLowerInvariant();
 			if (!AIControlledThinking.ValidEvent(eventName) || !AIControlledThinking.ValidRoute(level) || !command.IsFinished)
-				return Error(actor, "Use thinking route ambient|direct|followup|periodic|pc-entry|item|handoff|watch|combat appraisal|routine|reasoning|off.");
+				return Error(actor, "Use thinking route ambient|direct|followup|periodic|pc-entry|item|handoff|watch|combat|hunt appraisal|routine|reasoning|off.");
 			_thinking.SetRoute(eventName, level);
 		}
 		else if (operation == "mood")

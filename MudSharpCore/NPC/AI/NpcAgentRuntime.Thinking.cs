@@ -249,7 +249,7 @@ internal sealed partial class NpcAgentRuntime
 
 	private static NpcToolOutcome ExecuteObserved(Turn t, NpcEmbodiedTools observed, NpcEmbodiedProtocol.Call call, NpcEmbodiedIntentEffect intent)
 	{
-		if (call.Name is "give" or "put" or "drop" or "get" or "move" or "open" or "emote" or "lesson" or "study" or "eat" or "drink" or "graze" or "forage" or "position" or "watch" or "hide" or "unhide" or "sneak" or "stop_sneaking" or "search_tracks" or "stop_watching" or "warn" or "engage" or "truce" or "stand_down" or "set_strategy" or "switch_target")
+		if (call.Name is "give" or "put" or "drop" or "get" or "move" or "open" or "emote" or "lesson" or "study" or "eat" or "drink" or "graze" or "forage" or "position" or "watch" or "hide" or "unhide" or "sneak" or "stop_sneaking" or "search_tracks" or "stop_watching" or "warn" or "engage" or "hunt" or "abandon_hunt" or "truce" or "stand_down" or "set_strategy" or "switch_target")
 			intent.UpdateOutcome($"Unconfirmed {call.Name}. Inspect the current world before acting again.");
 		var args = call.Args;
 		var target = args.TryGetProperty("target", out var handle) ? handle.GetString()! : "";

@@ -25,8 +25,15 @@ internal sealed partial class NpcAgentRuntime
 			intent.ResourceMemoryChanged();
 	}
 
+	internal static void HuntEnded(ICharacter hunter, long controllerId, string cue)
+	{
+		if (controllerId > 0 && Definition(hunter) is { ThinkingEnabled: true } ai && ai.Id == controllerId &&
+		    ai.EmbodiedTools.Contains("hunt") && ai.Thinking.Route("hunt") != "off")
+			Wake(ai, hunter, "hunt", cue: cue);
+	}
+
 	/// <summary>Events are admitted by the definition. Multiple signals for one body coalesce before any API call.</summary>
-	internal static void Wake(AIControlledAI ai, ICharacter npc, string wake, ICharacter? entrant = null)
+	internal static void Wake(AIControlledAI ai, ICharacter npc, string wake, ICharacter? entrant = null, string? cue = null)
 	{
 		if (!ai.EmbodiedEnabled || !ReferenceEquals(Definition(npc), ai) || npc.InstanceId <= 0) return;
 		var r = For(npc.Gameworld);
@@ -63,7 +70,7 @@ internal sealed partial class NpcAgentRuntime
 			r.Journal(npc, ai).Add(r.Now, 0, $"Dropped {wake}", r._last[Id(npc)]);
 			return;
 		}
-		var perceived = entrant is null ? wake : $"{Short(entrant.HowSeen(npc, colour: false).RawText(), 120)} entered your location.";
+		var perceived = entrant is null ? cue ?? wake : $"{Short(entrant.HowSeen(npc, colour: false).RawText(), 120)} entered your location.";
 		var turn = new Turn(ai, npc, null, false, perceived, r.Now, r.Now + ai.DecisionDeadline, null, wake, ++r._nextTurn)
 			{ Entrant = entrant };
 		r._queue.Add(turn);

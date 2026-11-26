@@ -30,6 +30,17 @@ public class NpcAgentInstructionTests
 		XElement.Parse((string)typeof(AIControlledAI).GetMethod("SaveToXml", Private)!.Invoke(ai, null)!);
 
 	[TestMethod]
+	public void HuntWake_IsQuietByDefaultAndPersistsItsConfiguredTier()
+	{
+		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock }.Object;
+		var actor = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock }.Object;
+		var ai = Definition(world);
+		Assert.AreEqual("off", ai.Thinking.Route("hunt"));
+		Assert.IsTrue(ai.BuildingCommand(actor, new StringStack("thinking route hunt routine")));
+		Assert.AreEqual("routine", Definition(world, Save(ai)).Thinking.Route("hunt"));
+	}
+
+	[TestMethod]
 	public void DiscoveredSiteLimit_LoadsBeforeTheFirstRoomIsAssigned()
 	{
 		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock }.Object;

@@ -26,7 +26,8 @@ ai set area add Burrow
 ai set tools add move
 ai set tools add hunt
 ai set tools add abandon_hunt
-ai set thinking routine tools inspect move hunt abandon_hunt wait
+ai set tools add eat
+ai set thinking routine tools inspect move hunt abandon_hunt eat wait
 ```
 
 The routine list replaces the previous routine tools. Include any other actions needed by the NPC. Native route knowledge may come from observed exits, tracks or the controller's remembered places. An eligible visible animal target is marked `can_hunt` and the model selects its current scene handle. Human player characters are never offered as prey. The AnimalAI must include a prey race explicitly. Other built-in prey protections, race lineages, size limits, group trust, attack permissions and assessment rules continue to apply.
@@ -36,3 +37,5 @@ The controller's allowed area is captured on the hunt effect. The native AnimalA
 `hunt` starts only from a current target accepted by native AnimalAI rules. `abandon_hunt` applies to the pursuit started by that embodied controller. A completed kill leaves normal remains. Eating them is a separate `eat` action, allowing the controller to decide whether to feed, pursue something else or return to its lair.
 
 Use a disposable world to compare a satiated animal against a starving one, then verify that prey leaving the allowed area ends pursuit and that a player visitor still receives the NPC's ordinary territorial response.
+
+Use `ai set thinking route hunt routine` to allow an end-of-pursuit wake. Observed death, loss of the pursuit or its timeout can wake the hunter. The normal wake interval, outstanding-turn and budget rules still apply. Periodic wakes provide a later opportunity when an immediate wake is deferred.

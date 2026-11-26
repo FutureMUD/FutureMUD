@@ -409,7 +409,7 @@ Total Tokens: {usage.TotalTokenCount:N0}
         };
     }
 
-    private static bool TryParseReasoningEffort(string text, out ResponseReasoningEffortLevel effortLevel)
+    internal static bool TryParseReasoningEffort(string text, out ResponseReasoningEffortLevel effortLevel)
     {
         effortLevel = ResponseReasoningEffortLevel.Medium;
         if (string.IsNullOrWhiteSpace(text))

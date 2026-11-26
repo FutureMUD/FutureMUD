@@ -2405,6 +2405,34 @@ The syntax is simply #3flee#0 to toggle it on, and the same again to return to y
             new Emote("@ begins looking for a way to escape combat!", actor), flags: OutputFlags.SuppressSource));
     }
 
+	// Ward, clinch and defend are native toggles. A model selects a desired state, so a retry must never toggle it off.
+	internal static bool CanSelectMeleeStance(ICharacter actor, CombatStrategyMode desired)
+	{
+		if (!actor.State.IsAble() || actor.Combat is null || actor.CombatSettings is null || !actor.MeleeRange ||
+			actor.CombatStrategyMode == CombatStrategyMode.Flee || actor.CombatStrategyMode == desired) return false;
+		return desired switch
+		{
+			CombatStrategyMode.FullDefense or CombatStrategyMode.Ward or CombatStrategyMode.Clinch => true,
+			CombatStrategyMode.StandardMelee => actor.CombatStrategyMode == CombatStrategyMode.FullDefense ||
+				actor.CombatStrategyMode is (CombatStrategyMode.Ward or CombatStrategyMode.Clinch) &&
+				actor.CombatSettings.PreferredMeleeMode != CombatStrategyMode.FullDefense,
+			_ => false
+		};
+	}
+
+	internal static bool TrySelectMeleeStance(ICharacter actor, CombatStrategyMode desired)
+	{
+		if (!CanSelectMeleeStance(actor, desired)) return false;
+		switch (desired == CombatStrategyMode.StandardMelee ? actor.CombatStrategyMode : desired)
+		{
+			case CombatStrategyMode.Ward: Ward(actor, string.Empty); break;
+			case CombatStrategyMode.Clinch: Clinch(actor, string.Empty); break;
+			case CombatStrategyMode.FullDefense: Defend(actor, string.Empty); break;
+			default: return false;
+		}
+		return actor.CombatStrategyMode == desired;
+	}
+
     [PlayerCommand("Ward", "ward")]
     [RequiredCharacterState(CharacterState.Able)]
     [HelpInfo("ward", @"The #3Ward#0 command is used to focus on the ward defense, which means using the threat of counter-attacking with your weapon to keep your opponent at range and also to defend against attacks with that same threat.

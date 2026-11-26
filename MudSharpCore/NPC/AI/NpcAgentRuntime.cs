@@ -1,0 +1,538 @@
+#nullable enable
+using System.Runtime.CompilerServices;
+using System.Threading;
+using MudSharp.Accounts;
+using MudSharp.Effects.Concrete;
+using MudSharp.NPC;
+using MudSharp.RPG.AIStorytellers;
+
+namespace MudSharp.NPC.AI;
+
+/// <summary>One bounded scheduler per game. Only the immutable provider request crosses the game-loop boundary.</summary>
+internal sealed partial class NpcAgentRuntime
+{
+	private static readonly ConditionalWeakTable<IFuturemud, NpcAgentRuntime> Worlds = new();
+	private readonly List<Turn> _queue = [];
+	private readonly List<Flight> _running = [];
+	private readonly Dictionary<(long Actor, long Speaker), Conversation> _sessions = [];
+	private readonly Dictionary<long, long> _lastSpeaker = [];
+	private readonly Dictionary<long, PendingQuestionState> _pendingQuestions = [];
+	private readonly Dictionary<long, Counters> _usage = [];
+	private readonly Dictionary<long, string> _last = [];
+	private readonly Dictionary<long, string> _thinkingStatus = [];
+	private readonly NpcAgentReferences _references = new();
+	private NpcAgentWorldPolicy? _policy;
+	private DateTime _nextTick;
+	private DateTime _backoffUntil;
+	private bool _recovered;
+	internal IStorytellerRequestAdapter Transport { get; set; } =
+#if NPC_AGENT_FIXTURE
+		new NpcFixtureRequestAdapter();
+#else
+		new StorytellerRequestAdapter();
+#endif
+	internal TimeProvider Clock { get; set; } = TimeProvider.System;
+	private DateTime Now => Clock.GetUtcNow().UtcDateTime;
+	private NpcAgentWorldPolicy Policy => _policy ??= NpcAgentStore.GetPolicy();
+	internal static NpcAgentRuntime For(IFuturemud world) => Worlds.GetValue(world, _ => new NpcAgentRuntime());
+	internal static NpcAgentWorldPolicy WorldPolicy(IFuturemud world) => For(world).Policy;
+
+	private sealed class Counters
+	{
+		public long Decisions, Attention, Interested, Ignored, Replies, Dropped, Failures, Input, Output, AttentionInput, AttentionOutput;
+		public readonly Dictionary<string, LevelUsage> Levels = [];
+		public LevelUsage ForLevel(string level) => Levels.TryGetValue(level, out var usage) ? usage : Levels[level] = new LevelUsage();
+	}
+
+	private sealed class LevelUsage
+	{
+		public long Calls, Input, Output;
+		public TimeSpan Elapsed;
+	}
+
+	private sealed class Conversation(long definitionId, DateTime expiry)
+	{
+		public readonly long DefinitionId = definitionId;
+		public DateTime Expires = expiry;
+		public DateTime LastExchangeAtUtc;
+		public ICharacter? Speaker;
+		public long? Subject;
+		public bool UsedFallback;
+		public readonly Queue<(string Question, string Answer)> Exchanges = [];
+		public readonly Queue<Guid> Utterances = [];
+	}
+
+	private sealed record PendingQuestionState(long DefinitionId, ICharacter Speaker, long? Subject,
+		NpcAgentPendingQuestion Question, DateTime Expires);
+
+	private sealed class Turn(AIControlledAI ai, ICharacter npc, ICharacter? speaker, bool attention,
+		string text, DateTime due, DateTime expires, long? subject, string wake, long number)
+	{
+		public readonly AIControlledAI AI = ai;
+		public readonly long Number = number;
+		public readonly ICharacter Npc = npc;
+		public readonly ICharacter? Speaker = speaker;
+		public NpcEmbodiedProtocol? Protocol = ai.EmbodiedEnabled ? new() : null;
+		public readonly string Wake = wake;
+		public string Level = ai.EmbodiedEnabled && ai.ThinkingEnabled ? ai.Thinking.Route(wake) : "legacy";
+		public string Handoff = "";
+		public NpcAgentPendingReply? InterruptedQuestion;
+		public ICharacter? ObservedInterlocutor;
+		public ICharacter? Entrant;
+		public ICharacter? MemoryVisitor;
+		public long? MemorySubject;
+		public IReadOnlyList<NpcAgentMemoryNote>? RecallCandidates;
+		public IReadOnlyList<NpcRecallMatch> Recall = [];
+		public string? PendingRecallDiagnostic;
+		public string? PendingSearchDiagnostic;
+		public string AppraisalStimulus = "";
+		public string PerceivedCue = "";
+		public bool Appraised;
+		public bool SearchedMemory;
+		public bool WroteImpression;
+		public readonly Dictionary<string, NpcAgentMemoryNote> ImpressionEvidence = [];
+		public NpcPeerConversation? PeerConversation;
+		public AIControlledAI? PeerSource;
+		public string RouteTrace = wake;
+		public long PlanRevision;
+		public int Submissions;
+		public NpcEmbodiedTools? Observed;
+		public MudSharp.Construction.IRoom? ObservedRoom;
+		public MudSharp.Construction.RoomLayer ObservedLayer;
+		public TerritoryStimulus? Territory;
+		public MudSharp.Combat.ICombat? Fight;
+		public Warning? WarningReview;
+		public readonly HashSet<string> SourceHandles = [];
+		public readonly HashSet<string> ReadCombatTools = [];
+		public readonly long? Subject = subject;
+		public readonly DateTime Deadline = expires;
+		public bool Attention = attention;
+		public string Text = text;
+		public DateTime Due = due;
+		public List<NpcAgentPassage> Passages = [];
+		public Dictionary<long, string> Dependencies = [];
+		public bool CharacterNotesOffered;
+		public bool Cancelled;
+	}
+
+	private sealed class Flight(Turn turn, long reservation, CancellationTokenSource cancel, Task<BinaryData> response)
+	{
+		public Turn Turn { get; } = turn;
+		public long Reservation { get; } = reservation;
+		public CancellationTokenSource Cancel { get; } = cancel;
+		public Task<BinaryData> Response { get; } = response;
+#if DEBUG
+		public string DebugCredential { get; init; } = "";
+#endif
+		public bool WasAttention { get; } = turn.Level == "appraisal" || turn.Level == "legacy" && turn.Attention;
+		public string Level { get; } = turn.Level;
+		public long Started { get; } = System.Diagnostics.Stopwatch.GetTimestamp();
+	}
+	private Counters Counts(long id) => _usage.TryGetValue(id, out var c) ? c : _usage[id] = new();
+	private static long Id(ICharacter actor) => CharacterInstanceIdentityComparer.PhysicalInstanceKey(actor);
+
+	private static AIControlledAI? Definition(ICharacter observer)
+	{
+		if (observer is not IArtificialIntelligenceControlledCharacter controlled) return null;
+		AIControlledAI? choice = null;
+		foreach (var ai in controlled.AIs.OfType<AIControlledAI>())
+		{
+			if (choice is not null) return null;
+			choice = ai;
+		}
+		return choice;
+	}
+
+	private static bool Present(ICharacter npc, ICharacter? speaker, AIControlledAI ai, MudSharp.Combat.ICombat? fight = null) =>
+		npc.Location is not null && (speaker is null || ReferenceEquals(npc.Location, speaker.Location) &&
+		npc.RoomLayer == speaker.RoomLayer && !ReferenceEquals(npc, speaker) && !speaker.State.IsDead()) &&
+		npc.State.IsAble() &&
+		ai.IsActive && ai.AllowedRoomIds.Contains(npc.Location.Id) &&
+		!npc.AffectedBy<IPauseAIEffect>() && !npc.AffectedBy<IPossessedBodyEffect>() &&
+		!npc.AffectedBy<ILiveBodyPossessionEffect>() && !npc.EffectsOfType<PerformanceClaimEffect>().Any() &&
+		ReferenceEquals(npc.Combat, fight) && !npc.IsPlayerCharacter &&
+		(!ai.EmbodiedEnabled || npc is INPC && npc.PermissionLevel == PermissionLevel.NPC && !npc.State.HasFlag(CharacterState.Stasis));
+
+	internal static bool MayUseEmbodiedTool(ICharacter npc, AIControlledAI ai, string tool, bool routine) =>
+		ReferenceEquals(Definition(npc), ai) && ai.EmbodiedEnabled && Present(npc, null, ai) &&
+		ai.EmbodiedTools.Contains(tool) && WorldPolicy(npc.Gameworld).IsActive &&
+		(!routine || ai.ThinkingEnabled && ai.Thinking.RoutineTools.Contains(tool) &&
+			ai.Thinking.Level("routine", WorldPolicy(npc.Gameworld), ai.Tier).Enabled);
+
+	private bool IsFollowup(ICharacter npc, ICharacter speaker) =>
+		_lastSpeaker.GetValueOrDefault(Id(npc)) == Id(speaker) &&
+		_sessions.TryGetValue((Id(npc), Id(speaker)), out var s) && s.Expires > Now;
+
+	internal static bool CanReceivePeerLesson(ICharacter pupil, ICharacter teacher) =>
+		Definition(pupil) is { EmbodiedEnabled: true, AttendPeerSpeech: true, AttendDirectSpeech: true } ai &&
+		ai.EmbodiedTools.Contains("study") && (!ai.ThinkingEnabled || ai.Thinking.Route("direct") != "off") &&
+		Present(pupil, teacher, ai) && pupil.CanSee(teacher);
+
+	public static bool ListenEligible(ICharacter observer, ICharacter speaker, IPerceivable? target, NpcPeerConversation? conversation = null)
+	{
+		if (ReferenceEquals(speaker, observer) || Definition(observer) is not { } ai) return false;
+		if (conversation is null && target is not null && !ReferenceEquals(target, observer)) return false;
+		if (conversation is not null && (!conversation.HasCapacity || !ai.EmbodiedEnabled || !ai.AttendPeerSpeech ||
+		    Definition(speaker) is not { IsActive: true, EmbodiedEnabled: true, AttendPeerSpeech: true })) return false;
+		var runtime = For(observer.Gameworld);
+		var wake = runtime.SpeechWake(ai, observer, speaker, target);
+		var tiered = ai.EmbodiedEnabled && ai.ThinkingEnabled;
+		var refusal = wake switch
+		{
+			_ when !ai.IsActive => "Definition is inactive",
+			_ when !ai.AllowedRoomIds.Contains(observer.Location?.Id ?? 0) => "Room is outside the definition's allowed area",
+			_ when !Present(observer, speaker, ai) => "Body or speaker is ineligible (state, layer, combat or another controller)",
+			_ when !runtime.Policy.IsActive => "World NPC service is disabled",
+			"ambient" when !ai.AttendAmbientSpeech => "Ambient speech attention is off",
+			"direct" when !ai.AttendDirectSpeech => "Direct speech attention is off",
+			_ when tiered && ai.Thinking.Route(wake) == "off" => "Thinking route is off",
+			"ambient" when !tiered && !ai.UseAttentionClassifier => "Ambient classifier is off",
+			_ => null
+		};
+		if (refusal is null) return true;
+		runtime.Journal(observer, ai).Add(runtime.Now, 0, $"Filtered {wake}", refusal);
+		return false;
+	}
+
+	private string SpeechWake(AIControlledAI ai, ICharacter npc, ICharacter speaker, IPerceivable? target)
+	{
+		if (target is not null) return ReferenceEquals(target, npc) ? "direct" : "ambient";
+		return ai.AttendFollowupSpeech && IsFollowup(npc, speaker) ? "followup" : "ambient";
+	}
+
+	public static void ObserveSpeech(ICharacter observer, ICharacter speaker, IPerceivable? target, string perceived, Guid utteranceId,
+		NpcPeerConversation? conversation = null)
+	{
+		if (string.IsNullOrWhiteSpace(perceived) || !ListenEligible(observer, speaker, target, conversation)) return;
+		var runtime = For(observer.Gameworld);
+		var ai = Definition(observer)!;
+		runtime.Enqueue(ai, observer, speaker, runtime.SpeechWake(ai, observer, speaker, target), perceived, utteranceId,
+			conversation, target is not null && !ReferenceEquals(target, observer), conversation is not null || target is null);
+	}
+
+	private void Enqueue(AIControlledAI ai, ICharacter npc, ICharacter speaker, string wake, string text, Guid utterance,
+		NpcPeerConversation? conversation, bool addressedElsewhere, bool roomRemark)
+	{
+		var attention = wake == "ambient";
+		var key = (Actor: Id(npc), Speaker: Id(speaker));
+		var pending = _queue.FirstOrDefault(x => ReferenceEquals(x.Npc, npc) && ReferenceEquals(x.Speaker, speaker) &&
+		                                        ReferenceEquals(x.PeerConversation, conversation) &&
+		                                        (!ai.ThinkingEnabled || x.Wake == wake) && x.Submissions == 0 && !(x.Protocol?.Rounds > 0));
+		if (pending is null && (_queue.Count >= 128 || _queue.Count(t => ReferenceEquals(t.Npc, npc)) >= 8))
+		{
+			var atNpcLimit = _queue.Count(t => ReferenceEquals(t.Npc, npc)) >= 8;
+			var expendable = _queue.LastOrDefault(t => t.Attention && (!atNpcLimit || ReferenceEquals(t.Npc, npc)));
+			if (attention || expendable is null)
+			{
+				Counts(ai.Id).Dropped++;
+				Journal(npc, ai).Add(Now, 0, $"Dropped {wake}", "Queue is full");
+				return;
+			}
+			Trace(expendable, "Dropped", "Queue capacity reserved for addressed speech");
+			_queue.Remove(expendable);
+		}
+		if (_sessions.TryGetValue(key, out var oldSession) && oldSession.Expires <= Now)
+		{
+			_sessions.Remove(key);
+			if (_lastSpeaker.GetValueOrDefault(key.Actor) == key.Speaker) _lastSpeaker.Remove(key.Actor);
+		}
+		if (!_sessions.TryGetValue(key, out var session))
+			_sessions[key] = session = new(ai.Id, Now + ai.SessionTimeout);
+		if (session.Utterances.Contains(utterance))
+		{
+			Journal(npc, ai).Add(Now, 0, $"Filtered {wake}", "Duplicate utterance");
+			return;
+		}
+		if (ai.EmbodiedEnabled && !attention)
+			Discard(t => ReferenceEquals(t.Npc, npc) && t.Speaker is null, "Interrupted by a speaker");
+		session.Utterances.Enqueue(utterance);
+		while (session.Utterances.Count > 16) session.Utterances.Dequeue();
+		session.Expires = Now + ai.SessionTimeout;
+		text = text.RawText();
+		if (text.Length > 1500) text = text[..1500];
+		if (pending is not null && pending.Text.Length + text.Length > 2500)
+		{
+			Trace(pending, "Dropped", "Speech batch is full");
+			return;
+		}
+		NpcAgentPendingReply? interruptedQuestion = null;
+		var subject = NpcAgentSpeech.RecognisedSubjectId(npc, speaker);
+		if (!addressedElsewhere && _pendingQuestions.TryGetValue(key.Actor, out var pendingQuestion) && pendingQuestion.DefinitionId == ai.Id &&
+		    ReferenceEquals(pendingQuestion.Speaker, speaker) && pendingQuestion.Subject == subject)
+		{
+			interruptedQuestion = pendingQuestion.Question.ForInterruption(Now, pendingQuestion.Expires, true);
+			_pendingQuestions.Remove(Id(npc));
+		}
+		if (pending is not null)
+		{
+			pending.InterruptedQuestion ??= interruptedQuestion;
+			pending.Text += "\n" + text;
+			if (roomRemark) RecordRoomRemark(npc, ai, pending.Number, text);
+			Journal(npc, ai).Add(Now, pending.Number, $"Heard ({wake})", text, true);
+			Trace(pending, "Batched", "Added speech to pending turn");
+			pending.Attention &= attention;
+			return;
+		}
+		// A later direct remark enters the queue behind the current answer. The
+		// completed exchange will be part of its context when that remark runs.
+		var turn = new Turn(ai, npc, speaker, attention, text, Now + ai.DebounceWindow, Now + ai.DecisionDeadline,
+			subject, wake, ++_nextTurn);
+		if (conversation is not null && !conversation.TryAdmit()) return;
+		turn.PeerConversation = conversation;
+		turn.PeerSource = conversation is null ? null : Definition(speaker);
+		turn.InterruptedQuestion = interruptedQuestion;
+		_queue.Add(turn);
+		if (roomRemark) RecordRoomRemark(npc, ai, turn.Number, text);
+		Journal(npc, ai).Add(Now, turn.Number, $"Heard ({wake})", text, true);
+		Trace(turn, "Queued", $"{wake} → {turn.Level}");
+	}
+
+	private static void Cancel(Flight flight)
+	{
+		flight.Turn.Cancelled = true;
+		flight.Cancel.Cancel();
+	}
+
+	public static void Invalidate(ICharacter actor, bool preserveOutgoingWarning = false)
+	{
+		if (actor.Gameworld is null || !Worlds.TryGetValue(actor.Gameworld, out var r)) return;
+		r._roomConversations.Remove(actor);
+		r._territory.Remove(actor);
+		if (!preserveOutgoingWarning) r._warnings.Remove(actor);
+		r._visits.Remove(actor);
+		r._combatReviews.Remove(actor);
+		if (r._running.Count == 0 && r._queue.Count == 0 && r._sessions.Count == 0 && r._pendingQuestions.Count == 0) return;
+		r.Discard(t => ReferenceEquals(t.Npc, actor) || ReferenceEquals(t.Speaker, actor) || ReferenceEquals(t.ObservedInterlocutor, actor));
+		var id = Id(actor);
+		foreach (var key in r._sessions.Keys.Where(k => k.Actor == id || k.Speaker == id).ToArray()) r._sessions.Remove(key);
+		foreach (var key in r._pendingQuestions.Where(x => x.Key == id || Id(x.Value.Speaker) == id).Select(x => x.Key).ToArray())
+			r._pendingQuestions.Remove(key);
+		r._lastSpeaker.Remove(id);
+		r._last.Remove(id);
+	}
+
+	public static void Invalidate(AIControlledAI ai)
+	{
+		if (!Worlds.TryGetValue(ai.Gameworld, out var r)) return;
+		foreach (var pair in r._roomConversations.Where(x => x.Value.Definition == ai.Id).ToArray())
+			r._roomConversations.Remove(pair.Key);
+		foreach (var pair in r._territory.Where(x => x.Value.Definition == ai.Id).ToArray())
+			r._territory.Remove(pair.Key);
+		r.Discard(t => t.AI.Id == ai.Id);
+		foreach (var pair in r._warnings.Where(x => ReferenceEquals(x.Value.Definition, ai)).ToArray())
+			r._warnings.Remove(pair.Key);
+		foreach (var pair in r._sessions.Where(x => x.Value.DefinitionId == ai.Id).ToArray())
+		{
+			r._sessions.Remove(pair.Key);
+			r._lastSpeaker.Remove(pair.Key.Actor);
+		}
+		foreach (var key in r._pendingQuestions.Where(x => x.Value.DefinitionId == ai.Id).Select(x => x.Key).ToArray())
+			r._pendingQuestions.Remove(key);
+		r._references.Clear();
+	}
+
+	public static void Invalidate(IFuturemud world)
+	{
+		if (!Worlds.TryGetValue(world, out var r)) return;
+		r.Discard(_ => true);
+		r._sessions.Clear();
+		r._roomConversations.Clear();
+		r._territory.Clear();
+		r._warnings.Clear();
+		r._visits.Clear();
+		r._combatReviews.Clear();
+		r._pendingQuestions.Clear();
+		r._lastSpeaker.Clear();
+		r._references.Clear();
+		r._policy = null;
+	}
+
+	private void Discard(Predicate<Turn> predicate, string reason = "Actor or configuration changed")
+	{
+		_queue.RemoveAll(t =>
+		{
+			if (!predicate(t)) return false;
+			Trace(t, "Cancelled", reason);
+			return true;
+		});
+		foreach (var flight in _running.Where(x => !x.Turn.Cancelled && predicate(x.Turn)))
+		{
+			Trace(flight.Turn, "Cancelled", reason);
+			Cancel(flight);
+		}
+	}
+
+	private bool Eligible(Turn t) => !t.Cancelled && (t.Territory is null || t.Territory.Valid(t.Npc, t.AI)) && Now < t.Deadline && Policy.IsActive &&
+		ReferenceEquals(Definition(t.Npc), t.AI) && Present(t.Npc, t.Speaker, t.AI, t.Fight) && ValidWarningReview(t) &&
+		(t.MemoryVisitor is null || t.MemoryVisitor.RoomLayer == t.Npc.RoomLayer &&
+			NpcAgentSpeech.RecognisedSubjectId(t.Npc, t.MemoryVisitor) == t.MemorySubject) &&
+		(t.Entrant is null || t.Entrant.Location == t.Npc.Location && t.Entrant.RoomLayer == t.Npc.RoomLayer && t.Npc.CanSee(t.Entrant)) &&
+		(t.PeerSource is null || (t.Speaker is not null && ReferenceEquals(Definition(t.Speaker), t.PeerSource) &&
+			t.PeerSource.IsActive && t.PeerSource.AttendPeerSpeech && t.PeerSource.EmbodiedEnabled &&
+			t.AI.AttendPeerSpeech && t.AI.EmbodiedEnabled)) &&
+		(t.Speaker is null ? t.AI.EmbodiedEnabled : NpcAgentSpeech.RecognisedSubjectId(t.Npc, t.Speaker) == t.Subject);
+
+	public static void Process(IFuturemud world)
+	{
+		if (!Worlds.TryGetValue(world, out var r) || r.Now < r._nextTick) return;
+		r._nextTick = r.Now.AddMilliseconds(200);
+		r.Tick();
+	}
+
+	private void Tick()
+	{
+		if (_running.Count == 0 && _queue.Count == 0 && _sessions.Count == 0 && _pendingQuestions.Count == 0) return;
+		foreach (var flight in _running.ToArray())
+		{
+			if (flight.Response.IsCompleted) Finish(flight);
+			else if (!flight.Turn.Cancelled && Now >= flight.Turn.Deadline)
+			{
+				Trace(flight.Turn, "Expired", "Provider still pending at deadline");
+				Cancel(flight);
+			}
+		}
+		foreach (var key in _pendingQuestions.Where(x => x.Value.Expires <= Now).Select(x => x.Key).ToArray())
+			_pendingQuestions.Remove(key);
+		foreach (var key in _sessions.Where(x => x.Value.Expires < Now).Select(x => x.Key).ToArray())
+		{
+			_sessions.Remove(key);
+			if (_lastSpeaker.GetValueOrDefault(key.Actor) == key.Speaker) _lastSpeaker.Remove(key.Actor);
+		}
+		_queue.RemoveAll(t =>
+		{
+			if (Eligible(t)) return false;
+			Trace(t, "Dropped", Now >= t.Deadline ? "Queued turn expired" : "Turn no longer eligible");
+			return true;
+		});
+		while (_queue.Count > 0 && _running.Count < Policy.MaxConcurrentRequests)
+		{
+			var turn = _queue.Where(t => t.Due <= Now && !_running.Any(f => ReferenceEquals(f.Turn.Npc, t.Npc)))
+				.OrderBy(t => t.Speaker is null).ThenBy(t => t.Attention).FirstOrDefault();
+			if (turn is null) break;
+			_queue.Remove(turn);
+			try { Dispatch(turn); }
+			catch (Exception ex) { Fail(turn, ex.GetType().Name); }
+		}
+	}
+
+	private void Fail(Turn t, string reason)
+	{
+		Counts(t.AI.Id).Failures++;
+		Outcome(t, reason);
+		if (t.Protocol is not null || t.Speaker is null || t.Attention || !Eligible(t) || !t.AI.SpeakEnabled || string.IsNullOrWhiteSpace(t.AI.FallbackText)) return;
+		if (_sessions.TryGetValue((Id(t.Npc), Id(t.Speaker)), out var s) && !s.UsedFallback)
+		{
+			s.UsedFallback = NpcAgentSpeech.TrySpeak(t.Npc, t.Speaker, t.AI.FallbackText);
+			if (s.UsedFallback) Journal(t.Npc, t.AI).Add(Now, t.Number, "Said (fallback)", t.AI.FallbackText, true);
+		}
+	}
+
+	public static string Status(ICharacter voyeur, ICharacter npc)
+	{
+		if (Definition(npc) is not { } ai) return "This character requires exactly one AI Controlled definition.".ColourError();
+		var r = For(npc.Gameworld);
+		var sb = new StringBuilder();
+		sb.AppendLine($"AI NPC Runtime Status: {npc.HowSeen(voyeur)}".GetLineWithTitle(voyeur, Telnet.Cyan, Telnet.BoldWhite));
+		sb.AppendLine();
+		sb.AppendLine($"Definition: {ai.Name.ColourName()} (#{ai.Id.ToString("N0", voyeur).ColourValue()})");
+		sb.AppendLine($"Ready: {ai.IsReadyToBeUsed.ToColouredString()}");
+		sb.AppendLine($"Definition Active: {ai.IsActive.ToColouredString()}");
+		sb.AppendLine($"World Service Active: {r.Policy.IsActive.ToColouredString()}");
+		sb.AppendLine($"Area Eligible: {ai.AllowedRoomIds.Contains(npc.Location?.Id ?? 0).ToColouredString()}");
+		sb.AppendLine();
+		sb.AppendLine("Runtime Work".GetLineWithTitleInner(voyeur, Telnet.Cyan, Telnet.BoldWhite));
+		sb.AppendLine();
+		sb.AppendLine($"Queued Turns: {r._queue.Count(x => x.Npc == npc).ToStringN0Colour(voyeur)}");
+		sb.AppendLine($"Running Turns: {r._running.Count(x => x.Turn.Npc == npc).ToStringN0Colour(voyeur)}");
+		sb.AppendLine($"Latest Result: {r._last.GetValueOrDefault(Id(npc), "No result recorded" ).ColourValue()}");
+		if (ai.EmbodiedEnabled && NpcEmbodiedIntentEffect.For(npc, ai.Id) is { } intent)
+		{
+			sb.AppendLine();
+			sb.AppendLine("Current Agenda".GetLineWithTitleInner(voyeur, Telnet.Cyan, Telnet.BoldWhite));
+			sb.AppendLine($"Goal: {intent.Agenda.Wrap(voyeur.InnerLineFormatLength).ColourValue()}");
+			sb.AppendLine($"Next Step: {intent.NextStep.Wrap(voyeur.InnerLineFormatLength).ColourValue()}");
+			sb.AppendLine($"Last Tool Outcome: {intent.LastOutcome.Wrap(voyeur.InnerLineFormatLength).ColourValue()}");
+			if (ai.ThinkingEnabled)
+			{
+				var mood = intent.Mood(ai.Thinking.Baseline, r.Now, ai.Thinking.Moods);
+				sb.AppendLine($"Thinking Route: {r._thinkingStatus.GetValueOrDefault(Id(npc), "No turn this boot").ColourValue()}");
+				sb.AppendLine($"Mood: {mood.Key.ColourName()} (intensity {mood.Intensity.ToStringN0Colour(voyeur)})");
+				if (mood.Intensity > 0 && intent.MoodExpiresUtc is { } expires)
+					sb.AppendLine($"Mood returns to baseline (UTC): {expires.ToString("g", voyeur).ColourValue()}");
+				sb.AppendLine($"Standing Instruction: {intent.Instruction.ColourValue()}");
+				sb.AppendLine($"Medium-Term Goal: {intent.MediumGoal.ColourValue()}");
+				sb.AppendLine($"Last Plan Outcome: {intent.PlanOutcome.ColourValue()}");
+				sb.AppendLine($"Plan Revision: {intent.PlanRevision.ToStringN0Colour(voyeur)}");
+			}
+			if (ai.WakeInterval > TimeSpan.Zero)
+				sb.AppendLine($"Earliest Wake (UTC): {intent.EarliestWakeUtc.ToString("g", voyeur).ColourValue()}");
+		}
+		return sb.ToString();
+	}
+
+	public static string Usage(ICharacter voyeur, AIControlledAI ai)
+	{
+		var c = For(ai.Gameworld).Counts(ai.Id);
+		var sb = new StringBuilder();
+		sb.AppendLine($"AI NPC Usage: {ai.Name} (#{ai.Id.ToString("N0", voyeur)})".GetLineWithTitle(voyeur, Telnet.Cyan, Telnet.BoldWhite));
+		sb.AppendLine("Counters are since this server boot.");
+		sb.AppendLine();
+		sb.AppendLine("Activity".GetLineWithTitleInner(voyeur, Telnet.Cyan, Telnet.BoldWhite));
+		sb.AppendLine();
+		sb.AppendLine($"Decisions: {c.Decisions.ToStringN0Colour(voyeur)}");
+		sb.AppendLine($"Attention Checks: {c.Attention.ToStringN0Colour(voyeur)}");
+		sb.AppendLine($"Interested / Ignored: {c.Interested.ToStringN0Colour(voyeur)} / {c.Ignored.ToStringN0Colour(voyeur)}");
+		sb.AppendLine($"Replies: {c.Replies.ToStringN0Colour(voyeur)}");
+		sb.AppendLine($"Dropped Turns: {c.Dropped.ToStringN0Colour(voyeur)}");
+		sb.AppendLine($"Failures: {c.Failures.ToStringN0Colour(voyeur)}");
+		sb.AppendLine();
+		sb.AppendLine("Token Usage".GetLineWithTitleInner(voyeur, Telnet.Cyan, Telnet.BoldWhite));
+		sb.AppendLine();
+		sb.AppendLine($"Decision Input / Output: {c.Input.ToStringN0Colour(voyeur)} / {c.Output.ToStringN0Colour(voyeur)}");
+		sb.AppendLine($"Attention Input / Output: {c.AttentionInput.ToStringN0Colour(voyeur)} / {c.AttentionOutput.ToStringN0Colour(voyeur)}");
+		if (ai.ThinkingEnabled)
+		{
+			sb.AppendLine("Thinking Levels".GetLineWithTitleInner(voyeur, Telnet.Cyan, Telnet.BoldWhite));
+			foreach (var name in ThinkingLevels)
+			{
+				var level = c.ForLevel(name);
+				sb.AppendLine($"{name.ColourName()}: {level.Calls.ToStringN0Colour(voyeur)} calls, " +
+				              $"{level.Input.ToStringN0Colour(voyeur)} input / {level.Output.ToStringN0Colour(voyeur)} output tokens, " +
+				              $"{level.Elapsed.Describe(voyeur)} total response time");
+			}
+		}
+		return sb.ToString();
+	}
+
+	public static string Preview(ICharacter voyeur, AIControlledAI ai, string question)
+	{
+		var hits = For(ai.Gameworld)._references.Search(ai, question, "");
+		var sb = new StringBuilder();
+		sb.AppendLine($"AI NPC Knowledge Preview: {ai.Name}".GetLineWithTitle(voyeur, Telnet.Cyan, Telnet.BoldWhite));
+		sb.AppendLine();
+		sb.AppendLine("Question:");
+		sb.AppendLine(question.Wrap(voyeur.InnerLineFormatLength).ColourCommand());
+		sb.AppendLine();
+		sb.AppendLine("Matching Granted References".GetLineWithTitleInner(voyeur, Telnet.Cyan, Telnet.BoldWhite));
+		sb.AppendLine();
+		if (hits.Count == 0)
+		{
+			sb.AppendLine("No granted reference documents matched this question.".ColourError());
+		}
+		else
+		{
+			foreach (var hit in hits)
+			{
+				sb.AppendLine($"{hit.Title.ColourName()} ({hit.Handle.ColourValue()})");
+			}
+		}
+		sb.AppendLine();
+		sb.AppendLine("Response Configuration".GetLineWithTitleInner(voyeur, Telnet.Cyan, Telnet.BoldWhite));
+		sb.AppendLine();
+		sb.AppendLine($"Knowledge Mode: {(ai.GroundedKnowledge ? "grounded" : "personal").ColourValue()}");
+		sb.AppendLine($"Speaking / Waiting: {ai.SpeakEnabled.ToColouredString()} / {ai.WaitEnabled.ToColouredString()}");
+		sb.AppendLine($"Tier: {ai.Tier.ColourValue()}");
+		sb.AppendLine($"Input / Output Tokens: {ai.InputTokenLimit.ToStringN0Colour(voyeur)} / {ai.OutputTokenLimit.ToStringN0Colour(voyeur)}");
+		return sb.ToString();
+	}
+}

@@ -11,6 +11,7 @@ using MudSharp.Body;
 using MudSharp.Body.Needs;
 using MudSharp.Body.PartProtos;
 using MudSharp.Character;
+using MudSharp.Character.Heritage;
 using MudSharp.Community;
 using MudSharp.Construction;
 using MudSharp.Economy;
@@ -30,6 +31,22 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public partial class RemainsRuntimeBoundaryTests
 {
+	[TestMethod]
+	public void CorpseBiteAppliesMaterialNutritionPerKilogram()
+	{
+		var race = TestObjectFactory.CreateUninitialized<Race>();
+		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock };
+		world.Setup(x => x.UnitManager.BaseWeightToKilograms).Returns(0.001);
+		typeof(MudSharp.Framework.Save.SaveableItem).GetProperty(nameof(Race.Gameworld))!.SetValue(race, world.Object);
+		typeof(Race).GetProperty(nameof(Race.BiteWeight))!.SetValue(race, 100.0);
+		var flesh = Mock.Of<IMaterial>();
+		var diet = new List<EdibleMaterial> { new() { Material = flesh, HungerPerKilogram = 6.0, WaterPerKilogram = 0.5 } };
+		typeof(Race).GetField("_edibleMaterials", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(race, diet);
+		var portion = race.GetCorpseNeedFulfill(flesh, 1.0);
+		Assert.AreEqual(0.6, portion.SatiationPoints, 0.000001);
+		Assert.AreEqual(0.05, portion.WaterLitres, 0.000001);
+	}
+
 	private sealed class Fixture
 	{
 		public Mock<IFuturemud> World { get; } = new() { DefaultValue = DefaultValue.Mock };

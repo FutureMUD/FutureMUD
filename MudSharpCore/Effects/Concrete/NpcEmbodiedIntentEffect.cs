@@ -1,0 +1,393 @@
+#nullable enable
+using System.Globalization;
+using System.Collections.Generic;
+using System.Linq;
+using MudSharp.Database;
+
+namespace MudSharp.Effects.Concrete;
+
+/// <summary>Durable, per-physical-character agenda state for one AI Controlled definition.</summary>
+public sealed class NpcEmbodiedIntentEffect : Effect
+{
+	private const int MoodMaximumIntensity = 3;
+	private static readonly TimeSpan MoodDecayInterval = TimeSpan.FromHours(1);
+	private static readonly TimeSpan MoodRepeatWindow = TimeSpan.FromSeconds(30);
+
+	public long AiId { get; }
+	public string Agenda { get; private set; } = string.Empty;
+	public string NextStep { get; private set; } = string.Empty;
+	public string Instruction { get; private set; } = string.Empty;
+	public string MediumGoal { get; private set; } = string.Empty;
+	public string Interpretation { get; private set; } = string.Empty;
+	public string MoodKey { get; private set; } = string.Empty;
+	public string MoodCause { get; private set; } = "";
+	public string MoodCue { get; private set; } = "";
+	public long MoodSubject { get; private set; }
+	private long _moodCauseAudience;
+	private string _lastPeriodicStimulus = "";
+	public int MoodIntensity { get; private set; }
+	public DateTime MoodUpdatedUtc { get; private set; } = DateTime.MinValue;
+	public DateTime? MoodExpiresUtc => MoodIntensity <= 0 || MoodUpdatedUtc == DateTime.MinValue
+		? null
+		: MoodUpdatedUtc.AddTicks(MoodIntensity * MoodDecayInterval.Ticks);
+	public long PlanRevision { get; private set; }
+	public DateTime EarliestWakeUtc { get; private set; } = DateTime.MinValue;
+	public DateTime EarliestEntryWakeUtc { get; private set; } = DateTime.MinValue;
+	public string LastOutcome { get; private set; } = "No action recorded.";
+	public string PlanOutcome { get; private set; } = string.Empty;
+	public long Version { get; private set; }
+	private bool _persistencePending;
+	private string _lastMoodAppraisalKey = string.Empty;
+	private DateTime _lastMoodAppraisalUtc = DateTime.MinValue;
+	private readonly Dictionary<string, (DateTime HourUtc, int Count)> _levelUsage = new(StringComparer.Ordinal);
+
+	public NpcEmbodiedIntentEffect(ICharacter owner, long aiId) : base(owner)
+	{
+		if (aiId <= 0) throw new ArgumentOutOfRangeException(nameof(aiId));
+		AiId = aiId;
+	}
+
+	private NpcEmbodiedIntentEffect(XElement root, IPerceivable owner) : base(root, owner)
+	{
+		var data = root.Element("Effect");
+		AiId = ReadLong(data, "Ai");
+		Agenda = ReadBoundedString(data, "Agenda", 8_000);
+		NextStep = ReadBoundedString(data, "NextStep", 4_000);
+		Instruction = ReadBoundedString(data, "Instruction", 1_200);
+		MediumGoal = ReadBoundedString(data, "MediumGoal", 240);
+		Interpretation = ReadBoundedString(data, "Interpretation", 500);
+		MoodCause = ReadBoundedString(data, "MoodCause", 240);
+		MoodCue = ReadBoundedString(data, "MoodCue", 160);
+		MoodSubject = ReadLong(data, "MoodSubject");
+		_moodCauseAudience = data?.Element("MoodCauseAudience") is null ? MoodSubject : ReadLong(data, "MoodCauseAudience");
+		_lastPeriodicStimulus = ReadBoundedString(data, "PeriodicStimulus", 64);
+		_lastMoodAppraisalKey = ReadBoundedString(data, "MoodStimulus", 64);
+		_lastMoodAppraisalUtc = ReadUtc(data?.Element("MoodUpdatedUtc")?.Value);
+		MoodKey = ReadBoundedString(data, "MoodKey", 80);
+		MoodIntensity = (int)Math.Clamp(ReadLong(data, "MoodIntensity"), 0L, MoodMaximumIntensity);
+		MoodUpdatedUtc = ReadUtc(data?.Element("MoodUpdatedUtc")?.Value);
+		EarliestEntryWakeUtc = ReadUtc(data?.Element("EarliestEntryWakeUtc")?.Value);
+		PlanRevision = ReadLong(data, "PlanRevision");
+		if (data?.Element("LevelUsage") is { } usage)
+		{
+			foreach (var level in usage.Elements("Level"))
+			{
+				var name = level.Attribute("name")?.Value;
+				var hour = ReadUtc(level.Attribute("hour")?.Value);
+				var count = int.TryParse(level.Attribute("count")?.Value, NumberStyles.Integer,
+					CultureInfo.InvariantCulture, out var parsedCount) ? parsedCount : 0;
+				if (IsThinkingLevel(name) && hour != DateTime.MinValue && count > 0)
+					_levelUsage[name!] = (hour, count);
+			}
+		}
+		LastOutcome = ReadBoundedString(data, "LastOutcome", 1_000);
+		PlanOutcome = ReadBoundedString(data, "PlanOutcome", 1_000);
+		Version = ReadLong(data, "Version");
+		EarliestWakeUtc = DateTime.TryParse(data?.Element("EarliestWakeUtc")?.Value, CultureInfo.InvariantCulture,
+			DateTimeStyles.RoundtripKind, out var wake)
+			? DateTime.SpecifyKind(wake, DateTimeKind.Utc)
+			: DateTime.MinValue;
+	}
+
+	public static void InitialiseEffectType() =>
+		RegisterFactory("NpcEmbodiedIntent", (xml, owner) => new NpcEmbodiedIntentEffect(xml, owner));
+
+	protected override string SpecificEffectType => "NpcEmbodiedIntent";
+	public override bool SavingEffect => true;
+
+	/// <summary>Returns saved intent only. This method never creates or dirties an effect.</summary>
+	public static NpcEmbodiedIntentEffect? For(ICharacter npc, long aiId) =>
+		npc.EffectsOfType<NpcEmbodiedIntentEffect>().FirstOrDefault(x => x.AiId == aiId);
+
+	/// <summary>Records the bounded agenda and earliest permitted follow-up wake synchronously.</summary>
+	public void Change(string goal, string nextStep, DateTime nextWake)
+	{
+		goal = Bound(goal, 8_000, nameof(goal));
+		nextStep = Bound(nextStep, 4_000, nameof(nextStep));
+		var wakeUtc = AsUtc(nextWake);
+		var changed = Agenda != goal || NextStep != nextStep || EarliestWakeUtc != wakeUtc;
+		if (!changed && !_persistencePending) return;
+		if (changed)
+		{
+			var planChanged = Agenda != goal || NextStep != nextStep;
+			if (planChanged)
+			{
+				PlanRevision++;
+				PlanOutcome = string.Empty;
+			}
+			Agenda = goal;
+			NextStep = nextStep;
+			EarliestWakeUtc = wakeUtc;
+			Version++;
+		}
+		_persistencePending = true;
+		Changed = true;
+		PersistNow();
+	}
+
+	/// <summary>Debounce witnessed arrivals independently of the NPC's scheduled activities.</summary>
+	public void ReserveEntryWake(DateTime nextWake)
+	{
+		EarliestEntryWakeUtc = AsUtc(nextWake);
+		Version++;
+		_persistencePending = true;
+		Changed = true;
+		PersistNow();
+	}
+
+	/// <summary>Replaces the durable reasoning plan. Empty fields leave their values unchanged, and [clear] clears a field.</summary>
+	public void RevisePlan(string goal, string nextStep, string instruction, string mediumGoal, string interpretation)
+	{
+		goal = PlanValue(goal, Agenda, 8_000, nameof(goal));
+		nextStep = PlanValue(nextStep, NextStep, 4_000, nameof(nextStep));
+		instruction = PlanValue(instruction, Instruction, 1_200, nameof(instruction));
+		mediumGoal = PlanValue(mediumGoal, MediumGoal, 240, nameof(mediumGoal));
+		interpretation = PlanValue(interpretation, Interpretation, 500, nameof(interpretation));
+		var planChanged = Agenda != goal || NextStep != nextStep || Instruction != instruction ||
+		                  MediumGoal != mediumGoal || Interpretation != interpretation;
+		if (!planChanged && !_persistencePending) return;
+		if (planChanged)
+		{
+			PlanRevision++;
+			PlanOutcome = string.Empty;
+		}
+		Agenda = goal;
+		NextStep = nextStep;
+		Instruction = instruction;
+		MediumGoal = mediumGoal;
+		Interpretation = interpretation;
+		Version++;
+		_persistencePending = true;
+		Changed = true;
+		PersistNow();
+	}
+
+	/// <summary>Returns the current mood after one intensity level per elapsed hour has decayed.</summary>
+	public (string Key, int Intensity) Mood(string baseline, DateTime now, IReadOnlyDictionary<string, string>? vocabulary = null)
+	{
+		baseline = Bound(baseline, 80, nameof(baseline));
+		var elapsed = MoodUpdatedUtc == DateTime.MinValue ? TimeSpan.Zero : AsUtc(now) - MoodUpdatedUtc;
+		var decay = elapsed <= TimeSpan.Zero ? 0 : (int)(elapsed.Ticks / MoodDecayInterval.Ticks);
+		var intensity = Math.Max(0, MoodIntensity - decay);
+		return intensity == 0 || vocabulary is not null && !vocabulary.ContainsKey(MoodKey)
+			? (baseline, 0) : (MoodKey, intensity);
+	}
+
+	public string? VisibleMoodCause(int intensity, long? recognisedSubject, bool personalMemory = true)
+	{
+		if (intensity == 0 || MoodCause.Length == 0) return null;
+		if (_moodCauseAudience == 0 || personalMemory && _moodCauseAudience > 0 && recognisedSubject == _moodCauseAudience)
+			return MoodCause;
+		return MoodSubject == 0 ? "Your surroundings or condition during an earlier encounter." : "A feeling left over from another encounter.";
+	}
+
+	// The feeling still decays on its original clock after staff forget its cause.
+	internal bool RedactMoodEvidence(bool characterStore)
+	{
+		if (characterStore && _moodCauseAudience == 0 || MoodCause.Length == 0 && MoodCue.Length == 0 && _moodCauseAudience == 0) return false;
+		_moodCauseAudience = MoodSubject = 0;
+		MoodCause = "";
+		MoodCue = "";
+		Version++;
+		Changed = true;
+		return true;
+	}
+
+	internal void ForgetMoodEvidence(bool characterStore)
+	{
+		if (!RedactMoodEvidence(characterStore)) return;
+		_persistencePending = true;
+		PersistNow();
+	}
+
+	internal static int AppraisedIntensity(string key, int intensity, string proposed, int delta, string baseline)
+	{
+		if (proposed == baseline) return 0;
+		if (proposed != key && proposed != baseline) return 1;
+		return Math.Clamp(intensity + delta, 0, MoodMaximumIntensity);
+	}
+
+	/// <summary>Records a bounded appraisal. Repeated identical mood proposals are debounced.</summary>
+	public bool Appraise(string mood, int delta, string baseline, DateTime now, string stimulus, IReadOnlyDictionary<string, string> vocabulary,
+		string cause, string cue, long subject, bool periodic, long? audience = null)
+	{
+		baseline = Bound(baseline, 80, nameof(baseline));
+		mood = Bound(mood, 80, nameof(mood));
+		if (delta is < -1 or > 1) return false;
+		var utcNow = AsUtc(now);
+		var current = Mood(baseline, utcNow, vocabulary);
+		if (mood.Equals("keep", StringComparison.OrdinalIgnoreCase)) mood = current.Key;
+		if (mood.Length == 0) mood = baseline;
+		if (_lastMoodAppraisalKey == stimulus && utcNow - _lastMoodAppraisalUtc < MoodRepeatWindow) return false;
+		if (periodic && _lastPeriodicStimulus == stimulus) return false;
+		var nextIntensity = AppraisedIntensity(current.Key, current.Intensity, mood, delta, baseline);
+		if (nextIntensity == 0) mood = baseline;
+		if (current.Key == mood && current.Intensity == nextIntensity && !_persistencePending) return false;
+		MoodKey = nextIntensity == 0 ? baseline : mood;
+		MoodIntensity = nextIntensity;
+		MoodCause = nextIntensity == 0 ? "" : Bound(cause, 240, nameof(cause));
+		MoodCue = nextIntensity == 0 ? "" : Bound(cue, 160, nameof(cue));
+		MoodSubject = nextIntensity == 0 ? 0 : subject;
+		_moodCauseAudience = nextIntensity == 0 ? 0 : audience ?? subject;
+		if (periodic) _lastPeriodicStimulus = stimulus;
+		MoodUpdatedUtc = utcNow;
+		_lastMoodAppraisalKey = stimulus;
+		_lastMoodAppraisalUtc = utcNow;
+		Version++;
+		_persistencePending = true;
+		Changed = true;
+		PersistNow();
+		return true;
+	}
+
+	/// <summary>Charges one per-body per-level request in a fixed UTC hour and saves before provider submission.</summary>
+	public bool TryChargeLevel(string level, DateTime now, int hourlyCap)
+	{
+		if (!IsThinkingLevel(level) || hourlyCap < 1) return false;
+		var hour = UtcHour(now);
+		if (_levelUsage.TryGetValue(level, out var usage) && usage.HourUtc == hour && usage.Count >= hourlyCap)
+			return false;
+		var count = _levelUsage.TryGetValue(level, out usage) && usage.HourUtc == hour ? usage.Count + 1 : 1;
+		_levelUsage[level] = (hour, count);
+		Version++;
+		_persistencePending = true;
+		Changed = true;
+		try
+		{
+			PersistNow();
+			return true;
+		}
+		catch
+		{
+			// The local count remains charged after persistence failure, so retries cannot bypass the cap.
+			return false;
+		}
+	}
+
+	/// <summary>Synchronously records an action boundary or the resulting outcome.</summary>
+	public void UpdateOutcome(string outcome, bool planRelated = false)
+	{
+		outcome = Bound(outcome, 1_000, nameof(outcome));
+		var changed = LastOutcome != outcome || planRelated && PlanOutcome != outcome;
+		if (!changed && !_persistencePending) return;
+		if (LastOutcome != outcome)
+		{
+			LastOutcome = outcome;
+		}
+		if (planRelated) PlanOutcome = outcome;
+		if (changed) Version++;
+		_persistencePending = true;
+		Changed = true;
+		PersistNow();
+	}
+
+	public override string Describe(IPerceiver voyeur) =>
+		$"AI NPC #{AiId.ToString("N0", voyeur)} intent v{Version.ToString("N0", voyeur)}; next wake {EarliestWakeUtc:O}; {LastOutcome}";
+
+	protected override XElement SaveDefinition() => new("Effect",
+		new XElement("Ai", AiId),
+		new XElement("Agenda", new XCData(Agenda)),
+		new XElement("NextStep", new XCData(NextStep)),
+		new XElement("Instruction", new XCData(Instruction)),
+		new XElement("MediumGoal", new XCData(MediumGoal)),
+		new XElement("Interpretation", new XCData(Interpretation)),
+		new XElement("MoodKey", MoodKey),
+		new XElement("MoodIntensity", MoodIntensity),
+		new XElement("MoodCause", MoodCause),
+		new XElement("MoodCue", MoodCue),
+		new XElement("MoodSubject", MoodSubject),
+		new XElement("MoodCauseAudience", _moodCauseAudience),
+		new XElement("MoodStimulus", _lastMoodAppraisalKey),
+		new XElement("PeriodicStimulus", _lastPeriodicStimulus),
+		new XElement("MoodUpdatedUtc", AsUtc(MoodUpdatedUtc).ToString("O", CultureInfo.InvariantCulture)),
+		new XElement("PlanRevision", PlanRevision),
+		new XElement("LevelUsage", _levelUsage.OrderBy(x => x.Key, StringComparer.Ordinal)
+			.Select(x => new XElement("Level", new XAttribute("name", x.Key),
+				new XAttribute("hour", AsUtc(x.Value.HourUtc).ToString("O", CultureInfo.InvariantCulture)),
+				new XAttribute("count", x.Value.Count)))),
+		new XElement("EarliestWakeUtc", AsUtc(EarliestWakeUtc).ToString("O", CultureInfo.InvariantCulture)),
+		new XElement("EarliestEntryWakeUtc", AsUtc(EarliestEntryWakeUtc).ToString("O", CultureInfo.InvariantCulture)),
+		new XElement("LastOutcome", new XCData(LastOutcome)),
+		new XElement("PlanOutcome", new XCData(PlanOutcome)),
+		new XElement("Version", Version));
+
+	private void PersistNow()
+	{
+		if (Owner is not ICharacter npc || npc.InstanceId <= 0)
+			throw new InvalidOperationException("AI NPC intent requires a persisted physical character instance.");
+		if (!npc.EffectsOfType<NpcEmbodiedIntentEffect>().Contains(this))
+			throw new InvalidOperationException("AI NPC intent must be attached to its physical character before it can be persisted.");
+
+		using (FMDB.BeginIndependentScope(requireWrites: true))
+		using (new FMDB())
+		{
+			var effectData = npc.SaveEffects().ToString();
+			if (npc is MudSharp.Character.Character characterInstance)
+			{
+				characterInstance.SetInstanceEffectData(effectData);
+			}
+			if (npc.IsPrimaryInstance)
+			{
+				var character = FMDB.Context.Characters.Find(npc.Id)
+					?? throw new InvalidOperationException($"Cannot persist AI NPC intent: character #{npc.Id} no longer exists.");
+				character.EffectData = effectData;
+				var primary = FMDB.Context.CharacterInstances.Find(npc.InstanceId);
+				if (primary is not null) primary.EffectData = effectData;
+			}
+			else
+			{
+				var instance = FMDB.Context.CharacterInstances.Find(npc.InstanceId)
+					?? throw new InvalidOperationException($"Cannot persist AI NPC intent: physical instance #{npc.InstanceId} no longer exists.");
+				instance.EffectData = effectData;
+			}
+			FMDB.Context.SaveChanges();
+			npc.EffectsChanged = false;
+			_persistencePending = false;
+		}
+	}
+
+	private static string Bound(string value, int maximumLength, string parameterName)
+	{
+		value ??= string.Empty;
+		if (value.Length > maximumLength)
+			throw new ArgumentException($"Value may not exceed {maximumLength} characters.", parameterName);
+		return value;
+	}
+
+	private static string ReadBoundedString(XElement? root, string element, int maximumLength)
+	{
+		var value = root?.Element(element)?.Value ?? string.Empty;
+		return value.Length <= maximumLength ? value : value[..maximumLength];
+	}
+
+	private static string PlanValue(string supplied, string existing, int maximumLength, string parameterName)
+	{
+		supplied ??= string.Empty;
+		if (supplied.Equals("[clear]", StringComparison.OrdinalIgnoreCase)) return string.Empty;
+		if (supplied.Length == 0) return existing;
+		return Bound(supplied, maximumLength, parameterName);
+	}
+
+	private static bool IsThinkingLevel(string? level) =>
+		level is "appraisal" or "routine" or "reasoning";
+
+	private static DateTime UtcHour(DateTime value)
+	{
+		var utc = AsUtc(value);
+		return new DateTime(utc.Ticks / TimeSpan.TicksPerHour * TimeSpan.TicksPerHour, DateTimeKind.Utc);
+	}
+
+	private static DateTime ReadUtc(string? value) =>
+		DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsed)
+			? AsUtc(parsed) : DateTime.MinValue;
+
+	private static long ReadLong(XElement? root, string element) =>
+		long.TryParse(root?.Element(element)?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : 0;
+
+	private static DateTime AsUtc(DateTime value) => value.Kind switch
+	{
+		DateTimeKind.Utc => value,
+		DateTimeKind.Local => value.ToUniversalTime(),
+		_ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
+	};
+}

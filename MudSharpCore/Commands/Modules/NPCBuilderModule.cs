@@ -1134,6 +1134,9 @@ The core syntax is as follows:
 	#3ai npclist <which>#0 - shows all NPCs who have the AI in question running
 	#3ai types#0 - shows a list of AI types
 	#3ai typehelp <type>#0 - shows type help for a specific AI type
+	#3ai agent help [topic]#0 - syntax, examples, and permission requirements for AI-controlled NPC commands
+	#3ai agent mood|messages|plan|trace|recall <npc>#0 - inspect a live NPC's thoughts, conversation and recent decisions
+	#3ai agent policy|thinking|check|preview|usage|status|memory ...#0 - configure world policy or inspect AI-controlled NPCs (Admin; policy changes require Implementor authority)
 
 The following options are available as filters with the #3list#0 subcommand:
 
@@ -1167,6 +1170,9 @@ The following options are available as filters with the #3list#0 subcommand:
                     return;
                 case "typehelp":
                     AITypeHelp(actor, ss);
+                    return;
+                case "agent":
+                    AIControlledBuilderCommands.Handle(actor, ss);
                     return;
             }
 
@@ -1367,6 +1373,11 @@ The following options are available as filters with the #3list#0 subcommand:
 			if (MudSharp.NPC.AI.MonsterAI.AttachmentError(npc.AIs, ai) is { } conflict)
 			{
 				actor.OutputHandler.Send(conflict);
+				return;
+			}
+			if (MudSharp.NPC.AI.AIControlledAI.AttachmentError(npc.AIs, ai) is { } agentConflict)
+			{
+				actor.OutputHandler.Send(agentConflict);
 				return;
 			}
 			if (ai is MudSharp.NPC.AI.MonsterAI && npc is INPC grouped &&

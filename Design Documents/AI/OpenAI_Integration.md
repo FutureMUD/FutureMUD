@@ -2,13 +2,17 @@
 
 ## Purpose
 
-FutureMUD uses OpenAI for builder description suggestions, configured GPT threads, FutureProg GPT requests, and AI Storytellers. The API key is read from the `GPT_Secret_Key` static configuration. Only implementors can explicitly view or edit this setting in game; other administrators see a red `Redacted for Security` placeholder. The key must never appear in ordinary request output, Discord alerts, or request logs. See [Static Configuration Security](../Core/Static_Configuration_Security.md).
+FutureMUD uses OpenAI for builder description suggestions, configured GPT threads, FutureProg GPT requests, AI Storytellers, and AI-controlled NPCs. The API key is read from the `GPT_Secret_Key` static configuration. Only implementors can explicitly view or edit this setting in game; other administrators see a red `Redacted for Security` placeholder. The key must never appear in ordinary request output, Discord alerts, or request logs. See [Static Configuration Security](../Core/Static_Configuration_Security.md).
 
 ## API and SDK
 
 The engine uses the official `OpenAI` .NET SDK and the Responses API for text generation. Builder description requests use low reasoning effort for a balance of latency and output quality. `GPT_DescSuggestion_Model` selects their model and defaults to `gpt-5.6-terra`; existing games can override that value. AI Storytellers also use Responses, with their own configured models and reasoning levels.
 
 The old `Microsoft.Extensions.AI` and `Microsoft.Extensions.AI.OpenAI` package references were unused and are intentionally absent. Keeping only the directly used official SDK avoids an unnecessary version constraint between the adapter and `OpenAI` packages.
+
+## AI-controlled NPCs
+
+An implementor configures a decision model, effort and spending limits per NPC tier with `ai agent policy`. The optional attention model screens ambient speech using a separate input, output and hourly allowance. Directed speech and an active conversation bypass classification. The runtime reserves the request allowance before sending, records returned usage and keeps the reservation when a submitted request has unknown usage. `ai agent usage <definition>` shows decision and attention totals since boot. The world service and each AI definition have independent activation switches. [Academy teacher builder commands](Academy_Teacher_Implementation_Plan.md)
 
 ## Request Lifecycle and Diagnostics
 

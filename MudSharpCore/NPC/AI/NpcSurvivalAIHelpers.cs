@@ -27,7 +27,7 @@ internal static class NpcSurvivalAIHelpers
 		       character.Effects.Any(x => x.IsBlockingEffect("general") || x.IsBlockingEffect("movement"));
 	}
 
-	private static double DrinkAmount(ICharacter character)
+	internal static double DrinkAmount(ICharacter character)
 	{
 		double amount = character.Gameworld.GetStaticDouble("DefaultAnimalDrinkAmount");
 		return amount > 0.0 ? amount : character.Gameworld.GetStaticDouble("DefaultSipAmount");

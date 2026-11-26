@@ -19,6 +19,10 @@
 		<RollForward>Major</RollForward>
 	</PropertyGroup>
 
+	<PropertyGroup Condition="'$(NpcAgentFixture)' == 'true'">
+		<DefineConstants>$(DefineConstants);NPC_AGENT_FIXTURE</DefineConstants>
+	</PropertyGroup>
+
   <ItemGroup>
 	<PackageReference Include="Konscious.Security.Cryptography.Argon2" Version="1.3.1" />
 	<PackageReference Include="Anthropic.SDK" Version="5.10.0" />

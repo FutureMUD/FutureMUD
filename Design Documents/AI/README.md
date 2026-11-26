@@ -10,9 +10,17 @@ Start with the master guides below. Outstanding designs are requirements or prop
 
 ## System contracts and guides
 
+- [Tiered thinking for embodied NPCs — appraisal, routine and reasoning](Tiered_NPC_Thinking.md)
+- [A lairing panther — testing perception, native needs and territorial behaviour below reasoning](Lair_Panther_Playtest.md)
+- [Academy teacher — implementation and in-game build plan](Academy_Teacher_Implementation_Plan.md)
 - [NPC templates, spawners and AI builder guide](../Builder%20Guides/NPC_Builder_Guide.md)
 - [Event System for AI and Hooks](Event_System_for_AI_and_Hooks.md)
 - [OpenAI Integration](OpenAI_Integration.md)
 - [Predator Hunting](Predator_Hunting.md)
+
+## Proposals
+
+- [AI-controlled NPCs — design, interfaces and builder commands](AI_Controlled_NPC_Proposal.md)
+- [Embodied NPCs — agendas, wakes, native tools and Responses integration](Embodied_NPC_Controller.md)
 
 [Documentation home](../README.md) · [Document roles and naming](../Documentation_Guide.md)

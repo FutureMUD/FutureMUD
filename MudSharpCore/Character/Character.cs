@@ -2205,6 +2205,7 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
 
     public void SilentAssumeControl(IController controller)
     {
+        MudSharp.NPC.AI.NpcAgentRuntime.Invalidate(this);
         if (IsPrimaryInstance)
         {
             SetFocusedInstance(null);
@@ -2311,6 +2312,7 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
 
     public void LoseControl(IController controller)
     {
+        MudSharp.NPC.AI.NpcAgentRuntime.Invalidate(this);
         if (OutputHandler == Controller.OutputHandler)
         {
             NonPlayerOutputHandler newHandler = new();
@@ -2473,6 +2475,7 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
 
     public virtual bool Quit(bool silent = false)
     {
+        MudSharp.NPC.AI.NpcAgentRuntime.Invalidate(this);
         RemoveAllEffects<IPossessedBodyEffect>(x => x.SourceTargetInstanceId == InstanceId, true);
         PossessionControlService.RemoveLiveBodyPossessionEffectsForTarget(this);
         if (IsPrimaryInstance)
@@ -2678,8 +2681,9 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
     {
         if (type == DescriptionType.Long)
         {
-            var description = Body.HowSeen(voyeur, proper, DescriptionType.Long, colour, flags) +
-                              (Controller != null ? Controller.LDescAdditionalTags : _noControllerTags);
+            var description = Body.HowSeen(voyeur, proper, DescriptionType.Long, colour, flags);
+            if (!flags.HasFlag(PerceiveIgnoreFlags.IgnoreInterfaceTags))
+                description += Controller != null ? Controller.LDescAdditionalTags : _noControllerTags;
 			var hum = MudSharp.Effects.Concrete.ItemPresentation.DescribeCarriedHum(this, voyeur);
 			return string.IsNullOrEmpty(hum) ? description : description + "\n" + hum;
         }

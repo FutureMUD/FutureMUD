@@ -8,6 +8,7 @@ namespace MudSharp.Database
     {
         partial void OnModelCreatingPartial(ModelBuilder modelBuilder)
         {
+			ConfigureNpcAgentStore(modelBuilder);
 			modelBuilder.Entity<NpcSkillPackage>(entity =>
 			{
 				entity.ToTable("NPCSkillPackages");

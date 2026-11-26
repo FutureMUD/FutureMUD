@@ -81,19 +81,22 @@ public class LookingForTracks : Effect, IActionEffect, ILDescSuffixEffect, IRemo
 
     Action<IPerceivable> IActionEffect.Action => _ => OnCompletionAction(CharacterOwner);
 
-    public void OnCompletionAction(ICharacter actor)
-    {
+    // Both the recurring player search and a single NPC search sample one locally detectable sign.
+    internal sealed record TrackSign(ITrack Track, Difficulty Visual, Difficulty Olfactory, Outcome Vision, Outcome Smell, IScentTrailEffect Scent);
 
+    internal static TrackSign FindSign(ICharacter actor, IEnumerable<ITrack> previousTracks,
+        IEnumerable<IScentTrailEffect> previousScents, bool useVision, bool useSmell)
+    {
         ICheck checkVision = actor.Gameworld.GetCheck(CheckType.SearchForTracksCheck);
         ICheck checkSmell = actor.Gameworld.GetCheck(CheckType.SearchForTracksByScentScheck);
 
-        Dictionary<Difficulty, CheckOutcome> visionResult = checkVision.CheckAgainstAllDifficulties(actor, Difficulty.Normal, null);
-        Dictionary<Difficulty, CheckOutcome> smellResult = checkSmell.CheckAgainstAllDifficulties(actor, Difficulty.Normal, null);
+        Dictionary<Difficulty, CheckOutcome> visionResult = useVision ? checkVision.CheckAgainstAllDifficulties(actor, Difficulty.Normal, null) : null;
+        Dictionary<Difficulty, CheckOutcome> smellResult = useSmell ? checkSmell.CheckAgainstAllDifficulties(actor, Difficulty.Normal, null) : null;
 
 		var spatialLocation = RouteSpatialService.Instance.GetEffectiveLocation(actor);
 		var trackSearchRadius = RouteSpatialConfiguration.FromGameworld(actor.Gameworld).ProximateDistanceMetres;
 		List<ITrack> tracks = actor.Location.Tracks
-                          .Except(_alreadyFoundTracks)
+                          .Except(previousTracks)
                           .Where(x => x.RoomLayer == actor.RoomLayer)
 		                  .Where(x => actor.Location.RouteDefinition is null ||
 		                              spatialLocation.RoutePositionMetres.HasValue &&
@@ -105,35 +108,45 @@ public class LookingForTracks : Effect, IActionEffect, ILDescSuffixEffect, IRemo
                            .Select(x => (Track: x, Visual: x.VisualTrackDifficulty(actor), Olfactory: x.OlfactoryTrackDifficulty(actor)))
                            .ToList();
         List<(ITrack Track, Difficulty Visual, Difficulty Olfactory)> successfulTracks = difficulties
-                               .Where(x => visionResult[x.Visual].IsPass() || smellResult[x.Olfactory].IsPass())
+                               .Where(x => (useVision && visionResult[x.Visual].IsPass()) || (useSmell && smellResult[x.Olfactory].IsPass()))
                                .ToList();
         List<IScentTrailEffect> scents = ApplicableScentTrails(
                 actor,
                 actor.Location.EffectsOfType<IScentTrailEffect>()
-                    .Except(_alreadyFoundScents))
+                    .Except(previousScents))
             .ToList();
         List<IScentTrailEffect> successfulScents = scents
-                                                   .Where(x => smellResult[x.ScentDifficulty(actor)].IsPass())
+                                                   .Where(x => useSmell && smellResult[x.ScentDifficulty(actor)].IsPass())
                                                    .ToList();
         if (successfulScents.Any() && (!successfulTracks.Any() || Constants.Random.Next(2) == 0))
+            return new(default, default, default, default, default, successfulScents.GetRandomElement());
+
+        var track = successfulTracks.GetRandomElement();
+        if (track.Track is null) return null;
+        return new(track.Track, track.Visual, track.Olfactory,
+            useVision ? visionResult[track.Visual].Outcome : Outcome.NotTested,
+            useSmell ? smellResult[track.Olfactory].Outcome : Outcome.NotTested, null);
+    }
+
+    public void OnCompletionAction(ICharacter actor)
+    {
+        var track = FindSign(actor, _alreadyFoundTracks, _alreadyFoundScents, true, true);
+        if (track?.Scent is { } scent)
         {
-            IScentTrailEffect scent = successfulScents.GetRandomElement();
             _alreadyFoundScents.Add(scent);
             actor.OutputHandler.Send($"You found a scent trail...\n...{scent.DescribeForTracksCommand(actor)}");
             return;
         }
 
-        (ITrack Track, Difficulty Visual, Difficulty Olfactory) track = successfulTracks.GetRandomElement();
-        if (track.Track is null)
+        if (track is null)
         {
             actor.OutputHandler.Send("You couldn't find any tracks, but you continue to search.");
             return;
         }
 
         _alreadyFoundTracks.Add(track.Track);
-
-        bool passedVisual = visionResult[track.Visual].IsPass();
-        bool passedSmell = smellResult[track.Olfactory].IsPass();
+        bool passedVisual = track.Vision.IsPass();
+        bool passedSmell = track.Smell.IsPass();
 
         StringBuilder sb = new();
         sb.AppendLine("You found a track...");
@@ -147,7 +160,7 @@ public class LookingForTracks : Effect, IActionEffect, ILDescSuffixEffect, IRemo
         {
             sb.AppendLine($"...It was left by a #5{character.Gender.GenderClass()} {character.Race.Name}#0.".SubstituteANSIColour());
             sb.AppendLine($"...You can smell that its exertion level was {track.Track.ExertionLevel.DescribeEnum()} at the time.");
-            if (smellResult[track.Olfactory].Outcome == Outcome.MajorPass)
+            if (track.Smell == Outcome.MajorPass)
             {
                 IDub dub = actor.Dubs.FirstOrDefault(x => x.Owner == character);
                 if (dub is not null)
@@ -156,7 +169,7 @@ public class LookingForTracks : Effect, IActionEffect, ILDescSuffixEffect, IRemo
                 }
             }
         }
-        else if (visionResult[track.Visual].Outcome == Outcome.MajorPass && character is not null)
+        else if (track.Vision == Outcome.MajorPass && character is not null)
         {
             sb.AppendLine($"...It was left by {character.Race.Name.A_An_RespectPlurals().ColourCharacter()}.");
         }

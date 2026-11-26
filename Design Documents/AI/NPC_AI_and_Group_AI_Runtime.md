@@ -13,6 +13,8 @@ This is the primary AI reference. The companion document [Event_System_for_AI_an
 
 `AnimalAI` and `MonsterAI` are sibling controllers under `CreatureAIBase : PathingAIBase`. Shared mechanics cover observation, movement, home/refuge, threat assessment and bounded pursuit; Animal retains ecology and Wildlife group policy, while Monster owns configurable motives and schedules independent of needs. See [Monster AI](./Monster_AI.md) for commands, stock profiles and persistence. Monster definitions require one primary creature controller and cannot participate in Wildlife groups; auxiliary AIs remain supported.
 
+The `aicontrolled` type supports an NPC with a builder-authored role, a room whitelist, granted reference documents, optional persistent memory and a per-instance spending allowance. An ordinary pathing AI can keep the character at its post while the conversational AI listens and speaks. [Build an academy teacher](Academy_Teacher_Implementation_Plan.md)
+
 ## Scope
 
 ### Session disposition memory

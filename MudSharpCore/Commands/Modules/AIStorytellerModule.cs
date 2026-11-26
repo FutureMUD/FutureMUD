@@ -54,7 +54,9 @@ You can use the following syntax:
 	#3aisr edit#0 - shows the currently edited document
 	#3aisr close#0 - closes the currently edited document
 	#3aisr show <id|name>#0 - shows a document
-	#3aisr set ...#0 - applies one of the document building commands";
+	#3aisr set ...#0 - applies one of the document building commands
+	#3aisr set npc allow|revoke <AI>#0 - grants or revokes a document for one AI-controlled NPC
+	#3aisr set npc list#0 - lists NPC definitions that can read the document";
 
     [PlayerCommand("AIStorytellerReference", "aistorytellerreference", "aisr")]
     [CommandPermission(PermissionLevel.SeniorAdmin)]

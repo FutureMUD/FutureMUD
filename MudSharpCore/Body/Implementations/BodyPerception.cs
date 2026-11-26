@@ -507,8 +507,8 @@ public partial class Body
                     (this as IHaveCharacteristics).ParseCharacteristics(
                         HowSeen(voyeur, proper, DescriptionType.Short, colour, flags), voyeur) + "'s";
             case DescriptionType.Long:
-                return DressLongDescription(voyeur,
-                    GetPositionDescription(voyeur, proper, colour, flags).Fullstop());
+                var position = GetPositionDescription(voyeur, proper, colour, flags).Fullstop();
+                return flags.HasFlag(PerceiveIgnoreFlags.IgnoreInterfaceTags) ? position : DressLongDescription(voyeur, position);
             case DescriptionType.Full:
                 return FullDescription(voyeur).SubstituteANSIColour().StripANSIColour(colour == false);
             default:

@@ -1,5 +1,7 @@
 ﻿using MudSharp.Construction;
+using MudSharp.Construction.Boundary;
 using MudSharp.Health;
+using MudSharp.NPC.AI;
 using MudSharp.RPG.Checks;
 
 namespace MudSharp.Effects.Concrete;
@@ -9,15 +11,20 @@ public class Watch : Effect, IRemoteObservationEffect, IScoreAddendumEffect
     public ICharacter CharacterOwner { get; set; }
     public string ExitDescription { get; set; }
     public IRoom RoomOwner { get; set; }
-    public IDoor Door { get; set; }
+    private readonly IRoomExit _watchedExit;
+
+    internal bool CanObserveThroughExit() =>
+        CharacterOwner.Location is { } origin && ReferenceEquals(origin.GetExitTo(RoomOwner, CharacterOwner), _watchedExit) &&
+        CharacterOwner.CanSee(origin, _watchedExit) &&
+        (_watchedExit.Exit.Door is not { IsOpen: false } door || door.CanSeeThrough(CharacterOwner.Body));
 
     public Watch(IRoom owner, ICharacter characterOwner, IFutureProg applicabilityProg = null) : base(owner,
         applicabilityProg)
     {
         RoomOwner = owner;
-        ExitDescription = characterOwner.Location.GetExitTo(owner, characterOwner).OutboundDirectionDescription;
+        _watchedExit = characterOwner.Location.GetExitTo(owner, characterOwner);
+        ExitDescription = _watchedExit.OutboundDirectionDescription;
         CharacterOwner = characterOwner;
-        Door = characterOwner.Location.GetExitTo(owner, characterOwner)?.Exit?.Door;
         RegisterEvents();
     }
 
@@ -38,11 +45,6 @@ public class Watch : Effect, IRemoteObservationEffect, IScoreAddendumEffect
         CharacterOwner.OnStateChanged += CharacterOwner_OnStateChanged;
         CharacterOwner.OnEngagedInMelee -= CharacterOwner_NoLongerValid;
         CharacterOwner.OnEngagedInMelee += CharacterOwner_NoLongerValid;
-        if (Door != null)
-        {
-            Door.OnRemovedFromExit -= Door_OnRemovedFromExit;
-            Door.OnRemovedFromExit += Door_OnRemovedFromExit;
-        }
     }
 
     protected void ReleaseEvents()
@@ -52,28 +54,19 @@ public class Watch : Effect, IRemoteObservationEffect, IScoreAddendumEffect
         CharacterOwner.OnMoved -= CharacterOwner_OnMoved;
         CharacterOwner.OnStateChanged -= CharacterOwner_OnStateChanged;
         CharacterOwner.OnEngagedInMelee -= CharacterOwner_NoLongerValid;
-        Door?.OnRemovedFromExit -= Door_OnRemovedFromExit;
-    }
-
-    private void Door_OnRemovedFromExit(IDoor door)
-    {
-        Door.OnRemovedFromExit -= Door_OnRemovedFromExit;
-        Door = null;
     }
 
     private void CharacterOwner_OnStateChanged(IPerceivable owner)
     {
         if (!CharacterState.Conscious.HasFlag(CharacterOwner.State))
         {
-            Owner.EffectsOfType<WatchMaster>().FirstOrDefault()?.RemoveSpiedRoom(RoomOwner);
-            Owner.RemoveEffect(this, true);
+            StopWatching();
         }
     }
 
     private void CharacterOwner_OnMoved(object sender, Movement.MoveEventArgs e)
     {
-        Owner.EffectsOfType<WatchMaster>().FirstOrDefault()?.RemoveSpiedRoom(RoomOwner);
-        Owner.RemoveEffect(this, true);
+        StopWatching();
     }
 
     protected override string SpecificEffectType => "Watch";
@@ -85,24 +78,31 @@ public class Watch : Effect, IRemoteObservationEffect, IScoreAddendumEffect
 
     private void CharacterOwner_NoLongerValid(IPerceivable owner)
     {
-        Owner.EffectsOfType<WatchMaster>().FirstOrDefault()?.RemoveSpiedRoom(RoomOwner);
-        Owner.RemoveEffect(this, true);
+        StopWatching();
+    }
+
+    private void StopWatching()
+    {
+        var master = CharacterOwner.EffectsOfType<WatchMaster>().FirstOrDefault(x => x.WatchEffects.Contains(this));
+        if (master is null) Owner.RemoveEffect(this, true);
+        else master.RemoveSpiedRoom(RoomOwner);
     }
 
     public override void RemovalEffect()
     {
         ReleaseEvents();
+        CharacterOwner.EffectsOfType<WatchMaster>().FirstOrDefault()?.DetachWatch(this);
     }
 
     public void HandleOutput(string text, ILocation location)
     {
-        if (CharacterOwner.EffectsOfType<WatchMaster>().All(x => x.WatchEffects.Contains(this)))
+        if (!CharacterOwner.EffectsOfType<WatchMaster>().Any(x => x.WatchEffects.Contains(this)))
         {
-            Owner.RemoveEffect(this);
+            Owner.RemoveEffect(this, true);
             return;
         }
 
-        if (Door?.IsOpen == false && !Door.CanSeeThrough(CharacterOwner.Body))
+        if (!CanObserveThroughExit())
         {
             return;
         }
@@ -112,17 +112,18 @@ public class Watch : Effect, IRemoteObservationEffect, IScoreAddendumEffect
 
 	public bool Observes(SpatialLocation source)
 	{
+		if (!ReferenceEquals(source.Room, RoomOwner)) return false;
 		if (source.Room.RouteDefinition is null)
 		{
 			return true;
 		}
 
-		if (!ReferenceEquals(source.Room, RoomOwner) || !source.RoutePositionMetres.HasValue)
+		if (!source.RoutePositionMetres.HasValue)
 		{
 			return false;
 		}
 
-		var watchedExit = RoomOwner.GetExitTo(CharacterOwner.Location, CharacterOwner);
+		var watchedExit = _watchedExit.Exit.RoomExitFor(RoomOwner);
 		if (watchedExit is null ||
 		    !RouteSpatialService.Instance.TryGetExitAnchor(watchedExit, RoomOwner, out var anchor))
 		{
@@ -144,20 +145,19 @@ public class Watch : Effect, IRemoteObservationEffect, IScoreAddendumEffect
 
     public void HandleOutput(IOutput output, ILocation location)
     {
-        if (CharacterOwner.EffectsOfType<WatchMaster>().All(x => x.WatchEffects.Contains(this)))
+        if (!CharacterOwner.EffectsOfType<WatchMaster>().Any(x => x.WatchEffects.Contains(this)))
         {
-            Owner.RemoveEffect(this);
+            Owner.RemoveEffect(this, true);
             return;
         }
 
-        if (Door?.IsOpen == false && !Door.CanSeeThrough(CharacterOwner.Body))
+        if (!CanObserveThroughExit())
         {
             return;
         }
 
         if (output is EmoteOutput eo)
         {
-            CharacterOwner.SeeTarget(eo.DefaultSource as IMortalPerceiver);
             if (output.Flags.HasFlag(OutputFlags.NoticeCheckRequired))
             {
                 EmoteOutput newEO = new(eo);
@@ -184,8 +184,17 @@ public class Watch : Effect, IRemoteObservationEffect, IScoreAddendumEffect
             }
         }
 
+        if (!output.Flags.HasFlag(OutputFlags.PurelyAudible) && output is IEmoteOutput { DefaultSource: IMortalPerceiver seen } &&
+            CharacterOwner.CanSee(seen))
+            CharacterOwner.SeeTarget(seen);
         CharacterOwner.OutputHandler.Send(new PrependOutputWrapper(output,
             $"[{location.HowSeen(CharacterOwner)} ({$"to {ExitDescription}".Colour(Telnet.Green)})]\r\n"));
+
+        if (!CharacterOwner.IsPlayerCharacter && !output.Flags.HasFlag(OutputFlags.PurelyAudible) &&
+            output is IEmoteOutput { DefaultSource: ICharacter source } && source.IsPlayerCharacter)
+        {
+            NpcAgentRuntime.ObservedWatch(CharacterOwner, this, source);
+        }
     }
 
     public bool ShowInScore => true;

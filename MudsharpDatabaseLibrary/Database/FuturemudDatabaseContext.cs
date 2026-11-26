@@ -48,6 +48,11 @@ namespace MudSharp.Database
         public virtual DbSet<AIStorytellerReferenceDocument> AIStorytellerReferenceDocuments { get; set; }
         public virtual DbSet<AIStorytellerSituation> AIStorytellerSituations { get; set; }
         public virtual DbSet<AIStorytellerCharacterMemory> AIStorytellerCharacterMemories { get; set; }
+        public virtual DbSet<NpcAgentDocumentGrant> NpcAgentDocumentGrants { get; set; }
+        public virtual DbSet<NpcAgentActivation> NpcAgentActivations { get; set; }
+        public virtual DbSet<NpcAgentWorldPolicy> NpcAgentWorldPolicies { get; set; }
+        public virtual DbSet<NpcAgentRequestReservation> NpcAgentRequestReservations { get; set; }
+        public virtual DbSet<NpcAgentMemory> NpcAgentMemories { get; set; }
         public virtual DbSet<AgricultureCropDefinition> AgricultureCropDefinitions { get; set; }
         public virtual DbSet<AgricultureField> AgricultureFields { get; set; }
         public virtual DbSet<AgricultureFieldCrop> AgricultureFieldCrops { get; set; }

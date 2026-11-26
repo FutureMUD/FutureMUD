@@ -76,6 +76,30 @@ ai npclist WorkshopGuardRoute
 
 The template should be Current, the live NPC should appear in both listings, and you should see it traverse the connected rooms. Inspect the test NPC from both ends. Avoid adding a second AI that wants to move the same NPC until the first route works. To pause the route during testing, edit this AI's `pathingenabled` prog to one that returns false, or use `ai remove WorkshopGuardRoute <live-npc>` for a single test instance. An NPC may first finish a move already in progress.
 
+## Give an NPC a conversation role
+
+Create a definition with `ai edit new aicontrolled AcademyHistoryTeacher`. Set its `role` and `voice`, add its lecture room with `ai set area add here`, and enable `attention direct`, `capability speak` and `capability wait` with `ai set <setting> on`. For a grounded teacher, a reference document editor grants each curriculum source with `aisr set npc allow AcademyHistoryTeacher`. Run `ai agent check AcademyHistoryTeacher` and try `ai agent preview AcademyHistoryTeacher When was the eastern gate sealed?` to see which passages match before spending tokens.
+
+An implementor sets the model and shared allowance under `ai agent policy`. Attach the definition with `npc set ai add AcademyHistoryTeacher` on the template revision, approve the revision and load it in the lecture room. Enable the definition with `ai set active on` and the world service with `ai agent policy active on`. A student can then use `tell teacher <question>`.
+
+Use `ai set memory character` and `ai set memory general` with `on` or `off` to choose what persists between visits. Each store has its own `limits` command. Direct questions bypass the optional ambient classifier. `ai typehelp aicontrolled` lists the attention, memory and budget settings. `ai agent status teacher` shows the last outcome for the live teacher, and `ai agent usage AcademyHistoryTeacher` shows how often the definition called each model.
+
+For a conversational teacher, include greetings and small talk in the role. The role controls how the teacher responds. The attention cue controls which remarks in the room merit a response. For example, set `ai set attention cue Answer greetings addressed to you by name and open history questions. Let students talk among themselves.` Enable `attention ambient speech` and `attention classifier` to use the cue. With `attention followup on`, the student can continue using `say` after the teacher replies. Grounded knowledge requires a source for historical claims. A greeting needs no passage.
+
+Use `ai agent help` to find the live diagnostics and `ai agent help policy` for model settings. The standard and featured decision tiers and the attention classifier each have their own reasoning effort. Use `default` to let the provider choose. If the teacher gives its configured fallback, inspect `ai agent status teacher` for the cause and `ai agent policy show` for the relevant model and allowance.
+
+To give a selected NPC initiative, configure its agenda, enable individual tools and choose how it wakes. Use `ai typehelp aicontrolled` for the setters and the [embodied NPC guide](../AI/Embodied_NPC_Controller.md) for a worked builder sequence. Start with a few actions and a long interval or speech-only wakes.
+
+Use `ai agent recall <npc>` to see the memories supplied on recent tiered turns. `ai agent mood <npc>` shows the perceived cue and appraised cause of an active mood. To enable deliberate lookup or a lasting personal impression, grant `recall_memory` or `remember_impression` with `ai set tools add` and configure the relevant memory store.
+
+A thinking profile lets the same NPC appraise background events, respond routinely to familiar situations and spend more on questions that need reasoning. Configure a mood vocabulary and event routes on the definition. Use `ai agent status <npc>` to see which level handled the last event and whether its plan survived an interruption. [Thinking profile commands and examples](../AI/Tiered_NPC_Thinking.md)
+
+To tune the NPC's personality, edit its definition and use `ai set prompt show routine` to read the full routine instructions. Use `ai set prompt routine` to edit that text in place or `ai set prompt reset routine` to restore the default. Use `ai set prompt` to list every editable section. [Instruction templates and placeholders](../AI/Tiered_NPC_Thinking.md#editing-what-a-level-is-told)
+
+For a class of independently controlled NPCs, enable `ai set attention peers on` for the instructor and each participating pupil. Grant the teacher `lesson` and a subject they know, then grant the learners `study`. Each learner decides whether to accept a particular offer. [Classroom setup and playtest](../AI/Academy_Classroom_Playtest.md)
+
+If an NPC stays silent, use `ai agent trace <npc>` first. Match the turn number to `ai agent messages <npc>` for the perceived speech and actual reply. Use `ai agent mood <npc>` and `ai agent plan <npc>` for the body's current state. On Debug builds, Senior Admins can toggle `debug mode` to watch the complete provider bodies and match them to a trace call number.
+
 ## Add a population spawner
 
 Use a separate test zone or count the manually loaded guard as part of the monitored population. The Simple strategy uses authored spawn rooms. The minimum is the refill threshold and the target is the number the spawner tries to reach after it triggers. For example, minimum two and target two will ask for one more NPC if the original test guard is still in the zone.

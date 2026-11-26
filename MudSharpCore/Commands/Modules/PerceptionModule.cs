@@ -1751,7 +1751,7 @@ The syntax is as follows:
         {
             if (actor.EffectsOfType<WatchMaster>().Any())
             {
-                actor.RemoveAllEffects(x => x.IsEffectType<WatchMaster>());
+                actor.RemoveAllEffects(x => x.IsEffectType<WatchMaster>(), true);
                 actor.OutputHandler.Send("You are no longer watching your surroundings.");
                 return;
             }
@@ -1796,7 +1796,7 @@ The syntax is as follows:
             return;
         }
 
-        actor.RemoveAllEffects(x => x.IsEffectType<WatchMaster>());
+        actor.RemoveAllEffects(x => x.IsEffectType<WatchMaster>(), true);
         WatchMaster effect = new(actor);
         actor.AddEffect(effect);
         foreach (IRoomExit exit in exits)

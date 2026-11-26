@@ -25,6 +25,7 @@ namespace MudSharp.Framework
         IgnoreLiquidsAndFlags = 4096,
         IgnorePositionInformationForLongDesc = 8192,
         IgnorePlanes = 16384,
+        IgnoreInterfaceTags = 32768, // Omit player, controller and administrator display tags from a character's scenic description
         TrueDescription = IgnoreSelf | IgnoreCanSee | IgnoreDisguises | IgnoreNamesSetting | IgnoreCorpse | IgnorePlanes
     }
 }

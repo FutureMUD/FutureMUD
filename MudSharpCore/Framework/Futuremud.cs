@@ -388,6 +388,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
                 MudSharp.Server.ExceptionReporter.Operation = "Game loop: Scheduler";
                 Scheduler.CheckSchedules();
                 foreach (var storyteller in AIStorytellers.ToArray()) storyteller.ProcessPendingWork();
+                NpcAgentRuntime.Process(this);
 				RecordLoopPhase(RuntimeLoopPhase.Scheduler, sw, collectPerformance, phaseAllocatedBefore);
                 if (sw.ElapsedMilliseconds > 250)
                 {

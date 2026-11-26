@@ -312,18 +312,18 @@ public partial class Character
 		dbchar.CurrentSignedLanguageId = CurrentSignedLanguage?.Id;
 		dbchar.CurrentSignedLanguageVarietyId = CurrentSignedLanguageVariety?.Id;
 
-        FMDB.Context.CharactersAccents.RemoveRange(dbchar.CharactersAccents);
+        var savedAccents = dbchar.CharactersAccents.ToDictionary(x => x.AccentId);
         foreach (KeyValuePair<IAccent, Difficulty> accent in _accents)
         {
-            CharacterAccent dbitem = new()
+            if (!savedAccents.Remove(accent.Key.Id, out var dbitem))
             {
-                Character = dbchar,
-                AccentId = accent.Key.Id,
-                Familiarity = (int)accent.Value,
-                IsPreferred = _preferredAccents.ContainsValue(accent.Key)
-            };
-            dbchar.CharactersAccents.Add(dbitem);
+                dbitem = new CharacterAccent { Character = dbchar, AccentId = accent.Key.Id };
+                dbchar.CharactersAccents.Add(dbitem);
+            }
+            dbitem.Familiarity = (int)accent.Value;
+            dbitem.IsPreferred = _preferredAccents.ContainsValue(accent.Key);
         }
+        FMDB.Context.CharactersAccents.RemoveRange(savedAccents.Values);
 
         FMDB.Context.CharactersLanguages.RemoveRange(dbchar.CharactersLanguages);
         foreach (ILanguage language in _languages)

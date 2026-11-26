@@ -12,6 +12,7 @@ using MudSharp.Body;
 using MudSharp.Body.Needs;
 using MudSharp.Body.Traits;
 using MudSharp.Body.Position.PositionStates;
+using MudSharp.Accounts;
 using MudSharp.Character;
 using MudSharp.Character.Heritage;
 using MudSharp.Combat;
@@ -586,6 +587,39 @@ public class PredatorHuntingTests
 		f.World.Setup(x => x.TryGetCharacter(20, true)).Returns(f.Target.Object);
 		var restored = (AnimalHuntEffect)Effect.LoadEffect(saved, f.Actor.Object);
 		Assert.IsNull(restored.Target, "A recycled identity cannot be mistaken for the prey instance selected by the model.");
+	}
+
+	[TestMethod]
+	public void AlwaysPursueHunter_FollowsFleeingPreyOnlyWithinCurrentEmbodiedTerritory()
+	{
+		var f = new Fixture();
+		var controller = (AIControlledAI)Activator.CreateInstance(typeof(AIControlledAI), nonPublic: true)!;
+		controller.Id = 42;
+		typeof(AIControlledAI).GetField("_isActive", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(controller, true);
+		typeof(AIControlledAI).GetField("<EmbodiedEnabled>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(controller, true);
+		var tools = (HashSet<string>)typeof(AIControlledAI).GetField("_embodiedTools", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(controller)!;
+		tools.Add("hunt");
+		var rooms = (HashSet<long>)typeof(AIControlledAI).GetField("_allowedRoomIds", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(controller)!;
+		rooms.UnionWith([7, 8]);
+		f.Actor.As<INPC>().SetupGet(x => x.AIs).Returns([f.Ai, controller]);
+		f.Actor.SetupGet(x => x.InstanceId).Returns(100);
+		f.Actor.SetupGet(x => x.PermissionLevel).Returns(PermissionLevel.NPC);
+		f.Actor.SetupGet(x => x.CombatSettings.PursuitMode).Returns(PursuitMode.AlwaysPursue);
+		IRoom targetRoom = f.Room.Object;
+		f.Target.SetupGet(x => x.Location).Returns(() => targetRoom);
+		f.Target.SetupGet(x => x.Race.BaseBody.Name).Returns("Quadruped Base");
+		f.World.SetupGet(x => x.BodyPrototypes).Returns(new All<IBodyPrototype>());
+		f.World.Setup(x => x.TryGetCharacter(20, true)).Returns(f.Target.Object);
+		NpcAgentRuntime.For(f.World.Object).GetType().GetField("_policy", BindingFlags.Instance | BindingFlags.NonPublic)!
+			.SetValue(NpcAgentRuntime.For(f.World.Object), new NpcAgentWorldPolicy { IsActive = true });
+		var hunt = new AnimalHuntEffect(f.Actor.Object, f.Ai, f.Target.Object, controller.Id, new HashSet<long> { 7, 8 });
+		f.Actor.Setup(x => x.EffectsOfType<CreaturePursuitEffect>()).Returns([hunt]);
+		targetRoom = Mock.Of<IRoom>(x => x.Id == 99);
+
+		Assert.IsTrue(FleeMove.CanPursuerFollowFleeingTarget(f.Actor.Object, f.Target.Object, 8),
+			"An AlwaysPursue hunter may follow the fleeing prey through a granted room even after losing sight of it.");
+		Assert.IsFalse(FleeMove.CanPursuerFollowFleeingTarget(f.Actor.Object, f.Target.Object, 99),
+			"The native pursuit hook must not carry the hunter beyond its currently granted rooms.");
 	}
 
 	[TestMethod]

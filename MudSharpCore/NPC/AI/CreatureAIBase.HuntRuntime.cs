@@ -79,6 +79,10 @@ public abstract partial class CreatureAIBase
 		       ?.AllowedRoomIds.Contains(roomId) == true;
 	}
 
+	internal bool CanEmbodiedHuntPursueInto(ICharacter actor, CreaturePursuitEffect hunt, ICharacter prey, long roomId) =>
+		hunt.EmbodiedControllerId != 0 && hunt.TargetId == prey.Id && ReferenceEquals(hunt.Target, prey) &&
+		EmbodiedHuntAuthorityCurrent(actor, hunt) && HuntRoomAllowed(actor, hunt, roomId);
+
 	private static IReadOnlySet<long>? CurrentEmbodiedHuntRooms(ICharacter actor, CreaturePursuitEffect hunt)
 	{
 		if (hunt.EmbodiedAllowedRooms is null) return null;

@@ -3,6 +3,7 @@ using MudSharp.Body.Position.PositionStates;
 using MudSharp.Construction.Boundary;
 using MudSharp.Effects.Concrete;
 using MudSharp.Movement;
+using MudSharp.NPC.AI;
 using MudSharp.RPG.Checks;
 
 #nullable enable
@@ -18,6 +19,14 @@ public class FleeMove : CombatMoveBase
 
     /// <summary>Optional execution-time validation for a scoped flee destination.</summary>
     public Func<long, bool>? CanEnterRoom { get; init; }
+
+	internal static bool CanPursuerFollowFleeingTarget(ICharacter pursuer, ICharacter fleeingTarget, long destinationRoomId)
+	{
+		var hunt = pursuer.EffectsOfType<CreaturePursuitEffect>()
+			.FirstOrDefault(x => x.EmbodiedControllerId != 0 && x.TargetId == fleeingTarget.Id);
+		return hunt is null || hunt.Ai is CreatureAIBase huntAi &&
+		       huntAi.CanEmbodiedHuntPursueInto(pursuer, hunt, fleeingTarget, destinationRoomId);
+	}
 
     public override double BaseDelay => Gameworld.GetStaticDouble("FleeMoveBaseDelay");
 
@@ -327,6 +336,8 @@ public class FleeMove : CombatMoveBase
                 {
                     continue;
                 }
+
+				if (!CanPursuerFollowFleeingTarget(pursuer, Assailant, exit.Destination.Id)) continue;
 
                 pursuer.Move(exit, new Emote($"in pursuit of $0", pursuer, Assailant));
             }

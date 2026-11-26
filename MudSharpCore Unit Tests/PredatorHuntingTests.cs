@@ -594,6 +594,7 @@ public class PredatorHuntingTests
 	public void AlwaysPursueHunter_FollowsFleeingPreyOnlyWithinCurrentEmbodiedTerritory()
 	{
 		var f = new Fixture();
+		f.Ai.Hunting.EmbodiedControl = true;
 		var controller = (AIControlledAI)Activator.CreateInstance(typeof(AIControlledAI), nonPublic: true)!;
 		controller.Id = 42;
 		typeof(AIControlledAI).GetField("_isActive", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(controller, true);

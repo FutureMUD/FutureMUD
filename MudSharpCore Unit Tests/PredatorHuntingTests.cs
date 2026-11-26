@@ -29,6 +29,7 @@ using MudSharp.GameItems.Interfaces;
 using MudSharp.Health;
 using MudSharp.NPC.AI;
 using MudSharp.Movement;
+using MudSharp.NPC;
 using MudSharp.PerceptionEngine;
 using MudSharp.Traps;
 using MudSharp.Work.Crafts;

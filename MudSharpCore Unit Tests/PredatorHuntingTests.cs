@@ -385,6 +385,18 @@ public class PredatorHuntingTests
 	}
 
 	[TestMethod]
+	[DataRow(EventType.LeaveCombat)]
+	[DataRow(EventType.TenSecondTick)]
+	[DataRow(EventType.MinuteTick)]
+	public void DelegatedAnimal_YieldsOrdinaryEcologyEventsAfterTheHunt(EventType type)
+	{
+		var f = new Fixture();
+		f.Ai.Hunting.EmbodiedControl = true;
+		Assert.IsFalse(f.Ai.HandleEvent(type, f.Actor.Object));
+		f.Actor.Verify(x => x.Eat(It.IsAny<ICorpse>(), It.IsAny<double>(), It.IsAny<MudSharp.PerceptionEngine.IEmote>()), Times.Never);
+	}
+
+	[TestMethod]
 	public void EmbodiedHunting_LeavesAcquisitionAndCorpseFeedingToTheController()
 	{
 		var f = new Fixture();

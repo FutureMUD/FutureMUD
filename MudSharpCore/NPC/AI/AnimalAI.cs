@@ -1378,10 +1378,13 @@ public partial class AnimalAI : CreatureAIBase
 		if (activeHunt is not null && type.In(EventType.FiveSecondTick, EventType.LayerChangeBlockExpired,
 			EventType.CommandDelayExpired, EventType.CharacterStopMovementClosedDoor)) return true;
 
+		// In delegated mode this AnimalAI operates the native pursuit selected by the controller.
+		// Ordinary ecology handlers (including immediate corpse feeding after combat) must yield.
+		if (Hunting.EmbodiedControl) return false;
+
 		if (type == EventType.CharacterDiesWitness)
 		{
-			if (!Hunting.EmbodiedControl)
-				FeedingStrategyHandler.HandleWitnessedDeath(this, ch, (ICharacter)arguments[0]);
+			FeedingStrategyHandler.HandleWitnessedDeath(this, ch, (ICharacter)arguments[0]);
 			return false;
 		}
 

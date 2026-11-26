@@ -4,7 +4,7 @@ AnimalAI can delegate prey selection to an opt-in AI Controlled NPC while retain
 
 ## Setup
 
-Configure the AnimalAI attached to the same NPC:
+In embodied mode the attached AnimalAI executes the pursuit chosen by the controller and yields its ordinary autonomous ecology decisions, including feeding, wandering and responding to visitors outside that pursuit. The body still metabolises normally. Configure the AnimalAI attached to the same NPC:
 
 ```text
 ai set hunting on

@@ -1,5 +1,12 @@
 #nullable enable
+using MudSharp.Body;
 using MudSharp.Body.Needs;
+using MudSharp.Commands.Modules;
+using MudSharp.Construction;
+using MudSharp.Effects;
+using MudSharp.GameItems.Prototypes;
+using MudSharp.Movement;
+using MudSharp.Work.Foraging;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Interfaces;
 
@@ -7,6 +14,86 @@ namespace MudSharp.NPC.AI;
 
 internal sealed partial class NpcEmbodiedTools
 {
+	// These are builder-authored directions, never a live inventory of a distant room.
+	internal static object? KnownResourceView(AIControlledAI ai, ICharacter npc) =>
+		ai.KnownResources.Count == 0 ? null : ai.KnownResources.Where(x => ai.AllowedRoomIds.Contains(x.RoomId))
+			.Select(x => new { purpose = x.Purpose, landmark = x.Landmark, here = x.RoomId == npc.Location?.Id }).ToArray();
+
+	private sealed record LocalYield(SpatialLocation Site, IForagableProfile Profile, string Type);
+	private sealed class ForageFinding(ICharacter actor, AIControlledAI mind, bool found) : Effect(actor)
+	{
+		protected override string SpecificEffectType => "NpcForageFinding";
+		internal AIControlledAI Mind { get; } = mind;
+		internal string Result { get; } = found ? "You found something while foraging." : "Your forage search turned up nothing.";
+		public override string Describe(IPerceiver voyeur) => Result;
+	}
+
+	private bool CanGatherHere() => _npc.Combat is null && _npc.Movement is null && _npc.RoomLayer == RoomLayer.GroundLevel &&
+		!_npc.CombinedEffectsOfType<IEffect>().Any(x => x.IsBlockingEffect("general"));
+
+	private void ObserveLocalYields()
+	{
+		if ((!Grants("graze") && !Grants("forage")) || !CanControlHere() || !CanGatherHere() ||
+		    _npc.Location.ForagableProfile is not { } profile) return;
+		var site = RouteSpatialService.Instance.GetEffectiveLocation(_npc);
+		void Offer(string tool, IEnumerable<string> types)
+		{
+			foreach (var type in types.Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).Take(_routine ? 4 : 8))
+				Add(tool, type, new LocalYield(site, profile, type), "local yield");
+		}
+		if (Grants("graze")) Offer("graze", _npc.Race.EdibleForagableYields.Select(x => x.YieldType).Where(CanBrowse));
+		if (Grants("forage") && CanSearch()) Offer("forage", FoodForageTypes(profile));
+	}
+
+	// Yield names are public through the native forage command. Selection progs run only for a real search.
+	private IEnumerable<string> FoodForageTypes(IForagableProfile profile) =>
+		profile.Foragables.Where(x => x.ItemProto is { } proto && proto.IsItemType<IEdiblePrototype>() &&
+			_npc.Race.CanEatFoodMaterial(proto.Material))
+			.SelectMany(x => x.ForagableTypes).Where(x => !string.IsNullOrWhiteSpace(x))
+			.Select(x => x.ToLowerInvariant()).Where(profile.MaximumYieldPoints.ContainsKey);
+
+	private bool CanSearch() => !_npc.AffectedBy<IHideEffect>() && _npc.CanPerformManualAction(out _);
+
+	private bool CanBrowse(string type)
+	{
+		if (!_npc.Race.CanEatForagableYield(type) || !_npc.Location.TryPeekForagableYield(type, out double stock) || stock <= 0) return false;
+		var bite = _npc.Race.BiteYield(type);
+		return double.IsFinite(bite) && bite > 0;
+	}
+
+	private bool CanUseYield(string tool, LocalYield yield)
+	{
+		if (!CanGatherHere() || !ReferenceEquals(_npc.Location.ForagableProfile, yield.Profile) ||
+		    RouteSpatialService.Instance.GetEffectiveLocation(_npc) != yield.Site) return false;
+		return tool switch
+		{
+			"graze" => CanBrowse(yield.Type),
+			"forage" => CanSearch() && FoodForageTypes(yield.Profile).Contains(yield.Type, StringComparer.OrdinalIgnoreCase),
+			_ => false
+		};
+	}
+
+	private NpcToolOutcome UseYield(string tool, Target target)
+	{
+		if (target.Kind != tool || target.Entity is not LocalYield yield || !CanUseYield(tool, yield))
+			return NpcToolOutcome.Refused("That yield is no longer available here.");
+		if (tool == "graze")
+		{
+			var (success, reason) = _npc.Eat(yield.Type, 1.0, null);
+			return success ? NpcToolOutcome.Success("Grazed a portion.") : NpcToolOutcome.Refused(reason.RawText());
+		}
+		bool StillAllowed() => NpcAgentRuntime.MayUseEmbodiedTool(_npc, _ai, "forage", _routine) &&
+			CommandExecutionAuthority.IsCurrent(_npc, false) && CanUseYield("forage", yield);
+		void Completed(bool found)
+		{
+			_npc.RemoveAllEffects<ForageFinding>();
+			_npc.AddEffect(new ForageFinding(_npc, _ai, found), TimeSpan.FromMinutes(3));
+		}
+		return GameModule.BeginForage(_npc, yield.Type, null, null, StillAllowed, Completed)
+			? NpcToolOutcome.Success("Started foraging. Check the result and your surroundings after the search finishes.")
+			: NpcToolOutcome.Refused("You could not begin foraging here.");
+	}
+
 	internal static object? PerceivedNeeds(ICharacter npc)
 	{
 		if (npc.NeedsModel is not { NeedsSave: true } needs) return null;

@@ -15,6 +15,9 @@ using MudSharp.RPG.Checks;
 using MudSharp.Body.Position;
 using MudSharp.Body.Position.PositionStates;
 using MudSharp.Character;
+using MudSharp.Character.Heritage;
+using MudSharp.GameItems.Prototypes;
+using MudSharp.Work.Foraging;
 using MudSharp.Combat;
 using MudSharp.Commands.Modules;
 using MudSharp.Construction;
@@ -39,6 +42,81 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public sealed class NpcEmbodiedToolsTests
 {
+	[TestMethod]
+	public void NativeMovementBlock_LeavesExitVisibleAndWithholdsMoveUntilTheActivityFinishes()
+	{
+		var (ai, npc, room) = ReadyFixture();
+		ConfiguredToolSet(ai).Add("move");
+		var exit = new Mock<IRoomExit> { DefaultValue = DefaultValue.Mock };
+		exit.SetupGet(x => x.Destination.Id).Returns(18);
+		exit.Setup(x => x.DescribeFor(npc.Object, true)).Returns("east");
+		room.Setup(x => x.ExitsFor(npc.Object, false)).Returns([exit.Object]);
+		AllowedRoomSet(ai).Add(18);
+		var activity = new Mock<IEffect>();
+		activity.Setup(x => x.IsBlockingEffect("movement")).Returns(true);
+		npc.Setup(x => x.CombinedEffectsOfType<IEffect>()).Returns([activity.Object]);
+		var observation = NpcEmbodiedTools.Observe(ai, npc.Object, null, new NpcAgentReferences());
+		var scene = JsonSerializer.SerializeToElement(observation.View);
+		Assert.IsTrue(scene.GetProperty("movement_blocked_by_activity").GetBoolean());
+		Assert.IsTrue(scene.GetProperty("targets").EnumerateArray().Any(x => x.GetProperty("type").GetString() == "exit"));
+		Assert.DoesNotContain("move", observation.Available);
+		npc.Setup(x => x.CombinedEffectsOfType<IEffect>()).Returns([]);
+		Assert.Contains("move", observation.Available);
+	}
+
+	[TestMethod]
+	public void GrazingOffer_UsesLocalRaceYieldAndRefusesADepletedBite()
+	{
+		var (ai, npc, room) = ReadyFixture();
+		ConfiguredToolSet(ai).Add("graze");
+		var race = new Mock<IRace>();
+		race.SetupGet(x => x.EdibleForagableYields).Returns([new EdibleForagableYield { YieldType = "grass" }]);
+		race.Setup(x => x.CanEatForagableYield("grass")).Returns(true);
+		race.Setup(x => x.BiteYield("grass")).Returns(0.5);
+		npc.SetupGet(x => x.Race).Returns(race.Object);
+		room.SetupGet(x => x.ForagableProfile).Returns(Mock.Of<IForagableProfile>());
+		double stock = 1.0;
+		room.Setup(x => x.TryPeekForagableYield("grass", out stock)).Returns(true);
+		var tools = NpcEmbodiedTools.Observe(ai, npc.Object, null, new NpcAgentReferences());
+		Assert.Contains("graze", tools.Available);
+		var target = JsonSerializer.SerializeToElement(tools.View).GetProperty("targets").EnumerateArray()
+			.Single(x => x.GetProperty("type").GetString() == "graze").GetProperty("handle").GetString()!;
+		double depleted = 0;
+		room.Setup(x => x.TryPeekForagableYield("grass", out depleted)).Returns(true);
+		Assert.IsFalse(tools.Execute("graze", target, "").Succeeded);
+		npc.Verify(x => x.Eat("grass", 1.0, null), Times.Never);
+	}
+
+	[TestMethod]
+	public void ForagingOffer_IncludesPreparedFoodAndRechecksBodyDiet()
+	{
+		var (ai, npc, room) = ReadyFixture();
+		PhysicalManipulationTestHelper.SetUpUsableHands(npc, Mock.Get(npc.Object.Body));
+		ConfiguredToolSet(ai).Add("forage");
+		var material = Mock.Of<ISolid>();
+		var proto = new Mock<IGameItemProto>();
+		proto.SetupGet(x => x.Material).Returns(material);
+		proto.Setup(x => x.IsItemType<IEdiblePrototype>()).Returns(true);
+		var output = new Mock<IForagable>();
+		output.SetupGet(x => x.ItemProto).Returns(proto.Object);
+		output.SetupGet(x => x.ForagableTypes).Returns(["fruit"]);
+		var profile = new Mock<IForagableProfile>();
+		profile.SetupGet(x => x.MaximumYieldPoints).Returns(new Dictionary<string, double> { ["fruit"] = 2 });
+		profile.SetupGet(x => x.Foragables).Returns([output.Object]);
+		room.SetupGet(x => x.ForagableProfile).Returns(profile.Object);
+		var permitted = true;
+		var race = new Mock<IRace>();
+		race.Setup(x => x.CanEatFoodMaterial(material)).Returns(() => permitted);
+		npc.SetupGet(x => x.Race).Returns(race.Object);
+		var tools = NpcEmbodiedTools.Observe(ai, npc.Object, null, new NpcAgentReferences());
+		Assert.Contains("forage", tools.Available);
+		var target = JsonSerializer.SerializeToElement(tools.View).GetProperty("targets").EnumerateArray()
+			.Single(x => x.GetProperty("type").GetString() == "forage").GetProperty("handle").GetString()!;
+		permitted = false;
+		Assert.IsFalse(tools.Execute("forage", target, "").Succeeded);
+		npc.Verify(x => x.AddEffect(It.IsAny<IEffect>(), It.IsAny<TimeSpan>()), Times.Never);
+	}
+
 	[TestMethod]
 	public void GrantedMemoryTools_AreNeverOfferedAsPhysicalWorldActions()
 	{
@@ -408,6 +486,7 @@ public sealed class NpcEmbodiedToolsTests
 		Assert.AreEqual("That action is not currently available.", refusal.Message);
 		const string prior = "Unconfirmed get. Inspect the current world before acting again.";
 		Assert.AreEqual(prior, NpcAgentRuntime.ReceiptAfterTool("inspect", refusal, prior));
+		Assert.AreEqual(refusal.Message, NpcAgentRuntime.ReceiptAfterTool("get", refusal, prior));
 		var refreshed = NpcToolOutcome.Success("Private inventory description");
 		Assert.AreEqual("inspect completed", NpcAgentRuntime.ReceiptAfterTool("inspect", refreshed, prior));
 	}

@@ -25,7 +25,7 @@ internal sealed class NpcEmbodiedProtocol
 		"move" or "position" => "movement",
 		"open" or "get" or "put" or "give" or "drop" => "objects",
 		"warn" or "engage" or "truce" or "stand_down" or "combat_status" or "list_strategies" or "set_strategy" or "switch_target" => "combat",
-		"eat" or "drink" => "sustenance",
+		"eat" or "drink" or "graze" or "forage" => "sustenance",
 		"emote" or "speak" => "communication",
 		"curriculum" or "lesson" or "study" => "knowledge",
 		"callback" => "integrations",
@@ -58,6 +58,8 @@ internal sealed class NpcEmbodiedProtocol
 		"put" => "Place one whole held item in a reachable container. Use the target and destination handles from the same inventory_transfers entry.",
 		"drop" => "Set one whole held item down here. Use its target handle from inventory_transfers.",
 		"get" => "Try to pick up the selected reachable item.",
+		"graze" => "Eat one bite of an offered local grazing yield directly.",
+		"forage" => "Begin a native search for food in an offered local yield category. It takes time and may fail. Check last_forage and the actual food on a later wake.",
 		"eat" => "Take one ordinary bite from the selected food or edible remains. Choose a target marked eat.",
 		"drink" => "Take one ordinary drink from the selected open vessel. Choose a target marked drink.",
 		"emote" => "Supply a brief third-person verb phrase describing a visible gesture, e.g. 'lifts its head'. The game prefixes your appearance; omit the subject.",
@@ -83,7 +85,7 @@ internal sealed class NpcEmbodiedProtocol
 		["type"] = "string", ["enum"] = new JsonArray(values.Distinct().Select(x => (JsonNode?)JsonValue.Create(x)).ToArray())
 	};
 
-	private JsonObject Schema(string name, string[] groups, bool personal, bool general, string level)
+	private JsonObject Schema(string name, string[] groups, bool personal, bool general, string level, IEnumerable<string>? targets = null)
 	{
 		var fields = new JsonObject { ["ticket"] = Choice([_ticket]) };
 		if (name == "appraise")
@@ -163,6 +165,7 @@ internal sealed class NpcEmbodiedProtocol
 				default: fields["target"] = Field("string"); break;
 			}
 		}
+		if (targets is not null) fields["target"] = Choice(targets);
 		_offered.Add(name, fields);
 		return new JsonObject
 		{
@@ -175,7 +178,8 @@ internal sealed class NpcEmbodiedProtocol
 
 	public BinaryData Prepare(string model, string effort, int maxOutput, string instructions, string observation,
 		IReadOnlyCollection<string> available, bool personal, bool general, string level = "legacy",
-		IReadOnlyCollection<string>? moods = null, bool routineEnabled = true, bool reasoningEnabled = true, bool appraisalHasVisitor = false)
+		IReadOnlyCollection<string>? moods = null, bool routineEnabled = true, bool reasoningEnabled = true, bool appraisalHasVisitor = false,
+		Func<string, IEnumerable<string>?>? targetChoices = null)
 	{
 		if (!CanContinue) throw new InvalidOperationException("Tool round limit");
 		if (level is not ("legacy" or "appraisal" or "routine" or "reasoning"))
@@ -201,7 +205,7 @@ internal sealed class NpcEmbodiedProtocol
 		{
 			if (level == "routine" || name is "appraise" or "escalate" or "plan" ||
 			    enabledTools.Length <= 3 || name is "wait" or "speak" || _loaded.Contains(Group(name)))
-				tools.Add(Schema(name, groups, personal, general, level));
+				tools.Add(Schema(name, groups, personal, general, level, targetChoices?.Invoke(name)));
 		}
 		var remaining = level is "appraisal" or "routine" ? Array.Empty<string>() :
 			groups.Where(g => available.Any(n => Group(n) == g && !_offered.ContainsKey(n))).ToArray();

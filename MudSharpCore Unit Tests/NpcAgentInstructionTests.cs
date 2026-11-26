@@ -30,6 +30,32 @@ public class NpcAgentInstructionTests
 		XElement.Parse((string)typeof(AIControlledAI).GetMethod("SaveToXml", Private)!.Invoke(ai, null)!);
 
 	[TestMethod]
+	public void KnownResourceDirections_RequireAllowedRoomAndSurviveReloadUntilAreaIsRemoved()
+	{
+		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock }.Object;
+		var actor = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock };
+		actor.SetupGet(x => x.Location.Id).Returns(17);
+		actor.SetupGet(x => x.Location.Name).Returns("Willow Pool");
+		var ai = Definition(world, new XElement("AIControlled"));
+		Assert.IsEmpty(ai.KnownResources);
+		Assert.IsFalse(ai.BuildingCommand(actor.Object, new StringStack("resource add water here North of the den")));
+		Assert.IsTrue(ai.BuildingCommand(actor.Object, new StringStack("area add here")));
+		Assert.IsTrue(ai.BuildingCommand(actor.Object, new StringStack("resource add water here The old spring")));
+		Assert.IsTrue(ai.BuildingCommand(actor.Object, new StringStack("resource add water here North of the den")));
+		var copy = Definition(world, Save(ai));
+		CollectionAssert.AreEqual(new[] { new NpcResourceLandmark(17, "water", "North of the den") },
+			new System.Collections.Generic.List<NpcResourceLandmark>(copy.KnownResources));
+		var view = System.Text.Json.JsonSerializer.SerializeToElement(NpcEmbodiedTools.KnownResourceView(copy, actor.Object));
+		Assert.IsTrue(view[0].GetProperty("here").GetBoolean());
+		actor.SetupGet(x => x.Location.Id).Returns(18);
+		view = System.Text.Json.JsonSerializer.SerializeToElement(NpcEmbodiedTools.KnownResourceView(copy, actor.Object));
+		Assert.IsFalse(view[0].GetProperty("here").GetBoolean());
+		actor.SetupGet(x => x.Location.Id).Returns(17);
+		Assert.IsTrue(copy.BuildingCommand(actor.Object, new StringStack("area remove here")));
+		Assert.IsEmpty(Definition(world, Save(copy)).KnownResources);
+	}
+
+	[TestMethod]
 	public void BuilderOverrides_ReplaceWholeTemplates_SurviveReloadAndResetIndependently()
 	{
 		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock }.Object;

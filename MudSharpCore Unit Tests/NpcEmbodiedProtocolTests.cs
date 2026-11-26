@@ -34,6 +34,23 @@ public class NpcEmbodiedProtocolTests
 			arguments = JsonSerializer.Serialize(args) } } });
 
 	[TestMethod]
+	[DataRow("move", "North", false)]
+	[DataRow("eat", "scene-4", false)]
+	[DataRow("move", "scene-5", true)]
+	public void MovementAndFoodSchemas_OnlyAcceptHandlesFromThisObservation(string tool, string target, bool allowed)
+	{
+		var protocol = new NpcEmbodiedProtocol();
+		var request = JsonSerializer.Deserialize<JsonElement>(protocol.Prepare("fixture", "default", 128, "", "",
+			["move", "eat"], false, false, "routine", targetChoices: name => name switch
+			{
+				"move" => ["scene-4", "scene-5"], "eat" => ["scene-6"], _ => null
+			}).ToMemory().Span);
+		var call = Function(request, tool);
+		var result = protocol.Consume(Reply("choice", tool, new { ticket = Ticket(call), target }));
+		Assert.AreEqual(allowed, result is not null);
+	}
+
+	[TestMethod]
 	public void CombatTools_OnlyConsumeKnownStancesAndRequireExplicitTargetHandles()
 	{
 		var run = new NpcEmbodiedProtocol();

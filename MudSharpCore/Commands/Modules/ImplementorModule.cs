@@ -403,7 +403,7 @@ The syntax is:
 	#3wildlife [here|<npc id>] [prey id]#0 - reports live AnimalAI state and an optional prey assessment
 	#3monster [here|<npc id>] [target id]#0 - reports Monster AI motives, activity, pursuit and combat setup
 	#3wildlife hungry <npc id>#0 - makes a loaded wildlife NPC hungry for deterministic feeding and pack-hunt tests
-	#3npcneeds <local NPC> [starving|satiated|quenched]#0 - inspect needs or set one native satiation level
+	#3npcneeds <local NPC> [starving|satiated|thirsty|quenched]#0 - inspect needs or set one native satiation level
 	#3wildlife group <group id>#0 - reports a wildlife group's activity, candidate and threat-filter state
 	#3cleartraps#0 - permanently deletes every installed trap and cancels its delayed payloads after confirmation
 	#3weatherstats <controller> [years <n>] [burnin <n>] [seed <n>] [file <basename>]#0 - runs a non-destructive Monte Carlo weather analysis and writes multiple CSVs", AutoHelp.HelpArgOrNoArg)]
@@ -1363,9 +1363,9 @@ The syntax is:
 		var target = command.PopSpeech();
 		var choice = command.PopForSwitch();
 		if (string.IsNullOrWhiteSpace(target) || !command.IsFinished ||
-		    choice is not ("" or "starving" or "satiated" or "quenched"))
+		    choice is not ("" or "starving" or "satiated" or "thirsty" or "quenched"))
 		{
-			actor.OutputHandler.Send("Use impdebug npcneeds <local NPC> [starving|satiated|quenched].");
+			actor.OutputHandler.Send("Use impdebug npcneeds <local NPC> [starving|satiated|thirsty|quenched].");
 			return;
 		}
 		if (actor.TargetActor(target) is not INPC npc || npc.Location != actor.Location ||
@@ -1382,28 +1382,28 @@ The syntax is:
 			actor.OutputHandler.Send($"{npc.HowSeen(actor, true)}: {before.ColourValue()}");
 			return;
 		}
-		var quench = choice == "quenched";
+		var adjustingThirst = choice is "thirsty" or "quenched";
 		var multipliers = needs.GetFulfilmentMultipliers();
-		var multiplier = quench ? multipliers.Thirst : multipliers.Hunger;
+		var multiplier = adjustingThirst ? multipliers.Thirst : multipliers.Hunger;
 		if (!double.IsFinite(multiplier) || multiplier <= 0 ||
-		    quench && needs.ModelName == ActiveNoThirstNeedsModel.ModelNameValue)
+		    adjustingThirst && needs.ModelName == ActiveNoThirstNeedsModel.ModelNameValue)
 		{
 			actor.OutputHandler.Send("The current needs model cannot fulfil that need.");
 			return;
 		}
 		var targetHours = choice switch
 		{
-			"starving" => -0.10,
+			"starving" or "thirsty" => -0.10,
 			"satiated" => 0.625 * ChangingNeedsModelBase.GetEffectiveFoodSatiationLimit(npc.Race.MaximumFoodSatiatedHours),
 			_ => 0.80 * ChangingNeedsModelBase.GetEffectiveDrinkSatiationLimit(npc.Race.MaximumDrinkSatiatedHours)
 		};
-		var change = (targetHours - (quench ? needs.DrinkSatiatedHours : needs.FoodSatiatedHours)) / multiplier;
+		var change = (targetHours - (adjustingThirst ? needs.DrinkSatiatedHours : needs.FoodSatiatedHours)) / multiplier;
 		if (!double.IsFinite(change))
 		{
 			actor.OutputHandler.Send("The current needs multiplier cannot produce that change.");
 			return;
 		}
-		npc.FulfilNeeds(quench ? new NeedFulfiller { ThirstPoints = change } : new NeedFulfiller { SatiationPoints = change }, true);
+		npc.FulfilNeeds(adjustingThirst ? new NeedFulfiller { ThirstPoints = change } : new NeedFulfiller { SatiationPoints = change }, true);
 		actor.OutputHandler.Send($"{npc.HowSeen(actor, true)}: {before.ColourName()} -> {Summary().ColourValue()}");
 	}
 

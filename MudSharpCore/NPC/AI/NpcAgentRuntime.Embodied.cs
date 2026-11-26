@@ -97,7 +97,8 @@ internal sealed partial class NpcAgentRuntime
 		});
 		var instructions = ai.RenderInstructions(NpcInstructionSection.Embodied, ai.Gameworld.GetStaticInt("MaximumSayLength"),
 			personal || general, t.Level == "reasoning");
-		return t.Protocol!.Prepare(model, effort, outputLimit, instructions, observation, tools, personal, general, t.Level);
+		return t.Protocol!.Prepare(model, effort, outputLimit, instructions, observation, tools, personal, general, t.Level,
+			targetChoices: observed.TargetChoices);
 	}
 
 	private void FinishEmbodied(Turn t, JsonElement response)
@@ -228,7 +229,9 @@ internal sealed partial class NpcAgentRuntime
 
 	internal static string ReceiptAfterTool(string tool, NpcToolOutcome outcome, string previous)
 	{
-		if (!outcome.Succeeded && previous.StartsWith("Unconfirmed ", StringComparison.Ordinal))
+		// A refused inspection leaves an earlier mutation unresolved. A native refusal of the
+		// mutation itself is a definitive result and replaces its provisional receipt.
+		if (!outcome.Succeeded && previous.StartsWith("Unconfirmed ", StringComparison.Ordinal) && CanReconcileAction(tool, previous))
 			return previous;
 		// Descriptions and retrieved passages belong in the current turn, never in the persisted public agenda.
 		if (outcome.Succeeded && tool is ("inspect" or "curriculum" or "combat_status" or "list_strategies")) return $"{tool} completed";

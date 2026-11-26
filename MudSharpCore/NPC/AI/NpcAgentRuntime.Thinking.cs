@@ -114,7 +114,7 @@ internal sealed partial class NpcAgentRuntime
 			your_name = Short(t.Npc.CurrentName.GetName(NameStyle.FullWithNickname), 120),
 			wake = t.Wake, perceived = Short(t.Text, 800), directed = t.Wake == "direct",
 			mood = CurrentMood(t, intent), vocabulary = config.Moods, interpretation = Short(intent.Interpretation, 160),
-			needs, routine_observation = t.Handoff,
+			needs, known_resources = NpcEmbodiedTools.KnownResourceView(t.AI, t.Npc), routine_observation = t.Handoff,
 			stealth_and_tracking = NpcEmbodiedTools.StealthView(t.AI, t.Npc),
 			recent_territory_observations = territory,
 			memory = RecallView(t),
@@ -153,7 +153,7 @@ internal sealed partial class NpcAgentRuntime
 		});
 		var instructions = t.AI.RenderInstructions(NpcInstructionSection.Routine, t.AI.Gameworld.GetStaticInt("MaximumSayLength"));
 		return t.Protocol!.Prepare(model, effort, limit, instructions, data, tools, false, false, "routine",
-			reasoningEnabled: t.AI.Thinking.Level("reasoning", Policy, t.AI.Tier).Enabled);
+			reasoningEnabled: t.AI.Thinking.Level("reasoning", Policy, t.AI.Tier).Enabled, targetChoices: observed.TargetChoices);
 	}
 
 	private static long MoodEncounter(Turn t) => t.MemorySubject ??
@@ -248,7 +248,7 @@ internal sealed partial class NpcAgentRuntime
 
 	private static NpcToolOutcome ExecuteObserved(Turn t, NpcEmbodiedTools observed, NpcEmbodiedProtocol.Call call, NpcEmbodiedIntentEffect intent)
 	{
-		if (call.Name is "give" or "put" or "drop" or "get" or "move" or "open" or "emote" or "lesson" or "study" or "eat" or "drink" or "position" or "watch" or "hide" or "unhide" or "sneak" or "stop_sneaking" or "search_tracks" or "stop_watching" or "warn" or "engage" or "truce" or "stand_down" or "set_strategy" or "switch_target")
+		if (call.Name is "give" or "put" or "drop" or "get" or "move" or "open" or "emote" or "lesson" or "study" or "eat" or "drink" or "graze" or "forage" or "position" or "watch" or "hide" or "unhide" or "sneak" or "stop_sneaking" or "search_tracks" or "stop_watching" or "warn" or "engage" or "truce" or "stand_down" or "set_strategy" or "switch_target")
 			intent.UpdateOutcome($"Unconfirmed {call.Name}. Inspect the current world before acting again.");
 		var args = call.Args;
 		var target = args.TryGetProperty("target", out var handle) ? handle.GetString()! : "";

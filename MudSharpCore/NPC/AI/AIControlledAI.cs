@@ -17,8 +17,10 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 	private const int MaxPromptTokens = 128_000;
 	internal static readonly HashSet<string> EmbodiedToolNames = new(StringComparer.OrdinalIgnoreCase)
 	{
-		"inspect", "emote", "move", "position", "watch", "stop_watching", "hide", "unhide", "sneak", "stop_sneaking", "search_tracks", "warn", "engage", "truce", "stand_down", "combat_status", "list_strategies", "set_strategy", "switch_target", "get", "put", "give", "drop", "open", "eat", "drink", "recall_memory", "remember_impression", "curriculum", "lesson", "study", "callback", "speak", "wait"
+		"inspect", "emote", "move", "position", "watch", "stop_watching", "hide", "unhide", "sneak", "stop_sneaking", "search_tracks", "warn", "engage", "truce", "stand_down", "combat_status", "list_strategies", "set_strategy", "switch_target", "get", "put", "give", "drop", "open", "eat", "drink", "graze", "forage", "recall_memory", "remember_impression", "curriculum", "lesson", "study", "callback", "speak", "wait"
 	};
+	private readonly List<NpcResourceLandmark> _knownResources = [];
+	public IReadOnlyCollection<NpcResourceLandmark> KnownResources => _knownResources;
 	private readonly HashSet<long> _allowedRoomIds = [];
 	private readonly HashSet<long> _watchedItemPrototypeIds = [];
 	private bool _isActive;
@@ -190,6 +192,8 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 			new XElement("OutputTokenOverride", _outputTokenOverride),
 			new XElement("HourlyRequestOverride", _hourlyRequestOverride),
 			new XElement("DailyTokenOverride", _dailyTokenOverride),
+			new XElement("KnownResources", _knownResources.Select(x => new XElement("Site",
+				new XAttribute("room", x.RoomId), new XAttribute("purpose", x.Purpose), x.Landmark))),
 			new XElement("AllowedRooms", _allowedRoomIds.Order().Select(x => new XElement("Room", x))),
 			new XElement("SpeakEnabled", SpeakEnabled),
 			new XElement("WaitEnabled", WaitEnabled),
@@ -256,6 +260,16 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 		foreach (var element in config.Element("AllowedRooms")?.Elements("Room") ?? [])
 		{
 			if (long.TryParse(element.Value, out var id) && id > 0) _allowedRoomIds.Add(id);
+		_knownResources.Clear();
+		foreach (var site in config.Element("KnownResources")?.Elements("Site") ?? [])
+		{
+			if (_knownResources.Count == 8) break;
+			var purpose = (string?)site.Attribute("purpose");
+			if (purpose is ("food" or "water") && long.TryParse((string?)site.Attribute("room"), out var roomId) &&
+			    _allowedRoomIds.Contains(roomId) && ValidLandmark(site.Value) &&
+			    !_knownResources.Any(x => x.RoomId == roomId && x.Purpose == purpose))
+				_knownResources.Add(new(roomId, purpose, site.Value));
+		}
 		}
 		SpeakEnabled = ReadBool(config, "SpeakEnabled");
 		WaitEnabled = ReadBool(config, "WaitEnabled");
@@ -393,6 +407,8 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 	#3attention cue <text>#0 - describes interesting ambient speech to the optional classifier
 	#3attention peers <on|off>#0 - participates in bounded conversations with other opted-in embodied NPCs
 	#3attention hourly <count>#0 - limits classifier calls per hour
+	#3resource add <food|water> <room|here> <landmark and directions>#0 - teach a familiar site (up to eight)
+	#3resource remove <food|water> <room|here>#0 - forget a site
 	#3area add|remove <room|here>#0 - limits responses to named rooms
 	#3capability speak|wait <on|off>#0 - enables an offered response action
 	#3knowledge grounded|personal#0 - selects evidence-grounded or personal dialogue
@@ -413,7 +429,7 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 	#3combat boundary item|room#0 - after a warning, challenge continued possession of a watched item or continued presence in this room
 	#3wake item add|remove <prototype id>#0 - watch up to 16 item prototypes for pickups, drops and direct handoffs with players
 	#3needs on|off#0 - give attached NPCs active native needs; existing metabolism continues when disabled
-	#3tools list|add|remove <tool>#0 - allow inspect, emote, move, position, watch, stop_watching, hide, unhide, sneak, stop_sneaking, search_tracks, warn, engage, truce, stand_down, combat_status, list_strategies, set_strategy, switch_target, get, put, give, drop, open, eat, drink, recall_memory, remember_impression, curriculum, lesson, study, callback, speak, wait
+	#3tools list|add|remove <tool>#0 - allow inspect, emote, move, position, watch, stop_watching, hide, unhide, sneak, stop_sneaking, search_tracks, warn, engage, truce, stand_down, combat_status, list_strategies, set_strategy, switch_target, get, put, give, drop, open, eat, drink, graze, forage, recall_memory, remember_impression, curriculum, lesson, study, callback, speak, wait
 	#3thinking on|off#0 - enables the opt-in appraisal, routine and reasoning hierarchy
 	#3thinking profile <name|none>#0 - selects a world thinking profile
 	#3thinking route <ambient|direct|followup|periodic|pc-entry|item|handoff|watch|combat> <appraisal|routine|reasoning|off>#0 - routes a wake
@@ -437,6 +453,7 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 			case "role": return SetPrompt(actor, command, true);
 			case "voice": return SetPrompt(actor, command, false);
 			case "attention": return SetAttention(actor, command);
+			case "resource": return SetResource(actor, command);
 			case "area": return SetArea(actor, command);
 			case "capability": return SetCapability(actor, command);
 			case "knowledge": return SetKnowledge(actor, command);
@@ -633,12 +650,39 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 		return Error(actor, "Use attention direct|followup|ambient speech|classifier|cue|hourly.");
 	}
 
+	private static bool ValidLandmark(string text) => !string.IsNullOrWhiteSpace(text) && text.Length <= 160 && !text.Any(char.IsControl);
+
+	private bool SetResource(ICharacter actor, StringStack command)
+	{
+		var action = command.PopForSwitch();
+		var purpose = command.PopForSwitch();
+		var location = command.PopSpeech();
+		if (action is not ("add" or "remove") || purpose is not ("food" or "water") || location.Length == 0)
+			return Error(actor, "Use resource add <food|water> <allowed room|here> <landmark and directions> or resource remove <food|water> <room|here>.");
+		var room = location.EqualTo("here") ? actor.Location : Gameworld.Rooms.GetByIdOrName(location);
+		if (room is null || !_allowedRoomIds.Contains(room.Id)) return Error(actor, "Choose one of the definition's allowed rooms.");
+		var site = _knownResources.Find(x => x.RoomId == room.Id && x.Purpose == purpose);
+		if (action == "remove")
+		{
+			if (!command.IsFinished || site is null) return Error(actor, "Specify an existing resource of that kind and room.");
+			_knownResources.Remove(site);
+			return ChangedSetting(actor, "Forgot resource", site.Landmark.ColourValue());
+		}
+		var description = command.SafeRemainingArgument;
+		if (!ValidLandmark(description)) return Error(actor, "Supply a short landmark and directions (1-160 characters).");
+		if (site is null && _knownResources.Count >= 8) return Error(actor, "Remove a resource before adding another.");
+		if (site is not null) _knownResources.Remove(site);
+		_knownResources.Add(new(room.Id, purpose, description));
+		return ChangedSetting(actor, $"Known {purpose} site in {room.Name}", description.ColourValue());
+	}
+
 	private bool SetArea(ICharacter actor, StringStack command)
 	{
 		var action = command.PopForSwitch();
 		if (action == "clear")
 		{
 			_allowedRoomIds.Clear();
+			_knownResources.Clear();
 			return ChangedSetting(actor, "Allowed rooms", "none".ColourValue());
 		}
 		if (action is not ("add" or "remove")) return Error(actor, "Use area add|remove <room|here>.");
@@ -648,6 +692,7 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 		if (room is null) return Error(actor, "There is no room by that ID or name.");
 		bool changed = action == "add" ? _allowedRoomIds.Add(room.Id) : _allowedRoomIds.Remove(room.Id);
 		if (!changed) return Error(actor, action == "add" ? "That room is already allowed." : "That room is not allowed.");
+		if (action == "remove") _knownResources.RemoveAll(x => x.RoomId == room.Id);
 		Changed = true; NpcAgentRuntime.Invalidate(this);
 		actor.OutputHandler.Send($"{room.Name.ColourName()} is now {(action == "add" ? "an allowed" : "not an allowed")} room.");
 		return true;
@@ -1009,6 +1054,8 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 		sb.AppendLine("Embodied Behaviour".GetLineWithTitleInner(actor, Telnet.Cyan, Telnet.BoldWhite));
 		sb.AppendLine();
 		sb.AppendLine($"Enabled: {EmbodiedEnabled.ToColouredString()}");
+		foreach (var site in _knownResources)
+			sb.AppendLine($"Known {site.Purpose} site [#{site.RoomId.ToString("N0", actor)}]: {site.Landmark.ColourValue()}");
 		sb.AppendLine($"Periodic Wake: {(WakeInterval > TimeSpan.Zero ? WakeInterval.Describe(actor).ColourValue() : "off".ColourValue())}");
 		sb.AppendLine($"Wake on PC Entry: {EmbodiedWakeOnPcEntry.ToColouredString()}");
 		sb.AppendLine($"Watched Item Prototypes: {(_watchedItemPrototypeIds.Count == 0 ? "none" : _watchedItemPrototypeIds.Order().Select(id => $"#{id.ToString("N0", actor)}").ListToString()).ColourValue()}");

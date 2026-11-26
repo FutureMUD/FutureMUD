@@ -31,7 +31,30 @@ Use `ai set needs on` to give attached NPCs the same native metabolism used by p
 
 Grant `ai set tools add eat` and `ai set tools add drink` separately. To allow both at the routine level, include them in `ai set thinking routine tools eat drink emote wait`. Each observation marks usable items with their permitted actions. One action consumes up to one bite of prepared food or edible remains, or one normal animal drink from an open vessel. Consumption uses the body's reach, diet, anatomy and available portion checks. A quadruped that cannot pick up a ration may still be able to feed directly on a carcass. Create actual supplies in the world. Describing a spring or a meal in the room text does not supply either.
 
-On a test world, a founder standing beside a visible NPC can run `impdebug npcneeds <npc>` to inspect its current status and food and drink hours. Add `starving` or `satiated` to change food, or `quenched` to change drink. Each setting uses native fulfilment and reports the before and after values. These commands let you present the same event to the same body under different needs.
+On a test world, a founder standing beside a visible NPC can run `impdebug npcneeds <npc>` to inspect its current status and food and drink hours. Add `starving` or `satiated` to change food, or `thirsty` or `quenched` to change drink. Each setting uses native fulfilment and reports the before and after values. These commands let you present the same event to the same body under different needs.
+
+### Travelling for food and water
+
+A builder can teach a controller up to eight familiar food or water sites. Add the rooms and connecting route to its allowed area first. Teach directions from the animal's perspective. For example, with the den, meadow and spring already allowed:
+
+```text
+ai set resource add food 1406 The feeding meadow is east of the den. From the spring, go south to the den first.
+ai set resource add water 1407 The spring is north of the den. From the meadow, go west to the den first.
+ai set tools add move
+ai set tools add graze
+ai set tools add drink
+ai set thinking routine tools move graze drink wait
+```
+
+The last command replaces the routine tool list. Retain any other routine actions the animal should still have. Enable periodic wakes and route them to appraisal or routine so an undisturbed animal can react to changing needs. Use `ai set resource remove water 1407` to forget a site. Editing the same purpose and room replaces its directions. Removing the room from the allowed area also removes its landmarks.
+
+Appraisal sees hunger, thirst and familiar landmarks. Routine and reasoning can choose an exit, travel normally and check what is actually available on arrival. The movement and feeding tools enumerate valid target handles in each request. For example, the model sees the name of the north exit in the scene and selects its current handle to move. The engine rechecks the target before acting. The directions remain familiar when a corpse has decayed or a pasture has been depleted. An NPC can take one of three distinct approaches:
+
+* A carnivore with `eat` takes a bite from reachable remains if its race can eat the material. A familiar feeding ground can be empty.
+* A grazer with `graze` can browse a local forage yield that its race digests. The native eating action grants the race's nutrition and consumes up to one bite of the room's stock.
+* A gatherer with `forage` can start the game's timed forage for a locally offered category with a potential edible result. It needs usable manipulators. The normal skill check, profile, availability and item creation rules apply. During the search, exits remain visible and movement is unavailable while the native activity blocks it. A later observation reports the outcome briefly. The NPC needs `eat` separately to consume what it finds.
+
+A watering hole can contain a native open water-source item. The NPC uses `drink` at the source. A landmark grants no action or permission of its own.
 
 ### Handling belongings and remembering a handoff
 

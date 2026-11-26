@@ -10,6 +10,8 @@ public enum NpcInstructionSection
 	Appraisal, Routine, Embodied, Reasoning, Behaviour, Grounding, Memory
 }
 
+public sealed record NpcResourceLandmark(long RoomId, string Purpose, string Landmark);
+
 /// <summary>Shared configuration for an AI-controlled character. Conversation state belongs to each live character.</summary>
 public interface IAIControlledNpcDefinition : IEventObserverAI
 {
@@ -25,6 +27,7 @@ public interface IAIControlledNpcDefinition : IEventObserverAI
 	string AttentionCue { get; }
 	int AttentionRequestsPerHour { get; }
 	IReadOnlyCollection<long> AllowedRoomIds { get; }
+	IReadOnlyCollection<NpcResourceLandmark> KnownResources { get; }
 	bool SpeakEnabled { get; }
 	bool WaitEnabled { get; }
 	bool GroundedKnowledge { get; }

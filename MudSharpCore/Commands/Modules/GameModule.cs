@@ -1355,266 +1355,297 @@ You can also type 'forage' on its own to see what kinds of yields you can search
             return;
         }
 
+        BeginForage(actor, type, specificForagable, targetContainer);
+    }
+
+    // Both the player command and a scoped NPC action resolve the same delayed check and create the same items.
+    internal static bool BeginForage(ICharacter actor, string type, IForagable specificForagable, IGameItem targetContainer,
+        Func<bool> stillAllowed = null, Action<bool> completed = null)
+    {
+        // Scoped NPC searches may collect locally or leave finds at the original site.
+        if (stillAllowed != null && targetContainer != null) return false;
         if (!actor.CanPerformManualAction(out var manualReason))
         {
             actor.Send(manualReason);
-            return;
+            return false;
         }
+        if (stillAllowed?.Invoke() == false) return false;
+        var origin = stillAllowed == null ? default : RouteSpatialService.Instance.GetEffectiveLocation(actor);
         int time = Dice.Roll(Foragable.BaseForageTimeExpression);
-        actor.AddEffect(new SimpleCharacterAction(actor, perceivable =>
+        actor.AddEffect(new SimpleCharacterAction(actor, _ =>
+        {
+            if (stillAllowed?.Invoke() == false) return;
+            var found = ResolveForage();
+            if (stillAllowed?.Invoke() != false) completed?.Invoke(found);
+        }, "foraging for " + type, new[] { "general", "movement" }, "foraging about the area"), TimeSpan.FromSeconds(time));
+        actor.OutputHandler.Handle(new EmoteOutput(new Emote($"@ begin|begins foraging for {type}.", actor)));
+        return true;
+
+        bool ResolveForage()
+        {
+            if (!actor.CanPerformManualAction(out var continuationReason))
             {
-                if (!actor.CanPerformManualAction(out var continuationReason))
+                actor.Send(continuationReason);
+                return false;
+            }
+
+            var currentProfile = actor.Location.ForagableProfile;
+            if (currentProfile == null || !currentProfile.MaximumYieldPoints.ContainsKey(type) ||
+                specificForagable != null && !currentProfile.Foragables.Contains(specificForagable))
+            {
+                actor.Send("You can no longer forage for that result here.");
+                return false;
+            }
+
+            ICheck forageCheck = actor.Gameworld.GetCheck(specificForagable == null ? CheckType.ForageCheck : CheckType.ForageSpecificCheck);
+            Dictionary<Difficulty, CheckOutcome> forageOutcome =
+                forageCheck.CheckAgainstAllDifficulties(actor, Difficulty.Normal, null,
+                    customParameters: ("yield", type));
+            IForagable foragable = specificForagable;
+            if (foragable != null)
+            {
+                if (!forageOutcome.TryGetValue(foragable.ForageDifficulty, out var specificOutcome) ||
+                    !foragable.CanForage(actor, specificOutcome))
                 {
-                    actor.Send(continuationReason);
-                    return;
+                    foragable = null;
+                }
+            }
+            else
+            {
+                foragable = currentProfile.GetForageResult(actor, forageOutcome, type);
+            }
+
+            if (foragable == null)
+            {
+                actor.OutputHandler.Handle(
+                    new EmoteOutput(
+                        new Emote(
+                            "@ finish|finishes foraging, but are|is not successful in finding what #0 were|was looking for.",
+                            actor, actor)));
+                return false;
+            }
+
+            var yieldConsumption = foragable.YieldConsumptionPercentage / 100.0;
+            if (yieldConsumption > 0.0 && !actor.Location.CanConsumeYield(type, yieldConsumption))
+            {
+                actor.OutputHandler.Handle(
+                    new EmoteOutput(
+                        new Emote(
+                            "@ finish|finishes foraging, but are|is not successful in finding what #0 were|was looking for.",
+                            actor, actor)));
+                if (forageOutcome[Difficulty.Normal] == Outcome.MajorPass)
+                {
+                    actor.Send(
+                        "You are fairly certain that the area is picked clean of that type of thing for now.".Colour
+                            (Telnet.Yellow));
                 }
 
-                var currentProfile = actor.Location.ForagableProfile;
-                if (currentProfile == null || !currentProfile.MaximumYieldPoints.ContainsKey(type) ||
-                    specificForagable != null && !currentProfile.Foragables.Contains(specificForagable))
-                {
-                    actor.Send("You can no longer forage for that result here.");
-                    return;
-                }
+                return false;
+            }
 
-                ICheck forageCheck = actor.Gameworld.GetCheck(specificForagable == null ? CheckType.ForageCheck : CheckType.ForageSpecificCheck);
-                Dictionary<Difficulty, CheckOutcome> forageOutcome =
-                    forageCheck.CheckAgainstAllDifficulties(actor, Difficulty.Normal, null,
-                        customParameters: ("yield", type));
-                IForagable foragable = specificForagable;
-                if (foragable != null)
-                {
-                    if (!forageOutcome.TryGetValue(foragable.ForageDifficulty, out var specificOutcome) ||
-                        !foragable.CanForage(actor, specificOutcome))
-                    {
-                        foragable = null;
-                    }
-                }
-                else
-                {
-                    foragable = currentProfile.GetForageResult(actor, forageOutcome, type);
-                }
-
-                if (foragable == null)
-                {
-                    actor.OutputHandler.Handle(
-                        new EmoteOutput(
-                            new Emote(
-                                "@ finish|finishes foraging, but are|is not successful in finding what #0 were|was looking for.",
-                                actor, actor)));
-                    return;
-                }
-
-                var yieldConsumption = foragable.YieldConsumptionPercentage / 100.0;
-                if (yieldConsumption > 0.0 && !actor.Location.CanConsumeYield(type, yieldConsumption))
-                {
-                    actor.OutputHandler.Handle(
-                        new EmoteOutput(
-                            new Emote(
-                                "@ finish|finishes foraging, but are|is not successful in finding what #0 were|was looking for.",
-                                actor, actor)));
-                    if (forageOutcome[Difficulty.Normal] == Outcome.MajorPass)
-                    {
-                        actor.Send(
-                            "You are fairly certain that the area is picked clean of that type of thing for now.".Colour
-                                (Telnet.Yellow));
-                    }
-
-                    return;
-                }
-
-                List<IGameItem> newItems = new();
-                if (foragable.ItemProto != null)
-                {
-                    int quantity =
-                        (int)Math.Floor(new TraitExpression(foragable.QuantityDiceExpression, actor.Gameworld).EvaluateWith(
-                            actor,
-                            values: ("outcome", forageOutcome[foragable.ForageDifficulty])));
-                    if (quantity <= 0)
-                    {
-                        actor.OutputHandler.Handle(
-                            new EmoteOutput(
-                                new Emote(
-                                    "@ finish|finishes foraging, but are|is not successful in finding what #0 were|was looking for.",
-                                    actor, actor)));
-                        return;
-                    }
-
-                    if (yieldConsumption > 0.0 && !actor.Location.TryConsumeYield(type, yieldConsumption))
-                    {
-                        actor.OutputHandler.Handle(
-                            new EmoteOutput(
-                                new Emote(
-                                    "@ finish|finishes foraging, but are|is not successful in finding what #0 were|was looking for.",
-                                    actor, actor)));
-                        return;
-                    }
-                    if (foragable.ItemProto.IsItemType<StackableGameItemComponentProto>())
-                    {
-                        IGameItem newItem = foragable.ItemProto.CreateNew(actor);
-                        newItem.SetOwner(actor);
-                        newItem.GetItemType<IStackable>().Quantity = quantity;
-                        newItems.Add(newItem);
-                        actor.Gameworld.Add(newItem);
-                    }
-                    else
-                    {
-                        for (int i = 0; i < quantity; i++)
-                        {
-                            IGameItem newItem = foragable.ItemProto.CreateNew(actor);
-                            newItem.SetOwner(actor);
-                            newItems.Add(newItem);
-                            actor.Gameworld.Add(newItem);
-                        }
-                    }
-                }
-                else if (foragable.CommodityMaterial != null)
-                {
-                    var weight = new TraitExpression(foragable.CommodityWeightExpression, actor.Gameworld).EvaluateWith(
+            List<IGameItem> newItems = new();
+            if (foragable.ItemProto != null)
+            {
+                int quantity =
+                    (int)Math.Floor(new TraitExpression(foragable.QuantityDiceExpression, actor.Gameworld).EvaluateWith(
                         actor,
-                        values: ("outcome", forageOutcome[foragable.ForageDifficulty]));
-                    if (weight <= 0.0)
-                    {
-                        actor.OutputHandler.Handle(
-                            new EmoteOutput(
-                                new Emote(
-                                    "@ finish|finishes foraging, but are|is not successful in finding what #0 were|was looking for.",
-                                    actor, actor)));
-                        return;
-                    }
+                        values: ("outcome", forageOutcome[foragable.ForageDifficulty])));
+                if (quantity <= 0)
+                {
+                    actor.OutputHandler.Handle(
+                        new EmoteOutput(
+                            new Emote(
+                                "@ finish|finishes foraging, but are|is not successful in finding what #0 were|was looking for.",
+                                actor, actor)));
+                    return false;
+                }
 
-                    if (yieldConsumption > 0.0 && !actor.Location.TryConsumeYield(type, yieldConsumption))
-                    {
-                        actor.OutputHandler.Handle(
-                            new EmoteOutput(
-                                new Emote(
-                                    "@ finish|finishes foraging, but are|is not successful in finding what #0 were|was looking for.",
-                                    actor, actor)));
-                        return;
-                    }
-                    if (CommodityGameItemComponentProto.ItemPrototype == null)
-                    {
-                        CommodityGameItemComponentProto.InitialiseItemType(actor.Gameworld);
-                    }
-
-                    IGameItem newItem = CommodityGameItemComponentProto.CreateNewCommodity(foragable.CommodityMaterial,
-                        weight, foragable.CommodityTag);
+                if (stillAllowed?.Invoke() == false) return false;
+                if (yieldConsumption > 0.0 && !actor.Location.TryConsumeYield(type, yieldConsumption))
+                {
+                    actor.OutputHandler.Handle(
+                        new EmoteOutput(
+                            new Emote(
+                                "@ finish|finishes foraging, but are|is not successful in finding what #0 were|was looking for.",
+                                actor, actor)));
+                    return false;
+                }
+                if (foragable.ItemProto.IsItemType<StackableGameItemComponentProto>())
+                {
+                    IGameItem newItem = foragable.ItemProto.CreateNew(actor);
                     newItem.SetOwner(actor);
+                    newItem.GetItemType<IStackable>().Quantity = quantity;
                     newItems.Add(newItem);
                     actor.Gameworld.Add(newItem);
                 }
                 else
                 {
+                    for (int i = 0; i < quantity; i++)
+                    {
+                        if (stillAllowed?.Invoke() == false) break;
+                        IGameItem newItem = foragable.ItemProto.CreateNew(actor);
+                        newItem.SetOwner(actor);
+                        newItems.Add(newItem);
+                        actor.Gameworld.Add(newItem);
+                    }
+                }
+            }
+            else if (foragable.CommodityMaterial != null)
+            {
+                var weight = new TraitExpression(foragable.CommodityWeightExpression, actor.Gameworld).EvaluateWith(
+                    actor,
+                    values: ("outcome", forageOutcome[foragable.ForageDifficulty]));
+                if (weight <= 0.0)
+                {
                     actor.OutputHandler.Handle(
                         new EmoteOutput(
                             new Emote(
                                 "@ finish|finishes foraging, but are|is not successful in finding what #0 were|was looking for.",
                                 actor, actor)));
-                    return;
+                    return false;
                 }
 
-                if (foragable.OnForageProg != null)
+                if (stillAllowed?.Invoke() == false) return false;
+                if (yieldConsumption > 0.0 && !actor.Location.TryConsumeYield(type, yieldConsumption))
                 {
-                    foreach (IGameItem item in newItems)
-                    {
-                        var progQuantity = GetForageProgQuantity(item);
-                        foragable.OnForageProg.Execute(actor, foragable.Id, item, progQuantity);
-                    }
+                    actor.OutputHandler.Handle(
+                        new EmoteOutput(
+                            new Emote(
+                                "@ finish|finishes foraging, but are|is not successful in finding what #0 were|was looking for.",
+                                actor, actor)));
+                    return false;
                 }
-
-                actor.OutputHandler.Handle(new EmoteOutput(new Emote(
-                    $"@ finish|finishes foraging, and find|finds {newItems.Select(x => x.HowSeen(actor)).ListToString()}.",
-                    actor, actor)));
-
-                if (targetContainer != null &&
-                    (targetContainer.ContainedIn != null ||
-                     (targetContainer.IsItemType<IOpenable>() && !targetContainer.GetItemType<IOpenable>().IsOpen) ||
-                     !targetContainer.TrueLocations.Contains(actor.Location) ||
-                     newItems.Any(x => !x.IsItemType<IHoldable>() || x.GetItemType<IHoldable>()?.IsHoldable == false)
-                    ))
+                if (CommodityGameItemComponentProto.ItemPrototype == null)
                 {
-                    targetContainer = null;
+                    CommodityGameItemComponentProto.InitialiseItemType(actor.Gameworld);
                 }
 
-                if (targetContainer != null)
-                {
-                    IContainer container = targetContainer.GetItemType<IContainer>();
-                    bool notInContainer = false, someInRoom = false;
-                    foreach (IGameItem item in newItems)
-                    {
-                        if (container.CanPut(item))
-                        {
-                            container.Put(actor, item);
-                        }
-                        else if (actor.Body.CanGet(item, 0))
-                        {
-                            actor.Body.Get(item, 0, silent: true);
-                            notInContainer = true;
-                        }
-                        else
-                        {
-                            item.RoomLayer = actor.RoomLayer;
-                            item.InsertAtSource(actor);
-                            someInRoom = true;
-                        }
-                    }
+                IGameItem newItem = CommodityGameItemComponentProto.CreateNewCommodity(foragable.CommodityMaterial,
+                    weight, foragable.CommodityTag);
+                newItem.SetOwner(actor);
+                newItems.Add(newItem);
+                actor.Gameworld.Add(newItem);
+            }
+            else
+            {
+                actor.OutputHandler.Handle(
+                    new EmoteOutput(
+                        new Emote(
+                            "@ finish|finishes foraging, but are|is not successful in finding what #0 were|was looking for.",
+                            actor, actor)));
+                return false;
+            }
 
-                    if (!notInContainer && !someInRoom)
-                    {
-                        actor.Send("You put all of the items into {0}.", targetContainer.HowSeen(actor));
-                    }
-                    else if (!someInRoom)
-                    {
-                        actor.Send("You put most of the items into {0}, but have to hold on to some.",
-                            targetContainer.HowSeen(actor));
-                    }
-                    else if (!notInContainer)
-                    {
-                        actor.Send("You put most of the items into {0}, but have to put some of them down.",
-                            targetContainer.HowSeen(actor));
-                    }
-                    else
-                    {
-                        actor.Send(
-                            "You put most of the items into {0}, but have to hold on to some and put others down.",
-                            targetContainer.HowSeen(actor));
-                    }
-
-                    foreach (IGameItem item in newItems)
-                    {
-                        item.HandleEvent(Events.EventType.ItemFinishedLoading, item);
-                        item.Login();
-                    }
-
-                    return;
-                }
-
-                bool anyInLocation = false;
+            if (foragable.OnForageProg != null)
+            {
                 foreach (IGameItem item in newItems)
                 {
-                    if (actor.Body.CanGet(item, 0))
+                    if (stillAllowed?.Invoke() == false) break;
+                    var progQuantity = GetForageProgQuantity(item);
+                    foragable.OnForageProg.Execute(actor, foragable.Id, item, progQuantity);
+                }
+            }
+
+            if (stillAllowed?.Invoke() != false)
+                actor.OutputHandler.Handle(new EmoteOutput(new Emote(
+                    $"@ finish|finishes foraging, and find|finds {newItems.Select(x => x.HowSeen(actor)).ListToString()}.",
+                actor, actor)));
+
+            if (targetContainer != null &&
+                (targetContainer.ContainedIn != null ||
+                 (targetContainer.IsItemType<IOpenable>() && !targetContainer.GetItemType<IOpenable>().IsOpen) ||
+                 !targetContainer.TrueLocations.Contains(actor.Location) ||
+                 newItems.Any(x => !x.IsItemType<IHoldable>() || x.GetItemType<IHoldable>()?.IsHoldable == false)
+                ))
+            {
+                targetContainer = null;
+            }
+
+            if (targetContainer != null)
+            {
+                IContainer container = targetContainer.GetItemType<IContainer>();
+                bool notInContainer = false, someInRoom = false;
+                foreach (IGameItem item in newItems)
+                {
+                    if (container.CanPut(item))
+                    {
+                        container.Put(actor, item);
+                    }
+                    else if (actor.Body.CanGet(item, 0))
                     {
                         actor.Body.Get(item, 0, silent: true);
+                        notInContainer = true;
                     }
                     else
                     {
                         item.RoomLayer = actor.RoomLayer;
                         item.InsertAtSource(actor);
-                        anyInLocation = true;
+                        someInRoom = true;
                     }
+                }
 
+                if (!notInContainer && !someInRoom)
+                {
+                    actor.Send("You put all of the items into {0}.", targetContainer.HowSeen(actor));
+                }
+                else if (!someInRoom)
+                {
+                    actor.Send("You put most of the items into {0}, but have to hold on to some.",
+                        targetContainer.HowSeen(actor));
+                }
+                else if (!notInContainer)
+                {
+                    actor.Send("You put most of the items into {0}, but have to put some of them down.",
+                        targetContainer.HowSeen(actor));
+                }
+                else
+                {
+                    actor.Send(
+                        "You put most of the items into {0}, but have to hold on to some and put others down.",
+                        targetContainer.HowSeen(actor));
+                }
+
+                foreach (IGameItem item in newItems)
+                {
                     item.HandleEvent(Events.EventType.ItemFinishedLoading, item);
                     item.Login();
                 }
 
-                if (anyInLocation)
-                {
-                    actor.Send("You put some of the items onto the ground as you cannot hold them all.");
-                }
-            }, "foraging for " + type, new[] { "general", "movement" }, "foraging about the area"),
-            TimeSpan.FromSeconds(time));
+                return true;
+            }
 
-        actor.OutputHandler.Handle(new EmoteOutput(new Emote($"@ begin|begins foraging for {type}.", actor)));
+            bool anyInLocation = false;
+            foreach (IGameItem item in newItems)
+            {
+                // Item load and forage progs may have moved the actor or revoked its grant.
+                // Finish placing unclaimed output at the site whose yield was consumed.
+                if (stillAllowed?.Invoke() == false)
+                {
+                    if (item.Deleted || item.Destroyed) continue;
+                    if (item.Location == null && item.ContainedIn == null && item.InInventoryOf == null)
+                        item.InsertAtSpatialLocation(origin);
+                }
+                else if (actor.Body.CanGet(item, 0))
+                {
+                    actor.Body.Get(item, 0, silent: true);
+                }
+                else
+                {
+                    item.RoomLayer = actor.RoomLayer;
+                    item.InsertAtSource(actor);
+                    anyInLocation = true;
+                }
+
+                item.HandleEvent(Events.EventType.ItemFinishedLoading, item);
+                item.Login();
+            }
+
+            if (anyInLocation && stillAllowed?.Invoke() != false)
+            {
+                actor.Send("You put some of the items onto the ground as you cannot hold them all.");
+            }
+            return true;
+        }
     }
 
     private static bool ForagableCanProduceOutput(IForagable foragable)

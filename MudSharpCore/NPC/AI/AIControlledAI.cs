@@ -262,6 +262,7 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 		foreach (var element in config.Element("AllowedRooms")?.Elements("Room") ?? [])
 		{
 			if (long.TryParse(element.Value, out var id) && id > 0) _allowedRoomIds.Add(id);
+		}
 		_knownResources.Clear();
 		ResourceMemoryLimit = ReadInt(config, "ResourceMemoryLimit", 0, 0, 16);
 		foreach (var site in config.Element("KnownResources")?.Elements("Site") ?? [])
@@ -272,7 +273,6 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 			    _allowedRoomIds.Contains(roomId) && ValidLandmark(site.Value) &&
 			    !_knownResources.Any(x => x.RoomId == roomId && x.Purpose == purpose))
 				_knownResources.Add(new(roomId, purpose, site.Value));
-		}
 		}
 		SpeakEnabled = ReadBool(config, "SpeakEnabled");
 		WaitEnabled = ReadBool(config, "WaitEnabled");

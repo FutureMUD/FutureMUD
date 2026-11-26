@@ -90,7 +90,7 @@ internal sealed partial class NpcEmbodiedTools
 		{
 			if (found) LearnSource(source, true);
 			else if (source is not null && MudSharp.Effects.Concrete.NpcEmbodiedIntentEffect.For(_npc, _ai.Id) is { } intent &&
-			         intent.Resources.Miss(source.Room, source.Kind)) intent.Changed = true;
+			         intent.Resources.Miss(source.Room, source.Kind)) intent.ResourceMemoryChanged();
 			_npc.RemoveAllEffects<ForageFinding>();
 			_npc.AddEffect(new ForageFinding(_npc, _ai, found), TimeSpan.FromMinutes(3));
 		}

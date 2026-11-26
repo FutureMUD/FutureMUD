@@ -7,7 +7,7 @@ namespace MudSharp.Effects.Concrete;
 /// <summary>Personal observations and a bounded graph of directed crossings made by this body.</summary>
 internal sealed class NpcResourceRecollections
 {
-	internal sealed record Site(long Room, string Kind, string Source, string Place, DateTime Seen, int Uses, bool Missing);
+	internal sealed record Site(long Room, string Kind, string Source, string Place, DateTime Seen, int Uses, bool Missing, long SourceId);
 	private sealed record Crossing(long From, long To, string Direction);
 	private readonly List<Site> _sites = [];
 	private readonly List<Crossing> _crossings = [];
@@ -21,7 +21,7 @@ internal sealed class NpcResourceRecollections
 	{
 		if (from <= 0 || to <= 0 || from == to || string.IsNullOrWhiteSpace(direction)) return false;
 		var edge = new Crossing(from, to, Short(direction));
-		if (_crossings.LastOrDefault() == edge) return false;
+		if (_crossings.Contains(edge)) return false;
 		_crossings.RemoveAll(x => x.From == from && x.To == to);
 		_crossings.Add(edge);
 		if (_crossings.Count > MaxCrossings) _crossings.RemoveAt(0);
@@ -31,13 +31,16 @@ internal sealed class NpcResourceRecollections
 	private static bool Recent(Site site, DateTime now) => site.Seen <= now &&
 		now - site.Seen <= (site.Kind is "water source" or "pasture" or "forage" ? TimeSpan.FromDays(30) : TimeSpan.FromHours(6));
 
-	internal void Observe(long room, string place, string kind, string source, bool used, int capacity, DateTime now)
+	internal void Observe(long room, string place, string kind, string source, bool used, int capacity, DateTime now, long sourceId = 0)
 	{
 		if (capacity is < 1 or > 16 || room <= 0 || !ValidKind(kind)) return;
 		_sites.RemoveAll(x => !Recent(x, now));
 		var previous = _sites.Find(x => x.Room == room && x.Kind == kind);
 		if (previous is not null) _sites.Remove(previous);
-		_sites.Add(new(room, kind, Short(source), Short(place), now, Math.Min(99, (previous?.Uses ?? 0) + (used ? 1 : 0)), false));
+		var label = Short(source);
+		var sameSource = previous is not null && (sourceId > 0 ? previous.SourceId == sourceId : previous.Source == label);
+		var uses = sameSource ? previous!.Uses : 0;
+		_sites.Add(new(room, kind, label, Short(place), now, Math.Min(99, uses + (used ? 1 : 0)), false, sourceId));
 		while (_sites.Count > capacity) _sites.RemoveAt(0);
 	}
 
@@ -75,7 +78,7 @@ internal sealed class NpcResourceRecollections
 	internal XElement? Save() => _sites.Count == 0 && _crossings.Count == 0 ? null : new XElement("Resources",
 		_sites.Select(x => new XElement("Site", new XAttribute("room", x.Room), new XAttribute("kind", x.Kind),
 			new XAttribute("name", x.Source), new XAttribute("place", x.Place), new XAttribute("seen", x.Seen),
-			new XAttribute("uses", x.Uses), new XAttribute("missing", x.Missing))),
+			new XAttribute("sourceId", x.SourceId), new XAttribute("uses", x.Uses), new XAttribute("missing", x.Missing))),
 		_crossings.Select(x => new XElement("Crossing", new XAttribute("from", x.From), new XAttribute("to", x.To), x.Direction)));
 
 	internal void Load(XElement? xml)
@@ -87,10 +90,11 @@ internal sealed class NpcResourceRecollections
 			if (!ValidKind(kind) || !long.TryParse((string?)x.Attribute("room"), out var room) || room <= 0 ||
 			    !DateTime.TryParse((string?)x.Attribute("seen"), System.Globalization.CultureInfo.InvariantCulture,
 				    System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out var seen)) continue;
+			long.TryParse((string?)x.Attribute("sourceId"), out var sourceId);
 			int.TryParse((string?)x.Attribute("uses"), out var uses);
 			bool.TryParse((string?)x.Attribute("missing"), out var missing);
 			_sites.Add(new(room, kind, Short((string?)x.Attribute("name") ?? ""), Short((string?)x.Attribute("place") ?? ""),
-				seen, Math.Clamp(uses, 0, 99), missing));
+				seen, Math.Clamp(uses, 0, 99), missing, Math.Max(0, sourceId)));
 		}
 		foreach (var x in xml.Elements("Crossing").Take(MaxCrossings))
 			if (long.TryParse((string?)x.Attribute("from"), out var from) && long.TryParse((string?)x.Attribute("to"), out var to))

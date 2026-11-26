@@ -314,6 +314,15 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 		new XElement("PlanOutcome", new XCData(PlanOutcome)),
 		new XElement("Version", Version));
 
+	// Normal autosave writes the canonical body from InstanceEffectData. Keep it in step
+	// with the live effect without forcing a database transaction on every crossing.
+	internal void ResourceMemoryChanged()
+	{
+		Changed = true;
+		if (Owner is MudSharp.Character.Character body)
+			body.SetInstanceEffectData(body.SaveEffects().ToString());
+	}
+
 	private void PersistNow()
 	{
 		if (Owner is not ICharacter npc || npc.InstanceId <= 0)

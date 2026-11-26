@@ -9,7 +9,7 @@ namespace MudSharp.NPC.AI;
 
 internal sealed partial class NpcEmbodiedTools
 {
-	private sealed record ResourceObservation(long Room, string Place, string Kind, string Source);
+	private sealed record ResourceObservation(long Room, string Place, string Kind, string Source, long SourceId);
 
 	internal static object? LearnedResourceView(AIControlledAI ai, ICharacter npc)
 	{
@@ -44,15 +44,15 @@ internal sealed partial class NpcEmbodiedTools
 			else if (action != "drink" && CanConsumePortion("eat", item))
 				kind = item.IsItemType<ICorpse>() ? "carcass" : "food";
 		}
-		return kind is null ? null : new(_npc.Location.Id, _npc.Location.HowSeen(_npc, colour: false), kind, target.Name);
+		return kind is null ? null : new(_npc.Location.Id, _npc.Location.HowSeen(_npc, colour: false), kind, target.Name, (target.Entity as IGameItem)?.Id ?? 0);
 	}
 
 	private void LearnSource(ResourceObservation? source, bool confirmed)
 	{
 		if (source is null || _ai.ResourceMemoryLimit == 0 || _npc.Location?.Id != source.Room) return;
 		var intent = NpcAgentRuntime.Intent(_npc, _ai);
-		intent.Resources.Observe(source.Room, source.Place, source.Kind, source.Source, confirmed, _ai.ResourceMemoryLimit, DateTime.UtcNow);
-		intent.Changed = true;
+		intent.Resources.Observe(source.Room, source.Place, source.Kind, source.Source, confirmed, _ai.ResourceMemoryLimit, DateTime.UtcNow, source.SourceId);
+		intent.ResourceMemoryChanged();
 	}
 
 	private NpcToolOutcome RememberSeenSource(Target target)
@@ -68,10 +68,38 @@ internal sealed partial class NpcEmbodiedTools
 		var description = Inspect(target);
 		if (_ai.ResourceMemoryLimit == 0 || target.Kind != "room" || !CanGatherHere() ||
 		    NpcEmbodiedIntentEffect.For(_npc, _ai.Id) is not { } intent) return NpcToolOutcome.Success(description);
-		var visibleKinds = _targets.Values.Select(x => SourceAt(x)?.Kind).Where(x => x is not null).ToHashSet();
-		foreach (var site in intent.Resources.Recall(_ai.AllowedRoomIds, _ai.ResourceMemoryLimit, DateTime.UtcNow)
-			         .Where(x => x.Room == _npc.Location.Id && !visibleKinds.Contains(x.Kind)).ToArray())
-			if (intent.Resources.Miss(site.Room, site.Kind)) intent.Changed = true;
+		var remembered = intent.Resources.Recall(_ai.AllowedRoomIds, _ai.ResourceMemoryLimit, DateTime.UtcNow)
+			.Where(x => x.Room == _npc.Location.Id && !x.Missing).ToArray();
+		if (remembered.Length == 0 || !_npc.CanSee(_npc.Location)) return NpcToolOutcome.Success(description);
+
+		// An inspection can take place after the model's snapshot, and the prompt deliberately omits
+		// excess items. Only revise a recollection following a fresh, sufficiently complete local look.
+		const int limit = 32;
+		var floor = _npc.Location.GameItems.Where(x => x.RoomLayer == _npc.RoomLayer).Take(limit + 1).ToList();
+		if (floor.Count > limit) return NpcToolOutcome.Success(description);
+		var visible = floor.Where(x => _npc.CanSee(x)).ToList();
+		foreach (var parent in visible.ToArray())
+		{
+			if (parent.GetItemType<IContainer>() is not { } container ||
+			    parent.GetItemType<IOpenable>() is { IsOpen: false }) continue;
+			visible.AddRange(container.Contents.Take(limit + 1).Where(x => _npc.CanSee(x)));
+			if (visible.Count > limit || container.Contents.Skip(limit).Any()) return NpcToolOutcome.Success(description);
+		}
+		foreach (var site in remembered)
+		{
+			// Foraged items are revealed by searching. A failed native search records that outcome.
+			if (site.Kind == "forage") continue;
+			var candidates = visible.Where(x => site.SourceId == 0 || site.SourceId == x.Id);
+			var seen = site.Kind switch
+			{
+				"pasture" => CanBrowse(site.Source),
+				"water source" => candidates.Any(x => x.GetItemType<ILiquidContainer>() is WaterSourceGameItemComponent),
+				"drinking vessel" => candidates.Any(x => x.GetItemType<ILiquidContainer>() is not null),
+				"carcass" => candidates.Any(x => x.GetItemType<ICorpse>() is not null),
+				_ => candidates.Any(x => x.GetItemType<IEdible>() is not null)
+			};
+			if (!seen && intent.Resources.Miss(site.Room, site.Kind)) intent.ResourceMemoryChanged();
+		}
 		return NpcToolOutcome.Success(description);
 	}
 }

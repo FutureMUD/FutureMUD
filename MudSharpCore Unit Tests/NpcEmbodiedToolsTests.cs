@@ -43,6 +43,41 @@ namespace MudSharp_Unit_Tests;
 public sealed class NpcEmbodiedToolsTests
 {
 	[TestMethod]
+	public void RoomInspection_RechecksRememberedSourceBeyondThePromptItemLimit()
+	{
+		var (ai, npc, room) = ReadyFixture();
+		typeof(FrameworkItem).GetField("_id", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(ai, 29L);
+		typeof(AIControlledAI).GetProperty(nameof(AIControlledAI.ResourceMemoryLimit))!.SetValue(ai, 4);
+		ConfiguredToolSet(ai).Add("inspect");
+		var intent = new NpcEmbodiedIntentEffect(npc.Object, 29);
+		npc.Setup(x => x.EffectsOfType<NpcEmbodiedIntentEffect>(null)).Returns([intent]);
+		intent.Resources.Observe(17, "Test room", "drinking vessel", "a bowl", true, 4, DateTime.UtcNow, 77);
+		var bowl = new Mock<IGameItem>();
+		bowl.SetupGet(x => x.Id).Returns(77);
+		bowl.SetupGet(x => x.RoomLayer).Returns(RoomLayer.GroundLevel);
+		bowl.Setup(x => x.GetItemType<ILiquidContainer>()).Returns(Mock.Of<ILiquidContainer>());
+		var clutter = Enumerable.Range(0, 16).Select(_ =>
+		{
+			var item = new Mock<IGameItem>();
+			item.SetupGet(x => x.RoomLayer).Returns(RoomLayer.GroundLevel);
+			item.Setup(x => x.HowSeen(It.IsAny<IPerceiver>(), It.IsAny<bool>(), It.IsAny<DescriptionType>(),
+				It.IsAny<bool>(), It.IsAny<PerceiveIgnoreFlags>())).Returns("small stone");
+			return item.Object;
+		}).ToList();
+		clutter.Add(bowl.Object);
+		room.SetupGet(x => x.GameItems).Returns(clutter);
+		var tools = NpcEmbodiedTools.Observe(ai, npc.Object, null, new NpcAgentReferences(), routine: false);
+		var handle = JsonSerializer.SerializeToElement(tools.View).GetProperty("targets").EnumerateArray()
+			.Single(x => x.GetProperty("type").GetString() == "room").GetProperty("handle").GetString()!;
+		Assert.IsTrue(tools.Execute("inspect", handle, "").Succeeded);
+		Assert.IsFalse(intent.Resources.Recall([17], 4, DateTime.UtcNow).Single().Missing);
+		Assert.AreSame(bowl.Object, clutter[^1]);
+		clutter.RemoveAt(clutter.Count - 1);
+		Assert.IsTrue(tools.Execute("inspect", handle, "").Succeeded);
+		Assert.IsTrue(intent.Resources.Recall([17], 4, DateTime.UtcNow).Single().Missing);
+	}
+
+	[TestMethod]
 	public void NativeMovementBlock_LeavesExitVisibleAndWithholdsMoveUntilTheActivityFinishes()
 	{
 		var (ai, npc, room) = ReadyFixture();

@@ -30,6 +30,16 @@ public class NpcAgentInstructionTests
 		XElement.Parse((string)typeof(AIControlledAI).GetMethod("SaveToXml", Private)!.Invoke(ai, null)!);
 
 	[TestMethod]
+	public void DiscoveredSiteLimit_LoadsBeforeTheFirstRoomIsAssigned()
+	{
+		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock }.Object;
+		var actor = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock }.Object;
+		var ai = Definition(world);
+		Assert.IsTrue(ai.BuildingCommand(actor, new StringStack("resource memory 8")));
+		Assert.AreEqual(8, Definition(world, Save(ai)).ResourceMemoryLimit);
+	}
+
+	[TestMethod]
 	public void KnownResourceDirections_RequireAllowedRoomAndSurviveReloadUntilAreaIsRemoved()
 	{
 		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock }.Object;

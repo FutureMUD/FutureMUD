@@ -19,6 +19,15 @@ public sealed class NpcEmbodiedIntentPersistenceTests
 	private static readonly DateTime MoodUpdate = new(2026, 11, 21, 0, 0, 0, DateTimeKind.Utc);
 
 	[TestMethod]
+	public void SeeingAReplacementSourceWithTheSameNameDoesNotTransferPriorDrinks()
+	{
+		var book = new NpcResourceRecollections();
+		book.Observe(10, "Hollow", "drinking vessel", "a bowl", true, 2, MoodUpdate, 11);
+		book.Observe(10, "Hollow", "drinking vessel", "a bowl", false, 2, MoodUpdate, 12);
+		Assert.AreEqual(0, book.Recall([10], 2, MoodUpdate).Single().Uses);
+	}
+
+	[TestMethod]
 	public void DiscoveredSources_ArePersonalDurableAndRoutedOnlyByAllowedExperiencedCrossings()
 	{
 		var learner = Load(new XElement("Effect", new XElement("Ai", 29)));

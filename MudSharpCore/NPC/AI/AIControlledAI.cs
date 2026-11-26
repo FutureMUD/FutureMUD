@@ -17,9 +17,10 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 	private const int MaxPromptTokens = 128_000;
 	internal static readonly HashSet<string> EmbodiedToolNames = new(StringComparer.OrdinalIgnoreCase)
 	{
-		"inspect", "emote", "move", "position", "watch", "stop_watching", "hide", "unhide", "sneak", "stop_sneaking", "search_tracks", "warn", "engage", "truce", "stand_down", "combat_status", "list_strategies", "set_strategy", "switch_target", "get", "put", "give", "drop", "open", "eat", "drink", "graze", "forage", "recall_memory", "remember_impression", "curriculum", "lesson", "study", "callback", "speak", "wait"
+		"inspect", "emote", "move", "position", "watch", "stop_watching", "hide", "unhide", "sneak", "stop_sneaking", "search_tracks", "warn", "engage", "truce", "stand_down", "combat_status", "list_strategies", "set_strategy", "switch_target", "get", "put", "give", "drop", "open", "eat", "drink", "graze", "forage", "remember_source", "recall_memory", "remember_impression", "curriculum", "lesson", "study", "callback", "speak", "wait"
 	};
 	private readonly List<NpcResourceLandmark> _knownResources = [];
+	public int ResourceMemoryLimit { get; private set; }
 	public IReadOnlyCollection<NpcResourceLandmark> KnownResources => _knownResources;
 	private readonly HashSet<long> _allowedRoomIds = [];
 	private readonly HashSet<long> _watchedItemPrototypeIds = [];
@@ -192,6 +193,7 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 			new XElement("OutputTokenOverride", _outputTokenOverride),
 			new XElement("HourlyRequestOverride", _hourlyRequestOverride),
 			new XElement("DailyTokenOverride", _dailyTokenOverride),
+			new XElement("ResourceMemoryLimit", ResourceMemoryLimit),
 			new XElement("KnownResources", _knownResources.Select(x => new XElement("Site",
 				new XAttribute("room", x.RoomId), new XAttribute("purpose", x.Purpose), x.Landmark))),
 			new XElement("AllowedRooms", _allowedRoomIds.Order().Select(x => new XElement("Room", x))),
@@ -261,6 +263,7 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 		{
 			if (long.TryParse(element.Value, out var id) && id > 0) _allowedRoomIds.Add(id);
 		_knownResources.Clear();
+		ResourceMemoryLimit = ReadInt(config, "ResourceMemoryLimit", 0, 0, 16);
 		foreach (var site in config.Element("KnownResources")?.Elements("Site") ?? [])
 		{
 			if (_knownResources.Count == 8) break;
@@ -324,6 +327,9 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 
 	public override bool HandleEvent(EventType type, params dynamic[] arguments)
 	{
+		if (type == EventType.CharacterEnterRoom && ResourceMemoryLimit > 0 && EmbodiedEnabled && IsActive &&
+		    arguments.Length >= 3 && arguments[0] is INPC traveller && arguments[2] is MudSharp.Construction.Boundary.IRoomExit crossed)
+			NpcAgentRuntime.RememberCrossing(this, traveller, crossed);
 		if (ThinkingEnabled && EmbodiedEnabled && IsActive && _watchedItemPrototypeIds.Count > 0 &&
 		    type is EventType.CharacterGiveItemGiver or EventType.CharacterGiveItemReceiver &&
 		    arguments.Length == 3 && arguments[0] is ICharacter giver && arguments[1] is ICharacter receiver &&
@@ -395,6 +401,7 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 		 types.Contains(EventType.TargettedInCombat)) ||
 		(EmbodiedEnabled && ThinkingEnabled && Thinking.Route("combat") != "off" &&
 		 types.Any(x => x is EventType.JoinCombat or EventType.LeaveCombat or EventType.TruceOffered)) ||
+		(EmbodiedEnabled && ResourceMemoryLimit > 0 && types.Contains(EventType.CharacterEnterRoom)) ||
 		(EmbodiedEnabled && WakeInterval > TimeSpan.Zero && types.Contains(EventType.MinuteTick)) ||
 		(EmbodiedEnabled && ThinkingEnabled && _watchedItemPrototypeIds.Count > 0 &&
 		 types.Any(x => x is EventType.CharacterGotItemWitness or EventType.CharacterDroppedItemWitness)) ||
@@ -407,6 +414,7 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 	#3attention cue <text>#0 - describes interesting ambient speech to the optional classifier
 	#3attention peers <on|off>#0 - participates in bounded conversations with other opted-in embodied NPCs
 	#3attention hourly <count>#0 - limits classifier calls per hour
+	#3resource memory <0-16>#0 - maximum discovered sites per body, 0 disables learning and recall
 	#3resource add <food|water> <room|here> <landmark and directions>#0 - teach a familiar site (up to eight)
 	#3resource remove <food|water> <room|here>#0 - forget a site
 	#3area add|remove <room|here>#0 - limits responses to named rooms
@@ -655,6 +663,13 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 	private bool SetResource(ICharacter actor, StringStack command)
 	{
 		var action = command.PopForSwitch();
+		if (action == "memory")
+		{
+			if (!int.TryParse(command.SafeRemainingArgument, out var limit) || limit is < 0 or > 16)
+				return Error(actor, "Choose a maximum of 0 to 16 learned sites per body. Zero disables learning and recall.");
+			ResourceMemoryLimit = limit;
+			return ChangedSetting(actor, "Personally learned resource sites per body", limit.ToString("N0", actor).ColourValue());
+		}
 		var purpose = command.PopForSwitch();
 		var location = command.PopSpeech();
 		if (action is not ("add" or "remove") || purpose is not ("food" or "water") || location.Length == 0)
@@ -1054,6 +1069,7 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 		sb.AppendLine("Embodied Behaviour".GetLineWithTitleInner(actor, Telnet.Cyan, Telnet.BoldWhite));
 		sb.AppendLine();
 		sb.AppendLine($"Enabled: {EmbodiedEnabled.ToColouredString()}");
+		sb.AppendLine($"Learned Resource Limit: {ResourceMemoryLimit.ToString("N0", actor).ColourValue()} sites per body");
 		foreach (var site in _knownResources)
 			sb.AppendLine($"Known {site.Purpose} site [#{site.RoomId.ToString("N0", actor)}]: {site.Landmark.ColourValue()}");
 		sb.AppendLine($"Periodic Wake: {(WakeInterval > TimeSpan.Zero ? WakeInterval.Describe(actor).ColourValue() : "off".ColourValue())}");

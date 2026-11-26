@@ -77,15 +77,20 @@ internal sealed partial class NpcEmbodiedTools
 	{
 		if (target.Kind != tool || target.Entity is not LocalYield yield || !CanUseYield(tool, yield))
 			return NpcToolOutcome.Refused("That yield is no longer available here.");
+		var source = SourceAt(target);
 		if (tool == "graze")
 		{
 			var (success, reason) = _npc.Eat(yield.Type, 1.0, null);
+			if (success) LearnSource(source, true);
 			return success ? NpcToolOutcome.Success("Grazed a portion.") : NpcToolOutcome.Refused(reason.RawText());
 		}
 		bool StillAllowed() => NpcAgentRuntime.MayUseEmbodiedTool(_npc, _ai, "forage", _routine) &&
 			CommandExecutionAuthority.IsCurrent(_npc, false) && CanUseYield("forage", yield);
 		void Completed(bool found)
 		{
+			if (found) LearnSource(source, true);
+			else if (source is not null && MudSharp.Effects.Concrete.NpcEmbodiedIntentEffect.For(_npc, _ai.Id) is { } intent &&
+			         intent.Resources.Miss(source.Room, source.Kind)) intent.Changed = true;
 			_npc.RemoveAllEffects<ForageFinding>();
 			_npc.AddEffect(new ForageFinding(_npc, _ai, found), TimeSpan.FromMinutes(3));
 		}
@@ -133,15 +138,18 @@ internal sealed partial class NpcEmbodiedTools
 	{
 		if (target.Entity is not IGameItem item || !CanConsumeHere(item) || !CanConsumePortion(tool, item))
 			return NpcToolOutcome.Refused("You cannot consume that target here.");
+		var source = SourceAt(target, tool);
 		if (tool == "drink")
 		{
 			var vessel = item.GetItemType<ILiquidContainer>()!;
-			return _npc.Drink(vessel, null, Sip(vessel), null)
-				? NpcToolOutcome.Success("Took a drink.") : NpcToolOutcome.Refused("Unable to drink from that source.");
+			if (!_npc.Drink(vessel, null, Sip(vessel), null)) return NpcToolOutcome.Refused("Unable to drink from that source.");
+			LearnSource(source, true);
+			return NpcToolOutcome.Success("Took a drink.");
 		}
 		var ate = item.GetItemType<IEdible>() is { } food
 			? _npc.Eat(food, item.ContainedIn?.GetItemType<IContainer>(), null, Math.Min(1.0, food.BitesRemaining), null)
 			: _npc.Eat(item.GetItemType<ICorpse>()!, 1.0, null).Success;
+		if (ate) LearnSource(source, true);
 		return ate ? NpcToolOutcome.Success("Ate one portion.") : NpcToolOutcome.Refused("Unable to take a bite.");
 	}
 }

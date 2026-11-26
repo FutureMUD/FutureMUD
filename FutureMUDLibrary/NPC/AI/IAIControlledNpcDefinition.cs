@@ -28,6 +28,7 @@ public interface IAIControlledNpcDefinition : IEventObserverAI
 	int AttentionRequestsPerHour { get; }
 	IReadOnlyCollection<long> AllowedRoomIds { get; }
 	IReadOnlyCollection<NpcResourceLandmark> KnownResources { get; }
+	int ResourceMemoryLimit { get; }
 	bool SpeakEnabled { get; }
 	bool WaitEnabled { get; }
 	bool GroundedKnowledge { get; }

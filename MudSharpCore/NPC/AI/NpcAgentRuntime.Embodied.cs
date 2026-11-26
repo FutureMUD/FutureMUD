@@ -6,13 +6,23 @@ namespace MudSharp.NPC.AI;
 
 internal sealed partial class NpcAgentRuntime
 {
-	private static NpcEmbodiedIntentEffect Intent(ICharacter npc, AIControlledAI ai)
+	internal static NpcEmbodiedIntentEffect Intent(ICharacter npc, AIControlledAI ai)
 	{
 		var effect = NpcEmbodiedIntentEffect.For(npc, ai.Id);
 		if (effect is not null) return effect;
 		effect = new NpcEmbodiedIntentEffect(npc, ai.Id);
 		npc.AddEffect(effect);
 		return effect;
+	}
+
+	internal static void RememberCrossing(AIControlledAI ai, ICharacter npc, MudSharp.Construction.Boundary.IRoomExit exit)
+	{
+		if (npc.InstanceId <= 0 || !ReferenceEquals(Definition(npc), ai) || !WorldPolicy(npc.Gameworld).IsActive ||
+		    !Present(npc, null, ai) || !ReferenceEquals(npc.Location, exit.Destination) ||
+		    !ai.AllowedRoomIds.Contains(exit.Origin.Id) || !CommandExecutionAuthority.IsCurrent(npc, false)) return;
+		var intent = Intent(npc, ai);
+		if (intent.Resources.Cross(exit.Origin.Id, exit.Destination.Id, exit.DescribeFor(npc, false)))
+			intent.Changed = true;
 	}
 
 	/// <summary>Events are admitted by the definition. Multiple signals for one body coalesce before any API call.</summary>

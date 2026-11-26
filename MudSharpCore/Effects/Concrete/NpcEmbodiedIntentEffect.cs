@@ -14,6 +14,7 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 	private static readonly TimeSpan MoodRepeatWindow = TimeSpan.FromSeconds(30);
 
 	public long AiId { get; }
+	internal NpcResourceRecollections Resources { get; } = new();
 	public string Agenda { get; private set; } = string.Empty;
 	public string NextStep { get; private set; } = string.Empty;
 	public string Instruction { get; private set; } = string.Empty;
@@ -51,6 +52,7 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 	{
 		var data = root.Element("Effect");
 		AiId = ReadLong(data, "Ai");
+		Resources.Load(data?.Element("Resources"));
 		Agenda = ReadBoundedString(data, "Agenda", 8_000);
 		NextStep = ReadBoundedString(data, "NextStep", 4_000);
 		Instruction = ReadBoundedString(data, "Instruction", 1_200);
@@ -286,6 +288,7 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 
 	protected override XElement SaveDefinition() => new("Effect",
 		new XElement("Ai", AiId),
+		Resources.Save(),
 		new XElement("Agenda", new XCData(Agenda)),
 		new XElement("NextStep", new XCData(NextStep)),
 		new XElement("Instruction", new XCData(Instruction)),

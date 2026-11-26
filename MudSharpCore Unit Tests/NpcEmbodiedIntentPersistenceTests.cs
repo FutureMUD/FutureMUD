@@ -19,6 +19,42 @@ public sealed class NpcEmbodiedIntentPersistenceTests
 	private static readonly DateTime MoodUpdate = new(2026, 11, 21, 0, 0, 0, DateTimeKind.Utc);
 
 	[TestMethod]
+	public void DiscoveredSources_ArePersonalDurableAndRoutedOnlyByAllowedExperiencedCrossings()
+	{
+		var learner = Load(new XElement("Effect", new XElement("Ai", 29)));
+		var book = learner.Resources;
+		book.Cross(10, 11, "north");
+		book.Cross(11, 12, "east");
+		book.Observe(12, "Willow Hollow", "water source", "a spring", false, 4, MoodUpdate);
+		Assert.AreEqual(0, book.Recall([10, 11, 12], 4, MoodUpdate).Single().Uses);
+		book.Observe(12, "Willow Hollow", "water source", "a spring", true, 4, MoodUpdate);
+		var saved = (XElement)typeof(NpcEmbodiedIntentEffect).GetMethod("SaveDefinition", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(learner, null)!;
+		var reloaded = Load(saved).Resources;
+		Assert.AreEqual(1, reloaded.Recall([10, 11, 12], 4, MoodUpdate).Single().Uses);
+		Assert.AreEqual("north", reloaded.NextDirection(10, 12, [10, 11, 12]));
+		Assert.IsNull(reloaded.NextDirection(10, 12, [10, 12]));
+		Assert.IsNull(reloaded.NextDirection(12, 10, [10, 11, 12]));
+		Assert.IsEmpty(reloaded.Recall([10, 11, 12], 0, MoodUpdate));
+		Assert.IsEmpty(Load(new XElement("Effect", new XElement("Ai", 29))).Resources.Recall([10, 11, 12], 4, MoodUpdate));
+	}
+
+	[TestMethod]
+	public void FailedSiteCheck_CoolsRecallAndLooseFoodExpiresBeforeARepeatableSource()
+	{
+		var book = new NpcResourceRecollections();
+		book.Observe(10, "Meadow", "carcass", "a rabbit", true, 2, MoodUpdate);
+		book.Observe(11, "Hill", "pasture", "grass", true, 2, MoodUpdate);
+		Assert.IsTrue(book.Miss(11, "pasture"));
+		Assert.IsTrue(book.Recall([10, 11], 2, MoodUpdate.AddDays(1)).Single().Missing);
+		book.Observe(11, "Hill", "pasture", "grass", true, 2, MoodUpdate.AddDays(1));
+		var pasture = book.Recall([10, 11], 2, MoodUpdate.AddDays(1)).Single();
+		Assert.IsFalse(pasture.Missing);
+		Assert.AreEqual(2, pasture.Uses);
+		book.Observe(12, "Vale", "water source", "spring", true, 1, MoodUpdate.AddDays(1));
+		Assert.AreEqual(12L, book.Recall([10, 11, 12], 2, MoodUpdate.AddDays(1)).Single().Room);
+	}
+
+	[TestMethod]
 	public void EffectXmlRoundTrip_PreservesPlansMoodAndLevelBudgets()
 	{
 		var stored = new XElement("Effect",

@@ -56,6 +56,12 @@ Appraisal sees hunger, thirst and familiar landmarks. Routine and reasoning can 
 
 A watering hole can contain a native open water-source item. The NPC uses `drink` at the source. A landmark grants no action or permission of its own.
 
+#### Learning a site from experience
+
+Use `ai set resource memory 8` to let each attached body remember up to eight personally discovered sites (range 0–16, default 0). An existing `eat`, `drink`, `graze` or completed `forage` action records first-hand success at the local source. Carrying food home and eating it there does not turn home into a food site. Add `remember_source` to the granted and routine tools if a comfortable NPC should be able to remember an observed source before using it. The engine supplies the local candidates.
+
+Recall shows at most four relevant places with the NPC's experience and the first direction along a route it personally traversed. Only allowed rooms can participate in the route. A loose meal or vessel ages out after six real hours, a feeding ground or water source after thirty days. Inspecting a familiar location where the source is no longer apparent can cool that memory. Learned sites survive restart with the individual body's intent. A second body sharing that AI has its own discoveries. Staff can review them using the NPC plan display.
+
 ### Handling belongings and remembering a handoff
 
 Grant `put`, `give` and `drop` individually with `ai set tools add <tool>`. To make them available to routine, include them alongside its existing tools in `ai set thinking routine tools <comma-separated list>`. Each moves a whole item held in a hand. `put` takes an item and an open local container, `give` takes an item and a visible recipient within reach, and `drop` puts the held item down at the NPC's own position. The scene lists usable combinations under `inventory_transfers`. The engine rechecks the pair before transfer, including native capacity, free hands, item restrictions and lawful behaviour when dropping. For example, a keeper with both hands occupied can put its own supplies away before accepting a lantern.

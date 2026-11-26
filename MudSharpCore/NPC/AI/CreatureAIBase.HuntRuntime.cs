@@ -67,9 +67,8 @@ public abstract partial class CreatureAIBase
 		var target = hunt.Target;
 		return controller is not null && controller.AllowedRoomIds.Count <= CreaturePursuitEffect.MaxEmbodiedAllowedRooms &&
 		       controller.AllowedRoomIds.Contains(actor.Location.Id) &&
-		       NpcAgentRuntime.MayUseEmbodiedTool(actor, controller, "hunt", false) && target is not null &&
-		       target.Id == hunt.TargetId && !target.IsPlayerCharacter && AnimalLineageHelper.IsAnimal(target) &&
-		       controller.AllowedRoomIds.Contains(target.Location.Id);
+		       target is not null && target.Id == hunt.TargetId && !target.IsPlayerCharacter && AnimalLineageHelper.IsAnimal(target) &&
+		       NpcAgentRuntime.MayContinueEmbodiedHunt(actor, controller, target);
 	}
 
 	private static bool HuntRoomAllowed(ICharacter actor, CreaturePursuitEffect hunt, long roomId)

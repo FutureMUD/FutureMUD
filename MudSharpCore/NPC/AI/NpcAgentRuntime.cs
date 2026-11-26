@@ -159,6 +159,17 @@ internal sealed partial class NpcAgentRuntime
 		(!routine || ai.ThinkingEnabled && ai.Thinking.RoutineTools.Contains(tool) &&
 			ai.Thinking.Level("routine", WorldPolicy(npc.Gameworld), ai.Tier).Enabled);
 
+	// Hunting is the only embodied tool whose native execution intentionally continues through
+	// the NPC's own resulting combat. Keep that exception narrow and tied to this live prey fight.
+	internal static bool MayContinueEmbodiedHunt(ICharacter npc, AIControlledAI ai, ICharacter prey)
+	{
+		var fight = npc.Combat;
+		if (fight is not null && (!ReferenceEquals(prey.Combat, fight) || !fight.Combatants.Contains(npc) ||
+		                          !fight.Combatants.Contains(prey))) return false;
+		return ReferenceEquals(Definition(npc), ai) && ai.EmbodiedEnabled && Present(npc, null, ai, fight) &&
+		       ai.EmbodiedTools.Contains("hunt") && WorldPolicy(npc.Gameworld).IsActive;
+	}
+
 	private bool IsFollowup(ICharacter npc, ICharacter speaker) =>
 		_lastSpeaker.GetValueOrDefault(Id(npc)) == Id(speaker) &&
 		_sessions.TryGetValue((Id(npc), Id(speaker)), out var s) && s.Expires > Now;

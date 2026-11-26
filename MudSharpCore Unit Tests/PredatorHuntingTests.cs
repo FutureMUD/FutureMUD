@@ -572,6 +572,23 @@ public class PredatorHuntingTests
 	}
 
 	[TestMethod]
+	public void EmbodiedHunt_RestoredTargetMustBeTheSamePhysicalInstance()
+	{
+		var f = new Fixture();
+		f.Target.SetupGet(x => x.InstanceId).Returns(101);
+		var hunt = new AnimalHuntEffect(f.Actor.Object, f.Ai, f.Target.Object, 42, new HashSet<long> { 7 });
+		AnimalHuntEffect.InitialiseEffectType();
+		var saved = hunt.SaveToXml([]);
+		Assert.IsTrue(long.TryParse(saved.Element("Effect")!.Element("TargetInstanceKey")?.Value, out var savedInstance));
+		Assert.AreEqual(101, savedInstance);
+
+		f.Target.SetupGet(x => x.InstanceId).Returns(102);
+		f.World.Setup(x => x.TryGetCharacter(20, true)).Returns(f.Target.Object);
+		var restored = (AnimalHuntEffect)Effect.LoadEffect(saved, f.Actor.Object);
+		Assert.IsNull(restored.Target, "A recycled identity cannot be mistaken for the prey instance selected by the model.");
+	}
+
+	[TestMethod]
 	public void Hunt_ExpiredSavedIntent_AbandonsWithoutReplay()
 	{
 		var f = new Fixture(); var saved = new AnimalHuntEffect(f.Actor.Object, f.Ai, f.Target.Object).SaveToXml([]);

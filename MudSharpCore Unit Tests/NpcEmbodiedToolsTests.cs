@@ -1102,6 +1102,41 @@ public sealed class NpcEmbodiedToolsTests
 		Assert.AreEqual("Given", NpcAgentRuntime.HandoffNote(false, "a lantern", "Returned").Title);
 	}
 
+	[TestMethod]
+	public void EmbodiedHuntMayContinueOnlyInItsCurrentPreyCombat()
+	{
+		var (ai, npc, _) = ReadyFixture(embodiedNpc: true);
+		ConfiguredToolSet(ai).Add("hunt");
+		SetField(ai, "<EmbodiedEnabled>k__BackingField", true);
+		npc.As<INPC>().SetupGet(x => x.AIs).Returns([ai]);
+		npc.SetupGet(x => x.PermissionLevel).Returns(PermissionLevel.NPC);
+		npc.SetupGet(x => x.Id).Returns(10);
+		var world = new Mock<IFuturemud>();
+		npc.SetupGet(x => x.Gameworld).Returns(world.Object);
+		var members = new All<ICharacter>(); members.Add(npc.Object);
+		world.SetupGet(x => x.Actors).Returns(members);
+		world.SetupGet(x => x.Characters).Returns(members);
+		world.SetupGet(x => x.NPCs).Returns(new All<ICharacter>());
+		world.SetupGet(x => x.CachedActors).Returns(new All<ICharacter>());
+		world.SetupGet(x => x.LegalAuthorities).Returns(new All<ILegalAuthority>());
+		SetField(NpcAgentRuntime.For(world.Object), "_policy", new NpcAgentWorldPolicy { IsActive = true });
+		var prey = new Mock<ICharacter>();
+		prey.SetupGet(x => x.State).Returns(CharacterState.Awake);
+		prey.SetupGet(x => x.Location).Returns(Mock.Of<IRoom>(x => x.Id == 999));
+		var combat = new Mock<ICombat>();
+		combat.SetupGet(x => x.Combatants).Returns([npc.Object, prey.Object]);
+		npc.SetupGet(x => x.Combat).Returns(combat.Object);
+		prey.SetupGet(x => x.Combat).Returns(combat.Object);
+
+		Assert.IsFalse(NpcAgentRuntime.MayUseEmbodiedTool(npc.Object, ai, "hunt", false),
+			"Ordinary embodied tool permission remains unavailable during combat.");
+		Assert.IsTrue(NpcAgentRuntime.MayContinueEmbodiedHunt(npc.Object, ai, prey.Object),
+			"The narrow ongoing-hunt grant survives its own combat even if the prey is no longer visible in territory.");
+		prey.SetupGet(x => x.Combat).Returns((ICombat)null!);
+		Assert.IsFalse(NpcAgentRuntime.MayContinueEmbodiedHunt(npc.Object, ai, prey.Object),
+			"An unrelated fight does not inherit the hunt exception.");
+	}
+
 	private static (AIControlledAI AI, Mock<ICharacter> Npc, Mock<IRoom> Room) ReadyFixture(bool embodiedNpc = false)
 	{
 		var ai = (AIControlledAI)Activator.CreateInstance(typeof(AIControlledAI), nonPublic: true)!;

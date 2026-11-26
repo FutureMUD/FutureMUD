@@ -372,7 +372,7 @@ public class PredatorHuntingTests
 	public void HuntingSettings_LegacyAndRoundtrip_PreserveOptInAndExactIds()
 	{
 		Assert.IsFalse(AnimalHuntingSettings.Load(null).Enabled);
-		var settings = new AnimalHuntingSettings { Enabled = true, ClassificationProgId = 9007199254740993,
+		var settings = new AnimalHuntingSettings { Enabled = true, EmbodiedControl = true, ClassificationProgId = 9007199254740993,
 			People = AnimalPeoplePreyPolicy.Desperate, Opening = AnimalHuntOpening.Ambush,
 			Followup = AnimalHuntFollowup.Extract, PreferredLayer = RoomLayer.InTrees, MinimumSizeDifference = -3 };
 		settings.IncludedRaces.UnionWith([9, 2]); settings.ExcludedRaces.Add(4); settings.PreferredRaces[2] = 12.5;
@@ -380,6 +380,18 @@ public class PredatorHuntingTests
 		var loaded = AnimalHuntingSettings.Load(XElement.Parse(settings.Save().ToString()));
 		Assert.AreEqual(settings.Save().ToString(), loaded.Save().ToString());
 		Assert.AreEqual(9007199254740993, loaded.ClassificationProgId);
+	}
+
+	[TestMethod]
+	public void EmbodiedHunting_LeavesAcquisitionAndCorpseFeedingToTheController()
+	{
+		var f = new Fixture();
+		f.Ai.Hunting.EmbodiedControl = true;
+		var canSeek = typeof(AnimalAI).GetMethod("CanSeekHunt", BindingFlags.Instance | BindingFlags.NonPublic)!;
+		var completed = typeof(AnimalAI).GetMethod("HuntCompleted", BindingFlags.Instance | BindingFlags.NonPublic)!;
+		var hunt = new AnimalHuntEffect(f.Actor.Object, f.Ai, f.Target.Object);
+		Assert.IsFalse((bool)canSeek.Invoke(f.Ai, [f.Actor.Object])!);
+		Assert.IsFalse((bool)completed.Invoke(f.Ai, [f.Actor.Object, hunt])!);
 	}
 
 	[TestMethod]
@@ -540,12 +552,18 @@ public class PredatorHuntingTests
 	[TestMethod]
 	public void Hunt_SavingTwoOwners_RestoresIndependentIntentWithoutExecuting()
 	{
-		var f = new Fixture(); var first = new AnimalHuntEffect(f.Actor.Object, f.Ai, f.Target.Object);
+		var f = new Fixture(); var first = new AnimalHuntEffect(f.Actor.Object, f.Ai, f.Target.Object, 42, new HashSet<long> { 1, 2 });
 		var second = new AnimalHuntEffect(f.Target.Object, f.Ai, f.Actor.Object);
 		first.RecordVenomDelivery(); first.Phase = AnimalHuntPhase.Shadowing;
 		AnimalHuntEffect.InitialiseEffectType();
 		var xml = first.SaveToXml([]);
 		var restored = (AnimalHuntEffect)Effect.LoadEffect(xml, f.Actor.Object);
+		Assert.AreEqual(42, restored.EmbodiedControllerId);
+		CollectionAssert.AreEquivalent(new long[] { 1, 2 }, restored.EmbodiedAllowedRooms!.ToArray());
+		var lastKnownRoom = restored.LastRoomId;
+		var outside = new Mock<IRoom>(); outside.SetupGet(x => x.Id).Returns(99);
+		restored.FollowDetectedTrail(outside.Object);
+		Assert.AreEqual(lastKnownRoom, restored.LastRoomId);
 		Assert.AreEqual(first.Deadline, restored.Deadline); Assert.AreEqual(first.LastSeen, restored.LastSeen);
 		Assert.AreEqual(first.TargetId, restored.TargetId); Assert.AreEqual(AnimalHuntPhase.Shadowing, restored.Phase);
 		Assert.IsTrue(restored.VenomDelivered); Assert.IsFalse(second.VenomDelivered);

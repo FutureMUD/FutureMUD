@@ -5,6 +5,8 @@ namespace MudSharp.Effects.Concrete;
 public sealed class AnimalHuntEffect : CreaturePursuitEffect
 {
 	public AnimalHuntEffect(ICharacter owner, AnimalAI ai, ICharacter target) : base(owner, ai, target) { }
+	public AnimalHuntEffect(ICharacter owner, AnimalAI ai, ICharacter target, long controllerId,
+		IReadOnlySet<long> allowedRooms) : base(owner, ai, target, controllerId, allowedRooms) { }
 	private AnimalHuntEffect(XElement root, IPerceivable owner) : base(root, owner) { }
 	public static void InitialiseEffectType() => RegisterFactory("AnimalHunt", (xml, owner) => new AnimalHuntEffect(xml, owner));
 	protected override string SpecificEffectType => "AnimalHunt";

@@ -24,7 +24,7 @@ internal sealed class NpcEmbodiedProtocol
 		"hide" or "unhide" or "sneak" or "stop_sneaking" => "stealth",
 		"move" or "position" => "movement",
 		"open" or "get" or "put" or "give" or "drop" => "objects",
-		"warn" or "engage" or "truce" or "stand_down" or "combat_status" or "list_strategies" or "set_strategy" or "switch_target" => "combat",
+		"warn" or "engage" or "hunt" or "abandon_hunt" or "truce" or "stand_down" or "combat_status" or "list_strategies" or "set_strategy" or "switch_target" => "combat",
 		"eat" or "drink" or "graze" or "forage" or "remember_source" => "sustenance",
 		"emote" or "speak" => "communication",
 		"curriculum" or "lesson" or "study" => "knowledge",
@@ -47,6 +47,8 @@ internal sealed class NpcEmbodiedProtocol
 		"search_tracks" => "Spend one search interval reading nearby tracks with your available senses. On a later wake consult last_search for evidence before following a visible exit.",
 		"warn" => "Give the selected visitor one visible warning to back away. Supply a short third-person gesture, e.g. 'bares its teeth'. They have time to comply.",
 		"engage" => "Start normal combat with the warned visitor who still disregards the warning_boundary after time to comply. Choose their current character handle marked can_engage.",
+		"hunt" => "Start a native animal pursuit of a currently perceived eligible non-player prey. The engine applies prey, combat, territory and movement rules. Choose a target marked can_hunt.",
+		"abandon_hunt" => "Give up this controller-directed pursuit. In combat the native animal tactic will try to disengage under ordinary rules.",
 		"truce" => "Seek to end this combat. Accept an opponent's truce, leave if unopposed, or offer a truce under the usual combat rules.",
 		"combat_status" => "Review your current fight, range, stamina, strategy and local visible combatants.",
 		"list_strategies" => "Review your current fighting strategy and the melee stances you can adopt now.",
@@ -148,7 +150,7 @@ internal sealed class NpcEmbodiedProtocol
 					fields["posture"] = Choice(["stand", "sit", "lie", "lounge"]);
 					fields["target"] = Field("string");
 					break;
-				case "hide": case "unhide": case "sneak": case "stop_sneaking": case "search_tracks":
+				case "hide": case "unhide": case "sneak": case "stop_sneaking": case "search_tracks": case "abandon_hunt":
 				case "stop_watching": case "truce": case "stand_down": case "combat_status": case "list_strategies": break;
 				case "set_strategy": fields["strategy"] = Choice(NpcEmbodiedTools.StanceKeys); break;
 				case "wait":

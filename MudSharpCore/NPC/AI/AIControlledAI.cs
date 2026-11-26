@@ -17,7 +17,7 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 	private const int MaxPromptTokens = 128_000;
 	internal static readonly HashSet<string> EmbodiedToolNames = new(StringComparer.OrdinalIgnoreCase)
 	{
-		"inspect", "emote", "move", "position", "watch", "stop_watching", "hide", "unhide", "sneak", "stop_sneaking", "search_tracks", "warn", "engage", "truce", "stand_down", "combat_status", "list_strategies", "set_strategy", "switch_target", "get", "put", "give", "drop", "open", "eat", "drink", "graze", "forage", "remember_source", "recall_memory", "remember_impression", "curriculum", "lesson", "study", "callback", "speak", "wait"
+		"inspect", "emote", "move", "position", "watch", "stop_watching", "hide", "unhide", "sneak", "stop_sneaking", "search_tracks", "warn", "engage", "hunt", "abandon_hunt", "truce", "stand_down", "combat_status", "list_strategies", "set_strategy", "switch_target", "get", "put", "give", "drop", "open", "eat", "drink", "graze", "forage", "remember_source", "recall_memory", "remember_impression", "curriculum", "lesson", "study", "callback", "speak", "wait"
 	};
 	private readonly List<NpcResourceLandmark> _knownResources = [];
 	public int ResourceMemoryLimit { get; private set; }

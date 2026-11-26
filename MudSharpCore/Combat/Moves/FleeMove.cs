@@ -13,6 +13,11 @@ namespace MudSharp.Combat.Moves;
 public class FleeMove : CombatMoveBase
 {
     public override string Description => "Fleeing from combat";
+    /// <summary>Optional rooms this fleeing actor is permitted to enter.</summary>
+    public IReadOnlySet<long>? AllowedRooms { get; init; }
+
+    /// <summary>Optional execution-time validation for a scoped flee destination.</summary>
+    public Func<long, bool>? CanEnterRoom { get; init; }
 
     public override double BaseDelay => Gameworld.GetStaticDouble("FleeMoveBaseDelay");
 
@@ -269,12 +274,12 @@ public class FleeMove : CombatMoveBase
                 opponent.RemoveAllEffects<ClinchEffect>(x => x.Target == Assailant, true);
             }
 
-			RouteCombatMovementUtilities.TryRetreatAlongRoute(Assailant, pursuers);
+			if (AllowedRooms is null) RouteCombatMovementUtilities.TryRetreatAlongRoute(Assailant, pursuers);
 
             return;
         }
 
-		if (Assailant.Location.RouteDefinition is not null &&
+		if (AllowedRooms is null && Assailant.Location.RouteDefinition is not null &&
 		    RouteCombatMovementUtilities.TryRetreatAlongRoute(Assailant, pursuers))
 		{
 			Assailant.RemoveAllEffects(x => x.IsEffectType<ISneakEffect>());
@@ -285,7 +290,10 @@ public class FleeMove : CombatMoveBase
 			return;
 		}
 
-        List<IRoomExit> directions = Assailant.Location.ExitsFor(Assailant).Where(x => Assailant.CanCross(x).Success).ToList();
+        List<IRoomExit> directions = Assailant.Location.ExitsFor(Assailant)
+			.Where(x => Assailant.CanCross(x).Success &&
+			            (AllowedRooms is null || AllowedRooms.Contains(x.Destination.Id)) &&
+			            (CanEnterRoom is null || CanEnterRoom(x.Destination.Id))).ToList();
         // TODO - try to crash through doors if stuck
         if (!directions.Any())
         {

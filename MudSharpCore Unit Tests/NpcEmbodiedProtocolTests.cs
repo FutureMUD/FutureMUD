@@ -13,6 +13,21 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class NpcEmbodiedProtocolTests
 {
+	[TestMethod]
+	public void HuntingTools_EnumerateOnlyCurrentTargetAndAllowExplicitAbandonment()
+	{
+		var run = new NpcEmbodiedProtocol();
+		var request = JsonSerializer.Deserialize<JsonElement>(run.Prepare("fixture", "default", 128, "remit", "scene",
+			["hunt", "abandon_hunt"], false, false, "routine",
+			targetChoices: name => name == "hunt" ? ["scene-7"] : null).ToMemory().Span);
+		var hunt = Function(request, "hunt");
+		var choices = Properties(hunt).GetProperty("target").GetProperty("enum");
+		CollectionAssert.AreEqual(new[] { "scene-7" }, choices.EnumerateArray().Select(x => x.GetString()).ToArray());
+		Assert.AreEqual(1, Properties(Function(request, "abandon_hunt")).EnumerateObject().Count());
+		Assert.IsTrue(NpcEmbodiedTools.IsRoutineTool("hunt"));
+		Assert.IsTrue(NpcEmbodiedTools.IsRoutineTool("abandon_hunt"));
+	}
+
 	private static JsonElement Prepare(NpcEmbodiedProtocol protocol, params string[] tools) =>
 		JsonSerializer.Deserialize<JsonElement>(protocol.Prepare("fixture", "default", 128, "remit", "room", tools, false, false).ToMemory().Span);
 

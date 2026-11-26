@@ -68,6 +68,7 @@ internal sealed partial class NpcEmbodiedTools
 			needs = PerceivedNeeds(_npc),
 			known_resources = KnownResourceView(ai, npc),
 			learned_resources = LearnedResourceView(ai, npc),
+			hunting = HuntView(),
 			movement_blocked_by_activity = Grants("move") && MovementBlockedByActivity(),
 			last_forage = Grants("forage") ? _npc.EffectsOfType<ForageFinding>().FirstOrDefault(x => x.Mind == ai)?.Result : null,
 			combat = CombatEnabled ? CombatView() : null,
@@ -90,14 +91,14 @@ internal sealed partial class NpcEmbodiedTools
 	public object View { get; }
 	internal string? CharacterHandle(ICharacter character) =>
 		_targets.Values.FirstOrDefault(x => x.Kind == "character" && ReferenceEquals(x.Entity, character))?.Handle;
-	public IReadOnlyList<string> Available => CanControlHere() && ReferenceEquals(_fight, _npc.Combat) ? new[] { "inspect", "emote", "move", "position", "watch", "stop_watching", "hide", "unhide", "sneak", "stop_sneaking", "search_tracks", "warn", "engage", "truce", "stand_down", "combat_status", "list_strategies", "set_strategy", "switch_target", "get", "put", "give", "drop", "open", "eat", "drink", "graze", "forage", "remember_source", "curriculum", "lesson", "study", "callback" }
-		.Where(x => _fight is null || IsFightReviewTool(x) || x == "inspect")
+	public IReadOnlyList<string> Available => CanControlHere() && ReferenceEquals(_fight, _npc.Combat) ? new[] { "inspect", "emote", "move", "position", "watch", "stop_watching", "hide", "unhide", "sneak", "stop_sneaking", "search_tracks", "warn", "engage", "hunt", "abandon_hunt", "truce", "stand_down", "combat_status", "list_strategies", "set_strategy", "switch_target", "get", "put", "give", "drop", "open", "eat", "drink", "graze", "forage", "remember_source", "curriculum", "lesson", "study", "callback" }
+		.Where(x => _fight is null || IsFightReviewTool(x) || x is "inspect" or "abandon_hunt")
 		.Where(x => _ai.EmbodiedTools.Contains(x))
 		.Where(x => !_routine || IsRoutineTool(x) && _ai.Thinking.RoutineTools.Contains(x))
 		.Where(ToolIsCurrentlyAvailable)
 		.ToArray() : Array.Empty<string>();
 	public IReadOnlyCollection<string> OfferedSources => _passages.Select(x => x.Handle).ToArray();
-	internal static bool IsRoutineTool(string name) => name is "inspect" or "get" or "put" or "give" or "drop" or "open" or "move" or "position" or "watch" or "hide" or "unhide" or "sneak" or "stop_sneaking" or "search_tracks" or "stop_watching" or "warn" or "engage" or "truce" or "stand_down" or "combat_status" or "list_strategies" or "set_strategy" or "switch_target" or "emote" or "speak" or "wait" or "study" or "eat" or "drink" or "graze" or "forage" or "remember_source";
+	internal static bool IsRoutineTool(string name) => name is "inspect" or "get" or "put" or "give" or "drop" or "open" or "move" or "position" or "watch" or "hide" or "unhide" or "sneak" or "stop_sneaking" or "search_tracks" or "stop_watching" or "warn" or "engage" or "hunt" or "abandon_hunt" or "truce" or "stand_down" or "combat_status" or "list_strategies" or "set_strategy" or "switch_target" or "emote" or "speak" or "wait" or "study" or "eat" or "drink" or "graze" or "forage" or "remember_source";
 
 	internal static string Appearance(ICharacter observer, ICharacter subject) =>
 		subject.HowSeen(observer, type: DescriptionType.Long, colour: false, flags: PerceiveIgnoreFlags.IgnoreInterfaceTags).RawText();
@@ -106,6 +107,7 @@ internal sealed partial class NpcEmbodiedTools
 	{
 		SuccessfulLessonOffer = null;
 		if (!Available.Contains(tool, StringComparer.Ordinal)) return NpcToolOutcome.Refused("That action is not currently available.");
+		if (tool is "hunt" or "abandon_hunt") return ExecuteHunting(tool, target);
 		if (tool is "put" or "give" or "drop") return TransferItem(tool, target, argument);
 		if (tool == "curriculum") return SearchCurriculum(argument);
 		if (tool == "emote") return Emote(argument);
@@ -225,7 +227,7 @@ internal sealed partial class NpcEmbodiedTools
 		if (kind == "character" && entity is ICharacter character)
 		{
 			_viewTargets.Add(new { label.handle, label.type, label.name, label.context,
-				appearance = Bound(Appearance(_npc, character)) });
+				appearance = Bound(Appearance(_npc, character)), can_hunt = _ai.EmbodiedTools.Contains("hunt") && IsHuntTarget(_targets[handle]) });
 			return;
 		}
 		if (entity is IGameItem item && (_ai.EmbodiedTools.Contains("eat") || _ai.EmbodiedTools.Contains("drink")) && CanConsumeHere(item))
@@ -249,6 +251,7 @@ internal sealed partial class NpcEmbodiedTools
 		"remember_source" => _targets.Values.Where(x => SourceAt(x) is not null).Select(x => x.Handle),
 		"inspect" => _targets.Values.Where(StillPerceivable).Select(x => x.Handle),
 		"move" => MovementBlockedByActivity() ? [] : _targets.Values.Where(x => x.Kind == "exit").Select(x => x.Handle),
+		"hunt" => _targets.Values.Where(IsHuntTarget).Select(x => x.Handle),
 		"graze" or "forage" => _targets.Values.Where(x => x.Kind == tool && x.Entity is LocalYield y && CanUseYield(tool, y)).Select(x => x.Handle),
 		"eat" or "drink" => _targets.Values.Where(x => x.Entity is IGameItem item && CanConsumeHere(item) && CanConsumePortion(tool, item)).Select(x => x.Handle),
 		_ => null
@@ -258,7 +261,8 @@ internal sealed partial class NpcEmbodiedTools
 	{
 		// Memory is offered by the reasoning runtime after checking stores and the recognised subject.
 		"recall_memory" or "remember_impression" => false,
-		"move" or "graze" or "forage" or "eat" or "drink" or "remember_source" => TargetChoices(tool)!.Any(),
+		"move" or "graze" or "forage" or "remember_source" or "eat" or "drink" or "hunt" => TargetChoices(tool)!.Any(),
+		"abandon_hunt" => ActiveEmbodiedHunt() is not null,
 		"hide" or "unhide" or "sneak" or "stop_sneaking" or "search_tracks" => CanUseFieldcraft(tool),
 		"position" => CanPositionNow(),
 		"watch" => _targets.Values.Any(CanWatch),

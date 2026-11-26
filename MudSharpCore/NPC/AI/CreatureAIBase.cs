@@ -379,11 +379,13 @@ public abstract partial class CreatureAIBase : PathingAIBase
 		}
 	}
 
-	protected bool TryMoveAwayFromAwarenessThreats(ICharacter character, IEnumerable<ICharacter> threats)
+	protected bool TryMoveAwayFromAwarenessThreats(ICharacter character, IEnumerable<ICharacter> threats,
+		IReadOnlySet<long>? allowedRooms = null)
 	{
 		List<IRoom> threatRooms = threats.Select(x => x.Location).Distinct().ToList();
 		IRoomExit? exit = character.Location.ExitsFor(character)
 		                           .Where(GetAnimalSuitabilityFunction(character))
+			                           .Where(x => allowedRooms is null || allowedRooms.Contains(x.Destination.Id))
 			.Where(x => !threatRooms.Contains(x.Destination))
 			.Where(x => !x.Destination.Characters.Any(y =>
 			                           !IsSociallyTrusted(character, y) &&

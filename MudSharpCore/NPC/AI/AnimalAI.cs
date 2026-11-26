@@ -748,7 +748,7 @@ public partial class AnimalAI : CreatureAIBase
 	#3ecology seasonalhabitat <season group> <prog|clear>#0 - sets or clears a season-specific preferred habitat
 	#3ecology nestsite <prog>#0 - sets valid nest rooms
 	#3ecology protect <prog>#0 - sets protected young or friends
-	#3hunting <on|off|opening|followup|layer|opportunity|range|timeout|lost> <value>#0 - configures hunting tactics
+	#3hunting <on|off|embodied|opening|followup|layer|opportunity|range|timeout|lost> <value>#0 - configures hunting tactics or delegates prey choice and feeding to an embodied controller
 	#3prey <people|selection|include|exclude|prefer|sizes|eligibility|classification|preference> <value>#0 - configures prey policy
 	#3assessment <cautious|balanced|bold|engage|abandon|starvation|confidence|weight> <value>#0 - configures observable risk assessment";
 
@@ -1366,7 +1366,7 @@ public partial class AnimalAI : CreatureAIBase
 			ch.RemoveEffect(activeHunt);
 			activeHunt = null;
 		}
-		if (activeHunt is not null && type.In(EventType.TenSecondTick, EventType.CharacterEnterRoomWitness) &&
+		if (!Hunting.EmbodiedControl && activeHunt is not null && type.In(EventType.TenSecondTick, EventType.CharacterEnterRoomWitness) &&
 		    RespondToHuntThreat(ch, activeHunt)) return true;
 
 		if (Hunting.Enabled && type.In(EventType.TenSecondTick, EventType.MinuteTick, EventType.CharacterEnterRoomWitness,
@@ -1380,7 +1380,8 @@ public partial class AnimalAI : CreatureAIBase
 
 		if (type == EventType.CharacterDiesWitness)
 		{
-			FeedingStrategyHandler.HandleWitnessedDeath(this, ch, (ICharacter)arguments[0]);
+			if (!Hunting.EmbodiedControl)
+				FeedingStrategyHandler.HandleWitnessedDeath(this, ch, (ICharacter)arguments[0]);
 			return false;
 		}
 

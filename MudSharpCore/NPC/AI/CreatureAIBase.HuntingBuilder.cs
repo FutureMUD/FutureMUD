@@ -20,6 +20,9 @@ public abstract partial class CreatureAIBase
 			{
 				case "on": Hunting.Enabled = true; break;
 				case "off": Hunting.Enabled = false; break;
+				case "embodied":
+					if (!value.EqualTo("on") && !value.EqualTo("off")) return Bad("Use hunting embodied on or off.");
+					Hunting.EmbodiedControl = value.EqualTo("on"); break;
 				case "opening":
 					if (!Enum.TryParse<AnimalHuntOpening>(value, true, out var opening) || !Enum.IsDefined(opening)) return Bad("Use Direct, Ambush or TrapWait.");
 					Hunting.Opening = opening; break;
@@ -42,7 +45,7 @@ public abstract partial class CreatureAIBase
 					if (option == "lost") Hunting.LostTimeout = TimeSpan.FromSeconds(seconds);
 					else Hunting.PursuitTimeout = TimeSpan.FromSeconds(seconds);
 					break;
-				default: return Bad("Use hunting on|off, opening <Direct|Ambush|TrapWait>, followup <Fight|Extract|VenomWithdrawal>, layer <layer|any>, opportunity <on|off>, range <rooms>, timeout <seconds>, or lost <seconds>.");
+				default: return Bad("Use hunting on|off, embodied <on|off>, opening <Direct|Ambush|TrapWait>, followup <Fight|Extract|VenomWithdrawal>, layer <layer|any>, opportunity <on|off>, range <rooms>, timeout <seconds>, or lost <seconds>.");
 			}
 		}
 		else if (section == "assessment")

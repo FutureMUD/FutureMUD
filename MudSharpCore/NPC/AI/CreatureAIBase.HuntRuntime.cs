@@ -3,6 +3,7 @@
 using MudSharp.Combat;
 using MudSharp.Combat.Moves;
 using MudSharp.Combat.Strategies;
+using MudSharp.Character.Heritage;
 using MudSharp.Construction;
 using MudSharp.Effects.Concrete;
 using MudSharp.Effects;
@@ -33,7 +34,16 @@ public abstract partial class CreatureAIBase
 	protected bool TickHunt(ICharacter actor)
 	{
 		var hunt = actor.EffectsOfType<CreaturePursuitEffect>().FirstOrDefault(x => x.AiId == Id);
-		if (hunt is not null) return AdvanceHunt(actor, hunt);
+		if (hunt is not null)
+		{
+			if (!EmbodiedHuntAuthorityCurrent(actor, hunt))
+			{
+				hunt.Phase = AnimalHuntPhase.Abandoned;
+				if (actor.Combat is null) EndHunt(actor, hunt);
+				return true;
+			}
+			return AdvanceHunt(actor, hunt);
+		}
 		if (actor.Combat is not null || actor.Movement is not null || !CharacterState.Able.HasFlag(actor.State) ||
 		    !CanSeekHunt(actor) ||
 		    actor.CombinedEffectsOfType<IEffect>().Any(x => x.IsBlockingEffect("general"))) return false;
@@ -43,6 +53,40 @@ public abstract partial class CreatureAIBase
 		if (prey is not null) return BeginHunt(actor, prey);
 		// Waiting predators stay at their prepared site instead of wandering after rejected prey.
 		return Hunting.Opening != AnimalHuntOpening.Direct;
+	}
+
+	private bool EmbodiedHuntAuthorityCurrent(ICharacter actor, CreaturePursuitEffect hunt)
+	{
+		// Switching ownership modes must not leave a previously persisted hunt executing
+		// under the other controller's authority.
+		if (hunt.EmbodiedControllerId == 0) return !Hunting.EmbodiedControl;
+		if (!Hunting.EmbodiedControl) return false;
+		if (actor is not INPC npc || hunt.EmbodiedAllowedRooms is null ||
+		    !hunt.EmbodiedAllowedRooms.Contains(actor.Location.Id)) return false;
+		var controller = npc.AIs.OfType<AIControlledAI>().FirstOrDefault(x => x.Id == hunt.EmbodiedControllerId);
+		var target = hunt.Target;
+		return controller is not null && controller.AllowedRoomIds.Count <= CreaturePursuitEffect.MaxEmbodiedAllowedRooms &&
+		       controller.AllowedRoomIds.Contains(actor.Location.Id) &&
+		       NpcAgentRuntime.MayUseEmbodiedTool(actor, controller, "hunt", false) && target is not null &&
+		       target.Id == hunt.TargetId && !target.IsPlayerCharacter && AnimalLineageHelper.IsAnimal(target) &&
+		       controller.AllowedRoomIds.Contains(target.Location.Id);
+	}
+
+	private static bool HuntRoomAllowed(ICharacter actor, CreaturePursuitEffect hunt, long roomId)
+	{
+		if (hunt.EmbodiedAllowedRooms is null) return true;
+		return hunt.EmbodiedAllowedRooms.Contains(roomId) && actor is INPC npc &&
+		       npc.AIs.OfType<AIControlledAI>().FirstOrDefault(x => x.Id == hunt.EmbodiedControllerId)
+		       ?.AllowedRoomIds.Contains(roomId) == true;
+	}
+
+	private static IReadOnlySet<long>? CurrentEmbodiedHuntRooms(ICharacter actor, CreaturePursuitEffect hunt)
+	{
+		if (hunt.EmbodiedAllowedRooms is null) return null;
+		if (actor is not INPC npc) return new HashSet<long>();
+		var controller = npc.AIs.OfType<AIControlledAI>().FirstOrDefault(x => x.Id == hunt.EmbodiedControllerId);
+		return controller is null ? new HashSet<long>() : hunt.EmbodiedAllowedRooms
+			.Intersect(controller.AllowedRoomIds).ToHashSet();
 	}
 
 	protected bool PrepareHuntingSite(ICharacter actor)
@@ -103,6 +147,11 @@ public abstract partial class CreatureAIBase
 		var observed = target is not null && CanObserveTarget(actor, target);
 		if (observed)
 		{
+			if (hunt.EmbodiedAllowedRooms is not null && !HuntRoomAllowed(actor, hunt, target!.Location.Id))
+			{
+				hunt.Phase = AnimalHuntPhase.Abandoned;
+				return true;
+			}
 			hunt.Observe(target!);
 			if (target!.State.IsDead())
 			{
@@ -129,7 +178,7 @@ public abstract partial class CreatureAIBase
 		if (hunt.Phase == AnimalHuntPhase.Shadowing && observed && !target!.State.IsDisabled())
 		{
 			// Stay outside melee reach while maintaining a real sighting; never inspect drug doses or hidden health.
-			if (actor.ColocatedWith(target)) TryMoveAwayFromAwarenessThreats(actor, [target]);
+			if (actor.ColocatedWith(target)) TryMoveAwayFromAwarenessThreats(actor, [target], CurrentEmbodiedHuntRooms(actor, hunt));
 			return true;
 		}
 		if (observed && ReferenceEquals(actor.Location, target!.Location) &&
@@ -150,7 +199,8 @@ public abstract partial class CreatureAIBase
 		{
 			actor.RemoveEffect(delay!);
 			var returning = hunt.Phase == AnimalHuntPhase.Shadowing;
-			if (!actor.EffectsOfType<CreaturePursuitEffect>().Contains(hunt) || HuntExpired(actor, hunt) ||
+			if (!actor.EffectsOfType<CreaturePursuitEffect>().Contains(hunt) || hunt.Phase == AnimalHuntPhase.Abandoned ||
+			    !EmbodiedHuntAuthorityCurrent(actor, hunt) || hunt.TargetId != target.Id || HuntExpired(actor, hunt) ||
 			    !actor.CanEngage(target) || PreyRejection(actor, target, returning) is not null ||
 			    AssessPrey(actor, target).Score < HuntThreshold(actor, returning))
 			{
@@ -168,9 +218,19 @@ public abstract partial class CreatureAIBase
 	protected virtual bool FollowHuntObservation(ICharacter actor, CreaturePursuitEffect hunt)
 	{
 		var room = Gameworld.Rooms.Get(hunt.LastRoomId);
+		if (hunt.EmbodiedAllowedRooms is not null && room is not null && !HuntRoomAllowed(actor, hunt, room.Id))
+		{
+			hunt.Phase = AnimalHuntPhase.Abandoned;
+			return false;
+		}
 		if (room is not null && room != actor.Location)
 		{
 			var path = actor.PathBetween(room, (uint)Hunting.PursuitRange, GetAnimalSuitabilityFunction(actor)).ToList();
+			if (hunt.EmbodiedAllowedRooms is not null && path.Any(x => !HuntRoomAllowed(actor, hunt, x.Destination.Id)))
+			{
+				hunt.Phase = AnimalHuntPhase.Abandoned;
+				return false;
+			}
 			return path.Count > 0 && actor.CanMove(path[0]) && actor.Move(path[0]);
 		}
 		// Use the same physical track checks as a player search, only at the last observed site.
@@ -184,6 +244,16 @@ public abstract partial class CreatureAIBase
 			.Where(x => x.Character?.Race.Id == hunt.LastRaceId).Select(x => x.ToRoomExit!).Distinct().ToList();
 		if (exits.Count != 1) return false;
 		var exit = exits[0];
+		if (hunt.EmbodiedAllowedRooms is not null && !HuntRoomAllowed(actor, hunt, exit.Destination.Id))
+		{
+			hunt.Phase = AnimalHuntPhase.Abandoned;
+			return false;
+		}
+		if (hunt.EmbodiedAllowedRooms is not null && !hunt.EmbodiedAllowedRooms.Contains(exit.Destination.Id))
+		{
+			hunt.Phase = AnimalHuntPhase.Abandoned;
+			return false;
+		}
 		if (!GetAnimalSuitabilityFunction(actor)(exit) || !actor.CanMove(exit)) return false;
 		hunt.FollowDetectedTrail(exit.Destination);
 		return actor.Move(exit);
@@ -194,6 +264,8 @@ public abstract partial class CreatureAIBase
 		move = null;
 		var target = hunt.Target;
 		if (target is null || actor.CombatTarget != target) return false;
+		if (hunt.EmbodiedAllowedRooms is not null && !HuntRoomAllowed(actor, hunt, target.Location.Id))
+			hunt.Phase = AnimalHuntPhase.Abandoned;
 		if (HuntExpired(actor, hunt) || HuntingAttackPermissionRejection(actor, target) is not null)
 			hunt.Phase = AnimalHuntPhase.Abandoned;
 		if (CanObserveTarget(actor, target))
@@ -208,7 +280,12 @@ public abstract partial class CreatureAIBase
 			else if (CombatForcedMovementUtilities.HasClinch(actor, target) && actor.CanSpendStamina(BreakClinchMove.MoveStaminaCost(actor)))
 				move = new BreakClinchMove(actor, target);
 			else if (!actor.CombinedEffectsOfType<IBeingGrappled>().Any() && actor.CanMove(CanMoveFlags.IgnoreCancellableActionBlockers))
-				move = new FleeMove { Assailant = actor };
+				move = new FleeMove
+				{
+					Assailant = actor,
+					AllowedRooms = CurrentEmbodiedHuntRooms(actor, hunt),
+					CanEnterRoom = roomId => EmbodiedHuntAuthorityCurrent(actor, hunt) && HuntRoomAllowed(actor, hunt, roomId)
+				};
 			return true;
 		}
 		if (hunt.Phase == AnimalHuntPhase.Opening && Hunting.Followup != AnimalHuntFollowup.VenomWithdrawal &&

@@ -593,7 +593,7 @@ public class PredatorHuntingTests
 	[TestMethod]
 	public void AlwaysPursueHunter_FollowsFleeingPreyOnlyWithinCurrentEmbodiedTerritory()
 	{
-		var f = new Fixture();
+		var f = new Fixture(embodiedActor: true);
 		f.Ai.Hunting.EmbodiedControl = true;
 		var controller = (AIControlledAI)Activator.CreateInstance(typeof(AIControlledAI), nonPublic: true)!;
 		controller.Id = 42;
@@ -821,8 +821,9 @@ public class PredatorHuntingTests
 		public Mock<IRace> TargetRace { get; } = new() { DefaultValue = DefaultValue.Mock };
 		public Mock<IRoom> Room { get; } = new() { DefaultValue = DefaultValue.Mock };
 		public AnimalAI Ai { get; }
-		public Fixture(string configuration = "")
+		public Fixture(string configuration = "", bool embodiedActor = false)
 		{
+			if (embodiedActor) Actor.As<INPC>();
 			var always = new Mock<IFutureProg>(); always.SetupGet(x => x.Id).Returns(1);
 			always.Setup(x => x.ExecuteBool(It.IsAny<bool>(), It.IsAny<object[]>())).Returns(true);
 			always.Setup(x => x.ExecuteBool(It.IsAny<object[]>())).Returns(true);

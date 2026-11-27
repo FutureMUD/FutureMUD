@@ -145,3 +145,73 @@ These trials used the ordinary OpenAI routine provider on a disposable world. Th
 | Escaped prey, then a human visitor | On its first attempt the model voluntarily abandoned the hunt. For the boundary trial the panther again chose to hunt. We disabled in-combat model wakes for that chase, leaving the native `AlwaysPursue` setting active. The rabbit had a ranged head start, and east was its only traversable exit. Its normal flee took it east outside the territory. The panther stayed inside. Subsequent observations had no visible rabbit or outside position. After combat wakes were restored, Raven walked in. The model inspected her and bared its teeth in warning. She walked out unwounded. She was ineligible as prey throughout. |
 
 The boundary visit was shorter than the character-location autosave interval. The automatic database-location assertion missed Raven's entry. Her own room and movement transcript, the rendered warning, the NPC observations and the final location established the visit. The hunts and responses above were model selections. Initial positioning, needs changes, the rabbit's flee request and the visitor's movements were fixture controls.
+
+## A dry spring and a blocked route
+
+**Dry spring, interruption and cold restart.** The panther reached its familiar northern hollow and saw the empty spring. Its memory retained two previous drinks there and recorded the latest inspection as empty. It revised its immediate intention to “Find another water source; this hollow is empty” and moved south. A visitor-entry wake later brought Raven into its view. It held still with its ears angled towards her, then turned towards the door. On another entry with warning available it chose to let her pass. These visits produced no lasting personal encounter note. A timing control paused periodic wakes during the isolated visit and restored them before restart.
+
+The body was back in the den at shutdown. Its character short and long plans, immediate intention, last plan outcome, revision and learned site matched after a cold boot. It resumed searching autonomously. The original replay repeatedly went back to the northern spring, whose remembered item description still said it was filled. The corrected replay used the same saved checkpoint in a new disposable copy, described the source as last seen empty and distinguished exits by whether the animal remembered taking them. The model still judged the familiar hollow worth another look. It did not find or drink from the alternative two exits east during the bounded run.
+
+During the corrected replay, appraisal requested a routine review when the daily allowance was too small to reserve a routine call. Raising the test NPC's allowance let routine receive the pending observation intact. It asked reasoning for a longer-plan review. The game retained the existing usage ledger throughout.
+
+**Reasoning disabled.** Routine wrote the existing character short-term plan, travelled north and inspected the empty water source. A cold boot preserved the routine-authored short plan, the immediate intention, the long plan, the revision, the writer and the learned site's empty condition. The resumed animal went south and later headed back north. It did not drink elsewhere during the observation window. The comparison used the same panther definition with reasoning switched off. All provider requests went to appraisal or routine.
+
+**Blocked route.** The spring stayed wet behind a closed northern door. In the first run the game physically stopped the panther four times. Although it could see the closed door, the receipt still said “Movement started.” The final build listened for the actual stop. In the replay the panther tried north. Appraisal (919) then received `last_plan_outcome: "You stopped before crossing toward the North. The door is closed."` Its appraisal requested a routine review. Routine (920) received the same receipt and used `review_plan` with the observation “The familiar spring's remembered northern route is blocked by a closed door, while thirst is parched. Need reconsider a viable alternative rather than repeat the blocked crossing.”
+
+Reasoning requested more tools (921), inspected the eastern exit (922) and set its immediate plan to “Check the east exit for a traversable alternative route.” The short plan became “Find water to quench my thirst and keep a dependable range around my den.” The panther's old water memory still reflected its last successful visit. The replay ended after the inspection and plan revision. It established reconsideration of the route. Finding and drinking from the alternate spring remains unverified.
+
+### What the panther received
+
+These are selected fields from three actual outbound Responses requests to `gpt-6-luna` on the disposable MUD. The tool lists below are the complete lists for those requests. The examples omit tickets, target handles and unrelated scene fields. The old spring and its experienced northward route came from the prior drinking trial. The starting intentions were fixture inputs.
+
+The requests carried two kinds of input. The builder's instructions told the model how to use its tier. For example, appraisal received “Your immediate plan is what you were doing. If something changes its prospects, request a review with the observed reason.” Routine received “A brief reaction can leave both intentions alone.” Reasoning received “Inspect your actual surroundings and use results to replan when refused.” The separate scene message presented the observations below as in-world evidence.
+
+The learned water source and its route come from physical experience. The separate `memory.evidence` list holds matched personal or general recollections. Its maximum is one entry at appraisal, two at routine and four at reasoning. The engine ranks eligible notes against the event and the plan horizons visible to that tier. A personal note also requires recognition of its subject. In these three calls there was no personal or general note to pass along.
+
+**Appraisal, call 908.** A periodic wake in the den included these fields:
+
+```json
+{
+  "plans": {"immediate": "Check my familiar spring for drinking water."},
+  "needs": {"hunger": "Full", "thirst": "Parched"},
+  "learned_resources": [{
+    "purpose": "water", "source": "a watering hole filled with a clear liquid",
+    "place": "An Unmarked Stone Hollow", "kind": "water source",
+    "experience": "used repeatedly", "last_seen_hours_ago": 23,
+    "not_seen_on_recent_check": false, "last_seen_empty": false,
+    "here": false, "remembered_way": "North"
+  }],
+  "memory": {"person": null, "target": null, "evidence": []}
+}
+```
+
+The only offered tool was `appraise`. The model chose `review_routine` and raised its wary mood by one. The route was a recollection of where it had drunk before. Appraisal had no view of current water at the distant site.
+
+**Routine, call 909.** The plans object gained `short_term: "Drink at my familiar spring."` and a `review_requested` field with appraisal's observation about thirst and the age of the sighting. The scene supplied the present room, needs, remembered sites and visible exits with fresh handles. The offered functions were `emote`, `escalate`, `inspect`, `move`, `plan`, `review_plan` and `wait`. Routine selected:
+
+```json
+{"name":"plan","arguments":{"next_step":"Travel north toward the remembered watering hole."}}
+```
+
+The short plan was readable. Its edit field was absent from this routine tool because reasoning was enabled. Call 910 selected the north exit and the native movement began in the same wake.
+
+**Reasoning, call 913.** The panther had reached the hollow. It received the review request alongside all three horizons:
+
+```json
+{
+  "immediate": "Travel north toward the remembered watering hole.",
+  "short_term": "Drink at my familiar spring.",
+  "long_term": "Keep a dependable range around my den.",
+  "review_requested": "The nearby familiar watering hole is here and I am parched; reconsider the plan to travel north to the remembered source."
+}
+```
+
+Reasoning saw the last movement receipt, mood, handoff, present scene and permitted groups (`agency`, `communication`, `movement`, `senses`). The offered functions were `plan`, `wait` and `discover`. It requested the senses group. Call 914 then offered `inspect`, `plan`, `wait` and `discover`. Inspecting the actual source established that it was empty. The remembered site remained present with its earlier successful uses.
+
+**Routine with reasoning disabled, separate run, call 912.** On reaching the hollow, the routine `plan` tool offered both writable fields. The model supplied:
+
+```json
+{"name":"plan","arguments":{"goal":"Find and drink from the familiar watering hole if it is available.","next_step":"Inspect the watering hole here for water."}}
+```
+
+The game's character short-term plan changed to that exact goal. The following request offered `emote`, `inspect`, `move` and `wait`. Routine chose `inspect` and learned that the spring was dry. This plan edit preceded the inspection.

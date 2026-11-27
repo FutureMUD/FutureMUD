@@ -63,6 +63,8 @@ internal sealed class NpcResourceRecollections
 	internal IEnumerable<Site> Recall(IReadOnlyCollection<long> allowed, int capacity, DateTime now) =>
 		_sites.Where(x => allowed.Contains(x.Room) && Recent(x, now)).TakeLast(Math.Clamp(capacity, 0, 16));
 
+	internal bool RemembersCrossing(long from, long to) => _crossings.Any(x => x.From == from && x.To == to);
+
 	// No world pathfinder or reverse-edge inference. A crossing must have been experienced in this direction.
 	internal string? NextDirection(long here, long destination, IReadOnlyCollection<long> allowed)
 	{

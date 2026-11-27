@@ -138,7 +138,7 @@ internal sealed partial class NpcAgentRuntime
 	private BinaryData PrepareRoutine(Turn t, string model, string effort, int limit, NpcEmbodiedIntentEffect intent,
 		NpcEmbodiedTools observed, HashSet<string> tools)
 	{
-		if (t.Protocol!.Rounds > 0) tools.Remove("inspect");
+		if (t.RoutineInspected) tools.Remove("inspect");
 		tools.ExceptWith(t.ReadCombatTools);
 		if (!t.Appraised && t.Submissions + 1 < NpcEmbodiedProtocol.RoundLimit &&
 			t.AI.Thinking.Level("appraisal", Policy, t.AI.Tier).Enabled) tools.Add("reappraise");
@@ -265,7 +265,8 @@ internal sealed partial class NpcAgentRuntime
 			Escalate(t, "reasoning", $"Routine {call.Name} remains unconfirmed: {Short(outcome.Message, 100)}");
 		else if (call.Name is ("inspect" or "combat_status" or "list_strategies") && t.Submissions < NpcEmbodiedProtocol.RoundLimit && Eligible(t) && _queue.Count < 128)
 		{
-			if (call.Name != "inspect") t.ReadCombatTools.Add(call.Name);
+			if (call.Name == "inspect") t.RoutineInspected = true;
+			else t.ReadCombatTools.Add(call.Name);
 			// Perceived text belongs to this turn. Only the short receipt survives an interruption or reload.
 			t.Protocol!.Complete(call, Short(outcome.Message, 800));
 			t.Due = Now;

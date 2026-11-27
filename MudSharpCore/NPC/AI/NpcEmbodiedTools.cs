@@ -185,9 +185,15 @@ internal sealed partial class NpcEmbodiedTools
 			var parent = _targets.Values.FirstOrDefault(x => ReferenceEquals(x.Entity, container));
 			foreach (var item in container.GetItemType<IContainer>()!.Contents.Where(x => _npc.CanSee(x)).Take(12)) Add("item", item.HowSeen(_npc), item, $"inside {parent?.Handle ?? "visible container"}");
 		}
+		var crossings = _ai.ResourceMemoryLimit > 0 ? NpcEmbodiedIntentEffect.For(_npc, _ai.Id)?.Resources : null;
 		foreach (var exit in room.ExitsFor(_npc).Where(x => _ai.AllowedRoomIds.Contains(x.Destination.Id)).Take(12))
-			Add("exit", exit.DescribeFor(_npc), exit, exit.Exit.Door is { IsOpen: false } door && _npc.CanSee(door.Parent)
-				? "The door is closed." : "");
+		{
+			var context = crossings is null ? "" : crossings.RemembersCrossing(room.Id, exit.Destination.Id)
+				? "You remember taking this way from here." : "You have no recollection of taking this way from here.";
+			if (exit.Exit.Door is { IsOpen: false } door && _npc.CanSee(door.Parent))
+				context = ("The door is closed. " + context).TrimEnd();
+			Add("exit", exit.DescribeFor(_npc), exit, context);
+		}
 		if (!_routine && _ai.EmbodiedTools.Contains("lesson") && _ai.EmbodiedLessons.Count > 0)
 		{
 			IEnumerable<ICharacter> pupils = _speaker is not null ? [_speaker] :

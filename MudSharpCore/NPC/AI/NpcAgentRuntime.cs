@@ -96,6 +96,7 @@ internal sealed partial class NpcAgentRuntime
 		public string RouteTrace = wake;
 		public PlanSnapshot ObservedPlan;
 		public bool RoutinePlanEdited;
+		public bool RoutineInspected;
 		public int Submissions;
 		public NpcEmbodiedTools? Observed;
 		public MudSharp.Construction.IRoom? ObservedRoom;

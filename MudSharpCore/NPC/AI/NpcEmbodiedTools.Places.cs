@@ -23,7 +23,9 @@ internal sealed partial class NpcEmbodiedTools
 		return intent.Resources.Recall(ai.AllowedRoomIds, ai.ResourceMemoryLimit, now)
 			.OrderByDescending(x => Needed(x.Kind)).ThenBy(x => x.Missing || x.Dry).ThenByDescending(x => x.Uses > 0)
 			.ThenByDescending(x => x.Seen).Take(4)
-			.Select(x => new { purpose = NpcResourceRecollections.Purpose(x.Kind), source = x.Source, place = x.Place,
+			.Select(x => new { purpose = NpcResourceRecollections.Purpose(x.Kind),
+				// A drinkable item's remembered short description can include its former contents.
+				source = x.Dry ? "a water source I saw empty" : x.Source, place = x.Place,
 				kind = x.Kind, experience = x.Uses == 0 ? "seen" : x.Uses == 1 ? "used once" : "used repeatedly",
 				last_seen_hours_ago = (int)(now - x.Seen).TotalHours, not_seen_on_recent_check = x.Missing,
 				last_seen_empty = x.Dry,

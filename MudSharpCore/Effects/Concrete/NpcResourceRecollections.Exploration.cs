@@ -1,0 +1,105 @@
+#nullable enable
+
+using System.Xml.Linq;
+
+namespace MudSharp.Effects.Concrete;
+
+internal sealed partial class NpcResourceRecollections
+{
+	internal sealed record SeenExit(long Exit, long To, string Direction);
+	private sealed record Place(long Room, string Name, SeenExit[] Exits);
+	private sealed record Travel(Crossing Passage, bool Crossed);
+	private readonly List<Place> _places = [];
+	private readonly List<Travel> _trail = [];
+	private const int PlaceLimit = 12;
+	private const int TrailLimit = 8;
+	private const int ExitLimit = 12;
+
+	// Only exits observed by this body are supplied. To is retained for identity and scope
+	// checks; the destination of an untried exit is never part of a model observation.
+	internal bool Survey(long room, string name, IEnumerable<SeenExit> visible)
+	{
+		if (room <= 0) return false;
+		name = Short(name);
+		var exits = visible.Where(x => x.Exit > 0 && x.To > 0 && !string.IsNullOrWhiteSpace(x.Direction))
+			.Take(ExitLimit).Select(x => x with { Direction = Short(x.Direction) }).ToArray();
+		var prior = _places.Find(x => x.Room == room);
+		if (prior?.Name == name && prior.Exits.SequenceEqual(exits)) return false;
+		if (prior is not null) _places.Remove(prior);
+		_places.Add(new(room, name, exits));
+		if (_places.Count > PlaceLimit) _places.RemoveAt(0);
+		return true;
+	}
+
+	internal void Stopped(long from, long to, long exit, string direction)
+	{
+		if (from > 0 && to > 0 && exit > 0)
+			RecordTravel(new(from, to, Short(direction), exit), false);
+	}
+
+	private void RecordTravel(Crossing passage, bool crossed)
+	{
+		_trail.Add(new(passage, crossed));
+		if (_trail.Count > TrailLimit) _trail.RemoveAt(0);
+	}
+
+	private string PlaceName(long id) => _places.Find(x => x.Room == id)?.Name ??
+		_sites.Find(x => x.Room == id)?.Place ?? "somewhere I visited";
+
+	private bool KnownPassage(long from, SeenExit way) => _crossings.Any(x =>
+		(x.Exit == way.Exit && ((x.From == from && x.To == way.To) || (x.From == way.To && x.To == from))) ||
+		(x.Exit == 0 && x.From == from && x.To == way.To && x.Direction.EqualTo(way.Direction)));
+
+	private Travel? LastAttempt(long from, SeenExit way) => _trail.FindLast(x =>
+		x.Passage.From == from && x.Passage.To == way.To && x.Passage.Exit == way.Exit);
+
+	internal string PassageContext(long here, SeenExit way, DateTime now)
+	{
+		if (LastAttempt(here, way) is { Crossed: false }) return "Last time you tried this way you stopped before getting through.";
+		if (!KnownPassage(here, way)) return "You have no memory of travelling through this opening.";
+		var last = _trail.LastOrDefault(x => x.Crossed)?.Passage;
+		var arrival = last?.Exit == way.Exit && last.To == here && last.From == way.To;
+		var prefix = arrival ? "The way you just came from" : "You remember this passage connecting here to";
+		var dry = _sites.Any(x => x.Room == way.To && x.Dry && Recent(x, now));
+		return $"{prefix} {PlaceName(way.To)}." + (dry ? " You last found the water source there empty." : "");
+	}
+
+	internal object? ExplorationView(long here, IReadOnlyCollection<long> allowed)
+	{
+		if (!allowed.Contains(here)) return null;
+		var recent = _trail.Where(x => allowed.Contains(x.Passage.From) && allowed.Contains(x.Passage.To))
+			.TakeLast(6).Select(x => x.Crossed
+				? $"{PlaceName(x.Passage.From)} → {x.Passage.Direction} → {PlaceName(x.Passage.To)}"
+				: $"{PlaceName(x.Passage.From)} → {x.Passage.Direction}: stopped before crossing").ToArray();
+		var openings = _places.AsEnumerable().Reverse().Where(p => allowed.Contains(p.Room))
+			.Select(p => new { place = p.Name, here = p.Room == here,
+				openings = p.Exits.Where(e => allowed.Contains(e.To) && !KnownPassage(p.Room, e) && LastAttempt(p.Room, e) is null)
+					.Select(e => e.Direction).Take(4).ToArray() })
+			.Where(p => p.openings.Length > 0).OrderByDescending(p => p.here).Take(3).ToArray();
+		return recent.Length == 0 && openings.Length == 0 ? null :
+			new { recent_travel_oldest_first = recent, seen_openings_without_a_remembered_journey = openings };
+	}
+
+	private XElement SaveExploration() => new("Exploration",
+		_places.Select(p => new XElement("Place", new XAttribute("room", p.Room), new XAttribute("name", p.Name),
+			p.Exits.Select(e => new XElement("Way", new XAttribute("exit", e.Exit), new XAttribute("to", e.To), e.Direction)))),
+		_trail.Select(t => new XElement("Travel", new XAttribute("from", t.Passage.From), new XAttribute("to", t.Passage.To),
+			new XAttribute("exit", t.Passage.Exit), new XAttribute("crossed", t.Crossed), t.Passage.Direction)));
+
+	private static long Id(XElement element, string attribute) =>
+		long.TryParse((string?)element.Attribute(attribute), out var value) && value > 0 ? value : 0;
+
+	private void LoadExploration(XElement resources)
+	{
+		if (resources.Element("Exploration") is not { } xml) return;
+		foreach (var p in xml.Elements("Place").Take(PlaceLimit))
+			Survey(Id(p, "room"), (string?)p.Attribute("name") ?? "", p.Elements("Way").Take(ExitLimit)
+				.Select(e => new SeenExit(Id(e, "exit"), Id(e, "to"), e.Value)));
+		foreach (var t in xml.Elements("Travel").Take(TrailLimit))
+		{
+			var passage = new Crossing(Id(t, "from"), Id(t, "to"), Short(t.Value), Id(t, "exit"));
+			if (passage.From > 0 && passage.To > 0 && passage.Exit > 0 &&
+			    bool.TryParse((string?)t.Attribute("crossed"), out var crossed)) RecordTravel(passage, crossed);
+		}
+	}
+}

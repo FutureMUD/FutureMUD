@@ -78,12 +78,48 @@ public sealed class NpcEmbodiedToolsTests
 	}
 
 	[TestMethod]
+	public void RoutineExplorer_CanTakeTheFifthVisibleOpeningAfterTryingTheOthers()
+	{
+		var (ai, npc, room) = ReadyFixture();
+		typeof(AIControlledAI).GetProperty("Id", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.SetValue(ai, 29L);
+		typeof(AIControlledAI).GetProperty(nameof(AIControlledAI.ResourceMemoryLimit))!.SetValue(ai, 4);
+		ConfiguredToolSet(ai).Add("move");
+		ai.Thinking.SetRoutineTools(["move"]);
+		var intent = new NpcEmbodiedIntentEffect(npc.Object, 29);
+		npc.Setup(x => x.EffectsOfType<NpcEmbodiedIntentEffect>(null)).Returns([intent]);
+		var exits = new List<IRoomExit>();
+		for (var i = 1; i <= 5; i++)
+		{
+			var exit = new Mock<IRoomExit> { DefaultValue = DefaultValue.Mock };
+			var direction = $"passage {i}";
+			exit.SetupGet(x => x.Exit.Id).Returns(i);
+			exit.SetupGet(x => x.Destination.Id).Returns(20 + i);
+			exit.Setup(x => x.DescribeFor(npc.Object, It.IsAny<bool>())).Returns(direction);
+			AllowedRoomSet(ai).Add(20 + i);
+			if (i < 5) intent.Resources.Cross(17, 20 + i, direction, i);
+			exits.Add(exit.Object);
+		}
+		room.Setup(x => x.ExitsFor(npc.Object, false)).Returns(exits);
+		npc.Setup(x => x.CanSee(room.Object, It.IsAny<IRoomExit>(), PerceiveIgnoreFlags.None)).Returns(true);
+		var references = new NpcAgentReferences();
+		NpcEmbodiedTools.Observe(ai, npc.Object, null, references);
+		var routine = NpcEmbodiedTools.Observe(ai, npc.Object, null, references, routine: true);
+		var view = JsonSerializer.SerializeToElement(routine.View);
+		var remaining = view.GetProperty("exploration").GetProperty("seen_openings_without_a_remembered_journey")[0];
+		Assert.AreEqual("passage 5", remaining.GetProperty("openings").EnumerateArray().Single().GetString());
+		var handle = view.GetProperty("targets").EnumerateArray().Single(x => x.GetProperty("name").GetString() == "passage 5").GetProperty("handle").GetString()!;
+		Assert.Contains(handle, routine.TargetChoices("move")!.ToList());
+	}
+
+	[TestMethod]
 	public void NativeMovementBlock_LeavesExitVisibleAndWithholdsMoveUntilTheActivityFinishes()
 	{
 		var (ai, npc, room) = ReadyFixture();
 		ConfiguredToolSet(ai).Add("move");
 		var exit = new Mock<IRoomExit> { DefaultValue = DefaultValue.Mock };
 		exit.SetupGet(x => x.Destination.Id).Returns(18);
+		exit.SetupGet(x => x.Origin).Returns(room.Object);
+		npc.Setup(x => x.CanSee(room.Object, exit.Object, PerceiveIgnoreFlags.None)).Returns(true);
 		exit.Setup(x => x.DescribeFor(npc.Object, true)).Returns("east");
 		room.Setup(x => x.ExitsFor(npc.Object, false)).Returns([exit.Object]);
 		AllowedRoomSet(ai).Add(18);
@@ -97,6 +133,10 @@ public sealed class NpcEmbodiedToolsTests
 		Assert.DoesNotContain("move", observation.Available);
 		npc.Setup(x => x.CombinedEffectsOfType<IEffect>()).Returns([]);
 		Assert.Contains("move", observation.Available);
+		npc.Setup(x => x.CanSee(room.Object, exit.Object, PerceiveIgnoreFlags.None)).Returns(false);
+		Assert.IsFalse(observation.Execute("move", observation.TargetChoices("move")!.Single(), "").Succeeded);
+		var unseen = NpcEmbodiedTools.Observe(ai, npc.Object, null, new NpcAgentReferences());
+		Assert.DoesNotContain("move", unseen.Available);
 	}
 
 	[TestMethod]

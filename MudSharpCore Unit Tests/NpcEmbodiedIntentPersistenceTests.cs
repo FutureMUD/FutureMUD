@@ -2,6 +2,7 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using System.Text.Json;
 using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -19,6 +20,52 @@ namespace MudSharp_Unit_Tests;
 public sealed class NpcEmbodiedIntentPersistenceTests
 {
 	private static readonly DateTime MoodUpdate = new(2026, 11, 21, 0, 0, 0, DateTimeKind.Utc);
+
+	[TestMethod]
+	public void Exploration_ReturnsToASeenJunctionWithoutRevealingTheUntriedDestination()
+	{
+		var book = new NpcResourceRecollections();
+		var north = new NpcResourceRecollections.SeenExit(100, 2, "north");
+		var east = new NpcResourceRecollections.SeenExit(200, 3, "east");
+		book.Survey(1, "Den", [north, east]);
+		book.Cross(1, 2, "north", 100);
+		book.Survey(2, "Hollow", [new(100, 1, "south")]);
+		book.Observe(2, "Hollow", "water source", "spring", true, 3, MoodUpdate, 44);
+		book.CheckWater(2, 44, true, MoodUpdate);
+		book.Cross(2, 1, "south", 100);
+		var loaded = new NpcResourceRecollections();
+		loaded.Load(book.Save());
+		var view = JsonSerializer.SerializeToElement(loaded.ExplorationView(1, [1, 2, 3]));
+		var travels = view.GetProperty("recent_travel_oldest_first");
+		Assert.AreEqual(2, travels.GetArrayLength());
+		Assert.AreEqual("Hollow → south → Den", travels[1].GetString());
+		var junction = view.GetProperty("seen_openings_without_a_remembered_journey")[0];
+		Assert.AreEqual("Den", junction.GetProperty("place").GetString());
+		Assert.AreEqual("east", junction.GetProperty("openings").EnumerateArray().Single().GetString());
+		StringAssert.Contains(loaded.PassageContext(1, north, MoodUpdate), "empty");
+		Assert.IsNull(loaded.NextDirection(1, 3, [1, 2, 3]));
+		Assert.IsNull(loaded.ExplorationView(1, [1]));
+		Assert.IsNull(loaded.ExplorationView(1, [2, 3]));
+	}
+
+	[TestMethod]
+	public void Exploration_StoppedAndParallelExitsDoNotConferASuccessfulJourney()
+	{
+		var book = new NpcResourceRecollections();
+		var other = new NpcResourceRecollections.SeenExit(32, 2, "side passage");
+		book.Survey(1, "Hall", [new(31, 2, "main passage"), other]);
+		book.Stopped(1, 2, 32, "side passage");
+		Assert.IsNull(book.NextDirection(1, 2, [1, 2]));
+		book.Cross(1, 2, "main passage", 31);
+		book.Survey(2, "Meadow", [new(31, 1, "back")]);
+		var loaded = new NpcResourceRecollections();
+		loaded.Load(book.Save());
+		StringAssert.Contains(loaded.PassageContext(1, other, MoodUpdate), "stopped");
+		Assert.IsNull(loaded.NextDirection(2, 1, [1, 2]));
+		StringAssert.Contains(loaded.PassageContext(2, new(31, 1, "back"), MoodUpdate), "Hall");
+		for (var i = 0; i < 12; i++) loaded.Cross(1, 2, "main passage", 31);
+		Assert.AreEqual(8, loaded.Save()!.Descendants("Travel").Count());
+	}
 
 	[TestMethod]
 	[DataRow(true)]

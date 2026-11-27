@@ -5,14 +5,14 @@ using System.Xml.Linq;
 namespace MudSharp.Effects.Concrete;
 
 /// <summary>Personal observations and a bounded graph of directed crossings made by this body.</summary>
-internal sealed class NpcResourceRecollections
+internal sealed partial class NpcResourceRecollections
 {
 	internal sealed record Site(long Room, string Kind, string Source, string Place, DateTime Seen, int Uses, bool Missing, long SourceId, bool Dry = false)
 	{
 		// A drinkable item's former short description may still mention its contents.
 		public string RememberedSource => Dry ? "a water source I saw empty" : Source;
 	}
-	private sealed record Crossing(long From, long To, string Direction);
+	private sealed record Crossing(long From, long To, string Direction, long Exit);
 	private readonly List<Site> _sites = [];
 	private readonly List<Crossing> _crossings = [];
 	private const int MaxCrossings = 48;
@@ -21,15 +21,21 @@ internal sealed class NpcResourceRecollections
 	private static bool ValidKind(string kind) => kind is "water source" or "drinking vessel" or "food" or "carcass" or "pasture" or "forage";
 	private static string Short(string value) => new(value.RawText().Where(c => !char.IsControl(c)).Take(100).ToArray());
 
-	internal bool Cross(long from, long to, string direction)
+	internal bool Cross(long from, long to, string direction, long exit = 0)
 	{
 		if (from <= 0 || to <= 0 || from == to || string.IsNullOrWhiteSpace(direction)) return false;
-		var edge = new Crossing(from, to, Short(direction));
-		if (_crossings.Contains(edge)) return false;
-		_crossings.RemoveAll(x => x.From == from && x.To == to);
+		var edge = new Crossing(from, to, Short(direction), exit);
+		if (exit > 0) RecordTravel(edge, true);
+		else if (_crossings.Contains(edge)) return false;
+		RememberEdge(edge);
+		return true;
+	}
+
+	private void RememberEdge(Crossing edge)
+	{
+		_crossings.RemoveAll(x => x.From == edge.From && x.To == edge.To && (x.Exit == edge.Exit || x.Exit == 0));
 		_crossings.Add(edge);
 		if (_crossings.Count > MaxCrossings) _crossings.RemoveAt(0);
-		return true;
 	}
 
 	private static bool Recent(Site site, DateTime now) => site.Seen <= now &&
@@ -67,8 +73,6 @@ internal sealed class NpcResourceRecollections
 	internal IEnumerable<Site> Recall(IReadOnlyCollection<long> allowed, int capacity, DateTime now) =>
 		_sites.Where(x => allowed.Contains(x.Room) && Recent(x, now)).TakeLast(Math.Clamp(capacity, 0, 16));
 
-	internal bool RemembersCrossing(long from, long to) => _crossings.Any(x => x.From == from && x.To == to);
-
 	// No world pathfinder or reverse-edge inference. A crossing must have been experienced in this direction.
 	internal string? NextDirection(long here, long destination, IReadOnlyCollection<long> allowed)
 	{
@@ -89,12 +93,13 @@ internal sealed class NpcResourceRecollections
 		return null;
 	}
 
-	internal XElement? Save() => _sites.Count == 0 && _crossings.Count == 0 ? null : new XElement("Resources",
+	internal XElement? Save() => _sites.Count == 0 && _crossings.Count == 0 && _places.Count == 0 && _trail.Count == 0 ? null : new XElement("Resources",
 		_sites.Select(x => new XElement("Site", new XAttribute("room", x.Room), new XAttribute("kind", x.Kind),
 			new XAttribute("name", x.Source), new XAttribute("place", x.Place), new XAttribute("seen", x.Seen),
 			new XAttribute("sourceId", x.SourceId), new XAttribute("uses", x.Uses), new XAttribute("missing", x.Missing),
 			new XAttribute("dry", x.Dry))),
-		_crossings.Select(x => new XElement("Crossing", new XAttribute("from", x.From), new XAttribute("to", x.To), x.Direction)));
+		_crossings.Select(x => new XElement("Crossing", new XAttribute("from", x.From), new XAttribute("to", x.To),
+			new XAttribute("exit", x.Exit), x.Direction)), SaveExploration());
 
 	internal void Load(XElement? xml)
 	{
@@ -112,7 +117,9 @@ internal sealed class NpcResourceRecollections
 				seen, Math.Clamp(uses, 0, 99), missing, Math.Max(0, sourceId), (bool?)x.Attribute("dry") == true));
 		}
 		foreach (var x in xml.Elements("Crossing").Take(MaxCrossings))
-			if (long.TryParse((string?)x.Attribute("from"), out var from) && long.TryParse((string?)x.Attribute("to"), out var to))
-				Cross(from, to, x.Value);
+			if (long.TryParse((string?)x.Attribute("from"), out var from) && from > 0 &&
+			    long.TryParse((string?)x.Attribute("to"), out var to) && to > 0 && from != to && !string.IsNullOrWhiteSpace(x.Value))
+				RememberEdge(new(from, to, Short(x.Value), Id(x, "exit")));
+		LoadExploration(xml);
 	}
 }

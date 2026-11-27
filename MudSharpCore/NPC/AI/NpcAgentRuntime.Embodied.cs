@@ -24,7 +24,7 @@ internal sealed partial class NpcAgentRuntime
 		    !Present(npc, null, ai) || !ReferenceEquals(npc.Location, exit.Destination) ||
 		    !ai.AllowedRoomIds.Contains(exit.Origin.Id) || !CommandExecutionAuthority.IsCurrent(npc, false)) return;
 		var intent = Intent(npc, ai);
-		if (intent.Resources.Cross(exit.Origin.Id, exit.Destination.Id, exit.DescribeFor(npc, false)))
+		if (intent.Resources.Cross(exit.Origin.Id, exit.Destination.Id, exit.DescribeFor(npc, false), exit.Exit.Id))
 			intent.RefreshSavedEffect();
 	}
 
@@ -33,6 +33,16 @@ internal sealed partial class NpcAgentRuntime
 		if (controllerId > 0 && Definition(hunter) is { ThinkingEnabled: true } ai && ai.Id == controllerId &&
 		    ai.EmbodiedTools.Contains("hunt") && ai.Thinking.Route("hunt") != "off")
 			Wake(ai, hunter, "hunt", cue: cue);
+	}
+
+	internal static void RememberStopped(ICharacter npc, long aiId, MudSharp.Construction.Boundary.IRoomExit exit)
+	{
+		if (Definition(npc) is not { ResourceMemoryLimit: > 0, IsActive: true, EmbodiedEnabled: true } ai ||
+		    ai.Id != aiId || npc.Location != exit.Origin || !ai.AllowedRoomIds.Contains(exit.Origin.Id) ||
+		    !ai.AllowedRoomIds.Contains(exit.Destination.Id) || !WorldPolicy(npc.Gameworld).IsActive ||
+		    NpcEmbodiedIntentEffect.For(npc, aiId) is not { } intent) return;
+		intent.Resources.Stopped(exit.Origin.Id, exit.Destination.Id, exit.Exit.Id, exit.DescribeFor(npc, false));
+		intent.RefreshSavedEffect();
 	}
 
 	/// <summary>Events are admitted by the definition. Multiple signals for one body coalesce before any API call.</summary>

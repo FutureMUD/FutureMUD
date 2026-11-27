@@ -466,6 +466,8 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 		StopWatchingMovement();
 		if (LastOutcome != MovementStarted && !updatePlan) return;
 		var exit = args.Movement.ExitFor(npc);
+		if (!crossed && exit is not null && npc is MudSharp.NPC.INPC)
+			MudSharp.NPC.AI.NpcAgentRuntime.RememberStopped(npc, AiId, exit);
 		var direction = exit?.OutboundDirectionDescription ?? "the exit";
 		var result = crossed ? $"You crossed toward {direction}." : $"You stopped before crossing toward {direction}.";
 		if (!crossed && exit?.Origin == npc.Location && exit?.Exit.Door is { IsOpen: false } door && npc.CanSee(door.Parent))

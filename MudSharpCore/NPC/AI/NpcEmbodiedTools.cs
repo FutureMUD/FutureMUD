@@ -68,6 +68,8 @@ internal sealed partial class NpcEmbodiedTools
 			needs = PerceivedNeeds(_npc),
 			known_resources = KnownResourceView(ai, npc),
 			learned_resources = LearnedResourceView(ai, npc),
+			exploration = ai.ResourceMemoryLimit > 0 && Grants("move") && npc.Location is { } location
+				? NpcEmbodiedIntentEffect.For(npc, ai.Id)?.Resources.ExplorationView(location.Id, ai.AllowedRoomIds) : null,
 			hunting = HuntView(),
 			movement_blocked_by_activity = Grants("move") && MovementBlockedByActivity(),
 			last_forage = Grants("forage") ? _npc.EffectsOfType<ForageFinding>().FirstOrDefault(x => x.Mind == ai)?.Result : null,
@@ -185,11 +187,15 @@ internal sealed partial class NpcEmbodiedTools
 			var parent = _targets.Values.FirstOrDefault(x => ReferenceEquals(x.Entity, container));
 			foreach (var item in container.GetItemType<IContainer>()!.Contents.Where(x => _npc.CanSee(x)).Take(12)) Add("item", item.HowSeen(_npc), item, $"inside {parent?.Handle ?? "visible container"}");
 		}
-		var crossings = _ai.ResourceMemoryLimit > 0 ? NpcEmbodiedIntentEffect.For(_npc, _ai.Id)?.Resources : null;
-		foreach (var exit in room.ExitsFor(_npc).Where(x => _ai.AllowedRoomIds.Contains(x.Destination.Id)).Take(12))
+		var intent = _ai.ResourceMemoryLimit > 0 && Grants("move") ? NpcEmbodiedIntentEffect.For(_npc, _ai.Id) : null;
+		var exits = room.ExitsFor(_npc).Where(x => _ai.AllowedRoomIds.Contains(x.Destination.Id) && _npc.CanSee(room, x))
+			.Take(_routine && intent is null ? 4 : 12).ToArray();
+		NpcResourceRecollections.SeenExit PerceivedWay(IRoomExit exit) => new(exit.Exit.Id, exit.Destination.Id, exit.DescribeFor(_npc, false));
+		if (intent is not null && intent.Resources.Survey(room.Id, room.HowSeen(_npc, colour: false), exits.Select(PerceivedWay)))
+			intent.RefreshSavedEffect();
+		foreach (var exit in exits)
 		{
-			var context = crossings is null ? "" : crossings.RemembersCrossing(room.Id, exit.Destination.Id)
-				? "You remember taking this way from here." : "You have no recollection of taking this way from here.";
+			var context = intent?.Resources.PassageContext(room.Id, PerceivedWay(exit), DateTime.UtcNow) ?? "";
 			if (exit.Exit.Door is { IsOpen: false } door && _npc.CanSee(door.Parent))
 				context = ("The door is closed. " + context).TrimEnd();
 			Add("exit", exit.DescribeFor(_npc), exit, context);
@@ -225,7 +231,8 @@ internal sealed partial class NpcEmbodiedTools
 	private void Add(string kind, string name, object entity, string context = "")
 	{
 		var limit = kind switch { "room" or "inventory" => 1, "character" => 12, "item" => 32, "exit" => 12, "graze" or "forage" => 8, "lesson" or "study" => 12, _ => 0 };
-		if (_routine) limit = Math.Min(limit, kind == "item" ? 6 : 4);
+		if (_routine && !(kind == "exit" && _ai.ResourceMemoryLimit > 0 && Grants("move")))
+			limit = Math.Min(limit, kind == "item" ? 6 : 4);
 		if (limit == 0 || _categoryCounts.GetValueOrDefault(kind) >= limit) return;
 		_categoryCounts[kind] = _categoryCounts.GetValueOrDefault(kind) + 1;
 		var handle = $"{_scope}-{++_nextHandle}";
@@ -305,7 +312,8 @@ internal sealed partial class NpcEmbodiedTools
 				_npc.Knowledges.Contains(lesson.Subject) && lesson.Subject.Learnable.HasFlag(LearnableType.LearnableFromTeacher) &&
 				CanOfferSubject(lesson.Pupil, lesson.Subject),
 			IGameItem item => _npc.CanSee(item) && NpcCanReachItem(item),
-			IRoomExit exit => exit.Origin == _npc.Location && _ai.AllowedRoomIds.Contains(exit.Destination.Id) && _npc.Location.ExitsFor(_npc).Contains(exit),
+			IRoomExit exit => exit.Origin == _npc.Location && _ai.AllowedRoomIds.Contains(exit.Destination.Id) &&
+				_npc.Location.ExitsFor(_npc).Contains(exit) && _npc.CanSee(exit.Origin, exit),
 			IRoom room => room == _npc.Location,
 			_ => true
 		};
@@ -341,14 +349,19 @@ internal sealed partial class NpcEmbodiedTools
 	private NpcToolOutcome Move(Target entry)
 	{
 		if (entry.Entity is not IRoomExit exit || exit.Origin != _npc.Location) return NpcToolOutcome.Refused("That exit is no longer here.");
+		NpcToolOutcome Stopped(string message)
+		{
+			if (_ai.ResourceMemoryLimit > 0) NpcAgentRuntime.RememberStopped(_npc, _ai.Id, exit);
+			return NpcToolOutcome.Refused(message);
+		}
 		var permission = _npc.CanMove(exit);
-		if (!permission) return NpcToolOutcome.Refused(string.IsNullOrWhiteSpace(permission.ErrorMessage)
+		if (!permission) return Stopped(string.IsNullOrWhiteSpace(permission.ErrorMessage)
 			? "You cannot pass through that exit." : Bound(permission.ErrorMessage));
-		if (!_npc.Move(exit)) return NpcToolOutcome.Refused("Movement was attempted and blocked by the native movement rules.");
+		if (!_npc.Move(exit)) return Stopped("Movement was attempted and blocked by the native movement rules.");
 		if (_npc.Movement is not null) return NpcToolOutcome.Success(NpcEmbodiedIntentEffect.MovementStarted);
 		return _npc.Location == exit.Destination
 			? NpcToolOutcome.Success($"You crossed toward {exit.OutboundDirectionDescription}.")
-			: NpcToolOutcome.Refused($"You did not cross toward {exit.OutboundDirectionDescription}.");
+			: Stopped($"You did not cross toward {exit.OutboundDirectionDescription}.");
 	}
 
 	private bool CanGet(IGameItem item)

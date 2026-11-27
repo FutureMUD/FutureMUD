@@ -30,6 +30,20 @@ public class NpcAgentInstructionTests
 		XElement.Parse((string)typeof(AIControlledAI).GetMethod("SaveToXml", Private)!.Invoke(ai, null)!);
 
 	[TestMethod]
+	public void ScheduledDreamingRequiresExplicitOptInWhichSurvivesReload()
+	{
+		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock }.Object;
+		var actor = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock }.Object;
+		var ai = Definition(world, new XElement("AIControlled"));
+		Assert.IsFalse(ai.DreamingEnabled);
+		Assert.IsTrue(ai.BuildingCommand(actor, new StringStack("dreaming on")));
+		var loaded = Definition(world, Save(ai));
+		Assert.IsTrue(loaded.DreamingEnabled);
+		Assert.IsTrue(loaded.BuildingCommand(actor, new StringStack("dreaming off")));
+		Assert.IsFalse(Definition(world, Save(loaded)).DreamingEnabled);
+	}
+
+	[TestMethod]
 	public void HuntWake_IsQuietByDefaultAndPersistsItsConfiguredTier()
 	{
 		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock }.Object;

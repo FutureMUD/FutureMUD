@@ -22,6 +22,10 @@ internal static class NpcMemorySelection
 		.Where(x => x is not ("the" or "you" or "she" or "they" or "him" or "her" or "and" or "for" or "are" or "was" or "can" or "may" or "his" or "its"))
 		.ToArray();
 
+	internal static bool MayReview(NpcAgentMemoryNote note, bool warnings, bool handoffs) =>
+		(!note.NoteKey.StartsWith("handoff.", StringComparison.Ordinal) || handoffs) &&
+		(note.NoteKey is not (NpcAgentRuntime.WarningMemoryKey or NpcAgentRuntime.FightMemoryKey) || warnings);
+
 	internal static IReadOnlyList<NpcRecallMatch> Rank(IEnumerable<NpcAgentMemoryNote> notes, string query,
 		string plan, bool warnings, bool handoffs, bool querying = false, string visibleItems = "")
 	{
@@ -33,7 +37,7 @@ internal static class NpcMemorySelection
 		{
 			var transfer = n.NoteKey.StartsWith("handoff.", StringComparison.Ordinal);
 			var encounter = n.NoteKey is NpcAgentRuntime.WarningMemoryKey or NpcAgentRuntime.FightMemoryKey;
-			if ((transfer && !handoffs) || (encounter && !warnings)) continue;
+			if (!MayReview(n, warnings, handoffs)) continue;
 			var direct = NpcAgentStore.RelevanceScore(n.Title, n.Text, terms);
 			var agenda = NpcAgentStore.RelevanceScore(n.Title, n.Text, goals);
 			var visible = NpcAgentStore.RelevanceScore(n.Title, n.Text, objects);

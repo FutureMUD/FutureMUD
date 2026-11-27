@@ -76,6 +76,8 @@ internal sealed partial class NpcAgentRuntime
 		public readonly string Wake = wake;
 		public string Level = ai.EmbodiedEnabled && ai.ThinkingEnabled ? ai.Thinking.Route(wake) : "legacy";
 		public string Handoff = "";
+		public NpcAnimalSleepEffect? Sleep;
+		public IReadOnlyList<NpcDreamMemory> DreamMemories = [];
 		public NpcAgentPendingReply? InterruptedQuestion;
 		public ICharacter? ObservedInterlocutor;
 		public ICharacter? Entrant;
@@ -145,10 +147,10 @@ internal sealed partial class NpcAgentRuntime
 		return choice;
 	}
 
-	private static bool Present(ICharacter npc, ICharacter? speaker, AIControlledAI ai, MudSharp.Combat.ICombat? fight = null) =>
+	private static bool Present(ICharacter npc, ICharacter? speaker, AIControlledAI ai, MudSharp.Combat.ICombat? fight = null, bool sleeping = false) =>
 		npc.Location is not null && (speaker is null || ReferenceEquals(npc.Location, speaker.Location) &&
 		npc.RoomLayer == speaker.RoomLayer && !ReferenceEquals(npc, speaker) && !speaker.State.IsDead()) &&
-		npc.State.IsAble() &&
+		(sleeping ? npc.State == CharacterState.Sleeping : npc.State.IsAble()) &&
 		ai.IsActive && ai.AllowedRoomIds.Contains(npc.Location.Id) &&
 		!npc.AffectedBy<IPauseAIEffect>() && !npc.AffectedBy<IPossessedBodyEffect>() &&
 		!npc.AffectedBy<ILiveBodyPossessionEffect>() && !npc.EffectsOfType<PerformanceClaimEffect>().Any() &&
@@ -376,7 +378,7 @@ internal sealed partial class NpcAgentRuntime
 	}
 
 	private bool Eligible(Turn t) => !t.Cancelled && (t.Territory is null || t.Territory.Valid(t.Npc, t.AI)) && Now < t.Deadline && Policy.IsActive &&
-		ReferenceEquals(Definition(t.Npc), t.AI) && Present(t.Npc, t.Speaker, t.AI, t.Fight) && ValidWarningReview(t) &&
+		ReferenceEquals(Definition(t.Npc), t.AI) && Present(t.Npc, t.Speaker, t.AI, t.Fight, t.Sleep is not null) && ValidDream(t) && ValidWarningReview(t) &&
 		(t.MemoryVisitor is null || t.MemoryVisitor.RoomLayer == t.Npc.RoomLayer &&
 			NpcAgentSpeech.RecognisedSubjectId(t.Npc, t.MemoryVisitor) == t.MemorySubject) &&
 		(t.Entrant is null || t.Entrant.Location == t.Npc.Location && t.Entrant.RoomLayer == t.Npc.RoomLayer && t.Npc.CanSee(t.Entrant)) &&

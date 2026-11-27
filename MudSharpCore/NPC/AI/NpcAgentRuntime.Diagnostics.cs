@@ -126,13 +126,14 @@ internal sealed partial class NpcAgentRuntime
 		Line("Plan revision", intent.PlanRevision.ToString("N0", voyeur));
 		Line("Last plan outcome", intent.PlanOutcome);
 		Line("Last tool outcome", intent.LastOutcome);
+		if (intent.LastDream.Length > 0) Line("Last sleep review", intent.LastDream);
 		if (ai.ResourceMemoryLimit > 0)
 		{
 			var places = intent.Resources.Recall(ai.AllowedRoomIds, ai.ResourceMemoryLimit, runtime.Now);
 			foreach (var place in places)
 				Line("Learned " + place.Kind, $"{place.RememberedSource} at {place.Place} (#{place.Room.ToString("N0", voyeur)}), " +
 					$"{place.Uses.ToString("N0", voyeur)} successful uses, last seen {place.Seen.ToString("g", voyeur)} UTC" +
-					(place.Missing ? ", absent on recent check" : ""));
+					(place.Lasting ? ", lasting recollection" : "") + (place.Missing ? ", absent on recent check" : ""));
 		}
 		Line("Periodic wake interval", ai.WakeInterval > TimeSpan.Zero ? ai.WakeInterval.Describe(voyeur) : "Off");
 		if (intent.EarliestWakeUtc > DateTime.MinValue) Line("Earliest eligible wake (UTC)", intent.EarliestWakeUtc.ToString("g", voyeur));

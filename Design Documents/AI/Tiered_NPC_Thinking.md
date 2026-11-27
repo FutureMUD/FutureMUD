@@ -12,6 +12,8 @@ An embodied NPC can opt into three levels of attention and authority. A builder 
 
 Routing and mood are independent fields. A bang behind a closed door could make the guardian more alert and warrant a closer look in the same decision. Putting that event through appraisal need only buy one small structured response. A directed question routed straight to reasoning can receive an answer immediately. A later appraisal can reflect what the NPC learned if it matters.
 
+A sleeping animal can use one memory-only decision per sleep. Reasoning reviews its eligible spatial and social memories. If reasoning is disabled, routine can review places and journeys. Configure this separately from ordinary wake routing. [Scheduled sleep and memory consolidation](Embodied_NPC_Controller.md#sleeping-and-consolidating-memories)
+
 ### Mood and recognition
 
 Let builders supply a small vocabulary of whole moods, with a neutral baseline. Two examples might be “agitated, alert, restrained” and “frustrated, overstimulated, withdrawing.” The definition gives each a stable key and a short description. Store the current key, intensity, last update, perceived cue, appraised cause and encounter focus per body. Appraisal can propose a key and a small intensity change. The engine limits repeated changes from the same stimulus and lets intensity decay toward baseline as time passes, including offline time. No model call is needed just to calm down. Mood influences choices within the NPC's existing remit. The engine still decides whether an action is allowed.

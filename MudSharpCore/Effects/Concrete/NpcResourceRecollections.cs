@@ -8,7 +8,7 @@ namespace MudSharp.Effects.Concrete;
 /// <summary>Personal observations and a bounded graph of directed crossings made by this body.</summary>
 internal sealed partial class NpcResourceRecollections
 {
-	internal sealed record Site(long Room, string Kind, string Source, string Place, DateTime Seen, int Uses, bool Missing, long SourceId, bool Dry = false)
+	internal sealed record Site(long Room, string Kind, string Source, string Place, DateTime Seen, int Uses, bool Missing, long SourceId, bool Dry = false, bool Lasting = false)
 	{
 		// A drinkable item's former short description may still mention its contents.
 		public string RememberedSource => Dry ? "a water source I saw empty" : Source;
@@ -48,7 +48,7 @@ internal sealed partial class NpcResourceRecollections
 	}
 
 	private static bool Recent(Site site, DateTime now) => site.Seen <= now &&
-		now - site.Seen <= (site.Kind is "water source" or "pasture" or "forage" ? TimeSpan.FromDays(30) : TimeSpan.FromHours(6));
+		now - site.Seen <= (site.Lasting ? TimeSpan.FromDays(90) : site.Kind is "water source" or "pasture" or "forage" ? TimeSpan.FromDays(30) : TimeSpan.FromHours(6));
 
 	internal void Observe(long room, string place, string kind, string source, bool used, int capacity, DateTime now, long sourceId = 0)
 	{
@@ -59,8 +59,12 @@ internal sealed partial class NpcResourceRecollections
 		var label = Short(source);
 		var sameSource = previous is not null && (sourceId > 0 ? previous.SourceId == sourceId : previous.Source == label);
 		var uses = sameSource ? previous!.Uses : 0;
-		_sites.Add(new(room, kind, label, Short(place), now, Math.Min(99, uses + (used ? 1 : 0)), false, sourceId));
-		while (_sites.Count > capacity) _sites.RemoveAt(0);
+		_sites.Add(new(room, kind, label, Short(place), now, Math.Min(99, uses + (used ? 1 : 0)), false, sourceId, Lasting: sameSource && previous!.Lasting));
+		while (_sites.Count > capacity)
+		{
+			var expendable = _sites.FindIndex(0, _sites.Count - 1, x => !x.Lasting);
+			_sites.RemoveAt(Math.Max(0, expendable));
+		}
 	}
 
 	internal bool Miss(long room, string kind)
@@ -102,11 +106,11 @@ internal sealed partial class NpcResourceRecollections
 		return null;
 	}
 
-	internal XElement? Save() => _sites.Count == 0 && _crossings.Count == 0 && _places.Count == 0 && _trail.Count == 0 ? null : new XElement("Resources",
+	internal XElement? Save() => _sites.Count == 0 && _crossings.Count == 0 && _places.Count == 0 && _trail.Count == 0 && _lastingTravel.Count == 0 ? null : new XElement("Resources",
 		_sites.Select(x => new XElement("Site", new XAttribute("room", x.Room), new XAttribute("kind", x.Kind),
 			new XAttribute("name", x.Source), new XAttribute("place", x.Place), new XAttribute("seen", x.Seen),
 			new XAttribute("sourceId", x.SourceId), new XAttribute("uses", x.Uses), new XAttribute("missing", x.Missing),
-			new XAttribute("dry", x.Dry))),
+			new XAttribute("lasting", x.Lasting), new XAttribute("dry", x.Dry))),
 		_crossings.Select(x => new XElement("Crossing", new XAttribute("from", x.From), new XAttribute("to", x.To),
 			new XAttribute("exit", x.Exit), x.Direction)), SaveExploration());
 
@@ -123,7 +127,7 @@ internal sealed partial class NpcResourceRecollections
 			int.TryParse((string?)x.Attribute("uses"), out var uses);
 			bool.TryParse((string?)x.Attribute("missing"), out var missing);
 			_sites.Add(new(room, kind, Short((string?)x.Attribute("name") ?? ""), Short((string?)x.Attribute("place") ?? ""),
-				seen, Math.Clamp(uses, 0, 99), missing, Math.Max(0, sourceId), (bool?)x.Attribute("dry") == true));
+				seen, Math.Clamp(uses, 0, 99), missing, Math.Max(0, sourceId), (bool?)x.Attribute("dry") == true, (bool?)x.Attribute("lasting") == true));
 		}
 		foreach (var x in xml.Elements("Crossing").Take(MaxCrossings))
 			if (long.TryParse((string?)x.Attribute("from"), out var from) && from > 0 &&

@@ -308,6 +308,37 @@ public static class NpcAgentStore
 		}
 	}
 
+	internal static IReadOnlyList<NpcAgentMemoryNote> DreamNotes(long ai, long body, bool character, bool general,
+		IReadOnlyDictionary<long, string> documents)
+	{
+		if (!character && !general) return [];
+		using (new FMDB())
+		{
+			return FMDB.Context.NpcAgentMemories.AsNoTracking()
+				.Where(x => x.ArtificialIntelligenceId == ai && x.NpcCharacterId == body &&
+					(character && x.StoreKind == (int)NpcAgentMemoryStore.Character ||
+					 general && x.StoreKind == (int)NpcAgentMemoryStore.General))
+				.OrderByDescending(x => x.UpdatedOn).ThenBy(x => x.Id).Take(32).AsEnumerable()
+				.Where(x => DependenciesAreCurrent(x.SourceMetadata, documents)).Take(8)
+				.Select(x => new NpcAgentMemoryNote(x.Id, (NpcAgentMemoryStore)x.StoreKind, x.SubjectId, x.Title, x.Text,
+					x.SourceMetadata, x.UpdatedOn, x.NoteKey)).ToArray();
+		}
+	}
+
+	// The enclosing intent save commits these deletions and the body memories together.
+	internal static void StageDreamDeletions(long ai, long body, IEnumerable<NpcAgentMemoryNote> forgotten)
+	{
+		foreach (var note in forgotten)
+		{
+			var row = FMDB.Context.NpcAgentMemories.Find(note.Id);
+			if (row?.ArtificialIntelligenceId == ai && row.NpcCharacterId == body && row.StoreKind == (int)note.Store &&
+			    row.SubjectId == note.SubjectId && row.UpdatedOn == note.UpdatedOn && row.Title == note.Title &&
+			    row.Text == note.Text && row.NoteKey == note.NoteKey && row.SourceMetadata == note.SourceMetadata)
+				FMDB.Context.NpcAgentMemories.Remove(row);
+			else throw new InvalidOperationException("Dream evidence changed before commit.");
+		}
+	}
+
 	internal static string? PreviousHandoff(long aiId, long npcCharacterId, long subjectId, string key)
 	{
 		using (new FMDB())

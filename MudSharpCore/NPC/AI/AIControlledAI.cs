@@ -68,6 +68,7 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 	public bool IsActive => _isActive;
 	public bool EmbodiedEnabled { get; private set; }
 	public bool UseActiveNeeds { get; private set; }
+	public bool DreamingEnabled { get; private set; }
 	public string AgendaBounds { get; private set; } = string.Empty;
 	public TimeSpan WakeInterval { get; private set; }
 	public IReadOnlyCollection<string> EmbodiedTools => _embodiedTools;
@@ -226,6 +227,7 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 			new XElement("WatchedItems", _watchedItemPrototypeIds.Order().Select(id => new XElement("Prototype", id))),
 			new XElement("WarnToLeaveRoom", WarnToLeaveRoom),
 			new XElement("UseActiveNeeds", UseActiveNeeds),
+			new XElement("Dreaming", DreamingEnabled),
 			SaveInstructions(), _thinking.Save()).ToString();
 	}
 
@@ -313,6 +315,7 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 			if (long.TryParse(element.Value, out var id) && id > 0) _watchedItemPrototypeIds.Add(id);
 		}
 		UseActiveNeeds = ReadBool(config, "UseActiveNeeds");
+		DreamingEnabled = ReadBool(config, "Dreaming");
 	}
 
 	private static bool ReadBool(XElement root, string name) => bool.TryParse(root.Element(name)?.Value, out var value) && value;
@@ -327,6 +330,8 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 
 	public override bool HandleEvent(EventType type, params dynamic[] arguments)
 	{
+		if (type == EventType.MinuteTick && DreamingEnabled && EmbodiedEnabled && IsActive &&
+		    arguments.Length > 0 && arguments[0] is INPC sleeper && NpcAgentRuntime.SleepTick(this, sleeper)) return false;
 		if (type == EventType.CharacterEnterRoom && ResourceMemoryLimit > 0 && EmbodiedEnabled && IsActive &&
 		    arguments.Length >= 3 && arguments[0] is INPC traveller && arguments[2] is MudSharp.Construction.Boundary.IRoomExit crossed)
 			NpcAgentRuntime.RememberCrossing(this, traveller, crossed);
@@ -402,7 +407,7 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 		(EmbodiedEnabled && ThinkingEnabled && Thinking.Route("combat") != "off" &&
 		 types.Any(x => x is EventType.JoinCombat or EventType.LeaveCombat or EventType.TruceOffered)) ||
 		(EmbodiedEnabled && ResourceMemoryLimit > 0 && types.Contains(EventType.CharacterEnterRoom)) ||
-		(EmbodiedEnabled && WakeInterval > TimeSpan.Zero && types.Contains(EventType.MinuteTick)) ||
+		(EmbodiedEnabled && (WakeInterval > TimeSpan.Zero || DreamingEnabled) && types.Contains(EventType.MinuteTick)) ||
 		(EmbodiedEnabled && ThinkingEnabled && _watchedItemPrototypeIds.Count > 0 &&
 		 types.Any(x => x is EventType.CharacterGotItemWitness or EventType.CharacterDroppedItemWitness)) ||
 		(EmbodiedEnabled && EmbodiedWakeOnPcEntry && types.Contains(EventType.CharacterEnterRoomWitness));
@@ -415,6 +420,7 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 	#3attention peers <on|off>#0 - participates in bounded conversations with other opted-in embodied NPCs
 	#3attention hourly <count>#0 - limits classifier calls per hour
 	#3resource memory <0-16>#0 - maximum discovered sites per body, 0 disables learning and recall
+	#3dreaming on|off#0 - follow an attached Animal AI's rest schedule and review personal experiences once per sleep
 	#3resource add <food|water> <room|here> <landmark and directions>#0 - teach a familiar site (up to eight)
 	#3resource remove <food|water> <room|here>#0 - forget a site
 	#3area add|remove <room|here>#0 - limits responses to named rooms
@@ -480,6 +486,11 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 					foreach (var npc in Gameworld.NPCs.OfType<NPC>().Where(x => x.AIs.Contains(this)))
 						npc.RefreshActiveNeeds();
 				return ChangedSetting(actor, "Give attached NPCs active needs", needs.ToColouredString());
+			case "dreaming":
+				if (!TryReadToggle(actor, command, out var dreaming)) return false;
+				DreamingEnabled = dreaming;
+				RefreshEmbodiedWakeSubscriptions();
+				return ChangedSetting(actor, "Scheduled sleep and dreaming", dreaming.ToColouredString());
 			case "agenda": return SetAgenda(actor, command);
 			case "wake": return SetEmbodiedWake(actor, command);
 			case "combat":
@@ -1076,6 +1087,7 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 		sb.AppendLine($"Wake on PC Entry: {EmbodiedWakeOnPcEntry.ToColouredString()}");
 		sb.AppendLine($"Watched Item Prototypes: {(_watchedItemPrototypeIds.Count == 0 ? "none" : _watchedItemPrototypeIds.Order().Select(id => $"#{id.ToString("N0", actor)}").ListToString()).ColourValue()}");
 		sb.AppendLine($"Give NPCs Active Needs: {UseActiveNeeds.ToColouredString()}");
+		sb.AppendLine($"Scheduled Sleep and Dreaming: {DreamingEnabled.ToColouredString()}");
 		sb.AppendLine($"Allowed Tools: {_embodiedTools.Order(StringComparer.OrdinalIgnoreCase).ListToString()}");
 		if (_embodiedTools.Contains("warn")) sb.AppendLine($"Combat Warning Boundary: {(WarnToLeaveRoom ? "leave this room" : "put down protected items").ColourValue()} (10 seconds)");
 		sb.AppendLine();

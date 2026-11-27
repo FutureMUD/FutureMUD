@@ -1721,6 +1721,13 @@ public partial class AnimalAI : CreatureAIBase
 		return IsAtRefuge(character) && TrySleepAtRefuge(character);
 	}
 
+	internal bool ScheduledSleepApplies(ICharacter character) =>
+		(ActivitySleepEnabled || DormancyMode != AnimalDormancyMode.Rest && IsSeasonIn(_dormantSeasonGroups, character)) &&
+		!IsGroupControlled(character, GroupAIControlScope.Activity) && IsActivityRestRequired(character) && IsAtRefuge(character);
+
+	internal bool TryScheduledSleep(ICharacter character) =>
+		!IsGroupControlled(character, GroupAIControlScope.Activity) && EvaluateActivity(character);
+
 	private bool EvaluateSenses(ICharacter character)
 	{
 		if (IsGroupControlled(character, GroupAIControlScope.Senses) ||

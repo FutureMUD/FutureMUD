@@ -11,6 +11,7 @@ internal sealed partial class NpcResourceRecollections
 	private sealed record Travel(Crossing Passage, bool Crossed);
 	private readonly List<Place> _places = [];
 	private readonly List<Travel> _trail = [];
+	private readonly List<Travel> _lastingTravel = [];
 	private const int PlaceLimit = 12;
 	private const int TrailLimit = 8;
 	private const int ExitLimit = 12;
@@ -61,8 +62,12 @@ internal sealed partial class NpcResourceRecollections
 			Direction(x.Direction).EqualTo(Direction(way.Direction)));
 	}
 
-	private Travel? LastAttempt(long from, SeenExit way) => _trail.FindLast(x =>
-		x.Passage.From == from && x.Passage.To == way.To && x.Passage.Exit == way.Exit);
+	private Travel? LastAttempt(long from, SeenExit way)
+	{
+		return _trail.FindLast(Matches) ?? _lastingTravel.FindLast(Matches);
+
+		bool Matches(Travel x) => x.Passage.From == from && x.Passage.To == way.To && x.Passage.Exit == way.Exit;
+	}
 
 	internal bool Untried(long from, SeenExit way) => way.Exit > 0 && !KnownPassage(from, way) &&
 		!RemembersLegacyDirection(from, way) && LastAttempt(from, way) is null;
@@ -92,15 +97,19 @@ internal sealed partial class NpcResourceRecollections
 				openings = p.Exits.Where(e => allowed.Contains(e.To) && Untried(p.Room, e))
 					.Select(e => e.Direction).Take(4).ToArray() })
 			.Where(p => p.openings.Length > 0).OrderByDescending(p => p.here).Take(3).ToArray();
-		return recent.Length == 0 && openings.Length == 0 ? null :
-			new { recent_travel_oldest_first = recent, seen_openings_without_a_remembered_journey = openings };
+		var lasting = _lastingTravel.Where(x => allowed.Contains(x.Passage.From) && allowed.Contains(x.Passage.To))
+			.Select(DescribeTravel).ToArray();
+		return recent.Length == 0 && openings.Length == 0 && lasting.Length == 0 ? null :
+			new { lasting_journeys = lasting, recent_travel_oldest_first = recent, seen_openings_without_a_remembered_journey = openings };
 	}
 
 	private XElement SaveExploration() => new("Exploration",
 		_places.Select(p => new XElement("Place", new XAttribute("room", p.Room), new XAttribute("name", p.Name),
 			p.Exits.Select(e => new XElement("Way", new XAttribute("exit", e.Exit), new XAttribute("to", e.To), e.Direction)))),
-		_trail.Select(t => new XElement("Travel", new XAttribute("from", t.Passage.From), new XAttribute("to", t.Passage.To),
-			new XAttribute("exit", t.Passage.Exit), new XAttribute("crossed", t.Crossed), t.Passage.Direction)));
+		_trail.Select(t => SaveTravel("Travel", t)), _lastingTravel.Select(t => SaveTravel("LastingTravel", t)));
+
+	private static XElement SaveTravel(string name, Travel t) => new(name, new XAttribute("from", t.Passage.From), new XAttribute("to", t.Passage.To),
+			new XAttribute("exit", t.Passage.Exit), new XAttribute("crossed", t.Crossed), t.Passage.Direction);
 
 	private static long Id(XElement element, string attribute) =>
 		long.TryParse((string?)element.Attribute(attribute), out var value) && value > 0 ? value : 0;
@@ -111,11 +120,15 @@ internal sealed partial class NpcResourceRecollections
 		foreach (var p in xml.Elements("Place").Take(PlaceLimit))
 			Survey(Id(p, "room"), (string?)p.Attribute("name") ?? "", p.Elements("Way").Take(ExitLimit)
 				.Select(e => new SeenExit(Id(e, "exit"), Id(e, "to"), e.Value)));
-		foreach (var t in xml.Elements("Travel").Take(TrailLimit))
+		foreach (var t in xml.Elements("Travel").Take(TrailLimit).Concat(xml.Elements("LastingTravel").Take(TrailLimit)))
 		{
 			var passage = new Crossing(Id(t, "from"), Id(t, "to"), Short(t.Value), Id(t, "exit"));
 			if (passage.From > 0 && passage.To > 0 && passage.Exit > 0 &&
-			    bool.TryParse((string?)t.Attribute("crossed"), out var crossed)) RecordTravel(passage, crossed);
+			    bool.TryParse((string?)t.Attribute("crossed"), out var crossed))
+			{
+				if (t.Name == "LastingTravel") _lastingTravel.Add(new(passage, crossed));
+				else RecordTravel(passage, crossed);
+			}
 		}
 	}
 }

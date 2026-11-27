@@ -236,3 +236,16 @@ In the final matched pair the first appraisal in both worlds received `{"here":"
 | Reasoning disabled | 6 | 14 | 0 | +5.84 hours |
 
 The enabled panther chose to handle this search entirely in its lower tiers. All eight crossings and both drinks corresponded to model-selected native actions. Across the three paired trials, five of six searches found and used the new source within the observation window.
+
+## Sleeping after the search
+
+A disposable copy began with the panther in the rocky clearing after the dry-spring trial. It remembered four journeys and two watering sites. Staff designated the clearing as its refuge, configured its Animal AI to rest during the current time of day, and enabled dreaming on its embodied definition. The Animal AI ceded its ordinary behaviour to the embodied controller. No one commanded the animal to lie down or sleep.
+
+| Sleep | Model's decision | Tokens (input / output) |
+| --- | --- | --- |
+| First, reasoning enabled | Kept the clearing's watering hole and all four journeys. Forgot the spring it had last inspected empty. | 394 / 34 |
+| Second, reasoning disabled | Routine saw that it had now drunk at the clearing twice. Kept the watering hole and four familiar journeys. | 394 / 31 |
+
+Both reviews used the real `gpt-6-luna` model. The first decision produced one lasting site, four lasting journeys, and no duplicate entries in the recent trail. An uninterrupted 135-second observation after a cold restart produced zero additional requests. Staff then made the animal thirsty. It woke naturally, and two ordinary awake calls (appraisal, then routine) led to a native drink at the clearing. On the second sleep the body and its canonical instance both recorded the sleeping state and posture while the review was still reserved. Each sleep produced exactly one dream request. These are two observed decisions by this animal; the builder can tune the dream prompt to place a different value on an unreliable watering site.
+
+Staff restarted the disposable MUD during the second sleep and switched dreaming off while the panther was still asleep. When its native sleep lock expired it awoke. The primary character and canonical body both saved the awake state and cleared the sleep effects. There was no third dream call.

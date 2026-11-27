@@ -7,7 +7,7 @@ namespace MudSharp.NPC.AI;
 
 public enum NpcInstructionSection
 {
-	Appraisal, Routine, Embodied, Reasoning, Behaviour, Grounding, Memory
+	Appraisal, Routine, Embodied, Reasoning, Behaviour, Grounding, Memory, Dream
 }
 
 public sealed record NpcResourceLandmark(long RoomId, string Purpose, string Landmark);
@@ -50,6 +50,7 @@ public interface IAIControlledNpcDefinition : IEventObserverAI
 	string FallbackText { get; }
 	bool EmbodiedEnabled { get; }
 	bool UseActiveNeeds { get; }
+	bool DreamingEnabled { get; }
 	string AgendaBounds { get; }
 	TimeSpan WakeInterval { get; }
 	IReadOnlyCollection<string> EmbodiedTools { get; }

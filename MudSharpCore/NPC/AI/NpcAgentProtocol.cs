@@ -50,13 +50,19 @@ internal static class NpcAgentProtocol
 			schema["required"]!.AsArray().Add("sentence");
 		}
 
+		return StructuredRequest(model, effort, maximumOutput, instructions, context, attention ? "npc_attention" : "npc_decision", schema);
+	}
+
+	internal static BinaryData StructuredRequest(string model, string effort, int maximumOutput, string instructions,
+		string context, string name, JsonObject schema)
+	{
 		var request = new JsonObject
 		{
 			["model"] = model, ["store"] = false, ["instructions"] = instructions, ["input"] = context,
 			["max_output_tokens"] = maximumOutput,
 			["text"] = new JsonObject { ["format"] = new JsonObject
 			{
-				["type"] = "json_schema", ["name"] = attention ? "npc_attention" : "npc_decision",
+				["type"] = "json_schema", ["name"] = name,
 				["strict"] = true, ["schema"] = schema
 			} }
 		};

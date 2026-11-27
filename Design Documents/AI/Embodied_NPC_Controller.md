@@ -33,6 +33,27 @@ Grant `ai set tools add eat` and `ai set tools add drink` separately. To allow b
 
 On a test world, a founder standing beside a visible NPC can run `impdebug npcneeds <npc>` to inspect its current status and food and drink hours. Add `starving` or `satiated` to change food, or `thirsty` or `quenched` to change drink. Each setting uses native fulfilment and reports the before and after values. These commands let you present the same event to the same body under different needs.
 
+### Sleeping and consolidating memories
+
+Attach one Animal AI to the same individual as the embodied controller. In its activity settings choose the active times, enable sleep, and configure a refuge the animal can actually use. The animal needs to be there, free to rest, and fed and watered according to its native strategies. With embodied control enabled on the Animal AI, the controller borrows its sleep check on the minute heartbeat. The native actions lower the animal into its sleeping posture and put it to sleep. An animal with ordinary Animal AI control can also review memories when its existing schedule puts it to sleep. Group-controlled animals are excluded.
+
+For example, on the Animal AI use `ai set activity nocturnal` and `ai set activity sleep on` for an animal that rests by day. Use `ai set refuge den` when the animal has an established den, or `ai set refuge none` to let it rest where it is. An embodied animal using the helper solely for native utilities can use `ai set hunting embodied on` there.
+
+Then configure the AI Controlled definition.
+
+```text
+ai set embodied on
+ai set resource memory 8
+ai set dreaming on
+ai set prompt show dream
+```
+
+Dreaming defaults to off. It works with periodic decision wakes set to off. Use `ai set prompt dream` to edit what the animal values. On entering eligible sleep the controller reserves one memory review on the physical body. A review with experiences uses a single structured Responses request, charged against the normal limits. With tiered thinking it uses reasoning when enabled, otherwise routine. A routine-only animal reviews sites and journeys. Reasoning and untiered animals can also review existing personal and general notes from their enabled stores, subject to current document grants and the encounter and handoff settings.
+
+The decision is a selection of experiences to retain or forget. An omitted experience keeps its current lifetime. A retained site lasts up to 90 real days from the last observation, within the same site limit. Its age, successful uses and last known condition still come from the animal's observations. Retaining repeated journeys combines them in a separate history of up to eight lasting journeys. Forgetting a journey clears its episode from recall. The animal's separately learned route and builder-taught landmarks keep their ordinary rules. Existing encounter and general notes are already durable. The review can keep or delete them within their original scope.
+
+Staff can see the most recent saved review with `ai agent plan <npc>` and inspect its decision in the agent trace. While the body sleeps it has no world-action tools. Waking ends the review opportunity immediately. If the provider fails or the server restarts after reserving the review, the same sleep will not submit again. When the rest period ends or the animal develops an urgent need, the body wakes through the native wake action once its initial sleep lock expires.
+
 ### Travelling for food and water
 
 A builder can teach a controller up to eight familiar food or water sites. Add the rooms and connecting route to its allowed area first. Teach directions from the animal's perspective. For example, with the den, meadow and spring already allowed:

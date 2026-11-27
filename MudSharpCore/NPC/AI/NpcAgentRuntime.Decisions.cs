@@ -69,7 +69,7 @@ internal sealed partial class NpcAgentRuntime
 			model = featured ? policy.FeaturedModel : policy.StandardModel;
 			effort = featured ? policy.FeaturedReasoningEffort : policy.StandardReasoningEffort;
 			instructions = ai.RenderInstructions(NpcInstructionSection.Behaviour, ai.Gameworld.GetStaticInt("MaximumSayLength"), charMemory || generalMemory);
-			context = t.Protocol is null ? MakeContext(t, charMemory, generalMemory) : "";
+			context = t.Protocol is null && t.Sleep is null ? MakeContext(t, charMemory, generalMemory) : "";
 			handles = t.Passages.Select(x => x.Handle).ToArray();
 		}
 		if (string.IsNullOrWhiteSpace(model)) { Fail(t, "No model configured"); return; }
@@ -79,12 +79,18 @@ internal sealed partial class NpcAgentRuntime
 			return;
 		}
 		var embodied = t.Protocol is not null && (t.Level != "legacy" || !t.Attention);
-		var request = embodied
+		var request = t.Sleep is not null ? PrepareDream(t, model, effort, outputLimit) : embodied
 			? PrepareEmbodied(t, model, effort, outputLimit, charMemory, generalMemory)
 			: NpcAgentProtocol.Request(model, effort, outputLimit, instructions, context, t.Attention, charMemory, generalMemory, handles, ai.SpeakEnabled, ai.WaitEnabled);
 		// Byte-level BPE cannot produce more tokens than UTF-8 input bytes. Include an allowance for message framing.
 		var bound = request.ToMemory().Length + 64;
-		if (bound > inputLimit && !t.Attention && !embodied)
+		while (bound > inputLimit && t.Sleep is not null && t.DreamMemories.Count > 1)
+		{
+			t.DreamMemories = t.DreamMemories.Take((t.DreamMemories.Count + 1) / 2).ToArray();
+			request = PrepareDream(t, model, effort, outputLimit);
+			bound = request.ToMemory().Length + 64;
+		}
+		if (bound > inputLimit && !t.Attention && !embodied && t.Sleep is null)
 		{
 			context = MakeContext(t, charMemory, generalMemory, true);
 			request = NpcAgentProtocol.Request(model, effort, outputLimit, instructions, context, false, charMemory, generalMemory, t.Passages.Select(x => x.Handle).ToArray(), ai.SpeakEnabled, ai.WaitEnabled);
@@ -223,6 +229,11 @@ internal sealed partial class NpcAgentRuntime
 			}
 			Trace(t, "Received", $"Call #{flight.Reservation}, tokens {input?.ToString() ?? "?"} in / {output?.ToString() ?? "?"} out");
 			if (!Eligible(t)) { c.Dropped++; Trace(t, "Dropped", "Response arrived after expiry, cancellation or a change of eligibility"); return; }
+			if (t.Sleep is not null)
+			{
+				FinishDream(t, response.RootElement);
+				return;
+			}
 			if (t.Protocol is not null && (t.Level != "legacy" || !t.Attention))
 			{
 				FinishEmbodied(t, response.RootElement);

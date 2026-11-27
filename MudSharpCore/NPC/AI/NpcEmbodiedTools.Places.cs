@@ -27,7 +27,7 @@ internal sealed partial class NpcEmbodiedTools
 				source = x.RememberedSource, place = x.Place,
 				kind = x.Kind, experience = x.Uses == 0 ? "seen" : x.Uses == 1 ? "used once" : "used repeatedly",
 				last_seen_hours_ago = (int)(now - x.Seen).TotalHours, not_seen_on_recent_check = x.Missing,
-				last_seen_empty = x.Dry,
+				last_seen_empty = x.Dry, lasting_memory = x.Lasting,
 				here = room.Id == x.Room, remembered_way = intent.Resources.NextDirection(room.Id, x.Room, ai.AllowedRoomIds) }).ToArray();
 	}
 

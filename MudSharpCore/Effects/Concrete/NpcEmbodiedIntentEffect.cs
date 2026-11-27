@@ -15,6 +15,7 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 	private static readonly TimeSpan MoodRepeatWindow = TimeSpan.FromSeconds(30);
 
 	public long AiId { get; }
+	internal string LastDream { get; private set; } = "";
 	internal NpcResourceRecollections Resources { get; } = new();
 	private string _agenda = string.Empty;
 	private string _mediumGoal = string.Empty;
@@ -71,6 +72,7 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 		var data = root.Element("Effect");
 		AiId = ReadLong(data, "Ai");
 		Resources.Load(data?.Element("Resources"));
+		LastDream = ReadBoundedString(data, "LastDream", 200);
 		_agenda = ReadBoundedString(data, "Agenda", 8_000);
 		NextStep = ReadBoundedString(data, "NextStep", 4_000);
 		Instruction = ReadBoundedString(data, "Instruction", 1_200);
@@ -495,6 +497,7 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 	protected override XElement SaveDefinition() => new("Effect",
 		new XElement("Ai", AiId),
 		Resources.Save(),
+		new XElement("LastDream", LastDream),
 		new XElement("Agenda", new XCData(Agenda)),
 		new XElement("NextStep", new XCData(NextStep)),
 		new XElement("Instruction", new XCData(Instruction)),
@@ -535,7 +538,16 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 			body.SetInstanceEffectData(body.SaveEffects().ToString());
 	}
 
-	private void PersistNow()
+	internal void SaveDream(string status, Action? stageNotes = null)
+	{
+		var previous = LastDream;
+		LastDream = status;
+		Changed = _persistencePending = true;
+		try { PersistNow(stageNotes, saveSleepState: true); }
+		catch { LastDream = previous; throw; }
+	}
+
+	private void PersistNow(Action? stageNotes = null, bool saveSleepState = false)
 	{
 		if (Owner is not ICharacter npc || npc.InstanceId <= 0)
 			throw new InvalidOperationException("AI NPC intent requires a persisted physical character instance.");
@@ -545,11 +557,15 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 		using (FMDB.BeginIndependentScope(requireWrites: true))
 		using (new FMDB())
 		{
+			stageNotes?.Invoke();
 			var effectData = npc.SaveEffects().ToString();
 			if (npc is MudSharp.Character.Character characterInstance)
 			{
 				characterInstance.SetInstanceEffectData(effectData);
 			}
+			// A dream receipt can precede the next normal character autosave. Commit its
+			// native sleep state and posture with the receipt so a crash reloads the same sleep.
+			var instance = FMDB.Context.CharacterInstances.Find(npc.InstanceId);
 			if (npc.IsPrimaryInstance)
 			{
 				var character = FMDB.Context.Characters.Find(npc.Id)
@@ -557,15 +573,23 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 				if (_shortPlanDirty) character.ShortTermPlan = npc.ShortTermPlan;
 				if (_longPlanDirty) character.LongTermPlan = npc.LongTermPlan;
 				character.EffectData = effectData;
-				var primary = FMDB.Context.CharacterInstances.Find(npc.InstanceId);
-				if (primary is not null) primary.EffectData = effectData;
+				if (saveSleepState)
+				{
+					character.State = (int)npc.State;
+					character.PositionId = checked((int)npc.PositionState.Id);
+				}
 			}
-			else
+			if (instance is not null)
 			{
-				var instance = FMDB.Context.CharacterInstances.Find(npc.InstanceId)
-					?? throw new InvalidOperationException($"Cannot persist AI NPC intent: physical instance #{npc.InstanceId} no longer exists.");
 				instance.EffectData = effectData;
+				if (saveSleepState)
+				{
+					instance.State = (int)npc.State;
+					instance.PositionId = checked((int)npc.PositionState.Id);
+				}
 			}
+			else if (!npc.IsPrimaryInstance)
+				throw new InvalidOperationException($"Cannot persist AI NPC intent: physical instance #{npc.InstanceId} no longer exists.");
 			FMDB.Context.SaveChanges();
 			npc.EffectsChanged = false;
 			_persistencePending = false;

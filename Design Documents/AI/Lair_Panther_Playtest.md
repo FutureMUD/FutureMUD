@@ -215,3 +215,24 @@ Reasoning saw the last movement receipt, mood, handoff, present scene and permit
 ```
 
 The game's character short-term plan changed to that exact goal. The following request offered `emote`, `inspect`, `move` and `wait`. Routine chose `inspect` and learned that the spring was dry. This plan edit preceded the inspection.
+
+## Exploring beyond a dry spring
+
+The paired trials used disposable copies of the same body with two successful drinks remembered at its familiar spring. The familiar basin was now empty, its door open. A stocked water source lay two moves from the den in previously unvisited rooms with neutral names and descriptions. Both copies began thirsty with the intention of visiting the familiar spring. There were no configured resource landmarks. Staff set the initial needs, allowed rooms, capabilities and one-minute wake interval. The model chose when to inspect, travel, revise its intention and drink.
+
+In the first pair both panthers went north, inspected the empty basin, returned south and took two eastern passages. At the empty spring one routine request included `{"place":"A Sheltered Den","here":false,"openings":["East"]}`. The panther could recall seeing that opening at the den. The new water source first appeared as a local target in the clearing. Both panthers drank and learned the new site. The reasoning-enabled copy used 18 requests and the reasoning-disabled copy used 15.
+
+That trial exposed duplicate journey entries from multiple native room-entry notifications for one physical crossing. It also showed appraisal ignoring a quiet intermediate room despite ongoing thirst. The replay build coalesced notifications for one movement and gave scheduled appraisal the current place and a small sample of visible openings the NPC had yet to try.
+
+The old save called the northern crossing `North`. The room now displayed `North (open door)`, which initially made familiar north and unfamiliar east both appear untried. The compatibility fix recognises the remembered direction and treats the particular doorway as uncertain when the save lacks an exit identity. The old site also retained the place name the animal had learned on its original visit. All comparison worlds used that same historical memory.
+
+In the replay before that compatibility fix, the reasoning-enabled copy again found and drank the alternate water. Its four travel entries matched its four physical crossings. The routine-only copy traversed nine times, doubled back to the dry spring and ended the twelve-minute window without a drink. Its eight saved entries matched the last eight physical crossings in order. Remembering the route did not guarantee what the animal would choose next.
+
+In the final matched pair the first appraisal in both worlds received `{"here":"A Sheltered Den","visible_untried_openings":["East"]}`. Both still tried the familiar northern spring first. Once they saw it dry, each retraced south and explored east through the scrub hollow to the rocky clearing. Only in the clearing did the alternate water appear in the local scene. Each panther selected `drink`, received “Took a drink.” and saved one successful use against the new source. Each saved travel sequence matched the four physical crossings.
+
+| Final configuration | Appraisal calls | Routine calls | Reasoning calls | Net change in drink satiation, measured after shutdown |
+| --- | ---: | ---: | ---: | ---: |
+| Reasoning enabled | 5 | 8 | 0 | +5.86 hours |
+| Reasoning disabled | 6 | 14 | 0 | +5.84 hours |
+
+The enabled panther chose to handle this search entirely in its lower tiers. All eight crossings and both drinks corresponded to model-selected native actions. Across the three paired trials, five of six searches found and used the new source within the observation window.

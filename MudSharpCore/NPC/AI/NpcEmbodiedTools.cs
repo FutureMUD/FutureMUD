@@ -188,14 +188,12 @@ internal sealed partial class NpcEmbodiedTools
 			foreach (var item in container.GetItemType<IContainer>()!.Contents.Where(x => _npc.CanSee(x)).Take(12)) Add("item", item.HowSeen(_npc), item, $"inside {parent?.Handle ?? "visible container"}");
 		}
 		var intent = _ai.ResourceMemoryLimit > 0 && Grants("move") ? NpcEmbodiedIntentEffect.For(_npc, _ai.Id) : null;
-		var exits = room.ExitsFor(_npc).Where(x => _ai.AllowedRoomIds.Contains(x.Destination.Id) && _npc.CanSee(room, x))
-			.Take(_routine && intent is null ? 4 : 12).ToArray();
-		NpcResourceRecollections.SeenExit PerceivedWay(IRoomExit exit) => new(exit.Exit.Id, exit.Destination.Id, exit.DescribeFor(_npc, false));
-		if (intent is not null && intent.Resources.Survey(room.Id, room.HowSeen(_npc, colour: false), exits.Select(PerceivedWay)))
+		var exits = VisibleExits(_ai, _npc, room).Take(_routine && intent is null ? 4 : 12).ToArray();
+		if (intent is not null && intent.Resources.Survey(room.Id, room.HowSeen(_npc, colour: false), exits.Select(x => PerceivedWay(_npc, x))))
 			intent.RefreshSavedEffect();
 		foreach (var exit in exits)
 		{
-			var context = intent?.Resources.PassageContext(room.Id, PerceivedWay(exit), DateTime.UtcNow) ?? "";
+			var context = intent?.Resources.PassageContext(room.Id, PerceivedWay(_npc, exit), DateTime.UtcNow) ?? "";
 			if (exit.Exit.Door is { IsOpen: false } door && _npc.CanSee(door.Parent))
 				context = ("The door is closed. " + context).TrimEnd();
 			Add("exit", exit.DescribeFor(_npc), exit, context);
@@ -227,6 +225,21 @@ internal sealed partial class NpcEmbodiedTools
 	{
 		var plain = text.RawText();
 		return plain.Length > 120 ? plain[..120] : plain;
+	}
+
+	private static IEnumerable<IRoomExit> VisibleExits(AIControlledAI ai, ICharacter npc, IRoom room) =>
+		room.ExitsFor(npc).Where(x => ai.AllowedRoomIds.Contains(x.Destination.Id) && npc.CanSee(room, x));
+
+	private static NpcResourceRecollections.SeenExit PerceivedWay(ICharacter npc, IRoomExit exit) =>
+		new(exit.Exit.Id, exit.Destination.Id, Bound(exit.DescribeFor(npc, false)));
+
+	internal static object? AppraisalExploration(AIControlledAI ai, ICharacter npc, NpcResourceRecollections memory)
+	{
+		if (ai.ResourceMemoryLimit == 0 || !ai.EmbodiedTools.Contains("move") || npc.Location is not { } room ||
+		    !ai.AllowedRoomIds.Contains(room.Id)) return null;
+		return new { here = Bound(room.HowSeen(npc, colour: false)), visible_untried_openings = VisibleExits(ai, npc, room)
+			.Take(12).Select(x => PerceivedWay(npc, x)).Where(x => memory.Untried(room.Id, x)).Take(4)
+			.Select(x => x.Direction).ToArray() };
 	}
 	private void Add(string kind, string name, object entity, string context = "")
 	{

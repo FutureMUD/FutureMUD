@@ -53,13 +53,15 @@ internal sealed partial class NpcResourceRecollections
 	private Travel? LastAttempt(long from, SeenExit way) => _trail.FindLast(x =>
 		x.Passage.From == from && x.Passage.To == way.To && x.Passage.Exit == way.Exit);
 
+	internal bool Untried(long from, SeenExit way) => way.Exit > 0 && !KnownPassage(from, way) && LastAttempt(from, way) is null;
+
 	internal string PassageContext(long here, SeenExit way, DateTime now)
 	{
 		if (LastAttempt(here, way) is { Crossed: false }) return "Last time you tried this way you stopped before getting through.";
 		if (!KnownPassage(here, way)) return "You have no memory of travelling through this opening.";
 		var last = _trail.LastOrDefault(x => x.Crossed)?.Passage;
 		var arrival = last?.Exit == way.Exit && last.To == here && last.From == way.To;
-		var prefix = arrival ? "The way you just came from" : "You remember this passage connecting here to";
+		var prefix = arrival ? "You last remember arriving here from" : "You remember this passage connecting here to";
 		var dry = _sites.Any(x => x.Room == way.To && x.Dry && Recent(x, now));
 		return $"{prefix} {PlaceName(way.To)}." + (dry ? " You last found the water source there empty." : "");
 	}
@@ -73,7 +75,7 @@ internal sealed partial class NpcResourceRecollections
 				: $"{PlaceName(x.Passage.From)} → {x.Passage.Direction}: stopped before crossing").ToArray();
 		var openings = _places.AsEnumerable().Reverse().Where(p => allowed.Contains(p.Room))
 			.Select(p => new { place = p.Name, here = p.Room == here,
-				openings = p.Exits.Where(e => allowed.Contains(e.To) && !KnownPassage(p.Room, e) && LastAttempt(p.Room, e) is null)
+				openings = p.Exits.Where(e => allowed.Contains(e.To) && Untried(p.Room, e))
 					.Select(e => e.Direction).Take(4).ToArray() })
 			.Where(p => p.openings.Length > 0).OrderByDescending(p => p.here).Take(3).ToArray();
 		return recent.Length == 0 && openings.Length == 0 ? null :

@@ -107,6 +107,9 @@ public sealed class NpcEmbodiedToolsTests
 		var view = JsonSerializer.SerializeToElement(routine.View);
 		var remaining = view.GetProperty("exploration").GetProperty("seen_openings_without_a_remembered_journey")[0];
 		Assert.AreEqual("passage 5", remaining.GetProperty("openings").EnumerateArray().Single().GetString());
+		var cue = JsonSerializer.SerializeToElement(NpcEmbodiedTools.AppraisalExploration(ai, npc.Object, intent.Resources));
+		Assert.AreEqual("passage 5", cue.GetProperty("visible_untried_openings").EnumerateArray().Single().GetString());
+		Assert.AreEqual(2, cue.EnumerateObject().Count());
 		var handle = view.GetProperty("targets").EnumerateArray().Single(x => x.GetProperty("name").GetString() == "passage 5").GetProperty("handle").GetString()!;
 		Assert.Contains(handle, routine.TargetChoices("move")!.ToList());
 	}

@@ -99,10 +99,11 @@ internal sealed partial class NpcAgentRuntime
 		var items = AppraisalItems(t.Npc).ToArray();
 		var people = t.Npc.Location.LayerCharacters(t.Npc.RoomLayer).Where(x => x != t.Npc && t.Npc.CanSee(x)).Take(4).ToArray();
 		var needs = NpcEmbodiedTools.PerceivedNeeds(t.Npc);
+		var exploration = t.Wake == "periodic" ? NpcEmbodiedTools.AppraisalExploration(t.AI, t.Npc, intent.Resources) : null;
 		var territory = RecentTerritoryObservations(t);
 		// Exclude the mood itself, clocks and per-request handles. A quiet heartbeat isn't new evidence.
 		var stimulus = JsonSerializer.Serialize(new { t.Wake, t.Text, room = t.Npc.Location.Id, layer = t.Npc.RoomLayer,
-			t.MemorySubject, needs, territory, people = people.Select(Id).Order(), items = items.Select(x => x.Id).Order(),
+			t.MemorySubject, needs, territory, exploration, people = people.Select(Id).Order(), items = items.Select(x => x.Id).Order(),
 			memory = t.Recall.Take(1).Select(x => new { x.Note.Id, x.Note.UpdatedOn }) });
 		t.AppraisalStimulus = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(stimulus)));
 		var cue = t.Wake == "periodic" ? t.Recall.FirstOrDefault()?.Note.Text ??
@@ -114,6 +115,7 @@ internal sealed partial class NpcAgentRuntime
 			your_name = Short(t.Npc.CurrentName.GetName(NameStyle.FullWithNickname), 120),
 			plans = PlanView("appraisal", intent),
 			last_plan_outcome = Short(intent.PlanOutcome, 160),
+			exploration,
 			wake = t.Wake, perceived = Short(t.Text, 800), directed = t.Wake == "direct",
 			mood = CurrentMood(t, intent), vocabulary = config.Moods, interpretation = Short(intent.Interpretation, 160),
 			needs, known_resources = NpcEmbodiedTools.KnownResourceView(t.AI, t.Npc),

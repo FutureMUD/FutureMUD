@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Xml.Linq;
+using MudSharp.Movement;
 
 namespace MudSharp.Effects.Concrete;
 
@@ -16,14 +17,22 @@ internal sealed partial class NpcResourceRecollections
 	private readonly List<Site> _sites = [];
 	private readonly List<Crossing> _crossings = [];
 	private const int MaxCrossings = 48;
+	private WeakReference<IMovement>? _lastMovement;
 
 	internal static string Purpose(string kind) => kind is "water source" or "drinking vessel" ? "water" : "food";
 	private static bool ValidKind(string kind) => kind is "water source" or "drinking vessel" or "food" or "carcass" or "pasture" or "forage";
 	private static string Short(string value) => new(value.RawText().Where(c => !char.IsControl(c)).Take(100).ToArray());
 
-	internal bool Cross(long from, long to, string direction, long exit = 0)
+	internal bool Cross(long from, long to, string direction, long exit = 0, IMovement? movement = null)
 	{
 		if (from <= 0 || to <= 0 || from == to || string.IsNullOrWhiteSpace(direction)) return false;
+		// Enter and the two room movement registrations can report one native crossing.
+		if (movement is not null)
+		{
+			if (_lastMovement is not null && _lastMovement.TryGetTarget(out var previous) && ReferenceEquals(previous, movement))
+				return false;
+			_lastMovement = new(movement);
+		}
 		var edge = new Crossing(from, to, Short(direction), exit);
 		if (exit > 0) RecordTravel(edge, true);
 		else if (_crossings.Contains(edge)) return false;

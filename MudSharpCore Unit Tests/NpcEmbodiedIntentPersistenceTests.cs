@@ -22,6 +22,19 @@ public sealed class NpcEmbodiedIntentPersistenceTests
 	private static readonly DateTime MoodUpdate = new(2026, 11, 21, 0, 0, 0, DateTimeKind.Utc);
 
 	[TestMethod]
+	public void Exploration_MultipleRoomEventsForOneMovementRecordOneCrossing()
+	{
+		var book = new NpcResourceRecollections();
+		var journey = Mock.Of<IMovement>();
+		Assert.IsTrue(book.Cross(1, 2, "north", 33, journey));
+		Assert.IsFalse(book.Cross(1, 2, "north", 33, journey));
+		Assert.IsFalse(book.Cross(1, 2, "north", 33, journey));
+		Assert.IsTrue(book.Cross(2, 1, "south", 33, Mock.Of<IMovement>()));
+		Assert.IsTrue(book.Cross(1, 2, "north", 33, Mock.Of<IMovement>()));
+		Assert.AreEqual(3, book.Save()!.Descendants("Travel").Count());
+	}
+
+	[TestMethod]
 	public void Exploration_ReturnsToASeenJunctionWithoutRevealingTheUntriedDestination()
 	{
 		var book = new NpcResourceRecollections();

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Collections.Generic;
 using System.Linq;
 using MudSharp.Database;
+using MudSharp.Movement;
 
 namespace MudSharp.Effects.Concrete;
 
@@ -52,6 +53,9 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 	public string PlanOutcome { get; private set; } = string.Empty;
 	public long Version { get; private set; }
 	private bool _persistencePending;
+	internal const string MovementStarted = "Movement started. Observe again after movement.";
+	private IMovement? _expectedMovement;
+	private long? _movementPlanRevision;
 	private string _lastMoodAppraisalKey = string.Empty;
 	private DateTime _lastMoodAppraisalUtc = DateTime.MinValue;
 	private readonly Dictionary<string, (DateTime HourUtc, int Count)> _levelUsage = new(StringComparer.Ordinal);
@@ -109,6 +113,9 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 		}
 		LastOutcome = ReadBoundedString(data, "LastOutcome", 1_000);
 		PlanOutcome = ReadBoundedString(data, "PlanOutcome", 1_000);
+		const string travelBeforeReload = "Travel had started before reload. Check your surroundings to confirm where you are.";
+		if (LastOutcome == MovementStarted) LastOutcome = travelBeforeReload;
+		if (PlanOutcome == MovementStarted) PlanOutcome = travelBeforeReload;
 		Version = ReadLong(data, "Version");
 		EarliestWakeUtc = DateTime.TryParse(data?.Element("EarliestWakeUtc")?.Value, CultureInfo.InvariantCulture,
 			DateTimeStyles.RoundtripKind, out var wake)
@@ -438,6 +445,48 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 		PersistNow();
 	}
 
+	// Native room movement resolves later, when the actor crosses or stops at the exit.
+	internal void WatchMovement(IMovement movement, bool planRelated)
+	{
+		StopWatchingMovement();
+		if (Owner is not ICharacter npc) return;
+		_expectedMovement = movement;
+		_movementPlanRevision = planRelated ? PlanRevision : null;
+		npc.OnMoved += MovementCrossed;
+		npc.OnStopMove += MovementStopped;
+	}
+
+	private void MovementCrossed(object? sender, MoveEventArgs args) => FinishMovement(args, true);
+	private void MovementStopped(object? sender, MoveEventArgs args) => FinishMovement(args, false);
+
+	private void FinishMovement(MoveEventArgs args, bool crossed)
+	{
+		if (!ReferenceEquals(args.Movement, _expectedMovement) || Owner is not ICharacter npc) return;
+		var updatePlan = _movementPlanRevision == PlanRevision && PlanOutcome == MovementStarted;
+		StopWatchingMovement();
+		if (LastOutcome != MovementStarted && !updatePlan) return;
+		var exit = args.Movement.ExitFor(npc);
+		var direction = exit?.OutboundDirectionDescription ?? "the exit";
+		var result = crossed ? $"You crossed toward {direction}." : $"You stopped before crossing toward {direction}.";
+		if (!crossed && exit?.Origin == npc.Location && exit?.Exit.Door is { IsOpen: false } door && npc.CanSee(door.Parent))
+			result += " The door is closed.";
+		if (LastOutcome == MovementStarted) LastOutcome = result;
+		if (updatePlan) PlanOutcome = result;
+		Version++;
+		RefreshSavedEffect();
+	}
+
+	public override void RemovalEffect() => StopWatchingMovement();
+
+	private void StopWatchingMovement()
+	{
+		if (_expectedMovement is null || Owner is not ICharacter npc) return;
+		npc.OnMoved -= MovementCrossed;
+		npc.OnStopMove -= MovementStopped;
+		_expectedMovement = null;
+		_movementPlanRevision = null;
+	}
+
 	public override string Describe(IPerceiver voyeur) =>
 		$"AI NPC #{AiId.ToString("N0", voyeur)} intent v{Version.ToString("N0", voyeur)}; next wake {EarliestWakeUtc:O}; {LastOutcome}";
 
@@ -477,7 +526,7 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 
 	// Normal autosave writes the canonical body from InstanceEffectData. Keep it in step
 	// with the live effect without forcing a database transaction on every crossing.
-	internal void ResourceMemoryChanged()
+	internal void RefreshSavedEffect()
 	{
 		Changed = true;
 		if (Owner is MudSharp.Character.Character body)

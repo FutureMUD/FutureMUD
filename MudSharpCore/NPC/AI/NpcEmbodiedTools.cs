@@ -344,7 +344,11 @@ internal sealed partial class NpcEmbodiedTools
 		var permission = _npc.CanMove(exit);
 		if (!permission) return NpcToolOutcome.Refused(string.IsNullOrWhiteSpace(permission.ErrorMessage)
 			? "You cannot pass through that exit." : Bound(permission.ErrorMessage));
-		return _npc.Move(exit) ? NpcToolOutcome.Success("Movement started. Observe again after movement.") : NpcToolOutcome.Refused("Movement was attempted and blocked by the native movement rules.");
+		if (!_npc.Move(exit)) return NpcToolOutcome.Refused("Movement was attempted and blocked by the native movement rules.");
+		if (_npc.Movement is not null) return NpcToolOutcome.Success(NpcEmbodiedIntentEffect.MovementStarted);
+		return _npc.Location == exit.Destination
+			? NpcToolOutcome.Success($"You crossed toward {exit.OutboundDirectionDescription}.")
+			: NpcToolOutcome.Refused($"You did not cross toward {exit.OutboundDirectionDescription}.");
 	}
 
 	private bool CanGet(IGameItem item)

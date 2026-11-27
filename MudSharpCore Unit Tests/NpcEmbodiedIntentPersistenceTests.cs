@@ -6,9 +6,11 @@ using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Character;
+using MudSharp.Construction.Boundary;
 using MudSharp.Effects.Concrete;
 using MudSharp.Framework;
 using MudSharp.FutureProg;
+using MudSharp.Movement;
 using MudSharp.PerceptionEngine;
 
 namespace MudSharp_Unit_Tests;
@@ -17,6 +19,42 @@ namespace MudSharp_Unit_Tests;
 public sealed class NpcEmbodiedIntentPersistenceTests
 {
 	private static readonly DateTime MoodUpdate = new(2026, 11, 21, 0, 0, 0, DateTimeKind.Utc);
+
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void NativeTravelReceiptFollowsOnlyTheRequestedMovementAndCompletesOnce(bool crossed)
+	{
+		var body = new Mock<ICharacter>();
+		var effect = new NpcEmbodiedIntentEffect(body.Object, 29);
+		var exit = new Mock<IRoomExit> { DefaultValue = DefaultValue.Mock };
+		exit.SetupGet(x => x.OutboundDirectionDescription).Returns("the north");
+		var move = new Mock<IMovement>();
+		move.Setup(x => x.ExitFor(body.Object)).Returns(exit.Object);
+		effect.WatchMovement(move.Object, true);
+		// Seed the in-flight state normally committed by UpdateOutcome before the native event.
+		typeof(NpcEmbodiedIntentEffect).GetProperty(nameof(effect.LastOutcome))!.SetValue(effect, NpcEmbodiedIntentEffect.MovementStarted);
+		typeof(NpcEmbodiedIntentEffect).GetProperty(nameof(effect.PlanOutcome))!.SetValue(effect, NpcEmbodiedIntentEffect.MovementStarted);
+		body.Raise(x => x.OnStopMove += null, new MoveEventArgs(body.Object, Mock.Of<IMovement>()));
+		Assert.AreEqual(NpcEmbodiedIntentEffect.MovementStarted, effect.LastOutcome);
+		var completed = new MoveEventArgs(body.Object, move.Object);
+		if (crossed) body.Raise(x => x.OnMoved += null, completed);
+		else body.Raise(x => x.OnStopMove += null, completed);
+		Assert.AreEqual(crossed ? "You crossed toward the north." : "You stopped before crossing toward the north.", effect.LastOutcome);
+		Assert.AreEqual(effect.LastOutcome, effect.PlanOutcome);
+		body.Raise(x => x.OnStopMove += null, completed);
+		Assert.AreEqual(1L, effect.Version);
+	}
+
+	[TestMethod]
+	public void ReloadDuringNativeTravelAsksForObservation()
+	{
+		var effect = Load(new XElement("Effect", new XElement("Ai", 29),
+			new XElement("LastOutcome", NpcEmbodiedIntentEffect.MovementStarted),
+			new XElement("PlanOutcome", NpcEmbodiedIntentEffect.MovementStarted)));
+		StringAssert.Contains(effect.PlanOutcome, "before reload");
+		Assert.AreEqual(effect.PlanOutcome, effect.LastOutcome);
+	}
 
 	[TestMethod]
 	public void SeeingAReplacementSourceWithTheSameNameDoesNotTransferPriorDrinks()

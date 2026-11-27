@@ -25,7 +25,7 @@ internal sealed partial class NpcAgentRuntime
 		    !ai.AllowedRoomIds.Contains(exit.Origin.Id) || !CommandExecutionAuthority.IsCurrent(npc, false)) return;
 		var intent = Intent(npc, ai);
 		if (intent.Resources.Cross(exit.Origin.Id, exit.Destination.Id, exit.DescribeFor(npc, false)))
-			intent.ResourceMemoryChanged();
+			intent.RefreshSavedEffect();
 	}
 
 	internal static void HuntEnded(ICharacter hunter, long controllerId, string cue)

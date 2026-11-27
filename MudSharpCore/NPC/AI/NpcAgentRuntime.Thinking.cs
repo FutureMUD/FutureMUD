@@ -113,6 +113,7 @@ internal sealed partial class NpcAgentRuntime
 		{
 			your_name = Short(t.Npc.CurrentName.GetName(NameStyle.FullWithNickname), 120),
 			plans = PlanView("appraisal", intent),
+			last_plan_outcome = Short(intent.PlanOutcome, 160),
 			wake = t.Wake, perceived = Short(t.Text, 800), directed = t.Wake == "direct",
 			mood = CurrentMood(t, intent), vocabulary = config.Moods, interpretation = Short(intent.Interpretation, 160),
 			needs, known_resources = NpcEmbodiedTools.KnownResourceView(t.AI, t.Npc),
@@ -291,6 +292,8 @@ internal sealed partial class NpcAgentRuntime
 			_ => ""
 		};
 		var outcome = observed.Execute(call.Name, target, argument);
+		if (call.Name == "move" && outcome.Succeeded && t.Npc.Movement is { } movement)
+			intent.WatchMovement(movement, t.Level is ("routine" or "reasoning") && t.Wake is ("periodic" or "hunt"));
 		if (outcome.Succeeded && call.Name is ("warn" or "emote" or "position" or "watch" or "stop_watching") && TerritoryEnabled(t.AI))
 			For(t.Npc.Gameworld).RecordTerritory(t.Npc, t.AI, call.Name == "emote" ? $"Your previous display: {argument}" : outcome.Message);
 		if (outcome.Succeeded && observed.SuccessfulLessonOffer is { } offer &&

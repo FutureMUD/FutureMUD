@@ -130,7 +130,7 @@ internal sealed partial class NpcAgentRuntime
 		{
 			var places = intent.Resources.Recall(ai.AllowedRoomIds, ai.ResourceMemoryLimit, runtime.Now);
 			foreach (var place in places)
-				Line("Learned " + place.Kind, $"{place.Source} at {place.Place} (#{place.Room.ToString("N0", voyeur)}), " +
+				Line("Learned " + place.Kind, $"{place.RememberedSource} at {place.Place} (#{place.Room.ToString("N0", voyeur)}), " +
 					$"{place.Uses.ToString("N0", voyeur)} successful uses, last seen {place.Seen.ToString("g", voyeur)} UTC" +
 					(place.Missing ? ", absent on recent check" : ""));
 		}

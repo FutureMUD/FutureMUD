@@ -24,8 +24,7 @@ internal sealed partial class NpcEmbodiedTools
 			.OrderByDescending(x => Needed(x.Kind)).ThenBy(x => x.Missing || x.Dry).ThenByDescending(x => x.Uses > 0)
 			.ThenByDescending(x => x.Seen).Take(4)
 			.Select(x => new { purpose = NpcResourceRecollections.Purpose(x.Kind),
-				// A drinkable item's remembered short description can include its former contents.
-				source = x.Dry ? "a water source I saw empty" : x.Source, place = x.Place,
+				source = x.RememberedSource, place = x.Place,
 				kind = x.Kind, experience = x.Uses == 0 ? "seen" : x.Uses == 1 ? "used once" : "used repeatedly",
 				last_seen_hours_ago = (int)(now - x.Seen).TotalHours, not_seen_on_recent_check = x.Missing,
 				last_seen_empty = x.Dry,
@@ -55,7 +54,7 @@ internal sealed partial class NpcEmbodiedTools
 		if (source is null || _ai.ResourceMemoryLimit == 0 || _npc.Location?.Id != source.Room) return;
 		var intent = NpcAgentRuntime.Intent(_npc, _ai);
 		intent.Resources.Observe(source.Room, source.Place, source.Kind, source.Source, confirmed, _ai.ResourceMemoryLimit, DateTime.UtcNow, source.SourceId);
-		intent.ResourceMemoryChanged();
+		intent.RefreshSavedEffect();
 	}
 
 	private NpcToolOutcome RememberSeenSource(Target target)
@@ -106,7 +105,7 @@ internal sealed partial class NpcEmbodiedTools
 				"carcass" => candidates.Any(x => x.GetItemType<ICorpse>() is not null),
 				_ => candidates.Any(x => x.GetItemType<IEdible>() is not null)
 			};
-			if (!seen && intent.Resources.Miss(site.Room, site.Kind)) intent.ResourceMemoryChanged();
+			if (!seen && intent.Resources.Miss(site.Room, site.Kind)) intent.RefreshSavedEffect();
 		}
 		return NpcToolOutcome.Success(description);
 	}
@@ -118,7 +117,7 @@ internal sealed partial class NpcEmbodiedTools
 		var empty = water.LiquidVolume <= 0;
 		if (_ai.ResourceMemoryLimit > 0 && NpcEmbodiedIntentEffect.For(_npc, _ai.Id) is { } intent &&
 		    intent.Resources.CheckWater(_npc.Location.Id, item.Id, empty, DateTime.UtcNow))
-			intent.ResourceMemoryChanged();
+			intent.RefreshSavedEffect();
 		return empty ? "You can see that it is empty." : "You can see liquid in it.";
 	}
 }

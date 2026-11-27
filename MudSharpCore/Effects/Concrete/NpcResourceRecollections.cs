@@ -7,7 +7,11 @@ namespace MudSharp.Effects.Concrete;
 /// <summary>Personal observations and a bounded graph of directed crossings made by this body.</summary>
 internal sealed class NpcResourceRecollections
 {
-	internal sealed record Site(long Room, string Kind, string Source, string Place, DateTime Seen, int Uses, bool Missing, long SourceId, bool Dry = false);
+	internal sealed record Site(long Room, string Kind, string Source, string Place, DateTime Seen, int Uses, bool Missing, long SourceId, bool Dry = false)
+	{
+		// A drinkable item's former short description may still mention its contents.
+		public string RememberedSource => Dry ? "a water source I saw empty" : Source;
+	}
 	private sealed record Crossing(long From, long To, string Direction);
 	private readonly List<Site> _sites = [];
 	private readonly List<Crossing> _crossings = [];

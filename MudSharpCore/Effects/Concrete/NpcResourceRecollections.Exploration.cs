@@ -47,18 +47,32 @@ internal sealed partial class NpcResourceRecollections
 		_sites.Find(x => x.Room == id)?.Place ?? "somewhere I visited";
 
 	private bool KnownPassage(long from, SeenExit way) => _crossings.Any(x =>
-		(x.Exit == way.Exit && ((x.From == from && x.To == way.To) || (x.From == way.To && x.To == from))) ||
-		(x.Exit == 0 && x.From == from && x.To == way.To && x.Direction.EqualTo(way.Direction)));
+		x.Exit > 0 && x.Exit == way.Exit && ((x.From == from && x.To == way.To) || (x.From == way.To && x.To == from)));
+
+	private bool RemembersLegacyDirection(long from, SeenExit way)
+	{
+		// Older crossings saved DescribeFor, whose optional suffix reflects the door at the time.
+		static string Direction(string label)
+		{
+			var suffix = label.IndexOf(" (", StringComparison.Ordinal);
+			return suffix >= 0 && label.EndsWith(')') ? label[..suffix] : label;
+		}
+		return _crossings.Any(x => x.Exit == 0 && x.From == from && x.To == way.To &&
+			Direction(x.Direction).EqualTo(Direction(way.Direction)));
+	}
 
 	private Travel? LastAttempt(long from, SeenExit way) => _trail.FindLast(x =>
 		x.Passage.From == from && x.Passage.To == way.To && x.Passage.Exit == way.Exit);
 
-	internal bool Untried(long from, SeenExit way) => way.Exit > 0 && !KnownPassage(from, way) && LastAttempt(from, way) is null;
+	internal bool Untried(long from, SeenExit way) => way.Exit > 0 && !KnownPassage(from, way) &&
+		!RemembersLegacyDirection(from, way) && LastAttempt(from, way) is null;
 
 	internal string PassageContext(long here, SeenExit way, DateTime now)
 	{
 		if (LastAttempt(here, way) is { Crossed: false }) return "Last time you tried this way you stopped before getting through.";
-		if (!KnownPassage(here, way)) return "You have no memory of travelling through this opening.";
+		if (!KnownPassage(here, way)) return RemembersLegacyDirection(here, way)
+			? "You remember travelling in this direction. Your earlier journey did not identify the exact opening."
+			: "You have no memory of travelling through this opening.";
 		var last = _trail.LastOrDefault(x => x.Crossed)?.Passage;
 		var arrival = last?.Exit == way.Exit && last.To == here && last.From == way.To;
 		var prefix = arrival ? "You last remember arriving here from" : "You remember this passage connecting here to";

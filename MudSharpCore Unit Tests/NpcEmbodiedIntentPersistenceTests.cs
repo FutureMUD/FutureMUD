@@ -22,6 +22,18 @@ public sealed class NpcEmbodiedIntentPersistenceTests
 	private static readonly DateTime MoodUpdate = new(2026, 11, 21, 0, 0, 0, DateTimeKind.Utc);
 
 	[TestMethod]
+	public void Exploration_OldJourneyWithoutAnExitIdSurvivesAChangeToTheDoor()
+	{
+		var memory = new NpcResourceRecollections();
+		memory.Load(new XElement("Resources", new XElement("Crossing", new XAttribute("from", 1), new XAttribute("to", 2), "North")));
+		var familiar = new NpcResourceRecollections.SeenExit(10, 2, "North (open door)");
+		Assert.IsFalse(memory.Untried(1, familiar));
+		StringAssert.Contains(memory.PassageContext(1, familiar, MoodUpdate), "exact opening");
+		Assert.IsTrue(memory.Untried(1, new(20, 2, "courtyard")));
+		Assert.IsTrue(memory.Untried(2, new(10, 1, "South")));
+	}
+
+	[TestMethod]
 	public void Exploration_MultipleRoomEventsForOneMovementRecordOneCrossing()
 	{
 		var book = new NpcResourceRecollections();

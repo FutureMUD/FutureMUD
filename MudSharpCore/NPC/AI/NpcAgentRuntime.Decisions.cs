@@ -28,11 +28,17 @@ internal sealed partial class NpcAgentRuntime
 		var generalMemory = !t.Attention && ai.GeneralMemoryEnabled;
 		if (t.Level != "legacy")
 		{
-			if (t.Submissions == 0 && t.Wake == "periodic" && t.Level == "routine" &&
-			    ai.Thinking.Level("routine", policy, ai.Tier).Enabled)
+			if (t.Submissions == 0 && t.Wake == "periodic")
 			{
 				var intent = Intent(t.Npc, ai);
-				if (intent.Instruction.Length == 0 && intent.NextStep.Length == 0 &&
+				if (intent.PendingReviewLevel is "routine" or "reasoning" &&
+				    ai.Thinking.Level(intent.PendingReviewLevel, policy, ai.Tier).Enabled)
+				{
+					t.Level = intent.PendingReviewLevel;
+					t.Handoff = intent.PendingReviewReason;
+				}
+				else if (t.Level == "routine" && ai.Thinking.Level("routine", policy, ai.Tier).Enabled &&
+				    intent.Instruction.Length == 0 && intent.NextStep.Length == 0 && intent.Agenda.Length == 0 &&
 				    ai.Thinking.Level("reasoning", policy, ai.Tier).Enabled)
 					t.Level = "reasoning";
 			}

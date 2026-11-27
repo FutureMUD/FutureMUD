@@ -21,11 +21,12 @@ internal sealed partial class NpcEmbodiedTools
 			? (status & (NeedsResult.Hungry | NeedsResult.Starving)) != 0
 			: (status & (NeedsResult.Thirsty | NeedsResult.Parched)) != 0;
 		return intent.Resources.Recall(ai.AllowedRoomIds, ai.ResourceMemoryLimit, now)
-			.OrderByDescending(x => Needed(x.Kind)).ThenBy(x => x.Missing).ThenByDescending(x => x.Uses > 0)
+			.OrderByDescending(x => Needed(x.Kind)).ThenBy(x => x.Missing || x.Dry).ThenByDescending(x => x.Uses > 0)
 			.ThenByDescending(x => x.Seen).Take(4)
 			.Select(x => new { purpose = NpcResourceRecollections.Purpose(x.Kind), source = x.Source, place = x.Place,
 				kind = x.Kind, experience = x.Uses == 0 ? "seen" : x.Uses == 1 ? "used once" : "used repeatedly",
 				last_seen_hours_ago = (int)(now - x.Seen).TotalHours, not_seen_on_recent_check = x.Missing,
+				last_seen_empty = x.Dry,
 				here = room.Id == x.Room, remembered_way = intent.Resources.NextDirection(room.Id, x.Room, ai.AllowedRoomIds) }).ToArray();
 	}
 
@@ -66,6 +67,8 @@ internal sealed partial class NpcEmbodiedTools
 	private NpcToolOutcome InspectAndReviewSite(Target target)
 	{
 		var description = Inspect(target);
+		if (target.Entity is IGameItem item && CheckVisibleWater(item) is { } water)
+			description += " " + water;
 		if (_ai.ResourceMemoryLimit == 0 || target.Kind != "room" || !CanGatherHere() ||
 		    NpcEmbodiedIntentEffect.For(_npc, _ai.Id) is not { } intent) return NpcToolOutcome.Success(description);
 		var remembered = intent.Resources.Recall(_ai.AllowedRoomIds, _ai.ResourceMemoryLimit, DateTime.UtcNow)
@@ -90,6 +93,9 @@ internal sealed partial class NpcEmbodiedTools
 			// Foraged items are revealed by searching. A failed native search records that outcome.
 			if (site.Kind == "forage") continue;
 			var candidates = visible.Where(x => site.SourceId == 0 || site.SourceId == x.Id);
+			if (site.Kind == "water source" && candidates.FirstOrDefault(x => x.Id == site.SourceId) is { } source &&
+			    CheckVisibleWater(source) is { } state)
+				description += $" {source.HowSeen(_npc, colour: false)}: {state}";
 			var seen = site.Kind switch
 			{
 				"pasture" => CanBrowse(site.Source),
@@ -101,5 +107,16 @@ internal sealed partial class NpcEmbodiedTools
 			if (!seen && intent.Resources.Miss(site.Room, site.Kind)) intent.ResourceMemoryChanged();
 		}
 		return NpcToolOutcome.Success(description);
+	}
+
+	private string? CheckVisibleWater(IGameItem item)
+	{
+		if (item.GetItemType<ILiquidContainer>() is not WaterSourceGameItemComponent { IsOpen: true } water ||
+		    !NpcCanReachItem(item)) return null;
+		var empty = water.LiquidVolume <= 0;
+		if (_ai.ResourceMemoryLimit > 0 && NpcEmbodiedIntentEffect.For(_npc, _ai.Id) is { } intent &&
+		    intent.Resources.CheckWater(_npc.Location.Id, item.Id, empty, DateTime.UtcNow))
+			intent.ResourceMemoryChanged();
+		return empty ? "You can see that it is empty." : "You can see liquid in it.";
 	}
 }

@@ -112,6 +112,7 @@ internal sealed partial class NpcAgentRuntime
 		var data = JsonSerializer.Serialize(new
 		{
 			your_name = Short(t.Npc.CurrentName.GetName(NameStyle.FullWithNickname), 120),
+			plans = PlanView("appraisal", intent),
 			wake = t.Wake, perceived = Short(t.Text, 800), directed = t.Wake == "direct",
 			mood = CurrentMood(t, intent), vocabulary = config.Moods, interpretation = Short(intent.Interpretation, 160),
 			needs, known_resources = NpcEmbodiedTools.KnownResourceView(t.AI, t.Npc),
@@ -145,7 +146,7 @@ internal sealed partial class NpcAgentRuntime
 		var data = JsonSerializer.Serialize(new
 		{
 			wake = t.Wake, perceived = Short(t.Text, 1200), mood = CurrentMood(t, intent),
-			instruction = intent.Instruction, next_step = intent.NextStep, last_outcome = intent.LastOutcome,
+			instruction = intent.Instruction, plans = PlanView("routine", intent), last_outcome = intent.LastOutcome,
 			plan_outcome = intent.PlanOutcome, interaction = InteractionContext(t), recent_room_remarks = RecentRoomRemarks(t),
 			recent_territory_observations = RecentTerritoryObservations(t),
 			memory = RecallView(t, observed),
@@ -154,7 +155,8 @@ internal sealed partial class NpcAgentRuntime
 		});
 		var instructions = t.AI.RenderInstructions(NpcInstructionSection.Routine, t.AI.Gameworld.GetStaticInt("MaximumSayLength"));
 		return t.Protocol!.Prepare(model, effort, limit, instructions, data, tools, false, false, "routine",
-			reasoningEnabled: t.AI.Thinking.Level("reasoning", Policy, t.AI.Tier).Enabled, targetChoices: observed.TargetChoices);
+			reasoningEnabled: t.AI.Thinking.Level("reasoning", Policy, t.AI.Tier).Enabled, targetChoices: observed.TargetChoices,
+			routinePlanEdited: t.RoutinePlanEdited);
 	}
 
 	private static long MoodEncounter(Turn t) => t.MemorySubject ??
@@ -169,6 +171,8 @@ internal sealed partial class NpcAgentRuntime
 		var key = args.GetProperty("mood").GetString()!;
 		var delta = args.GetProperty("delta").GetInt32();
 		var route = args.GetProperty("route").GetString()!;
+		var review = route is "review_routine" or "review_reasoning";
+		if (review) route = route["review_".Length..];
 		if ((key != "keep" && !config.Moods.ContainsKey(key)) || delta is < -1 or > 1 ||
 		    route is not ("drop" or "routine" or "reasoning")) { Fail(t, "Invalid appraisal fields"); return; }
 		t.Appraised = true;
@@ -185,6 +189,7 @@ internal sealed partial class NpcAgentRuntime
 			return;
 		}
 		Counts(t.AI.Id).Interested++;
+		if (review) intent.RequestPlanReview(route, call.BriefReason);
 		Escalate(t, route, call.BriefReason);
 	}
 
@@ -212,6 +217,25 @@ internal sealed partial class NpcAgentRuntime
 	private void FinishRoutine(Turn t, NpcEmbodiedProtocol.Call call, NpcEmbodiedIntentEffect intent)
 	{
 		var ai = t.AI;
+		if (call.Name == "review_plan")
+		{
+			if (!ai.Thinking.Level("reasoning", Policy, ai.Tier).Enabled) { Fail(t, "Reasoning review unavailable"); return; }
+			intent.RequestPlanReview("reasoning", call.BriefReason);
+			Escalate(t, "reasoning", call.BriefReason);
+			return;
+		}
+		if (call.Name == "plan")
+		{
+			if (!ApplyTierPlan(t, intent, call)) return;
+			Outcome(t, $"Routine reviewed plan (revision {intent.PlanRevision})");
+			// Allow one edit and one practical response during the same wake and budget.
+			if (t.RoutinePlanEdited || t.Submissions >= NpcEmbodiedProtocol.RoundLimit || !Eligible(t) || _queue.Count >= 128) return;
+			t.RoutinePlanEdited = true;
+			t.Protocol!.Complete(call, "Your intentions are current. Choose what to do or wait.");
+			t.Due = Now;
+			_queue.Add(t);
+			return;
+		}
 		if (call.Name == "reappraise" && !t.Appraised) { Escalate(t, "appraisal", call.BriefReason); return; }
 		if (call.Name == "escalate") { Escalate(t, "reasoning", call.BriefReason); return; }
 		if (call.Name == "wait") { Outcome(t, "Routine waited"); return; }
@@ -234,9 +258,11 @@ internal sealed partial class NpcAgentRuntime
 		}
 		else outcome = ExecuteObserved(t, t.Observed!, call, intent);
 		var receipt = ReceiptAfterTool(call.Name, outcome, intent.LastOutcome);
-		intent.UpdateOutcome(receipt, t.Speaker is null);
+		intent.UpdateOutcome(receipt, t.Wake is "periodic" or "hunt");
 		Outcome(t, $"Routine {call.Name}: {receipt}");
-		if (!outcome.Succeeded) Escalate(t, "reasoning", $"Routine {call.Name} refused: {Short(outcome.Message, 100)}");
+		if (!outcome.Succeeded && ai.Thinking.Level("reasoning", Policy, ai.Tier).Enabled &&
+		    intent.LastOutcome.StartsWith("Unconfirmed ", StringComparison.Ordinal))
+			Escalate(t, "reasoning", $"Routine {call.Name} remains unconfirmed: {Short(outcome.Message, 100)}");
 		else if (call.Name is ("inspect" or "combat_status" or "list_strategies") && t.Submissions < NpcEmbodiedProtocol.RoundLimit && Eligible(t) && _queue.Count < 128)
 		{
 			if (call.Name != "inspect") t.ReadCombatTools.Add(call.Name);

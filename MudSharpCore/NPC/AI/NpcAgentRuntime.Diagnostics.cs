@@ -111,10 +111,17 @@ internal sealed partial class NpcAgentRuntime
 
 		if (!ai.EmbodiedEnabled) return sb.AppendLine("Embodied behaviour is disabled.").ToString();
 		Line("Optional agenda", ai.AgendaBounds);
-		if (intent is null) return sb.AppendLine("This body has no saved plan yet.").ToString();
-		Line("Medium-term goal", intent.MediumGoal);
-		Line("Goal", intent.Agenda);
-		Line("Next step", intent.NextStep);
+		if (ai.ThinkingEnabled)
+		{
+			Line("Long-term plan", npc.LongTermPlan);
+			Line("Short-term plan", npc.ShortTermPlan);
+		}
+		if (intent is null) return sb.AppendLine("This body has no saved embodied intent yet.").ToString();
+		if (!ai.ThinkingEnabled) Line("Goal", intent.Agenda);
+		Line("Immediate plan", intent.NextStep);
+		Line("Last plan writer", intent.LastPlanWriter);
+		if (intent.PendingReviewLevel.Length > 0)
+			Line("Pending plan review", $"{intent.PendingReviewLevel}: {intent.PendingReviewReason}");
 		Line("Standing instruction", intent.Instruction);
 		Line("Plan revision", intent.PlanRevision.ToString("N0", voyeur));
 		Line("Last plan outcome", intent.PlanOutcome);

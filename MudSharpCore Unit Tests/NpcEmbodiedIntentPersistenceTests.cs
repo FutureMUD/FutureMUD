@@ -132,6 +132,88 @@ public sealed class NpcEmbodiedIntentPersistenceTests
 	}
 
 	[TestMethod]
+	public void CharacterBackedPlans_RoundTripWithWriterAndCoalescedReviewMetadata()
+	{
+		var stored = new XElement("Effect",
+			new XElement("Ai", 24),
+			new XElement("Agenda", "legacy short plan"),
+			new XElement("MediumGoal", "legacy long plan"),
+			new XElement("PlanRevision", 9),
+			new XElement("CharacterPlanFieldsBound", true),
+			new XElement("LastPlanWriter", "routine"),
+			new XElement("PendingReviewLevel", "reasoning"),
+			new XElement("PendingReviewReason", new XCData("The familiar spring was dry")),
+			new XElement("PendingReviewRevision", 9));
+		var characterPlans = Load(stored, shortPlan: "Find reliable water", longPlan: "Remain within my range");
+		Assert.AreEqual("Find reliable water", characterPlans.Agenda);
+		Assert.AreEqual("Remain within my range", characterPlans.MediumGoal);
+		Assert.AreEqual("routine", characterPlans.LastPlanWriter);
+		Assert.AreEqual("reasoning", characterPlans.PendingReviewLevel);
+		Assert.AreEqual("The familiar spring was dry", characterPlans.PendingReviewReason);
+		Assert.AreEqual(9, characterPlans.PendingReviewRevision);
+
+		var saved = (XElement)typeof(NpcEmbodiedIntentEffect)
+			.GetMethod("SaveDefinition", BindingFlags.Instance | BindingFlags.NonPublic)!
+			.Invoke(characterPlans, null)!;
+		var reloaded = Load(saved, shortPlan: "Search east", longPlan: "Remain within my range");
+		Assert.AreEqual("Search east", reloaded.Agenda, "A later character-plan edit is authoritative after reload.");
+		Assert.AreEqual("reasoning", reloaded.PendingReviewLevel);
+		Assert.AreEqual("The familiar spring was dry", reloaded.PendingReviewReason);
+		Assert.AreEqual(9, reloaded.PendingReviewRevision);
+	}
+
+	[TestMethod]
+	public void LegacyPlanFields_RemainAvailableWhenCharacterBindingWasNeverEnabled()
+	{
+		var legacy = Load(new XElement("Effect", new XElement("Ai", 24),
+			new XElement("Agenda", "Prepare the classroom"),
+			new XElement("MediumGoal", "Teach the term's law course")));
+		Assert.AreEqual("Prepare the classroom", legacy.Agenda);
+		Assert.AreEqual("Teach the term's law course", legacy.MediumGoal);
+		Assert.IsFalse((bool)typeof(NpcEmbodiedIntentEffect)
+			.GetField("_characterPlanFieldsBound", BindingFlags.Instance | BindingFlags.NonPublic)!
+			.GetValue(legacy)!);
+	}
+
+	[TestMethod]
+	public void ClearedBoundCharacterPlans_DoNotFallBackToStaleLegacyCopies()
+	{
+		var afterClear = Load(new XElement("Effect", new XElement("Ai", 24),
+			new XElement("Agenda", "stale legacy short plan"),
+			new XElement("MediumGoal", "stale legacy long plan"),
+			new XElement("CharacterPlanFieldsBound", true),
+			new XElement("CharacterPlanFieldsInitialised", true)));
+		Assert.AreEqual(string.Empty, afterClear.Agenda);
+		Assert.AreEqual(string.Empty, afterClear.MediumGoal);
+		Assert.IsTrue((bool)typeof(NpcEmbodiedIntentEffect)
+			.GetField("_characterPlanFieldsInitialised", BindingFlags.Instance | BindingFlags.NonPublic)!
+			.GetValue(afterClear)!);
+	}
+
+	[TestMethod]
+	public void SecondaryEmbodiedPlans_RoundTripInInstanceIntentWithoutUsingIdentityPlans()
+	{
+		var stored = new XElement("Effect", new XElement("Ai", 24),
+			new XElement("Agenda", "Search the eastern hollow"),
+			new XElement("MediumGoal", "Find water in my range"),
+			new XElement("CharacterPlanFieldsBound", true),
+			new XElement("CharacterPlanFieldsInitialised", true));
+		var longPlan = new string('a', 300);
+		var first = LoadSecondary(stored, shortPlan: "Search the eastern hollow", longPlan: longPlan);
+		first.BindCharacterPlans(true);
+		var snapshot = MudSharp.NPC.AI.NpcAgentRuntime.PlanSnapshot.Capture(first);
+		((ICharacter)first.Owner).ShortTermPlan = "Search beyond the ridge";
+		Assert.AreNotEqual(snapshot, MudSharp.NPC.AI.NpcAgentRuntime.PlanSnapshot.Capture(first));
+		var saved = (XElement)typeof(NpcEmbodiedIntentEffect)
+			.GetMethod("SaveDefinition", BindingFlags.Instance | BindingFlags.NonPublic)!
+			.Invoke(first, null)!;
+		var reloaded = LoadSecondary(saved, shortPlan: null, longPlan: null);
+		reloaded.BindCharacterPlans(true);
+		Assert.AreEqual("Search beyond the ridge", reloaded.Agenda);
+		Assert.AreEqual(longPlan, reloaded.MediumGoal);
+	}
+
+	[TestMethod]
 	public void LegacyEffectXml_UsesBuilderBaselineAndEmptyTieredState()
 	{
 		var legacy = Load(new XElement("Effect", new XElement("Ai", 24),
@@ -145,7 +227,7 @@ public sealed class NpcEmbodiedIntentPersistenceTests
 		Assert.AreEqual(string.Empty, legacy.PlanOutcome);
 	}
 
-	private static NpcEmbodiedIntentEffect Load(XElement definition)
+	private static NpcEmbodiedIntentEffect Load(XElement definition, string? shortPlan = null, string? longPlan = null)
 	{
 		var programs = new Mock<IUneditableAll<IFutureProg>>();
 		programs.Setup(x => x.Get(It.IsAny<long>())).Returns((IFutureProg?)null);
@@ -153,6 +235,26 @@ public sealed class NpcEmbodiedIntentPersistenceTests
 		gameworld.SetupGet(x => x.FutureProgs).Returns(programs.Object);
 		var owner = new Mock<ICharacter>();
 		owner.SetupGet(x => x.Gameworld).Returns(gameworld.Object);
+		owner.SetupGet(x => x.ShortTermPlan).Returns(shortPlan!);
+		owner.SetupGet(x => x.LongTermPlan).Returns(longPlan!);
+		var root = new XElement("Effect", new XElement("ApplicabilityProg", 0), definition);
+		var constructor = typeof(NpcEmbodiedIntentEffect).GetConstructor(
+			BindingFlags.Instance | BindingFlags.NonPublic, null, [typeof(XElement), typeof(IPerceivable)], null)!;
+		return (NpcEmbodiedIntentEffect)constructor.Invoke([root, owner.Object]);
+	}
+
+	private static NpcEmbodiedIntentEffect LoadSecondary(XElement definition, string? shortPlan, string? longPlan)
+	{
+		var programs = new Mock<IUneditableAll<IFutureProg>>();
+		programs.Setup(x => x.Get(It.IsAny<long>())).Returns((IFutureProg?)null);
+		var gameworld = new Mock<IFuturemud>();
+		gameworld.SetupGet(x => x.FutureProgs).Returns(programs.Object);
+		var owner = new Mock<ICharacterInstance>();
+		gameworld.Setup(x => x.GetStaticInt("MaximumLongTermPlanLength")).Returns(300);
+		owner.SetupGet(x => x.Gameworld).Returns(gameworld.Object);
+		owner.SetupGet(x => x.IsPrimaryInstance).Returns(false);
+		owner.SetupProperty(x => x.ShortTermPlan, shortPlan!);
+		owner.SetupProperty(x => x.LongTermPlan, longPlan!);
 		var root = new XElement("Effect", new XElement("ApplicabilityProg", 0), definition);
 		var constructor = typeof(NpcEmbodiedIntentEffect).GetConstructor(
 			BindingFlags.Instance | BindingFlags.NonPublic, null, [typeof(XElement), typeof(IPerceivable)], null)!;

@@ -7,7 +7,7 @@ namespace MudSharp.Effects.Concrete;
 /// <summary>Personal observations and a bounded graph of directed crossings made by this body.</summary>
 internal sealed class NpcResourceRecollections
 {
-	internal sealed record Site(long Room, string Kind, string Source, string Place, DateTime Seen, int Uses, bool Missing, long SourceId);
+	internal sealed record Site(long Room, string Kind, string Source, string Place, DateTime Seen, int Uses, bool Missing, long SourceId, bool Dry = false);
 	private sealed record Crossing(long From, long To, string Direction);
 	private readonly List<Site> _sites = [];
 	private readonly List<Crossing> _crossings = [];
@@ -48,7 +48,15 @@ internal sealed class NpcResourceRecollections
 	{
 		var index = _sites.FindIndex(x => x.Room == room && x.Kind == kind && !x.Missing);
 		if (index < 0) return false;
-		_sites[index] = _sites[index] with { Missing = true };
+		_sites[index] = _sites[index] with { Missing = true, Dry = false };
+		return true;
+	}
+
+	internal bool CheckWater(long room, long sourceId, bool empty, DateTime now)
+	{
+		var index = _sites.FindIndex(x => x.Room == room && x.Kind == "water source" && sourceId > 0 && x.SourceId == sourceId);
+		if (index < 0 || _sites[index].Dry == empty && !_sites[index].Missing) return false;
+		_sites[index] = _sites[index] with { Missing = false, Dry = empty, Seen = now };
 		return true;
 	}
 
@@ -78,7 +86,8 @@ internal sealed class NpcResourceRecollections
 	internal XElement? Save() => _sites.Count == 0 && _crossings.Count == 0 ? null : new XElement("Resources",
 		_sites.Select(x => new XElement("Site", new XAttribute("room", x.Room), new XAttribute("kind", x.Kind),
 			new XAttribute("name", x.Source), new XAttribute("place", x.Place), new XAttribute("seen", x.Seen),
-			new XAttribute("sourceId", x.SourceId), new XAttribute("uses", x.Uses), new XAttribute("missing", x.Missing))),
+			new XAttribute("sourceId", x.SourceId), new XAttribute("uses", x.Uses), new XAttribute("missing", x.Missing),
+			new XAttribute("dry", x.Dry))),
 		_crossings.Select(x => new XElement("Crossing", new XAttribute("from", x.From), new XAttribute("to", x.To), x.Direction)));
 
 	internal void Load(XElement? xml)
@@ -94,7 +103,7 @@ internal sealed class NpcResourceRecollections
 			int.TryParse((string?)x.Attribute("uses"), out var uses);
 			bool.TryParse((string?)x.Attribute("missing"), out var missing);
 			_sites.Add(new(room, kind, Short((string?)x.Attribute("name") ?? ""), Short((string?)x.Attribute("place") ?? ""),
-				seen, Math.Clamp(uses, 0, 99), missing, Math.Max(0, sourceId)));
+				seen, Math.Clamp(uses, 0, 99), missing, Math.Max(0, sourceId), (bool?)x.Attribute("dry") == true));
 		}
 		foreach (var x in xml.Elements("Crossing").Take(MaxCrossings))
 			if (long.TryParse((string?)x.Attribute("from"), out var from) && long.TryParse((string?)x.Attribute("to"), out var to))

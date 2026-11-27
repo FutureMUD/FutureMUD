@@ -57,7 +57,11 @@ internal sealed partial class NpcAgentRuntime
 {
 	private void PrepareRecall(Turn t, NpcEmbodiedIntentEffect intent)
 	{
-		if (t.RecallCandidates is not null) return;
+		if (t.RecallCandidates is not null)
+		{
+			RankPlanRecall(t, intent);
+			return;
+		}
 		var ai = t.AI;
 		var visitor = t.Entrant ?? t.Speaker ?? t.Territory?.Visitor ?? t.WarningReview?.Visitor ?? t.Npc.CombatTarget as ICharacter;
 		if (visitor is null && ai.CharacterMemoryEnabled)
@@ -82,10 +86,22 @@ internal sealed partial class NpcAgentRuntime
 				notes.AddRange(NpcAgentStore.ReadMemory(ai.Id, Id(t.Npc), NpcAgentMemoryStore.General, null, docs));
 		}
 		t.RecallCandidates = notes;
+		RankPlanRecall(t, intent);
+	}
+
+	private static void RankPlanRecall(Turn t, NpcEmbodiedIntentEffect intent)
+	{
+		var notes = t.RecallCandidates!;
 		var visible = notes.Count == 0 ? "" : string.Join(" ", AppraisalItems(t.Npc)
 			.Select(item => Short(item.HowSeen(t.Npc, colour: false).RawText(), 100)));
-		t.Recall = NpcMemorySelection.Rank(notes, t.Text, intent.NextStep + " " + intent.Agenda,
-			RemembersEncounters(ai), RemembersHandoffs(ai), visibleItems: visible);
+		var context = t.Level switch
+		{
+			"reasoning" => $"{intent.NextStep} {intent.Agenda} {intent.MediumGoal}",
+			"routine" => $"{intent.NextStep} {intent.Agenda}",
+			_ => intent.NextStep
+		};
+		t.Recall = NpcMemorySelection.Rank(notes, t.Text, context,
+			RemembersEncounters(t.AI), RemembersHandoffs(t.AI), visibleItems: visible);
 	}
 
 	private object RecallView(Turn t, NpcEmbodiedTools? observed = null, string? search = null)

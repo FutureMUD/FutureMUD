@@ -76,9 +76,10 @@ internal sealed class NpcEmbodiedProtocol
 		"remember_impression" => "Save or revise your personal impression of this recognised visitor, citing one offered memory reference. You may express a judgement in up to 100 characters.",
 		"recall_memory" => "Search your own recollections about this person or topic once this turn. Use a short specific topic.",
 		"reappraise" => "Ask appraisal to reconsider your mood in light of a concrete new observation. Explain what changed.",
-		"appraise" => "Assess this event. Choose a route and mood change, and give the reason in one short clause. You cannot take an action here.",
+		"appraise" => "Assess the event against your immediate intention. Choose a route and mood change. Use a review route when new evidence calls the plan into question; give the observation in reason.",
 		"escalate" => "Send a short, specific reason this situation needs more thought.",
-		"plan" => "Update the standing instruction or goals. Empty text leaves a field unchanged. Use [clear] to clear one.",
+		"plan" => "Revise your intentions. next_step is the single immediate plan, goal the character's short-term plan, medium_goal the character's long-term plan. An empty field keeps its value; [clear] completes or drops that field only.",
+		"review_plan" => "Ask reasoning to review the longer plan. State the concrete change or obstacle. You retain your current intentions until revised.",
 		_ => throw new ArgumentOutOfRangeException(nameof(tool))
 	};
 
@@ -105,14 +106,17 @@ internal sealed class NpcEmbodiedProtocol
 			fields["impression"] = Field("string");
 		}
 		else if (name == "recall_memory") fields["query"] = Field("string");
-		else if (name is "escalate" or "reappraise") fields["reason"] = Field("string");
+		else if (name is "escalate" or "reappraise" or "review_plan") fields["reason"] = Field("string");
 		else if (name == "plan")
 		{
-			fields["goal"] = Field("string");
+			if (level != "routine" || !_reasoningEnabled) fields["goal"] = Field("string");
 			fields["next_step"] = Field("string");
-			fields["instruction"] = Field("string");
-			fields["medium_goal"] = Field("string");
-			fields["interpretation"] = Field("string");
+			if (level == "reasoning")
+			{
+				fields["instruction"] = Field("string");
+				fields["medium_goal"] = Field("string");
+				fields["interpretation"] = Field("string");
+			}
 		}
 		else if (name == "discover") fields["group"] = Choice(groups);
 		else
@@ -173,7 +177,8 @@ internal sealed class NpcEmbodiedProtocol
 		return new JsonObject
 		{
 			["type"] = "function", ["name"] = name, ["description"] = level == "routine" && name == "wait"
-				? "End this turn quietly and keep your usual schedule." : Description(name), ["strict"] = true,
+				? "End this turn quietly and keep your usual schedule." : level == "routine" && name == "plan"
+				? "Change next_step (immediate intention) or, when offered, goal (short-term intention). Empty keeps; [clear] completes only that horizon. You may act on this wake after revising." : Description(name), ["strict"] = true,
 			["parameters"] = new JsonObject { ["type"] = "object", ["properties"] = fields.DeepClone(),
 				["additionalProperties"] = false, ["required"] = new JsonArray(fields.Select(p => (JsonNode?)JsonValue.Create(p.Key)).ToArray()) }
 		};
@@ -182,18 +187,19 @@ internal sealed class NpcEmbodiedProtocol
 	public BinaryData Prepare(string model, string effort, int maxOutput, string instructions, string observation,
 		IReadOnlyCollection<string> available, bool personal, bool general, string level = "legacy",
 		IReadOnlyCollection<string>? moods = null, bool routineEnabled = true, bool reasoningEnabled = true, bool appraisalHasVisitor = false,
-		Func<string, IEnumerable<string>?>? targetChoices = null)
+		Func<string, IEnumerable<string>?>? targetChoices = null, bool routinePlanEdited = false)
 	{
 		if (!CanContinue) throw new InvalidOperationException("Tool round limit");
 		if (level is not ("legacy" or "appraisal" or "routine" or "reasoning"))
 			throw new ArgumentOutOfRangeException(nameof(level));
 		_level = level;
+		_reasoningEnabled = reasoningEnabled;
 		_appraisalHasVisitor = appraisalHasVisitor;
 		_moodsWithKeep = new[] { "keep" }.Concat(moods ?? []).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 		_appraisalRoutes.Clear();
 		_appraisalRoutes.Add("drop");
-		if (routineEnabled) _appraisalRoutes.Add("routine");
-		if (reasoningEnabled) _appraisalRoutes.Add("reasoning");
+		if (routineEnabled) _appraisalRoutes.AddRange(["routine", "review_routine"]);
+		if (reasoningEnabled) _appraisalRoutes.AddRange(["reasoning", "review_reasoning"]);
 		Rounds++;
 		_ticket = Guid.NewGuid().ToString("N");
 		_offered.Clear();
@@ -201,7 +207,8 @@ internal sealed class NpcEmbodiedProtocol
 		var tools = new JsonArray();
 		var enabledTools = level == "appraisal" ? new[] { "appraise" } :
 			level == "routine" ? available.Where(x => x == "reappraise" || NpcEmbodiedTools.IsRoutineTool(x))
-				.Concat(reasoningEnabled ? new[] { "escalate" } : Array.Empty<string>()).Distinct(StringComparer.Ordinal).ToArray() :
+				.Concat(reasoningEnabled ? new[] { "escalate", "review_plan" } : Array.Empty<string>())
+				.Concat(routinePlanEdited ? Array.Empty<string>() : new[] { "plan" }).Distinct(StringComparer.Ordinal).ToArray() :
 			available.Distinct(StringComparer.Ordinal).ToArray();
 		if (level == "reasoning") enabledTools = enabledTools.Append("plan").Distinct(StringComparer.Ordinal).ToArray();
 		foreach (var name in enabledTools.Order(StringComparer.Ordinal))
@@ -226,6 +233,7 @@ internal sealed class NpcEmbodiedProtocol
 	}
 
 	private bool _appraisalHasVisitor;
+	private bool _reasoningEnabled;
 	private string[] _moodsWithKeep = ["keep"];
 	private readonly List<string> _appraisalRoutes = [];
 
@@ -287,11 +295,10 @@ internal sealed class NpcEmbodiedProtocol
 		if (name == "recall_memory" && (args.GetProperty("query").GetString()!.Trim().Length is 0 or > 120)) return null;
 		if (name == "plan")
 		{
-			if (args.GetProperty("goal").GetString()!.Length > 240 ||
-			    args.GetProperty("next_step").GetString()!.Length > 240 ||
-			    args.GetProperty("instruction").GetString()!.Length > 1_200 ||
-			    args.GetProperty("medium_goal").GetString()!.Length > 240 ||
-			    args.GetProperty("interpretation").GetString()!.Length > 500) return null;
+			if (args.GetProperty("next_step").GetString()!.Length > 240 ||
+			    args.TryGetProperty("goal", out var goal) && goal.GetString()!.Length > 240 ||
+			    args.TryGetProperty("medium_goal", out var medium) && medium.GetString()!.Length > 240 ||
+			    args.TryGetProperty("interpretation", out var interpretation) && interpretation.GetString()!.Length > 500) return null;
 		}
 		if ((_level is "legacy" or "reasoning") && name is not ("discover" or "plan" or "recall_memory" or "remember_impression") &&
 		    (args.GetProperty("goal").GetString()!.Length > 240 ||

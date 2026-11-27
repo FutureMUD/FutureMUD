@@ -2,6 +2,8 @@
 
 AnimalAI can delegate prey selection to an opt-in AI Controlled NPC while retaining its native prey checks, movement, combat, pursuit timeouts and carcass production.
 
+Builders should keep API-controlled hunters out of native wildlife Group AIs. A wildlife group can issue its own movement and hunting orders to its members. The embodied hunting setup assumes one decision maker per animal. Group membership is a builder convention and the engine does not enforce this separation.
+
 ## Setup
 
 In embodied mode the attached AnimalAI executes the pursuit chosen by the controller and yields its ordinary autonomous ecology decisions, including feeding, wandering and responding to visitors outside that pursuit. The body still metabolises normally. Configure the AnimalAI attached to the same NPC:

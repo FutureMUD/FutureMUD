@@ -15,10 +15,20 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 
 	public long AiId { get; }
 	internal NpcResourceRecollections Resources { get; } = new();
-	public string Agenda { get; private set; } = string.Empty;
+	private string _agenda = string.Empty;
+	private string _mediumGoal = string.Empty;
+	private bool _characterPlanFieldsBound;
+	private bool _characterPlanFieldsInitialised;
+	private bool _shortPlanDirty;
+	private bool _longPlanDirty;
+	public string Agenda => _characterPlanFieldsBound && Owner is ICharacter character
+		? character.ShortTermPlan ?? string.Empty
+		: _agenda;
 	public string NextStep { get; private set; } = string.Empty;
 	public string Instruction { get; private set; } = string.Empty;
-	public string MediumGoal { get; private set; } = string.Empty;
+	public string MediumGoal => _characterPlanFieldsBound && Owner is ICharacter character
+		? character.LongTermPlan ?? string.Empty
+		: _mediumGoal;
 	public string Interpretation { get; private set; } = string.Empty;
 	public string MoodKey { get; private set; } = string.Empty;
 	public string MoodCause { get; private set; } = "";
@@ -32,6 +42,10 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 		? null
 		: MoodUpdatedUtc.AddTicks(MoodIntensity * MoodDecayInterval.Ticks);
 	public long PlanRevision { get; private set; }
+	public string LastPlanWriter { get; private set; } = string.Empty;
+	public string PendingReviewLevel { get; private set; } = string.Empty;
+	public string PendingReviewReason { get; private set; } = string.Empty;
+	public long PendingReviewRevision { get; private set; }
 	public DateTime EarliestWakeUtc { get; private set; } = DateTime.MinValue;
 	public DateTime EarliestEntryWakeUtc { get; private set; } = DateTime.MinValue;
 	public string LastOutcome { get; private set; } = "No action recorded.";
@@ -53,10 +67,10 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 		var data = root.Element("Effect");
 		AiId = ReadLong(data, "Ai");
 		Resources.Load(data?.Element("Resources"));
-		Agenda = ReadBoundedString(data, "Agenda", 8_000);
+		_agenda = ReadBoundedString(data, "Agenda", 8_000);
 		NextStep = ReadBoundedString(data, "NextStep", 4_000);
 		Instruction = ReadBoundedString(data, "Instruction", 1_200);
-		MediumGoal = ReadBoundedString(data, "MediumGoal", 240);
+		_mediumGoal = ReadBoundedString(data, "MediumGoal", Math.Max(240, owner.Gameworld.GetStaticInt("MaximumLongTermPlanLength")));
 		Interpretation = ReadBoundedString(data, "Interpretation", 500);
 		MoodCause = ReadBoundedString(data, "MoodCause", 240);
 		MoodCue = ReadBoundedString(data, "MoodCue", 160);
@@ -70,6 +84,17 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 		MoodUpdatedUtc = ReadUtc(data?.Element("MoodUpdatedUtc")?.Value);
 		EarliestEntryWakeUtc = ReadUtc(data?.Element("EarliestEntryWakeUtc")?.Value);
 		PlanRevision = ReadLong(data, "PlanRevision");
+		LastPlanWriter = ReadBoundedString(data, "LastPlanWriter", 40);
+		PendingReviewLevel = ReadBoundedString(data, "PendingReviewLevel", 20);
+		PendingReviewReason = ReadBoundedString(data, "PendingReviewReason", 240);
+		PendingReviewRevision = ReadLong(data, "PendingReviewRevision");
+		_characterPlanFieldsBound = bool.TryParse(data?.Element("CharacterPlanFieldsBound")?.Value, out var plansBound) && plansBound;
+		_characterPlanFieldsInitialised = bool.TryParse(data?.Element("CharacterPlanFieldsInitialised")?.Value, out var plansInitialised) && plansInitialised;
+		if (_characterPlanFieldsBound && Owner is ICharacterInstance { IsPrimaryInstance: false } secondary)
+		{
+			if (string.IsNullOrWhiteSpace(secondary.ShortTermPlan)) secondary.ShortTermPlan = _agenda;
+			if (string.IsNullOrWhiteSpace(secondary.LongTermPlan)) secondary.LongTermPlan = _mediumGoal;
+		}
 		if (data?.Element("LevelUsage") is { } usage)
 		{
 			foreach (var level in usage.Elements("Level"))
@@ -104,20 +129,30 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 	/// <summary>Records the bounded agenda and earliest permitted follow-up wake synchronously.</summary>
 	public void Change(string goal, string nextStep, DateTime nextWake)
 	{
+		var previousAgenda = Agenda;
+		var previousNextStep = NextStep;
 		goal = Bound(goal, 8_000, nameof(goal));
 		nextStep = Bound(nextStep, 4_000, nameof(nextStep));
+		if (_characterPlanFieldsBound && goal != previousAgenda)
+			goal = Bound(goal, CharacterPlanLimit(true), nameof(goal));
 		var wakeUtc = AsUtc(nextWake);
-		var changed = Agenda != goal || NextStep != nextStep || EarliestWakeUtc != wakeUtc;
+		var planChanged = previousAgenda != goal || previousNextStep != nextStep;
+		var changed = planChanged || EarliestWakeUtc != wakeUtc;
 		if (!changed && !_persistencePending) return;
 		if (changed)
 		{
-			var planChanged = Agenda != goal || NextStep != nextStep;
 			if (planChanged)
 			{
 				PlanRevision++;
 				PlanOutcome = string.Empty;
+				ClearPendingReview();
 			}
-			Agenda = goal;
+			if (_characterPlanFieldsBound && previousAgenda != goal)
+			{
+				SetCharacterPlan(true, goal);
+				_shortPlanDirty = true;
+			}
+			else if (!_characterPlanFieldsBound) _agenda = goal;
 			NextStep = nextStep;
 			EarliestWakeUtc = wakeUtc;
 			Version++;
@@ -125,6 +160,50 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 		_persistencePending = true;
 		Changed = true;
 		PersistNow();
+	}
+
+	/// <summary>Uses the character's existing plans as the authoritative short and long horizons.</summary>
+	public void BindCharacterPlans(bool enabled)
+	{
+		if (_characterPlanFieldsBound == enabled)
+		{
+			if (_persistencePending) PersistNow();
+			return;
+		}
+		if (!enabled)
+		{
+			_agenda = Agenda;
+			_mediumGoal = MediumGoal;
+			_characterPlanFieldsBound = false;
+			Version++;
+			_persistencePending = true;
+			Changed = true;
+			PersistNow();
+			return;
+		}
+
+		if (Owner is not ICharacter character) return;
+		if (!_characterPlanFieldsBound)
+		{
+			if (!_characterPlanFieldsInitialised && string.IsNullOrWhiteSpace(character.ShortTermPlan) && !string.IsNullOrWhiteSpace(_agenda))
+			{
+				SetCharacterPlan(true, _agenda);
+				_shortPlanDirty = true;
+			}
+			if (!_characterPlanFieldsInitialised && string.IsNullOrWhiteSpace(character.LongTermPlan) && !string.IsNullOrWhiteSpace(_mediumGoal))
+			{
+				SetCharacterPlan(false, _mediumGoal);
+				_longPlanDirty = true;
+			}
+			_characterPlanFieldsBound = true;
+			_characterPlanFieldsInitialised = true;
+			Version++;
+			_persistencePending = true;
+			Changed = true;
+			PersistNow();
+			return;
+		}
+
 	}
 
 	/// <summary>Debounce witnessed arrivals independently of the NPC's scheduled activities.</summary>
@@ -138,12 +217,20 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 	}
 
 	/// <summary>Replaces the durable reasoning plan. Empty fields leave their values unchanged, and [clear] clears a field.</summary>
-	public void RevisePlan(string goal, string nextStep, string instruction, string mediumGoal, string interpretation)
+	public void RevisePlan(string goal, string nextStep, string instruction, string mediumGoal, string interpretation,
+		string writer = "reasoning")
 	{
+		if (writer is not ("routine" or "reasoning"))
+			throw new ArgumentException("Plan writer must be routine or reasoning.", nameof(writer));
 		goal = PlanValue(goal, Agenda, 8_000, nameof(goal));
 		nextStep = PlanValue(nextStep, NextStep, 4_000, nameof(nextStep));
 		instruction = PlanValue(instruction, Instruction, 1_200, nameof(instruction));
 		mediumGoal = PlanValue(mediumGoal, MediumGoal, 240, nameof(mediumGoal));
+		if (_characterPlanFieldsBound)
+		{
+			if (goal != Agenda) goal = Bound(goal, CharacterPlanLimit(true), nameof(goal));
+			if (mediumGoal != MediumGoal) mediumGoal = Bound(mediumGoal, CharacterPlanLimit(false), nameof(mediumGoal));
+		}
 		interpretation = PlanValue(interpretation, Interpretation, 500, nameof(interpretation));
 		var planChanged = Agenda != goal || NextStep != nextStep || Instruction != instruction ||
 		                  MediumGoal != mediumGoal || Interpretation != interpretation;
@@ -153,15 +240,83 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 			PlanRevision++;
 			PlanOutcome = string.Empty;
 		}
-		Agenda = goal;
+		if (_characterPlanFieldsBound)
+		{
+			if (Agenda != goal)
+			{
+				SetCharacterPlan(true, goal);
+				_shortPlanDirty = true;
+			}
+			if (MediumGoal != mediumGoal)
+			{
+				SetCharacterPlan(false, mediumGoal);
+				_longPlanDirty = true;
+			}
+		}
+		else
+		{
+			_agenda = goal;
+			_mediumGoal = mediumGoal;
+		}
 		NextStep = nextStep;
 		Instruction = instruction;
-		MediumGoal = mediumGoal;
+		LastPlanWriter = writer;
 		Interpretation = interpretation;
+		Version++;
+		ClearPendingReview();
+		_persistencePending = true;
+		Changed = true;
+		PersistNow();
+	}
+
+	/// <summary>Stores one coalesced request for the named planning tier to reconsider this plan revision.</summary>
+	public bool RequestPlanReview(string level, string reason)
+	{
+		if (level is not ("routine" or "reasoning")) return false;
+		reason = Bound(reason.Trim(), 240, nameof(reason));
+		if (reason.Length == 0) return false;
+		if (PendingReviewLevel == level && PendingReviewRevision == PlanRevision && PendingReviewReason == reason)
+			return false;
+		PendingReviewLevel = level;
+		PendingReviewReason = reason;
+		PendingReviewRevision = PlanRevision;
 		Version++;
 		_persistencePending = true;
 		Changed = true;
 		PersistNow();
+		return true;
+	}
+
+	/// <summary>Clears the pending request after the receiving tier has considered it.</summary>
+	public bool ResolvePlanReview()
+	{
+		if (PendingReviewLevel.Length == 0 && PendingReviewReason.Length == 0) return false;
+		ClearPendingReview();
+		Version++;
+		_persistencePending = true;
+		Changed = true;
+		PersistNow();
+		return true;
+	}
+
+	private void ClearPendingReview()
+	{
+		PendingReviewLevel = string.Empty;
+		PendingReviewReason = string.Empty;
+		PendingReviewRevision = 0;
+	}
+
+	private int CharacterPlanLimit(bool shortTerm) =>
+		Math.Max(0, ((ICharacter)Owner).Gameworld.GetStaticInt(shortTerm ? "MaximumShortTermPlanLength" : "MaximumLongTermPlanLength"));
+
+	private void SetCharacterPlan(bool shortTerm, string value)
+	{
+		if (Owner is not ICharacter character) return;
+		if (shortTerm)
+		{
+			if (character.ShortTermPlan != value) character.ShortTermPlan = value;
+		}
+		else if (character.LongTermPlan != value) character.LongTermPlan = value;
 	}
 
 	/// <summary>Returns the current mood after one intensity level per elapsed hour has decayed.</summary>
@@ -304,6 +459,12 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 		new XElement("PeriodicStimulus", _lastPeriodicStimulus),
 		new XElement("MoodUpdatedUtc", AsUtc(MoodUpdatedUtc).ToString("O", CultureInfo.InvariantCulture)),
 		new XElement("PlanRevision", PlanRevision),
+		new XElement("CharacterPlanFieldsBound", _characterPlanFieldsBound),
+		new XElement("CharacterPlanFieldsInitialised", _characterPlanFieldsInitialised),
+		new XElement("LastPlanWriter", LastPlanWriter),
+		new XElement("PendingReviewLevel", PendingReviewLevel),
+		new XElement("PendingReviewReason", new XCData(PendingReviewReason)),
+		new XElement("PendingReviewRevision", PendingReviewRevision),
 		new XElement("LevelUsage", _levelUsage.OrderBy(x => x.Key, StringComparer.Ordinal)
 			.Select(x => new XElement("Level", new XAttribute("name", x.Key),
 				new XAttribute("hour", AsUtc(x.Value.HourUtc).ToString("O", CultureInfo.InvariantCulture)),
@@ -342,6 +503,8 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 			{
 				var character = FMDB.Context.Characters.Find(npc.Id)
 					?? throw new InvalidOperationException($"Cannot persist AI NPC intent: character #{npc.Id} no longer exists.");
+				if (_shortPlanDirty) character.ShortTermPlan = npc.ShortTermPlan;
+				if (_longPlanDirty) character.LongTermPlan = npc.LongTermPlan;
 				character.EffectData = effectData;
 				var primary = FMDB.Context.CharacterInstances.Find(npc.InstanceId);
 				if (primary is not null) primary.EffectData = effectData;
@@ -355,6 +518,8 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 			FMDB.Context.SaveChanges();
 			npc.EffectsChanged = false;
 			_persistencePending = false;
+			_shortPlanDirty = false;
+			_longPlanDirty = false;
 		}
 	}
 

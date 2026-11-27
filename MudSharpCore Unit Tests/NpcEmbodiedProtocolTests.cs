@@ -6,6 +6,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MudSharp.NPC.AI;
+using MudSharp.Effects.Concrete;
+using MudSharp.Character;
+using Moq;
 using MudSharp.RPG.AIStorytellers;
 
 namespace MudSharp_Unit_Tests;
@@ -13,6 +16,37 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class NpcEmbodiedProtocolTests
 {
+	[TestMethod]
+	public void PlanReviewContext_HigherHorizonsAreAbsentFromLowerTierPayloads()
+	{
+		var intent = new NpcEmbodiedIntentEffect(Mock.Of<ICharacter>(), 31);
+		var appraisal = JsonSerializer.SerializeToElement(NpcAgentRuntime.PlanView("appraisal", intent));
+		var routine = JsonSerializer.SerializeToElement(NpcAgentRuntime.PlanView("routine", intent));
+		var reasoning = JsonSerializer.SerializeToElement(NpcAgentRuntime.PlanView("reasoning", intent));
+		CollectionAssert.AreEquivalent(new[] { "immediate" }, appraisal.EnumerateObject().Select(x => x.Name).ToArray());
+		CollectionAssert.AreEquivalent(new[] { "immediate", "short_term" }, routine.EnumerateObject().Select(x => x.Name).ToArray());
+		CollectionAssert.AreEquivalent(new[] { "immediate", "short_term", "long_term" }, reasoning.EnumerateObject().Select(x => x.Name).ToArray());
+	}
+
+	[TestMethod]
+	public void DrySpring_RemembersOnlyAnExaminedLocalSourceAcrossReload()
+	{
+		var places = new NpcResourceRecollections();
+		var now = DateTime.UtcNow;
+		places.Observe(2, "Hollow", "water source", "spring", true, 4, now, 77);
+		Assert.IsFalse(places.CheckWater(1, 77, true, now)); // Blocked on the way there.
+		Assert.IsFalse(places.CheckWater(2, 78, true, now)); // Different physical source.
+		Assert.IsTrue(places.CheckWater(2, 77, true, now));
+		var reloaded = new NpcResourceRecollections();
+		reloaded.Load(places.Save());
+		var site = reloaded.Recall([2], 4, now).Single();
+		Assert.IsTrue(site.Dry);
+		Assert.IsFalse(site.Missing);
+		Assert.AreEqual(1, site.Uses);
+		Assert.IsTrue(reloaded.CheckWater(2, 77, false, now));
+		Assert.IsFalse(reloaded.Recall([2], 4, now).Single().Dry);
+	}
+
 	[TestMethod]
 	public void HuntingTools_EnumerateOnlyCurrentTargetAndAllowExplicitAbandonment()
 	{
@@ -148,7 +182,7 @@ public class NpcEmbodiedProtocolTests
 	}
 
 	[TestMethod]
-	public void Routine_ExposesActionsWithoutPlanOrMemoryWrites()
+	public void Routine_SeparatesOrdinaryActionsFromScopedPlanEdits()
 	{
 		var run = new NpcEmbodiedProtocol();
 		var request = PrepareTier(run, "routine", ["inspect", "move", "speak", "emote", "wait"]);
@@ -162,7 +196,9 @@ public class NpcEmbodiedProtocolTests
 		CollectionAssert.AreEquivalent(new[] { "ticket", "target" },
 			Properties(inspect).EnumerateObject().Select(x => x.Name).ToArray());
 		Assert.IsTrue(request.GetProperty("tools").EnumerateArray().Any(x => x.GetProperty("name").GetString() == "escalate"));
-		Assert.IsFalse(request.GetProperty("tools").EnumerateArray().Any(x => x.GetProperty("name").GetString() == "plan"));
+		var plan = Function(request, "plan");
+		CollectionAssert.AreEquivalent(new[] { "ticket", "next_step" }, Properties(plan).EnumerateObject().Select(x => x.Name).ToArray());
+		Assert.IsNull(run.Consume(Reply("overreach", "plan", new { ticket = Ticket(plan), next_step = "Look east", goal = "Take over the range" })));
 	}
 
 	[TestMethod]
@@ -172,11 +208,16 @@ public class NpcEmbodiedProtocolTests
 		using var appraisal = JsonDocument.Parse(run.Prepare("model", "none", 128, "notice", "entry", ["appraise"],
 			false, false, "appraisal", reasoningEnabled: false).ToMemory());
 		var routes = Properties(Function(appraisal.RootElement, "appraise")).GetProperty("route").GetProperty("enum");
-		CollectionAssert.AreEquivalent(new[] { "drop", "routine" }, routes.EnumerateArray().Select(x => x.GetString()).ToArray());
+		CollectionAssert.AreEquivalent(new[] { "drop", "routine", "review_routine" }, routes.EnumerateArray().Select(x => x.GetString()).ToArray());
 		using var routine = JsonDocument.Parse(run.Prepare("model", "none", 128, "act", "hungry", ["eat", "wait"],
 			false, false, "routine", reasoningEnabled: false).ToMemory());
-		CollectionAssert.AreEquivalent(new[] { "eat", "wait" }, routine.RootElement.GetProperty("tools").EnumerateArray()
+		CollectionAssert.AreEquivalent(new[] { "eat", "wait", "plan" }, routine.RootElement.GetProperty("tools").EnumerateArray()
 			.Select(x => x.GetProperty("name").GetString()).ToArray());
+		var plan = Function(routine.RootElement, "plan");
+		CollectionAssert.AreEquivalent(new[] { "ticket", "next_step", "goal" }, Properties(plan).EnumerateObject().Select(x => x.Name).ToArray());
+		var response = Reply("trial", "plan", new { ticket = Ticket(plan), next_step = "Look farther east", goal = "Find reliable water" });
+		Assert.IsNotNull(run.Consume(response));
+		Assert.IsNull(run.Consume(response));
 	}
 
 	[TestMethod]

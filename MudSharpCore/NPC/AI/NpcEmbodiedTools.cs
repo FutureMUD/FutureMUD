@@ -186,7 +186,8 @@ internal sealed partial class NpcEmbodiedTools
 			foreach (var item in container.GetItemType<IContainer>()!.Contents.Where(x => _npc.CanSee(x)).Take(12)) Add("item", item.HowSeen(_npc), item, $"inside {parent?.Handle ?? "visible container"}");
 		}
 		foreach (var exit in room.ExitsFor(_npc).Where(x => _ai.AllowedRoomIds.Contains(x.Destination.Id)).Take(12))
-			Add("exit", exit.DescribeFor(_npc), exit);
+			Add("exit", exit.DescribeFor(_npc), exit, exit.Exit.Door is { IsOpen: false } door && _npc.CanSee(door.Parent)
+				? "The door is closed." : "");
 		if (!_routine && _ai.EmbodiedTools.Contains("lesson") && _ai.EmbodiedLessons.Count > 0)
 		{
 			IEnumerable<ICharacter> pupils = _speaker is not null ? [_speaker] :
@@ -333,7 +334,10 @@ internal sealed partial class NpcEmbodiedTools
 
 	private NpcToolOutcome Move(Target entry)
 	{
-		if (entry.Entity is not IRoomExit exit || exit.Origin != _npc.Location || !_npc.CanMove(exit)) return NpcToolOutcome.Refused("The NPC cannot move through that exit.");
+		if (entry.Entity is not IRoomExit exit || exit.Origin != _npc.Location) return NpcToolOutcome.Refused("That exit is no longer here.");
+		var permission = _npc.CanMove(exit);
+		if (!permission) return NpcToolOutcome.Refused(string.IsNullOrWhiteSpace(permission.ErrorMessage)
+			? "You cannot pass through that exit." : Bound(permission.ErrorMessage));
 		return _npc.Move(exit) ? NpcToolOutcome.Success("Movement started. Observe again after movement.") : NpcToolOutcome.Refused("Movement was attempted and blocked by the native movement rules.");
 	}
 

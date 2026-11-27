@@ -94,7 +94,8 @@ internal sealed partial class NpcAgentRuntime
 		public NpcPeerConversation? PeerConversation;
 		public AIControlledAI? PeerSource;
 		public string RouteTrace = wake;
-		public long PlanRevision;
+		public PlanSnapshot ObservedPlan;
+		public bool RoutinePlanEdited;
 		public int Submissions;
 		public NpcEmbodiedTools? Observed;
 		public MudSharp.Construction.IRoom? ObservedRoom;
@@ -460,8 +461,8 @@ internal sealed partial class NpcAgentRuntime
 		{
 			sb.AppendLine();
 			sb.AppendLine("Current Agenda".GetLineWithTitleInner(voyeur, Telnet.Cyan, Telnet.BoldWhite));
-			sb.AppendLine($"Goal: {intent.Agenda.Wrap(voyeur.InnerLineFormatLength).ColourValue()}");
-			sb.AppendLine($"Next Step: {intent.NextStep.Wrap(voyeur.InnerLineFormatLength).ColourValue()}");
+			sb.AppendLine($"{(ai.ThinkingEnabled ? "Short-Term Plan" : "Goal")}: {intent.Agenda.Wrap(voyeur.InnerLineFormatLength).ColourValue()}");
+			sb.AppendLine($"Immediate Plan: {intent.NextStep.Wrap(voyeur.InnerLineFormatLength).ColourValue()}");
 			sb.AppendLine($"Last Tool Outcome: {intent.LastOutcome.Wrap(voyeur.InnerLineFormatLength).ColourValue()}");
 			if (ai.ThinkingEnabled)
 			{
@@ -471,7 +472,7 @@ internal sealed partial class NpcAgentRuntime
 				if (mood.Intensity > 0 && intent.MoodExpiresUtc is { } expires)
 					sb.AppendLine($"Mood returns to baseline (UTC): {expires.ToString("g", voyeur).ColourValue()}");
 				sb.AppendLine($"Standing Instruction: {intent.Instruction.ColourValue()}");
-				sb.AppendLine($"Medium-Term Goal: {intent.MediumGoal.ColourValue()}");
+				sb.AppendLine($"Long-Term Plan: {intent.MediumGoal.ColourValue()}");
 				sb.AppendLine($"Last Plan Outcome: {intent.PlanOutcome.ColourValue()}");
 				sb.AppendLine($"Plan Revision: {intent.PlanRevision.ToStringN0Colour(voyeur)}");
 			}

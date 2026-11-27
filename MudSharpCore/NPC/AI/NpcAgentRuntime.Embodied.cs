@@ -9,9 +9,12 @@ internal sealed partial class NpcAgentRuntime
 	internal static NpcEmbodiedIntentEffect Intent(ICharacter npc, AIControlledAI ai)
 	{
 		var effect = NpcEmbodiedIntentEffect.For(npc, ai.Id);
-		if (effect is not null) return effect;
-		effect = new NpcEmbodiedIntentEffect(npc, ai.Id);
-		npc.AddEffect(effect);
+		if (effect is null)
+		{
+			effect = new NpcEmbodiedIntentEffect(npc, ai.Id);
+			npc.AddEffect(effect);
+		}
+		effect.BindCharacterPlans(ai.ThinkingEnabled);
 		return effect;
 	}
 
@@ -83,7 +86,7 @@ internal sealed partial class NpcAgentRuntime
 		t.ObservedRoom = t.Npc.Location;
 		t.ObservedLayer = t.Npc.RoomLayer;
 		var intent = Intent(t.Npc, ai);
-		t.PlanRevision = intent.PlanRevision;
+		t.ObservedPlan = PlanSnapshot.Capture(intent);
 		if (t.Level != "legacy") PrepareRecall(t, intent);
 		if (t.Level == "appraisal") return PrepareAppraisal(t, model, effort, outputLimit, intent);
 		var routine = t.Level == "routine";
@@ -101,13 +104,14 @@ internal sealed partial class NpcAgentRuntime
 		var observation = JsonSerializer.Serialize(new
 		{
 			wake = t.Speaker is null ? t.Text : "someone spoke",
-			intent = new { goal = intent.Agenda, next_step = intent.NextStep, last_outcome = intent.LastOutcome },
+			intent = t.Level == "legacy" ? new { goal = intent.Agenda, next_step = intent.NextStep, last_outcome = intent.LastOutcome } : null,
+			plans = t.Level == "reasoning" ? PlanView(t.Level, intent) : null,
 			interaction = InteractionContext(t),
 			recent_room_remarks = RecentRoomRemarks(t),
 			recent_territory_observations = RecentTerritoryObservations(t),
 			memory,
 			thinking = t.Level == "reasoning" ? new { mood = CurrentMood(t, intent), instruction = intent.Instruction,
-				medium_goal = intent.MediumGoal, plan_outcome = intent.PlanOutcome, trigger = t.Wake, handoff = t.Handoff } : null,
+				last_outcome = intent.LastOutcome, plan_outcome = intent.PlanOutcome, trigger = t.Wake, handoff = t.Handoff } : null,
 			scene = observed.View,
 			groups = tools.Select(NpcEmbodiedProtocol.Group).Distinct().Order(),
 			conversation = context?.RootElement
@@ -138,15 +142,20 @@ internal sealed partial class NpcAgentRuntime
 		string Text(string key) => args.GetProperty(key).GetString()!;
 		var ai = t.AI;
 		var intent = Intent(t.Npc, ai);
-		if (t.Level != "legacy" && intent.PlanRevision != t.PlanRevision) { Fail(t, "Plan changed during decision"); return; }
+		if (t.Level != "legacy" && PlanSnapshot.Capture(intent) != t.ObservedPlan)
+		{ Fail(t, "Plan changed during decision"); return; }
+		if (t.Level != "legacy" && (!ai.ThinkingEnabled || !ai.Thinking.Level(t.Level, Policy, ai.Tier).Enabled))
+		{ Fail(t, "Thinking level disabled during decision"); return; }
+		if (intent.PendingReviewLevel == t.Level && call.Name is not ("inspect" or "discover" or "recall_memory" or "plan"))
+			intent.ResolvePlanReview();
 		if (t.Level == "appraisal") { FinishAppraisal(t, call, intent); return; }
 		if (t.Level == "routine") { FinishRoutine(t, call, intent); return; }
 		var observed = t.Observed!;
 		string result;
 		if (call.Name == "plan" && t.Level == "reasoning")
 		{
-			intent.RevisePlan(Text("goal"), Text("next_step"), Text("instruction"), Text("medium_goal"), Text("interpretation"));
-			result = "Plan saved. Routine will see the current standing instruction and immediate step.";
+			if (!ApplyTierPlan(t, intent, call)) return;
+			result = "Plan saved. Routine can see your immediate and short-term plans.";
 			Outcome(t, $"Plan revision {intent.PlanRevision}. {result}");
 			if (t.Speaker is null) return;
 		}
@@ -197,8 +206,13 @@ internal sealed partial class NpcAgentRuntime
 			// A social interruption cannot erase an established agenda. Its outcome and conversation are independent.
 			var mayPlan = t.Speaker is null || intent.Agenda.Length == 0;
 			var completed = mayPlan && call.Name == "wait" && args.GetProperty("completed").GetBoolean();
-			intent.Change(completed ? "" : mayPlan && goal.Length > 0 ? goal : intent.Agenda,
-				completed ? "" : mayPlan && next.Length > 0 ? next : intent.NextStep, wake);
+			if (t.Level == "reasoning")
+			{
+				if (mayPlan && !ApplyTierPlan(t, intent, call, completed)) return;
+				intent.Change(intent.Agenda, intent.NextStep, wake);
+			}
+			else intent.Change(completed ? "" : mayPlan && goal.Length > 0 ? goal : intent.Agenda,
+					completed ? "" : mayPlan && next.Length > 0 ? next : intent.NextStep, wake);
 			if (call.Name == "wait")
 			{
 				if (intent.LastOutcome.StartsWith("Unconfirmed ", StringComparison.Ordinal))
@@ -228,7 +242,7 @@ internal sealed partial class NpcAgentRuntime
 				receipt = ReceiptAfterTool(call.Name, outcome, intent.LastOutcome);
 				t.SourceHandles.UnionWith(observed.OfferedSources);
 			}
-			intent.UpdateOutcome(receipt, t.Level == "reasoning" && t.Speaker is null);
+			intent.UpdateOutcome(receipt, t.Level == "reasoning" && t.Wake is ("periodic" or "hunt"));
 			Outcome(t, receipt);
 		}
 		protocol.Complete(call, result);

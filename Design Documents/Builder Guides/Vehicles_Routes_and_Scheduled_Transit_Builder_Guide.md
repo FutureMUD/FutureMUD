@@ -211,7 +211,7 @@ Set the first marketbound occurrence to fall before the first quaybound one whil
 
 ### Ride from Quay to Market
 
-At Quay platform, `transit services Market` finds the line and `transit departures Market` shows its local departure. Use `transit status "Marketbound Local"` for the service's live state. When the doors open, `embark` lists the docked train. `vehiclestatus "Quayside Local"` shows occupied places and door state. Take a seat with `embark "Quayside Local" passenger`. The carriage description should now match what you wrote for someone looking from a bench.
+At Quay platform, `transit services Market` finds the line and `transit departures Market` shows its local departure. Use `transit status "Marketbound Local"` for the service's live state. When the doors open, `embark` lists the docked train. `vehiclestatus train` shows occupied places and door state. Take a seat with `embark train passenger`, or use `embark "Quayside Local" passenger` to select the named train. Look around from a bench to see the carriage description you authored.
 
 During the trip, `vehiclestatus` reports the journey from an occupied slot. The passengers remain inside the same carriage as the exterior advances. People aboard hear movement announcements; observers outside perceive movement near their own position along the track. At Market the platform doors open again. From the passenger carriage, `disembark` brings the rider out onto Market platform. Someone who walked into the cab should return through the internal passage to the compartment with the public door.
 

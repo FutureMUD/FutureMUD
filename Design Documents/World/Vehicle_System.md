@@ -733,7 +733,7 @@ The service builder requires a local calendar and clock and a dated reference de
 
 The scheduler consumes a due occurrence and skips creating a journey if the assigned vehicle is already on any active journey, including one belonging to another service. A hold before the first successful boarding retries opening the origin platform and starts the configured boarding window on success. A hold after passengers had their window retries departure. Durable journey events preserve that distinction across restart.
 
-`vehiclestatus <name>` resolves local exteriors and vehicles with open dockings at the viewer's platform. Occupied places compare recorded slot occupants with the sum of slot capacities. Unassigned people walking through a hosted room are outside that count.
+At an open platform docking, `embark` and `vehiclestatus` accept the vehicle name, ID or normal exterior item keyword selector, including numbered selectors when more than one train is present. Occupied places compare recorded slot occupants with the sum of slot capacities. Unassigned people walking through a hosted room are outside that count.
 
 Docking is represented by transient exits, not duplicate vehicle items. An ordinary-cell RoomScale vehicle docks between its exterior cell and mapped compartments. A scheduled train within its stop tolerance docks from authored platform cells directly into mapped compartments. Links exist only while the vehicle is stationary, boarding is open, and the access point is usable.
 

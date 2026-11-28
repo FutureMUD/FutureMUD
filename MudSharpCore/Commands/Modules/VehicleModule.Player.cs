@@ -74,7 +74,7 @@ The syntax is:
 		{
 			var selector = ss.PopSpeech();
 			var item = actor.TargetLocalItem(selector);
-			vehicle = item?.GetItemType<IVehicleExterior>()?.Vehicle ?? DockedVehiclesAt(actor).GetByIdOrName(selector);
+			vehicle = item?.GetItemType<IVehicleExterior>()?.Vehicle ?? FindDockedVehicle(actor, selector);
 		}
 
 		if (vehicle is null)

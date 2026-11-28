@@ -16,6 +16,7 @@ using MudSharp.Framework.Scheduling;
 using MudSharp.Framework.Save;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Components;
+using MudSharp.GameItems.Interfaces;
 using MudSharp.GameItems.Prototypes;
 using MudSharp.Movement;
 using MudSharp.PerceptionEngine;
@@ -146,13 +147,18 @@ public class VehicleMovementCommandTests
 		actor.SetupGet(x => x.Location).Returns(platform);
 		actor.SetupGet(x => x.RoomLayer).Returns(RoomLayer.GroundLevel);
 		var command = typeof(VehicleModule).GetMethod("VehicleStatus", BindingFlags.Static | BindingFlags.NonPublic)!;
+		var exterior = new Mock<IGameItem>();
+		exterior.Setup(x => x.HasKeyword("train", actor.Object, true, false)).Returns(true);
+		exterior.Setup(x => x.GetItemType<IVehicleExterior>()).Returns(Mock.Of<IVehicleExterior>(x => x.Vehicle == vehicle.Object));
+		vehicle.SetupGet(x => x.ExteriorItem).Returns(exterior.Object);
 
 		command.Invoke(null, [actor.Object, "vehiclestatus \"Quayside Local\""]);
+		command.Invoke(null, [actor.Object, "vehiclestatus train"]);
 		output.Verify(x => x.Send(It.Is<string>(s => s.StripANSIColour().Contains("Occupied places: 1 of 21")),
-			true, false), Times.Once);
+			true, false), Times.Exactly(2));
 
 		vehicle.SetupGet(x => x.Dockings).Returns([]);
-		command.Invoke(null, [actor.Object, "vehiclestatus \"Quayside Local\""]);
+		command.Invoke(null, [actor.Object, "vehiclestatus train"]);
 		output.Verify(x => x.Send(It.Is<string>(s => s.Contains("do not see")), true, false), Times.Once);
 	}
 

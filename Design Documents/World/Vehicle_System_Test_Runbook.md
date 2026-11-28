@@ -827,6 +827,7 @@ vehicleproto set compartment add carriage
 vehicleproto show <train-proto-id>
 vehicleproto set compartment interior <cab-id> <indoor-terrain> indoors
 vehicleproto set compartment interior <carriage-id> <indoor-terrain> indoors
+vehicleproto set compartment description <carriage-id> Reed-green slats frame the broad carriage windows.
 vehicleproto set compartment link add <cab-id> <carriage-id> forward backward "the passenger carriage" "the driver's cab"
 vehicleproto set slot add <cab-id> driver 1 controls
 vehicleproto show <train-proto-id>
@@ -836,13 +837,13 @@ vehicleproto set access add <carriage-id> door <train-door-proto> passenger door
 vehicleproto set movement route
 vehicleproto set movement route speed 20m/s
 vehicleproto set movement route propulsion powered
-vehicleproto set movement route power 50000
+vehicleproto set movement route power 0
 vehicleproto set movement route automatic
 vehicleproto submit fresh runbook scheduled train
 vehicleproto approve <train-proto-id> fresh runbook scheduled train
 ```
 
-Stand in the RouteCell at the west terminus and create the train. Record the vehicle id and verify `vehicle show` lists stable interior cell ids, a connected interior graph, exterior coordinate `0m`, and no docking faults.
+Stand in the RouteCell at the west terminus and create the train. Record the vehicle id and verify `vehicle show` lists stable interior cell ids, a connected interior graph, exterior coordinate `0m`, and no docking faults. This passenger fixture uses unmetered traction. A positive route power draw requires installing a compatible working power producer before the train can depart.
 
 Author the operational route and service:
 
@@ -876,15 +877,17 @@ transit departures east
 transit services east
 transit status "QA Intertown Service"
 look
+vehiclestatus train
 embark train passenger
+look
 vehiclestatus
 ```
 
 Expected result:
 
-- The platform shows one docked train supplied by the docking service, not a duplicate exterior item.
+- The platform shows one docked train supplied by the docking service. While boarding is open the exterior keyword resolves there, the occupied-places count increases by one when the passenger boards, and the carriage shows the authored room description.
 - `embark train passenger` resolves the open platform docking even though the train exterior item remains in the RouteCell. Embarking crosses that transient docking exit into the persistent carriage cell; `disembark` is available only while the matching compartment docking is open and returns the passenger to the authored platform cell.
-- The journey transitions Scheduled -> Boarding -> Departing -> EnRoute -> Dwelling/Arrived and reports scheduled time, expected time, next stop, platform, and delay.
+- The journey transitions Scheduled -> Boarding -> Departing -> EnRoute -> Dwelling/Arrived and reports scheduled time, expected time, next stop, platform, and delay. To repeat the trip with the same train, give it a return route and a service scheduled to leave the far platform after arrival. The [builder guide](../Builder%20Guides/Vehicles_Routes_and_Scheduled_Transit_Builder_Guide.md#give-the-train-an-outward-and-a-homeward-run) supplies both directions.
 - The exterior coordinate interpolates continuously while carriage and cab cell ids/occupants remain unchanged.
 - Disabling a required module before departure enters Held, retries every 30 seconds, and cancels after maximum hold; repairing it within the hold window permits departure.
 - A graceful reboot commits the exact coordinate. A crash-style restart resumes the last durable checkpoint without downtime travel and adds downtime to journey delay. Fuel/power for an already committed checkpoint is not charged twice.

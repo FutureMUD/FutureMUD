@@ -4,7 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Xml.Linq;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using MudSharp.Database;
 using Moq;
 using MudSharp.Body;
 using MudSharp.Character;
@@ -59,6 +61,18 @@ public class AutomaticSentencingTests
 		release.Verify(x => x.Enter(actor.Object, null, false, RoomLayer.GroundLevel), Times.Never);
 		heartbeat.Invoke(authority, [now + MudTimeSpan.FromSeconds(301)]);
 		Assert.AreEqual(25m, authority.FinesOwed(actor.Object).Fine);
+		var options = new DbContextOptionsBuilder<FuturemudDatabaseContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+		using (var writer = new FuturemudDatabaseContext(options))
+		{
+			authority.StageFineBalance(writer, 100);
+			writer.SaveChanges();
+		}
+		using (var reader = new FuturemudDatabaseContext(options))
+		{
+			var stored = reader.LegalAuthorityFines.Find(1L, 100L)!;
+			Assert.AreEqual(25m, stored.FinesOwned);
+			Assert.AreEqual(authority.FinesOwed(actor.Object).DueDate.GetDateTimeString(), stored.PaymentRequiredBy);
+		}
 		release.Verify(x => x.Enter(actor.Object, null, false, RoomLayer.GroundLevel), Times.Once);
 		actor.Verify(x => x.RemoveAllEffects<AwaitingSentencing>(It.IsAny<Predicate<AwaitingSentencing>>(), false), Times.Once);
 	}

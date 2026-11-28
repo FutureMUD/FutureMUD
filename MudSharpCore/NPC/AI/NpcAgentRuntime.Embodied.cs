@@ -252,7 +252,7 @@ internal sealed partial class NpcAgentRuntime
 				receipt = ReceiptAfterTool(call.Name, outcome, intent.LastOutcome);
 				t.SourceHandles.UnionWith(observed.OfferedSources);
 			}
-			intent.UpdateOutcome(receipt, t.Level == "reasoning" && t.Wake is ("periodic" or "hunt"));
+			intent.UpdateOutcome(receipt, t.Level == "reasoning" && t.Wake is ("periodic" or "hunt"), observed.StageCourtChanges);
 			Outcome(t, receipt);
 		}
 		protocol.Complete(call, result);
@@ -264,7 +264,7 @@ internal sealed partial class NpcAgentRuntime
 
 	// A fresh fight observation can establish the current stance or opponent after a lost receipt.
 	internal static bool CanReconcileAction(string tool, string previous) =>
-		tool == "inspect" ||
+		tool == "inspect" || (tool is "court_docket" or "court_case" && previous.StartsWith("Unconfirmed court_", StringComparison.Ordinal)) ||
 		(tool is "combat_status" or "list_strategies" && previous.StartsWith("Unconfirmed set_strategy.", StringComparison.Ordinal)) ||
 		(tool == "combat_status" && previous.StartsWith("Unconfirmed switch_target.", StringComparison.Ordinal));
 
@@ -275,7 +275,7 @@ internal sealed partial class NpcAgentRuntime
 		if (!outcome.Succeeded && previous.StartsWith("Unconfirmed ", StringComparison.Ordinal) && CanReconcileAction(tool, previous))
 			return previous;
 		// Descriptions and retrieved passages belong in the current turn, never in the persisted public agenda.
-		if (outcome.Succeeded && tool is ("inspect" or "curriculum" or "combat_status" or "list_strategies")) return $"{tool} completed";
+		if (outcome.Succeeded && tool is ("court_case" or "court_docket" or "inspect" or "curriculum" or "combat_status" or "list_strategies")) return $"{tool} completed";
 		return outcome.Message.Length <= 200 ? outcome.Message : outcome.Message[..200];
 	}
 }

@@ -12,6 +12,7 @@ Start with the master guides below. Outstanding designs are requirements or prop
 
 - [Tiered thinking for embodied NPCs — appraisal, routine and reasoning](Tiered_NPC_Thinking.md)
 - [A lairing panther — testing perception, native needs and territorial behaviour below reasoning](Lair_Panther_Playtest.md)
+- [Embodied judges, prosecutors and defence counsel](Embodied_Court.md)
 - [Academy teacher — implementation and in-game build plan](Academy_Teacher_Implementation_Plan.md)
 - [NPC templates, spawners and AI builder guide](../Builder%20Guides/NPC_Builder_Guide.md)
 - [Event System for AI and Hooks](Event_System_for_AI_and_Hooks.md)

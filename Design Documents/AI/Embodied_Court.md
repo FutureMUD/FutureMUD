@@ -1,0 +1,77 @@
+# Embodied judges and counsel
+
+A game can attach an AI Controlled definition to a judge who hears manual trials. The first courtroom needs one model-controlled judge, a defendant in custody, and two ordinary advocates. The advocates make the same argument checks they would make for a native judge. The model decides what to make of the evidence and advocacy separately on each charge.
+
+## Three roles
+
+| Participant | What reaches the role | Decisions and limits |
+| --- | --- | --- |
+| Presiding judge (implemented) | The local docket for defendants the judge can try, the current charge file, actual pleas, the performance of each side and perceived courtroom speech | Call a case, give the floor to the parties, decide each allegation and impose a sentence allowed by its law. The model may ask questions or wait. It cannot file new evidence or speak for the accused. |
+| Prosecutor (designed) | Public charge file for the case assigned to this prosecutor, public testimony and its own case preparation | Identify what connects the accused to the offence, choose an open charge and make an argument using the native prosecution check. Concede a gap or ask a relevant witness a question through ordinary speech. |
+| Defence advocate (designed) | The same public file and public testimony, statements actually communicated by the client, and this advocate's private preparation | Choose an open charge, test identification and alternative explanations, and argue using the native defence check. Advise a client privately when physically possible. The defendant owns the plea. |
+
+For the two future model advocates, give the assigned party a typed case-read and argue tool, with an open charge scoped to the current hearing and side. Each charge permits one native argument roll per side. Choosing an argument should use the advocate's own skills, the law's difficulty and recorded evidence. A model should neither write its proficiency into the file nor read the other advocate's private plans. Wake on appointment and on receiving the floor. Replace the ordinary advocate's autonomous argument tick for that role when an embodied advocate is installed, so one side cannot argue twice. Treat spoken testimony as a statement attributed to its speaker. Authenticating exhibits and retaining testimony for later hearings would need separate tools. The first courtroom uses stock advocates.
+
+### Prompts for the two advocate roles
+
+For a later embodied prosecutor, Jonas Pike is a veteran who wants a charge list he could defend in public tomorrow. His immediate task might be to identify which object a witness actually saw. When the file supplies nothing beyond an accusation, he can acknowledge that and concentrate on a better-supported charge. His native prosecution check still determines how effectively he puts his case.
+
+For a later embodied defender, Mira Holt is a junior advocate who prepares carefully and dislikes bluffing. She wants her client to understand the proceedings. She can ask who recognised the property, separate what her client said from what she saw, and argue for a modest sentence on an admitted offence. A thoughtful choice of question and a poor native argument roll can coexist. In the first fixture their ordinary Lawyer AIs roll the arguments; these prompts describe the subsequent embodied roles.
+
+## Building the first courtroom
+
+Configure a legal authority's court, remand and release facilities, laws, punishments, legal classes and enforcement ranks first. Give the judge body a native rank with conviction power over the defendant's class. A builder grant alone cannot turn an ordinary bystander into a magistrate. Place ordinary counsel in the courtroom. Use a prosecutor patrol leader or a court-appointed Lawyer NPC with native accusation power over this defendant. Provide a separate retained or court-appointed defender.
+
+On the judge's AI Controlled definition, set a role and voice suited to the jurisdiction. For example, a magistrate might want to hear everyone before the market opens, value precise identification, and ask a lawyer why a particular object connects a defendant to the charge. Give that character an agenda and these builder settings. Substitute the actual room identifiers and add each permitted remand room separately.
+
+```text
+ai set agenda Call eligible cases. Read each charge file. Hear both sides and weigh what they establish separately on each charge. Give brief public grounds for each finding. Wait while the parties have the floor and return to unfinished hearings.
+ai set area add <courtroom>
+ai set area add <remand room>
+ai set tools add court_docket
+ai set tools add court_summon
+ai set tools add court_case
+ai set tools add court_advance
+ai set tools add court_rule
+ai set tools add court_sentence
+ai set tools add speak
+ai set tools add wait
+ai set capability speak on
+ai set attention direct on
+ai set wake interval 1 minute
+ai set embodied on
+ai set active on
+```
+
+Verify the loaded judge actually holds the rank after reloading the world. On the disposable fixture, an ordinary clan invitation, acceptance and promotion established durable membership. Use `trial docket` as a qualified observer to confirm the accused is awaiting trial in native remand custody. Attach the definition to the judge and enable the world's NPC agent service. Court actions are available in the single-level embodied decision or the reasoning layer. In a tiered definition, route periodic wakes to reasoning or allow escalation to it. Use a wake interval and hourly request allowance that can carry a hearing through multiple turns. The builder can omit sentencing and reserve it for a human judge. The judge cannot skip a missing grant by requesting a broader tool group.
+
+## What happens during a hearing
+
+1. From the bench, the judge sees a bounded docket of known pending cases for the jurisdiction and permitted legal classes. Summoning requires the accused to be eligible, in an allowed room and in reach of the court's custody rules. Bail or another current hearing prevents transfer. The native summons brings the defendant to the courtroom and binds the manual trial to this presiding body.
+2. Opening seats separate counsel. Each stage is an explicit decision to advance. After the introduction and reading of charges, the judge invites a plea on one charge at a time. Both the observation and the invitation receipt identify the current charge by number and name. A player can use `plead guilty` or `plead innocent`. After thirty seconds the court can move on with no plea recorded.
+3. Each side argues each charge under native legal checks. The case observation reports which arguments have been heard and their outcomes. Each charge file supplies the formal allegation, named reporting party if recorded, identification status and available public automatic-evidence text. Hidden witness identities and staff-only forensic details stay out of the file. The judge can hear ordinary speech, ask a question, and give counsel time for closing remarks.
+4. At verdict, the judge selects one open charge, a finding and a short public explanation. Acquittal finalises that charge. A guilty finding persists until sentencing. The judge can read the law's penalty range before choosing lenient, standard or severe for each guilty charge, and receives the sentence actually recorded. The law's own punishment strategy translates that choice into a fine, custody, bond or other authorised outcome. Native justice handles finalisation and release or imprisonment.
+5. `trial` shows the current hearing to participants. Each model call gets fresh handles. The engine checks the judge, jurisdiction, defendant, presider, hearing phase and charge again when the call returns. A second judge cannot take over through these tools. An authorised human judge can complete the hearing using the normal `convict` and `acquit` commands if the model or its budget is unavailable.
+
+## Comparing evidence and advocacy
+
+A useful paired case is a witnessed littering involving a specific object and a separate theft allegation with no identified property or victim. Keep the defendant, presider and offences fixed. Staff can compare what the judge actually read, each side's native result and each public finding. For a later comparison, restore the pre-hearing fixture and swap the lawyers' native skill levels. A weak advocate and a weak allegation are distinct situations. Neither fixes the verdict in advance.
+
+## Disposable courtroom playtest
+
+Ada Mercer presided over Dorian Vale's hearing in the Ground Floor courtroom. Jonas Pike prosecuted and Mira Holt defended. Both used the ordinary Lawyer AI. Ada was the only participant calling OpenAI. In this fixture the native prosecution and defence trait expressions evaluated to 90 and 25 respectively. Those are inputs to the legal checks. They do not prescribe the outcome of either argument.
+
+| Charge | What Ada read from the charge file | Native prosecution | Native defence |
+| --- | --- | --- | --- |
+| Theft | Japheth reported an identified defendant. The file named neither the property nor the victim. | Minor fail | Minor fail |
+| Littering | Corin Marsh reported an identified defendant dropping a short stick of white chalk in the jail foyer. | Major pass | Minor fail |
+
+Both files reported no additional automatic evidence. The chalk actually existed and the offence had witnesses. Ada received the named reporting party and the charge details a judge could see. She discovered the court tool group on a scheduled wake, called Dorian from remand and asked to read both files. A server restart during pleas restored Ada as presider, Dorian's pending plea and both ordinary counsel. On a later wake she gave the lawyers the floor and heard their native argument results. The trial progressed through closing arguments without staff advancing it.
+
+Ada acquitted Dorian on both charges and he was released. On theft she cited the missing property and owner. On littering she accepted that the report identified Dorian, but wanted corroboration of the act. The observation contained the result of Jonas's argument, without his underlying testimony. This matters when comparing lawyers: changing a lawyer's skill changes the weight of the argument the judge hears, but cannot create a witness deposition.
+
+The first run also exposed two presentation problems. After restart Ada repeated the theft question while the next plea was due. Her public grounds quoted internal roll labels and ended mid-word. The controller now identifies the specific plea before the court, describes arguments in the same language as the ordinary courtroom emote and delivers the full validated public explanation.
+
+In a separate copy restored at the plea stage, Ada correctly asked for a plea on charge 2, littering. The tester entered an ordinary guilty plea as Dorian and restarted the server. The original acquittals stayed in the first copy. The replay's littering law allowed a fine between 1m and 2m in the local currency. Ada again acquitted on theft, found Dorian guilty of littering and selected the lenient sentence. The engine recorded a 1m fine (60 base currency units) on the charge, put 60 on the payable balance and released him. After a cold restart, Dorian’s score showed 1m owed and the ordinary fine-payment command listed charge 41 as unpaid. The hearing and both lawyer engagements had ended. The guilty plea and fine range were fixture inputs. Ada selected both findings and the sentence through her court tools.
+
+Stock counsel can rest on their native arguments during the closing window. Ada sometimes invited additional remarks over an extra wake before opening verdicts. The engine guards the minimum time available to the parties and lets the presider choose when to proceed. A builder who wants shorter hearings can explain this convention in the judge's agenda.

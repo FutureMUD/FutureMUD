@@ -54,6 +54,7 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 	public string PlanOutcome { get; private set; } = string.Empty;
 	public long Version { get; private set; }
 	private bool _persistencePending;
+	private Action? _pendingCourtChanges;
 	internal const string MovementStarted = "Movement started. Observe again after movement.";
 	private IMovement? _expectedMovement;
 	private long? _movementPlanRevision;
@@ -431,11 +432,14 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 	}
 
 	/// <summary>Synchronously records an action boundary or the resulting outcome.</summary>
-	public void UpdateOutcome(string outcome, bool planRelated = false)
+	public void UpdateOutcome(string outcome, bool planRelated = false, Action? stageChanges = null)
 	{
 		outcome = Bound(outcome, 1_000, nameof(outcome));
+		if (_pendingCourtChanges is not null) PersistNow();
+		var previous = LastOutcome;
+		var previousPlanOutcome = PlanOutcome;
 		var changed = LastOutcome != outcome || planRelated && PlanOutcome != outcome;
-		if (!changed && !_persistencePending) return;
+		if (!changed && !_persistencePending && stageChanges is null) return;
 		if (LastOutcome != outcome)
 		{
 			LastOutcome = outcome;
@@ -444,7 +448,15 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 		if (changed) Version++;
 		_persistencePending = true;
 		Changed = true;
-		PersistNow();
+		_pendingCourtChanges = stageChanges;
+		try { PersistNow(); }
+		catch when (stageChanges is not null)
+		{
+			// Autosave may still run before the next independent commit succeeds.
+			LastOutcome = previous;
+			PlanOutcome = previousPlanOutcome;
+			throw;
+		}
 	}
 
 	// Native room movement resolves later, when the actor crosses or stops at the exit.
@@ -557,12 +569,9 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 		using (FMDB.BeginIndependentScope(requireWrites: true))
 		using (new FMDB())
 		{
+			_pendingCourtChanges?.Invoke();
 			stageNotes?.Invoke();
 			var effectData = npc.SaveEffects().ToString();
-			if (npc is MudSharp.Character.Character characterInstance)
-			{
-				characterInstance.SetInstanceEffectData(effectData);
-			}
 			// A dream receipt can precede the next normal character autosave. Commit its
 			// native sleep state and posture with the receipt so a crash reloads the same sleep.
 			var instance = FMDB.Context.CharacterInstances.Find(npc.InstanceId);
@@ -591,6 +600,8 @@ public sealed class NpcEmbodiedIntentEffect : Effect
 			else if (!npc.IsPrimaryInstance)
 				throw new InvalidOperationException($"Cannot persist AI NPC intent: physical instance #{npc.InstanceId} no longer exists.");
 			FMDB.Context.SaveChanges();
+			if (npc is MudSharp.Character.Character instanceOwner) instanceOwner.SetInstanceEffectData(effectData);
+			_pendingCourtChanges = null;
 			npc.EffectsChanged = false;
 			_persistencePending = false;
 			_shortPlanDirty = false;

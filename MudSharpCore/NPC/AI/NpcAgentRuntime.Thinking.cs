@@ -279,7 +279,7 @@ internal sealed partial class NpcAgentRuntime
 
 	private static NpcToolOutcome ExecuteObserved(Turn t, NpcEmbodiedTools observed, NpcEmbodiedProtocol.Call call, NpcEmbodiedIntentEffect intent)
 	{
-		if (call.Name is "give" or "put" or "drop" or "get" or "move" or "open" or "emote" or "lesson" or "study" or "eat" or "drink" or "graze" or "forage" or "position" or "watch" or "hide" or "unhide" or "sneak" or "stop_sneaking" or "search_tracks" or "stop_watching" or "warn" or "engage" or "hunt" or "abandon_hunt" or "truce" or "stand_down" or "set_strategy" or "switch_target")
+		if (call.Name is "court_summon" or "court_advance" or "court_rule" or "court_sentence" or "give" or "put" or "drop" or "get" or "move" or "open" or "emote" or "lesson" or "study" or "eat" or "drink" or "graze" or "forage" or "position" or "watch" or "hide" or "unhide" or "sneak" or "stop_sneaking" or "search_tracks" or "stop_watching" or "warn" or "engage" or "hunt" or "abandon_hunt" or "truce" or "stand_down" or "set_strategy" or "switch_target")
 			intent.UpdateOutcome($"Unconfirmed {call.Name}. Inspect the current world before acting again.");
 		var args = call.Args;
 		var target = args.TryGetProperty("target", out var handle) ? handle.GetString()! : "";
@@ -288,12 +288,14 @@ internal sealed partial class NpcAgentRuntime
 			"emote" or "warn" => args.GetProperty("text").GetString()!,
 			"put" or "give" => args.GetProperty("destination").GetString()!,
 			"position" => args.GetProperty("posture").GetString()!,
+			"court_rule" => args.GetProperty("finding").GetString()!,
+			"court_sentence" => args.GetProperty("severity").GetString()!,
 			"set_strategy" => args.GetProperty("strategy").GetString()!,
 			"curriculum" => args.GetProperty("query").GetString()!,
 			"study" => args.GetProperty("decision").GetString()!,
 			_ => ""
 		};
-		var outcome = observed.Execute(call.Name, target, argument);
+		var outcome = observed.Execute(call.Name, target, argument, call.Name == "court_rule" ? args.GetProperty("reason").GetString()! : "");
 		if (call.Name == "move" && outcome.Succeeded && t.Npc.Movement is { } movement)
 			intent.WatchMovement(movement, t.Level is ("routine" or "reasoning") && t.Wake is ("periodic" or "hunt"));
 		if (outcome.Succeeded && call.Name is ("warn" or "emote" or "position" or "watch" or "stop_watching") && TerritoryEnabled(t.AI))

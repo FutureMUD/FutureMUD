@@ -565,6 +565,22 @@ public partial class Character
 		dbchar.PositionEmote = PositionEmote?.SaveToXml().ToString() ?? string.Empty;
 	}
 
+	// Persist custody transfers and native court effects with a manual AI judge's action receipt.
+	internal void StageCourtPresence()
+	{
+		var data = SaveEffects().ToString();
+		SetInstanceEffectData(data);
+		var body = FMDB.Context.CharacterInstances.Find(InstanceId) ?? throw new InvalidOperationException("Missing court participant instance.");
+		body.EffectData = data;
+		body.LocationId = DatabaseLocationId;
+		body.RoomLayer = (int)RoomLayer;
+		body.RoutePosition = RoutePositionMetres.HasValue ? (decimal)RoutePositionMetres.Value : null;
+		if (!IsPrimaryInstance) return;
+		var primary = FMDB.Context.Characters.Find(Id) ?? throw new InvalidOperationException("Missing court participant identity.");
+		primary.EffectData = data;
+		SaveCompatibilityWorldPresence(primary);
+	}
+
 	private void SaveInstanceResurrectionState(MudSharp.Models.Character dbchar)
 	{
 		SaveCompatibilityWorldPresence(dbchar);

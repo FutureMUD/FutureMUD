@@ -43,6 +43,54 @@ namespace MudSharp_Unit_Tests;
 public sealed class NpcEmbodiedToolsTests
 {
 	[TestMethod]
+	public void CourtDocket_ObservesOnlyAtAnAuthorisedBenchAndKeepsOtherHearingsPrivate()
+	{
+		var (ai, judge, room) = ReadyFixture(embodiedNpc: true);
+		ConfiguredToolSet(ai).UnionWith(["court_docket", "court_case", "court_advance"]);
+		judge.SetupGet(x => x.PermissionLevel).Returns(PermissionLevel.NPC);
+		var rank = new Mock<IEnforcementAuthority>();
+		var court = new Mock<ILegalAuthority>();
+		court.SetupGet(x => x.Id).Returns(72);
+		court.SetupGet(x => x.CourtLocation).Returns(room.Object);
+		court.Setup(x => x.GetEnforcementAuthority(judge.Object)).Returns(rank.Object);
+		var world = new Mock<IFuturemud>();
+		world.SetupGet(x => x.LegalAuthorities).Returns(new All<ILegalAuthority> { court.Object });
+		judge.SetupGet(x => x.Gameworld).Returns(world.Object);
+		NpcEmbodiedTools Observe() => NpcEmbodiedTools.Observe(ai, judge.Object, null, new NpcAgentReferences());
+		Assert.DoesNotContain("court_docket", Observe().Available);
+		court.VerifyGet(x => x.KnownCrimes, Times.Never);
+		rank.SetupGet(x => x.CanConvict).Returns(true);
+		Assert.Contains("court_docket", Observe().Available);
+		var accused = new Mock<ICharacter>();
+		accused.SetupGet(x => x.IsPrimaryInstance).Returns(true);
+		accused.SetupGet(x => x.Location).Returns(room.Object);
+		accused.SetupGet(x => x.State).Returns(CharacterState.Awake);
+		accused.SetupGet(x => x.Identity).Returns(Mock.Of<ICharacterIdentity>());
+		accused.SetupGet(x => x.PersonalName).Returns(Mock.Of<MudSharp.Character.Name.IPersonalName>());
+		accused.Setup(x => x.ColocatedWith(judge.Object)).Returns(true);
+		var legalClass = Mock.Of<ILegalClass>();
+		court.Setup(x => x.GetLegalClass(accused.Object)).Returns(legalClass);
+		rank.SetupGet(x => x.AccusableClasses).Returns([legalClass]);
+		accused.Setup(x => x.AffectedBy<AwaitingSentencing>(court.Object)).Returns(true);
+		court.Setup(x => x.KnownCrimesForIndividual(accused.Object)).Returns([Mock.Of<ICrime>(x => x.IsKnownCrime && x.Name == "Littering")]);
+		room.SetupGet(x => x.Characters).Returns([accused.Object]);
+		ConfiguredToolSet(ai).Add("court_summon");
+		var callable = Observe();
+		Assert.Contains("court_summon", callable.Available);
+		// A change in native custody invalidates a previously offered summons.
+		accused.Setup(x => x.AffectedBy<OnBail>(court.Object)).Returns(true);
+		Assert.DoesNotContain("court_summon", callable.Available);
+		var otherHearing = new OnTrial(accused.Object, court.Object, DateTime.UtcNow, [], true) { PresidingInstance = 99 };
+		accused.Setup(x => x.EffectsOfType<OnTrial>(It.IsAny<Predicate<OnTrial>>())).Returns([otherHearing]);
+		room.SetupGet(x => x.Characters).Returns([accused.Object]);
+		var occupied = Observe();
+		Assert.IsFalse(occupied.TargetChoices("court_advance")!.Any());
+		Assert.AreEqual(0, JsonSerializer.SerializeToElement(occupied.View).GetProperty("court").GetArrayLength());
+		court.SetupGet(x => x.CourtLocation).Returns(Mock.Of<IRoom>());
+		Assert.DoesNotContain("court_docket", Observe().Available);
+	}
+
+	[TestMethod]
 	public void RoomInspection_RechecksRememberedSourceBeyondThePromptItemLimit()
 	{
 		var (ai, npc, room) = ReadyFixture();

@@ -64,6 +64,65 @@ public class LegalTrialFlowTests
 	}
 
 	[TestMethod]
+	public void PleaBeforeCourt_IdentifiesThePendingChargeEvenWhenOtherChargesShareItsName()
+	{
+		var court = Mock.Of<ILegalAuthority>();
+		var first = Mock.Of<ICrime>(x => x.Id == 40 && x.Name == "Theft");
+		var second = Mock.Of<ICrime>(x => x.Id == 41 && x.Name == "Theft");
+		var accused = new Mock<ICharacter>();
+		var prompt = new ConsideringPlea(accused.Object, court, second);
+		accused.Setup(x => x.EffectsOfType<ConsideringPlea>(It.IsAny<Predicate<ConsideringPlea>>())).Returns([prompt]);
+		var trial = new OnTrial(accused.Object, court, DateTime.UtcNow, [first, second], true) { Phase = TrialPhase.Plea };
+		Assert.AreEqual("Charge 2: Theft", MudSharp.NPC.AI.NpcEmbodiedTools.PleaBeforeCourt(trial));
+		trial.Phase = TrialPhase.Case;
+		Assert.IsNull(MudSharp.NPC.AI.NpcEmbodiedTools.PleaBeforeCourt(trial));
+	}
+
+	[TestMethod]
+	public void ReloadEnforcementRank_ResolvesOnlyItsOwnSeparateClassGrants()
+	{
+		var subject = Mock.Of<ILegalClass>(x => x.Id == 9);
+		var official = Mock.Of<ILegalClass>(x => x.Id == 10);
+		var exempt = Mock.Of<ILegalClass>(x => x.Id == 11);
+		var authority = Mock.Of<ILegalAuthority>(x => x.LegalClasses == new[] { subject, official, exempt });
+		var world = Mock.Of<IFuturemud>(x => x.FutureProgs == new All<IFutureProg>());
+		var record = new MudSharp.Models.EnforcementAuthority { Id = 1, CanConvict = true };
+		record.EnforcementAuthoritiesAccusableClasses.Add(new() { LegalClassId = subject.Id });
+		record.EnforcementAuthoritiesArrestableLegalClasses.Add(new() { LegalClassId = official.Id });
+		var rank = new MudSharp.RPG.Law.EnforcementAuthority(record, authority, world);
+		CollectionAssert.AreEquivalent(new[] { subject }, rank.AccusableClasses.ToArray());
+		CollectionAssert.AreEquivalent(new[] { official }, rank.ArrestableClasses.ToArray());
+	}
+
+	[TestMethod]
+	public void EmbodiedHearing_ReloadKeepsActualPleasAndUnsentencedFindingsPerCharge()
+	{
+		var court = Mock.Of<ILegalAuthority>(x => x.Id == 51);
+		var first = Mock.Of<ICrime>(x => x.Id == 7);
+		var second = Mock.Of<ICrime>(x => x.Id == 8);
+		var world = new Mock<IFuturemud>();
+		world.SetupGet(x => x.LegalAuthorities).Returns(new All<ILegalAuthority> { court });
+		world.SetupGet(x => x.Crimes).Returns(new All<ICrime> { first, second });
+		world.SetupGet(x => x.FutureProgs).Returns(new All<IFutureProg>());
+		var accused = Mock.Of<ICharacter>(x => x.Gameworld == world.Object);
+		var trial = new OnTrial(accused, court, DateTime.UtcNow, [first, second], true)
+			{ PresidingInstance = 501, Phase = TrialPhase.Verdict };
+		trial.RecordPlea(second, false);
+		trial.RecordGuiltyFinding(first);
+		OnTrial.InitialiseEffectType();
+		var loaded = (OnTrial)Effect.LoadEffect(trial.SaveToXml(new Dictionary<IEffect, TimeSpan>()), accused);
+
+		Assert.AreEqual(501L, loaded.PresidingInstance);
+		Assert.IsTrue(loaded.PhysicalReferences.Any(x => x.Id == 501 && x.Kind == PhysicalEntityKind.CharacterInstance));
+		Assert.IsFalse(loaded.HasPleaBeenEntered(first));
+		Assert.IsTrue(loaded.HasPleaBeenEntered(second));
+		Assert.IsFalse(loaded.Pleas[second]);
+		Assert.IsTrue(loaded.HasVerdictBeenAnnounced(first));
+		Assert.IsFalse(loaded.HasSentenceBeenAnnounced(first));
+		Assert.IsFalse(loaded.HasVerdictBeenAnnounced(second));
+	}
+
+	[TestMethod]
 	public void OnTrial_LoadEffect_ShouldPreserveCrimeQueueAndPunishments()
 	{
 		Mock<ILegalAuthority> authority = new();

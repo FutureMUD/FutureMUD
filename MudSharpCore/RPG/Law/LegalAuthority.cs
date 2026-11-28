@@ -142,6 +142,8 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
     public override void Save()
     {
         Models.LegalAuthority dbitem = FMDB.Context.LegalAuthorities.Find(Id);
+        foreach (var characterId in _changedFineBalances) StageFineBalance(FMDB.Context, characterId);
+        _changedFineBalances.Clear();
         dbitem.CurrencyId = Currency.Id;
         dbitem.Name = Name;
         dbitem.PreparingLocationId = PreparingLocation?.Id;
@@ -223,6 +225,7 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
     private readonly CollectionDictionary<long, ICrime> _resolvedCrimesLookup = new();
 
     private readonly DecimalCounter<long> _finesOwed = new();
+    private readonly HashSet<long> _changedFineBalances = [];
     private readonly Dictionary<long, MudDateTime> _finePaymentDueDates = new();
     private readonly HashSet<ICrime> _knownCrimes = new();
     public IEnumerable<ICrime> KnownCrimes => _knownCrimes;
@@ -407,6 +410,7 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
         if (result.Fine > 0)
         {
             _finesOwed[criminalIdentityId] += result.Fine;
+            _changedFineBalances.Add(criminalIdentityId);
             if (!_finePaymentDueDates.ContainsKey(criminalIdentityId))
             {
                 _finePaymentDueDates[criminalIdentityId] = now + MudTimeSpan.FromMonths(1);
@@ -638,6 +642,27 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
         }
     }
 
+    // The caller owns the FMDB scope and commit, including a court receipt when appropriate.
+    internal void StageFineBalance(FuturemudDatabaseContext context, long characterId)
+    {
+        var balances = context.LegalAuthorityFines;
+        var row = balances.Find(Id, characterId);
+        var amount = _finesOwed[characterId];
+        if (amount <= 0.0M)
+        {
+            if (row is not null) balances.Remove(row);
+            return;
+        }
+
+        if (row is null)
+        {
+            row = new LegalAuthorityFine { LegalAuthorityId = Id, CharacterId = characterId };
+            balances.Add(row);
+        }
+        row.FinesOwned = amount;
+        row.PaymentRequiredBy = _finePaymentDueDates[characterId].GetDateTimeString();
+    }
+
     public (decimal Fine, MudDateTime DueDate) FinesOwed(ICharacter criminal)
     {
         var criminalIdentityId = CharacterInstanceIdentityComparer.IdentityId(criminal);
@@ -651,7 +676,7 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
 
     public void PayFine(ICharacter criminal, ICrime crime)
     {
-        if (crime.FineRecorded <= 0.0M)
+        if (crime.FineRecorded <= 0.0M || crime.FineHasBeenPaid)
         {
             return;
         }
@@ -661,7 +686,11 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
             crime.TimeOfCrime);
 
         crime.FineHasBeenPaid = true;
-        _finesOwed[CharacterInstanceIdentityComparer.IdentityId(criminal)] -= crime.FineRecorded;
+        var identity = CharacterInstanceIdentityComparer.IdentityId(criminal);
+        _finesOwed[identity] -= crime.FineRecorded;
+        if (_finesOwed[identity] <= 0.0M) _finePaymentDueDates.Remove(identity);
+        _changedFineBalances.Add(identity);
+        Changed = true;
     }
 
     public IEnumerable<ICrime> CheckPossibleCrime(ICharacter criminal, CrimeTypes crime, ICharacter victim,

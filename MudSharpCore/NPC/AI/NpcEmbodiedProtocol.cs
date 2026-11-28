@@ -28,6 +28,7 @@ internal sealed class NpcEmbodiedProtocol
 		"eat" or "drink" or "graze" or "forage" or "remember_source" => "sustenance",
 		"emote" or "speak" => "communication",
 		"curriculum" or "lesson" or "study" => "knowledge",
+		"court_docket" or "court_summon" or "court_case" or "court_advance" or "court_rule" or "court_sentence" => "court",
 		"callback" => "integrations",
 		"recall_memory" or "remember_impression" => "memory",
 		_ => "agency"
@@ -59,6 +60,12 @@ internal sealed class NpcEmbodiedProtocol
 		"give" => "Hand one whole held item to the selected visible recipient. Use the target and destination handles from the same inventory_transfers entry.",
 		"put" => "Place one whole held item in a reachable container. Use the target and destination handles from the same inventory_transfers entry.",
 		"drop" => "Set one whole held item down here. Use its target handle from inventory_transfers.",
+		"court_docket" => "Consult the docket of your authorised courtroom. Use current case handles from the court observation.",
+		"court_summon" => "Call a docketed defendant to a new manual hearing. Custody, bail and courtroom rules apply.",
+		"court_case" => "Read this charge's public evidence, identification and the two counsels' arguments. A charge is an allegation.",
+		"court_advance" => "Conduct the next procedural step for this hearing. Counsel, pleas and closing remarks need time. Wait when they have the floor.",
+		"court_rule" => "Weigh the evidence and each side's argument on this charge. Give the court your finding with one or two complete sentences of public grounds in character.",
+		"court_sentence" => "Sentence this previously decided guilty charge within its law's native punishment strategy. Severity varies within that law.",
 		"get" => "Try to pick up the selected reachable item.",
 		"remember_source" => "Remember this visibly available source of food or water at this place, even if you do not use it now.",
 		"graze" => "Eat one bite of an offered local grazing yield directly.",
@@ -156,6 +163,16 @@ internal sealed class NpcEmbodiedProtocol
 					break;
 				case "hide": case "unhide": case "sneak": case "stop_sneaking": case "search_tracks": case "abandon_hunt":
 				case "stop_watching": case "truce": case "stand_down": case "combat_status": case "list_strategies": break;
+				case "court_docket": break;
+				case "court_rule":
+					fields["target"] = Field("string");
+					fields["finding"] = Choice(["guilty", "acquit"]);
+					fields["reason"] = Field("string");
+					break;
+				case "court_sentence":
+					fields["target"] = Field("string");
+					fields["severity"] = Choice(["lenient", "standard", "severe"]);
+					break;
 				case "set_strategy": fields["strategy"] = Choice(NpcEmbodiedTools.StanceKeys); break;
 				case "wait":
 					if (level != "routine")

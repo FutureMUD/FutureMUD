@@ -60,6 +60,7 @@ internal sealed partial class NpcEmbodiedTools
 		if (_fight is not null && Grants("switch_target") && CanManageFight())
 			_switchTargets.UnionWith(_targets.Values.Where(CanSwitchTo).Select(entry => entry.Handle));
 		ObserveTransfers();
+		ObserveCourt();
 		var available = Available;
 		var callback = available.Contains("callback") ? _ai.EmbodiedCallback : null;
 		View = new
@@ -76,6 +77,7 @@ internal sealed partial class NpcEmbodiedTools
 			combat = CombatEnabled ? CombatView() : null,
 			stealth_and_tracking = StealthView(_ai, _npc),
 			position_and_watch = _ai.EmbodiedTools.Any(x => x is "position" or "watch" or "stop_watching") ? TerritoryView() : null,
+			court = _atBench ? _courtView : null,
 			targets = _viewTargets, available,
 			inventory_transfers = _transfers.Count == 0 ? null : _transfers,
 			known_study_subjects_sample = _ai.EmbodiedTools.Contains("study")
@@ -93,7 +95,7 @@ internal sealed partial class NpcEmbodiedTools
 	public object View { get; }
 	internal string? CharacterHandle(ICharacter character) =>
 		_targets.Values.FirstOrDefault(x => x.Kind == "character" && ReferenceEquals(x.Entity, character))?.Handle;
-	public IReadOnlyList<string> Available => CanControlHere() && ReferenceEquals(_fight, _npc.Combat) ? new[] { "inspect", "emote", "move", "position", "watch", "stop_watching", "hide", "unhide", "sneak", "stop_sneaking", "search_tracks", "warn", "engage", "hunt", "abandon_hunt", "truce", "stand_down", "combat_status", "list_strategies", "set_strategy", "switch_target", "get", "put", "give", "drop", "open", "eat", "drink", "graze", "forage", "remember_source", "curriculum", "lesson", "study", "callback" }
+	public IReadOnlyList<string> Available => CanControlHere() && ReferenceEquals(_fight, _npc.Combat) ? new[] { "inspect", "emote", "move", "position", "watch", "stop_watching", "hide", "unhide", "sneak", "stop_sneaking", "search_tracks", "warn", "engage", "hunt", "abandon_hunt", "truce", "stand_down", "combat_status", "list_strategies", "set_strategy", "switch_target", "get", "put", "give", "drop", "open", "eat", "drink", "graze", "forage", "remember_source", "curriculum", "lesson", "study", "callback", "court_docket", "court_summon", "court_case", "court_advance", "court_rule", "court_sentence" }
 		.Where(x => _fight is null || IsFightReviewTool(x) || x is "inspect" or "abandon_hunt")
 		.Where(x => _ai.EmbodiedTools.Contains(x))
 		.Where(x => !_routine || IsRoutineTool(x) && _ai.Thinking.RoutineTools.Contains(x))
@@ -105,10 +107,11 @@ internal sealed partial class NpcEmbodiedTools
 	internal static string Appearance(ICharacter observer, ICharacter subject) =>
 		subject.HowSeen(observer, type: DescriptionType.Long, colour: false, flags: PerceiveIgnoreFlags.IgnoreInterfaceTags).RawText();
 
-	public NpcToolOutcome Execute(string tool, string target, string argument)
+	public NpcToolOutcome Execute(string tool, string target, string argument, string reason = "")
 	{
 		SuccessfulLessonOffer = null;
 		if (!Available.Contains(tool, StringComparer.Ordinal)) return NpcToolOutcome.Refused("That action is not currently available.");
+		if (CourtTool(tool)) return CourtAction(tool, target, argument, reason);
 		if (tool is "hunt" or "abandon_hunt") return ExecuteHunting(tool, target);
 		if (tool is "put" or "give" or "drop") return TransferItem(tool, target, argument);
 		if (tool == "curriculum") return SearchCurriculum(argument);
@@ -275,6 +278,7 @@ internal sealed partial class NpcEmbodiedTools
 	// Constrain these physical choices in the provider schema as well as at execution.
 	internal IEnumerable<string>? TargetChoices(string tool) => tool switch
 	{
+		"court_summon" or "court_case" or "court_advance" or "court_rule" or "court_sentence" => CourtChoices(tool),
 		"remember_source" => _targets.Values.Where(x => SourceAt(x) is not null).Select(x => x.Handle),
 		"inspect" => _targets.Values.Where(StillPerceivable).Select(x => x.Handle),
 		"move" => MovementBlockedByActivity() ? [] : _targets.Values.Where(x => x.Kind == "exit").Select(x => x.Handle),
@@ -286,6 +290,8 @@ internal sealed partial class NpcEmbodiedTools
 
 	private bool ToolIsCurrentlyAvailable(string tool) => tool switch
 	{
+		"court_docket" => _atBench,
+		"court_summon" or "court_case" or "court_advance" or "court_rule" or "court_sentence" => CourtChoices(tool).Any(),
 		// Memory is offered by the reasoning runtime after checking stores and the recognised subject.
 		"recall_memory" or "remember_impression" => false,
 		"move" or "graze" or "forage" or "remember_source" or "eat" or "drink" or "hunt" => TargetChoices(tool)!.Any(),

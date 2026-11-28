@@ -25,6 +25,8 @@ ai set embodied on
 
 An NPC needs only the tools relevant to its duties. A stationary caretaker can use inspect and emote. A silent actor can work from a periodic wake and an agenda alone. An NPC using `wake interval off` waits for a configured event. `wake pc-entry on` admits a perceived player arrival. The native minute heartbeat checks the earliest allowed scheduled wake. An NPC may defer longer with the wait tool. Reaching the world or individual allowance prevents a provider submission.
 
+For an embodied magistrate, see the [manual courtroom and counsel design](Embodied_Court.md) for the six typed court tools and a builder example.
+
 ### Hunger and thirst
 
 Use `ai set needs on` to give attached NPCs the same native metabolism used by production wildlife. The body's food and drink needs then change on the engine heartbeat, including while model calls are paused. The race's aquatic no-thirst setting is respected. The default is off. Turning this setting off stops assigning a metabolism to new bodies. Bodies that already have one retain their needs.

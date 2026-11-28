@@ -1,4 +1,4 @@
-﻿
+
 namespace MudSharp.Effects.Concrete;
 
 public class HasLegalCounsel : Effect, IEffect
@@ -19,7 +19,7 @@ public class HasLegalCounsel : Effect, IEffect
 
     protected HasLegalCounsel(XElement effect, IPerceivable owner) : base(effect, owner)
     {
-        XElement root = effect.Element("Effect");
+        long.TryParse(effect.Element("Effect")?.Element("Lawyer")?.Value, out _lawyerId);
     }
     #endregion
 

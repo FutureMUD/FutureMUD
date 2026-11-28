@@ -119,6 +119,19 @@ public sealed class NpcEmbodiedIntentPersistenceTests
 	}
 
 	[TestMethod]
+	public void FailedCourtCommit_RetainsUnconfirmedReceiptUntilTheCoupledWriteCanSucceed()
+	{
+		const string previous = "Unconfirmed court_rule. Inspect the current world before acting again.";
+		var intent = Load(new XElement("Effect", new XElement("Ai", 29), new XElement("LastOutcome", previous)));
+		// An unregistered physical instance prevents a durable commit before any database access.
+		Assert.ThrowsExactly<InvalidOperationException>(() => intent.UpdateOutcome("Recorded guilty.", true, () => { }));
+		Assert.AreEqual(previous, intent.LastOutcome);
+		Assert.AreEqual(string.Empty, intent.PlanOutcome);
+		Assert.ThrowsExactly<InvalidOperationException>(() => intent.UpdateOutcome("Read the docket."));
+		Assert.AreEqual(previous, intent.LastOutcome);
+	}
+
+	[TestMethod]
 	public void ReloadDuringNativeTravelAsksForObservation()
 	{
 		var effect = Load(new XElement("Effect", new XElement("Ai", 29),

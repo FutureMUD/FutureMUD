@@ -90,18 +90,18 @@ public class ProsectutorPatrolStrategy : PatrolStrategyBase
         // Argue in the trials
         OnTrial trial = patrol.PatrolLeader.Location
                                     .CharactersInImmediateVicinity(patrol.PatrolLeader)
-                                    .SelectNotNull(x => x.EffectsOfType<OnTrial>().FirstOrDefault())
+                                    .SelectNotNull(x => x.EffectsOfType<OnTrial>(hearing => hearing.LegalAuthority == patrol.LegalAuthority).FirstOrDefault())
                                     .FirstOrDefault();
 		if (trial is null)
 		{
 			return;
 		}
 
-		if (trial.Prosecutor is null ||
+		if (trial.PresidingInstance == 0 && (trial.Prosecutor is null ||
 		    !trial.Prosecutor.ColocatedWith(trial.CharacterOwner) ||
 		    !trial.Prosecutor.CombinedEffectsOfType<PatrolMemberEffect>().Any(x =>
 			    x.Patrol?.LegalAuthority == patrol.LegalAuthority &&
-			    x.Patrol.PatrolStrategy.Name == "Prosecutor"))
+			    x.Patrol.PatrolStrategy.Name == "Prosecutor")))
 		{
 			trial.Prosecutor = patrol.PatrolLeader;
 		}

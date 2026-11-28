@@ -1,0 +1,293 @@
+#nullable enable
+
+using MudSharp.Accounts;
+using MudSharp.Character.Name;
+using MudSharp.Commands.Modules;
+using MudSharp.Construction;
+using MudSharp.Database;
+using MudSharp.Effects.Concrete;
+using MudSharp.RPG.Law;
+
+namespace MudSharp.NPC.AI;
+
+internal sealed partial class NpcEmbodiedTools
+{
+	private sealed record CourtTarget(ILegalAuthority Authority, ICharacter Defendant, OnTrial? Trial,
+		ICrime? Charge, TrialPhase Phase, DateTime LastAction);
+	private readonly Dictionary<string, CourtTarget> _courtTargets = new(StringComparer.Ordinal);
+	private readonly List<object> _courtView = [];
+	private bool _atBench;
+	private static bool CourtTool(string tool) => tool.StartsWith("court_", StringComparison.Ordinal);
+
+	private bool AtBench(ILegalAuthority court) => !_routine && _npc is INPC && _npc.PermissionLevel == PermissionLevel.NPC &&
+		court.CourtLocation is not null && _npc.Location == court.CourtLocation && CanControlHere() &&
+		_npc.Combat is null && court.GetEnforcementAuthority(_npc)?.CanConvict == true;
+
+	private bool InScope(ICharacter defendant, ILegalAuthority court) =>
+		defendant.IsPrimaryInstance && defendant.Identity != _npc.Identity && defendant.Location is { } room &&
+		_ai.AllowedRoomIds.Contains(room.Id) && !defendant.State.IsDead() && !defendant.State.IsInStatis() &&
+		CrimeModule.CanManuallyJudge(_npc, defendant, court, out _) && !defendant.IdentityIsObscuredTo(_npc);
+
+	private void ObserveCourt()
+	{
+		if (_routine || !_ai.EmbodiedTools.Any(CourtTool)) return;
+		foreach (var court in _npc.Gameworld.LegalAuthorities.Where(AtBench))
+		{
+			_atBench = true;
+			var trial = court.CourtLocation.Characters.SelectMany(x => x.EffectsOfType<OnTrial>(hearing => hearing.LegalAuthority == court)).FirstOrDefault();
+			if (trial is not null)
+			{
+				if (!Grants("court_case") || !OwnHearing(trial, court)) continue;
+				var hearing = new CourtTarget(court, trial.CharacterOwner, trial, null, trial.Phase, trial.LastTrialAction);
+				var charges = trial.Crimes.Where(x => !x.HasBeenFinalised && x.IsKnownCrime)
+					.OrderBy(x => trial.Phase == TrialPhase.Verdict && trial.HasGuiltyFinding(x)).Take(12)
+					.Select(x => new { handle = CourtHandle(hearing with { Charge = x }), number = trial.ChargeNumber(x), charge = x.Name,
+						plea = trial.HasPleaBeenEntered(x) ? (trial.Pleas[x] ? "guilty" : "not guilty") : "no plea recorded",
+						prosecution = Argument(trial, x, false), defence = Argument(trial, x, true),
+						allegation_at_verdict = trial.Phase == TrialPhase.Verdict ? Bound(x.DescribeCrimeAtTrial(_npc)) : null,
+						statutory_penalty = trial.Phase == TrialPhase.Sentencing ? x.Law.PunishmentStrategy.Describe(_npc).RawText() : null,
+						finding = trial.HasGuiltyFinding(x) ? "guilty, awaiting sentence" : "open" }).ToArray();
+				_courtView.Add(new { hearing = CourtHandle(hearing), jurisdiction = court.Name, defendant = trial.CharacterOwner.HowSeen(_npc, colour: false),
+					stage = trial.Phase.DescribeEnum(true), plea_before_the_court = PleaBeforeCourt(trial), prosecutor = trial.Prosecutor?.HowSeen(_npc, colour: false),
+					defender = trial.Defender?.HowSeen(_npc, colour: false), charges, waiting = WaitReason(trial) });
+				continue;
+			}
+			if (!Grants("court_docket")) continue;
+			// A judge receives only filings for the local jurisdiction and its permitted legal classes.
+			// Read details only after filtering the person, custody and allowed rooms.
+			var cases = _ai.AllowedRoomIds.Select(id => id == court.CourtLocation.Id ? court.CourtLocation : _npc.Gameworld.Rooms.Get(id))
+				.OfType<IRoom>().SelectMany(room => room.Characters)
+				.Where(d => (d.AffectedBy<AwaitingSentencing>(court) || d.AffectedBy<OnBail>(court)) && InScope(d, court))
+				.Select(d => new { defendant = d, charges = court.KnownCrimesForIndividual(d)
+					.Where(x => x.IsKnownCrime && !x.HasBeenFinalised).Select(x => x.Name).Take(8).ToArray() })
+				.Where(entry => entry.charges.Length > 0)
+				.OrderByDescending(x => CanSummon(x.defendant, court)).ThenBy(x => x.defendant.Id).Take(12)
+				.Select(x => new { handle = CourtHandle(new(court, x.defendant, null, null, default, default)),
+					defendant = x.defendant.PersonalName.GetName(NameStyle.FullName), summonable = CanSummon(x.defendant, court), x.charges }).ToArray();
+			_courtView.Add(new { jurisdiction = court.Name, cases });
+		}
+	}
+
+	internal static string? PleaBeforeCourt(OnTrial trial) => trial.Phase == TrialPhase.Plea && trial.CurrentPleaCrime is { } current
+		? $"Charge {trial.ChargeNumber(current)}: {current.Name}" : null;
+
+	private static string Argument(OnTrial trial, ICrime crime, bool defence) =>
+		OnTrial.DescribeArgument(defence ? trial.GetResultDefense(crime)[crime.DefenseDifficulty]
+			: trial.GetResultProsecution(crime)[crime.ProsecutionDifficulty]).RawText();
+
+	private bool OwnHearing(OnTrial trial, ILegalAuthority court) =>
+		trial.ManualTrial && trial.PresidingInstance == _npc.InstanceId && trial.LegalAuthority == court &&
+		InScope(trial.CharacterOwner, court) && trial.CharacterOwner.ColocatedWith(_npc) && _npc.CanSee(trial.CharacterOwner);
+
+	private string CourtHandle(CourtTarget target)
+	{
+		var handle = $"{_scope}-c{_courtTargets.Count + 1}";
+		_courtTargets[handle] = target;
+		return handle;
+	}
+
+	private bool CanSummon(ICharacter defendant, ILegalAuthority court) =>
+		!defendant.AffectedBy<OnTrial>() && !defendant.AffectedBy<OnBail>(court) &&
+		defendant.AffectedBy<AwaitingSentencing>(court) && (defendant.ColocatedWith(_npc) || court.IsInRemandRoom(defendant));
+
+	private static string WaitReason(OnTrial trial) => trial.Phase switch
+	{
+		TrialPhase.Plea when trial.CurrentPleaCrime is not null && RuntimeClock.UtcNow < trial.LastTrialAction.AddSeconds(30)
+			=> "The defendant has the floor to enter a plea.",
+		TrialPhase.Case when !NeedsCounsel(trial) && !trial.CasesFinishedArguing() => "Waiting for both sides to argue each charge.",
+		TrialPhase.ClosingArguments when RuntimeClock.UtcNow < trial.LastTrialAction.AddSeconds(20) => "Counsel have the floor for closing remarks.",
+		TrialPhase.Verdict when trial.Crimes.Any(c => !c.HasBeenFinalised && !trial.HasGuiltyFinding(c)) => "A finding is due on each open charge.",
+		_ => ""
+	};
+
+	private IEnumerable<string> CourtChoices(string tool) => _courtTargets.Where(pair =>
+	{
+		var c = pair.Value;
+		return tool switch
+		{
+			"court_summon" => c.Trial is null && CanSummon(c.Defendant, c.Authority),
+			"court_case" => c.Charge is not null,
+			"court_advance" => c.Trial is not null && c.Charge is null && c.Phase != TrialPhase.Sentencing && WaitReason(c.Trial).Length == 0,
+			"court_rule" => c.Phase == TrialPhase.Verdict && c.Charge is not null && !c.Trial!.HasGuiltyFinding(c.Charge),
+			"court_sentence" => c.Phase == TrialPhase.Sentencing && c.Charge is not null && c.Trial!.HasGuiltyFinding(c.Charge),
+			_ => false
+		};
+	}).Select(x => x.Key);
+
+	// Stage only the participants and charge touched by this ruling in the same commit as
+	// the judge's receipt. Subsequent turns reconstruct the hearing from native effects.
+	internal Action? StageCourtChanges { get; private set; }
+
+	private NpcToolOutcome CourtAction(string tool, string target, string argument, string reason)
+	{
+		StageCourtChanges = null;
+		_courtTargets.TryGetValue(target, out var before);
+		var formerDefender = before?.Trial?.Defender;
+		var formerProsecutor = before?.Trial?.Prosecutor;
+		var outcome = ExecuteCourtAction(tool, target, argument, reason);
+		if (!outcome.Succeeded || before is null || tool == "court_case") return outcome;
+		StageCourtChanges = () =>
+		{
+			foreach (var person in new[] { before.Defendant, formerProsecutor, formerDefender,
+				         before.Trial?.Prosecutor, before.Trial?.Defender }.OfType<MudSharp.Character.Character>().Distinct())
+				person.StageCourtPresence();
+			if (before.Charge?.HasBeenFinalised == true)
+			{
+				before.Charge.Save();
+				if (before.Charge.FineRecorded > 0 && before.Authority is LegalAuthority authority)
+					authority.StageFineBalance(FMDB.Context, before.Charge.CriminalId);
+			}
+		};
+		return outcome;
+	}
+
+	private NpcToolOutcome ExecuteCourtAction(string tool, string target, string argument, string reason)
+	{
+		if (!NpcAgentRuntime.MayUseEmbodiedTool(_npc, _ai, tool, false) || !CommandExecutionAuthority.IsCurrent(_npc, false))
+			return NpcToolOutcome.Refused("You cannot act as judge here.");
+		if (tool == "court_docket")
+		{
+			var courts = _npc.Gameworld.LegalAuthorities.Where(AtBench).ToList();
+			if (courts.Count == 0) return NpcToolOutcome.Refused("You no longer sit in an authorised court.");
+			var entries = new List<string>();
+			foreach (var court in courts)
+			{
+				var hearing = court.CourtLocation.Characters.SelectMany(x => x.EffectsOfType<OnTrial>(t => t.LegalAuthority == court)).FirstOrDefault();
+				if (hearing is not null)
+				{
+					entries.Add(OwnHearing(hearing, court) ? $"{court.Name}: your hearing is at {hearing.Phase.DescribeEnum(true)}." : $"{court.Name}: court is occupied.");
+					continue;
+				}
+				var eligible = _courtTargets.Values.Count(c => c.Authority == court && c.Trial is null && InScope(c.Defendant, court) && CanSummon(c.Defendant, court));
+				entries.Add($"{court.Name}: {eligible} callable docket entries on this page.");
+			}
+			return NpcToolOutcome.Success(string.Join(" ", entries));
+		}
+		if (!_courtTargets.TryGetValue(target, out var c) || !CourtChoices(tool).Contains(target) || !AtBench(c.Authority) ||
+		    !InScope(c.Defendant, c.Authority) || !CommandExecutionAuthority.IsCurrent(c.Defendant, false))
+			return NpcToolOutcome.Refused("That case is outside your present authority or has changed.");
+		if (tool == "court_summon")
+		{
+			if (!Grants("court_docket") || !CanSummon(c.Defendant, c.Authority)) return NpcToolOutcome.Refused("The prisoner is unavailable.");
+			return CrimeModule.TrySummonManualTrial(_npc, c.Defendant, c.Authority, _npc.InstanceId, out var refusal)
+				? NpcToolOutcome.Success("Called the case and brought the defendant before the court.") : NpcToolOutcome.Refused(refusal.RawText());
+		}
+		var trial = c.Trial!;
+		if (!Grants("court_case") || !c.Defendant.EffectsOfType<OnTrial>(hearing => hearing.LegalAuthority == c.Authority).Any(x => ReferenceEquals(x, trial)) ||
+		    !OwnHearing(trial, c.Authority) || trial.Phase != c.Phase || trial.LastTrialAction != c.LastAction)
+			return NpcToolOutcome.Refused("The hearing has changed since you observed it.");
+		if (tool == "court_advance") return AdvanceHearing(trial);
+		var charge = c.Charge!;
+		if (charge.HasBeenFinalised || !charge.IsKnownCrime || charge.CriminalId != c.Defendant.Id ||
+		    charge.LegalAuthority != c.Authority || !c.Authority.KnownCrimesForIndividual(c.Defendant).Contains(charge))
+			return NpcToolOutcome.Refused("The charge is no longer before you.");
+		if (tool == "court_case")
+		{
+			var report = string.IsNullOrWhiteSpace(charge.AdditionalInformation) ? "No further evidence is attached to this charge." :
+				AutomaticCrimeContext.DescribeForCrimeInfo(charge.AdditionalInformation, _npc, null, false).RawText();
+			var accuser = charge.AccuserId is { } id ? _npc.Gameworld.TryGetCharacter(id, true)?.PersonalName.GetName(NameStyle.FullName) : null;
+			var text = $"Allegation: {charge.DescribeCrimeAtTrial(_npc)}. Reporting party: {accuser ?? "unnamed"}. Identification reported: {charge.CriminalIdentityIsKnown}. " +
+				$"Prosecution argument: {Argument(trial, charge, false)} Defence argument: {Argument(trial, charge, true)} {report} " +
+				$"Penalty under this law: {charge.Law.PunishmentStrategy.Describe(_npc).RawText()}.";
+			return NpcToolOutcome.Success(text[..Math.Min(1800, text.Length)]);
+		}
+		if (tool == "court_rule")
+		{
+			reason = reason.RawText().Trim();
+			if (reason.Length is < 1 or > 1200 || reason.Any(char.IsControl) || argument is not ("guilty" or "acquit"))
+				return NpcToolOutcome.Refused("Give a brief single-line reason for a valid finding.");
+			_npc.OutputHandler.Handle(new EmoteOutput(new Emote("@ give|gives the court the grounds for the finding: $1", _npc,
+				_npc, new DummyPerceivable(_ => reason))));
+			if (argument == "guilty")
+			{
+				trial.RecordGuiltyFinding(charge);
+				Announce($"find|finds the defendant guilty of charge {trial.ChargeNumber(charge)}.");
+			}
+			else CrimeModule.RecordAcquittal(_npc, c.Defendant, c.Authority, charge);
+			return NpcToolOutcome.Success($"Recorded {argument} on charge {trial.ChargeNumber(charge)}.");
+		}
+		var severity = argument switch { "lenient" => 0.0, "standard" => 0.5, "severe" => 1.0, _ => -1.0 };
+		if (tool != "court_sentence" || severity < 0) return NpcToolOutcome.Refused("Unknown sentence.");
+		var punishment = charge.Law.PunishmentStrategy.GetResult(c.Defendant, charge, severity);
+		CrimeModule.RecordConviction(_npc, c.Defendant, c.Authority, charge, punishment);
+		return NpcToolOutcome.Success($"Sentenced on charge {trial.ChargeNumber(charge)} ({charge.Name}): {charge.DescribePunishment(_npc).RawText()}.");
+	}
+
+	private void Announce(string action) => _npc.OutputHandler.Handle(new QuickEmote($"@ {action}", _npc, _npc));
+
+	private NpcToolOutcome AdvanceHearing(OnTrial trial)
+	{
+		var wait = WaitReason(trial);
+		if (wait.Length != 0) return NpcToolOutcome.Refused(wait);
+		switch (trial.Phase)
+		{
+			case TrialPhase.Case when NeedsCounsel(trial):
+				return SeatCounsel(trial) ? NpcToolOutcome.Success("Replacement counsel seated. The case may continue.") :
+					NpcToolOutcome.Refused("Eligible replacement counsel must attend court.");
+			case TrialPhase.AwaitingLawyers:
+				if (!SeatCounsel(trial)) return NpcToolOutcome.Refused("Both eligible counsel must be present to open this hearing.");
+				break;
+			case TrialPhase.Charges:
+				trial.Phase = TrialPhase.Plea;
+				return InvitePlea(trial);
+			case TrialPhase.Plea:
+				return InvitePlea(trial);
+			case TrialPhase.Sentencing:
+				return NpcToolOutcome.Refused("A sentence is due for each guilty finding.");
+		}
+		trial.Phase++;
+		trial.LastTrialAction = RuntimeClock.UtcNow;
+		Announce($"open|opens the {trial.Phase.DescribeEnum(true).ToLowerInvariant()} stage of the hearing.");
+		return NpcToolOutcome.Success($"Opened {trial.Phase.DescribeEnum(true)}.");
+	}
+
+	private NpcToolOutcome InvitePlea(OnTrial trial)
+	{
+		var defendant = trial.CharacterOwner;
+		defendant.RemoveAllEffects<ConsideringPlea>(x => x.LegalAuthority == trial.LegalAuthority);
+		var charge = trial.NextCrime();
+		trial.LastTrialAction = RuntimeClock.UtcNow;
+		if (charge is null)
+		{
+			trial.Phase = TrialPhase.Case;
+			Announce("invite|invites both counsel to present their cases.");
+			return NpcToolOutcome.Success("Both counsel now have the floor.");
+		}
+		defendant.AddEffect(new ConsideringPlea(defendant, trial.LegalAuthority, charge));
+		_npc.OutputHandler.Handle(new EmoteOutput(new Emote($"@ invite|invites $1 to enter a plea on charge {trial.ChargeNumber(charge)}: $2.",
+			_npc, _npc, defendant, new DummyPerceivable(x => charge.DescribeCrimeAtTrial(x)))));
+		defendant.OutputHandler.Send("You may plead guilty or plead innocent. Silence leaves the plea unrecorded.");
+		return NpcToolOutcome.Success($"The court has invited the defendant to plead to charge {trial.ChargeNumber(charge)}: {charge.Name}. The defendant has the floor.");
+	}
+
+	private static bool Present(ICharacter? lawyer, OnTrial trial) => lawyer is not null && lawyer.State.IsAble() &&
+		lawyer.Combat is null && lawyer.ColocatedWith(trial.CharacterOwner);
+
+	private static bool NeedsCounsel(OnTrial trial) => !Present(trial.Prosecutor, trial) || !Present(trial.Defender, trial);
+
+	private bool SeatCounsel(OnTrial trial)
+	{
+		var d = trial.CharacterOwner;
+		var court = trial.LegalAuthority;
+		var nearby = d.Location.CharactersInImmediateVicinity(d).Where(x => x != d && x != _npc &&
+			x.State.IsAble() && x.Combat is null && x.ColocatedWith(_npc)).ToList();
+		var applicants = nearby.OfType<INPC>().Where(x => x.IsPrimaryInstance && !x.AffectedBy<IPauseAIEffect>() &&
+			x.AIs.OfType<LawyerAI>().Any(lawyer => lawyer.AvailableToHire(x, court, true))).ToList();
+		bool Patrol(ICharacter ch) => ch.CombinedEffectsOfType<PatrolMemberEffect>().Any(x =>
+			x.Patrol?.LegalAuthority == court && x.Patrol.PatrolLeader == ch && x.Patrol.PatrolStrategy.Name == "Prosecutor");
+		var hired = d.EffectsOfType<HasLegalCounsel>().FirstOrDefault()?.Lawyer;
+		if (trial.Phase == TrialPhase.AwaitingLawyers && hired is not null && !Present(hired, trial)) return false;
+		var prosecutor = Present(trial.Prosecutor, trial) ? trial.Prosecutor : nearby.FirstOrDefault(x => x != hired && x != trial.Defender && Patrol(x)) ?? applicants.FirstOrDefault(x => x != hired && x != trial.Defender && !x.AffectedBy<PatrolMemberEffect>() &&
+			court.GetEnforcementAuthority(x) is { CanAccuse: true } e && e.AccusableClasses.Contains(court.GetLegalClass(d)));
+		var defender = Present(trial.Defender, trial) ? trial.Defender : Present(hired, trial) ? hired : applicants.FirstOrDefault(x => x != prosecutor && !x.AffectedBy<PatrolMemberEffect>());
+		if (prosecutor is null || defender is null || defender == prosecutor || !nearby.Contains(defender)) return false;
+		foreach (var previous in new[] { trial.Prosecutor, trial.Defender }.OfType<ICharacter>().Where(x => x != defender && x != prosecutor))
+			previous.RemoveAllEffects<Lawyering>(x => x.LegalAuthority == court && x.EngagedByCharacter == d);
+		trial.Prosecutor = prosecutor;
+		trial.Defender = defender;
+		foreach (var lawyer in new[] { defender, prosecutor })
+			if (!Patrol(lawyer) && !lawyer.AffectedBy<Lawyering>())
+				lawyer.AddEffect(new Lawyering(lawyer, court) { EngagedByCharacter = d });
+		return true;
+	}
+}

@@ -100,6 +100,28 @@ public class NpcEmbodiedProtocolTests
 	}
 
 	[TestMethod]
+	public void CourtRulings_RequireAnOfferedChargeAndFindingAndRejectDuplicateCalls()
+	{
+		var run = new NpcEmbodiedProtocol();
+		JsonElement Ruling(string charge, string finding)
+		{
+			var request = JsonSerializer.Deserialize<JsonElement>(run.Prepare("fixture", "default", 128, "", "",
+				["court_rule"], false, false, "reasoning", targetChoices: name => name == "court_rule" ? ["bench-c2"] : null).ToMemory().Span);
+			return Reply("ruling", "court_rule", new
+			{
+				ticket = Ticket(Function(request, "court_rule")), target = charge, finding, reason = "Neither witness identified the property.",
+				goal = "Hear the charges.", next_step = "Call the next charge."
+			});
+		}
+		Assert.IsNull(run.Consume(Ruling("last-turn-c2", "acquit")));
+		Assert.IsNull(run.Consume(Ruling("bench-c2", "imprison")));
+		Assert.IsNotNull(run.Consume(Ruling("bench-c2", "acquit")));
+		Assert.IsNull(run.Consume(Ruling("bench-c2", "acquit")));
+		var routine = PrepareTier(new(), "routine", ["court_docket", "court_summon", "court_rule", "court_sentence"]);
+		Assert.IsFalse(routine.GetProperty("tools").EnumerateArray().Any(t => t.GetProperty("name").GetString()!.StartsWith("court_")));
+	}
+
+	[TestMethod]
 	public void CombatTools_OnlyConsumeKnownStancesAndRequireExplicitTargetHandles()
 	{
 		var run = new NpcEmbodiedProtocol();

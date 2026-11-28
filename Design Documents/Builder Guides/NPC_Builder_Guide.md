@@ -90,6 +90,8 @@ Use `ai agent help` to find the live diagnostics and `ai agent help policy` for 
 
 To give a selected NPC initiative, configure its agenda, enable individual tools and choose how it wakes. Use `ai typehelp aicontrolled` for the setters and the [embodied NPC guide](../AI/Embodied_NPC_Controller.md) for a worked builder sequence. Start with a few actions and a long interval or speech-only wakes.
 
+For a manual-trial judge with ordinary counsel, use the [courtroom setup and grants](../AI/Embodied_Court.md#building-the-first-courtroom).
+
 Use `ai agent recall <npc>` to see the memories supplied on recent tiered turns. `ai agent mood <npc>` shows the perceived cue and appraised cause of an active mood. To enable deliberate lookup or a lasting personal impression, grant `recall_memory` or `remember_impression` with `ai set tools add` and configure the relevant memory store.
 
 A thinking profile lets the same NPC appraise background events, respond routinely to familiar situations and spend more on questions that need reasoning. Configure a mood vocabulary and event routes on the definition. Use `ai agent status <npc>` to see which level handled the last event and whether its plan survived an interruption. [Thinking profile commands and examples](../AI/Tiered_NPC_Thinking.md)

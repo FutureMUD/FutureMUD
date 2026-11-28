@@ -17,7 +17,7 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 	private const int MaxPromptTokens = 128_000;
 	internal static readonly HashSet<string> EmbodiedToolNames = new(StringComparer.OrdinalIgnoreCase)
 	{
-		"inspect", "emote", "move", "position", "watch", "stop_watching", "hide", "unhide", "sneak", "stop_sneaking", "search_tracks", "warn", "engage", "hunt", "abandon_hunt", "truce", "stand_down", "combat_status", "list_strategies", "set_strategy", "switch_target", "get", "put", "give", "drop", "open", "eat", "drink", "graze", "forage", "remember_source", "recall_memory", "remember_impression", "curriculum", "lesson", "study", "callback", "speak", "wait"
+		"inspect", "emote", "move", "position", "watch", "stop_watching", "hide", "unhide", "sneak", "stop_sneaking", "search_tracks", "warn", "engage", "hunt", "abandon_hunt", "truce", "stand_down", "combat_status", "list_strategies", "set_strategy", "switch_target", "get", "put", "give", "drop", "open", "eat", "drink", "graze", "forage", "remember_source", "court_docket", "court_summon", "court_case", "court_advance", "court_rule", "court_sentence", "recall_memory", "remember_impression", "curriculum", "lesson", "study", "callback", "speak", "wait"
 	};
 	private readonly List<NpcResourceLandmark> _knownResources = [];
 	public int ResourceMemoryLimit { get; private set; }
@@ -443,7 +443,7 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 	#3combat boundary item|room#0 - after a warning, challenge continued possession of a watched item or continued presence in this room
 	#3wake item add|remove <prototype id>#0 - watch up to 16 item prototypes for pickups, drops and direct handoffs with players
 	#3needs on|off#0 - give attached NPCs active native needs; existing metabolism continues when disabled
-	#3tools list|add|remove <tool>#0 - allow inspect, emote, move, position, watch, stop_watching, hide, unhide, sneak, stop_sneaking, search_tracks, warn, engage, truce, stand_down, combat_status, list_strategies, set_strategy, switch_target, get, put, give, drop, open, eat, drink, graze, forage, recall_memory, remember_impression, curriculum, lesson, study, callback, speak, wait
+	#3tools list|add|remove <tool>#0 - allow court_docket, court_summon, court_case, court_advance, court_rule, court_sentence, inspect, emote, move, position, watch, stop_watching, hide, unhide, sneak, stop_sneaking, search_tracks, warn, engage, truce, stand_down, combat_status, list_strategies, set_strategy, switch_target, get, put, give, drop, open, eat, drink, graze, forage, recall_memory, remember_impression, curriculum, lesson, study, callback, speak, wait
 	#3thinking on|off#0 - enables the opt-in appraisal, routine and reasoning hierarchy
 	#3thinking profile <name|none>#0 - selects a world thinking profile
 	#3thinking route <ambient|direct|followup|periodic|pc-entry|item|handoff|watch|combat|hunt> <appraisal|routine|reasoning|off>#0 - routes a wake

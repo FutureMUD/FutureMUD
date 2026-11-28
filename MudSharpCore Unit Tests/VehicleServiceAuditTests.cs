@@ -13,6 +13,22 @@ namespace MudSharp_Unit_Tests;
 public class VehicleServiceAuditTests
 {
 	[TestMethod]
+	public void CanDispatch_ReturnServiceWaitsForOtherServiceToReleaseSharedTrain()
+	{
+		var train = new Mock<IVehicle>();
+		var inbound = new Mock<IVehicleService>();
+		inbound.SetupGet(x => x.Enabled).Returns(true);
+		inbound.SetupGet(x => x.Vehicle).Returns(train.Object);
+		train.SetupGet(x => x.ActiveJourney).Returns(Mock.Of<IVehicleJourney>());
+		Assert.IsFalse(VehicleService.CanDispatch(inbound.Object));
+
+		train.SetupGet(x => x.ActiveJourney).Returns((IVehicleJourney?)null);
+		Assert.IsTrue(VehicleService.CanDispatch(inbound.Object));
+		inbound.SetupGet(x => x.Enabled).Returns(false);
+		Assert.IsFalse(VehicleService.CanDispatch(inbound.Object));
+	}
+
+	[TestMethod]
 	[DataRow(RevisionStatus.Current, true)]
 	[DataRow(RevisionStatus.Revised, true)]
 	[DataRow(RevisionStatus.UnderDesign, false)]

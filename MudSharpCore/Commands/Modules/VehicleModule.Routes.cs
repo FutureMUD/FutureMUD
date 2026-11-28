@@ -485,14 +485,27 @@ Schedules use #3<reference departure> | <recurrence>#0. Recurrences accept forms
 		actor.OutputHandler.Send("The vehicle service has been updated.");
 	}
 
-	private static bool TryParseServiceSchedule(ICharacter actor, string referenceText, string recurrenceText,
+	internal static bool TryParseServiceSchedule(ICharacter actor, string referenceText, string recurrenceText,
 		out MudDateTime reference, out RecurringInterval recurrence, out string error)
 	{
-		var calendar = actor.Location.Calendars.First();
-		var clock = actor.Location.Clocks.First();
+		var calendar = actor.Location.Calendars.FirstOrDefault();
+		var clock = actor.Location.Clocks.FirstOrDefault();
+		if (calendar is null || clock is null)
+		{
+			reference = null!;
+			recurrence = null!;
+			error = "The service needs a reference departure in a room with a calendar and clock.";
+			return false;
+		}
 		if (!MudDateTime.TryParse(referenceText, calendar, clock, actor, out reference, out error))
 		{
 			recurrence = null!;
+			return false;
+		}
+		if (reference.Date is null)
+		{
+			recurrence = null!;
+			error = "A recurring service needs a dated departure. Use a game date and time, or now.";
 			return false;
 		}
 		if (!RecurringInterval.TryParse(recurrenceText, calendar, out recurrence, out error))

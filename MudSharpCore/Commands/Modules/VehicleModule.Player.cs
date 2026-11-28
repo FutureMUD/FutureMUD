@@ -53,7 +53,7 @@ Syntax:
 		actor.OutputHandler.Send($"You take control of {vehicle.Name.ColourName()}.");
 	}
 
-	private const string VehicleStatusHelp = @"The #3vehiclestatus#0 command reports a vehicle's condition and readiness to move. With no argument it inspects the vehicle you are aboard; name a vehicle to inspect an exterior vehicle in your current location. #3vehiclecheck#0 is an alias.
+	private const string VehicleStatusHelp = @"The #3vehiclestatus#0 command reports a vehicle's condition and readiness to move. With no argument it inspects the vehicle you occupy. Name a local vehicle or one with an open docking at your platform to inspect it. #3vehiclecheck#0 is an alias.
 
 The syntax is:
 
@@ -72,8 +72,9 @@ The syntax is:
 		}
 		else
 		{
-			var item = actor.TargetLocalItem(ss.PopSpeech());
-			vehicle = item?.GetItemType<IVehicleExterior>()?.Vehicle;
+			var selector = ss.PopSpeech();
+			var item = actor.TargetLocalItem(selector);
+			vehicle = item?.GetItemType<IVehicleExterior>()?.Vehicle ?? DockedVehiclesAt(actor).GetByIdOrName(selector);
 		}
 
 		if (vehicle is null)
@@ -93,7 +94,7 @@ The syntax is:
 			sb.AppendLine($"Supported propulsion: {(modes.Any() ? modes.Select(x => x.PropulsionType.DescribeEnum(true).ColourName()).ListToString() : "none authored".Colour(Telnet.Yellow))}");
 		}
 		sb.AppendLine($"Controller: {(vehicle.Controller is null ? "none".Colour(Telnet.Yellow) : vehicle.Controller.HowSeen(actor))}");
-		sb.AppendLine($"Crew: {vehicle.Occupancies.Count().ToString("N0", actor).ColourValue()} occupying {vehicle.Prototype.OccupantSlots.Count().ToString("N0", actor).ColourValue()} configured slot type{(vehicle.Prototype.OccupantSlots.Count() == 1 ? "" : "s")}");
+		sb.AppendLine($"Occupied places: {vehicle.Occupancies.Count().ToString("N0", actor).ColourValue()} of {vehicle.Prototype.OccupantSlots.Sum(x => (long)x.Capacity).ToString("N0", actor).ColourValue()}");
 		sb.AppendLine($"Access: {(vehicle.AccessPoints.Any() ? vehicle.AccessPoints.Select(x => $"{x.Name} ({(x.IsOpen ? "open" : "closed")}{(x.IsLocked ? ", locked" : "")})").ListToString() : "none")}");
 		sb.AppendLine($"Cargo: {(vehicle.CargoSpaces.Any() ? vehicle.CargoSpaces.Select(x => x.Name).ListToString() : "none")}");
 		sb.AppendLine($"Modules: {(vehicle.Installations.Any() ? vehicle.Installations.Select(x => $"{x.Prototype.Name} ({(x.InstalledItem is null ? "empty" : "installed")})").ListToString() : "none")}");
@@ -109,7 +110,7 @@ The syntax is:
 		}
 		else
 		{
-			sb.AppendLine("Room-exit readiness: take control from a driver slot to perform a full preflight check.".Colour(Telnet.Yellow));
+			sb.AppendLine("Take control from a driver slot to check movement readiness.".Colour(Telnet.Yellow));
 		}
 
 		actor.OutputHandler.Send(sb.ToString());

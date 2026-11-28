@@ -541,6 +541,8 @@ room set route landmark delete <landmark>
 
 Route landmarks are points inside one RouteRoom, distinct from the older whole-room `room landmark`/meeting-place system described later in this guide. Players can use RouteRoom landmarks with `travel to`, and vehicle routes can bind stops to their exact coordinates.
 
+For a worked railway with platforms at both ends and a recurring passenger service, see [Vehicles, routes and scheduled transit](Vehicles_Routes_and_Scheduled_Transit_Builder_Guide.md#the-two-stop-scheduled-train).
+
 Anchor each route-side exit:
 
 ```text

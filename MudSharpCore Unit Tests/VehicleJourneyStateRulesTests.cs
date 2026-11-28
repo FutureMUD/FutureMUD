@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -377,6 +378,23 @@ public class VehicleJourneyStateRulesTests
 		};
 
 		Assert.AreEqual(secondHold, VehicleJourneyStateRules.HoldEpisodeStartedAt(events));
+	}
+
+	[TestMethod]
+	public void NeedsInitialBoarding_HeldRetryAfterRestart_PreservesFirstBoardingWindow()
+	{
+		var now = DateTimeOffset.UtcNow;
+		var events = new List<IVehicleJourneyEvent>
+		{
+			JourneyEvent(0, VehicleJourneyEventType.Scheduled, now),
+			JourneyEvent(1, VehicleJourneyEventType.Held, now),
+			JourneyEvent(2, VehicleJourneyEventType.DelayChanged, now),
+			JourneyEvent(3, VehicleJourneyEventType.Checkpointed, now)
+		};
+		Assert.IsTrue(VehicleJourneyStateRules.NeedsInitialBoarding(VehicleJourneyState.Held, events));
+		events.Add(JourneyEvent(4, VehicleJourneyEventType.BoardingOpened, now));
+		events.Add(JourneyEvent(5, VehicleJourneyEventType.Held, now));
+		Assert.IsFalse(VehicleJourneyStateRules.NeedsInitialBoarding(VehicleJourneyState.Held, events));
 	}
 
 	private static IVehicleJourneyEvent JourneyEvent(long sequence, VehicleJourneyEventType eventType,

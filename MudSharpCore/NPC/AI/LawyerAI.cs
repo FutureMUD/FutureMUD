@@ -229,7 +229,8 @@ public class LawyerAI : PathingAIBase
             return false;
         }
 
-        if (trial.Phase.In(TrialPhase.Case, TrialPhase.ClosingArguments) && Dice.Roll(1, 3) == 1)
+        if (trial.Phase.In(TrialPhase.Case, TrialPhase.ClosingArguments) &&
+            NpcEmbodiedTools.AdvocateController(ch, trial) is null && Dice.Roll(1, 3) == 1)
         {
             if (trial.PresidingInstance == 0)
                 trial.HandleArgueCommand(ch, true);

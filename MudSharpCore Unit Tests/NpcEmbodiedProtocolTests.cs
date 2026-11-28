@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Threading;
@@ -97,6 +98,25 @@ public class NpcEmbodiedProtocolTests
 		var call = Function(request, tool);
 		var result = protocol.Consume(Reply("choice", tool, new { ticket = Ticket(call), target }));
 		Assert.AreEqual(allowed, result is not null);
+	}
+
+	[TestMethod]
+	public void AdvocateSubmission_UsesAnOfferedChargeAndNeverAcceptsAModelChosenSideOrStrength()
+	{
+		var run = new NpcEmbodiedProtocol();
+		JsonElement Submit(string handle, bool extra)
+		{
+			var request = JsonSerializer.Deserialize<JsonElement>(run.Prepare("fixture", "default", 128, "", "",
+				["advocate_argue"], false, false, "reasoning", targetChoices: _ => ["assigned-a1"]).ToMemory().Span);
+			var args = new Dictionary<string, string> { ["ticket"] = Ticket(Function(request, "advocate_argue")),
+				["text"] = "The report identifies my client.", ["target"] = handle, ["goal"] = "", ["next_step"] = "" };
+			if (extra) { args["side"] = "prosecution"; args["strength"] = "major pass"; }
+			return Reply("presentation", "advocate_argue", args);
+		}
+		Assert.IsNull(run.Consume(Submit("another-hearing", false)));
+		Assert.IsNull(run.Consume(Submit("assigned-a1", true)));
+		Assert.IsNotNull(run.Consume(Submit("assigned-a1", false)));
+		Assert.IsNull(run.Consume(Submit("assigned-a1", false)));
 	}
 
 	[TestMethod]

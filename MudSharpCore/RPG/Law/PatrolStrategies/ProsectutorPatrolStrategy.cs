@@ -1,6 +1,7 @@
 using MudSharp.Construction.Boundary;
 using MudSharp.Construction;
 using MudSharp.Effects.Concrete;
+using MudSharp.NPC.AI;
 
 namespace MudSharp.RPG.Law.PatrolStrategies;
 
@@ -111,7 +112,8 @@ public class ProsectutorPatrolStrategy : PatrolStrategyBase
 			return;
 		}
 
-		if (trial.Phase.In(TrialPhase.Case, TrialPhase.ClosingArguments) && Dice.Roll(1, 3) == 1)
+		if (trial.Phase.In(TrialPhase.Case, TrialPhase.ClosingArguments) &&
+		    NpcEmbodiedTools.AdvocateController(patrol.PatrolLeader, trial) is null && Dice.Roll(1, 3) == 1)
 		{
 			trial.HandleArgueCommand(patrol.PatrolLeader, false);
         }

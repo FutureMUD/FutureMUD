@@ -279,13 +279,13 @@ internal sealed partial class NpcAgentRuntime
 
 	private static NpcToolOutcome ExecuteObserved(Turn t, NpcEmbodiedTools observed, NpcEmbodiedProtocol.Call call, NpcEmbodiedIntentEffect intent)
 	{
-		if (call.Name is "court_summon" or "court_advance" or "court_rule" or "court_sentence" or "give" or "put" or "drop" or "get" or "move" or "open" or "emote" or "lesson" or "study" or "eat" or "drink" or "graze" or "forage" or "position" or "watch" or "hide" or "unhide" or "sneak" or "stop_sneaking" or "search_tracks" or "stop_watching" or "warn" or "engage" or "hunt" or "abandon_hunt" or "truce" or "stand_down" or "set_strategy" or "switch_target")
+		if (call.Name is "advocate_argue" or "court_summon" or "court_advance" or "court_rule" or "court_sentence" or "give" or "put" or "drop" or "get" or "move" or "open" or "emote" or "lesson" or "study" or "eat" or "drink" or "graze" or "forage" or "position" or "watch" or "hide" or "unhide" or "sneak" or "stop_sneaking" or "search_tracks" or "stop_watching" or "warn" or "engage" or "hunt" or "abandon_hunt" or "truce" or "stand_down" or "set_strategy" or "switch_target")
 			intent.UpdateOutcome($"Unconfirmed {call.Name}. Inspect the current world before acting again.");
 		var args = call.Args;
 		var target = args.TryGetProperty("target", out var handle) ? handle.GetString()! : "";
 		var argument = call.Name switch
 		{
-			"emote" or "warn" => args.GetProperty("text").GetString()!,
+			"emote" or "warn" or "advocate_argue" => args.GetProperty("text").GetString()!,
 			"put" or "give" => args.GetProperty("destination").GetString()!,
 			"position" => args.GetProperty("posture").GetString()!,
 			"court_rule" => args.GetProperty("finding").GetString()!,

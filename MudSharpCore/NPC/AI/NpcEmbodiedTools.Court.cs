@@ -56,6 +56,7 @@ internal sealed partial class NpcEmbodiedTools
 							handle = CourtHandle(hearing with { Charge = x }), number = trial.ChargeNumber(x), charge = x.Name,
 							plea = trial.HasPleaBeenEntered(x) ? (trial.Pleas[x] ? "guilty" : "not guilty") : "no plea recorded",
 							prosecution = advocacy.Prosecution, defence = advocacy.Defence, advocacy_balance = advocacy.Balance,
+							prosecution_submission = trial.Submission(x, false), defence_submission = trial.Submission(x, true),
 							allegation_at_verdict = trial.Phase == TrialPhase.Verdict ? FiledCharge(x, _npc) : null,
 							statutory_penalty = trial.Phase == TrialPhase.Sentencing ? x.Law.PunishmentStrategy.Describe(_npc).RawText() : null,
 							finding = trial.HasGuiltyFinding(x) ? "guilty, awaiting sentence" : "open"
@@ -90,7 +91,9 @@ internal sealed partial class NpcEmbodiedTools
 	internal static string FiledCharge(ICrime charge, ICharacter judge)
 	{
 		var filing = new StringBuilder($"Filed charge: {Bound(charge.Name)}. ");
-		filing.Append(charge.CriminalIdentityIsKnown ? "The record identifies the defendant." : "The record does not establish the offender's identity.");
+		filing.Append(charge.CriminalIdentityIsKnown
+			? "The report accuses the defendant of committing this offence and identifies them as the offender."
+			: "The record does not establish the offender's identity.");
 		void Add(string label, string? value)
 		{
 			if (!string.IsNullOrWhiteSpace(value)) filing.Append($" {label}: {Bound(value)}.");
@@ -112,6 +115,22 @@ internal sealed partial class NpcEmbodiedTools
 		ch.CombinedEffectsOfType<PatrolMemberEffect>().Any(x => x.Patrol?.LegalAuthority == court &&
 			x.Patrol.PatrolLeader == ch && x.Patrol.PatrolStrategy.Name == "Prosecutor");
 
+	internal static string CaseFile(OnTrial trial, ICrime charge, ICharacter reader, bool includeAssessment)
+	{
+		var file = new StringBuilder(FiledCharge(charge, reader));
+		if (trial.Submission(charge, false) is { } prosecution) file.Append($" Prosecution submission: “{prosecution}”");
+		if (trial.Submission(charge, true) is { } defence) file.Append($" Defence submission: “{defence}”");
+		if (includeAssessment)
+		{
+			var advocacy = Advocacy(trial, charge);
+			file.Append($" Your assessment of the prosecution argument: {advocacy.Prosecution} Your assessment of the defence argument: {advocacy.Defence} {advocacy.Balance}");
+		}
+		if (!string.IsNullOrWhiteSpace(charge.AdditionalInformation))
+			file.Append($" {AutomaticCrimeContext.DescribeForCrimeInfo(charge.AdditionalInformation, reader, null, false).RawText()}");
+		file.Append($" Penalty under this law: {charge.Law.PunishmentStrategy.Describe(reader).RawText()}.");
+		return file.ToString(0, Math.Min(NpcEmbodiedProtocol.ResultLimit, file.Length));
+	}
+
 	private (bool Automatic, string Description) CounselDelivery(OnTrial trial, ICharacter? advocate, bool prosecution)
 	{
 		if (advocate is null) return (false, "No advocate seated.");
@@ -127,6 +146,9 @@ internal sealed partial class NpcEmbodiedTools
 		var canReply = _ai.AttendPeerSpeech && npc.AIs.OfType<AIControlledAI>().Any(ai => ai.AttendPeerSpeech &&
 			ai.AttendDirectSpeech && ai.SpeakEnabled && (!ai.ThinkingEnabled || ai.Thinking.Route("direct") != "off") &&
 			NpcAgentRuntime.MayUseEmbodiedTool(npc, ai, "speak", false));
+		if (AdvocateController(npc, trial) is not null)
+			return (false, canReply ? "Presents a public submission and can also reply in conversation."
+				: "Presents a public submission for each charge. No separate reply expected.");
 		if (automatic)
 			return (true, canReply ? "Automatic arguments; this advocate can also respond in conversation."
 				: "Automatic arguments only. No separate spoken response or closing address.");
@@ -263,16 +285,7 @@ internal sealed partial class NpcEmbodiedTools
 		if (charge.HasBeenFinalised || !charge.IsKnownCrime || charge.CriminalId != c.Defendant.Id ||
 		    charge.LegalAuthority != c.Authority || !c.Authority.KnownCrimesForIndividual(c.Defendant).Contains(charge))
 			return NpcToolOutcome.Refused("The charge is no longer before you.");
-		if (tool == "court_case")
-		{
-			var report = string.IsNullOrWhiteSpace(charge.AdditionalInformation) ? "" :
-				AutomaticCrimeContext.DescribeForCrimeInfo(charge.AdditionalInformation, _npc, null, false).RawText();
-			var advocacy = Advocacy(trial, charge);
-			var text = $"{FiledCharge(charge, _npc)} " +
-				$"Your assessment of the prosecution argument: {advocacy.Prosecution} Your assessment of the defence argument: {advocacy.Defence} {advocacy.Balance} {report} " +
-				$"Penalty under this law: {charge.Law.PunishmentStrategy.Describe(_npc).RawText()}.";
-			return NpcToolOutcome.Success(text[..Math.Min(1800, text.Length)]);
-		}
+		if (tool == "court_case") return NpcToolOutcome.Success(CaseFile(trial, charge, _npc, includeAssessment: true));
 		if (tool == "court_rule")
 		{
 			reason = reason.RawText().Trim();
@@ -333,6 +346,8 @@ internal sealed partial class NpcEmbodiedTools
 		{
 			trial.Phase = TrialPhase.Case;
 			Announce("invite|invites both counsel to present their cases.");
+			WakeAdvocate(trial.Prosecutor, trial, "The bench gives the prosecution the floor to present its case.");
+			WakeAdvocate(trial.Defender, trial, "The bench gives the defence the floor to present its case.");
 			return NpcToolOutcome.Success("Both counsel now have the floor.");
 		}
 		defendant.AddEffect(new ConsideringPlea(defendant, trial.LegalAuthority, charge));
@@ -366,8 +381,11 @@ internal sealed partial class NpcEmbodiedTools
 		trial.Prosecutor = prosecutor;
 		trial.Defender = defender;
 		foreach (var lawyer in new[] { defender, prosecutor })
+		{
 			if (!LeadsProsecutionPatrol(lawyer, court) && !lawyer.AffectedBy<Lawyering>())
 				lawyer.AddEffect(new Lawyering(lawyer, court) { EngagedByCharacter = d });
+			WakeAdvocate(lawyer, trial, "You are seated as counsel. Consult the charge file and prepare your submission.");
+		}
 		return true;
 	}
 }

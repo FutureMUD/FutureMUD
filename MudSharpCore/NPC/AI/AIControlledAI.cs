@@ -17,7 +17,7 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 	private const int MaxPromptTokens = 128_000;
 	internal static readonly HashSet<string> EmbodiedToolNames = new(StringComparer.OrdinalIgnoreCase)
 	{
-		"inspect", "emote", "move", "position", "watch", "stop_watching", "hide", "unhide", "sneak", "stop_sneaking", "search_tracks", "warn", "engage", "hunt", "abandon_hunt", "truce", "stand_down", "combat_status", "list_strategies", "set_strategy", "switch_target", "get", "put", "give", "drop", "open", "eat", "drink", "graze", "forage", "remember_source", "court_docket", "court_summon", "court_case", "court_advance", "court_rule", "court_sentence", "recall_memory", "remember_impression", "curriculum", "lesson", "study", "callback", "speak", "wait"
+		"inspect", "emote", "move", "position", "watch", "stop_watching", "hide", "unhide", "sneak", "stop_sneaking", "search_tracks", "warn", "engage", "hunt", "abandon_hunt", "truce", "stand_down", "combat_status", "list_strategies", "set_strategy", "switch_target", "get", "put", "give", "drop", "open", "eat", "drink", "graze", "forage", "remember_source", "advocate_case", "advocate_argue", "court_docket", "court_summon", "court_case", "court_advance", "court_rule", "court_sentence", "recall_memory", "remember_impression", "curriculum", "lesson", "study", "callback", "speak", "wait"
 	};
 	private readonly List<NpcResourceLandmark> _knownResources = [];
 	public int ResourceMemoryLimit { get; private set; }
@@ -163,8 +163,10 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 			                  (!classifierNeeded || !string.IsNullOrWhiteSpace(policy.AttentionModel)) &&
 			                  hasGroundedDocuments;
 			var legacyReady = !EmbodiedEnabled && speechReady;
+			var courtWake = _embodiedTools.Contains("advocate_case") && _embodiedTools.Contains("advocate_argue") &&
+			                (!ThinkingEnabled || Thinking.Route("court") == "reasoning");
 			var embodiedReady = EmbodiedEnabled && _embodiedTools.Count > 0 &&
-			                    (speechConfigured || EmbodiedWakeOnPcEntry || WakeInterval > TimeSpan.Zero ||
+			                    (speechConfigured || EmbodiedWakeOnPcEntry || WakeInterval > TimeSpan.Zero || courtWake ||
 			                     ThinkingEnabled && _watchedItemPrototypeIds.Count > 0 && (Thinking.Route("item") != "off" || Thinking.Route("handoff") != "off")) &&
 			                    (!speechConfigured || speechReady);
 			return profileExists && (!appraisalRoute || appraisal is { Enabled: true } &&
@@ -443,10 +445,10 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 	#3combat boundary item|room#0 - after a warning, challenge continued possession of a watched item or continued presence in this room
 	#3wake item add|remove <prototype id>#0 - watch up to 16 item prototypes for pickups, drops and direct handoffs with players
 	#3needs on|off#0 - give attached NPCs active native needs; existing metabolism continues when disabled
-	#3tools list|add|remove <tool>#0 - allow court_docket, court_summon, court_case, court_advance, court_rule, court_sentence, inspect, emote, move, position, watch, stop_watching, hide, unhide, sneak, stop_sneaking, search_tracks, warn, engage, truce, stand_down, combat_status, list_strategies, set_strategy, switch_target, get, put, give, drop, open, eat, drink, graze, forage, recall_memory, remember_impression, curriculum, lesson, study, callback, speak, wait
+	#3tools list|add|remove <tool>#0 - allow advocate_case, advocate_argue, court_docket, court_summon, court_case, court_advance, court_rule, court_sentence, inspect, emote, move, position, watch, stop_watching, hide, unhide, sneak, stop_sneaking, search_tracks, warn, engage, truce, stand_down, combat_status, list_strategies, set_strategy, switch_target, get, put, give, drop, open, eat, drink, graze, forage, recall_memory, remember_impression, curriculum, lesson, study, callback, speak, wait
 	#3thinking on|off#0 - enables the opt-in appraisal, routine and reasoning hierarchy
 	#3thinking profile <name|none>#0 - selects a world thinking profile
-	#3thinking route <ambient|direct|followup|periodic|pc-entry|item|handoff|watch|combat|hunt> <appraisal|routine|reasoning|off>#0 - routes a wake
+	#3thinking route <ambient|direct|followup|periodic|pc-entry|item|handoff|watch|combat|hunt|court> <appraisal|routine|reasoning|off>#0 - routes a wake
 	#3thinking mood add <key> <description>#0 - defines a mood; remove <key>; baseline <key>
 	#3thinking routine tools <tool[,tool...]|none>#0 - restricts routine actions to already allowed tools
 	#3thinking override <level> off|clear#0 - defer a level locally or remove its overrides
@@ -531,7 +533,7 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 			var eventName = command.PopSpeech().ToLowerInvariant();
 			var level = command.PopSpeech().ToLowerInvariant();
 			if (!AIControlledThinking.ValidEvent(eventName) || !AIControlledThinking.ValidRoute(level) || !command.IsFinished)
-				return Error(actor, "Use thinking route ambient|direct|followup|periodic|pc-entry|item|handoff|watch|combat|hunt appraisal|routine|reasoning|off.");
+				return Error(actor, "Use thinking route ambient|direct|followup|periodic|pc-entry|item|handoff|watch|combat|hunt|court appraisal|routine|reasoning|off.");
 			_thinking.SetRoute(eventName, level);
 		}
 		else if (operation == "mood")

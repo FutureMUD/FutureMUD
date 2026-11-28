@@ -118,6 +118,42 @@ public sealed class NpcEmbodiedToolsTests
 	}
 
 	[TestMethod]
+	public void AdvocateTools_RequireTheLiveSeatAndOfferOnlyUnheardChargesToArgue()
+	{
+		var (ai, actor, room) = ReadyFixture(embodiedNpc: true);
+		actor.SetupGet(x => x.PermissionLevel).Returns(PermissionLevel.NPC);
+		actor.SetupGet(x => x.IsPrimaryInstance).Returns(true);
+		var accused = new Mock<ICharacter>();
+		accused.SetupGet(x => x.IsPrimaryInstance).Returns(true);
+		accused.Setup(x => x.HowSeen(It.IsAny<IPerceiver>(), It.IsAny<bool>(), It.IsAny<DescriptionType>(),
+			It.IsAny<bool>(), It.IsAny<PerceiveIgnoreFlags>())).Returns("the porter");
+		actor.Setup(x => x.ColocatedWith(accused.Object)).Returns(true);
+		room.Setup(x => x.LayerCharacters(RoomLayer.GroundLevel)).Returns([accused.Object]);
+		var court = Mock.Of<ILegalAuthority>(x => x.CourtLocation == room.Object);
+		var charge = Mock.Of<ICrime>(x => x.Id == 40 && x.Name == "Theft" && x.IsKnownCrime);
+		var other = Mock.Of<ICharacter>();
+		var trial = new OnTrial(accused.Object, court, DateTime.UtcNow, [charge], true)
+			{ Prosecutor = other, Defender = actor.Object, Phase = TrialPhase.Plea };
+		accused.Setup(x => x.EffectsOfType<OnTrial>(null)).Returns([trial]);
+		ConfiguredToolSet(ai).UnionWith(["advocate_case", "advocate_argue"]);
+		NpcEmbodiedTools Observe() => NpcEmbodiedTools.Observe(ai, actor.Object, null, new NpcAgentReferences());
+		var plea = Observe();
+		Assert.Contains("advocate_case", plea.Available);
+		Assert.DoesNotContain("advocate_argue", plea.Available);
+		trial.Phase = TrialPhase.Case;
+		var arguments = Observe();
+		Assert.Contains("advocate_argue", arguments.Available);
+		Assert.DoesNotContain("court_rule", arguments.Available);
+		Assert.AreEqual("defence", JsonSerializer.SerializeToElement(arguments.View).GetProperty("court")[0].GetProperty("your_side").GetString());
+		trial.Defender = other;
+		Assert.IsFalse(Observe().HasAdvocacy);
+		trial.Prosecutor = actor.Object;
+		Assert.AreEqual("prosecution", JsonSerializer.SerializeToElement(Observe().View).GetProperty("court")[0].GetProperty("your_side").GetString());
+		actor.Setup(x => x.ColocatedWith(accused.Object)).Returns(false);
+		Assert.IsFalse(Observe().HasAdvocacy);
+	}
+
+	[TestMethod]
 	public void FiledCharge_UsesRecordedParticularsAndKeepsIdentificationSeparate()
 	{
 		var courtLaw = Mock.Of<ILaw>(x => x.CrimeType == CrimeTypes.Theft);
@@ -130,7 +166,7 @@ public sealed class NpcEmbodiedToolsTests
 		var reporter = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock };
 		reporter.Setup(x => x.PersonalName.GetName(MudSharp.Character.Name.NameStyle.FullName)).Returns("Japheth");
 		judge.Setup(x => x.Gameworld.TryGetCharacter(31, true)).Returns(reporter.Object);
-		Assert.AreEqual("Filed charge: Theft. The record identifies the defendant. Reporting party: Japheth.",
+		Assert.AreEqual("Filed charge: Theft. The report accuses the defendant of committing this offence and identifies them as the offender. Reporting party: Japheth.",
 			NpcEmbodiedTools.FiledCharge(charge.Object, judge.Object));
 
 		var property = new Mock<IGameItem>();

@@ -111,6 +111,28 @@ public class OnTrial : Effect, IEffect, INoQuitEffect
 
     private readonly Dictionary<ICrime, IReadOnlyDictionary<Difficulty, CheckOutcome>> _crimeDefenseCases = new();
     private readonly Dictionary<ICrime, IReadOnlyDictionary<Difficulty, CheckOutcome>> _crimeProsecutionCases = new();
+	private readonly Dictionary<(ICrime Charge, bool Defence), string> _submissions = [];
+
+	internal string? Submission(ICrime charge, bool defence) => _submissions.GetValueOrDefault((charge, defence));
+
+	internal CheckOutcome? SubmitAdvocacy(ICharacter actor, ICrime charge, bool defence, string statement)
+	{
+		if (!ManualTrial || !Phase.In(TrialPhase.Case, TrialPhase.ClosingArguments) ||
+		    !ReferenceEquals(defence ? Defender : Prosecutor, actor) || !_crimes.Contains(charge) ||
+		    charge.HasBeenFinalised || !charge.IsKnownCrime || !actor.State.IsAble() || !actor.ColocatedWith(CharacterOwner) ||
+		    statement.Length is 0 or > 600 || string.IsNullOrWhiteSpace(statement) ||
+		    statement.Any(char.IsControl) || (defence ? HasDefenseArgumentBeenPresented(charge) : HasProsecutionArgumentBeenPresented(charge)))
+			return null;
+		try { System.Xml.XmlConvert.VerifyXmlChars(statement); }
+		catch (System.Xml.XmlException) { return null; }
+		var result = defence ? ArgueCaseDefender(actor, charge) : ArgueCaseProsecution(actor, charge);
+		var primary = result[defence ? charge.DefenseDifficulty : charge.ProsecutionDifficulty];
+		_submissions[(charge, defence)] = statement;
+		actor.OutputHandler.Handle(new EmoteOutput(new Emote(
+			$"@ present|presents the {(defence ? "defence" : "prosecution")} submission on charge {ChargeNumber(charge)}: $1\n{DescribeArgument(primary)}",
+			actor, actor, new DummyPerceivable(_ => statement))));
+		return primary;
+	}
 
     private readonly Dictionary<ICrime, PunishmentResult> _punishments = new();
     public IDictionary<ICrime, PunishmentResult> Punishments => _punishments;
@@ -357,6 +379,8 @@ public class OnTrial : Effect, IEffect, INoQuitEffect
                 continue;
             }
             _crimes.Add(crime);
+			if (item.Element("DefenseSubmission") is { } defence) _submissions[(crime, true)] = defence.Value;
+			if (item.Element("ProsecutionSubmission") is { } prosecution) _submissions[(crime, false)] = prosecution.Value;
             if ((bool?)item.Attribute("enteredPlea") == true) _enteredPleas.Add(crime.Id);
             if ((bool?)item.Attribute("guiltyFinding") == true) _guiltyFindings.Add(crime.Id);
             _pleas[crime] = bool.Parse(item.Attribute("plea")!.Value);
@@ -469,6 +493,8 @@ public class OnTrial : Effect, IEffect, INoQuitEffect
                     new XAttribute("plea", _pleas[crime]),
                     _enteredPleas.Contains(crime.Id) ? new XAttribute("enteredPlea", true) : null,
                     HasGuiltyFinding(crime) ? new XAttribute("guiltyFinding", true) : null,
+					Submission(crime, true) is { } defence ? new XElement("DefenseSubmission", defence) : null,
+					Submission(crime, false) is { } prosecution ? new XElement("ProsecutionSubmission", prosecution) : null,
                     new XElement("Defense",
                         from item in _crimeDefenseCases[crime]
                         select new XElement("Result",

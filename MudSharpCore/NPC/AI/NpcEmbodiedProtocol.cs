@@ -29,6 +29,7 @@ internal sealed class NpcEmbodiedProtocol
 		"emote" or "speak" => "communication",
 		"curriculum" or "lesson" or "study" => "knowledge",
 		"court_docket" or "court_summon" or "court_case" or "court_advance" or "court_rule" or "court_sentence" => "court",
+		"advocate_case" or "advocate_argue" => "advocacy",
 		"callback" => "integrations",
 		"recall_memory" or "remember_impression" => "memory",
 		_ => "agency"
@@ -61,6 +62,8 @@ internal sealed class NpcEmbodiedProtocol
 		"put" => "Place one whole held item in a reachable container. Use the target and destination handles from the same inventory_transfers entry.",
 		"drop" => "Set one whole held item down here. Use its target handle from inventory_transfers.",
 		"court_docket" => "Consult the docket of your authorised courtroom. Use current case handles from the court observation.",
+		"advocate_case" => "Read one charge in your assigned hearing: the filing, counsel's actual public words so far, and the statutory penalty.",
+		"advocate_argue" => "Present your own public, in-character argument on this charge in up to 600 characters. The court records your words and checks your advocacy skill once. Use a currently offered charge.",
 		"court_summon" => "Call a docketed defendant to a new manual hearing. Custody, bail and courtroom rules apply.",
 		"court_case" => "Read this charge's public evidence, identification and the two counsels' arguments. A charge is an allegation.",
 		"court_advance" => "Conduct the next procedural step for this hearing. The hearing's waiting field explains a pending argument or an open floor. Closing remarks are optional.",
@@ -150,6 +153,7 @@ internal sealed class NpcEmbodiedProtocol
 					break;
 				case "emote": fields["text"] = Field("string"); break;
 				case "warn":
+				case "advocate_argue":
 					fields["target"] = Field("string");
 					fields["text"] = Field("string");
 					break;

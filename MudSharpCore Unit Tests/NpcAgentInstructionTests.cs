@@ -44,6 +44,27 @@ public class NpcAgentInstructionTests
 	}
 
 	[TestMethod]
+	public void AdvocateOwnership_RequiresAUsableReasoningWakeForTieredCounsel()
+	{
+		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock }.Object;
+		var actor = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock }.Object;
+		var ai = Definition(world);
+		Assert.IsTrue(NpcEmbodiedTools.HasAdvocacyWake(ai));
+		ai.Thinking.Enabled = true;
+		ai.Thinking.ProfileName = "bench";
+		var profile = new NpcThinkingProfile { Name = "bench" };
+		profile.Levels["reasoning"] = new NpcThinkingLevelProfile { Enabled = true };
+		NpcAgentRuntime.WorldPolicy(world).ThinkingProfiles = new System.Collections.Generic.Dictionary<string, NpcThinkingProfile> { ["bench"] = profile };
+		Assert.IsFalse(NpcEmbodiedTools.HasAdvocacyWake(ai));
+		Assert.IsTrue(ai.BuildingCommand(actor, new StringStack("thinking route court routine")));
+		Assert.IsFalse(NpcEmbodiedTools.HasAdvocacyWake(ai));
+		Assert.IsTrue(ai.BuildingCommand(actor, new StringStack("thinking route court reasoning")));
+		Assert.IsTrue(NpcEmbodiedTools.HasAdvocacyWake(ai));
+		profile.Levels["reasoning"].Enabled = false;
+		Assert.IsFalse(NpcEmbodiedTools.HasAdvocacyWake(ai));
+	}
+
+	[TestMethod]
 	public void HuntWake_IsQuietByDefaultAndPersistsItsConfiguredTier()
 	{
 		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock }.Object;

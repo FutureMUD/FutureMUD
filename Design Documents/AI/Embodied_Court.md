@@ -1,22 +1,42 @@
 # Embodied judges and counsel
 
-A game can attach an AI Controlled definition to a judge who hears manual trials. The first courtroom needs one model-controlled judge, a defendant in custody, and two ordinary advocates. The advocates make the same argument checks they would make for a native judge. The model decides what to make of the evidence and advocacy separately on each charge.
+A game can attach AI Controlled definitions to the judge, the prosecutor, the defender, or any combination of the three. Counsel's seat determines which side they represent. A submission consists of the argument the advocate actually presents and the native check of how persuasively they present it. The judge hears both and decides each charge.
 
 ## Three roles
 
 | Participant | What reaches the role | Decisions and limits |
 | --- | --- | --- |
 | Presiding judge (implemented) | The local docket for defendants the judge can try, the current charge file, actual pleas, the performance of each side and perceived courtroom speech | Call a case, give the floor to the parties, decide each allegation and impose a sentence allowed by its law. The model may ask questions or wait. It cannot file new evidence or speak for the accused. |
-| Prosecutor (designed) | Public charge file for the case assigned to this prosecutor, public testimony and its own case preparation | Identify what connects the accused to the offence, choose an open charge and make an argument using the native prosecution check. Concede a gap or ask a relevant witness a question through ordinary speech. |
-| Defence advocate (designed) | The same public file and public testimony, statements actually communicated by the client, and this advocate's private preparation | Choose an open charge, test identification and alternative explanations, and argue using the native defence check. Advise a client privately when physically possible. The defendant owns the plea. |
+| Prosecutor | Public filing, recorded plea and submissions on the assigned charges | Choose an unheard charge, argue what the report establishes, and use the prosecutor's own native skill. |
+| Defence advocate | The same public filing, plea and submissions, plus anything the advocate actually hears in play | Challenge the interpretation, concede a point, or explain a competing account that was actually offered. The defendant owns the plea. |
 
-For the two future model advocates, give the assigned party a typed case-read and argue tool, with an open charge scoped to the current hearing and side. Each charge permits one native argument roll per side. Choosing an argument should use the advocate's own skills, the law's difficulty and recorded evidence. A model should neither write its proficiency into the file nor read the other advocate's private plans. Wake on appointment and on receiving the floor. Replace the ordinary advocate's autonomous argument tick for that role when an embodied advocate is installed, so one side cannot argue twice. Treat spoken testimony as a statement attributed to its speaker. Authenticating exhibits and retaining testimony for later hearings would need separate tools. The first courtroom uses stock advocates.
+The two advocate tools are available in an assigned manual hearing. `advocate_case` reads one public charge file, including the words opposing counsel has already submitted. `advocate_argue` takes its handle and up to 600 characters of public argument during Case or Closing Arguments. The game chooses the check and difficulty from the advocate's actual seat and charge. The model chooses the argument. The native legal system evaluates the advocate's skills and circumstances; the prose does not earn a numerical bonus. Counsel receives the outcome of their own submission. Ada's file shows the arguments, both assessments and their relative strength. The words and check results survive together in the hearing across saves. A second submission for the same side and charge is refused.
 
 ### Prompts for the two advocate roles
 
-For a later embodied prosecutor, Jonas Pike is a veteran who wants a charge list he could defend in public tomorrow. If a witness mentions an object, he might ask which object they saw. If another witness disputes the identification, he can ask what each could see before deciding how to present that charge. His native prosecution check still determines how effectively he puts his case.
+Jonas Pike is a veteran who wants a charge list he could defend in public tomorrow. If a witness mentions an object, he might ask which object they saw. If another witness disputes the identification, he can ask what each could see before deciding how to present that charge.
 
-For a later embodied defender, Mira Holt is a junior advocate who prepares carefully and dislikes bluffing. She wants her client to understand the proceedings. She can ask who recognised the property, separate what her client said from what she saw, and argue for a modest sentence on an admitted offence. A thoughtful choice of question and a poor native argument roll can coexist. In the first fixture their ordinary Lawyer AIs roll the arguments; these prompts describe the subsequent embodied roles.
+Mira Holt is a junior advocate who prepares carefully and dislikes bluffing. She wants her client to understand the proceedings. She can distinguish identifying a person from establishing what that person did. A thoughtful choice of argument and a poor native roll can coexist.
+
+### Configuring counsel
+
+Keep the ordinary Lawyer AI for hiring and appointment, or use the jurisdiction’s eligible prosecutor patrol leader. Attach a separate AI Controlled definition with the courtroom in its allowed area. Set each lawyer's role and voice, then configure the following on each advocate definition.
+
+```text
+ai set area add <courtroom>
+ai set tools add advocate_case
+ai set tools add advocate_argue
+ai set tools add wait
+ai set wake interval 1 minute
+ai set embodied on
+ai set active on
+```
+
+Grant the tools before issuing `ai set embodied on`. Use `ai show` and check that **Embodied Behaviour → Enabled** is true on both definitions. A definition can show **Ready** and **Active** while running only its dialogue behaviour.
+
+With tiered thinking enabled, set `ai set thinking route court reasoning` and `ai set thinking route periodic reasoning`. The embodied judge signals seating and the opening of the case. A periodic wake gives counsel another opportunity after interruptions, limits or reload. Use `ai set prompt advocacy` to edit counsel's procedural instructions. Ordinary conversation can be configured independently. The public submission is a formal court action in its own right.
+
+While an eligible active controller owns a seat, its ordinary Lawyer AI or prosecutor patrol yields the automatic argument roll. Other duties continue. Each side can still use an ordinary lawyer, and a player can use the usual `argue` command. A submitted argument never rolls twice when control changes.
 
 ## Building the first courtroom
 
@@ -103,3 +123,14 @@ In the corrected replay the theft file read “Filed charge: Theft. The record i
 In the paired replay, the lawyers exchanged their native skill advantages. The defence made a much stronger argument on theft and Ada acquitted on that ground while acknowledging the identification. She convicted on littering, where the prosecution still had a narrow advantage. Her first public theft ruling made it sound as if the prosecutor had called his own case weak. The case file and the judge's instructions now identify advocacy ratings as the judge's assessment of what she heard. An actual admission requires someone to make it in play.
 
 With those exact argument results restored at Verdict, Ada again acquitted on theft. She acknowledged Japheth's report and the identification, then gave her own assessment that the prosecution's case was weak and the defence submission exceptionally strong. She again convicted on littering, citing Corin's chalk report and the arguments she heard.
+
+### Hearing with three embodied participants
+
+On a fresh disposable copy, Jonas Pike and Mira Holt each received their own AI Controlled definition through builder commands. Both retained their ordinary Lawyer AI for their appointment. Dorian entered no plea. All prosecution and defence checks were pending when the hearing began. The in-room observer saw four public submissions and Ada's two formal findings.
+
+| Charge | Jonas's submission and native result | Mira's submission and native result | Ada's finding |
+| --- | --- | --- | --- |
+| Theft | Japheth accuses Dorian of the act and identifies him as its perpetrator. Major pass. | Conceded the direct accusation, urged caution about its reliability and sought leniency in the alternative. Major fail. | Guilty. Ada accepted that caution, then found the direct report and forceful prosecution more persuasive. |
+| Littering | Corin Marsh's report identifies Dorian and connects the allegation to white chalk in the Jail Foyer. Major pass. | Acknowledged the accusation and asked how confidently the bench could rely on the account. Pass. | Guilty. Ada explicitly called the prosecution only marginally stronger and explained why she credited the report. |
+
+Two details of delivery remain visible in the transcript. Jonas mentioned littering in his theft submission before presenting the separate littering argument. The engine recorded one check for each charge. Ada allowed the closing window to elapse, waited on two further opportunities, then opened Verdict and gave her reasons through the ruling tool. The playtest stopped at the findings.

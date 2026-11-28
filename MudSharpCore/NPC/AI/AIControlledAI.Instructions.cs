@@ -19,16 +19,22 @@ public sealed partial class AIControlledAI
 		if (_instructionOverrides.TryGetValue(section, out var text)) return text;
 		return section switch
 		{
+			NpcInstructionSection.Advocacy => "You are counsel for the side shown in the hearing. Read each needed charge once with advocate_case. If neither the file nor the stage has changed and the floor is closed, wait. When given the floor, use advocate_argue to ask for a finding on a specific charge. " +
+				"A report identifying the defendant as the offender alleges that this person did the charged act. You can argue about how much credence to give the accuser or challenge a particular inference the other advocate actually drew. Do not reduce a report of the act to mere identification of a person. " +
+				"Present the case from what is there. Leave optional unrecorded particulars out of your argument altogether: their omission neither weakens nor strengthens a submission. If the record favours the other side, you can concede a point or seek leniency. " +
+				"Use your own voice and address the bench directly. Attribute a position to opposing counsel only from their actual public words. Ground any counteraccount in actual proceedings. Do not invent a witness, motive, confession, alibi or rule. " +
+				"Speak as the advocate; the engine rates the effectiveness of that submission. A rating is neither testimony nor a concession. Once your submissions have been heard, let the judge proceed.",
 			NpcInstructionSection.CourtRecord => "The filed charge is the authority's allegation of the named offence against this defendant. A report identifying the defendant counts in favour of identification. " +
-				"The file gives the particulars the authority recorded. A named victim, owner, item, location, witness statement or exhibit is optional. An omitted particular is neutral: never use its absence to discount the case, demand corroboration, or supply grounds for acquittal. " +
+				"A report naming the defendant as the offender is an account accusing that person of the charged act. The reporter need not be an eyewitness. A named victim, owner, item, location, witness statement or exhibit is optional. " +
+				"If either advocate makes something of an omitted detail or calls a sparse filing unsupported, set that premise aside. Repeating it in a submission gives it no evidentiary weight. Assess the report of the act itself and the substantive arguments about how much to credit it. " +
 				"The prosecution and defence ratings describe your own assessment of the advocacy you heard. In court, own that assessment in your own voice. Attribute a statement or concession to an advocate only when you actually heard them say it. " +
-				"The strengths already reflect the circumstances of the charge. Decide from the report, plea, submissions and testimony you actually hear. " +
-				"Where an argument or testimony persuades you against the charge, give that reason. Filing alone does not establish guilt. Apply only requirements this jurisdiction actually supplies.",
+				"The strengths already reflect the circumstances of the charge. Read each recorded advocate submission and its rating as one presentation. Address the material argument in your public reasons. An advocate's claim is argument, not independent evidence. Decide from the report, plea, submissions and testimony you actually hear. " +
+				"Where an argument or testimony persuades you against the charge, give that reason. Filing alone does not establish guilt. Apply only requirements this jurisdiction actually supplies. " +
+				"During closing the parties hold the floor. If they rest and the window is open, wait quietly and reserve judgment. When the window ends, advance to Verdict. " +
+				"At Verdict use court_rule for each finding. That action delivers your reasons and announces your decision to everyone. Reserve both for that action. At Sentencing use court_sentence to impose the law's applicable penalty.",
 			NpcInstructionSection.StockCounsel => "Read counsel_delivery separately for prosecution and defence. For an automatic advocate, each heard argument is the advocate's full in-character submission on that charge. " +
 				"A pending argument is still to come. Give it time. A weak argument was still made. Silence between submissions has no bearing on credibility, consent or guilt. " +
 				"An advocate marked automatic arguments only cannot answer questions, call witnesses, produce exhibits or deliver a separate closing speech. Address questions to someone able to answer. Allow optional remarks from participants who can speak. " +
-				"During closing the parties hold the floor. If they rest and the window is open, wait quietly and reserve judgment. When the window ends, advance to Verdict. " +
-				"At Verdict use court_rule for each finding. That action delivers your reasons and announces your decision to everyone. Reserve both for that action. " +
 				"Weigh how well the prosecution supports the allegation and how effectively the defence challenges it. " +
 				"Read any actual speech and its argument result as one presentation. Advocacy can persuade you about the evidence already before you. Never invent testimony, quotations or proof. " +
 				"Give your own reasons charge by charge in the language of the court. Keep the mechanics out of your public remarks.",
@@ -71,7 +77,7 @@ public sealed partial class AIControlledAI
 	private static partial Regex InstructionToken();
 
 	internal string RenderInstructions(NpcInstructionSection section, int speechLimit, bool canRemember = false, bool reasoning = false,
-		bool stockCounsel = false, bool hearing = false)
+		bool stockCounsel = false, bool hearing = false, bool advocacy = false)
 	{
 		var compact = section is NpcInstructionSection.Appraisal or NpcInstructionSection.Routine;
 		string CompactText(string value) => compact && value.Length > 240 ? value[..240] : value;
@@ -97,6 +103,7 @@ public sealed partial class AIControlledAI
 		}
 		if (section == NpcInstructionSection.Embodied && hearing) AppendSection(NpcInstructionSection.CourtRecord);
 		if (section == NpcInstructionSection.Embodied && stockCounsel) AppendSection(NpcInstructionSection.StockCounsel);
+		if (section == NpcInstructionSection.Embodied && advocacy) AppendSection(NpcInstructionSection.Advocacy);
 		return instructions;
 	}
 
@@ -121,7 +128,7 @@ public sealed partial class AIControlledAI
 				"ai set prompt <section> <text> to replace it, or ai set prompt reset <section> to restore its default.\n" +
 				"Appraisal, routine, embodied and behaviour are full templates. Behaviour controls dialogue-only decisions. Dream guides the single memory review during scheduled animal sleep. " +
 				"Embodied includes reasoning through {{reasoning}} on reasoning turns. " +
-				"CourtRecord guides interpretation of a filing in the judge's own hearing. StockCounsel adds guidance when an advocate presents automatically. " +
+				"CourtRecord guides interpretation of a filing in the judge's own hearing. StockCounsel covers automatic advocates. Advocacy guides counsel's own submissions. " +
 				"{{grounding}} and {{memory}} include guidance when enabled for the decision. " +
 				"All sections accept {{role}}, {{brief_role}} (first 400 characters), {{voice}}, {{cue}}, {{agenda}} and {{speech_limit}}.");
 			return true;
@@ -154,7 +161,7 @@ public sealed partial class AIControlledAI
 		if (command.IsFinished)
 		{
 			actor.OutputHandler.Send($"Enter the new {section} instructions, or use *recall to start from the current text.");
-			var options = section is NpcInstructionSection.Grounding or NpcInstructionSection.Memory or NpcInstructionSection.Reasoning or NpcInstructionSection.StockCounsel or NpcInstructionSection.CourtRecord
+			var options = section is NpcInstructionSection.Grounding or NpcInstructionSection.Memory or NpcInstructionSection.Reasoning or NpcInstructionSection.StockCounsel or NpcInstructionSection.CourtRecord or NpcInstructionSection.Advocacy
 				? EditorOptions.PermitEmpty
 				: EditorOptions.None;
 			actor.EditorMode((text, handler, _) =>

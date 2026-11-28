@@ -816,6 +816,8 @@ For chained RouteCells, create the second cell before linking it. Anchor the sha
 
 ## Scheduled RoomScale Train Test
 
+The November 2026 builder-guide pass exercised these commands in a disposable migrated LabMUD clone. A fresh two-stop train held when its 50 kW draw had no producer. After a clean shutdown the fixture's draw was set to zero to match the guide. The occupied train reloaded with its original carriage room and authored prose, completed the outward leg and returned on a separate service. From the open platform, both `vehiclestatus train` and `embark train passenger` resolved by exterior keyword. The crewed ferry also crossed between surface-water rooms with a helmsman, a separate NPC holding a functional oar in a propulsion slot and an NPC passenger. With the rower empty-handed the same ferry refused to depart.
+
 Create a train prototype using the existing exterior/slot/access patterns, then add persistent interior settings, a compartment link, and an automatic-capable Route profile:
 
 ```text

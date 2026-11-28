@@ -11,6 +11,7 @@ using MudSharp.Framework;
 using MudSharp.Framework.Save;
 using MudSharp.FutureProg;
 using MudSharp.PerceptionEngine;
+using MudSharp.RPG.Checks;
 using MudSharp.RPG.Law;
 using MudSharp.TimeAndDate;
 using MudSharp.TimeAndDate.Date;
@@ -57,7 +58,15 @@ public class LegalTrialFlowTests
 			ManualTrial = true
 		};
 
-		OnTrial loaded = (OnTrial)Effect.LoadEffect(trial.SaveToXml(new Dictionary<IEffect, TimeSpan>()), owner.Object);
+		var saved = trial.SaveToXml(new Dictionary<IEffect, TimeSpan>());
+		var result = saved.Descendants("Prosecution").Single().Elements().First();
+		result.SetAttributeValue("outcome", (int)Outcome.MajorFail);
+		result.SetAttributeValue("abject", true);
+		var difficulty = (Difficulty)(int)result.Attribute("difficulty")!;
+		OnTrial loaded = (OnTrial)Effect.LoadEffect(saved, owner.Object);
+		loaded = (OnTrial)Effect.LoadEffect(loaded.SaveToXml(new Dictionary<IEffect, TimeSpan>()), owner.Object);
+		Assert.IsTrue(loaded.GetResultProsecution(crime.Object)[difficulty].IsAbjectFailure);
+		Assert.IsFalse(loaded.GetResultDefense(crime.Object)[difficulty].IsAbjectFailure);
 
 		Assert.AreEqual(TrialPhase.Verdict, loaded.Phase);
 		Assert.IsTrue(loaded.ManualTrial);

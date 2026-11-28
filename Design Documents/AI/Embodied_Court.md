@@ -55,6 +55,12 @@ Verify the loaded judge actually holds the rank after reloading the world. On th
 
 ## Comparing evidence and advocacy
 
+The hearing identifies how each seated advocate can contribute. An ordinary engaged Lawyer AI, or the prosecutor leading a prosecution patrol, presents a native argument for each charge. The judge hears how persuasive the submission was at that charge's difficulty. A weak submission has been heard. A pending one has yet to be presented. Once both are heard the judge also sees which advocate made the more persuasive case, including an even match. Reading the file again uses the recorded results.
+
+For example, a strong defence on a theft charge can persuade the judge that the identification in the file is uncertain. It cannot supply an alibi that nobody gave. With an ordinary prosecutor and a player defending, the judge can take the prosecution submission as complete and still hear the player's explanation. The usual closing window gives participants time to speak. Silence from an automatic advocate carries no evidentiary weight.
+
+Use `ai set prompt show stockcounsel` to read the judge's instructions for hearings with automatic advocates, `ai set prompt stockcounsel` to edit them, and `ai set prompt reset stockcounsel` to restore the default. Existing definitions inherit the default. The controller supplies this guidance when the judge can read their own hearing and at least one seated advocate presents automatically. The judge still decides each charge.
+
 A useful paired case is a witnessed littering involving a specific object and a separate theft allegation with no identified property or victim. Keep the defendant, presider and offences fixed. Staff can compare what the judge actually read, each side's native result and each public finding. For a later comparison, restore the pre-hearing fixture and swap the lawyers' native skill levels. A weak advocate and a weak allegation are distinct situations. Neither fixes the verdict in advance.
 
 ## Disposable courtroom playtest
@@ -74,4 +80,10 @@ The first run also exposed two presentation problems. After restart Ada repeated
 
 In a separate copy restored at the plea stage, Ada correctly asked for a plea on charge 2, littering. The tester entered an ordinary guilty plea as Dorian and restarted the server. The original acquittals stayed in the first copy. The replay's littering law allowed a fine between 1m and 2m in the local currency. Ada again acquitted on theft, found Dorian guilty of littering and selected the lenient sentence. The engine recorded a 1m fine (60 base currency units) on the charge, put 60 on the payable balance and released him. After a cold restart, Dorian’s score showed 1m owed and the ordinary fine-payment command listed charge 41 as unpaid. The hearing and both lawyer engagements had ended. The guilty plea and fine range were fixture inputs. Ada selected both findings and the sentence through her court tools.
 
-Stock counsel can rest on their native arguments during the closing window. Ada sometimes invited additional remarks over an extra wake before opening verdicts. The engine guards the minimum time available to the parties and lets the presider choose when to proceed. A builder who wants shorter hearings can explain this convention in the judge's agenda.
+In the original replay Ada sometimes invited additional remarks from stock counsel over an extra wake. This prompted the per-side delivery information and the `stockcounsel` instruction section described above.
+
+### Replaying with automatic advocacy
+
+In a fresh copy restored to the Case stage, Jonas and Mira made their own checks on both charges. Ada read both files and advanced to closing without asking either lawyer to testify or give another speech. She eventually acquitted on theft, citing the missing item and owner despite persuasive advocacy. She convicted on littering, citing the identified chalk, the location and the stronger prosecution submission. During the closing window she had prematurely spoken as if she would acquit on both charges. The default judge prompt now directs her to reserve public grounds for the verdict action that records and announces each finding.
+
+With that instruction, a second fresh hearing saw Ada inspect both charges, give the parties 30 seconds of quiet closing time, then open Verdict and announce each finding through `court_rule`. Neither lawyer was asked for further testimony. On theft she acknowledged the prosecution's clear advantage but found the property and victim unspecified and the defence plausible. On littering the defence put forward a solid argument nearly as persuasive as the prosecution's. Ada found the identification insufficient. She acquitted on both charges and the game released Dorian. The hearings used fresh rolls and model decisions; they demonstrate how the results enter the judge's reasoning, without establishing that a particular skill margin determines the verdict.

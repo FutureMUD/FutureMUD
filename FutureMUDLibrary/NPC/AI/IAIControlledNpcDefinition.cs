@@ -7,7 +7,7 @@ namespace MudSharp.NPC.AI;
 
 public enum NpcInstructionSection
 {
-	Appraisal, Routine, Embodied, Reasoning, Behaviour, Grounding, Memory, Dream
+	Appraisal, Routine, Embodied, Reasoning, Behaviour, Grounding, Memory, Dream, StockCounsel
 }
 
 public sealed record NpcResourceLandmark(long RoomId, string Purpose, string Landmark);

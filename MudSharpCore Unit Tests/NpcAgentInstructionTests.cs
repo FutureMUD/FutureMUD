@@ -106,6 +106,9 @@ public class NpcAgentInstructionTests
 		var copy = Definition(world, Save(older));
 		foreach (var section in Enum.GetValues<NpcInstructionSection>())
 			Assert.AreEqual($"Custom {section} & <chalk>", copy.RenderInstructions(section, 80, true, true));
+		Assert.AreEqual("Custom Embodied & <chalk>\n\nCustom StockCounsel & <chalk>",
+			copy.RenderInstructions(NpcInstructionSection.Embodied, 80, stockCounsel: true));
+		Assert.AreEqual("Custom Routine & <chalk>", copy.RenderInstructions(NpcInstructionSection.Routine, 80, stockCounsel: true));
 		Assert.IsTrue(copy.BuildingCommand(actor, new StringStack("prompt reset routine")));
 		Assert.IsFalse(copy.BuildingCommand(actor, new StringStack("prompt reset 1")));
 		var saved = Save(copy);

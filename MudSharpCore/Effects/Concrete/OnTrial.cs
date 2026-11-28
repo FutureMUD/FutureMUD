@@ -294,6 +294,9 @@ public class OnTrial : Effect, IEffect, INoQuitEffect
         actor.OutputHandler.Handle(new EmoteOutput(new Emote($"@ argue|argues the {(defense ? "defense" : "prosecution")} case for the {ChargeNumber(crime).ToOrdinal()} charge of {crime.Name}.\n{DescribeArgument(primary)}", actor, actor, Owner)));
     }
 
+    private static CheckOutcome ReadArgumentResult(CheckType type, XElement result) =>
+        CheckOutcome.SimpleOutcome(type, (Outcome)(int)result.Attribute("outcome")!, (bool?)result.Attribute("abject") == true);
+
     internal static string DescribeArgument(CheckOutcome result)
     {
         if (result.IsAbjectFailure) return "The legal arguments are complete nonsense and utterly ineffective.".Colour(Telnet.BoldMagenta);
@@ -360,13 +363,13 @@ public class OnTrial : Effect, IEffect, INoQuitEffect
             Dictionary<Difficulty, CheckOutcome> defenseOutcome = new();
             foreach (XElement result in item.Element("Defense")!.Elements())
             {
-                defenseOutcome[(Difficulty)int.Parse(result.Attribute("difficulty")!.Value)] = CheckOutcome.SimpleOutcome(CheckType.DefendLegalCase, (Outcome)int.Parse(result.Attribute("outcome")!.Value));
+                defenseOutcome[(Difficulty)int.Parse(result.Attribute("difficulty")!.Value)] = ReadArgumentResult(CheckType.DefendLegalCase, result);
             }
             _crimeDefenseCases[crime] = defenseOutcome;
             Dictionary<Difficulty, CheckOutcome> prosecutionOutcome = new();
             foreach (XElement result in item.Element("Prosecution")!.Elements())
             {
-                prosecutionOutcome[(Difficulty)int.Parse(result.Attribute("difficulty")!.Value)] = CheckOutcome.SimpleOutcome(CheckType.ProsecuteLegalCase, (Outcome)int.Parse(result.Attribute("outcome")!.Value));
+                prosecutionOutcome[(Difficulty)int.Parse(result.Attribute("difficulty")!.Value)] = ReadArgumentResult(CheckType.ProsecuteLegalCase, result);
             }
             _crimeProsecutionCases[crime] = prosecutionOutcome;
             XElement? punishment = item.Element("Punishment");
@@ -470,14 +473,16 @@ public class OnTrial : Effect, IEffect, INoQuitEffect
                         from item in _crimeDefenseCases[crime]
                         select new XElement("Result",
                             new XAttribute("difficulty", (int)item.Key),
-                            new XAttribute("outcome", (int)item.Value.Outcome)
+                            new XAttribute("outcome", (int)item.Value.Outcome),
+                            item.Value.IsAbjectFailure ? new XAttribute("abject", true) : null
                         )
                     ),
                     new XElement("Prosecution",
                         from item in _crimeProsecutionCases[crime]
                         select new XElement("Result",
                             new XAttribute("difficulty", (int)item.Key),
-                            new XAttribute("outcome", (int)item.Value.Outcome)
+                            new XAttribute("outcome", (int)item.Value.Outcome),
+                            item.Value.IsAbjectFailure ? new XAttribute("abject", true) : null
                         )
                     ),
                     _punishments.TryGetValue(crime, out PunishmentResult? punishment) ? SavePunishmentResult(punishment) : null

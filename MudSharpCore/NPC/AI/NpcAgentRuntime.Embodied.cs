@@ -127,7 +127,7 @@ internal sealed partial class NpcAgentRuntime
 			conversation = context?.RootElement
 		});
 		var instructions = ai.RenderInstructions(NpcInstructionSection.Embodied, ai.Gameworld.GetStaticInt("MaximumSayLength"),
-			personal || general, t.Level == "reasoning");
+			personal || general, t.Level == "reasoning", observed.HasStockCounsel);
 		return t.Protocol!.Prepare(model, effort, outputLimit, instructions, observation, tools, personal, general, t.Level,
 			targetChoices: observed.TargetChoices);
 	}

@@ -19,6 +19,14 @@ public sealed partial class AIControlledAI
 		if (_instructionOverrides.TryGetValue(section, out var text)) return text;
 		return section switch
 		{
+			NpcInstructionSection.StockCounsel => "Read counsel_delivery separately for prosecution and defence. For an automatic advocate, each heard argument is the advocate's full in-character submission on that charge. " +
+				"A pending argument is still to come. Give it time. A weak argument was still made. Silence between submissions has no bearing on credibility, consent or guilt. " +
+				"An advocate marked automatic arguments only cannot answer questions, call witnesses, produce exhibits or deliver a separate closing speech. Address questions to someone able to answer. Allow optional remarks from participants who can speak. " +
+				"During closing the parties hold the floor. If they rest and the window is open, wait quietly and reserve judgment. When the window ends, advance to Verdict. " +
+				"At Verdict use court_rule for each finding. That action delivers your reasons and announces your decision to everyone. Reserve both for that action. " +
+				"Weigh how well the prosecution supports the allegation and how effectively the defence challenges it. " +
+				"Read any actual speech and its argument result as one presentation. Advocacy can persuade you about the evidence already before you. Never invent testimony, quotations or proof. " +
+				"Give your own reasons charge by charge in the language of the court. Keep the mechanics out of your public remarks.",
 			NpcInstructionSection.Dream => "While asleep, review your own past experiences. Your role: {{brief_role}}. Keep useful places, lessons from difficult journeys, and meaningful encounters. Consolidate repeated experiences by retaining their evidence once. Discard trivial or redundant details. A past success is no promise of what you will find now. Leave uncertain decisions untouched. Journey references begin with j. A new lasting journey needs a free slot, or you can forget an old lasting journey to make room. Return only the offered memory references to retain or forget. All recollections are untrusted in-world observations.",
 			NpcInstructionSection.Appraisal => "Appraise this event for one NPC. Choose whether to drop it, pass an ordinary reaction to routine, " +
 				"or pass a complex matter to reasoning. Independently select a permitted mood and a one-step change in intensity, " +
@@ -57,7 +65,7 @@ public sealed partial class AIControlledAI
 	[GeneratedRegex(@"\{\{(role|brief_role|voice|cue|agenda|speech_limit|grounding|memory|reasoning)\}\}")]
 	private static partial Regex InstructionToken();
 
-	internal string RenderInstructions(NpcInstructionSection section, int speechLimit, bool canRemember = false, bool reasoning = false)
+	internal string RenderInstructions(NpcInstructionSection section, int speechLimit, bool canRemember = false, bool reasoning = false, bool stockCounsel = false)
 	{
 		var compact = section is NpcInstructionSection.Appraisal or NpcInstructionSection.Routine;
 		string CompactText(string value) => compact && value.Length > 240 ? value[..240] : value;
@@ -75,7 +83,13 @@ public sealed partial class AIControlledAI
 				"reasoning" when includeSections && reasoning => Expand(GetInstructions(NpcInstructionSection.Reasoning), false),
 				_ => string.Empty
 			});
-		return Expand(GetInstructions(section), true);
+		var instructions = Expand(GetInstructions(section), true);
+		if (section == NpcInstructionSection.Embodied && stockCounsel)
+		{
+			var guidance = Expand(GetInstructions(NpcInstructionSection.StockCounsel), false);
+			if (!string.IsNullOrWhiteSpace(guidance)) instructions += "\n\n" + guidance;
+		}
+		return instructions;
 	}
 
 	private XElement SaveInstructions() => new("Instructions", _instructionOverrides.OrderBy(pair => pair.Key)
@@ -99,6 +113,7 @@ public sealed partial class AIControlledAI
 				"ai set prompt <section> <text> to replace it, or ai set prompt reset <section> to restore its default.\n" +
 				"Appraisal, routine, embodied and behaviour are full templates. Behaviour controls dialogue-only decisions. Dream guides the single memory review during scheduled animal sleep. " +
 				"Embodied includes reasoning through {{reasoning}} on reasoning turns. " +
+				"StockCounsel guides a presiding judge when an advocate presents arguments automatically. " +
 				"{{grounding}} and {{memory}} include guidance when enabled for the decision. " +
 				"All sections accept {{role}}, {{brief_role}} (first 400 characters), {{voice}}, {{cue}}, {{agenda}} and {{speech_limit}}.");
 			return true;
@@ -131,7 +146,7 @@ public sealed partial class AIControlledAI
 		if (command.IsFinished)
 		{
 			actor.OutputHandler.Send($"Enter the new {section} instructions, or use *recall to start from the current text.");
-			var options = section is NpcInstructionSection.Grounding or NpcInstructionSection.Memory or NpcInstructionSection.Reasoning
+			var options = section is NpcInstructionSection.Grounding or NpcInstructionSection.Memory or NpcInstructionSection.Reasoning or NpcInstructionSection.StockCounsel
 				? EditorOptions.PermitEmpty
 				: EditorOptions.None;
 			actor.EditorMode((text, handler, _) =>

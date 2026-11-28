@@ -84,10 +84,49 @@ public sealed class NpcEmbodiedToolsTests
 		accused.Setup(x => x.EffectsOfType<OnTrial>(It.IsAny<Predicate<OnTrial>>())).Returns([otherHearing]);
 		room.SetupGet(x => x.Characters).Returns([accused.Object]);
 		var occupied = Observe();
+		Assert.IsFalse(occupied.HasStockCounsel);
 		Assert.IsFalse(occupied.TargetChoices("court_advance")!.Any());
 		Assert.AreEqual(0, JsonSerializer.SerializeToElement(occupied.View).GetProperty("court").GetArrayLength());
+
+		var hearing = new OnTrial(accused.Object, court.Object, DateTime.UtcNow, [], true) { PresidingInstance = judge.Object.InstanceId };
+		accused.Setup(x => x.EffectsOfType<OnTrial>(It.IsAny<Predicate<OnTrial>>())).Returns([hearing]);
+		var lawyer = new Mock<INPC>();
+		lawyer.SetupGet(x => x.State).Returns(CharacterState.Awake);
+		lawyer.Setup(x => x.ColocatedWith(accused.Object)).Returns(true);
+		lawyer.SetupGet(x => x.AIs).Returns([(LawyerAI)Activator.CreateInstance(typeof(LawyerAI), nonPublic: true)!]);
+		lawyer.Setup(x => x.EffectsOfType<Lawyering>(null)).Returns([new Lawyering(lawyer.Object, court.Object) { EngagedByCharacter = accused.Object }]);
+		var player = new Mock<ICharacter>();
+		player.SetupGet(x => x.State).Returns(CharacterState.Awake);
+		player.Setup(x => x.ColocatedWith(accused.Object)).Returns(true);
+		hearing.Prosecutor = lawyer.Object;
+		hearing.Defender = player.Object;
+		var mixed = Observe();
+		Assert.IsTrue(mixed.HasStockCounsel);
+		var delivery = JsonSerializer.SerializeToElement(mixed.View).GetProperty("court")[0].GetProperty("counsel_delivery");
+		StringAssert.Contains(delivery.GetProperty("prosecution").GetString(), "Automatic arguments only");
+		StringAssert.Contains(delivery.GetProperty("defence").GetString(), "may speak");
+		lawyer.Setup(x => x.AffectedBy<IPossessedBodyEffect>()).Returns(true);
+		Assert.IsFalse(Observe().HasStockCounsel);
+		lawyer.Setup(x => x.AffectedBy<IPossessedBodyEffect>()).Returns(false);
+		lawyer.Setup(x => x.EffectsOfType<Lawyering>(null)).Returns([]);
+		Assert.IsFalse(Observe().HasStockCounsel);
 		court.SetupGet(x => x.CourtLocation).Returns(Mock.Of<IRoom>());
 		Assert.DoesNotContain("court_docket", Observe().Available);
+	}
+
+	[TestMethod]
+	public void ArgumentWeight_DistinguishesPendingWeakTiedAndOpposingSubmissions()
+	{
+		static NpcEmbodiedTools.ChargeAdvocacy Compare(Outcome prosecution, Outcome defence) =>
+			NpcEmbodiedTools.DescribeAdvocacy(CheckOutcome.SimpleOutcome(CheckType.ProsecuteLegalCase, prosecution),
+				CheckOutcome.SimpleOutcome(CheckType.DefendLegalCase, defence));
+		var oneSide = Compare(Outcome.MajorFail, Outcome.NotTested);
+		StringAssert.Contains(oneSide.Prosecution, "weak");
+		StringAssert.Contains(oneSide.Defence, "Not yet heard");
+		StringAssert.Contains(oneSide.Balance, "pending");
+		StringAssert.Contains(Compare(Outcome.MinorFail, Outcome.MinorFail).Balance, "equally persuasive");
+		StringAssert.Contains(Compare(Outcome.Pass, Outcome.MinorFail).Balance, "prosecution");
+		StringAssert.Contains(Compare(Outcome.Fail, Outcome.MajorPass).Balance, "defence");
 	}
 
 	[TestMethod]

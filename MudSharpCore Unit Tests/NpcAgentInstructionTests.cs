@@ -109,6 +109,8 @@ public class NpcAgentInstructionTests
 		Assert.AreEqual("Custom Embodied & <chalk>\n\nCustom StockCounsel & <chalk>",
 			copy.RenderInstructions(NpcInstructionSection.Embodied, 80, stockCounsel: true));
 		Assert.AreEqual("Custom Routine & <chalk>", copy.RenderInstructions(NpcInstructionSection.Routine, 80, stockCounsel: true));
+		Assert.AreEqual("Custom Embodied & <chalk>\n\nCustom CourtRecord & <chalk>",
+			copy.RenderInstructions(NpcInstructionSection.Embodied, 80, hearing: true));
 		Assert.IsTrue(copy.BuildingCommand(actor, new StringStack("prompt reset routine")));
 		Assert.IsFalse(copy.BuildingCommand(actor, new StringStack("prompt reset 1")));
 		var saved = Save(copy);

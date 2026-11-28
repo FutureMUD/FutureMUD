@@ -14,7 +14,7 @@ For the two future model advocates, give the assigned party a typed case-read an
 
 ### Prompts for the two advocate roles
 
-For a later embodied prosecutor, Jonas Pike is a veteran who wants a charge list he could defend in public tomorrow. His immediate task might be to identify which object a witness actually saw. When the file supplies nothing beyond an accusation, he can acknowledge that and concentrate on a better-supported charge. His native prosecution check still determines how effectively he puts his case.
+For a later embodied prosecutor, Jonas Pike is a veteran who wants a charge list he could defend in public tomorrow. If a witness mentions an object, he might ask which object they saw. If another witness disputes the identification, he can ask what each could see before deciding how to present that charge. His native prosecution check still determines how effectively he puts his case.
 
 For a later embodied defender, Mira Holt is a junior advocate who prepares carefully and dislikes bluffing. She wants her client to understand the proceedings. She can ask who recognised the property, separate what her client said from what she saw, and argue for a modest sentence on an admitted offence. A thoughtful choice of question and a poor native argument roll can coexist. In the first fixture their ordinary Lawyer AIs roll the arguments; these prompts describe the subsequent embodied roles.
 
@@ -61,9 +61,15 @@ For example, a strong defence on a theft charge can persuade the judge that the 
 
 Use `ai set prompt show stockcounsel` to read the judge's instructions for hearings with automatic advocates, `ai set prompt stockcounsel` to edit them, and `ai set prompt reset stockcounsel` to restore the default. Existing definitions inherit the default. The controller supplies this guidance when the judge can read their own hearing and at least one seated advocate presents automatically. The judge still decides each charge.
 
-A useful paired case is a witnessed littering involving a specific object and a separate theft allegation with no identified property or victim. Keep the defendant, presider and offences fixed. Staff can compare what the judge actually read, each side's native result and each public finding. For a later comparison, restore the pre-hearing fixture and swap the lawyers' native skill levels. A weak advocate and a weak allegation are distinct situations. Neither fixes the verdict in advance.
+An authorised enforcer can use `accuse Dorian Theft`. This files a charge, records who made it and identifies Dorian. The command takes no victim, owner, object or location. Those details can be present on other filings. The judge sees the particulars actually recorded, both when opening the file and when returning to a verdict on a later wake. A missing optional detail has no independent weight against the charge. A report that identifies the defendant counts as identification. A convincing challenge to that identification can still matter.
+
+Some details already affect the native prosecution check. For example, a recorded third party makes the check easier and an unrecorded location makes it harder. The resulting argument is what the judge hears. Adding another penalty for the same circumstance would count it twice.
+
+Use `ai set prompt show courtrecord` to read this guidance or `ai set prompt courtrecord` to edit it for local procedure. It applies during the judge's own hearing with either player or automatic counsel. To compare strong and weak cases, vary the actual advocacy or introduce a specific conflicting account. Leave the filing and other case conditions fixed when testing how the judge responds to that change.
 
 ## Disposable courtroom playtest
+
+The following runs predate the correction to how the judge reads optional filing details. They document the behaviour that prompted it.
 
 Ada Mercer presided over Dorian Vale's hearing in the Ground Floor courtroom. Jonas Pike prosecuted and Mira Holt defended. Both used the ordinary Lawyer AI. Ada was the only participant calling OpenAI. In this fixture the native prosecution and defence trait expressions evaluated to 90 and 25 respectively. Those are inputs to the legal checks. They do not prescribe the outcome of either argument.
 
@@ -87,3 +93,13 @@ In the original replay Ada sometimes invited additional remarks from stock couns
 In a fresh copy restored to the Case stage, Jonas and Mira made their own checks on both charges. Ada read both files and advanced to closing without asking either lawyer to testify or give another speech. She eventually acquitted on theft, citing the missing item and owner despite persuasive advocacy. She convicted on littering, citing the identified chalk, the location and the stronger prosecution submission. During the closing window she had prematurely spoken as if she would acquit on both charges. The default judge prompt now directs her to reserve public grounds for the verdict action that records and announces each finding.
 
 With that instruction, a second fresh hearing saw Ada inspect both charges, give the parties 30 seconds of quiet closing time, then open Verdict and announce each finding through `court_rule`. Neither lawyer was asked for further testimony. On theft she acknowledged the prosecution's clear advantage but found the property and victim unspecified and the defence plausible. On littering the defence put forward a solid argument nearly as persuasive as the prosecution's. Ada found the identification insufficient. She acquitted on both charges and the game released Dorian. The hearings used fresh rolls and model decisions; they demonstrate how the results enter the judge's reasoning, without establishing that a particular skill margin determines the verdict.
+
+### Replaying the same filing
+
+The original theft charge came from Japheth entering `accuse Dorian Theft`. The old trial description inserted “an unidentified thing” and “an unnamed victim”. Ada’s original agenda also asked her to distinguish an observed act from an unsupported allegation. That made the source of the filing a confounding factor in the earlier comparison.
+
+In the corrected replay the theft file read “Filed charge: Theft. The record identifies the defendant. Reporting party: Japheth.” Ada began with a neutral agenda and heard fresh native arguments. With a minor advocacy advantage for prosecution on theft, she convicted, citing the identification and the strength of the prosecution despite a convincing defence. On littering, she cited the recorded chalk and place and a larger prosecution advantage. The theft charge acquired no additional evidence between these hearings.
+
+In the paired replay, the lawyers exchanged their native skill advantages. The defence made a much stronger argument on theft and Ada acquitted on that ground while acknowledging the identification. She convicted on littering, where the prosecution still had a narrow advantage. Her first public theft ruling made it sound as if the prosecutor had called his own case weak. The case file and the judge's instructions now identify advocacy ratings as the judge's assessment of what she heard. An actual admission requires someone to make it in play.
+
+With those exact argument results restored at Verdict, Ada again acquitted on theft. She acknowledged Japheth's report and the identification, then gave her own assessment that the prosecution's case was weak and the defence submission exceptionally strong. She again convicted on littering, citing Corin's chalk report and the arguments she heard.

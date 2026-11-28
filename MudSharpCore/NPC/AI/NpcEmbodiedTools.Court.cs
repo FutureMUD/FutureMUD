@@ -18,6 +18,7 @@ internal sealed partial class NpcEmbodiedTools
 	private readonly Dictionary<string, CourtTarget> _courtTargets = new(StringComparer.Ordinal);
 	private readonly List<object> _courtView = [];
 	private bool _atBench;
+	internal bool HasHearing { get; private set; }
 	internal bool HasStockCounsel { get; private set; }
 	private static bool CourtTool(string tool) => tool.StartsWith("court_", StringComparison.Ordinal);
 
@@ -40,6 +41,7 @@ internal sealed partial class NpcEmbodiedTools
 			if (trial is not null)
 			{
 				if (!Grants("court_case") || !OwnHearing(trial, court)) continue;
+				HasHearing = true;
 				var hearing = new CourtTarget(court, trial.CharacterOwner, trial, null, trial.Phase, trial.LastTrialAction);
 				var prosecutor = CounselDelivery(trial, trial.Prosecutor, true);
 				var defender = CounselDelivery(trial, trial.Defender, false);
@@ -54,7 +56,7 @@ internal sealed partial class NpcEmbodiedTools
 							handle = CourtHandle(hearing with { Charge = x }), number = trial.ChargeNumber(x), charge = x.Name,
 							plea = trial.HasPleaBeenEntered(x) ? (trial.Pleas[x] ? "guilty" : "not guilty") : "no plea recorded",
 							prosecution = advocacy.Prosecution, defence = advocacy.Defence, advocacy_balance = advocacy.Balance,
-							allegation_at_verdict = trial.Phase == TrialPhase.Verdict ? Bound(x.DescribeCrimeAtTrial(_npc)) : null,
+							allegation_at_verdict = trial.Phase == TrialPhase.Verdict ? FiledCharge(x, _npc) : null,
 							statutory_penalty = trial.Phase == TrialPhase.Sentencing ? x.Law.PunishmentStrategy.Describe(_npc).RawText() : null,
 							finding = trial.HasGuiltyFinding(x) ? "guilty, awaiting sentence" : "open"
 						};
@@ -84,6 +86,27 @@ internal sealed partial class NpcEmbodiedTools
 
 	internal static string? PleaBeforeCourt(OnTrial trial) => trial.Phase == TrialPhase.Plea && trial.CurrentPleaCrime is { } current
 		? $"Charge {trial.ChargeNumber(current)}: {current.Name}" : null;
+
+	internal static string FiledCharge(ICrime charge, ICharacter judge)
+	{
+		var filing = new StringBuilder($"Filed charge: {Bound(charge.Name)}. ");
+		filing.Append(charge.CriminalIdentityIsKnown ? "The record identifies the defendant." : "The record does not establish the offender's identity.");
+		void Add(string label, string? value)
+		{
+			if (!string.IsNullOrWhiteSpace(value)) filing.Append($" {label}: {Bound(value)}.");
+		}
+		var offence = charge.Law.CrimeType.DescribeEnum(true);
+		if (!offence.EqualTo(charge.Name)) Add("Offence", offence);
+		string? FiledName(long id, ICharacter? person) => person?.PersonalName.GetName(NameStyle.FullName) ??
+			judge.Gameworld.CharacterArchives?.Find(id)?.DisplayName;
+		if (charge.AccuserId is { } accuser)
+			Add("Reporting party", FiledName(accuser, judge.Gameworld.TryGetCharacter(accuser, true)));
+		if (charge.VictimId is { } victim)
+			Add("Recorded victim", FiledName(victim, charge.Victim));
+		Add("Related person or object", charge.ThirdParty?.HowSeen(judge, colour: false, flags: PerceiveIgnoreFlags.IgnoreCanSee));
+		Add("Place", charge.CrimeLocation?.CurrentOverlay.RoomName);
+		return filing.ToString();
+	}
 
 	private static bool LeadsProsecutionPatrol(ICharacter ch, ILegalAuthority court) =>
 		ch.CombinedEffectsOfType<PatrolMemberEffect>().Any(x => x.Patrol?.LegalAuthority == court &&
@@ -242,12 +265,11 @@ internal sealed partial class NpcEmbodiedTools
 			return NpcToolOutcome.Refused("The charge is no longer before you.");
 		if (tool == "court_case")
 		{
-			var report = string.IsNullOrWhiteSpace(charge.AdditionalInformation) ? "No further evidence is attached to this charge." :
+			var report = string.IsNullOrWhiteSpace(charge.AdditionalInformation) ? "" :
 				AutomaticCrimeContext.DescribeForCrimeInfo(charge.AdditionalInformation, _npc, null, false).RawText();
-			var accuser = charge.AccuserId is { } id ? _npc.Gameworld.TryGetCharacter(id, true)?.PersonalName.GetName(NameStyle.FullName) : null;
 			var advocacy = Advocacy(trial, charge);
-			var text = $"Allegation: {charge.DescribeCrimeAtTrial(_npc)}. Reporting party: {accuser ?? "unnamed"}. Identification reported: {charge.CriminalIdentityIsKnown}. " +
-				$"Prosecution argument: {advocacy.Prosecution} Defence argument: {advocacy.Defence} {advocacy.Balance} {report} " +
+			var text = $"{FiledCharge(charge, _npc)} " +
+				$"Your assessment of the prosecution argument: {advocacy.Prosecution} Your assessment of the defence argument: {advocacy.Defence} {advocacy.Balance} {report} " +
 				$"Penalty under this law: {charge.Law.PunishmentStrategy.Describe(_npc).RawText()}.";
 			return NpcToolOutcome.Success(text[..Math.Min(1800, text.Length)]);
 		}
@@ -315,7 +337,7 @@ internal sealed partial class NpcEmbodiedTools
 		}
 		defendant.AddEffect(new ConsideringPlea(defendant, trial.LegalAuthority, charge));
 		_npc.OutputHandler.Handle(new EmoteOutput(new Emote($"@ invite|invites $1 to enter a plea on charge {trial.ChargeNumber(charge)}: $2.",
-			_npc, _npc, defendant, new DummyPerceivable(x => charge.DescribeCrimeAtTrial(x)))));
+			_npc, _npc, defendant, new DummyPerceivable(_ => charge.Name))));
 		defendant.OutputHandler.Send("You may plead guilty or plead innocent. Silence leaves the plea unrecorded.");
 		return NpcToolOutcome.Success($"The court has invited the defendant to plead to charge {trial.ChargeNumber(charge)}: {charge.Name}. The defendant has the floor.");
 	}

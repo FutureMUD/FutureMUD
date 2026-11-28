@@ -84,6 +84,7 @@ public sealed class NpcEmbodiedToolsTests
 		accused.Setup(x => x.EffectsOfType<OnTrial>(It.IsAny<Predicate<OnTrial>>())).Returns([otherHearing]);
 		room.SetupGet(x => x.Characters).Returns([accused.Object]);
 		var occupied = Observe();
+		Assert.IsFalse(occupied.HasHearing);
 		Assert.IsFalse(occupied.HasStockCounsel);
 		Assert.IsFalse(occupied.TargetChoices("court_advance")!.Any());
 		Assert.AreEqual(0, JsonSerializer.SerializeToElement(occupied.View).GetProperty("court").GetArrayLength());
@@ -101,17 +102,52 @@ public sealed class NpcEmbodiedToolsTests
 		hearing.Prosecutor = lawyer.Object;
 		hearing.Defender = player.Object;
 		var mixed = Observe();
+		Assert.IsTrue(mixed.HasHearing);
 		Assert.IsTrue(mixed.HasStockCounsel);
 		var delivery = JsonSerializer.SerializeToElement(mixed.View).GetProperty("court")[0].GetProperty("counsel_delivery");
 		StringAssert.Contains(delivery.GetProperty("prosecution").GetString(), "Automatic arguments only");
 		StringAssert.Contains(delivery.GetProperty("defence").GetString(), "may speak");
 		lawyer.Setup(x => x.AffectedBy<IPossessedBodyEffect>()).Returns(true);
 		Assert.IsFalse(Observe().HasStockCounsel);
+		Assert.IsTrue(Observe().HasHearing);
 		lawyer.Setup(x => x.AffectedBy<IPossessedBodyEffect>()).Returns(false);
 		lawyer.Setup(x => x.EffectsOfType<Lawyering>(null)).Returns([]);
 		Assert.IsFalse(Observe().HasStockCounsel);
 		court.SetupGet(x => x.CourtLocation).Returns(Mock.Of<IRoom>());
 		Assert.DoesNotContain("court_docket", Observe().Available);
+	}
+
+	[TestMethod]
+	public void FiledCharge_UsesRecordedParticularsAndKeepsIdentificationSeparate()
+	{
+		var courtLaw = Mock.Of<ILaw>(x => x.CrimeType == CrimeTypes.Theft);
+		var charge = new Mock<ICrime>();
+		charge.SetupGet(x => x.Name).Returns("Theft");
+		charge.SetupGet(x => x.Law).Returns(courtLaw);
+		charge.SetupGet(x => x.AccuserId).Returns(31);
+		charge.SetupGet(x => x.CriminalIdentityIsKnown).Returns(true);
+		var judge = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock };
+		var reporter = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock };
+		reporter.Setup(x => x.PersonalName.GetName(MudSharp.Character.Name.NameStyle.FullName)).Returns("Japheth");
+		judge.Setup(x => x.Gameworld.TryGetCharacter(31, true)).Returns(reporter.Object);
+		Assert.AreEqual("Filed charge: Theft. The record identifies the defendant. Reporting party: Japheth.",
+			NpcEmbodiedTools.FiledCharge(charge.Object, judge.Object));
+
+		var property = new Mock<IGameItem>();
+		property.Setup(x => x.HowSeen(judge.Object, false, DescriptionType.Short, false, PerceiveIgnoreFlags.IgnoreCanSee)).Returns("a blue lantern");
+		charge.SetupGet(x => x.ThirdParty).Returns(property.Object);
+		charge.SetupGet(x => x.CrimeLocation.CurrentOverlay.RoomName).Returns("Bridge");
+		charge.SetupGet(x => x.VictimId).Returns(42);
+		var victim = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock };
+		victim.Setup(x => x.PersonalName.GetName(MudSharp.Character.Name.NameStyle.FullName)).Returns("Mira Holt");
+		charge.SetupGet(x => x.Victim).Returns(victim.Object);
+		charge.SetupGet(x => x.CriminalIdentityIsKnown).Returns(false);
+		var file = NpcEmbodiedTools.FiledCharge(charge.Object, judge.Object);
+		StringAssert.Contains(file, "does not establish the offender's identity");
+		StringAssert.Contains(file, "Recorded victim: Mira Holt");
+		StringAssert.Contains(file, "Related person or object: a blue lantern");
+		StringAssert.Contains(file, "Place: Bridge");
+		charge.VerifyGet(x => x.WitnessIds, Times.Never);
 	}
 
 	[TestMethod]

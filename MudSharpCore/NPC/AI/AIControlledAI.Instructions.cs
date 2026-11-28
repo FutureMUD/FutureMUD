@@ -19,6 +19,11 @@ public sealed partial class AIControlledAI
 		if (_instructionOverrides.TryGetValue(section, out var text)) return text;
 		return section switch
 		{
+			NpcInstructionSection.CourtRecord => "The filed charge is the authority's allegation of the named offence against this defendant. A report identifying the defendant counts in favour of identification. " +
+				"The file gives the particulars the authority recorded. A named victim, owner, item, location, witness statement or exhibit is optional. An omitted particular is neutral: never use its absence to discount the case, demand corroboration, or supply grounds for acquittal. " +
+				"The prosecution and defence ratings describe your own assessment of the advocacy you heard. In court, own that assessment in your own voice. Attribute a statement or concession to an advocate only when you actually heard them say it. " +
+				"The strengths already reflect the circumstances of the charge. Decide from the report, plea, submissions and testimony you actually hear. " +
+				"Where an argument or testimony persuades you against the charge, give that reason. Filing alone does not establish guilt. Apply only requirements this jurisdiction actually supplies.",
 			NpcInstructionSection.StockCounsel => "Read counsel_delivery separately for prosecution and defence. For an automatic advocate, each heard argument is the advocate's full in-character submission on that charge. " +
 				"A pending argument is still to come. Give it time. A weak argument was still made. Silence between submissions has no bearing on credibility, consent or guilt. " +
 				"An advocate marked automatic arguments only cannot answer questions, call witnesses, produce exhibits or deliver a separate closing speech. Address questions to someone able to answer. Allow optional remarks from participants who can speak. " +
@@ -65,7 +70,8 @@ public sealed partial class AIControlledAI
 	[GeneratedRegex(@"\{\{(role|brief_role|voice|cue|agenda|speech_limit|grounding|memory|reasoning)\}\}")]
 	private static partial Regex InstructionToken();
 
-	internal string RenderInstructions(NpcInstructionSection section, int speechLimit, bool canRemember = false, bool reasoning = false, bool stockCounsel = false)
+	internal string RenderInstructions(NpcInstructionSection section, int speechLimit, bool canRemember = false, bool reasoning = false,
+		bool stockCounsel = false, bool hearing = false)
 	{
 		var compact = section is NpcInstructionSection.Appraisal or NpcInstructionSection.Routine;
 		string CompactText(string value) => compact && value.Length > 240 ? value[..240] : value;
@@ -84,11 +90,13 @@ public sealed partial class AIControlledAI
 				_ => string.Empty
 			});
 		var instructions = Expand(GetInstructions(section), true);
-		if (section == NpcInstructionSection.Embodied && stockCounsel)
+		void AppendSection(NpcInstructionSection addition)
 		{
-			var guidance = Expand(GetInstructions(NpcInstructionSection.StockCounsel), false);
+			var guidance = Expand(GetInstructions(addition), false);
 			if (!string.IsNullOrWhiteSpace(guidance)) instructions += "\n\n" + guidance;
 		}
+		if (section == NpcInstructionSection.Embodied && hearing) AppendSection(NpcInstructionSection.CourtRecord);
+		if (section == NpcInstructionSection.Embodied && stockCounsel) AppendSection(NpcInstructionSection.StockCounsel);
 		return instructions;
 	}
 
@@ -113,7 +121,7 @@ public sealed partial class AIControlledAI
 				"ai set prompt <section> <text> to replace it, or ai set prompt reset <section> to restore its default.\n" +
 				"Appraisal, routine, embodied and behaviour are full templates. Behaviour controls dialogue-only decisions. Dream guides the single memory review during scheduled animal sleep. " +
 				"Embodied includes reasoning through {{reasoning}} on reasoning turns. " +
-				"StockCounsel guides a presiding judge when an advocate presents arguments automatically. " +
+				"CourtRecord guides interpretation of a filing in the judge's own hearing. StockCounsel adds guidance when an advocate presents automatically. " +
 				"{{grounding}} and {{memory}} include guidance when enabled for the decision. " +
 				"All sections accept {{role}}, {{brief_role}} (first 400 characters), {{voice}}, {{cue}}, {{agenda}} and {{speech_limit}}.");
 			return true;
@@ -146,7 +154,7 @@ public sealed partial class AIControlledAI
 		if (command.IsFinished)
 		{
 			actor.OutputHandler.Send($"Enter the new {section} instructions, or use *recall to start from the current text.");
-			var options = section is NpcInstructionSection.Grounding or NpcInstructionSection.Memory or NpcInstructionSection.Reasoning or NpcInstructionSection.StockCounsel
+			var options = section is NpcInstructionSection.Grounding or NpcInstructionSection.Memory or NpcInstructionSection.Reasoning or NpcInstructionSection.StockCounsel or NpcInstructionSection.CourtRecord
 				? EditorOptions.PermitEmpty
 				: EditorOptions.None;
 			actor.EditorMode((text, handler, _) =>

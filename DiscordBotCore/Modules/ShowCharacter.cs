@@ -10,7 +10,10 @@ namespace Discord_Bot.Modules;
 public class ShowCharacter : BaseCommandModule
 {
     [Command("showcharacter")]
-    public async Task ShowCharacterAsync(CommandContext context, string which)
+    public Task ShowCharacterAsync(CommandContext context, string which) =>
+        ShowCharacterAsync(new DiscordCommandInvocation(context), which);
+
+    internal static async Task ShowCharacterAsync(DiscordCommandInvocation context, string which)
     {
         if (!DiscordBot.Instance.IsAuthorisedUser(context.User))
         {
@@ -31,7 +34,7 @@ public class ShowCharacter : BaseCommandModule
             return;
         }
 
-        await context.Message.CreateReactionAsync(DiscordEmoji.FromUnicode("👌"));
+        await context.AcknowledgeAsync();
         CachedDiscordRequest request = new()
         {
             Context = context,
@@ -41,23 +44,23 @@ public class ShowCharacter : BaseCommandModule
         await connection.SendTcpCommand($"showcharacter {request.RequestId} {registration.MudAccountId} {which}");
     }
 
-    private async Task HandleMudResponse(string text, CommandContext context)
+    private static async Task HandleMudResponse(string text, DiscordCommandInvocation context)
     {
         StringStack ss = new(text);
         string type = ss.Pop();
 		switch (type)
 		{
 			case "notauthorised":
-				await DiscordBot.SendPrivateCommandResponseAsync(context, "Your linked MUD account is not authorised to use that command.");
+				await context.RespondPrivatelyAsync("Your linked MUD account is not authorised to use that command.");
 				return;
 			case "nosuchcharacter":
-				await DiscordBot.SendPrivateCommandResponseAsync(context, "There is no character with that ID.");
+				await context.RespondPrivatelyAsync("There is no character with that ID.");
 				return;
             case "characterinfo":
                 string message = ss.RemainingArgument;
                 foreach (string part in message.SplitStringsForDiscord())
                 {
-					await DiscordBot.SendPrivateCommandResponseAsync(context, $"```{part}```");
+					await context.RespondPrivatelyAsync($"```{part}```");
                 }
                 return;
         }

@@ -13,15 +13,17 @@ public class Authorise : BaseCommandModule
 {
     [Command("authorise")]
     [Aliases("authorize")]
-    public async Task AuthoriseAsync(CommandContext context, [RemainingText] string remainder)
+    public Task AuthoriseAsync(CommandContext context, DiscordUser user = null) =>
+        AuthoriseAsync(new DiscordCommandInvocation(context), user);
+
+    internal static async Task AuthoriseAsync(DiscordCommandInvocation context, DiscordUser target)
     {
         if (!DiscordBot.Instance.IsOwner(context.User))
         {
-            await context.RespondAsync($"You are not authorised to do that command, {context.User.Mention}.");
+            await context.RespondAsync("Only an owner of this bot installation can grant bot administrator access.");
             return;
         }
 
-        DiscordUser target = context.Message.MentionedUsers.FirstOrDefault();
         if (target == null)
         {
             await context.RespondAsync($"You must mention someone with an @ ping to authorise, {context.User.Mention}.");
@@ -34,8 +36,8 @@ public class Authorise : BaseCommandModule
             return;
         }
 
-        await context.Message.CreateReactionAsync(DiscordEmoji.FromUnicode("👌"));
+        await context.AcknowledgeAsync();
         await DiscordBot.Instance.AddAuthorisedUser(target.Id);
-        await context.RespondAsync($"{context.User.Mention} - Successfully authorised {target.Mention} as an admin user.");
+        await context.RespondAsync($"**{target.Username}** can now use this bot's administrator commands when their linked MUD account meets the command's required rank.");
     }
 }

@@ -13,7 +13,10 @@ namespace Discord_Bot.Modules;
 public class Register : BaseCommandModule
 {
     [Command("register")]
-    public async Task RegisterAsync(CommandContext context, string account)
+    public Task RegisterAsync(CommandContext context, string account) =>
+        RegisterAsync(new DiscordCommandInvocation(context), account);
+
+    internal static async Task RegisterAsync(DiscordCommandInvocation context, string account)
     {
         var existingDiscordLink = DiscordBot.Instance.DetailedUserSettings.FirstOrDefault(x => x.DiscordUserId == context.User.Id);
         if (existingDiscordLink is not null && !existingDiscordLink.MudAccountName.Equals(account, StringComparison.InvariantCultureIgnoreCase))
@@ -36,7 +39,7 @@ public class Register : BaseCommandModule
             return;
         }
 
-        await context.Message.CreateReactionAsync(DiscordEmoji.FromUnicode("👌"));
+        await context.AcknowledgeAsync();
         CachedDiscordRequest request = new()
         {
 			// The in-game ownership proposal remains valid for two minutes.
@@ -48,7 +51,7 @@ public class Register : BaseCommandModule
         await connection.SendTcpCommand($"register {request.RequestId} {context.User.Id} \"{context.User.Username}\" {account}");
     }
 
-    private async Task HandleMudResponse(string text, CommandContext context)
+    private static async Task HandleMudResponse(string text, DiscordCommandInvocation context)
     {
         StringStack ss = new(text);
         switch (ss.Pop())
@@ -60,16 +63,16 @@ public class Register : BaseCommandModule
 				var message = persisted
 					? $"You have successfully linked your discord account to MUD account **{name}**."
 					: $"The game approved the link to **{name}**, but the bot could not persist its local mirror. The engine link is authoritative; contact a bot owner before using legacy bot commands.";
-				await DiscordBot.SendPrivateCommandResponseAsync(context, message);
+				await context.RespondPrivatelyAsync(message);
                 return;
             case "notfound":
-                await DiscordBot.SendPrivateCommandResponseAsync(context, "Unable to find any accounts with that name currently logged into the MUD.");
+                await context.RespondPrivatelyAsync("Unable to find any accounts with that name currently logged into the MUD.");
                 return;
             case "timeout":
-                await DiscordBot.SendPrivateCommandResponseAsync(context, "Your request to link your discord and MUD account timed out.");
+                await context.RespondPrivatelyAsync("Your request to link your discord and MUD account timed out.");
                 return;
             case "rejected":
-                await DiscordBot.SendPrivateCommandResponseAsync(context, "Your request to link your discord and MUD account was rejected by the in-game user.");
+                await context.RespondPrivatelyAsync("Your request to link your discord and MUD account was rejected by the in-game user.");
                 return;
         }
     }

@@ -12,7 +12,7 @@ namespace Discord_Bot.Modules;
 
 public class Thanks : BaseCommandModule
 {
-    public string[] Responses = {
+    private static readonly string[] Responses = {
             "I need no thanks, {0}, doing my duty is enough for me.",
             "I'm just doing my job, {0}.",
             "You're welcome, {0}.",
@@ -31,9 +31,12 @@ public class Thanks : BaseCommandModule
         };
 
     [Command("thanks")]
-    public async Task ThanksAsync(CommandContext context)
+    public Task ThanksAsync(CommandContext context) =>
+        ThanksAsync(new DiscordCommandInvocation(context));
+
+    internal static async Task ThanksAsync(DiscordCommandInvocation context)
     {
-        await context.Message.CreateReactionAsync(DiscordEmoji.FromUnicode("👌"));
+        await context.AcknowledgeAsync();
         await context.RespondAsync(string.Format(Responses.GetRandomElement(), context.User.Mention));
     }
 }

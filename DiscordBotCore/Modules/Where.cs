@@ -12,7 +12,10 @@ namespace Discord_Bot.Modules;
 public class Where : BaseCommandModule
 {
     [Command("where")]
-    public async Task WhereAsync(CommandContext context)
+    public Task WhereAsync(CommandContext context) =>
+        WhereAsync(new DiscordCommandInvocation(context));
+
+    internal static async Task WhereAsync(DiscordCommandInvocation context)
     {
         if (!DiscordBot.Instance.IsAuthorisedUser(context.User))
         {
@@ -33,7 +36,7 @@ public class Where : BaseCommandModule
             return;
         }
 
-        await context.Message.CreateReactionAsync(DiscordEmoji.FromUnicode("👌"));
+        await context.AcknowledgeAsync();
         CachedDiscordRequest request = new()
         {
             Context = context,
@@ -43,8 +46,8 @@ public class Where : BaseCommandModule
         await connection.SendTcpCommand($"where {request.RequestId} {registration.MudAccountId}");
     }
 
-    private async Task HandleMudResponse(string text, CommandContext context)
+    private static async Task HandleMudResponse(string text, DiscordCommandInvocation context)
     {
-        await DiscordBot.SendPrivateCommandResponseAsync(context, $"```{text}```");
+        await context.RespondPrivatelyAsync($"```{text}```");
     }
 }

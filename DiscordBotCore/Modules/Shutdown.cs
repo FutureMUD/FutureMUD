@@ -12,33 +12,18 @@ namespace Discord_Bot.Modules;
 public class Shutdown : BaseCommandModule
 {
     [Command("shutdown")]
-    public async Task ShutdownAsync(CommandContext context)
-    {
-        if (!DiscordBot.Instance.IsAuthorisedUser(context.User))
-        {
-            await context.RespondAsync($"You are not authorised to do that command, {context.User.Mention}.");
-            return;
-        }
+    public Task ShutdownAsync(CommandContext context) =>
+        ShutdownAsync(new DiscordCommandInvocation(context));
 
-        DetailedUserSetting registration = DiscordBot.Instance.DetailedUserSettings.FirstOrDefault(x => x.DiscordUserId == context.User.Id);
-        if (registration == null)
-        {
-            await context.RespondAsync($"You have not yet tied your discord account to a MUD account, {context.User.Mention}. You must 'REGISTER <mud account>' before you can use the SHUTDOWN command.");
-            return;
-        }
-
-        if (!DiscordBot.Instance.TryGetAuthenticatedConnection(out _))
-        {
-            await context.RespondAsync($"{context.User.Mention} - I'm not currently connected to the MUD so I cannot do that for you.");
-            return;
-        }
-
-        await context.Message.CreateReactionAsync(DiscordEmoji.FromUnicode("👌"));
-        await DiscordBot.Instance.AskMudToShutdown(registration.MudAccountId, true);
-    }
+    internal static Task ShutdownAsync(DiscordCommandInvocation context) => RequestShutdownAsync(context, true);
 
     [Command("shutdownstop")]
-    public async Task ShutdownStopAsync(CommandContext context)
+    public Task ShutdownStopAsync(CommandContext context) =>
+        ShutdownStopAsync(new DiscordCommandInvocation(context));
+
+    internal static Task ShutdownStopAsync(DiscordCommandInvocation context) => RequestShutdownAsync(context, false);
+
+    private static async Task RequestShutdownAsync(DiscordCommandInvocation context, bool reboot)
     {
         if (!DiscordBot.Instance.IsAuthorisedUser(context.User))
         {
@@ -49,7 +34,7 @@ public class Shutdown : BaseCommandModule
         DetailedUserSetting registration = DiscordBot.Instance.DetailedUserSettings.FirstOrDefault(x => x.DiscordUserId == context.User.Id);
         if (registration == null)
         {
-            await context.RespondAsync($"You have not yet tied your discord account to a MUD account, {context.User.Mention}. You must 'REGISTER <mud account>' before you can use the SHUTDOWNSTOP command.");
+            await context.RespondAsync($"You have not yet tied your Discord account to a MUD account, {context.User.Mention}. Use `register <account>` and accept in game before requesting shutdown.");
             return;
         }
 
@@ -59,7 +44,8 @@ public class Shutdown : BaseCommandModule
             return;
         }
 
-        await context.Message.CreateReactionAsync(DiscordEmoji.FromUnicode("👌"));
-        await DiscordBot.Instance.AskMudToShutdown(registration.MudAccountId, false);
+        await context.AcknowledgeAsync();
+        await DiscordBot.Instance.AskMudToShutdown(registration.MudAccountId, reboot);
+        await context.ReportSlashSubmissionAsync("Shutdown requested. The game checks your linked account before shutting down.");
     }
 }

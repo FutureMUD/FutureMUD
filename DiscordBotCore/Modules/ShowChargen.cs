@@ -13,7 +13,10 @@ namespace Discord_Bot.Modules;
 public class ShowChargen : BaseCommandModule
 {
     [Command("showchargen")]
-    public async Task ShowChargenAsync(CommandContext context, string which)
+    public Task ShowChargenAsync(CommandContext context, string which) =>
+        ShowChargenAsync(new DiscordCommandInvocation(context), which);
+
+    internal static async Task ShowChargenAsync(DiscordCommandInvocation context, string which)
     {
         if (!DiscordBot.Instance.IsAuthorisedUser(context.User))
         {
@@ -39,32 +42,36 @@ public class ShowChargen : BaseCommandModule
             return;
         }
 
-        await context.Message.CreateReactionAsync(DiscordEmoji.FromUnicode("👌"));
+        await context.AcknowledgeAsync();
         CachedDiscordRequest request = new()
         {
             Context = context,
-            OnResponseAction = HandleMudResponse
+            OnResponseAction = (text, invocation) => HandleMudResponse(text, invocation.RespondPrivatelyAsync)
         };
         if (!await DiscordBot.Instance.TryCacheDiscordRequestAsync(request)) return;
         await connection.SendTcpCommand($"showchargen {request.RequestId} {DiscordBot.Instance.DetailedUserSettings.First(x => x.DiscordUserId == context.User.Id).MudAccountId} {which}");
     }
 
-    private async Task HandleMudResponse(string text, CommandContext context)
+    internal static async Task HandleMudResponse(string text, Func<string, Task> respondPrivatelyAsync)
     {
         StringStack ss = new(text);
         switch (ss.Pop())
         {
             case "nosuchchargen":
                 long id = long.Parse(ss.Pop());
-				await DiscordBot.SendPrivateCommandResponseAsync(context, $"There is no character application with an ID of **{id}**.");
+				await respondPrivatelyAsync($"There is no character application with an ID of **{id}**.");
+                return;
+            case "chargenapprovalerror":
+                id = long.Parse(ss.Pop());
+                await respondPrivatelyAsync($"Cannot view character application #{id}. {ss.RemainingArgument}");
                 return;
             case "chargeninfo":
                 id = long.Parse(ss.Pop());
                 string message = ss.RemainingArgument;
-				await DiscordBot.SendPrivateCommandResponseAsync(context, $"Character Application #{id}");
+				await respondPrivatelyAsync($"Character Application #{id}");
                 foreach (string split in message.SplitStringsForDiscord())
                 {
-					await DiscordBot.SendPrivateCommandResponseAsync(context, $"```{split}```");
+					await respondPrivatelyAsync($"```\n{split}\n```");
                 }
                 return;
         }

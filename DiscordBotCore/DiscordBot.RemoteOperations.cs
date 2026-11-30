@@ -46,19 +46,25 @@ public partial class DiscordBot
 		return client.CreateDmAsync(userId);
 	}
 
-	internal static async Task SendPrivateCommandResponseAsync(CommandContext context, string text)
+	internal static async Task SendPrivateCommandResponseAsync(ulong userId, string text, DiscordButtonComponent? button = null)
 	{
 		try
 		{
-			var dm = await Instance.CreatePrivateChannelAsync(context.User.Id);
+			var dm = await Instance.CreatePrivateChannelAsync(userId);
 			foreach (var chunk in DiscordResponseText.Split(DiscordResponseText.NeutraliseMentions(text)))
 			{
-				await dm.SendMessageAsync(chunk);
+				var message = new DiscordMessageBuilder().WithContent(chunk);
+				if (button is not null)
+				{
+					message.AddComponents(button);
+					button = null;
+				}
+				await dm.SendMessageAsync(message);
 			}
 		}
 		catch (Exception e)
 		{
-			Log.Warning("Could not deliver private legacy Discord response ({ExceptionType}).", e.GetType().Name);
+			Log.Warning("Could not deliver private Discord command response ({ExceptionType}).", e.GetType().Name);
 		}
 	}
 	private readonly ConcurrentDictionary<Guid, PendingRemoteDiscordRequest> _remoteRequests = new();
@@ -72,38 +78,50 @@ public partial class DiscordBot
 	internal async Task SubmitRemoteCommandAsync(InteractionContext context, string operation, string arguments)
 	{
 		await context.DeferAsync(true);
-		if (DiscordRemoteCommandPolicy.RequiresOwner(operation) && !IsOwner(context.User))
+		await SubmitRemoteCommandAsync(context.User, context.Guild?.Id, context.Channel.Id, operation, arguments,
+			text => RespondToInteractionAsync(context, text),
+			response => RespondToInteractionAsync(context, response));
+	}
+
+	internal Task SubmitRemoteCommandAsync(CommandContext context, string operation, string arguments) =>
+		SubmitRemoteCommandAsync(context.User, context.Guild?.Id, context.Channel.Id, operation, arguments,
+			text => SendPrivateCommandResponseAsync(context.User.Id, text),
+			response => response.ConfirmationId is { } id
+				? SendPrivateCommandResponseAsync(context.User.Id, ConfirmationText(response), ConfirmationButton(id))
+				: SendPrivateCommandResponseAsync(context.User.Id, DiscordResponseText.Format(response)));
+
+	private async Task SubmitRemoteCommandAsync(DiscordUser user, ulong? guildId, ulong channelId, string operation,
+		string arguments, Func<string, Task> respondToErrorAsync, Func<DiscordRemoteResponse, Task> respondAsync)
+	{
+		if (DiscordRemoteCommandPolicy.RequiresOwner(operation) && !IsOwner(user))
 		{
-			await context.EditResponseAsync(new DiscordWebhookBuilder().WithContent("Only a configured Discord bot owner can revoke bot administration."));
+			await respondToErrorAsync("Only a configured Discord bot owner can revoke bot administration.");
 			return;
 		}
 		if (!TryGetAuthenticatedConnection(out var connection) || !connection.SupportsRemoteCommands)
 		{
-			await context.EditResponseAsync(new DiscordWebhookBuilder().WithContent(
-				$"The game server is unavailable or does not support remote operations yet."));
+			await respondToErrorAsync("The game server is unavailable or does not support remote operations yet.");
 			return;
 		}
 
 		if (_remoteRequests.Count >= MaximumPendingRemoteRequests)
 		{
-			await context.EditResponseAsync(new DiscordWebhookBuilder().WithContent(
-				"There are too many outstanding Discord requests. Please try again shortly."));
+			await respondToErrorAsync("There are too many outstanding Discord requests. Please try again shortly.");
 			return;
 		}
 
 		var request = new DiscordRemoteRequest
 		{
-			DiscordUserId = context.User.Id,
-			GuildId = context.Guild?.Id,
-			ChannelId = context.Channel.Id,
+			DiscordUserId = user.Id,
+			GuildId = guildId,
+			ChannelId = channelId,
 			Operation = operation,
 			Arguments = arguments
 		};
-		var pending = new PendingRemoteDiscordRequest(request,
-			response => RespondToInteractionAsync(context, response, true), DateTime.UtcNow + RemoteRequestTimeout);
+		var pending = new PendingRemoteDiscordRequest(request, respondAsync, DateTime.UtcNow + RemoteRequestTimeout);
 		if (!_remoteRequests.TryAdd(request.RequestId, pending))
 		{
-			await context.EditResponseAsync(new DiscordWebhookBuilder().WithContent("The request could not be queued. Please try again."));
+			await respondToErrorAsync("The request could not be queued. Please try again.");
 			return;
 		}
 
@@ -116,7 +134,7 @@ public partial class DiscordBot
 		{
 			_remoteRequests.TryRemove(request.RequestId, out _);
 			Log.Warning("Could not send Discord operation {Operation} ({ExceptionType}).", operation, e.GetType().Name);
-			await context.EditResponseAsync(new DiscordWebhookBuilder().WithContent("The game connection closed before the request could be sent."));
+			await respondToErrorAsync("The game connection closed before the request could be sent.");
 		}
 	}
 
@@ -245,28 +263,23 @@ public partial class DiscordBot
 		}
 	}
 
-	private static async Task RespondToInteractionAsync(InteractionContext context,
-		DiscordRemoteResponse response, bool addConfirmation)
+	private static string ConfirmationText(DiscordRemoteResponse response) =>
+		DiscordResponseText.Truncate(DiscordResponseText.Format(response), 1800) + "\n\nConfirm this operation within 2 minutes.";
+
+	private static DiscordButtonComponent ConfirmationButton(Guid confirmationId) =>
+		new(ButtonStyle.Success, $"mudconfirm:{confirmationId:N}", "Confirm");
+
+	private static Task RespondToInteractionAsync(InteractionContext context, DiscordRemoteResponse response)
 	{
-		var text = DiscordResponseText.Format(response);
-		if (addConfirmation && response.ConfirmationId.HasValue)
+		if (response.ConfirmationId is { } confirmationId)
 		{
 			var builder = new DiscordWebhookBuilder()
-				.WithContent(DiscordResponseText.Truncate(text, 1800) + "\n\nConfirm this operation within 2 minutes.")
-				.AddComponents(new DiscordButtonComponent(ButtonStyle.Success,
-					$"mudconfirm:{response.ConfirmationId.Value:N}", "Confirm"));
-			await context.EditResponseAsync(builder);
-			return;
+				.WithContent(ConfirmationText(response))
+				.AddComponents(ConfirmationButton(confirmationId));
+			return context.EditResponseAsync(builder);
 		}
 
-		var chunks = DiscordResponseText.Split(text);
-		await context.EditResponseAsync(new DiscordWebhookBuilder().WithContent(chunks[0]));
-		foreach (var chunk in chunks.Skip(1))
-		{
-			await context.FollowUpAsync(new DiscordFollowupMessageBuilder()
-				.WithContent(chunk)
-				.AsEphemeral(true));
-		}
+		return RespondToInteractionAsync(context, DiscordResponseText.Format(response));
 	}
 
 	private static async Task RespondToInteractionAsync(InteractionContext context, string text)
@@ -310,7 +323,7 @@ public partial class DiscordBot
 
 	internal async Task ConfirmRemoteOperationAsync(ComponentInteractionCreateEventArgs args, Guid confirmationId)
 	{
-		if (!_remoteConfirmations.TryRemove(confirmationId, out var pending))
+		if (!_remoteConfirmations.TryGetValue(confirmationId, out var pending))
 		{
 			await args.Interaction.CreateResponseAsync(InteractionResponseType.ChannelMessageWithSource,
 				new DiscordInteractionResponseBuilder().WithContent("This confirmation has expired or was already used.").AsEphemeral(true));
@@ -319,9 +332,15 @@ public partial class DiscordBot
 
 		if (args.User.Id != pending.Pending.Request.DiscordUserId)
 		{
-			_remoteConfirmations.TryAdd(confirmationId, pending);
 			await args.Interaction.CreateResponseAsync(InteractionResponseType.ChannelMessageWithSource,
 				new DiscordInteractionResponseBuilder().WithContent("Only the person who requested this operation can confirm it.").AsEphemeral(true));
+			return;
+		}
+
+		if (!_remoteConfirmations.TryRemove(new KeyValuePair<Guid, PendingDiscordConfirmation>(confirmationId, pending)))
+		{
+			await args.Interaction.CreateResponseAsync(InteractionResponseType.ChannelMessageWithSource,
+				new DiscordInteractionResponseBuilder().WithContent("This confirmation has expired or was already used.").AsEphemeral(true));
 			return;
 		}
 

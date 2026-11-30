@@ -15,7 +15,10 @@ public class Help : BaseCommandModule
 {
     [Command("proghelp")]
     [Aliases("phelp")]
-    public async Task ProgHelpAsync(CommandContext context, [RemainingText] string arguments = "")
+    public Task ProgHelpAsync(CommandContext context, [RemainingText] string arguments = "") =>
+        ProgHelpAsync(new DiscordCommandInvocation(context), arguments);
+
+    internal static async Task ProgHelpAsync(DiscordCommandInvocation context, string arguments = "")
     {
         if (!DiscordBot.Instance.TryGetAuthenticatedConnection(out TcpConnection connection))
         {
@@ -23,7 +26,7 @@ public class Help : BaseCommandModule
             return;
         }
 
-        await context.Message.CreateReactionAsync(DiscordEmoji.FromUnicode("👌"));
+        await context.AcknowledgeAsync();
 
         CachedDiscordRequest request = new()
         {
@@ -36,7 +39,7 @@ public class Help : BaseCommandModule
 
 
 
-    private async Task HandleMudProgHelpResponse(string text, CommandContext context)
+    private static async Task HandleMudProgHelpResponse(string text, DiscordCommandInvocation context)
     {
         await context.RespondAsync($"{context.User.Mention} - Prog Help Request");
         foreach (string part in text.SplitStringsForDiscord())
@@ -47,42 +50,37 @@ public class Help : BaseCommandModule
 
     [Command("help")]
     [Aliases("halp", "hjalp")]
-    public async Task HelpAsync(CommandContext context, [RemainingText] string arguments = "")
+    public Task HelpAsync(CommandContext context, [RemainingText] string arguments = "") =>
+        HelpAsync(new DiscordCommandInvocation(context), arguments);
+
+    internal static async Task HelpAsync(DiscordCommandInvocation context, string arguments = "")
     {
         if (string.IsNullOrWhiteSpace(arguments))
         {
-            await context.RespondAsync(@$"Thanks {context.User.Mention}, here is how to use me:
+            await context.RespondAsync("""
+                **Using the bot**
 
-    **help** - shows this help message
-    **help <helpfile>** - shows a helpfile from the MUD
-    **playerhelp <helpfile>** - shows the player-specific version of a helpfile, if there are two versions
-	**proghelp <args>** - shows help on prog statements, functions, etc. Do PROGHELP on its own to see full syntax.
-    **who** - shows the WHO output from the MUD
-    **stats** - shows the STATS output from the MUD
-    **status** - shows whether the discord bot is connected to the MUD
-    **register <account>** - connects your discord and MUD accounts (you need to be logged in to the MUD)
+                Every command can be run with `/` or the bot's configured prefix or mention. Examples use `!` as the prefix. Slash replies are visible only to you. Expanded prefix commands and sensitive staff results arrive by DM.
 
-Browse landmarks with **/game landmarks**. Linked staff can use **/justice status** (JuniorAdmin), **/economy digest** (Admin), and **/npc overview** and **/storyteller overview** (SeniorAdmin).
+                **Linking your MUD account**
+                Log into a character on this game. Run `/register account:YourAccount` or `!register YourAccount`, then accept the request in the MUD. Check `/account linkstatus` or `!account linkstatus`. If you linked before the verified-link upgrade, register again and accept in game.
 
-The following commands require you to be registered but not necessarily authorised before using them:
+                **Getting staff access**
+                Expanded staff commands use the current rank of your verified MUD account. For example, `/justice status` requires JuniorAdmin, economy reports require Admin, and `/npc overview` and `/storyteller overview` require SeniorAdmin. The game may restrict which Discord channels can invoke these commands.
 
-	**sendchannel <which> <message>** - send a message to an in-game channel (e.g. wiznet)
+                Map and the other compatibility staff commands also require bot administrator access. A bot owner grants it with `/authorise user:@YourDiscordUser` or `!authorise @YourDiscordUser`. For map, you also need an active, verified MUD account at JuniorAdmin or higher. Run `/map room:123` or `!map 123` with a numeric room ID to get a private PNG.
+                """);
+            await context.RespondAsync("""
+                **Finding commands**
+                Use the slash picker or type the prefix and a group name to see its subcommands. Available groups are `game`, `account`, `admin`, `justice`, `npc`, `storyteller`, `economy` and `hooks`. Prefix examples include `!game landmarks` and `!justice status page:2`. Put multi-word option values in double quotes. When a command needs confirmation, click **Confirm** in the private reply.
 
-The following commands require you to be registered and authorised before using them:
+                **Other commands**
+                `help <helpfile>`, `playerhelp <helpfile>`, `proghelp [topic]`, `who`, `stats`, `status`, `love`, `thanks`
 
-    **authorise <@mention>** - authorises someone else as a discord bot admin
-    **showchargen <id>** - shows a character application
-    **approvechargen <id> <message>** - approves a character application
-    **rejectchargen <id> <message>** - rejects a character application
-    **where** - shows the WHERE output from the MUD
-    **map <cell>** - shows the MAP output for a specific cell
-    **showaccount <name|id>** - shows an account's details
-    **showcharacter <id>** - shows a character's details
-    **send <account> <message>** - sends a message to an account in-game, equivalent to SEND command
-    **broadcast <message>** - broadcasts a system message (same as using BROADCAST in game)
-    **shutdown** - shuts down the MUD
-    **shutdownstop** - shuts down the MUD and stops it from rebooting
-");
+                `sendchannel <channel> <message>` requires a verified link and access to the in-game channel.
+
+                `where`, `showaccount <name or ID>`, `showcharacter <ID>`, `showchargen <ID>`, `approvechargen <ID> <comment>`, `rejectchargen <ID> <comment>`, `send <account> <message>`, `broadcast <message>`, `shutdown`, `shutdownstop` require bot administrator access and the applicable MUD rank.
+                """);
             return;
         }
 
@@ -92,7 +90,7 @@ The following commands require you to be registered and authorised before using 
             return;
         }
 
-        await context.Message.CreateReactionAsync(DiscordEmoji.FromUnicode("👌"));
+        await context.AcknowledgeAsync();
 
         CachedDiscordRequest request = new()
         {
@@ -103,7 +101,7 @@ The following commands require you to be registered and authorised before using 
         await connection.SendTcpCommand($"help {request.RequestId} {arguments}");
     }
 
-    private async Task HandleMudHelpResponse(string text, CommandContext context)
+    private static async Task HandleMudHelpResponse(string text, DiscordCommandInvocation context)
     {
         await context.RespondAsync($"{context.User.Mention} - Help Request");
         foreach (string part in text.SplitStringsForDiscord())
@@ -113,7 +111,10 @@ The following commands require you to be registered and authorised before using 
     }
 
     [Command("playerhelp")]
-    public async Task PlayerHelpAsync(CommandContext context, [RemainingText] string arguments)
+    public Task PlayerHelpAsync(CommandContext context, [RemainingText] string arguments) =>
+        PlayerHelpAsync(new DiscordCommandInvocation(context), arguments);
+
+    internal static async Task PlayerHelpAsync(DiscordCommandInvocation context, string arguments)
     {
         if (string.IsNullOrWhiteSpace(arguments))
         {
@@ -127,7 +128,7 @@ The following commands require you to be registered and authorised before using 
             return;
         }
 
-        await context.Message.CreateReactionAsync(DiscordEmoji.FromUnicode("👌"));
+        await context.AcknowledgeAsync();
 
         CachedDiscordRequest request = new()
         {

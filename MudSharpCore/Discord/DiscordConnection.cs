@@ -17,6 +17,7 @@ using MudSharp.Help;
 using MudSharp.Network;
 using MudSharp.NPC;
 using System.Globalization;
+using System.Text;
 using System.IO;
 using System.Net.Sockets;
 using System.Numerics;
@@ -223,10 +224,10 @@ public sealed partial class DiscordConnection : IDiscordConnection
         }
     }
 
-    private void SendClientMessage(string message)
+    private void SendClientMessage(string message, bool truncate = true)
     {
         if (_stream is null) { return; }
-        if (!message.StartsWith("remote ", StringComparison.Ordinal) && message.Length > 18000)
+        if (truncate && !message.StartsWith("remote ", StringComparison.Ordinal) && message.Length > 18000)
         {
             message = message[..18000] + "\n[Output truncated]";
         }
@@ -805,6 +806,7 @@ public sealed partial class DiscordConnection : IDiscordConnection
         ulong request = ulong.Parse(ss.PopSpeech());
         long accountId = long.Parse(ss.PopSpeech(), CultureInfo.InvariantCulture.NumberFormat);
         long cellId = long.Parse(ss.PopSpeech(), CultureInfo.InvariantCulture.NumberFormat);
+        bool ansi = ss.PopSpeech().Equals("ansi", StringComparison.OrdinalIgnoreCase);
 
         IAccount account;
         using (new FMDB())
@@ -825,18 +827,41 @@ public sealed partial class DiscordConnection : IDiscordConnection
             return;
         }
 
-        string mapText = GenerateMap(room, account).RawText();
-        SendClientMessage($"request {request} map {mapText}");
-    }
-
-    private string GenerateMap(IRoom startRoom, IAccount account)
-    {
-        int width = (account.LineFormatLength - 11) / 10;
-        if (width % 2 == 0)
+        var width = GetDiscordMapRoomWidth(account.LineFormatLength);
+        if (!ansi)
         {
-            width -= 1;
+            SendClientMessage($"request {request} map {GenerateMap(room, account, width).RawText()}");
+            return;
         }
 
+        SendClientMessage(BuildAnsiMapReply(request, width, size => GenerateMap(room, account, size)), truncate: false);
+    }
+
+    internal static string BuildAnsiMapReply(ulong request, int width, Func<int, string> generateMap)
+    {
+        var prefix = $"request {request} mapansi ";
+        var availableBytes = DiscordBridgeProtocol.MaximumPayloadBytes - Encoding.UTF8.GetByteCount(prefix);
+        for (; width > 0; width -= 2)
+        {
+            var map = generateMap(width);
+            if (Encoding.UTF8.GetByteCount(map) <= availableBytes)
+            {
+                return prefix + map;
+            }
+        }
+
+        return $"request {request} maptoolarge";
+    }
+
+    internal static int GetDiscordMapRoomWidth(int lineFormatLength)
+    {
+        const int maximumRooms = 25;
+        var width = (Math.Clamp(lineFormatLength, 21, maximumRooms * 10 + 11) - 11) / 10;
+        return width % 2 == 0 ? width - 1 : width;
+    }
+
+    private string GenerateMap(IRoom startRoom, IAccount account, int width)
+    {
         int centre = width / 2;
 
         IRoom[,] rooms = new IRoom[width, width];

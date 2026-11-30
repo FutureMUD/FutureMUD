@@ -46,28 +46,32 @@ public class ShowChargen : BaseCommandModule
         CachedDiscordRequest request = new()
         {
             Context = context,
-            OnResponseAction = HandleMudResponse
+            OnResponseAction = (text, invocation) => HandleMudResponse(text, invocation.RespondPrivatelyAsync)
         };
         if (!await DiscordBot.Instance.TryCacheDiscordRequestAsync(request)) return;
         await connection.SendTcpCommand($"showchargen {request.RequestId} {DiscordBot.Instance.DetailedUserSettings.First(x => x.DiscordUserId == context.User.Id).MudAccountId} {which}");
     }
 
-    private static async Task HandleMudResponse(string text, DiscordCommandInvocation context)
+    internal static async Task HandleMudResponse(string text, Func<string, Task> respondPrivatelyAsync)
     {
         StringStack ss = new(text);
         switch (ss.Pop())
         {
             case "nosuchchargen":
                 long id = long.Parse(ss.Pop());
-				await context.RespondPrivatelyAsync($"There is no character application with an ID of **{id}**.");
+				await respondPrivatelyAsync($"There is no character application with an ID of **{id}**.");
+                return;
+            case "chargenapprovalerror":
+                id = long.Parse(ss.Pop());
+                await respondPrivatelyAsync($"Cannot view character application #{id}. {ss.RemainingArgument}");
                 return;
             case "chargeninfo":
                 id = long.Parse(ss.Pop());
                 string message = ss.RemainingArgument;
-				await context.RespondPrivatelyAsync($"Character Application #{id}");
+				await respondPrivatelyAsync($"Character Application #{id}");
                 foreach (string split in message.SplitStringsForDiscord())
                 {
-					await context.RespondPrivatelyAsync($"```{split}```");
+					await respondPrivatelyAsync($"```\n{split}\n```");
                 }
                 return;
         }

@@ -6,15 +6,32 @@ using DSharpPlus.CommandsNext.Attributes;
 using DSharpPlus.SlashCommands;
 using Discord_Bot.Modules;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
+using System.Threading.Tasks;
 
 namespace MudSharp_Unit_Tests;
 
 [TestClass]
 public class DiscordCommandParityTests
 {
+	[TestMethod]
+	public async Task ShowChargen_PermissionDenied_ReturnsPrivateResponse()
+	{
+		var replies = new List<string>();
+		await ShowChargen.HandleMudResponse("chargenapprovalerror 42 You are not authorised to review this application.", reply =>
+		{
+			replies.Add(reply);
+			return Task.CompletedTask;
+		});
+
+		CollectionAssert.AreEqual(
+			new[] { "Cannot view character application #42. You are not authorised to review this application." },
+			replies);
+	}
+
 	[TestMethod]
 	public void EverySlashCommandResolvesViaCommandsNextAndExistingAliasStillWorks()
 	{

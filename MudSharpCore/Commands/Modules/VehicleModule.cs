@@ -86,7 +86,7 @@ Inside a room-scale vehicle, move to the compartment containing the desired slot
 		var vehicle = item?.GetItemType<IVehicleExterior>()?.Vehicle;
 		if (vehicle is null)
 		{
-			vehicle = DockedVehiclesAt(actor).GetByIdOrName(vehicleSelector);
+			vehicle = FindDockedVehicle(actor, vehicleSelector);
 			if (vehicle is not null)
 			{
 				item = null;
@@ -209,6 +209,14 @@ Inside a room-scale vehicle, move to the compartment containing the desired slot
 		{
 			actor.OutputHandler.Send($"You disembark from {vehicle.Name.ColourName()}.");
 		}
+	}
+
+	private static IVehicle FindDockedVehicle(ICharacter actor, string selector)
+	{
+		var docked = DockedVehiclesAt(actor);
+		return docked.GetByIdOrName(selector) ??
+		       docked.SelectNotNull(x => x.ExteriorItem)
+			       .GetFromItemListByKeyword(selector, actor)?.GetItemType<IVehicleExterior>()?.Vehicle;
 	}
 
 	private static IReadOnlyList<IVehicle> DockedVehiclesAt(ICharacter actor)

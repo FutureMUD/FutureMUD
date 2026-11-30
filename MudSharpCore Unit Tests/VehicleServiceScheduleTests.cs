@@ -4,6 +4,9 @@ using System;
 using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using MudSharp.Character;
+using MudSharp.Commands.Modules;
+using MudSharp.Construction;
 using MudSharp.Framework;
 using MudSharp.Framework.Save;
 using MudSharp.TimeAndDate;
@@ -97,6 +100,26 @@ public class VehicleServiceScheduleTests
 
 		Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
 			new VehicleServiceSchedule(DateTimeAt(12, 30), recurrence));
+	}
+
+	[TestMethod]
+	public void TryParseServiceSchedule_NeverAndUnclockedRoom_ReturnActionableErrors()
+	{
+		var room = new Mock<IRoom>();
+		var actor = new Mock<ICharacter>();
+		actor.SetupGet(x => x.Location).Returns(room.Object);
+		room.SetupGet(x => x.Calendars).Returns([_calendar]);
+		room.SetupGet(x => x.Clocks).Returns([_clock]);
+		Assert.IsFalse(VehicleModule.TryParseServiceSchedule(actor.Object, "never", "every hour",
+			out _, out _, out var error));
+		StringAssert.Contains(error, "dated departure");
+		Assert.IsTrue(VehicleModule.TryParseServiceSchedule(actor.Object, "now", "every hour",
+			out _, out _, out error), error);
+
+		room.SetupGet(x => x.Clocks).Returns([]);
+		Assert.IsFalse(VehicleModule.TryParseServiceSchedule(actor.Object, "now", "every hour",
+			out _, out _, out error));
+		StringAssert.Contains(error, "calendar and clock");
 	}
 
 	private RecurringInterval Hourly()

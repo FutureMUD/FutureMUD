@@ -239,6 +239,8 @@ Persistent hitch links are loaded after vehicles, world items, and NPCs are avai
 
 ## Creation Flow
 
+For an in-game walkthrough from hull and crew through platform bindings and a return timetable, see [Vehicles, routes and scheduled transit](../Builder%20Guides/Vehicles_Routes_and_Scheduled_Transit_Builder_Guide.md).
+
 Builder flow:
 
 1. `vehicleproto new <name>`
@@ -650,6 +652,8 @@ An exit target reaches the nearest point in its authored portal band and stops. 
 
 ## Persistent RoomScale Interiors
 
+`vehicleproto set compartment description <id> <text>` authors the prose used when the factory generates a hosted room from that compartment. The text is copied into later revisions and visible in `vehicleproto show`. Template-backed interiors use their authored overlay text; rooms already created keep their own descriptions.
+
 The compartment prototype is the RoomScale interior blueprint. It stores interior terrain, exposure, atmosphere behavior, and the existing compartment description. Explicit compartment-link prototypes generate normal internal exits. Every live compartment stores the id of its persistent hosted `Cell`; the cell stores its vehicle host identity.
 
 The factory creates hosted cells and internal links once. It first durably links the canonical vehicle record to its exterior component, so an interrupted factory run leaves a visible partial vehicle rather than an anonymous exterior item. Reboot loads existing hosted cells and restores a null item-side exterior link from the canonical vehicle record; it reports conflicting exterior links rather than silently stealing them. Missing hosted cells are reported as boot warnings and by `vehicle audit <vehicle> interior`. Normal load never invents a replacement. `vehicle recover <vehicle> interior fix` first relinks the uniquely persisted cell whose hosted-compartment ownership matches the live compartment. If that cell exists but is not loaded or is claimed elsewhere, recovery fails closed instead of creating a duplicate. Only when no persisted hosted cell exists may recovery create a replacement, and only when the affected live compartment has no recorded occupants or contents; an occupied missing interior must be restored from backup. A missing or destroyed exterior stops movement but preserves interiors and their contents.
@@ -723,7 +727,13 @@ Journey states are `Scheduled`, `Boarding`, `Held`, `Departing`, `EnRoute`, `Dwe
 
 Active journeys pin their revision and never silently reroute. A topology change invalidates dependent drafts and makes approved services fail closed until revalidated. Missed departures during downtime are not backfilled; the scheduler creates the next future recurrence. An interrupted active journey resumes at its durable coordinate and adds the offline duration to accumulated delay.
 
+The service builder requires a local calendar and clock and a dated reference departure. The generic date sentinel `never` has no recurrence anchor. A disabled service is the supported way to suspend the timetable.
+
 ## Docking And Transit UX
+
+The scheduler consumes a due occurrence and skips creating a journey if the assigned vehicle is already on any active journey, including one belonging to another service. A hold before the first successful boarding retries opening the origin platform and starts the configured boarding window on success. A hold after passengers had their window retries departure. Durable journey events preserve that distinction across restart.
+
+At an open platform docking, `embark` and `vehiclestatus` accept the vehicle name, ID or normal exterior item keyword selector, including numbered selectors when more than one train is present. Occupied places compare recorded slot occupants with the sum of slot capacities. Unassigned people walking through a hosted room are outside that count.
 
 Docking is represented by transient exits, not duplicate vehicle items. An ordinary-cell RoomScale vehicle docks between its exterior cell and mapped compartments. A scheduled train within its stop tolerance docks from authored platform cells directly into mapped compartments. Links exist only while the vehicle is stationary, boarding is open, and the access point is usable.
 

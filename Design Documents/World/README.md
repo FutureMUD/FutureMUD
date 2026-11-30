@@ -9,6 +9,7 @@ Start with the master guides below. Outstanding designs are requirements or prop
 - [Room Layer System Primer](Room_Layer_System_Primer.md)
 - [FutureMUD Celestial System Overview](Celestial_System_Overview.md)
 - [Vehicle System](Vehicle_System.md)
+- [Vehicles, routes and scheduled transit builder guide](../Builder%20Guides/Vehicles_Routes_and_Scheduled_Transit_Builder_Guide.md)
 
 ## System contracts and guides
 

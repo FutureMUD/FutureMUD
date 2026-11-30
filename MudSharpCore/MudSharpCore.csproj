@@ -10,9 +10,9 @@
 	<Product>FutureMUD</Product>
 	<ApplicationIcon>FM Logo.ico</ApplicationIcon>
 	<AssemblyName>MudSharp</AssemblyName>
-	<Version>2.19.1</Version>
-	<AssemblyVersion>2.19.1</AssemblyVersion>
-	<FileVersion>2.19.1</FileVersion>
+	<Version>2.19.2</Version>
+	<AssemblyVersion>2.19.2</AssemblyVersion>
+	<FileVersion>2.19.2</FileVersion>
   </PropertyGroup>
 
 	<PropertyGroup>

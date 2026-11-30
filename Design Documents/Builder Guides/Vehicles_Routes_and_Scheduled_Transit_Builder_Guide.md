@@ -1,14 +1,14 @@
 ---
 slug: vehicles-routes-and-scheduled-transit
 category: World building
-summary: Build a crew-rowed ferry and a two-stop passenger railway. Choose a vehicle scale, author places aboard, lay out track and platforms, and run a recurring service.
+summary: Build a bicycle, petrol motorbike, horse-drawn cart, electric car, crew-rowed ferry and scheduled train. Match the seats, propulsion and route to each journey.
 ---
 
 # Vehicles, routes and scheduled transit
 
 A ferryman can wait for a late passenger, ask for another pair of hands and choose when to push off. A station passenger expects to find a departure time, enter a carriage and step onto the right platform at the far end. Both journeys use a real vehicle. The difference is who directs its movement, where its passengers physically are, and what makes a departure possible.
 
-Start with [the vehicle](#what-you-are-building), [the ground it travels over](#rooms-track-and-platforms) and [the timetable](#routes-services-and-journeys). Then [build the Reedbank ferry](#the-crew-operated-reedbank-ferry) or [build the two-stop train](#the-two-stop-scheduled-train).
+Start with [the vehicle](#what-you-are-building), [the ground it travels over](#rooms-track-and-platforms) and [the timetable](#routes-services-and-journeys). For ordinary roads, try the [bicycle](#a-couriers-bicycle), [petrol motorbike](#a-petrol-motorbike), [horse-drawn cart](#a-horse-drawn-market-cart) or [electric car](#an-electric-city-car). The [Reedbank ferry](#the-crew-operated-reedbank-ferry) adds a working crew and the [two-stop train](#the-two-stop-scheduled-train) adds a walkable interior and timetable.
 
 ## What you are building
 
@@ -18,8 +18,8 @@ The **exterior** is the item people see and target. Give it a distinctive noun, 
 
 | Scale | What a passenger experiences | When to use it |
 | --- | --- | --- |
-| ItemScale | They occupy a place on a visible item in the outside room. | A bicycle, surfboard or small rowboat. |
-| RoomContainer | They occupy a named seat, thwart or station. The compartments organise places and equipment. Occupants still share the exterior room and layer. | A ferry whose crew and passengers should see the same river and each other. |
+| ItemScale | They occupy a place on a visible item in the outside room. | The saddle of a bicycle or motorbike, or the driver's bench on a cart. |
+| RoomContainer | They occupy a named seat, thwart or station. The compartments organise places and equipment. Occupants still share the exterior room and layer. | An enclosed car with passenger doors and seats, or a ferry whose crew and passengers see the same river. |
 | RoomScale | Each hosted compartment is a persistent room. People can walk between compartments and leave things aboard. The exterior moves while these rooms keep their identities. | A train where passengers can sit in the carriage while the driver works in a different room. |
 
 A **slot** names a role and its capacity. A passenger bench with capacity eight is one slot definition with eight places. A **station** ties controls to a driver slot. The first station becomes primary. The eligible driver who boards it can gain control automatically. `releasecontrol` and `vehiclecontrol` support a handover. A **crew** slot can contribute propulsion if the prototype enables that setting. Merely naming a seat “rower” gives it no such ability.
@@ -51,6 +51,108 @@ In **automatic** mode, an automatic-capable powered Route profile supplies the d
 A controller can also use a RouteRoom without a timetable. `drive forward 100m` advances along the positive direction; `drive to <landmark>` approaches a named point; `drive stop` ends the movement. `drive route <approved-route>` follows the compiled steps, including authored portal traversals. Use this for a charter, a works train or a crew learning the line.
 
 The reference time and recurrence use the game clock. At the due occurrence the journey opens boarding at its origin and waits the origin dwell before attempting to move. Dwell, retry, maximum hold and the travel time calculated from metres per second are elapsed durations. On an accelerated clock, a timetable spaced at half-hour game intervals can leave much less than thirty real minutes between trains. Allow for boarding, both directions of travel and a turnaround margin. [Clocks and calendars](Time_Skies_and_Weather_Builder_Guide.md)
+
+## Small vehicles on ordinary roads
+
+Choose two adjoining street rooms with an exit wide enough for the exterior. Each example below starts a fresh vehicle prototype and uses ordinary directional travel. Prepare a separate, approved exterior item for each design. The item's noun is the word a rider will use in commands, such as `bicycle` or `cart`. Set its weight carefully, especially for the cart, whose team must move the loaded vehicle.
+
+As you build, use `vehicleproto show <prototype-id>` to read back the numbered parts. In the examples, `<road>` is **this vehicle's room-exit movement profile ID**. A propulsion row such as `<pedals>`, a compartment and a slot each have their own ID. When you finish each design, submit it with `vehicleproto submit <comment>`, have a reviewer use `vehicleproto approve <prototype-id> <comment>`, then stand where the vehicle belongs and use `vehicleproto create <prototype-id>`. This makes the exterior and its built-in fittings. Supply any removable engine, battery or hitch gear separately.
+
+### A courier's bicycle
+
+Give the exterior the noun `bicycle` and describe the chain, pedals and narrow saddle. The saddle holds one rider. Making it the driver slot puts the person paying the stamina cost in control of the handlebars.
+
+```text
+vehicleproto new Courier Bicycle
+vehicleproto set scale itemscale
+vehicleproto set exterior <bicycle-item-proto>
+vehicleproto set barrierexposure exposed
+vehicleproto set compartment add Frame
+vehicleproto set slot add <frame> driver 1 Saddle
+vehicleproto set station add <saddle> Handlebars
+vehicleproto set movement room
+vehicleproto set movement propulsion add <road> riderpowered
+vehicleproto set movement propulsion multiplier <pedals> 0.85
+vehicleproto set movement propulsion terrain <pedals> <paved-street-terrain-id> 0.60
+```
+
+The default pedalling calculation uses the departure terrain's stamina cost, the rider's encumbrance and the bicycle's multiplier. The exact terrain setting replaces the general multiplier, so on paving the rider pays 60% of the terrain-and-load cost. A heavier courier spends more stamina on the same street. The exposed setting lets damaging exit barriers reach the rider. At the kerb, use `embark bicycle saddle`, then `drive east`. The rider spends stamina when the bicycle sets off. After arrival, `disembark` leaves it in the street.
+
+### A petrol motorbike
+
+The rider still sits astride an ItemScale exterior. Here the engine supplies the effort, and a pillion passenger can travel without taking control. Use `motorbike` for the exterior noun.
+
+```text
+vehicleproto new Dispatch Motorbike
+vehicleproto set scale itemscale
+vehicleproto set exterior <motorbike-item-proto>
+vehicleproto set barrierexposure exposed
+vehicleproto set compartment add Frame
+vehicleproto set slot add <frame> driver 1 Saddle
+vehicleproto set slot add <frame> passenger 1 Pillion
+vehicleproto set station add <saddle> Handlebars
+vehicleproto set movement room
+vehicleproto set movement enginepower <road> 12000
+vehicleproto set movement propulsion add <road> engine
+vehicleproto set installpoint add none engine propulsion true Cradle
+vehicleproto set movement role <road> propulsion
+```
+
+**Build the removable engine.** Give a holdable item the noun `engine` and attach three approved components. Their settings do different jobs.
+
+| Component | Settings for the dispatch bike |
+| --- | --- |
+| Vehicle Installable | Start with `comp edit new vehicle installable`. Set `comp set mount engine` and `comp set role propulsion`. These match the cradle's mount type and required role. |
+| Combustion Engine | Start with `comp edit new combustion engine`. Use `comp set formfactor engine`, `comp set output 15000` and `comp set fuel <petrol-liquid-id> 2 litres`. The motor supplies up to 15,000 mechanical watts against a 12,000-watt minimum and burns two litres per running hour. |
+| Liquid Container | Use a petrol tank component sized for the bike, for example eight litres. Fit it to the engine item itself so the combustion component can draw from it. |
+
+Submit and review the components and engine item through the [item authoring workflow](Item_Authoring_Guidelines.md). At the workshop, hold the finished engine, open the tank and petrol can if fitted with closures, then use `fill engine can`, `switch engine on` and `install engine motorbike cradle`. The rider uses `embark motorbike saddle`, a companion uses `embark motorbike pillion`, and the rider uses `drive east`. A full petrol can in somebody's inventory cannot feed a dry tank. Fuel burns while the engine is running even at a standstill, so use `switch engine@motorbike off` when parked.
+
+### A horse-drawn market cart
+
+The driver holds the reins from the box. The horse remains a character in the street, hitched to the cart. Make a `cart` exterior and a separate item with the noun `yoke`. For the latter, use a HitchGear component with the Yoke role. On a new `comp edit new hitchgear` component, `comp set role yoke` enables that role. Fit the approved component to the yoke item.
+
+```text
+vehicleproto new Market Garden Cart
+vehicleproto set scale itemscale
+vehicleproto set exterior <cart-item-proto>
+vehicleproto set compartment add Cart Bed
+vehicleproto set slot add <cart-bed> driver 1 Box
+vehicleproto set station add <box> Reins
+vehicleproto set movement room
+vehicleproto set movement propulsion add <road> externallypulled
+vehicleproto set tow add none yoke towed 600000 pull 6 Shafts
+```
+
+The shafts accept an incoming hitch of type `yoke`. The number `600000` is the point's maximum towed weight in engine base weight units. The separate `pull 6` multiplies the team's drag capacity at that point. Size the cart and its usual load against the animals your market gardeners actually keep. For working freight, make a dedicated item with a Container component and add it before approval with `vehicleproto set cargo add <cart-bed> none <crate-item-proto> Produce Crate`.
+
+Bring the horse, cart and physical yoke together. A driver with authority over the horse holds the yoke and uses `hitch horse shafts@cart with yoke`, then `embark cart box` and `drive east`. The horse walks through the exit with the cart and its occupants. If a laden cart stays put, check the horse's ability to use the exit, the weight it can draw, and the driver's authority over it. Consent to attach a hitch alone does not give the driver control of the team. At the market, use `disembark` and `unhitch horse` before leading it away.
+
+### An electric city car
+
+Choose **RoomContainer** for a car whose occupants sit inside while it remains an item in the street. The cabin organises its driver and passenger seats. Opening the door lets people board those seats, and closing it readies the car for travel. Everyone moves with the exterior and shares its world room and layer. Use RoomScale when the design needs a cabin people can walk around as a separate room.
+
+Prepare an exterior with the noun `car` and a dedicated door item with the noun `door`. Worlds with the optional vehicle catalogue can use its **Electric City Car** and matching drive module. To build a compatible car of your own:
+
+```text
+vehicleproto new Port Electric Car
+vehicleproto set scale roomcontainer
+vehicleproto set exterior <car-item-proto>
+vehicleproto set compartment add Cabin
+vehicleproto set slot add <cabin> driver 1 Driver Seat
+vehicleproto set slot add <cabin> passenger 3 Passenger Seats
+vehicleproto set station add <driver-slot> Steering Wheel
+vehicleproto set access add <cabin> door <door-item-proto> Door
+vehicleproto set installpoint add none electric_drive propulsion true Bay
+vehicleproto set movement room
+vehicleproto set movement enginepower <road> 41400
+vehicleproto set movement propulsion add <road> engine
+vehicleproto set movement role <road> propulsion
+```
+
+**Choose the drive and its supply.** The catalogue's sealed electric vehicle drive module has a Vehicle Installable component with mount `electric_drive` and role `propulsion`, an Electric Engine of the same form factor, and a `BatteryPowered_1xCarBattery` component on the module. It takes one charged car battery. For a custom module, use `comp edit new electric engine` and set `formfactor electric_drive`, mechanical `output` in watts and continuous electrical `wattage` with `comp set`. Give it a player-operated switch and parent-item power for the battery arrangement. Match the bay and installable component as on the motorbike. The catalogue module draws 90,000 electrical watts while running and provides up to 180,000 mechanical watts. The car checks the available mechanical output against its 41,400-watt minimum.
+
+At the garage, hold the drive module, open its battery compartment if needed, use `put battery module` and close the compartment. Use `switch module on` and `install module car bay`. At the kerb, `open door@car` opens this car's door. The driver uses `embark car driver via door` and each passenger uses `embark car passenger via door`. Close it with `close door@car` and use `drive east`. At the destination, open the door and `disembark`. Switch off the parked module to conserve its charge. An installed module with a flat battery can fill the bay while supplying no propulsion. The driver's `vehiclepropulsion` readout helps distinguish that from an open door.
 
 ## The crew-operated Reedbank ferry
 

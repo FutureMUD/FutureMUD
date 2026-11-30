@@ -30,8 +30,8 @@ public record CachedDiscordRequest()
     }
 
     public ulong RequestId { get; private init; } = NextId;
-    public CommandContext Context { get; init; }
-    public Func<string, CommandContext, Task> OnResponseAction { get; init; }
+    internal DiscordCommandInvocation Context { get; init; }
+    internal Func<string, DiscordCommandInvocation, Task> OnResponseAction { get; init; }
 }
 
 public sealed class CachedDiscordRequestCache : ConcurrentDictionary<ulong, CachedDiscordRequest>
@@ -54,7 +54,7 @@ public sealed class CachedDiscordRequestCache : ConcurrentDictionary<ulong, Cach
 		{
 			if (pair.Value.IsExpired(DateTime.UtcNow) && TryRemove(pair.Key, out var expired))
 			{
-				await DiscordBot.SendPrivateCommandResponseAsync(expired.Context,
+				await expired.Context.RespondPrivatelyAsync(
 					"The game server did not respond in time. Check the relevant game state before retrying.");
 			}
 		}
@@ -66,7 +66,7 @@ public sealed class CachedDiscordRequestCache : ConcurrentDictionary<ulong, Cach
 		{
 			if (TryRemove(pair.Key, out var pending))
 			{
-				await DiscordBot.SendPrivateCommandResponseAsync(pending.Context, reason);
+				await pending.Context.RespondPrivatelyAsync(reason);
 			}
 		}
 	}

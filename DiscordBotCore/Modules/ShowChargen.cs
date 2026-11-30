@@ -13,7 +13,10 @@ namespace Discord_Bot.Modules;
 public class ShowChargen : BaseCommandModule
 {
     [Command("showchargen")]
-    public async Task ShowChargenAsync(CommandContext context, string which)
+    public Task ShowChargenAsync(CommandContext context, string which) =>
+        ShowChargenAsync(new DiscordCommandInvocation(context), which);
+
+    internal static async Task ShowChargenAsync(DiscordCommandInvocation context, string which)
     {
         if (!DiscordBot.Instance.IsAuthorisedUser(context.User))
         {
@@ -39,7 +42,7 @@ public class ShowChargen : BaseCommandModule
             return;
         }
 
-        await context.Message.CreateReactionAsync(DiscordEmoji.FromUnicode("👌"));
+        await context.AcknowledgeAsync();
         CachedDiscordRequest request = new()
         {
             Context = context,
@@ -49,22 +52,22 @@ public class ShowChargen : BaseCommandModule
         await connection.SendTcpCommand($"showchargen {request.RequestId} {DiscordBot.Instance.DetailedUserSettings.First(x => x.DiscordUserId == context.User.Id).MudAccountId} {which}");
     }
 
-    private async Task HandleMudResponse(string text, CommandContext context)
+    private static async Task HandleMudResponse(string text, DiscordCommandInvocation context)
     {
         StringStack ss = new(text);
         switch (ss.Pop())
         {
             case "nosuchchargen":
                 long id = long.Parse(ss.Pop());
-				await DiscordBot.SendPrivateCommandResponseAsync(context, $"There is no character application with an ID of **{id}**.");
+				await context.RespondPrivatelyAsync($"There is no character application with an ID of **{id}**.");
                 return;
             case "chargeninfo":
                 id = long.Parse(ss.Pop());
                 string message = ss.RemainingArgument;
-				await DiscordBot.SendPrivateCommandResponseAsync(context, $"Character Application #{id}");
+				await context.RespondPrivatelyAsync($"Character Application #{id}");
                 foreach (string split in message.SplitStringsForDiscord())
                 {
-					await DiscordBot.SendPrivateCommandResponseAsync(context, $"```{split}```");
+					await context.RespondPrivatelyAsync($"```{split}```");
                 }
                 return;
         }

@@ -13,7 +13,10 @@ public class Who : BaseCommandModule
 {
     [Command("who")]
     [Aliases("whom", "whomst", "whomsoever", "hu", "hwo")]
-    public async Task WhoAsync(CommandContext context)
+    public Task WhoAsync(CommandContext context) =>
+        WhoAsync(new DiscordCommandInvocation(context));
+
+    internal static async Task WhoAsync(DiscordCommandInvocation context)
     {
         if (!DiscordBot.Instance.TryGetAuthenticatedConnection(out TcpConnection connection))
         {
@@ -21,7 +24,7 @@ public class Who : BaseCommandModule
             return;
         }
 
-        await context.Message.CreateReactionAsync(DiscordEmoji.FromUnicode("👌"));
+        await context.AcknowledgeAsync();
         CachedDiscordRequest request = new()
         {
             Context = context,
@@ -31,7 +34,7 @@ public class Who : BaseCommandModule
         await connection.SendTcpCommand($"who {request.RequestId}");
     }
 
-    private async Task HandleMudResponse(string text, CommandContext context)
+    private static async Task HandleMudResponse(string text, DiscordCommandInvocation context)
     {
         await context.RespondAsync($"{context.User.Mention}\n```{text}```");
     }

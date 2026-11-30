@@ -30,4 +30,9 @@
 	<ProjectReference Include="..\FutureMUDLibrary\FutureMUDLibrary.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+	<EmbeddedResource Include="Assets\spleen-8x16.hex" LogicalName="DiscordMapFont" />
+	<None Update="Assets\Spleen-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

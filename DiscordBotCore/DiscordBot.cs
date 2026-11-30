@@ -187,7 +187,7 @@ public partial class DiscordBot
             return true;
         }
 
-        await SendPrivateCommandResponseAsync(request.Context,
+        await request.Context.RespondPrivatelyAsync(
             "There are too many outstanding bot requests. Please try again shortly.");
         return false;
     }
@@ -231,6 +231,7 @@ public partial class DiscordBot
         });
 
         _commands.RegisterCommands(Assembly.GetExecutingAssembly());
+        Modules.RemoteDiscordCommands.RegisterPrefixCommands(_commands);
         _slashCommands = _client.UseSlashCommands(new SlashCommandsConfiguration
         {
             Services = _services

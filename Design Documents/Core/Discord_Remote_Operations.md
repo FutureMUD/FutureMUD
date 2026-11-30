@@ -8,21 +8,31 @@ Deploy the updated bot before the updated engine. The bot accepts legacy engine 
 
 Run the normal engine database upgrade. The original Discord migration creates `DiscordAccountLinks`, `DiscordHooks`, `DiscordIntegrationSettings` and `DiscordRemoteInvocations`. Migration `20261125040236_AddDiscordEconomyRiskDigest` adds each recipient’s subscription and last observed incidents to their account link. Existing and new links start opted out. The engine owns these records. The bot keeps a local `accountlinks.data` mirror for legacy commands.
 
-Configure the Discord application with the bot and application-command installation permissions. The bot registers `/game`, `/account`, `/admin`, `/justice`, `/npc`, `/storyteller`, `/economy` and `/hooks`. Set the engine’s `UseDiscordBot` configuration to true to enable the bridge. Each privileged request checks the linked MUD account’s current authority.
+Configure the Discord application with the bot and application-command installation permissions. The bot registers the standalone commands and the `/game`, `/account`, `/admin`, `/justice`, `/npc`, `/storyteller`, `/economy` and `/hooks` groups. All of these commands also accept the configured message prefix or a bot mention. Set the engine’s `UseDiscordBot` configuration to true to enable the bridge. Each privileged request checks the linked MUD account’s current authority.
 
 Bot settings include explicit installation-owner Discord IDs for bot administration. Protect the bot token and shared bridge secret. Bind the listener to loopback for same-host deployment; explicitly select a private interface/protected transport when deploying across hosts. Existing engine connection/authentication settings remain implementor-restricted.
 
 ## Account ownership and privacy
 
-Use the existing prefix register command while an account character is connected. The account holder must accept the in-game proposal. Acceptance persists the authoritative engine binding before the bot acknowledges it. Existing bot-only links must repeat ownership proof to acquire an engine binding; knowing an account name is insufficient.
+While logged into a character on the game, use `/register account:YourAccount` or `!register YourAccount` and accept the in-game proposal. Acceptance persists the authoritative engine binding before the bot acknowledges it. Repeat this step if you linked on an older release that stored links only in the bot. Check the engine binding with `/account linkstatus` or `!account linkstatus`. Examples use `!` for the configured prefix.
 
 There is one Discord user per linked account and one linked account per Discord user in a game database. Unlink before changing accounts. Suspended accounts cannot use linked remote operations.
 
-Account slash commands show link status, resource balances, application status, current draft options and notification preferences. They scope data to the verified account. Draft options use read-only stage providers against the actual owned application; they never instantiate a selection screen or advance the draft. Free-text stages and non-persisted intermediate screen progress require continuing in game.
+Account commands show link status, resource balances, application status, current draft options and notification preferences. They scope data to the verified account. Draft options use read-only stage providers against the actual owned application; they never instantiate a selection screen or advance the draft. Free-text stages and non-persisted intermediate screen progress require continuing in game.
 
 Application decisions and staff messages can be delivered privately when the account opts in with account notifications. Delivery failure never falls back to a public channel. Unlinking revokes pending account confirmations and future account notifications.
 
-Slash results are ephemeral. Sensitive prefix responses use direct messages and fail closed when DMs cannot be delivered. Output is bounded and mentions are neutralised. Do not publish account notes, applications, locations or detailed economy custody to general channels.
+Slash results are ephemeral. Expanded prefix commands and sensitive compatibility responses use direct messages. The bot keeps those results private when it cannot deliver a DM. Use `/help` or `!help` for the account and authorisation walkthrough. For prefix syntax, type a group by itself, such as `!economy`. Supply option values in order or by name, such as `!justice status page:2` or `!justice status jurisdiction:"North Court" page:2`. For `hooks run`, put the hook arguments last to pass them through with their quotes intact.
+
+## Bot administrator access and MUD rank
+
+An installation owner can grant bot administrator access with `/authorise user:@StaffMember` or `!authorise @StaffMember`. This adds that Discord ID to `AdminUsers` in this bot’s `settings.json`. The owner is identified by `OwnerUserIds`. When that list is empty, the first entry in `AdminUsers` is the owner. Each bot installation has its own list.
+
+To use `/map room:123` or `!map 123`, the Discord user must be on that bot’s administrator list and have an active, verified MUD account ranked JuniorAdmin or higher. Re-register and accept in game if the bot already knows your account but the engine has no verified link. Other compatibility staff commands also use the bot administrator list and check the MUD rank required by their operation.
+
+The bot returns the staff map as one PNG, with fixed-width glyphs, ANSI foreground colours and a black background. Slash requests get an ephemeral attachment, and prefix requests get a DM. With an older engine the bot can still draw the plain-text map it receives. Update the engine as well to get the terrain and marker colours.
+
+The expanded staff commands get their authority directly from the linked MUD account’s current rank. Each command enforces its required rank and context. Bot-access revocation also checks installation ownership. The server’s Discord roles and the user’s appearance in the command picker do not grant MUD authority.
 
 ## Publishing public information
 
@@ -54,7 +64,7 @@ The additional staff actions provide application queues, bounded account search,
 
 Guide can inspect the permitted application queue. Account search/notes/resources start at JuniorAdmin, with resource-specific award rules retained. Ban/unban/maintenance require SeniorAdmin; connection reports require HighAdmin. Bot-access revocation additionally requires installation-owner policy and engine Founder authority. The caller cannot revoke themselves.
 
-Mutating actions use a short-lived confirmation tied to the exact caller, arguments and current target state. Resource changes retain award limits/time checks, balance updates, notes and notifications. Account bans retain self/hierarchy checks, suspension, notes and active-session closure. Maintenance requests set an explicit flag/value rather than blindly toggling it.
+Mutating actions use a short-lived confirmation tied to the exact caller, arguments and current target state. Select **Confirm** in the private slash reply or the bot’s DM for a prefix request. Both forms retain the guild and channel of the original command for the engine’s context checks. Resource changes retain award limits/time checks, balance updates, notes and notifications. Account bans retain self/hierarchy checks, suspension, notes and active-session closure. Maintenance requests set an explicit flag/value rather than blindly toggling it.
 
 Economy commands use IEconomyAnalyticsService directly. Reports/manual snapshots require Admin; configuration changes require HighAdmin. Reports cover summary, aggregate money, detailed holdings, transaction volume, PC income, employment, trends, wealth, risks and snapshot status. Mutations cover manual capture and validated snapshot configuration.
 
@@ -146,7 +156,7 @@ The wire uses FMD2, a big-endian payload length and UTF-8. Frames are limited to
 
 ## Checking an installation
 
-In a permitted Discord channel, try `/game landmarks` before linking an account. Then link a staff account, use `/account linkstatus` to check the binding, and select a jurisdiction with `/justice status`. Slash replies are private. If the command is missing from Discord’s picker, check application-command installation and bot registration. If it appears but reports that the game is unavailable, check `UseDiscordBot` and the authenticated bridge connection.
+In a permitted Discord channel, try `/game landmarks` and `!game landmarks` before linking an account. Then link a staff account, use `/account linkstatus` to check the binding, and select a jurisdiction with `/justice status` or `!justice status`. If a command is missing from Discord’s picker, check application-command installation and bot registration. If it reports that the game is unavailable, check `UseDiscordBot` and the authenticated bridge connection.
 
 If an announcement is missing, check the destination for that event. Account creation uses the bot’s admin announcement channel, justice uses the jurisdiction’s channel, and the economy digest uses the subscriber’s DMs. An unchanged shortfall is silent even when a subscriber reruns `/economy digest enabled:true`. Use `/economy risks` to inspect the current condition.
 

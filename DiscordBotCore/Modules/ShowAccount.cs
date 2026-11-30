@@ -10,7 +10,10 @@ namespace Discord_Bot.Modules;
 public class ShowAccount : BaseCommandModule
 {
     [Command("showaccount")]
-    public async Task ShowAccountAsync(CommandContext context, string which)
+    public Task ShowAccountAsync(CommandContext context, string which) =>
+        ShowAccountAsync(new DiscordCommandInvocation(context), which);
+
+    internal static async Task ShowAccountAsync(DiscordCommandInvocation context, string which)
     {
         if (!DiscordBot.Instance.IsAuthorisedUser(context.User))
         {
@@ -31,7 +34,7 @@ public class ShowAccount : BaseCommandModule
             return;
         }
 
-        await context.Message.CreateReactionAsync(DiscordEmoji.FromUnicode("👌"));
+        await context.AcknowledgeAsync();
         CachedDiscordRequest request = new()
         {
             Context = context,
@@ -41,23 +44,23 @@ public class ShowAccount : BaseCommandModule
         await connection.SendTcpCommand($"showaccount {request.RequestId} {registration.MudAccountId} {which}");
     }
 
-    private async Task HandleMudResponse(string text, CommandContext context)
+    private static async Task HandleMudResponse(string text, DiscordCommandInvocation context)
     {
         StringStack ss = new(text);
         string type = ss.Pop();
 		switch (type)
 		{
 			case "notauthorised":
-				await DiscordBot.SendPrivateCommandResponseAsync(context, "Your linked MUD account is not authorised to use that command.");
+				await context.RespondPrivatelyAsync("Your linked MUD account is not authorised to use that command.");
 				return;
 			case "nosuchaccount":
-				await DiscordBot.SendPrivateCommandResponseAsync(context, $"There is no account with the name or id **{ss.RemainingArgument}**.");
+				await context.RespondPrivatelyAsync($"There is no account with the name or id **{ss.RemainingArgument}**.");
 				return;
             case "accountinfo":
                 string message = ss.RemainingArgument;
                 foreach (string part in message.SplitStringsForDiscord())
                 {
-					await DiscordBot.SendPrivateCommandResponseAsync(context, $"```{part}```");
+					await context.RespondPrivatelyAsync($"```{part}```");
                 }
                 return;
         }

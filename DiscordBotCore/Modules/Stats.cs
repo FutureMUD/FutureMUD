@@ -13,7 +13,10 @@ public class Stats : BaseCommandModule
 {
     [Command("stats")]
     [Aliases("stat")]
-    public async Task StatsAsync(CommandContext context)
+    public Task StatsAsync(CommandContext context) =>
+        StatsAsync(new DiscordCommandInvocation(context));
+
+    internal static async Task StatsAsync(DiscordCommandInvocation context)
     {
         if (!DiscordBot.Instance.TryGetAuthenticatedConnection(out TcpConnection connection))
         {
@@ -21,7 +24,7 @@ public class Stats : BaseCommandModule
             return;
         }
 
-        await context.Message.CreateReactionAsync(DiscordEmoji.FromUnicode("👌"));
+        await context.AcknowledgeAsync();
         CachedDiscordRequest request = new()
         {
             Context = context,
@@ -31,7 +34,7 @@ public class Stats : BaseCommandModule
         await connection.SendTcpCommand($"stats {request.RequestId}");
     }
 
-    private async Task HandleMudResponse(string text, CommandContext context)
+    private static async Task HandleMudResponse(string text, DiscordCommandInvocation context)
     {
         await context.RespondAsync($"{context.User.Mention}\n```{text}```");
     }

@@ -436,16 +436,46 @@ public class Channel : SaveableItem, IChannel
     private readonly List<string> _commandWords = new();
     public IEnumerable<string> CommandWords => _commandWords;
 
+    private IEnumerable<ICharacter> AccountSpeakerCandidates(long accountId)
+    {
+        var tried = new HashSet<long>();
+        foreach (var actors in new[] { Gameworld.Characters, Gameworld.CachedActors })
+        {
+            // A speaker prog can load other characters while evaluating a candidate.
+            var owned = actors.Where(x => x.Account?.Id == accountId).ToList();
+            foreach (var character in owned)
+            {
+                if (tried.Add(character.Id))
+                {
+                    yield return character;
+                }
+            }
+        }
+
+        List<long> offlineIds;
+        using (new FMDB())
+        {
+            offlineIds = FMDB.Context.Characters
+                .Where(x => x.AccountId == accountId && !x.IsArchived && !x.NpcsCharacter.Any() && x.Guest == null)
+                .OrderBy(x => x.Id)
+                .Select(x => x.Id)
+                .ToList();
+        }
+
+        foreach (var id in offlineIds)
+        {
+            if (tried.Add(id) && Gameworld.TryGetCharacter(id, true) is { } character &&
+                character.Account?.Id == accountId)
+            {
+                yield return character;
+            }
+        }
+    }
+
     public bool Send(IAccount account, string message)
     {
-        Gameworld.LoadAllPlayerCharacters();
-        foreach (ICharacter character in Gameworld.Characters.Concat(Gameworld.CachedActors).Distinct())
+        foreach (var character in AccountSpeakerCandidates(account.Id))
         {
-            if (character.Account != account)
-            {
-                continue;
-            }
-
             if (!_channelSpeakerProg.ExecuteBool(false, character))
             {
                 continue;

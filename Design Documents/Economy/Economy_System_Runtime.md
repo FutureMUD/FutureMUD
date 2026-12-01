@@ -140,6 +140,10 @@ An economic zone currently owns or exposes:
 
 Financial periods are not passive records. The zone actively closes the current period, computes shop financial results, rolls revenue forward, prunes retained history, and schedules the next closure.
 
+Checkout posts sales tax to the shop's outstanding balance. Closing reports that tax alongside gross sales and net revenue and assesses any profit tax. Remitting before close therefore leaves the sales tax paid. Historical totals include assessed tax, while held revenue and its ledger reflect actual receipts and withdrawals. Persisted shop summaries and zone totals use the successor period's key. Reports resolve that key to the trading period and retain the configured number of closed periods plus the active one.
+
+An early close ends the current period at the local in-game time and replaces its scheduled listener. On startup the calendar processes an overdue close after shops, transactions and tax rules have loaded.
+
 ### Taxes
 Taxes are zone-owned policy objects rather than global rules.
 

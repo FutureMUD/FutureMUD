@@ -52,6 +52,7 @@ public class CurrencyDescriptionPatternElement : SaveableItem, ICurrencyDescript
                 ShowIfZero = ShowIfZero,
                 CurrencyDivisionId = TargetDivision.Id,
                 CurrencyDescriptionPatternId = parentPattern.Id,
+                Pattern = pattern,
                 PluraliseWord = PluraliseWord,
                 AlternatePattern = AlternatePattern,
                 RoundingMode = (int)Rounding,

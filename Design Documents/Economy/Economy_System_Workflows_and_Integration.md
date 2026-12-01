@@ -3,6 +3,9 @@
 `builderrefs banktype <id|name>` reports loaded accounts using an account type; `builderrefs prog <id|name>` includes concrete bank account closing progs among its stated providers. These partial reports do not enable account-type deletion or replace account/transaction lifecycle checks. Bank/property/auction helper `capabilities` now reports actual supported operations, and helper lists accept page/limit/count/sort/CSV output options. See the [shared builder guide](../Builder%20Guides/Generic_Editable_Item_Builder_Workflows.md).
 
 ## Scope
+
+The [Economic foundations builder guide](../Builder%20Guides/Economic_Foundations_Builder_Guide.md) walks through minting coins, writing display patterns, establishing a fiscal jurisdiction and settling a foreign invoice. Both `currency new` and `currency edit new` create a mint. In the economic zone editor, use `salestax add <name> <type>`, `profittax add <name> <type>` or `hoteltax add <name> <type>`. For VAT and flat sales tax the `tag` option exempts merchandise bearing a selected tag.
+
 This document explains how builders and engine contributors work with the current economy system in practice.
 
 It is written for a mixed audience:

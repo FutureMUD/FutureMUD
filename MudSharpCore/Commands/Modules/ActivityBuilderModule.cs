@@ -677,23 +677,24 @@ The syntax for this command is as follows:
 	#3ez show <which>#0 - views information about an economic zone
 	#3ez show#0 - views information about your currently editing economic zone
 	#3ez set name <name>#0 - renames this economic zone
-	#3ez set currency <currency>#0 - changes the currency used in this zone
-	#3ez set clock <clock>#0 - changes the clock used in this zone
+	#3ez set currency <currency> <multiplier>#0 - changes currency and converts outstanding zone balances
 	#3ez set calendar <calendar>#0 - changes the calendar used in this zone
-	#3ez set interval <type> <amount> <offset>#0 - sets the interval for financial periods
+	#3ez set interval <recurrence>#0 - closes the current period and sets the recurrence, e.g. every month on day 1
 	#3ez set time <time>#0 - sets the reference time for financial periods
-	#3ez set timezone <tz>#0 - sets the reference timezone for this zone
-	#3ez set zone <zone>#0 - sets the physical zone used as a reference for current time
+	#3ez set zone <zone>#0 - takes the reference calendar, clock and local time from this physical zone
 	#3ez set previous <amount>#0 - sets the number of previous financial periods to keep records for
 	#3ez set permitloss#0 - toggles permitting taxable losses
 	#3ez set clan <clan>#0 - assigns a new clan to custody of this economic zone
 	#3ez set clan none#0 - clears clan control of this economic zone
-	#3ez set salestax add <type> <name>#0 - adds a new sales tax
+	#3ez set salestax add <name> <type>#0 - adds a new sales tax
 	#3ez set salestax remove <name>#0 - removes a sales tax
 	#3ez set salestax <which> <...>#0 - edit properties of a particular tax
-	#3ez set profittax add <type> <name>#0 - adds a new profit tax
+	#3ez set profittax add <name> <type>#0 - adds a new profit tax
 	#3ez set profittax remove <name>#0 - removes a profit tax
 	#3ez set profittax <which> <...>#0 - edit properties of a particular tax
+	#3ez set hoteltax add <name> <type>#0 - adds a new hotel tax
+	#3ez set hoteltax remove <name>#0 - removes a hotel tax
+	#3ez set hoteltax <which> <...>#0 - edits a hotel tax
 	#3ez set realty#0 - toggles your current location as a conveyancing/realty location
 	#3ez set jobs#0 - toggles your current location as a job listing and finding location
 	#3ez set forgive <shop> <amount>#0 - forgives a certain amount of owing tax for a shop (excess gives credits)

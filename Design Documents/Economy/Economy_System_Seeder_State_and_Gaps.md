@@ -2,6 +2,8 @@
 
 ## Scope
 
+Existing currencies, coins and fiscal periods keep their stored identities. The period-close correction applies to future assessments. A world operator reconciling older sales-tax balances should compare remittances with shop ledgers before making an adjustment. [Economic foundations builder guide](../Builder%20Guides/Economic_Foundations_Builder_Guide.md)
+
 Lending starts disabled. The `AddLendingContracts` migration and installer blank snapshot create empty product, contract and posting tables. Builders publish products at individual shops and banks. Fixed caps, collateral coverage and manual approval work in worlds with no lending FutureProgs.
 
 System currency pile prototypes can optionally seed a fixed positive, exactly representable starting amount through paired `DefaultCurrency` and `DefaultAmount` definition attributes. This supports authored worldfile cash containers without changing generic pile creation or persisted item reloads; it is prototype configuration, not a builder editing surface.

@@ -134,7 +134,7 @@ Note - the available parameters for the applicability prog are #6Shop#0, #6Gross
     {
         if (command.IsFinished)
         {
-            actor.OutputHandler.Send("What prog do you want to set as the filter prog for this sales tax?");
+            actor.OutputHandler.Send("Which Boolean prog should select the shops subject to this profit tax?");
             return false;
         }
 

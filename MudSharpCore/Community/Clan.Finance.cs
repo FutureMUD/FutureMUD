@@ -589,10 +589,10 @@ public partial class Clan
 				{
 					zone.Name,
 					DescribeAmount(zone.Currency, zone.TotalRevenueHeld),
-					DescribeAmount(zone.Currency, zone.HistoricalRevenues.Where(x => x.Period == zone.CurrentFinancialPeriod).Select(x => x.TotalTaxRevenue).DefaultIfEmpty(0.0M).First()),
-					DescribeAmount(zone.Currency, zone.OutstandingTaxesForShop(null))
+					DescribeAmount(zone.Currency, zone.HistoricalRevenues.LastOrDefault().TotalTaxRevenue),
+					DescribeAmount(zone.Currency, Gameworld.Shops.Where(shop => shop.EconomicZone == zone).Sum(zone.OutstandingTaxesForShop))
 				},
-				new[] { "Zone", "Held Revenue", "Current Revenue", "Shop Taxes" },
+				new[] { "Zone", "Held Revenue", "Last Period Revenue", "Shop Taxes" },
 				actor.Account.LineFormatLength,
 				colour: Telnet.Green,
 				truncatableColumnIndex: 0,

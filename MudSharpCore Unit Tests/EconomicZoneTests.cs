@@ -1,4 +1,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Microsoft.EntityFrameworkCore;
+using MudSharp.Accounts;
+using MudSharp.Database;
 using Moq;
 using MudSharp.Character;
 using MudSharp.Construction;
@@ -8,6 +11,7 @@ using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
 using MudSharp.Framework;
 using MudSharp.Framework.Save;
+using MudSharp.FutureProg;
 using MudSharp.PerceptionEngine;
 using MudSharp.TimeAndDate.Date;
 using MudSharp.TimeAndDate.Intervals;
@@ -31,7 +35,138 @@ namespace MudSharp_Unit_Tests;
 public class EconomicZoneTests
 {
 	[TestMethod]
-	public void BuildingCommandCalendar_AcceptRebuildsFinancialPeriodsWithoutThrowing()
+	public void CurrencyEditNew_CreatesMintAndStoresReorderedDisplayElements()
+	{
+		using var database = new InMemoryDatabaseTestScope();
+		var world = CreateGameworld(new Mock<ISaveManager>(), out _, out _, out _);
+		var actor = CreateActor(world.Object, out _, out _);
+		actor.Setup(x => x.IsAdministrator(PermissionLevel.SeniorAdmin)).Returns(true);
+		world.SetupGet(x => x.AlwaysTrueProg).Returns(Mock.Of<MudSharp.FutureProg.IFutureProg>(x => x.Id == 1));
+		world.SetupGet(x => x.FutureProgs).Returns(new All<MudSharp.FutureProg.IFutureProg>());
+		var mintedCurrencies = new All<ICurrency>();
+		world.SetupGet(x => x.Currencies).Returns(mintedCurrencies);
+		world.Setup(x => x.Add(It.IsAny<ICurrency>())).Callback<ICurrency>(x => mintedCurrencies.Add(x));
+		typeof(MudSharp.Commands.Modules.EconomyModule).GetMethod("Currency", BindingFlags.NonPublic | BindingFlags.Static)!
+			.Invoke(null, new object[] { actor.Object, "currency edit new Alderbridge penny penny" });
+		var currency = world.Object.Currencies.GetByName("Alderbridge");
+		Assert.IsNotNull(currency);
+		Assert.IsTrue(currency.BuildingCommand(actor.Object, new StringStack("adddivision crown 12")));
+		var pattern = currency.PatternDictionary[CurrencyDescriptionPatternType.Long].Single();
+		Assert.IsTrue(pattern.BuildingCommand(actor.Object, new StringStack("addelement crown crown {0} crown")));
+		var crown = pattern.Elements.Single(x => x.TargetDivision.Name == "crown");
+		Assert.AreEqual("{0} crown", database.Context.CurrencyDescriptionPatternElements.Find(crown.Id)!.Pattern);
+		Assert.IsTrue(crown.BuildingCommand(actor.Object, new StringStack("rounding truncate")));
+		Assert.IsTrue(crown.BuildingCommand(actor.Object, new StringStack("order 1")));
+		Assert.IsTrue(pattern.BuildingCommand(actor.Object, new StringStack("natural")));
+		Assert.AreEqual("3 crowns and 6 pennies", pattern.Describe(42m));
+		Assert.AreEqual(2, pattern.Elements.Count());
+	}
+
+	[TestMethod]
+	[DataRow("vat")]
+	[DataRow("flat")]
+	public void SalesTax_TagCommandExemptsSelectedItems(string type)
+	{
+		using var database = new InMemoryDatabaseTestScope();
+		var world = CreateGameworld(new Mock<ISaveManager>(), out var calendar, out _, out _);
+		var zone = CreateEconomicZone(world.Object, calendar);
+		var actor = CreateActor(world.Object, out _, out _);
+		var staple = Mock.Of<ITag>(x => x.Id == 1 && x.Name == "Staple Food");
+		var medicine = Mock.Of<ITag>(x => x.Id == 2 && x.Name == "Medicine");
+		world.SetupGet(x => x.Tags).Returns(new All<ITag> { staple, medicine });
+		var merchandise = new Mock<IMerchandise>();
+		merchandise.SetupGet(x => x.Item.Tags).Returns(new[] { staple });
+
+		Assert.IsTrue(zone.BuildingCommand(actor.Object, new StringStack($"salestax add \"Harbour Duty\" {type}")));
+		var tax = zone.SalesTaxes.Single();
+		Assert.IsTrue(tax.Applies(merchandise.Object, actor.Object));
+		Assert.IsTrue(zone.BuildingCommand(actor.Object, new StringStack("salestax \"Harbour Duty\" tag \"Staple Food\" Medicine")));
+		Assert.IsFalse(tax.Applies(merchandise.Object, actor.Object));
+		Assert.IsTrue(zone.BuildingCommand(actor.Object, new StringStack("salestax \"Harbour Duty\" tag 1")));
+		Assert.IsTrue(tax.Applies(merchandise.Object, actor.Object));
+	}
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void PeriodClose_ReportsSalesTaxOnceAndPreservesRemittance(bool paidBeforeClose)
+	{
+		using var database = new InMemoryDatabaseTestScope(new DbContextOptionsBuilder<FuturemudDatabaseContext>()
+			.UseInMemoryDatabase(Guid.NewGuid().ToString(), options => options.EnableNullChecks(false)).Options);
+		var nextPeriodId = 900L;
+		var saveManager = new Mock<ISaveManager>();
+		saveManager.Setup(x => x.AddInitialisation(It.IsAny<ILateInitialisingItem>()))
+			.Callback<ILateInitialisingItem>(item => ((FinancialPeriod)item).InitialiseWithoutPersistence(++nextPeriodId));
+		var world = CreateGameworld(saveManager, out var calendar, out _, out var listeners);
+		var zone = CreateEconomicZone(world.Object, calendar);
+		database.Context.EconomicZones.Add(new DbEconomicZone { Id = zone.Id, ZoneForTimePurposesId = 1 });
+		var actor = CreateActor(world.Object, out _, out _);
+		Assert.IsTrue(zone.BuildingCommand(actor.Object, new StringStack("previous 1")));
+		var allShops = new Mock<IFutureProg>();
+		allShops.SetupGet(x => x.Id).Returns(3L);
+		allShops.SetupGet(x => x.Name).Returns("AlwaysTrue");
+		allShops.SetupGet(x => x.Public).Returns(true);
+		allShops.SetupGet(x => x.ReturnType).Returns(ProgVariableTypes.Boolean);
+		allShops.Setup(x => x.MatchesParameters(It.IsAny<IEnumerable<ProgVariableTypes>>())).Returns(true);
+		allShops.Setup(x => x.ExecuteBool(false, It.IsAny<object[]>())).Returns(true);
+		world.SetupGet(x => x.FutureProgs).Returns(new All<IFutureProg> { allShops.Object });
+		Assert.IsTrue(zone.BuildingCommand(actor.Object, new StringStack("profittax add Surplus net")));
+		Assert.IsTrue(zone.BuildingCommand(actor.Object, new StringStack("profittax Surplus prog AlwaysTrue")));
+		var tradingPeriod = zone.CurrentFinancialPeriod;
+		var sale = Mock.Of<ITransactionRecord>(x => x.TransactionType == ShopTransactionType.Sale &&
+			x.RealDateTime == tradingPeriod.FinancialPeriodStart && x.PretaxValue == 100m &&
+			x.NetValue == 100m && x.Tax == 5m);
+		var restock = Mock.Of<ITransactionRecord>(x => x.TransactionType == ShopTransactionType.Restock &&
+			x.RealDateTime == tradingPeriod.FinancialPeriodStart && x.NetValue == -40m);
+		var shop = Mock.Of<IShop>(x => x.Id == 7 && x.Name == "Chandlery" &&
+			x.EconomicZone == zone && x.TransactionRecords == new[] { sale, restock });
+		((All<IShop>)world.Object.Shops).Add(shop);
+		zone.ReportSalesTaxCollected(shop, 5m);
+		if (paidBeforeClose)
+		{
+			zone.PayTaxesForShop(shop, 5m);
+		}
+
+		Assert.IsTrue(zone.BuildingCommand(actor.Object, new StringStack("interval every month on day 1")));
+
+		Assert.IsNull(((DateListener)listeners.First()).Payload);
+		Assert.AreEqual(calendar.CurrentDateTime, zone.CurrentFinancialPeriod.FinancialPeriodStartMUD);
+		Assert.IsTrue(zone.CurrentFinancialPeriod.FinancialPeriodStartMUD < zone.CurrentFinancialPeriod.FinancialPeriodEndMUD);
+		Assert.AreEqual("february", zone.CurrentFinancialPeriod.FinancialPeriodEndMUD.Date.Month.Alias);
+		Assert.AreEqual(paidBeforeClose ? 6m : 11m, zone.OutstandingTaxesForShop(shop));
+		Assert.AreEqual(paidBeforeClose ? 5m : 0m, zone.TotalRevenueHeld);
+		var result = zone.FinancialPeriodResultForShop(shop, tradingPeriod);
+		Assert.AreSame(tradingPeriod, result.Period);
+		Assert.AreEqual(100m, result.GrossRevenue);
+		Assert.AreEqual(60m, result.NetRevenue);
+		Assert.AreEqual(5m, result.SalesTax);
+		Assert.AreEqual(6m, result.ProfitsTax);
+		Assert.IsNull(zone.FinancialPeriodResultForShop(shop, zone.CurrentFinancialPeriod));
+		Assert.AreEqual((tradingPeriod, 11m), zone.HistoricalRevenues.Single());
+
+		foreach (FinancialPeriod period in zone.FinancialPeriods)
+		{
+			var row = (MudSharp.Models.FinancialPeriod)period.DatabaseInsert();
+			row.Id = period.Id;
+		}
+		zone.Save();
+		database.Context.SaveChanges();
+		database.Context.ChangeTracker.Clear();
+		var stored = database.Context.EconomicZones.AsNoTracking().Include(x => x.FinancialPeriods)
+			.Include(x => x.ShopFinancialPeriodResults).Include(x => x.EconomicZoneShopTaxes)
+			.Include(x => x.EconomicZoneRevenues).Single();
+		var reloaded = new RuntimeEconomicZone(stored, world.Object);
+		var historicalPeriod = reloaded.HistoricalRevenues.Single();
+		Assert.AreEqual(tradingPeriod.Id, historicalPeriod.Period.Id);
+		Assert.AreEqual(11m, historicalPeriod.TotalTaxRevenue);
+		Assert.AreEqual(100m, reloaded.FinancialPeriodResultForShop(shop, historicalPeriod.Period).GrossRevenue);
+		Assert.AreEqual(paidBeforeClose ? 6m : 11m, reloaded.OutstandingTaxesForShop(shop));
+	}
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void ChangingCalendar_RequiresAcceptanceAndRebuildsFinancialPeriods(bool viaPhysicalZone)
 	{
 		var originalAcceptPhrasing = SetStandardAcceptPhrasingForTests();
 		try
@@ -41,10 +176,19 @@ public class EconomicZoneTests
 			var economicZone = CreateEconomicZone(gameworld.Object, oldCalendar);
 			var originalPeriod = economicZone.CurrentFinancialPeriod;
 			var actor = CreateActor(gameworld.Object, out var outputMessages, out var capturedEffects);
+			var port = new Mock<IZone>();
+			port.SetupGet(x => x.Id).Returns(2);
+			port.SetupGet(x => x.Name).Returns("Port");
+			port.SetupGet(x => x.Calendars).Returns(new[] { newCalendar });
+			port.SetupGet(x => x.Clocks).Returns(new[] { newCalendar.FeedClock });
+			port.Setup(x => x.TimeZone(newCalendar.FeedClock)).Returns(newCalendar.FeedClock.PrimaryTimezone);
+			((All<IZone>)gameworld.Object.Zones).Add(port.Object);
 
-			var result = economicZone.BuildingCommandCalendar(actor.Object, new StringStack("fiscal"));
+			var result = economicZone.BuildingCommand(actor.Object, new StringStack(viaPhysicalZone ? "zone 2" : "calendar fiscal"));
 
 			Assert.IsTrue(result);
+			Assert.AreSame(originalPeriod, economicZone.CurrentFinancialPeriod);
+			Assert.AreEqual(1L, economicZone.ZoneForTimePurposes.Id);
 			var capturedEffect = capturedEffects.SingleOrDefault();
 			Assert.IsNotNull(capturedEffect);
 			StringAssert.Contains(outputMessages.First(), "Warning: Changing the calendar will delete all the existing financial periods");
@@ -53,6 +197,7 @@ public class EconomicZoneTests
 			((Accept)capturedEffect!).Proposal.Accept();
 
 			Assert.AreSame(newCalendar, economicZone.FinancialPeriodReferenceCalendar);
+			Assert.AreEqual(viaPhysicalZone ? 2L : 1L, economicZone.ZoneForTimePurposes.Id);
 			Assert.AreNotSame(originalPeriod, economicZone.CurrentFinancialPeriod);
 			Assert.AreEqual(1, economicZone.FinancialPeriods.Count());
 			Assert.AreSame(economicZone.CurrentFinancialPeriod, economicZone.FinancialPeriods.Single());

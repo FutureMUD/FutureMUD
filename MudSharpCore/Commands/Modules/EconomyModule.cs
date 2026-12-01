@@ -696,7 +696,8 @@ The syntax for editing currencies is as follows:
 
 	#3currency list#0 - lists all of the currencies (see below for filters)
 	#3currency edit <which>#0 - begins editing a currency
-	#3currency edit new <name> <lowest division> <lowest coin>#0 - generates a new coin
+	#3currency new <name> <lowest division> <lowest coin>#0 - creates a currency with its first division and coin
+	#3currency edit new <name> <lowest division> <lowest coin>#0 - also creates a currency and opens it for editing
 	#3currency clone <old> <new>#0 - clones an existing currency to a new one
 	#3currency close#0 - stops editing a currency
 	#3currency show <which>#0 - views information about a currency
@@ -868,7 +869,14 @@ The syntax for editing currencies is as follows:
             return;
         }
 
-        ICurrency currency = actor.Gameworld.Currencies.GetByIdOrName(command.PopSpeech());
+        var selector = command.PopSpeech();
+        if (selector.EqualTo("new") && !command.IsFinished)
+        {
+            CurrencyNew(actor, command);
+            return;
+        }
+
+        ICurrency currency = actor.Gameworld.Currencies.GetByIdOrName(selector);
         if (currency is null)
         {
             actor.OutputHandler.Send("There is no currency like that.");

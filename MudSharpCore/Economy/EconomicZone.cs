@@ -7,6 +7,7 @@ using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
 using MudSharp.Economy.Payment;
 using MudSharp.Economy.Property;
+using MudSharp.Economy.Shops;
 using MudSharp.Economy.Tax;
 using MudSharp.Effects.Concrete;
 using MudSharp.Framework.Revision;
@@ -47,7 +48,12 @@ public class EconomicZone : SaveableItem, IEconomicZone
     public int PreviousFinancialPeriodsToKeep { get; private set; }
     public IZone ZoneForTimePurposes { get; private set; }
     public bool PermitTaxableLosses { get; private set; }
-    public decimal OutstandingTaxesOwed { get; private set; }
+    private IEnumerable<decimal> ShopTaxBalances =>
+        _shopsOutstandingProfitTaxes.Keys.Union(_shopsOutstandingSalesTaxes.Keys).Union(_shopsTaxesInCredit.Keys)
+            .Select(id => _shopsOutstandingProfitTaxes.GetValueOrDefault(id) +
+                          _shopsOutstandingSalesTaxes.GetValueOrDefault(id) - _shopsTaxesInCredit.GetValueOrDefault(id));
+
+    public decimal OutstandingTaxesOwed => ShopTaxBalances.Sum(balance => Math.Max(0M, balance));
     private decimal _totalRevenueHeld;
     public decimal TotalRevenueHeld
     {
@@ -116,7 +122,6 @@ public class EconomicZone : SaveableItem, IEconomicZone
         FinancialPeriodInterval = new RecurringInterval
         { IntervalAmount = 1, Modifier = 0, Type = IntervalType.Yearly };
         TotalRevenueHeld = 0.0M;
-        OutstandingTaxesOwed = 0.0M;
         PermitTaxableLosses = false;
         PreviousFinancialPeriodsToKeep = 50;
         Currency = Gameworld.Currencies.Get(Gameworld.GetStaticLong("DefaultCurrencyID")) ??
@@ -207,7 +212,6 @@ public class EconomicZone : SaveableItem, IEconomicZone
             _financialPeriods.Add(new FinancialPeriod(period, this, gameworld));
         }
 
-        OutstandingTaxesOwed = zone.OutstandingTaxesOwed;
         _totalRevenueHeld = zone.TotalRevenueHeld;
         PreviousFinancialPeriodsToKeep = zone.PreviousFinancialPeriodsToKeep;
         ZoneForTimePurposes = gameworld.Zones.Get(zone.ZoneForTimePurposesId);
@@ -725,7 +729,6 @@ public class EconomicZone : SaveableItem, IEconomicZone
                 new FinancialPeriodResult(newPeriod, grossRevenue, netRevenue, salesTax, profitTax));
         }
 
-        OutstandingTaxesOwed += totalPeriodTax;
         // Bank lending tax is withheld at receipt and already included in held revenue.
         _historicalRevenues.Add((newPeriod, totalPeriodTax + Lending.LoanService.BankTaxWithheld(this, oldPeriodRealStart, oldPeriodRealEnd)));
 		Gameworld.EconomyAnalytics?.NotifyFinancialPeriodClosed(Id, oldPeriod.Id);
@@ -765,45 +768,45 @@ public class EconomicZone : SaveableItem, IEconomicZone
 
     public void ForgiveTaxesForShop(IShop shop, decimal amount = 0.0M)
     {
-        Changed = true;
+        if (amount < 0.0M)
+        {
+            return;
+        }
+
+        if (amount == 0.0M)
+        {
+            amount = Math.Max(0.0M, OutstandingTaxesForShop(shop));
+        }
+
+        amount = Math.Min(amount, Math.Max(0.0M, OutstandingTaxesForShop(shop)));
         if (amount <= 0.0M)
         {
-            _shopsOutstandingSalesTaxes[shop.Id] = 0.0M;
-            _shopsOutstandingProfitTaxes[shop.Id] = 0.0M;
             return;
         }
 
-        if (_shopsOutstandingSalesTaxes[shop.Id] >= amount)
-        {
-            _shopsOutstandingSalesTaxes[shop.Id] -= amount;
-            return;
-        }
+        Changed = true;
 
-        amount -= _shopsOutstandingSalesTaxes[shop.Id];
-        _shopsOutstandingSalesTaxes[shop.Id] = 0.0M;
-
-        if (_shopsOutstandingProfitTaxes[shop.Id] >= amount)
-        {
-            _shopsOutstandingProfitTaxes[shop.Id] -= amount;
-            return;
-        }
-
-        amount -= _shopsOutstandingProfitTaxes[shop.Id];
-        _shopsOutstandingProfitTaxes[shop.Id] = 0.0M;
-
-        if (amount > 0.0M)
-        {
-            _shopsTaxesInCredit[shop.Id] += amount;
-        }
+        decimal salesTaxForgiven = Math.Min(amount, Math.Max(0.0M, _shopsOutstandingSalesTaxes[shop.Id]));
+        _shopsOutstandingSalesTaxes[shop.Id] -= salesTaxForgiven;
+        amount -= salesTaxForgiven;
+        decimal profitTaxForgiven = Math.Min(amount, Math.Max(0.0M, _shopsOutstandingProfitTaxes[shop.Id]));
+        _shopsOutstandingProfitTaxes[shop.Id] -= profitTaxForgiven;
     }
 
     public void PayTaxesForShop(IShop shop, decimal amount)
     {
+        if (amount <= 0.0M)
+        {
+            return;
+        }
+
         Changed = true;
         TotalRevenueHeld += amount;
         VirtualCashLedger.Credit(this, Currency, amount, null, shop, "ShopTax",
             $"Shop taxes paid by {shop.Name}",
             FinancialPeriodReferenceCalendar.CurrentDateTime, shop);
+        shop.AddTransaction(new TransactionRecord(ShopTransactionType.TaxPayment, Currency, shop,
+            ZoneForTimePurposes.DateTime(), null, amount, 0.0M, null));
         if (_shopsOutstandingSalesTaxes[shop.Id] >= amount)
         {
             _shopsOutstandingSalesTaxes[shop.Id] -= amount;
@@ -1094,11 +1097,9 @@ public class EconomicZone : SaveableItem, IEconomicZone
         sb.AppendLine($"Tax Information for {Name}".GetLineWithTitle(actor, Telnet.FunctionYellow, Telnet.BoldWhite));
         sb.AppendLine();
         sb.AppendLine($"Revenue Held: {Currency.Describe(TotalRevenueHeld, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
-        decimal totalOwed =
-            _shopsOutstandingProfitTaxes.Sum(x => x.Value) +
-            _shopsOutstandingSalesTaxes.Sum(x => x.Value) -
-            _shopsTaxesInCredit.Sum(x => x.Value);
-        sb.AppendLine($"Uncollected Tax Revenue: {Currency.Describe(totalOwed, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
+        sb.AppendLine($"Uncollected Shop Tax: {Currency.Describe(OutstandingTaxesOwed, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
+        decimal credits = ShopTaxBalances.Sum(balance => Math.Max(0M, -balance));
+        sb.AppendLine($"Shop Tax Credits: {Currency.Describe(credits, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
         sb.AppendLine();
         sb.AppendLine("Previous Financial Period Results:");
         sb.AppendLine(StringUtilities.GetTextTable(
@@ -1169,7 +1170,7 @@ public class EconomicZone : SaveableItem, IEconomicZone
             return false;
         }
 
-        payment.TakePayment(amount);
+        if (!payment.TryTakePayment(amount)) return false;
         TotalRevenueHeld += amount;
         VirtualCashLedger.Credit(this, Currency, amount, actor, actor, "Cash",
             $"Manual held revenue deposit for {Name}", FinancialPeriodReferenceCalendar.CurrentDateTime);
@@ -1195,6 +1196,7 @@ public class EconomicZone : SaveableItem, IEconomicZone
         }
 
         EnsureRevenueLedgerBalance();
+        if (!CashPayment.TryPrepareCoins(Currency, amount, actor, out var payoutCoins)) return false;
         if (!VirtualCashLedger.Debit(this, Currency, amount, actor, actor, "CashWithdrawal",
                 $"Manual held revenue withdrawal for {Name}", null, FinancialPeriodReferenceCalendar.CurrentDateTime,
                 out var error))
@@ -1205,7 +1207,7 @@ public class EconomicZone : SaveableItem, IEconomicZone
 
         TotalRevenueHeld -= amount;
         IGameItem cash = CurrencyGameItemComponentProto.CreateNewCurrencyPile(Currency,
-            Currency.FindCoinsForAmount(amount, out _));
+            payoutCoins);
         if (actor.Body.CanGet(cash, 0))
         {
             actor.Body.Get(cash, silent: true);
@@ -1438,6 +1440,13 @@ public class EconomicZone : SaveableItem, IEconomicZone
             return false;
         }
 
+        if (amount <= 0.0M)
+        {
+            actor.OutputHandler.Send("You must specify a positive amount of taxes to forgive, or use 'all'.");
+            return false;
+        }
+
+        amount = Math.Min(amount, Math.Max(0.0M, outstanding));
         ForgiveTaxesForShop(shop, amount);
         decimal remaining = OutstandingTaxesForShop(shop);
         actor.OutputHandler.Send($"You forgive {Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} of the taxes owed by {shop.Name.TitleCase().ColourName()}, taking their total from {Currency.Describe(outstanding, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} to {Currency.Describe(remaining, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}.");
@@ -1624,7 +1633,6 @@ public class EconomicZone : SaveableItem, IEconomicZone
         }
 
         TotalRevenueHeld *= dvalue;
-        OutstandingTaxesOwed *= dvalue;
 
         foreach (KeyValuePair<long, decimal> tax in _shopsOutstandingProfitTaxes.ToList())
         {

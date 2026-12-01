@@ -21,7 +21,7 @@ internal partial class EconomyModule
 	#3economy income mud <zone> <day|week|month|period> [<currency>]#0
 	#3economy volume real <day|week|month> [<zone>|all] [<currency>]#0
 	#3economy volume mud <zone> <day|week|month|period> [<currency>]#0
-	#3economy trends <supply|exchange|movement|pcwealth|reserves> [<zone>|all] [<currency>] [<count>]#0
+	#3economy trends <supply|exchange|movement|pcwealth|pcnetwealth|loans|reserves> [<zone>|all] [<currency>] [<count>]#0
 	#3economy trends <jobincome|projectincome|clanincome> [<zone>|all] [<currency>] [<count>]#0
 	#3economy trends <pcjobs|employed|free|vacancies|positions> [<zone>|all] [<count>]#0
 	#3economy trends <doctors|managers|freedoctors|freemanagers> [<zone>|all] [<count>]#0
@@ -307,7 +307,7 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 	{
 		if (command.IsFinished)
 		{
-			actor.OutputHandler.Send("Choose supply, exchange, movement, pcwealth, reserves, jobincome, projectincome, clanincome, pcjobs, employed, free, vacancies, positions, doctors, managers, freedoctors, or freemanagers.");
+			actor.OutputHandler.Send("Choose supply, exchange, movement, pcwealth, pcnetwealth, loans, reserves, jobincome, projectincome, clanincome, pcjobs, employed, free, vacancies, positions, doctors, managers, freedoctors, or freemanagers.");
 			return;
 		}
 
@@ -337,7 +337,7 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 		};
 		if ((int)metric < 0)
 		{
-			actor.OutputHandler.Send("Choose supply, exchange, movement, pcwealth, reserves, jobincome, projectincome, clanincome, pcjobs, employed, free, vacancies, positions, doctors, managers, freedoctors, or freemanagers.");
+			actor.OutputHandler.Send("Choose supply, exchange, movement, pcwealth, pcnetwealth, loans, reserves, jobincome, projectincome, clanincome, pcjobs, employed, free, vacancies, positions, doctors, managers, freedoctors, or freemanagers.");
 			return;
 		}
 
@@ -504,12 +504,12 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 
 		actor.OutputHandler.Send(StringUtilities.GetTextTable(risks.Select(x => new[]
 		{
-			x.Code, x.Description,
+			x.Code, x.Description, x.CurrencyId is { } id ? AnalyticsCurrencyName(actor, id) : string.Empty,
 			x.GlobalBaseValue.HasValue
 				? DescribeGlobalValue(globalDisplayCurrency, x.GlobalBaseValue.Value)
 				: string.Empty,
 			x.EconomicZoneId?.ToString("N0", actor) ?? "All"
-		}), new[] { "Risk", "Description", "Global Value", "Zone" }, actor.LineFormatLength,
+		}), new[] { "Risk", "Description", "Currency", "Global Value", "Zone" }, actor.LineFormatLength,
 			colour: Telnet.Red, unicodeTable: actor.Account.UseUnicode));
 	}
 

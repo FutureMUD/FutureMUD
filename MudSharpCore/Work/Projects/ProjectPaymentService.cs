@@ -35,7 +35,7 @@ public static class ProjectPaymentService
 			return true;
 		}
 
-		if (currency.FindCoinsForAmount(amount, out _).Any())
+		if (currency.FindCoinsForAmount(amount, out var exact).Any() && exact)
 		{
 			return true;
 		}
@@ -52,8 +52,8 @@ public static class ProjectPaymentService
 			return true;
 		}
 
-		var coins = currency.FindCoinsForAmount(amount, out _);
-		if (!coins.Any())
+		var coins = currency.FindCoinsForAmount(amount, out var exact);
+		if (!exact || !coins.Any())
 		{
 			message = "The currency system could not produce a cash pile for that amount.";
 			return false;

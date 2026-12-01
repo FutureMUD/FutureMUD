@@ -1,4 +1,4 @@
-﻿using MoreLinq.Extensions;
+using MoreLinq.Extensions;
 using MudSharp.Accounts;
 using MudSharp.Character.Name;
 using MudSharp.Construction;
@@ -6,6 +6,7 @@ using MudSharp.Database;
 using MudSharp.Economy;
 using MudSharp.Economy.Banking;
 using MudSharp.Economy.Currency;
+using MudSharp.Economy.Payment;
 using MudSharp.Economy.Property;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Prototypes;
@@ -394,6 +395,7 @@ public partial class Clan
 			return;
 		}
 
+		if (!CashPayment.TryPrepareCoins(budget.Currency, amount, actor, out var payAmount)) return;
 		var ledgerReason = $"Clan budget {budget.Name}: {reason}";
 		var bankAccount = budget.BankAccount;
 
@@ -415,7 +417,6 @@ public partial class Clan
 		var transaction = new ClanBudgetTransaction(budget, actor, amount, reason);
 		budget.AddDrawdown(transaction);
 
-		var payAmount = budget.Currency.FindCoinsForAmount(amount, out _);
 		IGameItem newItem = CurrencyGameItemComponentProto.CreateNewCurrencyPile(budget.Currency, payAmount);
 		actor.Gameworld.Add(newItem);
 		if (actor.Body.CanGet(newItem, 0))
@@ -590,7 +591,7 @@ public partial class Clan
 					zone.Name,
 					DescribeAmount(zone.Currency, zone.TotalRevenueHeld),
 					DescribeAmount(zone.Currency, zone.HistoricalRevenues.LastOrDefault().TotalTaxRevenue),
-					DescribeAmount(zone.Currency, Gameworld.Shops.Where(shop => shop.EconomicZone == zone).Sum(zone.OutstandingTaxesForShop))
+					DescribeAmount(zone.Currency, Gameworld.Shops.Where(shop => shop.EconomicZone == zone).Sum(shop => Math.Max(0M, zone.OutstandingTaxesForShop(shop))))
 				},
 				new[] { "Zone", "Held Revenue", "Last Period Revenue", "Shop Taxes" },
 				actor.Account.LineFormatLength,

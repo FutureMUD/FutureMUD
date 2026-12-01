@@ -97,7 +97,7 @@ public static class VirtualCashLedger
 			return balance;
 		}
 
-		return balance + bankAccount.MaximumWithdrawal();
+		return balance + bankAccount.MaximumTransactionWithdrawal();
 	}
 
 	public static int ClampLedgerEntryCount(int count)

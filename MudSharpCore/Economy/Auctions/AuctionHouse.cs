@@ -952,7 +952,7 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
             return false;
         }
 
-        payment.TakePayment(amount);
+        if (!payment.TryTakePayment(amount)) return false;
         VirtualCashLedger.Credit(this, EconomicZone.Currency, amount, actor, actor, "Cash", "Auction house cash deposit",
             EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime);
         actor.OutputHandler.Send(
@@ -968,6 +968,7 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
             return false;
         }
 
+        if (!CashPayment.TryPrepareCoins(EconomicZone.Currency, amount, actor, out var payoutCoins)) return false;
         if (!VirtualCashLedger.Debit(this, EconomicZone.Currency, amount, actor, actor, "CashWithdrawal",
                 "Auction house cash withdrawal", ProfitsBankAccount,
                 EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime, out var error))
@@ -977,7 +978,7 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
         }
 
         var cash = CurrencyGameItemComponentProto.CreateNewCurrencyPile(EconomicZone.Currency,
-            EconomicZone.Currency.FindCoinsForAmount(amount, out _));
+            payoutCoins);
         if (actor.Body.CanGet(cash, 0))
         {
             actor.Body.Get(cash, silent: true);

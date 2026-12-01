@@ -622,6 +622,12 @@ internal static class EmploymentFinanceService
 				hotel.Property.HotelOutstandingTaxes = Math.Max(0.0M,
 					hotel.Property.HotelOutstandingTaxes - amount.Amount);
 				hotel.Property.Changed = true;
+				hotel.Property.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+					EconomicActivityType.Tax, EconomicVolumeClassification.GeneralTransfer,
+					amount.Currency.Id, amount.Amount, hotel.Property.EconomicZone.Id,
+					hotel.Property.Id, hotel.Property.FrameworkItemType, hotel.Property.EconomicZone.Id,
+					hotel.Property.EconomicZone.FrameworkItemType, hotel.Property.Id,
+					hotel.Property.FrameworkItemType, $"Hotel rental taxes for {hotel.Property.Name}"));
 				break;
 			default:
 				reason = $"{context.Employer.EmploymentHostName} does not expose a native supported tax payment adapter.";
@@ -701,6 +707,12 @@ internal static class EmploymentFinanceService
 		var reference = TransactionReference(context, fillRegister ? "employment cash float fill" : "employment cash float skim");
 		if (fillRegister)
 		{
+			var coins = amount.Currency.FindCoinsForAmount(amount.Amount, out var exact);
+			if (!exact)
+			{
+				reason = "The cash float cannot be made exactly in this currency.";
+				return false;
+			}
 			if (!TryResolveFinanceHost(context.Employer, amount, out var finance, out reason))
 			{
 				return false;
@@ -712,8 +724,8 @@ internal static class EmploymentFinanceService
 				return false;
 			}
 
-			shop.AddCurrencyToShop(CurrencyGameItemComponentProto.CreateNewCurrencyPile(amount.Currency,
-				amount.Currency.FindCoinsForAmount(amount.Amount, out _)));
+			shop.AddCurrencyToShop(CurrencyGameItemComponentProto.CreateNewCurrencyPile(amount.Currency, coins));
+			shop.ExpectedCashBalance += amount.Amount;
 		}
 		else
 		{
@@ -856,6 +868,12 @@ internal static class EmploymentFinanceService
 			return false;
 		}
 
+		var coins = amount.Currency.FindCoinsForAmount(amount.Amount, out var exact);
+		if (!exact)
+		{
+			reason = "The cash float cannot be made exactly in this currency.";
+			return false;
+		}
 		var reference = TransactionReference(context, $"employment physical float issue from {sourceKind}");
 		if (sourceKind.EqualTo("register"))
 		{
@@ -882,7 +900,7 @@ internal static class EmploymentFinanceService
 		}
 
 		var pile = CurrencyGameItemComponentProto.CreateNewCurrencyPile(amount.Currency,
-			amount.Currency.FindCoinsForAmount(amount.Amount, out _));
+			coins);
 		pile.RoomLayer = actor.RoomLayer;
 		pile.SetOwner(context.Employer);
 		pile.InsertAtSource(actor, true);
@@ -948,7 +966,6 @@ internal static class EmploymentFinanceService
 			return true;
 		}
 
-		RemoveHeldCoins(actor, selectedCoins);
 		var money = new MoneyAmount(currency, total);
 		if (targetKind.EqualTo("bank"))
 		{
@@ -957,6 +974,7 @@ internal static class EmploymentFinanceService
 				return false;
 			}
 
+			RemoveHeldCoins(actor, selectedCoins);
 			var account = finance.BankAccount!;
 			account.DepositFromTransaction(total, reference);
 			account.Bank.CurrencyReserves[currency] += total;
@@ -970,8 +988,11 @@ internal static class EmploymentFinanceService
 				return false;
 			}
 
-			shop.AddCurrencyToShop(CurrencyGameItemComponentProto.CreateNewCurrencyPile(currency,
-				currency.FindCoinsForAmount(total, out _)));
+			var returnedCoins = selectedCoins.SelectMany(pile => pile.Value)
+				.GroupBy(entry => entry.Key).ToDictionary(group => group.Key, group => group.Sum(entry => entry.Value));
+			RemoveHeldCoins(actor, selectedCoins);
+			shop.AddCurrencyToShop(CurrencyGameItemComponentProto.CreateNewCurrencyPile(currency, returnedCoins));
+			shop.ExpectedCashBalance += total;
 		}
 		else
 		{
@@ -980,6 +1001,7 @@ internal static class EmploymentFinanceService
 				return false;
 			}
 
+			RemoveHeldCoins(actor, selectedCoins);
 			CreditVirtual(finance, total, actor, finance.Owner, "PhysicalFloat", reference,
 				EmploymentClock.CurrentDateTime(context.Employer));
 		}
@@ -1210,7 +1232,7 @@ internal static class EmploymentFinanceService
 			return false;
 		}
 
-		var canWithdraw = sourceAccount.CanWithdraw(amount.Amount, false);
+		var canWithdraw = sourceAccount.CanTransfer(amount.Amount, targetAccount.Bank);
 		if (canWithdraw.Truth)
 		{
 			reason = string.Empty;

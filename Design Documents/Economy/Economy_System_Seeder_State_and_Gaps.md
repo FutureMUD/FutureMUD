@@ -1,5 +1,9 @@
 # FutureMUD Economy System: Seeder State and Gaps
 
+## Existing-world accounting coverage
+
+These repairs require no migration or seeder replay. New snapshots distinguish native-currency trends from legacy all-currency totals. Historical captures, bank fees and shop receipts retain their recorded values. An old aggregate gives no reliable split by currency, and gaps in past movement events cannot be filled from a current balance. Operators can take a new baseline after upgrade. [Money-flow audit and proposed extensions](Economy_System_Workflows_and_Integration.md#money-flow-audit-and-reporting-priorities)
+
 ## Scope
 
 Existing currencies, coins and fiscal periods keep their stored identities. The period-close correction applies to future assessments. A world operator reconciling older sales-tax balances should compare remittances with shop ledgers before making an adjustment. [Economic foundations builder guide](../Builder%20Guides/Economic_Foundations_Builder_Guide.md)

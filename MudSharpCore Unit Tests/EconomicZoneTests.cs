@@ -7,6 +7,7 @@ using MudSharp.Character;
 using MudSharp.Construction;
 using MudSharp.Economy;
 using MudSharp.Economy.Currency;
+using MudSharp.Economy.Property;
 using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
 using MudSharp.Framework;
@@ -87,6 +88,85 @@ public class EconomicZoneTests
 	}
 
 	[TestMethod]
+	public void ForgiveTaxesForShop_CapsAtOutstandingTaxAndPreservesExistingCredit()
+	{
+		using var database = new InMemoryDatabaseTestScope();
+		var world = CreateGameworld(new Mock<ISaveManager>(), out var calendar, out _, out _);
+		var zone = CreateEconomicZone(world.Object, calendar);
+		var shopMock = new Mock<IShop>();
+		shopMock.SetupGet(x => x.Id).Returns(7);
+		shopMock.SetupGet(x => x.Name).Returns("Chandlery");
+		shopMock.SetupGet(x => x.Currency).Returns(zone.Currency);
+		shopMock.SetupGet(x => x.EconomicZone).Returns(zone);
+		shopMock.SetupGet(x => x.Gameworld).Returns(world.Object);
+		var shop = shopMock.Object;
+		((All<IShop>)world.Object.Shops).Add(shop);
+
+		zone.PayTaxesForShop(shop, 0m);
+		zone.PayTaxesForShop(shop, -5m);
+		shopMock.Verify(x => x.AddTransaction(It.IsAny<ITransactionRecord>()), Times.Never);
+		Assert.AreEqual(0m, zone.TotalRevenueHeld);
+		zone.PayTaxesForShop(shop, 50m);
+		zone.ReportSalesTaxCollected(shop, 20m);
+		Assert.AreEqual(-30m, zone.OutstandingTaxesForShop(shop));
+		var otherShop = Mock.Of<IShop>(x => x.Id == 9);
+		zone.ReportSalesTaxCollected(otherShop, 4m);
+		Assert.AreEqual(4m, zone.OutstandingTaxesOwed);
+		zone.ForgiveTaxesForShop(shop);
+		Assert.AreEqual(-30m, zone.OutstandingTaxesForShop(shop));
+
+		zone.ReportSalesTaxCollected(shop, 40m);
+		Assert.AreEqual(10m, zone.OutstandingTaxesForShop(shop));
+		zone.ForgiveTaxesForShop(shop, 100m);
+		Assert.AreEqual(0m, zone.OutstandingTaxesForShop(shop));
+		var actor = CreateActor(world.Object, out _, out _);
+		Assert.IsFalse(zone.BuildingCommand(actor.Object, new StringStack("forgive Chandlery 0")));
+		shopMock.Verify(x => x.AddTransaction(It.Is<ITransactionRecord>(transaction =>
+			transaction.TransactionType == ShopTransactionType.TaxPayment && transaction.PretaxValue == 50m)), Times.Once);
+	}
+
+	[TestMethod]
+	public void HotelRentalAnalytics_SplitsRentDepositAndTaxAndKeepsTaxAtHotel()
+	{
+		var analytics = new Mock<IEconomyAnalyticsService>();
+		var activities = new List<EconomicActivityEvent>();
+		analytics.Setup(x => x.RecordActivity(It.IsAny<EconomicActivityEvent>()))
+			.Callback<EconomicActivityEvent>(activities.Add);
+		var world = new Mock<IFuturemud>();
+		world.SetupGet(x => x.EconomyAnalytics).Returns(analytics.Object);
+		var actor = new Mock<ICharacter>();
+		actor.SetupGet(x => x.Gameworld).Returns(world.Object);
+		actor.SetupGet(x => x.Id).Returns(4L);
+		actor.SetupGet(x => x.FrameworkItemType).Returns("Character");
+		var currency = new Mock<ICurrency>();
+		currency.SetupGet(x => x.Id).Returns(8L);
+		var zone = new Mock<IEconomicZone>();
+		zone.SetupGet(x => x.Id).Returns(3L);
+		zone.SetupGet(x => x.FrameworkItemType).Returns("EconomicZone");
+		zone.SetupGet(x => x.Currency).Returns(currency.Object);
+		var property = new Mock<IProperty>();
+		property.SetupGet(x => x.Id).Returns(5L);
+		property.SetupGet(x => x.FrameworkItemType).Returns("Property");
+		property.SetupGet(x => x.Name).Returns("Harbour Inn");
+		property.SetupGet(x => x.EconomicZone).Returns(zone.Object);
+		var room = new Mock<IHotelRoom>();
+		room.SetupGet(x => x.Name).Returns("Blue Room");
+		room.SetupGet(x => x.SecurityDeposit).Returns(10m);
+
+		var module = typeof(MudSharp.Commands.Modules.EconomyModule).Assembly
+			.GetType("MudSharp.Commands.Modules.PropertyModule", true)!;
+		module.GetMethod("RecordHotelRentalAnalytics", BindingFlags.NonPublic | BindingFlags.Static)!
+			.Invoke(null, new object[] { property.Object, actor.Object, room.Object, 40m, 2m });
+
+		analytics.Verify(x => x.RecordActivity(It.IsAny<EconomicActivityEvent>()), Times.Exactly(3));
+		CollectionAssert.AreEquivalent(new[] { 40m, 10m, 2m }, activities.Select(x => x.Amount).ToArray());
+		Assert.AreEqual(EconomicVolumeClassification.Exchange, activities.Single(x => x.ActivityType == EconomicActivityType.Rent).Classification);
+		var tax = activities.Single(x => x.ActivityType == EconomicActivityType.Tax);
+		Assert.AreEqual(5L, tax.DestinationId);
+		Assert.AreEqual("Property", tax.DestinationType);
+	}
+
+	[TestMethod]
 	[DataRow(false)]
 	[DataRow(true)]
 	public void PeriodClose_ReportsSalesTaxOnceAndPreservesRemittance(bool paidBeforeClose)
@@ -96,7 +176,7 @@ public class EconomicZoneTests
 		var nextPeriodId = 900L;
 		var saveManager = new Mock<ISaveManager>();
 		saveManager.Setup(x => x.AddInitialisation(It.IsAny<ILateInitialisingItem>()))
-			.Callback<ILateInitialisingItem>(item => ((FinancialPeriod)item).InitialiseWithoutPersistence(++nextPeriodId));
+			.Callback<ILateInitialisingItem>(item => ((MudSharp.Framework.Save.LateInitialisingItem)item).InitialiseWithoutPersistence(++nextPeriodId));
 		var world = CreateGameworld(saveManager, out var calendar, out _, out var listeners);
 		var zone = CreateEconomicZone(world.Object, calendar);
 		database.Context.EconomicZones.Add(new DbEconomicZone { Id = zone.Id, ZoneForTimePurposesId = 1 });
@@ -119,7 +199,7 @@ public class EconomicZoneTests
 		var restock = Mock.Of<ITransactionRecord>(x => x.TransactionType == ShopTransactionType.Restock &&
 			x.RealDateTime == tradingPeriod.FinancialPeriodStart && x.NetValue == -40m);
 		var shop = Mock.Of<IShop>(x => x.Id == 7 && x.Name == "Chandlery" &&
-			x.EconomicZone == zone && x.TransactionRecords == new[] { sale, restock });
+			x.EconomicZone == zone && x.Gameworld == world.Object && x.Currency == zone.Currency && x.TransactionRecords == new[] { sale, restock });
 		((All<IShop>)world.Object.Shops).Add(shop);
 		zone.ReportSalesTaxCollected(shop, 5m);
 		if (paidBeforeClose)
@@ -161,6 +241,7 @@ public class EconomicZoneTests
 		Assert.AreEqual(11m, historicalPeriod.TotalTaxRevenue);
 		Assert.AreEqual(100m, reloaded.FinancialPeriodResultForShop(shop, historicalPeriod.Period).GrossRevenue);
 		Assert.AreEqual(paidBeforeClose ? 6m : 11m, reloaded.OutstandingTaxesForShop(shop));
+		Assert.AreEqual(paidBeforeClose ? 6m : 11m, stored.OutstandingTaxesOwed);
 	}
 
 	[TestMethod]

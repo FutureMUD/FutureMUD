@@ -58,6 +58,12 @@ public enum EconomyHoldingMetric
 	ReserveCoverage = 103,
 	BroadMoneySupply = 104,
 	PcNetWealth = 105,
+	// Earlier snapshots stored the all-currency aggregates under one currency ID.
+	CurrencySupply = 130,
+	CurrencyPcWealth = 131,
+	CurrencyPcNetWealth = 132,
+	CurrencyExchange = 133,
+	CurrencyMovement = 134,
 	PcJobIncome = 110,
 	PcProjectIncome = 111,
 	PcClanIncome = 112,
@@ -135,6 +141,8 @@ public sealed record EconomyHolding(
 	};
 }
 
+public sealed record EconomyCurrencyVolume(decimal Exchange, decimal Movement, decimal ExchangeGlobal, decimal MovementGlobal, long EventCount);
+
 public sealed record EconomyVolumeResult(
 	DateTime CoverageStartUtc,
 	DateTime WindowStartUtc,
@@ -145,6 +153,8 @@ public sealed record EconomyVolumeResult(
 	IReadOnlyDictionary<EconomicControlBucket, decimal> ByPcInvolvement,
 	long EventCount)
 {
+	public IReadOnlyDictionary<(long CurrencyId, EconomicActivityType Activity), decimal> PcIncomeNative { get; init; } = new Dictionary<(long, EconomicActivityType), decimal>();
+	public IReadOnlyDictionary<long, EconomyCurrencyVolume> CurrencyVolumes { get; init; } = new Dictionary<long, EconomyCurrencyVolume>();
 	public IReadOnlyDictionary<(long CurrencyId, EconomicActivityType Activity), decimal> PcIncome { get; init; } =
 		new Dictionary<(long, EconomicActivityType), decimal>();
 }

@@ -1231,8 +1231,8 @@ public sealed class EmploymentPayroll : IEmploymentPayroll
 
 	private static bool TryGiveCash(ICharacter actor, MoneyAmount amount, out string message)
 	{
-		var coins = amount.Currency.FindCoinsForAmount(amount.Amount, out _);
-		if (!coins.Any())
+		var coins = amount.Currency.FindCoinsForAmount(amount.Amount, out var exact);
+		if (!exact || !coins.Any())
 		{
 			message = "The currency system could not produce a cash pile for that wage amount.";
 			return false;

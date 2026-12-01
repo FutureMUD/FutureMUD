@@ -327,7 +327,7 @@ public partial class LegalAuthority
             return false;
         }
 
-        payment.TakePayment(amount);
+        if (!payment.TryTakePayment(amount)) return false;
         VirtualCashLedger.CreditBankOrVirtual(this, Currency, amount, actor, actor, "Cash",
             $"Manual legal authority revenue deposit for {Name}", BankAccount, null);
         actor.OutputHandler.Send(
@@ -344,6 +344,7 @@ public partial class LegalAuthority
             return false;
         }
 
+        if (!CashPayment.TryPrepareCoins(Currency, amount, actor, out var payoutCoins)) return false;
         if (!VirtualCashLedger.Debit(this, Currency, amount, actor, actor, "CashWithdrawal",
                 $"Manual legal authority revenue withdrawal for {Name}", BankAccount, null, out var error))
         {
@@ -352,7 +353,7 @@ public partial class LegalAuthority
         }
 
         IGameItem cash = CurrencyGameItemComponentProto.CreateNewCurrencyPile(Currency,
-            Currency.FindCoinsForAmount(amount, out _));
+            payoutCoins);
         if (actor.Body.CanGet(cash, 0))
         {
             actor.Body.Get(cash, silent: true);

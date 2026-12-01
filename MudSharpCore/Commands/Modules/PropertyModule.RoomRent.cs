@@ -446,7 +446,7 @@ Economic zone manager commands:
 				return false;
 			}
 
-			payment.TakePayment(amount);
+			if (!payment.TryTakePayment(amount)) return false;
 			VirtualCashLedger.Credit(property, property.EconomicZone.Currency, amount, actor, actor, "Cash", reference,
 				property.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime);
 		}
@@ -465,7 +465,7 @@ Economic zone manager commands:
 				return false;
 			}
 
-			(bool truth, string accountError) = account.CanWithdraw(amount, true);
+			(bool truth, string accountError) = account.CanPayFromReserves(property.EconomicZone.Currency, amount);
 			if (!truth)
 			{
 				actor.OutputHandler.Send(accountError);
@@ -503,6 +503,7 @@ Economic zone manager commands:
 			return false;
 		}
 
+		if (!CashPayment.TryPrepareCoins(property.EconomicZone.Currency, balance, actor, out var coins)) return false;
 		if (!VirtualCashLedger.Debit(property, property.EconomicZone.Currency, balance, actor, actor, "HotelRefund",
 			    $"Hotel balance paid to {actor.PersonalName.GetName(NameStyle.FullName)}", property.HotelBankAccount,
 			    property.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime, out var error))
@@ -513,9 +514,15 @@ Economic zone manager commands:
 		}
 
 		property.AdjustHotelBalance(actor, -balance);
+		actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+			EconomicActivityType.Refund,
+			EconomicVolumeClassification.GeneralTransfer | EconomicVolumeClassification.Refund,
+			property.EconomicZone.Currency.Id, balance, property.EconomicZone.Id,
+			property.Id, property.FrameworkItemType, actor.Id, actor.FrameworkItemType,
+			null, null, $"Hotel balance refund from {property.Name}"));
 
 		var cash = CurrencyGameItemComponentProto.CreateNewCurrencyPile(property.EconomicZone.Currency,
-			property.EconomicZone.Currency.FindCoinsForAmount(balance, out _));
+			coins);
 		actor.Gameworld.Add(cash);
 		GiveItemToActor(actor, cash, "You couldn't hold the money, so it is on the ground.");
 		actor.OutputHandler.Send(
@@ -597,13 +604,36 @@ Economic zone manager commands:
 		}
 
 		property.RentHotelRoom(actor, room, duration, rentalCharge, taxCharge);
-		actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
-			EconomicActivityType.Rent, EconomicVolumeClassification.Exchange, property.EconomicZone.Currency.Id,
-			total, property.EconomicZone.Id, actor.Id, actor.FrameworkItemType, property.Id,
-			property.FrameworkItemType, null, null, $"{room.Name}: hotel stay at {property.Name}"));
+		RecordHotelRentalAnalytics(property, actor, room, rentalCharge, taxCharge);
 		GiveRoomKeys(actor, room);
 		actor.OutputHandler.Send(
 			$"You rent {room.Name.ColourName()} at {property.Name.ColourName()} for {duration.Describe(actor).ColourValue()}, paying {property.EconomicZone.Currency.Describe(rentalCharge, CurrencyDescriptionPatternType.Short).ColourValue()} rent, {property.EconomicZone.Currency.Describe(room.SecurityDeposit, CurrencyDescriptionPatternType.Short).ColourValue()} deposit and {property.EconomicZone.Currency.Describe(taxCharge, CurrencyDescriptionPatternType.Short).ColourValue()} tax.");
+	}
+
+	private static void RecordHotelRentalAnalytics(IProperty property, ICharacter actor, IHotelRoom room,
+		decimal rentalCharge, decimal taxCharge)
+	{
+		var analytics = actor.Gameworld.EconomyAnalytics;
+		analytics?.RecordActivity(new EconomicActivityEvent(
+			EconomicActivityType.Rent, EconomicVolumeClassification.Exchange, property.EconomicZone.Currency.Id,
+			rentalCharge, property.EconomicZone.Id, actor.Id, actor.FrameworkItemType, property.Id,
+			property.FrameworkItemType, null, null, $"{room.Name}: hotel stay at {property.Name}"));
+		if (room.SecurityDeposit > 0.0M)
+		{
+			analytics?.RecordActivity(new EconomicActivityEvent(
+				EconomicActivityType.Property, EconomicVolumeClassification.GeneralTransfer,
+				property.EconomicZone.Currency.Id, room.SecurityDeposit, property.EconomicZone.Id,
+				actor.Id, actor.FrameworkItemType, property.Id, property.FrameworkItemType,
+				null, null, $"Security deposit for {room.Name} at {property.Name}"));
+		}
+		if (taxCharge > 0.0M)
+		{
+			analytics?.RecordActivity(new EconomicActivityEvent(
+				EconomicActivityType.Tax, EconomicVolumeClassification.GeneralTransfer,
+				property.EconomicZone.Currency.Id, taxCharge, property.EconomicZone.Id,
+				actor.Id, actor.FrameworkItemType, property.Id, property.FrameworkItemType,
+				property.Id, property.FrameworkItemType, $"Hotel tax for {property.Name}"));
+		}
 	}
 
 	private static void RoomRentCheckout(ICharacter actor, StringStack ss)
@@ -945,7 +975,7 @@ Economic zone manager commands:
 			return;
 		}
 
-		payment.TakePayment(amount);
+		if (!payment.TryTakePayment(amount)) return;
 		VirtualCashLedger.Credit(property, property.EconomicZone.Currency, amount, actor, actor, "Cash",
 			"Hotel manager cash deposit", property.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime);
 		actor.OutputHandler.Send(
@@ -966,6 +996,7 @@ Economic zone manager commands:
 			return;
 		}
 
+		if (!CashPayment.TryPrepareCoins(property.EconomicZone.Currency, amount, actor, out var coins)) return;
 		if (!VirtualCashLedger.Debit(property, property.EconomicZone.Currency, amount, actor, actor, "CashWithdrawal",
 			    "Hotel manager cash withdrawal", property.HotelBankAccount,
 			    property.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime, out var error))
@@ -975,7 +1006,7 @@ Economic zone manager commands:
 		}
 
 		var cash = CurrencyGameItemComponentProto.CreateNewCurrencyPile(property.EconomicZone.Currency,
-			property.EconomicZone.Currency.FindCoinsForAmount(amount, out _));
+			coins);
 		GiveItemToActor(actor, cash, "You couldn't hold the money, so it is on the ground.");
 		actor.OutputHandler.Send(
 			$"You withdraw {property.EconomicZone.Currency.Describe(amount, CurrencyDescriptionPatternType.Short).ColourValue()} from {property.Name.ColourName()}'s hotel cash balance.");
@@ -1122,6 +1153,12 @@ Economic zone manager commands:
 			$"Hotel rental taxes for {property.Name}",
 			property.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime, property);
 		property.HotelOutstandingTaxes = 0.0M;
+		actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+			EconomicActivityType.Tax, EconomicVolumeClassification.GeneralTransfer,
+			property.EconomicZone.Currency.Id, taxes, property.EconomicZone.Id,
+			property.Id, property.FrameworkItemType, property.EconomicZone.Id,
+			property.EconomicZone.FrameworkItemType, property.Id, property.FrameworkItemType,
+			$"Hotel rental taxes for {property.Name}"));
 		actor.OutputHandler.Send(
 			$"You pay {property.EconomicZone.Currency.Describe(taxes, CurrencyDescriptionPatternType.Short).ColourValue()} in hotel rental taxes for {property.Name.ColourName()}.");
 	}

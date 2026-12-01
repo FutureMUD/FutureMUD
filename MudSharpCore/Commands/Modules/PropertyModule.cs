@@ -342,6 +342,7 @@ The following commands are specific to those who own a property (or who are mana
                     return;
                 }
 
+                if (!CashPayment.TryPrepareCoins(ez.Currency, amount, actor, out var payoutCoins)) return;
                 if (!VirtualCashLedger.Debit(ownerItem, ez.Currency, amount, actor, actor, "CashWithdrawal",
                         $"Property revenue withdrawal from {property.Name}", owner.RevenueAccount,
                         ez.FinancialPeriodReferenceCalendar.CurrentDateTime, out var error, property))
@@ -351,7 +352,7 @@ The following commands are specific to those who own a property (or who are mana
                 }
 
                 var cash = CurrencyGameItemComponentProto.CreateNewCurrencyPile(ez.Currency,
-                    ez.Currency.FindCoinsForAmount(amount, out _));
+                    payoutCoins);
                 if (actor.Body.CanGet(cash, 0))
                 {
                     actor.Body.Get(cash, silent: true);
@@ -810,6 +811,7 @@ The following commands are specific to those who own a property (or who are mana
             return;
         }
 
+        if (!CashPayment.TryPrepareCoins(property.EconomicZone.Currency, bondReturned, actor, out var payoutCoins)) return;
         foreach (IPropertyKey key in keys)
         {
             key.GameItem = key.GameItem.DeepCopy(true, false);
@@ -817,7 +819,7 @@ The following commands are specific to those who own a property (or who are mana
         }
 
         IGameItem cash = CurrencyGameItemComponentProto.CreateNewCurrencyPile(
-            property.EconomicZone.Currency, property.EconomicZone.Currency.FindCoinsForAmount(bondReturned, out _));
+            property.EconomicZone.Currency, payoutCoins);
         actor.Gameworld.Add(cash);
         actor.OutputHandler.Handle(new EmoteOutput(new Emote(
             $"@ receive|receives $1 as a return of bond from &0's lease on {property.Name.ColourName()}.", actor, actor,
@@ -885,7 +887,7 @@ The following commands are specific to those who own a property (or who are mana
                 return;
             }
 
-            payment.TakePayment(amount);
+            if (!payment.TryTakePayment(amount)) return;
         }
         else
         {
@@ -902,7 +904,7 @@ The following commands are specific to those who own a property (or who are mana
                 return;
             }
 
-            (bool truth, string accountError) = account.CanWithdraw(amount, true);
+            (bool truth, string accountError) = account.CanPayFromReserves(property.EconomicZone.Currency, amount);
             if (!truth)
             {
                 actor.OutputHandler.Send(accountError);
@@ -911,6 +913,7 @@ The following commands are specific to those who own a property (or who are mana
 
             account.WithdrawFromTransaction(amount, $"Paid Rent for {property.Name}");
             account.Bank.CurrencyReserves[property.EconomicZone.Currency] -= amount;
+            account.Bank.Changed = true;
         }
 
         if (!LoanService.CreditRecoveryRent(property, amount))
@@ -1842,7 +1845,7 @@ The following commands are specific to those who own a property (or who are mana
                 return;
             }
 
-            payment.TakePayment(amount);
+            if (!payment.TryTakePayment(amount)) return;
         }
         else
         {
@@ -1859,7 +1862,7 @@ The following commands are specific to those who own a property (or who are mana
                 return;
             }
 
-            (bool truth, string accountError) = account.CanWithdraw(amount, true);
+            (bool truth, string accountError) = account.CanPayFromReserves(ez.Currency, amount);
             if (!truth)
             {
                 actor.OutputHandler.Send(accountError);
@@ -1868,6 +1871,7 @@ The following commands are specific to those who own a property (or who are mana
 
             account.WithdrawFromTransaction(amount, $"Lease of {property.Name}");
             account.Bank.CurrencyReserves[ez.Currency] -= amount;
+            account.Bank.Changed = true;
         }
 
         decimal depositAmount = amount - property.LeaseOrder.BondRequired;
@@ -2078,7 +2082,7 @@ The following commands are specific to those who own a property (or who are mana
                 return;
             }
 
-            payment.TakePayment(amount);
+            if (!payment.TryTakePayment(amount)) return;
         }
         else
         {
@@ -2095,7 +2099,7 @@ The following commands are specific to those who own a property (or who are mana
                 return;
             }
 
-            (bool truth, string accountError) = account.CanWithdraw(amount, true);
+            (bool truth, string accountError) = account.CanPayFromReserves(ez.Currency, amount);
             if (!truth)
             {
                 actor.OutputHandler.Send(accountError);
@@ -2104,6 +2108,7 @@ The following commands are specific to those who own a property (or who are mana
 
             account.WithdrawFromTransaction(amount, $"Purchase of {property.Name}");
             account.Bank.CurrencyReserves[ez.Currency] -= amount;
+            account.Bank.Changed = true;
         }
 
         foreach (IPropertyOwner owner in property.PropertyOwners)

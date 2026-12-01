@@ -576,7 +576,7 @@ Use #3arena tasks actions#0 and #3arena tasks conditions#0 for the full task act
             return;
         }
 
-        payment.TakePayment(amount);
+        if (!payment.TryTakePayment(amount)) return;
         arena.CreditCash(amount, $"Arena manager cash deposit by {actor.Id:N0}");
         actor.OutputHandler.Send(
             $"You deposit {arena.Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} into {arena.Name.ColourName()}'s cash reserve."
@@ -625,6 +625,7 @@ Use #3arena tasks actions#0 and #3arena tasks conditions#0 for the full task act
             return;
         }
 
+        if (!CashPayment.TryPrepareCoins(arena.Currency, amount, actor, out var payoutCoins)) return;
         (bool Truth, string Reason) ensureCash = arena.EnsureCashFunds(amount);
         if (!ensureCash.Truth)
         {
@@ -634,7 +635,7 @@ Use #3arena tasks actions#0 and #3arena tasks conditions#0 for the full task act
 
         arena.DebitCash(amount, $"Arena manager cash withdrawal by {actor.Id:N0}");
         GameItems.IGameItem pile = CurrencyGameItemComponentProto.CreateNewCurrencyPile(arena.Currency,
-            arena.Currency.FindCoinsForAmount(amount, out _));
+            payoutCoins);
         if (actor.Body is not null && actor.Body.CanGet(pile, 0))
         {
             actor.Body.Get(pile, silent: true);

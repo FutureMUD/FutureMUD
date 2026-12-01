@@ -19,11 +19,29 @@ public class ShopCashPayment : CashPayment
 
     public override void TakePayment(decimal price)
     {
-        IEnumerable<ICurrencyPile> currency = Actor.Body.ExternalItems.RecursiveGetItems<ICurrencyPile>(true);
-        Dictionary<ICurrencyPile, Dictionary<ICoin, int>> targetCoins = Currency.FindCurrency(currency, price);
-        decimal value = targetCoins.Sum(x => x.Value.Sum(y => y.Value * y.Key.Value));
-        IEnumerable<IGameItem> containers = targetCoins.SelectNotNull(x => x.Key.Parent.ContainedIn).Distinct();
-        decimal change = value - price;
+        if (!TryTakePayment(price))
+        {
+            throw new InvalidOperationException("The available coins cannot settle the price and change exactly.");
+        }
+    }
+
+    public bool TryTakePayment(decimal price)
+    {
+        if (price == 0M) return true;
+        if (price < 0M) return false;
+
+        var currency = Actor.Body.ExternalItems.RecursiveGetItems<ICurrencyPile>(true);
+        var targetCoins = Currency.FindCurrency(currency, price);
+        var value = targetCoins.Sum(x => x.Value.Sum(y => y.Value * y.Key.Value));
+        var change = value - price;
+        if (change < 0M) return false;
+        Dictionary<ICoin, int> changeCoins = new();
+        if (change > 0M)
+        {
+            changeCoins = Currency.FindCoinsForAmount(change, out var exact);
+            if (!exact) return false;
+        }
+        var containers = targetCoins.SelectNotNull(x => x.Key.Parent.ContainedIn).Distinct().ToList();
         foreach (KeyValuePair<ICurrencyPile, Dictionary<ICoin, int>> item in targetCoins.Where(item =>
                      !item.Key.RemoveCoins(item.Value.Select(x => Tuple.Create(x.Key, x.Value)))))
         {
@@ -41,10 +59,11 @@ public class ShopCashPayment : CashPayment
 
         IGameItem newPile = CurrencyGameItemComponentProto.CreateNewCurrencyPile(Currency, counter);
         Shop.AddCurrencyToShop(newPile);
+        Shop.ExpectedCashBalance += value;
 
         if (change <= 0.0M)
         {
-            return;
+            return true;
         }
 
         // Now figure out any change
@@ -52,7 +71,7 @@ public class ShopCashPayment : CashPayment
 
         IGameItem changePile =
             CurrencyGameItemComponentProto.CreateNewCurrencyPile(Currency,
-                Currency.FindCoinsForAmount(change, out _));
+                changeCoins);
         changePile.SetOwner(Actor);
         foreach (IGameItem item in containers)
         {
@@ -75,13 +94,17 @@ public class ShopCashPayment : CashPayment
                 changePile.InsertAtSource(Actor);
             }
         }
+        return true;
     }
 
     /// <inheritdoc />
     public override void GivePayment(decimal price)
     {
+        if (price == 0M) return;
+        var coins = Currency.FindCoinsForAmount(price, out var exact);
+        if (price < 0M || !exact) throw new InvalidOperationException("The cash payout cannot be made exactly.");
         Shop.TakeCashFromAllSources(price, "buying");
-        IGameItem newPile = CurrencyGameItemComponentProto.CreateNewCurrencyPile(Currency, Currency.FindCoinsForAmount(price, out _));
+        IGameItem newPile = CurrencyGameItemComponentProto.CreateNewCurrencyPile(Currency, coins);
         newPile.SetOwner(Actor);
         if (Actor.Body.CanGet(newPile, 0))
         {

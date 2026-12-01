@@ -23,6 +23,7 @@ public interface IBankAccountType : IFrameworkItem, IEditableItem, ISaveable, IP
     string ShowToCustomer(ICharacter actor);
     string CustomerDescription { get; }
     decimal QuoteTransactionWithdrawalFees(IBankAccount account, decimal amount);
+    decimal QuoteTransferFees(IBankAccount account, decimal amount, bool interbank);
     void DoTransactionFeesWithdrawal(IBankAccount account, decimal amount);
     void DoOverdrawFees(IBankAccount account, decimal amount);
     void DoTransactionFeesDeposit(IBankAccount account, decimal amount);

@@ -2615,8 +2615,6 @@ Additionally, you can use the following shop admin subcommands:
 
         shop.TakeCashFromAllSources(amount, "Paying taxes");
         shop.EconomicZone.PayTaxesForShop(shop, amount);
-        shop.AddTransaction(new TransactionRecord(ShopTransactionType.TaxPayment, shop.Currency, shop,
-            shop.EconomicZone.ZoneForTimePurposes.DateTime(), actor, amount, 0.0M, null));
         actor.OutputHandler.Send(
             $"You pay {shop.Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} in taxes for {shop.Name.TitleCase().ColourName()}. The shop now owes {shop.Currency.Describe(shop.EconomicZone.OutstandingTaxesForShop(shop), CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} in taxes.");
     }
@@ -2717,9 +2715,12 @@ Additionally, you can use the following shop admin subcommands:
             return;
         }
 
-        payment.TakePayment(amount);
+        if (!payment.TryTakePayment(amount))
+        {
+            actor.OutputHandler.Send("Your coins cannot settle that amount exactly.");
+            return;
+        }
         account.PayoffAccount(amount);
-        shop.ExpectedCashBalance += amount;
         shop.AddTransaction(new TransactionRecord(ShopTransactionType.Deposit, shop.Currency, shop,
             actor.Location.DateTime(), actor, amount, 0.0M, null));
         actor.OutputHandler.Handle(new EmoteOutput(new Emote(
@@ -5768,6 +5769,12 @@ Use #3bank tasks actions#0 and #3bank tasks conditions#0 for the full action and
             return;
         }
 
+        if (amount <= 0.0M)
+        {
+            actor.OutputHandler.Send("The deposit amount must be greater than zero.");
+            return;
+        }
+
         Dictionary<ICurrencyPile, Dictionary<ICoin, int>> targetCoins = bank.PrimaryCurrency.FindCurrency(
             actor.Body.HeldItems.SelectNotNull(x => x.GetItemType<ICurrencyPile>()),
             amount);
@@ -5790,6 +5797,8 @@ Use #3bank tasks actions#0 and #3bank tasks conditions#0 for the full action and
         {
             change = coinValue - amount;
         }
+
+        if (!CashPayment.TryPrepareCoins(bank.PrimaryCurrency, change, actor, out var changeCoins)) return;
 
         foreach (KeyValuePair<ICurrencyPile, Dictionary<ICoin, int>> item in targetCoins)
         {
@@ -5815,7 +5824,7 @@ Use #3bank tasks actions#0 and #3bank tasks conditions#0 for the full action and
         {
             IGameItem changeItem =
                 CurrencyGameItemComponentProto.CreateNewCurrencyPile(bank.PrimaryCurrency,
-                    bank.PrimaryCurrency.FindCoinsForAmount(change, out _));
+                    changeCoins);
             if (actor.Body.CanGet(changeItem, 0))
             {
                 actor.Body.Get(changeItem, silent: true);
@@ -5869,13 +5878,19 @@ Use #3bank tasks actions#0 and #3bank tasks conditions#0 for the full action and
         accountTarget = target;
         bankTarget = accountTarget.Bank;
 
+        if (amount <= 0.0M)
+        {
+            actor.OutputHandler.Send("The transfer amount must be greater than zero.");
+            return;
+        }
+
         if (accountTarget == account)
         {
             actor.OutputHandler.Send("You can't transfer money from an account to itself.");
             return;
         }
 
-        (bool success, string error) = account.CanWithdraw(amount, false);
+        (bool success, string error) = account.CanTransfer(amount, bankTarget);
         if (!success)
         {
             actor.OutputHandler.Send(error);
@@ -5885,7 +5900,7 @@ Use #3bank tasks actions#0 and #3bank tasks conditions#0 for the full action and
         decimal targetAmount = amount;
         if (bankTarget.PrimaryCurrency != bank.PrimaryCurrency)
         {
-            if (bankTarget.ExchangeRates[(bank.PrimaryCurrency, bankTarget.PrimaryCurrency)] == 0.0M)
+            if (bankTarget.ExchangeRates[(bank.PrimaryCurrency, bankTarget.PrimaryCurrency)] <= 0.0M)
             {
                 actor.OutputHandler.Send(
                     $"{bankTarget.Name.ColourName()} does not accept transactions in the {bank.PrimaryCurrency.Name.ColourValue()} currency.");
@@ -5910,10 +5925,10 @@ Use #3bank tasks actions#0 and #3bank tasks conditions#0 for the full action and
 			bank.PrimaryCurrency.Id,
 			amount,
 			bank.EconomicZone.Id,
-			account.AccountOwner.Id,
-			account.AccountOwner.FrameworkItemType,
-			accountTarget.AccountOwner.Id,
-			accountTarget.AccountOwner.FrameworkItemType,
+			account.AccountOwnerId,
+			account.AccountOwnerFrameworkItemType,
+			accountTarget.AccountOwnerId,
+			accountTarget.AccountOwnerFrameworkItemType,
 			account.Id,
 			account.FrameworkItemType,
 			ss.SafeRemainingArgument));
@@ -5962,6 +5977,8 @@ Use #3bank tasks actions#0 and #3bank tasks conditions#0 for the full action and
             return;
         }
 
+        if (!CashPayment.TryPrepareCoins(bank.PrimaryCurrency, amount, actor, out var payoutCoins)) return;
+
         account.Withdraw(amount);
         bank.CurrencyReserves[bank.PrimaryCurrency] -= amount;
         bank.Changed = true;
@@ -5975,7 +5992,7 @@ Use #3bank tasks actions#0 and #3bank tasks conditions#0 for the full action and
 
         IGameItem currencyItem =
             CurrencyGameItemComponentProto.CreateNewCurrencyPile(bank.PrimaryCurrency,
-                bank.PrimaryCurrency.FindCoinsForAmount(amount, out _));
+                payoutCoins);
         if (actor.Body.CanGet(currencyItem, 0))
         {
             actor.Body.Get(currencyItem, silent: true);
@@ -6815,6 +6832,8 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
             change = coinValue - amount;
         }
 
+        if (!CashPayment.TryPrepareCoins(currency, change, actor, out var changeCoins)) return;
+
         foreach (KeyValuePair<ICurrencyPile, Dictionary<ICoin, int>> coinItem in targetCoins)
         {
             if (!coinItem.Key.RemoveCoins(coinItem.Value.Select(x => Tuple.Create(x.Key, x.Value))))
@@ -6839,7 +6858,7 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
         {
             IGameItem changeItem =
                 CurrencyGameItemComponentProto.CreateNewCurrencyPile(currency,
-                    currency.FindCoinsForAmount(change, out _));
+                    changeCoins);
             if (actor.Body.CanGet(changeItem, 0))
             {
                 actor.Body.Get(changeItem, silent: true);
@@ -6862,6 +6881,8 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
             return;
         }
 
+        if (!CashPayment.TryPrepareCoins(auctionHouse.EconomicZone.Currency, owed, actor, out var payoutCoins)) return;
+
         if (!auctionHouse.ClaimRefund(actor))
         {
             actor.OutputHandler.Send(
@@ -6877,7 +6898,7 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
 
         IGameItem currencyItem =
             CurrencyGameItemComponentProto.CreateNewCurrencyPile(auctionHouse.EconomicZone.Currency,
-                auctionHouse.EconomicZone.Currency.FindCoinsForAmount(owed, out _));
+                payoutCoins);
         if (actor.Body.CanGet(currencyItem, 0))
         {
             actor.Body.Get(currencyItem, silent: true);
@@ -7012,6 +7033,8 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
             change = coinValue - amount;
         }
 
+        if (!CashPayment.TryPrepareCoins(currency, change, actor, out var changeCoins)) return;
+
         foreach (KeyValuePair<ICurrencyPile, Dictionary<ICoin, int>> coinItem in targetCoins)
         {
             if (!coinItem.Key.RemoveCoins(coinItem.Value.Select(x => Tuple.Create(x.Key, x.Value))))
@@ -7037,7 +7060,7 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
         {
             IGameItem changeItem =
                 CurrencyGameItemComponentProto.CreateNewCurrencyPile(currency,
-                    currency.FindCoinsForAmount(change, out _));
+                    changeCoins);
             if (actor.Body.CanGet(changeItem, 0))
             {
                 actor.Body.Get(changeItem, silent: true);
@@ -8071,6 +8094,8 @@ The syntax for this command is as follows:
 
         IEconomicZone payoutZone = specificEstate?.EconomicZone ?? zone;
         decimal total = payouts.Sum(x => x.Amount);
+        if (!CashPayment.TryPrepareCoins(payoutZone.Currency, total, actor, out var payoutCoins)) return;
+
         MudDateTime now = payoutZone.FinancialPeriodReferenceCalendar.CurrentDateTime;
         foreach (IEstatePayout payout in payouts)
         {
@@ -8078,7 +8103,7 @@ The syntax for this command is as follows:
         }
 
         IGameItem currencyItem = CurrencyGameItemComponentProto.CreateNewCurrencyPile(payoutZone.Currency,
-            payoutZone.Currency.FindCoinsForAmount(total, out _));
+            payoutCoins);
         if (actor.Body.CanGet(currencyItem, 0))
         {
             actor.Body.Get(currencyItem, silent: true);
@@ -9446,6 +9471,12 @@ Note: There may be additional properties that can be edited depending on the typ
                 return;
             }
 
+            if (account.AccountStatus != BankAccountStatus.Active)
+            {
+                actor.OutputHandler.Send("You need an active bank account to receive your pay.");
+                return;
+            }
+
             bankAccount = account;
         }
 
@@ -9486,6 +9517,8 @@ Note: There may be additional properties that can be edited depending on the typ
                 foreach (KeyValuePair<ICurrency, decimal> item in paid)
                 {
                     bankAccount.DepositFromTransaction(item.Value, "Deposit from payday");
+                    bankAccount.Bank.CurrencyReserves[item.Key] += item.Value;
+                    bankAccount.Bank.Changed = true;
                 }
 
                 sb.AppendLine(
@@ -9493,12 +9526,18 @@ Note: There may be additional properties that can be edited depending on the typ
             }
             else
             {
+                var payoutCoins = new Dictionary<ICurrency, Dictionary<ICoin, int>>();
+                foreach (var (currency, amount) in paid)
+                {
+                    if (!CashPayment.TryPrepareCoins(currency, amount, actor, out var coins)) return;
+                    payoutCoins[currency] = coins;
+                }
                 sb.AppendLine(
                     $"You collect {paid.Select(x => x.Key.Describe(x.Value, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()).ListToString()} in pay from your jobs.");
                 foreach (KeyValuePair<ICurrency, decimal> item in paid)
                 {
                     IGameItem pile = CurrencyGameItemComponentProto.CreateNewCurrencyPile(item.Key,
-                        item.Key.FindCoinsForAmount(item.Value, out _));
+                        payoutCoins[item.Key]);
                     if (actor.Body.CanGet(pile, 0))
                     {
                         actor.Body.Get(pile, 0, silent: true);
@@ -9614,6 +9653,8 @@ Note: There may be additional properties that can be edited depending on the typ
 			account = foundAccount;
 		}
 
+		Dictionary<ICoin, int> payoutCoins = null;
+		if (account is null && !CashPayment.TryPrepareCoins(actor.Currency, amount, actor, out payoutCoins)) return;
 		job.MoneyPaidIn[actor.Currency] -= amount;
 		job.Changed = true;
 		if (account is not null)
@@ -9631,7 +9672,7 @@ Note: There may be additional properties that can be edited depending on the typ
 		VirtualCashLedger.Record(job, actor.Currency, -amount, job.MoneyPaidIn[actor.Currency], actor, actor,
 			"JobCoffer", "Cash", $"Job coffer cash withdrawal from {job.Name}");
 		IGameItem pile = CurrencyGameItemComponentProto.CreateNewCurrencyPile(actor.Currency,
-			actor.Currency.FindCoinsForAmount(amount, out _));
+			payoutCoins);
 		actor.OutputHandler.Send(
 			$"You withdraw {actor.Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} from the coffers of job {job.Name.ColourName()}.");
 		if (actor.Body.CanGet(pile, 0))
@@ -9729,7 +9770,7 @@ Note: There may be additional properties that can be edited depending on the typ
         decimal accessible = payment.AccessibleMoneyForPayment();
         if (accessible >= amount)
         {
-            payment.TakePayment(amount);
+            if (!payment.TryTakePayment(amount)) return;
             job.MoneyPaidIn[actor.Currency] += amount;
             job.Changed = true;
             VirtualCashLedger.Record(job, actor.Currency, amount, job.MoneyPaidIn[actor.Currency], actor, actor,

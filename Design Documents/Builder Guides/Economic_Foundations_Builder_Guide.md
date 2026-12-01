@@ -180,7 +180,75 @@ Across the strait, Saltport uses a currency whose base unit is the **shell**. Gi
 
 To charge for foreign payments, edit Alderbridge Mutual and use `bank set type "Trade Account" otherbankfee 1p`. With this fee in place, the same 24p transfer from a starting balance of 30p leaves the merchant with **5p**, and the supplier still receives **48 shells**. A shop's line of credit, a bank overdraft and a term loan are separate arrangements with different owners and repayment rules. [Shop credit](Shop_and_Banking_Builder_Guide.md) · [Loans, collateral and mortgages](Lending_Builder_Guide.md)
 
-## Read the books and choose the next system
+## Read the port's economy
+
+A treasurer might ask three different questions after market day. How much money is in Alderbridge tonight? How much business did people do during the day? Can the bank pay everyone who turns up tomorrow? The answers come from different records. Use the same zone, currency and time window throughout each comparison. The following examples use the economic zone named `"Alderbridge Free Port"` and the currency named `Alderbridge`.
+
+### Count what people hold
+
+Start with `economy summary "Alderbridge Free Port"`, then use `economy money "Alderbridge Free Port" Alderbridge details` to see the composition and the largest holdings. The summary expresses totals in the configured display currency. The money table also shows each layer in its native currency. A change to an exchange valuation can move a cross-currency total even when every purse still contains the same coins.
+
+| Layer | How to read it |
+| --- | --- |
+| Physical cash | Coins in inventories, containers, tills and rooms, including persisted offline holdings. Custody can belong to a character, a shop or a treasury. Loose coins and conflicting claims can appear as unclaimed or ambiguous. A cash pile on the ground can be perfectly intentional. |
+| Positive bank deposits | Money customers can spend or withdraw, subject to their account terms. Depositing a purse of 12p normally moves 12p from physical cash into this layer. |
+| Virtual balances | Spendable balances held for businesses and institutions, including a shop's virtual cash and the zone's held tax revenue. An assessment still owing appears on the tax books. It becomes part of the treasury balance when paid. |
+| Bank reserves | The funds a bank uses to honour withdrawals and settle with other banks. A 12p cash deposit also adds 12p to reserves. Adding reserves to the customer's 12p deposit would count the same purchasing power twice. |
+| Debt, receivables and property | An overdraft is a liability. A loan puts a receivable on the lender's side and a debt on the borrower's. Property equity uses the advertised sale reserve when applicable, otherwise the last sale value, divided by ownership share. These figures help explain wealth and solvency. A house cannot supply change at the counter. |
+
+**Broad liquid supply** adds physical cash, positive bank deposits and virtual balances. Use `economy money all Alderbridge details` when a local balance appears to have disappeared. A coin can leave the jurisdiction, or have custody the engine can identify without a single attributable economic zone. The details table lists up to 100 holdings. Its subtotals above the detail rows cover the full selection.
+
+For distribution, use `economy wealth "Alderbridge Free Port" top 10`. The median, top-decile share and Gini describe the directly attributed PC holdings in the report. The median gives a better picture of the typical **holder** than the richest player's balance. Characters with no recorded holdings do not supply a row. Clan, property and shop funds under shared PC control are reported separately. Compare gross PC wealth with wealth after debt in the summary before interpreting an increase in property values as extra spending power.
+
+### Follow one market day's money
+
+At the start of a shift, a dockworker holds 48p, the chandlery has 6p virtual cash for change and the treasury is empty. The shop keeps its starting float as a virtual balance and receives the worker's coins in a till. The shop column combines both holdings. The only levy is the 2p lantern duty.
+
+| Event | Dockworker | Shop | Town | What changed |
+| --- | ---: | ---: | ---: | --- |
+| Opening | 48p | 6p | 0p | The three holders have 54p between them. |
+| Buy the 40p lantern with 2p duty | 6p | 48p | 0p | The buyer spent 42p. The shop ledger shows 40p sale and 2p tax. The shop owes the zone 2p. |
+| Shop remits 2p | 6p | 46p | 2p | The liability clears and the treasury receives cash. There is still 54p of liquid money. |
+| The worker deposits their remaining 6p | 6p on account | 46p | 2p | The worker's purse falls by 6p, deposits rise by 6p and the bank gains 6p of backing reserves. Total liquid supply is still 54p. |
+
+Run `shop ledger` for the sale and remittance, `ez set shop <shop-id>` for the outstanding assessment, and `ez set revenue ledger` for the tax receipt. At the branch, `bank transactions <account-number>` shows the deposit. If the till balances but the tax figures differ, check the date of remittance and whether the purchase was exempt or refunded. The tax office's held revenue is what the town can withdraw now. Its closed-period assessment measures the taxes that period generated.
+
+For the wider picture use `economy volume mud "Alderbridge Free Port" period Alderbridge`. **Exchange** measures recorded consideration for goods, services and property. The lantern contributes its 40p sale value. **Gross movement** also includes recorded transfers such as a separate remittance, refunds, and recorded sources and sinks. It counts the magnitude of a payment. Adding a refund to a sale gives activity in both directions, not net sales. For this market day the sale contributes 40p to exchange, and the buyer's 42p payment plus the later 2p remittance contribute 44p to gross movement. A cash deposit into one's own account changes the form of a holding and supplies no new sale. The activity breakdown identifies which kinds of event drove the totals. A high movement figure alone tells you neither how much money exists nor how much players earned.
+
+Use `economy volume real week all Alderbridge` to compare the port with the world over the past seven real days. In-game day and month reports select the zone's current calendar bucket and `period` selects its current open financial period. For a completed shop period, use `shop ledger -1`. Activity history begins when collection starts and only includes instrumented settlements. Cash gifts have a separate, normally disabled setting, `EconomyAnalyticsCashGiftsEnabled`. A working domain ledger can therefore explain a change you cannot reconstruct from the economy volume table alone.
+
+### Judge reserve pressure and household stress
+
+Suppose Alderbridge Mutual has **120p of positive deposits and 90p of reserves**. Coverage is **75%**, a 30p shortfall against simultaneous withdrawal of every positive balance. If a customer withdraws 12p with no fee, the bank has 108p of deposits and 78p of reserves, about 72% coverage. The customer still has the 12p as coins. The lower ratio tells the manager something important even though no purchasing power disappeared.
+
+Start with `economy risks "Alderbridge Free Port"`, then use `bank manager balance` at the affected branch. The warning combines banks in the same zone and currency. One well-funded bank can mask a shortfall at its neighbour. An account statement explains one customer's balance. The manager's balance sheet shows what that institution can deliver. A solvent bank can also refuse a particular cash withdrawal if its change denominations cannot make the exact figure. Try an amount the mint can pay or settle electronically. A same-bank transfer changes who holds a deposit. An interbank transfer moves backing between banks, and a foreign payment also uses the receiving bank's exchange rate. Compare each bank in its own settlement currency.
+
+| Signal | What to compare before changing the world |
+| --- | --- |
+| Reserves falling or overdrafts growing | Compare `economy trends reserves "Alderbridge Free Port" Alderbridge 10` with deposits in `economy money`. The trend is an **amount**. The summary shows the coverage **ratio**. Check bank fees, interest, transfers and lending activity in the affected institution. |
+| Traders say necessities cost more | Inspect the same tagged staple at comparable shops, then `marketpopulation show "Harbour Households"` if that population exists. Needs are priced against effective income and savings. Savings can delay a stress threshold even while food is dear. Compare market influences, shop prices and sales taxes to identify which changed the bill. [Markets, impacts and shoppers](Markets_and_Shoppers_Builder_Guide.md) |
+| People have work but cannot afford staples | Use `economy employment "Alderbridge Free Port" details` to compare openings, vacant positions and the available NPC labour pool. Use `economy income real week "Alderbridge Free Port" Alderbridge` for settled job, project and clan pay to ordinary PCs. Posted wages, uncollected clan backpay and the simulated household's income budget answer different questions. [Employment and payroll](Employment_Hosts_Builder_Guide.md) |
+| Supply is rising but trade is quiet | Compare `trends supply` with `trends exchange` over matching captures. Inspect the largest balances and compare settled PC income. New starting purses, scripted awards, virtual customers and money accumulating in a treasury are different explanations. Check the issuing system before changing taxes or prices. |
+| One institution or family seems unusually rich | Compare direct and shared wealth, then examine the relevant bank, property or shop records. A new property reserve price can increase reported wealth while the owner's bank balance stays flat. [Loans, collateral and repayment](Lending_Builder_Guide.md) |
+
+### Establish a baseline and revisit it
+
+An administrator can run `economy config` to read the collection settings and the start of ledger coverage. A High Admin can select a display currency with `economy config currency Alderbridge`, enable snapshots with `economy config snapshots on`, set a cadence such as `economy config interval 6h`, and capture financial closes with `economy config rollover on`. Periodic captures default to once per real day, with a one-hour minimum. Manual and rollover captures leave the periodic schedule in place.
+
+Before opening a new port, run `economy snapshot "Alderbridge Free Port"`. Take another local snapshot after its first market day. Use `economy trends supply "Alderbridge Free Port" Alderbridge 10` for the history of that currency in that port. Use `economy trends movement all 10` for comparable whole-world captures. Exchange, movement and income snapshot values cover the preceding real day. Currency-filtered supply, wealth and volume series begin with captures that recorded a currency breakdown. Older whole-world totals remain available without a currency filter. Two captures six hours apart overlap. Adding those points would count much of the same day's trading more than once. Reserve and supply points measure what was held at the instant of capture.
+
+Keep the local calendar date, scope, currency and a short note of changes alongside each reading. For example, after introducing a bad-harvest influence, compare staple price, household savings, PC income and shop turnover at the same cadence. If savings fall for two market days before stress rises, the buffer is working. If a trader's till falls while the town's ledger shows a matching receipt, the first explanation is a remittance. Those observations lead to different building decisions.
+
+### Where to look when the economy report has no matching event
+
+| Movement | Evidence to use today |
+| --- | --- |
+| A virtual shopper buys food, or a prog supplies a starting purse | Look at the shopper's trip budget and completed shop sales, or the prog that issued the coins. New money can enter circulation without a matching debit to a resident. There is no comprehensive mint-and-retirement journal. |
+| A house sells, changes hands through probate, or receives rent in advance | Follow the property title, lease payment balance, bond and owner's revenue account. A mortgage has its own contract and postings. A deposit, a sale and an inheritance have different implications even when they involve the same house. Ordinary conveyancing does not yet give the economic activity report a complete property-turnover series. [Property and conveyancing](Property_and_Conveyancing_Builder_Guide.md) |
+| Someone posts bail, pays a fine or hires a lawyer | Consult the case, the jurisdiction's cash records and the relevant bank statements. A timely bail return debits the authority. A short treasury leaves the defendant a refund claim. The prison desk can pay a fractional claim into a same-currency account. A fine is a penalty and a lawyer's fee pays for a service. These payments do not currently form a complete civic-receipts report. [Justice and legal services](Justice_System_Builder_Guide.md) |
+| A worker collects wages or an innkeeper takes room money | Use PC income for settled wages, projects and clan pay. Shops can face turnover or net-profit assessments, and hotels have their own room tax. Neither mechanism automatically imposes a general wage tax or brings a property's hotel income into a shop's profit return. [Hospitality](Hospitality_Builder_Guide.md) |
+
+## Troubleshoot a payment and choose the next system
 
 | Question | Where to look |
 | --- | --- |

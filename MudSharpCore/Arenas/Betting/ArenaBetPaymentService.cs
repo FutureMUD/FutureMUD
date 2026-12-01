@@ -35,7 +35,7 @@ public class ArenaBetPaymentService : IArenaBetPaymentService
             return (false, $"You need {requiredText} available to stake but only have {availableText} on hand.");
         }
 
-        payment.TakePayment(amount);
+        if (!payment.TryTakePayment(amount)) return (false, "The available coins cannot settle the wager exactly.");
         return (true, string.Empty);
     }
 

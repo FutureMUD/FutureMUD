@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Globalization;
 using System.Linq;
@@ -77,6 +78,17 @@ public class ProjectWorkerAITests
 		StringAssert.Contains(xml, "<MinimumHourlyPay>12.5</MinimumHourlyPay>");
 		StringAssert.Contains(xml, "<DepositToBank>true</DepositToBank>");
 		StringAssert.Contains(xml, "<BankAccountType>9</BankAccountType>");
+	}
+
+	[TestMethod]
+	public void ProjectPayout_RejectsPartialCoinPileBeforeIssuingAClaim()
+	{
+		var currency = new Mock<ICurrency>();
+		var exact = false;
+		currency.Setup(x => x.FindCoinsForAmount(10.5m, out exact))
+			.Returns(new Dictionary<ICoin, int> { [Mock.Of<ICoin>(x => x.Value == 1M)] = 10 });
+		Assert.IsFalse(ProjectPaymentService.CanCreateCash(currency.Object, 10.5m, out _));
+		Assert.IsFalse(ProjectPaymentService.TryGiveCash(Mock.Of<ICharacter>(), currency.Object, 10.5m, out _));
 	}
 
 	[TestMethod]

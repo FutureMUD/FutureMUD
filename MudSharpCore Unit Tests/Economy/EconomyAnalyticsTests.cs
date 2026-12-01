@@ -22,6 +22,70 @@ namespace MudSharp_Unit_Tests.Economy;
 public class EconomyAnalyticsTests
 {
 	[TestMethod]
+	public void Holdings_RemitToZone_PreservesSupplyAndCountsMirroredRevenueOnce()
+	{
+		using var database = new InMemoryDatabaseTestScope();
+		var currency = Mock.Of<ICurrency>(x => x.Id == 1 && x.BaseCurrencyToGlobalBaseCurrencyConversion == 2m);
+		var zone = Mock.Of<IEconomicZone>(x => x.Id == 4 && x.Currency == currency &&
+			x.FrameworkItemType == "EconomicZone" && x.TotalRevenueHeld == 5m);
+		var shop = Mock.Of<IShop>(x => x.Id == 8 && x.FrameworkItemType == "Shop" && x.EconomicZone == zone &&
+			x.Currency == currency && x.CashBalance == 100m);
+		Mock.Get(shop).SetupGet(x => x.EmploymentContracts).Returns(Array.Empty<MudSharp.Economy.Employment.IEmploymentContract>());
+		database.Context.VirtualCashBalances.Add(new() { OwnerType = "EconomicZone", OwnerId = 4, CurrencyId = 1, Balance = 5m });
+		database.Context.SaveChanges();
+		var world = new Mock<IFuturemud>();
+		world.SetupGet(x => x.EconomicZones).Returns(new All<IEconomicZone> { zone });
+		world.SetupGet(x => x.Shops).Returns(new All<IShop> { shop });
+		world.SetupGet(x => x.Properties).Returns(new All<MudSharp.Economy.Property.IProperty>());
+		world.SetupGet(x => x.Characters).Returns(new All<ICharacter>());
+		world.SetupGet(x => x.BankAccounts).Returns(new All<IBankAccount>());
+		world.SetupGet(x => x.Banks).Returns(new All<IBank>());
+		var service = new EconomyAnalyticsService(world.Object);
+		var holdings = service.GetCurrentHoldings(4, 1);
+		Assert.AreEqual(105m, holdings.Sum(x => x.Amount));
+		Assert.AreEqual(10m, holdings.Single(x => x.ControllerType == "EconomicZone").GlobalBaseValue);
+		Assert.IsEmpty(service.GetCurrentHoldings(5, 1));
+	}
+
+	[TestMethod]
+	public void Trends_KeepWorldAndZoneApartAndUseActualCurrencyForFilteredTotals()
+	{
+		using var database = new InMemoryDatabaseTestScope();
+		var currency = Mock.Of<ICurrency>(x => x.Id == 1 && x.BaseCurrencyToGlobalBaseCurrencyConversion == 2m);
+		var shell = Mock.Of<ICurrency>(x => x.Id == 2 && x.BaseCurrencyToGlobalBaseCurrencyConversion == 0.5m);
+		var world = new Mock<IFuturemud>();
+		world.SetupGet(x => x.Currencies).Returns(new All<ICurrency> { currency, shell });
+		var service = new EconomyAnalyticsService(world.Object);
+		var snapshot = new MudSharp.Models.EconomySnapshot { RealDateTime = DateTime.UtcNow };
+		var local = new MudSharp.Models.EconomySnapshot { EconomicZoneId = 4, RealDateTime = DateTime.UtcNow.AddHours(1) };
+		foreach (var header in new[] { snapshot, local })
+		{
+			header.Entries.Add(new() { CurrencyId = 1, Metric = (int)EconomyHoldingMetric.BroadMoneySupply,
+				GlobalBaseValue = header == snapshot ? 125m : 40m });
+			database.Context.EconomySnapshots.Add(header);
+		}
+		var events = new[] { new MudSharp.Models.EconomicActivityRecord { CurrencyId = 2, Amount = 6m,
+			GlobalBaseValue = 2m, VolumeClassification = (int)EconomicVolumeClassification.Exchange } };
+		var aggregate = EconomyAnalyticsService.BuildVolumeAggregateQuery(events.AsQueryable()).Single();
+		var volume = new EconomyVolumeResult(default, default, default, 2m, 2m,
+			new System.Collections.Generic.Dictionary<EconomicActivityType, decimal>(),
+			new System.Collections.Generic.Dictionary<EconomicControlBucket, decimal>(), 1)
+		{
+			CurrencyVolumes = new System.Collections.Generic.Dictionary<long, EconomyCurrencyVolume>
+			{ [2] = new(aggregate.ExchangeAmount, aggregate.MovementAmount, aggregate.ExchangeGlobalBaseValue, aggregate.MovementGlobalBaseValue, aggregate.EventCount) }
+		};
+		service.AddCurrencySnapshotEntries(snapshot,
+			[new(null, 1, EconomyHoldingMetric.PhysicalCash, EconomicControlBucket.DirectPc, 50m, 100m),
+			 new(null, 2, EconomyHoldingMetric.BankDeposits, EconomicControlBucket.DirectPc, 50m, 25m)], volume);
+		database.Context.SaveChanges();
+		Assert.AreEqual(125m, service.GetTrends(EconomyHoldingMetric.BroadMoneySupply, null).Single().GlobalBaseValue);
+		Assert.AreEqual(40m, service.GetTrends(EconomyHoldingMetric.BroadMoneySupply, null, 4).Single().GlobalBaseValue);
+		Assert.AreEqual(25m, service.GetTrends(EconomyHoldingMetric.BroadMoneySupply, null, currencyId: 2).Single().GlobalBaseValue);
+		Assert.AreEqual(2m, service.GetTrends(EconomyHoldingMetric.ExchangeVolume, null, currencyId: 2).Single().GlobalBaseValue);
+		Assert.AreEqual(6m, snapshot.Entries.Single(x => x.CurrencyId == 2 && x.Metric == (int)EconomyHoldingMetric.CurrencyExchange).Amount);
+	}
+
+	[TestMethod]
 	public void Gini_EqualWealth_IsZero()
 	{
 		Assert.AreEqual(0.0M, EconomyAnalyticsMath.Gini([10.0M, 10.0M, 10.0M, 10.0M]));

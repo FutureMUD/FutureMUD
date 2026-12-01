@@ -16,16 +16,20 @@ public class OnBail : Effect, IEffect, IScoreAddendumEffect
 
     #region Constructors
 
-    public OnBail(ICharacter owner, ILegalAuthority legalAuthority, MudDateTime returnDueDate) : base(owner, null)
+    public OnBail(ICharacter owner, ILegalAuthority legalAuthority, MudDateTime returnDueDate, decimal? amountPosted = null) : base(owner, null)
     {
         LegalAuthority = legalAuthority;
         ReturnDueDate = returnDueDate;
+        AmountPosted = amountPosted;
+        CurrencyId = legalAuthority.Currency?.Id;
     }
 
     protected OnBail(XElement effect, IPerceivable owner) : base(effect, owner)
     {
         XElement root = effect.Element("Effect");
         LegalAuthority = Gameworld.LegalAuthorities.Get(long.Parse(root.Element("LegalAuthority").Value));
+        AmountPosted = (decimal?)root.Element("AmountPosted");
+        CurrencyId = (long?)root.Element("Currency");
         XElement returnDueDate = root.Element("ReturnDueDate") ?? root.Element("ArrestTime");
         ReturnDueDate = MudDateTime.FromStoredStringOrFallback(returnDueDate?.Value, Gameworld,
             StoredMudDateTimeFallback.CurrentDateTime, "Effect:OnBail", Owner?.Id, Owner?.Name, "ReturnDueDate");
@@ -33,6 +37,8 @@ public class OnBail : Effect, IEffect, IScoreAddendumEffect
 
     #endregion
 
+    public decimal? AmountPosted { get; }
+    public long? CurrencyId { get; }
     public ILegalAuthority LegalAuthority { get; set; }
     public MudDateTime ReturnDueDate { get; set; }
 
@@ -44,6 +50,8 @@ public class OnBail : Effect, IEffect, IScoreAddendumEffect
     {
         return new XElement("Effect",
             new XElement("LegalAuthority", LegalAuthority.Id),
+            AmountPosted.HasValue ? new XElement("AmountPosted", AmountPosted.Value) : null,
+            CurrencyId.HasValue ? new XElement("Currency", CurrencyId.Value) : null,
             new XElement("ReturnDueDate", new XCData(ReturnDueDate.GetDateTimeString()))
         );
     }

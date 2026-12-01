@@ -944,7 +944,7 @@ All of the following commands must happen with an edited clan selected:
                 return;
             }
 
-            payment.TakePayment(amount);
+            if (!payment.TryTakePayment(amount)) return;
         }
         else
         {
@@ -961,7 +961,7 @@ All of the following commands must happen with an edited clan selected:
                 return;
             }
 
-            (bool truth, string accountError) = account.CanWithdraw(amount, true);
+            (bool truth, string accountError) = account.CanPayFromReserves(ez.Currency, amount);
             if (!truth)
             {
                 actor.OutputHandler.Send(accountError);
@@ -970,6 +970,7 @@ All of the following commands must happen with an edited clan selected:
 
             account.WithdrawFromTransaction(amount, $"Lease of {property.Name}");
             account.Bank.CurrencyReserves[ez.Currency] -= amount;
+            account.Bank.Changed = true;
         }
 
         decimal depositAmount = amount - property.LeaseOrder.BondRequired;
@@ -1079,7 +1080,7 @@ All of the following commands must happen with an edited clan selected:
                 return;
             }
 
-            payment.TakePayment(amount);
+            if (!payment.TryTakePayment(amount)) return;
         }
         else
         {
@@ -1096,7 +1097,7 @@ All of the following commands must happen with an edited clan selected:
                 return;
             }
 
-            (bool truth, string accountError) = account.CanWithdraw(amount, true);
+            (bool truth, string accountError) = account.CanPayFromReserves(ez.Currency, amount);
             if (!truth)
             {
                 actor.OutputHandler.Send(accountError);
@@ -1105,6 +1106,7 @@ All of the following commands must happen with an edited clan selected:
 
             account.WithdrawFromTransaction(amount, $"Purchase of {property.Name}");
             account.Bank.CurrencyReserves[ez.Currency] -= amount;
+            account.Bank.Changed = true;
         }
 
         foreach (IPropertyOwner owner in property.PropertyOwners)
@@ -2089,9 +2091,12 @@ Your next payday is {3}.
             {
                 Dictionary<ICurrencyPile, Dictionary<ICoin, int>> coins = pay.Key.FindCurrency(currencyPiles, pay.Value);
                 decimal amount = coins.Sum(x => x.Value.Sum(y => y.Value * y.Key.Value));
+                if (!CashPayment.TryPrepareCoins(pay.Key, pay.Value, actor, out var payCoins)) continue;
+                if (!CashPayment.TryPrepareCoins(pay.Key, Math.Max(0M, amount - pay.Value), actor, out var changeCoins)) continue;
                 if (amount < pay.Value)
                 {
                     var floatAmount = pay.Value - amount;
+                    if (!CashPayment.TryPrepareCoins(pay.Key, floatAmount, actor, out var floatCoins)) continue;
                     var bankAccount = membership.Clan.ClanBankAccount?.Currency == pay.Key
                         ? membership.Clan.ClanBankAccount
                         : null;
@@ -2106,7 +2111,7 @@ Your next payday is {3}.
 
                     ICurrencyPile newPile = CurrencyGameItemComponentProto
                                   .CreateNewCurrencyPile(pay.Key,
-                                      pay.Key.FindCoinsForAmount(floatAmount, out _))
+                                      floatCoins)
                                   .GetItemType<ICurrencyPile>();
                     coins.Add(newPile, newPile.Coins.ToDictionary(x => x.Item1, x => x.Item2));
                 }
@@ -2130,7 +2135,6 @@ Your next payday is {3}.
 
                 if (amount > pay.Value)
                 {
-                    Dictionary<ICoin, int> changeCoins = pay.Key.FindCoinsForAmount(amount - pay.Value, out _);
                     if (changeCoins.Any())
                     {
                         if (!changeToLoad.ContainsKey(pay.Key))
@@ -2152,7 +2156,6 @@ Your next payday is {3}.
                     }
                 }
 
-                Dictionary<ICoin, int> payCoins = pay.Key.FindCoinsForAmount(pay.Value, out _);
                 foreach (KeyValuePair<ICoin, int> coin in payCoins)
                 {
                     if (coinsToLoad[pay.Key].ContainsKey(coin.Key))
@@ -7829,7 +7832,7 @@ return 0",
             return;
         }
 
-        payment.TakePayment(amount);
+        if (!payment.TryTakePayment(amount)) return;
         VirtualCashLedger.Credit(clan, actor.Currency, amount, actor, actor, "Cash",
             $"Clan treasury cash deposit for {clan.FullName}");
         actor.OutputHandler.Send(
@@ -7858,6 +7861,7 @@ return 0",
             return;
         }
 
+        if (!CashPayment.TryPrepareCoins(actor.Currency, amount, actor, out var payoutCoins)) return;
         if (!VirtualCashLedger.Debit(clan, actor.Currency, amount, actor, actor, "CashWithdrawal",
                 $"Clan treasury cash withdrawal for {clan.FullName}",
                 clan.ClanBankAccount?.Currency == actor.Currency ? clan.ClanBankAccount : null,
@@ -7868,7 +7872,7 @@ return 0",
         }
 
         IGameItem cash = CurrencyGameItemComponentProto.CreateNewCurrencyPile(actor.Currency,
-            actor.Currency.FindCoinsForAmount(amount, out _));
+            payoutCoins);
         if (actor.Body.CanGet(cash, 0))
         {
             actor.Body.Get(cash, silent: true);

@@ -9250,6 +9250,8 @@ public partial class UnifiedEmploymentDispatchTests
 		account.SetupGet(x => x.Bank).Returns(bank.Object);
 		account.SetupGet(x => x.CurrentBalance).Returns(() => currentBalance);
 		account.Setup(x => x.MaximumWithdrawal()).Returns(() => Math.Max(0.0M, currentBalance));
+		account.Setup(x => x.CanTransfer(It.IsAny<decimal>(), It.IsAny<IBank>()))
+			.Returns((decimal amount, IBank target) => account.Object.CanWithdraw(amount, target.Id == bank.Object.Id));
 		account.Setup(x => x.CanWithdraw(It.IsAny<decimal>(), It.IsAny<bool>()))
 		       .Returns((decimal amount, bool ignoreReserves) =>
 		       {

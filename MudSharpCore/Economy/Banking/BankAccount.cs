@@ -423,8 +423,57 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
         return Math.Max(0.0M, CurrentBalance + BankAccountType.MaximumOverdrawAmount);
     }
 
+    public decimal MaximumTransactionWithdrawal(bool ignoreCurrencyReserves = false)
+    {
+        if (AccountStatus != BankAccountStatus.Active)
+        {
+            return 0M;
+        }
+
+        var low = 0M;
+        var high = MaximumWithdrawal();
+        if (!ignoreCurrencyReserves)
+        {
+            high = Math.Min(high, Bank.CurrencyReserves[Currency]);
+        }
+        if (high <= 0M || CanWithdraw(high, ignoreCurrencyReserves).Truth)
+        {
+            return Math.Max(0M, high);
+        }
+
+        // Product fees can change when the principal crosses into overdraft. Quote against the
+        // same limit used at settlement and return the largest representable affordable debit.
+        while (true)
+        {
+            var candidate = low + (high - low) / 2M;
+            if (candidate <= low || candidate >= high)
+            {
+                return low;
+            }
+
+            if (CanWithdraw(candidate, ignoreCurrencyReserves).Truth)
+            {
+                low = candidate;
+            }
+            else
+            {
+                high = candidate;
+            }
+        }
+    }
+
     public (bool Truth, string Error) CanWithdraw(decimal amount, bool ignoreCurrencyReserves)
     {
+        return CanWithdraw(amount, ignoreCurrencyReserves, includeWithdrawalFees: true);
+    }
+
+    private (bool Truth, string Error) CanWithdraw(decimal amount, bool ignoreCurrencyReserves, bool includeWithdrawalFees)
+    {
+        if (amount <= 0.0M)
+        {
+            return (false, "The withdrawal amount must be greater than zero.");
+        }
+
         switch (AccountStatus)
         {
             case BankAccountStatus.Locked:
@@ -435,22 +484,32 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
                 return (false, "Your bank account has been closed and is no longer operational.");
         }
 
-        if (amount <= CurrentBalance + BankAccountType.MaximumOverdrawAmount)
+        if (!ignoreCurrencyReserves && Bank.CurrencyReserves[Currency] < amount)
         {
-            return (true, string.Empty);
+            return (false, "The bank has insufficient currency reserves to honour your withdrawal.");
         }
+
+        var debitFees = includeWithdrawalFees ? BankAccountType.QuoteTransactionWithdrawalFees(this, amount) : 0.0M;
+        if (amount + debitFees <= CurrentBalance + BankAccountType.MaximumOverdrawAmount) return (true, string.Empty);
 
         if (BankAccountType.MaximumOverdrawAmount > 0.0M)
         {
             return (false, "That withdrawal would take you over your account's overdraft limit.");
         }
 
-        if (!ignoreCurrencyReserves && Bank.CurrencyReserves[Currency] < amount)
-        {
-            return (false, "The bank has insufficient currency reserves to honour your withdrawal.");
-        }
-
         return (false, "Your account has insufficient funds for that withdrawal.");
+    }
+
+    public (bool Truth, string Error) CanTransfer(decimal amount, IBank targetBank)
+    {
+        if (amount <= 0.0M) return (false, "The transfer amount must be greater than zero.");
+        var interbank = targetBank.Id != Bank.Id;
+        var withdrawal = CanWithdraw(amount, !interbank, includeWithdrawalFees: false);
+        if (!withdrawal.Truth) return withdrawal;
+        var fees = BankAccountType.QuoteTransferFees(this, amount, interbank);
+        if (amount + fees > CurrentBalance + BankAccountType.MaximumOverdrawAmount)
+            return (false, "Your available balance cannot cover the transfer and its fees.");
+        return (true, string.Empty);
     }
 
     public void Withdraw(decimal amount)

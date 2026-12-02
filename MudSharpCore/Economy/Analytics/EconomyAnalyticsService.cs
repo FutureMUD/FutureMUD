@@ -22,6 +22,7 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 	{
 		public int ActivityType { get; init; }
 		public long CurrencyId { get; init; }
+		public int VolumeClassification { get; init; }
 		public decimal PcIncomeGlobalBaseValue { get; init; }
 		public decimal PcIncomeAmount { get; init; }
 		public bool PcInvolved { get; init; }
@@ -974,9 +975,9 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 			}
 
 			var aggregates = BuildVolumeAggregateQuery(query, economicZoneId.HasValue).ToList();
-		var retained = GetRetainedVolumeAggregates(window, start, now, economicZoneId, currencyId,
-			financialPeriodId, out var incompleteBucketCoverage);
-		aggregates.AddRange(retained);
+			var retained = GetRetainedVolumeAggregates(window, start, now, economicZoneId, currencyId,
+				financialPeriodId, out var incompleteBucketCoverage);
+			aggregates.AddRange(retained);
 			List<Models.EconomicActivityRecord> pendingRecords;
 			lock (_pendingActivityLock)
 			{
@@ -1067,48 +1068,77 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 				break;
 		}
 
-		var rows = daily.ToList().Select(x => ToVolumeAggregateRow(x.ActivityType, x.CurrencyId,
-			x.PcIncomeGlobalBaseValue, x.PcIncomeAmount, x.PcInvolved, x.EventCount, x.VolumeClassification,
-			x.Amount, x.GlobalBaseValue, exchangeMask, movementMask)).ToList();
-		if (window is not (EconomyQueryWindowKind.RealDay or EconomyQueryWindowKind.RealWeek or EconomyQueryWindowKind.RealMonth))
+		var dailyGrouped = daily.GroupBy(x => new
+				{ x.ActivityType, x.CurrencyId, x.VolumeClassification, x.PcInvolved })
+			.Select(g => new EconomyVolumeAggregateRow
+			{
+				ActivityType = g.Key.ActivityType,
+				CurrencyId = g.Key.CurrencyId,
+				VolumeClassification = g.Key.VolumeClassification,
+				PcInvolved = g.Key.PcInvolved,
+				EventCount = g.Sum(x => x.EventCount),
+				PcIncomeAmount = g.Sum(x => x.PcIncomeAmount),
+				PcIncomeGlobalBaseValue = g.Sum(x => x.PcIncomeGlobalBaseValue),
+				ExchangeAmount = g.Sum(x => (x.VolumeClassification & exchangeMask) != 0 ? x.Amount : 0M),
+				MovementAmount = g.Sum(x => (x.VolumeClassification & movementMask) != 0 ? x.Amount : 0M),
+				ExchangeGlobalBaseValue = g.Sum(x => (x.VolumeClassification & exchangeMask) != 0 ? x.GlobalBaseValue : 0M),
+				MovementGlobalBaseValue = g.Sum(x => (x.VolumeClassification & movementMask) != 0 ? x.GlobalBaseValue : 0M),
+				TotalGlobalBaseValue = g.Sum(x => x.GlobalBaseValue)
+			});
+
+		var merged = dailyGrouped;
+		if (window is EconomyQueryWindowKind.RealDay or EconomyQueryWindowKind.RealWeek or EconomyQueryWindowKind.RealMonth)
 		{
-			return rows;
+			var monthStart = new DateTime(start.Year, start.Month, 1);
+			var firstFullMonth = start == monthStart ? start : monthStart.AddMonths(1);
+			var lastFullMonthExclusive = new DateTime(now.Year, now.Month, 1);
+			var monthly = FMDB.Context.EconomicActivityMonthlyAggregates.AsNoTracking()
+				.Where(x => x.VolumeClassification != 0 &&
+				            (zoneId.HasValue || x.ActivityType != (int)EconomicActivityType.ForeignExchangeReceipt));
+			if (zoneId.HasValue) monthly = monthly.Where(x => x.ZoneId == zoneId.Value);
+			if (currencyId.HasValue) monthly = monthly.Where(x => x.CurrencyId == currencyId.Value);
+			if (start > monthStart && monthly.Any(x => x.BucketUtc == monthStart))
+			{
+				incompleteBucketCoverage = true;
+			}
+			monthly = monthly.Where(x => x.BucketUtc >= firstFullMonth && x.BucketUtc < lastFullMonthExclusive);
+			var monthlyGrouped = monthly.GroupBy(x => new
+					{ x.ActivityType, x.CurrencyId, x.VolumeClassification, x.PcInvolved })
+				.Select(g => new EconomyVolumeAggregateRow
+				{
+					ActivityType = g.Key.ActivityType,
+					CurrencyId = g.Key.CurrencyId,
+					VolumeClassification = g.Key.VolumeClassification,
+					PcInvolved = g.Key.PcInvolved,
+					EventCount = g.Sum(x => x.EventCount),
+					PcIncomeAmount = g.Sum(x => x.PcIncomeAmount),
+					PcIncomeGlobalBaseValue = g.Sum(x => x.PcIncomeGlobalBaseValue),
+					ExchangeAmount = g.Sum(x => (x.VolumeClassification & exchangeMask) != 0 ? x.Amount : 0M),
+					MovementAmount = g.Sum(x => (x.VolumeClassification & movementMask) != 0 ? x.Amount : 0M),
+					ExchangeGlobalBaseValue = g.Sum(x => (x.VolumeClassification & exchangeMask) != 0 ? x.GlobalBaseValue : 0M),
+					MovementGlobalBaseValue = g.Sum(x => (x.VolumeClassification & movementMask) != 0 ? x.GlobalBaseValue : 0M),
+					TotalGlobalBaseValue = g.Sum(x => x.GlobalBaseValue)
+				});
+			merged = merged.Concat(monthlyGrouped);
 		}
 
-		var firstFullMonth = start == new DateTime(start.Year, start.Month, 1) ? start : new DateTime(start.Year, start.Month, 1).AddMonths(1);
-		var lastFullMonthExclusive = new DateTime(now.Year, now.Month, 1);
-		var monthly = FMDB.Context.EconomicActivityMonthlyAggregates.AsNoTracking()
-			.Where(x => x.BucketUtc >= firstFullMonth && x.BucketUtc < lastFullMonthExclusive &&
-			            x.VolumeClassification != 0 &&
-			            (zoneId.HasValue || x.ActivityType != (int)EconomicActivityType.ForeignExchangeReceipt));
-		if (zoneId.HasValue) monthly = monthly.Where(x => x.ZoneId == zoneId.Value);
-		if (currencyId.HasValue) monthly = monthly.Where(x => x.CurrencyId == currencyId.Value);
-		if (start > new DateTime(start.Year, start.Month, 1) && monthly.Any(x => x.BucketUtc == new DateTime(start.Year, start.Month, 1)))
-		{
-			incompleteBucketCoverage = true;
-		}
-		rows.AddRange(monthly.ToList().Select(x => ToVolumeAggregateRow(x.ActivityType, x.CurrencyId,
-			x.PcIncomeGlobalBaseValue, x.PcIncomeAmount, x.PcInvolved, x.EventCount, x.VolumeClassification,
-			x.Amount, x.GlobalBaseValue, exchangeMask, movementMask)));
-		return rows;
+		return merged.GroupBy(x => new { x.ActivityType, x.CurrencyId, x.VolumeClassification, x.PcInvolved })
+			.Select(g => new EconomyVolumeAggregateRow
+			{
+				ActivityType = g.Key.ActivityType,
+				CurrencyId = g.Key.CurrencyId,
+				VolumeClassification = g.Key.VolumeClassification,
+				PcInvolved = g.Key.PcInvolved,
+				EventCount = g.Sum(x => x.EventCount),
+				PcIncomeAmount = g.Sum(x => x.PcIncomeAmount),
+				PcIncomeGlobalBaseValue = g.Sum(x => x.PcIncomeGlobalBaseValue),
+				ExchangeAmount = g.Sum(x => x.ExchangeAmount),
+				MovementAmount = g.Sum(x => x.MovementAmount),
+				ExchangeGlobalBaseValue = g.Sum(x => x.ExchangeGlobalBaseValue),
+				MovementGlobalBaseValue = g.Sum(x => x.MovementGlobalBaseValue),
+				TotalGlobalBaseValue = g.Sum(x => x.TotalGlobalBaseValue)
+			}).ToList();
 	}
-
-	private static EconomyVolumeAggregateRow ToVolumeAggregateRow(int activityType, long currencyId,
-		decimal pcIncomeGlobal, decimal pcIncomeAmount, bool pcInvolved, long eventCount, int classification,
-		decimal amount, decimal globalBaseValue, int exchangeMask, int movementMask) => new()
-	{
-		ActivityType = activityType,
-		CurrencyId = currencyId,
-		PcIncomeGlobalBaseValue = pcIncomeGlobal,
-		PcIncomeAmount = pcIncomeAmount,
-		PcInvolved = pcInvolved,
-		EventCount = eventCount,
-		ExchangeAmount = (classification & exchangeMask) != 0 ? amount : 0M,
-		MovementAmount = (classification & movementMask) != 0 ? amount : 0M,
-		ExchangeGlobalBaseValue = (classification & exchangeMask) != 0 ? globalBaseValue : 0M,
-		MovementGlobalBaseValue = (classification & movementMask) != 0 ? globalBaseValue : 0M,
-		TotalGlobalBaseValue = globalBaseValue
-	};
 
 	private static long RootItemId(long itemId,
 		IReadOnlyDictionary<long, (long? ContainerId, long? OwnerId, string? OwnerType)> itemCustody)

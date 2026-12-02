@@ -17,7 +17,8 @@ public enum EconomicVolumeClassification
 	InternalMovement = 1 << 2,
 	Source = 1 << 3,
 	Sink = 1 << 4,
-	Refund = 1 << 5
+	Refund = 1 << 5,
+	AccruedExchange = 1 << 6
 }
 
 public enum EconomicActivityType
@@ -37,7 +38,15 @@ public enum EconomicActivityType
 	BankTransfer = 12,
 	CashGift = 13,
 	Refund = 14,
-	Loan = 15
+	Loan = 15,
+	AdminCurrencyLoad = 16,
+	ProgCurrencyLoad = 17,
+	ProgCurrencyGive = 18,
+	ProgCurrencyTake = 19,
+	ProgItemDelete = 20,
+	StaffPurge = 21,
+	ItemJunk = 22,
+	ForeignExchangeReceipt = 23
 }
 
 public enum EconomyHoldingMetric
@@ -229,6 +238,14 @@ public static class EconomyAnalyticsMath
 	}
 }
 
+public sealed record IssuanceTotal(long CurrencyId, decimal Issued, decimal Retired, long Entries);
+public sealed record EconomicJournalLine(long Id, DateTime TimeUtc, long CurrencyId, decimal Amount,
+	EconomicActivityType Operation, EconomicVolumeClassification Classification, long? ZoneId,
+	string? SourceType, long? SourceId, string? DestinationType, long? DestinationId,
+	string? ReferenceType, long? ReferenceId, string? Description);
+public sealed record IssuanceReport(DateTime? CoverageStartUtc, IReadOnlyList<IssuanceTotal> Totals,
+	IReadOnlyList<EconomicJournalLine> Entries, long? NextBefore);
+
 public interface IEconomyAnalyticsService
 {
 	bool SnapshotsEnabled { get; }
@@ -240,6 +257,10 @@ public interface IEconomyAnalyticsService
 	DateTime? ActivityCoverageStartUtc { get; }
 
 	void Initialise();
+	IssuanceReport GetIssuance(DateTime sinceUtc, long? zoneId = null, string? referenceType = null,
+		long? referenceId = null, bool details = false, long? before = null);
+	IReadOnlyList<EconomicJournalLine> BrowseJournal(DateTime sinceUtc, long? zoneId = null, long? before = null);
+	IReadOnlyList<EconomicJournalLine> GetSettlement(string referenceType, long referenceId, long? before = null);
 	EconomyEmploymentMarket GetEmploymentMarket(long? economicZoneId = null);
 	void RecordActivity(EconomicActivityEvent activity);
 	EconomicControlBucket ResolveControl(string? frameworkItemType, long? frameworkItemId);

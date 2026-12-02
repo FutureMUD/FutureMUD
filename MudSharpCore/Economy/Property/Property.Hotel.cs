@@ -2,6 +2,7 @@
 using MudSharp.Database;
 using MudSharp.Economy;
 using MudSharp.Economy.Banking;
+using MudSharp.Economy.Hotels;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Prototypes;
 using MudSharp.TimeAndDate;
@@ -22,6 +23,7 @@ public partial class Property
 	private IFutureProg _hotelCanRentProg;
 	private MudTimeSpan _hotelLostPropertyRetention = MudTimeSpan.FromDays(14);
 	private decimal _hotelOutstandingTaxes;
+	private HotelAccountingState _hotelAccountingState = new();
 	private bool _hotelHeartbeatRegistered;
 
 	private void InitialiseDefaultHotelState()
@@ -37,6 +39,7 @@ public partial class Property
 		_hotelCanRentProg = null;
 		_hotelLostPropertyRetention = MudTimeSpan.FromDays(14);
 		_hotelOutstandingTaxes = 0.0M;
+		_hotelAccountingState = new HotelAccountingState();
 		EnsureHotelHeartbeat();
 	}
 
@@ -53,6 +56,7 @@ public partial class Property
 		_hotelBankAccountId = hotel.BankAccountId;
 		_hotelCanRentProgId = hotel.CanRentProgId;
 		_hotelOutstandingTaxes = hotel.OutstandingTaxes;
+		_hotelAccountingState = HotelAccountingState.FromXml(hotel.AccountingState);
 		_hotelLostPropertyRetention = !string.IsNullOrWhiteSpace(hotel.LostPropertyRetention)
 			? MudTimeSpan.Parse(hotel.LostPropertyRetention)
 			: MudTimeSpan.FromDays(14);
@@ -188,7 +192,96 @@ public partial class Property
 		}
 	}
 
+	public decimal AccrueHotelRoomRevenue(MudDateTime through)
+	{
+		if (EconomicZone.HotelProfitTaxes.Any() is false) return 0.0M;
+		var activeFrom = EconomicZone.HotelProfitTaxes.MinBy(x => x.EffectiveFrom)?.EffectiveFrom;
+		if (activeFrom is null || through <= activeFrom) return 0.0M;
+		var earned = 0.0M;
+		foreach (var rental in _hotelRooms.Select(x => x.ActiveRental).Where(x => x is not null))
+		{
+			earned += _hotelAccountingState.Accrue(rental, through, activeFrom);
+		}
+
+		if (earned > 0.0M) Changed = true;
+		return earned;
+	}
+
+	public decimal AssessHotelProfit(long financialPeriodId, decimal eligiblePaidExpenses)
+	{
+		if (EconomicZone.HotelProfitTaxes.Any() is false) return 0.0M;
+		var period = EconomicZone.FinancialPeriods.FirstOrDefault(x => x.Id == financialPeriodId);
+		if (period is null || !EconomicZone.HotelProfitTaxes.Any(x => x.AppliesInPeriod(period))) return 0.0M;
+		var (earned, _) = _hotelAccountingState.Assess(financialPeriodId, eligiblePaidExpenses);
+		var tax = EconomicZone.HotelProfitTaxes
+			.Where(x => x.AppliesToHotel(this) && x.AppliesInPeriod(period))
+			.Sum(x => Math.Max(0.0M, x.TaxValueOnProfit(this, earned, eligiblePaidExpenses)));
+		if (tax > 0.0M) HotelOutstandingTaxes += tax;
+		Changed = true;
+		return tax;
+	}
+
+	public bool TryPayHotelOperatingExpense(decimal amount, IBankAccount recipient, string reason, ICharacter actor,
+		out string error)
+	{
+		if (amount <= 0.0M || recipient is null || string.IsNullOrWhiteSpace(reason))
+		{
+			error = "A positive amount, recipient bank account and expense reason are required.";
+			return false;
+		}
+
+		if (recipient.Currency.Id != EconomicZone.Currency.Id)
+		{
+			error = $"The recipient account must use the hotel's {EconomicZone.Currency.Name} currency.";
+			return false;
+		}
+
+		if (recipient.AccountStatus != BankAccountStatus.Active)
+		{
+			error = "The supplier needs an active account to receive this payment.";
+			return false;
+		}
+
+		if (recipient.IsAccountOwner(this) || HotelBankAccount?.Id == recipient.Id)
+		{
+			error = "A hotel cannot record a payment to its own account as an operating expense.";
+			return false;
+		}
+
+		if (!VirtualCashLedger.Debit(this, EconomicZone.Currency, amount, actor, recipient, "HotelOperatingExpense",
+			reason, HotelBankAccount, EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime, out error))
+		{
+			return false;
+		}
+
+		recipient.DepositFromTransaction(amount, reason);
+		recipient.Bank.CurrencyReserves[EconomicZone.Currency] += amount;
+		recipient.Bank.Changed = true;
+		return true;
+	}
+
+	internal decimal CompleteHotelRoomRevenue(IHotelRoomRental rental, MudDateTime checkoutTime)
+	{
+		if (EconomicZone.HotelProfitTaxes.Any() is false) return 0.0M;
+		var activeFrom = EconomicZone.HotelProfitTaxes.MinBy(x => x.EffectiveFrom)?.EffectiveFrom;
+		if (activeFrom is null) return 0.0M;
+		var earned = _hotelAccountingState.Complete(rental, checkoutTime, activeFrom);
+		if (earned > 0.0M) Changed = true;
+		return earned;
+	}
+
 	public IEnumerable<IHotelRoom> HotelRooms => _hotelRooms;
+	public string HotelAccountingStateXml => _hotelAccountingState.ToXml();
+
+	public decimal UnassessedHotelRoomRevenue => _hotelAccountingState.EarnedRoomRevenue;
+
+	public void ResetHotelProfitAccounting()
+	{
+		if (_hotelAccountingState.IsEmpty) return;
+		_hotelAccountingState = new HotelAccountingState();
+		Changed = true;
+	}
+
 	public IEnumerable<IHotelLostProperty> HotelLostProperties => _hotelLostProperties;
 	public IEnumerable<IHotelPatronBalance> HotelPatronBalances => _hotelPatronBalances;
 	public IEnumerable<long> HotelBannedPatronIds => _hotelBannedPatrons;
@@ -389,6 +482,7 @@ public partial class Property
 		}
 
 		var refund = rental.SecurityDeposit - furnishingClaims - keyClaims;
+		CompleteHotelRoomRevenue(rental, EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime);
 		AdjustHotelBalance(guest, refund);
 		CollectLostProperty(room, guest);
 		room.ActiveRental = null;

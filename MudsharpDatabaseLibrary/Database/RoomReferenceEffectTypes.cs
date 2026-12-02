@@ -143,6 +143,7 @@ NpcBurrowFood
 NpcHomeBase
 NpcKnownThreatLocations
 NpcKnownWaterLocations
+BailRefundDue
 OnBail
 OnFire
 OnTrial

@@ -1415,6 +1415,8 @@ internal static class EmploymentFinanceService
 				return true;
 			case PaymentMethodKind.EmployeeBankAccount:
 			case PaymentMethodKind.SpecifiedBankAccount:
+				AssessSalaryWithholding(host, payable);
+
 				var account = payable.PaymentMethod.BankAccount!;
 				if (!DebitAvailable(finance, payable.Amount.Amount, actor, account, "Payroll", reference,
 					    EmploymentClock.CurrentDateTime(host), out reason))
@@ -1422,9 +1424,10 @@ internal static class EmploymentFinanceService
 					return false;
 				}
 
-				account.DepositFromTransaction(payable.Amount.Amount, reference);
-				account.Bank.CurrencyReserves[payable.Amount.Currency] += payable.Amount.Amount;
+				account.DepositFromTransaction(payable.NetAmount.Amount, reference);
+				account.Bank.CurrencyReserves[payable.Amount.Currency] += payable.NetAmount.Amount;
 				account.Bank.Changed = true;
+				RecordSalaryWithholding(host, payable, actor);
 				RecordPayrollActivity(finance, payable);
 				reason = string.Empty;
 				return true;
@@ -1432,6 +1435,30 @@ internal static class EmploymentFinanceService
 				reason = $"Employment wage disbursement by {payable.PaymentMethod.MethodKind.DescribeEnum()} is not implemented yet; the payable remains outstanding.";
 				return false;
 		}
+	}
+
+	private static void AssessSalaryWithholding(IEmploymentHost host, EmploymentPayable payable)
+	{
+		var zone = EmploymentClock.EconomicZone(host);
+		var earner = (host as IHaveFuturemud)?.Gameworld?.Characters?.Get(payable.EmployeeId);
+		var tax = zone?.Currency?.Id != payable.Amount.Currency.Id
+			? 0.0M
+			: IncomeTaxCalculation.CalculateWithholding(zone.IncomeTaxes, earner, IncomeType.SalariesPaid,
+				payable.Amount.Amount);
+		payable.SetTaxAssessment(payable.Amount.Amount - tax, tax);
+	}
+
+	private static void RecordSalaryWithholding(IEmploymentHost host, EmploymentPayable payable, ICharacter? actor)
+	{
+		if (payable.TaxWithheld.Amount <= 0.0M || EmploymentClock.EconomicZone(host) is not { } zone)
+		{
+			return;
+		}
+
+		zone.TryReceiveTaxRevenue(payable.Amount.Currency, payable.TaxWithheld.Amount,
+			actor ?? (host as IHaveFuturemud)?.Gameworld?.Characters?.Get(payable.EmployeeId)!, payable.Employer,
+			"SalaryWithholding", $"Salary withholding for payable {payable.CorrelationId:D}",
+			payable.CorrelationId.ToString("D"));
 	}
 
 	private static void RecordPayrollActivity(FinanceHost finance, EmploymentPayable payable)

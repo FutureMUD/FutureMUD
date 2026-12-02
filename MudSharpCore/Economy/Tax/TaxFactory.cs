@@ -12,8 +12,18 @@ public static class TaxFactory
     private static Dictionary<string, Func<EconomicZoneTax, IEconomicZone, IProfitTax>> _profitTaxTypes =
         new(StringComparer.InvariantCultureIgnoreCase);
 
+    private static Dictionary<string, Func<EconomicZoneTax, IEconomicZone, IIncomeTax>> _incomeTaxTypes =
+        new(StringComparer.InvariantCultureIgnoreCase);
+
+    private static Dictionary<string, Func<string, IEconomicZone, IIncomeTax>> _incomeTaxBuilderInitialisers = new();
+
     private static Dictionary<string, Func<EconomicZoneTax, IEconomicZone, IHotelTax>> _hotelTaxTypes =
         new(StringComparer.InvariantCultureIgnoreCase);
+
+    private static Dictionary<string, Func<EconomicZoneTax, IEconomicZone, IHotelProfitTax>> _hotelProfitTaxTypes =
+        new(StringComparer.InvariantCultureIgnoreCase);
+
+    private static Dictionary<string, Func<string, IEconomicZone, IHotelProfitTax>> _hotelProfitTaxBuilderInitialisers = new();
 
     private static Dictionary<string, Func<string, IEconomicZone, ISalesTax>> _salesTaxBuilderInitialisers = new();
     private static Dictionary<string, Func<string, IEconomicZone, IProfitTax>> _profitTaxBuilderInitialisers = new();
@@ -44,32 +54,32 @@ public static class TaxFactory
         _hotelTaxBuilderInitialisers[typeName] = builderConstructor;
     }
 
+    public static void RegisterIncomeTax(string typeName,
+        Func<EconomicZoneTax, IEconomicZone, IIncomeTax> constructor,
+        Func<string, IEconomicZone, IIncomeTax> builderConstructor)
+    {
+        _incomeTaxTypes[typeName] = constructor;
+        _incomeTaxBuilderInitialisers[typeName] = builderConstructor;
+    }
+
+    public static void RegisterHotelProfitTax(string typeName,
+		Func<EconomicZoneTax, IEconomicZone, IHotelProfitTax> constructor,
+		Func<string, IEconomicZone, IHotelProfitTax> builderConstructor)
+	{
+		_hotelProfitTaxTypes[typeName] = constructor;
+		_hotelProfitTaxBuilderInitialisers[typeName] = builderConstructor;
+	}
+
     private static bool _initialised = false;
 
     private static void RegisterAllTaxes()
     {
-        Type fpType = typeof(ISalesTax);
-        foreach (
-            Type type in Futuremud.GetAllTypes().Where(x => x.GetInterfaces().Contains(fpType)))
+        foreach (var type in Futuremud.GetAllTypes().Where(x => !x.IsAbstract &&
+                     (typeof(ISalesTax).IsAssignableFrom(x) || typeof(IProfitTax).IsAssignableFrom(x) ||
+                      typeof(IHotelTax).IsAssignableFrom(x) || typeof(IIncomeTax).IsAssignableFrom(x) ||
+                      typeof(IHotelProfitTax).IsAssignableFrom(x))))
         {
-            MethodInfo method = type.GetMethod("RegisterFactory", BindingFlags.Public | BindingFlags.Static);
-            method?.Invoke(null, null);
-        }
-
-        fpType = typeof(IProfitTax);
-        foreach (
-            Type type in Futuremud.GetAllTypes().Where(x => x.GetInterfaces().Contains(fpType)))
-        {
-            MethodInfo method = type.GetMethod("RegisterFactory", BindingFlags.Public | BindingFlags.Static);
-            method?.Invoke(null, null);
-        }
-
-        fpType = typeof(IHotelTax);
-        foreach (
-            Type type in Futuremud.GetAllTypes().Where(x => x.GetInterfaces().Contains(fpType)))
-        {
-            MethodInfo method = type.GetMethod("RegisterFactory", BindingFlags.Public | BindingFlags.Static);
-            method?.Invoke(null, null);
+            type.GetMethod("RegisterFactory", BindingFlags.Public | BindingFlags.Static)?.Invoke(null, null);
         }
 
         _initialised = true;
@@ -122,6 +132,62 @@ public static class TaxFactory
 
         return null;
     }
+
+    [CanBeNull]
+    public static IIncomeTax LoadIncomeTax(EconomicZoneTax tax, IEconomicZone zone)
+    {
+        if (!_initialised) RegisterAllTaxes();
+        return _incomeTaxTypes.TryGetValue(tax.TaxType, out var factory) ? factory(tax, zone) : null;
+    }
+
+    public static IIncomeTax CreateIncomeTax(string type, string name, IEconomicZone zone)
+    {
+        if (!_initialised) RegisterAllTaxes();
+        return _incomeTaxBuilderInitialisers.TryGetValue(type, out var factory) ? factory(name, zone) : null;
+    }
+
+    public static bool IsIncomeTax(EconomicZoneTax tax)
+    {
+        if (!_initialised) RegisterAllTaxes();
+        return _incomeTaxTypes.ContainsKey(tax.TaxType);
+    }
+
+    public static IEnumerable<string> IncomeTaxes
+    {
+        get
+        {
+            if (!_initialised) RegisterAllTaxes();
+            return _incomeTaxTypes.Keys.ToList();
+        }
+    }
+
+	[CanBeNull]
+	public static IHotelProfitTax LoadHotelProfitTax(EconomicZoneTax tax, IEconomicZone zone)
+	{
+		if (!_initialised) RegisterAllTaxes();
+		return _hotelProfitTaxTypes.TryGetValue(tax.TaxType, out var factory) ? factory(tax, zone) : null;
+	}
+
+	public static IHotelProfitTax CreateHotelProfitTax(string type, string name, IEconomicZone zone)
+	{
+		if (!_initialised) RegisterAllTaxes();
+		return _hotelProfitTaxBuilderInitialisers.TryGetValue(type, out var factory) ? factory(name, zone) : null;
+	}
+
+	public static bool IsHotelProfitTax(EconomicZoneTax tax)
+	{
+		if (!_initialised) RegisterAllTaxes();
+		return _hotelProfitTaxTypes.ContainsKey(tax.TaxType);
+	}
+
+	public static IEnumerable<string> HotelProfitTaxes
+	{
+		get
+		{
+			if (!_initialised) RegisterAllTaxes();
+			return _hotelProfitTaxTypes.Keys.ToList();
+		}
+	}
 
     [CanBeNull]
     public static ISalesTax CreateSalesTax(string type, string name, IEconomicZone zone)

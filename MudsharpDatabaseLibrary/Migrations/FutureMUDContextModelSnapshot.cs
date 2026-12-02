@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261125040236_AddDiscordEconomyRiskDigest";
+    public override string LastMigrationId => "20261201121105_EconomicSettlementRecords";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -9667,6 +9667,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasIndex("MudCalendarId", "MudYear", "MudMonth", "MudDay")
                     .HasDatabaseName("IX_EconomicActivityRecords_MudDate");
 
+                b.HasIndex("ReferenceType", "ReferenceId", "RealDateTime", "Id")
+                    .HasDatabaseName("IX_EconomicActivityRecords_Reference_Time");
+
                 b.ToTable("EconomicActivityRecords");
             });
 
@@ -11002,6 +11005,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Property<long>("EmploymentHostStateId")
                     .HasColumnType("bigint(20)");
 
+                b.Property<decimal?>("NetAmount")
+                    .HasColumnType("decimal(58,29)");
+
                 b.Property<int>("PayCadence")
                     .HasColumnType("int(11)");
 
@@ -11049,6 +11055,11 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("Status")
                     .HasColumnType("int(11)");
+
+                b.Property<decimal>("TaxWithheld")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("decimal(58,29)")
+                    .HasDefaultValue(0m);
 
                 b.HasKey("Id")
                     .HasName("PRIMARY");
@@ -14086,6 +14097,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasColumnType("bigint(20)");
 
                 MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<string>("AccountingState")
+                    .HasColumnType("longtext");
 
                 b.Property<long?>("BankAccountId")
                     .HasColumnType("bigint(20)");

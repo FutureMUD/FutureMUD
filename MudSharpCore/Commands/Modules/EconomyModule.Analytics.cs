@@ -14,6 +14,9 @@ internal partial class EconomyModule
 {
 	private const string EconomyAnalyticsHelp = @"The #3economy#0 command gives administrators a live view of money supply, exchange, movement, PC-controlled wealth, trends, and risks. Employment reports cover legacy player listings and host openings; details show individual employers and postings. Income reports count settled job/project pay and collected clan paydays to ordinary PCs. Income trends are rolling real-day totals, while employment trends are counts at capture time. New metrics have no backfill. Historical volume begins when the analytics ledger is deployed; old shop and bank histories are not treated as a complete backfill.
 
+	#3economy issuance [days <1-365>] [zone <zone>] [account <id>|prog <id>] [details [before <row-id>]]#0
+	#3economy journal [zone <zone>] [before <row-id>]#0
+	#3economy settlement <reference type> <id> [before <row-id>]#0
 	#3economy summary [<zone>|all]#0
 	#3economy money [<zone>|all] [<currency>] [details]#0
 	#3economy employment [<zone>|all] [details]#0
@@ -51,6 +54,15 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 		var verb = command.PopForSwitch();
 		switch (verb)
 		{
+			case "issuance":
+				EconomyIssuance(actor, command);
+				return;
+			case "journal":
+				EconomyJournal(actor, command);
+				return;
+			case "settlement":
+				EconomySettlement(actor, command);
+				return;
 			case "summary":
 				EconomyAnalyticsSummary(actor, command);
 				return;

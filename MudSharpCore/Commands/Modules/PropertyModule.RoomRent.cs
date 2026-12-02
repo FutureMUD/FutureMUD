@@ -50,10 +50,11 @@ Hotel manager commands:
 	#3roomrent bank <property> <bankcode:account|none>#0 - sets the hotel bank account
 	#3roomrent deposit <property> <amount>#0 - deposits held cash into the hotel cash balance
 	#3roomrent withdraw <property> <amount>#0 - withdraws from the hotel cash balance and bank fallback
+	#3roomrent expense <property> <amount> <bankcode:account> <reason>#0 - pays and records an eligible expense
 	#3roomrent ledger <property> [count]#0 - reviews hotel cash ledger entries
 	#3roomrent prog <property> <prog|none>#0 - sets who may rent rooms
 	#3roomrent retention <property> <timespan>#0 - sets lost property retention
-	#3roomrent taxes <property>#0 - pays outstanding hotel rental taxes
+	#3roomrent taxes <property>#0 - pays outstanding hotel rental and profit taxes
 	#3roomrent ban <property> <character>#0 - bans a patron
 	#3roomrent unban <property> <character>#0 - removes a patron ban
 	#3roomrent room list <property>#0 - lists hotel rooms
@@ -170,6 +171,9 @@ Economic zone manager commands:
 				return;
 			case "withdraw":
 				RoomRentWithdraw(actor, ss);
+				return;
+			case "expense":
+				RoomRentExpense(actor, ss);
 				return;
 			case "ledger":
 				RoomRentLedger(actor, ss);
@@ -613,18 +617,21 @@ Economic zone manager commands:
 	private static void RecordHotelRentalAnalytics(IProperty property, ICharacter actor, IHotelRoom room,
 		decimal rentalCharge, decimal taxCharge)
 	{
+		var settlementGuid = Guid.NewGuid();
+		var settlementId = BitConverter.ToInt64(settlementGuid.ToByteArray(), 0) & long.MaxValue;
+		var settlementReference = $"Hotel-{settlementGuid:N}";
 		var analytics = actor.Gameworld.EconomyAnalytics;
 		analytics?.RecordActivity(new EconomicActivityEvent(
 			EconomicActivityType.Rent, EconomicVolumeClassification.Exchange, property.EconomicZone.Currency.Id,
 			rentalCharge, property.EconomicZone.Id, actor.Id, actor.FrameworkItemType, property.Id,
-			property.FrameworkItemType, null, null, $"{room.Name}: hotel stay at {property.Name}"));
+			property.FrameworkItemType, settlementId, "PropertyHotelSettlement", $"{settlementReference}; {room.Name}: prepaid hotel stay at {property.Name}"));
 		if (room.SecurityDeposit > 0.0M)
 		{
 			analytics?.RecordActivity(new EconomicActivityEvent(
 				EconomicActivityType.Property, EconomicVolumeClassification.GeneralTransfer,
 				property.EconomicZone.Currency.Id, room.SecurityDeposit, property.EconomicZone.Id,
 				actor.Id, actor.FrameworkItemType, property.Id, property.FrameworkItemType,
-				null, null, $"Security deposit for {room.Name} at {property.Name}"));
+				settlementId, "PropertyHotelSettlement", $"{settlementReference}; refundable security deposit for {room.Name} at {property.Name}"));
 		}
 		if (taxCharge > 0.0M)
 		{
@@ -632,7 +639,7 @@ Economic zone manager commands:
 				EconomicActivityType.Tax, EconomicVolumeClassification.GeneralTransfer,
 				property.EconomicZone.Currency.Id, taxCharge, property.EconomicZone.Id,
 				actor.Id, actor.FrameworkItemType, property.Id, property.FrameworkItemType,
-				property.Id, property.FrameworkItemType, $"Hotel tax for {property.Name}"));
+				settlementId, "PropertyHotelSettlement", $"{settlementReference}; hotel tax for {property.Name}"));
 		}
 	}
 
@@ -834,6 +841,7 @@ Economic zone manager commands:
 		sb.AppendLine($"Available Funds: {property.EconomicZone.Currency.Describe(property.HotelAvailableFunds, CurrencyDescriptionPatternType.Short).ColourValue()}");
 		sb.AppendLine($"Can Rent Prog: {property.HotelCanRentProg?.MXPClickableFunctionNameWithId() ?? "None".ColourError()}");
 		sb.AppendLine($"Lost Property Retention: {((TimeSpan)property.HotelLostPropertyRetention).Describe(actor).ColourValue()}");
+		sb.AppendLine($"Earned Room Revenue Awaiting Assessment: {property.EconomicZone.Currency.Describe(property.UnassessedHotelRoomRevenue, CurrencyDescriptionPatternType.Short).ColourValue()}");
 		sb.AppendLine($"Outstanding Taxes: {property.EconomicZone.Currency.Describe(property.HotelOutstandingTaxes, CurrencyDescriptionPatternType.Short).ColourValue()}");
 		sb.AppendLine();
 		sb.AppendLine(StringUtilities.GetTextTable(
@@ -1012,6 +1020,45 @@ Economic zone manager commands:
 			$"You withdraw {property.EconomicZone.Currency.Describe(amount, CurrencyDescriptionPatternType.Short).ColourValue()} from {property.Name.ColourName()}'s hotel cash balance.");
 	}
 
+	private static void RoomRentExpense(ICharacter actor, StringStack ss)
+	{
+		var property = FindOwnedHotelProperty(actor, ss, "record an operating expense for");
+		if (property is null) return;
+		if (ss.IsFinished || !property.EconomicZone.Currency.TryGetBaseCurrency(ss.PopSpeech(), out var amount) || amount <= 0.0M)
+		{
+			actor.OutputHandler.Send("Specify a positive expense amount, a paid recipient, and a reason.");
+			return;
+		}
+
+		if (ss.IsFinished)
+		{
+			actor.OutputHandler.Send("Who received the hotel operating payment, and why was it paid?");
+			return;
+		}
+
+		var recipientReference = ss.PopSpeech();
+		var reason = ss.SafeRemainingArgument;
+		if (string.IsNullOrWhiteSpace(reason))
+		{
+			actor.OutputHandler.Send("Give a reason for the paid hotel operating expense.");
+			return;
+		}
+		var (recipient, accountError) = Bank.FindBankAccount(recipientReference, null, actor);
+		if (recipient is null)
+		{
+			actor.OutputHandler.Send(accountError);
+			return;
+		}
+
+		if (!property.TryPayHotelOperatingExpense(amount, recipient, reason, actor, out var error))
+		{
+			actor.OutputHandler.Send(error);
+			return;
+		}
+
+		actor.OutputHandler.Send($"You pay {property.EconomicZone.Currency.Describe(amount, CurrencyDescriptionPatternType.Short).ColourValue()} into {recipient.AccountReference.ColourValue()} for {reason.ColourCommand()}; this payment is recorded as an eligible hotel operating expense.");
+	}
+
 	private static void RoomRentLedger(ICharacter actor, StringStack ss)
 	{
 		var property = FindOwnedHotelProperty(actor, ss, "review the hotel ledger for");
@@ -1136,31 +1183,29 @@ Economic zone manager commands:
 		var taxes = property.HotelOutstandingTaxes;
 		if (taxes <= 0.0M)
 		{
-			actor.OutputHandler.Send($"{property.Name.ColourName()} does not owe any hotel rental taxes.");
+			actor.OutputHandler.Send($"{property.Name.ColourName()} does not owe any hotel taxes.");
 			return;
 		}
 
 		if (!VirtualCashLedger.Debit(property, property.EconomicZone.Currency, taxes, actor, property.EconomicZone,
-			    "TaxPayment", $"Hotel rental taxes for {property.Name}", property.HotelBankAccount,
+			    "TaxPayment", $"Hotel taxes for {property.Name}", property.HotelBankAccount,
 			    property.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime, out var error))
 		{
 			actor.OutputHandler.Send(error);
 			return;
 		}
 
-		property.EconomicZone.TotalRevenueHeld += taxes;
-		VirtualCashLedger.Credit(property.EconomicZone, property.EconomicZone.Currency, taxes, actor, property, "HotelTax",
-			$"Hotel rental taxes for {property.Name}",
-			property.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime, property);
+		property.EconomicZone.TryReceiveTaxRevenue(property.EconomicZone.Currency, taxes, actor, property, "HotelTax",
+			$"Hotel rental and profit taxes for {property.Name}", property.Name);
 		property.HotelOutstandingTaxes = 0.0M;
 		actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
 			EconomicActivityType.Tax, EconomicVolumeClassification.GeneralTransfer,
 			property.EconomicZone.Currency.Id, taxes, property.EconomicZone.Id,
 			property.Id, property.FrameworkItemType, property.EconomicZone.Id,
 			property.EconomicZone.FrameworkItemType, property.Id, property.FrameworkItemType,
-			$"Hotel rental taxes for {property.Name}"));
+			$"Hotel taxes for {property.Name}"));
 		actor.OutputHandler.Send(
-			$"You pay {property.EconomicZone.Currency.Describe(taxes, CurrencyDescriptionPatternType.Short).ColourValue()} in hotel rental taxes for {property.Name.ColourName()}.");
+			$"You pay {property.EconomicZone.Currency.Describe(taxes, CurrencyDescriptionPatternType.Short).ColourValue()} in hotel taxes for {property.Name.ColourName()}.");
 	}
 
 	private static void RoomRentBan(ICharacter actor, StringStack ss, bool ban)

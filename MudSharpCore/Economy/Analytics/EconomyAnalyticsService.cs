@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Xml.Linq;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using MudSharp.Character;
 using MudSharp.Community;
@@ -47,7 +48,7 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 	private bool _snapshotInProgress;
 	private long? _lastScheduledSnapshotId;
 	private readonly object _pendingActivityLock = new();
-	private readonly List<EconomicActivityRecordItem> _pendingActivities = new();
+	private readonly HashSet<EconomicActivityRecordItem> _pendingActivities = new();
 
 	public EconomyAnalyticsService(IFuturemud gameworld)
 	{
@@ -94,6 +95,8 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 			: _baselineDueUtc;
 	public DateTime? ActivityCoverageStartUtc { get; private set; }
 
+	private DateTime? _issuanceCoverageStartUtc;
+
 	public void Initialise()
 	{
 		if (_initialised)
@@ -119,6 +122,22 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 			ActivityCoverageStartUtc = FMDB.Context.EconomicActivityRecords
 				.AsNoTracking()
 				.Min(x => (DateTime?)x.RealDateTime);
+			const string coverageKey = "EconomyIssuanceCoverageStartUtc";
+			var coverage = FMDB.Context.StaticConfigurations.Find(coverageKey);
+			if (coverage is null)
+			{
+				_issuanceCoverageStartUtc = DateTime.UtcNow;
+				FMDB.Context.StaticConfigurations.Add(new Models.StaticConfiguration
+				{
+					SettingName = coverageKey, Definition = _issuanceCoverageStartUtc.Value.ToString("O")
+				});
+				FMDB.Context.SaveChanges();
+			}
+			else if (DateTime.TryParse(coverage.Definition, System.Globalization.CultureInfo.InvariantCulture,
+				         System.Globalization.DateTimeStyles.RoundtripKind, out var started))
+			{
+				_issuanceCoverageStartUtc = started.ToUniversalTime();
+			}
 		}
 
 		_gameworld.HeartbeatManager.FuzzyMinuteHeartbeat += CheckSnapshotSchedule;
@@ -146,9 +165,21 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 		}
 	}
 
+	// The journal stores 500 Unicode characters. Take the fast path for ordinary receipts.
+	private static string? FitJournalReference(string? text)
+	{
+		if (text is null || text.Length <= 500) return text;
+		var length = 0;
+		foreach (var rune in text.EnumerateRunes().Take(500))
+		{
+			length += rune.Utf16SequenceLength;
+		}
+		return length == text.Length ? text : text[..length];
+	}
+
 	public void RecordActivity(EconomicActivityEvent activity)
 	{
-		if (activity.Amount == 0.0M || activity.ActivityType == EconomicActivityType.CashGift &&
+		if ((activity.Amount == 0.0M && activity.Classification != EconomicVolumeClassification.None) || activity.ActivityType == EconomicActivityType.CashGift &&
 		    !_gameworld.GetStaticBool(CashGiftsEnabledConfiguration))
 		{
 			return;
@@ -168,29 +199,40 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 		var dbRecord = new Models.EconomicActivityRecord
 		{
 			RealDateTime = now,
-				EconomicZoneId = zone?.Id,
-				CurrencyId = currency.Id,
-				FinancialPeriodId = zone?.CurrentFinancialPeriod?.Id,
-				MudCalendarId = zone?.FinancialPeriodReferenceCalendar.Id,
-				MudYear = mudDate?.Year,
-				MudMonth = mudDate?.Month.NominalOrder,
-				MudWeek = mudDate is null ? null : mudDate.DayNumberInYear() / 7,
-				MudDay = mudDate?.Day,
-				MudDateTime = zone?.ZoneForTimePurposes.DateTime().GetDateTimeString(),
-				ActivityType = (int)activity.ActivityType,
-				VolumeClassification = (int)activity.Classification,
-				Amount = Math.Abs(activity.Amount),
-				GlobalBaseValue = Math.Abs(activity.Amount) * currency.BaseCurrencyToGlobalBaseCurrencyConversion,
-				SourceId = activity.SourceId,
-				SourceType = activity.SourceType,
-				SourceControlBucket = (int)ResolveControl(activity.SourceType, activity.SourceId),
-				DestinationId = activity.DestinationId,
-				DestinationType = activity.DestinationType,
-				DestinationControlBucket = (int)ResolveControl(activity.DestinationType, activity.DestinationId),
-				ReferenceId = activity.ReferenceId,
-				ReferenceType = activity.ReferenceType,
-				ReferenceText = activity.ReferenceText
+			EconomicZoneId = zone?.Id,
+			CurrencyId = currency.Id,
+			FinancialPeriodId = zone?.CurrentFinancialPeriod?.Id,
+			MudCalendarId = zone?.FinancialPeriodReferenceCalendar.Id,
+			MudYear = mudDate?.Year,
+			MudMonth = mudDate?.Month.NominalOrder,
+			MudWeek = mudDate is null ? null : mudDate.DayNumberInYear() / 7,
+			MudDay = mudDate?.Day,
+			MudDateTime = zone?.ZoneForTimePurposes.DateTime().GetDateTimeString(),
+			ActivityType = (int)activity.ActivityType,
+			VolumeClassification = (int)activity.Classification,
+			Amount = Math.Abs(activity.Amount),
+			GlobalBaseValue = Math.Abs(activity.Amount) * currency.BaseCurrencyToGlobalBaseCurrencyConversion,
+			SourceId = activity.SourceId,
+			SourceType = activity.SourceType,
+			SourceControlBucket = (int)ResolveControl(activity.SourceType, activity.SourceId),
+			DestinationId = activity.DestinationId,
+			DestinationType = activity.DestinationType,
+			DestinationControlBucket = (int)ResolveControl(activity.DestinationType, activity.DestinationId),
+			ReferenceId = activity.ReferenceId,
+			ReferenceType = activity.ReferenceType,
+			ReferenceText = FitJournalReference(activity.ReferenceText)
 		};
+		// A settlement which owns an EF transaction must commit (or roll back) its evidence with the money.
+		if (FMDB.Connection is not null)
+		{
+			using var scope = new FMDB();
+			if (FMDB.Context.Database.CurrentTransaction is not null)
+			{
+				FMDB.Context.EconomicActivityRecords.Add(dbRecord);
+				return;
+			}
+		}
+
 		var pending = new EconomicActivityRecordItem(_gameworld, dbRecord);
 		pending.IdRegistered += PendingActivityIdRegistered;
 		var previousCoverageStartUtc = ActivityCoverageStartUtc;
@@ -303,11 +345,19 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 	private EconomicControlBucket ResolveCharacterControl(long characterId,
 		Dictionary<long, EconomicControlBucket> characterControlCache)
 	{
-		if (!characterControlCache.ContainsKey(characterId))
+		if (characterControlCache.TryGetValue(characterId, out var known)) return known;
+		// Hot postings usually name a present character. Only an offline holder (or a bodyguard
+		// whose control chain needs resolving) needs the persisted identity lookup.
+		if (_gameworld.Characters?.Get(characterId) is { } present &&
+		    present is not MudSharp.NPC.INPC { BodyguardingCharacterID: not null })
 		{
-			PreloadCharacterControls([characterId], characterControlCache);
+			return characterControlCache[characterId] = present.IsAdministrator()
+				? EconomicControlBucket.Staff
+				: present.IsGuest || present is MudSharp.NPC.INPC
+					? EconomicControlBucket.Npc
+					: present.Account is not null ? EconomicControlBucket.DirectPc : EconomicControlBucket.Ambiguous;
 		}
-
+		PreloadCharacterControls([characterId], characterControlCache);
 		return characterControlCache.GetValueOrDefault(characterId, EconomicControlBucket.Ambiguous);
 	}
 
@@ -917,7 +967,7 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 				};
 			}
 
-			var aggregates = BuildVolumeAggregateQuery(query).ToList();
+			var aggregates = BuildVolumeAggregateQuery(query, economicZoneId.HasValue).ToList();
 			List<Models.EconomicActivityRecord> pendingRecords;
 			lock (_pendingActivityLock)
 			{
@@ -936,7 +986,7 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 			}
 
 			// Persisted and pending events must use identical classification and currency arithmetic.
-			var totals = aggregates.Concat(BuildVolumeAggregateQuery(pendingRecords.AsQueryable())).ToList();
+			var totals = aggregates.Concat(BuildVolumeAggregateQuery(pendingRecords.AsQueryable(), economicZoneId.HasValue)).ToList();
 			var byCurrency = totals.GroupBy(x => x.CurrencyId).ToDictionary(x => x.Key, x => new EconomyCurrencyVolume(
 				x.Sum(y => y.ExchangeAmount), x.Sum(y => y.MovementAmount),
 				x.Sum(y => y.ExchangeGlobalBaseValue), x.Sum(y => y.MovementGlobalBaseValue), x.Sum(y => y.EventCount)));
@@ -973,9 +1023,10 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 	}
 
 	internal static IQueryable<EconomyVolumeAggregateRow> BuildVolumeAggregateQuery(
-		IQueryable<Models.EconomicActivityRecord> query)
+		IQueryable<Models.EconomicActivityRecord> query, bool zonal = false)
 	{
-		const int exchangeMask = (int)EconomicVolumeClassification.Exchange;
+		query = query.Where(x => x.VolumeClassification != 0 && (zonal || x.ActivityType != (int)EconomicActivityType.ForeignExchangeReceipt));
+		const int exchangeMask = (int)(EconomicVolumeClassification.Exchange | EconomicVolumeClassification.AccruedExchange);
 		const int movementMask = (int)(EconomicVolumeClassification.Exchange |
 		                               EconomicVolumeClassification.GeneralTransfer |
 		                               EconomicVolumeClassification.Source |

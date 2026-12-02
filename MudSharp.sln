@@ -1,3 +1,4 @@
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
 VisualStudioVersion = 18.3.11520.95
@@ -362,6 +363,11 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Batch0021", "MigrationModels\Batch0021\Batch0021.csproj", "{E64898C6-FC6E-434B-BFF5-6A5756154FC2}"
 	ProjectSection(ProjectDependencies) = postProject
 		{7C041FC7-32DF-471E-88A9-30AD304D2400} = {7C041FC7-32DF-471E-88A9-30AD304D2400}
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Batch0022", "MigrationModels\Batch0022\Batch0022.csproj", "{DBFBDC37-83B0-4A53-9B76-F3058798470F}"
+	ProjectSection(ProjectDependencies) = postProject
+		{E64898C6-FC6E-434B-BFF5-6A5756154FC2} = {E64898C6-FC6E-434B-BFF5-6A5756154FC2}
 	EndProjectSection
 EndProject
 Global
@@ -2152,6 +2158,46 @@ Global
 		{E64898C6-FC6E-434B-BFF5-6A5756154FC2}.Release|x64.Build.0 = Release|Any CPU
 		{E64898C6-FC6E-434B-BFF5-6A5756154FC2}.Release|x86.ActiveCfg = Release|Any CPU
 		{E64898C6-FC6E-434B-BFF5-6A5756154FC2}.Release|x86.Build.0 = Release|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug (LabMUD)|Any CPU.ActiveCfg = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug (LabMUD)|Any CPU.Build.0 = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug (LabMUD)|Mixed Platforms.ActiveCfg = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug (LabMUD)|Mixed Platforms.Build.0 = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug (LabMUD)|Win32.ActiveCfg = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug (LabMUD)|Win32.Build.0 = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug (LabMUD)|x64.ActiveCfg = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug (LabMUD)|x64.Build.0 = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug (LabMUD)|x86.ActiveCfg = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug (LabMUD)|x86.Build.0 = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug (MySQL)|Any CPU.ActiveCfg = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug (MySQL)|Any CPU.Build.0 = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug (MySQL)|Mixed Platforms.ActiveCfg = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug (MySQL)|Mixed Platforms.Build.0 = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug (MySQL)|Win32.ActiveCfg = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug (MySQL)|Win32.Build.0 = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug (MySQL)|x64.ActiveCfg = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug (MySQL)|x64.Build.0 = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug (MySQL)|x86.ActiveCfg = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug (MySQL)|x86.Build.0 = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug|Mixed Platforms.ActiveCfg = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug|Mixed Platforms.Build.0 = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug|Win32.ActiveCfg = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug|Win32.Build.0 = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug|x64.Build.0 = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Debug|x86.Build.0 = Debug|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Release|Mixed Platforms.ActiveCfg = Release|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Release|Mixed Platforms.Build.0 = Release|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Release|Win32.ActiveCfg = Release|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Release|Win32.Build.0 = Release|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Release|x64.ActiveCfg = Release|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Release|x64.Build.0 = Release|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Release|x86.ActiveCfg = Release|Any CPU
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -2182,10 +2228,11 @@ Global
 		{4724B003-05CC-4413-9E41-05289C57A9FC} = {756F43E7-3C8A-4E6E-965F-70A0093568D4}
 		{7C041FC7-32DF-471E-88A9-30AD304D2400} = {756F43E7-3C8A-4E6E-965F-70A0093568D4}
 		{E64898C6-FC6E-434B-BFF5-6A5756154FC2} = {756F43E7-3C8A-4E6E-965F-70A0093568D4}
+		{DBFBDC37-83B0-4A53-9B76-F3058798470F} = {756F43E7-3C8A-4E6E-965F-70A0093568D4}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
-		BuildVersion_StartDate = 2000/1/1
 		SolutionGuid = {44978E47-2FA8-4EBE-B4A5-74B49FDA01E5}
+		BuildVersion_StartDate = 2000/1/1
 	EndGlobalSection
 	GlobalSection(TestCaseManagementSettings) = postSolution
 		CategoryFile = MudSharp.vsmdi

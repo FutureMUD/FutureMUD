@@ -70,6 +70,33 @@ public class BankWithdrawalFeeTests
 	}
 
 	[TestMethod]
+	public void TruncatePreservingSuffix_KeepsTransferCorrelationWithinStatementLimit()
+	{
+		var correlation = " | FX-1234567890-abcdef";
+		var result = BankAccount.TruncatePreservingSuffix(new string('x', 400), correlation);
+
+		Assert.AreEqual(BankAccount.MaximumTransactionDescriptionLength, result.Length);
+		StringAssert.EndsWith(result, correlation);
+	}
+
+	[TestMethod]
+	public void DoTransactionFeesTransfer_PreservesSettlementReferenceOnFeeCharge()
+	{
+		var world = CreateWorld();
+		var bank = Mock.Of<IBank>(x => x.Gameworld == world);
+		var accountType = new BankAccountType(new MudSharp.Models.BankAccountType
+		{
+			Id = 1, Name = "Test", CustomerDescription = "Test", TransferFeeFlat = 2M
+		}, bank);
+		var account = Mock.Of<IBankAccount>();
+		const string reference = "FX-123456789";
+
+		accountType.DoTransactionFeesTransfer(account, 10M, reference);
+
+		Mock.Get(account).Verify(x => x.ChargeFee(2M, BankTransactionType.Transfer, "Transfer fee", reference), Times.Once);
+	}
+
+	[TestMethod]
 	public void CanTransfer_RequiresPayerReservesOnlyForInterbankAndCoversFees()
 	{
 		var currency = Mock.Of<ICurrency>();

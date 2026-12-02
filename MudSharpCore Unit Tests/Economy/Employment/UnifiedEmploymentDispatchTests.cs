@@ -3124,13 +3124,22 @@ public partial class UnifiedEmploymentDispatchTests
 	}
 
 	[TestMethod]
-	public void Payroll_BankSettlementDebitsEmployerAndCreditsEmployeeAccount()
+	[DataRow(false)]
+	[DataRow(true)]
+	public void Payroll_BankSettlementDebitsEmployerAndCreditsEmployeeAccount(bool withhold)
 	{
 		VirtualCashLedger.ClearInMemoryForTests();
 		var currency = Currency();
 		var employeeAccount = BankAccount(currency.Object, 5.0M, 1_000.0M);
 		var (shop, state) = ShopHost(403, "payroll shop", currency.Object, null);
 		IEmploymentHost host = shop.Object;
+		var zone = new Mock<IEconomicZone>();
+		var policy = new Mock<IIncomeTax>();
+		policy.SetupGet(x => x.Rate).Returns(0.20M);
+		policy.Setup(x => x.Applies(It.IsAny<ICharacter>(), IncomeType.SalariesPaid)).Returns(true);
+		zone.SetupGet(x => x.Currency).Returns(currency.Object);
+		zone.SetupGet(x => x.IncomeTaxes).Returns(withhold ? [policy.Object] : []);
+		shop.SetupGet(x => x.EconomicZone).Returns(zone.Object);
 		var employee = Character(11, "Employee").Object;
 		var compensation = new CompensationTerms(
 			new MoneyAmount(currency.Object, 10.0M),
@@ -3154,8 +3163,13 @@ public partial class UnifiedEmploymentDispatchTests
 
 		Assert.AreEqual(EmploymentPayableStatus.Settled, host.Payroll.Payables.Single().Status);
 		Assert.AreEqual(0.0M, VirtualCashLedger.Balance(shop.Object, currency.Object));
-		Assert.AreEqual(15.0M, employeeAccount.Object.CurrentBalance);
-		Assert.AreEqual(1_010.0M, employeeAccount.Object.Bank.CurrencyReserves[currency.Object]);
+		var tax = withhold ? 2M : 0M;
+		Assert.AreEqual(tax, host.Payroll.Payables.Single().TaxWithheld.Amount);
+		Assert.AreEqual(10M - tax, host.Payroll.Payables.Single().NetAmount.Amount);
+		Assert.AreEqual(15M - tax, employeeAccount.Object.CurrentBalance);
+		zone.Verify(x => x.TryReceiveTaxRevenue(currency.Object, 2M, It.IsAny<ICharacter>(), shop.Object,
+			"SalaryWithholding", It.IsAny<string>(), It.IsAny<string>()), withhold ? Times.Once() : Times.Never());
+		Assert.AreEqual(1_010.0M - tax, employeeAccount.Object.Bank.CurrencyReserves[currency.Object]);
 		Assert.IsTrue(host.BusinessLedger.Entries.Any(x => x.EntryType == EmploymentLedgerEntryType.Wage));
 		Assert.IsTrue(host.EmploymentRegister.Entries.Any(x => x.EntryType == EmploymentRegisterEntryType.WageSettled));
 	}

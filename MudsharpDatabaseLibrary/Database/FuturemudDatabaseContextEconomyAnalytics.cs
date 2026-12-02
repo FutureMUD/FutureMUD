@@ -12,6 +12,8 @@ public partial class FuturemudDatabaseContext
 			entity.ToTable("EconomicActivityRecords");
 			entity.HasKey(e => e.Id).HasName("PRIMARY");
 			entity.HasIndex(e => e.RealDateTime).HasDatabaseName("IX_EconomicActivityRecords_RealDateTime");
+			entity.HasIndex(e => new { e.ReferenceType, e.ReferenceId, e.RealDateTime, e.Id })
+				.HasDatabaseName("IX_EconomicActivityRecords_Reference_Time");
 			entity.HasIndex(e => new { e.EconomicZoneId, e.RealDateTime })
 				.HasDatabaseName("IX_EconomicActivityRecords_Zone_RealDateTime");
 			entity.HasIndex(e => new { e.EconomicZoneId, e.FinancialPeriodId })

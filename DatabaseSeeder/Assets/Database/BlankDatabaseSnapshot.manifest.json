@@ -1,5 +1,5 @@
 {
-  "ProductVersion": "3.9.0.0",
-  "LatestMigrationId": "20261125040236_AddDiscordEconomyRiskDigest",
-  "GeneratedUtc": "2026-11-25T04:11:03.945Z"
+  "ProductVersion": "3.11.0.0",
+  "LatestMigrationId": "20261201121105_EconomicSettlementRecords",
+  "GeneratedUtc": "2026-12-01T12:18:50.4077413Z"
 }

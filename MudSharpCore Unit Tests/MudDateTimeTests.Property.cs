@@ -23,6 +23,26 @@ namespace MudSharp_Unit_Tests;
 public partial class MudDateTimeTests
 {
 	[TestMethod]
+	[DataRow(-1, 0)]
+	[DataRow(1, 50)]
+	[DataRow(5, 50)]
+	public void HotelCheckout_RecognisesOnlyEligibleRoomRentAndClearsTheRentalWatermark(int checkoutOffset, int expected)
+	{
+		var activation = LendingStart();
+		var rental = new Mock<IHotelRoomRental>();
+		rental.SetupGet(x => x.StartTime).Returns(activation - TimeSpan.FromDays(2));
+		rental.SetupGet(x => x.EndTime).Returns(activation + TimeSpan.FromDays(2));
+		rental.SetupGet(x => x.Room).Returns(Mock.Of<IHotelRoom>(x => x.Room == Mock.Of<IRoom>(r => r.Id == 9L)));
+		rental.SetupGet(x => x.RentalCharge).Returns(100M);
+		var state = new MudSharp.Economy.Hotels.HotelAccountingState();
+		var checkout = activation + TimeSpan.FromDays(checkoutOffset);
+		state.Accrue(rental.Object, checkout, activation);
+		state.Complete(rental.Object, checkout, activation);
+		Assert.AreEqual((decimal)expected, state.Assess(73, 0M).EarnedRevenue);
+		Assert.IsEmpty(System.Xml.Linq.XElement.Parse(state.ToXml()).Descendants("Rental"));
+	}
+
+	[TestMethod]
 	[DoNotParallelize]
 	public void PropertyDivestment_FinalShareImmediatelyRevokesAuthorityAndRemovesStoredOwner()
 	{
@@ -78,6 +98,11 @@ public partial class MudDateTimeTests
 		Assert.AreEqual(40m, stored.PaymentBalance);
 		Assert.AreEqual(10m, stored.BondPayment);
 		Assert.AreEqual(40m, new PropertyLease(stored, property).PaymentBalance);
+		lease.BondReturned = true;
+		lease.Save();
+		db.Context.SaveChanges();
+		stored = db.Context.PropertyLeases.AsNoTracking().Single(x => x.Id == lease.Id);
+		Assert.IsTrue(new PropertyLease(stored, property).BondReturned);
 	}
 
 	[TestMethod]

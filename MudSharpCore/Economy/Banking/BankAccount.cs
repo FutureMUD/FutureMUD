@@ -585,13 +585,14 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
     public void WithdrawFromTransfer(decimal amount, string toBankCode, int toAccount, string transferReference)
     {
         MudDateTime time = Bank.EconomicZone.ZoneForTimePurposes.DateTime(Bank.EconomicZone.FinancialPeriodReferenceCalendar);
+        var description = TransferDescription($"Withdraw {Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal)} to {toAccount} ({toBankCode})", transferReference, out var feeReference);
         RecordTransaction(new BankAccountTransaction(this, BankTransactionType.WithdrawalFromTransfer, amount,
             CurrentBalance - amount, time,
-            $"Withdraw {Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal)} from {toAccount} ({toBankCode}){(!string.IsNullOrEmpty(transferReference) ? $" - {transferReference}" : "")}"));
+            description));
         if (CurrentBalance < amount)
         {
             CurrentBalance -= amount;
-            BankAccountType.DoOverdrawFees(this, CurrentBalance);
+            BankAccountType.DoOverdrawFees(this, CurrentBalance, feeReference);
         }
         else
         {
@@ -600,14 +601,61 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
 
         if (toBankCode.EqualTo(Bank.Code))
         {
-            BankAccountType.DoTransactionFeesTransfer(this, amount);
+            BankAccountType.DoTransactionFeesTransfer(this, amount, feeReference);
         }
         else
         {
-            BankAccountType.DoTransactionFeesTransferOtherBank(this, amount);
+            BankAccountType.DoTransactionFeesTransferOtherBank(this, amount, feeReference);
         }
 
         Changed = true;
+    }
+
+    private static string TransferDescription(string action, string reference, out string feeReference)
+    {
+        feeReference = null;
+        if (string.IsNullOrEmpty(reference)) return TruncatePreservingSuffix(action, string.Empty);
+        var split = reference.LastIndexOf(" | ", StringComparison.Ordinal);
+        var candidate = split < 0 ? reference : reference[(split + 3)..];
+        var parts = candidate.Split('-');
+        if (parts.Length != 3 || parts[0] != "FX" || !long.TryParse(parts[1], out _) ||
+            !Guid.TryParseExact(parts[2], "N", out _))
+        {
+            return TruncatePreservingSuffix($"{action} - {reference}", string.Empty);
+        }
+
+        feeReference = candidate;
+        var prefix = split < 0 ? action : $"{action} - {reference[..split]}";
+        return TruncatePreservingSuffix(prefix, $" | {candidate}");
+    }
+
+    internal static string TruncatePreservingSuffix(string description, string suffix)
+    {
+		if (suffix.Length > MaximumTransactionDescriptionLength)
+		{
+			suffix = suffix[^MaximumTransactionDescriptionLength..];
+		}
+
+        var availablePrefixLength = Math.Max(0, MaximumTransactionDescriptionLength - suffix.Length);
+        if (description.Length <= availablePrefixLength)
+        {
+            return description + suffix;
+        }
+
+        var length = 0;
+        var elements = StringInfo.GetTextElementEnumerator(description);
+        while (elements.MoveNext())
+        {
+            var end = elements.ElementIndex + elements.GetTextElement().Length;
+            if (end > availablePrefixLength)
+            {
+                break;
+            }
+
+            length = end;
+        }
+
+        return description[..length] + suffix;
     }
 
     public void Deposit(decimal amount)
@@ -623,9 +671,10 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
     public void DepositFromTransfer(decimal amount, string fromBankCode, int fromAccount, string transferReference)
     {
         MudDateTime time = Bank.EconomicZone.ZoneForTimePurposes.DateTime(Bank.EconomicZone.FinancialPeriodReferenceCalendar);
+        var description = TransferDescription($"Deposit {Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal)} from {fromAccount} ({fromBankCode})", transferReference, out _);
         RecordTransaction(new BankAccountTransaction(this, BankTransactionType.DepositFromTransfer, amount,
             CurrentBalance + amount, time,
-            $"Deposit {Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal)} from {fromAccount} ({fromBankCode}){(!string.IsNullOrEmpty(transferReference) ? $" - {transferReference}" : "")}"));
+            description));
         CurrentBalance += amount;
         BankAccountType.DoTransactionFeesDepositFromTransfer(this, amount);
         Changed = true;
@@ -691,7 +740,8 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
         Changed = true;
     }
 
-    public void ChargeFee(decimal amount, BankTransactionType transactionType, string feeDescription)
+    public void ChargeFee(decimal amount, BankTransactionType transactionType, string feeDescription,
+        string transferReference = null)
     {
         MudDateTime time = Bank.EconomicZone.ZoneForTimePurposes.DateTime(Bank.EconomicZone.FinancialPeriodReferenceCalendar);
         string feeType = "Other Fee";
@@ -736,8 +786,16 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
         }
 
         CurrentBalance -= amount;
-        RecordTransaction(new BankAccountTransaction(this, BankTransactionType.ServiceFee, amount, CurrentBalance, time,
-            $"{feeType}: {Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal)}"));
+        var feeDescriptionText = $"{feeType}: {Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal)}";
+		if (!string.IsNullOrEmpty(transferReference))
+		{
+			var suffix = $" [{transferReference}]";
+			feeDescriptionText = feeDescriptionText[..Math.Min(feeDescriptionText.Length,
+				MaximumTransactionDescriptionLength - Math.Min(suffix.Length, MaximumTransactionDescriptionLength))] +
+			                     suffix[^Math.Min(suffix.Length, MaximumTransactionDescriptionLength)..];
+		}
+		RecordTransaction(new BankAccountTransaction(this, BankTransactionType.ServiceFee, amount, CurrentBalance, time,
+			feeDescriptionText));
         Changed = true;
     }
 

@@ -8,6 +8,7 @@ using MudSharp.Combat.Moves;
 using MudSharp.Commands.Trees;
 using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
+using MudSharp.Economy;
 using MudSharp.Economy.Currency;
 using MudSharp.Effects.Concrete;
 using MudSharp.Effects.Interfaces;
@@ -5427,16 +5428,20 @@ The syntax is:
                 flags: OutputFlags.SuppressObscured));
             item.HandleEvent(EventType.ItemAboutToBeJunked, character, item);
             if (item.Deleted) return;
+			var accountId = character.Account?.Id;
+			var hasAccount = accountId is > 0;
+			using var retirement = EconomicActivityAttribution.ForDeletion(character.Gameworld,
+				EconomicActivityType.ItemJunk, hasAccount ? accountId.Value : character.Id, hasAccount ? "Account" : "Character", item);
 			if (item.IsItemType<ISpellPocket>())
 			{
-				// The pocket adapter commits borrowed contents before removing its
-				// carrier. Retain the current hand if that retirement is held.
+				// Pocket deletion may be blocked by borrowed contents. Leave the carrier in the hand in that case.
 				item.Delete();
 				if (!item.Deleted) character.Send("The pocket's contents or dependencies prevent safe collapse; it remains in your custody.");
 				return;
 			}
-            character.Body.Take(item);
-            item.Delete();
+
+			character.Body.Take(item);
+			item.Delete();
         }
 
         if (item.GetItemType<IContainer>()?.Contents.Any() == true)

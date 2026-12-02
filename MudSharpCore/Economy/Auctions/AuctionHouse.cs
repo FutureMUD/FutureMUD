@@ -246,6 +246,12 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
             return true;
         }
 
+		bidder.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+			EconomicActivityType.Property, EconomicVolumeClassification.None,
+			property.EconomicZone.Currency.Id, price, property.EconomicZone.Id,
+			owner.OwnerId, owner.OwnerFrameworkItemType, bidder.Id, bidder.FrameworkItemType,
+			property.Id, property.FrameworkItemType,
+			$"Auction sale of {transferShare:P0} of {property.Name}; principal recorded by auction settlement"));
         property.LastSaleValue = price;
         property.DivestOwnership(owner, transferShare / owner.ShareOfOwnership, bidder);
         return true;
@@ -264,7 +270,10 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
             return true;
         }
 
-        return TryPaySellerTarget(item.PayoutTarget ?? item.Seller, sellerProceeds, DescribeLotPlain(item));
+        var settlementDescription = item.Asset is IProperty property
+	        ? $"{DescribeLotPlain(item)} [Property #{property.Id}]"
+	        : DescribeLotPlain(item);
+        return TryPaySellerTarget(item.PayoutTarget ?? item.Seller, sellerProceeds, settlementDescription);
     }
 
     private decimal AuctionFeeFor(decimal salePrice)
@@ -497,7 +506,9 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
                 }
             }
 			var seller = item.PayoutTarget ?? item.Seller;
-			if (paid && winningBid is not null) Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+			var propertySaleRecordedByTitleTransfer = item.Asset is IProperty property &&
+				item.PropertyShare >= 1M && property.PropertyOwners.Count() == 1;
+			if (paid && winningBid is not null && !propertySaleRecordedByTitleTransfer) Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
 				EconomicActivityType.Auction, EconomicVolumeClassification.Exchange,
 				EconomicZone.Currency.Id, winningBid.Bid, EconomicZone.Id,
 				winningBid.BidderId, "Character", CharacterInstanceIdentityComparer.FrameworkItemId(seller),

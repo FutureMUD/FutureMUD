@@ -46,11 +46,17 @@ public class RemandCashPaymentSecurityTests
 		var reserves = new DecimalCounter<ICurrency>();
 		var bank = Mock.Of<IBank>(x => x.CurrencyReserves == reserves);
 		var account = Mock.Of<IBankAccount>(x => x.Bank == bank && x.Currency == currency);
-		var due = new BailRefundDue(actor.Object, authority, currency, 12.5M);
+		var posted = new Dictionary<long, decimal> { [456L] = 10M, [457L] = 2.5M };
+		var entries = new List<EconomicActivityEvent>();
+		var analytics = new Mock<IEconomyAnalyticsService>();
+		analytics.Setup(x => x.RecordActivity(It.IsAny<EconomicActivityEvent>())).Callback<EconomicActivityEvent>(entries.Add);
+		world.SetupGet(x => x.EconomyAnalytics).Returns(analytics.Object);
+		var due = new BailRefundDue(actor.Object, authority, currency, 12.5M, posted);
 		BailRefundDue.InitialiseEffectType();
 		var restored = (BailRefundDue)Effect.LoadEffect(due.SaveToXml(new Dictionary<IEffect, TimeSpan>()), actor.Object);
 		Assert.AreEqual(12.5M, restored.Amount);
 		Assert.AreEqual(authority.Id, restored.AuthorityId);
+		Assert.AreEqual(due.SettlementId, restored.SettlementId);
 		Assert.AreEqual(currency.Id, restored.CurrencyId);
 
 		VirtualCashLedger.ClearInMemoryForTests();
@@ -59,9 +65,17 @@ public class RemandCashPaymentSecurityTests
 			CrimeModule.PayBailRefund(actor.Object, authority, restored, account, false);
 			actor.Verify(x => x.RemoveEffect(restored, false), Times.Never);
 			Assert.AreEqual(0M, reserves[currency]);
+			Assert.IsEmpty(entries);
 			VirtualCashLedger.Credit(authority, currency, 20M, null, null, "Cash", "opening");
 			CrimeModule.PayBailRefund(actor.Object, authority, restored, account, false);
 			Assert.AreEqual(7.5M, VirtualCashLedger.Balance(authority, currency));
+			Assert.HasCount(2, entries);
+			foreach (var entry in entries)
+			{
+				Assert.AreEqual("Crime", entry.ReferenceType);
+				Assert.AreEqual(posted[entry.ReferenceId!.Value], entry.Amount);
+				Assert.AreEqual(EconomicVolumeClassification.Refund | EconomicVolumeClassification.GeneralTransfer, entry.Classification);
+			}
 			Assert.AreEqual(12.5M, reserves[currency]);
 			Mock.Get(account).Verify(x => x.DepositFromTransaction(12.5M, "Bail refund"), Times.Once);
 			actor.Verify(x => x.RemoveEffect(restored, false), Times.Once);

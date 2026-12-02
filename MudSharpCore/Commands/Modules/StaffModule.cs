@@ -2549,9 +2549,14 @@ There are three forms for this command:
         if (!items.Any(x => x.WarnBeforePurge))
         {
             actor.OutputHandler.Handle(new EmoteOutput(emote, flags: OutputFlags.SuppressObscured));
-            foreach (IGameItem item in items)
+            using (EconomicActivityAttribution.ForDeletion(actor.Gameworld,
+                EconomicActivityType.StaffPurge, actor.Account.Id, "Account"))
             {
-                item.Delete();
+                foreach (IGameItem item in items)
+                {
+                    EconomicActivityAttribution.SetDeletionTarget(actor.Gameworld, item);
+                    item.Delete();
+                }
             }
 
             return;
@@ -2564,9 +2569,14 @@ There are three forms for this command:
             AcceptAction = perc =>
             {
                 actor.OutputHandler.Handle(new EmoteOutput(emote, flags: OutputFlags.SuppressObscured));
-                foreach (IGameItem item in items)
+                using (EconomicActivityAttribution.ForDeletion(actor.Gameworld,
+                    EconomicActivityType.StaffPurge, actor.Account.Id, "Account"))
                 {
-                    item.Delete();
+                    foreach (IGameItem item in items)
+                    {
+                        EconomicActivityAttribution.SetDeletionTarget(actor.Gameworld, item);
+                        item.Delete();
+                    }
                 }
             },
             RejectAction = perc => { actor.OutputHandler.Send("You decide not to purge items."); },

@@ -968,20 +968,20 @@ All of the following commands must happen with an edited clan selected:
                 return;
             }
 
-            account.WithdrawFromTransaction(amount, $"Lease of {property.Name}");
+            account.WithdrawFromTransaction(amount, $"PropertyLeaseOrder #{property.LeaseOrder!.Id} - lease of {property.Name}");
             account.Bank.CurrencyReserves[ez.Currency] -= amount;
             account.Bank.Changed = true;
         }
 
         decimal depositAmount = amount - property.LeaseOrder.BondRequired;
+		property.Lease = property.LeaseOrder.CreateLease(clan, duration);
 
         foreach (IPropertyOwner owner in property.PropertyOwners)
         {
             owner.CreditRevenue(ez.Currency, depositAmount * owner.ShareOfOwnership, actor, property,
-                $"Lease of {property.Name}", ez.FinancialPeriodReferenceCalendar.CurrentDateTime);
+                $"Lease of {property.Name} (PropertyRentSettlement #{property.Lease.Id})", ez.FinancialPeriodReferenceCalendar.CurrentDateTime);
         }
 
-        property.Lease = property.LeaseOrder.CreateLease(clan, duration);
         actor.OutputHandler.Handle(new EmoteOutput(new Emote(
             $"@ lease|leases the property {property.Name.ColourName()} on behalf of {clan.FullName.ColourName()}.",
             actor, actor)));
@@ -1104,7 +1104,7 @@ All of the following commands must happen with an edited clan selected:
                 return;
             }
 
-            account.WithdrawFromTransaction(amount, $"Purchase of {property.Name}");
+            account.WithdrawFromTransaction(amount, $"PropertySaleOrder #{property.SaleOrder!.Id} - purchase of {property.Name}");
             account.Bank.CurrencyReserves[ez.Currency] -= amount;
             account.Bank.Changed = true;
         }
@@ -1112,7 +1112,7 @@ All of the following commands must happen with an edited clan selected:
         foreach (IPropertyOwner owner in property.PropertyOwners)
         {
             owner.CreditRevenue(ez.Currency, amount * owner.ShareOfOwnership, actor, property,
-                $"Sale of {property.Name}", ez.FinancialPeriodReferenceCalendar.CurrentDateTime);
+                $"Sale of {property.Name} (PropertySaleOrder #{property.SaleOrder!.Id})", ez.FinancialPeriodReferenceCalendar.CurrentDateTime);
         }
 
         property.SellProperty(clan);

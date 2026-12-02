@@ -2045,7 +2045,7 @@ The syntax is as follows:
                     account.Bank.CurrencyReserves[authority.Currency] -= bail;
                     account.Bank.Changed = true;
                     VirtualCashLedger.CreditBankOrVirtual(authority, authority.Currency, bail, actor, actor,
-                        "BankAccount", $"Bail deposit for {actor.PersonalName.GetName(NameStyle.FullName)}",
+                        "BankAccount", $"Bail deposit for {actor.PersonalName.GetName(NameStyle.FullName)}; cases {BailSettlementCases(quote.Keys)}",
                         authority.BankAccount, authority.EnforcementZones.First().DateTime());
                     bailText = $"with funds from the bank account {account.AccountReference.ColourValue()}";
                 }
@@ -2089,14 +2089,14 @@ The syntax is as follows:
                     }
 
                     VirtualCashLedger.Credit(authority, currency, bail, actor, actor, "Cash",
-                        $"Bail deposit for {actor.PersonalName.GetName(NameStyle.FullName)}",
+                        $"Bail deposit for {actor.PersonalName.GetName(NameStyle.FullName)}; cases {BailSettlementCases(quote.Keys)}",
                         authority.EnforcementZones.First().DateTime());
 
                     bailText = "with cash from your stored belongings";
                 }
             }
 
-            RecordPostedBail(quote);
+            RecordPostedBail(quote, actor, authority);
             actor.OutputHandler.Handle(new EmoteOutput(
                 new Emote(actor.Gameworld.GetStaticString("BailReleaseSelfInitiatedEmoteOrigin"), actor, actor),
                 flags: OutputFlags.SuppressSource));
@@ -2107,7 +2107,7 @@ The syntax is as follows:
             actor.OutputHandler.Handle(new EmoteOutput(
                 new Emote(actor.Gameworld.GetStaticString("BailReleaseSelfInitiatedEmoteDestination"), actor, actor),
                 flags: OutputFlags.SuppressSource));
-            actor.AddEffect(new OnBail(actor, authority, BailReturnDueDate(actor, authority), bail));
+            actor.AddEffect(new OnBail(actor, authority, BailReturnDueDate(actor, authority), bail, quote));
             return;
         }
 
@@ -2209,7 +2209,7 @@ The syntax is as follows:
             account.Bank.CurrencyReserves[jurisdiction.Currency] -= calculatedBail;
             account.Bank.Changed = true;
             VirtualCashLedger.CreditBankOrVirtual(jurisdiction, jurisdiction.Currency, calculatedBail, actor, who,
-                "BankAccount", $"Bail deposit for {who.PersonalName.GetName(NameStyle.FullName)}",
+                "BankAccount", $"Bail deposit for {who.PersonalName.GetName(NameStyle.FullName)}; cases {BailSettlementCases(quoteForPrisoner.Keys)}",
                 jurisdiction.BankAccount, jurisdiction.EnforcementZones.First().DateTime());
             bailActionText = $"with funds from the bank account {account.AccountReference.ColourValue()}";
         }
@@ -2225,7 +2225,7 @@ The syntax is as follows:
 
             if (!payment.TryTakePayment(calculatedBail)) return;
             VirtualCashLedger.Credit(jurisdiction, jurisdiction.Currency, calculatedBail, actor, who, "Cash",
-                $"Bail deposit for {who.PersonalName.GetName(NameStyle.FullName)}",
+                $"Bail deposit for {who.PersonalName.GetName(NameStyle.FullName)}; cases {BailSettlementCases(quoteForPrisoner.Keys)}",
                 jurisdiction.EnforcementZones.First().DateTime());
 
             bailActionText = "with cash";
@@ -2239,23 +2239,35 @@ The syntax is as follows:
         actor.OutputHandler.Send(new EmoteOutput(new Emote(
             string.Format(actor.Gameworld.GetStaticString("BailReleaseExternalPartyEmoteBailer"), bailActionText),
             actor, actor, who)));
-        RecordPostedBail(quoteForPrisoner);
+        RecordPostedBail(quoteForPrisoner, actor, jurisdiction);
         jurisdiction.ReleaseCharacterToFreedom(who);
         who.OutputHandler.Handle(new EmoteOutput(
             new Emote(actor.Gameworld.GetStaticString("BailReleaseExternalPartyEmoteDestination"), who, who),
             flags: OutputFlags.SuppressSource));
-        who.AddEffect(new OnBail(who, jurisdiction, BailReturnDueDate(who, jurisdiction), calculatedBail));
+        who.AddEffect(new OnBail(who, jurisdiction, BailReturnDueDate(who, jurisdiction), calculatedBail, quoteForPrisoner));
     }
 
     internal static Dictionary<ICrime, decimal> QuoteBail(ILegalAuthority authority, ICharacter prisoner, IEnumerable<ICrime> crimes) =>
         crimes.ToDictionary(crime => crime, crime => Math.Max(0M, authority.BailCalculationProg?.Execute<decimal?>(prisoner, crime) ?? 0M));
 
-    private static void RecordPostedBail(Dictionary<ICrime, decimal> quote)
+	private static string BailSettlementCases(IEnumerable<ICrime> crimes) =>
+		string.Join(", ", crimes.Select(x => $"#{x.Id}"));
+
+    private static void RecordPostedBail(Dictionary<ICrime, decimal> quote, ICharacter payer,
+        ILegalAuthority authority)
     {
         foreach (var (crime, amount) in quote)
         {
             crime.CalculatedBail = amount;
             crime.BailPosted = true;
+            if (amount > 0M)
+            {
+                payer.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+                    EconomicActivityType.LegalPayment, EconomicVolumeClassification.GeneralTransfer,
+                    authority.Currency.Id, amount, null, payer.Id, payer.FrameworkItemType,
+                    authority.Id, authority.FrameworkItemType, crime.Id, "Crime",
+                    $"Bail posted by {payer.PersonalName.GetName(NameStyle.FullName)} for {crime.Name}; held by {authority.Name}"));
+            }
         }
     }
 
@@ -2319,8 +2331,32 @@ Use #3returnbail#0 to surrender. Use #3returnbail claim [<bank account>]#0 at th
         BailRefundDue claimDue = null;
         if (amount > 0M)
         {
-            claimDue = new BailRefundDue(actor, jurisdiction, currency, amount);
+            var caseAmounts = effect.CaseAmounts?.ToDictionary() ?? jurisdiction.KnownCrimesForIndividual(actor)
+				.Where(x => x.BailPosted && x.CalculatedBail > 0M)
+				.ToDictionary(x => x.Id, x => x.CalculatedBail);
+			if (caseAmounts.Values.Sum() != amount)
+			{
+				caseAmounts.Clear();
+			}
+			claimDue = new BailRefundDue(actor, jurisdiction, currency, amount, caseAmounts);
             actor.AddEffect(claimDue);
+			if (claimDue.CaseAmounts.Count == 0)
+			{
+				actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+					EconomicActivityType.Refund, EconomicVolumeClassification.None, currency.Id, amount,
+					null, jurisdiction.Id, jurisdiction.FrameworkItemType, actor.Id, actor.FrameworkItemType,
+					claimDue.SettlementId, "BailRefund", $"Bail refund owed to {actor.PersonalName.GetName(NameStyle.FullName)} by {jurisdiction.Name}; no current case mapping"));
+			}
+			else
+			{
+				foreach (var (crimeId, caseAmount) in claimDue.CaseAmounts)
+				{
+					actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+						EconomicActivityType.Refund, EconomicVolumeClassification.None, currency.Id, caseAmount,
+						null, jurisdiction.Id, jurisdiction.FrameworkItemType, actor.Id, actor.FrameworkItemType,
+						crimeId, "Crime", $"Bail refund settlement #{claimDue.SettlementId} owed to {actor.PersonalName.GetName(NameStyle.FullName)} by {jurisdiction.Name}"));
+				}
+			}
         }
         jurisdiction.IncarcerateCriminal(actor);
         if (claimDue is not null) PayBailRefund(actor, jurisdiction, claimDue, null, true);
@@ -2342,6 +2378,27 @@ Use #3returnbail#0 to surrender. Use #3returnbail claim [<bank account>]#0 at th
             actor.OutputHandler.Send($"Your bail refund remains payable. Use returnbail claim at the prison desk when funds are available. {error}");
             return;
         }
+		if (claim.CaseAmounts.Count == 0)
+		{
+			actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+				EconomicActivityType.Refund,
+				EconomicVolumeClassification.GeneralTransfer | EconomicVolumeClassification.Refund,
+				currency.Id, claim.Amount, null, jurisdiction.Id, jurisdiction.FrameworkItemType,
+				actor.Id, actor.FrameworkItemType, claim.SettlementId, "BailRefund",
+				$"Bail refund settlement #{claim.SettlementId} paid to {actor.PersonalName.GetName(NameStyle.FullName)} by {jurisdiction.Name}; no current case mapping"));
+		}
+		else
+		{
+			foreach (var (crimeId, caseAmount) in claim.CaseAmounts)
+			{
+				actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+					EconomicActivityType.Refund,
+					EconomicVolumeClassification.GeneralTransfer | EconomicVolumeClassification.Refund,
+					currency.Id, caseAmount, null, jurisdiction.Id, jurisdiction.FrameworkItemType,
+					actor.Id, actor.FrameworkItemType, crimeId, "Crime",
+					$"Bail refund settlement #{claim.SettlementId} paid for case #{crimeId} to {actor.PersonalName.GetName(NameStyle.FullName)}"));
+			}
+		}
         if (account is not null)
         {
             account.DepositFromTransaction(claim.Amount, "Bail refund");
@@ -2596,7 +2653,15 @@ The syntax is as follows:
         }
 
         SettlePrivateLawyerFee(payingAccount, lawyerBankAccount, jurisdiction.Currency, fee,
-            $"Lawyer fee for {who.PersonalName.GetName(NameStyle.FullName)}");
+            $"LegalClient #{who.Id}; {jurisdiction.Name}; lawyer fee");
+        actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+            EconomicActivityType.LegalPayment, EconomicVolumeClassification.GeneralTransfer,
+			jurisdiction.Currency.Id, fee, null,
+            payingAccount?.AccountOwnerId ?? actor.Id,
+            payingAccount?.AccountOwnerFrameworkItemType ?? actor.FrameworkItemType,
+            lawyerBankAccount?.AccountOwnerId ?? target.Id,
+            lawyerBankAccount?.AccountOwnerFrameworkItemType ?? target.FrameworkItemType,
+            who.Id, "LegalClient", $"Private lawyer contract fee for client #{who.Id} in {jurisdiction.Name}; no crime is attached; look up associated case by client, jurisdiction and event time"));
 
         if (actor == who)
         {

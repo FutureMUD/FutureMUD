@@ -151,7 +151,8 @@ Current verified structure:
 
 - sales taxes derive from `SalesTaxBase`
 - profit taxes derive from `ProfitTaxBase`
-- hotel taxes implement `IHotelTax`
+- hotel rental taxes implement `IHotelTax`
+- wage withholding implements `IIncomeTax`, and hotel profit assessment implements `IHotelProfitTax`
 - registered stock types are loaded through `TaxFactory`
 - tax applicability can be filtered through FutureProgs
 
@@ -164,8 +165,10 @@ The stock runtime families are:
 - `NetProfitTax`
 - `HotelPercentageTax`
 - `HotelFlatTax`
+- `SalaryWithholdingTax`
+- `HotelNetProfitTax`
 
-The current implementation ties taxation most directly to shops, hotel-room rentals, financial periods, and economic zones. Legal or civic meaning sits outside the tax classes themselves.
+A zone can collect salary withholding when jobs or employment hosts pay wages. It can also assess hotel profit at period close. Creating each policy is a builder decision. See [money flows and settlement records](Economy_System_Workflows_and_Integration.md#money-flows-and-settlement-records) for the taxable amounts, effective dates and remittance rules.
 
 Tax reports sum positive liabilities per shop and show prepaid credit separately. Remittance posts the shop payment and credits the zone treasury once. The payment settles an existing assessment and contributes no further taxable earnings. A shop moving jurisdictions settles its departing zone before changing its accounting currency and zone.
 
@@ -769,6 +772,8 @@ PC control means effective access by an ordinary account-backed, non-admin-avata
 Cash-gift ledger collection is independently controlled by `EconomyAnalyticsCashGiftsEnabled`, default `false`. Passing the same coin back and forth therefore cannot grow the activity ledger in a default installation. An operator may opt in through static configuration when individual gift history is useful and accept the storage cost of repeated gifts. With collection off, gross-movement reports omit cash gifts; other activity types and existing history remain available. A living-recipient currency gift is recorded only after denomination and custody changes commit, using the actual coin value rather than the requested amount. Failed transfers and corpse gifts do not record cash-gift activity.
 
 Snapshots are stored as an atomic `EconomySnapshots` header with aggregated `EconomySnapshotEntries`. The runtime takes an initial baseline, then checks the due time from the last successful baseline/periodic capture during the fuzzy-minute heartbeat. The default interval is 24 hours with financial-period rollover snapshots enabled. Manual and rollover snapshots do not move the periodic cadence. Snapshot collection can be disabled entirely without deleting history or disabling the live census and activity ledger. The risk report and Discord digest flag the next scheduled capture once it is more than ten minutes overdue. Disabling snapshots suppresses this alert. The digest checks reserve coverage and the schedule before the heartbeat attempts a catch-up capture.
+
+Staff can inspect durable postings with `economy journal`, follow one reference with `economy settlement`, and summarise native currency sources and sinks with `economy issuance`. An informational row carries no volume. Both foreign settlement legs can be inspected, while the world movement report counts the sending leg once. See [currency issuance, query performance and recovery](Economy_System_Workflows_and_Integration.md#currency-issuance-and-retirement).
 
 ### Employment analytics
 

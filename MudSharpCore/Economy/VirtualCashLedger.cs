@@ -89,6 +89,36 @@ public static class VirtualCashLedger
 		}
 	}
 
+	internal static Dictionary<long, decimal> HotelOperatingExpenses(long[] hotels, long currencyId,
+		DateTime start, DateTime end)
+	{
+		if (hotels.Length == 0) return [];
+		Dictionary<long, decimal> Totals(IQueryable<MudSharp.Models.VirtualCashLedgerEntry> rows) => rows
+			.Where(x => x.OwnerType == "Property" && hotels.Contains(x.OwnerId) && x.CurrencyId == currencyId &&
+			            x.DestinationKind == "HotelOperatingExpense" && x.RealDateTime >= start && x.RealDateTime < end)
+			.GroupBy(x => x.OwnerId)
+			.Select(g => new { Owner = g.Key, Paid = -g.Sum(x => x.Amount) })
+			.ToDictionary(x => x.Owner, x => x.Paid);
+		if (UseInMemoryLedger)
+		{
+			lock (InMemoryLock) return Totals(InMemoryLedger.AsQueryable());
+		}
+		using (new FMDB()) return Totals(FMDB.Context.VirtualCashLedgerEntries.AsNoTracking());
+	}
+
+	internal static decimal SalaryWithheld(IEconomicZone zone, DateTime start, DateTime end)
+	{
+		decimal Total(IQueryable<MudSharp.Models.VirtualCashLedgerEntry> rows) => rows
+			.Where(x => x.OwnerType == zone.FrameworkItemType && x.OwnerId == zone.Id && x.CurrencyId == zone.Currency.Id &&
+			            x.SourceKind == "SalaryWithholding" && x.RealDateTime >= start && x.RealDateTime < end)
+			.Sum(x => x.Amount);
+		if (UseInMemoryLedger)
+		{
+			lock (InMemoryLock) return Total(InMemoryLedger.AsQueryable());
+		}
+		using (new FMDB()) return Total(FMDB.Context.VirtualCashLedgerEntries.AsNoTracking());
+	}
+
 	public static decimal AvailableFunds(IFrameworkItem owner, ICurrency currency, IBankAccount? bankAccount)
 	{
 		var balance = Balance(owner, currency);

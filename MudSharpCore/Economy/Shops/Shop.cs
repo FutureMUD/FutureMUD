@@ -433,16 +433,23 @@ public abstract partial class Shop : SaveableItem, IShop
         Changed = true;
     }
 
-    public void AddTransaction(ITransactionRecord record)
+    public void AddTransaction(ITransactionRecord record) => AddTransaction(record, null, false);
+
+    private void AddTransaction(ITransactionRecord record, IShopper shopper, bool virtualSale)
     {
         _transactionRecords.Add(record);
         Changed = true;
+		// The shop transaction receives its database ID at the next save. Give its two journal
+		// components a shared lookup key without forcing the entire save queue to flush here.
+		long? checkout = virtualSale ? Random.Shared.NextInt64(1, long.MaxValue) : null;
+		var funding = virtualSale ? EconomicVolumeClassification.Source : EconomicVolumeClassification.None;
+		var payerType = virtualSale ? "Shopper" : "Character";
 		var analytics = record.TransactionType switch
 		{
 			ShopTransactionType.Sale => new EconomicActivityEvent(EconomicActivityType.RetailSale,
-				EconomicVolumeClassification.Exchange, record.Currency.Id, record.NetValue,
-				EconomicZone.Id, record.ThirdPartyId, "Character", Id, FrameworkItemType,
-				record.Merchandise?.Id, "Merchandise", Name),
+				EconomicVolumeClassification.Exchange | funding, record.Currency.Id, record.NetValue,
+				EconomicZone.Id, shopper?.Id ?? record.ThirdPartyId, payerType, Id, FrameworkItemType,
+				checkout ?? record.Merchandise?.Id, virtualSale ? "ShopCheckout" : "Merchandise", Name),
 			ShopTransactionType.Purchase => new EconomicActivityEvent(EconomicActivityType.RetailPurchase,
 				EconomicVolumeClassification.Exchange, record.Currency.Id, record.NetValue,
 				EconomicZone.Id, Id, FrameworkItemType, record.ThirdPartyId, "Character",
@@ -463,9 +470,9 @@ public abstract partial class Shop : SaveableItem, IShop
 			if (record.TransactionType == ShopTransactionType.Sale && record.Tax != 0.0M)
 			{
 				Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
-					EconomicActivityType.Tax, EconomicVolumeClassification.GeneralTransfer,
-					record.Currency.Id, record.Tax, EconomicZone.Id, record.ThirdPartyId, "Character",
-					Id, FrameworkItemType, Id, FrameworkItemType, $"Sales tax collected by {Name}"));
+					EconomicActivityType.Tax, EconomicVolumeClassification.GeneralTransfer | funding,
+					record.Currency.Id, record.Tax, EconomicZone.Id, shopper?.Id ?? record.ThirdPartyId, payerType,
+					Id, FrameworkItemType, checkout ?? Id, virtualSale ? "ShopCheckout" : FrameworkItemType, $"Sales tax collected by {Name}"));
 			}
 		}
     }
@@ -1058,7 +1065,7 @@ public abstract partial class Shop : SaveableItem, IShop
         }
     }
 
-    public void BuyVirtualShopper(IMerchandise merchandise, IGameItem item, int quantity)
+    public void BuyVirtualShopper(IMerchandise merchandise, IGameItem item, int quantity, IShopper shopper = null)
     {
         List<(IGameItem Item, IGameItem Container)> restockInfo = new();
         if (item.DropsWhole(quantity))
@@ -1090,7 +1097,7 @@ public abstract partial class Shop : SaveableItem, IShop
             CashBalance += price - takings.Sum(x => x.Key.Value * x.Value);
         }
         ExpectedCashBalance += price;
-        AddTransaction(new TransactionRecord(ShopTransactionType.Sale, Currency, this, CurrentLocations.First().DateTime(), null, calculation.TotalPretaxPrice, tax, merchandise));
+        AddTransaction(new TransactionRecord(ShopTransactionType.Sale, Currency, this, CurrentLocations.First().DateTime(), null, calculation.TotalPretaxPrice, tax, merchandise), shopper, true);
         EconomicZone.ReportSalesTaxCollected(this, tax);
 
         RecalculateStockedItems(merchandise, quantity);

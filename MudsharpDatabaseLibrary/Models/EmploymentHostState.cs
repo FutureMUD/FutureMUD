@@ -159,6 +159,8 @@ public partial class EmploymentPayableRecord
 	public int Role { get; set; }
 	public long AmountCurrencyId { get; set; }
 	public decimal Amount { get; set; }
+	public decimal? NetAmount { get; set; }
+	public decimal TaxWithheld { get; set; }
 	public int PayCadence { get; set; }
 	public int PaymentMethodKind { get; set; }
 	public long? PaymentBankAccountId { get; set; }

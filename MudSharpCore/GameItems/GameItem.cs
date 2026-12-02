@@ -8,6 +8,7 @@ using MudSharp.Combat;
 using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Database;
+using MudSharp.Economy;
 using MudSharp.Economy.Currency;
 using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
@@ -2074,6 +2075,10 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
         if (_nativeDeletionTeardownFailure is not null)
             throw new InvalidOperationException($"Deletion teardown for item #{_id} requires reconciliation.", _nativeDeletionTeardownFailure);
         if (GetItemType<ICorpse>() is not null && Gameworld.SpellOwnedNpcs?.TryPrepareRemainsRemoval(this, out _) == false) return;
+        if (EconomicActivityAttribution.IsTrackingDeletion)
+        {
+            EconomicActivityAttribution.SetDeletionTarget(Gameworld, this, preserveZoneWhenUnresolved: true);
+        }
         if (beforeNativeRemoval is null && !persistedAlready && !_nativeRowDeleted && !_nativeDeletionStarted &&
             !CommitOrdinaryContainerDeletion())
         {
@@ -2125,7 +2130,18 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
         _deletingNative = true;
         try
         {
+            if (EconomicActivityAttribution.IsTrackingDeletion)
+            {
+                EconomicActivityAttribution.SetDeletionTarget(Gameworld, this, preserveZoneWhenUnresolved: true);
+            }
+            var deletedCurrency = EconomicActivityAttribution.IsTrackingDeletion
+                ? EconomicActivityAttribution.CaptureDeletedCurrency(Gameworld, this)
+                : null;
             DeleteNative(persistedAlready);
+            if (Deleted)
+			{
+                EconomicActivityAttribution.RecordDeletedCurrency(deletedCurrency);
+			}
         }
         catch (Exception ex) when (_nativeDeletionCheckpointed && !_nativeDeletionReleased)
         {

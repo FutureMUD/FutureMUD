@@ -1054,12 +1054,12 @@ public class BankAccountType : SaveableItem, IBankAccountType
         }
     }
 
-    public void DoOverdrawFees(IBankAccount account, decimal amount)
+    public void DoOverdrawFees(IBankAccount account, decimal amount, string transferReference = null)
     {
         decimal fee = Math.Abs(amount) * OverdrawFeeRate + OverdrawFeeFlat;
         if (fee != 0.0M)
         {
-            account.ChargeFee(fee, BankTransactionType.OverdraftFee, "Overdrawn Transaction fee");
+            account.ChargeFee(fee, BankTransactionType.OverdraftFee, "Overdrawn Transaction fee", transferReference);
         }
     }
 
@@ -1077,21 +1077,21 @@ public class BankAccountType : SaveableItem, IBankAccountType
         // Nothing for now
     }
 
-    public void DoTransactionFeesTransfer(IBankAccount account, decimal amount)
+    public void DoTransactionFeesTransfer(IBankAccount account, decimal amount, string transferReference = null)
     {
         decimal fee = amount * TransferFeeRate + TransferFeeFlat;
         if (fee != 0.0M)
         {
-            account.ChargeFee(fee, BankTransactionType.Transfer, "Transfer fee");
+            account.ChargeFee(fee, BankTransactionType.Transfer, "Transfer fee", transferReference);
         }
     }
 
-    public void DoTransactionFeesTransferOtherBank(IBankAccount account, decimal amount)
+    public void DoTransactionFeesTransferOtherBank(IBankAccount account, decimal amount, string transferReference = null)
     {
         decimal fee = amount * TransferFeeOtherBankRate + TransferFeeOtherBankFlat;
         if (fee != 0.0M)
         {
-            account.ChargeFee(fee, BankTransactionType.InterBankTransfer, "Cross-Bank Transfer fee");
+            account.ChargeFee(fee, BankTransactionType.InterBankTransfer, "Cross-Bank Transfer fee", transferReference);
         }
     }
 

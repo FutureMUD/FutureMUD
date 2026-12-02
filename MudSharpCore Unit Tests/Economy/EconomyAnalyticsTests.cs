@@ -10,6 +10,8 @@ using MudSharp.Character;
 using MudSharp.Commands;
 using MudSharp.Commands.Modules;
 using MudSharp.Database;
+using MudSharp.Construction;
+using MudSharp.GameItems;
 using MudSharp.Economy;
 using MudSharp.Economy.Analytics;
 using MudSharp.Economy.Currency;
@@ -21,6 +23,84 @@ namespace MudSharp_Unit_Tests.Economy;
 [TestClass]
 public class EconomyAnalyticsTests
 {
+	[TestMethod]
+	public void Issuance_SummarisesCurrenciesAndPagesSavedRowsSharingATimestamp()
+	{
+		using var db = new InMemoryDatabaseTestScope();
+		var now = DateTime.UtcNow.AddMinutes(-1);
+		for (var id = 1; id <= 55; id++)
+		{
+			db.Context.EconomicActivityRecords.Add(new() { Id = id, RealDateTime = now, CurrencyId = 3,
+				ReferenceType = "FutureProg", ReferenceId = 91, Amount = 2M, VolumeClassification = (int)EconomicVolumeClassification.Source });
+		}
+		db.Context.EconomicActivityRecords.Add(new() { Id = 56, RealDateTime = now, CurrencyId = 4,
+			ReferenceType = "Account", ReferenceId = 91, Amount = 3M, VolumeClassification = (int)EconomicVolumeClassification.Sink });
+		db.Context.EconomicActivityRecords.Add(new() { Id = 57, RealDateTime = now, CurrencyId = 4,
+			ReferenceType = "Account", ReferenceId = 91, Amount = 9M, VolumeClassification = (int)EconomicVolumeClassification.GeneralTransfer });
+		db.Context.SaveChanges();
+		var service = new EconomyAnalyticsService(Mock.Of<IFuturemud>());
+		var since = now.AddDays(-7);
+		var totals = service.GetIssuance(since).Totals;
+		Assert.AreEqual(110M, totals.Single(x => x.CurrencyId == 3).Issued);
+		Assert.AreEqual(3M, totals.Single(x => x.CurrencyId == 4).Retired);
+		var first = service.GetIssuance(since, null, "FutureProg", 91, true);
+		Assert.AreEqual(50, first.Entries.Count);
+		Assert.AreEqual(6L, first.NextBefore);
+		var second = service.GetIssuance(since, null, "FutureProg", 91, true, first.NextBefore);
+		CollectionAssert.AreEqual(new long[] { 5, 4, 3, 2, 1 }, second.Entries.Select(x => x.Id).ToArray());
+		Assert.IsNull(second.NextBefore);
+		Assert.IsEmpty(service.GetIssuance(since, 42).Totals);
+	}
+
+	[TestMethod]
+	public void ShopperFundingAndReceivingBankLeg_CountEachPrincipalOnceInWorldVolume()
+	{
+		using var db = new InMemoryDatabaseTestScope();
+		var now = DateTime.UtcNow.AddMinutes(-1);
+		void Post(long zone, EconomicActivityType type, EconomicVolumeClassification flags, decimal amount)
+		{
+			db.Context.EconomicActivityRecords.Add(new() { RealDateTime = now, EconomicZoneId = zone, CurrencyId = 1,
+				ActivityType = (int)type, VolumeClassification = (int)flags, Amount = amount, GlobalBaseValue = amount });
+		}
+		Post(1, EconomicActivityType.RetailSale, EconomicVolumeClassification.Source | EconomicVolumeClassification.Exchange, 40);
+		Post(1, EconomicActivityType.Tax, EconomicVolumeClassification.Source | EconomicVolumeClassification.GeneralTransfer, 2);
+		Post(1, EconomicActivityType.BankTransfer, EconomicVolumeClassification.GeneralTransfer, 24);
+		Post(2, EconomicActivityType.ForeignExchangeReceipt, EconomicVolumeClassification.GeneralTransfer, 48);
+		db.Context.SaveChanges();
+		var service = new EconomyAnalyticsService(Mock.Of<IFuturemud>());
+		Assert.AreEqual(42M, service.GetIssuance(now.AddHours(-1)).Totals.Single().Issued);
+		var world = service.GetVolume(EconomyQueryWindowKind.RealDay);
+		Assert.AreEqual(40M, world.ExchangeGlobalBaseValue);
+		Assert.AreEqual(66M, world.MovementGlobalBaseValue);
+		Assert.AreEqual(3L, world.EventCount);
+		Assert.AreEqual(48M, service.GetVolume(EconomyQueryWindowKind.RealDay, 2).MovementGlobalBaseValue);
+	}
+
+	[TestMethod]
+	public void RentPaidInAdvance_RecognisesRentOnceWithoutMovingCashAgain()
+	{
+		using var db = new InMemoryDatabaseTestScope();
+		foreach (var (classification, amount) in new[]
+		         {
+			         (EconomicVolumeClassification.GeneralTransfer, 20M),
+			         (EconomicVolumeClassification.AccruedExchange, 10M),
+			         (EconomicVolumeClassification.AccruedExchange, 10M),
+			         (EconomicVolumeClassification.None, 20M)
+		         })
+		{
+			db.Context.EconomicActivityRecords.Add(new() { RealDateTime = DateTime.UtcNow, CurrencyId = 1,
+				ActivityType = (int)EconomicActivityType.Rent, VolumeClassification = (int)classification,
+				Amount = amount, GlobalBaseValue = amount, ReferenceType = "PropertyRentSettlement", ReferenceId = 11 });
+		}
+
+		db.Context.SaveChanges();
+		var service = new EconomyAnalyticsService(Mock.Of<IFuturemud>());
+		var volume = service.GetVolume(EconomyQueryWindowKind.RealDay);
+		Assert.AreEqual(20M, volume.ExchangeGlobalBaseValue);
+		Assert.AreEqual(20M, volume.MovementGlobalBaseValue);
+		Assert.HasCount(4, service.GetSettlement("PropertyRentSettlement", 11));
+	}
+
 	[TestMethod]
 	public void Holdings_RemitToZone_PreservesSupplyAndCountsMirroredRevenueOnce()
 	{
@@ -83,6 +163,137 @@ public class EconomyAnalyticsTests
 		Assert.AreEqual(25m, service.GetTrends(EconomyHoldingMetric.BroadMoneySupply, null, currencyId: 2).Single().GlobalBaseValue);
 		Assert.AreEqual(2m, service.GetTrends(EconomyHoldingMetric.ExchangeVolume, null, currencyId: 2).Single().GlobalBaseValue);
 		Assert.AreEqual(6m, snapshot.Entries.Single(x => x.CurrencyId == 2 && x.Metric == (int)EconomyHoldingMetric.CurrencyExchange).Amount);
+	}
+
+	[TestMethod]
+	public void PurgeDeletionScope_AggregatesActuallyDeletedNestedCoinsOncePerCurrencyAndZone()
+	{
+		var analytics = new Mock<IEconomyAnalyticsService>();
+		var zoneForTime = Mock.Of<IZone>();
+		var room = new Mock<IRoom>();
+		room.SetupGet(x => x.Zone).Returns(zoneForTime);
+		var currency = Mock.Of<ICurrency>(x => x.Id == 27);
+		var economicZone = Mock.Of<IEconomicZone>(x => x.Id == 31 && x.ZoneForTimePurposes == zoneForTime);
+		var world = new Mock<IFuturemud>();
+		world.SetupGet(x => x.EconomyAnalytics).Returns(analytics.Object);
+		world.SetupGet(x => x.EconomicZones).Returns(new All<IEconomicZone> { economicZone });
+
+		var nestedCoinPile = Pile(currency, 3m);
+		var roomItem = ItemAt(room.Object, nestedCoinPile);
+		using (EconomicActivityAttribution.ForDeletion(world.Object, EconomicActivityType.StaffPurge,
+			91, "Account", roomItem))
+		{
+			var carrier = Mock.Of<ICharacter>(x => x.Location == room.Object);
+			var inventoryItem = ItemAt(carrier, nestedCoinPile);
+			var detachedContainerChild = ItemAt(Mock.Of<IGameItem>(), nestedCoinPile);
+			for (var i = 0; i < 1_000; i++)
+			{
+				var target = i % 3 == 0 ? detachedContainerChild : i % 2 == 0 ? roomItem : inventoryItem;
+				var deletedCurrency = EconomicActivityAttribution.CaptureDeletedCurrency(world.Object, target);
+				EconomicActivityAttribution.RecordDeletedCurrency(deletedCurrency);
+			}
+			analytics.Verify(x => x.RecordActivity(It.IsAny<EconomicActivityEvent>()), Times.Never,
+				"Records are deferred until the whole purge scope completes.");
+		}
+
+		analytics.Verify(x => x.RecordActivity(It.Is<EconomicActivityEvent>(activity =>
+			activity.ActivityType == EconomicActivityType.StaffPurge &&
+			activity.Classification == EconomicVolumeClassification.Sink &&
+			activity.CurrencyId == 27 && activity.Amount == 3_000m && activity.EconomicZoneId == 31 &&
+			activity.ReferenceId == 91 && activity.ReferenceType == "Account")), Times.Once);
+	}
+
+	[TestMethod]
+	public void DeletionScope_DeclinedOrFailedDeleteRecordsNoRetirement()
+	{
+		var analytics = new Mock<IEconomyAnalyticsService>();
+		var world = new Mock<IFuturemud>();
+		world.SetupGet(x => x.EconomyAnalytics).Returns(analytics.Object);
+
+		// A declined command never enters the deletion scope. A failed delete enters it but never
+		// reaches GameItem.DeleteCore's post-native-removal capture hook.
+		analytics.Verify(x => x.RecordActivity(It.IsAny<EconomicActivityEvent>()), Times.Never);
+		using (EconomicActivityAttribution.ForDeletion(world.Object, EconomicActivityType.StaffPurge, 91, "Account"))
+		{
+			// Simulate a deletion held before its native-removal callback.
+		}
+
+		analytics.Verify(x => x.RecordActivity(It.IsAny<EconomicActivityEvent>()), Times.Never);
+	}
+
+	[TestMethod]
+	public void CurrencyActivity_UsesActualMintedGivenAndRetiredValues()
+	{
+		Assert.AreEqual(7m, EconomicActivityAttribution.ActualCurrencyAdded(8m, 15m));
+		Assert.AreEqual(10m, EconomicActivityAttribution.ActualCurrencyRetired(12m, 2m),
+			"A take that returns two units as change retires only the ten-unit requested amount.");
+
+		var analytics = new Mock<IEconomyAnalyticsService>();
+		var world = new Mock<IFuturemud>();
+		world.SetupGet(x => x.EconomyAnalytics).Returns(analytics.Object);
+		var timeZone = Mock.Of<IZone>();
+		var room = new Mock<IRoom>();
+		room.SetupGet(x => x.Zone).Returns(timeZone);
+		var economicZone = Mock.Of<IEconomicZone>(x => x.Id == 31 && x.ZoneForTimePurposes == timeZone);
+		world.SetupGet(x => x.EconomicZones).Returns(new All<IEconomicZone> { economicZone });
+		var currency = Mock.Of<ICurrency>(x => x.Id == 27);
+		var character = Mock.Of<ICharacter>(x => x.Location == room.Object);
+		var item = Mock.Of<IGameItem>(x => x.LocationLevelPerceivable == character);
+		Assert.AreEqual<long?>(31L, EconomicActivityAttribution.ResolveEconomicZoneId(world.Object, room.Object));
+		Assert.AreEqual<long?>(31L, EconomicActivityAttribution.ResolveEconomicZoneId(world.Object, character));
+		Assert.AreEqual<long?>(31L, EconomicActivityAttribution.ResolveEconomicZoneId(world.Object, item));
+		EconomicActivityAttribution.RecordCurrencyGiven(world.Object, currency, 8m, 15m, 71, "Character", 44,
+			EconomicActivityAttribution.ResolveEconomicZoneId(world.Object, character));
+		EconomicActivityAttribution.RecordCurrencyTaken(world.Object, currency, 12m, 2m, 71, "Character", 44,
+			EconomicActivityAttribution.ResolveEconomicZoneId(world.Object, item));
+		EconomicActivityAttribution.RecordCurrencyCreated(world.Object, EconomicActivityType.ProgCurrencyLoad,
+			currency, 17m, null, null, 44, "FutureProg");
+
+		analytics.Verify(x => x.RecordActivity(It.Is<EconomicActivityEvent>(activity =>
+			activity.ActivityType == EconomicActivityType.ProgCurrencyLoad &&
+			activity.Classification == EconomicVolumeClassification.Source &&
+			activity.CurrencyId == 27 && activity.Amount == 17m && activity.ReferenceId == 44 &&
+			activity.ReferenceType == "FutureProg")), Times.Once);
+		analytics.Verify(x => x.RecordActivity(It.Is<EconomicActivityEvent>(activity =>
+			activity.ActivityType == EconomicActivityType.ProgCurrencyGive && activity.Amount == 7m &&
+			activity.DestinationId == 71 && activity.EconomicZoneId == 31 && activity.ReferenceId == 44)), Times.Once);
+		analytics.Verify(x => x.RecordActivity(It.Is<EconomicActivityEvent>(activity =>
+			activity.ActivityType == EconomicActivityType.ProgCurrencyTake && activity.Amount == 10m &&
+			activity.SourceId == 71 && activity.EconomicZoneId == 31 && activity.ReferenceId == 44)), Times.Once);
+	}
+
+	private static IGameItem ItemAt(IPerceivable effectiveLocation, ICurrencyPile pile)
+	{
+		var item = new Mock<IGameItem>();
+		item.SetupGet(x => x.LocationLevelPerceivable).Returns(effectiveLocation);
+		item.Setup(x => x.IsItemType<ICurrencyPile>()).Returns(true);
+		item.Setup(x => x.GetItemType<ICurrencyPile>()).Returns(pile);
+		return item.Object;
+	}
+
+	private static ICurrencyPile Pile(ICurrency currency, decimal value)
+	{
+		var pile = new Mock<ICurrencyPile>();
+		pile.SetupGet(x => x.Currency).Returns(currency);
+		pile.SetupGet(x => x.TotalValue).Returns(value);
+		return pile.Object;
+	}
+
+	[TestMethod]
+	public void EconomicActivityAttribution_NestedProgsRestoreTheirCaller()
+	{
+		using (EconomicActivityAttribution.ForProg(10))
+		{
+			Assert.AreEqual(10L, EconomicActivityAttribution.ProgId);
+			using (EconomicActivityAttribution.ForProg(20))
+			{
+				Assert.AreEqual(20L, EconomicActivityAttribution.ProgId);
+			}
+
+			Assert.AreEqual(10L, EconomicActivityAttribution.ProgId);
+		}
+
+		Assert.IsNull(EconomicActivityAttribution.ProgId);
 	}
 
 	[TestMethod]
@@ -302,8 +513,11 @@ public class EconomyAnalyticsTests
 		world.Setup(x => x.SaveManager.AddInitialisation(It.IsAny<MudSharp.Framework.Save.ILateInitialisingItem>()))
 			.Callback<MudSharp.Framework.Save.ILateInitialisingItem>(x => pending = (EconomicActivityRecordItem)x);
 		var service = new EconomyAnalyticsService(world.Object);
-		service.RecordActivity(new EconomicActivityEvent(type, EconomicVolumeClassification.GeneralTransfer, 1, 3m));
+		var memo = new string('a', 499) + "\U0001F4B0";
+		service.RecordActivity(new EconomicActivityEvent(type, EconomicVolumeClassification.GeneralTransfer, 1, 3m,
+			ReferenceText: memo + " change"));
 		Assert.IsNotNull(pending);
+		Assert.AreEqual(memo, pending.Record.ReferenceText);
 		Assert.AreEqual(3m, pending.Record.Amount);
 		Assert.AreEqual(6m, pending.Record.GlobalBaseValue);
 		Assert.IsNotNull(service.ActivityCoverageStartUtc);

@@ -1103,6 +1103,11 @@ public partial class Property : SaveableItem, IProperty
         TransferPropertyInternal(newOwner, SaleOrder?.ReservePrice, true);
     }
 
+    public void SellProperty(IFrameworkItem newOwner, decimal salePrice)
+    {
+        TransferPropertyInternal(newOwner, salePrice, true);
+    }
+
     public void TransferProperty(IFrameworkItem newOwner, decimal? transferValue = null)
     {
         TransferPropertyInternal(newOwner, transferValue, false);
@@ -1127,6 +1132,42 @@ public partial class Property : SaveableItem, IProperty
         {
             LoanService.OnRollback(CaptureOwnershipTransferState());
         }
+
+		var previousOwners = PropertyOwners.ToList();
+		if (transferValue is > 0M)
+		{
+			var settlementId = saleOrder?.Id ?? Id;
+			var settlementType = saleOrder is null ? FrameworkItemType : "PropertySaleOrder";
+			Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+				EconomicActivityType.Property, EconomicVolumeClassification.Exchange,
+				EconomicZone.Currency.Id, transferValue.Value, EconomicZone.Id,
+				newOwner.Id, newOwner.FrameworkItemType,
+				previousOwners.Count == 1 ? previousOwners[0].OwnerId : null,
+				previousOwners.Count == 1 ? previousOwners[0].OwnerFrameworkItemType : null,
+				settlementId, settlementType,
+				$"Sale of {Name}; consideration {transferValue.Value}; seller count {previousOwners.Count}"));
+			foreach (var previousOwner in previousOwners)
+			{
+				Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+					EconomicActivityType.Property, EconomicVolumeClassification.None,
+					EconomicZone.Currency.Id, transferValue.Value * previousOwner.ShareOfOwnership,
+					EconomicZone.Id, newOwner.Id, newOwner.FrameworkItemType,
+					previousOwner.OwnerId, previousOwner.OwnerFrameworkItemType, settlementId, settlementType,
+					$"Sale proceeds distribution at {previousOwner.ShareOfOwnership:P0} ownership share"));
+			}
+		}
+		else
+		{
+			var settlementId = saleOrder?.Id ?? Id;
+			var settlementType = saleOrder is null ? FrameworkItemType : "PropertySaleOrder";
+			Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+				EconomicActivityType.Property, EconomicVolumeClassification.None,
+				EconomicZone.Currency.Id, 0M, EconomicZone.Id,
+				previousOwners.Count == 1 ? previousOwners[0].OwnerId : null,
+				previousOwners.Count == 1 ? previousOwners[0].OwnerFrameworkItemType : null,
+				newOwner.Id, newOwner.FrameworkItemType, settlementId, settlementType,
+				$"Title transfer of {Name} with no recorded consideration"));
+		}
 
         SaleOrder = null;
         LastChangeOfOwnership = EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime;

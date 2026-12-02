@@ -2,7 +2,7 @@
 
 ## Existing-world accounting coverage
 
-These repairs require no migration or seeder replay. New snapshots distinguish native-currency trends from legacy all-currency totals. Historical captures, bank fees and shop receipts retain their recorded values. An old aggregate gives no reliable split by currency, and gaps in past movement events cannot be filled from a current balance. Operators can take a new baseline after upgrade. [Money-flow audit and proposed extensions](Economy_System_Workflows_and_Integration.md#money-flow-audit-and-reporting-priorities)
+The EconomicSettlementRecords migration adds the settlement index and the payroll and hotel accounting fields. Existing worlds can enable either tax policy after upgrade without replaying a seeder. New snapshots distinguish native-currency trends from legacy all-currency totals. Historical captures, bank fees and shop receipts retain their recorded values. An old aggregate gives no reliable split by currency, and gaps in past movement events cannot be filled from a current balance. Operators can take a new baseline after upgrade. [Money flows and settlement records](Economy_System_Workflows_and_Integration.md#money-flows-and-settlement-records)
 
 ## Scope
 
@@ -395,6 +395,8 @@ Migration `20261125040236_AddDiscordEconomyRiskDigest` adds a nullable incident 
 The Armageddon worldfile package additionally authors command progs for three source gambling games and two carried-item barter traders. These use native cash transfer and whole-item exchange actions, rather than NPC-owned shops. Dice/pebble wagers require a one-stake NPC bankroll; the wheel retains the source five-stake admission requirement and net +3/+2/0/-1 payouts. Initial money comes from the imported NPC cash definition; successful wagers move that actual cash. Halfling zone-39 gifts update the installed Armageddon ecology register only after successful item delivery. These are one-shot setting records and do not import historical balances or player transactions.
 
 Employment-market and PC-income analytics extend the existing integer snapshot metrics and semantic activity ledger without a migration, new seeder settings or blank-database snapshot changes. New captures include employment counts and rolling real-day PC job/project/clan income. Existing captures are retained without invented employment history. Legacy job collection and clan payday hooks begin recording on deployment; an older overall ledger coverage date does not establish complete payroll coverage before those hooks were installed. Free specialist counts depend on the world's loaded employment-worker NPCs and their configured capabilities; no generic NPC population is seeded for these reports.
+
+The economic settlement migration adds the reference/time index, nullable net pay for historical host payables, a zero default for withholding, and nullable hotel accounting state. Existing cash, title and tax history is preserved. New detailed issuance coverage begins when analytics first initialises after upgrade. An existing zone acquires a salary or hotel profit policy when a builder creates one.
 
 Migration `20260904111218_AddEconomyAnalytics` creates `EconomicActivityRecords`, `EconomySnapshots`, and `EconomySnapshotEntries` with bounded-query indexes and adds these game-wide defaults:
 

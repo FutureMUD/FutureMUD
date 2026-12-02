@@ -41,6 +41,8 @@ public class EconomicZone : SaveableItem, IEconomicZone
     public IEnumerable<IProfitTax> ProfitTaxes => _profitTaxes;
     private readonly List<IHotelTax> _hotelTaxes = new();
     public IEnumerable<IHotelTax> HotelTaxes => _hotelTaxes;
+    private readonly List<IHotelProfitTax> _hotelProfitTaxes = new();
+    public IEnumerable<IHotelProfitTax> HotelProfitTaxes => _hotelProfitTaxes;
     private readonly List<IIncomeTax> _incomeTaxes = new();
     public IEnumerable<IIncomeTax> IncomeTaxes => _incomeTaxes;
 
@@ -264,7 +266,15 @@ public class EconomicZone : SaveableItem, IEconomicZone
 
         foreach (EconomicZoneTax item in zone.EconomicZoneTaxes)
         {
-            if (TaxFactory.IsSalesTax(item))
+            if (TaxFactory.IsHotelProfitTax(item))
+            {
+                _hotelProfitTaxes.Add(TaxFactory.LoadHotelProfitTax(item, this));
+            }
+            else if (TaxFactory.IsIncomeTax(item))
+            {
+                _incomeTaxes.Add(TaxFactory.LoadIncomeTax(item, this));
+            }
+            else if (TaxFactory.IsSalesTax(item))
             {
                 _salesTaxes.Add(TaxFactory.LoadSalesTax(item, this));
             }
@@ -729,7 +739,21 @@ public class EconomicZone : SaveableItem, IEconomicZone
                 new FinancialPeriodResult(newPeriod, grossRevenue, netRevenue, salesTax, profitTax));
         }
 
-        // Bank lending tax is withheld at receipt and already included in held revenue.
+		if (_hotelProfitTaxes.Any(x => x.AppliesInPeriod(oldPeriod)))
+		{
+			var hotels = Gameworld.Properties.Where(x => x.EconomicZone == this &&
+				(x.IsApprovedHotel || x.UnassessedHotelRoomRevenue > 0.0M)).ToList();
+			var expenses = VirtualCashLedger.HotelOperatingExpenses(hotels.Select(x => x.Id).ToArray(), Currency.Id, oldPeriodRealStart, oldPeriodRealEnd);
+			foreach (var property in hotels)
+			{
+				property.AccrueHotelRoomRevenue(oldPeriod.FinancialPeriodEndMUD);
+				var eligibleExpenses = expenses.GetValueOrDefault(property.Id);
+				totalPeriodTax += property.AssessHotelProfit(oldPeriod.Id, eligibleExpenses);
+			}
+		}
+
+        // Withheld taxes have already entered held revenue. Add them to the period assessment once.
+        totalPeriodTax += VirtualCashLedger.SalaryWithheld(this, oldPeriodRealStart, oldPeriodRealEnd);
         _historicalRevenues.Add((newPeriod, totalPeriodTax + Lending.LoanService.BankTaxWithheld(this, oldPeriodRealStart, oldPeriodRealEnd)));
 		Gameworld.EconomyAnalytics?.NotifyFinancialPeriodClosed(Id, oldPeriod.Id);
 
@@ -856,6 +880,26 @@ public class EconomicZone : SaveableItem, IEconomicZone
                .Sum(x => x.TaxValue(property, patron, rentalCharge));
     }
 
+    public decimal CalculateIncomeTax(ICharacter earner, IncomeType type, decimal grossIncome)
+    {
+        return IncomeTaxCalculation.CalculateWithholding(IncomeTaxes, earner, type, grossIncome);
+    }
+
+    public bool TryReceiveTaxRevenue(ICurrency paidCurrency, decimal amount, ICharacter actor, IFrameworkItem source,
+        string sourceKind, string reason, string referenceText = null)
+    {
+        if (paidCurrency is null || paidCurrency.Id != Currency.Id || amount <= 0.0M)
+        {
+            return false;
+        }
+
+        VirtualCashLedger.Credit(this, paidCurrency, amount, actor, source, sourceKind, reason,
+            FinancialPeriodReferenceCalendar.CurrentDateTime, source, referenceText);
+        TotalRevenueHeld += amount;
+        Changed = true;
+        return true;
+    }
+
     #region Implementation of IEditableItem
 
     public string HelpInfo => @"You can use the following options with this command:
@@ -879,6 +923,12 @@ public class EconomicZone : SaveableItem, IEconomicZone
 	#3hoteltax add <name> <type>#0 - adds a new hotel tax
 	#3hoteltax remove <name>#0 - removes a hotel tax
 	#3hoteltax <which> <...>#0 - edit properties of a particular tax
+	#3incometax add <name> salarywithholding#0 - creates a salary withholding policy
+	#3incometax <name> rate <%>#0 - sets the percentage withheld from paid salaries
+	#3incometax <name> remove#0 - removes a salary withholding policy
+	#3hotelprofittax add <name> [type]#0 - adds an optional hotel net profit tax
+	#3hotelprofittax remove <name>#0 - removes a hotel net profit tax
+	#3hotelprofittax <which> <...>#0 - edits a hotel net profit tax
 	#3realty#0 - toggles your current location as a conveyancing/realty location
 	#3jobs#0 - toggles your current location as a job listing and finding location
 	#3probate#0 - toggles your current location as a probate office
@@ -948,6 +998,10 @@ public class EconomicZone : SaveableItem, IEconomicZone
                 return BuildingCommandProfitTax(actor, command, false);
             case "hoteltax":
                 return BuildingCommandHotelTax(actor, command, false);
+            case "hotelprofittax":
+				return BuildingCommandHotelProfitTax(actor, command);
+            case "incometax":
+                return BuildingCommandIncomeTax(actor, command);
             case "clan":
                 return BuildingCommandClan(actor, command, false);
             case "conveyance":
@@ -1012,6 +1066,10 @@ public class EconomicZone : SaveableItem, IEconomicZone
                 return BuildingCommandProfitTax(actor, command, true);
             case "hoteltax":
                 return BuildingCommandHotelTax(actor, command, true);
+            case "hotelprofittax":
+				return BuildingCommandHotelProfitTax(actor, command);
+            case "incometax":
+                return BuildingCommandIncomeTax(actor, command);
             case "clan":
                 return BuildingCommandClan(actor, command, true);
             case "forgive":
@@ -1787,6 +1845,62 @@ public class EconomicZone : SaveableItem, IEconomicZone
         return true;
     }
 
+    private bool BuildingCommandIncomeTax(ICharacter actor, StringStack command)
+    {
+        var action = command.PopSpeech().ToLowerInvariant();
+        if (action is "add" or "new" or "create")
+        {
+            if (command.IsFinished)
+            {
+                actor.OutputHandler.Send("What name do you want to give this income tax?");
+                return false;
+            }
+
+            var name = command.PopSpeech();
+            if (_incomeTaxes.Any(x => x.Name.EqualTo(name)))
+            {
+                actor.OutputHandler.Send("This economic zone already has an income tax with that name.");
+                return false;
+            }
+
+            var type = command.IsFinished ? "salarywithholding" : command.PopSpeech();
+            var tax = TaxFactory.CreateIncomeTax(type, name, this);
+            if (tax is null)
+            {
+                actor.OutputHandler.Send($"That is not a valid income tax type. Options: {TaxFactory.IncomeTaxes.ListToString()}.");
+                return false;
+            }
+
+            _incomeTaxes.Add(tax);
+            actor.OutputHandler.Send($"You create the {type.ColourValue()} income tax {name.ColourName()}.");
+            return true;
+        }
+
+        var selected = _incomeTaxes.FirstOrDefault(x => x.Name.EqualTo(action)) ??
+                       _incomeTaxes.FirstOrDefault(x => x.Name.StartsWith(action, StringComparison.InvariantCultureIgnoreCase));
+        if (selected is null)
+        {
+            actor.OutputHandler.Send($"There is no such income tax. Use INCOMETAX ADD <name> [type] to create one. Available types: {TaxFactory.IncomeTaxes.ListToString()}.");
+            return false;
+        }
+
+        if (command.IsFinished)
+        {
+            actor.OutputHandler.Send(selected.Show(actor));
+            return true;
+        }
+
+        if (command.PeekSpeech().EqualToAny("delete", "remove", "del", "rem"))
+        {
+            _incomeTaxes.Remove(selected);
+            selected.Delete();
+            actor.OutputHandler.Send($"You delete the {selected.Name.ColourName()} income tax.");
+            return true;
+        }
+
+        return selected.BuildingCommand(actor, command);
+    }
+
     private bool BuildingCommandSalesTax(ICharacter actor, StringStack command, bool fromClanCommand)
     {
         switch (command.PopSpeech().ToLowerInvariant())
@@ -2001,6 +2115,96 @@ public class EconomicZone : SaveableItem, IEconomicZone
         actor.OutputHandler.Send(
             $"You create a new profit tax of type {type.ColourValue()} called {name.ColourName()}.");
         return true;
+    }
+
+    private bool BuildingCommandHotelProfitTax(ICharacter actor, StringStack command)
+    {
+		var action = command.PopSpeech().ToLowerInvariant();
+		if (action is "add" or "new" or "create")
+		{
+			if (command.IsFinished)
+			{
+				actor.OutputHandler.Send("What name do you want to give the hotel profit tax?");
+				return false;
+			}
+
+			var name = command.PopSpeech();
+			if (_hotelProfitTaxes.Any(x => x.Name.EqualTo(name)))
+			{
+				actor.OutputHandler.Send("This economic zone already has a hotel profit tax with that name.");
+				return false;
+			}
+
+			var type = command.IsFinished ? "hotelnetprofit" : command.PopSpeech();
+			var tax = TaxFactory.CreateHotelProfitTax(type, name, this);
+			if (tax is null)
+			{
+				actor.OutputHandler.Send($"That is not a hotel profit tax type. Options: {TaxFactory.HotelProfitTaxes.ListToString()}.");
+				return false;
+			}
+
+			_hotelProfitTaxes.Add(tax);
+			actor.OutputHandler.Send($"You create the {type.ColourValue()} hotel profit tax {name.ColourName()}. It first applies to the financial period beginning {tax.EffectiveFrom.GetDateTimeString().ColourValue()}.");
+			return true;
+		}
+
+		if (action is "remove" or "delete" or "del" or "rem")
+		{
+			if (command.IsFinished)
+			{
+				actor.OutputHandler.Send("Which hotel profit tax do you want to remove?");
+				return false;
+			}
+
+			var name = command.SafeRemainingArgument;
+			var removed = _hotelProfitTaxes.FirstOrDefault(x => x.Name.EqualTo(name)) ??
+			              _hotelProfitTaxes.FirstOrDefault(x => x.Name.StartsWith(name, StringComparison.InvariantCultureIgnoreCase));
+			if (removed is null)
+			{
+				actor.OutputHandler.Send("There is no such hotel profit tax.");
+				return false;
+			}
+
+			actor.AddEffect(new Accept(actor, new GenericProposal
+			{
+				AcceptAction = _ =>
+				{
+					_hotelProfitTaxes.Remove(removed);
+					removed.Delete();
+					if (removed.AppliesInPeriod(CurrentFinancialPeriod) &&
+					    !_hotelProfitTaxes.Any(x => x.AppliesInPeriod(CurrentFinancialPeriod)))
+					{
+						foreach (var property in Gameworld.Properties.Where(x => x.EconomicZone == this))
+						{
+							property.ResetHotelProfitAccounting();
+						}
+					}
+					actor.OutputHandler.Send($"You delete the {removed.Name.ColourName()} hotel profit tax.");
+				},
+				RejectAction = _ => actor.OutputHandler.Send("You keep the hotel profit tax."),
+				ExpireAction = () => actor.OutputHandler.Send("You keep the hotel profit tax."),
+				Keywords = new List<string> { "tax", "delete" },
+				DescriptionString = "Deleting a hotel profit tax"
+			}), TimeSpan.FromSeconds(120));
+			actor.OutputHandler.Send($"Are you sure you want to delete {removed.Name.ColourName()}? {Accept.StandardAcceptPhrasing}");
+			return true;
+		}
+
+		var selected = _hotelProfitTaxes.FirstOrDefault(x => x.Name.EqualTo(action)) ??
+		               _hotelProfitTaxes.FirstOrDefault(x => x.Name.StartsWith(action, StringComparison.InvariantCultureIgnoreCase));
+		if (selected is null)
+		{
+			actor.OutputHandler.Send($"There is no such hotel profit tax. Use HOTELPROFITTAX ADD <name> [type]. Available types: {TaxFactory.HotelProfitTaxes.ListToString()}.");
+			return false;
+		}
+
+		if (command.IsFinished)
+		{
+			actor.OutputHandler.Send(selected.Show(actor));
+			return true;
+		}
+
+		return selected.BuildingCommand(actor, command);
     }
 
     private bool BuildingCommandHotelTax(ICharacter actor, StringStack command, bool fromClanCommand)
@@ -2295,9 +2499,16 @@ public class EconomicZone : SaveableItem, IEconomicZone
             sb.AppendLine($"\t[#{tax.Id.ToString("N0", actor)}] {tax.Name.ColourName()} - {tax.MerchantDescription}");
         }
 
+		sb.AppendLine();
+		sb.AppendLine("Hotel Net Profit Taxes:");
+		foreach (IHotelProfitTax tax in _hotelProfitTaxes)
+		{
+			sb.AppendLine($"\t[#{tax.Id.ToString("N0", actor)}] {tax.Name.ColourName()} - {tax.MerchantDescription}");
+		}
+
         sb.AppendLine();
         sb.AppendLine("Income Taxes:");
-        foreach (IProfitTax tax in _profitTaxes)
+        foreach (IIncomeTax tax in _incomeTaxes)
         {
             sb.AppendLine($"\t[#{tax.Id.ToString("N0", actor)}] {tax.Name.ColourName()} - {tax.MerchantDescription}");
         }

@@ -168,6 +168,7 @@ public sealed record EconomyVolumeResult(
 	public IReadOnlyDictionary<long, EconomyCurrencyVolume> CurrencyVolumes { get; init; } = new Dictionary<long, EconomyCurrencyVolume>();
 	public IReadOnlyDictionary<(long CurrencyId, EconomicActivityType Activity), decimal> PcIncome { get; init; } =
 		new Dictionary<(long, EconomicActivityType), decimal>();
+	public bool IncompleteBucketCoverage { get; init; }
 }
 
 public sealed record EconomyJobOpening(string Employer, string Role, long Id, bool Legacy,
@@ -249,8 +250,26 @@ public sealed record EconomicJournalLine(long Id, DateTime TimeUtc, long Currenc
 	EconomicActivityType Operation, EconomicVolumeClassification Classification, long? ZoneId,
 	string? SourceType, long? SourceId, string? DestinationType, long? DestinationId,
 	string? ReferenceType, long? ReferenceId, string? Description);
+
+public enum EconomicJournalBucketGranularity
+{
+	Detail = 0,
+	Day = 1,
+	Month = 2
+}
+
+public sealed record EconomicJournalAggregate(DateTime BucketUtc, EconomicJournalBucketGranularity Granularity,
+	long? ZoneId, long CurrencyId, EconomicActivityType Activity, EconomicVolumeClassification Classification,
+	long Entries, decimal Amount, decimal GlobalBaseValue, bool PcInvolved, decimal PcIncomeAmount,
+	decimal PcIncomeGlobalBaseValue, string? AttributionType, long? AttributionId);
+
+public sealed record EconomicJournalHistory(IReadOnlyList<EconomicJournalAggregate> Rows, bool Truncated);
 public sealed record IssuanceReport(DateTime? CoverageStartUtc, IReadOnlyList<IssuanceTotal> Totals,
-	IReadOnlyList<EconomicJournalLine> Entries, long? NextBefore);
+	IReadOnlyList<EconomicJournalLine> Entries, long? NextBefore)
+{
+	public bool IncompleteBucketCoverage { get; init; }
+	public bool AttributionUnavailable { get; init; }
+}
 
 public interface IEconomyAnalyticsService
 {
@@ -269,6 +288,8 @@ public interface IEconomyAnalyticsService
 	IssuanceReport GetIssuance(DateTime sinceUtc, long? zoneId = null, string? referenceType = null,
 		long? referenceId = null, bool details = false, long? before = null);
 	IReadOnlyList<EconomicJournalLine> BrowseJournal(DateTime sinceUtc, long? zoneId = null, long? before = null);
+	EconomicJournalHistory BrowseJournalHistory(DateTime sinceUtc, DateTime untilUtc, long? zoneId = null,
+		long? currencyId = null, int maximumRows = 1000);
 	IReadOnlyList<EconomicJournalLine> GetSettlement(string referenceType, long referenceId, long? before = null);
 	EconomyEmploymentMarket GetEmploymentMarket(long? economicZoneId = null);
 	void RecordActivity(EconomicActivityEvent activity);

@@ -7904,13 +7904,14 @@ return 0",
         }
 
         var entries = VirtualCashLedger.LedgerEntries(clan, count).ToList();
-        if (!entries.Any())
+		var summaries = VirtualCashLedger.StatementSummary(clan, actor);
+		if (!entries.Any() && string.IsNullOrEmpty(summaries))
         {
             actor.OutputHandler.Send($"{clan.FullName.ColourName()} does not have any virtual treasury ledger entries.");
             return;
         }
 
-        actor.OutputHandler.Send(StringUtilities.GetTextTable(
+		var detailTable = entries.Any() ? StringUtilities.GetTextTable(
             entries.Select(x =>
             {
                 var currency = actor.Gameworld.Currencies.Get(x.CurrencyId) ?? actor.Currency;
@@ -7927,7 +7928,8 @@ return 0",
             new List<string> { "When", "Actor", "Amount", "Balance", "Route", "Reason" },
             actor.LineFormatLength,
             colour: Telnet.Green,
-            unicodeTable: actor.Account.UseUnicode));
+			unicodeTable: actor.Account.UseUnicode) : string.Empty;
+		actor.OutputHandler.Send(string.Join("\n\n", new[] { detailTable, summaries }.Where(x => !string.IsNullOrEmpty(x))));
     }
 
     private static void ClanAdministration(ICharacter actor, StringStack command)

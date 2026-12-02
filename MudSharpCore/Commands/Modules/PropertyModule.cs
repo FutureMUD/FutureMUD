@@ -369,13 +369,14 @@ The following commands are specific to those who own a property (or who are mana
                 return;
             case "ledger":
                 var entries = VirtualCashLedger.LedgerEntries(ownerItem, 25).ToList();
-                if (!entries.Any())
+                var summaries = VirtualCashLedger.StatementSummary(ownerItem, actor);
+                if (!entries.Any() && string.IsNullOrEmpty(summaries))
                 {
                     actor.OutputHandler.Send("There are no property revenue ledger entries.");
                     return;
                 }
 
-                actor.OutputHandler.Send(StringUtilities.GetTextTable(
+                var detailTable = entries.Any() ? StringUtilities.GetTextTable(
                     entries.Select(x => new List<string>
                     {
                         x.RealDateTime.ToString("g", actor),
@@ -388,7 +389,8 @@ The following commands are specific to those who own a property (or who are mana
                     new List<string> { "When", "Actor", "Amount", "Balance", "Route", "Reason" },
                     actor.LineFormatLength,
                     colour: Telnet.Green,
-                    unicodeTable: actor.Account.UseUnicode));
+                    unicodeTable: actor.Account.UseUnicode) : string.Empty;
+                actor.OutputHandler.Send(string.Join("\n\n", new[] { detailTable, summaries }.Where(x => !string.IsNullOrEmpty(x))));
                 return;
         }
 

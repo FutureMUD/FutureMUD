@@ -1293,13 +1293,14 @@ public class EconomicZone : SaveableItem, IEconomicZone
         }
 
         var entries = VirtualCashLedger.LedgerEntries(this, count).ToList();
-        if (!entries.Any())
+		var summaries = VirtualCashLedger.StatementSummary(this, actor);
+		if (!entries.Any() && string.IsNullOrEmpty(summaries))
         {
             actor.OutputHandler.Send($"{Name.ColourName()} does not have any held revenue ledger entries.");
             return false;
         }
 
-        actor.OutputHandler.Send(StringUtilities.GetTextTable(
+		var detailTable = entries.Any() ? StringUtilities.GetTextTable(
             entries.Select(x => new List<string>
             {
                 x.RealDateTime.ToString("g", actor),
@@ -1312,7 +1313,8 @@ public class EconomicZone : SaveableItem, IEconomicZone
             new List<string> { "When", "Actor", "Amount", "Balance", "Route", "Reason" },
             actor.LineFormatLength,
             colour: Telnet.Green,
-            unicodeTable: actor.Account.UseUnicode));
+			unicodeTable: actor.Account.UseUnicode) : string.Empty;
+		actor.OutputHandler.Send(string.Join("\n\n", new[] { detailTable, summaries }.Where(x => !string.IsNullOrEmpty(x))));
         return true;
     }
 

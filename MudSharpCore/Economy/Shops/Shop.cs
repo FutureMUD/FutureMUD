@@ -243,6 +243,18 @@ public abstract partial class Shop : SaveableItem, IShop
 
     private readonly List<ITransactionRecord> _transactionRecords = new();
     public IEnumerable<ITransactionRecord> TransactionRecords => _transactionRecords;
+
+	internal void ApplyStatementRetention(IReadOnlyCollection<long> transactionIds)
+	{
+		if (transactionIds.Count == 0)
+		{
+			return;
+		}
+
+		var ids = transactionIds.ToHashSet();
+		_transactionRecords.RemoveAll(x => ids.Contains(x.Id));
+	}
+
     public IMarket MarketForPricingPurposes { get; private set; }
 
     public decimal CashBalance

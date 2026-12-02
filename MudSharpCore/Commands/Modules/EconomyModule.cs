@@ -14,6 +14,7 @@ using MudSharp.Construction.Boundary;
 using MudSharp.Database;
 using MudSharp.Economy;
 using MudSharp.Economy.Auctions;
+using MudSharp.Economy.Analytics;
 using MudSharp.Economy.Banking;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
@@ -3676,10 +3677,20 @@ Additionally, you can use the following shop admin subcommands:
         sb.AppendLine();
         List<ITransactionRecord> records = shop.TransactionRecords.Where(x => period.InPeriod(x.RealDateTime))
                           .OrderByDescending(x => x.RealDateTime).ToList();
+		List<Models.EconomicStatementRetentionSummary> archivedStatements;
+		using (new FMDB())
+		{
+			archivedStatements = EconomicStatementRetention.LoadSummaries(FMDB.Context,
+				EconomicStatementSource.Shop, "Shop", shop.Id, shop.Currency.Id,
+				period.FinancialPeriodStart, period.FinancialPeriodEnd, true);
+		}
+		var archivedTotals = archivedStatements.Where(x => x.CategoryKey == "__total").ToList();
+		var archivedNet = archivedTotals.Sum(x => x.Credits - x.Debits);
+		var archivedTax = archivedTotals.Sum(x => x.Tax);
         sb.AppendLine(
-            $"Total Net for Period: {shop.Currency.Describe(records.Sum(x => x.NetValue), CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
+		    $"Total Net for Period: {shop.Currency.Describe(records.Sum(x => x.NetValue) + archivedNet, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
         sb.AppendLine(
-            $"Total Tax Collected for Period: {shop.Currency.Describe(records.Sum(x => x.Tax), CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
+		    $"Total Tax Collected for Period: {shop.Currency.Describe(records.Sum(x => x.Tax) + archivedTax, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
         FinancialPeriodResult result = shop.EconomicZone.FinancialPeriodResultForShop(shop, period);
         if (result is not null)
         {
@@ -3687,6 +3698,30 @@ Additionally, you can use the following shop admin subcommands:
             sb.AppendLine($"Net Revenue for Period: {shop.Currency.Describe(result.NetRevenue, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
             sb.AppendLine($"Profit Tax for Period: {shop.Currency.Describe(result.ProfitsTax, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
         }
+		var categorySummaries = archivedStatements.Where(x => x.CategoryKey.StartsWith("shop:type:", StringComparison.Ordinal))
+			.GroupBy(x => x.CategoryKey)
+			.Select(group =>
+			{
+				var typeText = group.Key["shop:type:".Length..];
+				var type = int.TryParse(typeText, out var typeValue)
+					? ((ShopTransactionType)typeValue).DescribeEnum()
+					: "Unknown";
+				return new List<string>
+				{
+					type,
+					shop.Currency.Describe(group.Sum(x => x.Credits), CurrencyDescriptionPatternType.ShortDecimal),
+					shop.Currency.Describe(group.Sum(x => x.Debits), CurrencyDescriptionPatternType.ShortDecimal),
+					shop.Currency.Describe(group.Sum(x => x.Tax), CurrencyDescriptionPatternType.ShortDecimal)
+				};
+			}).ToList();
+		if (categorySummaries.Count > 0)
+		{
+			sb.AppendLine();
+			sb.AppendLine("Retained transaction categories");
+			sb.Append(StringUtilities.GetTextTable(categorySummaries,
+				new List<string> { "Category", "Credits", "Debits", "Tax" },
+				actor.LineFormatLength, colour: Telnet.Green, unicodeTable: actor.Account.UseUnicode));
+		}
 
         sb.AppendLine();
         sb.AppendLine(StringUtilities.GetTextTable(

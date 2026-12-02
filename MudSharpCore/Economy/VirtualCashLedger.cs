@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using MudSharp.Character.Name;
 using MudSharp.Database;
 using MudSharp.Economy.Currency;
+using MudSharp.Economy.Analytics;
 using MudSharp.TimeAndDate;
 
 #nullable enable
@@ -24,6 +25,20 @@ public static class VirtualCashLedger
 		{
 			InMemoryBalances.Clear();
 			InMemoryLedger.Clear();
+		}
+	}
+
+	internal static void ApplyStatementRetention(IReadOnlyCollection<long> entryIds)
+	{
+		if (entryIds.Count == 0)
+		{
+			return;
+		}
+
+		var ids = entryIds.ToHashSet();
+		lock (InMemoryLock)
+		{
+			InMemoryLedger.RemoveAll(x => ids.Contains(x.Id));
 		}
 	}
 
@@ -162,6 +177,129 @@ public static class VirtualCashLedger
 			           .Take(count)
 			           .ToList();
 		}
+	}
+
+	public static string StatementSummary(IFrameworkItem owner, ICharacter actor, int maximumPeriods = 24)
+	{
+		if (UseInMemoryLedger)
+		{
+			return string.Empty;
+		}
+
+		maximumPeriods = Math.Clamp(maximumPeriods, 1, 60);
+		var ownerId = FrameworkItemId(owner);
+		List<MudSharp.Models.EconomicStatementRetentionSummary> periods;
+		using (new FMDB())
+		{
+			periods = FMDB.Context.Set<MudSharp.Models.EconomicStatementRetentionSummary>()
+				.AsNoTracking()
+				.Where(x => x.SourceType == (int)EconomicStatementSource.VirtualCash &&
+				            x.OwnerType == owner.FrameworkItemType && x.OwnerId == ownerId &&
+				            x.CategoryKey == "__total")
+				.OrderByDescending(x => x.PeriodStartUtc)
+				.ThenByDescending(x => x.Id)
+				.Take(maximumPeriods)
+				.ToList();
+		}
+
+		if (periods.Count == 0)
+		{
+			return string.Empty;
+		}
+
+		var output = new StringBuilder();
+		output.AppendLine("Retained virtual-cash statements");
+		output.Append(StringUtilities.GetTextTable(
+			periods.Select(x =>
+			{
+				var currency = actor.Gameworld.Currencies.Get(x.CurrencyId);
+				return new List<string>
+				{
+					StatementPeriod(x),
+					currency?.Name ?? $"Unknown currency #{x.CurrencyId:N0}",
+					currency?.Describe(x.OpeningBalance, CurrencyDescriptionPatternType.ShortDecimal) ?? x.OpeningBalance.ToString("N2", actor),
+					currency?.Describe(x.Credits, CurrencyDescriptionPatternType.ShortDecimal) ?? x.Credits.ToString("N2", actor),
+					currency?.Describe(x.Debits, CurrencyDescriptionPatternType.ShortDecimal) ?? x.Debits.ToString("N2", actor),
+					currency?.Describe(x.ClosingBalance, CurrencyDescriptionPatternType.ShortDecimal) ?? x.ClosingBalance.ToString("N2", actor)
+				};
+			}),
+			new List<string> { "Period", "Currency", "Opening", "Credits", "Debits", "Closing" },
+			actor.LineFormatLength,
+			colour: Telnet.Green,
+			unicodeTable: actor.Account.UseUnicode));
+
+		List<MudSharp.Models.EconomicStatementRetentionSummary> categories;
+		using (new FMDB())
+		{
+			var periodKeys = periods.Select(x => new { x.PeriodType, x.PeriodStartUtc, x.CurrencyId }).ToList();
+			var query = FMDB.Context.Set<MudSharp.Models.EconomicStatementRetentionSummary>()
+				.AsNoTracking()
+				.Where(x => x.SourceType == (int)EconomicStatementSource.VirtualCash &&
+				            x.OwnerType == owner.FrameworkItemType && x.OwnerId == ownerId &&
+				            x.CategoryKey != "__total");
+			var periodFilter = System.Linq.Expressions.Expression.Lambda<Func<MudSharp.Models.EconomicStatementRetentionSummary, bool>>(
+				System.Linq.Expressions.Expression.Constant(false),
+				System.Linq.Expressions.Expression.Parameter(typeof(MudSharp.Models.EconomicStatementRetentionSummary), "x"));
+			var parameter = periodFilter.Parameters[0];
+			var body = periodFilter.Body;
+			foreach (var period in periodKeys)
+			{
+				var match = System.Linq.Expressions.Expression.AndAlso(
+					System.Linq.Expressions.Expression.Equal(
+						System.Linq.Expressions.Expression.Property(parameter, nameof(MudSharp.Models.EconomicStatementRetentionSummary.PeriodType)),
+						System.Linq.Expressions.Expression.Constant(period.PeriodType)),
+					System.Linq.Expressions.Expression.AndAlso(
+						System.Linq.Expressions.Expression.Equal(
+							System.Linq.Expressions.Expression.Property(parameter, nameof(MudSharp.Models.EconomicStatementRetentionSummary.PeriodStartUtc)),
+							System.Linq.Expressions.Expression.Constant(period.PeriodStartUtc)),
+						System.Linq.Expressions.Expression.Equal(
+							System.Linq.Expressions.Expression.Property(parameter, nameof(MudSharp.Models.EconomicStatementRetentionSummary.CurrencyId)),
+							System.Linq.Expressions.Expression.Constant(period.CurrencyId))));
+				body = System.Linq.Expressions.Expression.OrElse(body, match);
+			}
+
+			categories = query.Where(System.Linq.Expressions.Expression.Lambda<Func<MudSharp.Models.EconomicStatementRetentionSummary, bool>>(body, parameter))
+				.OrderByDescending(x => x.PeriodStartUtc)
+				.ThenBy(x => x.CategoryKey)
+				.Take(maximumPeriods * 32)
+				.ToList();
+		}
+
+		if (categories.Count > 0)
+		{
+			output.AppendLine();
+			output.AppendLine("Credits, debits and tax by route");
+			output.Append(StringUtilities.GetTextTable(
+				categories.Select(x =>
+				{
+					var currency = actor.Gameworld.Currencies.Get(x.CurrencyId);
+					return new List<string>
+					{
+						StatementPeriod(x),
+						currency?.Name ?? $"Unknown currency #{x.CurrencyId:N0}",
+						x.CategoryKey,
+						currency?.Describe(x.Credits, CurrencyDescriptionPatternType.ShortDecimal) ?? x.Credits.ToString("N2", actor),
+						currency?.Describe(x.Debits, CurrencyDescriptionPatternType.ShortDecimal) ?? x.Debits.ToString("N2", actor),
+						currency?.Describe(x.Tax, CurrencyDescriptionPatternType.ShortDecimal) ?? x.Tax.ToString("N2", actor)
+					};
+				}),
+				new List<string> { "Period", "Currency", "Route", "Credits", "Debits", "Tax" },
+				actor.LineFormatLength,
+				colour: Telnet.Green,
+				unicodeTable: actor.Account.UseUnicode));
+		}
+
+		return output.ToString();
+	}
+
+	private static string StatementPeriod(MudSharp.Models.EconomicStatementRetentionSummary period)
+	{
+		return (EconomicStatementPeriodType)period.PeriodType switch
+		{
+			EconomicStatementPeriodType.UndatedLegacy => "Undated legacy carry-forward",
+			EconomicStatementPeriodType.Monthly => period.PeriodStartUtc.ToString("yyyy-MM", CultureInfo.InvariantCulture),
+			_ => period.PeriodStartUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+		};
 	}
 
 	public static void Record(

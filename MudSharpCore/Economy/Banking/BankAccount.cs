@@ -911,8 +911,72 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
             truncatableColumnIndex: 1,
             unicodeTable: actor.Account.UseUnicode
         ));
+
+		List<Models.EconomicStatementRetentionSummary> archivedStatements;
+		using (new FMDB())
+		{
+			archivedStatements = FMDB.Context.Set<Models.EconomicStatementRetentionSummary>()
+				.AsNoTracking()
+				.Where(x => x.SourceType == (int)Analytics.EconomicStatementSource.Bank &&
+				            x.OwnerType == "BankAccount" && x.OwnerId == Id &&
+				            x.CategoryKey == "__total")
+				.OrderByDescending(x => x.PeriodStartUtc)
+				.ThenByDescending(x => x.Id)
+				.Take(60)
+				.ToList();
+		}
+		if (archivedStatements.Count > 0)
+		{
+			sb.AppendLine();
+			sb.AppendLine("Retained Statement Summaries");
+			sb.Append(StringUtilities.GetTextTable(
+				archivedStatements.Select(x => new List<string>
+				{
+					DescribeStatementPeriod(x),
+					DescribeStatementAmount(x, x.OpeningBalance, actor),
+					DescribeStatementAmount(x, x.Credits, actor),
+					DescribeStatementAmount(x, x.Debits, actor),
+					DescribeStatementAmount(x, x.ClosingBalance, actor)
+				}),
+				new List<string> { "Period", "Opening", "Credits", "Debits", "Closing" },
+				actor.LineFormatLength,
+				colour: Telnet.Green,
+				unicodeTable: actor.Account.UseUnicode));
+		}
         return sb.ToString();
     }
+
+	private static string DescribeStatementPeriod(Models.EconomicStatementRetentionSummary row)
+	{
+		return (Analytics.EconomicStatementPeriodType)row.PeriodType switch
+		{
+			Analytics.EconomicStatementPeriodType.UndatedLegacy => "Undated legacy carry-forward",
+			Analytics.EconomicStatementPeriodType.Monthly => row.PeriodStartUtc.ToString("yyyy-MM", CultureInfo.InvariantCulture),
+			_ => row.PeriodStartUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+		};
+	}
+
+	private string DescribeStatementAmount(Models.EconomicStatementRetentionSummary row, decimal amount, ICharacter actor)
+	{
+		var currency = row.CurrencyId == 0L ? null : Gameworld.Currencies.Get(row.CurrencyId);
+		return currency is null
+			? $"{amount.ToString("N2", actor)} (currency unknown)"
+			: currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal);
+	}
+
+	internal void ApplyStatementRetention(IReadOnlyCollection<long> transactionIds)
+	{
+		if (transactionIds.Count == 0)
+		{
+			return;
+		}
+
+		var ids = transactionIds.ToHashSet();
+		_recentTransactions.RemoveAll(x => ids.Contains(x.Id));
+		_loadedTransactions.RemoveAll(x => ids.Contains(x.Id));
+		_displayedTransactions.RemoveAll(x => ids.Contains(x.Id));
+		_loadedTransactionIds.ExceptWith(ids);
+	}
 
     #region FutureProgs
 

@@ -135,10 +135,12 @@ public sealed partial class EconomyAnalyticsService
 					PcInvolved = x.SourceControlBucket == 0 || x.SourceControlBucket == 1 ||
 					            x.DestinationControlBucket == 0 || x.DestinationControlBucket == 1,
 					AttributionType = (x.VolumeClassification & (SourceFlag | SinkFlag)) == 0
-						? null : x.ReferenceType ?? x.SourceType ?? x.DestinationType,
+						? null : x.ReferenceType,
 					AttributionId = (x.VolumeClassification & (SourceFlag | SinkFlag)) == 0
-						? null : x.ReferenceId ?? x.SourceId ?? x.DestinationId
+						? null : x.ReferenceId
 				})
+				.OrderByDescending(g => g.Key.Bucket).ThenBy(g => g.Key.CurrencyId).ThenBy(g => g.Key.ActivityType)
+				.Take(maximumRows + 1)
 				.Select(g => new EconomicJournalAggregate(g.Key.Bucket, EconomicJournalBucketGranularity.Detail,
 					g.Key.EconomicZoneId, g.Key.CurrencyId, (EconomicActivityType)g.Key.ActivityType,
 					(EconomicVolumeClassification)g.Key.VolumeClassification, g.LongCount(), g.Sum(x => x.Amount),
@@ -147,9 +149,7 @@ public sealed partial class EconomyAnalyticsService
 					          (x.VolumeClassification & (1 | 2 | 8 | 16)) != 0 ? x.Amount : 0M),
 					g.Sum(x => x.DestinationControlBucket == 0 && x.DestinationType == "Character" &&
 					          (x.VolumeClassification & (1 | 2 | 8 | 16)) != 0 ? x.GlobalBaseValue : 0M),
-					g.Key.AttributionType, g.Key.AttributionId))
-				.OrderByDescending(x => x.BucketUtc).ThenBy(x => x.CurrencyId).ThenBy(x => x.Activity)
-				.Take(maximumRows + 1).ToList();
+					g.Key.AttributionType, g.Key.AttributionId)).ToList();
 
 			var firstFullDay = sinceUtc == UtcDay(sinceUtc) ? sinceUtc : UtcDay(sinceUtc).AddDays(1);
 			var lastFullDayExclusive = UtcDay(untilUtc);

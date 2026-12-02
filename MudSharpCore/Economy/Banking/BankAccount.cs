@@ -1,4 +1,5 @@
 using MoreLinq.Extensions;
+using Microsoft.EntityFrameworkCore;
 using MudSharp.Community;
 using MudSharp.Database;
 using MudSharp.Economy.Currency;
@@ -971,7 +972,7 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
 			return;
 		}
 
-		var ids = transactionIds.ToHashSet();
+		var ids = new HashSet<long>(transactionIds);
 		_recentTransactions.RemoveAll(x => ids.Contains(x.Id));
 		_loadedTransactions.RemoveAll(x => ids.Contains(x.Id));
 		_displayedTransactions.RemoveAll(x => ids.Contains(x.Id));

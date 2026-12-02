@@ -42,7 +42,7 @@ public class EconomicRetentionMySqlTests
 		using (var scope = new FMDB())
 		{
 			var db = FMDB.Context;
-			var coin = new Currency { Name = "Retention Crown", BaseCurrencyToGlobalBaseCurrencyConversion = 2M };
+			var coin = new MudSharp.Models.Currency { Name = "Retention Crown", BaseCurrencyToGlobalBaseCurrencyConversion = 2M };
 			var clock = new Clock { Definition = "<Clock/>" };
 			var sky = new SkyDescriptionTemplate { Name = "Retention" };
 			db.AddRange(coin, clock, sky);
@@ -78,6 +78,9 @@ public class EconomicRetentionMySqlTests
 			db.Add(account);
 			db.SaveChanges();
 			(coinId, zoneId, periodId, bankId, shopId, innId) = (coin.Id, zone.Id, period.Id, account.Id, shop.Id, inn.Id);
+			db.Add(new BankAccountTransaction { BankAccountId = account.Id,
+				TransactionType = (int)BankTransactionType.Deposit, Amount = 5M, AccountBalanceAfter = 5M,
+				TransactionDescription = "Historical deposit", TransactionTime = "Port time" });
 			foreach (var (offset, amount, balance) in new[] { (0, 10M, 10M), (1, -3M, 7M) })
 			{
 				db.Add(new BankAccountTransaction { BankAccountId = account.Id, RealDateTime = when.AddHours(offset), CurrencyIdAtBooking = coin.Id,
@@ -166,7 +169,7 @@ public class EconomicRetentionMySqlTests
 		using (new FMDB())
 		{
 			var db = FMDB.Context;
-			Assert.AreEqual(0, db.BankAccountTransactions.Count(x => x.BankAccountId == bankId));
+			Assert.IsNull(db.BankAccountTransactions.Single(x => x.BankAccountId == bankId).RealDateTime);
 			Assert.AreEqual(7M, db.BankAccounts.Find(bankId)!.CurrentBalance);
 			Assert.AreEqual(7M, db.VirtualCashBalances.Single(x => x.CurrencyId == coinId).Balance);
 			Assert.AreEqual(20M, db.EconomicActivityDailyAggregates.Where(x => x.CurrencyId == coinId && x.AttributionId == 49).Sum(x => x.Amount));
@@ -183,6 +186,13 @@ public class EconomicRetentionMySqlTests
 		Assert.AreEqual(baseline, ClosingFigures());
 		using (new FMDB())
 		{
+			var legacy = FMDB.Context.Set<EconomicStatementRetentionSummary>().Single(x =>
+				x.OwnerType == "BankAccount" && x.OwnerId == bankId && x.CurrencyId == 0 && x.CategoryKey == "__total");
+			Assert.AreEqual((int)EconomicStatementPeriodType.UndatedLegacy, legacy.PeriodType);
+			Assert.AreEqual((0M, 5M, 5M), (legacy.OpeningBalance, legacy.Credits, legacy.ClosingBalance));
+		}
+		using (new FMDB())
+		{
 			Assert.AreEqual(2M, FMDB.Context.ShopTransactionRecords.Where(x => x.ShopId == shopId).Sum(x => x.Tax));
 			var zone = FMDB.Context.EconomicZones.Find(zoneId)!;
 			zone.CurrentFinancialPeriodId = null;
@@ -195,6 +205,12 @@ public class EconomicRetentionMySqlTests
 		{
 			var db = FMDB.Context;
 			Assert.AreEqual(0, db.ShopTransactionRecords.Count(x => x.ShopId == shopId));
+			var statements = db.Set<EconomicStatementRetentionSummary>().Where(x =>
+				x.PeriodType == (int)EconomicStatementPeriodType.Monthly && x.CurrencyId == coinId && x.CategoryKey == "__total");
+			var shopStatement = statements.Single(x => x.SourceType == (int)EconomicStatementSource.Shop && x.OwnerId == shopId);
+			Assert.AreEqual((10M, 2M, 1L), (shopStatement.Credits, shopStatement.Tax, shopStatement.TransactionCount));
+			var wallet = statements.Single(x => x.SourceType == (int)EconomicStatementSource.VirtualCash && x.OwnerType == "Shop" && x.OwnerId == shopId);
+			Assert.AreEqual((0M, 10M, 3M, 7M), (wallet.OpeningBalance, wallet.Credits, wallet.Debits, wallet.ClosingBalance));
 			Assert.AreEqual(20M, db.EconomicActivityMonthlyAggregates.Where(x => x.CurrencyId == coinId).Sum(x => x.Amount));
 			Assert.AreEqual(40M, db.EconomicActivityMonthlyAggregates.Where(x => x.CurrencyId == coinId).Sum(x => x.GlobalBaseValue));
 		}
@@ -210,6 +226,7 @@ public class EconomicRetentionMySqlTests
 		using (new FMDB())
 		{
 			Assert.AreEqual(0, FMDB.Context.EconomicActivityMonthlyAggregates.Count(x => x.CurrencyId == coinId));
+			Assert.IsFalse(FMDB.Context.Set<EconomicStatementRetentionSummary>().Any(x => x.CurrencyId == coinId));
 			Assert.AreEqual(7M, FMDB.Context.BankAccounts.Find(bankId)!.CurrentBalance);
 		}
 	}

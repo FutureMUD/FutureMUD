@@ -76,7 +76,7 @@ public class EconomySnapshotRetentionTests
 	}
 
 	[TestMethod]
-	public void RunBatch_PreservesOnlyLatestPeriodicHeaderAsSchedulerWatermark()
+	public void RunBatch_PreservesLatestManualAndScheduledCaptureTimes()
 	{
 		using var database = new InMemoryDatabaseTestScope();
 		var now = new DateTime(2026, 12, 3, 12, 0, 0, DateTimeKind.Utc);
@@ -87,15 +87,16 @@ public class EconomySnapshotRetentionTests
 			reason: EconomySnapshotReason.Periodic);
 		AddSnapshot(database, 32, new DateTime(2026, 10, 3, 0, 0, 0, DateTimeKind.Utc), 3m, 0m,
 			reason: EconomySnapshotReason.Periodic);
+		AddSnapshot(database, 33, new DateTime(2026, 10, 4, 0, 0, 0, DateTimeKind.Utc), 4m, 0m,
+			reason: EconomySnapshotReason.Manual);
 		database.Context.SaveChanges();
 
 		Assert.IsTrue(EconomicSnapshotRetention.RunBatch(database.Context, policy, now, 10));
 		database.Context.SaveChanges();
 
-		var watermark = database.Context.EconomySnapshots.Single();
-		Assert.AreEqual(32L, watermark.Id);
-		Assert.AreEqual(0, watermark.Entries.Count);
-		Assert.AreEqual(6, database.Context.EconomySnapshotRetentionSamples.Count());
+		CollectionAssert.AreEqual(new long[] { 32, 33 }, database.Context.EconomySnapshots.OrderBy(x => x.Id).Select(x => x.Id).ToList());
+		Assert.IsFalse(database.Context.EconomySnapshotEntries.Any());
+		Assert.AreEqual(8, database.Context.EconomySnapshotRetentionSamples.Count());
 	}
 
 	[TestMethod]

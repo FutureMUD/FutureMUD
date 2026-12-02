@@ -29,7 +29,10 @@ public static class EconomicSnapshotRetention
 			: (DateTime?)null;
 		var didWork = false;
 
-		// Preserve exactly the latest baseline/periodic header as the runtime scheduler's durable watermark.
+		// Startup reads the latest capture and the latest scheduled capture independently.
+		var latestCaptureId = db.EconomySnapshots.AsNoTracking()
+			.OrderByDescending(x => x.RealDateTime).ThenByDescending(x => x.Id)
+			.Select(x => (long?)x.Id).FirstOrDefault();
 		var schedulerWatermarkId = db.EconomySnapshots.AsNoTracking()
 			.Where(x => x.Reason == (int)EconomySnapshotReason.Baseline || x.Reason == (int)EconomySnapshotReason.Periodic)
 			.OrderByDescending(x => x.RealDateTime).ThenByDescending(x => x.Id)
@@ -37,7 +40,7 @@ public static class EconomicSnapshotRetention
 
 		var snapshots = db.EconomySnapshots
 			.Where(x => x.RealDateTime < detailCutoff &&
-			            (x.Entries.Any() || x.Id != schedulerWatermarkId))
+			            (x.Entries.Any() || (x.Id != schedulerWatermarkId && x.Id != latestCaptureId)))
 			.OrderBy(x => x.RealDateTime).ThenBy(x => x.Id)
 			.Take(batchSize)
 			.Include(x => x.Entries)
@@ -72,9 +75,8 @@ public static class EconomicSnapshotRetention
 				}
 			}
 
-			// Snapshot headers carry no trend detail after this point. Keep one scheduler watermark and
-			// recent rollover headers (the latter are newer than detailCutoff and are not selected here).
-			if (snapshot.Id == schedulerWatermarkId)
+			// The two startup timestamps need only their headers.
+			if (snapshot.Id == schedulerWatermarkId || snapshot.Id == latestCaptureId)
 			{
 				db.EconomySnapshotEntries.RemoveRange(snapshot.Entries);
 			}

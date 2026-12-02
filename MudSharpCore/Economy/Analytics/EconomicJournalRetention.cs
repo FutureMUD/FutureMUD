@@ -3,7 +3,6 @@
 using Microsoft.EntityFrameworkCore;
 using MudSharp.Database;
 using MudSharp.Models;
-using System.Linq.Expressions;
 
 namespace MudSharp.Economy.Analytics;
 
@@ -91,21 +90,14 @@ public static class EconomicJournalRetention
 			AttributionType(x), AttributionId(x), IsPcInvolved(x)))
 			.ToDictionary(x => x.Key, x => new Totals(x.Sum(y => y.Amount), x.Sum(y => y.GlobalBaseValue), x.LongCount(),
 				x.Sum(y => PcIncomeAmount(y)), x.Sum(y => PcIncomeGlobal(y))));
-		var match = Expression.Lambda<Func<EconomicActivityDailyAggregate, bool>>(Expression.Constant(false),
-			Expression.Parameter(typeof(EconomicActivityDailyAggregate), "x"));
-		foreach (var key in grouped.Keys)
-		{
-			Expression<Func<EconomicActivityDailyAggregate, bool>> keyMatch = x => x.BucketUtc == key.BucketUtc &&
+		var existing = EconomicRetentionLookup.Load(db.EconomicActivityDailyAggregates, grouped.Keys, key => x => x.BucketUtc == key.BucketUtc &&
 				x.ZoneId == key.ZoneId && x.FinancialPeriodKey == key.FinancialPeriodKey &&
 				x.MudCalendarKey == key.MudCalendarKey && x.MudYearKey == key.MudYearKey &&
 				x.MudMonthKey == key.MudMonthKey && x.MudWeekKey == key.MudWeekKey &&
 				x.MudDayKey == key.MudDayKey && x.CurrencyId == key.CurrencyId &&
 				x.ActivityType == key.ActivityType && x.VolumeClassification == key.Classification &&
 				x.AttributionType == key.AttributionType && x.AttributionId == key.AttributionId &&
-				x.PcInvolved == key.PcInvolved;
-			match = Or(match, keyMatch);
-		}
-		var existing = db.EconomicActivityDailyAggregates.Where(match).ToList()
+				x.PcInvolved == key.PcInvolved)
 			.ToDictionary(x => new DailyKey(x.BucketUtc, x.ZoneId, x.FinancialPeriodKey, x.MudCalendarKey,
 				x.MudYearKey, x.MudMonthKey, x.MudWeekKey, x.MudDayKey, x.CurrencyId, x.ActivityType,
 				x.VolumeClassification, x.AttributionType, x.AttributionId, x.PcInvolved));
@@ -133,16 +125,9 @@ public static class EconomicJournalRetention
 			x.ActivityType, x.VolumeClassification, x.PcInvolved))
 			.ToDictionary(x => x.Key, x => new Totals(x.Sum(y => y.Amount), x.Sum(y => y.GlobalBaseValue),
 				x.Sum(y => y.EventCount), x.Sum(y => y.PcIncomeAmount), x.Sum(y => y.PcIncomeGlobalBaseValue)));
-		var match = Expression.Lambda<Func<EconomicActivityMonthlyAggregate, bool>>(Expression.Constant(false),
-			Expression.Parameter(typeof(EconomicActivityMonthlyAggregate), "x"));
-		foreach (var key in grouped.Keys)
-		{
-			Expression<Func<EconomicActivityMonthlyAggregate, bool>> keyMatch = x => x.BucketUtc == key.BucketUtc &&
+		var existing = EconomicRetentionLookup.Load(db.EconomicActivityMonthlyAggregates, grouped.Keys, key => x => x.BucketUtc == key.BucketUtc &&
 				x.ZoneId == key.ZoneId && x.CurrencyId == key.CurrencyId && x.ActivityType == key.ActivityType &&
-				x.VolumeClassification == key.Classification && x.PcInvolved == key.PcInvolved;
-			match = Or(match, keyMatch);
-		}
-		var existing = db.EconomicActivityMonthlyAggregates.Where(match).ToList()
+				x.VolumeClassification == key.Classification && x.PcInvolved == key.PcInvolved)
 			.ToDictionary(x => new MonthlyKey(x.BucketUtc, x.ZoneId, x.CurrencyId, x.ActivityType,
 				x.VolumeClassification, x.PcInvolved));
 		foreach (var (key, total) in grouped)
@@ -158,21 +143,6 @@ public static class EconomicJournalRetention
 			}
 			Add(row, total);
 		}
-	}
-
-	private static Expression<Func<T, bool>> Or<T>(Expression<Func<T, bool>> left,
-		Expression<Func<T, bool>> right)
-	{
-		var parameter = left.Parameters[0];
-		var rightBody = new ReplaceParameterVisitor(right.Parameters[0], parameter).Visit(right.Body)!;
-		return Expression.Lambda<Func<T, bool>>(Expression.OrElse(left.Body, rightBody), parameter);
-	}
-
-	private sealed class ReplaceParameterVisitor(ParameterExpression source, ParameterExpression destination)
-		: ExpressionVisitor
-	{
-		protected override Expression VisitParameter(ParameterExpression node) =>
-			node == source ? destination : base.VisitParameter(node);
 	}
 
 	private static void Add(EconomicActivityDailyAggregate row, Totals totals)
@@ -198,12 +168,12 @@ public static class EconomicJournalRetention
 	private static string AttributionType(EconomicActivityRecord row)
 	{
 		if ((row.VolumeClassification & (8 | 16)) == 0) return string.Empty;
-		return row.ReferenceType ?? row.SourceType ?? row.DestinationType ?? string.Empty;
+		return row.ReferenceType ?? string.Empty;
 	}
 	private static long AttributionId(EconomicActivityRecord row)
 	{
 		if ((row.VolumeClassification & (8 | 16)) == 0) return 0L;
-		return row.ReferenceId ?? row.SourceId ?? row.DestinationId ?? 0L;
+		return row.ReferenceId ?? 0L;
 	}
 	private static bool IsPcInvolved(EconomicActivityRecord row) =>
 		row.SourceControlBucket is 0 or 1 || row.DestinationControlBucket is 0 or 1;

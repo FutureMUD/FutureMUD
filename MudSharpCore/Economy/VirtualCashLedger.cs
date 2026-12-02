@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using MudSharp.Character.Name;
 using MudSharp.Database;

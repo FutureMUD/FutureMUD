@@ -1,4 +1,5 @@
 using System.Globalization;
+using CultureInfo = System.Globalization.CultureInfo;
 using Microsoft.EntityFrameworkCore;
 using MudSharp.Database;
 using MudSharp.Economy;
@@ -23,7 +24,7 @@ public enum EconomicStatementPeriodType
 
 public sealed class EconomicStatementRetentionBatchResult
 {
-	public bool WorkPerformed { get; init; }
+	public bool WorkPerformed { get; internal set; }
 	public IReadOnlyCollection<long> BankAccountIds { get; init; } = Array.Empty<long>();
 	public IReadOnlyCollection<long> BankTransactionIds { get; init; } = Array.Empty<long>();
 	public IReadOnlyCollection<long> ShopIds { get; init; } = Array.Empty<long>();
@@ -88,16 +89,8 @@ public static class EconomicStatementRetention
 		};
 	}
 
-	private sealed record SummaryKey(
-		EconomicStatementSource Source,
-		string OwnerType,
-		long OwnerId,
-		long CurrencyId,
-		EconomicStatementPeriodType PeriodType,
-		DateTime PeriodStartUtc,
-		string Category,
-		long OpeningEventId,
-		long ClosingEventId);
+	private sealed record SummaryKey(int Source, string OwnerType, long OwnerId, long CurrencyId,
+		int PeriodType, DateTime PeriodStartUtc, string Category);
 
 	public static EconomicStatementRetentionBatchResult RunBatch(
 		FuturemudDatabaseContext db,
@@ -119,13 +112,16 @@ public static class EconomicStatementRetention
 		}
 
 		nowUtc = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
-		return sourceIndex switch
+		var detail = sourceIndex switch
 		{
 			0 => RunBankBatch(db, policy, nowUtc, batchSize),
 			1 => RunShopBatch(db, policy, nowUtc, batchSize),
 			2 => RunVirtualCashBatch(db, policy, nowUtc, batchSize),
 			_ => throw new ArgumentOutOfRangeException(nameof(sourceIndex))
 		};
+		// Advance every tier even while a busy shop or bank has a detail backlog.
+		detail.WorkPerformed |= RollupOrPrune(db, (EconomicStatementSource)sourceIndex, policy, nowUtc, batchSize);
+		return detail;
 	}
 
 	public static List<EconomicStatementRetentionSummary> LoadSummaries(
@@ -185,7 +181,7 @@ public static class EconomicStatementRetention
 		}
 
 		adoptionUtc = DateTime.SpecifyKind(adoptionUtc, DateTimeKind.Utc);
-		if (nowUtc >= adoptionUtc.AddDays(policy.DetailDays))
+		if ((nowUtc - adoptionUtc).TotalDays >= policy.DetailDays)
 		{
 			var legacyRows = db.BankAccountTransactions
 				.Where(x => x.RealDateTime == null)
@@ -245,7 +241,7 @@ public static class EconomicStatementRetention
 			};
 		}
 
-		return RollupOrPrune(db, EconomicStatementSource.Bank, policy, nowUtc, batchSize);
+		return new EconomicStatementRetentionBatchResult();
 	}
 
 	private static EconomicStatementRetentionBatchResult RunShopBatch(
@@ -282,7 +278,7 @@ public static class EconomicStatementRetention
 			};
 		}
 
-		return RollupOrPrune(db, EconomicStatementSource.Shop, policy, nowUtc, batchSize);
+		return new EconomicStatementRetentionBatchResult();
 	}
 
 	private static EconomicStatementRetentionBatchResult RunVirtualCashBatch(
@@ -324,7 +320,7 @@ public static class EconomicStatementRetention
 			};
 		}
 
-		return RollupOrPrune(db, EconomicStatementSource.VirtualCash, policy, nowUtc, batchSize);
+		return new EconomicStatementRetentionBatchResult();
 	}
 
 	private static IQueryable<VirtualCashLedgerEntry> ExcludeOpenWindowEntries(
@@ -364,101 +360,70 @@ public static class EconomicStatementRetention
 		EconomicStatementPeriodType periodType,
 		IReadOnlyCollection<DetailRow> rows)
 	{
-		foreach (var ownerGroup in rows.GroupBy(x => (x.OwnerType, x.OwnerId, x.CurrencyId, x.PeriodStartUtc)))
+		var summaries = new List<EconomicStatementRetentionSummary>();
+		foreach (var owner in rows.GroupBy(x => (x.OwnerType, x.OwnerId, x.CurrencyId, x.PeriodStartUtc)))
 		{
-			var ordered = ownerGroup.OrderBy(x => x.PeriodStartUtc).ThenBy(x => x.RowId).ToList();
-			UpsertSummary(db, new SummaryKey(source, ownerGroup.Key.OwnerType, ownerGroup.Key.OwnerId,
-				ownerGroup.Key.CurrencyId, periodType, ownerGroup.Key.PeriodStartUtc, TotalCategory,
-				ordered[0].RowId, ordered[^1].RowId),
-				ordered.Count, ordered[0].BalanceAfter - ordered[0].Amount,
-				ordered.Where(x => x.Amount > 0M).Sum(x => x.Amount),
-				ordered.Where(x => x.Amount < 0M).Sum(x => -x.Amount),
-				ordered.Sum(x => x.Tax), ordered[^1].BalanceAfter);
-
-			foreach (var categoryGroup in ownerGroup.GroupBy(x => x.Category))
+			void Add(string category, IEnumerable<DetailRow> entries)
 			{
-				var category = categoryGroup.ToList();
-				UpsertSummary(db, new SummaryKey(source, ownerGroup.Key.OwnerType, ownerGroup.Key.OwnerId,
-					ownerGroup.Key.CurrencyId, periodType, ownerGroup.Key.PeriodStartUtc, categoryGroup.Key,
-					category.Min(x => x.RowId), category.Max(x => x.RowId)),
-					category.Count, 0M,
-					category.Where(x => x.Amount > 0M).Sum(x => x.Amount),
-					category.Where(x => x.Amount < 0M).Sum(x => -x.Amount),
-					category.Sum(x => x.Tax), 0M);
+				var first = entries.MinBy(x => x.RowId)!;
+				var last = entries.MaxBy(x => x.RowId)!;
+				summaries.Add(new EconomicStatementRetentionSummary
+				{
+					SourceType = (int)source, PeriodType = (int)periodType, CategoryKey = category,
+					OwnerType = first.OwnerType, OwnerId = first.OwnerId, CurrencyId = first.CurrencyId,
+					PeriodStartUtc = first.PeriodStartUtc, TransactionCount = entries.LongCount(),
+					OpeningEventId = first.RowId, ClosingEventId = last.RowId,
+					OpeningBalance = category == TotalCategory ? first.BalanceAfter - first.Amount : 0M,
+					ClosingBalance = category == TotalCategory ? last.BalanceAfter : 0M,
+					Credits = entries.Sum(x => Math.Max(0M, x.Amount)),
+					Debits = entries.Sum(x => Math.Max(0M, -x.Amount)), Tax = entries.Sum(x => x.Tax)
+				});
 			}
+
+			Add(TotalCategory, owner);
+			foreach (var category in owner.GroupBy(x => x.Category)) Add(category.Key, category);
 		}
+
+		MergeSummaries(db, summaries);
 	}
 
-	private static void UpsertSummary(
-		FuturemudDatabaseContext db,
-		SummaryKey key,
-		long count,
-		decimal opening,
-		decimal credits,
-		decimal debits,
-		decimal tax,
-		decimal closing)
+	private static void MergeSummaries(FuturemudDatabaseContext db, IEnumerable<EconomicStatementRetentionSummary> summaries)
 	{
-		var existing = db.Set<EconomicStatementRetentionSummary>().SingleOrDefault(x =>
-			x.SourceType == (int)key.Source && x.OwnerType == key.OwnerType && x.OwnerId == key.OwnerId &&
-			x.CurrencyId == key.CurrencyId && x.PeriodType == (int)key.PeriodType &&
-			x.PeriodStartUtc == key.PeriodStartUtc && x.CategoryKey == key.Category);
-		if (existing is null)
+		var table = db.Set<EconomicStatementRetentionSummary>();
+		static SummaryKey Key(EconomicStatementRetentionSummary row) => new(row.SourceType, row.OwnerType, row.OwnerId,
+			row.CurrencyId, row.PeriodType, row.PeriodStartUtc, row.CategoryKey);
+		var batch = summaries.ToList();
+		var existing = EconomicRetentionLookup.Load(table, batch.Select(Key), key => x =>
+			x.SourceType == key.Source && x.OwnerType == key.OwnerType && x.OwnerId == key.OwnerId &&
+			x.CurrencyId == key.CurrencyId && x.PeriodType == key.PeriodType &&
+			x.PeriodStartUtc == key.PeriodStartUtc && x.CategoryKey == key.Category).ToDictionary(Key);
+		foreach (var row in batch)
 		{
-			db.Set<EconomicStatementRetentionSummary>().Add(new EconomicStatementRetentionSummary
+			if (!existing.TryGetValue(Key(row), out var stored))
 			{
-				SourceType = (int)key.Source,
-				OwnerType = key.OwnerType,
-				OwnerId = key.OwnerId,
-				CurrencyId = key.CurrencyId,
-				PeriodType = (int)key.PeriodType,
-				PeriodStartUtc = key.PeriodStartUtc,
-				CategoryKey = key.Category,
-				TransactionCount = count,
-				OpeningEventId = key.OpeningEventId,
-				ClosingEventId = key.ClosingEventId,
-				OpeningBalance = opening,
-				Credits = credits,
-				Debits = debits,
-				Tax = tax,
-				ClosingBalance = closing
-			});
-			return;
-		}
-
-		if (key.Category == TotalCategory && count > 0)
-		{
-			var previousSummary = db.Set<EconomicStatementRetentionSummary>().AsNoTracking()
-				.SingleOrDefault(x => x.SourceType == (int)key.Source && x.OwnerType == key.OwnerType &&
-				                      x.OwnerId == key.OwnerId && x.CurrencyId == key.CurrencyId &&
-				                      x.PeriodType == (int)key.PeriodType && x.PeriodStartUtc == key.PeriodStartUtc &&
-				                      x.CategoryKey == TotalCategory);
-			if (previousSummary is not null)
-			{
-				if (previousSummary.OpeningEventId > 0 && previousSummary.OpeningEventId <= key.OpeningEventId)
-				{
-					opening = previousSummary.OpeningBalance;
-				}
-				if (previousSummary.ClosingEventId >= key.ClosingEventId)
-				{
-					closing = previousSummary.ClosingBalance;
-				}
+				table.Add(row);
+				continue;
 			}
-		}
 
-		existing.TransactionCount += count;
-		existing.OpeningEventId = existing.OpeningEventId == 0 || key.OpeningEventId < existing.OpeningEventId
-			? key.OpeningEventId
-			: existing.OpeningEventId;
-		existing.ClosingEventId = Math.Max(existing.ClosingEventId, key.ClosingEventId);
-		existing.OpeningBalance = opening;
-		existing.Credits += credits;
-		existing.Debits += debits;
-		existing.Tax += tax;
-		existing.ClosingBalance = closing;
+			if (row.OpeningEventId < stored.OpeningEventId)
+			{
+				stored.OpeningEventId = row.OpeningEventId;
+				stored.OpeningBalance = row.OpeningBalance;
+			}
+			if (row.ClosingEventId > stored.ClosingEventId)
+			{
+				stored.ClosingEventId = row.ClosingEventId;
+				stored.ClosingBalance = row.ClosingBalance;
+			}
+
+			stored.TransactionCount += row.TransactionCount;
+			stored.Credits += row.Credits;
+			stored.Debits += row.Debits;
+			stored.Tax += row.Tax;
+		}
 	}
 
-	private static EconomicStatementRetentionBatchResult RollupOrPrune(
+	private static bool RollupOrPrune(
 		FuturemudDatabaseContext db,
 		EconomicStatementSource source,
 		EconomyRetentionPolicy policy,
@@ -478,7 +443,6 @@ public static class EconomicStatementRetention
 			RollupSummaries(db, source, oldDaily, EconomicStatementPeriodType.Monthly);
 			db.Set<EconomicStatementRetentionSummary>().RemoveRange(oldDaily);
 			db.SaveChanges();
-			return new EconomicStatementRetentionBatchResult { WorkPerformed = true };
 		}
 
 		var monthlyCutoff = policy.MonthlyCutoff(nowUtc);
@@ -497,11 +461,11 @@ public static class EconomicStatementRetention
 			{
 				db.Set<EconomicStatementRetentionSummary>().RemoveRange(oldMonthly);
 				db.SaveChanges();
-				return new EconomicStatementRetentionBatchResult { WorkPerformed = true };
+				return true;
 			}
 		}
 
-		return new EconomicStatementRetentionBatchResult();
+		return oldDaily.Count > 0;
 	}
 
 	private static void RollupSummaries(
@@ -510,22 +474,26 @@ public static class EconomicStatementRetention
 		IReadOnlyCollection<EconomicStatementRetentionSummary> daily,
 		EconomicStatementPeriodType targetType)
 	{
-		foreach (var group in daily.GroupBy(x => new
-		         {
-			         x.OwnerType, x.OwnerId, x.CurrencyId,
-			         PeriodStartUtc = new DateTime(x.PeriodStartUtc.Year, x.PeriodStartUtc.Month, 1, 0, 0, 0,
-				         DateTimeKind.Utc),
-			         x.CategoryKey
-	         }))
+		var summaries = daily.GroupBy(x => new
 		{
-		var rows = group.OrderBy(x => x.OpeningEventId).ThenBy(x => x.Id).ToList();
-			var key = new SummaryKey(source, group.Key.OwnerType, group.Key.OwnerId, group.Key.CurrencyId,
-				targetType, group.Key.PeriodStartUtc, group.Key.CategoryKey,
-				rows.Min(x => x.OpeningEventId), rows.Max(x => x.ClosingEventId));
-			UpsertSummary(db, key, rows.Sum(x => x.TransactionCount),
-				rows[0].OpeningBalance, rows.Sum(x => x.Credits), rows.Sum(x => x.Debits),
-				rows.Sum(x => x.Tax), rows[^1].ClosingBalance);
-		}
+			x.OwnerType, x.OwnerId, x.CurrencyId, x.CategoryKey,
+			Month = new DateTime(x.PeriodStartUtc.Year, x.PeriodStartUtc.Month, 1, 0, 0, 0, DateTimeKind.Utc)
+		}).Select(group =>
+		{
+			var first = group.MinBy(x => x.OpeningEventId)!;
+			var last = group.MaxBy(x => x.ClosingEventId)!;
+			return new EconomicStatementRetentionSummary
+			{
+				SourceType = (int)source, OwnerType = first.OwnerType, OwnerId = first.OwnerId,
+				CurrencyId = first.CurrencyId, CategoryKey = first.CategoryKey,
+				PeriodType = (int)targetType, PeriodStartUtc = group.Key.Month,
+				OpeningEventId = first.OpeningEventId, OpeningBalance = first.OpeningBalance,
+				ClosingEventId = last.ClosingEventId, ClosingBalance = last.ClosingBalance,
+				TransactionCount = group.Sum(x => x.TransactionCount), Credits = group.Sum(x => x.Credits),
+				Debits = group.Sum(x => x.Debits), Tax = group.Sum(x => x.Tax)
+			};
+		});
+		MergeSummaries(db, summaries);
 	}
 
 	private static DateTime DayStartUtc(DateTime value)

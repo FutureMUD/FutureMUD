@@ -3682,7 +3682,8 @@ Additionally, you can use the following shop admin subcommands:
 		var isCurrentPeriod = period == shop.EconomicZone.CurrentFinancialPeriod;
 		using (new FMDB())
 		{
-			using var snapshot = FMDB.Context.Database.BeginTransaction(IsolationLevel.RepeatableRead);
+			using var snapshot = FMDB.Context.Database.IsRelational() && FMDB.Context.Database.CurrentTransaction is null
+				? FMDB.Context.Database.BeginTransaction(IsolationLevel.RepeatableRead) : null;
 			var persistedRecords = FMDB.Context.ShopTransactionRecords.AsNoTracking()
 				.Where(x => x.ShopId == shop.Id && x.RealDateTime >= period.FinancialPeriodStart &&
 				            (isCurrentPeriod ||
@@ -3698,7 +3699,7 @@ Additionally, you can use the following shop admin subcommands:
 			archivedStatements = EconomicStatementRetention.LoadSummaries(FMDB.Context,
 				EconomicStatementSource.Shop, "Shop", shop.Id, null,
 				period.FinancialPeriodStart.AddMonths(-1), period.FinancialPeriodEnd.AddMonths(1), true);
-			snapshot.Commit();
+			snapshot?.Commit();
 		}
 		var summaryWasCapped = archivedStatements.Count > 5000;
 		if (summaryWasCapped)
@@ -3739,8 +3740,8 @@ Additionally, you can use the following shop admin subcommands:
 			var currency = actor.Gameworld.Currencies.Get(currencyId) ?? shop.Currency;
 			var rawForCurrency = records.Where(x => x.Currency.Id == currencyId).ToList();
 			var archivedForCurrency = containedStatements.Where(x => x.CurrencyId == currencyId && x.CategoryKey == "__total").ToList();
-			var netLabel = isIncomplete ? "Available Net Subtotal" : "Total Net for Period";
-			var taxLabel = isIncomplete ? "Available Tax Subtotal" : "Total Tax Collected for Period";
+			var netLabel = isIncomplete || !isCurrentPeriod ? "Net from Available Records" : "Total Net for Period";
+			var taxLabel = isIncomplete || !isCurrentPeriod ? "Tax from Available Records" : "Total Tax Collected for Period";
 			sb.AppendLine($"{currency.Name} {netLabel}: {currency.Describe(rawForCurrency.Sum(x => x.NetValue) + archivedForCurrency.Sum(x => x.Credits - x.Debits), CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
 			sb.AppendLine($"{currency.Name} {taxLabel}: {currency.Describe(rawForCurrency.Sum(x => x.Tax) + archivedForCurrency.Sum(x => x.Tax), CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
 		}

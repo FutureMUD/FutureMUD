@@ -35,7 +35,7 @@ public class EconomicRetentionMySqlTests
 
 	private static void Exercise()
 	{
-		var now = new DateTime(2036, 8, 20, 0, 0, 0, DateTimeKind.Utc);
+		var now = new DateTime(DateTime.UtcNow.Year + 12, 8, 20, 0, 0, 0, DateTimeKind.Utc);
 		var when = now.AddDays(-150);
 		using var independent = FMDB.BeginIndependentScope(requireWrites: true);
 		long coinId, zoneId, periodId, bankId, shopId, innId;
@@ -162,6 +162,8 @@ public class EconomicRetentionMySqlTests
 			Assert.AreEqual(20M, history.Rows.Sum(x => x.Amount));
 		}
 		AssertMoneyReports();
+		// The synthetic journal dates are in the future. This exercises the SQL path for a real-time window.
+		Assert.AreEqual(0L, analytics.GetVolume(EconomyQueryWindowKind.RealMonth, zoneId, coinId).EventCount);
 		Assert.IsTrue(Batch(0, now, size: 1));
 		AssertMoneyReports();
 		Drain(now);

@@ -49,6 +49,7 @@ public class BankAccountTransaction : LateInitialisingItem, IBankAccountTransact
             TransactionType = (int)TransactionType,
             TransactionDescription = TransactionDescription,
             TransactionTime = TransactionTime.GetDateTimeString(),
+            RealDateTime = DateTime.UtcNow,
             Amount = Amount,
             AccountBalanceAfter = AccountBalanceAfter
         };

@@ -103,7 +103,9 @@ public enum EconomySnapshotReason
 	Baseline = 0,
 	Periodic = 1,
 	FinancialPeriodRollover = 2,
-	Manual = 3
+	Manual = 3,
+	RetainedDaily = 4,
+	RetainedMonthly = 5
 }
 
 public enum EconomyQueryWindowKind
@@ -188,7 +190,11 @@ public sealed record EconomySnapshotPoint(
 	long? EconomicZoneId,
 	long? FinancialPeriodId,
 	EconomySnapshotReason Reason,
-	decimal GlobalBaseValue);
+	decimal GlobalBaseValue)
+{
+	public decimal? LowGlobalBaseValue { get; init; }
+	public decimal? HighGlobalBaseValue { get; init; }
+}
 
 public sealed record EconomyRisk(
 	string Code,

@@ -1127,7 +1127,25 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 				query = query.Where(x => x.CurrencyId == currencyId);
 			}
 
-			return BuildTrendQuery(query, count).ToList();
+			var limit = Math.Clamp(count, 1, 100);
+			var points = BuildTrendQuery(query, limit).ToList();
+			var retained = FMDB.Context.EconomySnapshotRetentionSamples.AsNoTracking()
+				.Where(x => x.EconomicZoneId == (economicZoneId ?? 0L) && x.Metric == (int)selectedMetric);
+			retained = retained.Where(x => x.CurrencyId == (currencyId ?? 0L));
+
+			points.AddRange(retained
+				.OrderByDescending(x => x.ClosingObservedAtUtc).ThenByDescending(x => x.ClosingSnapshotId)
+				.Take(limit)
+				.Select(x => new EconomySnapshotPoint(x.ClosingSnapshotId, x.ClosingObservedAtUtc,
+					x.EconomicZoneId == 0L ? null : x.EconomicZoneId, null,
+					x.Tier == 1 ? EconomySnapshotReason.RetainedDaily : EconomySnapshotReason.RetainedMonthly,
+					x.ClosingGlobalBaseValue)
+				{
+					LowGlobalBaseValue = x.LowGlobalBaseValue,
+					HighGlobalBaseValue = x.HighGlobalBaseValue
+				}));
+			return points.OrderByDescending(x => x.RealDateTimeUtc).ThenByDescending(x => x.SnapshotId)
+				.Take(limit).ToList();
 		}
 	}
 

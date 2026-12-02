@@ -412,12 +412,24 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 			{
 				x.RealDateTimeUtc.ToString("g", actor), x.Reason.DescribeEnum(),
 				x.EconomicZoneId?.ToString("N0", actor) ?? "All",
-				countMetric ? x.GlobalBaseValue.ToString("N0", actor) : DescribeGlobalValue(globalDisplayCurrency, x.GlobalBaseValue)
-			}), new[] { "Captured", "Reason", "Zone", countMetric ? "Count" : "Global Value" }, actor.LineFormatLength,
+				DescribeTrendValues(x, countMetric, globalDisplayCurrency, actor)
+			}), new[] { "Captured", "Reason", "Zone", countMetric ? "Count / Low–High" : "Close / Low–High" }, actor.LineFormatLength,
 				colour: Telnet.Yellow, unicodeTable: actor.Account.UseUnicode));
 		}
 
 		actor.OutputHandler.Send(sb.ToString());
+	}
+
+	private static string DescribeTrendValues(EconomySnapshotPoint point, bool countMetric,
+		ICurrency displayCurrency, ICharacter voyeur)
+	{
+		string Format(decimal value) => countMetric
+			? value.ToString("N0", voyeur)
+			: DescribeGlobalValue(displayCurrency, value);
+		var close = Format(point.GlobalBaseValue);
+		return point.LowGlobalBaseValue is { } low && point.HighGlobalBaseValue is { } high
+			? $"{close} / {Format(low)}–{Format(high)}"
+			: close;
 	}
 
 	private static void EconomyAnalyticsWealth(ICharacter actor, StringStack command)

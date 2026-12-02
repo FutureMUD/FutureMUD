@@ -9,7 +9,8 @@ public class EconomySnapshotRetentionSample
 	public long Id { get; set; }
 	public int Tier { get; set; }
 	public DateTime BucketStartUtc { get; set; }
-	public long? EconomicZoneId { get; set; }
+	/// <summary>Economic zone ID, or zero for world scope.</summary>
+	public long EconomicZoneId { get; set; }
 	public long CurrencyId { get; set; }
 	public int Metric { get; set; }
 	public decimal LowGlobalBaseValue { get; set; }

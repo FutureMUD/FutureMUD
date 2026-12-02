@@ -115,7 +115,7 @@ public partial class FuturemudDatabaseContext
 			entity.Property(x => x.Id).HasColumnType("bigint(20)");
 			entity.Property(x => x.Tier).HasColumnType("int(11)");
 			entity.Property(x => x.BucketStartUtc).HasColumnType("datetime");
-			entity.Property(x => x.EconomicZoneId).HasColumnType("bigint(20)");
+			entity.Property(x => x.EconomicZoneId).IsRequired().HasColumnType("bigint(20)");
 			entity.Property(x => x.CurrencyId).HasColumnType("bigint(20)");
 			entity.Property(x => x.Metric).HasColumnType("int(11)");
 			entity.Property(x => x.LowGlobalBaseValue).HasColumnType("decimal(58,29)");

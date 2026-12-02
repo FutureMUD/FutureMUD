@@ -249,6 +249,21 @@ Before opening a new port, run `economy snapshot "Alderbridge Free Port"`. Take 
 
 Keep the local calendar date, scope, currency and a short note of changes alongside each reading. For example, after introducing a bad-harvest influence, compare staple price, household savings, PC income and shop turnover at the same cadence. If savings fall for two market days before stress rises, the buffer is working. If a trader's till falls while the town's ledger shows a matching receipt, the first explanation is a remittance. Those observations lead to different building decisions.
 
+### Choose how much history the port keeps
+
+Alderbridge can keep its books without anyone running a cleanup command. With the defaults, staff can trace an individual receipt for 90 real days. For two years they can still see daily totals, including how many crowns a particular reward prog issued. Monthly totals survive for ten years. All three horizons count from the original transaction. If a tax period runs longer than the detail window, the books retain the inputs needed to close it.
+
+Suppose the harbourmaster wants six months to investigate individual payments, three years of daily trends and permanent monthly history. A High Admin can set:
+
+```text
+economy config retention 180 3 forever
+economy config
+```
+
+The status shows recent maintenance for the journal, snapshots and each statement type. It may take several passes for an older world to catch up. Lowering the horizons makes older history eligible on those passes. Raising them protects the detail that still exists. To restore the standard horizons, use `economy config retention 90 2 10`.
+
+To investigate last November, use a UTC date range such as `economy history from 2025-11-01 to 2025-12-01 zone "Alderbridge Free Port"`. The ending date is exclusive. Within daily history you can distinguish individual minting progs. Within monthly history you can still compare total issuance with retirement, but the individual reward and its recipients are no longer recoverable. A historical bank statement can explain a change in balance through opening balance, credits, debits and closing balance. A reserve trend shows the values the engine actually observed. A quiet month with no snapshot supplies no reserve observation.
+
 ### Follow money across systems
 
 | Movement | Start here |

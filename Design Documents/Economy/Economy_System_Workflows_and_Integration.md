@@ -54,7 +54,20 @@ Five warm query runs on a disposable MySQL 8.0 instance gave the following media
 | 1,000,000, original | 32.77 ms | 1.71 ms | 1.87 ms | 27.20 ms |
 | 1,000,000, with reference index | 33.07 ms | 0.66 ms | 0.65 ms | 0.55 ms |
 
-The composite index on reference type, reference ID, UTC and row ID reduced the selective query's estimate from 77,708 candidates to 30. At one million rows the InnoDB table and indexes used about 363 MB combined. The new index accounted for about 46 MB. Two C# runs queued 1,000 events in 3–6 ms and drained the save manager to MySQL in 155–303 ms. Pending rows use a hash set for removal on ID registration. The initial retention policy keeps detail. Operators can use their observed daily row count and actual index size to decide when archival would pay for its additional complexity.
+The composite index on reference type, reference ID, UTC and row ID reduced the selective query's estimate from 77,708 candidates to 30. At one million rows the InnoDB table and indexes used about 363 MB combined. The new index accounted for about 46 MB. Two C# runs queued 1,000 events in 3–6 ms and drained the save manager to MySQL in 155–303 ms. Pending rows use a hash set for removal on ID registration. These measurements describe the detailed journal. Summary size depends on the number of active zones, currencies, transaction categories and statement owners per period.
+
+### Automated retention
+
+The engine runs economic history maintenance on its minute heartbeat independently of snapshot collection. Each pass uses a separate database session and a bounded transaction for each of five queues: journal, snapshots, bank statements, shop statements and virtual cash. A locked queue row serialises workers. The transaction saves the summary, removes the source rows and records a successful check together. A rollback leaves the input eligible for retry. Late receipts enter the same summary when they become eligible. A quiet world checks hourly. A world with a backlog processes another batch on subsequent heartbeats. `economy config` shows when each queue was last checked and whether it found work.
+
+The default `EconomyHistoryRetention` setting is `90 2 10`. The first number retains detailed receipts for 90 real days, the second retains daily totals up to two real years from the original event, and the third retains monthly totals up to ten real years. Use `forever` in the third position for permanent monthly totals. Cutoffs use UTC. Only complete months move beyond the daily tier or expire. Changing a horizon affects future work; increasing a horizon cannot reconstruct details already removed.
+
+- Journal totals retain recorded native amounts, recorded global values, event counts and movement classifications. Daily issuance keeps the responsible admin account or FutureProg. Monthly totals drop that attribution. The current fiscal period and live game-calendar windows can keep the daily breakdown they require.
+- Snapshot history retains observed closing, low and high values for each reporting series. A reserve balance is an observation. Movement and income snapshots each cover a trailing window. Historical summaries preserve observed values, without adding overlapping windows. A gap in collection remains a gap.
+- Bank statements and virtual funds preserve credits, debits and balance boundaries. Shops retain activity categories, pretax amounts and taxes. Rows used by an unclosed financial period stay available to its calculation. Current holdings, loan servicing records, property title and outstanding obligations have their own persistence.
+- Historical bank postings which predate real-time booking stamps have no trustworthy real date. Their retention starts at adoption and their statement identifies their date as unknown. An ordinary statement with a recorded booking time uses that time.
+
+Maintenance reduces retained rows and allows InnoDB to reuse space. The on-disk high-water mark can exceed the size of the active data. No automatic database rebuild runs during gameplay.
 
 The builder-facing worked reconciliation and monitoring commands are in [Economic foundations](../Builder%20Guides/Economic_Foundations_Builder_Guide.md#read-the-ports-economy).
 

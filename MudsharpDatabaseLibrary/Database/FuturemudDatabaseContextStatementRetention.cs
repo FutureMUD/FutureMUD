@@ -28,6 +28,8 @@ public partial class FuturemudDatabaseContext
 		modelBuilder.Entity<Models.EconomicStatementRetentionSummary>(entity =>
 		{
 			entity.ToTable("EconomicStatementRetentionSummaries");
+			entity.HasIndex(x => new { x.SourceType, x.PeriodType, x.PeriodStartUtc, x.Id })
+				.HasDatabaseName("IX_EconomicStatementRetention_Tier_Date");
 			entity.HasKey(x => x.Id).HasName("PRIMARY");
 			entity.Property(x => x.Id).HasColumnType("bigint(20)");
 			entity.Property(x => x.SourceType).HasColumnType("int(11)");

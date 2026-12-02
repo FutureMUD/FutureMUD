@@ -15,6 +15,7 @@ internal partial class EconomyModule
 	private const string EconomyAnalyticsHelp = @"The #3economy#0 command gives administrators a live view of money supply, exchange, movement, PC-controlled wealth, trends, and risks. Employment reports cover legacy player listings and host openings; details show individual employers and postings. Income reports count settled job/project pay and collected clan paydays to ordinary PCs. Income trends are rolling real-day totals, while employment trends are counts at capture time. New metrics have no backfill. Historical volume begins when the analytics ledger is deployed; old shop and bank histories are not treated as a complete backfill.
 
 	#3economy issuance [days <1-365>] [zone <zone>] [account <id>|prog <id>] [details [before <row-id>]]#0
+	#3economy history from <yyyy-MM-dd> to <yyyy-MM-dd> [zone <zone>] [currency <currency>]#0
 	#3economy journal [zone <zone>] [before <row-id>]#0
 	#3economy settlement <reference type> <id> [before <row-id>]#0
 	#3economy summary [<zone>|all]#0
@@ -36,6 +37,7 @@ internal partial class EconomyModule
 	#3economy config interval <timespan>#0
 	#3economy config rollover <on|off>#0
 	#3economy config currency <currency>#0
+	#3economy config retention <detail days> <daily years> <monthly years|forever>#0
 
 Running #3economy#0 without a subcommand only displays this help. Live census reports include persisted offline holdings and may take noticeable time on very large worlds, so they must be requested explicitly. Native values use their own currency descriptions; cross-currency global values use the configured display currency, or the first currency when none is configured. Reports and manual snapshots require Admin. Configuration changes require High Admin. The minimum periodic interval is one hour; disabling snapshots preserves existing history and leaves live reports and the activity ledger running.";
 
@@ -92,6 +94,9 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 				return;
 			case "snapshot":
 				EconomyAnalyticsSnapshot(actor, command);
+				return;
+			case "history":
+				EconomyHistory(actor, command);
 				return;
 			case "config":
 				EconomyAnalyticsConfig(actor, command);
@@ -551,6 +556,8 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 		{
 			var sb = new StringBuilder();
 			sb.AppendLine("Economy Analytics Configuration".ColourName());
+			sb.AppendLine($"History retention (detail days / daily years / monthly years): {service.RetentionConfiguration.ColourValue()}");
+			sb.AppendLine($"History maintenance: {service.RetentionStatus}");
 			sb.AppendLine($"Snapshots enabled: {service.SnapshotsEnabled.ToColouredString()}");
 			sb.AppendLine($"Periodic interval: {service.SnapshotInterval.Describe(actor).ColourValue()}");
 			sb.AppendLine($"Rollover snapshots: {service.RolloverSnapshotsEnabled.ToColouredString()}");
@@ -577,6 +584,16 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 
 		switch (option)
 		{
+			case "retention":
+				if (!MudSharp.Economy.Analytics.EconomyRetentionPolicy.TryParse(command.SafeRemainingArgument, out var policy))
+				{
+					actor.Send("Use economy config retention <positive detail days> <daily years> <monthly years|forever>. Each horizon must extend at least as far as the preceding tier.".ColourError());
+					return;
+				}
+
+				service.SetRetentionPolicy(policy);
+				actor.Send($"History retention is now {policy.ToSetting().ColourValue()} (detail days / daily years / monthly years). The next maintenance pass applies it. Increasing a horizon preserves the history still available.");
+				return;
 			case "snapshots":
 				if (!TryParseOnOff(command.PopForSwitch(), out var enabled))
 				{

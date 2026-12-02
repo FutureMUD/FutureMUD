@@ -207,6 +207,10 @@ Cash withdrawals and external payments check available currency backing as well 
 
 Ordinary bail refunds draw on the authority’s funds. The bond is fixed at posting. Timely surrender retains a saved claim when a refund cannot settle, and the prison desk accepts a later claim to cash or a same-currency account.
 
+### Retention and settlement history
+
+The analytics service maintains the journal, snapshot series and establishment statements on a real-time schedule. Live financial balances and outstanding claims have independent persistence. The optional snapshot collector and automatic retention have separate schedules. [Retention rules and operations](Economy_System_Workflows_and_Integration.md#automated-retention)
+
 ### Virtual Establishment Balances and Ledgers
 Several economy systems can now operate without a live settlement bank account by using a persisted virtual cash reserve. Player-facing cash remains physical currency items at the character edge; establishment cash is stored as `VirtualCashBalance` rows keyed by owner type, owner id, and currency.
 

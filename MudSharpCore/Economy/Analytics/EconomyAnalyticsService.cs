@@ -106,6 +106,7 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 
 		using (new FMDB())
 		{
+			InitialiseRetentionStatus(FMDB.Context);
 			LastSnapshotUtc = FMDB.Context.EconomySnapshots
 				.AsNoTracking()
 				.Max(x => (DateTime?)x.RealDateTime);
@@ -141,6 +142,7 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 		}
 
 		_gameworld.HeartbeatManager.FuzzyMinuteHeartbeat += CheckSnapshotSchedule;
+		_gameworld.HeartbeatManager.FuzzyMinuteHeartbeat += CheckRetentionSchedule;
 		_initialised = true;
 		if (SnapshotsEnabled && LastSnapshotUtc is null)
 		{

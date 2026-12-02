@@ -4,6 +4,8 @@
 
 The EconomicSettlementRecords migration adds the settlement index and the payroll and hotel accounting fields. Existing worlds can enable either tax policy after upgrade without replaying a seeder. New snapshots distinguish native-currency trends from legacy all-currency totals. Historical captures, bank fees and shop receipts retain their recorded values. An old aggregate gives no reliable split by currency, and gaps in past movement events cannot be filled from a current balance. Operators can take a new baseline after upgrade. [Money flows and settlement records](Economy_System_Workflows_and_Integration.md#money-flows-and-settlement-records)
 
+The retention migration creates empty summary tables and five maintenance queue records. A world uses the default horizons on its first run. Existing journal history is compacted incrementally, with the same rules as later activity. Builders may change the horizons through `economy config retention`. [Automated retention](Economy_System_Workflows_and_Integration.md#automated-retention)
+
 ## Scope
 
 Existing currencies, coins and fiscal periods keep their stored identities. The period-close correction applies to future assessments. A world operator reconciling older sales-tax balances should compare remittances with shop ledgers before making an adjustment. [Economic foundations builder guide](../Builder%20Guides/Economic_Foundations_Builder_Guide.md)

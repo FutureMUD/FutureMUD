@@ -17,7 +17,7 @@ public partial class FuturemudDatabaseContext
 			entity.HasKey(x => x.Id).HasName("PRIMARY");
 			entity.HasIndex(x => new { x.BucketUtc, x.ZoneId, x.FinancialPeriodKey, x.MudCalendarKey, x.MudYearKey, x.MudMonthKey, x.MudWeekKey, x.MudDayKey, x.CurrencyId, x.ActivityType, x.VolumeClassification, x.AttributionType, x.AttributionId, x.PcInvolved })
 				.IsUnique().HasDatabaseName("UX_EconomicActivityDailyAggregates_Dimension");
-			entity.HasIndex(x => new { x.BucketUtc, x.ZoneId }).HasDatabaseName("IX_EconomicActivityDailyAggregates_Bucket_Zone");
+			entity.HasIndex(x => new { x.AttributionType, x.AttributionId, x.BucketUtc }).HasDatabaseName("IX_EconomicActivityDaily_Attribution_Date");
 			entity.Property(x => x.Id).HasColumnType("bigint(20)");
 			entity.Property(x => x.BucketUtc).HasColumnType("datetime");
 			entity.Property(x => x.ZoneId).HasColumnType("bigint(20)");

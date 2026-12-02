@@ -256,6 +256,9 @@ public interface IEconomyAnalyticsService
 	DateTime? NextPeriodicSnapshotUtc { get; }
 	DateTime? ActivityCoverageStartUtc { get; }
 
+	string RetentionConfiguration { get; }
+	string RetentionStatus { get; }
+	void SetRetentionPolicy(MudSharp.Economy.Analytics.EconomyRetentionPolicy policy);
 	void Initialise();
 	IssuanceReport GetIssuance(DateTime sinceUtc, long? zoneId = null, string? referenceType = null,
 		long? referenceId = null, bool details = false, long? before = null);

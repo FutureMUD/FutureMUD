@@ -1030,6 +1030,8 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 		                               EconomicVolumeClassification.Source |
 		                               EconomicVolumeClassification.Sink);
 		var daily = FMDB.Context.EconomicActivityDailyAggregates.AsNoTracking();
+		daily = daily.Where(x => x.VolumeClassification != 0 &&
+		                         (zoneId.HasValue || x.ActivityType != (int)EconomicActivityType.ForeignExchangeReceipt));
 		if (zoneId.HasValue) daily = daily.Where(x => x.ZoneId == zoneId.Value);
 		if (currencyId.HasValue) daily = daily.Where(x => x.CurrencyId == currencyId.Value);
 		incompleteBucketCoverage = false;
@@ -1076,7 +1078,9 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 		var firstFullMonth = start == new DateTime(start.Year, start.Month, 1) ? start : new DateTime(start.Year, start.Month, 1).AddMonths(1);
 		var lastFullMonthExclusive = new DateTime(now.Year, now.Month, 1);
 		var monthly = FMDB.Context.EconomicActivityMonthlyAggregates.AsNoTracking()
-			.Where(x => x.BucketUtc >= firstFullMonth && x.BucketUtc < lastFullMonthExclusive);
+			.Where(x => x.BucketUtc >= firstFullMonth && x.BucketUtc < lastFullMonthExclusive &&
+			            x.VolumeClassification != 0 &&
+			            (zoneId.HasValue || x.ActivityType != (int)EconomicActivityType.ForeignExchangeReceipt));
 		if (zoneId.HasValue) monthly = monthly.Where(x => x.ZoneId == zoneId.Value);
 		if (currencyId.HasValue) monthly = monthly.Where(x => x.CurrencyId == currencyId.Value);
 		if (start > new DateTime(start.Year, start.Month, 1) && monthly.Any(x => x.BucketUtc == new DateTime(start.Year, start.Month, 1)))

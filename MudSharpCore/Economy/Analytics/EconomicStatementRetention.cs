@@ -1,4 +1,3 @@
-using System.Globalization;
 using CultureInfo = System.Globalization.CultureInfo;
 using Microsoft.EntityFrameworkCore;
 using MudSharp.Database;
@@ -129,14 +128,17 @@ public static class EconomicStatementRetention
 		EconomicStatementSource source,
 		string ownerType,
 		long ownerId,
-		long currencyId,
+		long? currencyId,
 		DateTime? periodStartUtc = null,
 		DateTime? periodEndUtc = null,
 		bool includeCategories = false)
 	{
 		var query = db.Set<EconomicStatementRetentionSummary>().AsNoTracking()
-			.Where(x => x.SourceType == (int)source && x.OwnerType == ownerType && x.OwnerId == ownerId &&
-			            x.CurrencyId == currencyId);
+			.Where(x => x.SourceType == (int)source && x.OwnerType == ownerType && x.OwnerId == ownerId);
+		if (currencyId.HasValue)
+		{
+			query = query.Where(x => x.CurrencyId == currencyId.Value);
+		}
 		if (periodStartUtc.HasValue)
 		{
 			query = query.Where(x => x.PeriodStartUtc >= periodStartUtc.Value);
@@ -154,7 +156,7 @@ public static class EconomicStatementRetention
 
 		return query.OrderByDescending(x => x.PeriodStartUtc)
 			.ThenByDescending(x => x.Id)
-			.Take(5000)
+			.Take(5001)
 			.ToList();
 	}
 
@@ -174,7 +176,7 @@ public static class EconomicStatementRetention
 		}
 
 		if (!DateTime.TryParse(adoptionSetting.Definition, CultureInfo.InvariantCulture,
-				DateTimeStyles.RoundtripKind, out var adoptionUtc))
+				System.Globalization.DateTimeStyles.RoundtripKind, out var adoptionUtc))
 		{
 			// A corrupt marker must never make undated historic records eligible for deletion.
 			return new EconomicStatementRetentionBatchResult();
@@ -511,6 +513,38 @@ public static class EconomicStatementRetention
 			ShopTransactionType.Restock or ShopTransactionType.StockLoss => -pretaxValue,
 			_ => 0M
 		};
+	}
+
+	public static bool IsStatementBucketWithinPeriod(
+		EconomicStatementPeriodType bucketType,
+		DateTime bucketStartUtc,
+		DateTime periodStartUtc,
+		DateTime periodEndUtc)
+	{
+		var bucketEndUtc = bucketType switch
+		{
+			EconomicStatementPeriodType.Daily => bucketStartUtc.AddDays(1),
+			EconomicStatementPeriodType.Monthly => bucketStartUtc.AddMonths(1),
+			_ => bucketStartUtc
+		};
+		return bucketType is EconomicStatementPeriodType.Daily or EconomicStatementPeriodType.Monthly &&
+		       bucketStartUtc >= periodStartUtc && bucketEndUtc <= periodEndUtc;
+	}
+
+	public static bool IsStatementBucketOverlappingPeriod(
+		EconomicStatementPeriodType bucketType,
+		DateTime bucketStartUtc,
+		DateTime periodStartUtc,
+		DateTime periodEndUtc)
+	{
+		var bucketEndUtc = bucketType switch
+		{
+			EconomicStatementPeriodType.Daily => bucketStartUtc.AddDays(1),
+			EconomicStatementPeriodType.Monthly => bucketStartUtc.AddMonths(1),
+			_ => bucketStartUtc
+		};
+		return bucketType is EconomicStatementPeriodType.Daily or EconomicStatementPeriodType.Monthly &&
+		       bucketStartUtc < periodEndUtc && bucketEndUtc > periodStartUtc;
 	}
 
 	private static string CategoryPart(string value)

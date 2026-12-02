@@ -230,6 +230,7 @@ public static class VirtualCashLedger
 			unicodeTable: actor.Account.UseUnicode));
 
 		List<MudSharp.Models.EconomicStatementRetentionSummary> categories;
+		var categoryBreakdownWasCapped = false;
 		using (new FMDB())
 		{
 			var periodKeys = periods.Select(x => new { x.PeriodType, x.PeriodStartUtc, x.CurrencyId }).ToList();
@@ -259,17 +260,27 @@ public static class VirtualCashLedger
 				body = System.Linq.Expressions.Expression.OrElse(body, match);
 			}
 
+			var categoryLimit = maximumPeriods * 32;
 			categories = query.Where(System.Linq.Expressions.Expression.Lambda<Func<MudSharp.Models.EconomicStatementRetentionSummary, bool>>(body, parameter))
 				.OrderByDescending(x => x.PeriodStartUtc)
 				.ThenBy(x => x.CategoryKey)
-				.Take(maximumPeriods * 32)
+				.Take(categoryLimit + 1)
 				.ToList();
+			if (categories.Count > categoryLimit)
+			{
+				categoryBreakdownWasCapped = true;
+				categories = categories.Take(categoryLimit).ToList();
+			}
 		}
 
 		if (categories.Count > 0)
 		{
 			output.AppendLine();
 			output.AppendLine("Credits, debits and tax by route");
+			if (categoryBreakdownWasCapped)
+			{
+				output.AppendLine("The route breakdown reached its limit; the period totals above remain complete.");
+			}
 			output.Append(StringUtilities.GetTextTable(
 				categories.Select(x =>
 				{

@@ -1,5 +1,6 @@
 ﻿using Dapper;
 using JetBrains.Annotations;
+using Microsoft.EntityFrameworkCore;
 using MoreLinq.Extensions;
 using MudSharp.Accounts;
 using MudSharp.Body.Position;
@@ -42,6 +43,7 @@ using MudSharp.Work.Crafts;
 using Org.BouncyCastle.Asn1.Cms;
 using Org.BouncyCastle.Crypto.Parameters;
 using Org.BouncyCastle.Tls.Crypto.Impl.BC;
+using System.Data;
 using System.Resources;
 using System.Security.Cryptography;
 using TimeSpanParserUtil;
@@ -3675,43 +3677,123 @@ Additionally, you can use the following shop admin subcommands:
         sb.AppendLine(
             $"Transaction record for {shop.Name.ColourName()} for financial period {period.FinancialPeriodStartMUD.Date.Display(CalendarDisplayMode.Short).ColourName()} to {period.FinancialPeriodEndMUD.Date.Display(CalendarDisplayMode.Short).ColourName()}:");
         sb.AppendLine();
-        List<ITransactionRecord> records = shop.TransactionRecords.Where(x => period.InPeriod(x.RealDateTime))
-                          .OrderByDescending(x => x.RealDateTime).ToList();
+        List<ITransactionRecord> records;
 		List<Models.EconomicStatementRetentionSummary> archivedStatements;
+		var isCurrentPeriod = period == shop.EconomicZone.CurrentFinancialPeriod;
 		using (new FMDB())
 		{
+			using var snapshot = FMDB.Context.Database.BeginTransaction(IsolationLevel.RepeatableRead);
+			var persistedRecords = FMDB.Context.ShopTransactionRecords.AsNoTracking()
+				.Where(x => x.ShopId == shop.Id && x.RealDateTime >= period.FinancialPeriodStart &&
+				            (isCurrentPeriod ||
+				             x.RealDateTime < period.FinancialPeriodEnd))
+				.OrderByDescending(x => x.RealDateTime)
+				.ThenByDescending(x => x.Id)
+				.ToList()
+				.Select(x => (ITransactionRecord)new TransactionRecord(x, shop, actor.Gameworld));
+			records = persistedRecords
+				.Concat(shop.TransactionRecords.Where(x => x.Id == 0L && period.InPeriod(x.RealDateTime)))
+				.OrderByDescending(x => x.RealDateTime)
+				.ToList();
 			archivedStatements = EconomicStatementRetention.LoadSummaries(FMDB.Context,
-				EconomicStatementSource.Shop, "Shop", shop.Id, shop.Currency.Id,
-				period.FinancialPeriodStart, period.FinancialPeriodEnd, true);
+				EconomicStatementSource.Shop, "Shop", shop.Id, null,
+				period.FinancialPeriodStart.AddMonths(-1), period.FinancialPeriodEnd.AddMonths(1), true);
+			snapshot.Commit();
 		}
-		var archivedTotals = archivedStatements.Where(x => x.CategoryKey == "__total").ToList();
-		var archivedNet = archivedTotals.Sum(x => x.Credits - x.Debits);
-		var archivedTax = archivedTotals.Sum(x => x.Tax);
-        sb.AppendLine(
-		    $"Total Net for Period: {shop.Currency.Describe(records.Sum(x => x.NetValue) + archivedNet, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
-        sb.AppendLine(
-		    $"Total Tax Collected for Period: {shop.Currency.Describe(records.Sum(x => x.Tax) + archivedTax, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
-        FinancialPeriodResult result = shop.EconomicZone.FinancialPeriodResultForShop(shop, period);
-        if (result is not null)
-        {
-            sb.AppendLine($"Gross Revenue for Period: {shop.Currency.Describe(result.GrossRevenue, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
-            sb.AppendLine($"Net Revenue for Period: {shop.Currency.Describe(result.NetRevenue, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
-            sb.AppendLine($"Profit Tax for Period: {shop.Currency.Describe(result.ProfitsTax, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
-        }
-		var categorySummaries = archivedStatements.Where(x => x.CategoryKey.StartsWith("shop:type:", StringComparison.Ordinal))
-			.GroupBy(x => x.CategoryKey)
+		var summaryWasCapped = archivedStatements.Count > 5000;
+		if (summaryWasCapped)
+		{
+			archivedStatements = archivedStatements.Take(5000).ToList();
+		}
+		var overlappingBuckets = archivedStatements.Where(x =>
+			EconomicStatementRetention.IsStatementBucketOverlappingPeriod((EconomicStatementPeriodType)x.PeriodType,
+				x.PeriodStartUtc, period.FinancialPeriodStart, period.FinancialPeriodEnd)).ToList();
+		var containedStatements = archivedStatements.Where(x =>
+			EconomicStatementRetention.IsStatementBucketWithinPeriod((EconomicStatementPeriodType)x.PeriodType,
+				x.PeriodStartUtc, period.FinancialPeriodStart, period.FinancialPeriodEnd)).ToList();
+		var boundaryIncomplete = overlappingBuckets.Any(x =>
+			!EconomicStatementRetention.IsStatementBucketWithinPeriod((EconomicStatementPeriodType)x.PeriodType,
+				x.PeriodStartUtc, period.FinancialPeriodStart, period.FinancialPeriodEnd));
+		var isIncomplete = summaryWasCapped || boundaryIncomplete;
+		var currencyIds = records.Select(x => x.Currency.Id).Concat(overlappingBuckets.Select(x => x.CurrencyId))
+			.Distinct().ToList();
+		if (currencyIds.Count == 0)
+		{
+			currencyIds.Add(shop.Currency.Id);
+		}
+		if (currencyIds.Count > 1)
+		{
+			sb.AppendLine("Multiple currencies appear in this period; they are reported separately with no conversion.");
+		}
+		if (boundaryIncomplete)
+		{
+			sb.AppendLine("This period overlaps a daily or monthly retained bucket boundary. Its totals are incomplete.");
+		}
+		if (summaryWasCapped)
+		{
+			sb.AppendLine("Retained statement rows exceeded the query limit. Subtotals below are incomplete.");
+		}
+
+		foreach (var currencyId in currencyIds)
+		{
+			var currency = actor.Gameworld.Currencies.Get(currencyId) ?? shop.Currency;
+			var rawForCurrency = records.Where(x => x.Currency.Id == currencyId).ToList();
+			var archivedForCurrency = containedStatements.Where(x => x.CurrencyId == currencyId && x.CategoryKey == "__total").ToList();
+			var netLabel = isIncomplete ? "Available Net Subtotal" : "Total Net for Period";
+			var taxLabel = isIncomplete ? "Available Tax Subtotal" : "Total Tax Collected for Period";
+			sb.AppendLine($"{currency.Name} {netLabel}: {currency.Describe(rawForCurrency.Sum(x => x.NetValue) + archivedForCurrency.Sum(x => x.Credits - x.Debits), CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
+			sb.AppendLine($"{currency.Name} {taxLabel}: {currency.Describe(rawForCurrency.Sum(x => x.Tax) + archivedForCurrency.Sum(x => x.Tax), CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
+		}
+
+		FinancialPeriodResult result = shop.EconomicZone.FinancialPeriodResultForShop(shop, period);
+		if (result is not null && currencyIds.Count == 1)
+		{
+			var periodCurrency = actor.Gameworld.Currencies.Get(currencyIds[0]) ?? shop.Currency;
+			sb.AppendLine($"Gross Revenue for Period: {periodCurrency.Describe(result.GrossRevenue, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
+			sb.AppendLine($"Net Revenue for Period: {periodCurrency.Describe(result.NetRevenue, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
+			sb.AppendLine($"Profit Tax for Period: {periodCurrency.Describe(result.ProfitsTax, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
+		}
+		else if (result is not null)
+		{
+			sb.AppendLine("Stored close results are omitted because the close record does not retain its original currency identity.");
+		}
+
+		var archivedCategorySums = containedStatements
+			.Where(x => x.CategoryKey.StartsWith("shop:type:", StringComparison.Ordinal))
+			.GroupBy(x => new { x.CurrencyId, x.CategoryKey })
+			.Select(group => new
+			{
+				group.Key.CurrencyId,
+				TransactionType = int.TryParse(group.Key.CategoryKey["shop:type:".Length..], out var typeValue) ? typeValue : -1,
+				Credits = group.Sum(x => x.Credits),
+				Debits = group.Sum(x => x.Debits),
+				Tax = group.Sum(x => x.Tax)
+			});
+		var rawCategorySums = records
+			.GroupBy(x => new { CurrencyId = x.Currency.Id, TransactionType = (int)x.TransactionType })
+			.Select(group => new
+			{
+				group.Key.CurrencyId,
+				group.Key.TransactionType,
+				Credits = group.Sum(x => Math.Max(0M, x.NetValue)),
+				Debits = group.Sum(x => Math.Max(0M, -x.NetValue)),
+				Tax = group.Sum(x => x.Tax)
+			});
+		var categorySummaries = archivedCategorySums.Concat(rawCategorySums)
+			.GroupBy(x => new { x.CurrencyId, x.TransactionType })
 			.Select(group =>
 			{
-				var typeText = group.Key["shop:type:".Length..];
-				var type = int.TryParse(typeText, out var typeValue)
-					? ((ShopTransactionType)typeValue).DescribeEnum()
+				var type = group.Key.TransactionType >= 0
+					? ((ShopTransactionType)group.Key.TransactionType).DescribeEnum()
 					: "Unknown";
+				var currency = actor.Gameworld.Currencies.Get(group.Key.CurrencyId) ?? shop.Currency;
 				return new List<string>
 				{
+					currency.Name,
 					type,
-					shop.Currency.Describe(group.Sum(x => x.Credits), CurrencyDescriptionPatternType.ShortDecimal),
-					shop.Currency.Describe(group.Sum(x => x.Debits), CurrencyDescriptionPatternType.ShortDecimal),
-					shop.Currency.Describe(group.Sum(x => x.Tax), CurrencyDescriptionPatternType.ShortDecimal)
+					currency.Describe(group.Sum(x => x.Credits), CurrencyDescriptionPatternType.ShortDecimal),
+					currency.Describe(group.Sum(x => x.Debits), CurrencyDescriptionPatternType.ShortDecimal),
+					currency.Describe(group.Sum(x => x.Tax), CurrencyDescriptionPatternType.ShortDecimal)
 				};
 			}).ToList();
 		if (categorySummaries.Count > 0)
@@ -3719,7 +3801,7 @@ Additionally, you can use the following shop admin subcommands:
 			sb.AppendLine();
 			sb.AppendLine("Retained transaction categories");
 			sb.Append(StringUtilities.GetTextTable(categorySummaries,
-				new List<string> { "Category", "Credits", "Debits", "Tax" },
+				new List<string> { "Currency", "Category", "Credits", "Debits", "Tax" },
 				actor.LineFormatLength, colour: Telnet.Green, unicodeTable: actor.Account.UseUnicode));
 		}
 

@@ -106,7 +106,6 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 
 		using (new FMDB())
 		{
-			InitialiseRetentionStatus(FMDB.Context);
 			LastSnapshotUtc = FMDB.Context.EconomySnapshots
 				.AsNoTracking()
 				.Max(x => (DateTime?)x.RealDateTime);
@@ -123,6 +122,7 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 			ActivityCoverageStartUtc = FMDB.Context.EconomicActivityRecords
 				.AsNoTracking()
 				.Min(x => (DateTime?)x.RealDateTime);
+			InitialiseRetentionStatus(FMDB.Context);
 			const string coverageKey = "EconomyIssuanceCoverageStartUtc";
 			var coverage = FMDB.Context.StaticConfigurations.Find(coverageKey);
 			if (coverage is null)
@@ -1128,6 +1128,9 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 			}
 
 			var limit = Math.Clamp(count, 1, 100);
+			// Read both tiers at one database instant while background compaction is active.
+			using var consistentRead = FMDB.Context.Database.IsRelational() && FMDB.Context.Database.CurrentTransaction is null
+				? FMDB.Context.Database.BeginTransaction(System.Data.IsolationLevel.RepeatableRead) : null;
 			var points = BuildTrendQuery(query, limit).ToList();
 			var retained = FMDB.Context.EconomySnapshotRetentionSamples.AsNoTracking()
 				.Where(x => x.EconomicZoneId == (economicZoneId ?? 0L) && x.Metric == (int)selectedMetric);

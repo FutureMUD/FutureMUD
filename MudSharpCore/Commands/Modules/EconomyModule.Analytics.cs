@@ -155,6 +155,7 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 		sb.AppendLine($"PC-accessible job postings: {employment.Openings.Count(x => x.AcceptsPcs).ToString("N0", actor).ColourValue()}");
 		sb.AppendLine($"NPC workers employed / free: {employment.EmployedNpcs.ToString("N0", actor).ColourValue()} / {employment.FreeNpcs.ToString("N0", actor).ColourValue()}");
 		sb.AppendLine($"Last 24h PC job, project and clan income: {DescribeGlobalValue(globalDisplayCurrency, volume.PcIncome.Values.Sum()).ColourValue()}");
+		if (volume.IncompleteBucketCoverage) sb.AppendLine("Movement and income cover only complete retained time buckets and available receipts.".ColourError());
 		sb.AppendLine($"Snapshot collection: {service.SnapshotsEnabled.ToColouredString()}");
 		sb.AppendLine($"Latest snapshot: {(service.LastSnapshotUtc?.ToString("g", actor) ?? "never").ColourValue()}");
 		sb.AppendLine($"Ledger coverage begins: {(service.ActivityCoverageStartUtc?.ToString("g", actor) ?? "no events recorded").ColourValue()}");
@@ -296,6 +297,7 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 		sb.AppendLine($"Events: {result.EventCount.ToString("N0", actor).ColourValue()}");
 		sb.AppendLine($"Exchange: {DescribeGlobalValue(globalDisplayCurrency, result.ExchangeGlobalBaseValue).ColourValue()}");
 		sb.AppendLine($"Gross movement: {DescribeGlobalValue(globalDisplayCurrency, result.MovementGlobalBaseValue).ColourValue()}");
+		if (result.IncompleteBucketCoverage) sb.AppendLine("This range cuts through a retained time bucket. Totals cover only complete buckets and available receipts.".ColourError());
 		sb.AppendLine($"Coverage begins: {result.CoverageStartUtc.ToString("g", actor).ColourValue()}");
 		if (result.ByActivity.Count > 0)
 		{

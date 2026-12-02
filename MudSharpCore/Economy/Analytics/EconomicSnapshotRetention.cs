@@ -31,7 +31,7 @@ public static class EconomicSnapshotRetention
 
 		// Preserve exactly the latest baseline/periodic header as the runtime scheduler's durable watermark.
 		var schedulerWatermarkId = db.EconomySnapshots.AsNoTracking()
-			.Where(x => x.Reason == 0 || x.Reason == 1)
+			.Where(x => x.Reason == (int)EconomySnapshotReason.Baseline || x.Reason == (int)EconomySnapshotReason.Periodic)
 			.OrderByDescending(x => x.RealDateTime).ThenByDescending(x => x.Id)
 			.Select(x => (long?)x.Id).FirstOrDefault();
 
@@ -49,6 +49,7 @@ public static class EconomicSnapshotRetention
 				var observedAt = DateTime.SpecifyKind(snapshot.RealDateTime, DateTimeKind.Utc);
 				var bucketStart = UtcDayStart(observedAt);
 				var isMonthly = bucketStart < dailyCutoff;
+				if (isMonthly) bucketStart = UtcMonthStart(observedAt);
 				var discardMonthly = isMonthly && monthlyCutoff.HasValue && bucketStart < monthlyCutoff.Value;
 				if (!discardMonthly)
 				{

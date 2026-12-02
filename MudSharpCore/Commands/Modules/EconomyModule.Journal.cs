@@ -43,6 +43,8 @@ internal partial class EconomyModule
 
 		var report = actor.Gameworld.EconomyAnalytics.GetIssuance(DateTime.UtcNow.AddDays(-days), zone, referenceType, reference, details, before);
 		actor.Send($"Saved currency issuance and retirement over {days} real days. Coverage began {report.CoverageStartUtc?.ToString("u") ?? "at deployment"}. Includes staff, FutureProg, junk and virtual shopper funding.");
+		if (report.IncompleteBucketCoverage) actor.Send("Part of the requested range falls inside a compacted day or month. Totals include only complete buckets and available receipts.");
+		if (report.AttributionUnavailable) actor.Send("Older monthly totals no longer identify the issuing account or prog. This filtered report covers the attributed history still available.");
 		if (details)
 		{
 			ShowJournal(actor, report.Entries, report.NextBefore);
@@ -135,7 +137,7 @@ internal partial class EconomyModule
 				row.Classification.HasFlag(EconomicVolumeClassification.Sink) ? " retired" : "";
 			output.AppendLine($"#{row.Id} {row.TimeUtc:u} {row.Operation.DescribeEnum()}{flow} {currency?.Name ?? $"#{row.CurrencyId}"} {value} | zone {row.ZoneId?.ToString() ?? "unknown"} | {Party(row.SourceType, row.SourceId)} → {Party(row.DestinationType, row.DestinationId)} | {Party(row.ReferenceType, row.ReferenceId)} {row.Description}");
 		}
-		if (output.Length == 0) output.AppendLine("There are no matching saved records.");
+		if (output.Length == 0) output.AppendLine("There are no matching detailed receipts on this page. Older movements may be available as totals in economy history.");
 		if (next.HasValue) output.AppendLine($"For the next page repeat the command with before {next.Value}.");
 		actor.Send(output.ToString());
 	}

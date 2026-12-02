@@ -26,7 +26,7 @@ public class EconomySnapshotRetentionTests
 		var second = AddSnapshot(database, 2, new DateTime(2026, 11, 1, 18, 0, 0, DateTimeKind.Utc), 7m, 3m);
 		second.Entries.Add(new EconomySnapshotEntry { Id = 22, CurrencyId = 2,
 			Metric = (int)EconomyHoldingMetric.CurrencyExchange, ControlBucket = 0, GlobalBaseValue = 2m });
-		AddSnapshot(database, 3, new DateTime(2024, 6, 1, 12, 0, 0, DateTimeKind.Utc), 11m, 0m,
+		AddSnapshot(database, 3, new DateTime(2024, 6, 19, 12, 0, 0, DateTimeKind.Utc), 11m, 0m,
 			zoneId: 42, currencyId: 2);
 		database.Context.SaveChanges();
 
@@ -42,10 +42,11 @@ public class EconomySnapshotRetentionTests
 		Assert.AreEqual(7m, database.Context.EconomySnapshotRetentionSamples.Single(x =>
 			x.Tier == 1 && x.CurrencyId == 1).LowGlobalBaseValue);
 		var monthly = database.Context.EconomySnapshotRetentionSamples.Single(x => x.Tier == 2 && x.CurrencyId == 0);
+		Assert.AreEqual(new DateTime(2024, 6, 1), monthly.BucketStartUtc);
 		Assert.AreEqual(42L, monthly.EconomicZoneId);
 		Assert.AreEqual(11m, monthly.ClosingGlobalBaseValue);
 		Assert.AreEqual(1, database.Context.EconomySnapshots.Count());
-		Assert.AreEqual(3L, database.Context.EconomySnapshots.Single().Id);
+		Assert.AreEqual(2L, database.Context.EconomySnapshots.Single().Id);
 		Assert.AreEqual(0, database.Context.EconomySnapshots.Single().Entries.Count);
 
 		Assert.IsFalse(EconomicSnapshotRetention.RunBatch(database.Context, policy, now, 10));

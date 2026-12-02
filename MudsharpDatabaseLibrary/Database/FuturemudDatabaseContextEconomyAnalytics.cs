@@ -109,6 +109,8 @@ public partial class FuturemudDatabaseContext
 		modelBuilder.Entity<EconomySnapshotRetentionSample>(entity =>
 		{
 			entity.ToTable("EconomySnapshotRetentionSamples");
+			entity.HasIndex(x => new { x.EconomicZoneId, x.CurrencyId, x.Metric, x.ClosingObservedAtUtc, x.ClosingSnapshotId })
+				.HasDatabaseName("IX_RetainedSnapshots_Series_Closing");
 			entity.HasKey(x => x.Id).HasName("PRIMARY");
 			entity.HasIndex(x => new { x.Tier, x.BucketStartUtc, x.EconomicZoneId, x.CurrencyId, x.Metric })
 				.IsUnique().HasDatabaseName("UX_EconomySnapshotRetentionSamples_Series");

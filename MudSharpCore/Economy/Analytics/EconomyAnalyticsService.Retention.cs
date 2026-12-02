@@ -11,6 +11,7 @@ namespace MudSharp.Economy.Analytics;
 public sealed partial class EconomyAnalyticsService
 {
 	private const int RetentionBatchSize = 500;
+	private const string JournalStartKey = "EconomyJournalOriginalCoverageUtc";
 	private static readonly string[] RetentionQueues = ["journal", "snapshots", "bank", "shop", "virtual cash"];
 	private static readonly TimeSpan IdleRetentionInterval = TimeSpan.FromHours(1);
 	private readonly string[] _retentionProgress = Enumerable.Repeat("awaiting first pass", 5).ToArray();
@@ -33,6 +34,10 @@ public sealed partial class EconomyAnalyticsService
 
 	private void InitialiseRetentionStatus(FuturemudDatabaseContext db)
 	{
+		var original = db.StaticConfigurations.Find(JournalStartKey);
+		if (DateTime.TryParseExact(original?.Definition, "O", System.Globalization.CultureInfo.InvariantCulture,
+		        System.Globalization.DateTimeStyles.RoundtripKind, out var start))
+			ActivityCoverageStartUtc = start;
 		foreach (var state in db.Set<EconomyRetentionRun>().AsNoTracking())
 		{
 			if (state.QueueId is >= 1 and <= 5 && state.LastSuccessUtc is { } last)
@@ -127,6 +132,12 @@ public sealed partial class EconomyAnalyticsService
 		switch (queue)
 		{
 			case 0:
+				if (db.StaticConfigurations.Find(JournalStartKey) is null &&
+				    db.EconomicActivityRecords.Min(x => (DateTime?)x.RealDateTime) is { } first)
+				{
+					db.StaticConfigurations.Add(new StaticConfiguration { SettingName = JournalStartKey,
+						Definition = DateTime.SpecifyKind(first, DateTimeKind.Utc).ToString("O") });
+				}
 				worked = EconomicJournalRetention.RunBatch(db, policy, now, batchSize);
 				break;
 			case 1:

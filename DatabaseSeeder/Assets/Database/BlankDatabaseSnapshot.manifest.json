@@ -1,5 +1,5 @@
 {
   "ProductVersion": "3.11.0.0",
-  "LatestMigrationId": "20261201121105_EconomicSettlementRecords",
-  "GeneratedUtc": "2026-12-01T12:18:50.4077413Z"
+  "LatestMigrationId": "20261202232400_TieredEconomicHistoryRetention",
+  "GeneratedUtc": "2026-12-02T23:29:30.9031396Z"
 }

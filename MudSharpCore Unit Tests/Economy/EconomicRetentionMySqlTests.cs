@@ -2,12 +2,16 @@
 
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using MudSharp.Economy.Currency;
 using MudSharp.Database;
 using MudSharp.Economy;
 using MudSharp.Economy.Analytics;
 using MudSharp.Models;
+using MudSharp.Framework;
 using MySqlConnector;
 
 namespace MudSharp_Unit_Tests.Economy;
@@ -34,7 +38,7 @@ public class EconomicRetentionMySqlTests
 		var now = new DateTime(2036, 8, 20, 0, 0, 0, DateTimeKind.Utc);
 		var when = now.AddDays(-150);
 		using var independent = FMDB.BeginIndependentScope(requireWrites: true);
-		long coinId, zoneId, periodId, bankId, shopId;
+		long coinId, zoneId, periodId, bankId, shopId, innId;
 		using (var scope = new FMDB())
 		{
 			var db = FMDB.Context;
@@ -61,7 +65,9 @@ public class EconomicRetentionMySqlTests
 				PrimaryCurrencyId = coin.Id, MaximumBankAccountsPerCustomer = 1 };
 			var shop = new Shop { Name = "Harbour Market", ShopType = "Permanent", EconomicZoneId = zone.Id,
 				CurrencyId = coin.Id, EmployeeRecords = "<Employees/>" };
-			db.AddRange(period, bank, shop);
+			var inn = new Property { Name = "Harbour Inn", EconomicZoneId = zone.Id,
+				DetailedDescription = "Inn", LastChangeOfOwnership = "Port time" };
+			db.AddRange(period, bank, shop, inn);
 			db.SaveChanges();
 			zone.CurrentFinancialPeriodId = period.Id;
 			var type = new BankAccountType { Name = "Savings", CustomerDescription = "Savings", BankId = bank.Id };
@@ -71,11 +77,12 @@ public class EconomicRetentionMySqlTests
 				AccountNumber = 1, AccountCreationDate = "Opening", AuthorisedBankPaymentItems = "", CurrentBalance = 7 };
 			db.Add(account);
 			db.SaveChanges();
-			(coinId, zoneId, periodId, bankId, shopId) = (coin.Id, zone.Id, period.Id, account.Id, shop.Id);
+			(coinId, zoneId, periodId, bankId, shopId, innId) = (coin.Id, zone.Id, period.Id, account.Id, shop.Id, inn.Id);
 			foreach (var (offset, amount, balance) in new[] { (0, 10M, 10M), (1, -3M, 7M) })
 			{
-				db.Add(new BankAccountTransaction { BankAccountId = account.Id, RealDateTime = when.AddHours(offset),
-					Amount = amount, AccountBalanceAfter = balance, TransactionDescription = "Payment", TransactionTime = "Port time" });
+				db.Add(new BankAccountTransaction { BankAccountId = account.Id, RealDateTime = when.AddHours(offset), CurrencyIdAtBooking = coin.Id,
+					TransactionType = (int)(amount > 0 ? BankTransactionType.Deposit : BankTransactionType.Withdrawal),
+					Amount = Math.Abs(amount), AccountBalanceAfter = balance, TransactionDescription = "Payment", TransactionTime = "Port time" });
 				db.Add(new VirtualCashLedgerEntry { OwnerId = shop.Id, OwnerType = "Shop", CurrencyId = coin.Id,
 					RealDateTime = when.AddHours(offset), Amount = amount, BalanceAfter = balance, SourceKind = "Payment",
 					DestinationKind = "Payment", Reason = "Settlement", MudDateTime = "Port time" });
@@ -89,6 +96,12 @@ public class EconomicRetentionMySqlTests
 					Metric = (int)EconomyHoldingMetric.GrossMovement, Amount = balance, GlobalBaseValue = balance * 2 });
 				db.Add(sample);
 			}
+			db.Add(new VirtualCashLedgerEntry { OwnerId = inn.Id, OwnerType = "Property", CurrencyId = coin.Id,
+				RealDateTime = when, Amount = -4M, BalanceAfter = 6M, SourceKind = "VirtualCash",
+				DestinationKind = "HotelOperatingExpense", Reason = "Laundry", MudDateTime = "Port time" });
+			db.Add(new VirtualCashLedgerEntry { OwnerId = zone.Id, OwnerType = "EconomicZone", CurrencyId = coin.Id,
+				RealDateTime = when, Amount = 3M, BalanceAfter = 3M, SourceKind = "SalaryWithholding",
+				DestinationKind = "VirtualCash", Reason = "Salary tax", MudDateTime = "Port time" });
 			db.Add(new ShopTransactionRecord { CurrencyId = coin.Id, ShopId = shop.Id, RealDateTime = when,
 				TransactionType = (int)ShopTransactionType.Sale, Tax = 2, PretaxValue = 10, MudDateTime = "Port time" });
 			db.Add(new VirtualCashBalance { OwnerId = shop.Id, OwnerType = "Shop", CurrencyId = coin.Id, Balance = 7 });
@@ -96,13 +109,26 @@ public class EconomicRetentionMySqlTests
 		}
 
 		var policy = new EconomyRetentionPolicy(90, 2, 10) { OpenWindows = [new(zoneId, periodId, null, null, null, null, now.AddYears(-4))] };
-		bool Batch(int queue, DateTime at, bool commit = true)
+		var coinObject = Mock.Of<ICurrency>(x => x.Id == coinId);
+		var runtimeZone = Mock.Of<IEconomicZone>(x => x.Id == zoneId && x.FrameworkItemType == "EconomicZone" && x.Currency == coinObject);
+		(decimal Gross, decimal SalesTax, decimal PaidExpenses, decimal Withheld) ClosingFigures()
+		{
+			using var scope = new FMDB();
+			var rows = FMDB.Context.ShopTransactionRecords.Where(x => x.ShopId == shopId);
+			return (rows.Sum(x => x.PretaxValue), rows.Sum(x => x.Tax),
+				VirtualCashLedger.HotelOperatingExpenses([innId], coinId, now.AddYears(-4), now).GetValueOrDefault(innId),
+				VirtualCashLedger.SalaryWithheld(runtimeZone, now.AddYears(-4), now));
+		}
+
+		var baseline = ClosingFigures();
+		Assert.AreEqual((10M, 2M, 4M, 3M), baseline);
+		bool Batch(int queue, DateTime at, bool commit = true, int size = 64)
 		{
 			using var fresh = FMDB.BeginIndependentScope(requireWrites: true);
 			using var scope = new FMDB();
 			var db = FMDB.Context;
 			using var tx = db.Database.BeginTransaction();
-			var result = EconomyAnalyticsService.ProcessRetentionQueue(db, policy, at, queue, 64);
+			var result = EconomyAnalyticsService.ProcessRetentionQueue(db, policy, at, queue, size);
 			db.SaveChanges();
 			if (commit) tx.Commit();
 			return result.Worked;
@@ -123,7 +149,20 @@ public class EconomicRetentionMySqlTests
 			Assert.AreEqual(0, FMDB.Context.EconomicActivityDailyAggregates.Count(x => x.CurrencyId == coinId));
 		}
 
+		var analytics = new EconomyAnalyticsService(Mock.Of<IFuturemud>());
+		void AssertMoneyReports()
+		{
+			var attributed = analytics.GetIssuance(when.Date, zoneId, "FutureProg", 49).Totals.Single(x => x.CurrencyId == coinId);
+			Assert.AreEqual((20M, 2L), (attributed.Issued, attributed.Entries));
+			Assert.AreEqual(2L, analytics.GetVolume(EconomyQueryWindowKind.FinancialPeriod, zoneId, coinId, periodId).EventCount);
+			var history = analytics.BrowseJournalHistory(when.Date, when.Date.AddDays(1), zoneId, coinId);
+			Assert.AreEqual(20M, history.Rows.Sum(x => x.Amount));
+		}
+		AssertMoneyReports();
+		Assert.IsTrue(Batch(0, now, size: 1));
+		AssertMoneyReports();
 		Drain(now);
+		AssertMoneyReports();
 		using (new FMDB())
 		{
 			var db = FMDB.Context;
@@ -132,6 +171,8 @@ public class EconomicRetentionMySqlTests
 			Assert.AreEqual(7M, db.VirtualCashBalances.Single(x => x.CurrencyId == coinId).Balance);
 			Assert.AreEqual(20M, db.EconomicActivityDailyAggregates.Where(x => x.CurrencyId == coinId && x.AttributionId == 49).Sum(x => x.Amount));
 			Assert.AreEqual(2M, db.ShopTransactionRecords.Where(x => x.ShopId == shopId).Sum(x => x.Tax));
+			var bankSummary = db.Set<EconomicStatementRetentionSummary>().Single(x => x.CurrencyId == coinId && x.OwnerId == bankId && x.OwnerType == "BankAccount" && x.CategoryKey == "__total");
+			Assert.AreEqual((0M, 10M, 3M, 7M), (bankSummary.OpeningBalance, bankSummary.Credits, bankSummary.Debits, bankSummary.ClosingBalance));
 			var close = db.ShopTransactionRecords.Where(x => x.ShopId == shopId).Sum(x => x.PretaxValue);
 			Assert.AreEqual(10M, close);
 		}
@@ -139,6 +180,7 @@ public class EconomicRetentionMySqlTests
 		// Advance beyond daily retention with the original period still open. Its input must survive.
 		var later = now.AddYears(3);
 		Drain(later);
+		Assert.AreEqual(baseline, ClosingFigures());
 		using (new FMDB())
 		{
 			Assert.AreEqual(2M, FMDB.Context.ShopTransactionRecords.Where(x => x.ShopId == shopId).Sum(x => x.Tax));
@@ -146,6 +188,7 @@ public class EconomicRetentionMySqlTests
 			zone.CurrentFinancialPeriodId = null;
 			FMDB.Context.SaveChanges();
 		}
+		AssertMoneyReports();
 		policy = policy with { OpenWindows = [] };
 		Drain(later);
 		using (new FMDB())
@@ -156,6 +199,12 @@ public class EconomicRetentionMySqlTests
 			Assert.AreEqual(40M, db.EconomicActivityMonthlyAggregates.Where(x => x.CurrencyId == coinId).Sum(x => x.GlobalBaseValue));
 		}
 
+		var month = new DateTime(when.Year, when.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+		Assert.AreEqual(20M, analytics.BrowseJournalHistory(month, month.AddMonths(1), zoneId, coinId).Rows.Sum(x => x.Amount));
+		Assert.AreEqual(20M, analytics.GetIssuance(month, zoneId).Totals.Single(x => x.CurrencyId == coinId).Issued);
+		Assert.IsTrue(analytics.GetIssuance(month, zoneId, "FutureProg", 49).AttributionUnavailable);
+		var observation = analytics.GetTrends(EconomyHoldingMetric.GrossMovement, null, zoneId).Single();
+		Assert.AreEqual((14M, 14M, 20M), (observation.GlobalBaseValue, observation.LowGlobalBaseValue!.Value, observation.HighGlobalBaseValue!.Value));
 		var expired = now.AddYears(12);
 		Drain(expired);
 		using (new FMDB())

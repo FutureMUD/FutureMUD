@@ -18,6 +18,8 @@ internal partial class EconomyModule
 	#3economy history from <yyyy-MM-dd> to <yyyy-MM-dd> [zone <zone>] [currency <currency>]#0
 	#3economy journal [zone <zone>] [before <row-id>]#0
 	#3economy settlement <reference type> <id> [before <row-id>]#0
+	#3economy search <type> <id> [with <type> <id>] [from <yyyy-MM-dd>] [to <yyyy-MM-dd>] [ledger journal|bank|shop|virtual] [currency <name/id>] [min <amount>] [max <amount>] [by ledger|activity|day|month] [before <cursor>]#0
+	#3economy search <type> <id> archives [from <yyyy-MM-dd>] [to <yyyy-MM-dd>] [ledger journal|bank|shop|virtual] [currency <name/id>]#0
 	#3economy summary [<zone>|all]#0
 	#3economy money [<zone>|all] [<currency>] [details]#0
 	#3economy employment [<zone>|all] [details]#0
@@ -64,6 +66,9 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 				return;
 			case "settlement":
 				EconomySettlement(actor, command);
+				return;
+			case "search":
+				EconomySearch(actor, command);
 				return;
 			case "summary":
 				EconomyAnalyticsSummary(actor, command);

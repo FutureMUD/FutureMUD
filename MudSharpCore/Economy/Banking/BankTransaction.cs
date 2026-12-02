@@ -30,6 +30,8 @@ public class BankAccountTransaction : LateInitialisingItem, IBankAccountTransact
         Amount = amount;
         AccountBalanceAfter = amountAfter;
         TransactionTime = transactionTime;
+        RealDateTime = DateTime.UtcNow;
+        CurrencyIdAtBooking = account.Currency.Id;
         TransactionDescription = description;
     }
 
@@ -49,7 +51,8 @@ public class BankAccountTransaction : LateInitialisingItem, IBankAccountTransact
             TransactionType = (int)TransactionType,
             TransactionDescription = TransactionDescription,
             TransactionTime = TransactionTime.GetDateTimeString(),
-            RealDateTime = DateTime.UtcNow,
+            RealDateTime = RealDateTime,
+            CurrencyIdAtBooking = CurrencyIdAtBooking,
             Amount = Amount,
             AccountBalanceAfter = AccountBalanceAfter
         };
@@ -67,5 +70,7 @@ public class BankAccountTransaction : LateInitialisingItem, IBankAccountTransact
     public decimal Amount { get; set; }
     public decimal AccountBalanceAfter { get; set; }
     public MudDateTime TransactionTime { get; set; }
+    public DateTime RealDateTime { get; }
+    public long CurrencyIdAtBooking { get; }
     public string TransactionDescription { get; set; }
 }

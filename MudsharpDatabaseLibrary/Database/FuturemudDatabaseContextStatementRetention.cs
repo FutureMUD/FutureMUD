@@ -9,6 +9,7 @@ public partial class FuturemudDatabaseContext
 		modelBuilder.Entity<Models.BankAccountTransaction>(entity =>
 		{
 			entity.Property(x => x.RealDateTime).HasColumnType("datetime");
+			entity.Property(x => x.CurrencyIdAtBooking).HasColumnType("bigint(20)");
 			entity.HasIndex(x => new { x.RealDateTime, x.Id })
 				.HasDatabaseName("IX_BankAccountTransactions_RealDateTime_Id");
 		});

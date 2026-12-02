@@ -14,6 +14,7 @@ namespace MudSharp.Models
         public decimal Amount { get; set; }
         public string TransactionTime { get; set; }
         public DateTime? RealDateTime { get; set; }
+        public long? CurrencyIdAtBooking { get; set; }
         public string TransactionDescription { get; set; }
         public decimal AccountBalanceAfter { get; set; }
 

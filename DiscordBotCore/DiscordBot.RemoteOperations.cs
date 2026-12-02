@@ -13,6 +13,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
@@ -419,18 +420,18 @@ internal static class DiscordResponseText
 		var text = string.IsNullOrWhiteSpace(response.Text) ? "The game server returned no additional details." : response.Text;
 		var status = response.Status.ToLowerInvariant() switch
 		{
-			"completed" => "Completed",
+			"completed" => null,
+			"confirmation" => "Confirmation required",
 			"queued" => "Queued",
 			"invoking" => "In progress",
-			"indeterminate" => "Outcome unknown; inspect history before retrying",
+			"indeterminate" => "Outcome unknown",
 			"denied" => "Not authorised",
 			"failed" or "error" => "The operation failed",
 			"expired" => "Expired",
 			"cancelled" => "Cancelled",
 			_ => "Game response"
 		};
-		return NeutraliseMentions($"**{status}**\n{text}" +
-			(response.InvocationId.HasValue ? $"\nInvocation: {response.InvocationId.Value:D}" : ""));
+		return NeutraliseMentions(status is null ? text : $"**{status}**\n{text}");
 	}
 
 	public static string NeutraliseMentions(string value) => value
@@ -440,6 +441,11 @@ internal static class DiscordResponseText
 
 	public static IReadOnlyList<string> Split(string value, int maximumLength = 1850)
 	{
+		if (value.StartsWith("```", StringComparison.Ordinal) || value.Contains("\n```", StringComparison.Ordinal))
+		{
+			return SplitFenced(value, maximumLength);
+		}
+
 		if (value.Length <= maximumLength)
 		{
 			return [value];
@@ -466,6 +472,83 @@ internal static class DiscordResponseText
 			parts.Add(value);
 		}
 		return parts;
+	}
+
+	private static IReadOnlyList<string> SplitFenced(string value, int maximumLength)
+	{
+		const string closingFence = "\n```";
+		var parts = new List<string>();
+		var chunk = new StringBuilder();
+		string? openingFence = null;
+
+		void AddChunk()
+		{
+			if (openingFence is not null)
+			{
+				chunk.Append(closingFence);
+			}
+			parts.Add(chunk.ToString());
+			chunk.Clear().Append(openingFence);
+		}
+
+		void AppendLine(ReadOnlySpan<char> line)
+		{
+			if (chunk.Length > 0)
+			{
+				chunk.Append('\n');
+			}
+			chunk.Append(line);
+		}
+
+		int AvailableSpace() => maximumLength - chunk.Length -
+			(chunk.Length > 0 ? 1 : 0) - (openingFence is not null ? closingFence.Length : 0);
+
+		foreach (var line in value.ReplaceLineEndings("\n").Split('\n'))
+		{
+			if (openingFence is not null && line.TrimEnd() == "```")
+			{
+				chunk.Append(closingFence);
+				openingFence = null;
+				continue;
+			}
+
+			if (openingFence is null && line.StartsWith("```", StringComparison.Ordinal) &&
+			    line.Length <= maximumLength - closingFence.Length - 3 && !line.AsSpan(3).Contains('`'))
+			{
+				if (line.Length + closingFence.Length > AvailableSpace() && chunk.Length > 0)
+				{
+					AddChunk();
+				}
+				AppendLine(line);
+				openingFence = line;
+				continue;
+			}
+
+			if (line.Length > AvailableSpace() && chunk.Length > (openingFence?.Length ?? 0))
+			{
+				AddChunk();
+			}
+
+			var rest = line.AsSpan();
+			while (rest.Length > AvailableSpace())
+			{
+				var length = AvailableSpace();
+				if (char.IsHighSurrogate(rest[length - 1]) && char.IsLowSurrogate(rest[length]))
+				{
+					length--;
+				}
+				AppendLine(rest[..length]);
+				rest = rest[length..];
+				AddChunk();
+			}
+			AppendLine(rest);
+		}
+
+		if (chunk.Length > 0)
+		{
+			AddChunk();
+		}
+		return parts.Count > 0 ? parts : [value];
 	}
 }
 

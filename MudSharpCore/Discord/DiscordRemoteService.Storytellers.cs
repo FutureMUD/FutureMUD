@@ -39,21 +39,22 @@ internal sealed partial class DiscordRemoteService
 			.ToList();
 		if (page.Count == 0) { return after == 0 ? "No AI storytellers are configured." : "No further AI storytellers."; }
 
-		var report = new StringBuilder("AI storytellers | usage and failures since startup\n");
+		var report = new StringBuilder("**AI storytellers** — usage and failures since startup\n");
 		foreach (var storyteller in page.Take(pageSize))
 		{
 			var stats = storyteller.GetOverview();
-			report.AppendLine($"#{storyteller.Id} {storyteller.Name} ({(storyteller.IsPaused ? "paused" : "enabled")}) | " +
-				$"{stats.QueuedBatches} queued, active: {stats.ActiveRole ?? "none"} | {stats.Requests} requests | " +
-				$"{stats.InputTokens} input / {stats.OutputTokens} output tokens | {stats.Failures} failures");
+			report.AppendLine().AppendLine($"{ReportHeading($"#{storyteller.Id} {storyteller.Name}")} · {(storyteller.IsPaused ? "paused" : "enabled")}")
+				.AppendLine(ReportField("Work", $"{stats.QueuedBatches} queued, active: {stats.ActiveRole ?? "none"}"))
+				.AppendLine(ReportField("Requests / failures", $"{stats.Requests} / {stats.Failures}"))
+				.AppendLine(ReportField("Input / output tokens", $"{stats.InputTokens} / {stats.OutputTokens}"));
 		}
-		if (page.Count > pageSize) { report.AppendLine($"Continue with /storyteller overview after:{page[pageSize - 1].Id}"); }
+		if (page.Count > pageSize) { report.AppendLine().AppendLine($"Continue with `/storyteller overview after:{page[pageSize - 1].Id}`."); }
 		return report.ToString().TrimEnd();
 	}
 
 	private static string StorytellerStatus(IAIStoryteller target) =>
-		$"#{target.Id} {target.Name} ({(target.IsPaused ? "paused" : "enabled")})\n" +
-		target.DescribeUsage(CultureInfo.InvariantCulture).RawText();
+		$"{ReportHeading($"#{target.Id} {target.Name}")} · {(target.IsPaused ? "paused" : "enabled")}\n" +
+		ReportCode(target.DescribeUsage(CultureInfo.InvariantCulture));
 
 	private static string SetStorytellerPaused(IAIStoryteller target, bool paused)
 	{

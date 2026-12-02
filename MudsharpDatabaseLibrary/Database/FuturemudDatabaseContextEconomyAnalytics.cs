@@ -7,6 +7,7 @@ public partial class FuturemudDatabaseContext
 {
 	private static void ConfigureEconomyAnalytics(ModelBuilder modelBuilder)
 	{
+		ConfigureSnapshotRetention(modelBuilder);
 		modelBuilder.Entity<EconomicActivityRecord>(entity =>
 		{
 			entity.ToTable("EconomicActivityRecords");
@@ -100,6 +101,32 @@ public partial class FuturemudDatabaseContext
 				.HasConstraintName("FK_EconomySnapshotEntries_Snapshots");
 			entity.HasOne(e => e.Currency).WithMany().HasForeignKey(e => e.CurrencyId)
 				.OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_EconomySnapshotEntries_Currencies");
+		});
+	}
+
+	private static void ConfigureSnapshotRetention(ModelBuilder modelBuilder)
+	{
+		modelBuilder.Entity<EconomySnapshotRetentionSample>(entity =>
+		{
+			entity.ToTable("EconomySnapshotRetentionSamples");
+			entity.HasKey(x => x.Id).HasName("PRIMARY");
+			entity.HasIndex(x => new { x.Tier, x.BucketStartUtc, x.EconomicZoneId, x.CurrencyId, x.Metric })
+				.IsUnique().HasDatabaseName("UX_EconomySnapshotRetentionSamples_Series");
+			entity.Property(x => x.Id).HasColumnType("bigint(20)");
+			entity.Property(x => x.Tier).HasColumnType("int(11)");
+			entity.Property(x => x.BucketStartUtc).HasColumnType("datetime");
+			entity.Property(x => x.EconomicZoneId).HasColumnType("bigint(20)");
+			entity.Property(x => x.CurrencyId).HasColumnType("bigint(20)");
+			entity.Property(x => x.Metric).HasColumnType("int(11)");
+			entity.Property(x => x.LowGlobalBaseValue).HasColumnType("decimal(58,29)");
+			entity.Property(x => x.LowObservedAtUtc).HasColumnType("datetime");
+			entity.Property(x => x.LowSnapshotId).HasColumnType("bigint(20)");
+			entity.Property(x => x.HighGlobalBaseValue).HasColumnType("decimal(58,29)");
+			entity.Property(x => x.HighObservedAtUtc).HasColumnType("datetime");
+			entity.Property(x => x.HighSnapshotId).HasColumnType("bigint(20)");
+			entity.Property(x => x.ClosingGlobalBaseValue).HasColumnType("decimal(58,29)");
+			entity.Property(x => x.ClosingObservedAtUtc).HasColumnType("datetime");
+			entity.Property(x => x.ClosingSnapshotId).HasColumnType("bigint(20)");
 		});
 	}
 }

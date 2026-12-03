@@ -1,127 +1,93 @@
-﻿using MudSharp.Accounts;
+using MudSharp.Accounts;
 using MudSharp.Database;
 using MudSharp.Effects.Concrete;
 using MudSharp.Framework.Save;
+using MudSharp.Character;
+using MudSharp.Framework.Scheduling;
 using MudSharp.PerceptionEngine.Handlers;
-using Org.BouncyCastle.Asn1.Pkcs;
+using Microsoft.EntityFrameworkCore;
+using MudSharp.Menus;
+using System.Globalization;
 
 namespace MudSharp.RPG.ScriptedEvents;
 #nullable enable
-internal class ScriptedEvent : SaveableItem, IScriptedEvent
+internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
 {
     public override string FrameworkItemType => "ScriptedEvent";
 
-    private Models.ScriptedEvent CloneEventForAutoAssign(ICharacter? character)
+    private IReadOnlyList<ScriptedEvent> CopyEvents(IEnumerable<long?> recipients, bool asTemplate = false)
     {
+        IReadOnlyList<Models.ScriptedEvent> copies;
         using (new FMDB())
+        using (var transaction = FMDB.Context.Database.BeginTransaction())
         {
-            Models.ScriptedEvent dbitem = new()
-            {
-                Name = Name,
-                CharacterId = character is null ? null : CharacterInstanceIdentityComparer.IdentityId(character),
-                IsTemplate = false,
-                IsReady = true,
-                IsFinished = false,
-                EarliestDate = EarliestDate,
-                CharacterFilterProgId = null
-            };
-            FMDB.Context.ScriptedEvents.Add(dbitem);
-
-            foreach (IScriptedEventMultipleChoiceQuestion question in MultipleChoiceQuestions)
-            {
-                Models.ScriptedEventMultipleChoiceQuestion dbquestion = new()
-                {
-                    ScriptedEvent = dbitem,
-                    Question = question.Question,
-                };
-                dbitem.MultipleChoiceQuestions.Add(dbquestion);
-
-                foreach (IScriptedEventMultipleChoiceQuestionAnswer answer in question.Answers)
-                {
-                    dbquestion.Answers.Add(new Models.ScriptedEventMultipleChoiceQuestionAnswer
-                    {
-                        ScriptedEventMultipleChoiceQuestion = dbquestion,
-                        DescriptionAfterChoice = answer.DescriptionAfterChoice,
-                        DescriptionBeforeChoice = answer.DescriptionBeforeChoice,
-                        AnswerFilterProgId = answer.AnswerFilterProg?.Id,
-                        AfterChoiceProgId = answer.AfterChoiceProg?.Id
-                    });
-                }
-            }
-
-            foreach (IScriptedEventFreeTextQuestion question in FreeTextQuestions)
-            {
-                dbitem.FreeTextQuestions.Add(new Models.ScriptedEventFreeTextQuestion { ScriptedEvent = dbitem, Question = question.Question });
-            }
-
-            return dbitem;
+            copies = PersistCopies(recipients, asTemplate);
+            transaction.Commit();
         }
+
+        return copies.Select(x => RegisterCopy(x, Gameworld)).ToList();
     }
 
-    protected ScriptedEvent(ScriptedEvent rhs, ICharacter? character)
+    // Called inside the owning transaction. Question IDs are needed before remapping answer branches.
+    internal IReadOnlyList<Models.ScriptedEvent> PersistCopies(IEnumerable<long?> recipients, bool asTemplate = false)
     {
-        Gameworld = rhs.Gameworld;
-        _name = rhs.Name;
-        _characterId = character?.Id;
-        _character = character;
-        IsTemplate = rhs.IsTemplate && character is null;
-        IsReady = false;
-        IsFinished = false;
-        EarliestDate = DateTime.UtcNow;
-        CharacterFilterProg = rhs.CharacterFilterProg;
-
-        using (new FMDB())
+        var copies = new List<Models.ScriptedEvent>();
+        var questions = new List<(IScriptedEventMultipleChoiceQuestion Source, Models.ScriptedEventMultipleChoiceQuestion Copy,
+            Dictionary<long, Models.ScriptedEventMultipleChoiceQuestion> Choices, Dictionary<long, Models.ScriptedEventFreeTextQuestion> Texts)>();
+        foreach (var recipient in recipients)
         {
-            Models.ScriptedEvent dbitem = new()
+            var copy = new Models.ScriptedEvent
             {
-                Name = Name,
-                CharacterId = _characterId,
-                IsTemplate = IsTemplate,
-                IsReady = IsReady,
-                IsFinished = IsFinished,
-                EarliestDate = EarliestDate,
-                CharacterFilterProgId = CharacterFilterProg?.Id
+                Name = Name, CharacterId = recipient, SourceTemplateId = recipient.HasValue ? Id : null,
+                IsTemplate = asTemplate, IsReady = recipient.HasValue, EarliestDate = EarliestDate,
+                CharacterFilterProgId = asTemplate ? CharacterFilterProg?.Id : null,
+                AudienceRoomId = AudienceRoomId, AudienceRoomStartUtc = AudienceRoomStartUtc,
+                AudienceRoomEndUtc = AudienceRoomEndUtc, AudienceAttendanceMode = AudienceAttendanceMode
             };
-            FMDB.Context.ScriptedEvents.Add(dbitem);
-
-            foreach (IScriptedEventMultipleChoiceQuestion question in rhs.MultipleChoiceQuestions)
+            var choices = new Dictionary<long, Models.ScriptedEventMultipleChoiceQuestion>();
+            var texts = new Dictionary<long, Models.ScriptedEventFreeTextQuestion>();
+            foreach (var question in FreeTextQuestions)
             {
-                Models.ScriptedEventMultipleChoiceQuestion dbquestion = new()
+                var text = new Models.ScriptedEventFreeTextQuestion { Question = question.Question, DisplayOrder = question.DisplayOrder, Answer = "" };
+                copy.FreeTextQuestions.Add(text);
+                texts.Add(question.Id, text);
+            }
+            foreach (var question in MultipleChoiceQuestions)
+            {
+                var choice = new Models.ScriptedEventMultipleChoiceQuestion { Question = question.Question, DisplayOrder = question.DisplayOrder };
+                copy.MultipleChoiceQuestions.Add(choice);
+                choices.Add(question.Id, choice);
+                questions.Add((question, choice, choices, texts));
+            }
+            FMDB.Context.ScriptedEvents.Add(copy);
+            copies.Add(copy);
+        }
+        FMDB.Context.SaveChanges();
+        foreach (var (source, copy, choices, texts) in questions)
+        {
+            foreach (var answer in source.Answers)
+            {
+                copy.Answers.Add(new Models.ScriptedEventMultipleChoiceQuestionAnswer
                 {
-                    ScriptedEvent = dbitem,
-                    Question = question.Question,
-                };
-                dbitem.MultipleChoiceQuestions.Add(dbquestion);
-
-                foreach (IScriptedEventMultipleChoiceQuestionAnswer answer in question.Answers)
-                {
-                    dbquestion.Answers.Add(new Models.ScriptedEventMultipleChoiceQuestionAnswer
-                    {
-                        ScriptedEventMultipleChoiceQuestion = dbquestion,
-                        DescriptionAfterChoice = answer.DescriptionAfterChoice,
-                        DescriptionBeforeChoice = answer.DescriptionBeforeChoice,
-                        AnswerFilterProgId = answer.AnswerFilterProg?.Id,
-                        AfterChoiceProgId = answer.AfterChoiceProg?.Id
-                    });
-                }
-            }
-
-            foreach (IScriptedEventFreeTextQuestion question in rhs.FreeTextQuestions)
-            {
-                dbitem.FreeTextQuestions.Add(new Models.ScriptedEventFreeTextQuestion { ScriptedEvent = dbitem, Question = question.Question });
-            }
-
-            FMDB.Context.SaveChanges();
-            _id = dbitem.Id;
-            foreach (Models.ScriptedEventMultipleChoiceQuestion? dbquestion in dbitem.MultipleChoiceQuestions)
-            {
-                _multipleChoiceQuestions.Add(new ScriptedEventMultipleChoiceQuestion(dbquestion, Gameworld));
-            }
-            foreach (Models.ScriptedEventFreeTextQuestion? dbquestion in dbitem.FreeTextQuestions)
-            {
-                _freeTextQuestions.Add(new ScriptedEventFreeTextQuestion(dbquestion, Gameworld));
+                    DescriptionBeforeChoice = answer.DescriptionBeforeChoice,
+                    DescriptionAfterChoice = answer.DescriptionAfterChoice,
+                    AnswerFilterProgId = answer.AnswerFilterProg?.Id, AfterChoiceProgId = answer.AfterChoiceProg?.Id,
+                    EndsEvent = answer.EndsEvent,
+                    NextMultipleChoiceQuestionId = answer.NextMultipleChoiceQuestionId is {} mc ? choices[mc].Id : null,
+                    NextFreeTextQuestionId = answer.NextFreeTextQuestionId is {} ft ? texts[ft].Id : null
+                });
             }
         }
+        FMDB.Context.SaveChanges();
+        return copies;
+    }
+
+    internal static ScriptedEvent RegisterCopy(Models.ScriptedEvent copy, IFuturemud gameworld)
+    {
+        var result = new ScriptedEvent(copy, gameworld);
+        gameworld.Add(result);
+        result.NotifyOnlineRecipient();
+        return result;
     }
 
     public ScriptedEvent(Models.ScriptedEvent dbitem, IFuturemud gameworld)
@@ -134,16 +100,30 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
         IsReady = dbitem.IsReady;
         IsFinished = dbitem.IsFinished;
         IsTemplate = dbitem.IsTemplate;
-        EarliestDate = dbitem.EarliestDate;
+        AssignOnChargen = IsTemplate && dbitem.AssignOnChargen;
+        ChargenAssignmentUntilUtc = AssignOnChargen && dbitem.ChargenAssignmentUntilUtc is {} cutoff
+            ? DateTime.SpecifyKind(cutoff, DateTimeKind.Utc)
+            : null;
+        EarliestDate = DateTime.SpecifyKind(dbitem.EarliestDate, DateTimeKind.Utc);
+        SourceTemplateId = dbitem.SourceTemplateId;
+        AudienceRoomId = dbitem.AudienceRoomId;
+        AudienceRoomStartUtc = dbitem.AudienceRoomStartUtc;
+        AudienceRoomEndUtc = dbitem.AudienceRoomEndUtc;
+        AudienceAttendanceMode = dbitem.AudienceAttendanceMode;
 
         foreach (Models.ScriptedEventFreeTextQuestion? question in dbitem.FreeTextQuestions)
         {
-            _freeTextQuestions.Add(new ScriptedEventFreeTextQuestion(question, Gameworld));
+            _freeTextQuestions.Add(new ScriptedEventFreeTextQuestion(question, Gameworld, this));
         }
 
         foreach (Models.ScriptedEventMultipleChoiceQuestion? question in dbitem.MultipleChoiceQuestions)
         {
-            _multipleChoiceQuestions.Add(new ScriptedEventMultipleChoiceQuestion(question, Gameworld));
+            _multipleChoiceQuestions.Add(new ScriptedEventMultipleChoiceQuestion(question, Gameworld, this));
+        }
+
+        if (IsReady)
+        {
+            ScheduleEligibilityNotification();
         }
     }
 
@@ -191,91 +171,354 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
     public bool IsReady { get; private set; }
     public bool IsFinished { get; private set; }
     public bool IsTemplate { get; private set; }
+    public bool AssignOnChargen { get; private set; }
+    public DateTime? ChargenAssignmentUntilUtc { get; private set; }
     public DateTime EarliestDate { get; private set; }
+    public long? CharacterId => _characterId;
+    public long? SourceTemplateId { get; private set; }
+    public long? AudienceRoomId { get; private set; }
+    public DateTime? AudienceRoomStartUtc { get; private set; }
+    public DateTime? AudienceRoomEndUtc { get; private set; }
+    public int AudienceAttendanceMode { get; private set; }
 
     private readonly List<IScriptedEventFreeTextQuestion> _freeTextQuestions = new();
     public IEnumerable<IScriptedEventFreeTextQuestion> FreeTextQuestions => _freeTextQuestions;
 
     private readonly List<IScriptedEventMultipleChoiceQuestion> _multipleChoiceQuestions = new();
     public IEnumerable<IScriptedEventMultipleChoiceQuestion> MultipleChoiceQuestions => _multipleChoiceQuestions;
+    public IEnumerable<IScriptedEventQuestion> Questions => _multipleChoiceQuestions.Cast<IScriptedEventQuestion>()
+        .Concat(_freeTextQuestions)
+        .OrderBy(x => x.DisplayOrder)
+        .ThenBy(x => x is IScriptedEventMultipleChoiceQuestion ? 0 : 1)
+        .ThenBy(x => x.Id);
+    private bool HasProgress => Questions.Any(x => x.IsAnswered) ||
+                                Questions.OfType<IScriptedEventMultipleChoiceQuestion>().Any(x => x.ConsequenceState != 0);
+    public bool CanEditStructure => !IsReady && !IsFinished && !HasProgress;
+
+    public IScriptedEventQuestion? ResolveNext(IScriptedEventQuestion current,
+        IScriptedEventMultipleChoiceQuestionAnswer? chosenAnswer = null)
+    {
+        return ScriptedEventQuestionFlow.ResolveNext(Questions.ToList(), current, chosenAnswer);
+    }
+
+    public bool ValidateConfiguration(out string error)
+    {
+        List<IScriptedEventQuestion> questions = Questions.ToList();
+        if (questions.Count == 0)
+        {
+            error = "A scripted event must have at least one question.";
+            return false;
+        }
+
+        if (questions.OfType<IScriptedEventMultipleChoiceQuestion>().Any(x => !x.Answers.Any()))
+        {
+            error = "Every multiple-choice question must have at least one answer.";
+            return false;
+        }
+
+        return ScriptedEventQuestionFlow.ValidateBranchOrder(questions, out error);
+    }
+
+    public string PreviewAs(ICharacter target)
+    {
+        StringBuilder sb = new();
+        sb.AppendLine($"Preview of {Name.ColourValue()} for {target.PersonalName.GetName(MudSharp.Character.Name.NameStyle.FullName).ColourName()}");
+        sb.AppendLine();
+
+        List<IScriptedEventQuestion> questions = Questions.ToList();
+        int questionNumber = 0;
+        foreach (IScriptedEventQuestion question in questions)
+        {
+            questionNumber++;
+            sb.AppendLine($"Question #{questionNumber.ToString("N0", target).ColourValue()}" +
+                          (question is IScriptedEventMultipleChoiceQuestion ? " (multiple choice)" : " (free text)"));
+            sb.AppendLine(question.Question.SubstituteANSIColour().Wrap(target.InnerLineFormatLength));
+            if (question is IScriptedEventMultipleChoiceQuestion multipleChoice)
+            {
+                IEnumerable<IScriptedEventMultipleChoiceQuestionAnswer> visibleAnswers = ScriptedEventMenu.GetEligibleAnswers(multipleChoice, target, Id);
+                int answerNumber = 0;
+                foreach (IScriptedEventMultipleChoiceQuestionAnswer answer in visibleAnswers)
+                {
+                    answerNumber++;
+                    sb.AppendLine();
+                    sb.AppendLine($"Option #{answerNumber.ToString("N0", target).ColourValue()}");
+                    sb.AppendLine(answer.DescriptionBeforeChoice.SubstituteANSIColour().Wrap(target.InnerLineFormatLength));
+                    sb.AppendLine(answer.DescriptionAfterChoice.SubstituteANSIColour().Wrap(target.InnerLineFormatLength));
+                    string continuation = answer.EndsEvent
+                        ? "Ends the event"
+                        : answer.NextMultipleChoiceQuestionId.HasValue || answer.NextFreeTextQuestionId.HasValue
+                            ? $"Continues to {DescribeBranch(answer, questions, target)}"
+                            : "Continues to the next question";
+                    sb.AppendLine(continuation.Colour(Telnet.Cyan));
+                }
+                if (answerNumber == 0)
+                {
+                    sb.AppendLine("No answers are currently available to this character.".ColourError());
+                }
+            }
+
+            sb.AppendLine();
+        }
+
+        sb.AppendLine("Preview only. On-choice progs were not run and no answers were saved.");
+        return sb.ToString();
+    }
 
     public IScriptedEvent Assign(ICharacter actor)
     {
+        if (!TryAssign(actor, out var assignedEvent, out var failure))
+        {
+            throw new InvalidOperationException(failure);
+        }
+
+        return assignedEvent!;
+    }
+
+    public bool TryAssign(ICharacter actor, out IScriptedEvent? assignedEvent, out string? failure)
+    {
+        assignedEvent = null;
+        failure = AssignmentFailure(actor);
+        if (failure is not null)
+        {
+            return false;
+        }
+
         if (!IsTemplate)
         {
+            if (HasProgress || IsFinished || SourceTemplateId.HasValue)
+            {
+                failure = "This assignment belongs to its original recipient.";
+                return false;
+            }
+
             _character = actor;
             _characterId = CharacterInstanceIdentityComparer.IdentityId(actor);
             Changed = true;
-            return this;
+            assignedEvent = this;
+            if (IsReady)
+            {
+                NotifyOnlineRecipient();
+            }
+
+            return true;
         }
 
-        ScriptedEvent item = new(this, actor);
-        Gameworld.Add(item);
-        return item;
+        ScriptedEvent item = CopyEvents([CharacterInstanceIdentityComparer.IdentityId(actor)]).Single();
+        assignedEvent = item;
+        return true;
     }
 
-    public void SetFinished()
+    public IReadOnlyList<(long CharacterId, string Name, bool Eligible, string Reason)> PreviewRecipients()
     {
-        IsFinished = true;
-        using (new FMDB())
+        if (!IsTemplate)
         {
-            StringBuilder sb = new();
-            sb.AppendLine($"{Character!.PersonalName.GetName(MudSharp.Character.Name.NameStyle.FullName).ColourName()} had the {Name.ColourValue()} offline event.");
-            int i = 1;
-            foreach (IScriptedEventMultipleChoiceQuestion multi in _multipleChoiceQuestions)
-            {
-                sb.AppendLine();
-                sb.AppendLine($"Question #{i++.ToString("N0", Character)}".GetLineWithTitle(Character.InnerLineFormatLength, Character.Account.UseUnicode, Telnet.Cyan, Telnet.BoldWhite));
-                sb.AppendLine();
-                sb.AppendLine(multi.Question.SubstituteANSIColour().Wrap(Character.InnerLineFormatLength));
-                sb.AppendLine();
-                sb.AppendLine($"Answered".GetLineWithTitle(Character.InnerLineFormatLength, Character.Account.UseUnicode, Telnet.BoldCyan, Telnet.BoldWhite));
-                sb.AppendLine();
-                sb.AppendLine(multi.ChosenAnswer!.DescriptionBeforeChoice.SubstituteANSIColour().Wrap(Character.InnerLineFormatLength));
-                sb.AppendLine();
-                sb.AppendLine($"Result".GetLineWithTitle(Character.InnerLineFormatLength, Character.Account.UseUnicode, Telnet.BoldCyan, Telnet.BoldWhite));
-                sb.AppendLine();
-                sb.AppendLine(multi.ChosenAnswer!.DescriptionAfterChoice.SubstituteANSIColour().Wrap(Character.InnerLineFormatLength));
-            }
-
-            foreach (IScriptedEventFreeTextQuestion text in _freeTextQuestions)
-            {
-                sb.AppendLine();
-                sb.AppendLine($"Question #{i++.ToString("N0", Character)}".GetLineWithTitle(Character.InnerLineFormatLength, Character.Account.UseUnicode, Telnet.Cyan, Telnet.BoldWhite));
-                sb.AppendLine();
-                sb.AppendLine(text.Question.SubstituteANSIColour().Wrap(Character.InnerLineFormatLength));
-                sb.AppendLine();
-                sb.AppendLine($"Answered".GetLineWithTitle(Character.InnerLineFormatLength, Character.Account.UseUnicode, Telnet.BoldCyan, Telnet.BoldWhite));
-                sb.AppendLine();
-                sb.AppendLine(text.Answer.SubstituteANSIColour().Wrap(Character.InnerLineFormatLength));
-            }
-
-            Models.AccountNote dbnote = new()
-            {
-                AccountId = Character!.Account.Id,
-                CharacterId = CharacterInstanceIdentityComparer.IdentityId(Character),
-                AuthorId = Character.Account.Id,
-                IsJournalEntry = true,
-                TimeStamp = DateTime.UtcNow,
-                Subject = $"[Event] {Name}",
-                InGameTimeStamp = (Character.Location?.DateTime() ?? Gameworld.Rooms.First().DateTime()).GetDateTimeString(),
-                Text = sb.ToString()
-            };
-            FMDB.Context.AccountNotes.Add(dbnote);
-            FMDB.Context.SaveChanges();
+            return [];
         }
-        Changed = true;
+
+		List<(long Id, string Name)> candidates;
+		using (new FMDB())
+		{
+			candidates = FMDB.Context.Characters
+				.Where(x => !x.IsArchived && !x.NpcsCharacter.Any() && x.Guest == null &&
+					(x.Status == (int)CharacterStatus.Active || x.Status == (int)CharacterStatus.Retired))
+				.OrderBy(x => x.Id)
+				.Select(x => new { x.Id, x.Name })
+				.ToList()
+				.Select(x => (x.Id, x.Name))
+				.ToList();
+		}
+
+		HashSet<long> assignedIds;
+		using (new FMDB())
+		{
+			assignedIds = FMDB.Context.ScriptedEvents
+				.Where(x => x.SourceTemplateId == Id && x.CharacterId != null)
+				.Select(x => x.CharacterId!.Value)
+				.ToHashSet();
+		}
+		IReadOnlyDictionary<long, bool?> attendanceEvidence = AudienceRoomId is { } roomId &&
+			AudienceRoomStartUtc is { } startUtc && AudienceRoomEndUtc is { } endUtc && AudienceAttendanceMode is 1 or 2
+			? CharacterRoomPresenceRecorder.GetVisitEvidence(candidates.Select(x => x.Id), roomId, startUtc, endUtc)
+			: new Dictionary<long, bool?>();
+		var onlineCharacters = Gameworld.Characters.Where(x => x.IsPlayerCharacter)
+			.GroupBy(CharacterInstanceIdentityComparer.IdentityId)
+			.ToDictionary(x => x.Key, x => x.First());
+		var results = new List<(long CharacterId, string Name, bool Eligible, string Reason)>(candidates.Count);
+		foreach ((long id, string name) in candidates)
+		{
+			string? failure = null;
+			if (assignedIds.Contains(id))
+			{
+				failure = "Already assigned from this template";
+			}
+
+			if (failure is null && (AudienceRoomId is not null || AudienceAttendanceMode != 0))
+			{
+				if (AudienceRoomId is null || AudienceRoomStartUtc is null || AudienceRoomEndUtc is null || AudienceAttendanceMode is not (1 or 2))
+				{
+					failure = "Attendance selection is incomplete or invalid";
+				}
+				else if (!attendanceEvidence.TryGetValue(id, out bool? visited) || visited is null)
+				{
+					failure = "Attendance unknown (unconfirmed departure or outside retained history)";
+				}
+				else if (AudienceAttendanceMode == 1 && !visited.Value)
+				{
+					failure = "No confirmed visit in the configured window";
+				}
+				else if (AudienceAttendanceMode == 2 && visited.Value)
+				{
+					failure = "Confirmed visit in the configured window";
+				}
+			}
+
+			if (failure is null && CharacterFilterProg is not null)
+			{
+				if (!onlineCharacters.TryGetValue(id, out ICharacter? character))
+				{
+					character = Gameworld.TryGetCharacter(id, true);
+				}
+
+				if (character is null)
+				{
+					failure = "Character could not be loaded for the filter prog";
+				}
+				else if (!PassesCharacterFilter(character))
+				{
+					failure = "Character filter prog did not return true";
+				}
+			}
+
+			results.Add((id, name, failure is null, failure ?? "Eligible"));
+		}
+
+		return results;
+	}
+
+    internal bool MatchesNewCharacter(ICharacter character, DateTime approvalUtc) =>
+        IsTemplate && AssignOnChargen &&
+        (ChargenAssignmentUntilUtc is null || approvalUtc < ChargenAssignmentUntilUtc.Value) &&
+        AssignmentFailure(character) is null;
+
+    private bool PassesCharacterFilter(ICharacter character)
+    {
+        if (CharacterFilterProg is null) return true;
+        try
+        {
+            return CharacterFilterProg.ExecuteWithStatus(out var result, character) && result is true;
+        }
+        catch (Exception exception)
+        {
+            MudSharp.Server.ExceptionReporter.Annotate(exception, ("Scripted event", () => Id), ("Character", () => character.Id));
+            MudSharp.Server.ExceptionReporter.WriteFallback(Console.Error,
+                MudSharp.Server.ExceptionReporter.Format(exception, "Scripted event audience filter", false));
+            return false;
+        }
     }
 
-    public IScriptedEvent Clone()
+	private string? AssignmentFailure(ICharacter actor)
+	{
+		if (actor is null || !actor.IsPlayerCharacter || actor.IsGuest ||
+		    actor.Status is not (CharacterStatus.Active or CharacterStatus.Retired))
+		{
+			return "Not an eligible player character";
+		}
+
+		if (IsTemplate)
+		{
+			if (!ValidateConfiguration(out var error)) return error;
+			if (!PassesCharacterFilter(actor))
+			{
+				return "Character filter prog returned false";
+			}
+
+			long identityId = CharacterInstanceIdentityComparer.IdentityId(actor);
+			bool alreadyAssigned;
+			using (new FMDB())
+			{
+				alreadyAssigned = FMDB.Context.ScriptedEvents.Any(x => x.SourceTemplateId == Id && x.CharacterId == identityId);
+			}
+			if (alreadyAssigned)
+			{
+				return "Already assigned from this template";
+			}
+
+			if (AudienceRoomId is not null || AudienceAttendanceMode != 0)
+			{
+				if (AudienceRoomId is null || AudienceRoomStartUtc is null || AudienceRoomEndUtc is null || AudienceAttendanceMode is not (1 or 2))
+				{
+					return "Attendance selection is incomplete or invalid";
+				}
+
+				bool? visited = CharacterRoomPresenceRecorder.HasConfirmedVisit(identityId,
+					AudienceRoomId.Value, AudienceRoomStartUtc.Value, AudienceRoomEndUtc.Value);
+				if (visited is null)
+				{
+					return "Attendance unknown (unconfirmed departure or outside retained history)";
+				}
+
+				if (AudienceAttendanceMode == 1 && !visited.Value)
+				{
+					return "No confirmed visit in the configured window";
+				}
+
+				if (AudienceAttendanceMode == 2 && visited.Value)
+				{
+					return "Confirmed visit in the configured window";
+				}
+			}
+		}
+
+		return null;
+	}
+
+	private void SetAudienceRoomWindow(long? roomId, DateTime? startUtc, DateTime? endUtc, int attendanceMode)
+	{
+		AudienceRoomId = roomId;
+		AudienceRoomStartUtc = startUtc;
+		AudienceRoomEndUtc = endUtc;
+		AudienceAttendanceMode = attendanceMode;
+		Changed = true;
+	}
+
+    private void NotifyOnlineRecipient()
     {
-        ScriptedEvent item = new(this, null);
-        Gameworld.Add(item);
-        return item;
+        if (!IsReady || IsFinished || CharacterId is not { } id) return;
+        var connected = Gameworld.Accounts.Select(x => x.ControllingContext).OfType<FuturemudControlContext>()
+            .FirstOrDefault(x => x.ConnectedWorldCharacter is { } actor && CharacterInstanceIdentityComparer.IdentityId(actor) == id);
+        if (connected?.ConnectedWorldCharacter is not { } character) return;
+        var availability = EarliestDate > DateTime.UtcNow
+            ? $" It will be available after {EarliestDate.GetLocalDateString(character, true).ColourValue()}."
+            : $" It will be waiting at your next login. Type {"events".ColourCommand()} to open it now.";
+        connected.OutputHandler.Send($"You have a new scripted event, {Name.ColourValue()}.{availability}");
     }
+
+	private void ScheduleEligibilityNotification()
+	{
+		Gameworld.Scheduler.Destroy(this);
+		if (!IsReady || IsFinished || EarliestDate <= DateTime.UtcNow)
+		{
+			return;
+		}
+
+		Gameworld.Scheduler.AddSchedule(new Schedule<IScriptedEvent>(this, NotifyEligibilityReached,
+			ScheduleType.System, EarliestDate - DateTime.UtcNow, $"Scripted event #{Id:N0} becomes due"));
+	}
+
+	private static void NotifyEligibilityReached(IScriptedEvent scriptedEvent)
+	{
+		if (scriptedEvent is ScriptedEvent { IsReady: true, IsFinished: false } concrete &&
+		    concrete.EarliestDate <= DateTime.UtcNow)
+		{
+			concrete.NotifyOnlineRecipient();
+		}
+	}
+
+    public IScriptedEvent Clone() => CopyEvents([null], IsTemplate).Single();
 
     public void Delete()
     {
+        Gameworld.Scheduler.Destroy(this);
         Gameworld.SaveManager.Abort(this);
         if (_id != 0)
         {
@@ -296,6 +539,11 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
 
 	#3name <name>#0 - gives a name to this event
 	#3earliest <date>#0 - sets the earliest time this event can fire
+	#3attendance room <id> include|exclude last <duration>#0 - selects recipients using a frozen recent room-attendance window
+	#3attendance room <id> include|exclude between <UTC start> and <UTC end>#0 - selects recipients using an absolute room-attendance window
+	#3chargen on [until <date or duration>]|off#0 - controls assignment to matching newly approved characters
+	#3attendance clear#0 - removes the room-attendance selection
+	#3preview#0 - previews eligible, skipped and unknown recipients on a template
 	#3character <name|id>#0 - sets this event as assigned to a character
 	#3ready#0 - toggles this event being ready to be fire
 	#3template#0 - toggles this event being a template for other events
@@ -303,6 +551,9 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
 	#3autoassign#0 - automatically assigned clones of this event to all matching PCs
 	#3addfree#0 - drops you into an editor to enter the text of a new free text question
 	#3addmulti#0 - drops you into an editor to enter the text of a new multiple choice question
+	#3move <question> <position>#0 - moves a question in the shared sequence
+	#3branch <question> <answer> <next|end|default>#0 - sets an answer branch to a later question, the event end, or the normal next question
+	#3acknowledge <question> <reason>#0 - acknowledges an interrupted choice consequence so it is not replayed
 	#3remfree <##>#0 - removes a free text question
 	#3remmulti <##>#0 - removes a multiple choice question
 	#3free <##>#0 - shows detailed information about a free text question
@@ -348,6 +599,12 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
             case "assign":
             case "autoassign":
                 return BuildingCommandAutoAssign(actor);
+            case "chargen":
+                return BuildingCommandChargen(actor, command);
+            case "attendance":
+                return BuildingCommandAttendance(actor, command);
+            case "preview":
+                return BuildingCommandPreview(actor);
             case "addfree":
                 return BuildingCommandAddFreeQuestion(actor, command);
             case "addmulti":
@@ -366,6 +623,12 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
                 return BuildingCommandText(actor, command);
             case "multi":
                 return BuildingCommandMulti(actor, command);
+            case "move":
+                return BuildingCommandMove(actor, command);
+            case "branch":
+                return BuildingCommandBranch(actor, command);
+            case "acknowledge":
+                return BuildingCommandAcknowledge(actor, command);
             default:
                 actor.OutputHandler.Send(BuildingHelpText.SubstituteANSIColour());
                 break;
@@ -374,11 +637,141 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
         return false;
     }
 
+    private bool BuildingCommandMove(ICharacter actor, StringStack command)
+    {
+        if (!CanEditStructure)
+        {
+            actor.OutputHandler.Send("Question order can only change before the event is ready, finished, or answered.");
+            return false;
+        }
+
+        if (!int.TryParse(command.PopSpeech(), out int questionNumber) || !int.TryParse(command.PopSpeech(), out int targetPosition))
+        {
+            actor.OutputHandler.Send("Use #3move <question number> <new position>#0.".SubstituteANSIColour());
+            return false;
+        }
+
+        List<IScriptedEventQuestion> questions = Questions.ToList();
+        if (questionNumber < 1 || questionNumber > questions.Count || targetPosition < 1 || targetPosition > questions.Count)
+        {
+            actor.OutputHandler.Send($"Question and position numbers must be between 1 and {questions.Count.ToString("N0", actor).ColourValue()}.");
+            return false;
+        }
+
+        IScriptedEventQuestion moved = questions[questionNumber - 1];
+        Dictionary<IScriptedEventQuestion, int> previousOrders = questions.ToDictionary(x => x, x => x.DisplayOrder);
+        questions.RemoveAt(questionNumber - 1);
+        questions.Insert(targetPosition - 1, moved);
+        for (int i = 0; i < questions.Count; i++)
+        {
+            if (questions[i] is IScriptedEventMultipleChoiceQuestion multipleChoice)
+            {
+                multipleChoice.SetDisplayOrder(i + 1);
+            }
+            else if (questions[i] is IScriptedEventFreeTextQuestion freeText)
+            {
+                freeText.SetDisplayOrder(i + 1);
+            }
+        }
+
+        if (!ValidateConfiguration(out string error))
+        {
+            foreach (IScriptedEventQuestion question in questions)
+            {
+                if (question is IScriptedEventMultipleChoiceQuestion multipleChoice)
+                {
+                    multipleChoice.SetDisplayOrder(previousOrders[question]);
+                }
+                else if (question is IScriptedEventFreeTextQuestion freeText)
+                {
+                    freeText.SetDisplayOrder(previousOrders[question]);
+                }
+            }
+
+            actor.OutputHandler.Send($"That order would invalidate an answer branch. {error.ColourError()}");
+            return false;
+        }
+
+        Changed = true;
+        actor.OutputHandler.Send($"You move question #{questionNumber.ToString("N0", actor).ColourValue()} to position #{targetPosition.ToString("N0", actor).ColourValue()}.");
+        return true;
+    }
+
+    private bool BuildingCommandBranch(ICharacter actor, StringStack command)
+    {
+        if (!CanEditStructure)
+        {
+            actor.OutputHandler.Send("Answer branches can only change before the event is ready, finished, or answered.");
+            return false;
+        }
+
+        if (!int.TryParse(command.PopSpeech(), out int questionNumber) || !int.TryParse(command.PopSpeech(), out int answerNumber) || command.IsFinished)
+        {
+            actor.OutputHandler.Send("Use #3branch <multiple-choice question> <answer> <later question|end|default>#0.".SubstituteANSIColour());
+            return false;
+        }
+
+        List<IScriptedEventQuestion> questions = Questions.ToList();
+        if (questionNumber < 1 || questionNumber > questions.Count || questions[questionNumber - 1] is not IScriptedEventMultipleChoiceQuestion source)
+        {
+            actor.OutputHandler.Send("That question number does not identify a multiple-choice question.");
+            return false;
+        }
+
+        if (answerNumber < 1 || answerNumber > source.Answers.Count())
+        {
+            actor.OutputHandler.Send("That answer number is not valid for the selected question.");
+            return false;
+        }
+
+        IScriptedEventMultipleChoiceQuestionAnswer answer = source.Answers.ElementAt(answerNumber - 1);
+        string destination = command.SafeRemainingArgument;
+        if (destination.EqualToAny("default", "next", "clear", "none"))
+        {
+            answer.SetBranch(null, false);
+        }
+        else if (destination.EqualToAny("end", "finish", "stop"))
+        {
+            answer.SetBranch(null, true);
+        }
+        else if (int.TryParse(destination, out int targetQuestionNumber) && targetQuestionNumber > questionNumber && targetQuestionNumber <= questions.Count)
+        {
+            answer.SetBranch(questions[targetQuestionNumber - 1], false);
+        }
+        else
+        {
+            actor.OutputHandler.Send("Choose a later question number, #3end#0, or #3default#0.".SubstituteANSIColour());
+            return false;
+        }
+
+        Changed = true;
+        actor.OutputHandler.Send($"Answer #{answerNumber.ToString("N0", actor).ColourValue()} now {(answer.EndsEvent ? "ends this event" : answer.NextMultipleChoiceQuestionId.HasValue || answer.NextFreeTextQuestionId.HasValue ? "branches to the selected later question" : "continues to the next question")}.");
+        return true;
+    }
+
+    private bool BuildingCommandAcknowledge(ICharacter actor, StringStack command)
+    {
+        if (!int.TryParse(command.PopSpeech(), out int questionNumber) || command.IsFinished)
+        {
+            actor.OutputHandler.Send("Use #3acknowledge <question number> <reason>#0.".SubstituteANSIColour());
+            return false;
+        }
+
+        if (!AcknowledgeConsequence(questionNumber, actor, command.SafeRemainingArgument))
+        {
+            actor.OutputHandler.Send("That question has no pending interrupted consequence to acknowledge.");
+            return false;
+        }
+
+        actor.OutputHandler.Send("You acknowledge the interrupted consequence without replaying it.");
+        return true;
+    }
+
     private bool BuildingCommandMulti(ICharacter actor, StringStack command)
     {
-        if (IsReady)
+        if (!CanEditStructure)
         {
-            actor.OutputHandler.Send("Ready scripted events cannot have their questions edited.");
+            actor.OutputHandler.Send("This event's questions are locked while it is ready, finished, or already answered.");
             return false;
         }
 
@@ -406,9 +799,9 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
 
     private bool BuildingCommandText(ICharacter actor, StringStack command)
     {
-        if (IsReady)
+        if (!CanEditStructure)
         {
-            actor.OutputHandler.Send("Ready scripted events cannot have their questions edited.");
+            actor.OutputHandler.Send("This event's questions are locked while it is ready, finished, or already answered.");
             return false;
         }
 
@@ -435,9 +828,9 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
 
     private bool BuildingCommandRemoveMultiQuestion(ICharacter actor, StringStack command)
     {
-        if (IsReady)
+        if (!CanEditStructure)
         {
-            actor.OutputHandler.Send("Ready scripted events cannot have their questions edited.");
+            actor.OutputHandler.Send("This event's questions are locked while it is ready, finished, or already answered.");
             return false;
         }
 
@@ -454,17 +847,51 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
         }
 
         IScriptedEventMultipleChoiceQuestion question = _multipleChoiceQuestions.ElementAt(index - 1);
+        ClearBranchesTo(question);
         _multipleChoiceQuestions.Remove(question);
         question.Delete();
+        RenumberQuestions();
         actor.OutputHandler.Send($"You delete the {index.ToOrdinal().ColourValue()} multiple choice question.");
         return true;
     }
 
+    private int NextQuestionOrder => Questions.Select(x => x.DisplayOrder).DefaultIfEmpty(0).Max() + 1;
+
+    private void RenumberQuestions()
+    {
+        int order = 1;
+        foreach (IScriptedEventQuestion question in Questions.ToList())
+        {
+            if (question is IScriptedEventMultipleChoiceQuestion multipleChoice)
+            {
+                multipleChoice.SetDisplayOrder(order++);
+            }
+            else if (question is IScriptedEventFreeTextQuestion freeText)
+            {
+                freeText.SetDisplayOrder(order++);
+            }
+        }
+    }
+
+    private void ClearBranchesTo(IScriptedEventQuestion removedQuestion)
+    {
+        foreach (IScriptedEventMultipleChoiceQuestionAnswer answer in _multipleChoiceQuestions.SelectMany(x => x.Answers))
+        {
+            bool refersToRemovedQuestion = removedQuestion is IScriptedEventMultipleChoiceQuestion
+                ? answer.NextMultipleChoiceQuestionId == removedQuestion.Id
+                : answer.NextFreeTextQuestionId == removedQuestion.Id;
+            if (refersToRemovedQuestion)
+            {
+                answer.SetBranch(null, false);
+            }
+        }
+    }
+
     private bool BuildingCommandAddFreeQuestion(ICharacter actor, StringStack command)
     {
-        if (IsReady)
+        if (!CanEditStructure)
         {
-            actor.OutputHandler.Send("Ready scripted events cannot have their questions edited.");
+            actor.OutputHandler.Send("This event's questions are locked while it is ready, finished, or already answered.");
             return false;
         }
 
@@ -480,16 +907,22 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
 
     private void AddFreeQuestionPost(string text, IOutputHandler handler, object[] args)
     {
-        ScriptedEventFreeTextQuestion newQuestion = new(this, text);
+        if (!CanEditStructure)
+        {
+            handler.Send("This event's questions became locked before the editor was submitted.");
+            return;
+        }
+
+        ScriptedEventFreeTextQuestion newQuestion = new(this, text, NextQuestionOrder);
         _freeTextQuestions.Add(newQuestion);
-        handler.Send($"You add a new free text question at position {_freeTextQuestions.Count.ToString("N0", ((ICharacter)args[0])).ColourValue()}.");
+        handler.Send($"You add a new free text question at sequence position {newQuestion.DisplayOrder.ToString("N0", ((ICharacter)args[0])).ColourValue()}.");
     }
 
     private bool BuildingCommandAddMultiQuestion(ICharacter actor, StringStack command)
     {
-        if (IsReady)
+        if (!CanEditStructure)
         {
-            actor.OutputHandler.Send("Ready scripted events cannot have their questions edited.");
+            actor.OutputHandler.Send("This event's questions are locked while it is ready, finished, or already answered.");
             return false;
         }
 
@@ -505,16 +938,22 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
 
     private void AddMultiQuestionPost(string text, IOutputHandler handler, object[] args)
     {
-        ScriptedEventMultipleChoiceQuestion newQuestion = new(this, text);
+        if (!CanEditStructure)
+        {
+            handler.Send("This event's questions became locked before the editor was submitted.");
+            return;
+        }
+
+        ScriptedEventMultipleChoiceQuestion newQuestion = new(this, text, NextQuestionOrder);
         _multipleChoiceQuestions.Add(newQuestion);
-        handler.Send($"You add a new multiple choice question at position {_multipleChoiceQuestions.Count.ToString("N0", ((ICharacter)args[0])).ColourValue()}.");
+        handler.Send($"You add a new multiple choice question at sequence position {newQuestion.DisplayOrder.ToString("N0", ((ICharacter)args[0])).ColourValue()}.");
     }
 
     private bool BuildingCommandRemoveFreeTextQuestion(ICharacter actor, StringStack command)
     {
-        if (IsReady)
+        if (!CanEditStructure)
         {
-            actor.OutputHandler.Send("Ready scripted events cannot have their questions edited.");
+            actor.OutputHandler.Send("This event's questions are locked while it is ready, finished, or already answered.");
             return false;
         }
 
@@ -531,125 +970,210 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
         }
 
         IScriptedEventFreeTextQuestion question = _freeTextQuestions.ElementAt(index - 1);
+        ClearBranchesTo(question);
         _freeTextQuestions.Remove(question);
         question.Delete();
+        RenumberQuestions();
         actor.OutputHandler.Send($"You delete the {index.ToOrdinal().ColourValue()} free text question.");
         return true;
     }
 
     private bool BuildingCommandAutoAssign(ICharacter actor)
     {
-        if (!IsTemplate)
+        if (!IsTemplate || (CharacterFilterProg is null && AudienceRoomId is null))
         {
-            actor.OutputHandler.Send("Only templates can be auto assigned.");
+            actor.OutputHandler.Send("Select a template with a character filter or room attendance rule first.");
             return false;
         }
-
-        if (CharacterFilterProg is null)
+        if (!ValidateConfiguration(out var error))
         {
-            actor.OutputHandler.Send("You must set a valid filter prog before auto assigning this scripted event template.");
+            actor.OutputHandler.Send(error.ColourError());
             return false;
         }
-
-        if (!FreeTextQuestions.Any() && !MultipleChoiceQuestions.Any())
-        {
-            actor.OutputHandler.Send("You must have at least one free text or multiple choice question before auto assigning this template.");
-            return false;
-        }
-
-        // Make sure all the offline characters are loaded
-        List<ICharacter> loadedPCs = new();
-        HashSet<long> onlinePCIDs = actor.Gameworld.Characters.Select(x => x.Id).ToHashSet();
-        using (new FMDB())
-        {
-            IOrderedQueryable<Models.Character> PCsToLoad =
-                FMDB.Context.Characters.Where(
-                        x => !x.NpcsCharacter.Any() && x.Guest == null && !onlinePCIDs.Contains(x.Id) &&
-                             (x.Status == (int)CharacterStatus.Active ||
-                              x.Status == (int)CharacterStatus.Retired))
-                    .OrderBy(x => x.Id);
-            int i = 0;
-            while (true)
-            {
-                bool any = false;
-                foreach (Models.Character? pc in PCsToLoad.Skip(i++ * 10).Take(10).ToList())
-                {
-                    any = true;
-                    ICharacter character = actor.Gameworld.TryGetCharacter(pc.Id, true);
-                    character.Register(new NonPlayerOutputHandler());
-                    loadedPCs.Add(character);
-                    actor.Gameworld.Add(character, false);
-                }
-
-                if (!any)
-                {
-                    break;
-                }
-            }
-        }
-
-        List<ICharacter> targets = actor.Gameworld.Characters.Where(x => CharacterFilterProg.Execute<bool?>(x) == true).ToList();
-        if (!targets.Any())
-        {
-            actor.OutputHandler.Send("The character filter prog did not return any valid targets.");
-            return false;
-        }
-
-        StringBuilder sb = new();
-        sb.AppendLine($"The following characters will have this scripted event assigned:");
-        sb.AppendLine();
-        sb.AppendLine(StringUtilities.GetTextTable(
-            from ch in targets
-            select new List<string>
-            {
-                ch.Id.ToString("N0", actor),
-                ch.PersonalName.GetName(MudSharp.Character.Name.NameStyle.FullWithNickname),
-                ch.HowSeen(actor, flags: PerceiveIgnoreFlags.IgnoreCanSee | PerceiveIgnoreFlags.IgnoreSelf | PerceiveIgnoreFlags.IgnoreLoadThings)
-            },
-            new List<string>
-            {
-                "Id",
-                "Name",
-                "Description"
-            },
-            actor,
-            Telnet.Green
-        ));
-        sb.AppendLine($"Are you sure you want to proceed?");
-        sb.AppendLine(Accept.StandardAcceptPhrasing);
-
-        actor.OutputHandler.Send(sb.ToString());
+        var preview = PreviewRecipients();
+        var approved = preview.Where(x => x.Eligible).Select(x => x.CharacterId).ToHashSet();
+        actor.OutputHandler.Send(DescribeRecipients(actor, preview));
+        if (approved.Count == 0) return false;
+        actor.OutputHandler.Send($"Assign copies to these {approved.Count.ToString("N0", actor)} characters? {Accept.StandardAcceptPhrasing}");
         actor.AddEffect(new Accept(actor, new GenericProposal
         {
-            AcceptAction = text =>
+            AcceptAction = _ =>
             {
-                using (new FMDB())
+                if (!IsTemplate || !ValidateConfiguration(out error))
                 {
-                    List<Models.ScriptedEvent> events = new();
-                    foreach (ICharacter ch in targets)
-                    {
-                        events.Add(CloneEventForAutoAssign(ch));
-                    }
-                    FMDB.Context.SaveChanges();
-                    foreach (Models.ScriptedEvent newEvent in events)
-                    {
-                        Gameworld.Add(new ScriptedEvent(newEvent, Gameworld));
-                    }
+                    actor.OutputHandler.Send("The template changed and can no longer be assigned.");
+                    return;
                 }
-
-                actor.OutputHandler.Send($"Successfully assigned the scripted event to {targets.Count.ToString("N0", actor).ColourValue()} {"character".Pluralise(targets.Count != 1)}.");
+                var recipients = PreviewRecipients().Where(x => x.Eligible && approved.Contains(x.CharacterId))
+                    .Select(x => (long?)x.CharacterId).ToList();
+                if (recipients.Count > 0) CopyEvents(recipients);
+                actor.OutputHandler.Send($"Assigned {recipients.Count.ToString("N0", actor)} copies. {(approved.Count-recipients.Count).ToString("N0", actor)} originally eligible characters were skipped.");
             },
-            RejectAction = text =>
-            {
-                actor.OutputHandler.Send("You decide not to apply the scripted event to any characters.");
-            },
-            ExpireAction = () =>
-            {
-                actor.OutputHandler.Send("You decide not to apply the scripted event to any characters.");
-            },
-            DescriptionString = "Applying a scripted event to characters"
+            RejectAction = _ => actor.OutputHandler.Send("You cancel the assignment."),
+            ExpireAction = () => actor.OutputHandler.Send("The assignment preview expired."),
+            DescriptionString = "Assigning scripted events"
         }), TimeSpan.FromSeconds(120));
         return true;
+    }
+
+    internal static bool TryParseAudienceDuration(string input, out TimeSpan duration)
+    {
+        return (TimeSpan.TryParse(input, CultureInfo.InvariantCulture, out duration) ||
+                TimeSpanParserUtil.TimeSpanParser.TryParse(input, TimeSpanParserUtil.Units.Minutes,
+                    TimeSpanParserUtil.Units.Seconds, out duration)) &&
+               duration > TimeSpan.Zero && duration <= TimeSpan.FromDays(30);
+    }
+
+    private bool BuildingCommandChargen(ICharacter actor, StringStack command)
+    {
+        if (!IsTemplate)
+        {
+            actor.OutputHandler.Send("Select a scripted event template to configure assignment after chargen.");
+            return false;
+        }
+
+        string setting = command.PopForSwitch();
+        const string syntax = "Use #3chargen on#0, #3chargen on until <date or duration>#0, or #3chargen off#0.";
+        if (setting is not ("on" or "off") || (setting == "off" && !command.IsFinished))
+        {
+            actor.OutputHandler.Send(syntax.SubstituteANSIColour());
+            return false;
+        }
+
+        DateTime? cutoff = null;
+        if (!command.IsFinished)
+        {
+            if (command.PopForSwitch() != "until" ||
+                !DateUtilities.TryParseDateTimeOrRelative(command.SafeRemainingArgument, actor.Account, true, out var date))
+            {
+                actor.OutputHandler.Send(syntax.SubstituteANSIColour());
+                return false;
+            }
+
+            // Keep a relative deadline at the same second displayed to builders and persisted across restarts.
+            cutoff = date.AddTicks(-(date.Ticks % TimeSpan.TicksPerSecond));
+        }
+
+        if (setting == "on" && !ValidateConfiguration(out var error))
+        {
+            actor.OutputHandler.Send(error.ColourError());
+            return false;
+        }
+
+        AssignOnChargen = setting == "on";
+        ChargenAssignmentUntilUtc = cutoff;
+        Changed = true;
+        if (cutoff is {} until)
+        {
+            actor.OutputHandler.Send($"Only matching characters approved before {until.GetLocalDateString(actor).ColourValue()} will receive a copy.");
+            return true;
+        }
+
+        actor.OutputHandler.Send(AssignOnChargen
+            ? "Newly approved characters who meet this template's audience rules will receive a copy."
+            : "This template will no longer assign copies after character creation.");
+        return true;
+    }
+
+    private bool BuildingCommandAttendance(ICharacter actor, StringStack command)
+    {
+		if (!IsTemplate)
+		{
+			actor.OutputHandler.Send("Attendance selection can only be configured on a scripted event template.");
+			return false;
+		}
+		if (command.IsFinished)
+		{
+			actor.OutputHandler.Send("Use attendance clear, or attendance room <id> include|exclude last <duration> or attendance room <id> include|exclude between <UTC start> and <UTC end>.");
+			return false;
+		}
+		string operation = command.PopForSwitch();
+		if (operation == "clear")
+		{
+			SetAudienceRoomWindow(null, null, null, 0);
+			actor.OutputHandler.Send("This template no longer filters recipients by room attendance.");
+			return true;
+		}
+		if (operation != "room" || !long.TryParse(command.PopSpeech(), out long roomId) || Gameworld.Rooms.Get(roomId) is null)
+		{
+			actor.OutputHandler.Send("Specify a valid room id.");
+			return false;
+		}
+		string mode = command.PopForSwitch();
+		int attendanceMode = mode switch { "include" => 1, "exclude" => 2, _ => 0 };
+		if (attendanceMode == 0)
+		{
+			actor.OutputHandler.Send("Choose include or exclude.");
+			return false;
+		}
+		string windowType = command.PopForSwitch();
+		DateTime startUtc;
+		DateTime endUtc;
+		if (windowType == "last")
+		{
+			if (!TryParseAudienceDuration(command.SafeRemainingArgument, out TimeSpan duration))
+			{
+				actor.OutputHandler.Send("The lookback duration must be greater than zero and no longer than the 30 days of retained room history.");
+				return false;
+			}
+			endUtc = DateTime.UtcNow;
+			startUtc = endUtc - duration;
+		}
+		else if (windowType == "between")
+		{
+			string remaining = command.SafeRemainingArgument;
+			int andIndex = remaining.IndexOf(" and ", StringComparison.OrdinalIgnoreCase);
+			if (andIndex < 0 ||
+			    !DateTimeOffset.TryParse(remaining[..andIndex], CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out DateTimeOffset parsedStart) ||
+			    !DateTimeOffset.TryParse(remaining[(andIndex + 5)..], CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out DateTimeOffset parsedEnd))
+			{
+				actor.OutputHandler.Send("Provide two UTC ISO date-times separated by 'and', such as 2026-12-01T10:00:00Z and 2026-12-02T10:00:00Z.");
+				return false;
+			}
+			startUtc = parsedStart.UtcDateTime;
+			endUtc = parsedEnd.UtcDateTime;
+		}
+		else
+		{
+			actor.OutputHandler.Send("Choose last <duration> or between <UTC start> and <UTC end>.");
+			return false;
+		}
+		if (startUtc >= endUtc || endUtc > DateTime.UtcNow)
+		{
+			actor.OutputHandler.Send("The attendance window must end at or before now and start before it ends.");
+			return false;
+		}
+		CharacterRoomPresenceRecorder.StartTracking();
+		if (startUtc < CharacterRoomPresenceRecorder.TrackingFloorUtc)
+		{
+			actor.OutputHandler.Send($"Room attendance is only known from {CharacterRoomPresenceRecorder.TrackingFloorUtc.ToString("u", CultureInfo.InvariantCulture)} UTC. Choose a window starting after that time.");
+			return false;
+		}
+		SetAudienceRoomWindow(roomId, startUtc, endUtc, attendanceMode);
+		actor.OutputHandler.Send($"This template will {mode} characters who were in {Gameworld.Rooms.Get(roomId).HowSeen(actor)} between {startUtc.ToString("u", CultureInfo.InvariantCulture)} and {endUtc.ToString("u", CultureInfo.InvariantCulture)} UTC.");
+		return true;
+    }
+
+    private bool BuildingCommandPreview(ICharacter actor)
+    {
+        if (!IsTemplate)
+        {
+            actor.OutputHandler.Send("Select a template to preview its recipients.");
+            return false;
+        }
+        actor.OutputHandler.Send(DescribeRecipients(actor, PreviewRecipients()));
+        return true;
+    }
+
+    private string DescribeRecipients(ICharacter actor, IReadOnlyList<(long CharacterId, string Name, bool Eligible, string Reason)> recipients)
+    {
+        var lines = new StringBuilder();
+        lines.AppendLine($"Recipients for {Name.ColourName()}. {recipients.Count(x => x.Eligible).ToString("N0", actor)} eligible.");
+        if (AudienceRoomId is {} roomId)
+            lines.AppendLine($"Room #{roomId.ToString("N0", actor)}, {AudienceRoomStartUtc:u} to {AudienceRoomEndUtc:u} (UTC).");
+        lines.Append(StringUtilities.GetTextTable(recipients.Select(x => new List<string>
+            { x.CharacterId.ToString("N0", actor), x.Name, x.Reason }), new List<string> { "Id", "Name", "Eligibility" }, actor, Telnet.Green));
+        return lines.ToString();
     }
 
     private bool BuildingCommandCharacter(ICharacter actor, StringStack command)
@@ -663,6 +1187,12 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
         if (IsFinished)
         {
             actor.OutputHandler.Send("You can't reassign finished scripted events.");
+            return false;
+        }
+
+        if (HasProgress)
+        {
+            actor.OutputHandler.Send("You cannot reassign a scripted event after a character has answered any part of it.");
             return false;
         }
 
@@ -692,15 +1222,11 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
             }
         }
 
-        if (target.Status.In(Accounts.CharacterStatus.Suspended, Accounts.CharacterStatus.Deceased))
+        if (!TryAssign(target, out _, out var failure))
         {
-            actor.OutputHandler.Send("You can't assign scripted events to suspended or deceased characters.");
+            actor.OutputHandler.Send(failure);
             return false;
         }
-
-        _character = target;
-        _characterId = CharacterInstanceIdentityComparer.IdentityId(target);
-        Changed = true;
         actor.OutputHandler.Send($"This scripted event is now assigned to {target.PersonalName.GetName(MudSharp.Character.Name.NameStyle.FullWithNickname).ColourName()} ({target.HowSeen(actor, flags: PerceiveIgnoreFlags.IgnoreCanSee | PerceiveIgnoreFlags.IgnoreSelf)}).");
         return true;
     }
@@ -741,7 +1267,14 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
                 return false;
             }
 
+            if (HasProgress)
+            {
+                actor.OutputHandler.Send("You cannot unready a scripted event after the character has begun answering it.");
+                return false;
+            }
+
             IsReady = false;
+            Gameworld.Scheduler.Destroy(this);
             Changed = true;
             actor.OutputHandler.Send("This scripted event is no longer ready.");
             return true;
@@ -759,20 +1292,16 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
             return false;
         }
 
-        if (!FreeTextQuestions.Any() && !MultipleChoiceQuestions.Any())
+        if (!ValidateConfiguration(out string configurationError))
         {
-            actor.OutputHandler.Send("You must have at least one question per scripted event.");
-            return false;
-        }
-
-        if (MultipleChoiceQuestions.Any(x => !x.Answers.Any()))
-        {
-            actor.OutputHandler.Send("All multiple choice questions need to have at least one answer.");
+            actor.OutputHandler.Send(configurationError.ColourError());
             return false;
         }
 
         IsReady = true;
         Changed = true;
+        NotifyOnlineRecipient();
+        ScheduleEligibilityNotification();
         actor.OutputHandler.Send("This scripted event is now ready and will be triggered when appropriate.");
         return true;
     }
@@ -785,22 +1314,30 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
             return false;
         }
 
-        if (!DateTime.TryParse(command.SafeRemainingArgument, out DateTime dt))
+        if (!DateUtilities.TryParseDateTimeOrRelative(command.SafeRemainingArgument, actor.Account, true, out DateTime dt))
         {
             actor.OutputHandler.Send("That is not a valid date.");
             return false;
         }
 
         DateTime now = DateTime.UtcNow;
-        dt = dt.ToUniversalTime();
         if (dt < now)
         {
             dt = now;
         }
 
+        DateTime previousDate = EarliestDate;
         EarliestDate = dt;
         Changed = true;
-        actor.OutputHandler.Send($"This scripted event will no fire no earlier than {(dt == now ? "right now".ColourValue() : dt.GetLocalDateString(actor, true).ColourValue())}.");
+        if (IsReady)
+        {
+            ScheduleEligibilityNotification();
+            if (previousDate > now && dt <= now)
+            {
+                NotifyOnlineRecipient();
+            }
+        }
+        actor.OutputHandler.Send($"This scripted event will be available from {(dt == now ? "right now".ColourValue() : dt.GetLocalDateString(actor, true).ColourValue())}.");
         return true;
     }
 
@@ -809,6 +1346,8 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
         if (IsTemplate)
         {
             IsTemplate = false;
+            AssignOnChargen = false;
+            ChargenAssignmentUntilUtc = null;
             Changed = true;
             actor.OutputHandler.Send($"This scripted event is no longer a template.");
             return true;
@@ -816,9 +1355,7 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
 
         if (Character is not null)
         {
-            ScriptedEvent newTemplate = new(this, null);
-            newTemplate.IsTemplate = true;
-            Gameworld.Add(newTemplate);
+            ScriptedEvent newTemplate = CopyEvents([null], true).Single();
             actor.RemoveAllEffects<BuilderEditingEffect<IScriptedEvent>>();
             actor.AddEffect(new BuilderEditingEffect<IScriptedEvent>(actor) { EditingItem = newTemplate });
             actor.OutputHandler.Send($"You create a new scripted event template from the scripted event you were editing, with new ID #{newTemplate.Id.ToString("N0", actor)}. You are now editing the new scripted event.");
@@ -850,10 +1387,29 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
         StringBuilder sb = new();
         sb.AppendLine($"Scripted Event #{Id.ToString("N0", actor)} - {Name}".GetLineWithTitle(actor, Telnet.Cyan, Telnet.BoldWhite));
         sb.AppendLine($"Is Template: {IsTemplate.ToColouredString()}");
+        if (IsTemplate)
+        {
+            sb.AppendLine($"Assign after chargen: {AssignOnChargen.ToColouredString()}");
+            if (ChargenAssignmentUntilUtc is {} cutoff)
+            {
+                var expired = cutoff <= DateTime.UtcNow ? " (expired)".ColourError() : string.Empty;
+                sb.AppendLine($"Assign to characters approved before: {cutoff.GetLocalDateString(actor).ColourValue()}{expired}");
+            }
+        }
         sb.AppendLine($"Ready For Use: {IsReady.ToColouredString()}");
         sb.AppendLine($"Is Finished: {IsFinished.ToColouredString()}");
         sb.AppendLine($"Earliest Date: {EarliestDate.GetLocalDateString(actor, true).ColourValue()}");
         sb.AppendLine($"Character Filter Prog: {CharacterFilterProg?.MXPClickableFunctionName() ?? "None".ColourError()}");
+        sb.AppendLine($"Source Template: {SourceTemplateId?.ToString("N0", actor).ColourValue() ?? "None".ColourError()}");
+        if (AudienceRoomId is { } roomId && AudienceRoomStartUtc is { } startUtc && AudienceRoomEndUtc is { } endUtc)
+        {
+            string mode = AudienceAttendanceMode == 1 ? "Include" : "Exclude";
+            sb.AppendLine($"Room Audience: {mode.ColourValue()} characters in {Gameworld.Rooms.Get(roomId)?.HowSeen(actor) ?? $"room #{roomId:N0}"} from {startUtc.ToString("u", CultureInfo.InvariantCulture)} to {endUtc.ToString("u", CultureInfo.InvariantCulture)} UTC");
+        }
+        else
+        {
+            sb.AppendLine($"Room Audience: {"None".ColourError()}");
+        }
         if (!IsTemplate)
         {
             if (Character is null)
@@ -867,33 +1423,40 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
         }
 
         sb.AppendLine();
-        sb.AppendLine("Multiple Choice Questions".GetLineWithTitle(actor, Telnet.Cyan, Telnet.BoldWhite));
-
-        if (MultipleChoiceQuestions.Any())
+        sb.AppendLine("Question Sequence".GetLineWithTitle(actor, Telnet.Cyan, Telnet.BoldWhite));
+        List<IScriptedEventQuestion> questions = Questions.ToList();
+        for (int questionIndex = 0; questionIndex < questions.Count; questionIndex++)
         {
-            int i = 1;
-            foreach (IScriptedEventMultipleChoiceQuestion question in MultipleChoiceQuestions)
+            IScriptedEventQuestion question = questions[questionIndex];
+            sb.AppendLine();
+            sb.AppendLine($"Question #{(questionIndex + 1).ToString("N0", actor)} ({(question is IScriptedEventMultipleChoiceQuestion ? "multiple choice" : "free text")})".GetLineWithTitle(actor, Telnet.BoldCyan, Telnet.BoldWhite));
+            sb.AppendLine(question.Question.SubstituteANSIColour().Wrap(actor.InnerLineFormatLength));
+
+            if (question is IScriptedEventMultipleChoiceQuestion multipleChoice)
             {
-                sb.AppendLine();
-                sb.AppendLine($"Question #{i++.ToString("N0", actor)}".GetLineWithTitle(actor, Telnet.BoldCyan, Telnet.BoldWhite));
-                sb.AppendLine();
-                sb.AppendLine($"{question.Question.SubstituteANSIColour().Wrap(actor.InnerLineFormatLength)}");
+                if (multipleChoice.ConsequenceState == 1)
+                {
+                    sb.AppendLine();
+                    sb.AppendLine($"CONSEQUENCE NEEDS REVIEW: selected {multipleChoice.ChosenAnswer?.DescriptionBeforeChoice ?? "unknown answer"}. Use scriptedevent set acknowledge {questionIndex + 1} <reason> after reviewing the existing world state.".ColourError());
+                }
+
                 sb.AppendLine();
                 sb.AppendLine(StringUtilities.GetTextTable(
-                    from item in question.Answers
-                    select new List<string>
+                    multipleChoice.Answers.Select((item, answerIndex) => new List<string>
                     {
-                        item.Id.ToString("N0", actor),
+                        (answerIndex + 1).ToString("N0", actor),
                         item.AnswerFilterProg?.MXPClickableFunctionName() ?? "",
                         item.AfterChoiceProg?.MXPClickableFunctionName() ?? "",
+                        DescribeBranch(item, questions, actor),
                         item.DescriptionBeforeChoice,
-                        (question.ChosenAnswer == item).ToColouredString()
-                    },
+                        (multipleChoice.ChosenAnswer == item).ToColouredString()
+                    }),
                     new List<string>
                     {
-                        "Id",
+                        "Answer",
                         "Filter",
                         "Prog",
+                        "Next",
                         "Before Desc",
                         "Chosen?"
                     },
@@ -902,45 +1465,51 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
                     3
                 ));
             }
-        }
-        else
-        {
-            sb.AppendLine();
-            sb.AppendLine("\tNone");
-        }
-        sb.AppendLine();
-        sb.AppendLine("Free Text Questions".GetLineWithTitle(actor, Telnet.Cyan, Telnet.BoldWhite));
-        sb.AppendLine();
-        if (FreeTextQuestions.Any())
-        {
-            int i = 1;
-            foreach (IScriptedEventFreeTextQuestion question in FreeTextQuestions)
+            else if (question is IScriptedEventFreeTextQuestion freeText && !IsTemplate)
             {
                 sb.AppendLine();
-                sb.AppendLine($"Question #{i++.ToString("N0", actor)}".GetLineWithTitle(actor, Telnet.BoldCyan, Telnet.BoldWhite));
-                sb.AppendLine();
-                sb.AppendLine($"{question.Question.SubstituteANSIColour().Wrap(actor.InnerLineFormatLength)}");
-                if (!IsTemplate)
+                if (freeText.IsAnswered)
                 {
+                    sb.AppendLine("Answer");
                     sb.AppendLine();
-                    if (!string.IsNullOrEmpty(question.Answer))
-                    {
-                        sb.AppendLine("Answer");
-                        sb.AppendLine();
-                        sb.AppendLine($"{question.Answer.SubstituteANSIColour().Wrap(actor.InnerLineFormatLength)}");
-                    }
-                    else
-                    {
-                        sb.AppendLine($"Not Yet Answered".ColourCommand());
-                    }
+                    sb.AppendLine(freeText.Answer.SubstituteANSIColour().Wrap(actor.InnerLineFormatLength));
+                }
+                else
+                {
+                    sb.AppendLine("Not Yet Answered".ColourCommand());
                 }
             }
         }
-        else
-        {
-            sb.AppendLine("\tNone");
-        }
         return sb.ToString();
+    }
+
+    private static string DescribeBranch(IScriptedEventMultipleChoiceQuestionAnswer answer,
+        IReadOnlyList<IScriptedEventQuestion> questions, ICharacter actor)
+    {
+        if (answer.EndsEvent)
+        {
+            return "End";
+        }
+
+        IScriptedEventQuestion? target = answer.NextMultipleChoiceQuestionId is long multipleChoiceId
+            ? questions.OfType<IScriptedEventMultipleChoiceQuestion>().FirstOrDefault(x => x.Id == multipleChoiceId)
+            : answer.NextFreeTextQuestionId is long freeTextId
+                ? questions.OfType<IScriptedEventFreeTextQuestion>().FirstOrDefault(x => x.Id == freeTextId)
+                : null;
+        if (target is null)
+        {
+            return answer.NextMultipleChoiceQuestionId.HasValue || answer.NextFreeTextQuestionId.HasValue ? "Invalid target" : "Next";
+        }
+
+        for (int i = 0; i < questions.Count; i++)
+        {
+            if (ReferenceEquals(questions[i], target))
+            {
+                return $"Question #{(i + 1).ToString("N0", actor)}";
+            }
+        }
+
+        return "Invalid target";
     }
 
     public override void Save()
@@ -954,9 +1523,16 @@ internal class ScriptedEvent : SaveableItem, IScriptedEvent
         dbitem.IsReady = IsReady;
         dbitem.IsFinished = IsFinished;
         dbitem.IsTemplate = IsTemplate;
+        dbitem.AssignOnChargen = IsTemplate && AssignOnChargen;
+        dbitem.ChargenAssignmentUntilUtc = dbitem.AssignOnChargen ? ChargenAssignmentUntilUtc : null;
         dbitem.CharacterId = _characterId;
         dbitem.CharacterFilterProgId = CharacterFilterProg?.Id;
         dbitem.EarliestDate = EarliestDate;
+        dbitem.SourceTemplateId = SourceTemplateId;
+        dbitem.AudienceRoomId = AudienceRoomId;
+        dbitem.AudienceRoomStartUtc = AudienceRoomStartUtc;
+        dbitem.AudienceRoomEndUtc = AudienceRoomEndUtc;
+        dbitem.AudienceAttendanceMode = AudienceAttendanceMode;
         Changed = false;
     }
 }

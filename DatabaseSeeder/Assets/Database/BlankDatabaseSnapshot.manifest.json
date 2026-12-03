@@ -1,5 +1,5 @@
 {
   "ProductVersion": "3.11.0.0",
-  "LatestMigrationId": "20261203004536_EconomicSearchNameIndexes",
-  "GeneratedUtc": "2026-12-03T00:52:53.2101283Z"
+  "LatestMigrationId": "20261203024253_ScriptedEventChargenAssignmentCutoff",
+  "GeneratedUtc": "2026-12-03T02:48:43.5332325Z"
 }

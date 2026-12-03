@@ -31,7 +31,7 @@ Remote `master` was refreshed against `4c2f230c1` for the 17 November conflict r
 | F09 — Synchronous callbacks/progs | **Open operational qualification.** | No new callback budget, transaction/interruption policy, load profile or failure campaign was implemented. |
 | F10 — Vehicle recovery assurance | **Open targeted verification.** | Existing runtime and historical native evidence remain; real-provider checkpoint/interruption/reload coverage was not added. |
 | F11 — Electrical grid assurance | **Open targeted verification.** | Demand allocation, producer/consumer membership, load failure and power-loss/reconnection behavior still need the proposed focused checks. |
-| F12 — Joined builder guides | **Partial — navigation improved in PR 870.** | The consolidation baseline indexed 535 design documents, but indexes do not replace the specific joined skill/check/merit, scripted-event, board/helpfile, foraging, mount/stable and hospital guides listed below. |
+| F12 — Joined builder guides | **Partial — navigation improved in PR 870.** | The scripted login event walkthrough was added on 3 December. The other joined guides are tracked below. |
 | F13 — Dynamic flooding | **Documented scope boundary; conditional extension.** | Weather/terrain layers do not provide flood state. No flooding feature is implemented or newly authorised by this status update. |
 | F14 — Reserved Messenger | **Documented reserved feature; no defect established.** | The [computer system guide](../Technology/Computer_System.md) retains the explicit unavailable/reserved boundary. Messenger itself remains unimplemented. |
 | F15 — Combat response matrix | **Open targeted verification.** | No new supported pairing matrix, extension policy or behavioral response tests were added. |
@@ -387,6 +387,8 @@ This design preserves serial world consistency. It also means a sufficiently cos
 ### F12 P2 — Several established systems lack an easy current builder/runtime entry point
 
 **Current status, 16 November 2026:** **Partially addressed by PR 870.** All design documents now have indexed entry points. The joined workflow guides listed below were not created by the naming/consolidation pass.
+
+**3 December 2026 follow-up.** The [scripted login events guide](../Builder%20Guides/Scripted_Login_Events_Builder_Guide.md) covers room witnesses and catch-up audiences, assignment at character approval, assignment and questionnaire previews, mixed questions and branches, in-game entry, resuming, recovery and journaling. The other guide gaps below remain separately tracked.
 
 **Classification: documentation gaps, scoped to what was located.**
 

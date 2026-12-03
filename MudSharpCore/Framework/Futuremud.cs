@@ -2530,6 +2530,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
 
     public void Destroy(ICharacter actor)
     {
+        CharacterRoomPresenceRecorder.End(actor);
 		MudSharp.Form.Material.EnvironmentalExposureService.ForgetExisting(this, actor);
         _actors.Remove(actor);
         if (_characters.Remove(actor))

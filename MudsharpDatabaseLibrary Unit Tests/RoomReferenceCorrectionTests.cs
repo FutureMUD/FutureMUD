@@ -264,6 +264,13 @@ public class RoomReferenceCorrectionTests
 	}
 
 	[TestMethod]
+	public void StaffMapSpan_PreservesExitIdentityWithoutRoomRewriting()
+	{
+		const string xml = "<Effects><Effect><Type>StaffMapSpan</Type><Effect><ExitId>9000</ExitId><ExtraColumns>1</ExtraColumns><ExtraRows>0</ExtraRows></Effect></Effect></Effects>";
+		Assert.AreSame(xml, RoomReferenceXml.Rewrite(xml, false, Map(), "Rooms #1.EffectData"));
+	}
+
+	[TestMethod]
 	public void DelayedLocationHint_PreservesPlayableRoomBodyRangeAndDeadline()
 	{
 		// The remembered room is already a playable ID, even when it collides with a legacy parent ID.

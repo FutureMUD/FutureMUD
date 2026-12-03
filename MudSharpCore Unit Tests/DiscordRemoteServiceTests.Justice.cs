@@ -35,7 +35,7 @@ public partial class DiscordRemoteServiceTests
 		}
 		string Run(string arguments) => f.Service.Process(f.Request("justice.status") with { Arguments = arguments }).Text;
 		StringAssert.Contains(Run("{}"), "/justice status page:2");
-		StringAssert.Contains(Run("""{"page":2}"""), "#7 Council");
+		StringAssert.Contains(Run("""{"page":2}"""), "- `#7` Council");
 		StringAssert.Contains(Run("""{"jurisdiction":"Council"}"""), "share that name");
 		StringAssert.Contains(Run("""{"jurisdiction":"Coun"}"""), "Unknown jurisdiction");
 		StringAssert.Contains(Run("""{"jurisdiction":"#7"}"""), "does not have a courtroom");
@@ -83,13 +83,13 @@ public partial class DiscordRemoteServiceTests
 		StringAssert.Contains(Report(), "does not have any hearings scheduled");
 		local.SetupGet(x => x.Patrols).Returns([patrol]);
 		var report = Report();
-		StringAssert.Contains(report, "Waiting for trial (3)");
+		StringAssert.Contains(report, "**Waiting for trial (3)**");
 		StringAssert.Contains(report, "Ada — in remand");
 		StringAssert.Contains(report, "Beth — on bail");
 		StringAssert.Contains(report, "Cai — at large / bail revoked");
 		Assert.IsFalse(report.Contains("Already Heard") || report.Contains("Elsewhere"));
 		StringAssert.Contains(report, "does not have a judge available");
-		StringAssert.Contains(report, "#12 Morning Bench — Judge, Deployment");
+		StringAssert.Contains(report, "- `#12` **Morning Bench** — Judge, Deployment");
 		judge.SetupGet(x => x.Location).Returns(court.Object);
 		var player = Mock.Of<ICharacter>(x => x.Location == court.Object && x.State == CharacterState.Awake);
 		local.Setup(x => x.GetEnforcementAuthority(player)).Returns(Mock.Of<IEnforcementAuthority>(x => x.CanConvict));
@@ -97,7 +97,7 @@ public partial class DiscordRemoteServiceTests
 		f.World.SetupGet(x => x.Connections).Returns([connection]);
 		report = Report();
 		StringAssert.Contains(report, "NPC judge available in court");
-		StringAssert.Contains(report, "player-held trials in court: 1");
+		StringAssert.Contains(report, "**Connected judges in court:** 1 for player-held trials");
 		court.SetupGet(x => x.Characters).Returns([hearing.Object]);
 		StringAssert.Contains(Report(), "already has a trial being heard");
 		for (var id = 20; id < 24; id++)
@@ -106,7 +106,7 @@ public partial class DiscordRemoteServiceTests
 		}
 		StringAssert.Contains(Report(), "/justice status jurisdiction:7 page:2");
 		var last = f.Service.Process(f.Request("justice.status") with { Arguments = """{"jurisdiction":"7","page":2}""" }).Text;
-		StringAssert.Contains(last, "#23 Defendant 23");
+		StringAssert.Contains(last, "- `#23` Defendant 23");
 		Assert.IsFalse(last.Contains("Morning Bench"));
 
 		Mock<ICharacter> Defendant(long id, string name)

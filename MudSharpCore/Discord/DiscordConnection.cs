@@ -860,7 +860,7 @@ public sealed partial class DiscordConnection : IDiscordConnection
         return width % 2 == 0 ? width - 1 : width;
     }
 
-    private string GenerateMap(IRoom startRoom, IAccount account, int width)
+    internal static string GenerateMap(IRoom startRoom, IAccount account, int width)
     {
         int centre = width / 2;
 
@@ -873,13 +873,24 @@ public sealed partial class DiscordConnection : IDiscordConnection
         bool[,] hasPlayers = new bool[width, width];
         bool[,] hasHostiles = new bool[width, width];
 
-        rooms[centre, centre] = startRoom;
+        SetRoomMarkers(startRoom, centre, centre);
         List<IRoomExit> exits = startRoom.ExitsFor(null, true).ToList();
         Queue<(IRoomExit, int, int)> queue = new();
 
         foreach (IRoomExit exit in exits)
         {
             queue.Enqueue((exit, centre, centre));
+        }
+
+        void SetRoomMarkers(IRoom room, int x, int y)
+        {
+            rooms[x, y] = room;
+            hasShop[x, y] = room.Shop is not null;
+            hasBank[x, y] = startRoom.Gameworld.Banks.Any(bank => bank.BranchLocations.Contains(room));
+            hasAuctionHouse[x, y] = startRoom.Gameworld.AuctionHouses.Any(auction => auction.AuctionHouseRoom == room);
+            hasPlayers[x, y] = room.Characters.Any(character => character.IsPlayerCharacter);
+            hasHostiles[x, y] = room.Characters.Any(character =>
+                character is INPC npc && !npc.AffectedBy<IPauseAIEffect>() && npc.AIs.Any(ai => ai.CountsAsAggressive));
         }
 
         void AddExitRoom(IRoomExit exitToAdd, int originX, int originY)
@@ -937,7 +948,7 @@ public sealed partial class DiscordConnection : IDiscordConnection
             }
 
             IRoom destinationRoom = exitToAdd.Destination;
-            rooms[originX, originY] = destinationRoom;
+            SetRoomMarkers(destinationRoom, originX, originY);
             foreach (IRoomExit newExit in destinationRoom.ExitsFor(null, true).Except(exitToAdd))
             {
                 switch (newExit.OutboundDirection)
@@ -951,32 +962,6 @@ public sealed partial class DiscordConnection : IDiscordConnection
 
                 queue.Enqueue((newExit, originX, originY));
             }
-
-            if (destinationRoom.Shop is not null)
-            {
-                hasShop[originX, originY] = true;
-            }
-
-            if (startRoom.Gameworld.Banks.Any(x => x.BranchLocations.Contains(destinationRoom)))
-            {
-                hasBank[originX, originY] = true;
-            }
-
-            if (startRoom.Gameworld.AuctionHouses.Any(x => x.AuctionHouseRoom == destinationRoom))
-            {
-                hasAuctionHouse[originX, originY] = true;
-            }
-
-            if (destinationRoom.Characters.Any(x => x.IsPlayerCharacter))
-            {
-                hasPlayers[originX, originY] = true;
-            }
-
-            if (destinationRoom.Characters.Any(x =>
-                        x is INPC npc && !npc.AffectedBy<IPauseAIEffect>() && npc.AIs.Any(y => y.CountsAsAggressive)))
-            {
-                hasHostiles[originX, originY] = true;
-            }
         }
 
         while (queue.Count > 0)
@@ -985,8 +970,7 @@ public sealed partial class DiscordConnection : IDiscordConnection
             AddExitRoom(exit, x, y);
         }
 
-        hasPlayers[centre, centre] = true;
-
+        // This viewer supplies render preferences and exit context without entering the room.
         DummyPerceiver viewer = new(location: startRoom) { Account = account };
         return StringUtilities.DrawMap(viewer, width, width, rooms, hasNonCompass, hasCartesianClashes, hasBank, hasShop,
                 hasAuctionHouse, hasPlayers, hasHostiles);

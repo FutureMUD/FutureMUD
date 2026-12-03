@@ -309,7 +309,7 @@ internal sealed partial class DiscordRemoteService
 			             x.TagLine.Contains(query, StringComparison.OrdinalIgnoreCase)))
 			.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
 			.Take(DiscordReportLimit)
-			.Select(x => $"• {x.Name} — {x.TagLine}")
+			.Select(x => $"- {ReportHeading(x.Name)} — {ReportText(x.TagLine)}")
 			.ToList();
 		return matches.Count == 0 ? "No public help matched that search." : string.Join(Environment.NewLine, matches);
 	}
@@ -333,11 +333,11 @@ internal sealed partial class DiscordRemoteService
 			.ToList();
 		if (rooms.Count == 0) { return "No visible landmarks on this page."; }
 		var lines = rooms.Take(pageSize)
-			.Select(room => $"#{room.Id}  {ReportLabel(room.PublicLandmarkDescription(nameOnly: true))}")
+			.Select(room => $"- `#{room.Id}` {ReportText(ReportLabel(room.PublicLandmarkDescription(nameOnly: true)))}")
 			.ToList();
 		if (rooms.Count > pageSize)
 		{
-			lines.Add($"Continue with /game landmarks after:{rooms[pageSize - 1].Id}.");
+			lines.Add($"\nContinue with `/game landmarks after:{rooms[pageSize - 1].Id}`.");
 		}
 		return string.Join(Environment.NewLine, lines);
 	}
@@ -351,16 +351,18 @@ internal sealed partial class DiscordRemoteService
 			return "No visible landmark with that ID.";
 		}
 		var builder = new StringBuilder()
-			.AppendLine($"#{room.Id}  {room.PublicLandmarkDescription(nameOnly: true)}")
+			.AppendLine(ReportHeading($"#{room.Id} {room.PublicLandmarkDescription(nameOnly: true)}"))
+			.AppendLine()
 			.AppendLine(room.PublicLandmarkDescription(nameOnly: false))
-			.AppendLine($"Terrain: {room.CurrentOverlay.Terrain.Name}")
-			.AppendLine($"Meeting place: {(landmark.IsMeetingPlace ? "yes" : "no")}")
-			.AppendLine($"Safe quit: {(room.SafeQuit ? "yes" : "no")}");
+			.AppendLine()
+			.AppendLine(ReportField("Terrain", room.CurrentOverlay.Terrain.Name))
+			.AppendLine(ReportField("Meeting place", landmark.IsMeetingPlace ? "yes" : "no"))
+			.AppendLine(ReportField("Safe quit", room.SafeQuit ? "yes" : "no"));
 		foreach (var (progId, text) in landmark.LandmarkDescriptionTexts)
 		{
 			if (staff || LandmarkEffect.AllowsDiscordReader(_world.FutureProgs.Get(progId), [null]))
 			{
-				builder.AppendLine(text.SubstituteANSIColour().RawText());
+				builder.AppendLine().AppendLine(text.SubstituteANSIColour().RawText());
 			}
 		}
 		return builder.ToString().TrimEnd();
@@ -382,7 +384,7 @@ internal sealed partial class DiscordRemoteService
 		}
 
 		return string.Join(Environment.NewLine, calendars.Select(x =>
-			$"{x.FullName}: {x.CurrentDateTime.GetDateTimeString()}"));
+			ReportField(x.FullName, x.CurrentDateTime.GetDateTimeString())));
 	}
 
 	private string PublicCalendar(string calendarName, int? requestedYear)
@@ -402,11 +404,11 @@ internal sealed partial class DiscordRemoteService
 
 		var year = calendar.CreateYear(yearNumber);
 		var builder = new StringBuilder();
-		builder.AppendLine($"{calendar.FullName} — year {yearNumber}");
-		builder.AppendLine($"Weekdays: {string.Join(", ", calendar.Weekdays)}");
+		builder.AppendLine(ReportHeading($"{calendar.FullName} — year {yearNumber}"));
+		builder.AppendLine(ReportField("Weekdays", string.Join(", ", calendar.Weekdays)));
 		foreach (var month in year.Months)
 		{
-			builder.AppendLine($"{month.FullName}: {month.Days} days");
+			builder.AppendLine(ReportField(month.FullName, $"{month.Days} days"));
 		}
 
 		return builder.ToString().TrimEnd();
@@ -427,7 +429,8 @@ internal sealed partial class DiscordRemoteService
 			throw new ArgumentException("That public region has no current weather.");
 		}
 
-		return $"{room.Name}: {controller.DescribeCurrentWeather} Current season: {controller.CurrentSeason?.DisplayName ?? "unknown"}.";
+		return string.Join('\n', ReportHeading(room.Name), controller.DescribeCurrentWeather,
+			ReportField("Current season", controller.CurrentSeason?.DisplayName ?? "unknown"));
 	}
 
 	private string PublicChargenGuide(string topic)
@@ -440,7 +443,7 @@ internal sealed partial class DiscordRemoteService
 
 		if (string.IsNullOrWhiteSpace(topic))
 		{
-			return $"Published topics: {string.Join(", ", guide.Keys.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))}";
+			return ReportField("Published topics", string.Join(", ", guide.Keys.OrderBy(x => x, StringComparer.OrdinalIgnoreCase)));
 		}
 
 		var helpName = ResolvePublishedValue(guide, topic);
@@ -448,7 +451,7 @@ internal sealed partial class DiscordRemoteService
 			x.CanView(null) && x.Name.Equals(helpName, StringComparison.OrdinalIgnoreCase));
 		return help is null
 			? "That character creation topic is not published."
-			: $"{help.Name}{Environment.NewLine}{help.TagLine}{Environment.NewLine}{Environment.NewLine}{help.PublicText}";
+			: $"{ReportHeading(help.Name)}\n{help.TagLine}\n\n{help.PublicText}";
 	}
 
 	private Dictionary<string, string> ReadPublishedMap(string key)
@@ -499,7 +502,7 @@ internal sealed partial class DiscordRemoteService
 			return rows.Count == 0
 				? "Your account has no recorded chargen-resource balances."
 				: string.Join(Environment.NewLine, rows.Select(x =>
-					$"{x.Name}: {x.Amount.ToString("N2", CultureInfo.InvariantCulture)} (last award {x.LastAwardDate:u})"));
+					ReportField(x.Name, $"{x.Amount.ToString("N2", CultureInfo.InvariantCulture)} (last award {x.LastAwardDate:u})")));
 		}
 	}
 
@@ -521,7 +524,7 @@ internal sealed partial class DiscordRemoteService
 			return rows.Count == 0
 				? "Your account has no character applications."
 				: string.Join(Environment.NewLine, rows.Select(x =>
-					$"#{x.Id} — {x.Name} — {((ChargenState)x.Status).DescribeEnum()} — {(x.SubmitTime.HasValue ? x.SubmitTime.Value.ToString("u", CultureInfo.InvariantCulture) : "not submitted")}"));
+					$"- {ReportHeading($"#{x.Id} {x.Name}")} — {((ChargenState)x.Status).DescribeEnum()} — {(x.SubmitTime.HasValue ? x.SubmitTime.Value.ToString("u", CultureInfo.InvariantCulture) : "not submitted")}"));
 		}
 	}
 
@@ -557,7 +560,7 @@ internal sealed partial class DiscordRemoteService
 			var choices = storyboard?.GetDiscordOptions(chargen)?.Take(100).ToList();
 			if (choices is { Count: > 0 })
 			{
-				return $"Application #{draft.Id}: eligible choices for {stage.DescribeEnum()} (up to 100 shown)." +
+				return ReportHeading($"Application #{draft.Id} — {stage.DescribeEnum()} choices") + " (up to 100 shown)" +
 				       Environment.NewLine + string.Join(Environment.NewLine, choices.Select((x, i) => $"{i + 1}. {x}"));
 			}
 
@@ -579,7 +582,7 @@ internal sealed partial class DiscordRemoteService
 			return rows.Count == 0
 				? "There are no submitted applications."
 				: string.Join(Environment.NewLine, rows.Select(x =>
-					$"#{x.Id} — {x.Name} ({x.AccountName}) — {(x.SubmitTime.HasValue ? x.SubmitTime.Value.ToString("u", CultureInfo.InvariantCulture) : "unknown submission time")} — minimum {(x.MinimumApprovalAuthority is { } level ? ((PermissionLevel)level).DescribeEnum() : "unspecified")}"));
+					$"- {ReportHeading($"#{x.Id} {x.Name}")} ({ReportText(x.AccountName)}) — {(x.SubmitTime.HasValue ? x.SubmitTime.Value.ToString("u", CultureInfo.InvariantCulture) : "unknown submission time")} — minimum {(x.MinimumApprovalAuthority is { } level ? ((PermissionLevel)level).DescribeEnum() : "unspecified")}"));
 		}
 	}
 
@@ -605,7 +608,7 @@ internal sealed partial class DiscordRemoteService
 			return rows.Count == 0
 				? "No accounts matched."
 				: string.Join(Environment.NewLine, rows.Select(x =>
-					$"#{x.Id} — {x.Name} — last login {(x.LastLoginTime?.ToString("u", CultureInfo.InvariantCulture) ?? "never")}"));
+					$"- {ReportHeading($"#{x.Id} {x.Name}")} — last login {x.LastLoginTime?.ToString("u", CultureInfo.InvariantCulture) ?? "never"}"));
 		}
 	}
 
@@ -628,17 +631,19 @@ internal sealed partial class DiscordRemoteService
 			return rows.Count == 0
 				? "There are no staff notes for that account."
 				: string.Join(Environment.NewLine + Environment.NewLine,
-				rows.Select(x => $"{x.Subject} — {x.Author ?? "(unknown author)"} — {x.TimeStamp:u}{Environment.NewLine}{x.Text}"));
+				rows.Select(x => $"{ReportHeading(x.Subject)} — {ReportText(x.Author ?? "(unknown author)")} — {x.TimeStamp:u}{Environment.NewLine}{x.Text}"));
 		}
 	}
 
 	private string ConnectedUsers()
 	{
-		return string.Join(Environment.NewLine, _world.Connections
+		var users = _world.Connections
 			.Where(x => x.State == ConnectionState.Open)
 			.OrderBy(x => x.ControlPuppet?.Account?.Name)
 			.Take(DiscordReportLimit)
-			.Select(x => $"{x.ControlPuppet?.Account?.Name ?? "(no account)"} — {x.State}"));
+			.Select(x => $"- {ReportHeading(x.ControlPuppet?.Account?.Name ?? "(no account)")} — {x.State}")
+			.ToList();
+		return users.Count == 0 ? "There are no open connections." : string.Join('\n', users);
 	}
 
 	private string PerformanceReport()
@@ -653,7 +658,7 @@ internal sealed partial class DiscordRemoteService
 			builder.AppendLine("This gameworld does not provide runtime performance diagnostics.");
 		}
 		_world.HeartbeatManager.AppendPerformanceReport(builder);
-		return builder.ToString().TrimEnd();
+		return ReportCode(builder.ToString());
 	}
 
 	private string RuntimeCensus()
@@ -670,7 +675,7 @@ internal sealed partial class DiscordRemoteService
 		builder.AppendLine($"Main schedules: {_world.Scheduler.ScheduleCount}");
 		builder.AppendLine($"Effect schedules: {_world.EffectScheduler.ScheduleCount}");
 		_world.HeartbeatManager.AppendPerformanceReport(builder);
-		return builder.ToString().TrimEnd();
+		return ReportCode(builder.ToString());
 	}
 
 	private string ResourceAudit(string resource)
@@ -699,7 +704,7 @@ internal sealed partial class DiscordRemoteService
 			return rows.Count == 0
 				? "No resource balances matched."
 				: string.Join(Environment.NewLine, rows.Select(x =>
-					$"{x.Name}: {x.Total.ToString("N2", CultureInfo.InvariantCulture)} across {x.Accounts} accounts; latest recorded award {(x.LastAward?.ToString("u", CultureInfo.InvariantCulture) ?? "never")}"));
+					ReportField(x.Name, $"{x.Total.ToString("N2", CultureInfo.InvariantCulture)} across {x.Accounts} accounts; latest recorded award {x.LastAward?.ToString("u", CultureInfo.InvariantCulture) ?? "never"}")));
 		}
 	}
 
@@ -707,7 +712,7 @@ internal sealed partial class DiscordRemoteService
 	{
 		if (string.IsNullOrWhiteSpace(setting) || string.IsNullOrWhiteSpace(value))
 		{
-			return $"Maintenance restrictions: {_world.MaintenanceMode.DescribeEnum()}";
+			return ReportField("Maintenance restrictions", _world.MaintenanceMode.DescribeEnum());
 		}
 
 		if (!bool.TryParse(value, out var enabled))
@@ -729,7 +734,7 @@ internal sealed partial class DiscordRemoteService
 			"accountlogin" => enabled ? "Account login has been put into maintenance mode." : "Account login maintenance restrictions have been lifted.",
 			_ => enabled ? "Character creation has been put into maintenance mode." : "Character creation maintenance restrictions have been lifted."
 		}, true);
-		return $"Maintenance restrictions: {_world.MaintenanceMode.DescribeEnum()}";
+		return ReportField("Maintenance restrictions", _world.MaintenanceMode.DescribeEnum());
 	}
 
 	private string EconomySummary(long? zoneId)
@@ -746,31 +751,42 @@ internal sealed partial class DiscordRemoteService
 		var trend = service.GetTrends(EconomyHoldingMetric.BroadMoneySupply, null, zoneId, count: 2);
 		var supplyDirection = trend.Count < 2 ? "insufficient history" : trend[0].GlobalBaseValue > trend[1].GlobalBaseValue ? "rising" : trend[0].GlobalBaseValue < trend[1].GlobalBaseValue ? "falling" : "flat";
 		return string.Join(Environment.NewLine,
-			"Economy summary (global-base values)",
-			$"Broad liquid supply: {EconomyDisplayValue(currency, liquid)}",
-			$"PC-controlled wealth including property: {EconomyDisplayValue(currency, pcWealth)}",
-			$"Bank reserve coverage: {(deposits > 0 ? reserves / deposits : 1M):P1}",
-			$"Last 24h exchange: {EconomyDisplayValue(currency, volume.ExchangeGlobalBaseValue)}",
-			$"Last 24h movement: {EconomyDisplayValue(currency, volume.MovementGlobalBaseValue)}",
-			$"Supply trend: {supplyDirection}",
-			$"PC-accessible jobs: {employment.Openings.Count(x => x.AcceptsPcs)}",
-			$"NPC workers employed/free: {employment.EmployedNpcs}/{employment.FreeNpcs}",
-			$"Last 24h PC income: {EconomyDisplayValue(currency, volume.PcIncome.Values.Sum())}",
-			$"Activity coverage starts: {service.ActivityCoverageStartUtc?.ToString("u", CultureInfo.InvariantCulture) ?? "no events recorded"}",
-			$"Active risks: {service.GetRisks(holdings, zoneId).Count}");
+			ReportHeading("Economy summary (global-base values)"),
+			"",
+			ReportField("Broad liquid supply", EconomyDisplayValue(currency, liquid)),
+			ReportField("PC-controlled wealth including property", EconomyDisplayValue(currency, pcWealth)),
+			ReportField("Bank reserve coverage", $"{(deposits > 0 ? reserves / deposits : 1M):P1}"),
+			ReportField("Supply trend", supplyDirection),
+			ReportField("Active risks", $"{service.GetRisks(holdings, zoneId).Count}"),
+			"",
+			ReportHeading("Activity in the last 24 hours"),
+			ReportField("Exchange", EconomyDisplayValue(currency, volume.ExchangeGlobalBaseValue)),
+			ReportField("Movement", EconomyDisplayValue(currency, volume.MovementGlobalBaseValue)),
+			ReportField("PC income", EconomyDisplayValue(currency, volume.PcIncome.Values.Sum())),
+			ReportField("Activity coverage starts", service.ActivityCoverageStartUtc?.ToString("u", CultureInfo.InvariantCulture) ?? "no events recorded"),
+			"",
+			ReportHeading("Employment"),
+			ReportField("PC-accessible jobs", $"{employment.Openings.Count(x => x.AcceptsPcs)}"),
+			ReportField("NPC workers employed / free", $"{employment.EmployedNpcs} / {employment.FreeNpcs}"));
 	}
 
 	private string EconomyMoney(long? zoneId, long? currencyId)
 	{
 		var holdings = _world.EconomyAnalytics.GetCurrentHoldings(zoneId, currencyId);
 		var displayCurrency = _world.EconomyAnalytics.GlobalDisplayCurrency;
-		return holdings
+		var rows = holdings
 			.GroupBy(x => new { x.CurrencyId, x.Metric, x.ControlBucket })
 			.OrderBy(x => x.Key.CurrencyId).ThenBy(x => x.Key.Metric).ThenBy(x => x.Key.ControlBucket)
-			.Select(x => $"{_world.Currencies.Get(x.Key.CurrencyId)?.Name ?? x.Key.CurrencyId.ToString(CultureInfo.InvariantCulture)} | {x.Key.Metric.DescribeEnum()} | {x.Key.ControlBucket.DescribeEnum()} | {x.Sum(y => y.Amount):N2} native | {EconomyDisplayValue(displayCurrency, x.Sum(y => y.GlobalBaseValue))} | {x.Count()} records")
-			.DefaultIfEmpty("No current holdings matched.")
 			.Take(DiscordReportLimit)
-			.Aggregate(new StringBuilder(), (builder, line) => builder.AppendLine(line)).ToString().TrimEnd();
+			.Select(x => new[]
+			{
+				_world.Currencies.Get(x.Key.CurrencyId)?.Name ?? x.Key.CurrencyId.ToString(CultureInfo.InvariantCulture),
+				x.Key.Metric.DescribeEnum(), x.Key.ControlBucket.DescribeEnum(), $"{x.Sum(y => y.Amount):N2}",
+				EconomyDisplayValue(displayCurrency, x.Sum(y => y.GlobalBaseValue)), $"{x.Count()}"
+			})
+			.ToList();
+		return rows.Count == 0 ? "No current holdings matched." :
+			ReportTable(rows, ["Currency", "Holding", "Control", "Native amount", "Global value", "Records"]);
 	}
 
 	private string EconomyHoldings(long? zoneId, long? currencyId)
@@ -779,9 +795,15 @@ internal sealed partial class DiscordRemoteService
 		var holdings = _world.EconomyAnalytics.GetCurrentHoldings(zoneId, currencyId)
 			.OrderByDescending(x => x.GlobalBaseValue)
 			.Take(DiscordReportLimit)
-			.Select(x => $"{_world.Currencies.Get(x.CurrencyId)?.Name ?? x.CurrencyId.ToString(CultureInfo.InvariantCulture)} | {x.Metric.DescribeEnum()} | {x.ControlBucket.DescribeEnum()} | {x.Amount:N2} native | {EconomyDisplayValue(displayCurrency, x.GlobalBaseValue)} | {x.Description ?? "(no custody detail)"}")
 			.ToList();
-		return holdings.Count == 0 ? "No current holdings matched." : string.Join(Environment.NewLine, holdings);
+		return holdings.Count == 0 ? "No current holdings matched." : string.Join("\n\n", holdings.Select(x =>
+		{
+			var nativeCurrency = _world.Currencies.Get(x.CurrencyId)?.Name ?? x.CurrencyId.ToString(CultureInfo.InvariantCulture);
+			return $"{ReportHeading(x.Metric.DescribeEnum())} · {x.ControlBucket.DescribeEnum()}\n" +
+			       ReportField("Native amount", $"{x.Amount:N2} {nativeCurrency}") + " · " +
+			       ReportField("Global value", EconomyDisplayValue(displayCurrency, x.GlobalBaseValue)) + "\n" +
+			       ReportField("Custody", x.Description ?? "(no custody detail)");
+		}));
 	}
 
 	private string EconomyVolume(string window, long? zoneId, long? currencyId, long? periodId)
@@ -794,11 +816,11 @@ internal sealed partial class DiscordRemoteService
 		var result = _world.EconomyAnalytics.GetVolume(queryWindow, zoneId, currencyId, periodId);
 		var displayCurrency = _world.EconomyAnalytics.GlobalDisplayCurrency;
 		return string.Join(Environment.NewLine,
-			$"Coverage starts: {result.CoverageStartUtc:u}",
-			$"Window: {result.WindowStartUtc:u} to {result.WindowEndUtc:u}",
-			$"Exchange: {EconomyDisplayValue(displayCurrency, result.ExchangeGlobalBaseValue)}",
-			$"Gross movement: {EconomyDisplayValue(displayCurrency, result.MovementGlobalBaseValue)}",
-			$"Events: {result.EventCount:N0}");
+			ReportField("Coverage starts", $"{result.CoverageStartUtc:u}"),
+			ReportField("Window", $"{result.WindowStartUtc:u} to {result.WindowEndUtc:u}"),
+			ReportField("Exchange", EconomyDisplayValue(displayCurrency, result.ExchangeGlobalBaseValue)),
+			ReportField("Gross movement", EconomyDisplayValue(displayCurrency, result.MovementGlobalBaseValue)),
+			ReportField("Events", $"{result.EventCount:N0}"));
 	}
 
 	private string EconomyIncome(string window, long? zoneId, long? currencyId, long? periodId)
@@ -812,23 +834,25 @@ internal sealed partial class DiscordRemoteService
 		var displayCurrency = _world.EconomyAnalytics.GlobalDisplayCurrency;
 		return string.Join(Environment.NewLine,
 			"Settled income to ordinary PCs; no historical backfill is implied.",
-			$"Coverage starts: {result.CoverageStartUtc:u}",
-			$"Jobs: {EconomyDisplayValue(displayCurrency, result.PcIncome.Where(x => x.Key.Activity == EconomicActivityType.Wage).Sum(x => x.Value))}",
-			$"Projects: {EconomyDisplayValue(displayCurrency, result.PcIncome.Where(x => x.Key.Activity == EconomicActivityType.ProjectPayment).Sum(x => x.Value))}",
-			$"Clan paydays: {EconomyDisplayValue(displayCurrency, result.PcIncome.Where(x => x.Key.Activity == EconomicActivityType.ClanPayment).Sum(x => x.Value))}",
-			$"Total: {EconomyDisplayValue(displayCurrency, result.PcIncome.Values.Sum())}");
+			"",
+			ReportField("Coverage starts", $"{result.CoverageStartUtc:u}"),
+			ReportField("Jobs", EconomyDisplayValue(displayCurrency, result.PcIncome.Where(x => x.Key.Activity == EconomicActivityType.Wage).Sum(x => x.Value))),
+			ReportField("Projects", EconomyDisplayValue(displayCurrency, result.PcIncome.Where(x => x.Key.Activity == EconomicActivityType.ProjectPayment).Sum(x => x.Value))),
+			ReportField("Clan paydays", EconomyDisplayValue(displayCurrency, result.PcIncome.Where(x => x.Key.Activity == EconomicActivityType.ClanPayment).Sum(x => x.Value))),
+			ReportField("Total", EconomyDisplayValue(displayCurrency, result.PcIncome.Values.Sum())));
 	}
 
 	private string EconomyEmployment(long? zoneId)
 	{
 		var market = _world.EconomyAnalytics.GetEmploymentMarket(zoneId);
 		return string.Join(Environment.NewLine,
-			$"NPC workers employed/free: {market.EmployedNpcs:N0}/{market.FreeNpcs:N0}",
-			$"Openings: {market.Openings.Count:N0}; PC-accessible: {market.Openings.Count(x => x.AcceptsPcs):N0}",
-			$"Hosts with vacancies: {market.Hosts.Count(x => x.VacantPostings > 0):N0}",
-			"Employment roles:",
+			ReportField("NPC workers employed / free", $"{market.EmployedNpcs:N0} / {market.FreeNpcs:N0}"),
+			ReportField("Openings", $"{market.Openings.Count:N0} ({market.Openings.Count(x => x.AcceptsPcs):N0} PC-accessible)"),
+			ReportField("Hosts with vacancies", $"{market.Hosts.Count(x => x.VacantPostings > 0):N0}"),
+			"",
+			ReportHeading("Employment roles"),
 			string.Join(Environment.NewLine, market.Roles.OrderBy(x => x.Name).Take(DiscordReportLimit)
-				.Select(x => $"{x.Name}: {x.EmployedNpcs} workers, {x.VacantPostings} postings, {x.VacantPositions} positions")));
+				.Select(x => $"- {ReportField(x.Name, $"{x.EmployedNpcs} workers, {x.VacantPostings} postings, {x.VacantPositions} positions")}")));
 	}
 
 	private string EconomyTrends(string metric, string classification, long? zoneId, long? currencyId, int? count)
@@ -846,8 +870,12 @@ internal sealed partial class DiscordRemoteService
 		var displayCurrency = _world.EconomyAnalytics.GlobalDisplayCurrency;
 		return points.Count == 0
 			? "No historical economy snapshots match."
-			: string.Join(Environment.NewLine, points.Select(x =>
-				$"#{x.SnapshotId} {x.RealDateTimeUtc:u} zone={x.EconomicZoneId?.ToString(CultureInfo.InvariantCulture) ?? "all"} period={x.FinancialPeriodId?.ToString(CultureInfo.InvariantCulture) ?? "none"} value={FormatEconomyTrendValue(parsedMetric, x.GlobalBaseValue, displayCurrency)}"));
+			: ReportTable(points.Select(x => new[]
+			{
+				$"#{x.SnapshotId}", $"{x.RealDateTimeUtc:u}", x.EconomicZoneId?.ToString(CultureInfo.InvariantCulture) ?? "all",
+				x.FinancialPeriodId?.ToString(CultureInfo.InvariantCulture) ?? "none",
+				FormatEconomyTrendValue(parsedMetric, x.GlobalBaseValue, displayCurrency)
+			}), ["Snapshot", "Captured (UTC)", "Zone", "Period", "Value"]);
 	}
 
 	internal static string FormatEconomyTrendValue(EconomyHoldingMetric? metric, decimal value,
@@ -878,7 +906,7 @@ internal sealed partial class DiscordRemoteService
 		return top.Count == 0 ? "No PC-controlled custody records matched." :
 			"Grouped by controller; shared control can represent the same household more than once." +
 			Environment.NewLine + string.Join(Environment.NewLine, top.Select((x, i) =>
-				$"{i + 1}. {x.ControllerType ?? "unknown"} #{x.ControllerId?.ToString(CultureInfo.InvariantCulture) ?? "unknown"} ({x.ControlBucket.DescribeEnum()}): {EconomyDisplayValue(displayCurrency, x.Value)}"));
+				$"{i + 1}. {ReportField($"{x.ControllerType ?? "unknown"} #{x.ControllerId?.ToString(CultureInfo.InvariantCulture) ?? "unknown"} ({x.ControlBucket.DescribeEnum()})", EconomyDisplayValue(displayCurrency, x.Value))}"));
 	}
 
 	private string EconomyRisks(long? zoneId)
@@ -887,20 +915,20 @@ internal sealed partial class DiscordRemoteService
 		var displayCurrency = _world.EconomyAnalytics.GlobalDisplayCurrency;
 		return risks.Count == 0 ? "No economy risks are currently reported." :
 			string.Join(Environment.NewLine, risks.Select(x =>
-				$"{x.Code}: {x.Description}" + (x.GlobalBaseValue.HasValue ? $" ({EconomyDisplayValue(displayCurrency, x.GlobalBaseValue.Value)})" : string.Empty)));
+				$"- {ReportField(x.Code, x.Description + (x.GlobalBaseValue.HasValue ? $" ({EconomyDisplayValue(displayCurrency, x.GlobalBaseValue.Value)})" : string.Empty))}"));
 	}
 
 	private string EconomySnapshotStatus()
 	{
 		var service = _world.EconomyAnalytics;
 		return string.Join(Environment.NewLine,
-			$"Snapshots enabled: {service.SnapshotsEnabled}",
-			$"Interval: {service.SnapshotInterval}",
-			$"Rollover snapshots: {service.RolloverSnapshotsEnabled}",
-			$"Last snapshot: {service.LastSnapshotUtc?.ToString("u", CultureInfo.InvariantCulture) ?? "never"}",
-			$"Next periodic snapshot: {service.NextPeriodicSnapshotUtc?.ToString("u", CultureInfo.InvariantCulture) ?? "not scheduled"}",
-			$"Activity coverage: {service.ActivityCoverageStartUtc?.ToString("u", CultureInfo.InvariantCulture) ?? "not established"}",
-			$"Display currency: {service.GlobalDisplayCurrency.Name}");
+			ReportField("Snapshots enabled", service.SnapshotsEnabled ? "Yes" : "No"),
+			ReportField("Interval", service.SnapshotInterval.ToString()),
+			ReportField("Rollover snapshots", service.RolloverSnapshotsEnabled ? "Yes" : "No"),
+			ReportField("Last snapshot", service.LastSnapshotUtc?.ToString("u", CultureInfo.InvariantCulture) ?? "never"),
+			ReportField("Next periodic snapshot", service.NextPeriodicSnapshotUtc?.ToString("u", CultureInfo.InvariantCulture) ?? "not scheduled"),
+			ReportField("Activity coverage", service.ActivityCoverageStartUtc?.ToString("u", CultureInfo.InvariantCulture) ?? "not established"),
+			ReportField("Display currency", service.GlobalDisplayCurrency.Name));
 	}
 
 	private string EconomySnapshot(long? zoneId)
@@ -1008,4 +1036,34 @@ internal sealed partial class DiscordRemoteService
 		var text = label.RawText().ReplaceLineEndings(" ");
 		return text.Length <= 64 ? text : text[..(char.IsHighSurrogate(text[62]) ? 62 : 63)] + "…";
 	}
+
+	private static string ReportHeading(string text) => $"**{ReportText(text.ReplaceLineEndings(" "))}**";
+
+	private static string ReportField(string label, string? value) =>
+		$"**{ReportText(label.ReplaceLineEndings(" "))}:** {ReportText(value)}";
+
+	private static string ReportText(string? text)
+	{
+		if (string.IsNullOrEmpty(text))
+		{
+			return string.Empty;
+		}
+		var result = new StringBuilder(text.Length);
+		foreach (var character in text.RawText())
+		{
+			if (character is '\\' or '`' or '*' or '_' or '~' or '|' or '[' or ']' or '<' or '>')
+			{
+				result.Append('\\');
+			}
+			result.Append(character);
+		}
+		return result.ToString();
+	}
+
+	private static string ReportCode(string text) =>
+		"```\n" + text.RawText().Replace("```", "``\u200b`", StringComparison.Ordinal).TrimEnd() + "\n```";
+
+	private static string ReportTable(IEnumerable<IEnumerable<string>> rows, string[] headings) =>
+		ReportCode(StringUtilities.GetTextTable(rows.Select(row => row.Select(cell => cell.ReplaceLineEndings(" "))),
+			headings, 120, bColourTable: false));
 }

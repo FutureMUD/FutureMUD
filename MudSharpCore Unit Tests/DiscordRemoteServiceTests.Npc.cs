@@ -24,7 +24,7 @@ public partial class DiscordRemoteServiceTests
 		f.World.SetupGet(x => x.NPCs).Returns(npcs);
 		f.World.SetupGet(x => x.GroupAIs).Returns(groups);
 		var empty = f.Service.Process(f.Request("npc.overview")).Text;
-		StringAssert.Contains(empty, "Active NPCs: 0");
+		StringAssert.Contains(empty, "**Active NPCs:** 0");
 		StringAssert.Contains(empty, "Active group controllers (0)");
 
 		var first = Npc(1, "Wanderer", "Aggressor", "Wanderer");
@@ -37,10 +37,12 @@ public partial class DiscordRemoteServiceTests
 			g.GroupAIType.Name == "Herd" && g.GroupMembers == new[] { groupOnly }));
 		var overview = f.Service.Process(f.Request("npc.overview"));
 		Assert.AreEqual("completed", overview.Status);
-		StringAssert.Contains(overview.Text, "Active NPCs: 3 | No individual AI assigned: 1 | Individual AI assignments: 4");
+		StringAssert.Contains(overview.Text, "**Active NPCs:** 3");
+		StringAssert.Contains(overview.Text, "**No individual AI assigned:** 1");
+		StringAssert.Contains(overview.Text, "**Individual AI assignments:** 4");
 		StringAssert.Contains(overview.Text, "Wanderer — 2 / 3");
 		StringAssert.Contains(overview.Text, "Aggressor — 1 / 1");
-		StringAssert.Contains(overview.Text, "#42 North Herd — Herd, members: 1");
+		StringAssert.Contains(overview.Text, "- `#42` North Herd — Herd · **Members:** 1");
 		StringAssert.Contains(overview.Text, "/npc group id:");
 		var secondBody = Npc(1, "Wanderer");
 		Mock.Get(secondBody).SetupGet(x => x.InstanceId).Returns(21);
@@ -51,7 +53,9 @@ public partial class DiscordRemoteServiceTests
 			(ICharacterInstance)first, (ICharacterInstance)secondBody, (ICharacterInstance)dormant
 		]);
 		var expanded = f.Service.Process(f.Request("npc.overview")).Text;
-		StringAssert.Contains(expanded, "Active NPCs: 4 | No individual AI assigned: 1 | Individual AI assignments: 5");
+		StringAssert.Contains(expanded, "**Active NPCs:** 4");
+		StringAssert.Contains(expanded, "**No individual AI assigned:** 1");
+		StringAssert.Contains(expanded, "**Individual AI assignments:** 5");
 		StringAssert.Contains(expanded, "Wanderer — 3 / 4");
 		Assert.IsFalse(expanded.Contains("Unused"));
 		for (var id = 4; id <= 10; id++) { npcs.Add(Npc(id, $"Other{id}")); }
@@ -95,14 +99,14 @@ public partial class DiscordRemoteServiceTests
 		f.World.SetupGet(x => x.NPCs).Returns(new All<ICharacter>());
 		f.World.SetupGet(x => x.GroupAIs).Returns(groups);
 		var second = f.Service.Process(f.Request("npc.overview") with { Arguments = """{"page":2}""" }).Text;
-		StringAssert.Contains(second, "#9 Winter Pack — Pack, members: 9");
+		StringAssert.Contains(second, "- `#9` Winter Pack — Pack · **Members:** 9");
 		string Roster(string arguments) => f.Service.Process(f.Request("npc.group") with { Arguments = arguments }).Text;
 		var firstPage = Roster("""{"id":9}""");
-		StringAssert.Contains(firstPage, "#11:1 Wolf 1 — Adult");
+		StringAssert.Contains(firstPage, "- `#11:1` Wolf 1 — Adult");
 		StringAssert.Contains(firstPage, "/npc group id:9 page:2");
 		Assert.IsFalse(firstPage.Contains("Wolf 9"));
 		var last = Roster("""{"id":9,"page":2}""");
-		StringAssert.Contains(last, "#11:9 Wolf 9 — Leader");
+		StringAssert.Contains(last, "- `#11:9` Wolf 9 — Leader");
 		Assert.IsFalse(last.Contains("Wolf 1"));
 		StringAssert.Contains(Roster("""{"id":1}"""), "Members (0)");
 		StringAssert.Contains(Roster("""{"id":12}"""), "Unknown group controller");

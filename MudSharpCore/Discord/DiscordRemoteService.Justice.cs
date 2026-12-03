@@ -21,12 +21,13 @@ internal sealed partial class DiscordRemoteService
 			var jurisdictions = _world.LegalAuthorities.OrderBy(x => x.Id).ToList();
 			var start = ReportPageStart(page, jurisdictions.Count, JusticePageSize);
 			if (jurisdictions.Count == 0) { return "No jurisdictions are configured."; }
-			var list = new StringBuilder("Select a jurisdiction with /justice status jurisdiction:<ID or exact name>.\n");
+			var list = new StringBuilder("**Jurisdictions**\n");
 			foreach (var entry in jurisdictions.Skip(start).Take(JusticePageSize))
 			{
-				list.AppendLine($"#{entry.Id} {ReportLabel(entry.Name)}");
+				list.AppendLine($"- `#{entry.Id}` {ReportText(ReportLabel(entry.Name))}");
 			}
-			if (jurisdictions.Count - start > JusticePageSize) { list.AppendLine($"Continue with /justice status page:{page + 1}"); }
+			list.AppendLine().AppendLine("Select a jurisdiction with `/justice status jurisdiction:<ID or exact name>`.");
+			if (jurisdictions.Count - start > JusticePageSize) { list.AppendLine($"Continue with `/justice status page:{page + 1}`."); }
 			return list.ToString().TrimEnd();
 		}
 
@@ -56,10 +57,12 @@ internal sealed partial class DiscordRemoteService
 			.ToList();
 		var patrols = jurisdiction.Patrols.OrderBy(x => x.Id).ToList();
 		var offset = ReportPageStart(page, Math.Max(waiting.Count, patrols.Count), JusticePageSize);
-		var report = new StringBuilder($"Justice status — {ReportLabel(jurisdiction.Name)} (#{jurisdiction.Id})\n");
-		report.AppendLine(jurisdiction.TrialRequestBlocker() is { } blocker
-			? $"NPC hearing unavailable — this jurisdiction {blocker}."
-			: "NPC judge available in court.");
+		var report = new StringBuilder()
+			.AppendLine(ReportHeading($"Justice status — {ReportLabel(jurisdiction.Name)} (#{jurisdiction.Id})"))
+			.AppendLine()
+			.AppendLine(ReportField("NPC hearing", jurisdiction.TrialRequestBlocker() is { } blocker
+				? $"Unavailable — this jurisdiction {blocker}."
+				: "NPC judge available in court."));
 		if (jurisdiction.CourtLocation is { } court)
 		{
 			var playerJudges = _world.Connections.Where(x => x.State == ConnectionState.Open)
@@ -68,24 +71,25 @@ internal sealed partial class DiscordRemoteService
 				.Where(x => x.Location == court && x.State.IsAble())
 				.Count(actor => _world.LegalAuthorities.FirstOrDefault(a => a.CourtLocation == court &&
 					a.HasJudgementAuthority(actor)) == jurisdiction);
-			report.AppendLine($"Connected judges for player-held trials in court: {playerJudges}. Eligibility depends on the defendant.");
+			report.AppendLine(ReportField("Connected judges in court", $"{playerJudges} for player-held trials. Eligibility depends on the defendant."));
 		}
-		report.AppendLine($"Waiting for trial ({waiting.Count})");
+		report.AppendLine().AppendLine(ReportHeading($"Waiting for trial ({waiting.Count})"));
 		foreach (var (defendantId, defendant) in waiting.Skip(offset).Take(JusticePageSize))
 		{
 			var status = defendant!.AffectedBy<OnBail>(jurisdiction) ? "on bail" :
 				jurisdiction.IsInRemandRoom(defendant) ? "in remand" : "at large / bail revoked";
-			report.AppendLine($"#{defendantId} {ReportLabel(defendant.PersonalName.GetName(NameStyle.FullName))} — {status}");
+			report.AppendLine($"- `#{defendantId}` {ReportText(ReportLabel(defendant.PersonalName.GetName(NameStyle.FullName)))} — {status}");
 		}
-		report.AppendLine($"Active patrols ({patrols.Count})");
+		report.AppendLine().AppendLine(ReportHeading($"Active patrols ({patrols.Count})"));
 		foreach (var patrol in patrols.Skip(offset).Take(JusticePageSize))
 		{
 			var phase = patrol.PatrolPhase == PatrolPhase.Preperation ? "Preparation" : patrol.PatrolPhase.DescribeEnum();
-			report.AppendLine($"#{patrol.Id} {ReportLabel(patrol.PatrolRoute.Name)} — {ReportLabel(patrol.PatrolStrategy.Name)}, {phase}, members: {patrol.PatrolMembers.Count()}");
+			report.AppendLine($"- `#{patrol.Id}` {ReportHeading(ReportLabel(patrol.PatrolRoute.Name))} — " +
+				$"{ReportText(ReportLabel(patrol.PatrolStrategy.Name))}, {phase} · {ReportField("Members", $"{patrol.PatrolMembers.Count()}")}");
 		}
 		if (Math.Max(waiting.Count, patrols.Count) - offset > JusticePageSize)
 		{
-			report.AppendLine($"Continue with /justice status jurisdiction:{jurisdiction.Id} page:{page + 1}");
+			report.AppendLine().AppendLine($"Continue with `/justice status jurisdiction:{jurisdiction.Id} page:{page + 1}`.");
 		}
 		return report.ToString().TrimEnd();
 	}

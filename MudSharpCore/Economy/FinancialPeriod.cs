@@ -37,7 +37,7 @@ public class FinancialPeriod : LateInitialisingItem, IFinancialPeriod
     public DateTime FinancialPeriodStart { get; }
     public DateTime FinancialPeriodEnd { get; set; }
     public MudDateTime FinancialPeriodStartMUD { get; }
-    public MudDateTime FinancialPeriodEndMUD { get; }
+    public MudDateTime FinancialPeriodEndMUD { get; set; }
 
     public int CompareTo(IFinancialPeriod other)
     {

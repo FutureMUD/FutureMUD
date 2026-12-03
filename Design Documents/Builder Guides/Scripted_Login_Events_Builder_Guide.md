@@ -57,6 +57,10 @@ On the **News of the Harbour Chain** template, use `sevent set chargen on` to gi
 
 For an introduction everyone should receive, enable chargen on a completed template with no audience restrictions. A due event appears at first login. A future-dated event waits for its configured earliest time. `sevent show` displays the setting. `sevent set chargen off` stops future assignments. Existing characters can receive the same template through `sevent set autoassign`; turning chargen on by itself only affects future approvals. Cloned templates start with chargen assignment off.
 
+If the harbour chain comes down on 10 December at 18:00 in your account’s time zone, use `sevent set chargen on until 2026-12-10 18:00`. A character approved at 17:59 receives the catch-up and can finish it on a later login. A character approved at 18:00 or afterwards skips it, even if they submitted their application earlier. Staff can still assign the template manually.
+
+For a two-week campaign, use `sevent set chargen on until 14 days`. The deadline is fixed when you enter the command. `sevent show` displays the cutoff in your time zone and marks it expired once it passes. Use plain `sevent set chargen on` to return to open-ended assignment.
+
 ## Take the event as a player
 
 A player in the world receives a short notice when a ready event is assigned. They can keep playing. For a future-dated event, the notice gives its availability time and a player who is still online also receives a notice when it becomes due. At or after the earliest time, `events` lists what they can answer, `events <number>` opens the listed event, and `events id <id>` selects a particular assignment. Due events also appear during login.

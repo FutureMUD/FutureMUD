@@ -757,7 +757,7 @@ public partial class Chargen : FrameworkItem, IChargen
             }
 
             Gameworld.GameStatistics.UpdateApplicationApproved();
-            CommitApproval(dbitem, character);
+            CommitApproval(dbitem, character, timestamp);
 
             EmailHelper.Instance.SendEmail(EmailTemplateTypes.CharacterApplicationApproved, Account.EmailAddress,
                 Account.Name.Proper(), SelectedName.GetName(NameStyle.FullWithNickname).TitleCase(), "System",
@@ -877,16 +877,16 @@ public partial class Chargen : FrameworkItem, IChargen
             }
 
             Gameworld.GameStatistics.UpdateApplicationApproved();
-            CommitApproval(dbitem, newChar);
+            CommitApproval(dbitem, newChar, timestamp);
             newChar.Quit(); //Clean up the newly made character so it doesn't hang around
             return id;
         }
     }
 
-    private void CommitApproval(Models.Chargen application, ICharacter character)
+    private void CommitApproval(Models.Chargen application, ICharacter character, DateTime approvalUtc)
     {
         var templates = Gameworld.ScriptedEvents.OfType<RPG.ScriptedEvents.ScriptedEvent>()
-            .Where(x => x.MatchesNewCharacter(character))
+            .Where(x => x.MatchesNewCharacter(character, approvalUtc))
             .ToList();
         application.Status = (int)ChargenState.Approved;
         if (templates.Count == 0)

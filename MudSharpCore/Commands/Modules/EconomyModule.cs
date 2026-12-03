@@ -1,5 +1,6 @@
 ﻿using Dapper;
 using JetBrains.Annotations;
+using Microsoft.EntityFrameworkCore;
 using MoreLinq.Extensions;
 using MudSharp.Accounts;
 using MudSharp.Body.Position;
@@ -14,6 +15,7 @@ using MudSharp.Construction.Boundary;
 using MudSharp.Database;
 using MudSharp.Economy;
 using MudSharp.Economy.Auctions;
+using MudSharp.Economy.Analytics;
 using MudSharp.Economy.Banking;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
@@ -41,6 +43,7 @@ using MudSharp.Work.Crafts;
 using Org.BouncyCastle.Asn1.Cms;
 using Org.BouncyCastle.Crypto.Parameters;
 using Org.BouncyCastle.Tls.Crypto.Impl.BC;
+using System.Data;
 using System.Resources;
 using System.Security.Cryptography;
 using TimeSpanParserUtil;
@@ -696,7 +699,8 @@ The syntax for editing currencies is as follows:
 
 	#3currency list#0 - lists all of the currencies (see below for filters)
 	#3currency edit <which>#0 - begins editing a currency
-	#3currency edit new <name> <lowest division> <lowest coin>#0 - generates a new coin
+	#3currency new <name> <lowest division> <lowest coin>#0 - creates a currency with its first division and coin
+	#3currency edit new <name> <lowest division> <lowest coin>#0 - also creates a currency and opens it for editing
 	#3currency clone <old> <new>#0 - clones an existing currency to a new one
 	#3currency close#0 - stops editing a currency
 	#3currency show <which>#0 - views information about a currency
@@ -868,7 +872,14 @@ The syntax for editing currencies is as follows:
             return;
         }
 
-        ICurrency currency = actor.Gameworld.Currencies.GetByIdOrName(command.PopSpeech());
+        var selector = command.PopSpeech();
+        if (selector.EqualTo("new") && !command.IsFinished)
+        {
+            CurrencyNew(actor, command);
+            return;
+        }
+
+        ICurrency currency = actor.Gameworld.Currencies.GetByIdOrName(selector);
         if (currency is null)
         {
             actor.OutputHandler.Send("There is no currency like that.");
@@ -2607,8 +2618,6 @@ Additionally, you can use the following shop admin subcommands:
 
         shop.TakeCashFromAllSources(amount, "Paying taxes");
         shop.EconomicZone.PayTaxesForShop(shop, amount);
-        shop.AddTransaction(new TransactionRecord(ShopTransactionType.TaxPayment, shop.Currency, shop,
-            shop.EconomicZone.ZoneForTimePurposes.DateTime(), actor, amount, 0.0M, null));
         actor.OutputHandler.Send(
             $"You pay {shop.Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} in taxes for {shop.Name.TitleCase().ColourName()}. The shop now owes {shop.Currency.Describe(shop.EconomicZone.OutstandingTaxesForShop(shop), CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} in taxes.");
     }
@@ -2709,9 +2718,12 @@ Additionally, you can use the following shop admin subcommands:
             return;
         }
 
-        payment.TakePayment(amount);
+        if (!payment.TryTakePayment(amount))
+        {
+            actor.OutputHandler.Send("Your coins cannot settle that amount exactly.");
+            return;
+        }
         account.PayoffAccount(amount);
-        shop.ExpectedCashBalance += amount;
         shop.AddTransaction(new TransactionRecord(ShopTransactionType.Deposit, shop.Currency, shop,
             actor.Location.DateTime(), actor, amount, 0.0M, null));
         actor.OutputHandler.Handle(new EmoteOutput(new Emote(
@@ -3665,19 +3677,134 @@ Additionally, you can use the following shop admin subcommands:
         sb.AppendLine(
             $"Transaction record for {shop.Name.ColourName()} for financial period {period.FinancialPeriodStartMUD.Date.Display(CalendarDisplayMode.Short).ColourName()} to {period.FinancialPeriodEndMUD.Date.Display(CalendarDisplayMode.Short).ColourName()}:");
         sb.AppendLine();
-        List<ITransactionRecord> records = shop.TransactionRecords.Where(x => period.InPeriod(x.RealDateTime))
-                          .OrderByDescending(x => x.RealDateTime).ToList();
-        sb.AppendLine(
-            $"Total Net for Period: {shop.Currency.Describe(records.Sum(x => x.NetValue), CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
-        sb.AppendLine(
-            $"Total Tax Collected for Period: {shop.Currency.Describe(records.Sum(x => x.Tax), CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
-        FinancialPeriodResult result = shop.EconomicZone.FinancialPeriodResultForShop(shop, period);
-        if (result is not null)
-        {
-            sb.AppendLine($"Gross Revenue for Period: {shop.Currency.Describe(result.GrossRevenue, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
-            sb.AppendLine($"Net Revenue for Period: {shop.Currency.Describe(result.NetRevenue, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
-            sb.AppendLine($"Profit Tax for Period: {shop.Currency.Describe(result.ProfitsTax, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
-        }
+        List<ITransactionRecord> records;
+		List<Models.EconomicStatementRetentionSummary> archivedStatements;
+		var isCurrentPeriod = period == shop.EconomicZone.CurrentFinancialPeriod;
+		using (new FMDB())
+		{
+			using var snapshot = FMDB.Context.Database.IsRelational() && FMDB.Context.Database.CurrentTransaction is null
+				? FMDB.Context.Database.BeginTransaction(IsolationLevel.RepeatableRead) : null;
+			var persistedRecords = FMDB.Context.ShopTransactionRecords.AsNoTracking()
+				.Where(x => x.ShopId == shop.Id && x.RealDateTime >= period.FinancialPeriodStart &&
+				            (isCurrentPeriod ||
+				             x.RealDateTime < period.FinancialPeriodEnd))
+				.OrderByDescending(x => x.RealDateTime)
+				.ThenByDescending(x => x.Id)
+				.ToList()
+				.Select(x => (ITransactionRecord)new TransactionRecord(x, shop, actor.Gameworld));
+			records = persistedRecords
+				.Concat(shop.TransactionRecords.Where(x => x.Id == 0L && period.InPeriod(x.RealDateTime)))
+				.OrderByDescending(x => x.RealDateTime)
+				.ToList();
+			archivedStatements = EconomicStatementRetention.LoadSummaries(FMDB.Context,
+				EconomicStatementSource.Shop, "Shop", shop.Id, null,
+				period.FinancialPeriodStart.AddMonths(-1), period.FinancialPeriodEnd.AddMonths(1), true);
+			snapshot?.Commit();
+		}
+		var summaryWasCapped = archivedStatements.Count > 5000;
+		if (summaryWasCapped)
+		{
+			archivedStatements = archivedStatements.Take(5000).ToList();
+		}
+		var overlappingBuckets = archivedStatements.Where(x =>
+			EconomicStatementRetention.IsStatementBucketOverlappingPeriod((EconomicStatementPeriodType)x.PeriodType,
+				x.PeriodStartUtc, period.FinancialPeriodStart, period.FinancialPeriodEnd)).ToList();
+		var containedStatements = archivedStatements.Where(x =>
+			EconomicStatementRetention.IsStatementBucketWithinPeriod((EconomicStatementPeriodType)x.PeriodType,
+				x.PeriodStartUtc, period.FinancialPeriodStart, period.FinancialPeriodEnd)).ToList();
+		var boundaryIncomplete = overlappingBuckets.Any(x =>
+			!EconomicStatementRetention.IsStatementBucketWithinPeriod((EconomicStatementPeriodType)x.PeriodType,
+				x.PeriodStartUtc, period.FinancialPeriodStart, period.FinancialPeriodEnd));
+		var isIncomplete = summaryWasCapped || boundaryIncomplete;
+		var currencyIds = records.Select(x => x.Currency.Id).Concat(overlappingBuckets.Select(x => x.CurrencyId))
+			.Distinct().ToList();
+		if (currencyIds.Count == 0)
+		{
+			currencyIds.Add(shop.Currency.Id);
+		}
+		if (currencyIds.Count > 1)
+		{
+			sb.AppendLine("Multiple currencies appear in this period; they are reported separately with no conversion.");
+		}
+		if (boundaryIncomplete)
+		{
+			sb.AppendLine("This period overlaps a daily or monthly retained bucket boundary. Its totals are incomplete.");
+		}
+		if (summaryWasCapped)
+		{
+			sb.AppendLine("Retained statement rows exceeded the query limit. Subtotals below are incomplete.");
+		}
+
+		foreach (var currencyId in currencyIds)
+		{
+			var currency = actor.Gameworld.Currencies.Get(currencyId) ?? shop.Currency;
+			var rawForCurrency = records.Where(x => x.Currency.Id == currencyId).ToList();
+			var archivedForCurrency = containedStatements.Where(x => x.CurrencyId == currencyId && x.CategoryKey == "__total").ToList();
+			var netLabel = isIncomplete || !isCurrentPeriod ? "Net from Available Records" : "Total Net for Period";
+			var taxLabel = isIncomplete || !isCurrentPeriod ? "Tax from Available Records" : "Total Tax Collected for Period";
+			sb.AppendLine($"{currency.Name} {netLabel}: {currency.Describe(rawForCurrency.Sum(x => x.NetValue) + archivedForCurrency.Sum(x => x.Credits - x.Debits), CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
+			sb.AppendLine($"{currency.Name} {taxLabel}: {currency.Describe(rawForCurrency.Sum(x => x.Tax) + archivedForCurrency.Sum(x => x.Tax), CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
+		}
+
+		FinancialPeriodResult result = shop.EconomicZone.FinancialPeriodResultForShop(shop, period);
+		if (result is not null && currencyIds.Count == 1)
+		{
+			var periodCurrency = actor.Gameworld.Currencies.Get(currencyIds[0]) ?? shop.Currency;
+			sb.AppendLine($"Gross Revenue for Period: {periodCurrency.Describe(result.GrossRevenue, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
+			sb.AppendLine($"Net Revenue for Period: {periodCurrency.Describe(result.NetRevenue, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
+			sb.AppendLine($"Profit Tax for Period: {periodCurrency.Describe(result.ProfitsTax, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
+		}
+		else if (result is not null)
+		{
+			sb.AppendLine("Stored close results are omitted because the close record does not retain its original currency identity.");
+		}
+
+		var archivedCategorySums = containedStatements
+			.Where(x => x.CategoryKey.StartsWith("shop:type:", StringComparison.Ordinal))
+			.GroupBy(x => new { x.CurrencyId, x.CategoryKey })
+			.Select(group => new
+			{
+				group.Key.CurrencyId,
+				TransactionType = int.TryParse(group.Key.CategoryKey["shop:type:".Length..], out var typeValue) ? typeValue : -1,
+				Credits = group.Sum(x => x.Credits),
+				Debits = group.Sum(x => x.Debits),
+				Tax = group.Sum(x => x.Tax)
+			});
+		var rawCategorySums = records
+			.GroupBy(x => new { CurrencyId = x.Currency.Id, TransactionType = (int)x.TransactionType })
+			.Select(group => new
+			{
+				group.Key.CurrencyId,
+				group.Key.TransactionType,
+				Credits = group.Sum(x => Math.Max(0M, x.NetValue)),
+				Debits = group.Sum(x => Math.Max(0M, -x.NetValue)),
+				Tax = group.Sum(x => x.Tax)
+			});
+		var categorySummaries = archivedCategorySums.Concat(rawCategorySums)
+			.GroupBy(x => new { x.CurrencyId, x.TransactionType })
+			.Select(group =>
+			{
+				var type = group.Key.TransactionType >= 0
+					? ((ShopTransactionType)group.Key.TransactionType).DescribeEnum()
+					: "Unknown";
+				var currency = actor.Gameworld.Currencies.Get(group.Key.CurrencyId) ?? shop.Currency;
+				return new List<string>
+				{
+					currency.Name,
+					type,
+					currency.Describe(group.Sum(x => x.Credits), CurrencyDescriptionPatternType.ShortDecimal),
+					currency.Describe(group.Sum(x => x.Debits), CurrencyDescriptionPatternType.ShortDecimal),
+					currency.Describe(group.Sum(x => x.Tax), CurrencyDescriptionPatternType.ShortDecimal)
+				};
+			}).ToList();
+		if (categorySummaries.Count > 0)
+		{
+			sb.AppendLine();
+			sb.AppendLine("Retained transaction categories");
+			sb.Append(StringUtilities.GetTextTable(categorySummaries,
+				new List<string> { "Currency", "Category", "Credits", "Debits", "Tax" },
+				actor.LineFormatLength, colour: Telnet.Green, unicodeTable: actor.Account.UseUnicode));
+		}
 
         sb.AppendLine();
         sb.AppendLine(StringUtilities.GetTextTable(
@@ -5760,6 +5887,12 @@ Use #3bank tasks actions#0 and #3bank tasks conditions#0 for the full action and
             return;
         }
 
+        if (amount <= 0.0M)
+        {
+            actor.OutputHandler.Send("The deposit amount must be greater than zero.");
+            return;
+        }
+
         Dictionary<ICurrencyPile, Dictionary<ICoin, int>> targetCoins = bank.PrimaryCurrency.FindCurrency(
             actor.Body.HeldItems.SelectNotNull(x => x.GetItemType<ICurrencyPile>()),
             amount);
@@ -5782,6 +5915,8 @@ Use #3bank tasks actions#0 and #3bank tasks conditions#0 for the full action and
         {
             change = coinValue - amount;
         }
+
+        if (!CashPayment.TryPrepareCoins(bank.PrimaryCurrency, change, actor, out var changeCoins)) return;
 
         foreach (KeyValuePair<ICurrencyPile, Dictionary<ICoin, int>> item in targetCoins)
         {
@@ -5807,7 +5942,7 @@ Use #3bank tasks actions#0 and #3bank tasks conditions#0 for the full action and
         {
             IGameItem changeItem =
                 CurrencyGameItemComponentProto.CreateNewCurrencyPile(bank.PrimaryCurrency,
-                    bank.PrimaryCurrency.FindCoinsForAmount(change, out _));
+                    changeCoins);
             if (actor.Body.CanGet(changeItem, 0))
             {
                 actor.Body.Get(changeItem, silent: true);
@@ -5861,13 +5996,19 @@ Use #3bank tasks actions#0 and #3bank tasks conditions#0 for the full action and
         accountTarget = target;
         bankTarget = accountTarget.Bank;
 
+        if (amount <= 0.0M)
+        {
+            actor.OutputHandler.Send("The transfer amount must be greater than zero.");
+            return;
+        }
+
         if (accountTarget == account)
         {
             actor.OutputHandler.Send("You can't transfer money from an account to itself.");
             return;
         }
 
-        (bool success, string error) = account.CanWithdraw(amount, false);
+        (bool success, string error) = account.CanTransfer(amount, bankTarget);
         if (!success)
         {
             actor.OutputHandler.Send(error);
@@ -5877,7 +6018,7 @@ Use #3bank tasks actions#0 and #3bank tasks conditions#0 for the full action and
         decimal targetAmount = amount;
         if (bankTarget.PrimaryCurrency != bank.PrimaryCurrency)
         {
-            if (bankTarget.ExchangeRates[(bank.PrimaryCurrency, bankTarget.PrimaryCurrency)] == 0.0M)
+            if (bankTarget.ExchangeRates[(bank.PrimaryCurrency, bankTarget.PrimaryCurrency)] <= 0.0M)
             {
                 actor.OutputHandler.Send(
                     $"{bankTarget.Name.ColourName()} does not accept transactions in the {bank.PrimaryCurrency.Name.ColourValue()} currency.");
@@ -5887,8 +6028,17 @@ Use #3bank tasks actions#0 and #3bank tasks conditions#0 for the full action and
             targetAmount *= bankTarget.ExchangeRates[(bank.PrimaryCurrency, bankTarget.PrimaryCurrency)];
         }
 
-        account.WithdrawFromTransfer(amount, bankTarget.Code, accountTarget.AccountNumber, ss.SafeRemainingArgument);
-        accountTarget.DepositFromTransfer(targetAmount, bank.Code, account.AccountNumber, ss.SafeRemainingArgument);
+        var settlementGuid = Guid.NewGuid();
+        var settlementId = BitConverter.ToInt64(settlementGuid.ToByteArray(), 0) & long.MaxValue;
+        var correlationReference = $"FX-{settlementId}-{settlementGuid:N}";
+        var settlementReference = $"{(string.IsNullOrWhiteSpace(ss.SafeRemainingArgument) ? "" : $"{ss.SafeRemainingArgument} | ")}{correlationReference}";
+        var sourceBalanceBefore = account.CurrentBalance;
+        var destinationBalanceBefore = accountTarget.CurrentBalance;
+        account.WithdrawFromTransfer(amount, bankTarget.Code, accountTarget.AccountNumber, settlementReference);
+        accountTarget.DepositFromTransfer(targetAmount, bank.Code, account.AccountNumber, settlementReference);
+        var sourceFees = sourceBalanceBefore - account.CurrentBalance - amount;
+        var destinationFees = destinationBalanceBefore + targetAmount - accountTarget.CurrentBalance;
+        var memoForAnalytics = ss.SafeRemainingArgument;
         if (bank != bankTarget)
         {
             bank.CurrencyReserves[bank.PrimaryCurrency] -= amount;
@@ -5902,13 +6052,42 @@ Use #3bank tasks actions#0 and #3bank tasks conditions#0 for the full action and
 			bank.PrimaryCurrency.Id,
 			amount,
 			bank.EconomicZone.Id,
-			account.AccountOwner.Id,
-			account.AccountOwner.FrameworkItemType,
-			accountTarget.AccountOwner.Id,
-			accountTarget.AccountOwner.FrameworkItemType,
-			account.Id,
-			account.FrameworkItemType,
-			ss.SafeRemainingArgument));
+			account.AccountOwnerId,
+			account.AccountOwnerFrameworkItemType,
+			accountTarget.AccountOwnerId,
+			accountTarget.AccountOwnerFrameworkItemType,
+			settlementId,
+			"ForeignExchangeTransfer",
+			$"{correlationReference}; from {bank.PrimaryCurrency.Name} amount {amount}; to {bankTarget.PrimaryCurrency.Name} amount {targetAmount}; rate {(amount == 0M ? 0M : targetAmount / amount)}; memo {memoForAnalytics}"));
+		if (sourceFees > 0M)
+		{
+			actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+				EconomicActivityType.BankTransfer, EconomicVolumeClassification.GeneralTransfer,
+				bank.PrimaryCurrency.Id, sourceFees, bank.EconomicZone.Id,
+				account.AccountOwnerId, account.AccountOwnerFrameworkItemType,
+				bank.Id, bank.FrameworkItemType, settlementId, "ForeignExchangeTransfer",
+				$"{correlationReference}; source transfer and overdraft fees {sourceFees}"));
+		}
+		if (destinationFees > 0M)
+		{
+			actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+				EconomicActivityType.BankTransfer, EconomicVolumeClassification.GeneralTransfer,
+				bankTarget.PrimaryCurrency.Id, destinationFees, bankTarget.EconomicZone.Id,
+				accountTarget.AccountOwnerId, accountTarget.AccountOwnerFrameworkItemType,
+				bankTarget.Id, bankTarget.FrameworkItemType, settlementId, "ForeignExchangeTransfer",
+				$"{correlationReference}; destination transfer fees {destinationFees}"));
+		}
+		if (bank.PrimaryCurrency != bankTarget.PrimaryCurrency)
+		{
+			actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+				EconomicActivityType.ForeignExchangeReceipt,
+				bank.EconomicZone == bankTarget.EconomicZone ? EconomicVolumeClassification.None : EconomicVolumeClassification.GeneralTransfer,
+				bankTarget.PrimaryCurrency.Id, targetAmount, bankTarget.EconomicZone.Id,
+				account.AccountOwnerId, account.AccountOwnerFrameworkItemType,
+				accountTarget.AccountOwnerId, accountTarget.AccountOwnerFrameworkItemType,
+				settlementId, "ForeignExchangeTransfer",
+				$"{correlationReference}; from {bank.PrimaryCurrency.Name} amount {amount}; to {bankTarget.PrimaryCurrency.Name} amount {targetAmount}; rate {(amount == 0M ? 0M : targetAmount / amount)}; memo {memoForAnalytics}"));
+		}
 
         string moneyDescription = bank.PrimaryCurrency.Describe(amount, CurrencyDescriptionPatternType.Short)
                                    .ColourValue();
@@ -5954,6 +6133,8 @@ Use #3bank tasks actions#0 and #3bank tasks conditions#0 for the full action and
             return;
         }
 
+        if (!CashPayment.TryPrepareCoins(bank.PrimaryCurrency, amount, actor, out var payoutCoins)) return;
+
         account.Withdraw(amount);
         bank.CurrencyReserves[bank.PrimaryCurrency] -= amount;
         bank.Changed = true;
@@ -5967,7 +6148,7 @@ Use #3bank tasks actions#0 and #3bank tasks conditions#0 for the full action and
 
         IGameItem currencyItem =
             CurrencyGameItemComponentProto.CreateNewCurrencyPile(bank.PrimaryCurrency,
-                bank.PrimaryCurrency.FindCoinsForAmount(amount, out _));
+                payoutCoins);
         if (actor.Body.CanGet(currencyItem, 0))
         {
             actor.Body.Get(currencyItem, silent: true);
@@ -6807,6 +6988,8 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
             change = coinValue - amount;
         }
 
+        if (!CashPayment.TryPrepareCoins(currency, change, actor, out var changeCoins)) return;
+
         foreach (KeyValuePair<ICurrencyPile, Dictionary<ICoin, int>> coinItem in targetCoins)
         {
             if (!coinItem.Key.RemoveCoins(coinItem.Value.Select(x => Tuple.Create(x.Key, x.Value))))
@@ -6831,7 +7014,7 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
         {
             IGameItem changeItem =
                 CurrencyGameItemComponentProto.CreateNewCurrencyPile(currency,
-                    currency.FindCoinsForAmount(change, out _));
+                    changeCoins);
             if (actor.Body.CanGet(changeItem, 0))
             {
                 actor.Body.Get(changeItem, silent: true);
@@ -6854,6 +7037,8 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
             return;
         }
 
+        if (!CashPayment.TryPrepareCoins(auctionHouse.EconomicZone.Currency, owed, actor, out var payoutCoins)) return;
+
         if (!auctionHouse.ClaimRefund(actor))
         {
             actor.OutputHandler.Send(
@@ -6869,7 +7054,7 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
 
         IGameItem currencyItem =
             CurrencyGameItemComponentProto.CreateNewCurrencyPile(auctionHouse.EconomicZone.Currency,
-                auctionHouse.EconomicZone.Currency.FindCoinsForAmount(owed, out _));
+                payoutCoins);
         if (actor.Body.CanGet(currencyItem, 0))
         {
             actor.Body.Get(currencyItem, silent: true);
@@ -7004,6 +7189,8 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
             change = coinValue - amount;
         }
 
+        if (!CashPayment.TryPrepareCoins(currency, change, actor, out var changeCoins)) return;
+
         foreach (KeyValuePair<ICurrencyPile, Dictionary<ICoin, int>> coinItem in targetCoins)
         {
             if (!coinItem.Key.RemoveCoins(coinItem.Value.Select(x => Tuple.Create(x.Key, x.Value))))
@@ -7029,7 +7216,7 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
         {
             IGameItem changeItem =
                 CurrencyGameItemComponentProto.CreateNewCurrencyPile(currency,
-                    currency.FindCoinsForAmount(change, out _));
+                    changeCoins);
             if (actor.Body.CanGet(changeItem, 0))
             {
                 actor.Body.Get(changeItem, silent: true);
@@ -8063,6 +8250,8 @@ The syntax for this command is as follows:
 
         IEconomicZone payoutZone = specificEstate?.EconomicZone ?? zone;
         decimal total = payouts.Sum(x => x.Amount);
+        if (!CashPayment.TryPrepareCoins(payoutZone.Currency, total, actor, out var payoutCoins)) return;
+
         MudDateTime now = payoutZone.FinancialPeriodReferenceCalendar.CurrentDateTime;
         foreach (IEstatePayout payout in payouts)
         {
@@ -8070,7 +8259,7 @@ The syntax for this command is as follows:
         }
 
         IGameItem currencyItem = CurrencyGameItemComponentProto.CreateNewCurrencyPile(payoutZone.Currency,
-            payoutZone.Currency.FindCoinsForAmount(total, out _));
+            payoutCoins);
         if (actor.Body.CanGet(currencyItem, 0))
         {
             actor.Body.Get(currencyItem, silent: true);
@@ -9438,21 +9627,47 @@ Note: There may be additional properties that can be edited depending on the typ
                 return;
             }
 
+            if (account.AccountStatus != BankAccountStatus.Active)
+            {
+                actor.OutputHandler.Send("You need an active bank account to receive your pay.");
+                return;
+            }
+
             bankAccount = account;
         }
 
         DecimalCounter<ICurrency> owed = new();
         DecimalCounter<ICurrency> paid = new();
+        List<(IEconomicZone Zone, ICurrency Currency, decimal Amount, IActiveJob Job)> salaryWithholdings = new();
         foreach (IActiveJob job in actor.ActiveJobs)
         {
             owed.Add(job.BackpayOwed);
             paid.Add(job.RevenueEarned);
         }
 
+        foreach (IActiveJob job in actor.ActiveJobs)
+        {
+            var zone = job.Listing.EconomicZone;
+            foreach (var payment in job.RevenueEarned.Where(x => x.Value > 0.0M))
+            {
+                if (payment.Key.Id != zone.Currency.Id) continue;
+
+                var withheld = zone.CalculateIncomeTax(actor, IncomeType.SalariesPaid, payment.Value);
+                if (!useBank) withheld = IncomeTaxCalculation.WithholdingForCash(payment.Key, payment.Value, withheld);
+                if (withheld <= 0.0M)
+                {
+                    continue;
+                }
+
+                paid[payment.Key] -= withheld;
+                salaryWithholdings.Add((zone, payment.Key, withheld, job));
+            }
+        }
+
         StringBuilder sb = new();
         if (paid.All(x => x.Value <= 0.0M))
         {
-            sb.AppendLine($"None of your jobs have paid you anything yet.");
+            sb.AppendLine(salaryWithholdings.Count > 0 ? "Your job pay has been fully withheld for salary tax." : "None of your jobs have paid you anything yet.");
         }
         else
         {
@@ -9478,6 +9693,8 @@ Note: There may be additional properties that can be edited depending on the typ
                 foreach (KeyValuePair<ICurrency, decimal> item in paid)
                 {
                     bankAccount.DepositFromTransaction(item.Value, "Deposit from payday");
+                    bankAccount.Bank.CurrencyReserves[item.Key] += item.Value;
+                    bankAccount.Bank.Changed = true;
                 }
 
                 sb.AppendLine(
@@ -9485,12 +9702,18 @@ Note: There may be additional properties that can be edited depending on the typ
             }
             else
             {
+                var payoutCoins = new Dictionary<ICurrency, Dictionary<ICoin, int>>();
+                foreach (var (currency, amount) in paid.Where(x => x.Value > 0M))
+                {
+                    if (!CashPayment.TryPrepareCoins(currency, amount, actor, out var coins)) return;
+                    payoutCoins[currency] = coins;
+                }
                 sb.AppendLine(
                     $"You collect {paid.Select(x => x.Key.Describe(x.Value, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()).ListToString()} in pay from your jobs.");
-                foreach (KeyValuePair<ICurrency, decimal> item in paid)
+                foreach (KeyValuePair<ICurrency, decimal> item in paid.Where(x => x.Value > 0M))
                 {
                     IGameItem pile = CurrencyGameItemComponentProto.CreateNewCurrencyPile(item.Key,
-                        item.Key.FindCoinsForAmount(item.Value, out _));
+                        payoutCoins[item.Key]);
                     if (actor.Body.CanGet(pile, 0))
                     {
                         actor.Body.Get(pile, 0, silent: true);
@@ -9505,6 +9728,13 @@ Note: There may be additional properties that can be edited depending on the typ
                 }
             }
         }
+
+        foreach (var withholding in salaryWithholdings)
+        {
+			withholding.Zone.TryReceiveTaxRevenue(withholding.Currency, withholding.Amount, actor,
+				withholding.Job.Listing.Employer, "SalaryWithholding",
+				$"Salary withholding from job payday {withholding.Job.Id}", $"ActiveJob:{withholding.Job.Id}");
+	        }
 
         foreach (IActiveJob job in actor.ActiveJobs)
         {
@@ -9606,6 +9836,8 @@ Note: There may be additional properties that can be edited depending on the typ
 			account = foundAccount;
 		}
 
+		Dictionary<ICoin, int> payoutCoins = null;
+		if (account is null && !CashPayment.TryPrepareCoins(actor.Currency, amount, actor, out payoutCoins)) return;
 		job.MoneyPaidIn[actor.Currency] -= amount;
 		job.Changed = true;
 		if (account is not null)
@@ -9623,7 +9855,7 @@ Note: There may be additional properties that can be edited depending on the typ
 		VirtualCashLedger.Record(job, actor.Currency, -amount, job.MoneyPaidIn[actor.Currency], actor, actor,
 			"JobCoffer", "Cash", $"Job coffer cash withdrawal from {job.Name}");
 		IGameItem pile = CurrencyGameItemComponentProto.CreateNewCurrencyPile(actor.Currency,
-			actor.Currency.FindCoinsForAmount(amount, out _));
+			payoutCoins);
 		actor.OutputHandler.Send(
 			$"You withdraw {actor.Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} from the coffers of job {job.Name.ColourName()}.");
 		if (actor.Body.CanGet(pile, 0))
@@ -9721,7 +9953,7 @@ Note: There may be additional properties that can be edited depending on the typ
         decimal accessible = payment.AccessibleMoneyForPayment();
         if (accessible >= amount)
         {
-            payment.TakePayment(amount);
+            if (!payment.TryTakePayment(amount)) return;
             job.MoneyPaidIn[actor.Currency] += amount;
             job.Changed = true;
             VirtualCashLedger.Record(job, actor.Currency, amount, job.MoneyPaidIn[actor.Currency], actor, actor,

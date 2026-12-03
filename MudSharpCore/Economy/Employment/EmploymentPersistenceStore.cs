@@ -445,6 +445,8 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 				dbitem.SettledAt = payable.SettledAt?.UtcDateTime;
 				dbitem.ClaimedAt = payable.ClaimedAt?.UtcDateTime;
 				dbitem.SettlementNote = payable.SettlementNote;
+				dbitem.NetAmount = payable.NetAmount.Amount;
+				dbitem.TaxWithheld = payable.TaxWithheld.Amount;
 			}
 
 			Touch(context);
@@ -1257,6 +1259,8 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 			Role = (int)payable.Role,
 			AmountCurrencyId = payable.Amount.Currency.Id,
 			Amount = payable.Amount.Amount,
+			NetAmount = payable.NetAmount.Amount,
+			TaxWithheld = payable.TaxWithheld.Amount,
 			PayCadence = (int)payable.Cadence,
 			PaymentMethodKind = (int)payable.PaymentMethod.MethodKind,
 			PaymentBankAccountId = payable.PaymentMethod.BankAccount?.Id,
@@ -1505,7 +1509,9 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 			(EmploymentPayableStatus)record.Status,
 			ToNullableOffset(record.SettledAt),
 			ToNullableOffset(record.ClaimedAt),
-			record.SettlementNote);
+			record.SettlementNote,
+			record.NetAmount,
+			record.TaxWithheld);
 	}
 
 	private JobRequirementSet ToRequirements(IEnumerable<DbJobRequirement> requirements)

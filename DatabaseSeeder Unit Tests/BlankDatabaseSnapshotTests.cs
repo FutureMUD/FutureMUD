@@ -119,10 +119,7 @@ public class BlankDatabaseSnapshotTests
 	public void CommittedBlankSnapshot_StoresConfirmedManualSentenceOverrides()
 	{
 		var snapshot = File.ReadAllText(BlankDatabaseSnapshotManifest.GetSnapshotPath(GetDatabaseSeederProjectDirectory()));
-		// MySQL dump versions differ in integer display widths and quoting of numeric defaults.
-		var crimes = ReadTableDeclaration(snapshot, "crimes");
-		Assert.IsTrue(Regex.IsMatch(crimes, @"`ManualSentenceMinimumOverride` int(?:\(\d+\))? NOT NULL DEFAULT (?:'0'|0),"),
-			"The crimes table must store the manual sentence override as a non-null integer defaulting to zero.");
+		StringAssert.Matches(ReadTableDeclaration(snapshot, "crimes"), new Regex(@"`ManualSentenceMinimumOverride` int(?:\(11\))? NOT NULL DEFAULT (?:0|'0')(?=,|\s)"));
 	}
 
 	[TestMethod]

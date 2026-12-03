@@ -1,7 +1,9 @@
 ﻿using MudSharp.Construction;
+using MudSharp.Economy;
 using MudSharp.Economy.Currency;
 using MudSharp.FutureProg.Variables;
 using MudSharp.GameItems;
+using MudSharp.PerceptionEngine;
 
 namespace MudSharp.FutureProg.Functions.Currency;
 
@@ -205,7 +207,13 @@ internal class GiveCurrencyFunction : BuiltInFunction
         }
 
         bool exact;
+        var previousValue = targetPile.TotalValue;
         targetPile.AddCoins(currency.FindCoinsForAmount(amount, out exact).Select(x => Tuple.Create(x.Key, x.Value)));
+        EconomicActivityAttribution.RecordCurrencyGiven(_gameworld, currency, previousValue,
+            targetPile.TotalValue, parameter1 is IPerceivable recipient ? recipient.Id : null,
+            parameter1 is IPerceivable ? ((IPerceivable)parameter1).FrameworkItemType : null,
+            EconomicActivityAttribution.ProgId,
+            EconomicActivityAttribution.ResolveEconomicZoneId(_gameworld, parameter1));
 
         Result = new BooleanVariable(true);
         return StatementResult.Normal;

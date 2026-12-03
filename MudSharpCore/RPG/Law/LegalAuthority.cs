@@ -329,7 +329,7 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
 
             _ = CheckPossibleCrime(criminal, CrimeTypes.ViolateBail, null, null, "").Any();
 
-            EndBail(criminal);
+            EndBail(criminal, forfeited: true);
 
             // Notify Discord
             // Notify enforcers
@@ -624,7 +624,7 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
         }
     }
 
-    public void EndBail(ICharacter criminal)
+    public void EndBail(ICharacter criminal, bool forfeited = false)
     {
         criminal.RemoveAllEffects<OnBail>(x => x.LegalAuthority == this, true);
         // Surrender any bail payments
@@ -632,6 +632,14 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
         {
             if (crime.BailPosted)
             {
+				if (forfeited && crime.CalculatedBail > 0M)
+				{
+					Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+						EconomicActivityType.LegalPayment, EconomicVolumeClassification.None,
+						Currency.Id, crime.CalculatedBail, null, criminal.Id, criminal.FrameworkItemType,
+						Id, FrameworkItemType, crime.Id, "Crime",
+						$"Posted bail forfeited for {crime.Name}; liability released by {Name}"));
+				}
                 crime.BailPosted = false;
                 crime.CalculatedBail = 0.0M;
             }
@@ -657,8 +665,13 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
         }
 
         VirtualCashLedger.CreditBankOrVirtual(this, Currency, crime.FineRecorded, criminal, criminal, "Fine",
-            $"Fine paid by {criminal.PersonalName.GetName(NameStyle.FullName)}", BankAccount,
+            $"Fine paid for crime #{crime.Id} by {criminal.PersonalName.GetName(NameStyle.FullName)}", BankAccount,
             crime.TimeOfCrime);
+		Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+			EconomicActivityType.LegalPayment, EconomicVolumeClassification.GeneralTransfer,
+			Currency.Id, crime.FineRecorded, null,
+			criminal.Id, criminal.FrameworkItemType, Id, FrameworkItemType,
+			crime.Id, "Crime", $"Fine paid for {crime.Name} to {Name}"));
 
         crime.FineHasBeenPaid = true;
         _finesOwed[CharacterInstanceIdentityComparer.IdentityId(criminal)] -= crime.FineRecorded;

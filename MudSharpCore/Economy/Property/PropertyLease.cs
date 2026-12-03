@@ -1,5 +1,6 @@
 using MudSharp.Community;
 using MudSharp.Database;
+using MudSharp.Economy;
 using MudSharp.Framework.Save;
 using MudSharp.FutureProg;
 using MudSharp.FutureProg.Variables;
@@ -26,6 +27,7 @@ public class PropertyLease : SaveableItem, IPropertyLease
         _pricePerInterval = dbitem.PricePerInterval;
         _bondPayment = dbitem.BondPayment;
         _bondClaimed = dbitem.BondClaimed;
+        _bondReturned = dbitem.BondReturned;
         _paymentBalance = dbitem.PaymentBalance;
         _leaseStart = MudDateTime.FromStoredStringOrFallback(dbitem.LeaseStart, Gameworld,
             StoredMudDateTimeFallback.CurrentDateTime, "PropertyLease", dbitem.Id, null, "LeaseStart");
@@ -178,6 +180,13 @@ public class PropertyLease : SaveableItem, IPropertyLease
 
         _paymentBalance -= PricePerInterval;
         Changed = true;
+		_property.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+			EconomicActivityType.Rent, EconomicVolumeClassification.AccruedExchange,
+			_property.EconomicZone.Currency.Id, PricePerInterval, _property.EconomicZone.Id,
+			_leaseHolderReference.Id, _leaseHolderReference.FrameworkItemType,
+			_property.Id, _property.FrameworkItemType,
+			Id, "PropertyRentSettlement",
+			$"Earned lease rent for {_property.Name}; lease #{Id}; interval ending {_property.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime}"));
     }
 
     private void DoLeaseEnd(object[] objects)
@@ -187,8 +196,17 @@ public class PropertyLease : SaveableItem, IPropertyLease
         foreach (IPropertyOwner owner in Property.PropertyOwners)
         {
             owner.CreditRevenue(Property.EconomicZone.Currency, _bondClaimed * owner.ShareOfOwnership, null, Property,
-                $"Claimed bond from {Property.Name}",
+                $"Claimed bond from {Property.Name} (PropertyRentSettlement #{Id})",
                 Property.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime);
+			if (_bondClaimed > 0M)
+			{
+				Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+					EconomicActivityType.Property, EconomicVolumeClassification.None,
+					Property.EconomicZone.Currency.Id, _bondClaimed * owner.ShareOfOwnership,
+					Property.EconomicZone.Id, Property.Id, Property.FrameworkItemType,
+					owner.OwnerId, owner.OwnerFrameworkItemType, Id, "PropertyRentSettlement",
+					$"Bond claim distribution to {owner.OwnerFrameworkItemType} #{owner.OwnerId}"));
+			}
         }
 
         _leaseOrder.DoEndOfLease(this);

@@ -79,6 +79,7 @@ public static class DefaultStaticSettings
 			{ "HostedVoicemailMaximumCharactersPerMessage", "8192" },
 			{ "FaxMaximumPendingJobs", "50" },
 			{ "FaxMaximumDocumentReadables", "1024" },
+			{ MudSharp.Economy.Analytics.EconomyRetentionPolicy.Setting, MudSharp.Economy.Analytics.EconomyRetentionPolicy.DefaultSetting },
 			{ "EconomyAnalyticsSnapshotIntervalMinutes", "1440" },
 			{ "EconomyAnalyticsRolloverSnapshotsEnabled", "true" },
 			{ "EconomyAnalyticsGlobalDisplayCurrencyId", "0" },

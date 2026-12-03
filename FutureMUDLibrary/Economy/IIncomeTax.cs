@@ -17,6 +17,8 @@ namespace MudSharp.Economy
 
     public interface IIncomeTax : IEditableItem
     {
+        string MerchantDescription { get; }
+        void Delete();
         bool Applies(ICharacter actor, IncomeType type);
         decimal Rate { get; }
     }

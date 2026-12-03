@@ -788,7 +788,8 @@ public sealed class EmploymentPayable : IEmploymentPayable
 	public EmploymentPayable(long id, Guid correlationId, IEmploymentHost employer, long? contractId, long employeeId,
 		string employeeName, EmploymentRole role, MoneyAmount amount, PayCadence cadence, PaymentMethod paymentMethod,
 		DateTimeOffset payPeriodStart, DateTimeOffset payPeriodEnd, DateTimeOffset dueAt, DateTimeOffset accruedAt,
-		EmploymentPayableStatus status, DateTimeOffset? settledAt, DateTimeOffset? claimedAt, string? settlementNote)
+		EmploymentPayableStatus status, DateTimeOffset? settledAt, DateTimeOffset? claimedAt, string? settlementNote,
+		decimal? netAmount = null, decimal taxWithheld = 0.0M)
 	{
 		Id = id;
 		CorrelationId = correlationId;
@@ -798,6 +799,8 @@ public sealed class EmploymentPayable : IEmploymentPayable
 		EmployeeName = string.IsNullOrWhiteSpace(employeeName) ? $"employee #{employeeId:N0}" : employeeName;
 		Role = role;
 		Amount = amount;
+		NetAmount = new MoneyAmount(amount.Currency, netAmount ?? amount.Amount);
+		TaxWithheld = new MoneyAmount(amount.Currency, taxWithheld);
 		Cadence = cadence;
 		PaymentMethod = paymentMethod;
 		PayPeriodStart = payPeriodStart;
@@ -818,6 +821,8 @@ public sealed class EmploymentPayable : IEmploymentPayable
 	public string EmployeeName { get; }
 	public EmploymentRole Role { get; }
 	public MoneyAmount Amount { get; }
+	public MoneyAmount NetAmount { get; private set; }
+	public MoneyAmount TaxWithheld { get; private set; }
 	public PayCadence Cadence { get; }
 	public PaymentMethod PaymentMethod { get; }
 	public DateTimeOffset PayPeriodStart { get; }
@@ -857,6 +862,12 @@ public sealed class EmploymentPayable : IEmploymentPayable
 	{
 		Status = EmploymentPayableStatus.Claimed;
 		ClaimedAt = claimedAt;
+	}
+
+	public void SetTaxAssessment(decimal netAmount, decimal taxWithheld)
+	{
+		NetAmount = new MoneyAmount(Amount.Currency, netAmount);
+		TaxWithheld = new MoneyAmount(Amount.Currency, taxWithheld);
 	}
 }
 
@@ -1178,10 +1189,25 @@ public sealed class EmploymentPayroll : IEmploymentPayroll
 			return true;
 		}
 
-		if (!TryGiveCash(actor, concrete.Amount, out var cashMessage))
+		var zone = EmploymentClock.EconomicZone(_state.Host);
+		var taxWithheld = zone is null || zone.Currency.Id != concrete.Amount.Currency.Id
+			? 0.0M
+			: zone.CalculateIncomeTax(actor, IncomeType.SalariesPaid, concrete.Amount.Amount);
+		taxWithheld = IncomeTaxCalculation.WithholdingForCash(concrete.Amount.Currency, concrete.Amount.Amount, taxWithheld);
+		var netAmount = concrete.Amount.Amount - taxWithheld;
+		var cashMessage = string.Empty;
+		if (netAmount > 0.0M && !TryGiveCash(actor, new MoneyAmount(concrete.Amount.Currency, netAmount), out cashMessage))
 		{
 			message = cashMessage;
 			return false;
+		}
+
+		concrete.SetTaxAssessment(netAmount, taxWithheld);
+		if (taxWithheld > 0.0M && zone is not null)
+		{
+			zone.TryReceiveTaxRevenue(concrete.Amount.Currency, taxWithheld, actor, concrete.Employer,
+				"SalaryWithholding", $"Salary withholding for payable {concrete.CorrelationId:D}",
+				concrete.CorrelationId.ToString("D"));
 		}
 
 		concrete.MarkClaimed(EmploymentClock.CurrentInstant(_state.Host));
@@ -1189,9 +1215,11 @@ public sealed class EmploymentPayroll : IEmploymentPayroll
 		_state.EmploymentRegister.Record(
 			EmploymentRegisterEntryType.WageClaimed,
 			actor,
-			$"Claimed {DescribeMoney(concrete.Amount)} payable to {concrete.EmployeeName}.",
+			$"Claimed {DescribeMoney(new MoneyAmount(concrete.Amount.Currency, netAmount))} net payable to {concrete.EmployeeName}; {DescribeMoney(new MoneyAmount(concrete.Amount.Currency, taxWithheld))} withheld.",
 			concrete.CorrelationId);
-		message = $"You claim {DescribeMoney(concrete.Amount)} in wages from {concrete.Employer.EmploymentHostName.ColourName()}.";
+		message = netAmount > 0.0M
+			? $"You claim {DescribeMoney(new MoneyAmount(concrete.Amount.Currency, netAmount))} in net wages from {concrete.Employer.EmploymentHostName.ColourName()}."
+			: $"Your gross wage was fully withheld for salary tax from {concrete.Employer.EmploymentHostName.ColourName()}.";
 		if (!string.IsNullOrWhiteSpace(cashMessage))
 		{
 			message += $" {cashMessage}";
@@ -1231,8 +1259,8 @@ public sealed class EmploymentPayroll : IEmploymentPayroll
 
 	private static bool TryGiveCash(ICharacter actor, MoneyAmount amount, out string message)
 	{
-		var coins = amount.Currency.FindCoinsForAmount(amount.Amount, out _);
-		if (!coins.Any())
+		var coins = amount.Currency.FindCoinsForAmount(amount.Amount, out var exact);
+		if (!exact || !coins.Any())
 		{
 			message = "The currency system could not produce a cash pile for that wage amount.";
 			return false;

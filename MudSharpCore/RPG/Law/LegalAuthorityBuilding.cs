@@ -327,7 +327,7 @@ public partial class LegalAuthority
             return false;
         }
 
-        payment.TakePayment(amount);
+        if (!payment.TryTakePayment(amount)) return false;
         VirtualCashLedger.CreditBankOrVirtual(this, Currency, amount, actor, actor, "Cash",
             $"Manual legal authority revenue deposit for {Name}", BankAccount, null);
         actor.OutputHandler.Send(
@@ -344,6 +344,7 @@ public partial class LegalAuthority
             return false;
         }
 
+        if (!CashPayment.TryPrepareCoins(Currency, amount, actor, out var payoutCoins)) return false;
         if (!VirtualCashLedger.Debit(this, Currency, amount, actor, actor, "CashWithdrawal",
                 $"Manual legal authority revenue withdrawal for {Name}", BankAccount, null, out var error))
         {
@@ -352,7 +353,7 @@ public partial class LegalAuthority
         }
 
         IGameItem cash = CurrencyGameItemComponentProto.CreateNewCurrencyPile(Currency,
-            Currency.FindCoinsForAmount(amount, out _));
+            payoutCoins);
         if (actor.Body.CanGet(cash, 0))
         {
             actor.Body.Get(cash, silent: true);
@@ -379,13 +380,14 @@ public partial class LegalAuthority
         }
 
         var entries = VirtualCashLedger.LedgerEntries(this, count).ToList();
-        if (!entries.Any())
+		var summaries = VirtualCashLedger.StatementSummary(this, actor);
+		if (!entries.Any() && string.IsNullOrEmpty(summaries))
         {
             actor.OutputHandler.Send($"{Name.ColourName()} does not have any revenue ledger entries.");
             return false;
         }
 
-        actor.OutputHandler.Send(StringUtilities.GetTextTable(
+		var detailTable = entries.Any() ? StringUtilities.GetTextTable(
             entries.Select(x => new List<string>
             {
                 x.RealDateTime.ToString("g", actor),
@@ -398,7 +400,8 @@ public partial class LegalAuthority
             new List<string> { "When", "Actor", "Amount", "Balance", "Route", "Reason" },
             actor.LineFormatLength,
             colour: Telnet.Green,
-            unicodeTable: actor.Account.UseUnicode));
+			unicodeTable: actor.Account.UseUnicode) : string.Empty;
+		actor.OutputHandler.Send(string.Join("\n\n", new[] { detailTable, summaries }.Where(x => !string.IsNullOrEmpty(x))));
         return true;
     }
 

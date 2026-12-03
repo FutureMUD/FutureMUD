@@ -55,6 +55,57 @@ public partial class DiscordRemoteServiceTests
 	}
 
 	[TestMethod]
+	public void EconomicSearch_CompletesWithCorrelationAndRechecksPermissionBeforeDelivery()
+	{
+		var f = new Fixture();
+		Action<bool, string>? finish = null;
+		string? queuedQuery = null;
+		var service = new DiscordRemoteService(f.World.Object, f.Store, () => f.Now, _ => f.Account.Object,
+			(_, accountId, query, callback) =>
+			{
+				Assert.AreEqual(1L, accountId);
+				queuedQuery = query;
+				finish = callback;
+				return null;
+			});
+		var request = f.Request("economy.search") with
+		{
+			Arguments = "{\"query\":\"character 42 before 200:Shop:1\"}"
+		};
+		DiscordRemoteResponse? delivered = null;
+		Assert.IsNull(service.Process(request, response => delivered = response));
+		Assert.AreEqual("character 42 before 200:Shop:1", queuedQuery);
+		Assert.IsNotNull(finish);
+
+		f.Authority.SetupGet(x => x.Level).Returns(PermissionLevel.Player);
+		finish!(true, "Sensitive search results");
+		Assert.AreEqual(request.RequestId, delivered?.RequestId);
+		Assert.AreEqual("denied", delivered?.Status);
+		Assert.IsFalse(delivered!.Text.Contains("Sensitive search results"));
+	}
+
+	[TestMethod]
+	public void EconomicSearch_PreservesTheCompleteContinuationCursorInItsCorrelatedResult()
+	{
+		var f = new Fixture();
+		Action<bool, string>? finish = null;
+		var service = new DiscordRemoteService(f.World.Object, f.Store, () => f.Now, _ => f.Account.Object,
+			(_, _, _, callback) => { finish = callback; return null; });
+		var request = f.Request("economy.search") with { Arguments = "{\"query\":\"character 42\"}" };
+		DiscordRemoteResponse? delivered = null;
+		Assert.IsNull(service.Process(request, response => delivered = response));
+		const string result = "Economic receipts\nNext page: repeat with before 2030-01-02T03:04:05.0000000Z:Shop:123456789.";
+		finish!(true, result);
+		Assert.AreEqual(request.RequestId, delivered?.RequestId);
+		Assert.AreEqual(result, delivered?.Text);
+		Assert.IsFalse(f.Store.Invocations[request.RequestId.ToString("D")].ResultText.Contains("before 2030-01-02"));
+		var duplicate = service.Process(request, _ => Assert.Fail("Completed result must not be replayed."));
+		Assert.AreEqual("completed", duplicate?.Status);
+		StringAssert.Contains(duplicate!.Text, "Submit a new search");
+		Assert.IsFalse(duplicate.Text.Contains("2030-01-02"));
+	}
+
+	[TestMethod]
 	public void Process_DemotedBetweenPreviewAndConfirmation_DoesNotExecute()
 	{
 		var f = new Fixture();
@@ -76,6 +127,26 @@ public partial class DiscordRemoteServiceTests
 		Assert.AreEqual("completed", f.Service.Process(confirmed).Status);
 		Assert.AreEqual("completed", f.Service.Process(confirmed).Status);
 		f.Prog.Verify(x => x.ExecuteWithStatus(out It.Ref<object>.IsAny, It.IsAny<object[]>()), Times.Once);
+	}
+
+	[TestMethod]
+	public void Process_HookHistoryProvidesResultIdForLookup()
+	{
+		var f = new Fixture();
+		var request = f.Request("hooks.run");
+		var preview = f.Service.Process(request);
+		var run = f.Service.Process(request with { ConfirmationId = preview.ConfirmationId });
+		Assert.AreEqual("completed", run.Status);
+
+		var history = f.Service.Process(f.Request("hooks.history"));
+		StringAssert.Contains(history.Text, $"**Result ID:** `{request.RequestId:D}`");
+		var result = f.Service.Process(f.Request("hooks.result") with
+		{
+			Arguments = $$"""{"invocation":"{{request.RequestId:D}}"}"""
+		});
+		Assert.AreEqual("completed", result.Status);
+		StringAssert.Contains(result.Text, "**Hook status:** completed");
+		StringAssert.Contains(result.Text, "done");
 	}
 
 	[TestMethod]
@@ -140,7 +211,7 @@ public partial class DiscordRemoteServiceTests
 	[TestMethod]
 	public void Policy_AllPlannedOperationsHaveExplicitAuthority()
 	{
-		Assert.AreEqual(54, DiscordRemotePolicy.Operations.Count);
+		Assert.AreEqual(55, DiscordRemotePolicy.Operations.Count);
 		Assert.IsFalse(DiscordRemotePolicy.CanUse("unknown", null));
 		Assert.IsFalse(DiscordRemotePolicy.CanUse("admin.ban", null));
 		Assert.IsTrue(DiscordRemotePolicy.CanUse("game.info", null));
@@ -221,6 +292,41 @@ public partial class DiscordRemoteServiceTests
 	}
 
 	[TestMethod]
+	public void EconomyReports_UseLabelledSummaryAndFixedWidthTable()
+	{
+		var f = new Fixture();
+		var currency = Mock.Of<ICurrency>(x => x.Name == "Dollars" && x.BaseCurrencyToGlobalBaseCurrencyConversion == 1m);
+		var economy = new Mock<IEconomyAnalyticsService>();
+		economy.SetupGet(x => x.GlobalDisplayCurrency).Returns(currency);
+		economy.Setup(x => x.GetCurrentHoldings(null, null)).Returns([]);
+		economy.Setup(x => x.GetRisks(It.IsAny<IReadOnlyList<EconomyHolding>>(), null)).Returns([]);
+		economy.Setup(x => x.GetVolume(EconomyQueryWindowKind.RealDay, null, null, null))
+			.Returns(new EconomyVolumeResult(f.Now, f.Now, f.Now, 0, 0,
+				new Dictionary<EconomicActivityType, decimal>(), new Dictionary<EconomicControlBucket, decimal>(), 0));
+		economy.Setup(x => x.GetEmploymentMarket(null))
+			.Returns(new EconomyEmploymentMarket([], 2, 1, [], [], new Dictionary<string, int>()));
+		economy.Setup(x => x.GetTrends(EconomyHoldingMetric.BroadMoneySupply, null, null, null, 2)).Returns([]);
+		economy.Setup(x => x.GetTrends(null, null, null, null, 30)).Returns([
+			new EconomySnapshotPoint(5, f.Now, null, null, EconomySnapshotReason.Manual, 42m)
+		]);
+		f.World.SetupGet(x => x.EconomyAnalytics).Returns(economy.Object);
+
+		var summary = f.Service.Process(f.Request("economy.summary"));
+		Assert.AreEqual("completed", summary.Status);
+		StringAssert.Contains(summary.Text, "**Economy summary (global-base values)**");
+		StringAssert.Contains(summary.Text, "**Supply trend:** insufficient history");
+		StringAssert.Contains(summary.Text, "**NPC workers employed / free:** 2 / 1");
+
+		var table = f.Service.Process(f.Request("economy.trends"));
+		Assert.AreEqual("completed", table.Status);
+		StringAssert.StartsWith(table.Text, "```\n");
+		StringAssert.Contains(table.Text, "Captured (UTC)");
+		StringAssert.Contains(table.Text, "#5");
+		StringAssert.Contains(table.Text, "Dollars");
+		StringAssert.EndsWith(table.Text, "\n```");
+	}
+
+	[TestMethod]
 	public void StorytellerReports_PageByIdAndRequireCurrentSeniorAdminAuthority()
 	{
 		var f = new Fixture();
@@ -235,7 +341,9 @@ public partial class DiscordRemoteServiceTests
 		var overview = f.Request("storyteller.overview");
 		var first = f.Service.Process(overview);
 		Assert.AreEqual("completed", first.Status);
-		StringAssert.Contains(first.Text, "3 queued, active: attention | 7 requests | 100 input / 20 output tokens | 2 failures");
+		StringAssert.Contains(first.Text, "**Work:** 3 queued, active: attention");
+		StringAssert.Contains(first.Text, "**Requests / failures:** 7 / 2");
+		StringAssert.Contains(first.Text, "**Input / output tokens:** 100 / 20");
 		StringAssert.Contains(first.Text, "after:10");
 		Assert.IsFalse(first.Text.Contains("#11 Keeper"));
 		var next = f.Service.Process(f.Request("storyteller.overview") with { Arguments = """{"after":10}""" });
@@ -244,7 +352,7 @@ public partial class DiscordRemoteServiceTests
 		var selected = storytellers.Get(12)!;
 		Mock.Get(selected).Setup(x => x.DescribeUsage(It.IsAny<IFormatProvider>())).Returns("Recent failures: test");
 		var detail = f.Service.Process(f.Request("storyteller.status") with { Arguments = """{"target":"keeper 12"}""" });
-		StringAssert.Contains(detail.Text, "Recent failures: test");
+		StringAssert.Contains(detail.Text, "```\nRecent failures: test\n```");
 		f.Authority.SetupGet(x => x.Level).Returns(PermissionLevel.Admin);
 		foreach (var op in new[] { "overview", "status", "pause", "resume" })
 		{

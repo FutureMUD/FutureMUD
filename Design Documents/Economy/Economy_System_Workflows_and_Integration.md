@@ -2,7 +2,89 @@
 
 `builderrefs banktype <id|name>` reports loaded accounts using an account type; `builderrefs prog <id|name>` includes concrete bank account closing progs among its stated providers. These partial reports do not enable account-type deletion or replace account/transaction lifecycle checks. Bank/property/auction helper `capabilities` now reports actual supported operations, and helper lists accept page/limit/count/sort/CSV output options. See the [shared builder guide](../Builder%20Guides/Generic_Editable_Item_Builder_Workflows.md).
 
+## Money flows and settlement records
+
+The following traces identify which questions an operator can answer today. The accounting boundary is the completed payment. A quote, a reservation, an assessment, an escrow liability and a completed remittance can all refer to the same coins.
+
+| Payment | Custody and domain evidence | Economic reporting and tax treatment |
+| --- | --- | --- |
+| Physical or virtual shop sale | Customer pays gross, shop records pretax sale and tax, jurisdiction accrues a shop liability. A virtual shopper supplies its trip budget without a persistent customer purse. | Retail consideration counts as exchange. The tax collected at sale and the merchant's later remittance are different movements. The zone's held balance increases on remittance. |
+| Restaurant and hotel | A restaurant tracks order payments, recognition and refunds. A hotel collects rent, security and rental tax, records the guest's claim and remits hotel tax separately. | A refund of recognised restaurant revenue reverses net sales and the allocated tax. Gross turnover for a gross-based shop tax still counts the original sale. Hotel exchange uses the room charge. Deposit and tax movements have separate records. An optional hotel profit policy assesses earned room rent less eligible paid expenses at financial close. |
+| Bank deposit, transfer and withdrawal | A deposit turns coin into a customer claim and backing reserves. A same-bank transfer changes liabilities. An interbank transfer also debits payer reserves and credits receiving reserves at the agreed rate. Fees affect the customer's account. | Bank statements reconcile individual debits, credits and fees. A cross-currency transfer records the two native amounts, applied rate and fees. Copy its ForeignExchangeTransfer reference from the journal to see both legs. Cross-zone reports count each local leg, while world movement counts principal once. |
+| Loans, auctions and estates | A loan separates principal, interest, security and recoveries. Auctions hold bids, settle proceeds and owe refunds. A probate distribution can change ownership without a cash sale. | Loan principal is a balance-sheet transfer. The zone can tax realised lending interest. A successful auction sale and a bidder refund serve different reporting purposes. An inherited house changes wealth without generating sale consideration. |
+| Bail | The cashier fixes and stores the amount posted. A voluntary return creates a refund claim and debits the authority before paying it. A cash denomination problem or empty treasury leaves the saved claim collectible at the prison desk. | The authority’s ledger records receipts and paid refunds. Case and refund references connect the receipt, liability and payout. Forfeiture releases the authority's obligation without bringing new cash into its treasury. |
+| Payroll | Legacy jobs, employment hosts, projects and clan paydays have different funding and claim points. | PC income measures settled or collected job, project and clan pay. An advertised wage or an adjustment to backpay is insufficient. Zones can enable withholding for job salaries and employment-host wages. Independently funded project claims and clan backpay retain their own collection rules. |
+
+### Currency issuance and retirement
+
+Staff can run `economy issuance` to see issued, retired and net amounts for each native currency over the last seven real days. Use `days <1–365>`, `zone "<name>"`, `account <id>` or `prog <id>` to narrow the report. The account identifies the responsible account across its staff characters. The prog identifies the function's immediate caller, including a reward helper invoked by a quest. Stored IDs remain useful when the name changes or the object disappears.
+
+| Operation | Amount and attribution |
+| --- | --- |
+| Staff `loadcurrency` | Face value of the coins created, attributed to the staff account. |
+| Prog `loadcurrency`, `loadcoins`, `givecurrency` | Face value created, attributed to the executing FutureProg. A pile created without a destination may have no economic zone. |
+| Prog `takecurrency` or `deleteitem` | Value taken less change actually returned, or value of currency destroyed with the item. |
+| Staff `purge` or player/staff `junk` | Value of the piles actually destroyed. Junk hooks and confirmations run before destruction is counted. The acting account identifies the junk operation. An accountless character uses its character ID. |
+| Virtual shopper | The completed sale and checkout tax both carry the source flag. The shopper and shop identify the parties. An unspent budget has no effect. |
+
+Adding `details` shows up to 50 saved entries. Repeat the same command with the displayed `before <id>` cursor to continue. `economy journal [zone "<name>"]` also includes ordinary settlements for the last seven real days. Use the reference type and ID printed on a row with `economy settlement <type> <id>` to retrieve the linked entries, including older ones. Transfers between holders, combining coin piles and making change move existing money. A snapshot also contains kinds of money, such as outstanding bank deposits, whose changes need their own explanation.
+
+### Following a settlement
+
+- **Conveyancing.** Follow a sale order or title-transfer reference to its consideration and ownership distributions. The distributions explain how that principal was split. An inheritance without consideration has a zero-value title entry. A lease reference groups signing, prepaid rent, bond, interval charges and repayments over that lease. Applying an advance recognises rent for exchange reporting with no second cash movement.
+- **Justice.** Fines and bail posted identify the crime. A saved refund claim records the authority's obligation until the desk pays it. Forfeiture of bail already held is an informational entry. For a lawyer fee, look up `LegalClient <character-id>` and match the jurisdiction and payment time. Hiring counsel identifies the client even outside a particular crime.
+- **Banking.** A payment of 24 pennies for 48 shells records both quantities at an applied rate of two. The originating and receiving banks retain their own statement amounts and fees. Each port can measure movement in its currency. The receipt is excluded from the world principal count.
+- **Taxes.** The two new policies require explicit creation by a zone builder. Salary withholding splits the employer's gross cost between net pay and the jurisdiction. Hotel profit assessment increases the hotel's outstanding tax at close. A later remittance transfers cash to the jurisdiction. Conveyance duty and taxes on private rental income remain policy options for a future change.
+
+Zone builders can use `incometax add <name> salarywithholding` and `hotelprofittax add <name> hotelnetprofit` in the zone editor. The salary rule starts at zero and applies to job and employment-host payments in the zone currency. Bank settlement keeps the decimal assessment. Cash collection reduces the deduction if the mint cannot deliver the net wage exactly. The payable retains gross, net and withheld amounts. Period totals include withholding receipts. Clan payroll and independent project payables have separate settlement paths.
+
+The hotel rule applies from its saved effective date, initially the scheduled beginning of the next fiscal period. Each property carries a small XML balance of earned room rent, the active stays' recognition watermarks and the last period assessed. A closed stay drops its watermark. Removing the last policy active in the current period clears unassessed earnings and watermarks. Previously assessed tax remains payable. Surrendering a hotel's licence leaves its earned revenue eligible for the closing assessment. A licensed hotel deducts paid supplier expenses recorded by `roomrent expense` during the assessed period. A grouped ledger query totals expenses for the participating hotels. Period close assesses positive profit, and `roomrent taxes` remits it alongside room tax. A default world has neither optional policy.
+
+### Persistence, recovery and capacity
+
+The engine appends to `EconomicActivityRecords` using the established currency, zone, financial period, participant and reference fields. UTC and row ID give detail pages a stable order even when entries share a timestamp. Aggregation and filtering run in MySQL. The game resolves display names only on the page being shown. A saved deployment timestamp identifies the start of issuance coverage. Existing worlds retain their historical activity with its original classifications.
+
+The settlement joins an existing EF transaction when one is active. Rolling it back rolls back its journal entries. Ordinary item operations use the game's deferred save manager. The issuance report reads committed rows, so a recently loaded pile may take a save cycle to appear. An abrupt stop between item persistence and activity persistence can leave an unmatched item or entry. The engine cannot reconstruct that missing history from a balance snapshot. A repeat flush after a successful save does not duplicate rows.
+
+Five warm query runs on a disposable MySQL 8.0 instance gave the following median wall times. The 100,000-row fixture covered about 18 days and the million-row fixture 180 days. Both included a frequently invoked prog. These figures describe the fixture and are useful for comparing index choices on the same data.
+
+| Rows and indexes | Seven-day totals | Busy prog, first page | Busy prog, second page | Selective prog totals |
+| --- | ---: | ---: | ---: | ---: |
+| 100,000, original | 55.81 ms | 1.61 ms | 2.04 ms | 56.90 ms |
+| 1,000,000, original | 32.77 ms | 1.71 ms | 1.87 ms | 27.20 ms |
+| 1,000,000, with reference index | 33.07 ms | 0.66 ms | 0.65 ms | 0.55 ms |
+
+The composite index on reference type, reference ID, UTC and row ID reduced the selective query's estimate from 77,708 candidates to 30. At one million rows the InnoDB table and indexes used about 363 MB combined. The new index accounted for about 46 MB. Two C# runs queued 1,000 events in 3–6 ms and drained the save manager to MySQL in 155–303 ms. Pending rows use a hash set for removal on ID registration. These measurements describe the detailed journal. Summary size depends on the number of active zones, currencies, transaction categories and statement owners per period.
+
+### Administrator transaction investigations
+
+`economy search` reads four books in a single repeatable-read database snapshot. Each typed subject must appear in a recorded role on the receipt. `with` intersects two subjects on that same row. Journal roles include source, destination, reference, zone and financial period. Shop roles include shop, the character supplied to the transaction and merchandise. Virtual cash records owner, actor, counterparty, linked bank account and reference. Bank postings identify their account and, for new postings, the owner at booking. The owner may later change. Joining an old posting to present-day ownership would change its meaning.
+
+The game and the Discord bridge admit at most one search per account and two searches per world. A busy request returns immediately. Accepted searches resolve names and run SQL on private worker connections. The heartbeat only collects finished work. Connections allow three seconds to open and each SQL command allows five seconds. A search still running at the 30-second heartbeat deadline returns a timeout privately. Its slot becomes available when the worker exits. Discord waits up to 45 seconds for the engine reply. Receipt queries use the subject's recorded roles and bounded UTC range. On a 100,000-row MySQL journal, an activity grouping for one character read 100 source and 84 destination index entries, with no reference matches. The database grouped the 184 matching receipts. Equivalent character searches on 100,000 postings per statement book used the bank owner-at-booking index, the shop third-party index and an index merge across recorded virtual-cash roles. The cost of a group still depends on how many receipts the selected subject has.
+
+Name resolution uses nonunique indexes on the character name, account name, clan name and alias, and prog function name. Account and character names can contain up to 4,000 characters. InnoDB indexes their first 191 characters and checks equality against the full value. In a 10,000-clan lookup, MySQL went from reading the entire clan table to finding a single candidate through the name and alias indexes.
+
+A detail page merges bounded per-book queries by UTC timestamp, book and local receipt ID. Its cursor remains usable when the previous page's final receipt has expired. Grouped queries compute counts, absolute recorded amounts and shop tax in the database before applying the display limit. A payment can appear in several books. All groups preserve book and currency, and a counterparty group requires an identifiable opposite party. Archived searches use attributed daily issuance and the owner totals of complete statement buckets. Categories and overall statement rows cannot both contribute to the same sum.
+
+### Automated retention
+
+The engine runs economic history maintenance on its minute heartbeat independently of snapshot collection. Each pass uses a separate database session and a bounded transaction for each of five queues: journal, snapshots, bank statements, shop statements and virtual cash. A locked queue row serialises workers. The transaction saves the summary, removes the source rows and records a successful check together. A rollback leaves the input eligible for retry. Late receipts enter the same summary when they become eligible. A quiet world checks hourly. A world with a backlog processes another batch on subsequent heartbeats. `economy config` shows when each queue was last checked and whether it found work.
+
+The default `EconomyHistoryRetention` setting is `90 2 10`. The first number retains detailed receipts for 90 real days, the second retains daily totals up to two real years from the original event, and the third retains monthly totals up to ten real years. Use `forever` in the third position for permanent monthly totals. Cutoffs use UTC. Only complete months move beyond the daily tier or expire. Changing a horizon affects future work; increasing a horizon cannot reconstruct details already removed.
+
+- Journal totals retain recorded native amounts, recorded global values, event counts and movement classifications. Daily issuance keeps the responsible admin account or FutureProg. Monthly totals drop that attribution. The current fiscal period and live game-calendar windows can keep the daily breakdown they require.
+- Snapshot history retains observed closing, low and high values for each reporting series. A reserve balance is an observation. Movement and income snapshots each cover a trailing window. Historical summaries preserve observed values, without adding overlapping windows. A gap in collection remains a gap. The latest capture and the latest scheduled capture retain their headers for restart scheduling.
+- Bank statements and virtual funds preserve credits, debits and balance boundaries. Shops retain activity categories, net activity and taxes by booking currency. A historical shop ledger includes whole UTC buckets inside the requested fiscal period and identifies partial coverage at the edges. The saved assessed period-close result has a separate lifetime. Rows used by an unclosed financial period stay available to its calculation. Current holdings, loan servicing records, property title and outstanding obligations have their own persistence.
+- Historical bank postings which predate real-time booking stamps have no trustworthy real date. Their retention starts at adoption and their statement identifies their date as unknown. An ordinary statement with a recorded booking time uses that time.
+
+Maintenance reduces retained rows and allows InnoDB to reuse space. The on-disk high-water mark can exceed the size of the active data. No automatic database rebuild runs during gameplay.
+
+The builder-facing worked reconciliation and monitoring commands are in [Economic foundations](../Builder%20Guides/Economic_Foundations_Builder_Guide.md#read-the-ports-economy).
+
 ## Scope
+
+The [Economic foundations builder guide](../Builder%20Guides/Economic_Foundations_Builder_Guide.md) walks through minting coins, writing display patterns, establishing a fiscal jurisdiction and settling a foreign invoice. Both `currency new` and `currency edit new` create a mint. In the economic zone editor, use `salestax add <name> <type>`, `profittax add <name> <type>` or `hoteltax add <name> <type>`. For VAT and flat sales tax the `tag` option exempts merchandise bearing a selected tag.
+
 This document explains how builders and engine contributors work with the current economy system in practice.
 
 It is written for a mixed audience:

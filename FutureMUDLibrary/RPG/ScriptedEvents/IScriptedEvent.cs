@@ -20,6 +20,7 @@ public interface IScriptedEvent : IFrameworkItem, ISaveable, IEditableItem
     bool IsFinished { get; }
     bool IsTemplate { get; }
     bool AssignOnChargen { get; }
+    DateTime? ChargenAssignmentUntilUtc { get; }
     DateTime EarliestDate { get; }
     bool CanEditStructure { get; }
     long? CharacterId { get; }

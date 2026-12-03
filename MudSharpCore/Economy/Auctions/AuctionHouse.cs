@@ -246,6 +246,12 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
             return true;
         }
 
+		bidder.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+			EconomicActivityType.Property, EconomicVolumeClassification.None,
+			property.EconomicZone.Currency.Id, price, property.EconomicZone.Id,
+			owner.OwnerId, owner.OwnerFrameworkItemType, bidder.Id, bidder.FrameworkItemType,
+			property.Id, property.FrameworkItemType,
+			$"Auction sale of {transferShare:P0} of {property.Name}; principal recorded by auction settlement"));
         property.LastSaleValue = price;
         property.DivestOwnership(owner, transferShare / owner.ShareOfOwnership, bidder);
         return true;
@@ -264,7 +270,10 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
             return true;
         }
 
-        return TryPaySellerTarget(item.PayoutTarget ?? item.Seller, sellerProceeds, DescribeLotPlain(item));
+        var settlementDescription = item.Asset is IProperty property
+	        ? $"{DescribeLotPlain(item)} [Property #{property.Id}]"
+	        : DescribeLotPlain(item);
+        return TryPaySellerTarget(item.PayoutTarget ?? item.Seller, sellerProceeds, settlementDescription);
     }
 
     private decimal AuctionFeeFor(decimal salePrice)
@@ -497,7 +506,9 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
                 }
             }
 			var seller = item.PayoutTarget ?? item.Seller;
-			if (paid && winningBid is not null) Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+			var propertySaleRecordedByTitleTransfer = item.Asset is IProperty property &&
+				item.PropertyShare >= 1M && property.PropertyOwners.Count() == 1;
+			if (paid && winningBid is not null && !propertySaleRecordedByTitleTransfer) Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
 				EconomicActivityType.Auction, EconomicVolumeClassification.Exchange,
 				EconomicZone.Currency.Id, winningBid.Bid, EconomicZone.Id,
 				winningBid.BidderId, "Character", CharacterInstanceIdentityComparer.FrameworkItemId(seller),
@@ -952,7 +963,7 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
             return false;
         }
 
-        payment.TakePayment(amount);
+        if (!payment.TryTakePayment(amount)) return false;
         VirtualCashLedger.Credit(this, EconomicZone.Currency, amount, actor, actor, "Cash", "Auction house cash deposit",
             EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime);
         actor.OutputHandler.Send(
@@ -968,6 +979,7 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
             return false;
         }
 
+        if (!CashPayment.TryPrepareCoins(EconomicZone.Currency, amount, actor, out var payoutCoins)) return false;
         if (!VirtualCashLedger.Debit(this, EconomicZone.Currency, amount, actor, actor, "CashWithdrawal",
                 "Auction house cash withdrawal", ProfitsBankAccount,
                 EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime, out var error))
@@ -977,7 +989,7 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
         }
 
         var cash = CurrencyGameItemComponentProto.CreateNewCurrencyPile(EconomicZone.Currency,
-            EconomicZone.Currency.FindCoinsForAmount(amount, out _));
+            payoutCoins);
         if (actor.Body.CanGet(cash, 0))
         {
             actor.Body.Get(cash, silent: true);
@@ -1004,13 +1016,14 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
         }
 
         var entries = VirtualCashLedger.LedgerEntries(this, count);
-        if (!entries.Any())
+		var summaries = VirtualCashLedger.StatementSummary(this, actor);
+		if (!entries.Any() && string.IsNullOrEmpty(summaries))
         {
             actor.OutputHandler.Send($"{Name.ColourName()} does not have any cash ledger entries.");
             return false;
         }
 
-        actor.OutputHandler.Send(StringUtilities.GetTextTable(
+		var detailTable = entries.Any() ? StringUtilities.GetTextTable(
             entries.Select(x => new List<string>
             {
                 x.RealDateTime.ToString("g", actor),
@@ -1023,7 +1036,8 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
             new List<string> { "When", "Actor", "Amount", "Balance", "Route", "Reason" },
             actor.LineFormatLength,
             colour: Telnet.Green,
-            unicodeTable: actor.Account.UseUnicode));
+			unicodeTable: actor.Account.UseUnicode) : string.Empty;
+		actor.OutputHandler.Send(string.Join("\n\n", new[] { detailTable, summaries }.Where(x => !string.IsNullOrEmpty(x))));
         return false;
     }
 

@@ -6,6 +6,8 @@ summary: Configure permanent shops and mobile stalls, apply zone taxes, and choo
 
 # Shops, currencies and banking
 
+To create the currency a shop accepts, set the jurisdiction’s tax rules or establish its bank, start with [Economic foundations](Economic_Foundations_Builder_Guide.md).
+
 An **economic zone** supplies the currency and tax rules for a shop. The zone determines which sales taxes apply to a purchase and at what rates. It also sets any profit taxes assessed on the shop over a financial period. A **merchandise profile** tells a shop what it sells and how to price it. **Stock** is the actual merchandise available for a customer to buy.
 
 Start with an existing zone and review its currency and taxes together. A new currency needs denomination, coin and amount-parsing rules before you can test checkout.

@@ -199,7 +199,7 @@ Once an application is submitted:
 
 The Discord review path also uses the same chargen runtime, rather than a separate export model.
 
-Successful automatic, staff, and external approvals evaluate opted-in scripted event templates against the newly created character. The approval and matching personal copies are committed together before first login. See the [scripted login events guide](../Builder%20Guides/Scripted_Login_Events_Builder_Guide.md#give-new-characters-an-event-after-chargen) for the storyteller commands and a worked example.
+Successful automatic, staff, and external approvals evaluate opted-in scripted event templates against the newly created character. All templates use the same UTC approval timestamp. A template with an assignment cutoff accepts approvals strictly before that instant. The approval and matching personal copies are committed together before first login. Players can finish their copies after the cutoff. See the [scripted login events guide](../Builder%20Guides/Scripted_Login_Events_Builder_Guide.md#give-new-characters-an-event-after-chargen) for the storyteller commands and a worked example.
 
 ## Persistence Notes
 The chargen XML includes:

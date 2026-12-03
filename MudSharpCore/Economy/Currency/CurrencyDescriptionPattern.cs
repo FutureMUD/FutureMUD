@@ -140,35 +140,13 @@ public class CurrencyDescriptionPattern : SaveableItem, ICurrencyDescriptionPatt
 
     public void ReorderElement(ICurrencyDescriptionPatternElement element, int targetIndex)
     {
-        List<ICurrencyDescriptionPatternElement> list = new();
-        int i = 0;
-        foreach (ICurrencyDescriptionPatternElement item in _elements)
+        _elements.Remove(element);
+        _elements.Sort((left, right) => left.Order.CompareTo(right.Order));
+        _elements.Insert(targetIndex, element);
+        for (var i = 0; i < _elements.Count; i++)
         {
-            if (item == element && targetIndex != i)
-            {
-                continue;
-            }
-
-            if (targetIndex == i)
-            {
-                list.Add(element);
-                element.Order = i + 1;
-                i++;
-            }
-
-            list.Add(item);
-            item.Order = i + 1;
-            i++;
+            _elements[i].Order = i + 1;
         }
-
-        if (!list.Contains(element))
-        {
-            list.Add(element);
-            element.Order = i + 2;
-        }
-
-        _elements.Clear();
-        _elements.AddRange(list);
         Changed = true;
     }
 

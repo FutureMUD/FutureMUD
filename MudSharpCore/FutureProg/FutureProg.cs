@@ -8,6 +8,7 @@ using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Database;
 using MudSharp.Effects;
+using MudSharp.Economy;
 using MudSharp.Form.Material;
 using MudSharp.Framework.Save;
 using MudSharp.FutureProg.Compiler;
@@ -680,6 +681,7 @@ public class FutureProg : SaveableItem, IFutureProg
 
 	private object InternalExecute(object[] variables, VariableSpace variableSpace, out bool success)
     {
+		using var attribution = EconomicActivityAttribution.ForProg(Id);
 #if DEBUG
 #else
 		try

@@ -24,13 +24,17 @@ Application decisions and staff messages can be delivered privately when the acc
 
 Slash results are ephemeral. Expanded prefix commands and sensitive compatibility responses use direct messages. The bot keeps those results private when it cannot deliver a DM. Use `/help` or `!help` for the account and authorisation walkthrough. For prefix syntax, type a group by itself, such as `!economy`. Supply option values in order or by name, such as `!justice status page:2` or `!justice status jurisdiction:"North Court" page:2`. For `hooks run`, put the hook arguments last to pass them through with their quotes intact.
 
+Both command forms use bold labels for fields and fixed-width blocks for tables and diagnostics. Each part of a long fixed-width report has its own code fence. Ordinary replies show the result directly. Confirmation prompts and unsuccessful outcomes retain their status headings.
+
 ## Bot administrator access and MUD rank
 
 An installation owner can grant bot administrator access with `/authorise user:@StaffMember` or `!authorise @StaffMember`. This adds that Discord ID to `AdminUsers` in this bot’s `settings.json`. The owner is identified by `OwnerUserIds`. When that list is empty, the first entry in `AdminUsers` is the owner. Each bot installation has its own list.
 
 To use `/map room:123` or `!map 123`, the Discord user must be on that bot’s administrator list and have an active, verified MUD account ranked JuniorAdmin or higher. Re-register and accept in game if the bot already knows your account but the engine has no verified link. Other compatibility staff commands also use the bot administrator list and check the MUD rank required by their operation.
 
-The bot returns the staff map as one PNG, with fixed-width glyphs, ANSI foreground colours and a black background. Slash requests get an ephemeral attachment, and prefix requests get a DM. With an older engine the bot can still draw the plain-text map it receives. Update the engine as well to get the terrain and marker colours.
+The bot returns the staff map as one PNG, with fixed-width glyphs, ANSI foreground colours and a black background. The centre room uses the same occupancy checks as nearby rooms. The `P` marker means a player character occupies that room. Slash requests get an ephemeral attachment, and prefix requests get a DM. With an older engine the bot can still draw the plain-text map it receives. Update the engine as well to get the terrain and marker colours.
+
+Discord uses the same layout as the in-game staff map, with the live room overlays. The grid follows horizontal compass exits and shows diagonals at room corners, with inset marks for one-way exits and door states. If an admin sets a map span, one line crosses the gap to the destination. The text below lists named and vertical exits, along with bridge continuations when a span cannot be drawn. Run `/map room:<id>` or `!map <id>` to centre on a linked room. The conflict marker identifies incompatible compass placements. The list headings show how many links or conflicts are included when there are more than the image can display. See the [staff map legend and builder workflow](../Builder%20Guides/Room_Building_Builder_Guide.md#staff-map).
 
 The expanded staff commands get their authority directly from the linked MUD account’s current rank. Each command enforces its required rank and context. Bot-access revocation also checks installation ownership. The server’s Discord roles and the user’s appearance in the command picker do not grant MUD authority.
 
@@ -66,7 +70,7 @@ Guide can inspect the permitted application queue. Account search/notes/resource
 
 Mutating actions use a short-lived confirmation tied to the exact caller, arguments and current target state. Select **Confirm** in the private slash reply or the bot’s DM for a prefix request. Both forms retain the guild and channel of the original command for the engine’s context checks. Resource changes retain award limits/time checks, balance updates, notes and notifications. Account bans retain self/hierarchy checks, suspension, notes and active-session closure. Maintenance requests set an explicit flag/value rather than blindly toggling it.
 
-Economy commands use IEconomyAnalyticsService directly. Reports/manual snapshots require Admin; configuration changes require HighAdmin. Reports cover summary, aggregate money, detailed holdings, transaction volume, PC income, employment, trends, wealth, risks and snapshot status. Mutations cover manual capture and validated snapshot configuration.
+Economy reports/manual snapshots require Admin; configuration changes require HighAdmin. Reports cover summary, aggregate money, detailed holdings, transaction volume, PC income, employment, trends, wealth, risks, snapshot status and transaction search. Mutations cover manual capture and validated snapshot configuration. `/economy search query:"character 42 ledger shop before 200:Shop:1"` accepts the in-game economy search query, including the exact `before` cursor from the preceding page; prefix users can use `!economy search "character 42 ledger shop before 200:Shop:1"`. Search uses the engine's queued search path so database work does not block the game thread. The engine rechecks the linked account's permission and Discord context before returning results. Replies remain private. The engine's invocation history records the query and a short outcome. The private reply contains the report.
 
 ### Economy risk digest
 
@@ -138,7 +142,7 @@ The prog must return Text with exactly these parameters, in order:
 
 There is no Account or DiscordContext FutureProg type. Snowflakes remain text; do not convert Discord IDs through floating-point values. The engine validates compilation/signature and uses status-bearing uncached execution, so a fully-static result cannot suppress repeated intentional invocations.
 
-Discord users discover and execute actions through hooks list/show/run. History lists permitted invocations; result retrieves one by its invocation ID. Enabled provides an emergency availability switch with higher administrative permission. Disabled/broken hooks cannot execute.
+Discord users discover and execute actions through hooks list/show/run. Use `/hooks history` to find the result ID for a permitted invocation, then supply that ID to `/hooks result invocation:<ID>`. Staff can find action IDs in `/admin actionlog`. Enabled provides an emergency availability switch with higher administrative permission. Disabled/broken hooks cannot execute.
 
 Suitable authored actions include event control, setting-specific reports, approved variable changes, and existing maintenance/restock progs. Native account/economy actions should use their canonical operations. A read-only description does not sandbox a prog: publish only trusted bounded code.
 

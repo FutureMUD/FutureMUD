@@ -56,6 +56,22 @@ namespace MudSharp.Construction.Boundary
         /// <returns>An IEnumerable of all the IRoomExits for this room and overlay package</returns>
         IEnumerable<IRoomExit> GetExitsFor(IRoom room, IRoomOverlayPackage package, RoomLayer? layer = null);
 
+        /// <summary>Reads the compass topology of the selected staff map overlays for span validation.</summary>
+        IEnumerable<(long ExitId, long Room1Id, long Room2Id)> GetStaffMapCompassConnections(
+            IEnumerable<(IRoom Room, IRoomOverlay Overlay)> overlays)
+        {
+            foreach (var (room, overlay) in overlays)
+            {
+                foreach (var exit in GetExitsFor(room, overlay))
+                {
+                    if (default(StaffMapSpan).IsValidFor(exit.OutboundDirection))
+                    {
+                        yield return (exit.Exit.Id, exit.Origin.Id, exit.Destination.Id);
+                    }
+                }
+            }
+        }
+
         /// <summary>
         ///     Returns all possible IRoomExits for the specified IRoom. This requires that all overlays for the room will be
         ///     initialised.

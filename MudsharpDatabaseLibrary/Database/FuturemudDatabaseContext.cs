@@ -248,6 +248,7 @@ namespace MudSharp.Database
         public virtual DbSet<EconomicActivityRecord> EconomicActivityRecords { get; set; }
         public virtual DbSet<EconomySnapshot> EconomySnapshots { get; set; }
         public virtual DbSet<EconomySnapshotEntry> EconomySnapshotEntries { get; set; }
+        public virtual DbSet<EconomySnapshotRetentionSample> EconomySnapshotRetentionSamples { get; set; }
         public virtual DbSet<Estate> Estates { get; set; }
         public virtual DbSet<EstateAsset> EstateAssets { get; set; }
         public virtual DbSet<EstateClaim> EstateClaims { get; set; }

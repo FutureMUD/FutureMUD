@@ -60,6 +60,7 @@ namespace MudSharp.Database
             ConfigureClanFinance(modelBuilder);
             ConfigureVirtualCash(modelBuilder);
 			ConfigureEconomyAnalytics(modelBuilder);
+			ConfigureEconomyRetention(modelBuilder);
 			ConfigureAgriculture(modelBuilder);
 			ConfigureVehicles(modelBuilder);
 			ConfigureRoomScaleVehicleInteriors(modelBuilder);

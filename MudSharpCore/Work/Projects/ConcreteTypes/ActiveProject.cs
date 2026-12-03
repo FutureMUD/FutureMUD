@@ -318,7 +318,7 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
             return false;
         }
 
-        payment.TakePayment(amount);
+        if (!payment.TryTakePayment(amount)) { error = "The available coins cannot settle the deposit exactly."; return false; }
         VirtualCashLedger.Credit(this, currency, amount, actor, actor, "Cash",
             $"Cash deposit to project {Name}", null, this, $"Project #{Id:N0}");
         return true;

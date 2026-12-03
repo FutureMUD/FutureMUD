@@ -24,6 +24,7 @@ namespace MudSharp.Models
         public DateTime? AudienceRoomEndUtc { get; set; }
         public int AudienceAttendanceMode { get; set; }
         public bool AssignOnChargen { get; set; }
+        public DateTime? ChargenAssignmentUntilUtc { get; set; }
         public bool IsReady { get; set; }
         public DateTime EarliestDate { get; set; }
         public bool IsFinished { get; set; }

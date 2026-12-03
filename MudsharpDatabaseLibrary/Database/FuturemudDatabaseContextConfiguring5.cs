@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using MudSharp.Models;
 using System;
 using System.Collections.Generic;
@@ -25,6 +25,7 @@ namespace MudSharp.Database
                 entity.Property(e => e.IsFinished).HasColumnType("bit(1)");
                 entity.Property(e => e.IsTemplate).HasColumnType("bit(1)");
                 entity.Property(e => e.AssignOnChargen).HasColumnType("bit(1)").HasDefaultValue(false);
+                entity.Property(e => e.ChargenAssignmentUntilUtc).HasColumnType("datetime(6)");
                 entity.Property(e => e.EarliestDate).HasColumnType("datetime");
                 entity.Property(e => e.AudienceRoomStartUtc).HasColumnType("datetime(6)");
                 entity.Property(e => e.AudienceRoomEndUtc).HasColumnType("datetime(6)");

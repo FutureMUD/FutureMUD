@@ -13,6 +13,7 @@ using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Database;
 using MudSharp.Economy.Currency;
+using MudSharp.Economy;
 using MudSharp.Editor;
 using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
@@ -1471,6 +1472,10 @@ The syntax is as follows:
         newItem = CurrencyGameItemComponentProto.CreateNewCurrencyPile(currency,
             coins.Select(x => Tuple.Create(x.Key, x.Value)));
         character.Gameworld.Add(newItem);
+        EconomicActivityAttribution.RecordCurrencyCreated(character.Gameworld,
+            EconomicActivityType.AdminCurrencyLoad, currency, newItem.GetItemType<ICurrencyPile>().TotalValue,
+            character.Id, "Character", character.Account.Id, "Account",
+            EconomicActivityAttribution.ResolveEconomicZoneId(character.Gameworld, character));
         character.OutputHandler.Handle(new EmoteOutput(new Emote("@ load|loads $0.", character, newItem),
             flags: OutputFlags.SuppressObscured));
         if (character.Body.CanGet(newItem, 0))
@@ -5078,7 +5083,7 @@ The syntax is as follows:
 	#3scriptedevent set template#0 - toggles template status
 	#3scriptedevent set filter <prog>#0 - sets the template autoassign filter prog
 	#3scriptedevent set acknowledge <question> <reason>#0 - acknowledges a reviewed interrupted consequence on an assigned event
-	#3scriptedevent set chargen on|off#0 - assigns this template to matching new characters when their applications are approved
+	#3scriptedevent set chargen on [until <date or duration>]|off#0 - controls assignment of this template when applications are approved
 	#3scriptedevent set attendance clear#0 - clears the template's room-attendance recipient filter
 	#3scriptedevent set attendance room <id> include|exclude last <duration>#0 - freezes a recent room-attendance window for the template
 	#3scriptedevent set attendance room <id> include|exclude between <UTC start> and <UTC end>#0 - sets an absolute UTC attendance window

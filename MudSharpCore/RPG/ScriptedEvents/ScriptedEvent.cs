@@ -101,6 +101,9 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
         IsFinished = dbitem.IsFinished;
         IsTemplate = dbitem.IsTemplate;
         AssignOnChargen = IsTemplate && dbitem.AssignOnChargen;
+        ChargenAssignmentUntilUtc = AssignOnChargen && dbitem.ChargenAssignmentUntilUtc is {} cutoff
+            ? DateTime.SpecifyKind(cutoff, DateTimeKind.Utc)
+            : null;
         EarliestDate = DateTime.SpecifyKind(dbitem.EarliestDate, DateTimeKind.Utc);
         SourceTemplateId = dbitem.SourceTemplateId;
         AudienceRoomId = dbitem.AudienceRoomId;
@@ -169,6 +172,7 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
     public bool IsFinished { get; private set; }
     public bool IsTemplate { get; private set; }
     public bool AssignOnChargen { get; private set; }
+    public DateTime? ChargenAssignmentUntilUtc { get; private set; }
     public DateTime EarliestDate { get; private set; }
     public long? CharacterId => _characterId;
     public long? SourceTemplateId { get; private set; }
@@ -391,8 +395,10 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
 		return results;
 	}
 
-    internal bool MatchesNewCharacter(ICharacter character) =>
-        IsTemplate && AssignOnChargen && AssignmentFailure(character) is null;
+    internal bool MatchesNewCharacter(ICharacter character, DateTime approvalUtc) =>
+        IsTemplate && AssignOnChargen &&
+        (ChargenAssignmentUntilUtc is null || approvalUtc < ChargenAssignmentUntilUtc.Value) &&
+        AssignmentFailure(character) is null;
 
     private bool PassesCharacterFilter(ICharacter character)
     {
@@ -535,7 +541,7 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
 	#3earliest <date>#0 - sets the earliest time this event can fire
 	#3attendance room <id> include|exclude last <duration>#0 - selects recipients using a frozen recent room-attendance window
 	#3attendance room <id> include|exclude between <UTC start> and <UTC end>#0 - selects recipients using an absolute room-attendance window
-	#3chargen on|off#0 - enables or disables assignment to matching newly approved characters
+	#3chargen on [until <date or duration>]|off#0 - controls assignment to matching newly approved characters
 	#3attendance clear#0 - removes the room-attendance selection
 	#3preview#0 - previews eligible, skipped and unknown recipients on a template
 	#3character <name|id>#0 - sets this event as assigned to a character
@@ -1027,10 +1033,25 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
         }
 
         string setting = command.PopForSwitch();
-        if (setting is not ("on" or "off") || !command.IsFinished)
+        const string syntax = "Use #3chargen on#0, #3chargen on until <date or duration>#0, or #3chargen off#0.";
+        if (setting is not ("on" or "off") || (setting == "off" && !command.IsFinished))
         {
-            actor.OutputHandler.Send("Use #3chargen on#0 or #3chargen off#0.".SubstituteANSIColour());
+            actor.OutputHandler.Send(syntax.SubstituteANSIColour());
             return false;
+        }
+
+        DateTime? cutoff = null;
+        if (!command.IsFinished)
+        {
+            if (command.PopForSwitch() != "until" ||
+                !DateUtilities.TryParseDateTimeOrRelative(command.SafeRemainingArgument, actor.Account, true, out var date))
+            {
+                actor.OutputHandler.Send(syntax.SubstituteANSIColour());
+                return false;
+            }
+
+            // Keep a relative deadline at the same second displayed to builders and persisted across restarts.
+            cutoff = date.AddTicks(-(date.Ticks % TimeSpan.TicksPerSecond));
         }
 
         if (setting == "on" && !ValidateConfiguration(out var error))
@@ -1040,7 +1061,14 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
         }
 
         AssignOnChargen = setting == "on";
+        ChargenAssignmentUntilUtc = cutoff;
         Changed = true;
+        if (cutoff is {} until)
+        {
+            actor.OutputHandler.Send($"Only matching characters approved before {until.GetLocalDateString(actor).ColourValue()} will receive a copy.");
+            return true;
+        }
+
         actor.OutputHandler.Send(AssignOnChargen
             ? "Newly approved characters who meet this template's audience rules will receive a copy."
             : "This template will no longer assign copies after character creation.");
@@ -1319,6 +1347,7 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
         {
             IsTemplate = false;
             AssignOnChargen = false;
+            ChargenAssignmentUntilUtc = null;
             Changed = true;
             actor.OutputHandler.Send($"This scripted event is no longer a template.");
             return true;
@@ -1358,7 +1387,15 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
         StringBuilder sb = new();
         sb.AppendLine($"Scripted Event #{Id.ToString("N0", actor)} - {Name}".GetLineWithTitle(actor, Telnet.Cyan, Telnet.BoldWhite));
         sb.AppendLine($"Is Template: {IsTemplate.ToColouredString()}");
-        if (IsTemplate) sb.AppendLine($"Assign after chargen: {AssignOnChargen.ToColouredString()}");
+        if (IsTemplate)
+        {
+            sb.AppendLine($"Assign after chargen: {AssignOnChargen.ToColouredString()}");
+            if (ChargenAssignmentUntilUtc is {} cutoff)
+            {
+                var expired = cutoff <= DateTime.UtcNow ? " (expired)".ColourError() : string.Empty;
+                sb.AppendLine($"Assign to characters approved before: {cutoff.GetLocalDateString(actor).ColourValue()}{expired}");
+            }
+        }
         sb.AppendLine($"Ready For Use: {IsReady.ToColouredString()}");
         sb.AppendLine($"Is Finished: {IsFinished.ToColouredString()}");
         sb.AppendLine($"Earliest Date: {EarliestDate.GetLocalDateString(actor, true).ColourValue()}");
@@ -1487,6 +1524,7 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
         dbitem.IsFinished = IsFinished;
         dbitem.IsTemplate = IsTemplate;
         dbitem.AssignOnChargen = IsTemplate && AssignOnChargen;
+        dbitem.ChargenAssignmentUntilUtc = dbitem.AssignOnChargen ? ChargenAssignmentUntilUtc : null;
         dbitem.CharacterId = _characterId;
         dbitem.CharacterFilterProgId = CharacterFilterProg?.Id;
         dbitem.EarliestDate = EarliestDate;

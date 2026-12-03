@@ -192,6 +192,10 @@ public sealed class EconomyCommands : ApplicationCommandModule
 	public Task SummaryAsync(InteractionContext context, [Option("zoneid", "Optional economic zone ID")] long? zoneId = null) =>
 		RemoteDiscordCommands.SubmitAsync(context, "economy.summary", zoneId);
 
+	[SlashCommand("search", "Search economic receipts for a subject")]
+	public Task SearchAsync(InteractionContext context, [Option("query", "Full economy search query, including any before cursor")] string query) =>
+		RemoteDiscordCommands.SubmitAsync(context, "economy.search", query);
+
 	[SlashCommand("money", "Show currency totals and control buckets")]
 	public Task MoneyAsync(InteractionContext context, [Option("zoneid", "Optional economic zone ID")] long? zoneId = null,
 		[Option("currencyid", "Optional currency ID")] long? currencyId = null) =>

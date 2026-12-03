@@ -78,7 +78,7 @@ public partial class MudDateTimeTests
 
 		eligibility.Verify(x => x.ExecuteBool(expected, merchandise, price), Times.Once);
 		weight.Verify(x => x.ExecuteDouble(1.0, expected, merchandise, price), Times.Once);
-		shop.Verify(x => x.BuyVirtualShopper(merchandise, item, 1), Times.Once);
+		shop.Verify(x => x.BuyVirtualShopper(merchandise, item, 1, shopper), Times.Once);
 	}
 
 	private static Mock<IFutureProg> CreateShopperProg(long id, ProgVariableTypes result,

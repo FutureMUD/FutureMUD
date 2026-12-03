@@ -17,7 +17,8 @@ public enum EconomicVolumeClassification
 	InternalMovement = 1 << 2,
 	Source = 1 << 3,
 	Sink = 1 << 4,
-	Refund = 1 << 5
+	Refund = 1 << 5,
+	AccruedExchange = 1 << 6
 }
 
 public enum EconomicActivityType
@@ -37,7 +38,15 @@ public enum EconomicActivityType
 	BankTransfer = 12,
 	CashGift = 13,
 	Refund = 14,
-	Loan = 15
+	Loan = 15,
+	AdminCurrencyLoad = 16,
+	ProgCurrencyLoad = 17,
+	ProgCurrencyGive = 18,
+	ProgCurrencyTake = 19,
+	ProgItemDelete = 20,
+	StaffPurge = 21,
+	ItemJunk = 22,
+	ForeignExchangeReceipt = 23
 }
 
 public enum EconomyHoldingMetric
@@ -58,6 +67,12 @@ public enum EconomyHoldingMetric
 	ReserveCoverage = 103,
 	BroadMoneySupply = 104,
 	PcNetWealth = 105,
+	// Earlier snapshots stored the all-currency aggregates under one currency ID.
+	CurrencySupply = 130,
+	CurrencyPcWealth = 131,
+	CurrencyPcNetWealth = 132,
+	CurrencyExchange = 133,
+	CurrencyMovement = 134,
 	PcJobIncome = 110,
 	PcProjectIncome = 111,
 	PcClanIncome = 112,
@@ -88,7 +103,9 @@ public enum EconomySnapshotReason
 	Baseline = 0,
 	Periodic = 1,
 	FinancialPeriodRollover = 2,
-	Manual = 3
+	Manual = 3,
+	RetainedDaily = 4,
+	RetainedMonthly = 5
 }
 
 public enum EconomyQueryWindowKind
@@ -135,6 +152,8 @@ public sealed record EconomyHolding(
 	};
 }
 
+public sealed record EconomyCurrencyVolume(decimal Exchange, decimal Movement, decimal ExchangeGlobal, decimal MovementGlobal, long EventCount);
+
 public sealed record EconomyVolumeResult(
 	DateTime CoverageStartUtc,
 	DateTime WindowStartUtc,
@@ -145,8 +164,11 @@ public sealed record EconomyVolumeResult(
 	IReadOnlyDictionary<EconomicControlBucket, decimal> ByPcInvolvement,
 	long EventCount)
 {
+	public IReadOnlyDictionary<(long CurrencyId, EconomicActivityType Activity), decimal> PcIncomeNative { get; init; } = new Dictionary<(long, EconomicActivityType), decimal>();
+	public IReadOnlyDictionary<long, EconomyCurrencyVolume> CurrencyVolumes { get; init; } = new Dictionary<long, EconomyCurrencyVolume>();
 	public IReadOnlyDictionary<(long CurrencyId, EconomicActivityType Activity), decimal> PcIncome { get; init; } =
 		new Dictionary<(long, EconomicActivityType), decimal>();
+	public bool IncompleteBucketCoverage { get; init; }
 }
 
 public sealed record EconomyJobOpening(string Employer, string Role, long Id, bool Legacy,
@@ -169,7 +191,11 @@ public sealed record EconomySnapshotPoint(
 	long? EconomicZoneId,
 	long? FinancialPeriodId,
 	EconomySnapshotReason Reason,
-	decimal GlobalBaseValue);
+	decimal GlobalBaseValue)
+{
+	public decimal? LowGlobalBaseValue { get; init; }
+	public decimal? HighGlobalBaseValue { get; init; }
+}
 
 public sealed record EconomyRisk(
 	string Code,
@@ -219,8 +245,36 @@ public static class EconomyAnalyticsMath
 	}
 }
 
+public sealed record IssuanceTotal(long CurrencyId, decimal Issued, decimal Retired, long Entries);
+public sealed record EconomicJournalLine(long Id, DateTime TimeUtc, long CurrencyId, decimal Amount,
+	EconomicActivityType Operation, EconomicVolumeClassification Classification, long? ZoneId,
+	string? SourceType, long? SourceId, string? DestinationType, long? DestinationId,
+	string? ReferenceType, long? ReferenceId, string? Description);
+
+public enum EconomicJournalBucketGranularity
+{
+	Detail = 0,
+	Day = 1,
+	Month = 2
+}
+
+public sealed record EconomicJournalAggregate(DateTime BucketUtc, EconomicJournalBucketGranularity Granularity,
+	long? ZoneId, long CurrencyId, EconomicActivityType Activity, EconomicVolumeClassification Classification,
+	long Entries, decimal Amount, decimal GlobalBaseValue, bool PcInvolved, decimal PcIncomeAmount,
+	decimal PcIncomeGlobalBaseValue, string? AttributionType, long? AttributionId);
+
+public sealed record EconomicJournalHistory(IReadOnlyList<EconomicJournalAggregate> Rows, bool Truncated);
+public sealed record IssuanceReport(DateTime? CoverageStartUtc, IReadOnlyList<IssuanceTotal> Totals,
+	IReadOnlyList<EconomicJournalLine> Entries, long? NextBefore)
+{
+	public bool IncompleteBucketCoverage { get; init; }
+	public bool AttributionUnavailable { get; init; }
+}
+
 public interface IEconomyAnalyticsService
 {
+	EconomicSearchReport SearchTransactions(EconomicSearchRequest request);
+	EconomicSearchArchiveReport SearchTransactionArchives(EconomicSearchRequest request);
 	bool SnapshotsEnabled { get; }
 	TimeSpan SnapshotInterval { get; }
 	bool RolloverSnapshotsEnabled { get; }
@@ -229,7 +283,16 @@ public interface IEconomyAnalyticsService
 	DateTime? NextPeriodicSnapshotUtc { get; }
 	DateTime? ActivityCoverageStartUtc { get; }
 
+	string RetentionConfiguration { get; }
+	string RetentionStatus { get; }
+	void SetRetentionPolicy(MudSharp.Economy.Analytics.EconomyRetentionPolicy policy);
 	void Initialise();
+	IssuanceReport GetIssuance(DateTime sinceUtc, long? zoneId = null, string? referenceType = null,
+		long? referenceId = null, bool details = false, long? before = null);
+	IReadOnlyList<EconomicJournalLine> BrowseJournal(DateTime sinceUtc, long? zoneId = null, long? before = null);
+	EconomicJournalHistory BrowseJournalHistory(DateTime sinceUtc, DateTime untilUtc, long? zoneId = null,
+		long? currencyId = null, int maximumRows = 1000);
+	IReadOnlyList<EconomicJournalLine> GetSettlement(string referenceType, long referenceId, long? before = null);
 	EconomyEmploymentMarket GetEmploymentMarket(long? economicZoneId = null);
 	void RecordActivity(EconomicActivityEvent activity);
 	EconomicControlBucket ResolveControl(string? frameworkItemType, long? frameworkItemId);

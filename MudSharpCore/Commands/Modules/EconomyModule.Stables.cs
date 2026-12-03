@@ -669,13 +669,14 @@ Administrators can also use:
 
 		count = VirtualCashLedger.ClampLedgerEntryCount(count);
 		var entries = VirtualCashLedger.LedgerEntries(stable, count).ToList();
-		if (!entries.Any())
+		var summaries = VirtualCashLedger.StatementSummary(stable, actor);
+		if (!entries.Any() && string.IsNullOrEmpty(summaries))
 		{
 			actor.OutputHandler.Send($"{stable.Name.TitleCase().ColourName()} does not have any cash ledger entries.");
 			return;
 		}
 
-		actor.OutputHandler.Send(StringUtilities.GetTextTable(
+		var detailTable = entries.Any() ? StringUtilities.GetTextTable(
 			entries.Select(x => new List<string>
 			{
 				x.RealDateTime.ToString("g", actor),
@@ -688,7 +689,8 @@ Administrators can also use:
 			new List<string> { "When", "Actor", "Amount", "Balance", "Route", "Reason" },
 			actor.LineFormatLength,
 			colour: Telnet.Green,
-			unicodeTable: actor.Account.UseUnicode));
+			unicodeTable: actor.Account.UseUnicode) : string.Empty;
+		actor.OutputHandler.Send(string.Join("\n\n", new[] { detailTable, summaries }.Where(x => !string.IsNullOrEmpty(x))));
 	}
 
 	private static void StableFee(ICharacter actor, StringStack ss)

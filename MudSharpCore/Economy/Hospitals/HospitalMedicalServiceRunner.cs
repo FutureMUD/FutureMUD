@@ -3181,6 +3181,12 @@ public static class HospitalMedicalServiceRunner
 			return BloodDonorPayoutResult.NotDue;
 		}
 
+		var coins = request.Hospital.Currency.FindCoinsForAmount(payout, out var exact);
+		if (!exact)
+		{
+			message = "The hospital cannot pay the exact donor fee in this currency's coins.";
+			return BloodDonorPayoutResult.Failed;
+		}
 		if (!VirtualCashLedger.Debit(request.Hospital, request.Hospital.Currency, payout, employee, donor,
 			"BloodDonor", $"Blood donation from {donor.PersonalName.GetName(MudSharp.Character.Name.NameStyle.FullName)}",
 			request.Hospital.BankAccount, request.Hospital.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime,
@@ -3200,7 +3206,7 @@ public static class HospitalMedicalServiceRunner
 		}
 
 		var cash = CurrencyGameItemComponentProto.CreateNewCurrencyPile(request.Hospital.Currency,
-			request.Hospital.Currency.FindCoinsForAmount(payout, out _));
+			coins);
 		cash.SetOwner(donor);
 		if (donor.Body.CanGet(cash, 0, ItemCanGetIgnore.IgnoreWeight))
 		{

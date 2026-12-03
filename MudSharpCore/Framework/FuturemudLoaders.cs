@@ -1107,7 +1107,7 @@ For information on the syntax to use in emotes (such as those included in bracke
 #endif
         List<MudSharp.Models.EconomicZone> zones = FMDB.Context.EconomicZones
                         .Include(x => x.FinancialPeriods)
-                        .ThenInclude(x => x.ShopFinancialPeriodResults)
+                        .Include(x => x.ShopFinancialPeriodResults)
                         .Include(x => x.EconomicZoneRevenues)
                         .Include(x => x.EconomicZoneShopTaxes)
                         .Include(x => x.EconomicZoneTaxes)

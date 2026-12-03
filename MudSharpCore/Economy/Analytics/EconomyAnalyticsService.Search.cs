@@ -4,6 +4,7 @@ using System.Data;
 using Microsoft.EntityFrameworkCore;
 using MudSharp.Database;
 using MudSharp.Framework;
+using MySqlConnector;
 
 namespace MudSharp.Economy.Analytics;
 
@@ -11,6 +12,7 @@ public sealed partial class EconomyAnalyticsService
 {
 	private const int SearchPageSize = 50;
 	private const int SearchGroupLimit = 200;
+	private static readonly TimeSpan IsolatedSearchCommandTimeout = TimeSpan.FromSeconds(5);
 
 	private sealed class SearchRow
 	{
@@ -38,9 +40,43 @@ public sealed partial class EconomyAnalyticsService
 
 	public EconomicSearchReport SearchTransactions(EconomicSearchRequest request)
 	{
-		ValidateSearch(request, false);
 		using var scope = new FMDB();
-		var db = FMDB.Context;
+		return SearchTransactions(FMDB.Context, request);
+	}
+
+	internal static T RunIsolatedSearch<T>(Func<FuturemudDatabaseContext, T> work)
+	{
+		ArgumentNullException.ThrowIfNull(work);
+		var connection = new MySqlConnectionStringBuilder(FMDB.ConnectionString)
+		{
+			ConnectionTimeout = 3,
+			DefaultCommandTimeout = 5
+		};
+		var optionsBuilder = new DbContextOptionsBuilder<FuturemudDatabaseContext>()
+			.UseLazyLoadingProxies()
+			.UseMySql(connection.ConnectionString, DetectSearchServerVersion(connection.ConnectionString));
+		if (FMDB.ConnectionValidator is { } validate)
+			optionsBuilder.AddInterceptors(new FMDB.ValidatedConnectionInterceptor((boundary, dbConnection) =>
+				validate($"economic-search-{boundary}", dbConnection)));
+		var options = optionsBuilder.Options;
+		using var db = new FuturemudDatabaseContext(options) { ConnectionString = connection.ConnectionString };
+		db.Database.SetCommandTimeout(IsolatedSearchCommandTimeout);
+		FMDB.ConnectionValidator?.Invoke("economic-search-context", db.Database.GetDbConnection());
+		return work(db);
+	}
+
+	private static ServerVersion DetectSearchServerVersion(string connectionString)
+	{
+		using var connection = new MySqlConnection(connectionString);
+		FMDB.ConnectionValidator?.Invoke("economic-search-before-autodetect", connection);
+		connection.Open();
+		FMDB.ConnectionValidator?.Invoke("economic-search-autodetect-opened", connection);
+		return ServerVersion.AutoDetect(connection);
+	}
+
+	internal static EconomicSearchReport SearchTransactions(FuturemudDatabaseContext db, EconomicSearchRequest request)
+	{
+		ValidateSearch(request, false);
 		using var snapshot = db.Database.IsRelational() && db.Database.CurrentTransaction is null
 			? db.Database.BeginTransaction(IsolationLevel.RepeatableRead) : null;
 		var details = new List<EconomicSearchReceipt>();

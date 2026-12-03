@@ -5,7 +5,9 @@ using MudSharp.Character;
 using MudSharp.Communication.Language;
 using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
+using MudSharp.Effects.Interfaces;
 using MudSharp.Framework;
+using MudSharp.NPC;
 using MudSharp.RPG.Checks;
 using System;
 using System.Collections.Generic;
@@ -496,21 +498,125 @@ namespace MudSharp.Framework
             return text.SubstituteSignedLanguage(voyeur, gameworld);
         }
 
-        public static string DrawMap(IPerceiver actor, int maxX, int maxY, IRoom[,] rooms, bool[,] hasNonCompass, bool[,] hasCartesianClashes, bool[,] hasBank, bool[,] hasShop, bool[,] hasAuctionHouse, bool[,] hasPlayers, bool[,] hasHostiles)
+        public static string DrawMap(IPerceiver actor, StaffRoomMap map, int maximumDetails = 24)
         {
             StringBuilder sb = new();
-            sb.AppendLine($"Map of the surrounds of {actor.Location.GetFriendlyReference(actor)}");
+            sb.AppendLine($"Map of the surrounds of {map.Centre.GetFriendlyReference(actor)}");
             sb.AppendLine();
             bool unicode = actor.Account.UseUnicode;
+            int width = map.Width;
+            var clashMarker = (unicode ? "¢" : "!").Colour(Telnet.BoldRed);
+            var risingDiagonal = unicode ? '╱' : '/';
+            var fallingDiagonal = unicode ? '╲' : '\\';
+            var crossedDiagonals = unicode ? '╳' : 'X';
+            var banks = map.Centre.Gameworld.Banks.SelectMany(bank => bank.BranchLocations).Select(room => room.Id).ToHashSet();
+            var auctionHouses = map.Centre.Gameworld.AuctionHouses.Where(house => house.AuctionHouseRoom is not null)
+                .Select(house => house.AuctionHouseRoom.Id).ToHashSet();
+            bool showsBank = false, showsAuctionHouse = false, showsShop = false, showsHostiles = false;
+            bool showsDiagonals = false, showsDoorway = false;
+
+            static char DoorMarker(IRoomExit exit)
+            {
+                if (!exit.Exit.AcceptsDoor)
+                {
+                    return ' ';
+                }
+
+                return exit.Exit.Door switch
+                {
+                    null => '.',
+                    { IsOpen: true } => 'O',
+                    { IsLocked: true } => 'L',
+                    _ => 'C'
+                };
+            }
+
+            void DrawDoorBadge(char marker)
+            {
+                showsDoorway |= marker == '.';
+                sb.Append(Telnet.RESETALL);
+                sb.Append((marker == 'L' ? Telnet.Red : Telnet.Yellow).Colour);
+                sb.Append(marker);
+                sb.Append(Telnet.BoldWhite.Colour);
+            }
+
+            void DrawPassage(IRoomExit exit, string wall, bool horizontal)
+            {
+                if (exit is null)
+                {
+                    sb.Append(horizontal ? wall + wall + wall : wall);
+                    return;
+                }
+
+                var marker = DoorMarker(exit);
+                if (marker is ' ' or '.')
+                {
+                    showsDoorway |= marker == '.';
+                    sb.Append(marker, horizontal ? 3 : 1);
+                    return;
+                }
+
+                if (horizontal)
+                {
+                    sb.Append(wall);
+                }
+                DrawDoorBadge(marker);
+                if (horizontal)
+                {
+                    sb.Append(wall);
+                }
+            }
+
+            bool HasTwoWayExit(int x, int y, CardinalDirection direction) =>
+                map.ExitsAcross(x, y, direction) is { Outbound: not null, Inbound: not null };
+
+            void DrawDiagonalBadge(int x, int y, CardinalDirection direction)
+            {
+                var (outbound, inbound) = map.ExitsAcross(x, y, direction);
+                if (outbound is null)
+                {
+                    sb.Append(' ');
+                    return;
+                }
+
+                var marker = DoorMarker(outbound);
+                if (marker != ' ')
+                {
+                    showsDiagonals = true;
+                    DrawDoorBadge(marker);
+                    return;
+                }
+
+                if (inbound is null)
+                {
+                    showsDiagonals = true;
+                    sb.Append(Telnet.BoldWhite.Colour);
+                    sb.Append(direction is CardinalDirection.NorthEast or CardinalDirection.SouthWest
+                        ? risingDiagonal
+                        : fallingDiagonal);
+                    return;
+                }
+
+                sb.Append(' ');
+            }
+
             void DrawTopLine(int x, int y)
             {
-                IRoom room = (x < maxX && y < maxY) ? rooms[x, y] : default;
+                var room = map.RoomAt(x, y);
 
-                bool westernBorder = x == 0 || y >= maxY || rooms[x - 1, y] is null;
-                bool northernBorder = y == 0 || x >= maxX || rooms[x, y - 1] is null;
-                bool northwestBorder = (y == 0 || x == 0 || rooms[x - 1, y - 1] is null);
+                bool westernBorder = map.RoomAt(x - 1, y) is null;
+                bool northernBorder = map.RoomAt(x, y - 1) is null;
+                bool northwestBorder = map.RoomAt(x - 1, y - 1) is null;
 
-                if (room is null)
+                var rises = HasTwoWayExit(x - 1, y, CardinalDirection.NorthEast);
+                var falls = HasTwoWayExit(x - 1, y - 1, CardinalDirection.SouthEast);
+                if (rises || falls)
+                {
+                    showsDiagonals = true;
+                    sb.Append(Telnet.BoldWhite.Colour);
+                    sb.Append(rises && falls ? crossedDiagonals : rises ? risingDiagonal : fallingDiagonal);
+                }
+                else if (room is null)
                 {
                     if (westernBorder && northernBorder && northwestBorder)
                     {
@@ -580,136 +686,23 @@ namespace MudSharp.Framework
                     }
                 }
 
-                if (room is null)
+                if (room is null && northernBorder)
                 {
-                    if (northernBorder)
-                    {
-                        sb.Append("         ");
-                    }
-                    else
-                    {
-                        if (unicode)
-                        {
-                            sb.Append("═════════");
-                        }
-                        else
-                        {
-                            sb.Append("---------");
-                        }
-                    }
-
+                    sb.Append("         ");
                     return;
                 }
 
-                if (unicode)
-                {
-                    sb.Append("═══");
-                }
-                else
-                {
-                    sb.Append("---");
-                }
-
-                IRoomExit northExit = room.ExitsFor(actor, true)
-                    .FirstOrDefault(exit => exit.OutboundDirection == CardinalDirection.North);
-                if (northExit is null)
-                {
-                    if (unicode)
-                    {
-                        sb.Append("═══");
-                    }
-                    else
-                    {
-                        sb.Append("---");
-                    }
-                }
-                else if (!northExit.Exit.AcceptsDoor)
-                {
-                    sb.Append("   ");
-                }
-                else if (northExit.Exit.Door is null)
-                {
-                    sb.Append("...");
-                }
-                else if (northExit.Exit.Door.IsOpen)
-                {
-                    if (unicode)
-                    {
-                        sb.Append("═");
-                        sb.Append(Telnet.RESETALL);
-                        sb.Append(Telnet.Yellow.Colour);
-                        sb.Append("O");
-                        sb.Append(Telnet.BoldWhite.Colour);
-                        sb.Append("═");
-                    }
-                    else
-                    {
-                        sb.Append("-");
-                        sb.Append(Telnet.RESETALL);
-                        sb.Append(Telnet.Yellow.Colour);
-                        sb.Append("O");
-                        sb.Append(Telnet.BoldWhite.Colour);
-                        sb.Append("-");
-                    }
-                }
-                else if (northExit.Exit.Door.IsLocked)
-                {
-                    if (unicode)
-                    {
-                        sb.Append("═");
-                        sb.Append(Telnet.RESETALL);
-                        sb.Append(Telnet.Red.Colour);
-                        sb.Append("L");
-                        sb.Append(Telnet.BoldWhite.Colour);
-                        sb.Append("═");
-                    }
-                    else
-                    {
-                        sb.Append("-");
-                        sb.Append(Telnet.RESETALL);
-                        sb.Append(Telnet.Red.Colour);
-                        sb.Append("L");
-                        sb.Append(Telnet.BoldWhite.Colour);
-                        sb.Append("-");
-                    }
-                }
-                else
-                {
-                    if (unicode)
-                    {
-                        sb.Append("═");
-                        sb.Append(Telnet.RESETALL);
-                        sb.Append(Telnet.Yellow.Colour);
-                        sb.Append("C");
-                        sb.Append(Telnet.BoldWhite.Colour);
-                        sb.Append("═");
-                    }
-                    else
-                    {
-                        sb.Append("-");
-                        sb.Append(Telnet.RESETALL);
-                        sb.Append(Telnet.Yellow.Colour);
-                        sb.Append("C");
-                        sb.Append(Telnet.BoldWhite.Colour);
-                        sb.Append("-");
-                    }
-                }
-                if (unicode)
-                {
-                    sb.Append("═══");
-                }
-                else
-                {
-                    sb.Append("---");
-                }
+                var wall = unicode ? "═" : "-";
+                sb.Append(wall[0], 3);
+                DrawPassage(map.ExitAcross(x, y, CardinalDirection.North), wall, horizontal: true);
+                sb.Append(wall[0], 3);
             }
 
             void Draw2ndLine(int x, int y)
             {
-                IRoom room = (x < maxX && y < maxY) ? rooms[x, y] : default;
+                var room = map.RoomAt(x, y);
                 bool drawWest =
-                    (room is not null) ||
-                    (x > 0 && y < maxY && rooms[x - 1, y] is not null);
+                    room is not null || map.RoomAt(x - 1, y) is not null;
                 sb.Append(Telnet.BoldWhite.Colour);
                 if (drawWest)
                 {
@@ -733,27 +726,30 @@ namespace MudSharp.Framework
                     return;
                 }
 
-                sb.Append("   ");
-
+                DrawDiagonalBadge(x, y, CardinalDirection.NorthWest);
+                sb.Append("  ");
                 sb.Append(Telnet.BoldYellow.Colour);
-                if (hasAuctionHouse[x, y])
+                if (auctionHouses.Contains(room.Id))
                 {
+                    showsAuctionHouse = true;
                     sb.Append("A");
                 }
                 else
                 {
                     sb.Append(" ");
                 }
-                if (hasBank[x, y])
+                if (banks.Contains(room.Id))
                 {
+                    showsBank = true;
                     sb.Append("B");
                 }
                 else
                 {
                     sb.Append(" ");
                 }
-                if (hasShop[x, y])
+                if (room.Shop is not null)
                 {
+                    showsShop = true;
                     sb.Append("S");
                 }
                 else
@@ -761,77 +757,23 @@ namespace MudSharp.Framework
                     sb.Append(" ");
                 }
 
-                sb.Append("   ");
+                sb.Append("  ");
+                DrawDiagonalBadge(x, y, CardinalDirection.NorthEast);
             }
 
             void Draw3rdLine(int x, int y)
             {
-                IRoom room = (x < maxX && y < maxY) ? rooms[x, y] : default;
+                var room = map.RoomAt(x, y);
                 bool drawWest =
-                    (room is not null) ||
-                    (x > 0 && y < maxY && rooms[x - 1, y] is not null);
+                    room is not null || map.RoomAt(x - 1, y) is not null;
                 sb.Append(Telnet.BoldWhite.Colour);
                 if (drawWest)
                 {
-                    IRoomExit westExit = room is not null ?
-                        room.ExitsFor(actor, true).FirstOrDefault(exit => exit.OutboundDirection == CardinalDirection.West) :
-                        rooms[x - 1, y].ExitsFor(actor, true).FirstOrDefault(x => x.OutboundDirection == CardinalDirection.East);
-
-                    if (westExit is null)
-                    {
-                        if (unicode)
-                        {
-                            sb.Append("║");
-                        }
-                        else
-                        {
-                            sb.Append("|");
-                        }
-                    }
-                    else if (!westExit.Exit.AcceptsDoor)
-                    {
-                        sb.Append(" ");
-                    }
-                    else if (westExit.Exit.Door is null)
-                    {
-                        sb.Append(":");
-                    }
-                    else if (westExit.Exit.Door.IsOpen)
-                    {
-                        sb.Append(Telnet.RESETALL);
-                        sb.Append(Telnet.Yellow.Colour);
-                        sb.Append("O");
-                    }
-                    else if (westExit.Exit.Door.IsLocked)
-                    {
-                        sb.Append(Telnet.RESETALL);
-                        sb.Append(Telnet.Red.Colour);
-                        if (unicode)
-                        {
-                            sb.Append("L");
-                        }
-                        else
-                        {
-                            sb.Append("L");
-                        }
-                    }
-                    else
-                    {
-                        sb.Append(Telnet.RESETALL);
-                        sb.Append(Telnet.Yellow.Colour);
-                        if (unicode)
-                        {
-                            sb.Append("C");
-                        }
-                        else
-                        {
-                            sb.Append("C");
-                        }
-                    }
+                    DrawPassage(map.ExitAcross(x, y, CardinalDirection.West), unicode ? "║" : "|", horizontal: false);
                 }
                 else
                 {
-                    sb.Append(" ");
+                    sb.Append(' ');
                 }
 
                 if (room is null)
@@ -842,17 +784,16 @@ namespace MudSharp.Framework
 
                 sb.Append("  ");
                 ITerrain terrain = room.Terrain(actor);
-                sb.Append(room.Id.ToString("00000").ColourForegroundCustom(terrain.TerrainANSIColour));
+                sb.Append(room.Id.ToString("00000", actor).ColourForegroundCustom(terrain.TerrainANSIColour));
                 sb.Append("  ");
                 sb.Append(Telnet.BoldWhite.Colour);
             }
 
             void Draw4thLine(int x, int y)
             {
-                IRoom room = (x < maxX && y < maxY) ? rooms[x, y] : default;
+                var room = map.RoomAt(x, y);
                 bool drawWest =
-                    (room is not null) ||
-                    (x > 0 && y < maxY && rooms[x - 1, y] is not null);
+                    room is not null || map.RoomAt(x - 1, y) is not null;
                 sb.Append(Telnet.BoldWhite.Colour);
                 if (drawWest)
                 {
@@ -877,72 +818,56 @@ namespace MudSharp.Framework
                 }
 
                 sb.Append(Telnet.BoldWhite.Colour);
-                sb.Append("   ");
+                DrawDiagonalBadge(x, y, CardinalDirection.SouthWest);
+                sb.Append(' ');
+                sb.Append(room.Id == map.Centre.Id ? "@".Colour(Telnet.BoldCyan) : " ");
+                sb.Append(map.HasLinks(room) ? "+".Colour(Telnet.BoldBlue) : " ");
 
-                if (hasNonCompass[x, y])
+                var hasPlayers = room.Characters.Any(character => character.IsPlayerCharacter);
+                var hasHostiles = room.Characters.Any(character => character is INPC npc &&
+                    !npc.AffectedBy<IPauseAIEffect>() && npc.AIs.Any(ai => ai.CountsAsAggressive));
+                showsHostiles |= hasHostiles;
+                if (hasPlayers && hasHostiles)
                 {
-                    sb.Append(Telnet.BoldBlue.Colour);
-                    sb.Append("+");
+                    sb.Append("*".Colour(Telnet.BoldOrange));
+                }
+                else if (hasPlayers)
+                {
+                    sb.Append("P".Colour(Telnet.BoldPink));
                 }
                 else
                 {
-                    sb.Append(" ");
-                }
-                if (hasPlayers[x, y] && hasHostiles[x, y])
-                {
-                    sb.Append(Telnet.BoldOrange.Colour);
-                    sb.Append("*");
-                }
-                else if (hasPlayers[x, y])
-                {
-                    sb.Append(Telnet.BoldPink.Colour);
-                    sb.Append("P");
-                }
-                else if (hasHostiles[x, y])
-                {
-                    sb.Append(Telnet.BoldRed.Colour);
-                    sb.Append("H");
-                }
-                else
-                {
-                    sb.Append(" ");
+                    sb.Append(hasHostiles ? "H".Colour(Telnet.BoldRed) : " ");
                 }
 
-                if (hasCartesianClashes[x, y])
-                {
-                    sb.Append(Telnet.BoldRed.Colour);
-                    sb.Append("¢");
-                }
-                else
-                {
-                    sb.Append(" ");
-                }
-
-                sb.Append("   ");
+                sb.Append(map.HasConflict(x, y) ? clashMarker : " ");
+                sb.Append("  ");
+                DrawDiagonalBadge(x, y, CardinalDirection.SouthEast);
             }
 
-            for (int j = 0; j <= maxY; j++)
+            var gridStart = sb.Length;
+            for (int j = 0; j <= width; j++)
             {
                 sb.Append(Telnet.NoWordWrap);
-                for (int i = 0; i <= maxX; i++)
+                for (int i = 0; i <= width; i++)
                 {
                     DrawTopLine(i, j);
                 }
                 sb.AppendLine();
                 sb.Append(Telnet.NoWordWrap);
-                for (int i = 0; i <= maxX; i++)
+                for (int i = 0; i <= width; i++)
                 {
                     Draw2ndLine(i, j);
                 }
                 sb.AppendLine();
                 sb.Append(Telnet.NoWordWrap);
-                for (int i = 0; i <= maxX; i++)
+                for (int i = 0; i <= width; i++)
                 {
                     Draw3rdLine(i, j);
                 }
                 sb.AppendLine();
                 sb.Append(Telnet.NoWordWrap);
-                for (int i = 0; i <= maxX; i++)
+                for (int i = 0; i <= width; i++)
                 {
                     Draw4thLine(i, j);
 
@@ -950,44 +875,124 @@ namespace MudSharp.Framework
                 sb.AppendLine();
             }
 
+            IReadOnlyList<IRoomExit> bridgeContinuations = [];
+            var showsBridges = false;
+            if (map.Bridges.Count > 0)
+            {
+                var bridges = StaffMapBridgeRenderer.Draw(sb.ToString(gridStart, sb.Length - gridStart), map, unicode, DoorMarker);
+                sb.Length = gridStart;
+                sb.Append(bridges.Grid);
+                bridgeContinuations = bridges.Continuations;
+                showsBridges = bridges.HasDrawn;
+                if (showsBridges)
+                {
+                    showsDoorway |= map.Bridges.Any(bridge => DoorMarker(bridge.Exit) == '.');
+                }
+            }
+
             sb.Append(Telnet.RESETALL);
             sb.AppendLine();
-            sb.AppendLine();
-            sb.AppendLine("Legend:");
-            sb.AppendLine();
+            sb.AppendLine("Legend");
+            sb.AppendLine($"{"@".Colour(Telnet.BoldCyan)} - map centre");
             sb.AppendLine($"{"P".Colour(Telnet.BoldPink)} - a player is in this room");
             sb.AppendLine($"{"O".Colour(Telnet.Yellow)} - an open door");
             sb.AppendLine($"{"C".Colour(Telnet.Yellow)} - a closed door");
             sb.AppendLine($"{"L".Colour(Telnet.Red)} - a closed and locked door");
-            if (hasHostiles.Cast<bool>().Any(x => x))
+            if (showsDoorway)
+            {
+                sb.AppendLine(". - a doorway with room for a door");
+            }
+            if (showsDiagonals)
+            {
+                sb.AppendLine($"{risingDiagonal} {fallingDiagonal} {crossedDiagonals} - shared diagonal links, inset marks show outgoing exits or doors");
+            }
+            if (showsBridges)
+            {
+                sb.AppendLine(unicode ? "─ │ - a single exit spanning a gap" : "- | - a single exit spanning a gap");
+            }
+            if (showsHostiles)
             {
                 sb.AppendLine($"{"H".Colour(Telnet.BoldRed)} - hostile NPCs are in this room");
                 sb.AppendLine($"{"*".Colour(Telnet.BoldOrange)} - hostile NPCs and a player are in this room");
             }
-
-            if (hasCartesianClashes.Cast<bool>().Any(x => x))
+            if (showsAuctionHouse)
             {
-                sb.AppendLine(
-                    $"{"¢".Colour(Telnet.BoldRed)} - this room had multiple matches with the same coordinates");
+                sb.AppendLine($"{"A".Colour(Telnet.BoldYellow)} - this room is an auction house");
+            }
+            if (showsBank)
+            {
+                sb.AppendLine($"{"B".Colour(Telnet.BoldYellow)} - this room is a bank branch");
+            }
+            if (showsShop)
+            {
+                sb.AppendLine($"{"S".Colour(Telnet.BoldYellow)} - this room is a shop");
+            }
+            if (map.Links.Count > 0)
+            {
+                sb.AppendLine($"{"+".Colour(Telnet.BoldBlue)} - named or vertical exit");
+            }
+            if (map.Conflicts.Count > 0)
+            {
+                sb.AppendLine($"{clashMarker} - conflicting compass room placement");
             }
 
-            sb.AppendLine($"{"+".Colour(Telnet.BoldBlue)} - this room has non-compass exits (u/d/enter/leave etc)");
+            string DescribeExit(IRoomExit exit)
+            {
+                var command = exit is INonCardinalRoomExit named
+                    ? $"{named.Verb} {named.PrimaryKeyword}".Trim()
+                    : exit.OutboundDirection.DescribeEnum().ToLowerInvariant();
+                command = command.RawText().ReplaceLineEndings(" ").Trim();
+                if (command.Length > 60)
+                {
+                    var length = char.IsHighSurrogate(command[59]) ? 59 : 60;
+                    command = command[..length] + "...";
+                }
 
-            if (hasAuctionHouse.Cast<bool>().Any(x => x))
-            {
-                sb.AppendLine(
-                    $"{"A".Colour(Telnet.BoldYellow)} - this room is an auction house");
+                return $"#{exit.Origin.Id.ToString(actor)} {command.ColourCommand()} to #{exit.Destination.Id.ToString(actor)}";
             }
-            if (hasBank.Cast<bool>().Any(x => x))
+
+            void AppendDetails<T>(string title, IReadOnlyList<T> items, int count, Func<T, string> describe)
             {
-                sb.AppendLine(
-                    $"{"B".Colour(Telnet.BoldYellow)} - this room is a bank branch");
+                if (items.Count == 0)
+                {
+                    return;
+                }
+
+                sb.AppendLine(count < items.Count
+                    ? $"{title} (showing {count.ToString(actor)} of {items.Count.ToString(actor)})"
+                    : title);
+                foreach (var item in items.Take(count))
+                {
+                    sb.Append("  ");
+                    sb.AppendLine(describe(item));
+                }
             }
-            if (hasShop.Cast<bool>().Any(x => x))
+
+            var conflictCount = Math.Min(map.Conflicts.Count, maximumDetails / 2);
+            var continuationCount = Math.Min(bridgeContinuations.Count, maximumDetails - conflictCount);
+            var linkCount = Math.Min(map.Links.Count, maximumDetails - conflictCount - continuationCount);
+            conflictCount = Math.Min(map.Conflicts.Count, maximumDetails - linkCount - continuationCount);
+
+            string DescribeDoorLink(IRoomExit exit) => DescribeExit(exit) + (DoorMarker(exit) switch
             {
-                sb.AppendLine(
-                    $"{"S".Colour(Telnet.BoldYellow)} - this room is a shop");
-            }
+                'O' => " (open door)",
+                'L' => " (locked door)",
+                'C' => " (closed door)",
+                '.' => " (doorway)",
+                _ => ""
+            });
+
+            AppendDetails("Exit links", map.Links, linkCount, DescribeDoorLink);
+            AppendDetails("Bridge continuations", bridgeContinuations, continuationCount, DescribeDoorLink);
+            AppendDetails("Layout conflicts", map.Conflicts, conflictCount, conflict =>
+            {
+                var description = DescribeExit(conflict.Exit);
+                if (conflict.Occupant is not null)
+                {
+                    description += $" overlaps #{conflict.Occupant.Id.ToString(actor)}";
+                }
+                return conflict.DestinationAlreadyPlaced ? description + " (destination mapped elsewhere)" : description;
+            });
             return sb.ToString().RemoveBlankLines();
         }
 

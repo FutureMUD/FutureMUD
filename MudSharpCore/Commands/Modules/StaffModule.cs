@@ -4200,149 +4200,15 @@ The syntax is #3editstaticconfig <whichsetting>#0, which will drop you into an e
     [PlayerCommand("Map", "map")]
     [CommandPermission(PermissionLevel.JuniorAdmin)]
     [HelpInfo("map",
-        @"This command will show you a textual representation of your surroundings, with some attempt to show you key features. The syntax is simply #3map#0.
+        @"Use #3map#0 to see a staff map centred on your room. The grid follows horizontal compass exits. Diagonal connections meet at room corners, with inset marks for one-way exits and door states. Named and vertical exits are listed by destination room ID.
 
-Warning: This command doesn't play especially nice with diagonal exits (NW, NE, SE, SW) in that it doesn't display them. Also if your building is particularly non-cartesian you might not get a useful map.",
+The legend shows the map centre, visible door states and room features. Single lines across gaps show stretched exits. Layout conflict markers identify exits that imply overlapping or inconsistent positions.",
         AutoHelp.HelpArg)]
     protected static void Map(ICharacter actor, string input)
     {
-        StringStack ss = new(input.RemoveFirstWord());
-        // TODO - different display modes based on input
-
-        int width = (actor.LineFormatLength - 11) / 10;
-        if (width % 2 == 0)
-        {
-            width -= 1;
-        }
-
-        int centre = width / 2;
-
-        IRoom[,] rooms = new IRoom[width, width];
-        bool[,] hasNonCompass = new bool[width, width];
-        bool[,] hasCartesianClashes = new bool[width, width];
-        bool[,] hasBank = new bool[width, width];
-        bool[,] hasShop = new bool[width, width];
-        bool[,] hasAuctionHouse = new bool[width, width];
-        bool[,] hasPlayers = new bool[width, width];
-        bool[,] hasHostiles = new bool[width, width];
-
-        rooms[centre, centre] = actor.Location;
-        List<IRoomExit> exits = actor.Location.ExitsFor(actor, true).ToList();
-        Queue<(IRoomExit Exit, int OriginX, int OriginY)> queue = new();
-
-        foreach (IRoomExit exit in exits)
-        {
-            queue.Enqueue((exit, centre, centre));
-        }
-
-        void AddExitRoom(IRoomExit exitToAdd, int originX, int originY)
-        {
-            switch (exitToAdd.OutboundDirection)
-            {
-                case CardinalDirection.North:
-                    originY -= 1;
-                    break;
-                case CardinalDirection.NorthEast:
-                    originY -= 1;
-                    originX += 1;
-                    break;
-                case CardinalDirection.East:
-                    originX += 1;
-                    break;
-                case CardinalDirection.SouthEast:
-                    originX += 1;
-                    originY += 1;
-                    break;
-                case CardinalDirection.South:
-                    originY += 1;
-                    break;
-                case CardinalDirection.SouthWest:
-                    originX -= 1;
-                    originY += 1;
-                    break;
-                case CardinalDirection.West:
-                    originX -= 1;
-                    break;
-                case CardinalDirection.NorthWest:
-                    originX -= 1;
-                    originY -= 1;
-                    break;
-                case CardinalDirection.Up:
-                case CardinalDirection.Down:
-                case CardinalDirection.Unknown:
-                    hasNonCompass[originX, originY] = true;
-                    break;
-            }
-
-            if (originX < 0 || originX >= width || originY < 0 || originY >= width)
-            {
-                return;
-            }
-
-            if (rooms[originX, originY] is not null)
-            {
-                if (rooms[originX, originY] != exitToAdd.Destination)
-                {
-                    hasCartesianClashes[originX, originY] = true;
-                }
-
-                return;
-            }
-
-            IRoom destinationRoom = exitToAdd.Destination;
-            rooms[originX, originY] = destinationRoom;
-            foreach (IRoomExit newExit in destinationRoom.ExitsFor(actor, true).Except(exitToAdd))
-            {
-                switch (newExit.OutboundDirection)
-                {
-                    case CardinalDirection.Up:
-                    case CardinalDirection.Down:
-                    case CardinalDirection.Unknown:
-                        hasNonCompass[originX, originY] = true;
-                        break;
-                }
-
-                queue.Enqueue((newExit, originX, originY));
-            }
-
-            if (destinationRoom.Shop is not null)
-            {
-                hasShop[originX, originY] = true;
-            }
-
-            if (actor.Gameworld.Banks.Any(x => x.BranchLocations.Contains(destinationRoom)))
-            {
-                hasBank[originX, originY] = true;
-            }
-
-            if (actor.Gameworld.AuctionHouses.Any(x => x.AuctionHouseRoom == destinationRoom))
-            {
-                hasAuctionHouse[originX, originY] = true;
-            }
-
-            if (destinationRoom.Characters.Any(x => x.IsPlayerCharacter))
-            {
-                hasPlayers[originX, originY] = true;
-            }
-
-            if (destinationRoom.Characters.Any(x =>
-                    x is INPC npc && !npc.AffectedBy<IPauseAIEffect>() && npc.AIs.Any(y => y.CountsAsAggressive)))
-            {
-                hasHostiles[originX, originY] = true;
-            }
-        }
-
-        while (queue.Count > 0)
-        {
-            (IRoomExit exit, int x, int y) = queue.Dequeue();
-            AddExitRoom(exit, x, y);
-        }
-
-        hasPlayers[centre, centre] = true;
-
-        actor.OutputHandler.Send(
-            StringUtilities.DrawMap(actor, width, width, rooms, hasNonCompass, hasCartesianClashes, hasBank, hasShop,
-                hasAuctionHouse, hasPlayers, hasHostiles), nopage: true);
+        var width = StaffRoomMap.WidthForLineLength(actor.LineFormatLength);
+        var layout = StaffRoomMap.Build(actor.Location, width, room => room.ExitsFor(actor, true), StaffMapSpanEffect.SpanFor);
+        actor.OutputHandler.Send(StringUtilities.DrawMap(actor, layout), nopage: true);
     }
 
     [PlayerCommand("Reskin", "reskin")]

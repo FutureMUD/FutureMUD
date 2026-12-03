@@ -32,6 +32,8 @@ To use `/map room:123` or `!map 123`, the Discord user must be on that bot’s a
 
 The bot returns the staff map as one PNG, with fixed-width glyphs, ANSI foreground colours and a black background. Slash requests get an ephemeral attachment, and prefix requests get a DM. With an older engine the bot can still draw the plain-text map it receives. Update the engine as well to get the terrain and marker colours.
 
+Discord uses the same layout as the in-game staff map, with the live room overlays. The grid follows horizontal compass exits and shows diagonals at room corners, with inset marks for one-way exits and door states. If an admin sets a map span, one line crosses the gap to the destination. The text below lists named and vertical exits, along with bridge continuations when a span cannot be drawn. Run `/map room:<id>` or `!map <id>` to centre on a linked room. The conflict marker identifies incompatible compass placements. The list headings show how many links or conflicts are included when there are more than the image can display. See the [staff map legend and builder workflow](../Builder%20Guides/Room_Building_Builder_Guide.md#staff-map).
+
 The expanded staff commands get their authority directly from the linked MUD account’s current rank. Each command enforces its required rank and context. Bot-access revocation also checks installation ownership. The server’s Discord roles and the user’s appearance in the command picker do not grant MUD authority.
 
 ## Publishing public information

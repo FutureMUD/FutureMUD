@@ -9,13 +9,11 @@ using MudSharp.Commands.Modules;
 using MudSharp.Communication;
 using MudSharp.Community;
 using MudSharp.Construction;
-using MudSharp.Construction.Boundary;
 using MudSharp.Database;
 using MudSharp.Effects.Concrete;
 using MudSharp.FutureProg.Functions;
 using MudSharp.Help;
 using MudSharp.Network;
-using MudSharp.NPC;
 using System.Globalization;
 using System.Text;
 using System.IO;
@@ -853,143 +851,18 @@ public sealed partial class DiscordConnection : IDiscordConnection
         return $"request {request} maptoolarge";
     }
 
-    internal static int GetDiscordMapRoomWidth(int lineFormatLength)
+    private const int MaximumDiscordMapWidth = 25;
+
+    internal static int GetDiscordMapRoomWidth(int lineFormatLength) =>
+        Math.Min(MaximumDiscordMapWidth, StaffRoomMap.WidthForLineLength(lineFormatLength));
+
+    private static string GenerateMap(IRoom startRoom, IAccount account, int width)
     {
-        const int maximumRooms = 25;
-        var width = (Math.Clamp(lineFormatLength, 21, maximumRooms * 10 + 11) - 11) / 10;
-        return width % 2 == 0 ? width - 1 : width;
-    }
-
-    private string GenerateMap(IRoom startRoom, IAccount account, int width)
-    {
-        int centre = width / 2;
-
-        IRoom[,] rooms = new IRoom[width, width];
-        bool[,] hasNonCompass = new bool[width, width];
-        bool[,] hasCartesianClashes = new bool[width, width];
-        bool[,] hasBank = new bool[width, width];
-        bool[,] hasShop = new bool[width, width];
-        bool[,] hasAuctionHouse = new bool[width, width];
-        bool[,] hasPlayers = new bool[width, width];
-        bool[,] hasHostiles = new bool[width, width];
-
-        rooms[centre, centre] = startRoom;
-        List<IRoomExit> exits = startRoom.ExitsFor(null, true).ToList();
-        Queue<(IRoomExit, int, int)> queue = new();
-
-        foreach (IRoomExit exit in exits)
-        {
-            queue.Enqueue((exit, centre, centre));
-        }
-
-        void AddExitRoom(IRoomExit exitToAdd, int originX, int originY)
-        {
-            switch (exitToAdd.OutboundDirection)
-            {
-                case CardinalDirection.North:
-                    originY -= 1;
-                    break;
-                case CardinalDirection.NorthEast:
-                    originY -= 1;
-                    originX += 1;
-                    break;
-                case CardinalDirection.East:
-                    originX += 1;
-                    break;
-                case CardinalDirection.SouthEast:
-                    originX += 1;
-                    originY += 1;
-                    break;
-                case CardinalDirection.South:
-                    originY += 1;
-                    break;
-                case CardinalDirection.SouthWest:
-                    originX -= 1;
-                    originY += 1;
-                    break;
-                case CardinalDirection.West:
-                    originX -= 1;
-                    break;
-                case CardinalDirection.NorthWest:
-                    originX -= 1;
-                    originY -= 1;
-                    break;
-                case CardinalDirection.Up:
-                case CardinalDirection.Down:
-                case CardinalDirection.Unknown:
-                    hasNonCompass[originX, originY] = true;
-                    break;
-            }
-
-            if (originX < 0 || originX >= width || originY < 0 || originY >= width)
-            {
-                return;
-            }
-
-            if (rooms[originX, originY] is not null)
-            {
-                if (rooms[originX, originY] != exitToAdd.Destination)
-                {
-                    hasCartesianClashes[originX, originY] = true;
-                }
-
-                return;
-            }
-
-            IRoom destinationRoom = exitToAdd.Destination;
-            rooms[originX, originY] = destinationRoom;
-            foreach (IRoomExit newExit in destinationRoom.ExitsFor(null, true).Except(exitToAdd))
-            {
-                switch (newExit.OutboundDirection)
-                {
-                    case CardinalDirection.Up:
-                    case CardinalDirection.Down:
-                    case CardinalDirection.Unknown:
-                        hasNonCompass[originX, originY] = true;
-                        break;
-                }
-
-                queue.Enqueue((newExit, originX, originY));
-            }
-
-            if (destinationRoom.Shop is not null)
-            {
-                hasShop[originX, originY] = true;
-            }
-
-            if (startRoom.Gameworld.Banks.Any(x => x.BranchLocations.Contains(destinationRoom)))
-            {
-                hasBank[originX, originY] = true;
-            }
-
-            if (startRoom.Gameworld.AuctionHouses.Any(x => x.AuctionHouseRoom == destinationRoom))
-            {
-                hasAuctionHouse[originX, originY] = true;
-            }
-
-            if (destinationRoom.Characters.Any(x => x.IsPlayerCharacter))
-            {
-                hasPlayers[originX, originY] = true;
-            }
-
-            if (destinationRoom.Characters.Any(x =>
-                        x is INPC npc && !npc.AffectedBy<IPauseAIEffect>() && npc.AIs.Any(y => y.CountsAsAggressive)))
-            {
-                hasHostiles[originX, originY] = true;
-            }
-        }
-
-        while (queue.Count > 0)
-        {
-            (IRoomExit exit, int x, int y) = queue.Dequeue();
-            AddExitRoom(exit, x, y);
-        }
-
-        hasPlayers[centre, centre] = true;
-
-        DummyPerceiver viewer = new(location: startRoom) { Account = account };
-        return StringUtilities.DrawMap(viewer, width, width, rooms, hasNonCompass, hasCartesianClashes, hasBank, hasShop,
-                hasAuctionHouse, hasPlayers, hasHostiles);
+        var layout = StaffRoomMap.Build(startRoom, width, room => room.ExitsFor(null, true), StaffMapSpanEffect.SpanFor);
+        var viewer = new DummyPerceiver(location: startRoom) { Account = account };
+        // A wider grid consumes more of the PNG row budget.
+        var detailRows = Math.Min(24, 4 + 4 * (MaximumDiscordMapWidth - width));
+        return StringUtilities.DrawMap(viewer, layout, detailRows);
     }
 
     private void HandleSendTcpCommand(StringStack ss)

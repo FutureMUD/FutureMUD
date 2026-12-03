@@ -108,6 +108,7 @@ The following commands do not require you to have adopted an overlay package:
 	#3room exit list#0 - lists all exits for the current room (including in other overlays)
 	#3room exit hide <exit> <prog>#0 - hides a room exit with a specified prog controlling who can see it
 	#3room exit unhide <exit>#0 - unhides a room exit
+	#3room exit mapspan <id|direction> [suggest|clear|<extra columns> <extra rows>]#0 - views or adjusts map spacing for a compass exit
 	#3room set register <varname> <value>#0 - sets the specified prog variable for the current room to the specified value
 	#3room set register delete <varname>#0 - resets the specified prog variable to its default value for the current room
 	#3room landmark [<prog>] [<sphere>]#0 - sets your current location as a landmark (with optional applicability prog and sphere)
@@ -2707,6 +2708,13 @@ environment{!rain,*rain=Though the rain has subsided, beads of water still drip 
         {
             input.PopSpeech();
             RoomExitUnhide(actor, input);
+            return;
+        }
+
+        if (input.Peek().EqualTo("mapspan"))
+        {
+            input.PopSpeech();
+            RoomExitMapSpan(actor, input);
             return;
         }
 

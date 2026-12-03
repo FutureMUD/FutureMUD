@@ -14,6 +14,12 @@ internal partial class EconomyModule
 {
 	private const string EconomyAnalyticsHelp = @"The #3economy#0 command gives administrators a live view of money supply, exchange, movement, PC-controlled wealth, trends, and risks. Employment reports cover legacy player listings and host openings; details show individual employers and postings. Income reports count settled job/project pay and collected clan paydays to ordinary PCs. Income trends are rolling real-day totals, while employment trends are counts at capture time. New metrics have no backfill. Historical volume begins when the analytics ledger is deployed; old shop and bank histories are not treated as a complete backfill.
 
+	#3economy issuance [days <1-365>] [zone <zone>] [account <id>|prog <id>] [details [before <row-id>]]#0
+	#3economy history from <yyyy-MM-dd> to <yyyy-MM-dd> [zone <zone>] [currency <currency>]#0
+	#3economy journal [zone <zone>] [before <row-id>]#0
+	#3economy settlement <reference type> <id> [before <row-id>]#0
+	#3economy search <type> <id|""exact name""> [with <type> <id|""exact name"">] [from <yyyy-MM-dd>] [to <yyyy-MM-dd>] [ledger journal|bank|shop|virtual] [currency <name/id>] [activity <operation>] [min <amount>] [max <amount>] [by ledger|activity|counterparty|day|month] [before <cursor>]#0
+	#3economy search <type> <id|""exact name""> archives [from <yyyy-MM-dd>] [to <yyyy-MM-dd>] [ledger journal|bank|shop|virtual] [currency <name/id>]#0
 	#3economy summary [<zone>|all]#0
 	#3economy money [<zone>|all] [<currency>] [details]#0
 	#3economy employment [<zone>|all] [details]#0
@@ -21,7 +27,7 @@ internal partial class EconomyModule
 	#3economy income mud <zone> <day|week|month|period> [<currency>]#0
 	#3economy volume real <day|week|month> [<zone>|all] [<currency>]#0
 	#3economy volume mud <zone> <day|week|month|period> [<currency>]#0
-	#3economy trends <supply|exchange|movement|pcwealth|reserves> [<zone>|all] [<currency>] [<count>]#0
+	#3economy trends <supply|exchange|movement|pcwealth|pcnetwealth|loans|reserves> [<zone>|all] [<currency>] [<count>]#0
 	#3economy trends <jobincome|projectincome|clanincome> [<zone>|all] [<currency>] [<count>]#0
 	#3economy trends <pcjobs|employed|free|vacancies|positions> [<zone>|all] [<count>]#0
 	#3economy trends <doctors|managers|freedoctors|freemanagers> [<zone>|all] [<count>]#0
@@ -33,8 +39,9 @@ internal partial class EconomyModule
 	#3economy config interval <timespan>#0
 	#3economy config rollover <on|off>#0
 	#3economy config currency <currency>#0
+	#3economy config retention <detail days> <daily years> <monthly years|forever>#0
 
-Running #3economy#0 without a subcommand only displays this help. Live census reports include persisted offline holdings and may take noticeable time on very large worlds, so they must be requested explicitly. Native values use their own currency descriptions; cross-currency global values use the configured display currency, or the first currency when none is configured. Reports and manual snapshots require Admin. Configuration changes require High Admin. The minimum periodic interval is one hour; disabling snapshots preserves existing history and leaves live reports and the activity ledger running.";
+Running #3economy#0 without a subcommand only displays this help. Transaction search runs in the background and delivers results to the requesting session. Each account can run one search at a time, and the game and Discord share two search slots. Search accepts positive stable IDs for current, offline, or deleted subjects. Character, Clan, Account, and FutureProg also accept exact quoted names; character lookup uses the persisted given name, and ambiguous names must be resolved with an ID. Activity filters require an explicit ledger. Counterparty groups are ranked by receipt face value within each ledger and currency. Archive searches default to the preceding two years through today (UTC). Detailed search defaults to the latest 30 UTC days; to is exclusive. Receipt face values and tax are separate, and totals stay separate by ledger and currency. Live census reports include persisted offline holdings and may take noticeable time on very large worlds, so they must be requested explicitly. Native values use their own currency descriptions; cross-currency global values use the configured display currency, or the first currency when none is configured. Reports and manual snapshots require Admin. Configuration changes require High Admin. The minimum periodic interval is one hour; disabling snapshots preserves existing history and leaves live reports and the activity ledger running.";
 
 	[PlayerCommand("EconomyAnalytics", "economy")]
 	[CommandPermission(PermissionLevel.Admin)]
@@ -51,6 +58,18 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 		var verb = command.PopForSwitch();
 		switch (verb)
 		{
+			case "issuance":
+				EconomyIssuance(actor, command);
+				return;
+			case "journal":
+				EconomyJournal(actor, command);
+				return;
+			case "settlement":
+				EconomySettlement(actor, command);
+				return;
+			case "search":
+				EconomySearch(actor, command);
+				return;
 			case "summary":
 				EconomyAnalyticsSummary(actor, command);
 				return;
@@ -80,6 +99,9 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 				return;
 			case "snapshot":
 				EconomyAnalyticsSnapshot(actor, command);
+				return;
+			case "history":
+				EconomyHistory(actor, command);
 				return;
 			case "config":
 				EconomyAnalyticsConfig(actor, command);
@@ -138,6 +160,7 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 		sb.AppendLine($"PC-accessible job postings: {employment.Openings.Count(x => x.AcceptsPcs).ToString("N0", actor).ColourValue()}");
 		sb.AppendLine($"NPC workers employed / free: {employment.EmployedNpcs.ToString("N0", actor).ColourValue()} / {employment.FreeNpcs.ToString("N0", actor).ColourValue()}");
 		sb.AppendLine($"Last 24h PC job, project and clan income: {DescribeGlobalValue(globalDisplayCurrency, volume.PcIncome.Values.Sum()).ColourValue()}");
+		if (volume.IncompleteBucketCoverage) sb.AppendLine("Movement and income cover only complete retained time buckets and available receipts.".ColourError());
 		sb.AppendLine($"Snapshot collection: {service.SnapshotsEnabled.ToColouredString()}");
 		sb.AppendLine($"Latest snapshot: {(service.LastSnapshotUtc?.ToString("g", actor) ?? "never").ColourValue()}");
 		sb.AppendLine($"Ledger coverage begins: {(service.ActivityCoverageStartUtc?.ToString("g", actor) ?? "no events recorded").ColourValue()}");
@@ -279,6 +302,7 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 		sb.AppendLine($"Events: {result.EventCount.ToString("N0", actor).ColourValue()}");
 		sb.AppendLine($"Exchange: {DescribeGlobalValue(globalDisplayCurrency, result.ExchangeGlobalBaseValue).ColourValue()}");
 		sb.AppendLine($"Gross movement: {DescribeGlobalValue(globalDisplayCurrency, result.MovementGlobalBaseValue).ColourValue()}");
+		if (result.IncompleteBucketCoverage) sb.AppendLine("This range cuts through a retained time bucket. Totals cover only complete buckets and available receipts.".ColourError());
 		sb.AppendLine($"Coverage begins: {result.CoverageStartUtc.ToString("g", actor).ColourValue()}");
 		if (result.ByActivity.Count > 0)
 		{
@@ -307,7 +331,7 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 	{
 		if (command.IsFinished)
 		{
-			actor.OutputHandler.Send("Choose supply, exchange, movement, pcwealth, reserves, jobincome, projectincome, clanincome, pcjobs, employed, free, vacancies, positions, doctors, managers, freedoctors, or freemanagers.");
+			actor.OutputHandler.Send("Choose supply, exchange, movement, pcwealth, pcnetwealth, loans, reserves, jobincome, projectincome, clanincome, pcjobs, employed, free, vacancies, positions, doctors, managers, freedoctors, or freemanagers.");
 			return;
 		}
 
@@ -337,7 +361,7 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 		};
 		if ((int)metric < 0)
 		{
-			actor.OutputHandler.Send("Choose supply, exchange, movement, pcwealth, reserves, jobincome, projectincome, clanincome, pcjobs, employed, free, vacancies, positions, doctors, managers, freedoctors, or freemanagers.");
+			actor.OutputHandler.Send("Choose supply, exchange, movement, pcwealth, pcnetwealth, loans, reserves, jobincome, projectincome, clanincome, pcjobs, employed, free, vacancies, positions, doctors, managers, freedoctors, or freemanagers.");
 			return;
 		}
 
@@ -395,12 +419,24 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 			{
 				x.RealDateTimeUtc.ToString("g", actor), x.Reason.DescribeEnum(),
 				x.EconomicZoneId?.ToString("N0", actor) ?? "All",
-				countMetric ? x.GlobalBaseValue.ToString("N0", actor) : DescribeGlobalValue(globalDisplayCurrency, x.GlobalBaseValue)
-			}), new[] { "Captured", "Reason", "Zone", countMetric ? "Count" : "Global Value" }, actor.LineFormatLength,
+				DescribeTrendValues(x, countMetric, globalDisplayCurrency, actor)
+			}), new[] { "Captured", "Reason", "Zone", countMetric ? "Count / Low–High" : "Close / Low–High" }, actor.LineFormatLength,
 				colour: Telnet.Yellow, unicodeTable: actor.Account.UseUnicode));
 		}
 
 		actor.OutputHandler.Send(sb.ToString());
+	}
+
+	private static string DescribeTrendValues(EconomySnapshotPoint point, bool countMetric,
+		ICurrency displayCurrency, ICharacter voyeur)
+	{
+		string Format(decimal value) => countMetric
+			? value.ToString("N0", voyeur)
+			: DescribeGlobalValue(displayCurrency, value);
+		var close = Format(point.GlobalBaseValue);
+		return point.LowGlobalBaseValue is { } low && point.HighGlobalBaseValue is { } high
+			? $"{close} / {Format(low)}–{Format(high)}"
+			: close;
 	}
 
 	private static void EconomyAnalyticsWealth(ICharacter actor, StringStack command)
@@ -504,12 +540,12 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 
 		actor.OutputHandler.Send(StringUtilities.GetTextTable(risks.Select(x => new[]
 		{
-			x.Code, x.Description,
+			x.Code, x.Description, x.CurrencyId is { } id ? AnalyticsCurrencyName(actor, id) : string.Empty,
 			x.GlobalBaseValue.HasValue
 				? DescribeGlobalValue(globalDisplayCurrency, x.GlobalBaseValue.Value)
 				: string.Empty,
 			x.EconomicZoneId?.ToString("N0", actor) ?? "All"
-		}), new[] { "Risk", "Description", "Global Value", "Zone" }, actor.LineFormatLength,
+		}), new[] { "Risk", "Description", "Currency", "Global Value", "Zone" }, actor.LineFormatLength,
 			colour: Telnet.Red, unicodeTable: actor.Account.UseUnicode));
 	}
 
@@ -539,6 +575,8 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 		{
 			var sb = new StringBuilder();
 			sb.AppendLine("Economy Analytics Configuration".ColourName());
+			sb.AppendLine($"History retention (detail days / daily years / monthly years): {service.RetentionConfiguration.ColourValue()}");
+			sb.AppendLine($"History maintenance: {service.RetentionStatus}");
 			sb.AppendLine($"Snapshots enabled: {service.SnapshotsEnabled.ToColouredString()}");
 			sb.AppendLine($"Periodic interval: {service.SnapshotInterval.Describe(actor).ColourValue()}");
 			sb.AppendLine($"Rollover snapshots: {service.RolloverSnapshotsEnabled.ToColouredString()}");
@@ -565,6 +603,16 @@ Running #3economy#0 without a subcommand only displays this help. Live census re
 
 		switch (option)
 		{
+			case "retention":
+				if (!MudSharp.Economy.Analytics.EconomyRetentionPolicy.TryParse(command.SafeRemainingArgument, out var policy))
+				{
+					actor.Send("Use economy config retention <positive detail days> <daily years> <monthly years|forever>. Each horizon must extend at least as far as the preceding tier.".ColourError());
+					return;
+				}
+
+				service.SetRetentionPolicy(policy);
+				actor.Send($"History retention is now {policy.ToSetting().ColourValue()} (detail days / daily years / monthly years). The next maintenance pass applies it. Increasing a horizon preserves the history still available.");
+				return;
 			case "snapshots":
 				if (!TryParseOnOff(command.PopForSwitch(), out var enabled))
 				{

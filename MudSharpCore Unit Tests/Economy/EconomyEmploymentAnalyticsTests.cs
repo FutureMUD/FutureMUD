@@ -71,6 +71,7 @@ public class EconomyEmploymentAnalyticsTests
 		var volume = new EconomyVolumeResult(DateTime.UtcNow, DateTime.UtcNow.AddDays(-1), DateTime.UtcNow,
 			0M, 0M, new Dictionary<EconomicActivityType, decimal>(), new Dictionary<EconomicControlBucket, decimal>(), 1)
 		{
+			PcIncomeNative = new Dictionary<(long, EconomicActivityType), decimal> { [(1, EconomicActivityType.Wage)] = 32M },
 			PcIncome = new Dictionary<(long, EconomicActivityType), decimal> { [(1, EconomicActivityType.Wage)] = 100M }
 		};
 		var snapshot = new MudSharp.Models.EconomySnapshot();
@@ -80,7 +81,7 @@ public class EconomyEmploymentAnalyticsTests
 		Assert.AreEqual(1M, free.Amount);
 		Assert.AreEqual(1M, free.GlobalBaseValue);
 		var pay = snapshot.Entries.Single(x => x.Metric == (int)EconomyHoldingMetric.PcJobIncome);
-		Assert.AreEqual(25M, pay.Amount);
+		Assert.AreEqual(32M, pay.Amount);
 		Assert.AreEqual(100M, pay.GlobalBaseValue);
 		Assert.AreEqual(0M, snapshot.Entries.Single(x => x.Metric == (int)EconomyHoldingMetric.PcClanIncome).Amount);
 		Assert.AreEqual(0M, snapshot.Entries.Single(x => x.Metric == (int)EconomyHoldingMetric.NpcEmployed).Amount);

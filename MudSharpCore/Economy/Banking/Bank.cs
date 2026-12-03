@@ -1,4 +1,5 @@
-﻿using MoreLinq.Extensions;
+﻿using MudSharp.Economy.Payment;
+using MoreLinq.Extensions;
 using MudSharp.Character.Name;
 using MudSharp.Community;
 using MudSharp.Construction;
@@ -637,7 +638,7 @@ public partial class Bank : SaveableItem, IBank, ILazyLoadDuringIdleTime
             return;
         }
 
-        if (!actor.Currency.TryGetBaseCurrency(command.SafeRemainingArgument, out decimal amount))
+        if (!actor.Currency.TryGetBaseCurrency(command.SafeRemainingArgument, out decimal amount) || amount <= 0M)
         {
             actor.OutputHandler.Send(
                 $"The amount {command.SafeRemainingArgument.ColourCommand()} is not a valid amount of {actor.Currency.Name.ColourValue()}.");
@@ -669,6 +670,8 @@ public partial class Bank : SaveableItem, IBank, ILazyLoadDuringIdleTime
                 change = coinValue - amount;
             }
 
+            if (!CashPayment.TryPrepareCoins(actor.Currency, change, actor, out var coins)) return;
+
             foreach (KeyValuePair<ICurrencyPile, Dictionary<ICoin, int>> item in targetCoins)
             {
                 if (!item.Key.RemoveCoins(item.Value.Select(x => Tuple.Create(x.Key, x.Value))))
@@ -682,7 +685,7 @@ public partial class Bank : SaveableItem, IBank, ILazyLoadDuringIdleTime
             {
                 IGameItem changeItem =
                     GameItems.Prototypes.CurrencyGameItemComponentProto.CreateNewCurrencyPile(actor.Currency,
-                        actor.Currency.FindCoinsForAmount(change, out _));
+                        coins);
                 if (actor.Body.CanGet(changeItem, 0))
                 {
                     actor.Body.Get(changeItem, silent: true);
@@ -718,7 +721,7 @@ public partial class Bank : SaveableItem, IBank, ILazyLoadDuringIdleTime
             return;
         }
 
-        if (!actor.Currency.TryGetBaseCurrency(command.SafeRemainingArgument, out decimal amount))
+        if (!actor.Currency.TryGetBaseCurrency(command.SafeRemainingArgument, out decimal amount) || amount <= 0M)
         {
             actor.OutputHandler.Send(
                 $"The amount {command.SafeRemainingArgument.ColourCommand()} is not a valid amount of {actor.Currency.Name.ColourValue()}.");
@@ -731,6 +734,8 @@ public partial class Bank : SaveableItem, IBank, ILazyLoadDuringIdleTime
                 $"There are insufficient reserves of {actor.Currency.Name.ColourValue()} to withdraw that much.\nThe maximum that you could withdraw is {actor.Currency.Describe(CurrencyReserves[actor.Currency], CurrencyDescriptionPatternType.ShortDecimal)}.");
             return;
         }
+
+        if (!CashPayment.TryPrepareCoins(actor.Currency, amount, actor, out var coins)) return;
 
         string moneyDescription = actor.Currency.Describe(amount, CurrencyDescriptionPatternType.Short)
                                     .ColourValue();
@@ -746,7 +751,7 @@ public partial class Bank : SaveableItem, IBank, ILazyLoadDuringIdleTime
 
         IGameItem currencyItem =
             GameItems.Prototypes.CurrencyGameItemComponentProto.CreateNewCurrencyPile(actor.Currency,
-                actor.Currency.FindCoinsForAmount(amount, out _));
+                coins);
         if (actor.Body.CanGet(currencyItem, 0))
         {
             actor.Body.Get(currencyItem, silent: true);
@@ -865,6 +870,12 @@ public partial class Bank : SaveableItem, IBank, ILazyLoadDuringIdleTime
         if (!PrimaryCurrency.TryGetBaseCurrency(command.PopSpeech(), out decimal amount))
         {
             actor.OutputHandler.Send($"That is not a valid amount of {PrimaryCurrency.Name.ColourName()}.");
+            return;
+        }
+
+        if (amount <= 0.0M)
+        {
+            actor.OutputHandler.Send("The credit amount must be greater than zero.");
             return;
         }
 

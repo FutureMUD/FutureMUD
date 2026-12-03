@@ -1,4 +1,5 @@
 ﻿using MudSharp.Economy.Currency;
+using MudSharp.Economy;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Prototypes;
 
@@ -49,6 +50,10 @@ internal class LoadCurrencyFunction : BuiltInFunction
         IGameItem newItem = CurrencyGameItemComponentProto.CreateNewCurrencyPile(currency,
             currency.FindCoinsForAmount(amount, out success).Select(x => Tuple.Create(x.Key, x.Value)));
         _gameworld.Add(newItem);
+        _gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+            EconomicActivityType.ProgCurrencyLoad, EconomicVolumeClassification.Source,
+            currency.Id, newItem.GetItemType<ICurrencyPile>().TotalValue,
+            ReferenceId: EconomicActivityAttribution.ProgId, ReferenceType: "FutureProg"));
         Result = newItem;
         return StatementResult.Normal;
     }

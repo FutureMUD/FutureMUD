@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using MudSharp.Accounts;
+using MudSharp.Commands.Modules;
 using MudSharp.Database;
 using MudSharp.Models;
 using CultureInfo = System.Globalization.CultureInfo;
@@ -16,11 +17,13 @@ internal sealed partial class DiscordRemoteService
 	private readonly IDiscordRemoteStore _store;
 	private readonly Func<DateTime> _utcNow;
 	private readonly Func<long, IAccount?> _resolveAccount;
+	private readonly Func<IFuturemud, long, string, Action<bool, string>, string?> _submitEconomicSearch;
 	private readonly Dictionary<ulong, (DateTime Window, int Count)> _rateLimits = [];
 	private bool _recovered;
 
 	internal DiscordRemoteService(IFuturemud world, IDiscordRemoteStore? store = null,
-		Func<DateTime>? utcNow = null, Func<long, IAccount?>? resolveAccount = null)
+		Func<DateTime>? utcNow = null, Func<long, IAccount?>? resolveAccount = null,
+		Func<IFuturemud, long, string, Action<bool, string>, string?>? submitEconomicSearch = null)
 	{
 		_world = world;
 		_store = store ?? new DiscordRemoteStore();
@@ -33,6 +36,7 @@ internal sealed partial class DiscordRemoteService
 				return row is null ? null : world.TryAccount(row);
 			}
 		});
+		_submitEconomicSearch = submitEconomicSearch ?? EconomyModule.SubmitRemoteEconomicSearch;
 	}
 
 	private string? GetPublishedSetting(string key) => _store.GetSetting(key);
@@ -89,7 +93,10 @@ internal sealed partial class DiscordRemoteService
 		});
 	}
 
-	internal DiscordRemoteResponse Process(DiscordRemoteRequest request)
+	internal DiscordRemoteResponse Process(DiscordRemoteRequest request) =>
+		Process(request, null) ?? throw new InvalidOperationException("A deferred response requires a recipient.");
+
+	internal DiscordRemoteResponse? Process(DiscordRemoteRequest request, Action<DiscordRemoteResponse>? completed)
 	{
 		if (request.RequestId == Guid.Empty || request.DiscordUserId == 0 || request.ChannelId == 0 ||
 		    request.Operation is null || request.Arguments is null || request.Arguments.Length > 8000)
@@ -106,8 +113,7 @@ internal sealed partial class DiscordRemoteService
 		{
 			return Response(request, "denied", "Too many requests. Please wait a minute.");
 		}
-		if (!Allowed(_store.GetSetting("security.guilds"), request.GuildId ?? 0) ||
-		    !Allowed(_store.GetSetting("security.channels"), request.ChannelId))
+		if (!AllowsContext(request))
 		{
 			return Response(request, "denied", "This Discord context is not permitted.");
 		}
@@ -227,6 +233,13 @@ internal sealed partial class DiscordRemoteService
 			_store.SaveInvocation(invocation);
 			try
 			{
+				if (request.Operation == "economy.search")
+				{
+					if (completed is null) throw new ArgumentException("A private response channel is required.");
+					var error = QueueEconomicSearch(request, TextArgument(args, "query"), account!.Id, invocation, completed);
+					if (error is null) return null;
+					throw new ArgumentException(error);
+				}
 				var text = ExecuteOperation(request, args, account, link, hook);
 				invocation.Status = "completed";
 				invocation.ResultText = text.Length > 12000 ? text[..12000] + "\n[Result truncated]" : text;
@@ -249,6 +262,29 @@ internal sealed partial class DiscordRemoteService
 		{
 			return Response(request, "error", error is JsonException ? "Invalid JSON arguments." : error.Message);
 		}
+	}
+
+	private bool AllowsContext(DiscordRemoteRequest request) =>
+		Allowed(_store.GetSetting("security.guilds"), request.GuildId ?? 0) &&
+		Allowed(_store.GetSetting("security.channels"), request.ChannelId);
+
+	private string? QueueEconomicSearch(DiscordRemoteRequest request, string query, long accountId,
+		DiscordRemoteInvocation invocation, Action<DiscordRemoteResponse> completed)
+	{
+		return _submitEconomicSearch(_world, accountId, query, (success, result) =>
+		{
+			var link = _store.FindLink(invocation.DiscordUserId);
+			var account = link?.AccountId == accountId ? _resolveAccount(accountId) : null;
+			var allowed = AllowsContext(request) && DiscordRemotePolicy.CanUse(request.Operation, account);
+			invocation.Status = allowed ? (success ? "completed" : "failed") : "denied";
+			invocation.ResultText = allowed
+				? "This search has finished. Submit a new search to view results."
+				: "The verified account link, permission or Discord context changed before delivery.";
+			invocation.UpdatedUtc = _utcNow();
+			_store.SaveInvocation(invocation);
+			var response = FromInvocation(request, invocation);
+			completed(allowed ? response with { Text = result } : response);
+		});
 	}
 
 	private string ExecuteOperation(DiscordRemoteRequest request, JsonElement args, IAccount? account,

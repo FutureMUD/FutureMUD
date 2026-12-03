@@ -30,7 +30,14 @@ public sealed partial class DiscordConnection
 		try
 		{
 			request = DiscordRemoteWire.DeserializeRequest(stack.SafeRemainingArgument);
-			SendClientMessage($"remote {DiscordRemoteWire.SerializeResponse(Remote.Process(request))}");
+			var connection = _stream;
+			void Reply(DiscordRemoteResponse response)
+			{
+				if (_authenticated && connection == _stream)
+					SendClientMessage($"remote {DiscordRemoteWire.SerializeResponse(response)}");
+			}
+			var immediate = Remote.Process(request, Reply);
+			if (immediate is not null) Reply(immediate);
 		}
 		catch (Exception error) when (error is not SocketException and not IOException)
 		{

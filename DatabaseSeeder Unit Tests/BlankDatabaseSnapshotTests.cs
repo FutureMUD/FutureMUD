@@ -119,7 +119,7 @@ public class BlankDatabaseSnapshotTests
 	public void CommittedBlankSnapshot_StoresConfirmedManualSentenceOverrides()
 	{
 		var snapshot = File.ReadAllText(BlankDatabaseSnapshotManifest.GetSnapshotPath(GetDatabaseSeederProjectDirectory()));
-		StringAssert.Contains(ReadTableDeclaration(snapshot, "crimes"), "`ManualSentenceMinimumOverride` int(11) NOT NULL DEFAULT 0");
+		StringAssert.Matches(ReadTableDeclaration(snapshot, "crimes"), new Regex(@"`ManualSentenceMinimumOverride` int(?:\(11\))? NOT NULL DEFAULT (?:0|'0')(?=,|\s)"));
 	}
 
 	[TestMethod]

@@ -146,7 +146,9 @@ internal static class RemoteDiscordCommands
 				}
 			}
 
-			if ((operation, option.Name) == ("hooks.run", "arguments"))
+			// These arguments have their own command grammar. Keep quoted names and cursor punctuation.
+			if ((operation, option.Name) == ("hooks.run", "arguments") ||
+			    (operation == "economy.search" && input[0] is not ('"' or '“' or '”')))
 			{
 				values[index] = input;
 				assigned[index] = true;

@@ -140,6 +140,10 @@ An economic zone currently owns or exposes:
 
 Financial periods are not passive records. The zone actively closes the current period, computes shop financial results, rolls revenue forward, prunes retained history, and schedules the next closure.
 
+Checkout posts sales tax to the shop's outstanding balance. Closing reports that tax alongside gross sales and net revenue and assesses any profit tax. Remitting before close therefore leaves the sales tax paid. Historical totals include assessed tax, while held revenue and its ledger reflect actual receipts and withdrawals. Persisted shop summaries and zone totals use the successor period's key. Reports resolve that key to the trading period and retain the configured number of closed periods plus the active one.
+
+An early close ends the current period at the local in-game time and replaces its scheduled listener. On startup the calendar processes an overdue close after shops, transactions and tax rules have loaded.
+
 ### Taxes
 Taxes are zone-owned policy objects rather than global rules.
 
@@ -147,7 +151,8 @@ Current verified structure:
 
 - sales taxes derive from `SalesTaxBase`
 - profit taxes derive from `ProfitTaxBase`
-- hotel taxes implement `IHotelTax`
+- hotel rental taxes implement `IHotelTax`
+- wage withholding implements `IIncomeTax`, and hotel profit assessment implements `IHotelProfitTax`
 - registered stock types are loaded through `TaxFactory`
 - tax applicability can be filtered through FutureProgs
 
@@ -160,8 +165,12 @@ The stock runtime families are:
 - `NetProfitTax`
 - `HotelPercentageTax`
 - `HotelFlatTax`
+- `SalaryWithholdingTax`
+- `HotelNetProfitTax`
 
-The current implementation ties taxation most directly to shops, hotel-room rentals, financial periods, and economic zones. Legal or civic meaning sits outside the tax classes themselves.
+A zone can collect salary withholding when jobs or employment hosts pay wages. It can also assess hotel profit at period close. Creating each policy is a builder decision. See [money flows and settlement records](Economy_System_Workflows_and_Integration.md#money-flows-and-settlement-records) for the taxable amounts, effective dates and remittance rules.
+
+Tax reports sum positive liabilities per shop and show prepaid credit separately. Remittance posts the shop payment and credits the zone treasury once. The payment settles an existing assessment and contributes no further taxable earnings. A shop moving jurisdictions settles its departing zone before changing its accounting currency and zone.
 
 ### Banking
 Banking is implemented as a fully persisted runtime subsystem rather than a thin abstraction.
@@ -193,6 +202,14 @@ Account types are especially important because they hold much of the policy:
 Banks and bank accounts also register FutureProg variable support, so the system is designed to be scripted as well as built.
 
 Bank transaction history presentation is intentionally bounded at 100 most recently recorded entries. The first player-facing `bank transactions` request starts a demand-driven idle loader that hydrates older persisted records in 100-row database batches and requeues after each batch. The command always renders its bounded display cache rather than sorting the growing hydrated collection, so the command path remains bounded. This is a presentation/history window, not an accounting retention policy: all transaction records remain persisted.
+
+Cash withdrawals and external payments check available currency backing as well as the account limit and applicable fees. A card purchase or merchant payout between banks moves principal between both reserve pools. Within one bank the principal moves between account balances and the reserve pool stays constant. Legacy job payday also credits backing when it deposits earned wages at a bank. Cash settlement checks the selected tender, the payable amount where coins must be created, and any change before committing debits or clearing claims. Overdraft fees and daily overdraft interest debit the customer.
+
+Ordinary bail refunds draw on the authority’s funds. The bond is fixed at posting. Timely surrender retains a saved claim when a refund cannot settle, and the prison desk accepts a later claim to cash or a same-currency account.
+
+### Retention and settlement history
+
+The analytics service maintains the journal, snapshot series and establishment statements on a real-time schedule. Live financial balances and outstanding claims have independent persistence. The optional snapshot collector and automatic retention have separate schedules. [Retention rules and operations](Economy_System_Workflows_and_Integration.md#automated-retention)
 
 ### Virtual Establishment Balances and Ledgers
 Several economy systems can now operate without a live settlement bank account by using a persisted virtual cash reserve. Player-facing cash remains physical currency items at the character edge; establishment cash is stored as `VirtualCashBalance` rows keyed by owner type, owner id, and currency.
@@ -746,7 +763,7 @@ That sequence is inferred from current implementation style rather than enforced
 
 ## Admin Economy Analytics Runtime
 
-`IEconomyAnalyticsService` is the canonical runtime entry point for economy-wide reporting. It deliberately keeps monetary layers separate: physical currency, positive customer bank deposits, overdraft debt, virtual host balances, bank backing reserves, and property equity are separate holding metrics. Bank reserves are backing assets and are never added to broad liquid supply. The legacy economic-zone revenue balance is excluded from the generic virtual-balance census because `TotalRevenueHeld` mirrors the zone's virtual-cash entry.
+`IEconomyAnalyticsService` is the canonical runtime entry point for economy-wide reporting. It deliberately keeps monetary layers separate: physical currency, positive customer bank deposits, overdraft debt, virtual host balances, bank backing reserves, and property equity are separate holding metrics. Bank reserves are backing assets and are never added to broad liquid supply. The census counts each zone's spendable `TotalRevenueHeld` once and excludes its mirrored virtual-cash row. Remittance moves value into the jurisdiction even in worlds whose older treasury balances predate the virtual ledger.
 
 Holding and ledger records retain native values and contemporaneous global-base values for calculation, filtering, and cross-currency comparison, but reports never expose those raw decimal base units. Native values are rendered through their own `ICurrency.Describe(..., ShortDecimal)` pattern. Cross-currency totals first convert the stored global-base value into the base units of `EconomyAnalyticsGlobalDisplayCurrencyId`, then use that currency's same description path. An unset value of `0`, a missing currency, or a currency with no usable global conversion falls back to the world's first currency; if that legacy currency has a zero conversion, the first usable currency is selected instead. This setting is available through static configuration and through `economy config currency <currency>`; changing it affects presentation only, not stored analytics values.
 
@@ -760,6 +777,8 @@ Cash-gift ledger collection is independently controlled by `EconomyAnalyticsCash
 
 Snapshots are stored as an atomic `EconomySnapshots` header with aggregated `EconomySnapshotEntries`. The runtime takes an initial baseline, then checks the due time from the last successful baseline/periodic capture during the fuzzy-minute heartbeat. The default interval is 24 hours with financial-period rollover snapshots enabled. Manual and rollover snapshots do not move the periodic cadence. Snapshot collection can be disabled entirely without deleting history or disabling the live census and activity ledger. The risk report and Discord digest flag the next scheduled capture once it is more than ten minutes overdue. Disabling snapshots suppresses this alert. The digest checks reserve coverage and the schedule before the heartbeat attempts a catch-up capture.
 
+Staff can inspect durable postings with `economy journal`, follow one reference with `economy settlement`, and summarise native currency sources and sinks with `economy issuance`. An informational row carries no volume. Both foreign settlement legs can be inspected, while the world movement report counts the sending leg once. See [currency issuance, query performance and recovery](Economy_System_Workflows_and_Integration.md#currency-issuance-and-retirement).
+
 ### Employment analytics
 
 `IEconomyAnalyticsService.GetEmploymentMarket` combines posted, unarchived legacy job listings with unified host openings that accept applications. Full, suspended, filled and closed host postings are excluded. Vacancies are remaining positions, not posting counts; unlimited legacy listings are shown separately rather than assigned an invented capacity. PC-accessible means the posting does not forbid PCs, not that every PC meets its eligibility requirements.
@@ -768,7 +787,7 @@ Employment counts deduplicate character IDs. Active and suspended host contracts
 
 Volume aggregation additionally sums payments by currency and activity whose destination is a directly PC-controlled Character. Source-side PC involvement, shared organisational control, NPCs, staff and internal movement do not qualify as PC income. Unified payroll uses its existing settlement boundary (cash made claimable or a bank payment); legacy jobs record wage activity when collected, and clan payroll history records a clan payment on `PayCollected`. Accruals and administrative backpay adjustments are excluded. Project pay remains separately identifiable. Original currencies and contemporaneous global values are retained, including when legacy wages are converted during collection.
 
-Each new snapshot records PC-accessible posting count, total NPC employment/free labour, host vacant postings/positions, employed medical workers/managers and free medical/manager capabilities. It also records rolling real-day PC job, project and clan income separately for every convertible currency, including zero values. Count metrics use the existing snapshot entry scalar fields without currency conversion; the required currency foreign key is only a storage anchor. Income metrics retain native and global values. New global trends use global snapshot headers only, avoiding mixed global and zone-specific samples. Existing snapshots have no new metric rows and are not backfilled. Per-host and full role/capability breakdowns remain live reports. No EF schema change is required.
+Each new snapshot records PC-accessible posting count, total NPC employment/free labour, host vacant postings/positions, employed medical workers/managers and free medical/manager capabilities. It also records rolling real-day PC job, project and clan income separately for every convertible currency, including zero values. Count metrics use the existing snapshot entry scalar fields without currency conversion; the required currency foreign key is only a storage anchor. Income metrics retain native and global values. Every world trend uses world snapshot headers only. Zone trends use only that zone's headers. Separate currency-specific supply, wealth, exchange and movement series start at the first capture with a currency breakdown. The legacy total displayed under a snapshot's primary currency continues to serve aggregate history. Filtered reports never attribute a mixed total to that currency. Existing snapshots have no new metric rows and are not backfilled. Per-host and full role/capability breakdowns remain live reports. No EF schema change is required.
 
 ## Hospital Security and Integrity
 
@@ -825,3 +844,5 @@ Players enable automatic repayment with `loan autopay <loan id> from <account>`,
 The game checks enabled mandates approximately once per real minute against the zone calendar. It attempts the full amount currently due, including arrears, through the same guarded settlement as a manual repayment. Failed attempts make no withdrawal and leave the loan due. Automatic retries occur on the next game day or when a new instalment becomes due. A borrower can pay manually, refill or replace the account, or use RETRY sooner. Account authority, currency, fees, balance and bank reserves are checked again on every attempt.
 
 An unresolved failure appears on the statement, when the failure reason changes for an online borrower, and on login while a payment remains due. Paying all arrears clears the failure. Death, probate and collateral recovery stop automatic withdrawals. An accepted refinance carries the mandate onto the replacement loan. Mandates, retry dates and failure reasons are stored with the loan's signed terms and survive restart.
+
+In-game and Discord administrators share two background search slots per game world and one slot per account. The game thread polls for completed work on its second heartbeat and checks the recipient before delivery. Name resolution, receipt queries and aggregation run on the worker's private database connection. Administrative cross-book transaction search uses dated journal, bank, shop and virtual cash receipts. New bank postings capture the owner ID and framework type alongside booking currency and UTC before deferred persistence. The lookup and aggregation contract is documented in [Administrator transaction investigations](Economy_System_Workflows_and_Integration.md#administrator-transaction-investigations).

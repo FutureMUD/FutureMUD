@@ -1,11 +1,14 @@
 #nullable enable
 
 using System.Xml.Linq;
+using System.Text;
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using MudSharp.Character;
 using MudSharp.Community;
 using MudSharp.Database;
 using MudSharp.Economy.Currency;
+using MudSharp.Economy.Employment;
 using MudSharp.Economy.Lending;
 using MudSharp.Economy.Property;
 using MudSharp.Framework;
@@ -19,9 +22,13 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 	{
 		public int ActivityType { get; init; }
 		public long CurrencyId { get; init; }
+		public int VolumeClassification { get; init; }
 		public decimal PcIncomeGlobalBaseValue { get; init; }
+		public decimal PcIncomeAmount { get; init; }
 		public bool PcInvolved { get; init; }
 		public long EventCount { get; init; }
+		public decimal ExchangeAmount { get; init; }
+		public decimal MovementAmount { get; init; }
 		public decimal ExchangeGlobalBaseValue { get; init; }
 		public decimal MovementGlobalBaseValue { get; init; }
 		public decimal TotalGlobalBaseValue { get; init; }
@@ -43,7 +50,7 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 	private bool _snapshotInProgress;
 	private long? _lastScheduledSnapshotId;
 	private readonly object _pendingActivityLock = new();
-	private readonly List<EconomicActivityRecordItem> _pendingActivities = new();
+	private readonly HashSet<EconomicActivityRecordItem> _pendingActivities = new();
 
 	public EconomyAnalyticsService(IFuturemud gameworld)
 	{
@@ -90,6 +97,8 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 			: _baselineDueUtc;
 	public DateTime? ActivityCoverageStartUtc { get; private set; }
 
+	private DateTime? _issuanceCoverageStartUtc;
+
 	public void Initialise()
 	{
 		if (_initialised)
@@ -115,9 +124,27 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 			ActivityCoverageStartUtc = FMDB.Context.EconomicActivityRecords
 				.AsNoTracking()
 				.Min(x => (DateTime?)x.RealDateTime);
+			InitialiseRetentionStatus(FMDB.Context);
+			const string coverageKey = "EconomyIssuanceCoverageStartUtc";
+			var coverage = FMDB.Context.StaticConfigurations.Find(coverageKey);
+			if (coverage is null)
+			{
+				_issuanceCoverageStartUtc = DateTime.UtcNow;
+				FMDB.Context.StaticConfigurations.Add(new Models.StaticConfiguration
+				{
+					SettingName = coverageKey, Definition = _issuanceCoverageStartUtc.Value.ToString("O")
+				});
+				FMDB.Context.SaveChanges();
+			}
+			else if (DateTime.TryParse(coverage.Definition, System.Globalization.CultureInfo.InvariantCulture,
+				         System.Globalization.DateTimeStyles.RoundtripKind, out var started))
+			{
+				_issuanceCoverageStartUtc = started.ToUniversalTime();
+			}
 		}
 
 		_gameworld.HeartbeatManager.FuzzyMinuteHeartbeat += CheckSnapshotSchedule;
+		_gameworld.HeartbeatManager.FuzzyMinuteHeartbeat += CheckRetentionSchedule;
 		_initialised = true;
 		if (SnapshotsEnabled && LastSnapshotUtc is null)
 		{
@@ -142,9 +169,21 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 		}
 	}
 
+	// The journal stores 500 Unicode characters. Take the fast path for ordinary receipts.
+	private static string? FitJournalReference(string? text)
+	{
+		if (text is null || text.Length <= 500) return text;
+		var length = 0;
+		foreach (var rune in text.EnumerateRunes().Take(500))
+		{
+			length += rune.Utf16SequenceLength;
+		}
+		return length == text.Length ? text : text[..length];
+	}
+
 	public void RecordActivity(EconomicActivityEvent activity)
 	{
-		if (activity.Amount == 0.0M || activity.ActivityType == EconomicActivityType.CashGift &&
+		if ((activity.Amount == 0.0M && activity.Classification != EconomicVolumeClassification.None) || activity.ActivityType == EconomicActivityType.CashGift &&
 		    !_gameworld.GetStaticBool(CashGiftsEnabledConfiguration))
 		{
 			return;
@@ -164,29 +203,40 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 		var dbRecord = new Models.EconomicActivityRecord
 		{
 			RealDateTime = now,
-				EconomicZoneId = zone?.Id,
-				CurrencyId = currency.Id,
-				FinancialPeriodId = zone?.CurrentFinancialPeriod?.Id,
-				MudCalendarId = zone?.FinancialPeriodReferenceCalendar.Id,
-				MudYear = mudDate?.Year,
-				MudMonth = mudDate?.Month.NominalOrder,
-				MudWeek = mudDate is null ? null : mudDate.DayNumberInYear() / 7,
-				MudDay = mudDate?.Day,
-				MudDateTime = zone?.ZoneForTimePurposes.DateTime().GetDateTimeString(),
-				ActivityType = (int)activity.ActivityType,
-				VolumeClassification = (int)activity.Classification,
-				Amount = Math.Abs(activity.Amount),
-				GlobalBaseValue = Math.Abs(activity.Amount) * currency.BaseCurrencyToGlobalBaseCurrencyConversion,
-				SourceId = activity.SourceId,
-				SourceType = activity.SourceType,
-				SourceControlBucket = (int)ResolveControl(activity.SourceType, activity.SourceId),
-				DestinationId = activity.DestinationId,
-				DestinationType = activity.DestinationType,
-				DestinationControlBucket = (int)ResolveControl(activity.DestinationType, activity.DestinationId),
-				ReferenceId = activity.ReferenceId,
-				ReferenceType = activity.ReferenceType,
-				ReferenceText = activity.ReferenceText
+			EconomicZoneId = zone?.Id,
+			CurrencyId = currency.Id,
+			FinancialPeriodId = zone?.CurrentFinancialPeriod?.Id,
+			MudCalendarId = zone?.FinancialPeriodReferenceCalendar.Id,
+			MudYear = mudDate?.Year,
+			MudMonth = mudDate?.Month.NominalOrder,
+			MudWeek = mudDate is null ? null : mudDate.DayNumberInYear() / 7,
+			MudDay = mudDate?.Day,
+			MudDateTime = zone?.ZoneForTimePurposes.DateTime().GetDateTimeString(),
+			ActivityType = (int)activity.ActivityType,
+			VolumeClassification = (int)activity.Classification,
+			Amount = Math.Abs(activity.Amount),
+			GlobalBaseValue = Math.Abs(activity.Amount) * currency.BaseCurrencyToGlobalBaseCurrencyConversion,
+			SourceId = activity.SourceId,
+			SourceType = activity.SourceType,
+			SourceControlBucket = (int)ResolveControl(activity.SourceType, activity.SourceId),
+			DestinationId = activity.DestinationId,
+			DestinationType = activity.DestinationType,
+			DestinationControlBucket = (int)ResolveControl(activity.DestinationType, activity.DestinationId),
+			ReferenceId = activity.ReferenceId,
+			ReferenceType = activity.ReferenceType,
+			ReferenceText = FitJournalReference(activity.ReferenceText)
 		};
+		// A settlement which owns an EF transaction must commit (or roll back) its evidence with the money.
+		if (FMDB.Connection is not null)
+		{
+			using var scope = new FMDB();
+			if (FMDB.Context.Database.CurrentTransaction is not null)
+			{
+				FMDB.Context.EconomicActivityRecords.Add(dbRecord);
+				return;
+			}
+		}
+
 		var pending = new EconomicActivityRecordItem(_gameworld, dbRecord);
 		pending.IdRegistered += PendingActivityIdRegistered;
 		var previousCoverageStartUtc = ActivityCoverageStartUtc;
@@ -236,6 +286,16 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 			return ResolveCharacterControl(frameworkItemId.Value, characterControlCache);
 		}
 
+		if (frameworkItemType.EqualTo("EconomicZone"))
+		{
+			var clan = _gameworld.EconomicZones.Get(frameworkItemId.Value)?.ControllingClan;
+			return clan?.Memberships.Any(x => !x.IsArchivedMembership &&
+				x.NetPrivileges.HasFlag(ClanPrivilegeType.CanManageEconomicZones) &&
+				ResolveCharacterControl(x.MemberId, characterControlCache) == EconomicControlBucket.DirectPc) == true
+				? EconomicControlBucket.SharedPcControlled
+				: EconomicControlBucket.Institutional;
+		}
+
 		if (frameworkItemType.EqualTo("Clan") || frameworkItemType.EqualTo("IClan"))
 		{
 			var clan = _gameworld.Clans.Get(frameworkItemId.Value);
@@ -257,9 +317,9 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 		if (frameworkItemType.EqualTo("Shop") || frameworkItemType.EqualTo("IShop"))
 		{
 			var shop = _gameworld.Shops.Get(frameworkItemId.Value);
-			return shop is not null && _gameworld.Characters
-				.Where(x => shop.IsManager(x) || shop.IsProprietor(x))
-				.Any(x => ResolveCharacterControl(x.Id, characterControlCache) == EconomicControlBucket.DirectPc)
+			return shop is not null && shop.ActiveEmploymentContracts()
+				.Where(x => x.Role is EmploymentRole.Manager or EmploymentRole.Proprietor)
+				.Any(x => ResolveCharacterControl(x.Employee.Id, characterControlCache) == EconomicControlBucket.DirectPc)
 				? EconomicControlBucket.SharedPcControlled
 				: EconomicControlBucket.Institutional;
 		}
@@ -289,11 +349,19 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 	private EconomicControlBucket ResolveCharacterControl(long characterId,
 		Dictionary<long, EconomicControlBucket> characterControlCache)
 	{
-		if (!characterControlCache.ContainsKey(characterId))
+		if (characterControlCache.TryGetValue(characterId, out var known)) return known;
+		// Hot postings usually name a present character. Only an offline holder (or a bodyguard
+		// whose control chain needs resolving) needs the persisted identity lookup.
+		if (_gameworld.Characters?.Get(characterId) is { } present &&
+		    present is not MudSharp.NPC.INPC { BodyguardingCharacterID: not null })
 		{
-			PreloadCharacterControls([characterId], characterControlCache);
+			return characterControlCache[characterId] = present.IsAdministrator()
+				? EconomicControlBucket.Staff
+				: present.IsGuest || present is MudSharp.NPC.INPC
+					? EconomicControlBucket.Npc
+					: present.Account is not null ? EconomicControlBucket.DirectPc : EconomicControlBucket.Ambiguous;
 		}
-
+		PreloadCharacterControls([characterId], characterControlCache);
 		return characterControlCache.GetValueOrDefault(characterId, EconomicControlBucket.Ambiguous);
 	}
 
@@ -464,6 +532,15 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 			holdings.Add(CreateHolding(shop.EconomicZone.Id, shop.Currency, EconomyHoldingMetric.VirtualBalance,
 				ResolveControl(shop.FrameworkItemType, shop.Id, characterControlCache), shop.CashBalance, shop.Id,
 				shop.FrameworkItemType, shop.Name));
+		}
+
+		foreach (var zone in _gameworld.EconomicZones.Where(x => x.TotalRevenueHeld != 0M &&
+			         (!economicZoneId.HasValue || economicZoneId == x.Id) &&
+			         (!currencyId.HasValue || currencyId == x.Currency.Id)))
+		{
+			holdings.Add(CreateHolding(zone.Id, zone.Currency, EconomyHoldingMetric.VirtualBalance,
+				ResolveControl(zone.FrameworkItemType, zone.Id, characterControlCache), zone.TotalRevenueHeld,
+				zone.Id, zone.FrameworkItemType, $"{zone.Name} held revenue"));
 		}
 
 		using (new FMDB())
@@ -789,7 +866,7 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 		{
 			var claim = claims[0];
 			return (claim.Type, claim.Id, ResolveControl(claim.Type, claim.Id, characterControlCache),
-				ResolveEconomicZone(claim.Type, claim.Id), $"{claim.Type.ToLowerInvariant()} custody");
+				ResolveEconomicZone(claim.Type, claim.Id) ?? ResolveRoomZone(cellId), $"{claim.Type.ToLowerInvariant()} custody");
 		}
 
 		return (null, null, EconomicControlBucket.Unclaimed, ResolveRoomZone(cellId), "unclaimed room cash");
@@ -853,6 +930,9 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 		};
 		using (new FMDB())
 		{
+			using var transaction = FMDB.Context.Database.IsRelational() && FMDB.Context.Database.CurrentTransaction is null
+				? FMDB.Context.Database.BeginTransaction(IsolationLevel.RepeatableRead)
+				: null;
 			var query = FMDB.Context.EconomicActivityRecords.AsNoTracking();
 			if (economicZoneId.HasValue)
 			{
@@ -894,7 +974,10 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 				};
 			}
 
-			var aggregates = BuildVolumeAggregateQuery(query).ToList();
+			var aggregates = BuildVolumeAggregateQuery(query, economicZoneId.HasValue).ToList();
+			var retained = GetRetainedVolumeAggregates(window, start, now, economicZoneId, currencyId,
+				financialPeriodId, out var incompleteBucketCoverage);
+			aggregates.AddRange(retained);
 			List<Models.EconomicActivityRecord> pendingRecords;
 			lock (_pendingActivityLock)
 			{
@@ -912,48 +995,149 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 					.ToList();
 			}
 
-			var exchange = aggregates.Sum(x => x.ExchangeGlobalBaseValue) + pendingRecords
-				.Where(x => ((EconomicVolumeClassification)x.VolumeClassification)
-					.HasFlag(EconomicVolumeClassification.Exchange))
-				.Sum(x => x.GlobalBaseValue);
-			var movement = aggregates.Sum(x => x.MovementGlobalBaseValue) + pendingRecords
-				.Where(x => (((EconomicVolumeClassification)x.VolumeClassification) &
-				             (EconomicVolumeClassification.Exchange | EconomicVolumeClassification.GeneralTransfer |
-				              EconomicVolumeClassification.Source | EconomicVolumeClassification.Sink)) != 0)
-				.Sum(x => x.GlobalBaseValue);
-			var byActivity = aggregates
-				.GroupBy(x => (EconomicActivityType)x.ActivityType)
+			// Persisted and pending events must use identical classification and currency arithmetic.
+			var totals = aggregates.Concat(BuildVolumeAggregateQuery(pendingRecords.AsQueryable(), economicZoneId.HasValue)).ToList();
+			var byCurrency = totals.GroupBy(x => x.CurrencyId).ToDictionary(x => x.Key, x => new EconomyCurrencyVolume(
+				x.Sum(y => y.ExchangeAmount), x.Sum(y => y.MovementAmount),
+				x.Sum(y => y.ExchangeGlobalBaseValue), x.Sum(y => y.MovementGlobalBaseValue), x.Sum(y => y.EventCount)));
+			var byActivity = totals.GroupBy(x => (EconomicActivityType)x.ActivityType)
 				.ToDictionary(x => x.Key, x => x.Sum(y => y.TotalGlobalBaseValue));
-			foreach (var group in pendingRecords
-				.GroupBy(x => (EconomicActivityType)x.ActivityType)
-				.Select(x => (x.Key, Value: x.Sum(y => y.GlobalBaseValue))))
-			{
-				byActivity[group.Key] = byActivity.GetValueOrDefault(group.Key) + group.Value;
-			}
-
-			var byPc = aggregates
-				.GroupBy(x => x.PcInvolved
-					? EconomicControlBucket.SharedPcControlled
-					: EconomicControlBucket.Institutional)
+			var byPc = totals.GroupBy(x => x.PcInvolved ? EconomicControlBucket.SharedPcControlled : EconomicControlBucket.Institutional)
 				.ToDictionary(x => x.Key, x => x.Sum(y => y.TotalGlobalBaseValue));
-			foreach (var group in pendingRecords
-				.GroupBy(x => IsPcControlled((EconomicControlBucket)x.SourceControlBucket) ||
-				              IsPcControlled((EconomicControlBucket)x.DestinationControlBucket)
-					? EconomicControlBucket.SharedPcControlled
-					: EconomicControlBucket.Institutional)
-				.Select(x => (x.Key, Value: x.Sum(y => y.GlobalBaseValue))))
-			{
-				byPc[group.Key] = byPc.GetValueOrDefault(group.Key) + group.Value;
-			}
-
-			var income = aggregates.Concat(BuildVolumeAggregateQuery(pendingRecords.AsQueryable()))
+			var incomeGroups = totals
 				.Where(x => x.ActivityType is (int)EconomicActivityType.Wage or
 					(int)EconomicActivityType.ProjectPayment or (int)EconomicActivityType.ClanPayment)
-				.GroupBy(x => (x.CurrencyId, (EconomicActivityType)x.ActivityType))
-				.ToDictionary(x => x.Key, x => x.Sum(y => y.PcIncomeGlobalBaseValue));
-			return new EconomyVolumeResult(ActivityCoverageStartUtc ?? now, start, now, exchange, movement,
-				byActivity, byPc, aggregates.Sum(x => x.EventCount) + pendingRecords.Count) { PcIncome = income };
+				.GroupBy(x => (x.CurrencyId, (EconomicActivityType)x.ActivityType)).ToList();
+			var result = new EconomyVolumeResult(ActivityCoverageStartUtc ?? now, start, now,
+				totals.Sum(x => x.ExchangeGlobalBaseValue), totals.Sum(x => x.MovementGlobalBaseValue),
+				byActivity, byPc, totals.Sum(x => x.EventCount)) {
+				PcIncome = incomeGroups.ToDictionary(x => x.Key, x => x.Sum(y => y.PcIncomeGlobalBaseValue)),
+				PcIncomeNative = incomeGroups.ToDictionary(x => x.Key, x => x.Sum(y => y.PcIncomeAmount)),
+				CurrencyVolumes = byCurrency,
+				IncompleteBucketCoverage = incompleteBucketCoverage
+			};
+			transaction?.Commit();
+			return result;
 		}
+	}
+
+	private List<EconomyVolumeAggregateRow> GetRetainedVolumeAggregates(EconomyQueryWindowKind window,
+		DateTime start, DateTime now, long? zoneId, long? currencyId, long? financialPeriodId,
+		out bool incompleteBucketCoverage)
+	{
+		const int exchangeMask = (int)(EconomicVolumeClassification.Exchange | EconomicVolumeClassification.AccruedExchange);
+		const int movementMask = (int)(EconomicVolumeClassification.Exchange |
+		                               EconomicVolumeClassification.GeneralTransfer |
+		                               EconomicVolumeClassification.Source |
+		                               EconomicVolumeClassification.Sink);
+		var daily = FMDB.Context.EconomicActivityDailyAggregates.AsNoTracking();
+		daily = daily.Where(x => x.VolumeClassification != 0 &&
+		                         (zoneId.HasValue || x.ActivityType != (int)EconomicActivityType.ForeignExchangeReceipt));
+		if (zoneId.HasValue) daily = daily.Where(x => x.ZoneId == zoneId.Value);
+		if (currencyId.HasValue) daily = daily.Where(x => x.CurrencyId == currencyId.Value);
+		incompleteBucketCoverage = false;
+		switch (window)
+		{
+			case EconomyQueryWindowKind.RealDay:
+			case EconomyQueryWindowKind.RealWeek:
+			case EconomyQueryWindowKind.RealMonth:
+				if (start != start.Date && daily.Any(x => x.BucketUtc == DateTime.SpecifyKind(start.Date, DateTimeKind.Utc)))
+				{
+					incompleteBucketCoverage = true;
+				}
+				var firstFullDay = start == start.Date ? start : start.Date.AddDays(1);
+				var lastFullDayExclusive = now.Date;
+				daily = daily.Where(x => x.BucketUtc >= firstFullDay && x.BucketUtc < lastFullDayExclusive);
+				break;
+			case EconomyQueryWindowKind.FinancialPeriod:
+				daily = daily.Where(x => x.FinancialPeriodKey == (financialPeriodId ?? 0L));
+				break;
+			default:
+				var zone = zoneId.HasValue ? _gameworld.EconomicZones.Get(zoneId.Value) : null;
+				var currentDate = zone?.FinancialPeriodReferenceCalendar.CurrentDate;
+				if (zone is null || currentDate is null) return [];
+				daily = daily.Where(x => x.MudCalendarKey == zone.FinancialPeriodReferenceCalendar.Id &&
+				                        x.MudYearKey == currentDate.Year);
+				daily = window switch
+				{
+					EconomyQueryWindowKind.MudDay => daily.Where(x => x.MudMonthKey == currentDate.Month.NominalOrder && x.MudDayKey == currentDate.Day),
+					EconomyQueryWindowKind.MudWeek => daily.Where(x => x.MudWeekKey == currentDate.DayNumberInYear() / 7),
+					EconomyQueryWindowKind.MudMonth => daily.Where(x => x.MudMonthKey == currentDate.Month.NominalOrder),
+					_ => daily
+				};
+				break;
+		}
+
+		var dailyGrouped = daily.GroupBy(x => new
+				{ x.ActivityType, x.CurrencyId, x.VolumeClassification, x.PcInvolved })
+			.Select(g => new EconomyVolumeAggregateRow
+			{
+				ActivityType = g.Key.ActivityType,
+				CurrencyId = g.Key.CurrencyId,
+				VolumeClassification = g.Key.VolumeClassification,
+				PcInvolved = g.Key.PcInvolved,
+				EventCount = g.Sum(x => x.EventCount),
+				PcIncomeAmount = g.Sum(x => x.PcIncomeAmount),
+				PcIncomeGlobalBaseValue = g.Sum(x => x.PcIncomeGlobalBaseValue),
+				ExchangeAmount = g.Sum(x => (x.VolumeClassification & exchangeMask) != 0 ? x.Amount : 0M),
+				MovementAmount = g.Sum(x => (x.VolumeClassification & movementMask) != 0 ? x.Amount : 0M),
+				ExchangeGlobalBaseValue = g.Sum(x => (x.VolumeClassification & exchangeMask) != 0 ? x.GlobalBaseValue : 0M),
+				MovementGlobalBaseValue = g.Sum(x => (x.VolumeClassification & movementMask) != 0 ? x.GlobalBaseValue : 0M),
+				TotalGlobalBaseValue = g.Sum(x => x.GlobalBaseValue)
+			});
+
+		var merged = dailyGrouped;
+		if (window is EconomyQueryWindowKind.RealDay or EconomyQueryWindowKind.RealWeek or EconomyQueryWindowKind.RealMonth)
+		{
+			var monthStart = new DateTime(start.Year, start.Month, 1);
+			var firstFullMonth = start == monthStart ? start : monthStart.AddMonths(1);
+			var lastFullMonthExclusive = new DateTime(now.Year, now.Month, 1);
+			var monthly = FMDB.Context.EconomicActivityMonthlyAggregates.AsNoTracking()
+				.Where(x => x.VolumeClassification != 0 &&
+				            (zoneId.HasValue || x.ActivityType != (int)EconomicActivityType.ForeignExchangeReceipt));
+			if (zoneId.HasValue) monthly = monthly.Where(x => x.ZoneId == zoneId.Value);
+			if (currencyId.HasValue) monthly = monthly.Where(x => x.CurrencyId == currencyId.Value);
+			if (start > monthStart && monthly.Any(x => x.BucketUtc == monthStart))
+			{
+				incompleteBucketCoverage = true;
+			}
+			monthly = monthly.Where(x => x.BucketUtc >= firstFullMonth && x.BucketUtc < lastFullMonthExclusive);
+			var monthlyGrouped = monthly.GroupBy(x => new
+					{ x.ActivityType, x.CurrencyId, x.VolumeClassification, x.PcInvolved })
+				.Select(g => new EconomyVolumeAggregateRow
+				{
+					ActivityType = g.Key.ActivityType,
+					CurrencyId = g.Key.CurrencyId,
+					VolumeClassification = g.Key.VolumeClassification,
+					PcInvolved = g.Key.PcInvolved,
+					EventCount = g.Sum(x => x.EventCount),
+					PcIncomeAmount = g.Sum(x => x.PcIncomeAmount),
+					PcIncomeGlobalBaseValue = g.Sum(x => x.PcIncomeGlobalBaseValue),
+					ExchangeAmount = g.Sum(x => (x.VolumeClassification & exchangeMask) != 0 ? x.Amount : 0M),
+					MovementAmount = g.Sum(x => (x.VolumeClassification & movementMask) != 0 ? x.Amount : 0M),
+					ExchangeGlobalBaseValue = g.Sum(x => (x.VolumeClassification & exchangeMask) != 0 ? x.GlobalBaseValue : 0M),
+					MovementGlobalBaseValue = g.Sum(x => (x.VolumeClassification & movementMask) != 0 ? x.GlobalBaseValue : 0M),
+					TotalGlobalBaseValue = g.Sum(x => x.GlobalBaseValue)
+				});
+			merged = merged.Concat(monthlyGrouped);
+		}
+
+		return merged.GroupBy(x => new { x.ActivityType, x.CurrencyId, x.VolumeClassification, x.PcInvolved })
+			.Select(g => new EconomyVolumeAggregateRow
+			{
+				ActivityType = g.Key.ActivityType,
+				CurrencyId = g.Key.CurrencyId,
+				VolumeClassification = g.Key.VolumeClassification,
+				PcInvolved = g.Key.PcInvolved,
+				EventCount = g.Sum(x => x.EventCount),
+				PcIncomeAmount = g.Sum(x => x.PcIncomeAmount),
+				PcIncomeGlobalBaseValue = g.Sum(x => x.PcIncomeGlobalBaseValue),
+				ExchangeAmount = g.Sum(x => x.ExchangeAmount),
+				MovementAmount = g.Sum(x => x.MovementAmount),
+				ExchangeGlobalBaseValue = g.Sum(x => x.ExchangeGlobalBaseValue),
+				MovementGlobalBaseValue = g.Sum(x => x.MovementGlobalBaseValue),
+				TotalGlobalBaseValue = g.Sum(x => x.TotalGlobalBaseValue)
+			}).ToList();
 	}
 
 	private static long RootItemId(long itemId,
@@ -971,9 +1155,10 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 	}
 
 	internal static IQueryable<EconomyVolumeAggregateRow> BuildVolumeAggregateQuery(
-		IQueryable<Models.EconomicActivityRecord> query)
+		IQueryable<Models.EconomicActivityRecord> query, bool zonal = false)
 	{
-		const int exchangeMask = (int)EconomicVolumeClassification.Exchange;
+		query = query.Where(x => x.VolumeClassification != 0 && (zonal || x.ActivityType != (int)EconomicActivityType.ForeignExchangeReceipt));
+		const int exchangeMask = (int)(EconomicVolumeClassification.Exchange | EconomicVolumeClassification.AccruedExchange);
 		const int movementMask = (int)(EconomicVolumeClassification.Exchange |
 		                               EconomicVolumeClassification.GeneralTransfer |
 		                               EconomicVolumeClassification.Source |
@@ -992,12 +1177,18 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 			{
 				ActivityType = x.Key.ActivityType,
 				CurrencyId = x.Key.CurrencyId,
+				PcIncomeAmount = x.Sum(y =>
+					y.DestinationControlBucket == (int)EconomicControlBucket.DirectPc &&
+					y.DestinationType == "Character" && (y.VolumeClassification & movementMask) != 0
+						? y.Amount : 0.0M),
 				PcIncomeGlobalBaseValue = x.Sum(y =>
 					y.DestinationControlBucket == (int)EconomicControlBucket.DirectPc &&
 					y.DestinationType == "Character" && (y.VolumeClassification & movementMask) != 0
 						? y.GlobalBaseValue : 0.0M),
 				PcInvolved = x.Key.PcInvolved,
 				EventCount = x.LongCount(),
+				ExchangeAmount = x.Sum(y => (y.VolumeClassification & exchangeMask) != 0 ? y.Amount : 0M),
+				MovementAmount = x.Sum(y => (y.VolumeClassification & movementMask) != 0 ? y.Amount : 0M),
 				ExchangeGlobalBaseValue = x.Sum(y => (y.VolumeClassification & exchangeMask) != 0
 					? y.GlobalBaseValue
 					: 0.0M),
@@ -1046,24 +1237,48 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 			: EconomyHoldingMetric.GrossMovement);
 		using (new FMDB())
 		{
-			var query = FMDB.Context.EconomySnapshotEntries
-				.AsNoTracking()
-				.Where(x => x.Metric == (int)selectedMetric);
-			if (economicZoneId.HasValue)
+			if (currencyId.HasValue)
 			{
-				query = query.Where(x => x.EconomySnapshot.EconomicZoneId == economicZoneId);
+				selectedMetric = selectedMetric switch
+				{
+					EconomyHoldingMetric.BroadMoneySupply => EconomyHoldingMetric.CurrencySupply,
+					EconomyHoldingMetric.PcControlledWealth => EconomyHoldingMetric.CurrencyPcWealth,
+					EconomyHoldingMetric.PcNetWealth => EconomyHoldingMetric.CurrencyPcNetWealth,
+					EconomyHoldingMetric.ExchangeVolume => EconomyHoldingMetric.CurrencyExchange,
+					EconomyHoldingMetric.GrossMovement => EconomyHoldingMetric.CurrencyMovement,
+					_ => selectedMetric
+				};
 			}
-			else if (selectedMetric >= EconomyHoldingMetric.PcJobIncome)
-			{
-				query = query.Where(x => x.EconomySnapshot.EconomicZoneId == null);
-			}
+			var query = FMDB.Context.EconomySnapshotEntries.AsNoTracking()
+				.Where(x => x.Metric == (int)selectedMetric && x.EconomySnapshot.EconomicZoneId == economicZoneId);
 
 			if (currencyId.HasValue)
 			{
 				query = query.Where(x => x.CurrencyId == currencyId);
 			}
 
-			return BuildTrendQuery(query, count).ToList();
+			var limit = Math.Clamp(count, 1, 100);
+			// Read both tiers at one database instant while background compaction is active.
+			using var consistentRead = FMDB.Context.Database.IsRelational() && FMDB.Context.Database.CurrentTransaction is null
+				? FMDB.Context.Database.BeginTransaction(System.Data.IsolationLevel.RepeatableRead) : null;
+			var points = BuildTrendQuery(query, limit).ToList();
+			var retained = FMDB.Context.EconomySnapshotRetentionSamples.AsNoTracking()
+				.Where(x => x.EconomicZoneId == (economicZoneId ?? 0L) && x.Metric == (int)selectedMetric);
+			retained = retained.Where(x => x.CurrencyId == (currencyId ?? 0L));
+
+			points.AddRange(retained
+				.OrderByDescending(x => x.ClosingObservedAtUtc).ThenByDescending(x => x.ClosingSnapshotId)
+				.Take(limit)
+				.Select(x => new EconomySnapshotPoint(x.ClosingSnapshotId, x.ClosingObservedAtUtc,
+					x.EconomicZoneId == 0L ? null : x.EconomicZoneId, null,
+					x.Tier == 1 ? EconomySnapshotReason.RetainedDaily : EconomySnapshotReason.RetainedMonthly,
+					x.ClosingGlobalBaseValue)
+				{
+					LowGlobalBaseValue = x.LowGlobalBaseValue,
+					HighGlobalBaseValue = x.HighGlobalBaseValue
+				}));
+			return points.OrderByDescending(x => x.RealDateTimeUtc).ThenByDescending(x => x.SnapshotId)
+				.Take(limit).ToList();
 		}
 	}
 
@@ -1248,8 +1463,13 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 
 				var dayVolume = GetVolume(EconomyQueryWindowKind.RealDay, economicZoneId);
 				var primaryCurrency = zone?.Currency ?? _gameworld.Currencies.FirstOrDefault();
+				if (primaryCurrency is not null && primaryCurrency.BaseCurrencyToGlobalBaseCurrencyConversion <= 0M)
+				{
+					primaryCurrency = _gameworld.Currencies.FirstOrDefault(x => x.BaseCurrencyToGlobalBaseCurrencyConversion > 0M);
+				}
 				if (primaryCurrency is not null)
 				{
+					AddCurrencySnapshotEntries(snapshot, holdings, dayVolume);
 					AddEmploymentSnapshotEntries(snapshot, GetEmploymentMarket(economicZoneId), dayVolume,
 						primaryCurrency);
 					var broadSupply = holdings
@@ -1278,7 +1498,8 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 							Metric = (int)aggregate.Item1,
 							ControlBucket = (int)EconomicControlBucket.Institutional,
 							GlobalBaseValue = aggregate.Item2,
-							Amount = aggregate.Item2,
+							Amount = aggregate.Item1 == EconomyHoldingMetric.ReserveCoverage
+								? aggregate.Item2 : aggregate.Item2 / primaryCurrency.BaseCurrencyToGlobalBaseCurrencyConversion,
 							EntityCount = holdings.Count
 						});
 					}
@@ -1327,6 +1548,41 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 		if (SnapshotsEnabled && RolloverSnapshotsEnabled)
 		{
 			TakeSnapshot(EconomySnapshotReason.FinancialPeriodRollover, economicZoneId, financialPeriodId);
+		}
+	}
+
+	internal void AddCurrencySnapshotEntries(Models.EconomySnapshot snapshot, IReadOnlyList<EconomyHolding> holdings,
+		EconomyVolumeResult volume)
+	{
+		var byCurrency = holdings.ToLookup(x => x.CurrencyId);
+		foreach (var currency in _gameworld.Currencies)
+		{
+			var layer = byCurrency[currency.Id];
+			var pcHoldings = layer.Where(x => IsPcControlled(x.ControlBucket) && x.Metric != EconomyHoldingMetric.BankReserves).ToList();
+			var assets = pcHoldings.Where(x => x.Metric is not (EconomyHoldingMetric.LoanDebt or EconomyHoldingMetric.BankDebt)).ToList();
+			var gross = assets.Sum(x => x.Amount);
+			var net = gross - pcHoldings.Where(x => x.Metric is EconomyHoldingMetric.LoanDebt or EconomyHoldingMetric.BankDebt).Sum(x => x.Amount);
+			var liquid = layer.Where(x => x.Metric is EconomyHoldingMetric.PhysicalCash or EconomyHoldingMetric.BankDeposits or
+				EconomyHoldingMetric.VirtualBalance).ToList();
+			var supply = liquid.Sum(x => x.Amount);
+			var flows = volume.CurrencyVolumes.GetValueOrDefault(currency.Id);
+			var rate = currency.BaseCurrencyToGlobalBaseCurrencyConversion;
+			var eventCount = (int)Math.Min(int.MaxValue, flows?.EventCount ?? 0L);
+			foreach (var (metric, native, global, count) in new[]
+			         {
+				         (EconomyHoldingMetric.CurrencySupply, supply, supply * rate, liquid.Count),
+				         (EconomyHoldingMetric.CurrencyPcWealth, gross, gross * rate, assets.Count),
+				         (EconomyHoldingMetric.CurrencyPcNetWealth, net, net * rate, pcHoldings.Count),
+				         (EconomyHoldingMetric.CurrencyExchange, flows?.Exchange ?? 0M, flows?.ExchangeGlobal ?? 0M, eventCount),
+				         (EconomyHoldingMetric.CurrencyMovement, flows?.Movement ?? 0M, flows?.MovementGlobal ?? 0M, eventCount)
+			         })
+			{
+				snapshot.Entries.Add(new Models.EconomySnapshotEntry
+				{
+					CurrencyId = currency.Id, Metric = (int)metric, ControlBucket = (int)EconomicControlBucket.Institutional,
+					Amount = native, GlobalBaseValue = global, EntityCount = count
+				});
+			}
 		}
 	}
 

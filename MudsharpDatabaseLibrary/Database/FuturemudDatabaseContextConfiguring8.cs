@@ -101,6 +101,7 @@ public partial class FuturemudDatabaseContext
 
 		modelBuilder.Entity<Character>(entity =>
 		{
+			entity.HasIndex(x => x.Name).HasPrefixLength(191).HasDatabaseName("IX_Characters_Name");
 			entity.HasIndex(x => x.CurrentSignedLanguageId).HasDatabaseName("FK_Characters_CurrentSignedLanguage_idx");
 			entity.HasIndex(x => x.CurrentSignedLanguageVarietyId).HasDatabaseName("FK_Characters_CurrentSignedLanguageVariety_idx");
 			entity.HasOne(x => x.CurrentSignedLanguage).WithMany(x => x.CharactersCurrentSignedLanguage)

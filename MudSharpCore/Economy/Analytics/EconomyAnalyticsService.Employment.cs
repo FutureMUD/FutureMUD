@@ -110,7 +110,7 @@ public sealed partial class EconomyAnalyticsService
 				{
 					CurrencyId = currency.Id, Metric = (int)metric,
 					ControlBucket = (int)EconomicControlBucket.DirectPc,
-					GlobalBaseValue = value, Amount = value / currency.BaseCurrencyToGlobalBaseCurrencyConversion
+					GlobalBaseValue = value, Amount = volume.PcIncomeNative.GetValueOrDefault((currency.Id, activity))
 				});
 			}
 		}

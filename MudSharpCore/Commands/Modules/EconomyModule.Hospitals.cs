@@ -1336,7 +1336,8 @@ Administrators can also use:
 
 		count = VirtualCashLedger.ClampLedgerEntryCount(count);
 		var entries = VirtualCashLedger.LedgerEntries(hospital, count).ToList();
-		if (!entries.Any())
+		var summaries = VirtualCashLedger.StatementSummary(hospital, actor);
+		if (!entries.Any() && string.IsNullOrEmpty(summaries))
 		{
 			actor.OutputHandler.Send($"{hospital.Name.ColourName()} does not have any cash ledger entries.");
 			return;
@@ -1352,6 +1353,11 @@ Administrators can also use:
 				("Balance", hospital.Currency.Describe(entry.BalanceAfter, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()),
 				("Route", $"{entry.SourceKind}->{entry.DestinationKind}".ColourCommand()),
 				("Reason", entry.Reason));
+		}
+		if (!string.IsNullOrEmpty(summaries))
+		{
+			sb.AppendLine();
+			sb.Append(summaries);
 		}
 
 		actor.OutputHandler.Send(sb.ToString());

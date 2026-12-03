@@ -6,6 +6,8 @@ summary: Build in-game lending products, write underwriting progs, redeem pawned
 
 # Loans, mortgages and pawnbroking
 
+For a new lending institution, first choose its jurisdiction, currency and source of funds. [Economic foundations](Economic_Foundations_Builder_Guide.md)
+
 A **lender** is the bank or shop that advances the money. A **product** specifies the terms it can offer and which applications it will accept. An **offer** quotes terms to one borrower. Acceptance creates the active **loan** and records any security. Changes to a product affect what the institution can offer going forward. Check a signed loan's statement for the terms already agreed.
 
 Alderbridge’s bank lends to guild members and finances a warehouse purchase. Its pawnbroker advances money against a silver ring. A pledge goes into lender custody, while a mortgage puts the property in the buyer’s name with a lien on the title. Borrowers see their balance, next payment date and current payoff. The examples use crowns (`cr`) with denominations that can represent the example amounts. Use the currency syntax of your own zone. [Shops, currencies and banking](Shop_and_Banking_Builder_Guide.md) · [Clan property and conveyancing](Clan_Builder_Guide.md#own-the-town-hall-and-lease-out-a-workshop)

@@ -10,7 +10,7 @@ namespace MudSharp.Economy
         DateTime FinancialPeriodStart { get; }
         DateTime FinancialPeriodEnd { get; set; }
         MudDateTime FinancialPeriodStartMUD { get; }
-        MudDateTime FinancialPeriodEndMUD { get; }
+        MudDateTime FinancialPeriodEndMUD { get; set; }
         bool InPeriod(DateTime compare);
         bool InPeriod(MudDateTime compare);
         void Delete();

@@ -13,6 +13,7 @@ using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Database;
 using MudSharp.Economy.Currency;
+using MudSharp.Economy;
 using MudSharp.Editor;
 using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
@@ -1471,6 +1472,10 @@ The syntax is as follows:
         newItem = CurrencyGameItemComponentProto.CreateNewCurrencyPile(currency,
             coins.Select(x => Tuple.Create(x.Key, x.Value)));
         character.Gameworld.Add(newItem);
+        EconomicActivityAttribution.RecordCurrencyCreated(character.Gameworld,
+            EconomicActivityType.AdminCurrencyLoad, currency, newItem.GetItemType<ICurrencyPile>().TotalValue,
+            character.Id, "Character", character.Account.Id, "Account",
+            EconomicActivityAttribution.ResolveEconomicZoneId(character.Gameworld, character));
         character.OutputHandler.Handle(new EmoteOutput(new Emote("@ load|loads $0.", character, newItem),
             flags: OutputFlags.SuppressObscured));
         if (character.Body.CanGet(newItem, 0))

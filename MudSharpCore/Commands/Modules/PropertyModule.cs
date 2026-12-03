@@ -342,6 +342,7 @@ The following commands are specific to those who own a property (or who are mana
                     return;
                 }
 
+                if (!CashPayment.TryPrepareCoins(ez.Currency, amount, actor, out var payoutCoins)) return;
                 if (!VirtualCashLedger.Debit(ownerItem, ez.Currency, amount, actor, actor, "CashWithdrawal",
                         $"Property revenue withdrawal from {property.Name}", owner.RevenueAccount,
                         ez.FinancialPeriodReferenceCalendar.CurrentDateTime, out var error, property))
@@ -351,7 +352,7 @@ The following commands are specific to those who own a property (or who are mana
                 }
 
                 var cash = CurrencyGameItemComponentProto.CreateNewCurrencyPile(ez.Currency,
-                    ez.Currency.FindCoinsForAmount(amount, out _));
+                    payoutCoins);
                 if (actor.Body.CanGet(cash, 0))
                 {
                     actor.Body.Get(cash, silent: true);
@@ -368,13 +369,14 @@ The following commands are specific to those who own a property (or who are mana
                 return;
             case "ledger":
                 var entries = VirtualCashLedger.LedgerEntries(ownerItem, 25).ToList();
-                if (!entries.Any())
+                var summaries = VirtualCashLedger.StatementSummary(ownerItem, actor);
+                if (!entries.Any() && string.IsNullOrEmpty(summaries))
                 {
                     actor.OutputHandler.Send("There are no property revenue ledger entries.");
                     return;
                 }
 
-                actor.OutputHandler.Send(StringUtilities.GetTextTable(
+                var detailTable = entries.Any() ? StringUtilities.GetTextTable(
                     entries.Select(x => new List<string>
                     {
                         x.RealDateTime.ToString("g", actor),
@@ -387,7 +389,8 @@ The following commands are specific to those who own a property (or who are mana
                     new List<string> { "When", "Actor", "Amount", "Balance", "Route", "Reason" },
                     actor.LineFormatLength,
                     colour: Telnet.Green,
-                    unicodeTable: actor.Account.UseUnicode));
+                    unicodeTable: actor.Account.UseUnicode) : string.Empty;
+                actor.OutputHandler.Send(string.Join("\n\n", new[] { detailTable, summaries }.Where(x => !string.IsNullOrEmpty(x))));
                 return;
         }
 
@@ -810,6 +813,12 @@ The following commands are specific to those who own a property (or who are mana
             return;
         }
 
+        if (!CashPayment.TryPrepareCoins(property.EconomicZone.Currency, bondReturned, actor, out var payoutCoins)) return;
+        actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+			EconomicActivityType.Refund, EconomicVolumeClassification.GeneralTransfer | EconomicVolumeClassification.Refund,
+			property.EconomicZone.Currency.Id, bondReturned, property.EconomicZone.Id,
+			property.Id, property.FrameworkItemType, actor.Id, actor.FrameworkItemType,
+			lease.Id, "PropertyRentSettlement", $"Lease bond and prepaid rent refund for {property.Name}; lease #{lease.Id}"));
         foreach (IPropertyKey key in keys)
         {
             key.GameItem = key.GameItem.DeepCopy(true, false);
@@ -817,7 +826,7 @@ The following commands are specific to those who own a property (or who are mana
         }
 
         IGameItem cash = CurrencyGameItemComponentProto.CreateNewCurrencyPile(
-            property.EconomicZone.Currency, property.EconomicZone.Currency.FindCoinsForAmount(bondReturned, out _));
+            property.EconomicZone.Currency, payoutCoins);
         actor.Gameworld.Add(cash);
         actor.OutputHandler.Handle(new EmoteOutput(new Emote(
             $"@ receive|receives $1 as a return of bond from &0's lease on {property.Name.ColourName()}.", actor, actor,
@@ -834,6 +843,8 @@ The following commands are specific to those who own a property (or who are mana
             cash.InsertAtSource(actor, true);
             actor.OutputHandler.Send("You couldn't hold the money, so it is on the ground.");
         }
+
+		lease.BondReturned = true;
     }
 
     private static void PropertyPayRent(ICharacter actor, StringStack ss)
@@ -885,7 +896,7 @@ The following commands are specific to those who own a property (or who are mana
                 return;
             }
 
-            payment.TakePayment(amount);
+            if (!payment.TryTakePayment(amount)) return;
         }
         else
         {
@@ -902,25 +913,38 @@ The following commands are specific to those who own a property (or who are mana
                 return;
             }
 
-            (bool truth, string accountError) = account.CanWithdraw(amount, true);
+            (bool truth, string accountError) = account.CanPayFromReserves(property.EconomicZone.Currency, amount);
             if (!truth)
             {
                 actor.OutputHandler.Send(accountError);
                 return;
             }
 
-            account.WithdrawFromTransaction(amount, $"Paid Rent for {property.Name}");
+            account.WithdrawFromTransaction(amount, $"PropertyRentSettlement #{property.Lease!.Id} - paid rent for {property.Name}");
             account.Bank.CurrencyReserves[property.EconomicZone.Currency] -= amount;
+            account.Bank.Changed = true;
         }
 
         if (!LoanService.CreditRecoveryRent(property, amount))
             foreach (IPropertyOwner owner in property.PropertyOwners)
             {
                 owner.CreditRevenue(property.EconomicZone.Currency, amount * owner.ShareOfOwnership, actor, property,
-                    $"Rent payment from {property.Name}", property.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime);
+                    $"Rent payment from {property.Name} (PropertyRentSettlement #{property.Lease!.Id})", property.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime);
+				actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+					EconomicActivityType.Property, EconomicVolumeClassification.None,
+					property.EconomicZone.Currency.Id, amount * owner.ShareOfOwnership, property.EconomicZone.Id,
+					property.Id, property.FrameworkItemType, owner.OwnerId, owner.OwnerFrameworkItemType,
+					property.Lease!.Id, "PropertyRentSettlement",
+					$"Rent advance distribution to {owner.Describe(actor)}; lease #{property.Lease.Id}; property {property.Name}"));
             }
 
         property.Lease!.PaymentBalance += amount;
+		actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+			EconomicActivityType.Rent, EconomicVolumeClassification.GeneralTransfer,
+			property.EconomicZone.Currency.Id, amount, property.EconomicZone.Id,
+			actor.Id, actor.FrameworkItemType, property.Id, property.FrameworkItemType,
+			property.Lease.Id, "PropertyRentSettlement",
+			$"Rent advance for {property.Name}; lease #{property.Lease.Id}; paid by {actor.PersonalName.GetName(NameStyle.FullName)}"));
         actor.OutputHandler.Handle(new EmoteOutput(new Emote(
             $"@ pay|pays $1 towards rent on the property {property.Name.ColourName()}.", actor, actor,
             new DummyPerceivable(
@@ -1842,7 +1866,7 @@ The following commands are specific to those who own a property (or who are mana
                 return;
             }
 
-            payment.TakePayment(amount);
+            if (!payment.TryTakePayment(amount)) return;
         }
         else
         {
@@ -1859,26 +1883,27 @@ The following commands are specific to those who own a property (or who are mana
                 return;
             }
 
-            (bool truth, string accountError) = account.CanWithdraw(amount, true);
+            (bool truth, string accountError) = account.CanPayFromReserves(ez.Currency, amount);
             if (!truth)
             {
                 actor.OutputHandler.Send(accountError);
                 return;
             }
 
-            account.WithdrawFromTransaction(amount, $"Lease of {property.Name}");
+            account.WithdrawFromTransaction(amount, $"PropertyLeaseOrder #{property.LeaseOrder!.Id} - lease of {property.Name}");
             account.Bank.CurrencyReserves[ez.Currency] -= amount;
+            account.Bank.Changed = true;
         }
 
         decimal depositAmount = amount - property.LeaseOrder.BondRequired;
+		property.Lease = property.LeaseOrder.CreateLease(actor, duration);
 
         foreach (IPropertyOwner owner in property.PropertyOwners)
         {
             owner.CreditRevenue(ez.Currency, depositAmount * owner.ShareOfOwnership, actor, property,
-                $"Lease of {property.Name}", ez.FinancialPeriodReferenceCalendar.CurrentDateTime);
+                $"Lease of {property.Name} (PropertyRentSettlement #{property.Lease.Id})", ez.FinancialPeriodReferenceCalendar.CurrentDateTime);
         }
 
-        property.Lease = property.LeaseOrder.CreateLease(actor, duration);
         property.ClaimShops(actor);
         property.ClaimStables(actor);
         property.ClaimHospitals(actor);
@@ -2066,7 +2091,7 @@ The following commands are specific to those who own a property (or who are mana
             return;
         }
 
-        decimal amount = Math.Truncate(property.SaleOrder!.ReservePrice);
+        decimal amount = Math.Truncate(property.SaleOrder.ReservePrice);
         // Cash payment
         if (ss.IsFinished)
         {
@@ -2078,7 +2103,7 @@ The following commands are specific to those who own a property (or who are mana
                 return;
             }
 
-            payment.TakePayment(amount);
+            if (!payment.TryTakePayment(amount)) return;
         }
         else
         {
@@ -2095,21 +2120,22 @@ The following commands are specific to those who own a property (or who are mana
                 return;
             }
 
-            (bool truth, string accountError) = account.CanWithdraw(amount, true);
+            (bool truth, string accountError) = account.CanPayFromReserves(ez.Currency, amount);
             if (!truth)
             {
                 actor.OutputHandler.Send(accountError);
                 return;
             }
 
-            account.WithdrawFromTransaction(amount, $"Purchase of {property.Name}");
+            account.WithdrawFromTransaction(amount, $"PropertySaleOrder #{property.SaleOrder!.Id} - purchase of {property.Name}");
             account.Bank.CurrencyReserves[ez.Currency] -= amount;
+            account.Bank.Changed = true;
         }
 
         foreach (IPropertyOwner owner in property.PropertyOwners)
         {
             owner.CreditRevenue(ez.Currency, amount * owner.ShareOfOwnership, actor, property,
-                $"Sale of {property.Name}", ez.FinancialPeriodReferenceCalendar.CurrentDateTime);
+                $"Sale of {property.Name} (PropertySaleOrder #{property.SaleOrder!.Id})", ez.FinancialPeriodReferenceCalendar.CurrentDateTime);
         }
 
         property.SellProperty(actor);

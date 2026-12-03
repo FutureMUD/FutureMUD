@@ -322,7 +322,7 @@ internal static partial class LoanService
 		foreach (var owner in property.PropertyOwners)
 		{
 			var proceeds = terms.Price * owner.ShareOfOwnership;
-			var reason = $"Sale of {property.Name} financed by loan #{contract.Id}";
+			var reason = $"Sale of {property.Name} financed by loan #{contract.Id} (PropertySaleOrder #{property.SaleOrder!.Id})";
 			var account = owner.RevenueAccount is { AccountStatus: BankAccountStatus.Active } revenue && revenue.Currency == currency ? revenue : null;
 			if (account == null && owner.Owner is IBank sellingBank)
 			{
@@ -339,11 +339,7 @@ internal static partial class LoanService
 			}
 		}
 
-		property.SellProperty(actor);
-		actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(EconomicActivityType.Property,
-			EconomicVolumeClassification.Exchange, currency.Id, terms.Price, property.EconomicZone.Id,
-			CharacterInstanceIdentityComparer.IdentityId(actor), "Character", ReferenceId: property.Id,
-			ReferenceType: property.FrameworkItemType, ReferenceText: $"Mortgage purchase, loan #{contract.Id}"));
+		property.SellProperty(actor, terms.Price);
 	}
 
 	internal static void Release(IFuturemud world, LendingContract contract, LoanTerms terms)

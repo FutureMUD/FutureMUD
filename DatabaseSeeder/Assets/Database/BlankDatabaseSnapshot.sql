@@ -1,5 +1,5 @@
 -- MySqlBackup.NET 2.7.1.0
--- Dump Time: 2026-11-17 15:12:07
+-- Dump Time: 2026-12-03 11:52:49
 -- --------------------------------------
 -- Server version 8.0.45 MySQL Community Server - GPL
 
@@ -39,10 +39,7 @@ CREATE TABLE IF NOT EXISTS `__efmigrationshistory` (
 --
 
 /*!40000 ALTER TABLE `__efmigrationshistory` DISABLE KEYS */;
-INSERT INTO `__efmigrationshistory`(`MigrationId`,`ProductVersion`) VALUES('20200626070704_InitialDatabase','10.0.15'),('20200728125151_MoveChargenToTables','10.0.15'),('20200807044450_EnforcementUpdate','10.0.15'),('20200810141606_ClanVoting','10.0.15'),('20200817061844_Elections','10.0.15'),('20200830233741_TerrainUpdate','10.0.15'),('20200905062837_CurrencyPatternEnhancement','10.0.15'),('20200928025908_KnowledgeBuilding','10.0.15'),('20201013213328_CheckFixing','10.0.15'),('20201014230837_FixingEmailTemplates','10.0.15'),('20201106014706_LineOfCreditAccounts','10.0.15'),('20201106040133_AttributesUpdate','10.0.15'),('20201108122141_EconomicZoneUpdate','10.0.15'),('20201113050353_EconomicZonesTouchup','10.0.15'),('20201120022913_EnforcermentAndMisc','10.0.15'),('20201120045951_MinorFixForCrime','10.0.15'),('20201129225407_SafeQuit','10.0.15'),('20201130014025_JournalUpdates','10.0.15'),('20201130041538_JournalUpdate','10.0.15'),('20201201052916_DrugReform','10.0.15'),('20201217051236_Changes','10.0.15'),('20201217051726_ExtraDescriptions','10.0.15'),('20201218014631_RacialBreathingChange','10.0.15'),('20201221031703_ClanFame','10.0.15'),('20201227120935_CantRemember','10.0.15'),('20210113052107_IndexFixForBodyparts','10.0.15'),('20210114010706_IndexAdditions','10.0.15'),('20210116210204_MagicSpells','10.0.15'),('20210118053537_MoreSpellStuff','10.0.15'),('20210119034150_MoreSpellStuff2','10.0.15'),('20210119035740_MoreSpellStuff3','10.0.15'),('20210120031933_MoreSpellStuff4','10.0.15'),('20210127032929_Jan21EnforcementWorkaround','10.0.15'),('20210202002906_RemovingChildClans','10.0.15'),('20210211035327_GameStatistics','10.0.15'),('20210224105856_NewSun','10.0.15'),('20210302112347_OngoingCheckForCharacteristics','10.0.15'),('20210331025006_BanksV1','10.0.15'),('20210423014825_WeaponAttackAddPositionRequirement','10.0.15'),('20210626110830_AuctionHouses','10.0.15'),('20210810123837_PropertyV1','10.0.15'),('20210902052233_PropertyV2','10.0.15'),('20210914132733_Sep21LawUpdate','10.0.15'),('20211025020630_JusticeOverhaulOct21','10.0.15'),('20211217034326_TerrainMapColourAddition','10.0.15'),('20211220045847_Skins','10.0.15'),('20211222033658_Skins-Pt2','10.0.15'),('20211226134159_ClanBankAccounts','10.0.15'),('20211229004501_PlayerBoards','10.0.15'),('20220104134109_JobsV1','10.0.15'),('20220105004035_ProjectsJobsUpdate','10.0.15'),('20220108004307_BoardBugFix','10.0.15'),('20220117102755_BoardsDescriptions','10.0.15'),('20220210215752_LongerAuthorFullDescs','10.0.15'),('20220225125641_ClanFKFixing','10.0.15'),('20220327052829_NPCSpawners','10.0.15'),('20220421132846_BodyCharacteristicsFix','10.0.15'),('20220625122517_ClanDiscordUpdate','10.0.15'),('20220625125136_ChargenResourcesAsDouble','10.0.15'),('20220718132632_MaterialsRefactor','10.0.15'),('20220731064708_TheoreticalCraftChecks','10.0.15'),('20220807101509_IntToDoubleParryBonus','10.0.15'),('20220814231930_RaceDefaultHwModels','10.0.15'),('20221030044209_ShopBankAccountsAndFinance','10.0.15'),('20221030125929_BankPaymentsAtShops','10.0.15'),('20221031113757_MagicSpellExclusivity','10.0.15'),('20221201081057_NameCulturesGenderExpansion','10.0.15'),('20221201133628_NameCulturesChargenExpansion','10.0.15'),('20230101133831_CurrencyPatternRegexCaseFix','10.0.15'),('20230110120837_RelativeEnthalpyForLiquids','10.0.15'),('20230124124618_SurgicalProcedureCheckTraits','10.0.15'),('20230311060208_SurgeryBodyUpdate','10.0.15'),('20230407151210_OpenAIv1','10.0.15'),('20230428004425_GlobalCurrencyChanges','10.0.15'),('20230603125906_CraftUseToolDuration','10.0.15'),('20230706055610_AuxiliaryMoves','10.0.15'),('20230714035824_AuxiliaryMoves2','10.0.15'),('20230727121209_SeasonsDisplayUpdate','10.0.15'),('20230731055842_SeederChoices','10.0.15'),('20230810071403_CellForeignKeyUpdates','10.0.15'),('20230825052231_NpcSpawnerMulti','10.0.15'),('20230825061651_ShopTypes','10.0.15'),('20230914142042_ScriptedEvents','10.0.15'),('20230917131132_ClanForeignKeyUpdate','10.0.15'),('20231031085439_MagicResourceColours','10.0.15'),('20231102120820_NewPlayerHints','10.0.15'),('20231110224309_HungerThirstRatesForRaces','10.0.15'),('20231125084220_ClimateModelSimplification','10.0.15'),('20231208235024_HeritageChargenCostBugFix','10.0.15'),('20240112055830_ChargenResourcesControlProg','10.0.15'),('20240119120217_CoinsChangeFlag','10.0.15'),('20240129025113_CurrencyForeignKeyUpdateJan24','10.0.15'),('20240305110906_BuyingMerchandise','10.0.15'),('20240325104238_MarketsV1','10.0.15'),('20240418112441_MarketsShopIntegration','10.0.15'),('20240427013621_MarketPopulations','10.0.15'),('20240601141550_DiscordOutputForChannels','10.0.15'),('20240615065145_ShopAutopayTaxes','10.0.15'),('20240730123726_TrackingV1','10.0.15'),('20240804070126_FixDatabaseAutoTrueBug','10.0.15'),('20240808232211_TrackingNameForBodyProtos','10.0.15'),('20240809155707_BMIUnits','10.0.15'),('20240816134208_ArmourPenaltyToDouble','10.0.15'),('20240817112644_HeightWeightModelDirectSetWeights','10.0.15'),('20240828105208_AutoReacquireTargetsSetting','10.0.15'),('20240828124859_CombatSettingsAugust24','10.0.15'),('20240831005804_BodypartGroupDescribersAugust2024','10.0.15'),('20240925062238_CrimesUpdate2024Sep25','10.0.15'),('20241011073405_StockroomNonMorphing','10.0.15'),('20241016054103_ItemProtoIsHiddenFromPlayers','10.0.15'),('20241016123415_BodyOverrideHealthStrategy','10.0.15'),('20241018071518_LiquidLeaveResidueInRooms','10.0.15'),('20241121010653_RemovingBreathableFluidsRaces','10.0.15'),('20241129002416_CriminalDescUpdates','10.0.15'),('20241216062012_RandomNamesBinaryUnicodeSort','10.0.15'),('20241220091815_EthnicitiesNameCultures','10.0.15'),('20241231030836_TagsForTerrains','10.0.15'),('20250101232454_SkewnessForHWModels','10.0.15'),('20250210095915_Shoppers','10.0.15'),('20250210233555_ShopsFeb25','10.0.15'),('20250211100238_ShopsFeb25P2','10.0.15'),('20250304042559_PreserveRegisterVariablesItemFlag','10.0.15'),('20250304104024_CraftPhaseExertionAndStamina','10.0.15'),('20250304114440_MerchandiseTransactionRecordsFix','10.0.15'),('20250424052852_SpellTriggerNullTargets','10.0.15'),('20250628230040_PropertyRekeyOnLeaseEnd','10.0.15'),('20251110082110_CombatArenaSchema','10.0.15'),('20251115120000_ArenaSignupEcho','10.0.15'),('20260211095519_AIStorytellers','10.0.15'),('20260211124139_AIStorytellerEventSubscriptions','10.0.15'),('20260216092441_AIStorytellerTimeSystemPrompt','10.0.15'),('20260216095426_AIStorytellerScopedModelReasoning','10.0.15'),('20260218120142_ArenaAutoScheduling','10.0.15'),('20260221112947_AIStorytellerSituationScopes','10.0.15'),('20260222081900_ArenaEventTypeEliminationModes','10.0.15'),('20260222112522_ArenaNpcCompletionRestore','10.0.15'),('20260225115630_ArenaStageNameProfile','10.0.15'),('20260225233442_ArenaEloStrategyOptions','10.0.15'),('20260226124500_ArenaSideRatingRanges','10.0.15'),('20260227120000_ArenaPhaseProgAppearancePayouts','10.0.15'),('20260308065322_ClimateDescriptions','10.0.15'),('20260309072751_WeatherModelSimplification','10.0.15'),('20260309222608_ReplaceCharacterCaloriesWithSatiationReserve','10.0.15'),('20260309225356_DropObsoleteNutritionCalories','10.0.15'),('20260310122815_InfectionVirulenceMultiplier','10.0.15'),('20260316112529_NaturalRangedAttacksAndElementalContact','10.0.15'),('20260320180000_CombatSettingPriorityAndRaceDefault','10.0.15'),('20260321102002_FutureProgTypeDefinitionsStage1','10.0.15'),('20260321102139_FutureProgTypeDefinitionsStage2','10.0.15'),('20260327103014_ShopDeals','10.0.15'),('20260327124234_EstateProbateAuctionLiquidation','10.0.15'),('20260328123631_EstateProbateMorgueWorkflow','10.0.15'),('20260329110346_EconomicZoneEstatesEnabledToggle','10.0.15'),('20260329223130_EstateWillsPayoutsAndPropertyShares','10.0.15'),('20260331222122_AddSolidMaterialAliases','10.0.15'),('20260402053811_RemoveOldSunCelestialDefault','10.0.15'),('20260415122407_MarketPopulationIncomeAndPricePressure','10.0.15'),('20260415225956_MarketCombinationCategoriesAndStressHysteresisReady','10.0.15'),('20260416225128_AddCharacterComputerWorkspace','10.0.15'),('20260418111319_AddComputerMailService','10.0.15'),('20260420105205_AddBodypartSeverFormula','10.0.15'),('20260421064024_ProjectQueueAndCancellationContinuity','10.0.15'),('20260422035105_Phase1MultiBodyForms','10.0.15'),('20260423090353_Phase15BodyFormProvisioning','10.0.15'),('20260423093000_CharacterBodyTraumaMode','10.0.15'),('20260423114308_Phase15FormTransformationEcho','10.0.15'),('20260424000000_RaceAttributeAlterations','10.0.15'),('20260424035904_RaceSatiationLimits','10.0.15'),('20260424040025_PlanesAndPlanarData','10.0.15'),('20260424044647_PlaneRoomPresentation','10.0.15'),('20260425131140_HotelRoomRentals','10.0.15'),('20260425131520_StableMountStabling','10.0.15'),('20260425132107_AddTerrainGravity','10.0.15'),('20260426114113_DefaultFormTransformationEchoNonSelf','10.0.15'),('20260427110022_RecurringIntervalOrdinalFields','10.0.15'),('20260501090000_PlaneRemoteObservationTag','10.0.15'),('20260501132243_RaceAgeColumnsNoDatabaseDefaults','10.0.15'),('20260506102652_PrintedWritingAuthorNullable','10.0.15'),('20260506103358_ClanBudgetsAndPayrollHistory','10.0.15'),('20260507091523_VirtualCashLedgerAndBanklessSettlement','10.0.15'),('20260507092824_ClanBudgetVirtualTreasuryFallback','10.0.15'),('20260510212610_PatrolRouteStrategyData','10.0.15'),('20260513234412_ManualCombatCommands','10.0.15'),('20260515130602_VehiclesHybridModel','10.0.15'),('20260515232922_VehicleSystemsPhase2','10.0.15'),('20260519132419_VehicleCharacterHitchPullMultiplier','10.0.15'),('20260520000533_VehiclePersistentHitchLinks','10.0.15'),('20260520011927_AgricultureSystem','10.0.15'),('20260523000000_CommoditySpoilageRules','10.0.15'),('20260523125349_ItemProtoUniqueNameBuilderNotes','10.0.15'),('20260523134149_NpcTemplateUniqueNameBuilderNotes','10.0.15'),('20260523205847_ForagableCommodityOutput','10.0.15'),('20260526091744_UnifiedEmploymentPersistence','10.0.15'),('20260526120456_SurfaceLiquidState','10.0.15'),('20260529001356_EmploymentPayrollLiabilities','10.0.15'),('20260529025718_EmploymentActionStepOperationalState','10.0.15'),('20260529230237_MagicPortalTopology','10.0.15'),('20260530235915_EmploymentScheduledRuleStatus','10.0.15'),('20260601012012_AutomaticCrimeContext','10.0.15'),('20260601111355_HotelNormalizedPersistence','10.0.15'),('20260601122909_CommodityMerchandiseWeightedSales','10.0.15'),('20260606072630_RichEmploymentScheduledRuleExpressions','10.0.15'),('20260606103736_OutfitTemplates','10.0.15'),('20260612134150_CharacterInstances','10.0.15'),('20260614233932_CharacterInstanceNpcPatrolStableInstances','10.0.15'),('20260615024353_CharacterInstanceActorReferences','10.0.15'),('20260615120000_CharacterInstanceProjectLabour','10.0.15'),('20260616135417_DrugExpansionDependenceExposures','10.0.15'),('20260620054424_EmploymentApplicationSnapshots','10.0.15'),('20260627000000_VehicleTowStressPolicy','10.0.15'),('20260701121756_AlertEmotes','10.0.15'),('20260701122720_ClanHallCellsForEmploymentHosts','10.0.15'),('20260703095705_WritingCollections','10.0.15'),('20260703125041_HospitalServicesAndEmploymentHosts','10.0.15'),('20260703143217_HospitalAnesthesiaBloodStockPolicies','10.0.15'),('20260703232840_HospitalCannulationAndCombinedServices','10.0.15'),('20260706141430_ActiveProjectPaymentSettings','10.0.15'),('20260708120000_HospitalClinicalPlanning','10.0.15'),('20260719104654_VehicleSurfaceWaterMovementProfiles','10.0.15'),('20260719124626_VehicleSurfaceWaterPropulsion','10.0.15'),('20260720063425_VehicleBoatCombat','10.0.15'),('20260721125028_MultiTargetCombatActions','10.0.15'),('20260722063400_RouteCellSpatialFoundation','10.0.15'),('20260722071041_RoomScaleVehicleInteriors','10.0.15'),('20260722100951_VehicleRoutesAndServices','10.0.15'),('20260726211600_VehicleTerrestrialEnginePower','10.0.15'),('20260726211712_VehicleRiderPoweredPropulsion','10.0.15'),('20260727101435_CombatPositionAttackPreference','10.0.15'),('20260730053720_FirearmAttachmentsAndProjectileAmmunition','10.0.15'),('20260804125523_SeederManagedRecordProvenance','10.0.15'),('20260805124030_ProjectQueueSchedulingAndLaunchEntries','10.0.15'),('20260808112940_AddBodypartLimbSeverDescription','10.0.15'),('20260810130800_AddTrapTemplates','10.0.15'),('20260816012516_HospitalServiceConsentPolicy','10.0.15'),('20260816094719_AddLootTables','10.0.15'),('20260822054945_AddRestaurantServiceSystem','10.0.15'),('20260822233623_AddRestaurantServicePresentation','10.0.15'),('20260823090841_RestaurantServiceWorkflowImprovements','10.0.15'),('20260825022721_AddRacePainToleranceMultiplier','10.0.15'),('20260827113842_AddRangedWeaponMinimumFiringPosition','10.0.15'),('20260828014622_AddNPCSkillPackages','10.0.15'),('20260829031447_AddSignedLanguageCommunication','10.0.15'),('20260829082253_AddOutfitTemplateItemSkin','10.0.15'),('20260830080041_AddGameItemProtoRefrigerationSensitivity','10.0.15'),('20260830121659_AddMediaRecordingStorage','10.0.15'),('20260904015558_AddLiquidFreshness','10.0.15'),('20260904111218_AddEconomyAnalytics','10.0.15'),('20260905072550_PsychicWitnessMemory','10.0.15'),('20260907085537_ChargenSkillSelectionGroups','10.0.15'),('20260907235156_SeederManagedRecordBaselines','10.0.15'),('20260910112225_NativeLanguagesAndAccentRoles','10.0.15'),('20260911080024_MagicalSubstances','10.0.15'),('20260912061254_VancianMagic','10.0.15'),('20260913105616_EnvironmentalMagic','10.0.15'),('20260914130508_MagicGatheringOperations','10.0.15'),('20260920025846_LandGatheringSourceAccounting','10.0.15'),('20260922124142_AddGameItemDescriptionOverrides','10.0.15'),('20260926094429_LandRejuvenationTreatments','10.0.15'),('20260926115932_WidenCelestialDefinition','10.0.15'),('20260926124947_AddEnvironmentalExposureDefinitions','10.0.15'),('20260926145630_ExpandLiquidExposureDefinitions','10.0.15'),('20260927050300_ConfigurableCasting','10.0.15'),('20260927132805_WeatherForecastSchedule','10.0.15'),('20261002205954_SpellOwnedLifecycleFoundation','10.0.15'),('20261002225323_OrdinaryBodyRetirement','10.0.15'),('20261003023907_SpellNpcArchival','10.0.15'),('20261003170627_SpellOwnedRemainsRemovalIntent','10.0.15'),('20261006135343_CellUniqueNames','10.0.15'),('20261006143539_CellSpatialExpansion','10.0.15'),('20261006161646_CellSpatialContraction','10.0.15'),('20261007043900_RoomTerminology','10.0.15'),('20261008024603_TargetedLegacyRoomReferences','10.0.15'),('20261012024208_TrackCharacterInstanceIdentity','10.0.15'),('20261013135303_SpellDrugDoseCustody','10.0.15'),('20261014221452_AddSpellGateRetirementCursor','10.0.15'),('20261015093439_PersistDubIdentityProvenance','10.0.15'),('20261015103829_PersistRoomHazardPulseCursor','10.0.15'),('20261016052024_AddShopHaggling','10.0.15'),('20261018081240_RegionalLandGathering','10.0.15'),('20261019030150_VehicleExitBarrierExposure','10.0.15'),('20261021005427_IntrinsicRacialMerits','10.0.15'),('20261021023928_ConfigurableRaceAgeDescriptions','10.0.15'),('20261025121244_ForagableYieldConsumptionPercentage','10.0.15'),('20261025165820_LargerFutureProgSources','10.0.15'),('20261028035400_MerchandiseLoadArguments','10.0.15'),('20261028225244_DrugDoseBehaviour','10.0.15'),('20261029011042_ConfiguredInfectionState','10.0.15'),('20261105032015_OptionalStableStayDepositor','10.0.15'),('20261106083212_RangedWeaponSecondaryDamage','10.0.15'),('20261109234003_ClanElectionGovernance','10.0.15'),('20261109235037_DiscordRemoteOperations','10.0.15'),('20261110040045_ClanAppointmentRecall','10.0.15'),('20261110064351_ClanRecallLiegeApproval','10.0.15'),('20261111024432_ClanFormsOfAddress','10.0.15'),('20261111103628_AddLendingContracts','10.0.15'),('20261113003430_AddStagedPerformanceRecords','10.0.15'),('20261116104103_HardenAccountCredentialRecovery','10.0.15'),('20261117030326_PersistEmploymentTaskApprovals','10.0.15');
-INSERT INTO `__efmigrationshistory`(`MigrationId`,`ProductVersion`) VALUES('20261118024538_PersistNativeItemDeletionCheckpoint','10.0.15');
-INSERT INTO `__efmigrationshistory`(`MigrationId`,`ProductVersion`) VALUES('20261119035119_RecordManualSentenceMinimumOverride','11.0.0');
-INSERT INTO `__efmigrationshistory`(`MigrationId`,`ProductVersion`) VALUES('20261125040236_AddDiscordEconomyRiskDigest','11.0.0');
+INSERT INTO `__efmigrationshistory`(`MigrationId`,`ProductVersion`) VALUES('20200626070704_InitialDatabase','11.0.0'),('20200728125151_MoveChargenToTables','11.0.0'),('20200807044450_EnforcementUpdate','11.0.0'),('20200810141606_ClanVoting','11.0.0'),('20200817061844_Elections','11.0.0'),('20200830233741_TerrainUpdate','11.0.0'),('20200905062837_CurrencyPatternEnhancement','11.0.0'),('20200928025908_KnowledgeBuilding','11.0.0'),('20201013213328_CheckFixing','11.0.0'),('20201014230837_FixingEmailTemplates','11.0.0'),('20201106014706_LineOfCreditAccounts','11.0.0'),('20201106040133_AttributesUpdate','11.0.0'),('20201108122141_EconomicZoneUpdate','11.0.0'),('20201113050353_EconomicZonesTouchup','11.0.0'),('20201120022913_EnforcermentAndMisc','11.0.0'),('20201120045951_MinorFixForCrime','11.0.0'),('20201129225407_SafeQuit','11.0.0'),('20201130014025_JournalUpdates','11.0.0'),('20201130041538_JournalUpdate','11.0.0'),('20201201052916_DrugReform','11.0.0'),('20201217051236_Changes','11.0.0'),('20201217051726_ExtraDescriptions','11.0.0'),('20201218014631_RacialBreathingChange','11.0.0'),('20201221031703_ClanFame','11.0.0'),('20201227120935_CantRemember','11.0.0'),('20210113052107_IndexFixForBodyparts','11.0.0'),('20210114010706_IndexAdditions','11.0.0'),('20210116210204_MagicSpells','11.0.0'),('20210118053537_MoreSpellStuff','11.0.0'),('20210119034150_MoreSpellStuff2','11.0.0'),('20210119035740_MoreSpellStuff3','11.0.0'),('20210120031933_MoreSpellStuff4','11.0.0'),('20210127032929_Jan21EnforcementWorkaround','11.0.0'),('20210202002906_RemovingChildClans','11.0.0'),('20210211035327_GameStatistics','11.0.0'),('20210224105856_NewSun','11.0.0'),('20210302112347_OngoingCheckForCharacteristics','11.0.0'),('20210331025006_BanksV1','11.0.0'),('20210423014825_WeaponAttackAddPositionRequirement','11.0.0'),('20210626110830_AuctionHouses','11.0.0'),('20210810123837_PropertyV1','11.0.0'),('20210902052233_PropertyV2','11.0.0'),('20210914132733_Sep21LawUpdate','11.0.0'),('20211025020630_JusticeOverhaulOct21','11.0.0'),('20211217034326_TerrainMapColourAddition','11.0.0'),('20211220045847_Skins','11.0.0'),('20211222033658_Skins-Pt2','11.0.0'),('20211226134159_ClanBankAccounts','11.0.0'),('20211229004501_PlayerBoards','11.0.0'),('20220104134109_JobsV1','11.0.0'),('20220105004035_ProjectsJobsUpdate','11.0.0'),('20220108004307_BoardBugFix','11.0.0'),('20220117102755_BoardsDescriptions','11.0.0'),('20220210215752_LongerAuthorFullDescs','11.0.0'),('20220225125641_ClanFKFixing','11.0.0'),('20220327052829_NPCSpawners','11.0.0'),('20220421132846_BodyCharacteristicsFix','11.0.0'),('20220625122517_ClanDiscordUpdate','11.0.0'),('20220625125136_ChargenResourcesAsDouble','11.0.0'),('20220718132632_MaterialsRefactor','11.0.0'),('20220731064708_TheoreticalCraftChecks','11.0.0'),('20220807101509_IntToDoubleParryBonus','11.0.0'),('20220814231930_RaceDefaultHwModels','11.0.0'),('20221030044209_ShopBankAccountsAndFinance','11.0.0'),('20221030125929_BankPaymentsAtShops','11.0.0'),('20221031113757_MagicSpellExclusivity','11.0.0'),('20221201081057_NameCulturesGenderExpansion','11.0.0'),('20221201133628_NameCulturesChargenExpansion','11.0.0'),('20230101133831_CurrencyPatternRegexCaseFix','11.0.0'),('20230110120837_RelativeEnthalpyForLiquids','11.0.0'),('20230124124618_SurgicalProcedureCheckTraits','11.0.0'),('20230311060208_SurgeryBodyUpdate','11.0.0'),('20230407151210_OpenAIv1','11.0.0'),('20230428004425_GlobalCurrencyChanges','11.0.0'),('20230603125906_CraftUseToolDuration','11.0.0'),('20230706055610_AuxiliaryMoves','11.0.0'),('20230714035824_AuxiliaryMoves2','11.0.0'),('20230727121209_SeasonsDisplayUpdate','11.0.0'),('20230731055842_SeederChoices','11.0.0'),('20230810071403_CellForeignKeyUpdates','11.0.0'),('20230825052231_NpcSpawnerMulti','11.0.0'),('20230825061651_ShopTypes','11.0.0'),('20230914142042_ScriptedEvents','11.0.0'),('20230917131132_ClanForeignKeyUpdate','11.0.0'),('20231031085439_MagicResourceColours','11.0.0'),('20231102120820_NewPlayerHints','11.0.0'),('20231110224309_HungerThirstRatesForRaces','11.0.0'),('20231125084220_ClimateModelSimplification','11.0.0'),('20231208235024_HeritageChargenCostBugFix','11.0.0'),('20240112055830_ChargenResourcesControlProg','11.0.0'),('20240119120217_CoinsChangeFlag','11.0.0'),('20240129025113_CurrencyForeignKeyUpdateJan24','11.0.0'),('20240305110906_BuyingMerchandise','11.0.0'),('20240325104238_MarketsV1','11.0.0'),('20240418112441_MarketsShopIntegration','11.0.0'),('20240427013621_MarketPopulations','11.0.0'),('20240601141550_DiscordOutputForChannels','11.0.0'),('20240615065145_ShopAutopayTaxes','11.0.0'),('20240730123726_TrackingV1','11.0.0'),('20240804070126_FixDatabaseAutoTrueBug','11.0.0'),('20240808232211_TrackingNameForBodyProtos','11.0.0'),('20240809155707_BMIUnits','11.0.0'),('20240816134208_ArmourPenaltyToDouble','11.0.0'),('20240817112644_HeightWeightModelDirectSetWeights','11.0.0'),('20240828105208_AutoReacquireTargetsSetting','11.0.0'),('20240828124859_CombatSettingsAugust24','11.0.0'),('20240831005804_BodypartGroupDescribersAugust2024','11.0.0'),('20240925062238_CrimesUpdate2024Sep25','11.0.0'),('20241011073405_StockroomNonMorphing','11.0.0'),('20241016054103_ItemProtoIsHiddenFromPlayers','11.0.0'),('20241016123415_BodyOverrideHealthStrategy','11.0.0'),('20241018071518_LiquidLeaveResidueInRooms','11.0.0'),('20241121010653_RemovingBreathableFluidsRaces','11.0.0'),('20241129002416_CriminalDescUpdates','11.0.0'),('20241216062012_RandomNamesBinaryUnicodeSort','11.0.0'),('20241220091815_EthnicitiesNameCultures','11.0.0'),('20241231030836_TagsForTerrains','11.0.0'),('20250101232454_SkewnessForHWModels','11.0.0'),('20250210095915_Shoppers','11.0.0'),('20250210233555_ShopsFeb25','11.0.0'),('20250211100238_ShopsFeb25P2','11.0.0'),('20250304042559_PreserveRegisterVariablesItemFlag','11.0.0'),('20250304104024_CraftPhaseExertionAndStamina','11.0.0'),('20250304114440_MerchandiseTransactionRecordsFix','11.0.0'),('20250424052852_SpellTriggerNullTargets','11.0.0'),('20250628230040_PropertyRekeyOnLeaseEnd','11.0.0'),('20251110082110_CombatArenaSchema','11.0.0'),('20251115120000_ArenaSignupEcho','11.0.0'),('20260211095519_AIStorytellers','11.0.0'),('20260211124139_AIStorytellerEventSubscriptions','11.0.0'),('20260216092441_AIStorytellerTimeSystemPrompt','11.0.0'),('20260216095426_AIStorytellerScopedModelReasoning','11.0.0'),('20260218120142_ArenaAutoScheduling','11.0.0'),('20260221112947_AIStorytellerSituationScopes','11.0.0'),('20260222081900_ArenaEventTypeEliminationModes','11.0.0'),('20260222112522_ArenaNpcCompletionRestore','11.0.0'),('20260225115630_ArenaStageNameProfile','11.0.0'),('20260225233442_ArenaEloStrategyOptions','11.0.0'),('20260226124500_ArenaSideRatingRanges','11.0.0'),('20260227120000_ArenaPhaseProgAppearancePayouts','11.0.0'),('20260308065322_ClimateDescriptions','11.0.0'),('20260309072751_WeatherModelSimplification','11.0.0'),('20260309222608_ReplaceCharacterCaloriesWithSatiationReserve','11.0.0'),('20260309225356_DropObsoleteNutritionCalories','11.0.0'),('20260310122815_InfectionVirulenceMultiplier','11.0.0'),('20260316112529_NaturalRangedAttacksAndElementalContact','11.0.0'),('20260320180000_CombatSettingPriorityAndRaceDefault','11.0.0'),('20260321102002_FutureProgTypeDefinitionsStage1','11.0.0'),('20260321102139_FutureProgTypeDefinitionsStage2','11.0.0'),('20260327103014_ShopDeals','11.0.0'),('20260327124234_EstateProbateAuctionLiquidation','11.0.0'),('20260328123631_EstateProbateMorgueWorkflow','11.0.0'),('20260329110346_EconomicZoneEstatesEnabledToggle','11.0.0'),('20260329223130_EstateWillsPayoutsAndPropertyShares','11.0.0'),('20260331222122_AddSolidMaterialAliases','11.0.0'),('20260402053811_RemoveOldSunCelestialDefault','11.0.0'),('20260415122407_MarketPopulationIncomeAndPricePressure','11.0.0'),('20260415225956_MarketCombinationCategoriesAndStressHysteresisReady','11.0.0'),('20260416225128_AddCharacterComputerWorkspace','11.0.0'),('20260418111319_AddComputerMailService','11.0.0'),('20260420105205_AddBodypartSeverFormula','11.0.0'),('20260421064024_ProjectQueueAndCancellationContinuity','11.0.0'),('20260422035105_Phase1MultiBodyForms','11.0.0'),('20260423090353_Phase15BodyFormProvisioning','11.0.0'),('20260423093000_CharacterBodyTraumaMode','11.0.0'),('20260423114308_Phase15FormTransformationEcho','11.0.0'),('20260424000000_RaceAttributeAlterations','11.0.0'),('20260424035904_RaceSatiationLimits','11.0.0'),('20260424040025_PlanesAndPlanarData','11.0.0'),('20260424044647_PlaneRoomPresentation','11.0.0'),('20260425131140_HotelRoomRentals','11.0.0'),('20260425131520_StableMountStabling','11.0.0'),('20260425132107_AddTerrainGravity','11.0.0'),('20260426114113_DefaultFormTransformationEchoNonSelf','11.0.0'),('20260427110022_RecurringIntervalOrdinalFields','11.0.0'),('20260501090000_PlaneRemoteObservationTag','11.0.0'),('20260501132243_RaceAgeColumnsNoDatabaseDefaults','11.0.0'),('20260506102652_PrintedWritingAuthorNullable','11.0.0'),('20260506103358_ClanBudgetsAndPayrollHistory','11.0.0'),('20260507091523_VirtualCashLedgerAndBanklessSettlement','11.0.0'),('20260507092824_ClanBudgetVirtualTreasuryFallback','11.0.0'),('20260510212610_PatrolRouteStrategyData','11.0.0'),('20260513234412_ManualCombatCommands','11.0.0'),('20260515130602_VehiclesHybridModel','11.0.0'),('20260515232922_VehicleSystemsPhase2','11.0.0'),('20260519132419_VehicleCharacterHitchPullMultiplier','11.0.0'),('20260520000533_VehiclePersistentHitchLinks','11.0.0'),('20260520011927_AgricultureSystem','11.0.0'),('20260523000000_CommoditySpoilageRules','11.0.0'),('20260523125349_ItemProtoUniqueNameBuilderNotes','11.0.0'),('20260523134149_NpcTemplateUniqueNameBuilderNotes','11.0.0'),('20260523205847_ForagableCommodityOutput','11.0.0'),('20260526091744_UnifiedEmploymentPersistence','11.0.0'),('20260526120456_SurfaceLiquidState','11.0.0'),('20260529001356_EmploymentPayrollLiabilities','11.0.0'),('20260529025718_EmploymentActionStepOperationalState','11.0.0'),('20260529230237_MagicPortalTopology','11.0.0'),('20260530235915_EmploymentScheduledRuleStatus','11.0.0'),('20260601012012_AutomaticCrimeContext','11.0.0'),('20260601111355_HotelNormalizedPersistence','11.0.0'),('20260601122909_CommodityMerchandiseWeightedSales','11.0.0'),('20260606072630_RichEmploymentScheduledRuleExpressions','11.0.0'),('20260606103736_OutfitTemplates','11.0.0'),('20260612134150_CharacterInstances','11.0.0'),('20260614233932_CharacterInstanceNpcPatrolStableInstances','11.0.0'),('20260615024353_CharacterInstanceActorReferences','11.0.0'),('20260615120000_CharacterInstanceProjectLabour','11.0.0'),('20260616135417_DrugExpansionDependenceExposures','11.0.0'),('20260620054424_EmploymentApplicationSnapshots','11.0.0'),('20260627000000_VehicleTowStressPolicy','11.0.0'),('20260701121756_AlertEmotes','11.0.0'),('20260701122720_ClanHallCellsForEmploymentHosts','11.0.0'),('20260703095705_WritingCollections','11.0.0'),('20260703125041_HospitalServicesAndEmploymentHosts','11.0.0'),('20260703143217_HospitalAnesthesiaBloodStockPolicies','11.0.0'),('20260703232840_HospitalCannulationAndCombinedServices','11.0.0'),('20260706141430_ActiveProjectPaymentSettings','11.0.0'),('20260708120000_HospitalClinicalPlanning','11.0.0'),('20260719104654_VehicleSurfaceWaterMovementProfiles','11.0.0'),('20260719124626_VehicleSurfaceWaterPropulsion','11.0.0'),('20260720063425_VehicleBoatCombat','11.0.0'),('20260721125028_MultiTargetCombatActions','11.0.0'),('20260722063400_RouteCellSpatialFoundation','11.0.0'),('20260722071041_RoomScaleVehicleInteriors','11.0.0'),('20260722100951_VehicleRoutesAndServices','11.0.0'),('20260726211600_VehicleTerrestrialEnginePower','11.0.0'),('20260726211712_VehicleRiderPoweredPropulsion','11.0.0'),('20260727101435_CombatPositionAttackPreference','11.0.0'),('20260730053720_FirearmAttachmentsAndProjectileAmmunition','11.0.0'),('20260804125523_SeederManagedRecordProvenance','11.0.0'),('20260805124030_ProjectQueueSchedulingAndLaunchEntries','11.0.0'),('20260808112940_AddBodypartLimbSeverDescription','11.0.0'),('20260810130800_AddTrapTemplates','11.0.0'),('20260816012516_HospitalServiceConsentPolicy','11.0.0'),('20260816094719_AddLootTables','11.0.0'),('20260822054945_AddRestaurantServiceSystem','11.0.0'),('20260822233623_AddRestaurantServicePresentation','11.0.0'),('20260823090841_RestaurantServiceWorkflowImprovements','11.0.0'),('20260825022721_AddRacePainToleranceMultiplier','11.0.0'),('20260827113842_AddRangedWeaponMinimumFiringPosition','11.0.0'),('20260828014622_AddNPCSkillPackages','11.0.0'),('20260829031447_AddSignedLanguageCommunication','11.0.0'),('20260829082253_AddOutfitTemplateItemSkin','11.0.0'),('20260830080041_AddGameItemProtoRefrigerationSensitivity','11.0.0'),('20260830121659_AddMediaRecordingStorage','11.0.0'),('20260904015558_AddLiquidFreshness','11.0.0'),('20260904111218_AddEconomyAnalytics','11.0.0'),('20260905072550_PsychicWitnessMemory','11.0.0'),('20260907085537_ChargenSkillSelectionGroups','11.0.0'),('20260907235156_SeederManagedRecordBaselines','11.0.0'),('20260910112225_NativeLanguagesAndAccentRoles','11.0.0'),('20260911080024_MagicalSubstances','11.0.0'),('20260912061254_VancianMagic','11.0.0'),('20260913105616_EnvironmentalMagic','11.0.0'),('20260914130508_MagicGatheringOperations','11.0.0'),('20260920025846_LandGatheringSourceAccounting','11.0.0'),('20260922124142_AddGameItemDescriptionOverrides','11.0.0'),('20260926094429_LandRejuvenationTreatments','11.0.0'),('20260926115932_WidenCelestialDefinition','11.0.0'),('20260926124947_AddEnvironmentalExposureDefinitions','11.0.0'),('20260926145630_ExpandLiquidExposureDefinitions','11.0.0'),('20260927050300_ConfigurableCasting','11.0.0'),('20260927132805_WeatherForecastSchedule','11.0.0'),('20261002205954_SpellOwnedLifecycleFoundation','11.0.0'),('20261002225323_OrdinaryBodyRetirement','11.0.0'),('20261003023907_SpellNpcArchival','11.0.0'),('20261003170627_SpellOwnedRemainsRemovalIntent','11.0.0'),('20261006135343_CellUniqueNames','11.0.0'),('20261006143539_CellSpatialExpansion','11.0.0'),('20261006161646_CellSpatialContraction','11.0.0'),('20261007043900_RoomTerminology','11.0.0'),('20261008024603_TargetedLegacyRoomReferences','11.0.0'),('20261012024208_TrackCharacterInstanceIdentity','11.0.0'),('20261013135303_SpellDrugDoseCustody','11.0.0'),('20261014221452_AddSpellGateRetirementCursor','11.0.0'),('20261015093439_PersistDubIdentityProvenance','11.0.0'),('20261015103829_PersistRoomHazardPulseCursor','11.0.0'),('20261016052024_AddShopHaggling','11.0.0'),('20261018081240_RegionalLandGathering','11.0.0'),('20261019030150_VehicleExitBarrierExposure','11.0.0'),('20261021005427_IntrinsicRacialMerits','11.0.0'),('20261021023928_ConfigurableRaceAgeDescriptions','11.0.0'),('20261025121244_ForagableYieldConsumptionPercentage','11.0.0'),('20261025165820_LargerFutureProgSources','11.0.0'),('20261028035400_MerchandiseLoadArguments','11.0.0'),('20261028225244_DrugDoseBehaviour','11.0.0'),('20261029011042_ConfiguredInfectionState','11.0.0'),('20261105032015_OptionalStableStayDepositor','11.0.0'),('20261106083212_RangedWeaponSecondaryDamage','11.0.0'),('20261109234003_ClanElectionGovernance','11.0.0'),('20261109235037_DiscordRemoteOperations','11.0.0'),('20261110040045_ClanAppointmentRecall','11.0.0'),('20261110064351_ClanRecallLiegeApproval','11.0.0'),('20261111024432_ClanFormsOfAddress','11.0.0'),('20261111103628_AddLendingContracts','11.0.0'),('20261113003430_AddStagedPerformanceRecords','11.0.0'),('20261116104103_HardenAccountCredentialRecovery','11.0.0'),('20261117030326_PersistEmploymentTaskApprovals','11.0.0'),('20261118024538_PersistNativeItemDeletionCheckpoint','11.0.0'),('20261119035119_RecordManualSentenceMinimumOverride','11.0.0'),('20261125040236_AddDiscordEconomyRiskDigest','11.0.0'),('20261201121105_EconomicSettlementRecords','11.0.0'),('20261202232741_TieredEconomicHistoryRetention','11.0.0'),('20261202235819_AddEconomicHistoryIndexes','11.0.0'),('20261203004536_EconomicSearchNameIndexes','11.0.0');
 /*!40000 ALTER TABLE `__efmigrationshistory` ENABLE KEYS */;
 
 --
@@ -275,6 +272,7 @@ CREATE TABLE IF NOT EXISTS `accounts` (
   `RecoveryIssuedUtc` datetime(6) DEFAULT NULL,
   PRIMARY KEY (`Id`),
   KEY `FK_Accounts_AuthorityGroups` (`AuthorityGroupId`),
+  KEY `IX_Accounts_Name` (`Name`(191)),
   CONSTRAINT `FK_Accounts_AuthorityGroups` FOREIGN KEY (`AuthorityGroupId`) REFERENCES `authoritygroups` (`Id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -1325,7 +1323,7 @@ CREATE TABLE IF NOT EXISTS `discordaccountlinks` (
   `AccountId` bigint NOT NULL,
   `NotificationsEnabled` tinyint(1) NOT NULL,
   `CreatedUtc` datetime(6) NOT NULL,
-  `EconomyRiskDigestState` mediumtext CHARACTER SET utf8mb4 DEFAULT NULL,
+  `EconomyRiskDigestState` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci,
   PRIMARY KEY (`DiscordUserId`),
   UNIQUE KEY `IX_DiscordAccountLinks_AccountId` (`AccountId`),
   CONSTRAINT `FK_DiscordAccountLinks_Accounts_AccountId` FOREIGN KEY (`AccountId`) REFERENCES `accounts` (`Id`) ON DELETE CASCADE
@@ -1488,6 +1486,161 @@ CREATE TABLE IF NOT EXISTS `drugsintensities` (
 
 /*!40000 ALTER TABLE `drugsintensities` DISABLE KEYS */;
 /*!40000 ALTER TABLE `drugsintensities` ENABLE KEYS */;
+
+--
+-- Definition of economicactivitydailyaggregates
+--
+
+DROP TABLE IF EXISTS `economicactivitydailyaggregates`;
+CREATE TABLE IF NOT EXISTS `economicactivitydailyaggregates` (
+  `Id` bigint NOT NULL AUTO_INCREMENT,
+  `BucketUtc` datetime NOT NULL,
+  `ZoneId` bigint NOT NULL,
+  `FinancialPeriodKey` bigint NOT NULL,
+  `MudCalendarKey` bigint NOT NULL,
+  `MudYearKey` int NOT NULL,
+  `MudMonthKey` int NOT NULL,
+  `MudWeekKey` int NOT NULL,
+  `MudDayKey` int NOT NULL,
+  `CurrencyId` bigint NOT NULL,
+  `ActivityType` int NOT NULL,
+  `VolumeClassification` int NOT NULL,
+  `AttributionType` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `AttributionId` bigint NOT NULL,
+  `Amount` decimal(58,29) NOT NULL,
+  `GlobalBaseValue` decimal(58,29) NOT NULL,
+  `EventCount` bigint NOT NULL,
+  `PcIncomeAmount` decimal(58,29) NOT NULL,
+  `PcIncomeGlobalBaseValue` decimal(58,29) NOT NULL,
+  `PcInvolved` tinyint(1) NOT NULL,
+  PRIMARY KEY (`Id`),
+  UNIQUE KEY `UX_EconomicActivityDailyAggregates_Dimension` (`BucketUtc`,`ZoneId`,`FinancialPeriodKey`,`MudCalendarKey`,`MudYearKey`,`MudMonthKey`,`MudWeekKey`,`MudDayKey`,`CurrencyId`,`ActivityType`,`VolumeClassification`,`AttributionType`,`AttributionId`,`PcInvolved`),
+  KEY `IX_EconomicActivityDaily_Attribution_Date` (`AttributionType`,`AttributionId`,`BucketUtc`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+--
+-- Dumping data for table economicactivitydailyaggregates
+--
+
+/*!40000 ALTER TABLE `economicactivitydailyaggregates` DISABLE KEYS */;
+/*!40000 ALTER TABLE `economicactivitydailyaggregates` ENABLE KEYS */;
+
+--
+-- Definition of economicactivitymonthlyaggregates
+--
+
+DROP TABLE IF EXISTS `economicactivitymonthlyaggregates`;
+CREATE TABLE IF NOT EXISTS `economicactivitymonthlyaggregates` (
+  `Id` bigint NOT NULL AUTO_INCREMENT,
+  `BucketUtc` datetime NOT NULL,
+  `ZoneId` bigint NOT NULL,
+  `CurrencyId` bigint NOT NULL,
+  `ActivityType` int NOT NULL,
+  `VolumeClassification` int NOT NULL,
+  `Amount` decimal(58,29) NOT NULL,
+  `GlobalBaseValue` decimal(58,29) NOT NULL,
+  `EventCount` bigint NOT NULL,
+  `PcIncomeAmount` decimal(58,29) NOT NULL,
+  `PcIncomeGlobalBaseValue` decimal(58,29) NOT NULL,
+  `PcInvolved` tinyint(1) NOT NULL,
+  PRIMARY KEY (`Id`),
+  UNIQUE KEY `UX_EconomicActivityMonthlyAggregates_Dimension` (`BucketUtc`,`ZoneId`,`CurrencyId`,`ActivityType`,`VolumeClassification`,`PcInvolved`),
+  KEY `IX_EconomicActivityMonthlyAggregates_Bucket_Zone` (`BucketUtc`,`ZoneId`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+--
+-- Dumping data for table economicactivitymonthlyaggregates
+--
+
+/*!40000 ALTER TABLE `economicactivitymonthlyaggregates` DISABLE KEYS */;
+/*!40000 ALTER TABLE `economicactivitymonthlyaggregates` ENABLE KEYS */;
+
+--
+-- Definition of economicstatementretentionsummaries
+--
+
+DROP TABLE IF EXISTS `economicstatementretentionsummaries`;
+CREATE TABLE IF NOT EXISTS `economicstatementretentionsummaries` (
+  `Id` bigint NOT NULL AUTO_INCREMENT,
+  `SourceType` int NOT NULL,
+  `OwnerType` varchar(100) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL,
+  `OwnerId` bigint NOT NULL,
+  `CurrencyId` bigint NOT NULL,
+  `PeriodType` int NOT NULL,
+  `PeriodStartUtc` datetime NOT NULL,
+  `CategoryKey` varchar(100) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL,
+  `TransactionCount` bigint NOT NULL,
+  `OpeningEventId` bigint NOT NULL,
+  `ClosingEventId` bigint NOT NULL,
+  `OpeningBalance` decimal(58,29) NOT NULL,
+  `Credits` decimal(58,29) NOT NULL,
+  `Debits` decimal(58,29) NOT NULL,
+  `Tax` decimal(58,29) NOT NULL,
+  `ClosingBalance` decimal(58,29) NOT NULL,
+  PRIMARY KEY (`Id`),
+  UNIQUE KEY `UX_EconomicStatementRetentionSummaries_PeriodCategory` (`SourceType`,`OwnerType`,`OwnerId`,`CurrencyId`,`PeriodType`,`PeriodStartUtc`,`CategoryKey`),
+  KEY `IX_EconomicStatementRetention_Tier_Date` (`SourceType`,`PeriodType`,`PeriodStartUtc`,`Id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+--
+-- Dumping data for table economicstatementretentionsummaries
+--
+
+/*!40000 ALTER TABLE `economicstatementretentionsummaries` DISABLE KEYS */;
+/*!40000 ALTER TABLE `economicstatementretentionsummaries` ENABLE KEYS */;
+
+--
+-- Definition of economyretentionruns
+--
+
+DROP TABLE IF EXISTS `economyretentionruns`;
+CREATE TABLE IF NOT EXISTS `economyretentionruns` (
+  `QueueId` int NOT NULL,
+  `LastSuccessUtc` datetime(6) DEFAULT NULL,
+  `FoundWork` tinyint(1) NOT NULL,
+  PRIMARY KEY (`QueueId`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+--
+-- Dumping data for table economyretentionruns
+--
+
+/*!40000 ALTER TABLE `economyretentionruns` DISABLE KEYS */;
+INSERT INTO `economyretentionruns`(`QueueId`,`LastSuccessUtc`,`FoundWork`) VALUES(1,NULL,0),(2,NULL,0),(3,NULL,0),(4,NULL,0),(5,NULL,0);
+/*!40000 ALTER TABLE `economyretentionruns` ENABLE KEYS */;
+
+--
+-- Definition of economysnapshotretentionsamples
+--
+
+DROP TABLE IF EXISTS `economysnapshotretentionsamples`;
+CREATE TABLE IF NOT EXISTS `economysnapshotretentionsamples` (
+  `Id` bigint NOT NULL AUTO_INCREMENT,
+  `Tier` int NOT NULL,
+  `BucketStartUtc` datetime NOT NULL,
+  `EconomicZoneId` bigint NOT NULL,
+  `CurrencyId` bigint NOT NULL,
+  `Metric` int NOT NULL,
+  `LowGlobalBaseValue` decimal(58,29) NOT NULL,
+  `LowObservedAtUtc` datetime NOT NULL,
+  `LowSnapshotId` bigint NOT NULL,
+  `HighGlobalBaseValue` decimal(58,29) NOT NULL,
+  `HighObservedAtUtc` datetime NOT NULL,
+  `HighSnapshotId` bigint NOT NULL,
+  `ClosingGlobalBaseValue` decimal(58,29) NOT NULL,
+  `ClosingObservedAtUtc` datetime NOT NULL,
+  `ClosingSnapshotId` bigint NOT NULL,
+  PRIMARY KEY (`Id`),
+  UNIQUE KEY `UX_EconomySnapshotRetentionSamples_Series` (`Tier`,`BucketStartUtc`,`EconomicZoneId`,`CurrencyId`,`Metric`),
+  KEY `IX_RetainedSnapshots_Series_Closing` (`EconomicZoneId`,`CurrencyId`,`Metric`,`ClosingObservedAtUtc`,`ClosingSnapshotId`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+--
+-- Dumping data for table economysnapshotretentionsamples
+--
+
+/*!40000 ALTER TABLE `economysnapshotretentionsamples` DISABLE KEYS */;
+/*!40000 ALTER TABLE `economysnapshotretentionsamples` ENABLE KEYS */;
 
 --
 -- Definition of editableitems
@@ -1973,6 +2126,8 @@ CREATE TABLE IF NOT EXISTS `employmentpayables` (
   `SettledAt` datetime DEFAULT NULL,
   `ClaimedAt` datetime DEFAULT NULL,
   `SettlementNote` mediumtext CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci,
+  `NetAmount` decimal(58,29) DEFAULT NULL,
+  `TaxWithheld` decimal(58,29) NOT NULL DEFAULT '0.00000000000000000000000000000',
   PRIMARY KEY (`Id`),
   UNIQUE KEY `IX_EmploymentPayables_Host_Runtime` (`EmploymentHostStateId`,`RuntimeId`),
   UNIQUE KEY `IX_EmploymentPayables_Contract_Period` (`EmploymentHostStateId`,`ContractRuntimeId`,`PayPeriodStart`,`PayPeriodEnd`),
@@ -2366,7 +2521,8 @@ CREATE TABLE IF NOT EXISTS `futureprogs` (
   `AcceptsAnyParameters` bit(1) NOT NULL DEFAULT b'0',
   `StaticType` int NOT NULL,
   `ReturnTypeDefinition` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL DEFAULT '',
-  PRIMARY KEY (`Id`)
+  PRIMARY KEY (`Id`),
+  KEY `IX_FutureProgs_FunctionName` (`FunctionName`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
@@ -3534,6 +3690,8 @@ CREATE TABLE IF NOT EXISTS `clans` (
   KEY `IX_Clans_ClanId` (`ClanId`),
   KEY `FK_Clans_Characters_idx` (`PaymasterId`),
   KEY `IX_Clans_BankAccountId` (`BankAccountId`),
+  KEY `IX_Clans_Alias` (`Alias`),
+  KEY `IX_Clans_Name` (`Name`),
   CONSTRAINT `FK_Clans_BankAccounts` FOREIGN KEY (`BankAccountId`) REFERENCES `bankaccounts` (`Id`),
   CONSTRAINT `FK_Clans_Calendars` FOREIGN KEY (`CalendarId`) REFERENCES `calendars` (`Id`) ON DELETE RESTRICT,
   CONSTRAINT `FK_Clans_Characters` FOREIGN KEY (`PaymasterId`) REFERENCES `characters` (`Id`) ON DELETE SET NULL,
@@ -8169,6 +8327,7 @@ CREATE TABLE IF NOT EXISTS `characters` (
   KEY `FK_Characters_CurrentSignedLanguage_idx` (`CurrentSignedLanguageId`),
   KEY `FK_Characters_CurrentSignedLanguageVariety_idx` (`CurrentSignedLanguageVarietyId`),
   KEY `IX_Characters_NativeLanguageId` (`NativeLanguageId`),
+  KEY `IX_Characters_Name` (`Name`(191)),
   CONSTRAINT `FK_Characters_Accents` FOREIGN KEY (`CurrentAccentId`) REFERENCES `accents` (`Id`) ON DELETE SET NULL,
   CONSTRAINT `FK_Characters_Accounts` FOREIGN KEY (`AccountId`) REFERENCES `accounts` (`Id`) ON DELETE CASCADE,
   CONSTRAINT `FK_Characters_ActiveProjects` FOREIGN KEY (`CurrentProjectId`) REFERENCES `activeprojects` (`Id`) ON DELETE SET NULL,
@@ -8713,7 +8872,6 @@ CREATE TABLE IF NOT EXISTS `crimes` (
   `WitnessIds` varchar(1000) DEFAULT NULL,
   `CalculatedBail` decimal(58,29) NOT NULL DEFAULT '0.00000000000000000000000000000',
   `CustodialSentenceLength` double NOT NULL DEFAULT '0',
-  `ManualSentenceMinimumOverride` int(11) NOT NULL DEFAULT 0,
   `FineRecorded` decimal(58,29) NOT NULL DEFAULT '0.00000000000000000000000000000',
   `HasBeenEnforced` bit(1) NOT NULL DEFAULT b'0',
   `ExecutionPunishment` bit(1) NOT NULL DEFAULT b'0',
@@ -8722,6 +8880,7 @@ CREATE TABLE IF NOT EXISTS `crimes` (
   `SentenceHasBeenServed` bit(1) NOT NULL DEFAULT b'0',
   `AdditionalInformation` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci,
   `WitnessMemory` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci,
+  `ManualSentenceMinimumOverride` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`Id`),
   KEY `FK_Crimes_Accuser_idx` (`AccuserId`),
   KEY `FK_Crimes_Criminal_idx` (`CriminalId`),
@@ -9852,6 +10011,9 @@ CREATE TABLE IF NOT EXISTS `economicactivityrecords` (
   KEY `IX_EconomicActivityRecords_RealDateTime` (`RealDateTime`),
   KEY `IX_EconomicActivityRecords_Zone_FinancialPeriod` (`EconomicZoneId`,`FinancialPeriodId`),
   KEY `IX_EconomicActivityRecords_Zone_RealDateTime` (`EconomicZoneId`,`RealDateTime`),
+  KEY `IX_EconomicActivityRecords_Reference_Time` (`ReferenceType`,`ReferenceId`,`RealDateTime`,`Id`),
+  KEY `IX_EconomicActivityRecords_Destination_Time` (`DestinationType`,`DestinationId`,`RealDateTime`,`Id`),
+  KEY `IX_EconomicActivityRecords_Source_Time` (`SourceType`,`SourceId`,`RealDateTime`,`Id`),
   CONSTRAINT `FK_EconomicActivityRecords_Currencies` FOREIGN KEY (`CurrencyId`) REFERENCES `currencies` (`Id`) ON DELETE RESTRICT,
   CONSTRAINT `FK_EconomicActivityRecords_EconomicZones` FOREIGN KEY (`EconomicZoneId`) REFERENCES `economiczones` (`Id`) ON DELETE SET NULL,
   CONSTRAINT `FK_EconomicActivityRecords_FinancialPeriods` FOREIGN KEY (`FinancialPeriodId`) REFERENCES `financialperiods` (`Id`) ON DELETE SET NULL
@@ -12828,6 +12990,10 @@ CREATE TABLE IF NOT EXISTS `virtualcashledgerentries` (
   KEY `FK_VirtualCashLedgerEntries_BankAccounts_idx` (`LinkedBankAccountId`),
   KEY `FK_VirtualCashLedgerEntries_Currencies_idx` (`CurrencyId`),
   KEY `IX_VirtualCashLedgerEntries_Owner_Date` (`OwnerType`,`OwnerId`,`RealDateTime`),
+  KEY `IX_VirtualCashLedgerEntries_RealDateTime_Id` (`RealDateTime`,`Id`),
+  KEY `IX_VirtualCashLedgerEntries_Actor` (`ActorId`),
+  KEY `IX_VirtualCashLedgerEntries_Counterparty_Time` (`CounterpartyType`,`CounterpartyId`,`RealDateTime`,`Id`),
+  KEY `IX_VirtualCashLedgerEntries_Reference_Time` (`ReferenceType`,`ReferenceId`,`RealDateTime`,`Id`),
   CONSTRAINT `FK_VirtualCashLedgerEntries_BankAccounts` FOREIGN KEY (`LinkedBankAccountId`) REFERENCES `bankaccounts` (`Id`) ON DELETE SET NULL,
   CONSTRAINT `FK_VirtualCashLedgerEntries_Currencies` FOREIGN KEY (`CurrencyId`) REFERENCES `currencies` (`Id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -15209,8 +15375,14 @@ CREATE TABLE IF NOT EXISTS `bankaccounttransactions` (
   `TransactionTime` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL,
   `TransactionDescription` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL,
   `AccountBalanceAfter` decimal(58,29) NOT NULL,
+  `CurrencyIdAtBooking` bigint DEFAULT NULL,
+  `RealDateTime` datetime DEFAULT NULL,
+  `OwnerIdAtBooking` bigint DEFAULT NULL,
+  `OwnerTypeAtBooking` varchar(100) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci DEFAULT NULL,
   PRIMARY KEY (`Id`),
   KEY `IX_BankAccountTransactions_BankAccountId` (`BankAccountId`),
+  KEY `IX_BankAccountTransactions_RealDateTime_Id` (`RealDateTime`,`Id`),
+  KEY `IX_BankAccountTransactions_OwnerAtBooking_Time` (`OwnerTypeAtBooking`,`OwnerIdAtBooking`,`RealDateTime`,`Id`),
   CONSTRAINT `FK_BankAccountTransactions_BankAccounts` FOREIGN KEY (`BankAccountId`) REFERENCES `bankaccounts` (`Id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -15722,6 +15894,8 @@ CREATE TABLE IF NOT EXISTS `shoptransactionrecords` (
   KEY `FK_ShopTransactionRecords_Currencies_idx` (`CurrencyId`),
   KEY `FK_ShopTransactionRecords_Shops_idx` (`ShopId`),
   KEY `IX_ShopTransactionRecords_MerchandiseId` (`MerchandiseId`),
+  KEY `IX_ShopTransactionRecords_RealDateTime_Id` (`RealDateTime`,`Id`),
+  KEY `IX_ShopTransactionRecords_ThirdParty_Time` (`ThirdPartyId`,`RealDateTime`,`Id`),
   CONSTRAINT `FK_ShopTransactionRecords_Currencies` FOREIGN KEY (`CurrencyId`) REFERENCES `currencies` (`Id`) ON DELETE CASCADE,
   CONSTRAINT `FK_ShopTransactionRecords_Merchandises` FOREIGN KEY (`MerchandiseId`) REFERENCES `merchandises` (`Id`) ON DELETE SET NULL,
   CONSTRAINT `FK_ShopTransactionRecords_Shops` FOREIGN KEY (`ShopId`) REFERENCES `shops` (`Id`) ON DELETE CASCADE
@@ -16477,6 +16651,7 @@ CREATE TABLE IF NOT EXISTS `hotels` (
   `OutstandingTaxes` decimal(58,29) NOT NULL,
   `CreatedAt` datetime NOT NULL,
   `LastUpdatedAt` datetime NOT NULL,
+  `AccountingState` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci,
   PRIMARY KEY (`Id`),
   UNIQUE KEY `IX_Hotels_PropertyId` (`PropertyId`),
   KEY `FK_Hotels_BankAccounts_idx` (`BankAccountId`),
@@ -16689,5 +16864,5 @@ CREATE TABLE IF NOT EXISTS `propertysalesorders` (
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
 
--- Dump completed on 2026-11-17 15:12:09
--- Total time: 0:0:0:2:114 (d:h:m:s:ms)
+-- Dump completed on 2026-12-03 11:52:53
+-- Total time: 0:0:0:3:974 (d:h:m:s:ms)

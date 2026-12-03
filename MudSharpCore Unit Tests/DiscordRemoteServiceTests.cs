@@ -55,6 +55,57 @@ public partial class DiscordRemoteServiceTests
 	}
 
 	[TestMethod]
+	public void EconomicSearch_CompletesWithCorrelationAndRechecksPermissionBeforeDelivery()
+	{
+		var f = new Fixture();
+		Action<bool, string>? finish = null;
+		string? queuedQuery = null;
+		var service = new DiscordRemoteService(f.World.Object, f.Store, () => f.Now, _ => f.Account.Object,
+			(_, accountId, query, callback) =>
+			{
+				Assert.AreEqual(1L, accountId);
+				queuedQuery = query;
+				finish = callback;
+				return null;
+			});
+		var request = f.Request("economy.search") with
+		{
+			Arguments = "{\"query\":\"character 42 before 200:Shop:1\"}"
+		};
+		DiscordRemoteResponse? delivered = null;
+		Assert.IsNull(service.Process(request, response => delivered = response));
+		Assert.AreEqual("character 42 before 200:Shop:1", queuedQuery);
+		Assert.IsNotNull(finish);
+
+		f.Authority.SetupGet(x => x.Level).Returns(PermissionLevel.Player);
+		finish!(true, "Sensitive search results");
+		Assert.AreEqual(request.RequestId, delivered?.RequestId);
+		Assert.AreEqual("denied", delivered?.Status);
+		Assert.IsFalse(delivered!.Text.Contains("Sensitive search results"));
+	}
+
+	[TestMethod]
+	public void EconomicSearch_PreservesTheCompleteContinuationCursorInItsCorrelatedResult()
+	{
+		var f = new Fixture();
+		Action<bool, string>? finish = null;
+		var service = new DiscordRemoteService(f.World.Object, f.Store, () => f.Now, _ => f.Account.Object,
+			(_, _, _, callback) => { finish = callback; return null; });
+		var request = f.Request("economy.search") with { Arguments = "{\"query\":\"character 42\"}" };
+		DiscordRemoteResponse? delivered = null;
+		Assert.IsNull(service.Process(request, response => delivered = response));
+		const string result = "Economic receipts\nNext page: repeat with before 2030-01-02T03:04:05.0000000Z:Shop:123456789.";
+		finish!(true, result);
+		Assert.AreEqual(request.RequestId, delivered?.RequestId);
+		Assert.AreEqual(result, delivered?.Text);
+		Assert.IsFalse(f.Store.Invocations[request.RequestId.ToString("D")].ResultText.Contains("before 2030-01-02"));
+		var duplicate = service.Process(request, _ => Assert.Fail("Completed result must not be replayed."));
+		Assert.AreEqual("completed", duplicate?.Status);
+		StringAssert.Contains(duplicate!.Text, "Submit a new search");
+		Assert.IsFalse(duplicate.Text.Contains("2030-01-02"));
+	}
+
+	[TestMethod]
 	public void Process_DemotedBetweenPreviewAndConfirmation_DoesNotExecute()
 	{
 		var f = new Fixture();
@@ -160,7 +211,7 @@ public partial class DiscordRemoteServiceTests
 	[TestMethod]
 	public void Policy_AllPlannedOperationsHaveExplicitAuthority()
 	{
-		Assert.AreEqual(54, DiscordRemotePolicy.Operations.Count);
+		Assert.AreEqual(55, DiscordRemotePolicy.Operations.Count);
 		Assert.IsFalse(DiscordRemotePolicy.CanUse("unknown", null));
 		Assert.IsFalse(DiscordRemotePolicy.CanUse("admin.ban", null));
 		Assert.IsTrue(DiscordRemotePolicy.CanUse("game.info", null));

@@ -1,6 +1,14 @@
 # FutureMUD Economy System: Seeder State and Gaps
 
+## Existing-world accounting coverage
+
+The EconomicSettlementRecords migration adds the settlement index and the payroll and hotel accounting fields. Existing worlds can enable either tax policy after upgrade without replaying a seeder. New snapshots distinguish native-currency trends from legacy all-currency totals. Historical captures, bank fees and shop receipts retain their recorded values. An old aggregate gives no reliable split by currency, and gaps in past movement events cannot be filled from a current balance. Operators can take a new baseline after upgrade. [Money flows and settlement records](Economy_System_Workflows_and_Integration.md#money-flows-and-settlement-records)
+
+The retention migration creates empty summary tables and five maintenance queue records. A world uses the default horizons on its first run. Existing journal history is compacted incrementally, with the same rules as later activity. Builders may change the horizons through `economy config retention`. [Automated retention](Economy_System_Workflows_and_Integration.md#automated-retention)
+
 ## Scope
+
+Existing currencies, coins and fiscal periods keep their stored identities. The period-close correction applies to future assessments. A world operator reconciling older sales-tax balances should compare remittances with shop ledgers before making an adjustment. [Economic foundations builder guide](../Builder%20Guides/Economic_Foundations_Builder_Guide.md)
 
 Lending starts disabled. The `AddLendingContracts` migration and installer blank snapshot create empty product, contract and posting tables. Builders publish products at individual shops and banks. Fixed caps, collateral coverage and manual approval work in worlds with no lending FutureProgs.
 
@@ -390,6 +398,8 @@ The Armageddon worldfile package additionally authors command progs for three so
 
 Employment-market and PC-income analytics extend the existing integer snapshot metrics and semantic activity ledger without a migration, new seeder settings or blank-database snapshot changes. New captures include employment counts and rolling real-day PC job/project/clan income. Existing captures are retained without invented employment history. Legacy job collection and clan payday hooks begin recording on deployment; an older overall ledger coverage date does not establish complete payroll coverage before those hooks were installed. Free specialist counts depend on the world's loaded employment-worker NPCs and their configured capabilities; no generic NPC population is seeded for these reports.
 
+The economic settlement migration adds the reference/time index, nullable net pay for historical host payables, a zero default for withholding, and nullable hotel accounting state. Existing cash, title and tax history is preserved. New detailed issuance coverage begins when analytics first initialises after upgrade. An existing zone acquires a salary or hotel profit policy when a builder creates one.
+
 Migration `20260904111218_AddEconomyAnalytics` creates `EconomicActivityRecords`, `EconomySnapshots`, and `EconomySnapshotEntries` with bounded-query indexes and adds these game-wide defaults:
 
 - `EconomyAnalyticsSnapshotsEnabled = true`
@@ -408,3 +418,5 @@ The worldfile importer also activates the four attached flat-fee wagon-storage a
 
 
 Merchandise load arguments are backed by the `MerchandiseLoadArguments` migration, which gives existing records an empty payload. The blank database snapshot must include that migration. Garment fitting itself uses existing component XML and adds no per-item database rows or size foreign keys.
+
+Economic transaction search requires the participant lookup indexes and nullable bank owner-at-booking fields. The migration preserves unknown owners on existing postings. No seeder choices or historical ownership backfill are required.

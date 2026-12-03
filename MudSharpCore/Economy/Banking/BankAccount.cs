@@ -1,4 +1,5 @@
 using MoreLinq.Extensions;
+using Microsoft.EntityFrameworkCore;
 using MudSharp.Community;
 using MudSharp.Database;
 using MudSharp.Economy.Currency;
@@ -423,8 +424,57 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
         return Math.Max(0.0M, CurrentBalance + BankAccountType.MaximumOverdrawAmount);
     }
 
+    public decimal MaximumTransactionWithdrawal(bool ignoreCurrencyReserves = false)
+    {
+        if (AccountStatus != BankAccountStatus.Active)
+        {
+            return 0M;
+        }
+
+        var low = 0M;
+        var high = MaximumWithdrawal();
+        if (!ignoreCurrencyReserves)
+        {
+            high = Math.Min(high, Bank.CurrencyReserves[Currency]);
+        }
+        if (high <= 0M || CanWithdraw(high, ignoreCurrencyReserves).Truth)
+        {
+            return Math.Max(0M, high);
+        }
+
+        // Product fees can change when the principal crosses into overdraft. Quote against the
+        // same limit used at settlement and return the largest representable affordable debit.
+        while (true)
+        {
+            var candidate = low + (high - low) / 2M;
+            if (candidate <= low || candidate >= high)
+            {
+                return low;
+            }
+
+            if (CanWithdraw(candidate, ignoreCurrencyReserves).Truth)
+            {
+                low = candidate;
+            }
+            else
+            {
+                high = candidate;
+            }
+        }
+    }
+
     public (bool Truth, string Error) CanWithdraw(decimal amount, bool ignoreCurrencyReserves)
     {
+        return CanWithdraw(amount, ignoreCurrencyReserves, includeWithdrawalFees: true);
+    }
+
+    private (bool Truth, string Error) CanWithdraw(decimal amount, bool ignoreCurrencyReserves, bool includeWithdrawalFees)
+    {
+        if (amount <= 0.0M)
+        {
+            return (false, "The withdrawal amount must be greater than zero.");
+        }
+
         switch (AccountStatus)
         {
             case BankAccountStatus.Locked:
@@ -435,22 +485,32 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
                 return (false, "Your bank account has been closed and is no longer operational.");
         }
 
-        if (amount <= CurrentBalance + BankAccountType.MaximumOverdrawAmount)
+        if (!ignoreCurrencyReserves && Bank.CurrencyReserves[Currency] < amount)
         {
-            return (true, string.Empty);
+            return (false, "The bank has insufficient currency reserves to honour your withdrawal.");
         }
+
+        var debitFees = includeWithdrawalFees ? BankAccountType.QuoteTransactionWithdrawalFees(this, amount) : 0.0M;
+        if (amount + debitFees <= CurrentBalance + BankAccountType.MaximumOverdrawAmount) return (true, string.Empty);
 
         if (BankAccountType.MaximumOverdrawAmount > 0.0M)
         {
             return (false, "That withdrawal would take you over your account's overdraft limit.");
         }
 
-        if (!ignoreCurrencyReserves && Bank.CurrencyReserves[Currency] < amount)
-        {
-            return (false, "The bank has insufficient currency reserves to honour your withdrawal.");
-        }
-
         return (false, "Your account has insufficient funds for that withdrawal.");
+    }
+
+    public (bool Truth, string Error) CanTransfer(decimal amount, IBank targetBank)
+    {
+        if (amount <= 0.0M) return (false, "The transfer amount must be greater than zero.");
+        var interbank = targetBank.Id != Bank.Id;
+        var withdrawal = CanWithdraw(amount, !interbank, includeWithdrawalFees: false);
+        if (!withdrawal.Truth) return withdrawal;
+        var fees = BankAccountType.QuoteTransferFees(this, amount, interbank);
+        if (amount + fees > CurrentBalance + BankAccountType.MaximumOverdrawAmount)
+            return (false, "Your available balance cannot cover the transfer and its fees.");
+        return (true, string.Empty);
     }
 
     public void Withdraw(decimal amount)
@@ -526,13 +586,14 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
     public void WithdrawFromTransfer(decimal amount, string toBankCode, int toAccount, string transferReference)
     {
         MudDateTime time = Bank.EconomicZone.ZoneForTimePurposes.DateTime(Bank.EconomicZone.FinancialPeriodReferenceCalendar);
+        var description = TransferDescription($"Withdraw {Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal)} to {toAccount} ({toBankCode})", transferReference, out var feeReference);
         RecordTransaction(new BankAccountTransaction(this, BankTransactionType.WithdrawalFromTransfer, amount,
             CurrentBalance - amount, time,
-            $"Withdraw {Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal)} from {toAccount} ({toBankCode}){(!string.IsNullOrEmpty(transferReference) ? $" - {transferReference}" : "")}"));
+            description));
         if (CurrentBalance < amount)
         {
             CurrentBalance -= amount;
-            BankAccountType.DoOverdrawFees(this, CurrentBalance);
+            BankAccountType.DoOverdrawFees(this, CurrentBalance, feeReference);
         }
         else
         {
@@ -541,14 +602,61 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
 
         if (toBankCode.EqualTo(Bank.Code))
         {
-            BankAccountType.DoTransactionFeesTransfer(this, amount);
+            BankAccountType.DoTransactionFeesTransfer(this, amount, feeReference);
         }
         else
         {
-            BankAccountType.DoTransactionFeesTransferOtherBank(this, amount);
+            BankAccountType.DoTransactionFeesTransferOtherBank(this, amount, feeReference);
         }
 
         Changed = true;
+    }
+
+    private static string TransferDescription(string action, string reference, out string feeReference)
+    {
+        feeReference = null;
+        if (string.IsNullOrEmpty(reference)) return TruncatePreservingSuffix(action, string.Empty);
+        var split = reference.LastIndexOf(" | ", StringComparison.Ordinal);
+        var candidate = split < 0 ? reference : reference[(split + 3)..];
+        var parts = candidate.Split('-');
+        if (parts.Length != 3 || parts[0] != "FX" || !long.TryParse(parts[1], out _) ||
+            !Guid.TryParseExact(parts[2], "N", out _))
+        {
+            return TruncatePreservingSuffix($"{action} - {reference}", string.Empty);
+        }
+
+        feeReference = candidate;
+        var prefix = split < 0 ? action : $"{action} - {reference[..split]}";
+        return TruncatePreservingSuffix(prefix, $" | {candidate}");
+    }
+
+    internal static string TruncatePreservingSuffix(string description, string suffix)
+    {
+		if (suffix.Length > MaximumTransactionDescriptionLength)
+		{
+			suffix = suffix[^MaximumTransactionDescriptionLength..];
+		}
+
+        var availablePrefixLength = Math.Max(0, MaximumTransactionDescriptionLength - suffix.Length);
+        if (description.Length <= availablePrefixLength)
+        {
+            return description + suffix;
+        }
+
+        var length = 0;
+        var elements = StringInfo.GetTextElementEnumerator(description);
+        while (elements.MoveNext())
+        {
+            var end = elements.ElementIndex + elements.GetTextElement().Length;
+            if (end > availablePrefixLength)
+            {
+                break;
+            }
+
+            length = end;
+        }
+
+        return description[..length] + suffix;
     }
 
     public void Deposit(decimal amount)
@@ -564,9 +672,10 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
     public void DepositFromTransfer(decimal amount, string fromBankCode, int fromAccount, string transferReference)
     {
         MudDateTime time = Bank.EconomicZone.ZoneForTimePurposes.DateTime(Bank.EconomicZone.FinancialPeriodReferenceCalendar);
+        var description = TransferDescription($"Deposit {Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal)} from {fromAccount} ({fromBankCode})", transferReference, out _);
         RecordTransaction(new BankAccountTransaction(this, BankTransactionType.DepositFromTransfer, amount,
             CurrentBalance + amount, time,
-            $"Deposit {Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal)} from {fromAccount} ({fromBankCode}){(!string.IsNullOrEmpty(transferReference) ? $" - {transferReference}" : "")}"));
+            description));
         CurrentBalance += amount;
         BankAccountType.DoTransactionFeesDepositFromTransfer(this, amount);
         Changed = true;
@@ -632,7 +741,8 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
         Changed = true;
     }
 
-    public void ChargeFee(decimal amount, BankTransactionType transactionType, string feeDescription)
+    public void ChargeFee(decimal amount, BankTransactionType transactionType, string feeDescription,
+        string transferReference = null)
     {
         MudDateTime time = Bank.EconomicZone.ZoneForTimePurposes.DateTime(Bank.EconomicZone.FinancialPeriodReferenceCalendar);
         string feeType = "Other Fee";
@@ -677,8 +787,16 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
         }
 
         CurrentBalance -= amount;
-        RecordTransaction(new BankAccountTransaction(this, BankTransactionType.ServiceFee, amount, CurrentBalance, time,
-            $"{feeType}: {Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal)}"));
+        var feeDescriptionText = $"{feeType}: {Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal)}";
+		if (!string.IsNullOrEmpty(transferReference))
+		{
+			var suffix = $" [{transferReference}]";
+			feeDescriptionText = feeDescriptionText[..Math.Min(feeDescriptionText.Length,
+				MaximumTransactionDescriptionLength - Math.Min(suffix.Length, MaximumTransactionDescriptionLength))] +
+			                     suffix[^Math.Min(suffix.Length, MaximumTransactionDescriptionLength)..];
+		}
+		RecordTransaction(new BankAccountTransaction(this, BankTransactionType.ServiceFee, amount, CurrentBalance, time,
+			feeDescriptionText));
         Changed = true;
     }
 
@@ -794,8 +912,72 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
             truncatableColumnIndex: 1,
             unicodeTable: actor.Account.UseUnicode
         ));
+
+		List<Models.EconomicStatementRetentionSummary> archivedStatements;
+		using (new FMDB())
+		{
+			archivedStatements = FMDB.Context.Set<Models.EconomicStatementRetentionSummary>()
+				.AsNoTracking()
+				.Where(x => x.SourceType == (int)Analytics.EconomicStatementSource.Bank &&
+				            x.OwnerType == "BankAccount" && x.OwnerId == Id &&
+				            x.CategoryKey == "__total")
+				.OrderByDescending(x => x.PeriodStartUtc)
+				.ThenByDescending(x => x.Id)
+				.Take(60)
+				.ToList();
+		}
+		if (archivedStatements.Count > 0)
+		{
+			sb.AppendLine();
+			sb.AppendLine("Retained Statement Summaries");
+			sb.Append(StringUtilities.GetTextTable(
+				archivedStatements.Select(x => new List<string>
+				{
+					DescribeStatementPeriod(x),
+					DescribeStatementAmount(x, x.OpeningBalance, actor),
+					DescribeStatementAmount(x, x.Credits, actor),
+					DescribeStatementAmount(x, x.Debits, actor),
+					DescribeStatementAmount(x, x.ClosingBalance, actor)
+				}),
+				new List<string> { "Period", "Opening", "Credits", "Debits", "Closing" },
+				actor.LineFormatLength,
+				colour: Telnet.Green,
+				unicodeTable: actor.Account.UseUnicode));
+		}
         return sb.ToString();
     }
+
+	private static string DescribeStatementPeriod(Models.EconomicStatementRetentionSummary row)
+	{
+		return (Analytics.EconomicStatementPeriodType)row.PeriodType switch
+		{
+			Analytics.EconomicStatementPeriodType.UndatedLegacy => "Undated legacy carry-forward",
+			Analytics.EconomicStatementPeriodType.Monthly => row.PeriodStartUtc.ToString("yyyy-MM", CultureInfo.InvariantCulture),
+			_ => row.PeriodStartUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+		};
+	}
+
+	private string DescribeStatementAmount(Models.EconomicStatementRetentionSummary row, decimal amount, ICharacter actor)
+	{
+		var currency = row.CurrencyId == 0L ? null : Gameworld.Currencies.Get(row.CurrencyId);
+		return currency is null
+			? $"{amount.ToString("N2", actor)} (currency unknown)"
+			: currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal);
+	}
+
+	internal void ApplyStatementRetention(IReadOnlyCollection<long> transactionIds)
+	{
+		if (transactionIds.Count == 0)
+		{
+			return;
+		}
+
+		var ids = new HashSet<long>(transactionIds);
+		_recentTransactions.RemoveAll(x => ids.Contains(x.Id));
+		_loadedTransactions.RemoveAll(x => ids.Contains(x.Id));
+		_displayedTransactions.RemoveAll(x => ids.Contains(x.Id));
+		_loadedTransactionIds.ExceptWith(ids);
+	}
 
     #region FutureProgs
 

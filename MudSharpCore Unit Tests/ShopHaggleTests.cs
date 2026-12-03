@@ -40,7 +40,7 @@ public partial class ShopTests
 		_shop.AddMerchandise(merch);
 		CreateDeal("sale", ShopDealType.Sale, ShopDealTargetType.Merchandise, -.2M, merchandiseId: merch.Id);
 		var bank = CreateBankPaymentActor(); Terms(bank.Actor);
-		bank.PlayerAccount.Setup(x => x.MaximumWithdrawal()).Returns(1000M);
+		bank.PlayerAccount.Setup(x => x.MaximumTransactionWithdrawal(It.IsAny<bool>())).Returns(1000M);
 		var item = CreateStackedItem(601, 2, proto.Object);
 		_shop.AddToStock(null, item.Object, merch);
 		var calculation = _shop.GetPriceCalculation(bank.Actor.Object, merch, 2);

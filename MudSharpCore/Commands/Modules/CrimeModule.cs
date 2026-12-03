@@ -2009,7 +2009,8 @@ The syntax is as follows:
             }
 
             string bailText = string.Empty;
-            decimal bail = crimes.Sum(x => authority.BailCalculationProg?.Execute<decimal?>(actor, x) ?? 0.0M);
+            var quote = QuoteBail(authority, actor, crimes);
+            decimal bail = quote.Values.Sum();
             if (bail > 0.0M)
             {
                 if (!ss.IsFinished)
@@ -2033,7 +2034,7 @@ The syntax is as follows:
                         return;
                     }
 
-                    (bool truth, string withdrawError) = account.CanWithdraw(bail, true);
+                    (bool truth, string withdrawError) = account.CanWithdraw(bail, false);
                     if (!truth)
                     {
                         actor.OutputHandler.Send(withdrawError);
@@ -2044,7 +2045,7 @@ The syntax is as follows:
                     account.Bank.CurrencyReserves[authority.Currency] -= bail;
                     account.Bank.Changed = true;
                     VirtualCashLedger.CreditBankOrVirtual(authority, authority.Currency, bail, actor, actor,
-                        "BankAccount", $"Bail deposit for {actor.PersonalName.GetName(NameStyle.FullName)}",
+                        "BankAccount", $"Bail deposit for {actor.PersonalName.GetName(NameStyle.FullName)}; cases {BailSettlementCases(quote.Keys)}",
                         authority.BankAccount, authority.EnforcementZones.First().DateTime());
                     bailText = $"with funds from the bank account {account.AccountReference.ColourValue()}";
                 }
@@ -2072,6 +2073,7 @@ The syntax is as follows:
                     }
 
                     decimal change = value - bail;
+                    if (!CashPayment.TryPrepareCoins(currency, change, actor, out var changeCoins)) return;
 
                     foreach (KeyValuePair<ICurrencyPile, Dictionary<ICoin, int>> item in found.Where(item =>
                                  !item.Key.RemoveCoins(item.Value.Select(x => Tuple.Create(x.Key, x.Value)))))
@@ -2083,18 +2085,18 @@ The syntax is as follows:
                     {
                         container.Put(actor,
                             GameItems.Prototypes.CurrencyGameItemComponentProto.CreateNewCurrencyPile(currency,
-                                currency.FindCoinsForAmount(change, out _)));
+                                changeCoins));
                     }
 
                     VirtualCashLedger.Credit(authority, currency, bail, actor, actor, "Cash",
-                        $"Bail deposit for {actor.PersonalName.GetName(NameStyle.FullName)}",
+                        $"Bail deposit for {actor.PersonalName.GetName(NameStyle.FullName)}; cases {BailSettlementCases(quote.Keys)}",
                         authority.EnforcementZones.First().DateTime());
 
                     bailText = "with cash from your stored belongings";
                 }
             }
 
-            authority.CalculateAndSetBail(actor);
+            RecordPostedBail(quote, actor, authority);
             actor.OutputHandler.Handle(new EmoteOutput(
                 new Emote(actor.Gameworld.GetStaticString("BailReleaseSelfInitiatedEmoteOrigin"), actor, actor),
                 flags: OutputFlags.SuppressSource));
@@ -2105,7 +2107,7 @@ The syntax is as follows:
             actor.OutputHandler.Handle(new EmoteOutput(
                 new Emote(actor.Gameworld.GetStaticString("BailReleaseSelfInitiatedEmoteDestination"), actor, actor),
                 flags: OutputFlags.SuppressSource));
-            actor.AddEffect(new OnBail(actor, authority, BailReturnDueDate(actor, authority)));
+            actor.AddEffect(new OnBail(actor, authority, BailReturnDueDate(actor, authority), bail, quote));
             return;
         }
 
@@ -2133,8 +2135,7 @@ The syntax is as follows:
             foreach (ICharacter prisoner in prisoners)
             {
                 List<ICrime> crimes = jurisdiction.KnownCrimesForIndividual(prisoner).ToList();
-                decimal prisonerBail = jurisdiction.KnownCrimesForIndividual(prisoner).Sum(x =>
-                    jurisdiction.BailCalculationProg?.Execute<decimal?>(prisoner, x) ?? 0.0M);
+                decimal prisonerBail = QuoteBail(jurisdiction, prisoner, crimes).Values.Sum();
                 if (crimes.Any(x => !x.Law.CanBeOfferedBail) || prisonerBail <= 0.0M)
                 {
                     sb.AppendLine(
@@ -2166,8 +2167,8 @@ The syntax is as follows:
             return;
         }
 
-        decimal calculatedBail = Math.Truncate(bailableCrimes
-                                 .Sum(x => jurisdiction.BailCalculationProg?.Execute<decimal?>(who, x) ?? 0.0M));
+        var quoteForPrisoner = QuoteBail(jurisdiction, who, bailableCrimes);
+        decimal calculatedBail = quoteForPrisoner.Values.Sum();
         if (calculatedBail <= 0.0M)
         {
             actor.OutputHandler.Send(
@@ -2197,7 +2198,7 @@ The syntax is as follows:
                 return;
             }
 
-            (bool truth, string withdrawError) = account.CanWithdraw(calculatedBail, true);
+            (bool truth, string withdrawError) = account.CanWithdraw(calculatedBail, false);
             if (!truth)
             {
                 actor.OutputHandler.Send(withdrawError);
@@ -2208,7 +2209,7 @@ The syntax is as follows:
             account.Bank.CurrencyReserves[jurisdiction.Currency] -= calculatedBail;
             account.Bank.Changed = true;
             VirtualCashLedger.CreditBankOrVirtual(jurisdiction, jurisdiction.Currency, calculatedBail, actor, who,
-                "BankAccount", $"Bail deposit for {who.PersonalName.GetName(NameStyle.FullName)}",
+                "BankAccount", $"Bail deposit for {who.PersonalName.GetName(NameStyle.FullName)}; cases {BailSettlementCases(quoteForPrisoner.Keys)}",
                 jurisdiction.BankAccount, jurisdiction.EnforcementZones.First().DateTime());
             bailActionText = $"with funds from the bank account {account.AccountReference.ColourValue()}";
         }
@@ -2222,9 +2223,9 @@ The syntax is as follows:
                 return;
             }
 
-            payment.TakePayment(calculatedBail);
+            if (!payment.TryTakePayment(calculatedBail)) return;
             VirtualCashLedger.Credit(jurisdiction, jurisdiction.Currency, calculatedBail, actor, who, "Cash",
-                $"Bail deposit for {who.PersonalName.GetName(NameStyle.FullName)}",
+                $"Bail deposit for {who.PersonalName.GetName(NameStyle.FullName)}; cases {BailSettlementCases(quoteForPrisoner.Keys)}",
                 jurisdiction.EnforcementZones.First().DateTime());
 
             bailActionText = "with cash";
@@ -2238,12 +2239,36 @@ The syntax is as follows:
         actor.OutputHandler.Send(new EmoteOutput(new Emote(
             string.Format(actor.Gameworld.GetStaticString("BailReleaseExternalPartyEmoteBailer"), bailActionText),
             actor, actor, who)));
-        jurisdiction.CalculateAndSetBail(who);
+        RecordPostedBail(quoteForPrisoner, actor, jurisdiction);
         jurisdiction.ReleaseCharacterToFreedom(who);
         who.OutputHandler.Handle(new EmoteOutput(
             new Emote(actor.Gameworld.GetStaticString("BailReleaseExternalPartyEmoteDestination"), who, who),
             flags: OutputFlags.SuppressSource));
-        who.AddEffect(new OnBail(who, jurisdiction, BailReturnDueDate(who, jurisdiction)));
+        who.AddEffect(new OnBail(who, jurisdiction, BailReturnDueDate(who, jurisdiction), calculatedBail, quoteForPrisoner));
+    }
+
+    internal static Dictionary<ICrime, decimal> QuoteBail(ILegalAuthority authority, ICharacter prisoner, IEnumerable<ICrime> crimes) =>
+        crimes.ToDictionary(crime => crime, crime => Math.Max(0M, authority.BailCalculationProg?.Execute<decimal?>(prisoner, crime) ?? 0M));
+
+	private static string BailSettlementCases(IEnumerable<ICrime> crimes) =>
+		string.Join(", ", crimes.Select(x => $"#{x.Id}"));
+
+    private static void RecordPostedBail(Dictionary<ICrime, decimal> quote, ICharacter payer,
+        ILegalAuthority authority)
+    {
+        foreach (var (crime, amount) in quote)
+        {
+            crime.CalculatedBail = amount;
+            crime.BailPosted = true;
+            if (amount > 0M)
+            {
+                payer.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+                    EconomicActivityType.LegalPayment, EconomicVolumeClassification.GeneralTransfer,
+                    authority.Currency.Id, amount, null, payer.Id, payer.FrameworkItemType,
+                    authority.Id, authority.FrameworkItemType, crime.Id, "Crime",
+                    $"Bail posted by {payer.PersonalName.GetName(NameStyle.FullName)} for {crime.Name}; held by {authority.Name}"));
+            }
+        }
     }
 
     [PlayerCommand("ReturnBail", "returnbail")]
@@ -2252,7 +2277,7 @@ The syntax is as follows:
 
 You must use this command from the jurisdiction's prison location.
 
-The syntax is simply #3returnbail#0.", AutoHelp.HelpArg)]
+Use #3returnbail#0 to surrender. Use #3returnbail claim [<bank account>]#0 at the prison desk to collect a deferred refund. A bank account can receive an amount that cannot be made in coin.", AutoHelp.HelpArg)]
     protected static void ReturnBail(ICharacter actor, string input)
     {
         ILegalAuthority jurisdiction = actor.Gameworld.LegalAuthorities.FirstOrDefault(x => x.PrisonLocation == actor.Location);
@@ -2262,6 +2287,35 @@ The syntax is simply #3returnbail#0.", AutoHelp.HelpArg)]
             return;
         }
 
+        var arguments = new StringStack(input.RemoveFirstWord());
+        if (!arguments.IsFinished)
+        {
+            if (!arguments.PopSpeech().EqualTo("claim"))
+            {
+                actor.OutputHandler.Send("Use returnbail or returnbail claim [<bank account>].");
+                return;
+            }
+            var claim = actor.EffectsOfType<BailRefundDue>().FirstOrDefault(x => x.AuthorityId == jurisdiction.Id);
+            if (claim is null)
+            {
+                actor.OutputHandler.Send("You have no outstanding bail refund here.");
+                return;
+            }
+            IBankAccount account = null;
+            if (!arguments.IsFinished)
+            {
+                var result = Bank.FindBankAccount(arguments.SafeRemainingArgument, null, actor);
+                account = result.Item1;
+                if (account is null || !account.IsAuthorisedAccountUser(actor) || account.AccountStatus != BankAccountStatus.Active ||
+                    account.Currency.Id != claim.CurrencyId)
+                {
+                    actor.OutputHandler.Send("Specify an active account you control in the currency of the bond.");
+                    return;
+                }
+            }
+            PayBailRefund(actor, jurisdiction, claim, account, false);
+            return;
+        }
         OnBail effect = actor.EffectsOfType<OnBail>(x => x.LegalAuthority == jurisdiction).FirstOrDefault();
         if (effect is null)
         {
@@ -2272,36 +2326,115 @@ The syntax is simply #3returnbail#0.", AutoHelp.HelpArg)]
 
         actor.OutputHandler.Handle(new EmoteOutput(new Emote(actor.Gameworld.GetStaticString("ReturnFromBailEmote"),
             actor, actor)));
-        decimal bailReturned = jurisdiction.KnownCrimesForIndividual(actor).Sum(x => x.CalculatedBail);
-        if (bailReturned > 0.0M)
+        var amount = effect.AmountPosted ?? jurisdiction.KnownCrimesForIndividual(actor).Where(x => x.BailPosted).Sum(x => x.CalculatedBail);
+        var currency = effect.CurrencyId.HasValue ? actor.Gameworld.Currencies.Get(effect.CurrencyId.Value) : jurisdiction.Currency;
+        BailRefundDue claimDue = null;
+        if (amount > 0M)
         {
-            actor.OutputHandler.Send(
-                $"Your bail amount of {jurisdiction.Currency.Describe(bailReturned, CurrencyDescriptionPatternType.Short).ColourValue()} has been added to your belongings, which will be returned when you are released from custody.");
+            var caseAmounts = effect.CaseAmounts?.ToDictionary() ?? jurisdiction.KnownCrimesForIndividual(actor)
+				.Where(x => x.BailPosted && x.CalculatedBail > 0M)
+				.ToDictionary(x => x.Id, x => x.CalculatedBail);
+			if (caseAmounts.Values.Sum() != amount)
+			{
+				caseAmounts.Clear();
+			}
+			claimDue = new BailRefundDue(actor, jurisdiction, currency, amount, caseAmounts);
+            actor.AddEffect(claimDue);
+			if (claimDue.CaseAmounts.Count == 0)
+			{
+				actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+					EconomicActivityType.Refund, EconomicVolumeClassification.None, currency.Id, amount,
+					null, jurisdiction.Id, jurisdiction.FrameworkItemType, actor.Id, actor.FrameworkItemType,
+					claimDue.SettlementId, "BailRefund", $"Bail refund owed to {actor.PersonalName.GetName(NameStyle.FullName)} by {jurisdiction.Name}; no current case mapping"));
+			}
+			else
+			{
+				foreach (var (crimeId, caseAmount) in claimDue.CaseAmounts)
+				{
+					actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+						EconomicActivityType.Refund, EconomicVolumeClassification.None, currency.Id, caseAmount,
+						null, jurisdiction.Id, jurisdiction.FrameworkItemType, actor.Id, actor.FrameworkItemType,
+						crimeId, "Crime", $"Bail refund settlement #{claimDue.SettlementId} owed to {actor.PersonalName.GetName(NameStyle.FullName)} by {jurisdiction.Name}"));
+				}
+			}
         }
-
         jurisdiction.IncarcerateCriminal(actor);
+        if (claimDue is not null) PayBailRefund(actor, jurisdiction, claimDue, null, true);
+    }
 
-        if (bailReturned > 0.0M)
+    internal static void PayBailRefund(ICharacter actor, ILegalAuthority jurisdiction, BailRefundDue claim, IBankAccount account, bool intoBelongings)
+    {
+        var currency = actor.Gameworld.Currencies.Get(claim.CurrencyId);
+        var exact = false;
+        var coins = account is null ? currency.FindCoinsForAmount(claim.Amount, out exact) : null;
+        if (account is null && !exact)
         {
-            IGameItem bundle =
-                jurisdiction.PrisonerBelongingsStorageLocation.GameItems.FirstOrDefault(x =>
-                    x.AffectedBy<PrisonerBelongings>(actor));
-            IGameItem money = GameItems.Prototypes.CurrencyGameItemComponentProto.CreateNewCurrencyPile(jurisdiction.Currency,
-                jurisdiction.Currency.FindCoinsForAmount(bailReturned, out _));
-            if (bundle is not null)
+            actor.OutputHandler.Send("Your bail refund remains payable. Use returnbail claim <bank account> at the prison desk to collect the exact balance.");
+            return;
+        }
+        if (!VirtualCashLedger.Debit(jurisdiction, currency, claim.Amount, actor, actor, "BailRefund",
+                "Refund of posted bail", jurisdiction.BankAccount, actor.Location.DateTime(), out var error))
+        {
+            actor.OutputHandler.Send($"Your bail refund remains payable. Use returnbail claim at the prison desk when funds are available. {error}");
+            return;
+        }
+		if (claim.CaseAmounts.Count == 0)
+		{
+			actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+				EconomicActivityType.Refund,
+				EconomicVolumeClassification.GeneralTransfer | EconomicVolumeClassification.Refund,
+				currency.Id, claim.Amount, null, jurisdiction.Id, jurisdiction.FrameworkItemType,
+				actor.Id, actor.FrameworkItemType, claim.SettlementId, "BailRefund",
+				$"Bail refund settlement #{claim.SettlementId} paid to {actor.PersonalName.GetName(NameStyle.FullName)} by {jurisdiction.Name}; no current case mapping"));
+		}
+		else
+		{
+			foreach (var (crimeId, caseAmount) in claim.CaseAmounts)
+			{
+				actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+					EconomicActivityType.Refund,
+					EconomicVolumeClassification.GeneralTransfer | EconomicVolumeClassification.Refund,
+					currency.Id, caseAmount, null, jurisdiction.Id, jurisdiction.FrameworkItemType,
+					actor.Id, actor.FrameworkItemType, crimeId, "Crime",
+					$"Bail refund settlement #{claim.SettlementId} paid for case #{crimeId} to {actor.PersonalName.GetName(NameStyle.FullName)}"));
+			}
+		}
+        if (account is not null)
+        {
+            account.DepositFromTransaction(claim.Amount, "Bail refund");
+            account.Bank.CurrencyReserves[currency] += claim.Amount;
+            account.Bank.Changed = true;
+        }
+        else
+        {
+            var money = GameItems.Prototypes.CurrencyGameItemComponentProto.CreateNewCurrencyPile(currency, coins);
+            if (!intoBelongings)
             {
-                bundle.GetItemType<IContainer>().Put(actor, money);
+                if (actor.Body.CanGet(money, 0)) actor.Body.Get(money, silent: true);
+                else money.InsertAtSource(actor, true);
             }
             else
             {
-                bundle = GameItems.Prototypes.PileGameItemComponentProto.CreateNewBundle(new[] { money });
-                actor.Gameworld.Add(bundle);
-                bundle.AddEffect(new PrisonerBelongings(bundle, actor));
-                jurisdiction.PrisonerBelongingsStorageLocation.Insert(bundle, true);
-                bundle.SetEmote(new Emote(
-                    $"marked as the property of {actor.CurrentName.GetName(NameStyle.FullWithNickname)}", bundle));
+                IGameItem bundle =
+                    jurisdiction.PrisonerBelongingsStorageLocation.GameItems.FirstOrDefault(x =>
+                        x.AffectedBy<PrisonerBelongings>(actor));
+                if (bundle is not null)
+                {
+                    bundle.GetItemType<IContainer>().Put(actor, money);
+                }
+                else
+                {
+                    bundle = GameItems.Prototypes.PileGameItemComponentProto.CreateNewBundle(new[] { money });
+                    actor.Gameworld.Add(bundle);
+                    bundle.AddEffect(new PrisonerBelongings(bundle, actor));
+                    jurisdiction.PrisonerBelongingsStorageLocation.Insert(bundle, true);
+                    bundle.SetEmote(new Emote(
+                        $"marked as the property of {actor.CurrentName.GetName(NameStyle.FullWithNickname)}", bundle));
+                }
             }
         }
+        actor.RemoveEffect(claim);
+        actor.OutputHandler.Send(intoBelongings ? "Your refunded bail was added to your stored belongings." : "Your bail refund has been paid.");
     }
 
     [PlayerCommand("EngageLawyer", "engagelawyer")]
@@ -2444,6 +2577,12 @@ The syntax is as follows:
         decimal fee = Math.Truncate(ai.FeeProg.ExecuteDecimal(who, target));
         string actionText;
         IBankAccount lawyerBankAccount = ai.BankAccountProg?.Execute<IBankAccount>(target);
+        if (fee < 0M || (fee > 0M && lawyerBankAccount != null && lawyerBankAccount.Currency != jurisdiction.Currency))
+        {
+            actor.OutputHandler.Send("The lawyer's fee or receiving account is invalid for this jurisdiction.");
+            return;
+        }
+        IBankAccount payingAccount = null;
         if (!ss.IsFinished)
         {
             (IBankAccount account, string error) = Bank.FindBankAccount(ss.SafeRemainingArgument, null, actor);
@@ -2465,7 +2604,7 @@ The syntax is as follows:
                 return;
             }
 
-            (bool truth, string withdrawError) = account.CanWithdraw(fee, true);
+            (bool truth, string withdrawError) = fee == 0M ? (true, string.Empty) : account.CanWithdraw(fee, account.Bank == lawyerBankAccount?.Bank);
             if (!truth)
             {
                 actor.OutputHandler.Send(withdrawError);
@@ -2478,8 +2617,7 @@ The syntax is as follows:
                 return;
             }
 
-            account.WithdrawFromTransaction(fee, "Paying for a lawyer");
-            lawyerBankAccount?.DepositFromTransaction(fee, $"Lawyer fee for {who.PersonalName.GetName(NameStyle.FullName)}");
+            payingAccount = account;
             actionText = $"with funds from the bank account {account.AccountReference.ColourValue()}";
         }
         else
@@ -2505,12 +2643,25 @@ The syntax is as follows:
                 return;
             }
 
-            payment.TakePayment(fee);
-            lawyerBankAccount?.DepositFromTransaction(fee, $"Lawyer fee for {who.PersonalName.GetName(NameStyle.FullName)}");
+            if (fee > 0M)
+            {
+                if (!payment.TryTakePayment(fee)) return;
+            }
             actionText = remandBelongings.Any()
                 ? "with cash from &0's carried money or remand belongings"
                 : "with cash";
         }
+
+        SettlePrivateLawyerFee(payingAccount, lawyerBankAccount, jurisdiction.Currency, fee,
+            $"LegalClient #{who.Id}; {jurisdiction.Name}; lawyer fee");
+        actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+            EconomicActivityType.LegalPayment, EconomicVolumeClassification.GeneralTransfer,
+			jurisdiction.Currency.Id, fee, null,
+            payingAccount?.AccountOwnerId ?? actor.Id,
+            payingAccount?.AccountOwnerFrameworkItemType ?? actor.FrameworkItemType,
+            lawyerBankAccount?.AccountOwnerId ?? target.Id,
+            lawyerBankAccount?.AccountOwnerFrameworkItemType ?? target.FrameworkItemType,
+            who.Id, "LegalClient", $"Private lawyer contract fee for client #{who.Id} in {jurisdiction.Name}; no crime is attached; look up associated case by client, jurisdiction and event time"));
 
         if (actor == who)
         {
@@ -2524,6 +2675,34 @@ The syntax is as follows:
 
         target.AddEffect(new Lawyering(target, jurisdiction) { EngagedByCharacter = who });
         who.AddEffect(new HasLegalCounsel(who, target));
+    }
+
+    internal static void SettlePrivateLawyerFee(IBankAccount payingAccount, IBankAccount receivingAccount,
+        ICurrency currency, decimal fee, string reference)
+    {
+        if (fee <= 0M)
+        {
+            return;
+        }
+
+        payingAccount?.WithdrawFromTransaction(fee, "Paying for a lawyer");
+        receivingAccount?.DepositFromTransaction(fee, reference);
+        if (payingAccount?.Bank == receivingAccount?.Bank)
+        {
+            return;
+        }
+
+        if (payingAccount != null)
+        {
+            payingAccount.Bank.CurrencyReserves[currency] -= fee;
+            payingAccount.Bank.Changed = true;
+        }
+
+        if (receivingAccount != null)
+        {
+            receivingAccount.Bank.CurrencyReserves[currency] += fee;
+            receivingAccount.Bank.Changed = true;
+        }
     }
 
 	private static OtherCashPayment CreateLawyerCashPayment(ICurrency currency, ICharacter actor,
@@ -2615,7 +2794,7 @@ The syntax is as follows:
                 return;
             }
 
-            (bool truth, string withdrawError) = account.CanWithdraw(fine, true);
+            (bool truth, string withdrawError) = account.CanWithdraw(fine, false);
             if (!truth)
             {
                 actor.OutputHandler.Send(withdrawError);
@@ -2637,7 +2816,7 @@ The syntax is as follows:
                 return;
             }
 
-            payment.TakePayment(fine);
+            if (!payment.TryTakePayment(fine)) return;
             actionText = "with cash";
         }
 

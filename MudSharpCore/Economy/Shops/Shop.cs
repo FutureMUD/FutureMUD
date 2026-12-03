@@ -50,8 +50,6 @@ public abstract partial class Shop : SaveableItem, IShop
 
             shop.TakeCashFromAllSources(amountToPay, "Automatically paying taxes");
             shop.EconomicZone.PayTaxesForShop(shop, amountToPay);
-            shop.AddTransaction(new TransactionRecord(ShopTransactionType.TaxPayment, shop.Currency, shop,
-                shop.EconomicZone.ZoneForTimePurposes.DateTime(), null, amountToPay, 0.0M, null));
         }
     }
 
@@ -194,7 +192,6 @@ public abstract partial class Shop : SaveableItem, IShop
         set
         {
             IEconomicZone old = _economicZone;
-            _economicZone = value;
             Changed = true;
             if (old is not null && old != value)
             {
@@ -207,8 +204,6 @@ public abstract partial class Shop : SaveableItem, IShop
                     {
                         TakeCashFromAllSources(amountToPay, "Paying taxes due to change of economic zone");
                         old.PayTaxesForShop(this, amountToPay);
-                        AddTransaction(new TransactionRecord(ShopTransactionType.TaxPayment, Currency, this,
-                            old.ZoneForTimePurposes.DateTime(), null, amountToPay, 0.0M, null));
                     }
 
                     if (amountToPay < owed)
@@ -218,6 +213,7 @@ public abstract partial class Shop : SaveableItem, IShop
                 }
             }
 
+            _economicZone = value;
             if (old is not null && value is not null && old != value)
             {
                 MarketForPricingPurposes = null;
@@ -247,6 +243,18 @@ public abstract partial class Shop : SaveableItem, IShop
 
     private readonly List<ITransactionRecord> _transactionRecords = new();
     public IEnumerable<ITransactionRecord> TransactionRecords => _transactionRecords;
+
+	internal void ApplyStatementRetention(IReadOnlyCollection<long> transactionIds)
+	{
+		if (transactionIds.Count == 0)
+		{
+			return;
+		}
+
+		var ids = transactionIds.ToHashSet();
+		_transactionRecords.RemoveAll(x => ids.Contains(x.Id));
+	}
+
     public IMarket MarketForPricingPurposes { get; private set; }
 
     public decimal CashBalance
@@ -437,26 +445,33 @@ public abstract partial class Shop : SaveableItem, IShop
         Changed = true;
     }
 
-    public void AddTransaction(ITransactionRecord record)
+    public void AddTransaction(ITransactionRecord record) => AddTransaction(record, null, false);
+
+    private void AddTransaction(ITransactionRecord record, IShopper shopper, bool virtualSale)
     {
         _transactionRecords.Add(record);
         Changed = true;
+		// The shop transaction receives its database ID at the next save. Give its two journal
+		// components a shared lookup key without forcing the entire save queue to flush here.
+		long? checkout = virtualSale ? Random.Shared.NextInt64(1, long.MaxValue) : null;
+		var funding = virtualSale ? EconomicVolumeClassification.Source : EconomicVolumeClassification.None;
+		var payerType = virtualSale ? "Shopper" : "Character";
 		var analytics = record.TransactionType switch
 		{
 			ShopTransactionType.Sale => new EconomicActivityEvent(EconomicActivityType.RetailSale,
-				EconomicVolumeClassification.Exchange, record.Currency.Id, record.NetValue,
-				EconomicZone.Id, record.ThirdPartyId, "Character", Id, FrameworkItemType,
-				record.Merchandise?.Id, "Merchandise", Name),
+				EconomicVolumeClassification.Exchange | funding, record.Currency.Id, record.NetValue,
+				EconomicZone.Id, shopper?.Id ?? record.ThirdPartyId, payerType, Id, FrameworkItemType,
+				checkout ?? record.Merchandise?.Id, virtualSale ? "ShopCheckout" : "Merchandise", Name),
 			ShopTransactionType.Purchase => new EconomicActivityEvent(EconomicActivityType.RetailPurchase,
 				EconomicVolumeClassification.Exchange, record.Currency.Id, record.NetValue,
 				EconomicZone.Id, Id, FrameworkItemType, record.ThirdPartyId, "Character",
 				record.Merchandise?.Id, "Merchandise", Name),
 			ShopTransactionType.Refund => new EconomicActivityEvent(EconomicActivityType.Refund,
 				EconomicVolumeClassification.GeneralTransfer | EconomicVolumeClassification.Refund,
-				record.Currency.Id, record.NetValue, EconomicZone.Id, Id, FrameworkItemType,
+				record.Currency.Id, record.NetValue + record.Tax, EconomicZone.Id, Id, FrameworkItemType,
 				record.ThirdPartyId, "Character", record.Merchandise?.Id, "Merchandise", Name),
 			ShopTransactionType.TaxPayment => new EconomicActivityEvent(EconomicActivityType.Tax,
-				EconomicVolumeClassification.GeneralTransfer, record.Currency.Id, record.NetValue,
+				EconomicVolumeClassification.GeneralTransfer, record.Currency.Id, record.PretaxValue,
 				EconomicZone.Id, Id, FrameworkItemType, EconomicZone.Id, EconomicZone.FrameworkItemType,
 				Id, FrameworkItemType, Name),
 			_ => null
@@ -464,6 +479,13 @@ public abstract partial class Shop : SaveableItem, IShop
 		if (analytics is not null)
 		{
 			Gameworld.EconomyAnalytics?.RecordActivity(analytics);
+			if (record.TransactionType == ShopTransactionType.Sale && record.Tax != 0.0M)
+			{
+				Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+					EconomicActivityType.Tax, EconomicVolumeClassification.GeneralTransfer | funding,
+					record.Currency.Id, record.Tax, EconomicZone.Id, shopper?.Id ?? record.ThirdPartyId, payerType,
+					Id, FrameworkItemType, checkout ?? Id, virtualSale ? "ShopCheckout" : FrameworkItemType, $"Sales tax collected by {Name}"));
+			}
 		}
     }
 
@@ -713,6 +735,11 @@ public abstract partial class Shop : SaveableItem, IShop
 			actor.OutputHandler.Send("That payout cannot be paid exactly with this currency's cash denominations; use bank or credit payment.");
 			return;
 		}
+        if (method is BankPayment card && !card.TryGivePayment(calculation.Price))
+        {
+            actor.OutputHandler.Send("The bank could not settle the shop's payout.");
+            return;
+        }
         item.AddEffect(new ItemOnDisplayInShop(item, this, merchandise));
         item.SetOwner(this);
         decimal price = calculation.Price;
@@ -725,7 +752,7 @@ public abstract partial class Shop : SaveableItem, IShop
         item.InInventoryOf?.Take(item);
         item.Location?.Extract(item);
         SortItemToStorePhysicalLocation(item, merchandise, null);
-        method.GivePayment(price);
+        if (method is not BankPayment) method.GivePayment(price);
         CrimeExtensions.CheckPossibleCrimeAllAuthorities(actor, CrimeTypes.SellingContraband, null, item, "");
     }
 
@@ -1050,7 +1077,7 @@ public abstract partial class Shop : SaveableItem, IShop
         }
     }
 
-    public void BuyVirtualShopper(IMerchandise merchandise, IGameItem item, int quantity)
+    public void BuyVirtualShopper(IMerchandise merchandise, IGameItem item, int quantity, IShopper shopper = null)
     {
         List<(IGameItem Item, IGameItem Container)> restockInfo = new();
         if (item.DropsWhole(quantity))
@@ -1072,8 +1099,17 @@ public abstract partial class Shop : SaveableItem, IShop
         IShopPriceCalculation calculation = GetPriceCalculation(null, merchandise, quantity);
         decimal price = calculation.TotalPrice;
         decimal tax = calculation.IncludedTax;
-        AddCurrencyToShop(CurrencyGameItemComponentProto.CreateNewCurrencyPile(Currency, Currency.FindCoinsForAmount(price, out _)));
-        AddTransaction(new TransactionRecord(ShopTransactionType.Sale, Currency, this, CurrentLocations.First().DateTime(), null, calculation.TotalPretaxPrice, tax, merchandise));
+        var takings = Currency.FindCoinsForAmount(price, out var exact);
+        if (takings.Count > 0)
+        {
+            AddCurrencyToShop(CurrencyGameItemComponentProto.CreateNewCurrencyPile(Currency, takings));
+        }
+        if (!exact)
+        {
+            CashBalance += price - takings.Sum(x => x.Key.Value * x.Value);
+        }
+        ExpectedCashBalance += price;
+        AddTransaction(new TransactionRecord(ShopTransactionType.Sale, Currency, this, CurrentLocations.First().DateTime(), null, calculation.TotalPretaxPrice, tax, merchandise), shopper, true);
         EconomicZone.ReportSalesTaxCollected(this, tax);
 
         RecalculateStockedItems(merchandise, quantity);
@@ -1125,6 +1161,24 @@ public abstract partial class Shop : SaveableItem, IShop
             return Enumerable.Empty<IGameItem>();
         }
 
+        var pricingActor = method is LineOfCreditPayment credit && !credit.Account.IsAccountOwner(actor)
+            ? Gameworld.TryGetCharacter(credit.Account.AccountOwnerId, true)
+            : actor;
+        var quote = GetPriceCalculation(pricingActor, merchandise, quantity, negotiatingCustomer: actor);
+        var price = quote.TotalPrice;
+        var tax = quote.IncludedTax;
+        var pretax = quote.TotalPretaxPrice;
+        if (method is ShopCashPayment cash && !cash.TryTakePayment(price))
+        {
+            actor.OutputHandler.Send("Your coins cannot cover the price and produce exact change.");
+            return Enumerable.Empty<IGameItem>();
+        }
+        if (method is BankPayment card && !card.TryTakePayment(price))
+        {
+            actor.OutputHandler.Send("The bank could not settle the purchase.");
+            return Enumerable.Empty<IGameItem>();
+        }
+
         List<IGameItem> boughtItems = new();
         int quantitySought = quantity;
         foreach (IGameItem item in stockedItems)
@@ -1159,41 +1213,7 @@ public abstract partial class Shop : SaveableItem, IShop
         }
 
         RecalculateStockedItems(merchandise, quantity);
-        decimal price = 0.0M, tax = 0.0M, pretax = 0.0M;
-        switch (method)
-        {
-            case ShopCashPayment cash:
-                IShopPriceCalculation cashCalculation = GetPriceCalculation(actor, merchandise, quantity);
-                price = cashCalculation.TotalPrice;
-                tax = cashCalculation.IncludedTax;
-                pretax = cashCalculation.TotalPretaxPrice;
-                ExpectedCashBalance += price;
-                break;
-            case LineOfCreditPayment loc:
-                IShopPriceCalculation locCalculation = GetPriceCalculation(
-                    loc.Account.IsAccountOwner(actor)
-                        ? actor
-                        : Gameworld.TryGetCharacter(loc.Account.AccountOwnerId, true), merchandise, quantity,
-					negotiatingCustomer: actor);
-                price = locCalculation.TotalPrice;
-                tax = locCalculation.IncludedTax;
-                pretax = locCalculation.TotalPretaxPrice;
-                break;
-            case BankPayment bp:
-                IShopPriceCalculation bankCalculation = GetPriceCalculation(actor, merchandise, quantity);
-                price = bankCalculation.TotalPrice;
-                tax = bankCalculation.IncludedTax;
-                pretax = bankCalculation.TotalPretaxPrice;
-                break;
-            default:
-                IShopPriceCalculation genericCalculation = GetPriceCalculation(actor, merchandise, quantity);
-                price = genericCalculation.TotalPrice;
-                tax = genericCalculation.IncludedTax;
-                pretax = genericCalculation.TotalPretaxPrice;
-                break;
-        }
-
-        method.TakePayment(price);
+        if (method is not (BankPayment or ShopCashPayment)) method.TakePayment(price);
         AddTransaction(new TransactionRecord(ShopTransactionType.Sale, Currency, this,
             actor.Location.DateTime(), actor, pretax, tax, merchandise));
         EconomicZone.ReportSalesTaxCollected(this, tax);
@@ -1254,6 +1274,24 @@ public abstract partial class Shop : SaveableItem, IShop
             return Enumerable.Empty<IGameItem>();
         }
 
+		var dealCustomer = method is LineOfCreditPayment accountPayment && !accountPayment.Account.IsAccountOwner(actor)
+			? Gameworld.TryGetCharacter(accountPayment.Account.AccountOwnerId, true) : actor;
+        var calculation = PriceAndTaxForMerchandiseWeight(dealCustomer, merchandise, weight, negotiatingCustomer: actor);
+        var price = calculation.Price;
+        var tax = calculation.Tax;
+        var pretax = calculation.Pretax;
+
+        if (method is ShopCashPayment cash && !cash.TryTakePayment(price))
+        {
+            actor.OutputHandler.Send("Your coins cannot cover the price and produce exact change.");
+            return Enumerable.Empty<IGameItem>();
+        }
+        if (method is BankPayment card && !card.TryTakePayment(price))
+        {
+            actor.OutputHandler.Send("The bank could not settle the purchase.");
+            return Enumerable.Empty<IGameItem>();
+        }
+
         List<IGameItem> boughtItems = new();
         var weightSought = weight;
         foreach (var item in stockedItems)
@@ -1293,18 +1331,7 @@ public abstract partial class Shop : SaveableItem, IShop
         }
 
         RecalculateStockedItems(merchandise, removedStockCount);
-		var dealCustomer = method is LineOfCreditPayment accountPayment && !accountPayment.Account.IsAccountOwner(actor)
-			? Gameworld.TryGetCharacter(accountPayment.Account.AccountOwnerId, true) : actor;
-        var calculation = PriceAndTaxForMerchandiseWeight(dealCustomer, merchandise, weight, negotiatingCustomer: actor);
-        var price = calculation.Price;
-        var tax = calculation.Tax;
-        var pretax = calculation.Pretax;
-        if (method is ShopCashPayment)
-        {
-            ExpectedCashBalance += price;
-        }
-
-        method.TakePayment(price);
+        if (method is not (BankPayment or ShopCashPayment)) method.TakePayment(price);
         AddTransaction(new TransactionRecord(ShopTransactionType.Sale, Currency, this,
             actor.Location.DateTime(), actor, pretax, tax, merchandise));
         EconomicZone.ReportSalesTaxCollected(this, tax);
@@ -1374,13 +1401,17 @@ public abstract partial class Shop : SaveableItem, IShop
                 .Sum(x => x.TotalValue) +
             CashBalance +
             (BankAccount is not null && BankAccount.Currency == Currency ?
-                BankAccount.MaximumWithdrawal()
+                BankAccount.MaximumTransactionWithdrawal()
             : 0.0M)
         ;
     }
 
     public void TakeCashFromAllSources(decimal amount, string paymentReference)
     {
+        if (amount <= 0M)
+        {
+            return;
+        }
         Changed = true;
         if (CashBalance >= amount)
         {
@@ -1403,42 +1434,62 @@ public abstract partial class Shop : SaveableItem, IShop
             Dictionary<ICurrencyPile, Dictionary<ICoin, int>> targetCoins = Currency.FindCurrency(piles, amount);
             decimal value = targetCoins.Sum(x => x.Value.Sum(y => y.Value * y.Key.Value));
             decimal change = value - amount;
-            foreach (KeyValuePair<ICurrencyPile, Dictionary<ICoin, int>> item in targetCoins.Where(item =>
-                         !item.Key.RemoveCoins(item.Value.Select(x => Tuple.Create(x.Key, x.Value)))))
-            {
-                item.Key.Parent.Delete();
-            }
-
+            Dictionary<ICoin, int> changeCoins = new();
+            bool exactChange = change <= 0.0M;
             if (change > 0.0M)
             {
-                AddCurrencyToShop(CurrencyGameItemComponentProto.CreateNewCurrencyPile(Currency, Currency.FindCoinsForAmount(change, out bool _)));
+                changeCoins = Currency.FindCoinsForAmount(change, out exactChange);
             }
 
-            return;
-        }
+            if (value >= amount)
+            {
+                foreach (KeyValuePair<ICurrencyPile, Dictionary<ICoin, int>> item in targetCoins.Where(item =>
+                             !item.Key.RemoveCoins(item.Value.Select(x => Tuple.Create(x.Key, x.Value)))))
+                {
+                    item.Key.Parent.Delete();
+                }
 
-        amount -= coinBalance;
-        ExpectedCashBalance -= coinBalance;
-        foreach (ICurrencyPile pile in piles)
+                if (change > 0.0M)
+                {
+                    if (exactChange)
+                    {
+                        AddCurrencyToShop(CurrencyGameItemComponentProto.CreateNewCurrencyPile(Currency, changeCoins));
+                    }
+                    else
+                    {
+                        CashBalance += change;
+                    }
+                }
+
+                ExpectedCashBalance -= amount;
+                return;
+            }
+        }
+        else
         {
-            pile.Parent.Delete();
+            amount -= coinBalance;
+            ExpectedCashBalance -= coinBalance;
+            foreach (ICurrencyPile pile in piles)
+            {
+                pile.Parent.Delete();
+            }
         }
 
-        if (BankAccount is null || BankAccount.Currency != Currency)
+        if (BankAccount != null && BankAccount.Currency == Currency)
         {
-            return;
+            var bankDraw = Math.Min(amount, BankAccount.MaximumTransactionWithdrawal());
+            if (bankDraw > 0M && BankAccount.CanWithdraw(bankDraw, false).Truth)
+            {
+                BankAccount.WithdrawFromTransaction(bankDraw, paymentReference);
+                BankAccount.Bank.CurrencyReserves[Currency] -= bankDraw;
+                BankAccount.Bank.Changed = true;
+                amount -= bankDraw;
+            }
         }
 
-        decimal bankBalance = BankAccount.MaximumWithdrawal();
-        if (bankBalance >= amount)
-        {
-            BankAccount.WithdrawFromTransaction(amount, paymentReference);
-            return;
-        }
-
-        BankAccount.WithdrawFromTransaction(bankBalance, paymentReference);
-        CashBalance -= amount - bankBalance;
-        ExpectedCashBalance -= amount - bankBalance;
+        // The caller is settling this amount. Preserve any unfunded remainder as a shop liability.
+        CashBalance -= amount;
+        ExpectedCashBalance -= amount;
     }
 
     public virtual IEnumerable<IGameItem> DoAutostockAllMerchandise()

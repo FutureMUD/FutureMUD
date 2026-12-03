@@ -731,7 +731,14 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 			return RestaurantOperationResult.Fail(reason);
 		}
 
-		TakePayment(paymentMethod, amount);
+		if (paymentMethod is ShopCashPayment cash)
+		{
+			if (!cash.TryTakePayment(amount)) return RestaurantOperationResult.Fail("Your coins cannot settle this bill and its change exactly.");
+		}
+		else
+		{
+			paymentMethod.TakePayment(amount);
+		}
 		var remaining = amount;
 		foreach (var order in unpaid)
 		{
@@ -1143,6 +1150,11 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 			return RestaurantOperationResult.Fail("That refund method cannot currently provide the required amount.");
 		}
 
+		if (refundMethod is ShopCashPayment)
+		{
+			Currency.FindCoinsForAmount(amount, out var exact);
+			if (!exact) return RestaurantOperationResult.Fail("This refund cannot be paid exactly in cash.");
+		}
 		refundMethod.GivePayment(amount);
 		order.AddPayment(recipient, amount, "Refund", $"Restaurant order #{order.Id:N0}", true);
 		var refundedPretax = order.Price <= 0.0M ? amount : order.PretaxPrice * amount / order.Price;
@@ -1480,7 +1492,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 		{
 			try
 			{
-				TakePayment(paymentMethod!, calculation.TotalPrice);
+				paymentMethod!.TakePayment(calculation.TotalPrice);
 				order.AddPayment(orderer, calculation.TotalPrice, DescribePayment(paymentMethod!), $"Takeaway order #{order.Id:N0}");
 			}
 			catch (Exception ex)
@@ -1531,16 +1543,6 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 
 		reason = string.Empty;
 		return true;
-	}
-
-	private void TakePayment(IPaymentMethod paymentMethod, decimal amount)
-	{
-		if (paymentMethod is ShopCashPayment)
-		{
-			ExpectedCashBalance += amount;
-		}
-
-		paymentMethod.TakePayment(amount);
 	}
 
 	private static string DescribePayment(IPaymentMethod paymentMethod)

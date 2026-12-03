@@ -43,7 +43,7 @@ Discord `showaccount` and `showcharacter` requests carry the linked MUD account 
 
 ### Map images
 
-The bot requests `map <request ID> <account ID> <room ID> ansi`. An updated engine replies with `request <request ID> mapansi <ANSI map>` using the existing map renderer. The map uses the account’s line width and ASCII or Unicode preference. The engine caps the map at 25 rooms per side and reduces the width symmetrically if needed to fit a complete map within the 64 KiB UTF-8 frame. Older engines can reply with the existing plain `map` payload.
+The bot requests `map <request ID> <account ID> <room ID> ansi`. An updated engine replies with `request <request ID> mapansi <ANSI map>` using the shared staff map layout. The map uses the account’s line width and ASCII or Unicode preference. The engine caps the map at 25 rooms per side and bounds the exit and conflict detail rows to fit the PNG. It reduces the width symmetrically if needed to fit a complete map within the 64 KiB UTF-8 frame. Older engines can reply with the existing plain `map` payload.
 
 The bot discards terminal control markers, decodes foreground SGR colours, and draws one PNG in memory. It uses the [bundled web client’s 16 ANSI system colours](../../MudClient/MudClientBlazor/Services/AnsiMxpParser.cs#L634) and [default text colour](../../MudClient/MudClientBlazor/wwwroot/css/mudclient.css#L9) on a black background. The fixed-width bitmap glyphs come from [Spleen 8×16 version 2.2.0](https://github.com/fcambus/spleen/releases/tag/2.2.0). The embedded glyph file stores the codepoint and 16 bitmap rows from each upstream BDF glyph, with its license shipped alongside the bot. The renderer writes RGB scanlines with .NET zlib compression and requires no installed fonts or graphics stack.
 

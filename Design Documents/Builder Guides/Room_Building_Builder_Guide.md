@@ -440,6 +440,18 @@ room set type indoors
 
 From the street, the outbound keyword is `doorway`. From inside, the inbound keyword is `street`.
 
+### Staff Map
+
+JuniorAdmins can use `map` to centre a staff map on their current room. The grid follows horizontal compass exits from the builder's room overlay context. The `@` marker identifies the centre. A `+` points to the exit links below the grid, which list named and vertical exits with their destination room IDs and door states. To see where one of those exits leads, centre another map on its destination, for example with Discord `/map room:<id>`.
+
+Shared corner strokes (`╱`, `╲`, `╳` in Unicode, or `/`, `\`, `X` in ASCII) show reciprocal diagonal exits between the displayed rooms. An inset stroke marks an outgoing one-way diagonal. A door badge takes the inset position when the exit has an open (`O`), closed (`C`), or locked (`L`) door, or a doorway with no door installed (`.`). Read each badge from inside the room that has the exit, so crossed diagonals can show two independent door states. A diagonal leaving the map can show an inset mark at its origin.
+
+The conflict marker (`¢` in Unicode or `!` in ASCII) flags a compass exit that would put two rooms in one square or put an already mapped room in a different square. The details identify the source, direction and destination so builders can inspect the exits. Counts in the section headings show when additional links or conflicts exceed the display limit. Staff maps derive their positions from exits. Stored room XYZ coordinates continue to describe world geometry independently.
+
+Admins can add map space at a permanent compass exit with `room exit mapspan <exit id|direction> <extra columns> <extra rows>`. Use zero to two extra squares on each axis the exit follows. For example, `room exit mapspan east 1 0` leaves one empty column between the rooms and draws a single horizontal connector through it. Both directions of the exit use the same span. Use `room exit mapspan east` to inspect it, `room exit mapspan east suggest` to try one-square adjustments in the current map view, and `room exit mapspan east clear` to restore unit spacing. Suggestions leave existing rooms visible and reduce placement conflicts in that view. They are advisory, so check `map` after applying one.
+
+The command checks the selected overlays for another horizontal compass route between the exit's endpoints before saving a span. A single stretched exit in a loop would change the position implied by the other route. Changes are saved with the room that owns the map annotation and apply to that exit ID in any overlay that uses it. A replacement exit gets its own span. Span annotations affect the staff maps and keep movement and physical coordinates independent. A line spanning a gap is one exit, with a single door badge where applicable. The bridge continuations list identifies clipped exits or routes the text map cannot draw clearly.
+
 ### Editing Existing Exits
 
 List exits:

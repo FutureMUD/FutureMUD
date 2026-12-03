@@ -287,6 +287,7 @@ SpellWeatherFreeze
 SpellWeight
 SpellZeroGravityTether
 SpottingAwarenessStatus
+StaffMapSpan
 StabilisedOrganFunction
 StorytellerDescOverride
 SubstanceExposure

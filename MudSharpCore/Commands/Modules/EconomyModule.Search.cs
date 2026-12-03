@@ -30,148 +30,85 @@ internal partial class EconomyModule
 		decimal? maximum = null;
 		EconomicSearchGroup? group = null;
 		EconomicSearchCursor? before = null;
+		var seen = new HashSet<string>();
 		while (!command.IsFinished)
 		{
 			var option = command.PopForSwitch();
+			if (!seen.Add(option))
+			{
+				actor.Send($"Specify {option.ColourCommand()} only once.");
+				return;
+			}
+			if (archives && option is not ("from" or "to" or "ledger" or "currency"))
+			{
+				actor.Send("Archive filters are from, to, ledger and currency. Other filters need individual receipts.");
+				return;
+			}
+			if (command.IsFinished)
+			{
+				actor.Send($"Supply a value after {option.ColourCommand()}.");
+				return;
+			}
 			switch (option)
 			{
 				case "with":
-					if (archives)
-					{
-						actor.OutputHandler.Send("Archive searches do not support a second subject; use detailed search with the with option.".ColourError());
-						return;
-					}
-					if (with is not null)
-					{
-						actor.OutputHandler.Send("Specify with at most once.".ColourError());
-						return;
-					}
-					if (!TryPopSubject(actor, command, out var parsedWith)) return;
-					with = parsedWith;
+					if (!TryPopSubject(actor, command, out var other)) return;
+					with = other;
 					break;
 				case "from":
-					if (from.HasValue)
-					{
-						actor.OutputHandler.Send("Specify from at most once.".ColourError());
-						return;
-					}
-					if (!TryPopUtcDay(actor, command, "from", out var parsedFrom)) return;
-					from = parsedFrom;
-					break;
 				case "to":
-					if (to.HasValue)
-					{
-						actor.OutputHandler.Send("Specify to at most once.".ColourError());
-						return;
-					}
-					if (!TryPopUtcDay(actor, command, "to", out var parsedTo)) return;
-					to = parsedTo;
+					if (!TryPopUtcDay(actor, command, option, out var date)) return;
+					if (option == "from") from = date;
+					else to = date;
 					break;
 				case "ledger":
-					if (ledger.HasValue || command.IsFinished || !TryParseSearchLedger(command.PopSpeech(), out var parsedLedger))
+					if (!TryParseSearchLedger(command.PopSpeech(), out var parsedLedger))
 					{
-						actor.OutputHandler.Send("Choose one ledger: journal, bank, shop, or virtual.".ColourError());
+						actor.Send("Choose journal, bank, shop or virtual.");
 						return;
 					}
 					ledger = parsedLedger;
 					break;
 				case "currency":
-					if (currencyId.HasValue)
-					{
-						actor.OutputHandler.Send("Specify currency at most once.".ColourError());
-						return;
-					}
-					if (command.IsFinished)
-					{
-						actor.OutputHandler.Send("Specify a currency name or ID after currency.");
-						return;
-					}
 					if (!TryResolveAnalyticsCurrency(actor, command.PopSpeech(), out currencyId)) return;
 					break;
+				case "min":
+				case "max":
+					if (!TryPopAmount(actor, command, option, out var amount)) return;
+					if (option == "min") minimum = amount;
+					else maximum = amount;
+					break;
 				case "activity":
-					if (archives)
-					{
-						actor.OutputHandler.Send("Archive searches do not support an activity filter; use detailed search with activity.".ColourError());
-						return;
-					}
-					if (activity is not null)
-					{
-						actor.OutputHandler.Send("Specify activity at most once.".ColourError());
-						return;
-					}
-					if (command.IsFinished)
-					{
-						actor.OutputHandler.Send("Specify an activity name after activity.".ColourError());
-						return;
-					}
 					activity = command.PopSpeech();
 					break;
-				case "min":
-					if (archives)
-					{
-						actor.OutputHandler.Send("Archive searches do not support amount filters; use detailed search with min.".ColourError());
-						return;
-					}
-					if (minimum.HasValue)
-					{
-						actor.OutputHandler.Send("Specify min at most once.".ColourError());
-						return;
-					}
-					if (!TryPopAmount(actor, command, "minimum", out var parsedMinimum)) return;
-					minimum = parsedMinimum;
-					break;
-				case "max":
-					if (archives)
-					{
-						actor.OutputHandler.Send("Archive searches do not support amount filters; use detailed search with max.".ColourError());
-						return;
-					}
-					if (maximum.HasValue)
-					{
-						actor.OutputHandler.Send("Specify max at most once.".ColourError());
-						return;
-					}
-					if (!TryPopAmount(actor, command, "maximum", out var parsedMaximum)) return;
-					maximum = parsedMaximum;
-					break;
 				case "by":
-					if (group.HasValue || command.IsFinished || !TryParseSearchGroup(command.PopSpeech(), out var parsedGroup))
+					if (!TryParseSearchGroup(command.PopSpeech(), out var grouping))
 					{
-						actor.OutputHandler.Send("Choose a grouping of ledger, activity, counterparty, day, or month.".ColourError());
+						actor.Send("Group by ledger, activity, counterparty, day or month.");
 						return;
 					}
-					if (archives)
-					{
-						actor.OutputHandler.Send("Archive searches do not support grouping; use detailed search with by.".ColourError());
-						return;
-					}
-					group = parsedGroup;
+					group = grouping;
 					break;
 				case "before":
-					if (archives)
+					if (!EconomicSearchCursor.TryParse(command.PopSpeech(), out before))
 					{
-						actor.OutputHandler.Send("Archive searches do not support paging; use detailed search with before.".ColourError());
-						return;
-					}
-					if (before is not null)
-					{
-						actor.OutputHandler.Send("Specify before at most once.".ColourError());
-						return;
-					}
-					if (command.IsFinished || !EconomicSearchCursor.TryParse(command.PopSpeech(), out before))
-					{
-						actor.OutputHandler.Send("Use before <cursor returned by the previous search page>.".ColourError());
+						actor.Send("Use the cursor printed on the previous page.");
 						return;
 					}
 					break;
 				default:
-					actor.OutputHandler.Send($"Unknown search option {option.ColourCommand()}. Use #3help economy#0 for syntax.");
+					actor.Send($"Unknown search option {option.ColourCommand()}. See {"help economy".ColourCommand()}.");
 					return;
 			}
 		}
 
+		if (group.HasValue && before is not null)
+		{
+			actor.Send("A receipt cursor applies to detail pages. Remove before to group all matching receipts.");
+			return;
+		}
 		var currentDate = DateTime.UtcNow.Date;
-		var end = to ?? (archives ? new DateTime(currentDate.Year, 1, 1, 0, 0, 0, DateTimeKind.Utc) : currentDate.AddDays(1));
+		var end = to ?? currentDate.AddDays(1);
 		DateTime start;
 		try
 		{
@@ -189,7 +126,7 @@ internal partial class EconomyModule
 		}
 		if (archives)
 		{
-			if (end > currentDate.AddDays(1) || end.Year < 21 || start < end.AddYears(-20))
+			if (end > currentDate.AddDays(1) || (end.Year > 20 && start < end.AddYears(-20)))
 			{
 				actor.OutputHandler.Send("Archive searches cover at most 20 years and cannot include future UTC days.".ColourError());
 				return;
@@ -305,8 +242,10 @@ internal partial class EconomyModule
 			id = matches[0];
 			return true;
 		}
-		var label = matches.Count > 1 ? "is ambiguous" : "was not found";
-		actor.OutputHandler.Send($"The exact {type} name {name.ColourCommand()} {label}. Use its positive ID to search historical records.".ColourError());
+		if (matches.Count > 1)
+			actor.Send($"More than one {type} has that name (including #{matches[0]} and #{matches[1]}). Use the intended ID.");
+		else
+			actor.Send($"No exact {type} name matched {name.ColourCommand()}. Use the stored ID for historical records.");
 		return false;
 	}
 
@@ -325,7 +264,7 @@ internal partial class EconomyModule
 
 	private static bool TryPopAmount(ICharacter actor, StringStack command, string label, out decimal amount)
 	{
-		if (!command.IsFinished && decimal.TryParse(command.PopSpeech(), NumberStyles.Number, CultureInfo.InvariantCulture, out amount) && amount >= 0.0M)
+		if (!command.IsFinished && decimal.TryParse(command.PopSpeech(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out amount) && amount >= 0.0M)
 		{
 			return true;
 		}
@@ -368,15 +307,14 @@ internal partial class EconomyModule
 		sb.AppendLine($"Economic transactions: {DescribeSearchSubject(subject)}{(with is null ? string.Empty : $" with {DescribeSearchSubject(with)}")}".ColourName());
 		sb.AppendLine($"UTC interval: {start:yyyy-MM-dd} through {end.AddDays(-1):yyyy-MM-dd} (exclusive end {end:yyyy-MM-dd})");
 		if (report.Receipts.Count == 0 && report.Totals.Count == 0) sb.AppendLine("No matching transaction receipts were found.");
-		else if (report.Receipts.Count == 0) sb.AppendLine("No receipt details on this page; matching totals are shown below.");
-		else
+		else if (report.Receipts.Count > 0)
 		{
 			foreach (var receipt in report.Receipts)
 			{
 				sb.AppendLine($"{receipt.TimeUtc.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)} {receipt.Ledger.ToString().ToLowerInvariant()}:{receipt.Id.ToString(CultureInfo.InvariantCulture)} — {receipt.Activity}");
-				sb.AppendLine($"\t{AnalyticsCurrencyName(actor, receipt.CurrencyId ?? 0)}: {DescribeNativeValue(actor, receipt.CurrencyId ?? 0, receipt.Amount)}; tax {DescribeNativeValue(actor, receipt.CurrencyId ?? 0, receipt.Tax)}");
+				sb.AppendLine($"\t{SearchCurrency(actor, receipt.CurrencyId)}: {SearchValue(actor, receipt.CurrencyId, receipt.Amount)}; tax {SearchValue(actor, receipt.CurrencyId, receipt.Tax)}");
 				sb.AppendLine($"\tParties: {receipt.Parties}");
-				sb.AppendLine($"\t{receipt.Description}");
+				if (!string.IsNullOrEmpty(receipt.Description)) sb.AppendLine($"\t{receipt.Description}");
 			}
 		}
 		if (report.Totals.Count > 0)
@@ -390,10 +328,10 @@ internal partial class EconomyModule
 			}
 			var rows = report.Totals.Select(x => new[]
 			{
-				x.Ledger.ToString().ToLowerInvariant(), AnalyticsCurrencyName(actor, x.CurrencyId ?? 0),
+				x.Ledger.ToString().ToLowerInvariant(), SearchCurrency(actor, x.CurrencyId),
 				x.BucketUtc?.ToString(group == EconomicSearchGroup.Month ? "yyyy-MM" : "yyyy-MM-dd", CultureInfo.InvariantCulture) ?? x.Activity,
 				x.Count.ToString("N0", actor),
-				DescribeNativeValue(actor, x.CurrencyId ?? 0, x.Amount), DescribeNativeValue(actor, x.CurrencyId ?? 0, x.Tax)
+				SearchValue(actor, x.CurrencyId, x.Amount), SearchValue(actor, x.CurrencyId, x.Tax)
 			});
 			var groupHeading = group == EconomicSearchGroup.Counterparty ? "Counterparty" :
 				group == EconomicSearchGroup.Activity ? "Activity" :
@@ -403,7 +341,7 @@ internal partial class EconomyModule
 		}
 		if (report.Next is not null) sb.AppendLine($"Next page: repeat with before {report.Next}.");
 		if (report.Truncated) sb.AppendLine("Totals are truncated at the service query bound; narrow the date range or filters for complete totals.".ColourError());
-		sb.AppendLine("Amounts are receipt face values; tax is shown separately. Bank statement ownership follows the account owner recorded at booking. Account references and BankAccount references are distinct. Deleted or offline parties may be shown only by their stored reference details. No totals combine different ledgers or currencies.");
+		sb.AppendLine("Amounts are receipt face values. Shop tax is shown separately. Bank statement ownership follows the account owner recorded at booking. Account references and BankAccount references are distinct. Deleted or offline parties may be shown only by their stored reference details. No totals combine different ledgers or currencies.");
 		actor.OutputHandler.Send(sb.ToString());
 	}
 
@@ -418,17 +356,24 @@ internal partial class EconomyModule
 			var rows = report.Rows.Select(x => new[]
 			{
 				x.Ledger.ToString().ToLowerInvariant(), x.Monthly ? x.BucketUtc.ToString("yyyy-MM", CultureInfo.InvariantCulture) : x.BucketUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-				AnalyticsCurrencyName(actor, x.CurrencyId ?? 0), x.Count.ToString("N0", actor),
-				DescribeNativeValue(actor, x.CurrencyId ?? 0, x.Inflow), DescribeNativeValue(actor, x.CurrencyId ?? 0, x.Outflow),
-				DescribeNativeValue(actor, x.CurrencyId ?? 0, x.Tax)
+				SearchCurrency(actor, x.CurrencyId), x.Count.ToString("N0", actor),
+				SearchValue(actor, x.CurrencyId, x.Inflow), SearchValue(actor, x.CurrencyId, x.Outflow),
+				SearchValue(actor, x.CurrencyId, x.Tax)
 			});
 			sb.AppendLine(StringUtilities.GetTextTable(rows, new[] { "Ledger", "UTC Bucket", "Currency", "Count", "Inflow", "Outflow", "Tax" },
 				actor.LineFormatLength, colour: Telnet.Yellow, unicodeTable: actor.Account.UseUnicode));
 		}
 		if (report.Truncated) sb.AppendLine("Archive results reached the query bound. Narrow the date range or select a single ledger/currency.".ColourError());
-		sb.AppendLine("Archive buckets are complete UTC days or months within the requested interval. Journal amounts represent issuance/retirement by attributed reference; native bank/shop statements are owner-only credits/debits recorded for the account owner at booking, with shop tax separate. Monthly journal archives have no actor attribution. No totals combine ledgers or currencies.");
+		sb.AppendLine("Archive buckets are complete UTC days or months within the requested interval. Journal amounts represent issuance/retirement by attributed reference; bank, shop and virtual statements show owner totals, with shop tax separate. Use the bank account ID for archived bank statements. Monthly journal archives have no actor attribution. No totals combine ledgers or currencies.");
 		actor.OutputHandler.Send(sb.ToString());
 	}
+
+	private static string SearchCurrency(ICharacter actor, long? id) =>
+		id.HasValue ? AnalyticsCurrencyName(actor, id.Value) : "Currency unrecorded";
+
+	private static string SearchValue(ICharacter actor, long? id, decimal value) =>
+		(id.HasValue ? actor.Gameworld.Currencies.Get(id.Value) : null)?.Describe(value, CurrencyDescriptionPatternType.ShortDecimal)
+		?? value.ToString("G", actor);
 
 	private static string DescribeSearchSubject(EconomicSearchSubject subject) => $"{subject.Type} #{subject.Id}";
 }

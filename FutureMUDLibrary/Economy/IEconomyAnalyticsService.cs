@@ -273,6 +273,8 @@ public sealed record IssuanceReport(DateTime? CoverageStartUtc, IReadOnlyList<Is
 
 public interface IEconomyAnalyticsService
 {
+	EconomicSearchReport SearchTransactions(EconomicSearchRequest request);
+	EconomicSearchArchiveReport SearchTransactionArchives(EconomicSearchRequest request);
 	bool SnapshotsEnabled { get; }
 	TimeSpan SnapshotInterval { get; }
 	bool RolloverSnapshotsEnabled { get; }

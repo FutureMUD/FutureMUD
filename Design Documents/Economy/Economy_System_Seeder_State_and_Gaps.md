@@ -418,3 +418,5 @@ The worldfile importer also activates the four attached flat-fee wagon-storage a
 
 
 Merchandise load arguments are backed by the `MerchandiseLoadArguments` migration, which gives existing records an empty payload. The blank database snapshot must include that migration. Garment fitting itself uses existing component XML and adds no per-item database rows or size foreign keys.
+
+Economic transaction search requires the participant lookup indexes and nullable bank owner-at-booking fields. The migration preserves unknown owners on existing postings. No seeder choices or historical ownership backfill are required.

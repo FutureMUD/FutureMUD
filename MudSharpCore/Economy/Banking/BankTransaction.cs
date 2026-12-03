@@ -10,6 +10,10 @@ public class BankAccountTransaction : LateInitialisingItem, IBankAccountTransact
     {
         Gameworld = account.Gameworld;
         Id = transaction.Id;
+        RealDateTime = transaction.RealDateTime;
+        CurrencyIdAtBooking = transaction.CurrencyIdAtBooking;
+        _ownerTypeAtBooking = transaction.OwnerTypeAtBooking;
+        _ownerIdAtBooking = transaction.OwnerIdAtBooking;
         IdInitialised = true;
         Account = account;
         TransactionType = (BankTransactionType)transaction.TransactionType;
@@ -32,8 +36,16 @@ public class BankAccountTransaction : LateInitialisingItem, IBankAccountTransact
         TransactionTime = transactionTime;
         RealDateTime = DateTime.UtcNow;
         CurrencyIdAtBooking = account.Currency.Id;
+        if (account.AccountOwnerId > 0 && !string.IsNullOrWhiteSpace(account.AccountOwnerFrameworkItemType))
+        {
+            _ownerIdAtBooking = account.AccountOwnerId;
+            _ownerTypeAtBooking = account.AccountOwnerFrameworkItemType;
+        }
         TransactionDescription = description;
     }
+
+    private readonly string _ownerTypeAtBooking;
+    private readonly long? _ownerIdAtBooking;
 
     public override string FrameworkItemType => "BankTransaction";
 
@@ -53,6 +65,8 @@ public class BankAccountTransaction : LateInitialisingItem, IBankAccountTransact
             TransactionTime = TransactionTime.GetDateTimeString(),
             RealDateTime = RealDateTime,
             CurrencyIdAtBooking = CurrencyIdAtBooking,
+            OwnerTypeAtBooking = _ownerTypeAtBooking,
+            OwnerIdAtBooking = _ownerIdAtBooking,
             Amount = Amount,
             AccountBalanceAfter = AccountBalanceAfter
         };
@@ -70,7 +84,7 @@ public class BankAccountTransaction : LateInitialisingItem, IBankAccountTransact
     public decimal Amount { get; set; }
     public decimal AccountBalanceAfter { get; set; }
     public MudDateTime TransactionTime { get; set; }
-    public DateTime RealDateTime { get; }
-    public long CurrencyIdAtBooking { get; }
+    public DateTime? RealDateTime { get; }
+    public long? CurrencyIdAtBooking { get; }
     public string TransactionDescription { get; set; }
 }

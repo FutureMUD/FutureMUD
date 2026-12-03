@@ -249,6 +249,35 @@ Before opening a new port, run `economy snapshot "Alderbridge Free Port"`. Take 
 
 Keep the local calendar date, scope, currency and a short note of changes alongside each reading. For example, after introducing a bad-harvest influence, compare staple price, household savings, PC income and shop turnover at the same cadence. If savings fall for two market days before stress rises, the buffer is working. If a trader's till falls while the town's ledger shows a matching receipt, the first explanation is a remittance. Those observations lead to different building decisions.
 
+### Follow a person, clan or prog through the books
+
+An admin investigating a payment can start with either party. `economy search character 42` lists dated receipts for that character across the economic journal, banks, shops and virtual cash. The default is the last 30 UTC calendar days. Each receipt shows its book, local ID, currency and the roles actually recorded. A listed character might have received money, authorised a treasury payment, or owned the account when the bank booked a fee. Read the role before drawing a conclusion.
+
+Suppose a dockworker asks where her harbour wages went. Replace the example IDs with the worker and clan in your game.
+
+```text
+economy search character 42 with clan 7 from 2026-11-01 to 2026-12-01
+economy search character 42 ledger journal activity wage by month
+economy search clan 7 ledger virtual by counterparty
+economy search character 42 ledger shop min 5 by activity
+```
+
+The first search requires both identities on the **same receipt**. The second totals recorded wages in each currency. The third ranks the clan treasury's recorded trading partners by face value within each currency. A posting with no recorded opposite party appears under *Unrecorded*. The fourth groups shop receipts with a pretax face value of at least five base units. Add `currency <currency>` when a threshold should apply to only one denomination. `to` is exclusive, so the first example covers all of November. Repeat a detailed search with its printed `before` cursor to continue through older entries.
+
+A 10p purchase can leave a 10p shop receipt and a corresponding economic journal entry. Those books answer different questions. Grouped results keep each book and currency separate. Amounts are absolute face values, so a deposit and a withdrawal both contribute to bank activity. The bank statement supplies the credits, debits and change in balance. Shop tax has its own column. A journal entry describing a tax payment carries the tax payment itself as its face value.
+
+For staff actions, `account 7` identifies the login account. For a statement, `bankaccount 7` identifies the financial account. New bank receipts retain their owner at booking, even if the account later changes hands. For older receipts, search by bank account ID. Use a stable type and ID for a deleted entity, or search by an exact recorded name for a character, clan, login account or prog. Character lookup uses the stored given name and includes offline characters. A shared name needs an ID.
+
+To investigate a reward prog, compare its individual receipts with the retained issuance totals:
+
+```text
+economy search prog 49 ledger journal by activity
+economy search prog 49 archives from 2025-01-01 to 2026-01-01
+economy search clan 7 archives ledger virtual from 2025-01-01 to 2026-01-01
+```
+
+The detail commands search the individual receipts still present, across at most 366 days at a time. The archive command searches whole retained UTC buckets. Daily issuance can identify the recorded prog or admin account. Older monthly journal totals lose that identity. Bank, shop and virtual cash archives identify the statement owner. For a bank archive, supply the bank account ID. An old clan treasury statement can still show money in and out after the names of its customers and authorising officers have expired. A blank result means the selected books have no matching evidence within that range.
+
 ### Choose how much history the port keeps
 
 Alderbridge can keep its books without anyone running a cleanup command. With the defaults, staff can trace an individual receipt for 90 real days. For two years they can still see daily totals, including how many crowns a particular reward prog issued. Monthly totals survive for ten years. All three horizons count from the original transaction. If a tax period runs longer than the detail window, the books retain the inputs needed to close it.

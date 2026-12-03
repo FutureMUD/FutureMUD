@@ -249,6 +249,8 @@ namespace MudSharp.Database
 
             modelBuilder.Entity<Clan>(entity =>
             {
+                entity.HasIndex(e => e.Name).HasDatabaseName("IX_Clans_Name");
+                entity.HasIndex(e => e.Alias).HasDatabaseName("IX_Clans_Alias");
                 entity.HasIndex(e => e.CalendarId)
                     .HasDatabaseName("FK_Clans_Calendars");
 
@@ -2964,6 +2966,7 @@ namespace MudSharp.Database
 
             modelBuilder.Entity<Models.FutureProg>(entity =>
             {
+                entity.HasIndex(e => e.FunctionName).HasDatabaseName("IX_FutureProgs_FunctionName");
                 entity.Property(e => e.Id).HasColumnType("bigint(20)");
 
                 entity.Property(e => e.AcceptsAnyParameters)

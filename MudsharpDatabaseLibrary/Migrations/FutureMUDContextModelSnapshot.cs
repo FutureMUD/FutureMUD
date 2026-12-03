@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202235819_AddEconomicHistoryIndexes";
+    public override string LastMigrationId => "20261203004536_EconomicSearchNameIndexes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -535,6 +535,10 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("AuthorityGroupId")
                     .HasDatabaseName("FK_Accounts_AuthorityGroups");
+
+                b.HasIndex("Name")
+                    .HasDatabaseName("IX_Accounts_Name")
+                    .HasAnnotation("MySql:IndexPrefixLength", new[] { 191 });
 
                 b.ToTable("Accounts");
             });
@@ -4896,6 +4900,10 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Location")
                     .HasDatabaseName("FK_Characters_Rooms");
 
+                b.HasIndex("Name")
+                    .HasDatabaseName("IX_Characters_Name")
+                    .HasAnnotation("MySql:IndexPrefixLength", new[] { 191 });
+
                 b.HasIndex("NativeLanguageId");
 
                 b.HasIndex("Location", "RoomLayer", "RoutePosition")
@@ -7010,12 +7018,18 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("Alias")
+                    .HasDatabaseName("IX_Clans_Alias");
+
                 b.HasIndex("BankAccountId");
 
                 b.HasIndex("CalendarId")
                     .HasDatabaseName("FK_Clans_Calendars");
 
                 b.HasIndex("ClanId");
+
+                b.HasIndex("Name")
+                    .HasDatabaseName("IX_Clans_Name");
 
                 b.HasIndex("OnPayProgId")
                     .HasDatabaseName("FK_Clans_FutureProgs_idx");
@@ -12741,6 +12755,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 MySqlPropertyBuilderExtensions.HasCharSet(subcategory, "utf8");
 
                 b.HasKey("Id");
+
+                b.HasIndex("FunctionName")
+                    .HasDatabaseName("IX_FutureProgs_FunctionName");
 
                 b.ToTable("FutureProgs");
             });

@@ -50,7 +50,9 @@ public sealed partial class EconomyAnalyticsService
 		var settings = new MySqlConnectionStringBuilder(FMDB.ConnectionString)
 		{
 			ConnectionTimeout = 3,
-			DefaultCommandTimeout = 5
+			DefaultCommandTimeout = 5,
+			AllowUserVariables = true,
+			UseAffectedRows = false
 		};
 		using var connection = new MySqlConnection(settings.ConnectionString);
 		FMDB.ConnectionValidator?.Invoke("economic-search-before-open", connection);

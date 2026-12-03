@@ -856,7 +856,7 @@ public sealed partial class DiscordConnection : IDiscordConnection
     internal static int GetDiscordMapRoomWidth(int lineFormatLength) =>
         Math.Min(MaximumDiscordMapWidth, StaffRoomMap.WidthForLineLength(lineFormatLength));
 
-    private static string GenerateMap(IRoom startRoom, IAccount account, int width)
+    internal static string GenerateMap(IRoom startRoom, IAccount account, int width)
     {
         var layout = StaffRoomMap.Build(startRoom, width, room => room.ExitsFor(null, true), StaffMapSpanEffect.SpanFor);
         var viewer = new DummyPerceiver(location: startRoom) { Account = account };

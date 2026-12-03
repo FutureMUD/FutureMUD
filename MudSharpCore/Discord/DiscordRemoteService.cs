@@ -273,7 +273,8 @@ internal sealed partial class DiscordRemoteService
 					? "Your economy risk digest is on. Alerts go to your Discord DMs."
 					: "Your economy risk digest is off.";
 			case "account.linkstatus":
-				return $"Linked to {account!.Name} (#{account.Id}). Notifications: {link!.NotificationsEnabled}.";
+				return ReportField("Linked account", $"{account!.Name} (#{account.Id})") + "\n" +
+				       ReportField("Private notifications", link!.NotificationsEnabled ? "On" : "Off");
 			case "account.unlink":
 				_store.RemoveLink(link!.DiscordUserId);
 				return "Your Discord account link and pending confirmations have been revoked.";
@@ -283,10 +284,14 @@ internal sealed partial class DiscordRemoteService
 					link!.NotificationsEnabled = enabled.GetBoolean();
 					_store.SaveLink(link);
 				}
-				return $"Private account notifications: {link!.NotificationsEnabled}.";
+				return ReportField("Private account notifications", link!.NotificationsEnabled ? "On" : "Off");
 			case "admin.actionlog":
-				return string.Join("\n", _store.RecentInvocations().Take(50).Select(x =>
-					$"{x.Id} | {x.CreatedUtc:O} | account {x.AccountId} | Discord {x.DiscordUserId} | {x.Operation} | {x.Status}"));
+				var actions = _store.RecentInvocations().Take(50).ToList();
+				return actions.Count == 0 ? "No remote actions are recorded." : "**Recent remote actions**\n\n" +
+					string.Join("\n\n", actions.Select(x =>
+						$"{ReportHeading(x.Operation)} · {ReportText(x.Status)} · {x.CreatedUtc:u}\n" +
+						ReportField("Account / Discord user", $"{x.AccountId?.ToString() ?? "unlinked"} / {x.DiscordUserId}") +
+						$"\n**Action ID:** `{x.Id}`"));
 			case "admin.deauthorise":
 				var target = TextArgument(args, "user");
 				if (!ulong.TryParse(target, out var targetId) || targetId == 0 || targetId == request.DiscordUserId)
@@ -297,14 +302,24 @@ internal sealed partial class DiscordRemoteService
 				return $"Revoked engine link for Discord user {target}.";
 			case "hooks.list":
 				var category = OptionalText(args, "category");
-				return string.Join("\n", _store.Hooks().Where(x => CanSeeHook(x, account!, request) &&
+				var hooks = _store.Hooks().Where(x => CanSeeHook(x, account!, request) &&
 					(category.Length == 0 || x.Category.Equals(category, StringComparison.OrdinalIgnoreCase)))
-					.Take(100).Select(x => $"{x.Key} | {x.Category} | {(x.Enabled ? "enabled" : "disabled")} | {x.Description}"));
+					.Take(100).ToList();
+				return hooks.Count == 0 ? "No published hooks match." : "**Published hooks**\n\n" +
+					string.Join("\n", hooks.Select(x =>
+						$"- {ReportHeading(x.Key)} · {ReportText(x.Category)} · {(x.Enabled ? "enabled" : "disabled")} — {ReportText(x.Description)}"));
 			case "hooks.show":
-				return $"{hook!.Key} (#{hook.Id}, revision {hook.Revision})\n{hook.Description}\nUsage: {hook.Usage}\n" +
-				       $"Authority: {(PermissionLevel)hook.MinimumAuthority}; enabled: {hook.Enabled}; " +
-				       $"confirmation: {hook.RequireConfirmation}; cooldown: {hook.CooldownSeconds}s\n" +
-				       $"Prog: {hook.ProgId}; validation: {HookProblem(hook) ?? "ready"}.";
+				return string.Join('\n',
+					ReportHeading($"{hook!.Key} (#{hook.Id}, revision {hook.Revision})"),
+					ReportText(hook.Description),
+					"",
+					ReportField("Usage", hook.Usage),
+					ReportField("Minimum authority", ((PermissionLevel)hook.MinimumAuthority).DescribeEnum()),
+					ReportField("Enabled", hook.Enabled ? "Yes" : "No"),
+					ReportField("Requires confirmation", hook.RequireConfirmation ? "Yes" : "No"),
+					ReportField("Cooldown", $"{hook.CooldownSeconds}s"),
+					ReportField("Prog", $"{hook.ProgId}"),
+					ReportField("Validation", HookProblem(hook) ?? "Ready"));
 			case "hooks.run":
 				var prog = _world.FutureProgs.Get(hook!.ProgId)!;
 				if (!prog.ExecuteWithStatus(out var result, account!.Id,
@@ -332,9 +347,14 @@ internal sealed partial class DiscordRemoteService
 				var visible = _store.Hooks().Where(x => CanSeeHook(x, account!, request))
 					.Where(x => filter.Length == 0 || x.Key.Equals(filter, StringComparison.OrdinalIgnoreCase))
 					.Select(x => x.Id).ToHashSet();
-				return string.Join("\n", _store.RecentInvocations().Where(x => x.HookId is { } id && visible.Contains(id) &&
+				var history = _store.RecentInvocations().Where(x => x.HookId is { } id && visible.Contains(id) &&
 					(x.AccountId == account!.Id || account!.Authority.Level >= PermissionLevel.SeniorAdmin))
-					.Take(50).Select(x => $"{x.Id} | {x.CreatedUtc:O} | {x.Operation} | account {x.AccountId} | {x.Status}"));
+					.Take(50).ToList();
+				return history.Count == 0 ? "No permitted hook runs are recorded." :
+					"**Hook history**\nRetrieve a result with `/hooks result invocation:<ID>`.\n\n" +
+					string.Join("\n\n", history.Select(x =>
+						$"{ReportHeading(x.Operation)} · {ReportText(x.Status)} · {x.CreatedUtc:u}\n" +
+						ReportField("Account", $"{x.AccountId}") + $"\n**Result ID:** `{x.Id}`"));
 			case "hooks.result":
 				var idText = OptionalText(args, "invocation");
 				if (!Guid.TryParse(idText, out var resultId))
@@ -349,7 +369,7 @@ internal sealed partial class DiscordRemoteService
 				{
 					throw new ArgumentException("No permitted hook result exists by that ID.");
 				}
-				return $"{record.Status}: {record.ResultText}";
+				return $"{ReportField("Hook status", record.Status)}\n\n{record.ResultText}";
 			default:
 				return ExecuteReport(request, account);
 		}

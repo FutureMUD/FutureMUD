@@ -892,7 +892,7 @@ namespace MudSharp.Framework
 
             sb.Append(Telnet.RESETALL);
             sb.AppendLine();
-            sb.AppendLine("Legend");
+            sb.AppendLine("Legend:");
             sb.AppendLine($"{"@".Colour(Telnet.BoldCyan)} - map centre");
             sb.AppendLine($"{"P".Colour(Telnet.BoldPink)} - a player is in this room");
             sb.AppendLine($"{"O".Colour(Telnet.Yellow)} - an open door");

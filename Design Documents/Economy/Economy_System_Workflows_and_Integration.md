@@ -60,6 +60,8 @@ The composite index on reference type, reference ID, UTC and row ID reduced the 
 
 `economy search` reads four books in a single repeatable-read database snapshot. Each typed subject must appear in a recorded role on the receipt. `with` intersects two subjects on that same row. Journal roles include source, destination, reference, zone and financial period. Shop roles include shop, the character supplied to the transaction and merchandise. Virtual cash records owner, actor, counterparty, linked bank account and reference. Bank postings identify their account and, for new postings, the owner at booking. The owner may later change. Joining an old posting to present-day ownership would change its meaning.
 
+The game and the Discord bridge admit at most one search per account and two searches per world. A busy request returns immediately. Accepted searches resolve names and run SQL on private worker connections. The heartbeat only collects finished work. Receipt queries start from the subject's recorded roles and bounded UTC range.
+
 A detail page merges bounded per-book queries by UTC timestamp, book and local receipt ID. Its cursor remains usable when the previous page's final receipt has expired. Grouped queries compute counts, absolute recorded amounts and shop tax in the database before applying the display limit. A payment can appear in several books. All groups preserve book and currency, and a counterparty group requires an identifiable opposite party. Archived searches use attributed daily issuance and the owner totals of complete statement buckets. Categories and overall statement rows cannot both contribute to the same sum.
 
 ### Automated retention

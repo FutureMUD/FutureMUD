@@ -99,6 +99,15 @@ public class DiscordCommandParityTests
 	}
 
 	[TestMethod]
+	public void EconomicSearchPrefixPreservesQuotedNamesAndCursor()
+	{
+		const string query = "clan \"Harbour Council\" with character 42 before 200:Shop:1";
+		Assert.IsTrue(RemoteDiscordCommands.TryParsePrefixArguments("economy.search", query, out var payload, out var error), error);
+		using var args = JsonDocument.Parse(payload);
+		Assert.AreEqual(query, args.RootElement.GetProperty("query").GetString());
+	}
+
+	[TestMethod]
 	public void PrefixHookArgumentsRetainQuotesAndMatchSlashPayload()
 	{
 		const string arguments = "harbour \"Storm warning\"";

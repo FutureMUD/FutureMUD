@@ -30,26 +30,14 @@ public sealed partial class DiscordConnection
 		try
 		{
 			request = DiscordRemoteWire.DeserializeRequest(stack.SafeRemainingArgument);
-			if (request.Operation == "economy.search")
+			var connection = _stream;
+			void Reply(DiscordRemoteResponse response)
 			{
-				var immediate = Remote.ProcessEconomicSearch(request, response =>
-				{
-					try
-					{
-						SendClientMessage($"remote {DiscordRemoteWire.SerializeResponse(response)}");
-					}
-					catch (Exception error) when (error is not SocketException and not IOException)
-					{
-						Console.WriteLine($"Discord economic search completion could not be sent ({error.GetType().Name}).");
-					}
-				});
-				if (immediate is not null)
-				{
-					SendClientMessage($"remote {DiscordRemoteWire.SerializeResponse(immediate)}");
-				}
-				return;
+				if (_authenticated && connection == _stream)
+					SendClientMessage($"remote {DiscordRemoteWire.SerializeResponse(response)}");
 			}
-			SendClientMessage($"remote {DiscordRemoteWire.SerializeResponse(Remote.Process(request))}");
+			var immediate = Remote.Process(request, Reply);
+			if (immediate is not null) Reply(immediate);
 		}
 		catch (Exception error) when (error is not SocketException and not IOException)
 		{

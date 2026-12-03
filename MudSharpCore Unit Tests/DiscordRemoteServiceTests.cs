@@ -58,7 +58,7 @@ public partial class DiscordRemoteServiceTests
 	public void EconomicSearch_CompletesWithCorrelationAndRechecksPermissionBeforeDelivery()
 	{
 		var f = new Fixture();
-		Action<string>? finish = null;
+		Action<bool, string>? finish = null;
 		string? queuedQuery = null;
 		var service = new DiscordRemoteService(f.World.Object, f.Store, () => f.Now, _ => f.Account.Object,
 			(_, accountId, query, callback) =>
@@ -73,12 +73,12 @@ public partial class DiscordRemoteServiceTests
 			Arguments = "{\"query\":\"character 42 before 200:Shop:1\"}"
 		};
 		DiscordRemoteResponse? delivered = null;
-		Assert.IsNull(service.ProcessEconomicSearch(request, response => delivered = response));
+		Assert.IsNull(service.Process(request, response => delivered = response));
 		Assert.AreEqual("character 42 before 200:Shop:1", queuedQuery);
 		Assert.IsNotNull(finish);
 
 		f.Authority.SetupGet(x => x.Level).Returns(PermissionLevel.Player);
-		finish!("Sensitive search results");
+		finish!(true, "Sensitive search results");
 		Assert.AreEqual(request.RequestId, delivered?.RequestId);
 		Assert.AreEqual("denied", delivered?.Status);
 		Assert.IsFalse(delivered!.Text.Contains("Sensitive search results"));
@@ -88,18 +88,18 @@ public partial class DiscordRemoteServiceTests
 	public void EconomicSearch_PreservesTheCompleteContinuationCursorInItsCorrelatedResult()
 	{
 		var f = new Fixture();
-		Action<string>? finish = null;
+		Action<bool, string>? finish = null;
 		var service = new DiscordRemoteService(f.World.Object, f.Store, () => f.Now, _ => f.Account.Object,
 			(_, _, _, callback) => { finish = callback; return null; });
 		var request = f.Request("economy.search") with { Arguments = "{\"query\":\"character 42\"}" };
 		DiscordRemoteResponse? delivered = null;
-		Assert.IsNull(service.ProcessEconomicSearch(request, response => delivered = response));
+		Assert.IsNull(service.Process(request, response => delivered = response));
 		const string result = "Economic receipts\nNext page: repeat with before 2030-01-02T03:04:05.0000000Z:Shop:123456789.";
-		finish!(result);
+		finish!(true, result);
 		Assert.AreEqual(request.RequestId, delivered?.RequestId);
 		Assert.AreEqual(result, delivered?.Text);
 		Assert.IsFalse(f.Store.Invocations[request.RequestId.ToString("D")].ResultText.Contains("before 2030-01-02"));
-		var duplicate = service.ProcessEconomicSearch(request, _ => Assert.Fail("Completed result must not be replayed."));
+		var duplicate = service.Process(request, _ => Assert.Fail("Completed result must not be replayed."));
 		Assert.AreEqual("completed", duplicate?.Status);
 		StringAssert.Contains(duplicate!.Text, "Submit a new search");
 		Assert.IsFalse(duplicate.Text.Contains("2030-01-02"));

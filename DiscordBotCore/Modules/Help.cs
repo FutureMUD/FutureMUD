@@ -66,13 +66,13 @@ public class Help : BaseCommandModule
                 Log into a character on this game. Run `/register account:YourAccount` or `!register YourAccount`, then accept the request in the MUD. Check `/account linkstatus` or `!account linkstatus`. If you linked before the verified-link upgrade, register again and accept in game.
 
                 **Getting staff access**
-                Expanded staff commands use the current rank of your verified MUD account. For example, `/justice status` requires JuniorAdmin, economy reports require Admin, and `/npc overview` and `/storyteller overview` require SeniorAdmin. The game may restrict which Discord channels can invoke these commands.
+                Expanded staff commands use the current rank of your verified MUD account. For example, `/justice status` requires JuniorAdmin, economy reports including `/economy search` require Admin, and `/npc overview` and `/storyteller overview` require SeniorAdmin. The game may restrict which Discord channels can invoke these commands.
 
                 Map and the other compatibility staff commands also require bot administrator access. A bot owner grants it with `/authorise user:@YourDiscordUser` or `!authorise @YourDiscordUser`. For map, you also need an active, verified MUD account at JuniorAdmin or higher. Run `/map room:123` or `!map 123` with a numeric room ID to get a private PNG.
                 """);
             await context.RespondAsync("""
                 **Finding commands**
-                Use the slash picker or type the prefix and a group name to see its subcommands. Available groups are `game`, `account`, `admin`, `justice`, `npc`, `storyteller`, `economy` and `hooks`. Prefix examples include `!game landmarks` and `!justice status page:2`. Put multi-word option values in double quotes. When a command needs confirmation, click **Confirm** in the private reply.
+                Use the slash picker or type the prefix and a group name to see its subcommands. Available groups are `game`, `account`, `admin`, `justice`, `npc`, `storyteller`, `economy` and `hooks`. Prefix examples include `!game landmarks` and `!justice status page:2`. Put multi-word option values in double quotes. For example, `/economy search query:"character 42 before 200:Shop:1"` or `!economy search "character 42 before 200:Shop:1"` continues an economy receipt page with its exact cursor. When a command needs confirmation, click **Confirm** in the private reply.
 
                 **Other commands**
                 `help <helpfile>`, `playerhelp <helpfile>`, `proghelp [topic]`, `who`, `stats`, `status`, `love`, `thanks`

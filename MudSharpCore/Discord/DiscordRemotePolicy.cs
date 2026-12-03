@@ -29,6 +29,7 @@ internal static class DiscordRemotePolicy
 			["storyteller.overview"] = PermissionLevel.SeniorAdmin, ["storyteller.status"] = PermissionLevel.SeniorAdmin,
 			["storyteller.pause"] = PermissionLevel.SeniorAdmin, ["storyteller.resume"] = PermissionLevel.SeniorAdmin,
 			["economy.summary"] = PermissionLevel.Admin, ["economy.money"] = PermissionLevel.Admin,
+			["economy.search"] = PermissionLevel.Admin,
 			["economy.digest"] = PermissionLevel.Admin,
 			["economy.holdings"] = PermissionLevel.Admin, ["economy.volume"] = PermissionLevel.Admin,
 			["economy.income"] = PermissionLevel.Admin, ["economy.employment"] = PermissionLevel.Admin,

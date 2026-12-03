@@ -84,6 +84,7 @@ public class DiscordCommandParityTests
 	[DataRow("justice.status", "page:2", "{\"page\":2}")]
 	[DataRow("justice.status", "  page:2 jurisdiction:\"North Court\" ", "{\"jurisdiction\":\"North Court\",\"page\":2}")]
 	[DataRow("economy.wealth", "count:5 currencyid:2", "{\"currencyId\":2,\"count\":5}")]
+	[DataRow("economy.search", "query:\"character 42 before 200:Shop:1\"", "{\"query\":\"character 42 before 200:Shop:1\"}")]
 	[DataRow("admin.resources", "Morgan \"Role Points\" -2 \"Corrected a balance\"", "{\"account\":\"Morgan\",\"resource\":\"Role Points\",\"amount\":-2,\"reason\":\"Corrected a balance\"}")]
 	[DataRow("admin.maintenance", "login false", "{\"setting\":\"login\",\"value\":\"false\"}")]
 	[DataRow("admin.maintenance", "login\tfalse", "{\"setting\":\"login\",\"value\":\"false\"}")]

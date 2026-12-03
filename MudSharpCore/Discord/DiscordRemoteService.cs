@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using MudSharp.Accounts;
+using MudSharp.Commands.Modules;
 using MudSharp.Database;
 using MudSharp.Models;
 using CultureInfo = System.Globalization.CultureInfo;
@@ -16,11 +17,13 @@ internal sealed partial class DiscordRemoteService
 	private readonly IDiscordRemoteStore _store;
 	private readonly Func<DateTime> _utcNow;
 	private readonly Func<long, IAccount?> _resolveAccount;
+	private readonly Func<IFuturemud, long, string, Action<string>, string?> _submitEconomicSearch;
 	private readonly Dictionary<ulong, (DateTime Window, int Count)> _rateLimits = [];
 	private bool _recovered;
 
 	internal DiscordRemoteService(IFuturemud world, IDiscordRemoteStore? store = null,
-		Func<DateTime>? utcNow = null, Func<long, IAccount?>? resolveAccount = null)
+		Func<DateTime>? utcNow = null, Func<long, IAccount?>? resolveAccount = null,
+		Func<IFuturemud, long, string, Action<string>, string?>? submitEconomicSearch = null)
 	{
 		_world = world;
 		_store = store ?? new DiscordRemoteStore();
@@ -33,6 +36,7 @@ internal sealed partial class DiscordRemoteService
 				return row is null ? null : world.TryAccount(row);
 			}
 		});
+		_submitEconomicSearch = submitEconomicSearch ?? EconomyModule.SubmitRemoteEconomicSearch;
 	}
 
 	private string? GetPublishedSetting(string key) => _store.GetSetting(key);
@@ -248,6 +252,119 @@ internal sealed partial class DiscordRemoteService
 		catch (Exception error) when (error is ArgumentException or JsonException or FormatException)
 		{
 			return Response(request, "error", error is JsonException ? "Invalid JSON arguments." : error.Message);
+		}
+	}
+
+	internal DiscordRemoteResponse? ProcessEconomicSearch(DiscordRemoteRequest request, Action<DiscordRemoteResponse> completed)
+	{
+		if (request.RequestId == Guid.Empty || request.DiscordUserId == 0 || request.ChannelId == 0 ||
+		    request.Operation != "economy.search" || request.Arguments is null || request.Arguments.Length > 8000)
+		{
+			return Response(request, "error", "Invalid Discord request.");
+		}
+		if (!_recovered)
+		{
+			_store.Recover();
+			_recovered = true;
+		}
+		var now = _utcNow();
+		if (!Admit(request.DiscordUserId, now))
+		{
+			return Response(request, "denied", "Too many requests. Please wait a minute.");
+		}
+		if (!Allowed(_store.GetSetting("security.guilds"), request.GuildId ?? 0) ||
+		    !Allowed(_store.GetSetting("security.channels"), request.ChannelId))
+		{
+			return Response(request, "denied", "This Discord context is not permitted.");
+		}
+		var link = _store.FindLink(request.DiscordUserId.ToString(CultureInfo.InvariantCulture));
+		var account = link is null ? null : _resolveAccount(link.AccountId);
+		if (!DiscordRemotePolicy.CanUse(request.Operation, account))
+		{
+			return Response(request, "denied", "A verified account link with current permission is required.");
+		}
+
+		string query;
+		try
+		{
+			using var arguments = JsonDocument.Parse(string.IsNullOrWhiteSpace(request.Arguments) ? "{}" : request.Arguments);
+			if (arguments.RootElement.ValueKind != JsonValueKind.Object)
+			{
+				throw new ArgumentException("Arguments must be a JSON object.");
+			}
+			query = TextArgument(arguments.RootElement, "query");
+		}
+		catch (Exception error) when (error is ArgumentException or JsonException)
+		{
+			return Response(request, "error", error is JsonException ? "Invalid JSON arguments." : error.Message);
+		}
+
+		var fingerprint = Hash($"{request.DiscordUserId}|{request.GuildId}|{request.ChannelId}|{request.Operation}|{request.Arguments}");
+		var existing = _store.FindInvocation(request.RequestId.ToString("D"));
+		if (existing is not null)
+		{
+			if (existing.Fingerprint != fingerprint || existing.AccountId != account!.Id)
+			{
+				return Response(request, "denied", "Request ID belongs to a different operation or account.");
+			}
+			return existing.Status switch
+			{
+				"invoking" => Response(request, "invoking", "This search is already queued. Wait for its private result."),
+				"completed" => Response(request, "completed", "This search request has already completed. Submit a new search to view results again."),
+				_ => FromInvocation(request, existing)
+			};
+		}
+
+		var invocation = new DiscordRemoteInvocation
+		{
+			Id = request.RequestId.ToString("D"), DiscordUserId = request.DiscordUserId.ToString(CultureInfo.InvariantCulture),
+			AccountId = account!.Id, Operation = request.Operation, Arguments = request.Arguments,
+			Fingerprint = fingerprint, CreatedUtc = now, UpdatedUtc = now, Status = "invoking"
+		};
+		_store.SaveInvocation(invocation);
+		var accountId = account.Id;
+		try
+		{
+			var error = _submitEconomicSearch(_world, accountId, query, result =>
+			{
+				var latestLink = _store.FindLink(request.DiscordUserId.ToString(CultureInfo.InvariantCulture));
+				var latestAccount = latestLink?.AccountId == accountId ? _resolveAccount(accountId) : null;
+				var allowedContext = Allowed(_store.GetSetting("security.guilds"), request.GuildId ?? 0) &&
+				                     Allowed(_store.GetSetting("security.channels"), request.ChannelId);
+				var authorizedAtDelivery = allowedContext && DiscordRemotePolicy.CanUse(request.Operation, latestAccount);
+				var latestInvocation = _store.FindInvocation(request.RequestId.ToString("D"));
+				if (latestInvocation is null || latestInvocation.Fingerprint != fingerprint || latestInvocation.AccountId != accountId)
+				{
+					completed(Response(request, "denied", "The search request is no longer available."));
+					return;
+				}
+				latestInvocation.Status = authorizedAtDelivery ? "completed" : "denied";
+				latestInvocation.ResultText = authorizedAtDelivery
+					? "Search completed; results were delivered privately. Submit a new search to view them again."
+					: "The verified account link, permission or Discord context changed before the search completed. No results were delivered.";
+				latestInvocation.UpdatedUtc = _utcNow();
+				_store.SaveInvocation(latestInvocation);
+				completed(authorizedAtDelivery
+					? Response(request, "completed", result) with { InvocationId = Guid.Parse(latestInvocation.Id) }
+					: FromInvocation(request, latestInvocation));
+			});
+			if (error is not null)
+			{
+				invocation.Status = "failed";
+				invocation.ResultText = error;
+				invocation.UpdatedUtc = _utcNow();
+				_store.SaveInvocation(invocation);
+				return FromInvocation(request, invocation);
+			}
+			return null;
+		}
+		catch (Exception error)
+		{
+			invocation.Status = "failed";
+			invocation.ResultText = $"Economic search could not be queued ({error.GetType().Name}).";
+			invocation.UpdatedUtc = _utcNow();
+			_store.SaveInvocation(invocation);
+			return FromInvocation(request, invocation);
 		}
 	}
 

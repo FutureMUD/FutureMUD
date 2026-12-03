@@ -18,8 +18,8 @@ internal partial class EconomyModule
 	#3economy history from <yyyy-MM-dd> to <yyyy-MM-dd> [zone <zone>] [currency <currency>]#0
 	#3economy journal [zone <zone>] [before <row-id>]#0
 	#3economy settlement <reference type> <id> [before <row-id>]#0
-	#3economy search <type> <id> [with <type> <id>] [from <yyyy-MM-dd>] [to <yyyy-MM-dd>] [ledger journal|bank|shop|virtual] [currency <name/id>] [min <amount>] [max <amount>] [by ledger|activity|day|month] [before <cursor>]#0
-	#3economy search <type> <id> archives [from <yyyy-MM-dd>] [to <yyyy-MM-dd>] [ledger journal|bank|shop|virtual] [currency <name/id>]#0
+	#3economy search <type> <id|""exact name""> [with <type> <id|""exact name"">] [from <yyyy-MM-dd>] [to <yyyy-MM-dd>] [ledger journal|bank|shop|virtual] [currency <name/id>] [activity <operation>] [min <amount>] [max <amount>] [by ledger|activity|counterparty|day|month] [before <cursor>]#0
+	#3economy search <type> <id|""exact name""> archives [from <yyyy-MM-dd>] [to <yyyy-MM-dd>] [ledger journal|bank|shop|virtual] [currency <name/id>]#0
 	#3economy summary [<zone>|all]#0
 	#3economy money [<zone>|all] [<currency>] [details]#0
 	#3economy employment [<zone>|all] [details]#0
@@ -41,7 +41,7 @@ internal partial class EconomyModule
 	#3economy config currency <currency>#0
 	#3economy config retention <detail days> <daily years> <monthly years|forever>#0
 
-Running #3economy#0 without a subcommand only displays this help. Live census reports include persisted offline holdings and may take noticeable time on very large worlds, so they must be requested explicitly. Native values use their own currency descriptions; cross-currency global values use the configured display currency, or the first currency when none is configured. Reports and manual snapshots require Admin. Configuration changes require High Admin. The minimum periodic interval is one hour; disabling snapshots preserves existing history and leaves live reports and the activity ledger running.";
+Running #3economy#0 without a subcommand only displays this help. Search accepts positive stable IDs for current, offline, or deleted subjects. Character, Clan, Account, and FutureProg also accept exact quoted names; character lookup uses the persisted given name, and ambiguous names must be resolved with an ID. Activity filters require an explicit ledger. Counterparty groups are ranked by receipt face value within each ledger and currency. Archive searches default to the last two complete UTC calendar years. Detailed search defaults to the latest 30 UTC days; to is exclusive. Receipt face values and tax are separate, and totals stay separate by ledger and currency. Live census reports include persisted offline holdings and may take noticeable time on very large worlds, so they must be requested explicitly. Native values use their own currency descriptions; cross-currency global values use the configured display currency, or the first currency when none is configured. Reports and manual snapshots require Admin. Configuration changes require High Admin. The minimum periodic interval is one hour; disabling snapshots preserves existing history and leaves live reports and the activity ledger running.";
 
 	[PlayerCommand("EconomyAnalytics", "economy")]
 	[CommandPermission(PermissionLevel.Admin)]

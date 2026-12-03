@@ -5055,7 +5055,10 @@ The syntax is as follows:
 
 Scripted events interrupt a character's next eligible login with storyteller-authored text and optional questions. Responses are recorded on the event and saved to the character's journal. Create or edit an event, add questions, assign it to a character, and mark it ready.
 
-Templates cannot be marked ready directly. Clone or assign from a template to create character-specific events. #3scriptedevent set autoassign#0 only works on templates with a boolean character filter prog and at least one question, and it asks for confirmation before creating events.
+Use #3scriptedevent preview as <character>#0 while editing to view the choices that character will see. Previewing does not run on-choice progs or save responses. Questions share one sequence across free-text and multiple-choice types. Use #3set move <question> <position>#0 and #3set branch <question> <answer> <later question|end|default>#0 to order and route them. Branches may only move forward.
+
+Templates cannot be marked ready directly. Assign a template to one character or use #3scriptedevent set autoassign#0 to preview and confirm a recipient cohort. Repeated assignments from the same template are skipped. Existing FutureProg filters still apply.
+Templates may also select recipients by presence in one room during a fixed UTC window. Attendance windows are frozen when configured and use up to 30 days of retained player room history. Unknown history is skipped and shown during preview.
 Ready events cannot have their questions edited. Multiple-choice answers can have a boolean character filter prog and a void character on-choice prog.
 
 The syntax is as follows:
@@ -5074,7 +5077,13 @@ The syntax is as follows:
 	#3scriptedevent set ready#0 - toggles readiness
 	#3scriptedevent set template#0 - toggles template status
 	#3scriptedevent set filter <prog>#0 - sets the template autoassign filter prog
-	#3scriptedevent set autoassign#0 - creates events for all matching PCs from an edited template
+	#3scriptedevent set acknowledge <question> <reason>#0 - acknowledges a reviewed interrupted consequence on an assigned event
+	#3scriptedevent set chargen on|off#0 - assigns this template to matching new characters when their applications are approved
+	#3scriptedevent set attendance clear#0 - clears the template's room-attendance recipient filter
+	#3scriptedevent set attendance room <id> include|exclude last <duration>#0 - freezes a recent room-attendance window for the template
+	#3scriptedevent set attendance room <id> include|exclude between <UTC start> and <UTC end>#0 - sets an absolute UTC attendance window
+	#3scriptedevent set preview#0 - previews eligible, skipped and unknown recipients
+	#3scriptedevent set autoassign#0 - previews and confirms creation for eligible template recipients
 	#3scriptedevent set addfree#0 - adds a free-text question through the editor
 	#3scriptedevent set addmulti#0 - adds a multiple-choice question through the editor
 	#3scriptedevent set remfree <number>#0 - removes a free-text question
@@ -5119,6 +5128,9 @@ List Filters:
             case "view":
                 ScriptedEventShow(actor, ss);
                 return;
+            case "preview":
+                ScriptedEventPreview(actor, ss);
+                return;
             case "close":
                 ScriptedEventClose(actor, ss);
                 return;
@@ -5138,6 +5150,34 @@ List Filters:
                 actor.OutputHandler.Send(ScriptedEventHelpText.SubstituteANSIColour());
                 return;
         }
+    }
+
+    private static void ScriptedEventPreview(ICharacter actor, StringStack ss)
+    {
+        if (!ss.PopSpeech().EqualTo("as") || ss.IsFinished)
+        {
+            actor.OutputHandler.Send("Use #3scriptedevent preview as <character>#0.".SubstituteANSIColour());
+            return;
+        }
+
+        BuilderEditingEffect<IScriptedEvent> editing = actor.CombinedEffectsOfType<BuilderEditingEffect<IScriptedEvent>>().FirstOrDefault();
+        if (editing is null)
+        {
+            actor.OutputHandler.Send("You are not editing any scripted events.");
+            return;
+        }
+
+        string targetText = ss.SafeRemainingArgument;
+        ICharacter target = long.TryParse(targetText, out long id)
+            ? actor.Gameworld.TryGetCharacter(id, true)
+            : actor.Gameworld.TryPlayerCharacterByName(targetText);
+        if (target is null)
+        {
+            actor.OutputHandler.Send("There is no player character matching that name or ID.");
+            return;
+        }
+
+        actor.OutputHandler.Send(editing.EditingItem.PreviewAs(target));
     }
 
     private static void ScriptedEventSet(ICharacter actor, StringStack ss)
@@ -5209,11 +5249,17 @@ List Filters:
 
         if (character.IsGuest)
         {
-            actor.OutputHandler.Send("You cannot assigned scripted events to guests.");
+            actor.OutputHandler.Send("You cannot assign scripted events to guests.");
             return;
         }
 
-        IScriptedEvent se = editing.EditingItem.Assign(character);
+        if (!editing.EditingItem.TryAssign(character, out IScriptedEvent? se, out string? failure))
+        {
+            actor.OutputHandler.Send($"That character cannot receive this scripted event: {failure?.ColourError()}");
+            return;
+        }
+
+        se ??= editing.EditingItem;
         if (se != editing.EditingItem)
         {
             actor.OutputHandler.Send($"You assign a new scripted event with id #{se.Id.ToString("N0", actor)} from template #{editing.EditingItem.Id.ToString("N0", actor)} ({editing.EditingItem.Name.ColourValue()}) to {character.PersonalName.GetName(NameStyle.FullName).ColourName()}.");

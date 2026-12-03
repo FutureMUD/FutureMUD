@@ -552,6 +552,7 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
     public override void MoveTo(IRoom location, RoomLayer layer, IRoomExit exit = null, bool noSave = false)
     {
         base.MoveTo(location, layer, exit);
+        CharacterRoomPresenceRecorder.Move(this);
         if (!noSave)
         {
             Changed = true;

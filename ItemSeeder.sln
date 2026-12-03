@@ -53,7 +53,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DatabaseSeeder.Catalogue.Cl
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DatabaseSeeder.Catalogue.Contracts", "ItemSeeder\Seeders\ItemSeeder\Catalogue\Assemblies\Contracts\DatabaseSeeder.Catalogue.Contracts.csproj", "{D9285161-DA22-5978-860F-26B2CF06FA23}"
 	ProjectSection(ProjectDependencies) = postProject
-		{E64898C6-FC6E-434B-BFF5-6A5756154FC2} = {E64898C6-FC6E-434B-BFF5-6A5756154FC2}
+		{7496019E-F253-40A0-A388-08E4A48E143E} = {7496019E-F253-40A0-A388-08E4A48E143E}
 	EndProjectSection
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DatabaseSeeder.Catalogue.DomainContracts", "ItemSeeder\Seeders\ItemSeeder\Catalogue\Assemblies\DomainContracts\DatabaseSeeder.Catalogue.DomainContracts.csproj", "{81EBE17F-AC54-5FC4-BC40-A6D102298603}"
@@ -518,6 +518,11 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Batch0021", "MigrationModel
 		{7C041FC7-32DF-471E-88A9-30AD304D2400} = {7C041FC7-32DF-471E-88A9-30AD304D2400}
 	EndProjectSection
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Batch0022", "MigrationModels\Batch0022\Batch0022.csproj", "{7496019E-F253-40A0-A388-08E4A48E143E}"
+	ProjectSection(ProjectDependencies) = postProject
+		{E64898C6-FC6E-434B-BFF5-6A5756154FC2} = {E64898C6-FC6E-434B-BFF5-6A5756154FC2}
+	EndProjectSection
+EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MudSharpCore", "MudSharpCore\MudSharpCore.csproj", "{9C705585-68F4-478E-AA12-EE8AE5D6AC3A}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MudsharpDatabaseLibrary", "MudsharpDatabaseLibrary\MudsharpDatabaseLibrary.csproj", "{2DD7C1C9-1632-486C-814C-0AFFA285DA0A}"
@@ -966,6 +971,10 @@ Global
 		{E64898C6-FC6E-434B-BFF5-6A5756154FC2}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{E64898C6-FC6E-434B-BFF5-6A5756154FC2}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{E64898C6-FC6E-434B-BFF5-6A5756154FC2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7496019E-F253-40A0-A388-08E4A48E143E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7496019E-F253-40A0-A388-08E4A48E143E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7496019E-F253-40A0-A388-08E4A48E143E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7496019E-F253-40A0-A388-08E4A48E143E}.Release|Any CPU.Build.0 = Release|Any CPU
 		{9C705585-68F4-478E-AA12-EE8AE5D6AC3A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{9C705585-68F4-478E-AA12-EE8AE5D6AC3A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9C705585-68F4-478E-AA12-EE8AE5D6AC3A}.Release|Any CPU.ActiveCfg = Release|Any CPU

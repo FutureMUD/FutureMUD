@@ -1,4 +1,4 @@
-﻿using MudSharp.Database;
+using MudSharp.Database;
 using MudSharp.Framework.Save;
 using System.Numerics;
 
@@ -6,15 +6,20 @@ namespace MudSharp.RPG.ScriptedEvents
 {
     internal class ScriptedEventMultipleChoiceQuestion : SaveableItem, IScriptedEventMultipleChoiceQuestion
     {
-        public ScriptedEventMultipleChoiceQuestion(Models.ScriptedEventMultipleChoiceQuestion question, IFuturemud gameworld)
+        private readonly IScriptedEvent _owner;
+
+        public ScriptedEventMultipleChoiceQuestion(Models.ScriptedEventMultipleChoiceQuestion question, IFuturemud gameworld, IScriptedEvent owner)
         {
+            _owner = owner;
             Gameworld = gameworld;
             _id = question.Id;
             _name = "Question";
             Question = question.Question;
-            foreach (Models.ScriptedEventMultipleChoiceQuestionAnswer dbanswer in question.Answers)
+            DisplayOrder = question.DisplayOrder;
+            ConsequenceState = question.ConsequenceState;
+            foreach (Models.ScriptedEventMultipleChoiceQuestionAnswer dbanswer in question.Answers.OrderBy(x => x.Id))
             {
-                ScriptedEventMultipleChoiceQuestionAnswer answer = new(dbanswer, gameworld);
+                ScriptedEventMultipleChoiceQuestionAnswer answer = new(dbanswer, gameworld, () => CanEditStructure);
                 _answers.Add(answer);
                 if (question.ChosenAnswerId == answer.Id)
                 {
@@ -23,16 +28,19 @@ namespace MudSharp.RPG.ScriptedEvents
             }
         }
 
-        public ScriptedEventMultipleChoiceQuestion(IScriptedEvent scriptedEvent, string question)
+        public ScriptedEventMultipleChoiceQuestion(IScriptedEvent scriptedEvent, string question, int displayOrder = 0)
         {
+            _owner = scriptedEvent;
             Gameworld = scriptedEvent.Gameworld;
             _name = "Question";
             Question = question;
+            DisplayOrder = displayOrder;
             using (new FMDB())
             {
                 Models.ScriptedEventMultipleChoiceQuestion dbitem = new()
                 {
                     Question = question,
+                    DisplayOrder = displayOrder,
                     ScriptedEventId = scriptedEvent.Id,
                 };
                 FMDB.Context.ScriptedEventMultipleChoiceQuestions.Add(dbitem);
@@ -43,6 +51,11 @@ namespace MudSharp.RPG.ScriptedEvents
 
         public void Delete()
         {
+            if (!CanEditStructure)
+            {
+                throw new InvalidOperationException("A scripted event question cannot be deleted after the character has answered any part of it.");
+            }
+
             Gameworld.SaveManager.Abort(this);
             if (_id != 0)
             {
@@ -60,7 +73,31 @@ namespace MudSharp.RPG.ScriptedEvents
         }
 
         public string Question { get; private set; }
+        public bool CanEditStructure => _owner.CanEditStructure;
+        public int DisplayOrder { get; private set; }
+        public bool IsAnswered => ChosenAnswer is not null;
         public IScriptedEventMultipleChoiceQuestionAnswer ChosenAnswer { get; private set; }
+        public int ConsequenceState { get; private set; }
+
+        public void MarkConsequencePending()
+        {
+            ConsequenceState = 1;
+            Changed = true;
+        }
+
+        public void MarkConsequenceCompleted()
+        {
+            ConsequenceState = 2;
+            Changed = true;
+        }
+
+        public void MarkConsequenceUncertain()
+        {
+            // Pending and uncertain share the durable state. Neither state is replayed automatically.
+            ConsequenceState = 1;
+            Changed = true;
+        }
+
         private readonly List<IScriptedEventMultipleChoiceQuestionAnswer> _answers = new();
         public IEnumerable<IScriptedEventMultipleChoiceQuestionAnswer> Answers => _answers;
 
@@ -70,8 +107,25 @@ namespace MudSharp.RPG.ScriptedEvents
             Changed = true;
         }
 
+        public void SetDisplayOrder(int order)
+        {
+            if (!CanEditStructure || DisplayOrder == order)
+            {
+                return;
+            }
+
+            DisplayOrder = order;
+            Changed = true;
+        }
+
         public bool BuildingCommand(ICharacter actor, StringStack command)
         {
+            if (!CanEditStructure)
+            {
+                actor.OutputHandler.Send("This event's questions are locked while it is ready, finished, or already answered.");
+                return false;
+            }
+
             switch (command.PopForSwitch())
             {
                 case "question":
@@ -116,7 +170,7 @@ namespace MudSharp.RPG.ScriptedEvents
 
             if (command.IsFinished)
             {
-                _answers.ElementAt(index - 1).Show(actor);
+                actor.OutputHandler.Send(_answers.ElementAt(index - 1).Show(actor));
                 return true;
             }
             _answers.ElementAt(index - 1).BuildingCommand(actor, command);
@@ -157,6 +211,12 @@ namespace MudSharp.RPG.ScriptedEvents
         private void AddAnswerPost(IEnumerable<string> text, IOutputHandler handler, object[] args)
         {
             ICharacter actor = (ICharacter)args[0];
+            if (!CanEditStructure)
+            {
+                handler.Send("This event's answers became locked before the editor was submitted.");
+                return;
+            }
+
             string before = text.First();
             string after = text.Last();
             ScriptedEventMultipleChoiceQuestionAnswer newAnswer = new(before, after, this);
@@ -183,6 +243,12 @@ namespace MudSharp.RPG.ScriptedEvents
 
         private void QuestionPost(string text, IOutputHandler handler, object[] arg3)
         {
+            if (!CanEditStructure)
+            {
+                handler.Send("This event's questions became locked before the editor was submitted.");
+                return;
+            }
+
             Question = text;
             Changed = true;
             handler.Send("You change the question text.");
@@ -192,6 +258,7 @@ namespace MudSharp.RPG.ScriptedEvents
         {
             StringBuilder sb = new();
             sb.AppendLine($"Question #{Id.ToString("N0", actor)}".GetLineWithTitle(actor, Telnet.Blue, Telnet.BoldWhite));
+            sb.AppendLine($"Sequence position: {DisplayOrder.ToString("N0", actor).ColourValue()}");
             sb.AppendLine();
             sb.AppendLine("Question:");
             sb.AppendLine();
@@ -220,7 +287,9 @@ namespace MudSharp.RPG.ScriptedEvents
         {
             Models.ScriptedEventMultipleChoiceQuestion dbitem = FMDB.Context.ScriptedEventMultipleChoiceQuestions.Find(Id);
             dbitem.Question = Question;
+            dbitem.DisplayOrder = DisplayOrder;
             dbitem.ChosenAnswerId = ChosenAnswer?.Id;
+            dbitem.ConsequenceState = ConsequenceState;
             Changed = false;
         }
 

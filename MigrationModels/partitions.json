@@ -296,6 +296,8 @@
     "20261117030326_PersistEmploymentTaskApprovals.Designer.cs": "Batch0021",
     "20261118024538_PersistNativeItemDeletionCheckpoint.Designer.cs": "Batch0021",
     "20261119035119_RecordManualSentenceMinimumOverride.Designer.cs": "Batch0021",
-    "20261125040236_AddDiscordEconomyRiskDigest.Designer.cs": "Batch0021"
+    "20261125040236_AddDiscordEconomyRiskDigest.Designer.cs": "Batch0021",
+    "20261203004552_ScriptedEventParticipationAndQuestionnaires.Designer.cs": "Batch0022",
+    "20261203015257_ScriptedEventChargenAssignment.Designer.cs": "Batch0022"
   }
 }

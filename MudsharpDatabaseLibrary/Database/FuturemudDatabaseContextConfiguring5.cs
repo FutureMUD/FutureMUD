@@ -24,7 +24,11 @@ namespace MudSharp.Database
                 entity.Property(e => e.IsReady).HasColumnType("bit(1)");
                 entity.Property(e => e.IsFinished).HasColumnType("bit(1)");
                 entity.Property(e => e.IsTemplate).HasColumnType("bit(1)");
+                entity.Property(e => e.AssignOnChargen).HasColumnType("bit(1)").HasDefaultValue(false);
                 entity.Property(e => e.EarliestDate).HasColumnType("datetime");
+                entity.Property(e => e.AudienceRoomStartUtc).HasColumnType("datetime(6)");
+                entity.Property(e => e.AudienceRoomEndUtc).HasColumnType("datetime(6)");
+                entity.HasIndex(e => new { e.SourceTemplateId, e.CharacterId }).IsUnique();
 
                 entity.HasOne(d => d.Character)
                     .WithMany(p => p.ScriptedEvents)
@@ -49,6 +53,7 @@ namespace MudSharp.Database
                     .HasColumnType("mediumtext")
                     .HasCharSet("utf8")
                     .UseCollation("utf8_general_ci");
+                entity.Property(e => e.IsAnswered).HasColumnType("bit(1)");
 
                 entity.HasOne(d => d.ScriptedEvent)
                     .WithMany(p => p.FreeTextQuestions)
@@ -80,6 +85,7 @@ namespace MudSharp.Database
             modelBuilder.Entity<ScriptedEventMultipleChoiceQuestionAnswer>(entity =>
             {
                 entity.Property(e => e.Id).HasColumnType("bigint(20)");
+                entity.Property(e => e.EndsEvent).HasColumnType("bit(1)");
                 entity.Property(e => e.ScriptedEventMultipleChoiceQuestionId).HasColumnType("bigint(20)");
                 entity.Property(e => e.AnswerFilterProgId).HasColumnType("bigint(20)").IsRequired(false);
                 entity.Property(e => e.AfterChoiceProgId).HasColumnType("bigint(20)").IsRequired(false);

@@ -3,6 +3,7 @@ using MudSharp.Accounts;
 using MudSharp.Body;
 using MudSharp.Body.Traits;
 using MudSharp.Body.Traits.Subtypes;
+using MudSharp.Character;
 using MudSharp.Character.Name;
 using MudSharp.Combat;
 using MudSharp.Communication.Language;
@@ -16,6 +17,8 @@ using MudSharp.Form.Material;
 using MudSharp.FutureProg.Statements;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Prototypes;
+using MudSharp.Menus;
+using MudSharp.RPG.ScriptedEvents;
 using MudSharp.NPC;
 using MudSharp.Planes;
 using MudSharp.RPG.Checks;
@@ -2464,4 +2467,71 @@ The syntax is:
     }
 
     #endregion Clean SubCommands
+
+    [PlayerCommand("ScriptedEvents", "events")]
+    [HelpInfo("events", @"The #3events#0 command lists and opens scripted events assigned to your character. Events can also be opened from the character selection menu at login.
+
+The syntax is:
+
+	#3events#0 - lists events that are ready to answer
+	#3events <number>#0 - opens one ready event
+	#3events id <id>#0 - opens a ready event by ID
+
+Use #3back#0 to leave an event and return to your character. Your answers are saved as you go.", AutoHelp.HelpArg)]
+    protected static void ScriptedEvents(ICharacter actor, string command)
+    {
+        if (actor.CharacterController is not IPlayerController controller)
+        {
+            actor.OutputHandler.Send("You need an active player connection to open a scripted event.");
+            return;
+        }
+
+        long characterIdentity = CharacterInstanceIdentityComparer.IdentityId(actor);
+        List<IScriptedEvent> events = ScriptedEventAvailability
+            .DueForCharacter(actor.Gameworld, characterIdentity)
+            .OrderBy(x => x.EarliestDate)
+            .ThenBy(x => x.Id)
+            .ToList();
+        string argument = command.RemoveFirstWord().Trim();
+        if (string.IsNullOrEmpty(argument))
+        {
+            if (events.Count == 0)
+            {
+                actor.OutputHandler.Send("You have no scripted events ready to answer.");
+                return;
+            }
+
+            StringBuilder sb = new();
+            sb.AppendLine("Scripted events ready to answer:");
+            for (int i = 0; i < events.Count; i++)
+            {
+                sb.AppendLine($"{(i + 1).ToString("N0", actor)}. {events[i].Name.ColourName()} (#{events[i].Id.ToString("N0", actor)})");
+            }
+
+            sb.AppendLine("Use events <number> to open one.");
+            actor.OutputHandler.Send(sb.ToString());
+            return;
+        }
+
+        IScriptedEvent? selected = null;
+        if (argument.StartsWith("id ", StringComparison.OrdinalIgnoreCase) &&
+            long.TryParse(argument[3..].Trim(), out long id))
+        {
+            selected = events.FirstOrDefault(x => x.Id == id);
+        }
+        else if (int.TryParse(argument, out int index) && index > 0 && index <= events.Count)
+        {
+            selected = events[index - 1];
+        }
+
+        if (selected is null)
+        {
+            actor.OutputHandler.Send("There is no ready scripted event with that number or ID. Use events to list your ready events.");
+            return;
+        }
+
+        controller.SetContext(new ScriptedEventMenu(actor, selected, false,
+            returnToWorld: true, characterAlreadyInitialized: true, deferredEventIds: []));
+    }
+
 }

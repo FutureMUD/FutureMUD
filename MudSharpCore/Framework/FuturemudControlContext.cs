@@ -14,6 +14,10 @@ public sealed class FuturemudControlContext : IFuturemudControlContext
     private readonly List<IMonitorable> _observes = new();
     private IPlayerConnection _connection;
     private IControllable _context;
+    // Kept while the connected player is using an in-world editor or scripted event.
+    private ICharacter _presenceCharacter;
+
+    internal ICharacter ConnectedWorldCharacter => !Closing && _connection?.State == ConnectionState.Open ? _presenceCharacter : null;
 
     //static FuturemudControlContext() {
     //    BuildCommandsTree();
@@ -70,6 +74,7 @@ public sealed class FuturemudControlContext : IFuturemudControlContext
 
         _context.LoseControl(this);
         _context = _context.NextContext;
+        if (_context is LoggedInMenu or MainMenu) EndRoomPresence();
         _context.AssumeControl(this);
     }
 
@@ -101,6 +106,7 @@ public sealed class FuturemudControlContext : IFuturemudControlContext
 
     public void Close()
     {
+        EndRoomPresence();
         Account?.Register(default);
         _connection?.PrepareOutgoing();
         _connection?.SendOutgoing();
@@ -125,12 +131,13 @@ public sealed class FuturemudControlContext : IFuturemudControlContext
         RequestConnectionClose(_connection);
         _connection = null;
         Account?.Gameworld.SystemMessage($"Account {Account.Name.Proper()} has disconnected.", true);
-        ICharacter characterContext = _context as ICharacter;
+        ICharacter characterContext = _context as ICharacter ?? _presenceCharacter;
+        EndRoomPresence();
 		if (characterContext is not null) MudSharp.Economy.Shops.HaggleService.CancelPending(characterContext);
         if (characterContext is not null)
         {
             CharacterInstanceFocusService.TryReturnFocusToPrimary(characterContext, string.Empty, false);
-            characterContext = _context as ICharacter;
+            characterContext = _context as ICharacter ?? CharacterInstanceFocusService.GetLogoutIdentityActor(characterContext);
         }
 
         bool hasNoTimeOutEffect = characterContext?.CombinedEffectsOfType<INoTimeOutEffect>()
@@ -238,6 +245,7 @@ public sealed class FuturemudControlContext : IFuturemudControlContext
 
     public void Dispose()
     {
+        EndRoomPresence();
         Account = null;
         _context?.LoseControl(this);
         _context = null;
@@ -257,6 +265,7 @@ public sealed class FuturemudControlContext : IFuturemudControlContext
     {
         _context?.LoseControl(this);
         _context = context;
+        if (_context is LoggedInMenu or MainMenu) EndRoomPresence();
         _context?.AssumeControl(this);
     }
 
@@ -287,6 +296,24 @@ public sealed class FuturemudControlContext : IFuturemudControlContext
     public void UpdateControlFocus(ICharacter newFocus)
     {
         Actor = newFocus;
+        TrackWorldCharacter(newFocus);
+    }
+
+    internal void TrackWorldCharacter(ICharacter newFocus)
+    {
+        if (newFocus is null || _connection?.State != ConnectionState.Open || Closing ||
+            ReferenceEquals(newFocus, _presenceCharacter)) return;
+        EndRoomPresence();
+        if (!newFocus.IsPlayerCharacter || newFocus.IsGuest) return;
+        MudSharp.Character.CharacterRoomPresenceRecorder.Begin(newFocus);
+        _presenceCharacter = newFocus;
+    }
+
+    private void EndRoomPresence()
+    {
+        if (_presenceCharacter is null) return;
+        MudSharp.Character.CharacterRoomPresenceRecorder.End(_presenceCharacter);
+        _presenceCharacter = null;
     }
 
     public void CuePrompt()

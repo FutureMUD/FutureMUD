@@ -18,6 +18,12 @@ namespace MudSharp.Models
         public string Name { get; set; }
         public long? CharacterId { get; set; }
         public long? CharacterFilterProgId { get; set; }
+        public long? SourceTemplateId { get; set; }
+        public long? AudienceRoomId { get; set; }
+        public DateTime? AudienceRoomStartUtc { get; set; }
+        public DateTime? AudienceRoomEndUtc { get; set; }
+        public int AudienceAttendanceMode { get; set; }
+        public bool AssignOnChargen { get; set; }
         public bool IsReady { get; set; }
         public DateTime EarliestDate { get; set; }
         public bool IsFinished { get; set; }
@@ -35,6 +41,8 @@ namespace MudSharp.Models
         public long ScriptedEventId { get; set; }
         public string Question { get; set; }
         public string Answer { get; set; }
+        public int DisplayOrder { get; set; }
+        public bool IsAnswered { get; set; }
         public virtual ScriptedEvent ScriptedEvent { get; set; }
     }
 
@@ -49,6 +57,8 @@ namespace MudSharp.Models
         public long ScriptedEventId { get; set; }
         public string Question { get; set; }
         public long? ChosenAnswerId { get; set; }
+        public int DisplayOrder { get; set; }
+        public int ConsequenceState { get; set; }
 
         public virtual ScriptedEvent ScriptedEvent { get; set; }
         public virtual ScriptedEventMultipleChoiceQuestionAnswer ChosenAnswer { get; set; }
@@ -63,6 +73,9 @@ namespace MudSharp.Models
         public string DescriptionAfterChoice { get; set; }
         public long? AnswerFilterProgId { get; set; }
         public long? AfterChoiceProgId { get; set; }
+        public long? NextMultipleChoiceQuestionId { get; set; }
+        public long? NextFreeTextQuestionId { get; set; }
+        public bool EndsEvent { get; set; }
 
         public virtual ScriptedEventMultipleChoiceQuestion ScriptedEventMultipleChoiceQuestion { get; set; }
         public virtual FutureProg AnswerFilterProg { get; set; }

@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261125040236_AddDiscordEconomyRiskDigest";
+    public override string LastMigrationId => "20261203015257_ScriptedEventChargenAssignment";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -5877,6 +5877,60 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TraitDefinitionId");
 
                 b.ToTable("CharacterMagicSkillOpportunities");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.CharacterRoomPresence", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint(20)");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<long>("CharacterId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<long>("CharacterInstanceId")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTime>("EnteredUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<ulong>("ExitCertain")
+                    .HasColumnType("bit(1)");
+
+                b.Property<DateTime?>("ExitedUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<long>("RoomId")
+                    .HasColumnType("bigint(20)");
+
+                b.HasKey("Id")
+                    .HasName("PRIMARY");
+
+                b.HasIndex("ExitedUtc", "ExitCertain")
+                    .HasDatabaseName("IX_CharacterRoomPresences_Open");
+
+                b.HasIndex("RoomId", "EnteredUtc")
+                    .HasDatabaseName("IX_CharacterRoomPresences_RoomEntered");
+
+                b.HasIndex("CharacterId", "RoomId", "EnteredUtc")
+                    .HasDatabaseName("IX_CharacterRoomPresences_CharacterRoomEntered");
+
+                b.ToTable("CharacterRoomPresences");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.CharacterRoomPresenceCoverage", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("TrackingFromUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.HasKey("Id");
+
+                b.ToTable("CharacterRoomPresenceCoverage");
             });
 
         modelBuilder.Entity("MudSharp.Models.CharacterSignedLanguageVariety", b =>
@@ -22197,6 +22251,23 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
 
+                b.Property<ulong>("AssignOnChargen")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit(1)")
+                    .HasDefaultValue(0ul);
+
+                b.Property<int>("AudienceAttendanceMode")
+                    .HasColumnType("int");
+
+                b.Property<DateTime?>("AudienceRoomEndUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<long?>("AudienceRoomId")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTime?>("AudienceRoomStartUtc")
+                    .HasColumnType("datetime(6)");
+
                 b.Property<long?>("CharacterFilterProgId")
                     .HasColumnType("bigint(20)");
 
@@ -22221,11 +22292,17 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 MySqlPropertyBuilderExtensions.HasCharSet(name, "utf8");
 
+                b.Property<long?>("SourceTemplateId")
+                    .HasColumnType("bigint");
+
                 b.HasKey("Id");
 
                 b.HasIndex("CharacterFilterProgId");
 
                 b.HasIndex("CharacterId");
+
+                b.HasIndex("SourceTemplateId", "CharacterId")
+                    .IsUnique();
 
                 b.ToTable("ScriptedEvents");
             });
@@ -22243,6 +22320,12 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .UseCollation("utf8_general_ci");
 
                 MySqlPropertyBuilderExtensions.HasCharSet(answer, "utf8");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("int");
+
+                b.Property<ulong>("IsAnswered")
+                    .HasColumnType("bit(1)");
 
                 var question = b.Property<string>("Question")
                     .HasColumnType("mediumtext")
@@ -22270,6 +22353,12 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.Property<long?>("ChosenAnswerId")
                     .HasColumnType("bigint(20)");
+
+                b.Property<int>("ConsequenceState")
+                    .HasColumnType("int");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("int");
 
                 var question = b.Property<string>("Question")
                     .HasColumnType("mediumtext")
@@ -22314,6 +22403,15 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .UseCollation("utf8_general_ci");
 
                 MySqlPropertyBuilderExtensions.HasCharSet(descriptionBeforeChoice, "utf8");
+
+                b.Property<ulong>("EndsEvent")
+                    .HasColumnType("bit(1)");
+
+                b.Property<long?>("NextFreeTextQuestionId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("NextMultipleChoiceQuestionId")
+                    .HasColumnType("bigint");
 
                 b.Property<long>("ScriptedEventMultipleChoiceQuestionId")
                     .HasColumnType("bigint(20)");

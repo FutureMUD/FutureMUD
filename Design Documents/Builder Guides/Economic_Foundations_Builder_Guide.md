@@ -255,7 +255,7 @@ An admin investigating a payment can start with either party. `economy search ch
 
 The search runs in the background. You can keep playing and the result arrives in your current session. Each account gets one search at a time. The world has two slots shared between the game and Discord. If both are busy, try again shortly. For a large investigation, start with a stable ID, one ledger and a short date range. Use the `before` cursor printed with a detail page to continue. A grouped report that reaches its limit tells you to narrow the filters.
 
-From a linked Discord Admin account, choose `/economy search` and enter `clan 7 ledger virtual by counterparty` in the `query` field. The reply is visible only to you. The prefix equivalent is `!economy search clan 7 ledger virtual by counterparty` with the bot's configured prefix. It delivers the results by direct message. The game's account permissions and the bot's guild and channel settings apply.
+From a linked Discord Admin account, choose `/economy search` and enter `clan 7 ledger virtual by counterparty` in the `query` field. The reply is visible only to you. The prefix equivalent is `!economy search clan 7 ledger virtual by counterparty` with the bot's configured prefix. The bot delivers the results by direct message. Anyone who can read the channel can see the prefix command you typed. The game's account permissions and the bot's guild and channel settings apply.
 
 Suppose a dockworker asks where her harbour wages went. Replace the example IDs with the worker and clan in your game.
 

@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202232741_TieredEconomicHistoryRetention";
+    public override string LastMigrationId => "20261202235819_AddEconomicHistoryIndexes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3028,6 +3028,15 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Property<long?>("CurrencyIdAtBooking")
                     .HasColumnType("bigint(20)");
 
+                b.Property<long?>("OwnerIdAtBooking")
+                    .HasColumnType("bigint(20)");
+
+                var ownerTypeAtBooking = b.Property<string>("OwnerTypeAtBooking")
+                    .HasColumnType("varchar(100)")
+                    .UseCollation("utf8_general_ci");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(ownerTypeAtBooking, "utf8");
+
                 b.Property<DateTime?>("RealDateTime")
                     .HasColumnType("datetime");
 
@@ -3055,6 +3064,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("RealDateTime", "Id")
                     .HasDatabaseName("IX_BankAccountTransactions_RealDateTime_Id");
+
+                b.HasIndex("OwnerTypeAtBooking", "OwnerIdAtBooking", "RealDateTime", "Id")
+                    .HasDatabaseName("IX_BankAccountTransactions_OwnerAtBooking_Time");
 
                 b.ToTable("BankAccountTransactions");
             });
@@ -9809,11 +9821,17 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasIndex("EconomicZoneId", "RealDateTime")
                     .HasDatabaseName("IX_EconomicActivityRecords_Zone_RealDateTime");
 
+                b.HasIndex("DestinationType", "DestinationId", "RealDateTime", "Id")
+                    .HasDatabaseName("IX_EconomicActivityRecords_Destination_Time");
+
                 b.HasIndex("MudCalendarId", "MudYear", "MudMonth", "MudDay")
                     .HasDatabaseName("IX_EconomicActivityRecords_MudDate");
 
                 b.HasIndex("ReferenceType", "ReferenceId", "RealDateTime", "Id")
                     .HasDatabaseName("IX_EconomicActivityRecords_Reference_Time");
+
+                b.HasIndex("SourceType", "SourceId", "RealDateTime", "Id")
+                    .HasDatabaseName("IX_EconomicActivityRecords_Source_Time");
 
                 b.ToTable("EconomicActivityRecords");
             });
@@ -23193,6 +23211,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasIndex("RealDateTime", "Id")
                     .HasDatabaseName("IX_ShopTransactionRecords_RealDateTime_Id");
 
+                b.HasIndex("ThirdPartyId", "RealDateTime", "Id")
+                    .HasDatabaseName("IX_ShopTransactionRecords_ThirdParty_Time");
+
                 b.ToTable("ShopTransactionRecords");
             });
 
@@ -27092,6 +27113,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("PRIMARY");
 
+                b.HasIndex("ActorId")
+                    .HasDatabaseName("IX_VirtualCashLedgerEntries_Actor");
+
                 b.HasIndex("CurrencyId")
                     .HasDatabaseName("FK_VirtualCashLedgerEntries_Currencies_idx");
 
@@ -27103,6 +27127,12 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("OwnerType", "OwnerId", "RealDateTime")
                     .HasDatabaseName("IX_VirtualCashLedgerEntries_Owner_Date");
+
+                b.HasIndex("CounterpartyType", "CounterpartyId", "RealDateTime", "Id")
+                    .HasDatabaseName("IX_VirtualCashLedgerEntries_Counterparty_Time");
+
+                b.HasIndex("ReferenceType", "ReferenceId", "RealDateTime", "Id")
+                    .HasDatabaseName("IX_VirtualCashLedgerEntries_Reference_Time");
 
                 b.ToTable("VirtualCashLedgerEntries");
             });

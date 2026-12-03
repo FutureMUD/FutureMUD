@@ -298,6 +298,7 @@
     "20261119035119_RecordManualSentenceMinimumOverride.Designer.cs": "Batch0021",
     "20261125040236_AddDiscordEconomyRiskDigest.Designer.cs": "Batch0021",
     "20261201121105_EconomicSettlementRecords.Designer.cs": "Batch0022",
-    "20261202232741_TieredEconomicHistoryRetention.Designer.cs": "Batch0022"
+    "20261202232741_TieredEconomicHistoryRetention.Designer.cs": "Batch0022",
+    "20261202235819_AddEconomicHistoryIndexes.Designer.cs": "Batch0022"
   }
 }

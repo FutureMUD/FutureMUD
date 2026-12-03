@@ -8,6 +8,8 @@ public partial class FuturemudDatabaseContext
 	{
 		modelBuilder.Entity<Models.BankAccountTransaction>(entity =>
 		{
+			entity.HasIndex(x => new { x.OwnerTypeAtBooking, x.OwnerIdAtBooking, x.RealDateTime, x.Id })
+				.HasDatabaseName("IX_BankAccountTransactions_OwnerAtBooking_Time");
 			entity.Property(x => x.RealDateTime).HasColumnType("datetime");
 			entity.Property(x => x.CurrencyIdAtBooking).HasColumnType("bigint(20)");
 			entity.HasIndex(x => new { x.RealDateTime, x.Id })
@@ -16,12 +18,20 @@ public partial class FuturemudDatabaseContext
 
 		modelBuilder.Entity<Models.ShopTransactionRecord>(entity =>
 		{
+			entity.HasIndex(x => new { x.ThirdPartyId, x.RealDateTime, x.Id })
+				.HasDatabaseName("IX_ShopTransactionRecords_ThirdParty_Time");
 			entity.HasIndex(x => new { x.RealDateTime, x.Id })
 				.HasDatabaseName("IX_ShopTransactionRecords_RealDateTime_Id");
 		});
 
 		modelBuilder.Entity<Models.VirtualCashLedgerEntry>(entity =>
 		{
+			entity.HasIndex(x => x.ActorId)
+				.HasDatabaseName("IX_VirtualCashLedgerEntries_Actor");
+			entity.HasIndex(x => new { x.CounterpartyType, x.CounterpartyId, x.RealDateTime, x.Id })
+				.HasDatabaseName("IX_VirtualCashLedgerEntries_Counterparty_Time");
+			entity.HasIndex(x => new { x.ReferenceType, x.ReferenceId, x.RealDateTime, x.Id })
+				.HasDatabaseName("IX_VirtualCashLedgerEntries_Reference_Time");
 			entity.HasIndex(x => new { x.RealDateTime, x.Id })
 				.HasDatabaseName("IX_VirtualCashLedgerEntries_RealDateTime_Id");
 		});

@@ -40,6 +40,7 @@ public sealed partial class EconomyAnalyticsService
 
 	public EconomicSearchReport SearchTransactions(EconomicSearchRequest request)
 	{
+		ValidateSearch(request, false);
 		using var scope = new FMDB();
 		return SearchTransactions(FMDB.Context, request);
 	}

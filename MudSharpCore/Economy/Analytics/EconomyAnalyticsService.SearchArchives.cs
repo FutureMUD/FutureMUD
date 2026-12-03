@@ -12,6 +12,7 @@ public sealed partial class EconomyAnalyticsService
 	/// <summary>Shows the retained contribution only. Calendar and fiscal dimensions can split one journal day.</summary>
 	public EconomicSearchArchiveReport SearchTransactionArchives(EconomicSearchRequest request)
 	{
+		ValidateSearch(request, true);
 		using var scope = new FMDB();
 		return SearchTransactionArchives(FMDB.Context, request);
 	}

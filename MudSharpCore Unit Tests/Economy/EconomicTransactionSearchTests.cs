@@ -172,5 +172,12 @@ public class EconomicTransactionSearchTests
 		Assert.AreEqual(4L, service.SearchTransactionArchives(range with { Subject = clan }).Rows.Single().Count);
 		Assert.AreEqual(0, service.SearchTransactionArchives(range with { Subject = clan, FromUtc = Start.AddDays(1) }).Rows.Count);
 		Assert.AreEqual(0, service.SearchTransactionArchives(range).Rows.Count);
+
+		// The cursor identifies a position even if maintenance removes the last receipt on page one.
+		Assert.AreEqual(EconomicSearchLedger.Journal, cursor!.Ledger);
+		db.Remove(db.EconomicActivityRecords.Find(cursor.Id)!);
+		db.SaveChanges();
+		CollectionAssert.AreEqual(next.Receipts.Select(x => (x.Ledger, x.Id)).ToList(),
+			service.SearchTransactions(range with { Before = cursor }).Receipts.Select(x => (x.Ledger, x.Id)).ToList());
 	}
 }

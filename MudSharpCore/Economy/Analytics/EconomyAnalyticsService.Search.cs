@@ -47,31 +47,21 @@ public sealed partial class EconomyAnalyticsService
 	internal static T RunIsolatedSearch<T>(Func<FuturemudDatabaseContext, T> work)
 	{
 		ArgumentNullException.ThrowIfNull(work);
-		var connection = new MySqlConnectionStringBuilder(FMDB.ConnectionString)
+		var settings = new MySqlConnectionStringBuilder(FMDB.ConnectionString)
 		{
 			ConnectionTimeout = 3,
 			DefaultCommandTimeout = 5
 		};
-		var optionsBuilder = new DbContextOptionsBuilder<FuturemudDatabaseContext>()
-			.UseLazyLoadingProxies()
-			.UseMySql(connection.ConnectionString, DetectSearchServerVersion(connection.ConnectionString));
-		if (FMDB.ConnectionValidator is { } validate)
-			optionsBuilder.AddInterceptors(new FMDB.ValidatedConnectionInterceptor((boundary, dbConnection) =>
-				validate($"economic-search-{boundary}", dbConnection)));
-		var options = optionsBuilder.Options;
-		using var db = new FuturemudDatabaseContext(options) { ConnectionString = connection.ConnectionString };
-		db.Database.SetCommandTimeout(IsolatedSearchCommandTimeout);
-		FMDB.ConnectionValidator?.Invoke("economic-search-context", db.Database.GetDbConnection());
-		return work(db);
-	}
-
-	private static ServerVersion DetectSearchServerVersion(string connectionString)
-	{
-		using var connection = new MySqlConnection(connectionString);
-		FMDB.ConnectionValidator?.Invoke("economic-search-before-autodetect", connection);
+		using var connection = new MySqlConnection(settings.ConnectionString);
+		FMDB.ConnectionValidator?.Invoke("economic-search-before-open", connection);
 		connection.Open();
-		FMDB.ConnectionValidator?.Invoke("economic-search-autodetect-opened", connection);
-		return ServerVersion.AutoDetect(connection);
+		FMDB.ConnectionValidator?.Invoke("economic-search-opened", connection);
+		var options = new DbContextOptionsBuilder<FuturemudDatabaseContext>()
+			.UseLazyLoadingProxies()
+			.UseMySql(connection, ServerVersion.AutoDetect(connection)).Options;
+		using var db = new FuturemudDatabaseContext(options);
+		db.Database.SetCommandTimeout(IsolatedSearchCommandTimeout);
+		return work(db);
 	}
 
 	internal static EconomicSearchReport SearchTransactions(FuturemudDatabaseContext db, EconomicSearchRequest request)

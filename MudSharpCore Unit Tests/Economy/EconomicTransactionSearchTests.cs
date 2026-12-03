@@ -2,6 +2,7 @@
 
 using System;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using MudSharp.Framework.Scheduling;
 using MudSharp.Accounts;
@@ -17,6 +18,7 @@ using MudSharp.Economy.Analytics;
 using MudSharp.Economy.Currency;
 using MudSharp.Framework;
 using MudSharp.Models;
+using MudSharp.PerceptionEngine;
 using MySqlConnector;
 
 namespace MudSharp_Unit_Tests.Economy;
@@ -218,7 +220,17 @@ public class EconomicTransactionSearchTests
 				return Convert.ToInt32(waiting.ExecuteScalar()) > 0;
 			}, TimeSpan.FromSeconds(8)), "The search should reach the locked table on a private connection.");
 			Assert.IsFalse(received);
-			StringAssert.Contains(EconomyModule.SubmitRemoteEconomicSearch(world.Object, 42, "character 42", (_, _) => { })!, "already running");
+			// The same account cannot bypass admission by changing from Discord to its in-game character.
+			var actor = new Mock<ICharacter>();
+			var controller = new Mock<IPlayerController> { DefaultValue = DefaultValue.Mock };
+			controller.SetupGet(x => x.Account.Id).Returns(42);
+			var outputHandler = new Mock<IOutputHandler>();
+			actor.SetupGet(x => x.CharacterController).Returns(controller.Object);
+			actor.SetupGet(x => x.Gameworld).Returns(world.Object);
+			actor.SetupGet(x => x.OutputHandler).Returns(outputHandler.Object);
+			typeof(EconomyModule).GetMethod("EconomyAnalytics", BindingFlags.Static | BindingFlags.NonPublic)!
+				.Invoke(null, [actor.Object, "economy search character 42"]);
+			outputHandler.Verify(x => x.Send(It.Is<string>(text => text.Contains("already running")), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once);
 		}
 		finally
 		{
@@ -258,6 +270,7 @@ public class EconomicTransactionSearchTests
 
 	private static void Exercise(FuturemudDatabaseContext db)
 	{
+		var service = new EconomyAnalyticsService(Mock.Of<IFuturemud>());
 		var person = new EconomicSearchSubject("Character", 7);
 		var clan = new EconomicSearchSubject("Clan", 7);
 		var prog = new EconomicSearchSubject("FutureProg", 49);
@@ -295,12 +308,12 @@ public class EconomicTransactionSearchTests
 				OwnerType = "Clan", OwnerId = 7, CurrencyId = 2, TransactionCount = 4, Credits = 10M, Debits = 3M });
 		db.SaveChanges();
 
-		var page = EconomyAnalyticsService.SearchTransactions(db, range);
+		var page = service.SearchTransactions(range);
 		Assert.AreEqual(50, page.Receipts.Count);
 		Assert.IsNotNull(page.Next);
 		Assert.IsTrue(EconomicSearchCursor.TryParse(page.Next.ToString(), out var cursor));
 		Assert.AreEqual(page.Next, cursor);
-		var next = EconomyAnalyticsService.SearchTransactions(db, range with { Before = cursor });
+		var next = service.SearchTransactions(range with { Before = cursor });
 		Assert.IsNull(next.Next);
 		var rows = page.Receipts.Concat(next.Receipts).ToList();
 		Assert.AreEqual(55, rows.Count);
@@ -309,35 +322,35 @@ public class EconomicTransactionSearchTests
 		StringAssert.Contains(wallet.Parties, "actor Character #7");
 		StringAssert.Contains(wallet.Parties, "counterparty Character #7");
 		Assert.AreEqual(5M, wallet.Amount);
-		var wageSearch = EconomyAnalyticsService.SearchTransactions(db, range with { Ledger = EconomicSearchLedger.Journal, Activity = "wage", Group = EconomicSearchGroup.Day });
+		var wageSearch = service.SearchTransactions(range with { Ledger = EconomicSearchLedger.Journal, Activity = "wage", Group = EconomicSearchGroup.Day });
 		Assert.AreEqual(51L, wageSearch.Totals.Single().Count);
-		Assert.AreEqual(1, EconomyAnalyticsService.SearchTransactions(db, range with { Ledger = EconomicSearchLedger.Virtual, Activity = "Supplier" }).Receipts.Count);
-		var paired = EconomyAnalyticsService.SearchTransactions(db, range with { With = prog });
+		Assert.AreEqual(1, service.SearchTransactions(range with { Ledger = EconomicSearchLedger.Virtual, Activity = "Supplier" }).Receipts.Count);
+		var paired = service.SearchTransactions(range with { With = prog });
 		Assert.AreEqual(EconomicSearchLedger.Virtual, paired.Receipts.Single().Ledger);
-		Assert.AreEqual(0, EconomyAnalyticsService.SearchTransactions(db, range with { Subject = new("Account", 7) }).Receipts.Count);
-		Assert.AreEqual(2, EconomyAnalyticsService.SearchTransactions(db, range with { Subject = new("BankAccount", 18) }).Receipts.Count);
-		var shop = EconomyAnalyticsService.SearchTransactions(db, range with { CurrencyId = 2, Minimum = 11M, Maximum = 12M });
+		Assert.AreEqual(0, service.SearchTransactions(range with { Subject = new("Account", 7) }).Receipts.Count);
+		Assert.AreEqual(2, service.SearchTransactions(range with { Subject = new("BankAccount", 18) }).Receipts.Count);
+		var shop = service.SearchTransactions(range with { CurrencyId = 2, Minimum = 11M, Maximum = 12M });
 		Assert.AreEqual((EconomicSearchLedger.Shop, 12M, 2M), (shop.Receipts.Single().Ledger, shop.Receipts[0].Amount, shop.Receipts[0].Tax));
 		foreach (var group in Enum.GetValues<EconomicSearchGroup>())
 		{
-			var totals = EconomyAnalyticsService.SearchTransactions(db, range with { Group = group }).Totals;
+			var totals = service.SearchTransactions(range with { Group = group }).Totals;
 			var wages = totals.Single(x => x.Ledger == EconomicSearchLedger.Journal && x.CurrencyId == 2);
 			Assert.AreEqual((51L, 510M), (wages.Count, wages.Amount));
 			if (group == EconomicSearchGroup.Counterparty) Assert.AreEqual("Clan #7", wages.Activity);
 			Assert.AreEqual(55L, totals.Sum(x => x.Count));
 			Assert.AreEqual(2M, totals.Sum(x => x.Tax));
 		}
-		var old = EconomyAnalyticsService.SearchTransactionArchives(db, range with { Subject = prog }).Rows.Single();
+		var old = service.SearchTransactionArchives(range with { Subject = prog }).Rows.Single();
 		Assert.AreEqual((5L, 18M, 4M), (old.Count, old.Inflow, old.Outflow));
-		Assert.AreEqual(4L, EconomyAnalyticsService.SearchTransactionArchives(db, range with { Subject = clan }).Rows.Single().Count);
-		Assert.AreEqual(0, EconomyAnalyticsService.SearchTransactionArchives(db, range with { Subject = clan, FromUtc = Start.AddDays(1) }).Rows.Count);
-		Assert.AreEqual(0, EconomyAnalyticsService.SearchTransactionArchives(db, range).Rows.Count);
+		Assert.AreEqual(4L, service.SearchTransactionArchives(range with { Subject = clan }).Rows.Single().Count);
+		Assert.AreEqual(0, service.SearchTransactionArchives(range with { Subject = clan, FromUtc = Start.AddDays(1) }).Rows.Count);
+		Assert.AreEqual(0, service.SearchTransactionArchives(range).Rows.Count);
 
 		// The cursor identifies a position even if maintenance removes the last receipt on page one.
 		Assert.AreEqual(EconomicSearchLedger.Journal, cursor!.Ledger);
 		db.Remove(db.EconomicActivityRecords.Find(cursor.Id)!);
 		db.SaveChanges();
 		CollectionAssert.AreEqual(next.Receipts.Select(x => (x.Ledger, x.Id)).ToList(),
-			EconomyAnalyticsService.SearchTransactions(db, range with { Before = cursor }).Receipts.Select(x => (x.Ledger, x.Id)).ToList());
+			service.SearchTransactions(range with { Before = cursor }).Receipts.Select(x => (x.Ledger, x.Id)).ToList());
 	}
 }

@@ -39,7 +39,7 @@ internal partial class EconomyModule
 				SendDetailedReport(actor, result.Detail!, request.FromUtc, request.ToUtc, request.Subject, request.With, request.Group);
 			}
 		});
-		actor.Send(error ?? "Searching economic records. You can keep playing while the report is prepared.");
+		actor.OutputHandler.Send(error ?? "Searching economic records. You can keep playing while the report is prepared.");
 	}
 
 	internal static bool CanDeliverSearch(ICharacter actor, IPlayerController controller, IAccount account) =>

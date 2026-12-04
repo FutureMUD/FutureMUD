@@ -46,6 +46,13 @@ public enum RuntimeSchedulerKind
 	Effect
 }
 
+public enum RuntimeProgCallback
+{
+	ScriptedEventAudience,
+	ScriptedEventAnswerFilter,
+	ScriptedEventConsequence
+}
+
 /// <summary>
 /// Collects opt-in, bounded runtime performance statistics for a gameworld.
 /// </summary>
@@ -58,8 +65,10 @@ public interface IRuntimePerformanceMonitor
 	void RecordLoopPhase(RuntimeLoopPhase phase, long elapsedStopwatchTicks, long allocatedBytes);
 	void RecordLoopIteration(long elapsedStopwatchTicks, long allocatedBytes, bool overrun);
 	void RecordSchedulerCheck(RuntimeSchedulerKind kind, int queueLength, int fired, int overdue,
-		long elapsedStopwatchTicks);
+		long elapsedStopwatchTicks, bool deferredDueWork = false);
 	void RecordHeartbeatCallback(string cadence, Delegate callback, long elapsedStopwatchTicks);
+	void RecordProgCallback(RuntimeProgCallback kind, long progId, long elapsedStopwatchTicks, bool succeeded,
+		bool budgetExceeded);
 	void AppendReport(StringBuilder sb, IFormatProvider formatProvider);
 }
 

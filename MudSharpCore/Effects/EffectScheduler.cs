@@ -90,9 +90,12 @@ public partial class EffectScheduler : IScheduler, IHaveFuturemud, IEffectSchedu
 	public void CheckSchedules()
 	{
 		var started = Stopwatch.GetTimestamp();
+		var workStarted = _timeProvider.GetTimestamp();
 		var fired = 0;
 		var overdue = 0;
-		while (_schedules.TryPeek(out var next) && UtcNow >= next.TriggerUtc)
+		while (fired < Scheduler.MaximumSchedulesPerCheck && _schedules.TryPeek(out var next) &&
+		       UtcNow >= next.TriggerUtc &&
+		       (fired == 0 || _timeProvider.GetElapsedTime(workStarted) < Scheduler.MaximumWallTimePerCheck))
 		{
 			_schedules.TryDequeue(out var entry);
 			var schedule = entry.Schedule;
@@ -136,7 +139,7 @@ public partial class EffectScheduler : IScheduler, IHaveFuturemud, IEffectSchedu
 			_schedules.Count,
 			fired,
 			overdue,
-			Stopwatch.GetTimestamp() - started);
+			Stopwatch.GetTimestamp() - started, NextTriggerUtc <= UtcNow);
 	}
 
 	/// <summary>

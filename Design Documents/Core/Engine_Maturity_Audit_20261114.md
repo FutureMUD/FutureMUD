@@ -356,6 +356,8 @@ The dated queue below records the actual evidence. Its strongest review concerns
 
 **Current status, 16 November 2026:** **Open operational qualification.** Execution budgets, authored-world profiling and interruption/failure scenarios remain to be designed and exercised.
 
+**3 December 2026 follow-up.** The [world callback execution and recovery contract](World_Callback_Execution.md) defines the dispatch budget, the cooperative limits for scripted-event progs, and what operators can retry after a failure. It records the scripted-event workload and the remaining synchronous regions.
+
 **Classification: confirmed architecture, workload-dependent risk.**
 
 [`Scheduler.CheckSchedules`](../../MudSharpCore/Framework/Scheduling/Scheduler.cs#L78) bounds callback count, not individual callback time, and rethrows callback exceptions. Main-loop saves, clocks, effects and storyteller tools execute within the world loop. [`ForLoop` compilation](../../MudSharpCore/FutureProg/Statements/ForLoop.cs#L111) leaves standard FutureProg repetition uncapped by its optional iteration limit; other compilation contexts use 10,000. While loops and recursion have their own guards. There is no evidence here of a common elapsed-time budget that preempts arbitrary synchronous work.

@@ -3,7 +3,9 @@ using MudSharp.Database;
 using MudSharp.Effects.Concrete;
 using MudSharp.Framework.Save;
 using MudSharp.Character;
+using MudSharp.Framework.Diagnostics;
 using MudSharp.Framework.Scheduling;
+using MudSharp.FutureProg;
 using MudSharp.PerceptionEngine.Handlers;
 using Microsoft.EntityFrameworkCore;
 using MudSharp.Menus;
@@ -308,91 +310,102 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
         return true;
     }
 
-    public IReadOnlyList<(long CharacterId, string Name, bool Eligible, string Reason)> PreviewRecipients()
+    public IReadOnlyList<(long CharacterId, string Name, bool Eligible, string Reason)> PreviewRecipients() =>
+        EnumerateRecipientPreviews(null).ToList();
+
+    private IEnumerable<(long CharacterId, string Name, bool Eligible, string Reason)> EnumerateRecipientPreviews(
+        IReadOnlySet<long>? approved)
     {
         if (!IsTemplate)
         {
-            return [];
+            yield break;
         }
 
-		List<(long Id, string Name)> candidates;
+		var approvedIds = approved?.ToArray();
+		long upperId;
 		using (new FMDB())
 		{
-			candidates = FMDB.Context.Characters
-				.Where(x => !x.IsArchived && !x.NpcsCharacter.Any() && x.Guest == null &&
-					(x.Status == (int)CharacterStatus.Active || x.Status == (int)CharacterStatus.Retired))
-				.OrderBy(x => x.Id)
-				.Select(x => new { x.Id, x.Name })
-				.ToList()
-				.Select(x => (x.Id, x.Name))
-				.ToList();
+			upperId = FMDB.Context.Characters.Max(x => (long?)x.Id) ?? 0;
 		}
 
-		HashSet<long> assignedIds;
-		using (new FMDB())
+		long lastId = 0;
+		while (lastId < upperId)
 		{
-			assignedIds = FMDB.Context.ScriptedEvents
-				.Where(x => x.SourceTemplateId == Id && x.CharacterId != null)
-				.Select(x => x.CharacterId!.Value)
-				.ToHashSet();
+			List<(long Id, string Name)> candidates;
+			HashSet<long> assignedIds;
+			using (new FMDB())
+			{
+				var query = FMDB.Context.Characters.Where(x => x.Id > lastId && x.Id <= upperId &&
+					!x.IsArchived && !x.NpcsCharacter.Any() && x.Guest == null &&
+					(x.Status == (int)CharacterStatus.Active || x.Status == (int)CharacterStatus.Retired));
+				if (approvedIds is not null)
+				{
+					query = query.Where(x => approvedIds.Contains(x.Id));
+				}
+
+				candidates = query.OrderBy(x => x.Id).Take(MaximumRecipientsPerSlice)
+					.Select(x => new { x.Id, x.Name }).AsEnumerable().Select(x => (x.Id, x.Name)).ToList();
+				if (candidates.Count == 0)
+				{
+					yield break;
+				}
+
+				lastId = candidates[^1].Id;
+				var ids = candidates.Select(x => x.Id).ToArray();
+				assignedIds = FMDB.Context.ScriptedEvents
+					.Where(x => x.SourceTemplateId == Id && x.CharacterId != null && ids.Contains(x.CharacterId.Value))
+					.Select(x => x.CharacterId!.Value).ToHashSet();
+			}
+
+			IReadOnlyDictionary<long, bool?>? attendanceEvidence = AudienceRoomId is { } roomId &&
+				AudienceRoomStartUtc is { } startUtc && AudienceRoomEndUtc is { } endUtc && AudienceAttendanceMode is 1 or 2
+				? CharacterRoomPresenceRecorder.GetVisitEvidence(candidates.Select(x => x.Id), roomId, startUtc, endUtc)
+				: null;
+			foreach (var (id, name) in candidates)
+			{
+				string? failure = null;
+				if (assignedIds.Contains(id))
+				{
+					failure = "Already assigned from this template";
+				}
+
+				if (failure is null && (AudienceRoomId is not null || AudienceAttendanceMode != 0))
+				{
+					if (AudienceRoomId is null || AudienceRoomStartUtc is null || AudienceRoomEndUtc is null || AudienceAttendanceMode is not (1 or 2))
+					{
+						failure = "Attendance selection is incomplete or invalid";
+					}
+					else if (attendanceEvidence is null || !attendanceEvidence.TryGetValue(id, out bool? visited) || visited is null)
+					{
+						failure = "Attendance unknown (unconfirmed departure or outside retained history)";
+					}
+					else if (AudienceAttendanceMode == 1 && !visited.Value)
+					{
+						failure = "No confirmed visit in the configured window";
+					}
+					else if (AudienceAttendanceMode == 2 && visited.Value)
+					{
+						failure = "Confirmed visit in the configured window";
+					}
+				}
+
+				if (failure is null && CharacterFilterProg is not null)
+				{
+					ICharacter? character = Gameworld.TryGetCharacter(id, true);
+
+					if (character is null)
+					{
+						failure = "Character could not be loaded for the filter prog";
+					}
+					else
+					{
+						failure = CharacterFilterFailure(character);
+					}
+				}
+
+				yield return (id, name, failure is null, failure ?? "Eligible");
+			}
 		}
-		IReadOnlyDictionary<long, bool?> attendanceEvidence = AudienceRoomId is { } roomId &&
-			AudienceRoomStartUtc is { } startUtc && AudienceRoomEndUtc is { } endUtc && AudienceAttendanceMode is 1 or 2
-			? CharacterRoomPresenceRecorder.GetVisitEvidence(candidates.Select(x => x.Id), roomId, startUtc, endUtc)
-			: new Dictionary<long, bool?>();
-		var onlineCharacters = Gameworld.Characters.Where(x => x.IsPlayerCharacter)
-			.GroupBy(CharacterInstanceIdentityComparer.IdentityId)
-			.ToDictionary(x => x.Key, x => x.First());
-		var results = new List<(long CharacterId, string Name, bool Eligible, string Reason)>(candidates.Count);
-		foreach ((long id, string name) in candidates)
-		{
-			string? failure = null;
-			if (assignedIds.Contains(id))
-			{
-				failure = "Already assigned from this template";
-			}
-
-			if (failure is null && (AudienceRoomId is not null || AudienceAttendanceMode != 0))
-			{
-				if (AudienceRoomId is null || AudienceRoomStartUtc is null || AudienceRoomEndUtc is null || AudienceAttendanceMode is not (1 or 2))
-				{
-					failure = "Attendance selection is incomplete or invalid";
-				}
-				else if (!attendanceEvidence.TryGetValue(id, out bool? visited) || visited is null)
-				{
-					failure = "Attendance unknown (unconfirmed departure or outside retained history)";
-				}
-				else if (AudienceAttendanceMode == 1 && !visited.Value)
-				{
-					failure = "No confirmed visit in the configured window";
-				}
-				else if (AudienceAttendanceMode == 2 && visited.Value)
-				{
-					failure = "Confirmed visit in the configured window";
-				}
-			}
-
-			if (failure is null && CharacterFilterProg is not null)
-			{
-				if (!onlineCharacters.TryGetValue(id, out ICharacter? character))
-				{
-					character = Gameworld.TryGetCharacter(id, true);
-				}
-
-				if (character is null)
-				{
-					failure = "Character could not be loaded for the filter prog";
-				}
-				else if (!PassesCharacterFilter(character))
-				{
-					failure = "Character filter prog did not return true";
-				}
-			}
-
-			results.Add((id, name, failure is null, failure ?? "Eligible"));
-		}
-
-		return results;
 	}
 
     internal bool MatchesNewCharacter(ICharacter character, DateTime approvalUtc) =>
@@ -400,19 +413,26 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
         (ChargenAssignmentUntilUtc is null || approvalUtc < ChargenAssignmentUntilUtc.Value) &&
         AssignmentFailure(character) is null;
 
-    private bool PassesCharacterFilter(ICharacter character)
+    private string? CharacterFilterFailure(ICharacter character)
     {
-        if (CharacterFilterProg is null) return true;
+        if (CharacterFilterProg is not { } filter) return null;
         try
         {
-            return CharacterFilterProg.ExecuteWithStatus(out var result, character) && result is true;
+            if (!WorldProgCallback.TryExecute(Gameworld, RuntimeProgCallback.ScriptedEventAudience, filter,
+                    out var result, character))
+            {
+                return "Character filter prog failed or exceeded its execution budget";
+            }
+
+            return result is true ? null : "Character filter prog did not return true";
         }
         catch (Exception exception)
         {
-            MudSharp.Server.ExceptionReporter.Annotate(exception, ("Scripted event", () => Id), ("Character", () => character.Id));
+            MudSharp.Server.ExceptionReporter.Annotate(exception, ("EntityId", () => Id),
+                ("EntityType", () => "ScriptedEvent"), ("DefinitionId", () => filter.Id));
             MudSharp.Server.ExceptionReporter.WriteFallback(Console.Error,
                 MudSharp.Server.ExceptionReporter.Format(exception, "Scripted event audience filter", false));
-            return false;
+            return "Character filter prog failed";
         }
     }
 
@@ -427,9 +447,9 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
 		if (IsTemplate)
 		{
 			if (!ValidateConfiguration(out var error)) return error;
-			if (!PassesCharacterFilter(actor))
+			if (CharacterFilterFailure(actor) is { } failure)
 			{
-				return "Character filter prog returned false";
+				return failure;
 			}
 
 			long identityId = CharacterInstanceIdentityComparer.IdentityId(actor);
@@ -478,6 +498,7 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
 		AudienceRoomStartUtc = startUtc;
 		AudienceRoomEndUtc = endUtc;
 		AudienceAttendanceMode = attendanceMode;
+		_audienceRevision++;
 		Changed = true;
 	}
 
@@ -990,30 +1011,34 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
             actor.OutputHandler.Send(error.ColourError());
             return false;
         }
-        var preview = PreviewRecipients();
+        return StartRecipientScan(actor, null, preview => ProposeRecipientAssignment(actor, preview));
+    }
+
+    private void ProposeRecipientAssignment(ICharacter actor,
+        IReadOnlyList<(long CharacterId, string Name, bool Eligible, string Reason)> preview)
+    {
         var approved = preview.Where(x => x.Eligible).Select(x => x.CharacterId).ToHashSet();
+        var revision = _audienceRevision;
+        var filterSource = CharacterFilterProg?.FunctionText;
         actor.OutputHandler.Send(DescribeRecipients(actor, preview));
-        if (approved.Count == 0) return false;
+        if (approved.Count == 0) return;
         actor.OutputHandler.Send($"Assign copies to these {approved.Count.ToString("N0", actor)} characters? {Accept.StandardAcceptPhrasing}");
         actor.AddEffect(new Accept(actor, new GenericProposal
         {
             AcceptAction = _ =>
             {
-                if (!IsTemplate || !ValidateConfiguration(out error))
+                if (!IsTemplate || revision != _audienceRevision || filterSource != CharacterFilterProg?.FunctionText ||
+                    !ValidateConfiguration(out _))
                 {
                     actor.OutputHandler.Send("The template changed and can no longer be assigned.");
                     return;
                 }
-                var recipients = PreviewRecipients().Where(x => x.Eligible && approved.Contains(x.CharacterId))
-                    .Select(x => (long?)x.CharacterId).ToList();
-                if (recipients.Count > 0) CopyEvents(recipients);
-                actor.OutputHandler.Send($"Assigned {recipients.Count.ToString("N0", actor)} copies. {(approved.Count-recipients.Count).ToString("N0", actor)} originally eligible characters were skipped.");
+                StartRecipientScan(actor, approved, results => FinishRecipientAssignment(actor, approved.Count, results));
             },
             RejectAction = _ => actor.OutputHandler.Send("You cancel the assignment."),
             ExpireAction = () => actor.OutputHandler.Send("The assignment preview expired."),
             DescriptionString = "Assigning scripted events"
         }), TimeSpan.FromSeconds(120));
-        return true;
     }
 
     internal static bool TryParseAudienceDuration(string input, out TimeSpan duration)
@@ -1161,8 +1186,7 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
             actor.OutputHandler.Send("Select a template to preview its recipients.");
             return false;
         }
-        actor.OutputHandler.Send(DescribeRecipients(actor, PreviewRecipients()));
-        return true;
+        return StartRecipientScan(actor, null, recipients => actor.OutputHandler.Send(DescribeRecipients(actor, recipients)));
     }
 
     private string DescribeRecipients(ICharacter actor, IReadOnlyList<(long CharacterId, string Name, bool Eligible, string Reason)> recipients)
@@ -1252,6 +1276,7 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
         }
 
         CharacterFilterProg = prog;
+        _audienceRevision++;
         Changed = true;
         actor.OutputHandler.Send($"This scripted event template will now use the {prog.MXPClickableFunctionName()} prog to assign to characters.");
         return true;
@@ -1346,6 +1371,7 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
         if (IsTemplate)
         {
             IsTemplate = false;
+            _audienceRevision++;
             AssignOnChargen = false;
             ChargenAssignmentUntilUtc = null;
             Changed = true;
@@ -1363,6 +1389,7 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
         }
 
         IsTemplate = true;
+        _audienceRevision++;
         Changed = true;
         actor.OutputHandler.Send($"This scripted event is now a template.");
         return true;

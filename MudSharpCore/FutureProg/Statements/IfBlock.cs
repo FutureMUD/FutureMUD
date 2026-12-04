@@ -353,6 +353,7 @@ Execution of the prog resumes from the END statement after the conditional/loop 
                 LocalVariableSpace localVariables = new(variables);
                 foreach (IStatement statement in TrueBlock)
                 {
+                    WorldProgCallback.Checkpoint();
                     StatementResult result = statement.Execute(localVariables);
                     if (result == StatementResult.Error)
                     {
@@ -385,6 +386,7 @@ Execution of the prog resumes from the END statement after the conditional/loop 
                 LocalVariableSpace localVariables = new(variables);
                 foreach (IStatement statement in elseIfBlock)
                 {
+                    WorldProgCallback.Checkpoint();
                     StatementResult result = statement.Execute(localVariables);
                     if (result == StatementResult.Error)
                     {
@@ -406,6 +408,7 @@ Execution of the prog resumes from the END statement after the conditional/loop 
                 LocalVariableSpace localVariables = new(variables);
                 foreach (IStatement statement in FalseBlock)
                 {
+                    WorldProgCallback.Checkpoint();
                     StatementResult result = statement.Execute(localVariables);
                     if (result == StatementResult.Error)
                     {

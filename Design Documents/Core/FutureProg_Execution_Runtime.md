@@ -66,6 +66,8 @@ Recursion depth is thread-local and represents active protected calls, not lifet
 
 Ordinary sequential protected calls therefore begin at depth zero. Nested user-prog invocation uses the protected entry point and participates in the same active-depth budget.
 
+Scripted-event filters and consequences also use the [world callback execution limit](World_Callback_Execution.md#supported-cooperative-futureprog-limit). This limit is shared by nested calls and checked cooperatively on the world thread. Callers must handle a failed result and account for any side effects already performed.
+
 ## Collections, Dictionaries, And Ownership
 
 Input adapters normalise collection elements to `IProgVariable` once. They avoid an intermediate wrapper list before `CollectionVariable` performs its required normalisation. Dictionary input is translated directly into the dictionary owned by `DictionaryVariable`, and collection-dictionary translation uses explicit loops rather than nested iterator pipelines.

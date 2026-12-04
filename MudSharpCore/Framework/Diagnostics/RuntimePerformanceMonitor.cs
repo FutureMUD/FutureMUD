@@ -14,6 +14,9 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 	private readonly Dictionary<RuntimeSchedulerKind, SchedulerStatistics> _schedulers = [];
 	private readonly Dictionary<HeartbeatCallbackKey, TimingStatistics> _heartbeatCallbacks = [];
 	private readonly TimingStatistics _otherHeartbeatCallbacks = new();
+	private const int MaximumProgCallbacks = 64;
+	private readonly Dictionary<(RuntimeProgCallback Kind, long Id), ProgCallbackStatistics> _progCallbacks = [];
+	private readonly ProgCallbackStatistics _otherProgCallbacks = new();
 	private readonly Process _process = Process.GetCurrentProcess();
 	private readonly IRuntimeNetworkPerformanceSource _networkPerformanceSource;
 	private TimeSpan _startProcessorTime;
@@ -50,6 +53,8 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 		_schedulers.Clear();
 		_heartbeatCallbacks.Clear();
 		_otherHeartbeatCallbacks.Clear();
+		_progCallbacks.Clear();
+		_otherProgCallbacks.Clear();
 		_loopCount = 0;
 		_loopOverruns = 0;
 		_totalLoopTicks = 0;
@@ -98,7 +103,7 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 	}
 
 	public void RecordSchedulerCheck(RuntimeSchedulerKind kind, int queueLength, int fired, int overdue,
-		long elapsedStopwatchTicks)
+		long elapsedStopwatchTicks, bool deferredDueWork = false)
 	{
 		if (!Enabled)
 		{
@@ -113,6 +118,10 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 		statistics.QueueLength = queueLength;
 		statistics.Fired += fired;
 		statistics.Overdue += overdue;
+		if (deferredDueWork)
+		{
+			statistics.ChecksWithDeferredWork++;
+		}
 		statistics.Timing.Record(elapsedStopwatchTicks, 0);
 	}
 
@@ -136,6 +145,29 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 		}
 
 		statistics.Record(elapsedStopwatchTicks, 0);
+	}
+
+	public void RecordProgCallback(RuntimeProgCallback kind, long progId, long elapsedStopwatchTicks, bool succeeded,
+		bool budgetExceeded)
+	{
+		if (!Enabled)
+		{
+			return;
+		}
+
+		var key = (kind, progId);
+		if (!_progCallbacks.TryGetValue(key, out var statistics))
+		{
+			statistics = _otherProgCallbacks;
+			if (_progCallbacks.Count < MaximumProgCallbacks)
+			{
+				_progCallbacks[key] = statistics = new ProgCallbackStatistics();
+			}
+		}
+
+		statistics.Timing.Record(elapsedStopwatchTicks, 0);
+		if (!succeeded) statistics.Failures++;
+		if (budgetExceeded) statistics.BudgetExceeded++;
 	}
 
 	public void AppendReport(StringBuilder sb, IFormatProvider formatProvider)
@@ -168,7 +200,7 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 			sb.AppendLine("Schedulers:");
 			foreach (var (kind, statistics) in _schedulers.OrderBy(x => x.Key))
 			{
-				sb.AppendLine($"\t{kind}: queued {statistics.QueueLength:N0}, fired {statistics.Fired:N0}, overdue {statistics.Overdue:N0}, {statistics.Timing.Describe(formatProvider)}");
+				sb.AppendLine($"\t{kind}: queued {statistics.QueueLength:N0}, fired {statistics.Fired:N0}, overdue {statistics.Overdue:N0}, passes deferring due work {statistics.ChecksWithDeferredWork:N0}, {statistics.Timing.Describe(formatProvider)}");
 			}
 		}
 
@@ -185,6 +217,21 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 			         .Take(10))
 			{
 				sb.AppendLine($"\t{name}: {statistics.Describe(formatProvider)}");
+			}
+		}
+
+		if (_progCallbacks.Count > 0)
+		{
+			sb.AppendLine("Slowest authored prog callbacks:");
+			var progs = _progCallbacks
+				.OrderByDescending(x => x.Value.Timing.MaximumTicks)
+				.ThenByDescending(x => x.Value.Timing.TotalTicks)
+				.Take(10)
+				.Select(x => ($"{x.Key.Kind.DescribeEnum()} prog #{x.Key.Id.ToString("N0", formatProvider)}", x.Value));
+			foreach (var (name, stats) in progs.Append(("Other authored prog callbacks", _otherProgCallbacks)))
+			{
+				if (stats.Timing.Count == 0) continue;
+				sb.AppendLine($"\t{name}: {stats.Timing.Describe(formatProvider)}, failures {stats.Failures:N0}, budget exceeded {stats.BudgetExceeded:N0}");
 			}
 		}
 
@@ -209,11 +256,26 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 		return ToTimeSpan(ticks).TotalMilliseconds.ToString("N3", formatProvider) + "ms";
 	}
 
+	private sealed class ProgCallbackStatistics
+	{
+		public TimingStatistics Timing { get; } = new();
+		public long Failures { get; set; }
+		public long BudgetExceeded { get; set; }
+
+		public void Clear()
+		{
+			Timing.Clear();
+			Failures = 0;
+			BudgetExceeded = 0;
+		}
+	}
+
 	private sealed class SchedulerStatistics
 	{
 		public int QueueLength { get; set; }
 		public long Fired { get; set; }
 		public long Overdue { get; set; }
+		public long ChecksWithDeferredWork { get; set; }
 		public TimingStatistics Timing { get; } = new();
 	}
 

@@ -6,6 +6,7 @@ Start with the master guides below. Outstanding designs are requirements or prop
 
 - [Game Loop and Scheduling Runtime](Game_Loop_and_Scheduling_Runtime.md)
 - [FutureProg Execution Runtime](FutureProg_Execution_Runtime.md)
+- [World callback execution and recovery](World_Callback_Execution.md)
 - [Unit Test Suite Quality and Maintenance](Unit_Test_Suite_Quality_and_Maintenance.md)
 
 ## System contracts and guides

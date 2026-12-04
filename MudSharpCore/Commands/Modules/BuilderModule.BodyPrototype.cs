@@ -42,7 +42,9 @@ Parts belong to exactly one body prototype. Create/edit owned parts with the exi
 	protected static void BodyPrototypeCommand(ICharacter actor, string input)
 	{
 		var ss = new StringStack(input.RemoveFirstWord());
-		switch (ss.PopSpeech().ToLowerInvariant())
+		var action = ss.PopSpeech().ToLowerInvariant();
+		if (RouteAnatomyDraft(actor, "bodyproto", action, ss)) return;
+		switch (action)
 		{
 			case "list": BodyPrototypeList(actor); return;
 			case "show": BodyPrototypeShow(actor, ss); return;
@@ -151,7 +153,7 @@ Parts belong to exactly one body prototype. Create/edit owned parts with the exi
 		{
 			wearRule = wearRuleId.HasValue ? FMDB.Context.WearableSizeParameterRule.Find(wearRuleId.Value) : null;
 			if (wearRule is null) { actor.OutputHandler.Send("Choose a valid wearable-size rule with size <id>."); return; }
-			if (!IsUsableWearableSizeRule(wearRule, out var ruleError))
+			if (!MudSharp.GameItems.Inventory.Size.WearableSizeRules.ValidateDefinition(wearRule, out var ruleError))
 			{
 				actor.OutputHandler.Send($"That wearable-size rule cannot be used: {ruleError.ColourError()}");
 				return;
@@ -178,41 +180,6 @@ Parts belong to exactly one body prototype. Create/edit owned parts with the exi
 			actor.AddEffect(new BuilderEditingEffect<IBodyPrototype>(actor) { EditingItem = prototype });
 			actor.OutputHandler.Send($"Created and opened body prototype {prototype.Name.ColourName()} (#{prototype.Id.ToString("N0", actor)}). It {(parent is null ? "starts with no owned anatomy" : $"inherits anatomy from {parent.Name.ColourName()}")}; create bodyparts and limbs before using it for a race.");
 		}
-	}
-
-	private static bool IsUsableWearableSizeRule(WearableSizeParameterRule rule, out string error)
-	{
-		try
-		{
-			foreach (var xml in new[] { rule.WeightVolumeRatios, rule.TraitVolumeRatios, rule.HeightLinearRatios })
-			{
-				var root = XElement.Parse(xml);
-				var ranges = new RankedRange<int>();
-				if (!root.Elements("Ratio").Any()) { error = "Each sizing dimension needs at least one ratio."; return false; }
-				foreach (var ratio in root.Elements("Ratio"))
-				{
-					var item = ratio.Attribute("Item")?.Value;
-					var min = ratio.Attribute("Min")?.Value;
-					var max = ratio.Attribute("Max")?.Value;
-					if (!int.TryParse(item, out _) || !double.TryParse(min, out var minimum) ||
-					    !double.TryParse(max, out var maximum) || !double.IsFinite(minimum) ||
-					    !double.IsFinite(maximum) || minimum > maximum)
-					{
-						error = "A ratio entry has missing or invalid Item, Min, or Max values.";
-						return false;
-					}
-					ranges.Add(int.Parse(item!), minimum, maximum);
-				}
-			}
-		}
-		catch (Exception ex) when (ex is System.Xml.XmlException or FormatException or OverflowException or ArgumentNullException or ApplicationException)
-		{
-			error = ex.Message;
-			return false;
-		}
-
-		error = string.Empty;
-		return true;
 	}
 
 	private static void BodyPrototypeClone(ICharacter actor, StringStack ss)
@@ -280,7 +247,8 @@ Parts belong to exactly one body prototype. Create/edit owned parts with the exi
 				if (!int.TryParse(ss.PopSpeech(), out var count) || !body.SetThreshold(property, count, out error)) { actor.OutputHandler.Send(string.IsNullOrEmpty(error) ? "Enter a whole-number threshold." : error.ColourError()); return; }
 				break;
 			case "wearsize":
-				if (!long.TryParse(ss.PopSpeech(), out var id) || !body.SetWearSize(id, out error)) { actor.OutputHandler.Send("Choose a valid wearable-size rule ID."); return; }
+				if (!long.TryParse(ss.PopSpeech(), out var id)) { actor.OutputHandler.Send("Choose a valid wearable-size rule ID."); return; }
+				if (!body.SetWearSize(id, out error)) { actor.OutputHandler.Send(error.ColourError()); return; }
 				break;
 			case "smashing":
 				var smashText = ss.SafeRemainingArgument;
@@ -395,7 +363,7 @@ Parts belong to exactly one body prototype. Create/edit owned parts with the exi
 		if (parts.Count != partIds.Count || spinal.Count != spinalIds.Count) { actor.OutputHandler.Send("Every limb part ID must identify an existing bodypart."); return; }
 		var limb = body.CreateLimb(name, type, root, parts, spinal, damage, pain, out var error);
 		if (limb is null) { actor.OutputHandler.Send(error.ColourError()); return; }
-		actor.OutputHandler.Send($"Created limb {limb.Name.ColourName()} on {body.Name.ColourName()} with {limb.Parts.Count()} parts.");
+		actor.OutputHandler.Send($"Created limb {limb.Name.ColourName()} on {body.Name.ColourName()} with {limb.Prototype.PartsForLimb(limb).Count} parts.");
 	}
 
 	private static bool TryParseIds(string text, out List<long> ids)

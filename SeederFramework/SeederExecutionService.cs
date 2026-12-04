@@ -30,18 +30,31 @@ internal static class SeederExecutionService
 	{
 		try
 		{
+			using var anatomy = new SeederAnatomyGuard(context);
 			var result = seeder.SeedData(context, answers);
 			var persistedAnswers = seeder is ISeederAnswerNormalizer normalizer
 				? normalizer.NormalizeAnswers(answers)
 				: answers;
 			SeederAnswerMemory.PersistAnswers(context, seeder, questions, persistedAnswers, version.ToString(), DateTime.UtcNow);
 			context.SaveChanges();
+			anatomy.Finish();
 			return SeederExecutionResult.Completed(result);
 		}
 		catch (Exception exception)
 		{
 			context.Database.CurrentTransaction?.Rollback();
 			context.ChangeTracker.Clear();
+			if (exception is AnatomyReviewRequired review)
+			{
+				try
+				{
+					return SeederExecutionResult.Failed(new InvalidOperationException(SeederAnatomyProposal.Record(context, seeder.Name, review.Edits)));
+				}
+				catch (Exception recordingError)
+				{
+					return SeederExecutionResult.Failed(new InvalidOperationException("Anatomy changes were rolled back. Recording the review package failed.", recordingError));
+				}
+			}
 			return SeederExecutionResult.Failed(exception);
 		}
 	}

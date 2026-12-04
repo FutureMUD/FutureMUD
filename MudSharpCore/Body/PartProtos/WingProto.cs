@@ -14,6 +14,8 @@ public class WingProto : DrapeableBodypartProto
 
     public override BodypartTypeEnum BodypartType => BodypartTypeEnum.Wing;
 
+    public override IBodypart Clone(string newName) => new WingProto(this, newName);
+
     public override bool PartDamageEffects(IBody owner, CanUseBodypartResult why)
     {
         bool result = base.PartDamageEffects(owner, why);

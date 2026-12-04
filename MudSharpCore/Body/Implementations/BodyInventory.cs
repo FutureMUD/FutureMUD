@@ -3540,7 +3540,7 @@ public partial class Body
         var restraint = item.GetItemType<IRestraint>();
         if (wearable is null || restraint is null || !ReferenceEquals(item.InInventoryOf, sourceBody)) return;
         var locations = profile.Profile(this).Select(x => (item, x.Key, x.Value)).ToArray();
-        var limbs = Limbs.Where(x => restraint.Limbs.Contains(x.LimbType) && profile.AllProfiles.Any(y => x.Parts.Contains(y.Key))).ToList();
+        var limbs = Limbs.Where(x => restraint.Limbs.Contains(x.LimbType) && profile.AllProfiles.Any(y => Prototype.PartsForLimb(x).Contains(y.Key))).ToList();
         var returnItem = (sourceBody as Body)?.PrepareDetachedItemReturn(item);
         if (returnItem is null || !CanContinue()) return;
 

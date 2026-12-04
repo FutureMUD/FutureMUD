@@ -2223,10 +2223,11 @@ Implementors can also use:
 
         sb.AppendLine(
             $"{(target == actor ? "Your" : target.HowSeen(actor, true, DescriptionType.Possessive))} {(limb is null ? "body" : limb.Name.ToLowerInvariant())} has the following bodyparts:");
+        var limbParts = limb is null ? null : target.Body.Prototype.PartsForLimb(limb);
         List<IBodypart> parts =
             limb is null
                 ? target.Body.Bodyparts.ToList()
-                : target.Body.Bodyparts.Where(x => limb.Parts.Contains(x)).ToList();
+                : target.Body.Bodyparts.Where(limbParts.Contains).ToList();
 
         IBodypart root =
             limb is null
@@ -2256,7 +2257,7 @@ Implementors can also use:
         IBone[] bones = (limb is null
             ? target.Body.Bones
             : target.Body.Bones.Where(x =>
-                limb.Parts.Any(y => y.BoneInfo.Any(z => z.Key == x && z.Value.IsPrimaryInternalLocation)))).ToArray();
+                limbParts.Any(y => y.BoneInfo.Any(z => z.Key == x && z.Value.IsPrimaryInternalLocation)))).ToArray();
         if ((actor.IsAdministrator() ||
             actor.Knowledges.Any(x => actor.Gameworld.SurgicalProcedures.Any(y => y.KnowledgeRequired == x))))
         {
@@ -2284,7 +2285,7 @@ Implementors can also use:
             IOrganProto[] organs = (limb is null
                 ? target.Body.Organs
                 : target.Body.Organs.Where(x =>
-                    limb.Parts.Any(y => y.OrganInfo.Any(z => z.Key == x && z.Value.IsPrimaryInternalLocation)))).ToArray();
+                    limbParts.Any(y => y.OrganInfo.Any(z => z.Key == x && z.Value.IsPrimaryInternalLocation)))).ToArray();
             if (organs.Any())
             {
                 sb.AppendLine();

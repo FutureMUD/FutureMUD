@@ -1,6 +1,3 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Mscc.GenerativeAI;
-using MudSharp.Database;
 using MudSharp.Models;
 
 namespace MudSharp.Body.PartProtos;
@@ -119,198 +116,16 @@ public abstract class InternalOrganProto : BodypartPrototype, IOrganProto
             case "space occupied":
                 return BuildingCommandSpaceOccupied(builder, command);
             case "primary":
-                return BuildingCommandPrimary(builder, command);
+                return EditInternalLocation<IOrganProto>(builder, command, InternalLocationEdit.Primary, this, x => x.OrganInfo);
             case "inside":
             case "internal":
-                return BuildingCommandInside(builder, command);
+                return EditInternalLocation<IOrganProto>(builder, command, InternalLocationEdit.Inside, this, x => x.OrganInfo);
             case "removeinside":
             case "removeinternal":
-                return BuildingCommandRemoveInside(builder, command);
+                return EditInternalLocation<IOrganProto>(builder, command, InternalLocationEdit.Remove, this, x => x.OrganInfo);
         }
 
         return base.BuildingCommand(builder, new StringStack($"\"{command.Last}\" {command.RemainingArgument}"));
-    }
-
-    private bool BuildingCommandRemoveInside(ICharacter builder, StringStack command)
-    {
-        if (command.IsFinished)
-        {
-            builder.OutputHandler.Send("Which bodypart do you want to remove this organ's presence from?");
-            return false;
-        }
-
-        string name = command.PopSpeech();
-        IExternalBodypart part = Body.AllExternalBodyparts.FirstOrDefault(x => x.Name.EqualTo(name));
-        if (part == null)
-        {
-            builder.OutputHandler.Send("There is no such bodypart.");
-            return false;
-        }
-
-        if (!part.OrganInfo.ContainsKey(this))
-        {
-            builder.OutputHandler.Send(
-                $"The {part.FullDescription().Colour(Telnet.Yellow)} bodypart does not contain the {FullDescription().Colour(Telnet.Yellow)} organ.");
-            return false;
-        }
-
-        part.OrganInfo.Remove(this);
-        using (new FMDB())
-        {
-            Gameworld.SaveManager.Flush();
-            BodypartInternalInfos target =
-                FMDB.Context.BodypartInternalInfos.First(x => x.InternalPartId == Id && x.BodypartProtoId == part.Id);
-            FMDB.Context.BodypartInternalInfos.Remove(target);
-            FMDB.Context.SaveChanges();
-        }
-
-        builder.OutputHandler.Send(
-            $"You remove the {FullDescription().Colour(Telnet.Yellow)} organ from inside the {part.FullDescription().Colour(Telnet.Yellow)} bodypart.");
-        return true;
-    }
-
-    private bool BuildingCommandInside(ICharacter builder, StringStack command)
-    {
-        if (command.IsFinished)
-        {
-            builder.OutputHandler.Send("Which bodypart do you want to add or edit this organs presence inside?");
-            return false;
-        }
-
-        string name = command.PopSpeech();
-        IExternalBodypart part = Body.AllExternalBodyparts.FirstOrDefault(x => x.Name.EqualTo(name));
-        if (part == null)
-        {
-            builder.OutputHandler.Send("There is no such bodypart.");
-            return false;
-        }
-
-        if (command.IsFinished)
-        {
-            builder.OutputHandler.Send(
-                "What should be the relative hit chance of this organ when the parent bodypart is hit?");
-            return false;
-        }
-
-        if (!command.PopSpeech().TryParsePercentage(builder.Account.Culture, out double hitchance) || hitchance <= 0.0)
-        {
-            builder.OutputHandler.Send("The hit chance must be a number greater than 0.");
-            return false;
-        }
-
-        hitchance *= 100.0;
-
-        string group = default;
-        if (!command.IsFinished)
-        {
-            group = command.PopSpeech();
-        }
-
-        if (part.OrganInfo.ContainsKey(this))
-        {
-            bool primary = part.OrganInfo[this].IsPrimaryInternalLocation;
-            part.OrganInfo[this] = new BodypartInternalInfo(hitchance, primary, group);
-            using (new FMDB())
-            {
-                BodypartProto dbtarget = FMDB.Context
-                                   .BodypartProtos
-                                   .Include(x => x.BodypartInternalInfosBodypartProto)
-                                   .First(x => x.Id == part.Id);
-                BodypartInternalInfos dbinternal = dbtarget.BodypartInternalInfosBodypartProto.First(x => x.InternalPartId == Id);
-                dbinternal.HitChance = hitchance;
-                dbinternal.ProximityGroup = group;
-                dbinternal.IsPrimaryOrganLocation = primary;
-                FMDB.Context.SaveChanges();
-            }
-
-            builder.OutputHandler.Send($"You update the {FullDescription().Colour(Telnet.Yellow)} organ to be inside the {part.FullDescription().Colour(Telnet.Yellow)} bodypart with a hit chance of {(hitchance / 100.0).ToString("P3", builder).ColourValue()}, proximity group of {group?.ColourValue() ?? "None".Colour(Telnet.Red)}.");
-            return true;
-        }
-
-        part.OrganInfo[this] = new BodypartInternalInfo(hitchance, false, group);
-        using (new FMDB())
-        {
-            BodypartInternalInfos dbinternal = new();
-            FMDB.Context.BodypartInternalInfos.Add(dbinternal);
-            dbinternal.BodypartProtoId = part.Id;
-            dbinternal.InternalPartId = Id;
-            dbinternal.HitChance = hitchance;
-            dbinternal.ProximityGroup = group;
-            dbinternal.IsPrimaryOrganLocation = false;
-            FMDB.Context.SaveChanges();
-        }
-
-        builder.OutputHandler.Send(
-            $"You set the {FullDescription().Colour(Telnet.Yellow)} organ to be inside the {part.FullDescription().Colour(Telnet.Yellow)} bodypart with a hit chance of {(100.0 * hitchance).ToString("P3", builder).ColourValue()}, proximity group of {group?.ColourValue() ?? "None".Colour(Telnet.Red)}.");
-        return true;
-    }
-
-    private bool BuildingCommandPrimary(ICharacter builder, StringStack command)
-    {
-        if (command.IsFinished)
-        {
-            builder.OutputHandler.Send("Which bodypart do you want to set as the primary location for this organ?");
-            return false;
-        }
-
-        string name = command.PopSpeech();
-        IExternalBodypart part = Body.AllExternalBodyparts.FirstOrDefault(x => x.Name.EqualTo(name));
-        if (part == null)
-        {
-            builder.OutputHandler.Send("There is no such bodypart.");
-            return false;
-        }
-
-        if (!part.OrganInfo.ContainsKey(this))
-        {
-            builder.OutputHandler.Send(
-                $"The {part.FullDescription().Colour(Telnet.Yellow)} bodypart does not contain this organ.");
-            return false;
-        }
-
-        if (part.OrganInfo[this].IsPrimaryInternalLocation)
-        {
-            builder.OutputHandler.Send(
-                $"The {part.FullDescription().Colour(Telnet.Yellow)} bodypart is already the primary location for this organ.");
-            return false;
-        }
-
-        foreach (KeyValuePair<IOrganProto, BodypartInternalInfo> organ in part.OrganInfo)
-        {
-            if (organ.Key != this)
-            {
-                part.OrganInfo[organ.Key] =
-                    new BodypartInternalInfo(organ.Value.HitChance, false, organ.Value.ProximityGroup);
-            }
-            else
-            {
-                part.OrganInfo[organ.Key] =
-                    new BodypartInternalInfo(organ.Value.HitChance, true, organ.Value.ProximityGroup);
-            }
-        }
-
-        using (new FMDB())
-        {
-            foreach (BodypartInternalInfos dbitem in FMDB.Context.BodypartInternalInfos
-                                       .Where(x => x.BodypartProtoId == part.Id && x.InternalPart.IsOrgan == 1)
-                                       .ToList())
-            {
-                if (dbitem.InternalPartId == Id)
-                {
-                    dbitem.IsPrimaryOrganLocation = true;
-                }
-                else
-                {
-                    dbitem.IsPrimaryOrganLocation = false;
-                }
-            }
-
-            FMDB.Context.SaveChanges();
-        }
-
-        builder.OutputHandler.Send(
-            $"The {part.FullDescription().Colour(Telnet.Yellow)} bodypart is now the primary location for this organ.");
-        return true;
     }
 
     private bool BuildingCommandSpaceOccupied(ICharacter builder, StringStack command)

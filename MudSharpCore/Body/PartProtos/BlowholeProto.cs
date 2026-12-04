@@ -12,4 +12,6 @@ public class BlowholeProto : DrapeableBodypartProto
     }
 
     public override BodypartTypeEnum BodypartType => BodypartTypeEnum.Blowhole;
+
+    public override IBodypart Clone(string newName) => new BlowholeProto(this, newName);
 }

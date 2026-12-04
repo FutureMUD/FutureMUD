@@ -62,6 +62,8 @@ Stock seeded body layouts now use two distinct patterns:
 - flattened cloned anatomy when a seeder-built variant needs to remove, replace, or reroute parent bodyparts and limbs
 
 That flattening step must copy the full ancestor chain's bodyparts, organ relationships, limb definitions, and movement data into the concrete body prototype so every external bodypart still resolves to a limb at runtime.
+
+For inherited anatomy, the same arm limb can cover different parts on a parent and a child prototype. Resolve limb membership in the context of the body's prototype when applying injury, numbness, restraint or an equipment restriction. A child-only hand can belong to the inherited arm without becoming part of the parent's anatomy. Contained organs and bones come from the host's location records. Moving an organ's primary location preserves the primary locations of other organs in the same host.
 Direct cloned bodies also need to preserve bodypart upstream links so later subtree removals in hybrid seed templates delete the full branch rather than leaving uncovered descendants behind.
 - default health strategy
 

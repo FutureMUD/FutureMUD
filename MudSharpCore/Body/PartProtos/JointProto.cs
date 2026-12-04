@@ -12,4 +12,6 @@ public class JointProto : DrapeableBodypartProto
     }
 
     public override BodypartTypeEnum BodypartType => BodypartTypeEnum.Joint;
+
+    public override IBodypart Clone(string newName) => new JointProto(this, newName);
 }

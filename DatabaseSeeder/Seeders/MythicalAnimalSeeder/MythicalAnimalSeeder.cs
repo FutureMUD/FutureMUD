@@ -123,15 +123,15 @@ public partial class MythicalAnimalSeeder : IFoundationSeeder
         List<MythicalRaceTemplate> templatesToSeed = Templates.Values
             .Where(template => !_context.Races.Any(x => x.Name == template.Name))
             .ToList();
-        Dictionary<string, BodyProto> bodyLookup = BuildBodyCatalogue(Templates.Values);
-		SeederBodyUtilities.RefreshLimbSeverDescriptionFlags(_context, bodyLookup.Values);
+        var (bodyLookup, customBodies) = BuildBodyCatalogue(Templates.Values);
+		SeederBodyUtilities.RefreshLimbSeverDescriptionFlags(_context, customBodies.Values);
         RefreshExistingMythicalRaceDefaults();
         if (templatesToSeed.Count == 0 &&
             !hasMissingDisfigurementTemplates &&
             !hasMissingAnimalAiTemplates &&
             !hasMissingDietSettings)
         {
-            RefreshExistingMythicalCombatBalance();
+            RefreshExistingMythicalCombatBalance(customBodies);
 			PredatorCombatSeederHelper.Ensure(context);
             CombatAuxiliarySeedResult auxiliaryResult = CombatAuxiliarySeederHelper.EnsureMythicalAuxiliaryLinks(_context);
 			NPCSkillPackageSeedResult packageResult = NPCSkillPackageSeederHelper.EnsureRacePackages(_context,
@@ -153,7 +153,7 @@ public partial class MythicalAnimalSeeder : IFoundationSeeder
             SeedMythicalDisfigurementTemplates(bodyLookup);
         }
 
-        RefreshExistingMythicalCombatBalance();
+        RefreshExistingMythicalCombatBalance(customBodies);
         if (hasMissingAnimalAiTemplates)
         {
             SeedMythicalAnimalAIStockTemplates();
@@ -360,7 +360,7 @@ public partial class MythicalAnimalSeeder : IFoundationSeeder
 		EnsureMythicalSignatureAttacks();
     }
 
-    private Dictionary<string, BodyProto> BuildBodyCatalogue(IEnumerable<MythicalRaceTemplate> templates)
+    private (Dictionary<string, BodyProto> All, Dictionary<string, BodyProto> Custom) BuildBodyCatalogue(IEnumerable<MythicalRaceTemplate> templates)
     {
         HashSet<string> requiredBodyKeys = templates
             .Select(x => x.BodyKey)
@@ -386,62 +386,28 @@ public partial class MythicalAnimalSeeder : IFoundationSeeder
         AddBaseBody("Serpentine", _serpentineBody);
         AddBaseBody("Scorpion", _scorpionBody);
 
-        if (requiredBodyKeys.Contains("Horned Humanoid"))
+        Dictionary<string, BodyProto> customBodies = new(StringComparer.OrdinalIgnoreCase);
+        void AddCustomBody(string key, Func<BodyProto> factory)
         {
-            bodies["Horned Humanoid"] = GetOrCreateBody("Horned Humanoid", CreateHornedHumanoidBody);
+            if (!requiredBodyKeys.Contains(key)) return;
+            var body = GetOrCreateBody(key, factory);
+            bodies[key] = body;
+            customBodies[key] = body;
         }
 
-        if (requiredBodyKeys.Contains("Winged Humanoid"))
-        {
-            bodies["Winged Humanoid"] = GetOrCreateBody("Winged Humanoid", CreateWingedHumanoidBody);
-        }
+        AddCustomBody("Horned Humanoid", CreateHornedHumanoidBody);
+        AddCustomBody("Winged Humanoid", CreateWingedHumanoidBody);
+        AddCustomBody("Naga", CreateNagaBody);
+        AddCustomBody("Eastern Dragon", CreateEasternDragonBody);
+        AddCustomBody("Mermaid", CreateMermaidBody);
+        AddCustomBody("Centaur", CreateCentaurBody);
+        AddCustomBody("Griffin", CreateGriffinBody);
+        AddCustomBody("Hippogriff", CreateHippogriffBody);
+        AddCustomBody("Manticore", CreateManticoreBody);
+        AddCustomBody("Wyvern", CreateWyvernBody);
+        AddCustomBody("Hippocamp", CreateHippocampBody);
 
-        if (requiredBodyKeys.Contains("Naga"))
-        {
-            bodies["Naga"] = GetOrCreateBody("Naga", CreateNagaBody);
-        }
-
-        if (requiredBodyKeys.Contains("Eastern Dragon"))
-        {
-            bodies["Eastern Dragon"] = GetOrCreateBody("Eastern Dragon", CreateEasternDragonBody);
-        }
-
-        if (requiredBodyKeys.Contains("Mermaid"))
-        {
-            bodies["Mermaid"] = GetOrCreateBody("Mermaid", CreateMermaidBody);
-        }
-
-        if (requiredBodyKeys.Contains("Centaur"))
-        {
-            bodies["Centaur"] = GetOrCreateBody("Centaur", CreateCentaurBody);
-        }
-
-        if (requiredBodyKeys.Contains("Griffin"))
-        {
-            bodies["Griffin"] = GetOrCreateBody("Griffin", CreateGriffinBody);
-        }
-
-        if (requiredBodyKeys.Contains("Hippogriff"))
-        {
-            bodies["Hippogriff"] = GetOrCreateBody("Hippogriff", CreateHippogriffBody);
-        }
-
-        if (requiredBodyKeys.Contains("Manticore"))
-        {
-            bodies["Manticore"] = GetOrCreateBody("Manticore", CreateManticoreBody);
-        }
-
-        if (requiredBodyKeys.Contains("Wyvern"))
-        {
-            bodies["Wyvern"] = GetOrCreateBody("Wyvern", CreateWyvernBody);
-        }
-
-        if (requiredBodyKeys.Contains("Hippocamp"))
-        {
-            bodies["Hippocamp"] = GetOrCreateBody("Hippocamp", CreateHippocampBody);
-        }
-
-        return bodies;
+        return (bodies, customBodies);
     }
 
     private BodyProto GetOrCreateBody(string name, Func<BodyProto> factory)

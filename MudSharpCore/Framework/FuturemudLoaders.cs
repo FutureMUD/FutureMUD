@@ -292,6 +292,7 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
 			// session on every navigation query. Disposing FMDB still owns its lifetime.
 			FMDB.Context.Database.OpenConnection();
 			bootTimings.Measure("RecoverNativeItemDeletions", () => MudSharp.GameItems.GameItem.RecoverCheckpointedNativeDeletions(FMDB.Context));
+			bootTimings.Measure("ApplyQueuedAnatomyPackages", MudSharp.Body.AnatomyPackages.AnatomyPackageService.RunStartupQueue);
 
             ConsoleUtilities.WriteLine("\n#ESetting up Email Server...#0");
             ConsoleUtilities.WriteLine(EmailHelper.SetupEmailClient()
@@ -4010,31 +4011,9 @@ For information on the syntax to use in emotes (such as those included in bracke
 
         ConsoleUtilities.WriteLine("#ADone finalising Bodypart Group Describers...#0");
 
-        foreach (IBodypart part in BodypartPrototypes)
+        foreach (var prototype in BodyPrototypes.OfType<BodyPrototype>())
         {
-            ILimb partlimb = part.Body.Limbs.FirstOrDefault(x => x.Parts.Contains(part));
-            if (partlimb == null)
-            {
-                List<ILimb> potentialLimbs = part.Body.Limbs.Where(x => part.DownstreamOfPart(x.RootBodypart)).ToList();
-                if (potentialLimbs.Count > 1)
-                {
-                    ILimb bodyRootLimb = potentialLimbs.FirstOrDefault(x => x.RootBodypart.UpstreamConnection == null);
-                    if (bodyRootLimb == null)
-                    {
-                        partlimb = potentialLimbs.First(x => x.LimbType != LimbType.Torso);
-                    }
-                    else
-                    {
-                        partlimb = potentialLimbs.Except(bodyRootLimb).First();
-                    }
-                }
-                else
-                {
-                    partlimb = potentialLimbs.FirstOrDefault();
-                }
-
-                partlimb?.AddBodypart(part);
-            }
+			prototype.InvalidateCachedBodyparts();
         }
     }
 

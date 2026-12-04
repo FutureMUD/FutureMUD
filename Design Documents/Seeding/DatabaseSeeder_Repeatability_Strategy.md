@@ -23,6 +23,10 @@ This document is based on verified code behavior in the current stock repo, not 
 - Keep prerequisites explicit. A blocked seeder should explain what is missing instead of relying only on broad boolean probes.
 - Treat the seeder framework as shared infrastructure. Foundational seeders should not solve repeatability in isolation.
 
+## Occupied anatomy
+
+Use the standard execution service and tracked EF writes for body definitions. On a populated world it protects existing race and saved-body anatomy, including shared ancestors. Supported edits produce an anatomy review package. The installer reports the deferred transaction and its package ID. Rerunning after the change applies allows the installer to finish recording its own work. An unsupported structural change fails with its field or relationship identified. A fresh, independent body definition can be installed directly. The Mythical Animal Seeder refreshes combat values and severance wording on its own custom bodies. Mythical races that share a human or ordinary animal prototype inherit its settings. Redirecting a race to a different prototype does not grant the installer authority to rewrite it. Run installers while the game is stopped. See [Anatomy change packages](../Characters/Anatomy_Change_Packages_Design.md#seeder-changes-and-saved-bodies) for the transaction boundary and review workflow.
+
 ## Interactive Console Presentation
 
 Menu, package, question, and execution transitions reset the interactive screen and colours. Windows Terminal and TERM-based terminals also receive a scrollback-clear sequence so previous seeder runs do not remain above the new screen. Redirecting only stderr does not disable screen clearing; redirected input or output retains a continuous transcript without clearing or paging keystrokes. Menu validation messages are rendered after the clear.

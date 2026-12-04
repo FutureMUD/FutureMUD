@@ -12,4 +12,6 @@ public class FinProto : DrapeableBodypartProto
     }
 
     public override BodypartTypeEnum BodypartType => BodypartTypeEnum.Fin;
+
+    public override IBodypart Clone(string newName) => new FinProto(this, newName);
 }

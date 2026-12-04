@@ -1,4 +1,4 @@
-﻿using MudSharp.Body;
+using MudSharp.Body;
 using MudSharp.Body.Traits;
 using MudSharp.Models;
 
@@ -9,6 +9,41 @@ namespace MudSharp.GameItems.Inventory.Size;
 /// </summary>
 public class WearableSizeRules : IWearableSizeRules
 {
+	internal static bool ValidateDefinition(WearableSizeParameterRule rule, out string error)
+	{
+		try
+		{
+			foreach (var xml in new[] { rule.WeightVolumeRatios, rule.TraitVolumeRatios, rule.HeightLinearRatios })
+			{
+				var root = XElement.Parse(xml);
+				var ranges = new RankedRange<int>();
+				if (!root.Elements("Ratio").Any()) { error = "Each sizing dimension needs at least one ratio."; return false; }
+				foreach (var ratio in root.Elements("Ratio"))
+				{
+					var item = ratio.Attribute("Item")?.Value;
+					var min = ratio.Attribute("Min")?.Value;
+					var max = ratio.Attribute("Max")?.Value;
+					if (!int.TryParse(item, out _) || !double.TryParse(min, out var minimum) ||
+					    !double.TryParse(max, out var maximum) || !double.IsFinite(minimum) ||
+					    !double.IsFinite(maximum) || minimum > maximum)
+					{
+						error = "A ratio entry has missing or invalid Item, Min, or Max values.";
+						return false;
+					}
+					ranges.Add(int.Parse(item!), minimum, maximum);
+				}
+			}
+		}
+		catch (Exception ex) when (ex is System.Xml.XmlException or FormatException or OverflowException or ArgumentNullException or ApplicationException)
+		{
+			error = ex.Message;
+			return false;
+		}
+
+		error = string.Empty;
+		return true;
+	}
+
     public WearableSizeRules(WearableSizeParameterRule rule, IBodyPrototype body)
     {
         Body = body;

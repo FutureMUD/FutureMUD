@@ -160,7 +160,7 @@ public partial class Body
     {
         return limb == null
             ? Enumerable.Empty<IWound>()
-            : Wounds.Where(x => limb.Parts.Any(y =>
+            : Wounds.Where(x => Prototype.PartsForLimb(limb).Any(y =>
                 x.Bodypart == y || (x.Bodypart is IBone b && y.Bones.Contains(b)) ||
                 (x.Bodypart is IOrganProto o && y.Organs.Contains(o)))).ToList();
     }

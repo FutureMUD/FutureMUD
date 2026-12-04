@@ -29,7 +29,7 @@ Remote `master` was refreshed against `4c2f230c1` for the 17 November conflict r
 | F07 — Dormant throwing contracts | **Open qualification/cleanup.** | No new caller/registration matrix, dormant API retirement or exception behavior change was implemented. Preserve the distinction between dormant contracts and reachable defects. |
 | F08 — Old behavior hidden by recent edits | **Open review queue.** | The method-level historical queue remains evidence for bounded review; renaming documentation does not qualify those implementations. |
 | F09 — Synchronous callbacks/progs | **Open operational qualification.** | No new callback budget, transaction/interruption policy, load profile or failure campaign was implemented. |
-| F10 — Vehicle recovery assurance | **Open targeted verification.** | Existing runtime and historical native evidence remain; real-provider checkpoint/interruption/reload coverage was not added. |
+| F10 — Vehicle recovery assurance | **Qualified locally, 4 December 2026.** | The checkpoint adapter preserves physical body identity. Real-MySQL rollback and replay tests and live train and wagon crash recovery are recorded in the [vehicle test runbook](../World/Vehicle_System_Test_Runbook.md#abrupt-restart-with-an-occupied-train). |
 | F11 — Electrical grid assurance | **Open targeted verification.** | Demand allocation, producer/consumer membership, load failure and power-loss/reconnection behavior still need the proposed focused checks. |
 | F12 — Joined builder guides | **Partial — navigation improved in PR 870.** | The scripted login event walkthrough was added on 3 December. The other joined guides are tracked below. |
 | F13 — Dynamic flooding | **Documented scope boundary; conditional extension.** | Weather/terrain layers do not provide flood state. No flooding feature is implemented or newly authorised by this status update. |
@@ -368,11 +368,11 @@ This design preserves serial world consistency. It also means a sufficiently cos
 
 ### F10 P2 — Vehicle recovery has real implementation and historical evidence, but uneven adapter-level regression coverage
 
-**Current status, 16 November 2026:** **Open targeted verification.** No new real-provider interruption/checkpoint/reload campaign was added; retain the existing bounded native evidence.
+**Status on 4 December 2026.** The checkpoint adapter now restores the recorded physical instance and updates the legacy character position only for primary-body movement. The [MySQL regression](../../MudSharpCore%20Unit%20Tests/Vehicles/VehicleRouteMotionRecoveryMySqlTests.cs) verifies atomic checkpoint writes, rollback, idempotent fuel and power ledger replay, repeated freeze and secondary-body isolation. The [vehicle test runbook](../World/Vehicle_System_Test_Runbook.md#abrupt-restart-with-an-occupied-train) records two occupied-train restarts, downtime accounting, native fuel balance, topology invalidation and recovery of a hitched wagon pair with its driver. The live resource scenario used liquid fuel.
 
 **Classification: verification gap, not missing restart support.**
 
-[`VehicleRouteMotionPersistence`](../../MudSharpCore/Vehicles/VehicleRouteMotionPersistence.cs#L315) freezes interrupted motion at durable checkpoints. The [V1 acceptance record](../Verification/RouteCell_Vehicle_V1_Acceptance_Evidence.md) records live/reboot qualification for specific train/platform/wagon scenarios. Several strategy tests substitute `IVehicleRouteMotionPersistence`; no direct automated test of `FreezeInterruptedVehicleMotions` was located in the reviewed core test inventory.
+[`VehicleRouteMotionPersistence`](../../MudSharpCore/Vehicles/VehicleRouteMotionPersistence.cs#L319) freezes interrupted motion at durable checkpoints. At the original audit baseline, several strategy tests substituted `IVehicleRouteMotionPersistence`, and the reviewed inventory lacked a direct automated test of `FreezeInterruptedVehicleMotions`. The [V1 acceptance record](../Verification/RouteCell_Vehicle_V1_Acceptance_Evidence.md) retains the earlier train, platform and wagon results.
 
 **Original closure recommendation:** targeted real-provider tests for interruption, checkpoint loading, idempotent freeze/resume, occupied interiors, and route/topology changes. Keep existing historical evidence and state its revision. Arbitrary coordinate travel, collision, fares/reservations and richer dispatch/signalling are declared V1 exclusions, not hidden implementation failures.
 

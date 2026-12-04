@@ -1,4 +1,5 @@
 ﻿using MudSharp.Accounts;
+using MudSharp.Character;
 using MudSharp.CharacterCreation;
 using MudSharp.CharacterCreation.Screens;
 using MudSharp.Database;
@@ -22,11 +23,15 @@ public abstract class CharacterLoginMenu : Menu
         Character = character;
     }
 
-    public void DoLogin(bool firstTime)
+    public void DoLogin(bool firstTime, bool initializeCharacter = true, HashSet<long>? deferredEventIds = null)
     {
-        Gameworld.Add(Character, false);
-        Character.Register(OutputHandler);
-        if (firstTime)
+        if (initializeCharacter)
+        {
+            Gameworld.Add(Character, false);
+            Character.Register(OutputHandler);
+        }
+
+        if (firstTime && initializeCharacter)
         {
             StartingLocation? startingLocation =
                 (Gameworld.ChargenStoryboard.StageScreenMap[ChargenStage.SelectStartingLocation] as
@@ -41,10 +46,15 @@ public abstract class CharacterLoginMenu : Menu
             return;
         }
 
-        List<IScriptedEvent> scriptedEvents = Gameworld.ScriptedEvents.Where(x => x.IsReady && !x.IsFinished && x.Character == Character).ToList();
-        if (scriptedEvents.Any())
+        long characterIdentity = CharacterInstanceIdentityComparer.IdentityId(Character);
+        deferredEventIds ??= [];
+        IScriptedEvent? scriptedEvent = ScriptedEventAvailability
+            .DueForCharacter(Gameworld, characterIdentity, deferredEventIds)
+            .FirstOrDefault();
+        if (scriptedEvent is not null)
         {
-            _nextContext = new ScriptedEventMenu(Character, scriptedEvents.First(), firstTime);
+            _nextContext = new ScriptedEventMenu(Character, scriptedEvent, firstTime,
+                characterAlreadyInitialized: true, deferredEventIds: deferredEventIds);
             return;
         }
 

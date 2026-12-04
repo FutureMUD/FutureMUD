@@ -3377,6 +3377,7 @@ For information on the syntax to use in emotes (such as those included in bracke
 
     void IFuturemudLoader.LoadScriptedEvents()
     {
+        MudSharp.Character.CharacterRoomPresenceRecorder.StartTracking();
         ConsoleUtilities.WriteLine("\nLoading #5Scripted Events#0...");
 #if DEBUG
         Stopwatch sw = new();

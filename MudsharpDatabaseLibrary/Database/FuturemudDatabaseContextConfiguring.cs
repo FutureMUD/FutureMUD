@@ -29,6 +29,7 @@ namespace MudSharp.Database
 			ConfigureSpellLifecycles(modelBuilder);
 			ConfigureBodyRetirements(modelBuilder);
 			ConfigureCharacterArchives(modelBuilder);
+			OnModelCreatingCharacterRoomPresence(modelBuilder);
 			ConfigureEnvironmentalMagic(modelBuilder);
 			ConfigureMagicGathering(modelBuilder);
 			ConfigureRegionalGathering(modelBuilder);

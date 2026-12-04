@@ -1,5 +1,6 @@
 using Dapper;
 using MudSharp.Accounts;
+using MudSharp.Character;
 using MudSharp.CharacterCreation;
 using MudSharp.CharacterCreation.Screens;
 using MudSharp.Commands;
@@ -656,10 +657,13 @@ internal class LoggedInMenu : Menu
                 return;
             }
 
-            IScriptedEvent scripted = Gameworld.ScriptedEvents.FirstOrDefault(x => x.IsReady && !x.IsFinished && x.Character == loginCharacter && x.EarliestDate <= DateTime.UtcNow);
+            HashSet<long> deferredEventIds = [];
+            IScriptedEvent? scripted = ScriptedEventAvailability
+                .DueForCharacter(Gameworld, CharacterInstanceIdentityComparer.IdentityId(loginCharacter), deferredEventIds)
+                .FirstOrDefault();
             if (scripted is not null)
             {
-                _nextContext = new ScriptedEventMenu(loginCharacter, scripted, false);
+                _nextContext = new ScriptedEventMenu(loginCharacter, scripted, false, deferredEventIds: deferredEventIds);
                 return;
             }
 
@@ -681,16 +685,18 @@ internal class LoggedInMenu : Menu
                 return;
             }
 
-            IScriptedEvent scripted = Gameworld.ScriptedEvents.FirstOrDefault(x => x.IsReady && !x.IsFinished && x.Character == loginCharacter && x.EarliestDate <= DateTime.UtcNow);
-            if (scripted is not null)
-            {
-                _nextContext = new ScriptedEventMenu(loginCharacter, scripted, false);
-                return;
-            }
-
+            loginCharacter.RemoveAllEffects(x => x.IsEffectType<LinkdeadLogout>());
             loginCharacter.Register(OutputHandler);
             loginCharacter.OutputHandler.Handle(new EmoteOutput(new Emote("@ has reconnected.", loginCharacter),
                 flags: OutputFlags.SuppressSource | OutputFlags.SuppressObscured));
+            IScriptedEvent? due = ScriptedEventAvailability.DueForCharacter(Gameworld,
+                CharacterInstanceIdentityComparer.IdentityId(loginCharacter)).FirstOrDefault();
+            if (due is not null)
+            {
+                Economy.Lending.LoanService.NotifyBorrower(loginCharacter);
+                _nextContext = new ScriptedEventMenu(loginCharacter, due, false, returnToWorld: true);
+                return;
+            }
         }
 
         loginCharacter.RemoveAllEffects(x => x.IsEffectType<LinkdeadLogout>());

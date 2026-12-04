@@ -386,6 +386,7 @@ public partial class Character
 
 	internal void ForgetSecondaryInstance(ICharacterInstance instance)
 	{
+		CharacterRoomPresenceRecorder.End(instance);
 		if (_focusedInstance?.InstanceId == instance.InstanceId)
 		{
 			_focusedInstance = null;
@@ -416,6 +417,7 @@ public partial class Character
 
 	internal void SetInstanceEmbodied(bool value)
 	{
+		if (!value) CharacterRoomPresenceRecorder.End(this);
 		_isEmbodied = value;
 	}
 

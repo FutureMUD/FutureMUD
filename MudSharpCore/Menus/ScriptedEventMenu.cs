@@ -1,7 +1,6 @@
-﻿using JetBrains.Annotations;
-using MoreLinq;
 using MudSharp.Editor;
 using MudSharp.RPG.ScriptedEvents;
+using MudSharp.Server;
 
 namespace MudSharp.Menus;
 #nullable enable
@@ -9,50 +8,50 @@ public class ScriptedEventMenu : CharacterLoginMenu
 {
     public IScriptedEvent ScriptedEvent { get; }
     public bool FirstTime { get; }
+    private readonly bool _returnToWorld;
+    private readonly bool _characterAlreadyInitialized;
+    private readonly HashSet<long> _deferredEventIds;
     private bool _awaitingDone;
+    private IScriptedEventQuestion? _currentQuestion;
+    private List<IScriptedEventMultipleChoiceQuestionAnswer> _visibleAnswers = [];
+    private bool _blockedOnUncertainConsequence;
+    private bool _pathAlreadyComplete;
+    private bool _malformedPath;
+    private bool _cancelledFreeText;
+    private bool _eventFinished;
 
-    private IScriptedEventFreeTextQuestion? _currentFreeTextQuestion;
-    private IScriptedEventMultipleChoiceQuestion? _currentMultipleChoiceQuestion;
-
-    public ScriptedEventMenu(ICharacter character, IScriptedEvent scriptedEvent, bool firstTime) : base(character)
+    public ScriptedEventMenu(ICharacter character, IScriptedEvent scriptedEvent, bool firstTime, bool returnToWorld = false, bool characterAlreadyInitialized = false, HashSet<long>? deferredEventIds = null) : base(character)
     {
         ScriptedEvent = scriptedEvent;
         FirstTime = firstTime;
-        if (ScriptedEvent.MultipleChoiceQuestions.Any())
-        {
-            _currentMultipleChoiceQuestion = ScriptedEvent.MultipleChoiceQuestions.First();
-        }
-        else if (ScriptedEvent.FreeTextQuestions.Any())
-        {
-            _currentFreeTextQuestion = ScriptedEvent.FreeTextQuestions.First();
-        }
-        else
-        {
-            throw new NotImplementedException("This should never happen");
-        }
+        _returnToWorld = returnToWorld;
+        _characterAlreadyInitialized = characterAlreadyInitialized;
+        _deferredEventIds = deferredEventIds ?? [];
+        _currentQuestion = FindNextQuestionFromStart();
     }
 
-    public bool DetermineNextQuestion()
+    private IScriptedEventQuestion? FindNextQuestionFromStart()
     {
-        if (_currentMultipleChoiceQuestion is not null)
+        ScriptedEventQuestionPathResult result = ScriptedEventQuestionPath.FindFirstUnanswered(ScriptedEvent);
+        _blockedOnUncertainConsequence = result.BlockedByUncertainConsequence;
+        _pathAlreadyComplete = result.Complete;
+        _malformedPath = result.Malformed;
+        return result.Question;
+    }
+
+    private bool AdvanceToNextQuestion()
+    {
+        if (_currentQuestion is null)
         {
-            _currentMultipleChoiceQuestion = ScriptedEvent.MultipleChoiceQuestions.SkipUntil(x => x == _currentMultipleChoiceQuestion).FirstOrDefault();
-            if (_currentMultipleChoiceQuestion is not null)
-            {
-                return true;
-            }
+            return false;
         }
 
-        if (_currentFreeTextQuestion is null)
-        {
-            _currentFreeTextQuestion = ScriptedEvent.FreeTextQuestions.FirstOrDefault();
-        }
-        else
-        {
-            _currentFreeTextQuestion = ScriptedEvent.FreeTextQuestions.SkipUntil(x => x == _currentFreeTextQuestion).FirstOrDefault();
-        }
-
-        return _currentFreeTextQuestion is not null;
+        ScriptedEventQuestionPathResult result = ScriptedEventQuestionPath.FindNextUnanswered(ScriptedEvent, _currentQuestion);
+        _blockedOnUncertainConsequence = result.BlockedByUncertainConsequence;
+        _pathAlreadyComplete = result.Complete;
+        _malformedPath = result.Malformed;
+        _currentQuestion = result.Question;
+        return _currentQuestion is not null;
     }
 
     public string ShowMenuText()
@@ -61,77 +60,247 @@ public class ScriptedEventMenu : CharacterLoginMenu
         sb.AppendLine();
         sb.AppendLine($"Offline Event - {ScriptedEvent.Name}".GetLineWithTitle(Character, Telnet.Cyan, Telnet.BoldWhite));
         sb.AppendLine();
-        if (_currentMultipleChoiceQuestion is not null)
+        if (_currentQuestion is IScriptedEventMultipleChoiceQuestion multipleChoiceQuestion)
         {
-            sb.AppendLine(_currentMultipleChoiceQuestion.Question.SubstituteANSIColour().Wrap(Character.InnerLineFormatLength));
-            int i = 1;
-            foreach (IScriptedEventMultipleChoiceQuestionAnswer? answer in _currentMultipleChoiceQuestion.Answers.Where(x => x.AnswerFilterProg?.Execute<bool?>(Character) != false))
+            sb.AppendLine(multipleChoiceQuestion.Question.SubstituteANSIColour().Wrap(Character.InnerLineFormatLength));
+            _visibleAnswers = EligibleAnswers(multipleChoiceQuestion);
+            if (_visibleAnswers.Count == 0)
+            {
+                return sb.AppendLine("No answers are currently available. Please contact staff.").ToString();
+            }
+
+            int index = 1;
+            foreach (IScriptedEventMultipleChoiceQuestionAnswer answer in _visibleAnswers)
             {
                 sb.AppendLine();
-                sb.AppendLine($"Option #{i++.ToString("N0", Character)}".GetLineWithTitle(Character, Telnet.Cyan, Telnet.BoldWhite));
+                sb.AppendLine($"Option #{index++.ToString("N0", Character)}".GetLineWithTitle(Character, Telnet.Cyan, Telnet.BoldWhite));
                 sb.AppendLine();
                 sb.AppendLine(answer.DescriptionBeforeChoice.SubstituteANSIColour().Wrap(Character.InnerLineFormatLength));
             }
+
             sb.AppendLine();
-            sb.AppendLine($"Enter the number of the option you would like to choose: ".ColourCommand());
+            sb.AppendLine("Enter the number of the option you would like to choose: ".ColourCommand());
             return sb.ToString();
         }
 
-        if (_currentFreeTextQuestion is not null)
+        if (_currentQuestion is IScriptedEventFreeTextQuestion freeTextQuestion)
         {
-            sb.AppendLine(_currentFreeTextQuestion!.Question.SubstituteANSIColour().Wrap(Character.InnerLineFormatLength));
+            sb.AppendLine(freeTextQuestion.Question.SubstituteANSIColour().Wrap(Character.InnerLineFormatLength));
             sb.AppendLine();
             sb.AppendLine("Enter your answer in the text editor below:\nYou are now entering an editor, use @ on a blank line to exit and *help to see help.\n".ColourCommand());
-            IController original = Controller;
-            _nextContext = new EditorController(this, null, PostFreeText, CancelFreeText, EditorOptions.None);
             return sb.ToString();
         }
 
-        return string.Empty;
+        return sb.ToString();
+    }
+
+    private List<IScriptedEventMultipleChoiceQuestionAnswer> EligibleAnswers(IScriptedEventMultipleChoiceQuestion question)
+    {
+        return GetEligibleAnswers(question, Character, ScriptedEvent.Id);
+    }
+
+    internal static List<IScriptedEventMultipleChoiceQuestionAnswer> GetEligibleAnswers(
+        IScriptedEventMultipleChoiceQuestion question,
+        ICharacter character,
+        long eventId)
+    {
+        return question.Answers
+            .Where(answer => IsAnswerEligible(answer, character, eventId))
+            .ToList();
+    }
+
+    private static bool IsAnswerEligible(
+        IScriptedEventMultipleChoiceQuestionAnswer answer,
+        ICharacter character,
+        long eventId)
+    {
+        if (answer.AnswerFilterProg is not { } filter)
+        {
+            return true;
+        }
+
+        try
+        {
+            if (!filter.ExecuteWithStatus(out object result, character))
+            {
+                return false;
+            }
+
+            return result switch
+            {
+                bool permitted => permitted,
+                _ => false
+            };
+        }
+        catch (Exception exception)
+        {
+            ExceptionReporter.Annotate(exception,
+                ("Operation", () => "Scripted event answer filter"),
+                ("EntityId", () => eventId),
+                ("EntityType", () => "ScriptedEvent"));
+            ExceptionReporter.WriteFallback(Console.Error,
+                ExceptionReporter.Format(exception, "Scripted event answer filter", false));
+            return false;
+        }
     }
 
     private void CancelFreeText(IOutputHandler handler, object[] args)
     {
-        _nextContext = new LoggedInMenu(Character.Account, Gameworld);
+        _cancelledFreeText = true;
     }
 
     private void PostFreeText(string text, IOutputHandler handler, object[] args)
     {
-        _currentFreeTextQuestion!.SetAnswer(text);
-        if (!DetermineNextQuestion())
+        if ((_returnToWorld && !ReferenceEquals(CurrentReturnTarget(), Character)) ||
+            _currentQuestion is not IScriptedEventFreeTextQuestion freeTextQuestion)
         {
-            FinishScriptedEvent();
             return;
         }
 
-        OutputHandler.Send(ShowMenuText());
+        freeTextQuestion.SetAnswer(text);
+        freeTextQuestion.SetIsAnswered(true);
+        Gameworld.SaveManager.Flush();
+        AdvanceToNextQuestion();
     }
 
     private void FinishScriptedEvent()
     {
-        ScriptedEvent.SetFinished();
-        LoseControl(Controller);
-        DoLogin(FirstTime);
+        if (!_eventFinished)
+        {
+            ScriptedEvent.SetFinished();
+            _eventFinished = true;
+        }
+
+        ReturnToCallerAfterSession();
+    }
+
+    private void DeferEvent()
+    {
+        _deferredEventIds.Add(ScriptedEvent.Id);
+        ReturnToCallerAfterSession();
+    }
+
+    private void ReturnToCallerAfterSession()
+    {
+        if (Controller is null)
+        {
+            return;
+        }
+
+        if (_returnToWorld)
+        {
+            RestoreWorldControl();
+            return;
+        }
+
+        DoLogin(FirstTime, initializeCharacter: !_characterAlreadyInitialized, deferredEventIds: _deferredEventIds);
+
+        IControllable? nextContext = _nextContext;
+        _nextContext = null;
+        if (nextContext is not null)
+        {
+            Controller.SetContext(nextContext);
+        }
+    }
+
+    internal static ICharacter? WorldReturnTarget(ICharacter original, ICharacter? livePrimary)
+    {
+        if (livePrimary is null || !ReferenceEquals(original.Identity.PrimaryInstance, livePrimary)) return null;
+        if (original is ICharacterInstance instance && CharacterInstanceFocusService.CanFocus(original, instance).Success)
+            return original;
+        return livePrimary is ICharacterInstance primary && CharacterInstanceFocusService.CanFocus(livePrimary, primary).Success
+            ? livePrimary : null;
+    }
+
+    private ICharacter? CurrentReturnTarget() =>
+        WorldReturnTarget(Character, Gameworld.Characters.Get(CharacterInstanceIdentityComparer.IdentityId(Character)));
+
+    private void RestoreWorldControl()
+    {
+        var target = CurrentReturnTarget();
+        if (!ReferenceEquals(target, Character) && ReferenceEquals(Character.OutputHandler, OutputHandler))
+            Character.Register(null);
+        Controller?.SetContext(target is null ? new LoggedInMenu(Account, Gameworld) : target);
+    }
+
+    private void ReturnToCaller()
+    {
+        if (_returnToWorld)
+        {
+            RestoreWorldControl();
+            return;
+        }
+
+        DeferEvent();
     }
 
     public override bool ExecuteCommand(string command)
     {
-        if (_currentFreeTextQuestion is null && _currentMultipleChoiceQuestion is null)
+        if (_returnToWorld && !ReferenceEquals(CurrentReturnTarget(), Character))
         {
-            OutputHandler.Send(ShowMenuText());
+            RestoreWorldControl();
             return true;
         }
 
-        if (_awaitingDone)
+        if (_currentQuestion is null)
         {
-            _awaitingDone = false;
-            if (!DetermineNextQuestion())
+            if (_blockedOnUncertainConsequence)
+            {
+                OutputHandler.Send("A previous choice may have applied its effects before the server stopped. Staff must review and acknowledge it before this event can continue.");
+                DeferEvent();
+                return true;
+            }
+
+            if (_pathAlreadyComplete)
             {
                 FinishScriptedEvent();
                 return true;
             }
 
-            OutputHandler.Send(ShowMenuText());
+            if (_malformedPath)
+            {
+                OutputHandler.Send("This event has an invalid question sequence and has been left pending for staff review.");
+                DeferEvent();
+                return true;
+            }
+
+            OutputHandler.Send("This event contains no answerable questions and has been left pending for staff review.");
+            DeferEvent();
+            return true;
+        }
+
+        if (command.EqualToAny("quit", "close", "stop", "back"))
+        {
+            ReturnToCaller();
+            return true;
+        }
+
+        if (_awaitingDone)
+        {
+            if (!string.Equals(command.Trim(), "done", StringComparison.OrdinalIgnoreCase))
+            {
+                OutputHandler.Send($"Type {"done".ColourCommand()} to continue.");
+                return true;
+            }
+
+            _awaitingDone = false;
+            if (!AdvanceToNextQuestion())
+            {
+                if (_pathAlreadyComplete)
+                {
+                    FinishScriptedEvent();
+                }
+                else
+                {
+                    OutputHandler.Send(_blockedOnUncertainConsequence
+                        ? "A previous choice may have applied its effects before the server stopped. Staff must review and acknowledge it before this event can continue."
+                        : "This event has an invalid question sequence and has been left pending for staff review.");
+                    DeferEvent();
+                }
+                return true;
+            }
+
+            ResumeOrPresentQuestion();
             return true;
         }
 
@@ -141,31 +310,87 @@ public class ScriptedEventMenu : CharacterLoginMenu
             return true;
         }
 
-        if (command.EqualToAny("quit", "close", "stop", "back"))
+        if (_currentQuestion is not IScriptedEventMultipleChoiceQuestion multipleChoiceQuestion)
         {
-            _nextContext = new LoggedInMenu(Character.Account, Gameworld);
+            OutputHandler.Send(ShowMenuText());
             return true;
         }
 
-        if (!int.TryParse(command, out int index) || index < 1 || index > _currentMultipleChoiceQuestion!.Answers.Count())
+        List<IScriptedEventMultipleChoiceQuestionAnswer> answers = EligibleAnswers(multipleChoiceQuestion);
+        if (answers.Count == 0)
         {
-            OutputHandler.Send($"You must enter a valid number between {1.ToString("N0", Character).ColourValue()} and {_currentMultipleChoiceQuestion!.Answers.Count().ToString("N0", Character).ColourValue()}.");
+            OutputHandler.Send("No answers are currently available for this question. This event has been left pending for staff review.");
+            DeferEvent();
             return true;
         }
 
-        IScriptedEventMultipleChoiceQuestionAnswer answer = _currentMultipleChoiceQuestion.Answers.ElementAt(index - 1);
-        _currentMultipleChoiceQuestion.ChooseAnswer(answer);
-        answer.AfterChoiceProg?.Execute(Character);
+        if (!_visibleAnswers.SequenceEqual(answers))
+        {
+            OutputHandler.Send("The available answers changed. Please choose from the updated list.");
+            OutputHandler.Send(ShowMenuText());
+            return true;
+        }
+
+        if (!int.TryParse(command, out int index) || index < 1 || index > answers.Count)
+        {
+            OutputHandler.Send($"You must enter a valid number between {1.ToString("N0", Character).ColourValue()} and {answers.Count.ToString("N0", Character).ColourValue()}.");
+            return true;
+        }
+
+        IScriptedEventMultipleChoiceQuestionAnswer answer = answers[index - 1];
+        multipleChoiceQuestion.ChooseAnswer(answer);
+        if (answer.AfterChoiceProg is null)
+        {
+            multipleChoiceQuestion.MarkConsequenceCompleted();
+            Gameworld.SaveManager.Flush();
+        }
+        else
+        {
+            multipleChoiceQuestion.MarkConsequencePending();
+            Gameworld.SaveManager.Flush();
+            try
+            {
+                if (!answer.AfterChoiceProg.ExecuteWithStatus(out _, Character))
+                {
+                    throw new InvalidOperationException("The scripted-event consequence prog reported an execution failure.");
+                }
+
+                multipleChoiceQuestion.MarkConsequenceCompleted();
+                Gameworld.SaveManager.Flush();
+            }
+            catch (Exception exception)
+            {
+                ExceptionReporter.Annotate(exception,
+                    ("Operation", () => "Scripted event on-choice prog"),
+                    ("EntityId", () => ScriptedEvent.Id),
+                    ("EntityType", () => "ScriptedEvent"));
+                ExceptionReporter.WriteFallback(Console.Error,
+                    ExceptionReporter.Format(exception, "Scripted event on-choice prog", false));
+                multipleChoiceQuestion.MarkConsequenceUncertain();
+                Gameworld.SaveManager.Flush();
+                OutputHandler.Send("The event could not continue safely. Staff must acknowledge the uncertain outcome before it can resume.");
+                DeferEvent();
+                return true;
+            }
+        }
 
         StringBuilder sb = new();
         sb.AppendLine();
-        sb.AppendLine($"Result".GetLineWithTitle(Character, Telnet.Cyan, Telnet.BoldWhite));
+        sb.AppendLine("Result".GetLineWithTitle(Character, Telnet.Cyan, Telnet.BoldWhite));
         sb.AppendLine();
         sb.AppendLine(answer.DescriptionAfterChoice.SubstituteANSIColour().Wrap(Character.InnerLineFormatLength));
         sb.AppendLine();
-        sb.AppendLine($"Type {"done".ColourCommand()} to continue.");
+        if (answer.EndsEvent)
+        {
+            _awaitingDone = true;
+            sb.AppendLine($"Type {"done".ColourCommand()} to finish this event.");
+        }
+        else
+        {
+            _awaitingDone = true;
+            sb.AppendLine($"Type {"done".ColourCommand()} to continue.");
+        }
         OutputHandler.Send(sb.ToString());
-        _awaitingDone = true;
         return true;
     }
 
@@ -174,12 +399,85 @@ public class ScriptedEventMenu : CharacterLoginMenu
     public override void AssumeControl(IController controller)
     {
         base.AssumeControl(controller);
-        OutputHandler.Send(ShowMenuText());
+        Character.Register(controller.OutputHandler);
+        ResumeOrPresentQuestion();
     }
 
     public override void SilentAssumeControl(IController controller)
     {
         base.SilentAssumeControl(controller);
+        Character.Register(controller.OutputHandler);
+        ResumeOrPresentQuestion();
+    }
+
+    private void ResumeOrPresentQuestion()
+    {
+        if (_returnToWorld && !ReferenceEquals(CurrentReturnTarget(), Character))
+        {
+            RestoreWorldControl();
+            return;
+        }
+        if (_returnToWorld && Controller is FuturemudControlContext context) context.TrackWorldCharacter(Character);
+
+        if (_cancelledFreeText)
+        {
+            _cancelledFreeText = false;
+            if (_returnToWorld)
+            {
+                RestoreWorldControl();
+            }
+            else
+            {
+                DeferEvent();
+            }
+            return;
+        }
+
+        if (_eventFinished)
+        {
+            OutputHandler.Send("This scripted event is complete.");
+            ReturnToCallerAfterSession();
+            return;
+        }
+
+        if (_currentQuestion is null)
+        {
+            if (_blockedOnUncertainConsequence)
+            {
+                OutputHandler.Send("A previous choice may have applied its effects before the server stopped. Staff must review and acknowledge it before this event can continue.");
+                DeferEvent();
+                return;
+            }
+
+            if (_pathAlreadyComplete)
+            {
+                FinishScriptedEvent();
+                return;
+            }
+
+            OutputHandler.Send(_malformedPath
+                ? "This event has an invalid question sequence and has been left pending for staff review."
+                : "This event contains no answerable questions and has been left pending for staff review.");
+            DeferEvent();
+            return;
+        }
+
         OutputHandler.Send(ShowMenuText());
+        if (_currentQuestion is IScriptedEventFreeTextQuestion)
+        {
+            Controller?.SetContext(new EditorController(this, null, PostFreeText, CancelFreeText, EditorOptions.None));
+            return;
+        }
+
+        DeferIfNoEligibleAnswers();
+    }
+
+    private void DeferIfNoEligibleAnswers()
+    {
+        if (_currentQuestion is IScriptedEventMultipleChoiceQuestion question && EligibleAnswers(question).Count == 0)
+        {
+            OutputHandler.Send("No answers are available for this question. Please contact staff. This event has been left pending.");
+            DeferEvent();
+        }
     }
 }

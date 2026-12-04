@@ -637,6 +637,8 @@ Every longitudinal begin, durable-progress/checkpoint, arrival, and stop/cancell
 
 Route checkpoints re-use `IVehicleOperationalReadinessService`. Common readiness is separated from CellExit-only and longitudinal-step checks, but there is one source of truth for access, control, required crew, installations, damage, propulsion, hitches, tow capacity, and tow stress. Coordinate, resource-ledger entries, and newly applied stamina/fuel/power mutations commit in one database transaction, saving only the affected bodies and resource components. Successful commits restore their prior changed/save-queue state; rollback keeps any queue entry required to persist a restored value. Checkpointing never performs a global flush or drains unrelated work. A readiness failure commits the current coordinate, stops the cohort, leaves uncommitted resources untouched, and reports the failed readiness fact. An apply, save, or failed commit instead restores the cohort and every reversible resource snapshot to the preceding durable checkpoint and stops without emitting progress for the failed sequence. An ambiguous commit exception is reconciled by reading back and validating the full durable checkpoint payload, while failure to remove a completed motion row is recoverable and never causes a charge to be replayed.
 
+Vehicle checkpoints restore the recorded physical character instances. The legacy character position mirrors the primary body. A secondary body in the cohort updates its own position and leaves the primary at its recorded location. Legacy motion records with a character ID alone restore that character's primary body.
+
 Player driving adds:
 
 ```text

@@ -896,6 +896,29 @@ Expected result:
 - Editing RouteCell topology invalidates later departures until a new route revision is compiled/submitted; an active journey never silently reroutes.
 - Submitting a newer route revision does not invalidate a service pinned to the older approved (`Revised`) revision. Disable the service and finish or cancel its active journey before deliberately assigning a different route revision or vehicle.
 
+### Abrupt restart with an occupied train
+
+1. Use a disposable MySQL world. Give the train a powered automatic movement profile with an installed fuel tank or power source, then put a player in the persistent carriage. Record the journey ID, carriage room ID, occupancy and initial resource balance. Allow enough travel time for at least two checkpoints.
+2. Terminate the test server process as soon as the departed train has an `ActiveRouteMotions` row with checkpoint sequence zero. Record its durable coordinate and confirm that the resource balance still equals the initial balance.
+3. Leave the server stopped for a measured interval, then start a new process. Assert that the same journey resumes from the durable coordinate, its delay increases by at least the stopped interval, and the same player and occupancy reload in the same carriage. Verify the carriage through Telnet.
+4. Wait for a nonzero checkpoint sequence. Record the checkpoint coordinate and the corresponding `RouteMotionResourceLedgers` charge, then terminate the process again. Compare the durable resource balance with the recorded charge. On restart, sample the new operation before its first checkpoint and confirm the train starts at the committed coordinate with the same remaining resource balance.
+5. Stop the resumed process while its new checkpoint sequence is still zero. In the stopped disposable world, increment the affected `RouteRooms.TopologyVersion` to simulate a revision mismatch. On startup, confirm that the pinned journey reports a fault, the train stays at the durable coordinate, no movement row remains, and the carriage occupancy and resource balance survive.
+6. Repeat the nonzero-checkpoint interruption with a manually driven road wagon towing a second wagon. After a cold boot, both vehicles and exteriors should be stationary at the same committed coordinate, with the same driver, hitch gear and enabled tow link.
+
+On 4 December 2026, the Release server recovered the same scheduled train journey at 0 m and then at 151.283 m after successive process kills. The original passenger and carriage room survived both restarts. The journey accumulated 34.335 seconds of delay on the first restart and 70.226 seconds by the second. The first nonzero checkpoint debited 0.075641 L from the 8 L tank. The measured balance was unchanged on the restart from that checkpoint. A subsequent start with a topology mismatch left the train at 151.283 m with the original passenger and fuel balance, and `transit status` reported the fault. The live resource check used liquid fuel.
+
+The manual wagon pair recovered at 151.271 m. Both exteriors and the original towbar shared that coordinate, and the original tow link remained enabled. The persistent secondary body kept the driver's seat and recovered at the same coordinate. Its primary body stayed in the train carriage with its own occupancy and compatibility position intact.
+
+### MySQL checkpoint regression
+
+Provision a disposable world named `vehicle_recovery_f10_live` with a RouteRoom, two persisted vehicles with exterior items, a separate persisted item and a character with both primary and persistent secondary bodies. Use the [staff instance workflow](../Builder%20Guides/Multiple_Body_Forms_and_Instances_Builder_Guide.md#worked-example-3-staff-creates-a-player-focusable-secondary) and specify `persistent` when spawning the secondary. Stop the engine and confirm that `ActiveRouteMotions` is empty. Set the local `FUTUREMUD_VEHICLE_RECOVERY_TEST_CONNECTION` environment variable to the fixture connection before running the test.
+
+```powershell
+dotnet test 'MudSharpCore Unit Tests/MudSharpCore Unit Tests.csproj' -m:1 -p:IncludeExtendedTests=true --filter 'FullyQualifiedName~VehicleRouteMotionRecoveryMySqlTests'
+```
+
+The test calls the production persistence adapter against MySQL. It reads saved data through fresh contexts and checks one debit on replay for each of the fuel and power ledger types. A persisted test item supplies the resource balance for those cases. The test injects a failed resource write to check transaction rollback, freezes the interrupted cohort twice and checks that an unrelated ordinary motion survives. The secondary body's coordinate changes independently of the primary and its compatibility coordinate. Run the test twice against the same fixture to verify that its cleanup permits a repeat run.
+
 ## Massive Mobile Platform Test
 
 Create a RoomScale platform with at least two linked interior compartments, one external ramp, a driver/control station, and a normal CellExit profile. Create it in the first of two ordinary adjacent cells.

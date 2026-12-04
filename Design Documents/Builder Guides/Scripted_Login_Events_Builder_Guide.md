@@ -51,6 +51,8 @@ An answer filter has the signature **Boolean(Character)**. Use `scriptedevent se
 
 Assignment copies the questionnaire. Edit the template to change what future recipients receive. Use `scriptedevent list assigned` and `scriptedevent show <id>` to inspect an individual copy. A repeated assignment of the same template to the same character is skipped, including after they finish it. Copies created before the attendance upgrade have no recorded source template. Check old assignments before distributing an existing campaign again. Use a new template for a separate episode.
 
+Preview and bulk assignment check recipients over several game-loop passes. You can keep playing while the scan runs. Wait for the result or confirmation message. If the template's audience changes or you disconnect before assignment completes, start the preview again. A failed or over-budget filter excludes the character or answer it was checking. Staff can identify the prog by ID with `debug performance`. [Callback limits and recovery](../Core/World_Callback_Execution.md)
+
 ## Give new characters an event after chargen
 
 On the **News of the Harbour Chain** template, use `sevent set chargen on` to give later arrivals the catch-up story. The engine evaluates each newly approved player character with their final chargen choices. Someone who matches the character filter and the room exclusion receives one personal copy. The original 30-day history limit still applies. For a lasting town introduction, use a separate template with a town-membership filter and no historical room condition.

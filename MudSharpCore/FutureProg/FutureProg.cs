@@ -586,6 +586,7 @@ public class FutureProg : SaveableItem, IFutureProg
 			try
 			{
 				Gameworld.DiscordConnection.NotifyProgError(Id, FunctionName, $"There was a termination due to excessive recursion in prog {Id} ({FunctionName}).\nParameters:\n{NamedParameters.Select(x => $"{x.Item2}: {variables.ElementAtOrDefault(NamedParameters.IndexOf(x))?.ToString() ?? "null"}").ArrangeStringsOntoLines(1, 120)}");
+				WorldProgCallback.FailActiveExecution();
 				return null;
 			}
 			finally
@@ -664,6 +665,7 @@ public class FutureProg : SaveableItem, IFutureProg
             }
             catch (Exception e)
             {
+				WorldProgCallback.FailActiveExecution();
 				if (failParameterErrors) { success = false; return null; }
 				Gameworld.DiscordConnection.NotifyProgError(Id, FunctionName, $"There was an exception while assigning parameter #{i} ({NamedParameters[i].Item2}) in prog {Id} ({FunctionName}).\nParameters:\n{NamedParameters.Select(x => $"{x.Item2}: {variables.ElementAtOrDefault(NamedParameters.IndexOf(x))?.ToString() ?? "null"}").ArrangeStringsOntoLines(1, 120)}\n\nException:\n\n{e}");
 				variableSpaceDict.Add(parameter.Name, new NullVariable(parameter.Type));
@@ -689,6 +691,7 @@ public class FutureProg : SaveableItem, IFutureProg
 #endif
 		for (var i = 0; i < _compiledStatements.Length; i++)
         {
+			WorldProgCallback.Checkpoint();
 			var statement = _compiledStatements[i];
             StatementResult result = statement.Execute(variableSpace);
             switch (result)
@@ -700,6 +703,7 @@ public class FutureProg : SaveableItem, IFutureProg
 						: null;
                 case StatementResult.Error:
                     Gameworld.DiscordConnection.NotifyProgError(Id, FunctionName, $"There was a prog error in prog {Id} ({FunctionName}).\nParameters:\n{NamedParameters.Select(x => $"{x.Item2}: {variables.ElementAtOrDefault(NamedParameters.IndexOf(x))?.ToString() ?? "null"}").ArrangeStringsOntoLines(1, 120)}\n\nError:\n\n{statement.ErrorMessage}");
+					WorldProgCallback.FailActiveExecution();
 					success = false;
 					return null;
             }
@@ -707,9 +711,10 @@ public class FutureProg : SaveableItem, IFutureProg
 #if DEBUG
 #else
 		}
-		catch (Exception e)
+		catch (Exception e) when (e is not WorldProgCallback.CallbackStoppedException)
 		{
 			Gameworld.DiscordConnection.NotifyProgError(Id, FunctionName, $"There was an unhandled exception in prog {Id} ({FunctionName}).\nParameters:\n{NamedParameters.Select(x => $"{x.Item2}: {variables.ElementAtOrDefault(NamedParameters.IndexOf(x))?.ToString() ?? "null"}").ArrangeStringsOntoLines(1, 120)}\n\nException:\n\n{e.ToString()}");
+			WorldProgCallback.FailActiveExecution();
 			success = false;
 			return null;
 		}

@@ -107,7 +107,7 @@ internal static class CharacterRoomPresenceRecorder
 		StartTracking();
 		var now = DateTime.UtcNow;
 		var floor = TrackingFloorUtc;
-		var identities = identityIds.ToHashSet();
+		var identities = identityIds.Distinct().ToArray();
 		if (startUtc < floor || startUtc >= endUtc || endUtc > now)
 		{
 			return identities.ToDictionary(id => id, _ => (bool?)null);
@@ -117,7 +117,7 @@ internal static class CharacterRoomPresenceRecorder
 		using (new FMDB())
 		{
 			var visits = FMDB.Context.CharacterRoomPresences.AsNoTracking()
-				.Where(x => x.RoomId == roomId && x.EnteredUtc < endUtc &&
+				.Where(x => identities.Contains(x.CharacterId) && x.RoomId == roomId && x.EnteredUtc < endUtc &&
 					(x.ExitedUtc == null || x.ExitedUtc > startUtc))
 				.AsEnumerable().ToLookup(x => x.CharacterId);
 			return identities.ToDictionary(id => id, id =>

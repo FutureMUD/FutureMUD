@@ -45,6 +45,7 @@ If you just want to take the count of the number of elements in a collection, us
         LocalVariableSpace localVariables = new(variables);
         foreach (IProgVariable item in (IList)CollectionFunction.Result.GetObject)
         {
+            WorldProgCallback.Checkpoint();
             localVariables.SetVariable(VariableName, item);
             if (CollectionItemFunction.Execute(localVariables) == StatementResult.Error)
             {

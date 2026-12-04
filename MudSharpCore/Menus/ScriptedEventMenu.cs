@@ -121,7 +121,8 @@ public class ScriptedEventMenu : CharacterLoginMenu
 
         try
         {
-            if (!filter.ExecuteWithStatus(out object result, character))
+            if (!FutureProg.WorldProgCallback.TryExecute(character.Gameworld,
+                    Framework.Diagnostics.RuntimeProgCallback.ScriptedEventAnswerFilter, filter, out var result, character))
             {
                 return false;
             }
@@ -137,7 +138,8 @@ public class ScriptedEventMenu : CharacterLoginMenu
             ExceptionReporter.Annotate(exception,
                 ("Operation", () => "Scripted event answer filter"),
                 ("EntityId", () => eventId),
-                ("EntityType", () => "ScriptedEvent"));
+                ("EntityType", () => "ScriptedEvent"),
+                ("DefinitionId", () => filter.Id));
             ExceptionReporter.WriteFallback(Console.Error,
                 ExceptionReporter.Format(exception, "Scripted event answer filter", false));
             return false;
@@ -350,9 +352,11 @@ public class ScriptedEventMenu : CharacterLoginMenu
             Gameworld.SaveManager.Flush();
             try
             {
-                if (!answer.AfterChoiceProg.ExecuteWithStatus(out _, Character))
+                if (!FutureProg.WorldProgCallback.TryExecute(Gameworld,
+                        Framework.Diagnostics.RuntimeProgCallback.ScriptedEventConsequence, answer.AfterChoiceProg,
+                        out _, Character))
                 {
-                    throw new InvalidOperationException("The scripted-event consequence prog reported an execution failure.");
+                    throw new InvalidOperationException("The scripted-event consequence prog failed or exceeded its execution budget.");
                 }
 
                 multipleChoiceQuestion.MarkConsequenceCompleted();
@@ -363,7 +367,8 @@ public class ScriptedEventMenu : CharacterLoginMenu
                 ExceptionReporter.Annotate(exception,
                     ("Operation", () => "Scripted event on-choice prog"),
                     ("EntityId", () => ScriptedEvent.Id),
-                    ("EntityType", () => "ScriptedEvent"));
+                    ("EntityType", () => "ScriptedEvent"),
+                    ("DefinitionId", () => answer.AfterChoiceProg.Id));
                 ExceptionReporter.WriteFallback(Console.Error,
                     ExceptionReporter.Format(exception, "Scripted event on-choice prog", false));
                 multipleChoiceQuestion.MarkConsequenceUncertain();

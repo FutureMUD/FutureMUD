@@ -274,6 +274,76 @@ public class RuntimeSchedulerTests
 		Assert.AreEqual(0, scheduler.ScheduleCount);
 	}
 
+	[TestMethod]
+	public void CheckSchedules_SlowCallbackDefersRemainingWorkAndRetainsOrder()
+	{
+		var time = new ManualTimeProvider(DateTimeOffset.UtcNow);
+		var monitor = new MudSharp.Framework.Diagnostics.RuntimePerformanceMonitor();
+		monitor.Enable();
+		var scheduler = new Scheduler(time, monitor);
+		var fired = new List<string>();
+		var trigger = time.GetUtcNow().UtcDateTime;
+		scheduler.AddSchedule(new Schedule(() =>
+		{
+			fired.Add("slow");
+			time.Spend(Scheduler.MaximumWallTimePerCheck);
+		}, ScheduleType.System, TimeSpan.Zero, "slow") { TriggerETA = trigger });
+		scheduler.AddSchedule(CreateSchedule("second", trigger, fired));
+		scheduler.AddSchedule(CreateSchedule("third", trigger, fired));
+
+		scheduler.CheckSchedules();
+		CollectionAssert.AreEqual(new[] { "slow" }, fired);
+		Assert.AreEqual(trigger, scheduler.NextTriggerUtc);
+		var report = new System.Text.StringBuilder();
+		monitor.AppendReport(report, System.Globalization.CultureInfo.InvariantCulture);
+		StringAssert.Contains(report.ToString(), "passes deferring due work 1");
+
+		scheduler.CheckSchedules();
+		CollectionAssert.AreEqual(new[] { "slow", "second", "third" }, fired);
+	}
+
+	[TestMethod]
+	public void CheckSchedules_CallbackThrows_DoesNotReplayOrRunLaterCallbacks()
+	{
+		var time = new ManualTimeProvider(DateTimeOffset.UtcNow);
+		var scheduler = new Scheduler(time);
+		var fired = new List<string>();
+		var trigger = time.GetUtcNow().UtcDateTime;
+		scheduler.AddSchedule(new Schedule(() =>
+		{
+			fired.Add("failed");
+			throw new InvalidOperationException("Callback failed after a mutation.");
+		}, ScheduleType.System, TimeSpan.Zero, "failed") { TriggerETA = trigger });
+		scheduler.AddSchedule(CreateSchedule("remaining", trigger, fired));
+
+		Assert.ThrowsExactly<InvalidOperationException>(scheduler.CheckSchedules);
+		CollectionAssert.AreEqual(new[] { "failed" }, fired);
+		Assert.AreEqual(trigger, scheduler.NextTriggerUtc);
+		scheduler.CheckSchedules();
+		CollectionAssert.AreEqual(new[] { "failed", "remaining" }, fired);
+	}
+
+	[TestMethod]
+	public void EffectScheduler_DefersDueEffectsWithoutRemovingTheirMapEntries()
+	{
+		var time = new ManualTimeProvider(DateTimeOffset.UtcNow);
+		var scheduler = new EffectScheduler(new Mock<IFuturemud>().Object, time);
+		var slow = new Mock<IEffect>();
+		slow.Setup(x => x.ExpireEffect()).Callback(() => time.Spend(Scheduler.MaximumWallTimePerCheck));
+		var pending = new Mock<IEffect>();
+		var trigger = time.GetUtcNow().UtcDateTime;
+		scheduler.AddSchedule(new EffectSchedule(slow.Object, TimeSpan.Zero) { TriggerETA = trigger });
+		scheduler.AddSchedule(new EffectSchedule(pending.Object, TimeSpan.Zero) { TriggerETA = trigger });
+
+		scheduler.CheckSchedules();
+		Assert.IsFalse(scheduler.IsScheduled(slow.Object));
+		Assert.IsTrue(scheduler.IsScheduled(pending.Object));
+		pending.Verify(x => x.ExpireEffect(), Times.Never);
+		scheduler.CheckSchedules();
+		Assert.IsFalse(scheduler.IsScheduled(pending.Object));
+		pending.Verify(x => x.ExpireEffect(), Times.Once);
+	}
+
 	private static Schedule CreateSchedule(string name, DateTime trigger, ICollection<string> fired)
 	{
 		return new Schedule(() => fired.Add(name), ScheduleType.System, TimeSpan.Zero, name)
@@ -285,6 +355,11 @@ public class RuntimeSchedulerTests
 	private sealed class ManualTimeProvider(DateTimeOffset now) : TimeProvider
 	{
 		private DateTimeOffset _now = now;
+		private long _elapsedTicks;
+
+		public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+		public override long GetTimestamp() => _elapsedTicks;
+		public void Spend(TimeSpan duration) => _elapsedTicks += duration.Ticks;
 
 		public override DateTimeOffset GetUtcNow() => _now;
 

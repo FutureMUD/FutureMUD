@@ -29,6 +29,7 @@ internal class SelectManyFunction : CollectionExtensionFunction
         LocalVariableSpace localVariables = new(variables);
         foreach (IProgVariable item in (IEnumerable)CollectionFunction.Result)
         {
+            WorldProgCallback.Checkpoint();
             localVariables.SetVariable(VariableName, item);
             if (CollectionItemFunction.Execute(localVariables) == StatementResult.Error)
             {

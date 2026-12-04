@@ -164,6 +164,7 @@ For example:
         while (WhileFunction.Execute(variables) != StatementResult.Error &&
                ((bool?)WhileFunction.Result.GetObject ?? false))
         {
+            WorldProgCallback.Checkpoint();
             if (iterationCount++ > 10000)
             {
                 ErrorMessage = "While loop of greater than 10,000 iterations detected, aborting...";
@@ -172,6 +173,7 @@ For example:
 			localVariables.ClearLocalVariables();
             foreach (IStatement statement in ContainedBlock)
             {
+                WorldProgCallback.Checkpoint();
                 StatementResult result = statement.Execute(localVariables);
                 if (result == StatementResult.Break)
                 {

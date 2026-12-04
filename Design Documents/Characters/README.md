@@ -19,8 +19,13 @@ Start with the master guides below. Outstanding designs are requirements or prop
 - [NPC Skill Packages](NPC_Skill_Packages.md)
 - [Peek covert inspection](Peek_Inspection.md)
 
+## Proposed designs
+
+- [Anatomy change packages](Anatomy_Change_Packages_Design.md)
+
 ## Dated reviews and verification records
 
+- [Anatomy and body prototype authoring review](Body_Prototype_Authoring_Review.md)
 - [Role skill progression](Role_Skill_Progression.md)
 
 [Documentation home](../README.md) · [Document roles and naming](../Documentation_Guide.md)

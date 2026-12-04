@@ -77,11 +77,11 @@ public class PhysicalManipulationTests
 		var body = EmptyBody();
 		var hand = Mock.Of<IGrab>();
 		var limb = new Mock<ILimb>();
-		limb.SetupGet(x => x.Parts).Returns([hand]);
 		SetField(body, "_bodyparts", new HashSet<IBodypart> { hand });
 		SetField(body, "_limbs", new List<ILimb> { limb.Object });
 		var prototype = new Mock<IBodyPrototype>();
 		prototype.SetupGet(x => x.Limbs).Returns([limb.Object]);
+		prototype.Setup(x => x.PartsForLimb(limb.Object)).Returns(new HashSet<IBodypart> { hand });
 		typeof(Body).GetProperty(nameof(Body.Prototype))!.SetValue(body, prototype.Object);
 		var restraint = new Mock<ILimbIneffectiveEffect>();
 		restraint.Setup(x => x.Applies(limb.Object)).Returns(true);

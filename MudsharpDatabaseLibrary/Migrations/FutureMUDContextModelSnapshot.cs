@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261203004536_EconomicSearchNameIndexes";
+    public override string LastMigrationId => "20261203025645_AddAnatomyChangePackages";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1472,6 +1472,81 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("AmmunitionTypes");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.AnatomyChangePackage", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<string>("Baselines")
+                    .IsRequired()
+                    .HasColumnType("mediumtext");
+
+                b.Property<string>("Edits")
+                    .IsRequired()
+                    .HasColumnType("mediumtext");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("varchar(200)");
+
+                b.Property<long>("OwnerAccountId")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("Policy")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("varchar(32)");
+
+                b.Property<long?>("QueuedByAccountId")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("Report")
+                    .IsRequired()
+                    .HasColumnType("mediumtext");
+
+                b.Property<long?>("ReviewerAccountId")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("varchar(32)");
+
+                b.Property<DateTime>("UpdatedUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerAccountId", "Status");
+
+                b.HasIndex("Status", "Id");
+
+                b.ToTable("AnatomyChangePackages");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.AnatomyPackageSelection", b =>
+            {
+                b.Property<long>("AccountId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<long>("PackageId")
+                    .HasColumnType("bigint");
+
+                b.HasKey("AccountId");
+
+                b.HasIndex("PackageId");
+
+                b.ToTable("AnatomyPackageSelections");
             });
 
         modelBuilder.Entity("MudSharp.Models.Appointment", b =>
@@ -28663,6 +28738,21 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Navigation("AllyCharacter");
 
                 b.Navigation("OwnerCharacter");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.AnatomyPackageSelection", b =>
+            {
+                b.HasOne("MudSharp.Models.Account", null)
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("MudSharp.Models.AnatomyChangePackage", null)
+                    .WithMany()
+                    .HasForeignKey("PackageId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("MudSharp.Models.Appointment", b =>

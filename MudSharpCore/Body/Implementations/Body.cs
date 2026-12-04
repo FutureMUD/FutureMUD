@@ -702,6 +702,17 @@ public partial class Body : PerceiverItem, IBody
     {
     }
 
+    internal void LoadSeveredRoots(MudSharp.Models.Body body)
+    {
+        foreach (var row in body.BodiesSeveredParts)
+        {
+            // Race and merit additions can supply parts outside the saved prototype's catalogue.
+            var part = Gameworld.BodypartPrototypes.Get(row.BodypartProtoId) ??
+                       throw new InvalidOperationException($"Body #{body.Id} references missing severed bodypart #{row.BodypartProtoId}.");
+            _severedRoots.Add(part);
+        }
+    }
+
     private void LoadFromDatabase(MudSharp.Models.Body body)
     {
         _noSave = true;
@@ -773,10 +784,7 @@ public partial class Body : PerceiverItem, IBody
             item.FinaliseLoadTimeTasks();
         }
 
-        foreach (BodiesSeveredParts part in body.BodiesSeveredParts)
-        {
-            _severedRoots.Add(Prototype.AllBodypartsBonesAndOrgans.First(x => x.Id == part.BodypartProtoId));
-        }
+        LoadSeveredRoots(body);
 
         foreach (BodiesProsthetics item in body.BodiesProsthetics)
         {
@@ -895,7 +903,7 @@ public partial class Body : PerceiverItem, IBody
                                                   (x.DownstreamOfPart(y.TargetBodypart) ||
                                                    ProstheticTargetsBodypart(y, x))))
                      .ToList();
-        _limbs = Prototype.Limbs.Where(x => x.Parts.Any(y => Bodyparts.Contains(y))).ToList();
+        _limbs = Prototype.Limbs.Where(x => Prototype.PartsForLimb(x).Any(Bodyparts.Contains)).ToList();
     }
 
     #region ISaveable Members

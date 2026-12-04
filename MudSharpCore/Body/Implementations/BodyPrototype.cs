@@ -195,6 +195,14 @@ public partial class BodyPrototype : SaveableItem, IBodyPrototype
 
     public void UpdateBodypartRole(IBodypart bodypart, BodypartRole role)
     {
+        if (!_allBodyparts.Contains(bodypart))
+        {
+            _allBodyparts.Add(bodypart);
+        }
+        if (bodypart is IExternalBodypart external && !_externals.Contains(external))
+        {
+            _externals.Add(external);
+        }
         if (bodypart is IBone bone)
         {
             if (!_bones.Contains(bone))
@@ -208,10 +216,6 @@ public partial class BodyPrototype : SaveableItem, IBodyPrototype
             {
                 _organs.Add(organ);
             }
-        }
-        else if (!_allBodyparts.Contains(bodypart))
-        {
-            _allBodyparts.Add(bodypart);
         }
 
         _coreBodyparts.Remove(bodypart);
@@ -229,12 +233,74 @@ public partial class BodyPrototype : SaveableItem, IBodyPrototype
                 _femaleOnlyAdditions.Add(bodypart);
                 break;
         }
+        foreach (var body in Gameworld.BodyPrototypes.Where(IsInAffectedTree))
+        {
+            body.InvalidateCachedBodyparts();
+        }
     }
 
     public void InvalidateCachedBodyparts()
     {
         _cachedBodypartDictionary.Clear();
-    }
+		_cachedLimbParts = null;
+	}
+
+	public IReadOnlySet<IBodypart> PartsForLimb(ILimb limb)
+	{
+		if (limb is null)
+		{
+			return System.Collections.Frozen.FrozenSet<IBodypart>.Empty;
+		}
+
+		_cachedLimbParts ??= BuildLimbParts();
+		return _cachedLimbParts.TryGetValue(limb, out var parts) ? parts : System.Collections.Frozen.FrozenSet<IBodypart>.Empty;
+	}
+
+	private Dictionary<ILimb, HashSet<IBodypart>> BuildLimbParts()
+	{
+		var ancestry = new Stack<BodyPrototype>();
+		for (var body = this; body is not null; body = body.Parent as BodyPrototype) ancestry.Push(body);
+		var candidatesByInheritance = new List<IBodypart>();
+		foreach (var body in ancestry)
+		{
+			candidatesByInheritance.AddRange(body._allBodyparts);
+			ApplyBodypartRemovals(candidatesByInheritance, body.BodypartRemovals);
+		}
+		var effectiveParts = candidatesByInheritance.ToHashSet();
+		var limbs = Limbs.ToList();
+		var result = limbs.ToDictionary(x => x, _ => new HashSet<IBodypart>());
+		var assignedParts = new HashSet<IBodypart>();
+		foreach (var limb in limbs)
+		{
+			foreach (var part in limb.Parts.Where(effectiveParts.Contains))
+			{
+				if (assignedParts.Add(part))
+				{
+					result[limb].Add(part);
+				}
+			}
+		}
+
+		foreach (var part in effectiveParts.Where(x => !assignedParts.Contains(x)))
+		{
+			var candidates = limbs.Where(x => part.DownstreamOfPart(x.RootBodypart)).ToList();
+			if (candidates.Count == 0)
+			{
+				continue;
+			}
+
+			ILimb rootLimb = candidates.FirstOrDefault(x => x.RootBodypart.UpstreamConnection is null);
+			ILimb limb = candidates.Count > 1
+				? candidates.FirstOrDefault(x => rootLimb is null ? x.LimbType != LimbType.Torso : !ReferenceEquals(x, rootLimb))
+				: candidates[0];
+			if (limb is not null)
+			{
+				result[limb].Add(part);
+			}
+		}
+
+		return result;
+	}
 
     public IEnumerable<IBodypartGroupDescriber> BodypartGroupDescribers
     {
@@ -370,6 +436,7 @@ public partial class BodyPrototype : SaveableItem, IBodyPrototype
     public int MinimumWingsToFly { get; set; }
 
     private readonly Dictionary<(IRace Race, Gender Gender), IEnumerable<IBodypart>> _cachedBodypartDictionary = new();
+	private Dictionary<ILimb, HashSet<IBodypart>> _cachedLimbParts;
 
     public bool CountsAs(IBodyPrototype bodyPrototype)
     {
@@ -479,13 +546,13 @@ public partial class BodyPrototype : SaveableItem, IBodyPrototype
     private void InitialiseLimbs()
     {
         _limbs.Clear();
-        _limbs.AddRange(Gameworld.Limbs.Where(x => CountsAs(x.Prototype)).ToList());
+		_limbs.AddRange(Gameworld.Limbs.Where(x => CountsAs(x.Prototype)).ToList());
         _limbsInitialised = true;
 
 #if DEBUG
         foreach (IExternalBodypart item in AllExternalBodyparts)
         {
-            if (!Limbs.Any(x => x.Parts.Contains(item)))
+            if (!Limbs.Any(x => PartsForLimb(x).Contains(item)))
             {
 				System.Diagnostics.Debug.WriteLine($"Bodypart without a limb: {item.FullDescription()} for {Name}");
             }
@@ -591,7 +658,7 @@ public partial class BodyPrototype : SaveableItem, IBodyPrototype
         }
         sb.AppendLine(StringUtilities.GetTextTable(
             from part in parts.Where(x => x.Part is IExternalBodypart)
-            let limb = Limbs.FirstOrDefault(x => x.Parts.Contains(part.Part))
+            let limb = Limbs.FirstOrDefault(x => PartsForLimb(x).Contains(part.Part))
             select new List<string>
             {
                 part.Part.Id.ToString("N0", actor),

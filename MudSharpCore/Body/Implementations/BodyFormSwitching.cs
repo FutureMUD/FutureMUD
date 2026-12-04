@@ -784,7 +784,7 @@ public partial class Body
 		var restraint = item.GetItemType<IRestraint>();
 		var limbs = Limbs.Where(x =>
 			restraint?.Limbs.Contains(x.LimbType) == true &&
-			profile.AllProfiles.Any(y => x.Parts.Contains(y.Key))).ToList();
+			profile.AllProfiles.Any(y => Prototype.PartsForLimb(x).Contains(y.Key))).ToList();
 		var effect = new RestraintEffect(this, limbs, restraint?.TargetItem, item);
 		AddEffect(effect);
 		if (restraint is not null)

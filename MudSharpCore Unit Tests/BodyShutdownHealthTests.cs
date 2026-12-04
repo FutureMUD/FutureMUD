@@ -117,7 +117,7 @@ public class BodyShutdownHealthTests
 		SetField(body, "_healthStrategy", health.Object);
 		var spine = new Mock<ISpineProto>();
 		var limb = new Mock<ILimb>();
-		limb.SetupGet(x => x.Parts).Returns([]);
+		prototype.Setup(x => x.PartsForLimb(limb.Object)).Returns(new HashSet<IBodypart>());
 		limb.SetupGet(x => x.SpineProtos).Returns([spine.Object]);
 		limb.SetupGet(x => x.LimbType).Returns(LimbType.Arm);
 		limb.SetupGet(x => x.LimbDamageThresholdMultiplier).Returns(1);

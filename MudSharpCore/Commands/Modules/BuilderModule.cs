@@ -3766,7 +3766,9 @@ The list of filters you can use with #3bodypart list#0 are as follows:
     {
         StringStack ss = new(input.RemoveFirstWord());
 
-        switch (ss.PopSpeech())
+        var action = ss.PopSpeech().ToLowerInvariant();
+        if (RouteAnatomyDraft(actor, "bodypart", action, ss)) return;
+        switch (action)
         {
             case "edit":
                 BodypartEdit(actor, ss);
@@ -3991,6 +3993,7 @@ The list of filters you can use with #3bodypart list#0 are as follows:
         }
 
         IBodypart newPart = effect.EditingItem.Clone(name);
+        actor.Gameworld.Add(newPart);
         effect.EditingItem.Body.UpdateBodypartRole(newPart,
             effect.EditingItem.Body.CoreBodyparts.Contains(effect.EditingItem)
                 ? BodypartRole.Core
@@ -4040,8 +4043,8 @@ The list of filters you can use with #3bodypart list#0 are as follows:
 
     private static bool IsStructuralBodypartEdit(StringStack command)
     {
-		return command.PeekSpeech().ToLowerInvariant() is
-			"type" or "count" or "counts" or "countsas" or "counts_as" or "countas" or "count as" or "counts as" or
+		return MudSharp.Body.PartProtos.BodypartPrototype.NormaliseBuildingCommand(command.PeekSpeech()) is
+			"type" or "name" or "shape" or "count" or "counts" or "countsas" or
 			"core" or "extra" or "male" or "female" or "upstream" or "inside" or "internal" or "removeinside" or
 			"removeinternal" or "primary" or "cover" or "uncover";
     }

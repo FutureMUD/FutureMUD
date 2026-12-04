@@ -1,5 +1,7 @@
 #nullable enable
 
+using System;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Body;
@@ -15,6 +17,26 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class BodyTemplateHealthTests
 {
+	[TestMethod]
+	public void LoadSeveredRoots_PreservesPartOutsideBaseAnatomyById()
+	{
+		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock };
+		var actor = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock };
+		var template = new Mock<ICharacterTemplate> { DefaultValue = DefaultValue.Mock };
+		var parts = new All<IBodypart>();
+		var wing = Mock.Of<IBodypart>(x => x.Id == 42 && x.IdHasBeenRegistered);
+		parts.Add(wing);
+		world.SetupGet(x => x.BodypartPrototypes).Returns(parts);
+		var body = new Body(world.Object, actor.Object, template.Object, deferInitialisation: true);
+		var saved = new MudSharp.Models.Body { Id = 7 };
+		saved.BodiesSeveredParts.Add(new MudSharp.Models.BodiesSeveredParts { BodypartProtoId = wing.Id });
+
+		body.LoadSeveredRoots(saved);
+		Assert.AreSame(wing, body.SeveredRoots.Single());
+		saved.BodiesSeveredParts.Add(new MudSharp.Models.BodiesSeveredParts { BodypartProtoId = 99 });
+		StringAssert.Contains(Assert.ThrowsExactly<InvalidOperationException>(() => body.LoadSeveredRoots(saved)).Message, "#99");
+	}
+
 	[TestMethod]
 	[DataRow(false)]
 	[DataRow(true)]

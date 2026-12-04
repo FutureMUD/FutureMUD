@@ -16866,3 +16866,112 @@ CREATE TABLE IF NOT EXISTS `propertysalesorders` (
 
 -- Dump completed on 2026-12-03 11:52:53
 -- Total time: 0:0:0:3:974 (d:h:m:s:ms)
+
+-- EF-generated idempotent delta
+START TRANSACTION;
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__efmigrationshistory` WHERE `MigrationId` = '20261203025645_AddAnatomyChangePackages') THEN
+
+    CREATE TABLE `anatomychangepackages` (
+        `Id` bigint NOT NULL AUTO_INCREMENT,
+        `Name` varchar(200) CHARACTER SET utf8mb4 NOT NULL,
+        `OwnerAccountId` bigint NOT NULL,
+        `Status` varchar(32) CHARACTER SET utf8mb4 NOT NULL,
+        `Version` bigint NOT NULL,
+        `Edits` mediumtext CHARACTER SET utf8mb4 NOT NULL,
+        `Baselines` mediumtext CHARACTER SET utf8mb4 NOT NULL,
+        `Policy` varchar(32) CHARACTER SET utf8mb4 NOT NULL,
+        `ReviewerAccountId` bigint NULL,
+        `QueuedByAccountId` bigint NULL,
+        `UpdatedUtc` datetime(6) NOT NULL,
+        `Report` mediumtext CHARACTER SET utf8mb4 NOT NULL,
+        CONSTRAINT `PK_AnatomyChangePackages` PRIMARY KEY (`Id`)
+    ) CHARACTER SET=utf8mb4;
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__efmigrationshistory` WHERE `MigrationId` = '20261203025645_AddAnatomyChangePackages') THEN
+
+    CREATE TABLE `anatomypackageselections` (
+        `AccountId` bigint(20) NOT NULL,
+        `PackageId` bigint NOT NULL,
+        CONSTRAINT `PK_AnatomyPackageSelections` PRIMARY KEY (`AccountId`),
+        CONSTRAINT `FK_AnatomyPackageSelections_Accounts_AccountId` FOREIGN KEY (`AccountId`) REFERENCES `accounts` (`Id`) ON DELETE CASCADE,
+        CONSTRAINT `FK_AnatomyPackageSelections_AnatomyChangePackages_PackageId` FOREIGN KEY (`PackageId`) REFERENCES `anatomychangepackages` (`Id`) ON DELETE CASCADE
+    ) CHARACTER SET=utf8mb4;
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__efmigrationshistory` WHERE `MigrationId` = '20261203025645_AddAnatomyChangePackages') THEN
+
+    CREATE INDEX `IX_AnatomyChangePackages_OwnerAccountId_Status` ON `anatomychangepackages` (`OwnerAccountId`, `Status`);
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__efmigrationshistory` WHERE `MigrationId` = '20261203025645_AddAnatomyChangePackages') THEN
+
+    CREATE INDEX `IX_AnatomyChangePackages_Status_Id` ON `anatomychangepackages` (`Status`, `Id`);
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__efmigrationshistory` WHERE `MigrationId` = '20261203025645_AddAnatomyChangePackages') THEN
+
+    CREATE INDEX `IX_AnatomyPackageSelections_PackageId` ON `anatomypackageselections` (`PackageId`);
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__efmigrationshistory` WHERE `MigrationId` = '20261203025645_AddAnatomyChangePackages') THEN
+
+    INSERT INTO `__efmigrationshistory` (`MigrationId`, `ProductVersion`)
+    VALUES ('20261203025645_AddAnatomyChangePackages', '11.0.0');
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+COMMIT;

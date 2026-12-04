@@ -1257,8 +1257,15 @@ public sealed class TrapEffect : Effect, ITrap, IHandleEventsEffect, IEvaluateDe
 
 		amount *= PayloadQualityMultiplier;
 		var mixture = new LiquidMixture(liquid, amount, Gameworld);
+		var limbs = target.Body.Limbs
+			.Where(x => target.Body.BodypartsForLimb(x).OfType<IExternalBodypart>().Any())
+			.ToList();
+		if (limbs.Count == 0) return;
+		var exposedPart = target.Body.BodypartsForLimb(limbs.GetRandomElement())
+			.OfType<IExternalBodypart>()
+			.FirstOrDefault();
 		target.Body.ExposeToLiquid(mixture,
-			target.Body.Limbs.GetRandomElement().Parts.OfType<IExternalBodypart>().FirstOrDefault(),
+			exposedPart,
 			LiquidExposureDirection.Irrelevant);
 	}
 

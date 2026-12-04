@@ -12,4 +12,6 @@ public class GillProto : DrapeableBodypartProto
     }
 
     public override BodypartTypeEnum BodypartType => BodypartTypeEnum.Gill;
+
+    public override IBodypart Clone(string newName) => new GillProto(this, newName);
 }

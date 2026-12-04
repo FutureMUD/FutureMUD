@@ -9,6 +9,7 @@ using MudSharp.Movement;
 using MudSharp.Planes;
 using MudSharp.Strategies.BodyStratagies;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace MudSharp.Body
 {
@@ -56,6 +57,12 @@ namespace MudSharp.Body
         BodypartRole GetBodypartRole(IBodypart bodypart);
 
         IEnumerable<ILimb> Limbs { get; }
+
+        /// <summary>
+        /// Returns the parts assigned or connected to a limb for this effective body prototype.
+        /// Implementations can include inherited membership without changing the shared limb.
+        /// </summary>
+        IReadOnlySet<IBodypart> PartsForLimb(ILimb limb) => limb?.Parts.ToHashSet() ?? new HashSet<IBodypart>();
 
         int MinimumLegsToStand { get; }
         int MinimumWingsToFly { get; }

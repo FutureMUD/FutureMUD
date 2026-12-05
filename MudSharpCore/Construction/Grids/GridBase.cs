@@ -86,7 +86,7 @@ public abstract class GridBase : LateInitialisingItem, IGrid
         room.RoomRequestsDeletion -= Location_RoomRequestsDeletion;
     }
 
-    public void Delete()
+    public virtual void Delete()
     {
         Gameworld.SaveManager.Abort(this);
         if (_id != 0)
@@ -102,6 +102,15 @@ public abstract class GridBase : LateInitialisingItem, IGrid
                 }
             }
         }
+
+        foreach (IRoom location in _locations)
+        {
+            location.RoomRequestsDeletion -= Location_RoomRequestsDeletion;
+        }
+
+        _locations.Clear();
+        _locationIds.Clear();
+        Gameworld.Destroy(this);
     }
 
     protected virtual XElement SaveDefinition()

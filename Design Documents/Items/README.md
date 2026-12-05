@@ -23,6 +23,7 @@ Start with the master guides below. Outstanding designs are requirements or prop
 
 ## Dated reviews and verification records
 
+- [Electrical equipment across character logout and login, 5 December 2026](Electrical_Equipment_Logout_Audit_20261205.md)
 - [Item lifecycle review, 17 November 2026](Item_Lifecycle_Review_20261117.md)
 - [Physical manipulation and bodypart audit](Physical_Manipulation_Audit.md)
 

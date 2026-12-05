@@ -10,12 +10,19 @@ using MudSharp.Body;
 using MudSharp.Body.PartProtos;
 using MudSharp.Character;
 using MudSharp.Character.Heritage;
+using MudSharp.Construction;
 using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
 using MudSharp.Form.Shape;
 using MudSharp.Framework;
 using MudSharp.Framework.Scheduling;
+using MudSharp.GameItems;
+using MudSharp.GameItems.Components;
+using MudSharp.GameItems.Interfaces;
+using MudSharp.GameItems.Prototypes;
 using MudSharp.Health;
+using MudSharp.Health.Breathing;
+using MudSharp.Planes;
 using ConcreteBody = MudSharp.Body.Implementations.Body;
 
 namespace MudSharp_Unit_Tests;
@@ -83,7 +90,103 @@ public class BodyShutdownHealthTests
 		Assert.AreSame(effect, f.Body.Effects.Single(), "Shutdown must not discard existing effects to permit archival.");
 	}
 
-	private static (ConcreteBody Body, ISpineProto Spine, ILimb Limb, Mock<IHeartbeatManager> Heartbeats) BuildBody()
+	[TestMethod]
+	public void BodyItemPresence_OrganPowerCallbacks_DoNotEvaluatePartialHealthState()
+	{
+		var f = BuildBody(CharacterState.Awake);
+		var powered = false;
+		var organ = new Mock<IOrganProto>();
+		organ.Setup(x => x.OrganFunctionFactor(f.Body)).Returns(() => powered ? 1.0 : 0.0);
+		((HashSet<IOrganProto>)GetField(f.Body, "_organs").GetValue(f.Body)!).Add(organ.Object);
+		var item = new Mock<IGameItem>();
+		item.Setup(x => x.Login()).Callback(() => ChangePower(true));
+		item.Setup(x => x.Quit()).Callback(() => ChangePower(false));
+		((List<IGameItem>)GetField(f.Body, "_allItems").GetValue(f.Body)!).Add(item.Object);
+
+		f.Body.LoginBodyItems();
+		f.Health.Verify(x => x.EvaluateStatus(f.Body.Actor), Times.Never);
+		f.Body.CheckHealthStatus();
+		Assert.AreEqual(1.0, f.Body.OrganFunction(organ.Object));
+		f.Health.Verify(x => x.EvaluateStatus(f.Body.Actor), Times.Once);
+
+		f.Body.Quit();
+		Assert.IsFalse(powered);
+		f.Health.Verify(x => x.EvaluateStatus(f.Body.Actor), Times.Once);
+
+		void ChangePower(bool value)
+		{
+			powered = value;
+			f.Body.StartHealthTick();
+			f.Body.CheckHealthStatus();
+		}
+	}
+
+	[TestMethod]
+	public void LoginBodyItems_WarmRelogin_RestoresHandCustodyBeforeItemActivation()
+	{
+		var f = BuildBody(CharacterState.Awake);
+		var component = new Mock<IGameItemComponent>();
+		var holdable = component.As<IHoldable>();
+		holdable.SetupProperty(x => x.HeldBy, f.Body);
+		component.Setup(x => x.Login()).Callback(() => Assert.AreSame(f.Body, holdable.Object.HeldBy));
+		var componentPrototype = new Mock<IGameItemComponentProto>();
+		componentPrototype.Setup(x => x.CreateNew(It.IsAny<IGameItem>(), null, true)).Returns(component.Object);
+		var itemPrototype = new Mock<IGameItemProto>();
+		itemPrototype.SetupGet(x => x.Components).Returns([componentPrototype.Object]);
+		itemPrototype.SetupGet(x => x.Gameworld).Returns(f.Body.Gameworld);
+		var item = new GameItem(itemPrototype.Object, null, ItemQuality.Standard, deferSpellInitialisation: true);
+		((List<Tuple<IGameItem, IGrab>>)GetField(f.Body, "_heldItems").GetValue(f.Body)!)
+			.Add(Tuple.Create<IGameItem, IGrab>(item, Mock.Of<IGrab>()));
+		((List<IGameItem>)GetField(f.Body, "_allItems").GetValue(f.Body)!).Add(item);
+
+		f.Body.LoginBodyItems();
+		f.Body.Quit();
+		Assert.IsNull(holdable.Object.HeldBy);
+
+		f.Body.LoginBodyItems();
+
+		Assert.AreSame(f.Body, holdable.Object.HeldBy);
+		component.Verify(x => x.Login(), Times.Exactly(2));
+	}
+
+	[TestMethod]
+	public void OrganImplant_UseOfSiblingSupply_FollowsItemPresence()
+	{
+		var body = new Mock<IBody>();
+		body.SetupGet(x => x.Location).Returns(Mock.Of<IRoom>());
+		var parent = new Mock<IGameItem>();
+		var source = new Mock<IProducePower>();
+		var replacement = new Mock<IProducePower>();
+		var currentSource = source.Object;
+		parent.Setup(x => x.GetItemType<IProducePower>()).Returns(() => currentSource);
+		var implant = new ImplantOrganGameItemComponent(
+			TestObjectFactory.CreateUninitialized<ImplantOrganGameItemComponentProto>(), parent.Object, temporary: true);
+		source.Setup(x => x.BeginDrawdown(implant)).Callback(implant.OnPowerCutIn);
+		source.Setup(x => x.EndDrawdown(implant)).Callback(implant.OnPowerCutOut);
+		replacement.Setup(x => x.BeginDrawdown(implant)).Callback(implant.OnPowerCutIn);
+
+		implant.InstallImplant(body.Object);
+		source.Verify(x => x.BeginDrawdown(implant), Times.Never);
+		implant.Login();
+		implant.Login();
+		source.Verify(x => x.BeginDrawdown(implant), Times.Once);
+		body.Verify(x => x.CheckHealthStatus(), Times.Once);
+
+		currentSource = replacement.Object;
+		implant.Quit();
+		implant.Quit();
+		source.Verify(x => x.EndDrawdown(implant), Times.Once);
+		replacement.Verify(x => x.EndDrawdown(implant), Times.Never);
+		body.Verify(x => x.StartHealthTick(false), Times.Exactly(2));
+		body.Verify(x => x.CheckHealthStatus(), Times.Exactly(2));
+
+		implant.Login();
+		replacement.Verify(x => x.BeginDrawdown(implant), Times.Once);
+		body.Verify(x => x.CheckHealthStatus(), Times.Exactly(3));
+	}
+
+	private static (ConcreteBody Body, ISpineProto Spine, ILimb Limb, Mock<IHeartbeatManager> Heartbeats,
+		Mock<IHealthStrategy> Health) BuildBody(CharacterState state = CharacterState.Dead)
 	{
 		var body = TestObjectFactory.CreateUninitialized<ConcreteBody>();
 		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock };
@@ -92,19 +195,21 @@ public class BodyShutdownHealthTests
 		typeof(ConcreteBody).GetProperty(nameof(body.Gameworld))!.SetValue(body, world.Object);
 		typeof(PerceivedItem).GetProperty(nameof(body.EffectHandler))!.SetValue(body, new EffectHandler(body));
 		foreach (var name in new[] { "_merits", "_limbs", "_wounds", "_bodyparts", "_bones", "_organs", "_allItems",
-			"_cachedEffects", "_cachedOrganFunctionsByOrgan", "_implants", "_prosthetics", "_externalItems", "_heldItems", "_wieldedItems" })
+			"_cachedEffects", "_cachedOrganFunctionsByOrgan", "_cachedOrganFunctionsByType", "_implants", "_prosthetics",
+			"_externalItems", "_heldItems", "_wieldedItems", "_partInfections", "_activeDrugDosages" })
 		{
 			var field = GetField(body, name);
 			field.SetValue(body, Activator.CreateInstance(field.FieldType));
 		}
 		var actor = new Mock<ICharacter>();
-		actor.SetupGet(x => x.State).Returns(CharacterState.Dead);
+		actor.SetupGet(x => x.State).Returns(state);
 		actor.SetupGet(x => x.CurrentBody).Returns(body);
 		actor.SetupGet(x => x.Body).Returns(body);
 		body.Actor = actor.Object;
 		var race = new Mock<IRace>();
 		race.SetupGet(x => x.DamageToleranceModifier).Returns(1.0);
 		var prototype = new Mock<IBodyPrototype>();
+		prototype.SetupGet(x => x.BasePlanarPresence).Returns(PlanarPresenceDefinition.DefaultMaterial(1));
 		prototype.Setup(x => x.BodypartsFor(race.Object, Gender.Male)).Returns([]);
 		typeof(ConcreteBody).GetProperty(nameof(body.Race))!.SetValue(body, race.Object);
 		typeof(ConcreteBody).GetProperty(nameof(body.Prototype))!.SetValue(body, prototype.Object);
@@ -115,6 +220,7 @@ public class BodyShutdownHealthTests
 		health.Setup(x => x.MaxHP(actor.Object)).Returns(100);
 		health.Setup(x => x.MaxPain(actor.Object)).Returns(100);
 		SetField(body, "_healthStrategy", health.Object);
+		SetField(body, "_breathingStrategy", new NonBreather());
 		var spine = new Mock<ISpineProto>();
 		var limb = new Mock<ILimb>();
 		prototype.Setup(x => x.PartsForLimb(limb.Object)).Returns(new HashSet<IBodypart>());
@@ -123,7 +229,7 @@ public class BodyShutdownHealthTests
 		limb.SetupGet(x => x.LimbDamageThresholdMultiplier).Returns(1);
 		limb.SetupGet(x => x.LimbPainThresholdMultiplier).Returns(1);
 		((List<ILimb>)GetField(body, "_limbs").GetValue(body)!).Add(limb.Object);
-		return (body, spine.Object, limb.Object, heartbeats);
+		return (body, spine.Object, limb.Object, heartbeats, health);
 	}
 
 	private static void SetField(ConcreteBody body, string name, object value) => GetField(body, name).SetValue(body, value);

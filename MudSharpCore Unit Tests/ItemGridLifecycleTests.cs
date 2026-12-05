@@ -1,6 +1,9 @@
 #nullable enable
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using MudSharp.Body;
+using MudSharp.Character;
+using MudSharp.Construction;
 using MudSharp.Construction.Grids;
 using MudSharp.Framework;
 using MudSharp.GameItems;
@@ -21,8 +24,14 @@ public class ItemGridLifecycleTests
         var gameworld = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock };
         var parent = new Mock<IGameItem>();
         parent.SetupGet(x => x.Gameworld).Returns(gameworld.Object);
+        var room = new Mock<IRoom>().Object;
+        var body = new Mock<IBody>();
+        body.SetupGet(x => x.Location).Returns(room);
+        body.SetupGet(x => x.Actor).Returns(new Mock<ICharacter>().Object);
+        parent.SetupGet(x => x.InInventoryOf).Returns(body.Object);
         var component = new GridPowerSupplyGameItemComponent(CreatePrototype(gameworld.Object), parent.Object, true);
         var grid = new Mock<IElectricalGrid>();
+        grid.SetupGet(x => x.Locations).Returns([room]);
 
         component.ElectricalGrid = grid.Object;
         grid.Verify(x => x.JoinGrid((IConsumePower)component), Times.Never);

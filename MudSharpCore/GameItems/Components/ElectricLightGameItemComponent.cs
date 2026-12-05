@@ -21,12 +21,12 @@ public class ElectricLightGameItemComponent : GameItemComponent, IProduceLight, 
 
     public void OnPowerCutOut()
     {
-        if (SwitchedOn && _lit)
+        if (_lit)
         {
+            _lit = false;
             Parent.Handle(new EmoteOutput(new Emote(_prototype.LightOffEmote, Parent, Parent),
                 flags: OutputFlags.SuppressObscured), OutputRange.Local);
             _prototype.OnOffProg?.Execute(Parent);
-            _lit = false;
         }
     }
 
@@ -44,11 +44,11 @@ public class ElectricLightGameItemComponent : GameItemComponent, IProduceLight, 
             IProducePower power = Parent.GetItemType<IProducePower>();
             if (value)
             {
-                power.BeginDrawdown(this);
+                power?.BeginDrawdown(this);
             }
             else
             {
-                power.EndDrawdown(this);
+                power?.EndDrawdown(this);
             }
         }
     }
@@ -96,8 +96,12 @@ public class ElectricLightGameItemComponent : GameItemComponent, IProduceLight, 
             case DescriptionType.Short:
                 return $"{description}{(_lit ? " (lit)".FluentColour(Telnet.Red, colour) : "")}";
             case DescriptionType.Full:
-                return
-                    $"{description}\n\nIt is{(_lit ? "" : " not")} currently lit.";
+                var status = _lit
+                    ? "It is currently lit."
+                    : SwitchedOn
+                        ? "It is switched on and waiting for power."
+                        : "It is switched off.";
+                return $"{description}\n\n{status}";
         }
 
         throw new NotSupportedException("Invalid Decorate type in ElectricLightGameItemComponent.Decorate");
@@ -208,16 +212,21 @@ public class ElectricLightGameItemComponent : GameItemComponent, IProduceLight, 
     private bool SwitchOn(ICharacter actor)
     {
         SwitchedOn = true;
-        Changed = true;
-        Parent.GetItemType<IProducePower>()?.BeginDrawdown(this);
+        if (!_lit)
+        {
+            actor.OutputHandler.Send($"You switch {Parent.HowSeen(actor)} on. It is waiting for power.");
+        }
         return true;
     }
 
     private bool SwitchOff(ICharacter actor)
     {
-        Changed = true;
-        Parent.GetItemType<IProducePower>()?.EndDrawdown(this);
+        var wasLit = _lit;
         SwitchedOn = false;
+        if (!wasLit)
+        {
+            actor.OutputHandler.Send($"You switch {Parent.HowSeen(actor)} off.");
+        }
         return true;
     }
 

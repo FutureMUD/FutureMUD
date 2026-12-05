@@ -7294,8 +7294,9 @@ The syntax is:
             }
         }
 
-        actor.OutputHandler.Send(
-            $"{target1.HowSeen(actor, true)} and {target2.HowSeen(actor)} cannot be connected because they have no free, compatible connections.");
+        actor.OutputHandler.Send(target1Connectables.Count == 1 && target2Connectables.Count == 1
+            ? target1Connectables[0].WhyCannotConnect(actor, target2Connectables[0])
+            : $"{target1.HowSeen(actor, true)} and {target2.HowSeen(actor)} cannot be connected because they have no free, compatible connections.");
     }
 
     [PlayerCommand("Disconnect", "disconnect")]
@@ -7326,7 +7327,7 @@ The syntax is:
         IConnectable target1AsConnectable = target1.GetItemType<IConnectable>();
         if (target1AsConnectable == null)
         {
-            actor.Send($"{target1.HowSeen(actor, true)} is not something that can be disconnect from other things.");
+            actor.Send($"{target1.HowSeen(actor, true)} is not something that can be disconnected from other things.");
             return;
         }
 

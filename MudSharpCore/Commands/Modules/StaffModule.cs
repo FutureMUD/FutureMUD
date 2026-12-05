@@ -3418,20 +3418,19 @@ There are three ways to use this command:
     private const string GridHelpText =
         @"The #3grid#0 command is used to view, edit and create grids, which are ways in which certain resources (like electricity or water) are shared across multiple rooms with different inputs and outputs pulling dynamically from it.
 
-A room can only have one of each kind of grid at a time, and the grids must be added to rooms to apply there. Other items (like electrical sockets) can be connected to the grid once it's there.
+A room can only have one of each kind of grid at a time, and the grids must be added to rooms to apply there. Use #3grid connect#0 to assign equipment to a grid. Use #3connect#0 separately for physical plugs and sockets.
 
 You can use the following subcommands with the grid command:
 
 	#3grid audit#0 - shows all grids
-	#3grid status <grid#>#0 - shows a particular grid
+	#3grid status <grid#>#0 - shows grid details, including available supply, active draw and waiting electrical loads
 	#3grid expand <grid#> <direction>#0 - expands a grid in a direction
 	#3grid withdraw <grid#>#0 removes the current location from the specified grid
 	#3grid connect <thing> <grid#>#0 - connects a grid-interfacing item to a grid
 	#3grid setnumber <phone> <number|auto> [shared|exclusive]#0 - reserves a specific telecommunications number for a phone or telecom endpoint
 	#3grid setrings <grid#> <count>#0 - sets the maximum rings before a telecom call rings out
 	#3grid link <grid#> <othergrid#>#0 - links two telecommunications exchanges for long-distance routing
-	#3grid unlink <grid#> <othergrid#>#0 - removes a telecommunications exchange link
-	#3grid status [grid#]#0 - shows grid details including telecom exchange links and ring limits";
+	#3grid unlink <grid#> <othergrid#>#0 - removes a telecommunications exchange link";
 
     [PlayerCommand("Grid", "grid")]
     [CommandPermission(PermissionLevel.Admin)]

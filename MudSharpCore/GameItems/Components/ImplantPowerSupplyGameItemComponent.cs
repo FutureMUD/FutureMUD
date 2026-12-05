@@ -1,4 +1,4 @@
-﻿using MudSharp.GameItems.Prototypes;
+using MudSharp.GameItems.Prototypes;
 
 namespace MudSharp.GameItems.Components;
 
@@ -66,22 +66,19 @@ public class ImplantPowerSupplyGameItemComponent : GameItemComponent, IImplantPo
 
     private long _powerPlantId;
     private IImplantPowerPlant _powerPlant;
+    private IImplantPowerPlant _registeredPowerPlant;
+    private bool _active;
 
     public IImplantPowerPlant PowerPlant
     {
         get => _powerPlant;
         set
         {
-            IImplantPowerPlant oldPlant = _powerPlant;
+            if (ReferenceEquals(_powerPlant, value)) return;
             _powerPlant = value;
-            foreach (IConsumePower item in _connectedConsumers.ToList())
-            {
-                oldPlant?.EndDrawdown(item);
-                _powerPlant?.BeginDrawdown(item);
-            }
-
             _powerPlantId = value?.Id ?? 0;
             Changed = true;
+            RefreshRegistration();
         }
     }
 
@@ -96,17 +93,61 @@ public class ImplantPowerSupplyGameItemComponent : GameItemComponent, IImplantPo
 
     public void BeginDrawdown(IConsumePower item)
     {
-        if (!_connectedConsumers.Contains(item))
+        if (item == null || ReferenceEquals(item, this) || _connectedConsumers.Contains(item)) return;
+        _connectedConsumers.Add(item);
+        if (!_active || _powerPlant == null) return;
+        if (ReferenceEquals(_registeredPowerPlant, _powerPlant))
         {
-            _connectedConsumers.Add(item);
-            PowerPlant?.BeginDrawdown(item);
+            _registeredPowerPlant.BeginDrawdown(item);
+            return;
         }
+        RefreshRegistration();
     }
 
     public void EndDrawdown(IConsumePower item)
     {
-        _connectedConsumers.Remove(item);
-        PowerPlant?.EndDrawdown(item);
+        if (!_connectedConsumers.Remove(item)) return;
+        _registeredPowerPlant?.EndDrawdown(item);
+        if (_connectedConsumers.Count == 0) ReleaseRegistration();
+    }
+
+    private void RefreshRegistration()
+    {
+        if (!_active) return;
+        if (ReferenceEquals(_registeredPowerPlant, _powerPlant)) return;
+        ReleaseRegistration();
+        if (_powerPlant == null) return;
+        _registeredPowerPlant = _powerPlant;
+        foreach (var consumer in _connectedConsumers.ToList())
+        {
+            if (_registeredPowerPlant == null) break;
+            var source = _registeredPowerPlant;
+            source.BeginDrawdown(consumer);
+            if (!ReferenceEquals(source, _registeredPowerPlant)) source.EndDrawdown(consumer);
+        }
+    }
+
+    private void ReleaseRegistration()
+    {
+        var source = _registeredPowerPlant;
+        _registeredPowerPlant = null;
+        if (source == null) return;
+        foreach (var consumer in _connectedConsumers.ToList()) source.EndDrawdown(consumer);
+    }
+
+    private void ResolvePowerPlant()
+    {
+        IImplantPowerPlant resolved = null;
+        if (_powerPlantId != 0 && Parent.GetItemType<IImplant>()?.InstalledBody is { } body)
+        {
+            resolved = body.Implants
+                .SelectNotNull(x => x.Parent.GetItemType<IImplantPowerPlant>())
+                .FirstOrDefault(x => x.Id == _powerPlantId && !ReferenceEquals(x, this));
+        }
+
+        if (ReferenceEquals(_powerPlant, resolved)) return;
+        _powerPlant = resolved;
+        RefreshRegistration();
     }
 
     public bool CanDrawdownSpike(double wattage)
@@ -133,26 +174,28 @@ public class ImplantPowerSupplyGameItemComponent : GameItemComponent, IImplantPo
 
     public override void FinaliseLoad()
     {
-        IImplant implant = Parent.GetItemType<IImplant>();
-        if (implant == null)
-        {
-            return;
-        }
+        ResolvePowerPlant();
+    }
 
-        if (_powerPlantId != 0 && implant.InstalledBody != null)
-        {
-            _powerPlant = implant.InstalledBody.Implants
-                                 .SelectNotNull(x => x.Parent.GetItemType<IImplantPowerPlant>())
-                                 .FirstOrDefault(x => x.Id == _powerPlantId);
-        }
+    public override void Login()
+    {
+        base.Login();
+        _active = true;
+        ResolvePowerPlant();
+        RefreshRegistration();
+    }
 
-        if (_powerPlant != null)
-        {
-            foreach (IConsumePower item in _connectedConsumers.ToList())
-            {
-                _powerPlant.BeginDrawdown(item);
-            }
-        }
+    public override void Quit()
+    {
+        _active = false;
+        ReleaseRegistration();
+        base.Quit();
+    }
+
+    public override void Delete()
+    {
+        Quit();
+        base.Delete();
     }
 
     #endregion

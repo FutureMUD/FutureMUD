@@ -1,10 +1,10 @@
-﻿using MudSharp.Body;
+using MudSharp.Body;
 using MudSharp.GameItems.Prototypes;
 using MudSharp.RPG.Checks;
 
 namespace MudSharp.GameItems.Components;
 
-public class ImplantPowerRouterGameItemComponent : GameItemComponent, IImplantPowerPlant, IImplantReportStatus
+public class ImplantPowerRouterGameItemComponent : GameItemComponent, IImplantPowerPlant, IImplantReportStatus, IReportPowerDemand, IRefreshPowerDemand
 {
     protected ImplantPowerRouterGameItemComponentProto _prototype;
     public override IGameItemComponentProto Prototype => _prototype;
@@ -95,29 +95,16 @@ public class ImplantPowerRouterGameItemComponent : GameItemComponent, IImplantPo
     public void InstallImplant(IBody body)
     {
         InstalledBody = body;
-        CheckPowerPlants();
-        if (_powered)
-        {
-            foreach (IConsumePower implant in body.Implants.Except(this).SelectNotNull(x => x.Parent.GetItemType<IConsumePower>())
-                                        .ToList())
-            {
-                implant.OnPowerCutIn();
-            }
-        }
+        RefreshPowerPlants();
     }
 
     public void RemoveImplant()
     {
-        if (_powered)
-        {
-            foreach (IConsumePower implant in InstalledBody.Implants.Except(this)
-                                                 .SelectNotNull(x => x.Parent.GetItemType<IConsumePower>()).ToList())
-            {
-                implant.OnPowerCutOut();
-            }
-        }
-
+        ReleaseUpstream();
+        OnPowerCutOut();
         InstalledBody = null;
+        OverridenBodypart = null;
+        _connectedPowerPlants.Clear();
     }
 
     #endregion
@@ -126,132 +113,187 @@ public class ImplantPowerRouterGameItemComponent : GameItemComponent, IImplantPo
 
     private bool _powered;
 
-    public double PowerConsumptionInWatts => _connectedConsumers.Sum(x => x.PowerConsumptionInWatts) *
-                                             (_prototype.BaseEfficiencyMultiplier - (int)Parent.Quality *
-                                                 _prototype.EfficiencyGainPerQuality);
+    private double EfficiencyMultiplier =>
+        _prototype.BaseEfficiencyMultiplier - (int)Parent.Quality * _prototype.EfficiencyGainPerQuality;
+
+    public double PowerConsumptionInWatts => _powerUsers.Sum(x => x.PowerConsumptionInWatts) * EfficiencyMultiplier;
+
+    public double RequestedPowerInWatts => _connectedConsumers.Sum(x => x.GetRequestedPowerInWatts()) *
+                                          EfficiencyMultiplier;
 
     #endregion
 
     public void OnPowerCutIn()
     {
-        if (!_powered)
-        {
-            _powered = true;
-            foreach (IConsumePower item in _connectedConsumers.ToList())
-            {
-                item.OnPowerCutIn();
-            }
-        }
+        if (_powered) return;
+        _powered = true;
+        foreach (IConsumePower item in _connectedConsumers.ToList()) AdmitConsumer(item);
     }
 
     public void OnPowerCutOut()
     {
+        var wasPowered = _powered;
         _powered = false;
-        CheckPowerPlants();
-        if (!_powered)
-        {
-            foreach (IConsumePower item in _connectedConsumers.ToList())
-            {
-                item.OnPowerCutOut();
-            }
-        }
+        var previousUsers = _powerUsers.ToList();
+        _powerUsers.Clear();
+        foreach (IConsumePower item in previousUsers) item.OnPowerCutOut();
+        if (wasPowered) TryFailoverToPoweredPlant();
     }
 
-    private void CheckPowerPlants()
+    private void TryFailoverToPoweredPlant()
     {
-        if (InstalledBody != null)
+        if (!_active || _registeredPowerPlant == null) return;
+        var failed = _registeredPowerPlant;
+        var alternate = _connectedPowerPlants.FirstOrDefault(x => !ReferenceEquals(x, failed) &&
+            x.ProducingPower && x.CanBeginDrawDown(RequestedPowerInWatts));
+        if (alternate == null) return;
+        _registeredPowerPlant = alternate;
+        failed.EndDrawdown(this);
+        if (ReferenceEquals(alternate, _registeredPowerPlant)) alternate.BeginDrawdown(this);
+    }
+
+    private void RefreshPowerPlants()
+    {
+        if (InstalledBody == null)
         {
-            _inCheckPowerPlants = true;
-            List<IImplantPowerPlant> installed = InstalledBody.Implants.OfType<IImplantPowerPlant>().ToList();
-            foreach (IImplantPowerPlant implant in installed)
-            {
-                if (implant is ImplantPowerRouterGameItemComponent)
-                // We don't want routers connecting to other routers so that they don't create any loops
-                {
-                    continue;
-                }
-
-                if (!_connectedPowerPlants.Contains(implant))
-                {
-                    _connectedPowerPlants.Add(implant);
-                }
-            }
-
-            foreach (IImplantPowerPlant implant in _connectedPowerPlants.ToList())
-            {
-                if (!installed.Contains(implant))
-                {
-                    _connectedPowerPlants.Remove(implant);
-                }
-            }
-
-            if (!_powered)
-            {
-                foreach (IImplantPowerPlant item in _connectedPowerPlants)
-                {
-                    if (item.CanBeginDrawDown(PowerConsumptionInWatts))
-                    {
-                        item.BeginDrawdown(this);
-                        break;
-                    }
-                }
-            }
-
-            _inCheckPowerPlants = false;
+            _connectedPowerPlants.Clear();
+            ReleaseUpstream();
+            OnPowerCutOut();
+            return;
         }
+
+        var installed = InstalledBody.Implants.OfType<IImplantPowerPlant>()
+            .Where(x => x is not ImplantPowerRouterGameItemComponent)
+            .ToList();
+        _connectedPowerPlants.Clear();
+        _connectedPowerPlants.AddRange(installed);
+        if (_registeredPowerPlant != null && !_connectedPowerPlants.Contains(_registeredPowerPlant))
+        {
+            var old = _registeredPowerPlant;
+            _registeredPowerPlant = null;
+            old.EndDrawdown(this);
+            OnPowerCutOut();
+        }
+
+        if (_active && _connectedConsumers.Count > 0) EnsureUpstreamRegistration();
+    }
+
+    private void EnsureUpstreamRegistration()
+    {
+        if (!_active || _registeredPowerPlant != null) return;
+        var eligible = _connectedPowerPlants.FirstOrDefault(x => !ReferenceEquals(x, this) &&
+            x.ProducingPower && x.CanBeginDrawDown(RequestedPowerInWatts));
+        var plant = eligible ?? _connectedPowerPlants.FirstOrDefault(x => !ReferenceEquals(x, this));
+        if (plant == null) return;
+        _registeredPowerPlant = plant;
+        plant.BeginDrawdown(this);
+    }
+
+    private void ReleaseUpstream()
+    {
+        var source = _registeredPowerPlant;
+        _registeredPowerPlant = null;
+        source?.EndDrawdown(this);
     }
 
     public override void FinaliseLoad()
     {
-        CheckPowerPlants();
+        RefreshPowerPlants();
+    }
+
+    public override void Login()
+    {
+        base.Login();
+        _active = true;
+        RefreshPowerPlants();
+        EnsureUpstreamRegistration();
+    }
+
+    public override void Quit()
+    {
+        _active = false;
+        ReleaseUpstream();
+        OnPowerCutOut();
+        base.Quit();
+    }
+
+    public override void Delete()
+    {
+        Quit();
+        base.Delete();
     }
 
     #region IProducePower Members
 
     private readonly List<IImplantPowerPlant> _connectedPowerPlants = new();
-
-    private bool _inCheckPowerPlants;
+    private IImplantPowerPlant _registeredPowerPlant;
+    private bool _active;
     public bool ProducingPower => _powered;
     private readonly List<IConsumePower> _connectedConsumers = new();
-    public double MaximumPowerInWatts => _connectedPowerPlants.Sum(x => x.MaximumPowerInWatts);
+    private readonly List<IConsumePower> _powerUsers = new();
+    public double MaximumPowerInWatts => _registeredPowerPlant?.MaximumPowerInWatts ?? 0.0;
 
     public bool CanBeginDrawDown(double wattage)
     {
-        return _connectedPowerPlants.FirstOrDefault()?.CanBeginDrawDown(wattage) ?? false;
+        RefreshPowerPlants();
+        return _connectedPowerPlants.Any(x => x.CanBeginDrawDown(wattage));
     }
 
     public void BeginDrawdown(IConsumePower item)
     {
-        if (!_inCheckPowerPlants)
-        {
-            CheckPowerPlants();
-        }
-
-        if (!_connectedConsumers.Contains(item))
-        {
-            _connectedConsumers.Add(item);
-            if (_powered)
-            {
-                item.OnPowerCutIn();
-            }
-        }
+        if (item == null || ReferenceEquals(item, this) || _connectedConsumers.Contains(item)) return;
+        _connectedConsumers.Add(item);
+        EnsureUpstreamRegistration();
+        RefreshDemand(() => AdmitConsumer(item));
     }
 
     public void EndDrawdown(IConsumePower item)
     {
-        CheckPowerPlants();
-        _connectedConsumers.Remove(item);
+        if (!_connectedConsumers.Remove(item)) return;
+        if (_powerUsers.Remove(item)) item.OnPowerCutOut();
+        if (_connectedConsumers.Count == 0)
+        {
+            ReleaseUpstream();
+        }
+        else
+        {
+            RefreshDemand(() => { });
+        }
+    }
+
+    private void AdmitConsumer(IConsumePower item)
+    {
+        if (!_powered || !_connectedConsumers.Contains(item) || _powerUsers.Contains(item)) return;
+        _powerUsers.Add(item);
+        item.OnPowerCutIn();
+    }
+
+    public void RefreshPowerDemand(Action afterAllocation) => RefreshDemand(afterAllocation);
+
+    private void RefreshDemand(Action afterAllocation)
+    {
+        var source = _registeredPowerPlant;
+        if (source is IRefreshPowerDemand refreshable)
+        {
+            refreshable.RefreshPowerDemand(() =>
+            {
+                if (ReferenceEquals(source, _registeredPowerPlant)) afterAllocation();
+            });
+            return;
+        }
+
+        afterAllocation();
     }
 
     public bool CanDrawdownSpike(double wattage)
     {
-        CheckPowerPlants();
+        RefreshPowerPlants();
         return _connectedPowerPlants.Any(x => x.CanDrawdownSpike(wattage));
     }
 
     public bool DrawdownSpike(double wattage)
     {
-        CheckPowerPlants();
+        RefreshPowerPlants();
         foreach (IImplantPowerPlant parent in _connectedPowerPlants)
         {
             if (parent.CanDrawdownSpike(wattage))
@@ -271,14 +313,14 @@ public class ImplantPowerRouterGameItemComponent : GameItemComponent, IImplantPo
 	public bool CanDrawdownSpike(double wattage, TimeSpan duration)
 	{
 		if (!double.IsFinite(wattage) || wattage < 0.0 || duration <= TimeSpan.Zero) return false;
-		CheckPowerPlants();
+		RefreshPowerPlants();
 		return _connectedPowerPlants.Any(x => x.CanDrawdownSpike(wattage, duration));
 	}
 
 	public bool DrawdownSpike(double wattage, TimeSpan duration)
 	{
 		if (!double.IsFinite(wattage) || wattage < 0.0 || duration <= TimeSpan.Zero) return false;
-		CheckPowerPlants();
+		RefreshPowerPlants();
 		foreach (var plant in _connectedPowerPlants)
 		{
 			if (plant.CanDrawdownSpike(wattage, duration)) return plant.DrawdownSpike(wattage, duration);
@@ -288,7 +330,7 @@ public class ImplantPowerRouterGameItemComponent : GameItemComponent, IImplantPo
 
     public string ReportStatus()
     {
-        CheckPowerPlants();
+        RefreshPowerPlants();
         if (!_powered)
         {
             return "\t* Implant is unpowered and non-functional.";
@@ -298,15 +340,15 @@ public class ImplantPowerRouterGameItemComponent : GameItemComponent, IImplantPo
         sb.AppendLine($"Implant is a power router, which routes power between implants and power plants.");
         sb.AppendLine(
             $"\t* Implant is powered and functioning at {FunctionFactor.ToString("P2", InstalledBody.Actor)} capacity.");
-        foreach (IImplantPowerPlant pp in _connectedPowerPlants)
+        if (_registeredPowerPlant is { } selected)
         {
-            IImplantRespondToCommands iirtc = pp as IImplantRespondToCommands;
+            IImplantRespondToCommands iirtc = selected as IImplantRespondToCommands;
             sb.AppendLine(
-                $"\t* Connected to power plant {pp.Parent.HowSeen(InstalledBody.Actor)}{(iirtc?.AliasForCommands != null ? $" [{iirtc.AliasForCommands.Colour(Telnet.BoldWhite)}]" : "")}.");
+                $"\t* Connected to power plant {selected.Parent.HowSeen(InstalledBody.Actor)}{(iirtc?.AliasForCommands != null ? $" [{iirtc.AliasForCommands.Colour(Telnet.BoldWhite)}]" : "")}." );
         }
 
         sb.AppendLine(
-            $"\t* Consumers are drawing {$"{_connectedConsumers.Sum(x => x.PowerConsumptionInWatts).ToString("N2", InstalledBody.Actor)} watts.".ColourValue()}.");
+            $"\t* Consumers are drawing {$"{_powerUsers.Sum(x => x.PowerConsumptionInWatts).ToString("N2", InstalledBody.Actor)} watts.".ColourValue()}.");
 
         foreach (IImplant consumer in _connectedConsumers.OfType<IImplant>())
         {

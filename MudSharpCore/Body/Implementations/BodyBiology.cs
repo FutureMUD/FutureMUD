@@ -131,7 +131,7 @@ public partial class Body
 
     public void CheckHealthStatus()
     {
-        if (_loading || !IsActiveCharacterBody)
+        if (_loading || _changingItemPresence || !IsActiveCharacterBody)
         {
             return;
         }
@@ -1485,6 +1485,11 @@ public partial class Body
 
     public void StartHealthTick(bool initial = false)
     {
+        if (_loading || _changingItemPresence)
+        {
+            return;
+        }
+
         if (!IsActiveCharacterBody)
         {
             EndHealthTickRegistration();

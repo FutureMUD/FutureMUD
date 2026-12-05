@@ -328,6 +328,8 @@ Expect the correct full description and a successful wear on the intended body. 
 
 If your game uses `EnableWearableSizing`, inspect the Wearable component's sizing options. Wear profiles describe body locations. Sizing adds a separate instance value for fit. An item configured to fit on first wear captures that fit only after a successful wear. [Garment sizing](../Items/Item_System_Content_Workflows.md#garment-sizing-commands-and-loading)
 
+For a uniform with several layers, choose the required locations, layer costs and protective components together. The town watch example follows a linen shirt, padded jack, mail shirt and open-faced helmet from prototype to recruit. [Clothing, armour and wear profiles](Clothing_Armour_and_Wear_Profiles_Builder_Guide.md)
+
 
 ## Troubleshoot an item build
 

@@ -36,6 +36,8 @@ On an unused prototype with an owned chest and heart, select the heart with `bod
 
 ## Positions, movement, and sizing
 
+To outfit a body, use its part names when a garment needs a particular side and its shapes when several locations are interchangeable. A left-wrist bracer and a ring for any finger illustrate both choices. [Clothing, armour and wear profiles](Clothing_Armour_and_Wear_Profiles_Builder_Guide.md)
+
 For paired wings, give the left and right wing their own limbs. The flight check counts distinct functional limbs that have a usable wing part. Two wing parts on the same limb contribute one working wing. A wing can attach upstream to the torso while belonging to its own wing limb.
 
 When a part has no explicit limb membership, its upstream connections can place it on an existing limb. For example, a child prototype's extra finger can belong to the inherited arm while its parent keeps its ordinary hand. An explicit wing limb lets the courier use that wing independently of the torso. Changing an upstream attachment preserves explicit limb assignments.

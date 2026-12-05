@@ -12,6 +12,8 @@ A **spar** starts with an invitation and continues as friendly combat. It can st
 
 ## Test an opponent and equipment in a spar
 
+To supply the practice equipment, build a drill staff with two moves and a shield for its opponent. The training yard guide also covers authoring the text that each participant sees. [Combat equipment, attacks and messages](Combat_Equipment_Attacks_and_Messages_Builder_Guide.md)
+
 Use a test room, two disposable characters and equipment already approved for practice in your game. Start without weapons if you want a baseline, then change one piece of equipment. Record the test characters' health, stamina, equipment and settings so you can compare the runs from similar starting conditions.
 
 On each character, use `combat list` to find a suitable setting. Review it and set it before offering the spar.

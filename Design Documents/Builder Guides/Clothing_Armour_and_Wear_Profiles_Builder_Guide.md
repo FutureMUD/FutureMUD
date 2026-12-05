@@ -42,7 +42,7 @@ Use `wearprofile list part +shirt` for direct profiles matching “shirt”, `we
 
 The commands are `wearprofile set add <part-or-shape>`, `wearprofile set remove <part-or-shape>`, and `wearprofile set set <part-or-shape> <flag> true|false`. The second `set` selects the entry inside the profile. The flag names are `mandatory`, `preventsremoval`, `transparent`, `noarmour` and `hidessevered`. Shape entries also accept `count <number>`. A newly added entry starts optional, opaque, armour-allowing and removal-preventing. Set the intended values and read them back with `wearprofile show`.
 
-For a new arrangement use `wearprofile new direct|shape <name>`, then explicitly `wearprofile edit <name>` and `wearprofile set body <body-id>` before adding locations. Creation also supplies a Current wearable component named `Wear_<name>` with spaces replaced by underscores. Give the profile a useful `description`. The `inv` phrase starts the inventory line, while `action1st`, `action3rd` and `affix` supply phrases such as “strap”, “straps” and “on”. `empty` toggles whether a container must be empty to wear it in this arrangement. Check the result with `wearprofile show` and finish with `wearprofile close`.
+For a new arrangement use `wearprofile new direct|shape <name>`, then `wearprofile set body <body-id>` before adding locations. Creation also supplies a Current wearable component named `Wear_<name>` with spaces replaced by underscores. Give the profile a useful `description`. The `inv` phrase starts the inventory line, while `action1st`, `action3rd` and `affix` supply phrases such as “strap”, “straps” and “on”. `empty` toggles whether a container must be empty to wear it in this arrangement. Check the result with `wearprofile show` and finish with `wearprofile close`.
 
 Wear profiles are shared and edited directly. An item revision does not give its profile a private copy. For a different cut of an issued garment, give the cut a fresh profile, put it on a separate wearable component, then revise the item that should use it. Changes to the underlying anatomy have their own impact preview and startup workflow. [Safely changing a body already in use](Body_Prototype_Builder_Guide.md)
 
@@ -195,7 +195,6 @@ The watch clerk wears a narrow leather bracer with a stiff panel over the left w
 
 ```text
 wearprofile new direct WatchLeftBracer
-wearprofile edit WatchLeftBracer
 wearprofile set body <body-id>
 wearprofile set description A left wrist guard with a narrow forearm fastening
 wearprofile set add lwrist
@@ -211,6 +210,8 @@ wearprofile set inv strapped to
 wearprofile show
 wearprofile close
 ```
+
+For a ceremonial guard with the same cut, use `wearprofile clone WatchLeftBracer ParadeBracer`. You are now editing ParadeBracer. Its body, locations, flags and inventory wording start as independent copies. Use `wearprofile set inv buckled over` to change the parade version. Attach its own generated wearable to the parade item. Use `wearprofile show WatchLeftBracer` to see the original wording on the service version.
 
 Put the generated `Wear_WatchLeftBracer` and a Current Armour component using **Boiled Leather** on a Holdable leather item with noun `bracer`. Submit and review it as for the jack. Before issuing it, check both the profile and the finished piece.
 

@@ -1,5 +1,9 @@
 # FutureMUD Item System Component Authoring
 
+## Automatically generated wearables
+
+Creating or cloning a wear profile selects the new profile and creates a Current Wearable component whose only profile and default are that new ID. A clone persists the source's current body, direct locations or shape counts, location flags, and presentation settings. Builders can edit either profile independently. The generated component uses the standard new-wearable settings. [Clothing, armour and wear profiles](../Builder%20Guides/Clothing_Armour_and_Wear_Profiles_Builder_Guide.md)
+
 ## Magical writing components
 
 Use `spellbook` and `spellscroll` with the normal component editor. Configure capacity, eligibility/usability progs, optional readable-writing requirements, duration, inventory plans and emotes; `check` reports invalid references/configuration. Instance formula/charge data cannot be authored as reusable prototype payloads. Scrolls cannot coexist with container, stackable or spellbook components; the shared prototype-exclusivity helper reports the conflict in either attachment order. The [Vancian builder guide](../Builder%20Guides/Vancian_Magic_Builder_Guide.md) supplies exact commands and signatures.

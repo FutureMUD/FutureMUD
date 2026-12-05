@@ -1,4 +1,4 @@
-﻿using MudSharp.Body;
+using MudSharp.Body;
 using MudSharp.Database;
 
 namespace MudSharp.GameItems.Inventory;
@@ -30,43 +30,6 @@ public class DirectWearProfile : WearProfile
             throw new ApplicationException(
                 $"Exception in LoadWearlocsFromXml for DirectWearProfile {Id:N0} ({Name}) - {e.Message}");
         }
-    }
-
-    protected DirectWearProfile(DirectWearProfile rhs, string name)
-    {
-        Gameworld = rhs.Gameworld;
-        _name = name;
-        DesignedBody = rhs.DesignedBody;
-        Description = rhs.Description;
-        WearAction1st = rhs.WearAction1st;
-        WearAction3rd = rhs.WearAction3rd;
-        WearStringInventory = rhs.WearStringInventory;
-        WearAffix = rhs.WearAffix;
-        RequireContainerIsEmpty = rhs.RequireContainerIsEmpty;
-        using (new FMDB())
-        {
-            Models.WearProfile dbitem = new()
-            {
-                Name = Name,
-                Description = Description,
-                BodyPrototypeId = DesignedBody.Id,
-                WearAction1st = WearAction1st,
-                WearAction3rd = WearAction3rd,
-                WearAffix = WearAffix,
-                WearStringInventory = WearStringInventory,
-                RequireContainerIsEmpty = RequireContainerIsEmpty,
-                WearlocProfiles = SaveDefinition().ToString()
-            };
-            FMDB.Context.WearProfiles.Add(dbitem);
-            FMDB.Context.SaveChanges();
-            _id = dbitem.Id;
-            LoadWearlocsFromXml(XElement.Parse(dbitem.WearlocProfiles));
-        }
-    }
-
-    public override IWearProfile Clone(string newName)
-    {
-        return new DirectWearProfile(this, newName);
     }
 
     public override string FrameworkItemType => "DirectWearProfile";
@@ -155,7 +118,7 @@ public class DirectWearProfile : WearProfile
         }
     }
 
-    protected XElement SaveDefinition()
+    protected override XElement SaveDefinition()
     {
         return new XElement("Profiles",
             from item in Locations

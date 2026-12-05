@@ -9,6 +9,7 @@ Start with the master guides below. Outstanding designs are requirements or prop
 ## System contracts and guides
 
 - [Building items and equipment](../Builder%20Guides/Item_Authoring_Guidelines.md)
+- [Clothing, armour and wear profiles](../Builder%20Guides/Clothing_Armour_and_Wear_Profiles_Builder_Guide.md)
 - [FutureMUD Item System Component Authoring](Item_System_Component_Authoring.md)
 - [FutureMUD Item System Content Workflows](Item_System_Content_Workflows.md)
 - [FutureMUD Item System Presentation and Integration](Item_System_Presentation_and_Integration.md)

@@ -746,7 +746,8 @@ public class GameItemProto : EditableItem, IGameItemProto, IEditableUniqueName
                Gameworld.ItemProtos.GetActiveUniqueNameConflict(UniqueName, Id) is null &&
                !GameItemComponentPrototypeExclusivity.FindConflicts(_components).Any() &&
                !GameItemComponentPrototypeRequirements.FindMissingRequirements(_components).Any() &&
-               PowerSocketConfigurationError() is null;
+               PowerSocketConfigurationError() is null &&
+               ImplantPowerPlantConfigurationError() is null;
     }
 
     public override string WhyCannotSubmit()
@@ -781,7 +782,7 @@ public class GameItemProto : EditableItem, IGameItemProto, IEditableUniqueName
             return DescribeMissingComponentRequirement(missingRequirement);
         }
 
-        return PowerSocketConfigurationError() ?? base.WhyCannotSubmit();
+        return PowerSocketConfigurationError() ?? ImplantPowerPlantConfigurationError() ?? base.WhyCannotSubmit();
     }
 
     private string? PowerSocketConfigurationError()
@@ -789,6 +790,31 @@ public class GameItemProto : EditableItem, IGameItemProto, IEditableUniqueName
         if (!_components.OfType<PowerSocketGameItemComponentProto>().Any()) return null;
         var count = _components.OfType<IPrimaryPowerProducerPrototype>().Count();
         return count == 1 ? null : $"A power socket requires exactly one primary power producer on the same item (found {count}).";
+    }
+
+    private string? ImplantPowerPlantConfigurationError()
+    {
+        if (!_components.OfType<ImplantPowerPlantGameItemComponentProto>().Any()) return null;
+        if (_components.OfType<IImplantPowerSupplyPrototype>().Any())
+        {
+            return "An implant power plant cannot use an implant-routed power supply on the same item.";
+        }
+
+        var primaryProducerCount = _components.OfType<IPrimaryPowerProducerPrototype>().Count();
+        var powerSupplyCount = _components.OfType<PowerSupplyGameItemComponentProto>().Count();
+        var count = primaryProducerCount + powerSupplyCount;
+        if (count != 1)
+        {
+            return $"An implant power plant requires exactly one primary power producer or PowerSupply component on the same item (found {count}).";
+        }
+
+        if (powerSupplyCount == 1 && primaryProducerCount == 0 &&
+            !_components.OfType<IConnectableItemProto>().SelectMany(x => x.Connections).Any(x => x.Powered))
+        {
+            return "A PowerSupply-based implant power plant needs a powered connector port. Add a powered port before submitting.";
+        }
+
+        return null;
     }
 
     private void LoadFromDatabase(MudSharp.Models.GameItemProto proto, IFuturemud gameworld)

@@ -1,13 +1,19 @@
 using MudSharp.GameItems;
+using MudSharp.GameItems.Interfaces;
 using MudSharp.Construction;
 using MudSharp.Construction.Grids;
+using MudSharp.Construction.Boundary;
+using MudSharp.Form.Shape;
 using MudSharp.GameItems.Prototypes;
+using MudSharp.Body;
+using MudSharp.Movement;
 
 #nullable enable annotations
 
 namespace MudSharp.GameItems.Components;
 
 public class ElectricGridOutletGameItemComponent : GameItemComponent, IConnectable, IProducePower, IConsumePower,
+    IReportPowerDemand,
     ICanConnectToElectricalGrid
 {
     protected ElectricGridOutletGameItemComponentProto _prototype;
@@ -15,6 +21,8 @@ public class ElectricGridOutletGameItemComponent : GameItemComponent, IConnectab
 
     private IElectricalGrid _grid;
     private bool _gridActive;
+    private IElectricalGrid _registeredGrid;
+    private ICharacter _carrier;
 
     public IElectricalGrid ElectricalGrid
     {
@@ -22,20 +30,23 @@ public class ElectricGridOutletGameItemComponent : GameItemComponent, IConnectab
         set
         {
             if (ReferenceEquals(_grid, value)) return;
-            if (_gridActive) _grid?.LeaveGrid((IConsumePower)this);
             _grid = value;
-            if (_gridActive) _grid?.JoinGrid((IConsumePower)this);
             Changed = true;
+            if (!_gridActive) return;
+            UpdateGridRegistration();
         }
     }
 
     public override void Login()
     {
-        FinaliseLoad();
         base.Login();
         if (_gridActive) return;
         _gridActive = true;
-        _grid?.JoinGrid((IConsumePower)this);
+        Parent.OnInventoryChange += Parent_OnInventoryChange;
+        Parent.OnLocationChanged += Parent_OnLocationChanged;
+        UpdateCarrierSubscription();
+        FinaliseLoad();
+        UpdateGridRegistration();
         _grid?.RecalculateGrid();
     }
 
@@ -43,14 +54,23 @@ public class ElectricGridOutletGameItemComponent : GameItemComponent, IConnectab
     {
         if (!_gridActive) return;
         _gridActive = false;
+        Parent.OnInventoryChange -= Parent_OnInventoryChange;
+        Parent.OnLocationChanged -= Parent_OnLocationChanged;
+        _carrier?.OnMoved -= Carrier_OnMoved;
+        _carrier?.OnLocationChanged -= Carrier_OnLocationChanged;
+        _carrier = null;
+        PreserveConnectionsForReconnect();
         if (_powered) OnPowerCutOut();
-        _grid?.LeaveGrid((IConsumePower)this);
+        _registeredGrid?.LeaveGrid((IConsumePower)this);
+        _registeredGrid = null;
         base.Quit();
     }
 
     public override void Delete()
     {
         foreach (var peer in _connectedItems.Select(x => x.Item2).Distinct().ToArray()) RawDisconnect(peer, true);
+        _pendingLoadTimeConnections.Clear();
+        _pendingDependentLoadTimeConnections.Clear();
         Quit();
         ElectricalGrid = null;
         base.Delete();
@@ -218,6 +238,9 @@ public class ElectricGridOutletGameItemComponent : GameItemComponent, IConnectab
         {
             StringBuilder sb = new();
             sb.AppendLine(description);
+            sb.AppendLine(ElectricalGrid is null
+                ? "It is not assigned to an electrical grid."
+                : ProducingPower ? "It has power." : "It is waiting for power from the grid.");
             sb.AppendLine(
                 $"It has {(_prototype.Connections.Count == 1 ? "a connector" : "connectors")} of type {_prototype.Connections.Select(x => $"{x.ConnectionType.Colour(Telnet.Green)} ({Gendering.Get(x.Gender).GenderClass(true)})").ListToString()}.");
             if (ConnectedItems.Any())
@@ -252,10 +275,106 @@ public class ElectricGridOutletGameItemComponent : GameItemComponent, IConnectab
         (independent ? _pendingLoadTimeConnections : _pendingDependentLoadTimeConnections)
         .Where(x => x.Item1 == peerId).Select(x => x.Item2);
 
+    internal override void RetainConnectionForReconnect(long peerId, ConnectorType port, bool independent)
+    {
+        var pending = independent ? _pendingLoadTimeConnections : _pendingDependentLoadTimeConnections;
+        if (!pending.Any(x => x.Item1 == peerId && x.Item2.Equals(port)))
+        {
+            pending.Add(Tuple.Create(peerId, port));
+            Changed = true;
+        }
+    }
+
     public override void FinaliseLoad()
     {
-        RestorePendingConnections(this, _pendingLoadTimeConnections, loadMissingItems: false);
-        RestorePendingConnections(this, _pendingDependentLoadTimeConnections, loadMissingItems: true);
+        RestorePendingConnections(this, _pendingLoadTimeConnections, loadMissingItems: false,
+            connectorFilter: x => !x.Powered);
+        RestorePendingConnections(this, _pendingDependentLoadTimeConnections, loadMissingItems: true,
+            connectorFilter: x => !x.Powered);
+        if (Parent is not GameItem { IsActive: true }) return;
+        RestoreActivePendingConnections(_pendingLoadTimeConnections, loadMissingItems: false);
+        RestoreActivePendingConnections(_pendingDependentLoadTimeConnections, loadMissingItems: true);
+    }
+
+    private void RestoreActivePendingConnections(List<Tuple<long, ConnectorType>> pending, bool loadMissingItems)
+    {
+        foreach (var saved in pending.ToArray())
+        {
+            if (!saved.Item2.Powered) continue;
+            var item = Gameworld.Items.Get(saved.Item1);
+            if (item is null && loadMissingItems)
+            {
+                item = Gameworld.TryGetItem(saved.Item1, true);
+                item?.FinaliseLoadTimeTasks();
+            }
+
+            if (!pending.Contains(saved) || item is not GameItem { IsActive: true } ||
+                (!loadMissingItems && !GameItemComponent.ArePhysicallyReachable(Parent, item))) continue;
+
+            RestoreExactConnection(this, saved.Item2, item.GetItemTypes<IConnectable>()
+                .Where(peer => peer is not null && !ReferenceEquals(peer, this) && peer.Independent != loadMissingItems));
+        }
+    }
+
+    private void PreserveConnectionsForReconnect()
+    {
+        foreach (var peer in _connectedItems.Where(x => x.Item1.Powered).Select(x => x.Item2).Distinct().ToArray())
+        {
+            foreach (var ports in GetConnectedPortPairs(this, peer))
+            {
+                var pending = peer.Independent ? _pendingLoadTimeConnections : _pendingDependentLoadTimeConnections;
+                if (!pending.Any(x => x.Item1 == peer.Parent.Id && x.Item2.Equals(ports.Local)))
+                {
+                    pending.Add(Tuple.Create(peer.Parent.Id, ports.Local));
+                    Changed = true;
+                }
+
+                if (peer is GameItemComponent peerComponent && ports.Peer is { } peerPort)
+                {
+                    peerComponent.RetainConnectionForReconnect(Parent.Id, peerPort, Independent);
+                }
+            }
+
+            RawDisconnect(peer, true);
+        }
+    }
+
+    private void Parent_OnInventoryChange(InventoryState oldState, InventoryState newState, IGameItem item)
+    {
+        UpdateCarrierSubscription();
+        UpdateGridRegistration();
+    }
+
+    private void Parent_OnLocationChanged(ILocateable locatable, IRoomExit exit) => UpdateGridRegistration();
+
+    private void Carrier_OnLocationChanged(ILocateable locatable, IRoomExit exit) => UpdateGridRegistration();
+
+    private void Carrier_OnMoved(object sender, MoveEventArgs e) => UpdateGridRegistration();
+
+    private void UpdateCarrierSubscription()
+    {
+        var carrier = Parent.InInventoryOf?.Actor;
+        if (ReferenceEquals(carrier, _carrier)) return;
+        if (_carrier is not null) _carrier.OnMoved -= Carrier_OnMoved;
+        if (_carrier is not null) _carrier.OnLocationChanged -= Carrier_OnLocationChanged;
+        _carrier = carrier;
+        if (_gridActive && _carrier is not null)
+        {
+            _carrier.OnMoved += Carrier_OnMoved;
+            _carrier.OnLocationChanged += Carrier_OnLocationChanged;
+        }
+    }
+
+    private void UpdateGridRegistration()
+    {
+        var target = _gridActive && _grid is not null &&
+                     GameItemComponent.PhysicalLocations(Parent).Any(location => _grid.Locations.Any(x => ReferenceEquals(x, location)))
+            ? _grid
+            : null;
+        if (ReferenceEquals(target, _registeredGrid)) return;
+        _registeredGrid?.LeaveGrid((IConsumePower)this);
+        _registeredGrid = target;
+        _registeredGrid?.JoinGrid((IConsumePower)this);
     }
 
     #region Implementation of IConnectable
@@ -275,7 +394,7 @@ public class ElectricGridOutletGameItemComponent : GameItemComponent, IConnectab
 
     public bool CanBeConnectedTo(IConnectable other)
     {
-        return true; // TODO
+        return true; // The initiating connector checks the physical ports and manipulation permissions.
     }
 
     public bool CanConnect(ICharacter? actor, IConnectable other)
@@ -295,7 +414,7 @@ public class ElectricGridOutletGameItemComponent : GameItemComponent, IConnectab
             return false;
         }
 
-        return other.FreeConnections.Any(x => _prototype.Connections.Any(x.CompatibleWith)) &&
+        return other.FreeConnections.Any(x => FreeConnections.Any(x.CompatibleWith)) &&
                other.CanBeConnectedTo(this);
     }
 
@@ -347,7 +466,7 @@ public class ElectricGridOutletGameItemComponent : GameItemComponent, IConnectab
                 $"You cannot connect {Parent.HowSeen(actor)} to {other.Parent.HowSeen(actor)} as the latter has no free connection points.";
         }
 
-        if (!other.FreeConnections.Any(x => _prototype.Connections.Any(x.CompatibleWith)))
+        if (!other.FreeConnections.Any(x => FreeConnections.Any(x.CompatibleWith)))
         {
             return
                 $"You cannot connect {Parent.HowSeen(actor)} to {other.Parent.HowSeen(actor)} as none of the free connection points are compatible.";
@@ -409,7 +528,7 @@ public class ElectricGridOutletGameItemComponent : GameItemComponent, IConnectab
 
     public bool CanBeDisconnectedFrom(IConnectable other)
     {
-        return true; // TODO - reasons why this might be false
+        return true;
     }
 
     #endregion
@@ -430,13 +549,12 @@ public class ElectricGridOutletGameItemComponent : GameItemComponent, IConnectab
             _connectedConsumers.Add(item);
         }
 
-        if (ProducingPower && !_powerUsers.Contains(item))
+        ElectricalGrid?.RecalculateGrid(() =>
         {
+            if (!ProducingPower || !_connectedConsumers.Contains(item) || _powerUsers.Contains(item)) return;
             _powerUsers.Add(item);
             item.OnPowerCutIn();
-        }
-
-        ElectricalGrid?.RecalculateGrid();
+        });
     }
 
     public void EndDrawdown(IConsumePower item)
@@ -456,12 +574,12 @@ public class ElectricGridOutletGameItemComponent : GameItemComponent, IConnectab
 
     public bool CanDrawdownSpike(double wattage)
     {
-        return ProducingPower;
+        return ProducingPower && ElectricalGrid.CanDrawdownSpike(wattage);
     }
 
     public bool DrawdownSpike(double wattage)
     {
-        return ProducingPower && (ElectricalGrid?.DrawdownSpike(wattage) ?? false);
+        return CanDrawdownSpike(wattage) && ElectricalGrid.DrawdownSpike(wattage);
     }
 
     public double MaximumPowerInWatts =>
@@ -474,15 +592,17 @@ public class ElectricGridOutletGameItemComponent : GameItemComponent, IConnectab
     #region Implementation of IConsumePower
 
     public double PowerConsumptionInWatts => _powerUsers.Sum(x => x.PowerConsumptionInWatts);
+    public double RequestedPowerInWatts => _connectedConsumers.Sum(x => x.GetRequestedPowerInWatts());
 
     public void OnPowerCutIn()
     {
         if (_powered) return;
         _powered = true;
-        var newPowerUsers = _connectedConsumers.Where(x => !_powerUsers.Contains(x)).ToList();
-        _powerUsers.AddRange(newPowerUsers);
-        foreach (IConsumePower item in newPowerUsers)
+        foreach (IConsumePower item in _connectedConsumers.ToArray())
         {
+            if (!_powered) break;
+            if (!_connectedConsumers.Contains(item) || _powerUsers.Contains(item)) continue;
+            _powerUsers.Add(item);
             item.OnPowerCutIn();
         }
     }

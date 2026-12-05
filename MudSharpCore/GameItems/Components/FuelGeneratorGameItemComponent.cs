@@ -240,6 +240,7 @@ public class FuelGeneratorGameItemComponent : GameItemComponent, IProducePower, 
 
     public bool PrimaryLoadTimePowerProducer => true;
     public bool PrimaryExternalConnectionPowerProducer => false;
+    public bool CanFeedElectricalGrid => true;
 
     public double FuelLevel => (LiquidMixture?.TotalVolume ?? 0.0) / _prototype.FuelCapacity;
 

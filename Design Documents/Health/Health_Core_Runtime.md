@@ -121,6 +121,12 @@ drop items or change posture, including for a cold-loaded dead body whose organ 
 not been initialized. The gameplay `EndHealthTick` path retains its existing reevaluation;
 shutdown uses registration-only teardown, as native death already does.
 
+On login, the body activates its held, worn, contained and implanted equipment before
+initializing organ function or starting physiology ticks. Power callbacks during item
+activation and suspension defer health processing. The first login check uses the
+power actually admitted by the supply. During play, an organ implant gaining or losing
+power updates organ function and starts any needed health processing immediately.
+
 For `ComplexLivingHealthStrategy`, temperature exposure is now processed as a staged continuum:
 
 - very mild stages are informational only

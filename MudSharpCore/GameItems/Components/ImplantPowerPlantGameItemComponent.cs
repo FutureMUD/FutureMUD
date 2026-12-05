@@ -1,10 +1,11 @@
-﻿using MudSharp.Body;
+using MudSharp.Body;
+using MudSharp.Construction.Grids;
 using MudSharp.GameItems.Prototypes;
 using MudSharp.RPG.Checks;
 
 namespace MudSharp.GameItems.Components;
 
-public class ImplantPowerPlantGameItemComponent : GameItemComponent, IImplantPowerPlant, IImplantReportStatus,
+public class ImplantPowerPlantGameItemComponent : GameItemComponent, IImplantPowerPlant, IImplantReportStatus, IReportPowerDemand, IRefreshPowerDemand,
     IImplantRespondToCommands
 {
     protected ImplantPowerPlantGameItemComponentProto _prototype;
@@ -39,27 +40,12 @@ public class ImplantPowerPlantGameItemComponent : GameItemComponent, IImplantPow
     public void InstallImplant(IBody body)
     {
         InstalledBody = body;
-        if (_powered && body != null)
-        {
-            foreach (IConsumePower implant in body.Implants.Except(this).SelectNotNull(x => x.Parent.GetItemType<IConsumePower>())
-                                        .ToList())
-            {
-                implant.OnPowerCutIn();
-            }
-        }
     }
 
     public void RemoveImplant()
     {
-        if (_powered)
-        {
-            foreach (IConsumePower implant in InstalledBody.Implants.Except(this)
-                                                 .SelectNotNull(x => x.Parent.GetItemType<IConsumePower>()).ToList())
-            {
-                implant.OnPowerCutOut();
-            }
-        }
-
+        ReleaseUpstream();
+        OnPowerCutOut();
         InstalledBody = null;
         OverridenBodypart = null;
         Changed = true;
@@ -70,10 +56,15 @@ public class ImplantPowerPlantGameItemComponent : GameItemComponent, IImplantPow
     #region IConsumePower Implementation
 
     private bool _powered;
+    private bool _upstreamAllocationReceived;
 
-    public double PowerConsumptionInWatts => _connectedConsumers.Sum(x => x.PowerConsumptionInWatts) *
-                                             (_prototype.BaseEfficiencyMultiplier - (int)Parent.Quality *
-                                                 _prototype.EfficiencyGainPerQuality);
+    private double EfficiencyMultiplier =>
+        _prototype.BaseEfficiencyMultiplier - (int)Parent.Quality * _prototype.EfficiencyGainPerQuality;
+
+    public double PowerConsumptionInWatts => _powerUsers.Sum(x => x.PowerConsumptionInWatts) * EfficiencyMultiplier;
+
+    public double RequestedPowerInWatts => _connectedConsumers.Sum(x => x.GetRequestedPowerInWatts()) *
+                                          EfficiencyMultiplier;
 
     #endregion
 
@@ -84,20 +75,30 @@ public class ImplantPowerPlantGameItemComponent : GameItemComponent, IImplantPow
 
     public void OnPowerCutIn()
     {
+        _upstreamAllocationReceived = true;
+        ActivateAfterAllocation();
+    }
+
+    private void ActivateAfterAllocation()
+    {
+        if (_powered || _parentProducePower == null || !HasLocalAllocationCapacity) return;
         _powered = true;
-        foreach (IConsumePower item in _connectedConsumers.ToList())
-        {
-            item.OnPowerCutIn();
-        }
+        foreach (IConsumePower item in _connectedConsumers.ToList()) AdmitConsumer(item);
     }
 
     public void OnPowerCutOut()
     {
+        _upstreamAllocationReceived = false;
+        DeactivateConsumers();
+    }
+
+    private void DeactivateConsumers()
+    {
+        if (!_powered && _powerUsers.Count == 0) return;
         _powered = false;
-        foreach (IConsumePower item in _connectedConsumers.ToList())
-        {
-            item.OnPowerCutOut();
-        }
+        var previousUsers = _powerUsers.ToList();
+        _powerUsers.Clear();
+        foreach (IConsumePower item in previousUsers) item.OnPowerCutOut();
     }
 
     #region Constructors
@@ -147,34 +148,68 @@ public class ImplantPowerPlantGameItemComponent : GameItemComponent, IImplantPow
 
     public override void FinaliseLoad()
     {
-        _parentProducePower = Parent.Components.Except(this).OfType<IProducePower>()
-                                    .First(x => x.PrimaryLoadTimePowerProducer);
+        var siblings = Parent.Components.Except(this).ToList();
+        if (siblings.OfType<IImplantPowerSupply>().Any())
+        {
+            _parentProducePower = null;
+            return;
+        }
+
+        var producers = siblings.OfType<IProducePower>()
+            .Where(x => x.PrimaryLoadTimePowerProducer || x is PowerSupplyGameItemComponent)
+            .ToList();
+        if (producers.Count != 1)
+        {
+            _parentProducePower = null;
+            return;
+        }
+
+        if (producers[0] is PowerSupplyGameItemComponent &&
+            !siblings.OfType<IConnectable>().Any(x => x.Connections.Any(connection => connection.Powered)))
+        {
+            _parentProducePower = null;
+            return;
+        }
+
+        _parentProducePower = producers[0];
     }
 
     public override void Quit()
     {
-        _parentProducePower.EndDrawdown(this);
+        ReleaseUpstream();
+        OnPowerCutOut();
         base.Quit();
+    }
+
+    private void ReleaseUpstream()
+    {
+        if (!_registeredUpstream || _parentProducePower == null) return;
+        _registeredUpstream = false;
+        _parentProducePower.EndDrawdown(this);
     }
 
     public override void Delete()
     {
-        _parentProducePower.EndDrawdown(this);
+        Quit();
         base.Delete();
     }
 
     public override void Login()
     {
         base.Login();
+        if (_registeredUpstream || _parentProducePower == null) return;
+        _registeredUpstream = true;
         _parentProducePower.BeginDrawdown(this);
     }
 
     #region IProducePower Members
 
     private IProducePower _parentProducePower;
+    private bool _registeredUpstream;
     public bool ProducingPower => _powered;
     public double MaximumPowerInWatts => _parentProducePower?.MaximumPowerInWatts ?? 0.0;
     private readonly List<IConsumePower> _connectedConsumers = new();
+    private readonly List<IConsumePower> _powerUsers = new();
 
     public bool CanBeginDrawDown(double wattage)
     {
@@ -183,33 +218,84 @@ public class ImplantPowerPlantGameItemComponent : GameItemComponent, IImplantPow
 
     public void BeginDrawdown(IConsumePower item)
     {
-        if (!_connectedConsumers.Contains(item))
-        {
-            _connectedConsumers.Add(item);
-            if (_powered)
-            {
-                item.OnPowerCutIn();
-            }
-        }
+        if (item == null || ReferenceEquals(item, this) || _connectedConsumers.Contains(item)) return;
+        _connectedConsumers.Add(item);
+        RefreshDemand(() => AdmitConsumer(item));
     }
 
     public void EndDrawdown(IConsumePower item)
     {
-        _connectedConsumers.Remove(item);
-        if (_powered)
+        if (!_connectedConsumers.Remove(item)) return;
+        if (_powerUsers.Remove(item)) item.OnPowerCutOut();
+        RefreshDemand(() => { });
+    }
+
+    private bool HasLocalAllocationCapacity =>
+        _parentProducePower is not GridPowerSupplyGameItemComponent gridSupply ||
+        gridSupply.CanBeginDrawDown(0.0);
+
+    private void AdmitConsumer(IConsumePower item)
+    {
+        if (!_powered || !_connectedConsumers.Contains(item) || _powerUsers.Contains(item)) return;
+        if (_parentProducePower == null || !HasLocalAllocationCapacity)
         {
-            item.OnPowerCutOut();
+            DeactivateConsumers();
+            return;
         }
+        _powerUsers.Add(item);
+        item.OnPowerCutIn();
+    }
+
+    public void RefreshPowerDemand(Action afterAllocation) => RefreshDemand(afterAllocation);
+
+    private void RefreshDemand(Action afterAllocation)
+    {
+        var source = _parentProducePower;
+        if (!_registeredUpstream || source == null)
+        {
+            afterAllocation();
+            return;
+        }
+
+        if (source is IRefreshPowerDemand refreshable)
+        {
+            refreshable.RefreshPowerDemand(() =>
+            {
+                if (_registeredUpstream && ReferenceEquals(source, _parentProducePower))
+                {
+                    if (!_powered && _upstreamAllocationReceived && source is GridPowerSupplyGameItemComponent &&
+                        source.ProducingPower && HasLocalAllocationCapacity) ActivateAfterAllocation();
+                    afterAllocation();
+                }
+            });
+            return;
+        }
+
+        if (source is ICanConnectToElectricalGrid { ElectricalGrid: { } grid })
+        {
+            grid.RecalculateGrid(() =>
+            {
+                if (_registeredUpstream && ReferenceEquals(source, _parentProducePower))
+                {
+                    if (!_powered && _upstreamAllocationReceived && source is GridPowerSupplyGameItemComponent &&
+                        source.ProducingPower && HasLocalAllocationCapacity) ActivateAfterAllocation();
+                    afterAllocation();
+                }
+            });
+            return;
+        }
+
+        afterAllocation();
     }
 
     public bool CanDrawdownSpike(double wattage)
     {
-        return _parentProducePower.CanDrawdownSpike(wattage);
+        return _parentProducePower?.CanDrawdownSpike(wattage) ?? false;
     }
 
     public bool DrawdownSpike(double wattage)
     {
-        return _parentProducePower.DrawdownSpike(wattage);
+        return _parentProducePower?.DrawdownSpike(wattage) ?? false;
     }
 
 	public bool CanDrawdownSpike(double wattage, TimeSpan duration) =>
@@ -226,6 +312,16 @@ public class ImplantPowerPlantGameItemComponent : GameItemComponent, IImplantPow
 
     public string ReportStatus()
     {
+        if (_parentProducePower == null)
+        {
+            return "Implant power plant is unpowered because it has no compatible power source.";
+        }
+
+        if (!_powered)
+        {
+            return "Implant power plant is waiting for power and is currently non-functional.";
+        }
+
         StringBuilder sb = new();
         sb.AppendLine($"Implant is a power plant, which powers other items to which it is connected.");
         sb.AppendLine(

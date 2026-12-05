@@ -493,8 +493,13 @@ public partial class Body
 
 	internal void ApplySwitchPlan(BodySwitchPlan plan)
 	{
+		ChangeBodyItemPresence(() => ApplySwitchPlanCore(plan));
+	}
+
+	private void ApplySwitchPlanCore(BodySwitchPlan plan)
+	{
 		var source = plan.Source;
-		LoginDormantFormItems();
+		LoginBodyItems();
 
 		var transferTrauma = plan.TraumaMode == BodySwitchTraumaMode.Transfer;
 
@@ -1047,7 +1052,7 @@ public partial class Body
 			});
 		}
 
-		QuitDormantFormItems();
+		QuitBodyItems();
 
 		Changed = true;
 	}

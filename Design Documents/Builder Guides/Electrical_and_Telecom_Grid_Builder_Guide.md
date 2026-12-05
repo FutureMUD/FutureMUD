@@ -12,7 +12,7 @@ Start with the [two-room electrical installation](#supply-the-office-from-the-pl
 
 ## Build the equipment
 
-For this example use a plant room with an east exit into an office. Give each fixture a distinct noun or keyword so commands such as `connect feeder generator` identify the intended pair. Load the creators in the plant room. Deleting a creator deletes its grid.
+For this example use a plant room with an east exit into an office. Give each fixture a distinctive keyword with `item set keywords` so commands such as `connect feeder generator` identify the intended pair. Load the creators in the plant room. Deleting a creator deletes its grid.
 
 Use `comp typehelp <type>` to inspect a component. Create a component revision with `comp edit new <type>`, give it a unique `comp set name`, configure it and `comp edit submit`. Have a reviewer use `comp review <id>` and `accept edit <comment>`. Reuse Current components with the settings below where available.
 
@@ -30,7 +30,7 @@ Use `comp typehelp <type>` to inspect a component. Create a component revision w
 
 Check connector **type name**, **gender**, **power flag** and available ports. A new telephone and telecom outlet use matching powered `TelephoneLine` connectors. The phone is male and the outlet is female. On an older outlet using a different connector type, `comp set connection add female TelephoneLine true` adds a matching jack. For an appliance plug use `comp set connection add male <actual-socket-type> true` on its Connectable prototype. Read the configured socket type from the generator or outlet component before choosing the plug.
 
-For each item, use `item edit new`, set its noun, short and full descriptions, material, size and weight, then `item set add <current-component-id>` for **each** listed component. Submit the item with `item edit submit`, review it, and load the Current item with `item load <item-prototype-id>`. Put fixtures and detachable items in the intended room. [Item authoring walkthrough](Item_Authoring_Guidelines.md)
+For each item, use `item edit new`, set its noun, short and full descriptions, material, size and weight, then `item set add <current-component-id>` for **each** listed component. Set the keywords after the short description. Submit the item with `item edit submit`, review it, and load the Current item with `item load <item-prototype-id>`. Put fixtures and detachable items in the intended room. If a load command puts a fixture in your hands, drop it before using `grid connect`. [Item authoring walkthrough](Item_Authoring_Guidelines.md)
 
 ## Supply the office from the plant
 
@@ -49,9 +49,37 @@ switch lamp on
 grid status <electric-grid-id>
 ```
 
-Load the office outlet and lamp in the office before the two connection commands there. Check the available watts and draw in `grid status`, then look at the lamp. Switch the generator off in the plant and confirm loss of light at the office. Switch it on again and confirm recovery. Inspect the physical plug and the feeder's grid membership separately if the grid reports zero supply. A generator can run on its own item while sending zero watts to the grid.
+Load the office outlet and lamp in the office before the two connection commands there. Check **Available supply**, **Active draw** and **Waiting for power** in `grid status`, then look at the lamp. Switch the generator off in the plant and confirm that the office lamp is switched on and waiting for power. Switch the generator on again and confirm that the lamp lights without anyone touching its switch. Inspect the physical plug and the feeder's grid membership separately if the grid reports zero supply. A generator can run on its own item while sending zero watts to the grid.
 
 For a hardwired appliance, put `GridPowerSupply` on the same item as the powered machine, configure its `watts` limit and use `grid connect <appliance> <electric-grid-id>` in the covered room. That arrangement replaces the detachable plug, cord supply and outlet. For a fuel-driven generator, substitute `FuelGenerator` for `UnlimitedGenerator` on the generator item. Configure `liquid`, `capacity`, `consumption` and `watts`, fill it with that fuel, and keep the socket component. Check capacity against all loads that may switch on together.
+
+### Verify a partial outage
+
+For a two-source test, use two independent 100 W generators in the plant, each with its own feeder assigned to the same grid. Put a 120 W workshop lamp, a 50 W desk lamp and a 30 W hall lamp on separate outlets or hardwired supplies. Keep enough ambient light to inspect the fixtures in an outage. Switch on the two generators and the three lights, then use `grid status <electric-grid-id>` to read the live result.
+
+| Test | What builders should see | What players should see |
+| --- | --- | --- |
+| Both generators on | 200 W available, 200 W active, 0 W waiting | All three lamps are lit. |
+| One generator off | 100 W available, 80 W active, 120 W waiting | The workshop lamp goes dark. The desk and hall lamps stay lit. |
+| Both generators off | 0 W available, 0 W active, 200 W waiting | All three lamps are switched on and waiting for power. |
+| One generator back on | 100 W available, 80 W active, 120 W waiting | The hall and desk lamps light automatically. |
+| Both generators back on | 200 W available, 200 W active, 0 W waiting | The workshop lamp lights automatically. |
+
+Restart the test world with both generators running. Check that the same equipment is connected and that the three totals still read 200 W, 200 W and 0 W. For a disconnected appliance, first look at the outlet for its assignment, power state and physical connection. A player who wants a dark lamp to stay dark can switch it off while it is waiting.
+
+The grid drops the largest active draws first when available supply falls. It restores the smallest waiting draws that fit. A shared outlet is one load at the combined wattage of the equipment on it. Short requests from tools and other equipment use spare capacity, so a request that is too large leaves the lights alone. Connector type, compatible gender, both free ports and manipulation access govern plugging in. The power flag determines whether the physical connection can carry power.
+
+Plug an electrical feeder into an independent source such as a generator socket or power bank. Use `grid expand` to carry a grid into more rooms. A telecommunications feeder can still take power from an electrical outlet to run its exchange.
+
+### Verify equipment that leaves with a character
+
+Use a switched-on lamp with a `PowerSupply` and `Connectable` plug as a portable test device. Pick it up and plug it into a nearby outlet. With a second character watching the outlet and `grid status`, use `quit` on the character carrying the lamp. The plug frees its live port and the lamp stops drawing power. Log in at the same outlet with the port free. The lamp reconnects and resumes drawing power if the grid can supply its wattage. It keeps the switch setting through both transitions.
+
+Repeat with the original outlet occupied when the wearer returns. The existing plug keeps its port. The wearer can free the port and reconnect the lamp manually, or use another compatible outlet. A hardwired supply keeps its assigned grid across movement and logout. When the item logs in or moves, the supply checks that grid's room coverage before it draws power.
+
+For life support, give the `ImplantPowerPlant` one source on the same item. Use `GridPowerSupply` for a hardwired test or `PowerSupply` and a matching `Connectable` plug for an exposed plant. Put `ImplantOrgan` and `ImplantPowerSupply` on the replacement organ item. Install both on the same test character and use `powerimplant <character> <organ> <plant>` to route the organ to the plant. Confirm the combined watts of the organs and other devices fit the plant's source and the grid.
+
+Log out with the circuit stable, relogin, and repeat after a server restart. A working replacement organ should function from the first health check. A genuine outage during play still affects the wearer immediately, so test both loss and restoration of power on a disposable character.
 
 ## Power the exchange and place a call
 

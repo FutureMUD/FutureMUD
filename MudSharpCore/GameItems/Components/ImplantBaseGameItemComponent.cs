@@ -112,24 +112,30 @@ public class ImplantBaseGameItemComponent : GameItemComponent, IImplant
     }
 
     private IBody _installedBody;
+    private bool _active;
+    private IProducePower _powerSource;
 
     public IBody InstalledBody
     {
         get => _installedBody;
         set
         {
-            if (_installedBody == null && value != null)
+            if (ReferenceEquals(_installedBody, value))
             {
-                Parent.GetItemType<IProducePower>()?.BeginDrawdown(this);
+                return;
             }
-            else if (_installedBody != null && value == null)
+
+            ReleasePowerSource();
+            _installedBody = value;
+            if (value == null)
             {
-                Parent.GetItemType<IProducePower>()?.EndDrawdown(this);
                 OverridenBodypart = null;
                 Changed = true;
             }
-
-            _installedBody = value;
+            else
+            {
+                ConnectPowerSource();
+            }
         }
     }
 
@@ -169,22 +175,44 @@ public class ImplantBaseGameItemComponent : GameItemComponent, IImplant
 
     public override void Quit()
     {
-        Parent.GetItemType<IProducePower>()?.EndDrawdown(this);
+        _active = false;
+        ReleasePowerSource();
         base.Quit();
     }
 
     public override void Delete()
     {
-        Parent.GetItemType<IProducePower>()?.EndDrawdown(this);
+        _active = false;
+        ReleasePowerSource();
         base.Delete();
     }
 
     public override void Login()
     {
         base.Login();
-        if (InstalledBody != null)
+        _active = true;
+        ConnectPowerSource();
+    }
+
+    private void ConnectPowerSource()
+    {
+        if (!_active || InstalledBody == null || _powerSource != null)
         {
-            Parent.GetItemType<IProducePower>()?.BeginDrawdown(this);
+            return;
+        }
+
+        _powerSource = Parent.GetItemType<IProducePower>();
+        _powerSource?.BeginDrawdown(this);
+    }
+
+    private void ReleasePowerSource()
+    {
+        var source = _powerSource;
+        _powerSource = null;
+        source?.EndDrawdown(this);
+        if (_powered)
+        {
+            OnPowerCutOut();
         }
     }
 

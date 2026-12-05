@@ -409,6 +409,8 @@ public partial class Body : PerceiverItem, IBody
         OnHeal = null;
     }
 
+    private bool _changingItemPresence;
+
     public void Login()
     {
         if (!IsActiveCharacterBody)
@@ -419,6 +421,7 @@ public partial class Body : PerceiverItem, IBody
         }
 
         _breathingStrategy = Race.BreathingStrategy;
+        LoginBodyItems();
         CalculateOrganFunctions(true);
         ScheduleCachedEffects();
         CheckDrugTick();
@@ -427,10 +430,6 @@ public partial class Body : PerceiverItem, IBody
         StartStaminaTick();
         CheckConsequences();
         CheckHealthStatus();
-        foreach (IGameItem item in AllItems)
-        {
-            item.Login();
-        }
     }
 
     public void Quit()
@@ -441,10 +440,7 @@ public partial class Body : PerceiverItem, IBody
             Gameworld.SaveManager.Flush();
         }
 
-        foreach (IGameItem item in AllItems.ToArray())
-        {
-            item.Quit();
-        }
+        QuitBodyItems();
 
         EndStaminaTick(true);
         EndDrugTick();
@@ -459,19 +455,39 @@ public partial class Body : PerceiverItem, IBody
         _breathingStrategy = new NonBreather();
     }
 
-    internal void LoginDormantFormItems()
+    internal void LoginBodyItems() => ChangeBodyItemPresence(() =>
     {
-        foreach (IGameItem item in AllItems.ToList())
+        // A warm login reuses the body inventory. Item suspension clears the reverse hand
+        // links, so reestablish them before any items try to reconnect to their peers.
+        foreach (var item in HeldOrWieldedItems)
         {
-            item.Login();
+            if (item is MudSharp.GameItems.GameItem { IsActive: false, Deleted: false, Destroyed: false, DirectLocation: null,
+                    ContainedIn: null, InInventoryOf: null, HasSupersedingInstance: false } &&
+                item.GetItemType<IHoldable>() is { } holdable)
+            {
+                holdable.HeldBy = this;
+            }
         }
-    }
 
-    internal void QuitDormantFormItems()
+        Array.ForEach(AllItems.ToArray(), item => item.Login());
+    });
+
+    private void QuitBodyItems() =>
+        ChangeBodyItemPresence(() => Array.ForEach(AllItems.ToArray(), item => item.Quit()));
+
+    private void ChangeBodyItemPresence(Action changePresence)
     {
-        foreach (IGameItem item in AllItems.ToList())
+        // An organ's power callback can request a health check while the rest of its circuit
+        // is still logging in or while the body is suspending. Evaluate once items are ready.
+        var wasChangingItemPresence = _changingItemPresence;
+        _changingItemPresence = true;
+        try
         {
-            item.Quit();
+            changePresence();
+        }
+        finally
+        {
+            _changingItemPresence = wasChangingItemPresence;
         }
     }
 

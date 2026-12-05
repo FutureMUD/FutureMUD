@@ -1,11 +1,14 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Framework;
 using MudSharp.Framework.Save;
 using MudSharp.GameItems;
+using MudSharp.Construction;
+using MudSharp.Construction.Grids;
 using MudSharp.GameItems.Prototypes;
 using System.Linq;
 using System.Xml.Linq;
@@ -346,6 +349,41 @@ public class ItemConnectorLifecycleTests
     }
 
 	[TestMethod]
+	public void PowerSocket_RejectsTheOccupiedPortWhenOnlyAnIncompatiblePortIsFree()
+	{
+		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock };
+		var manager = new GameItemComponentManager();
+		var matchingPort = new ConnectorType(Gender.Female, "mains");
+		var socketModel = CreatePrototype("PowerSocket", matchingPort);
+		var definition = XElement.Parse(socketModel.Definition);
+		definition.Element("Connectors")!.Add(new XElement("Connection",
+			new XAttribute("gender", (short)Gender.Female), new XAttribute("type", "auxiliary"),
+			new XAttribute("powered", true)));
+		socketModel.Definition = definition.ToString();
+
+		var socketProto = (PowerSocketGameItemComponentProto)manager.GetProto(socketModel, world.Object)!;
+		var plugPort = new ConnectorType(Gender.Male, "mains");
+		var plugProto = (ConnectableGameItemComponentProto)manager.GetProto(
+			CreatePrototype("Connectable", plugPort), world.Object)!;
+		var socket = (IConnectable)socketProto.LoadComponent(
+			new DbComponent { Id = 1, Definition = "<Definition><ConnectedItems/></Definition>" },
+			CreateParent(world.Object, 10).Object);
+		var firstPlug = (IConnectable)plugProto.LoadComponent(
+			new DbComponent { Id = 2, Definition = "<Definition><ConnectedItems/></Definition>" },
+			CreateParent(world.Object, 20).Object);
+		var secondPlug = (IConnectable)plugProto.LoadComponent(
+			new DbComponent { Id = 3, Definition = "<Definition><ConnectedItems/></Definition>" },
+			CreateParent(world.Object, 30).Object);
+
+		Assert.IsTrue(socket.CanConnect(null, firstPlug));
+		socket.Connect(null, firstPlug);
+
+		Assert.AreEqual("auxiliary", socket.FreeConnections.Single().ConnectionType);
+		Assert.IsFalse(socket.CanConnect(null, secondPlug));
+		StringAssert.Contains(socket.WhyCannotConnect(null, secondPlug), "none of the free connection points are compatible");
+	}
+
+	[TestMethod]
 	[DataRow(true)]
 	[DataRow(false)]
 	public void PersistedBatteryConnection_LatePeer_RestoresBothExactPorts(bool batteryRestoresFirst)
@@ -538,13 +576,25 @@ public class ItemConnectorLifecycleTests
 	};
 
 	[TestMethod]
-	public void PersistedFeeder_ReplaysExactPoweredPortAndResumesUpstreamDraw()
+	[DataRow(true)]
+	[DataRow(false)]
+	public void PersistedFeeder_ReplaysExactPortAndOnlyDrawsFromIndependentSources(bool independent)
 	{
 		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock };
+        world.SetupGet(x => x.SaveManager).Returns(new Mock<ISaveManager>().Object);
 		var items = new All<IGameItem>();
 		world.SetupGet(x => x.Items).Returns(items);
-		var feederParent = CreateParent(world.Object, 10);
-		var sourceParent = CreateParent(world.Object, 20);
+        var room = new Mock<IRoom>().Object;
+        var itemPrototype = new Mock<IGameItemProto> { DefaultValue = DefaultValue.Mock };
+        itemPrototype.SetupGet(x => x.Gameworld).Returns(world.Object);
+        itemPrototype.SetupGet(x => x.Name).Returns("electrical equipment");
+        itemPrototype.SetupGet(x => x.Id).Returns(7);
+        itemPrototype.SetupGet(x => x.RevisionNumber).Returns(0);
+        itemPrototype.SetupGet(x => x.Components).Returns([]);
+        itemPrototype.SetupGet(x => x.Keywords).Returns([]);
+        world.Setup(x => x.ItemProtos.Get(7, 0)).Returns(itemPrototype.Object);
+        var feederParent = CreateRuntimeParent(world.Object, 10, room);
+        var sourceParent = CreateRuntimeParent(world.Object, 20, room);
 		var feederPort = new ConnectorType(Gender.Male, "power");
 		var sourcePort = new ConnectorType(Gender.Female, "power");
 		var manager = new GameItemComponentManager();
@@ -552,33 +602,61 @@ public class ItemConnectorLifecycleTests
 			CreatePrototype("ElectricGridFeeder", feederPort), world.Object)!;
 		var sourceProto = (ConnectableGameItemComponentProto)manager.GetProto(
 			CreatePrototype("Connectable", sourcePort), world.Object)!;
-		var feeder = (ElectricGridFeederGameItemComponent)feederProto.LoadComponent(CreateRow(20, feederPort), feederParent.Object);
-		var remote = (IConnectable)sourceProto.LoadComponent(CreateRow(10, sourcePort), sourceParent.Object);
+		var feeder = (ElectricGridFeederGameItemComponent)feederProto.LoadComponent(CreateRow(20, feederPort), feederParent);
+		var remote = (IConnectable)sourceProto.LoadComponent(CreateRow(10, sourcePort), sourceParent);
 		var supply = new Mock<IProducePower>();
-		sourceParent.Setup(x => x.GetItemTypes<IProducePower>()).Returns([supply.Object]);
-		sourceParent.Setup(x => x.GetItemTypes<IConnectable>()).Returns([remote]);
-		feederParent.Setup(x => x.GetItemTypes<IConnectable>()).Returns([feeder]);
+        supply.SetupGet(x => x.Parent).Returns(sourceParent);
+        AddComponent(feederParent, feeder);
+        AddComponent(sourceParent, remote);
+        AddComponent(sourceParent, supply.Object);
+        var grid = new Mock<IElectricalGrid>();
+        grid.SetupGet(x => x.Locations).Returns([room]);
+        feeder.ElectricalGrid = grid.Object;
 		supply.SetupGet(x => x.PrimaryExternalConnectionPowerProducer).Returns(true);
+		supply.SetupGet(x => x.CanFeedElectricalGrid).Returns(independent);
 		supply.SetupGet(x => x.MaximumPowerInWatts).Returns(100);
-		items.Add(feederParent.Object);
-		items.Add(sourceParent.Object);
+		items.Add(feederParent);
+		items.Add(sourceParent);
 
-		feeder.FinaliseLoad();
-		Assert.AreEqual(feederPort, feeder.ConnectedItems.Single().Item1);
-		Assert.AreEqual(sourcePort, remote.ConnectedItems.Single().Item1);
-		supply.Verify(x => x.BeginDrawdown(feeder), Times.Never);
-
-		feeder.Login();
-		feeder.Login();
-		Assert.AreEqual(100.0, feeder.MaximumPowerInWatts);
-		supply.Verify(x => x.BeginDrawdown(feeder), Times.Once);
+        feederParent.Login();
+        Assert.IsFalse(feeder.ConnectedItems.Any(), "The carried peer must remain pending until it is active.");
+        sourceParent.Login();
+        Assert.AreEqual(feederPort, feeder.ConnectedItems.Single().Item1);
+        Assert.AreEqual(sourcePort, remote.ConnectedItems.Single().Item1);
+		Assert.AreEqual(independent ? 100.0 : 0.0, feeder.MaximumPowerInWatts);
+		supply.Verify(x => x.BeginDrawdown(feeder), Times.Exactly(independent ? 1 : 0));
 		feeder.Quit();
 		Assert.AreEqual(0.0, feeder.MaximumPowerInWatts);
-		supply.Verify(x => x.EndDrawdown(feeder), Times.Once);
+		supply.Verify(x => x.EndDrawdown(feeder), Times.Exactly(independent ? 1 : 0));
 		feeder.Login();
-		Assert.AreEqual(100.0, feeder.MaximumPowerInWatts);
-		supply.Verify(x => x.BeginDrawdown(feeder), Times.Exactly(2));
+        Assert.AreEqual(feederPort, feeder.ConnectedItems.Single().Item1,
+            "The exact saved connector must be restored when both active endpoints are physically colocated.");
+		Assert.AreEqual(independent ? 100.0 : 0.0, feeder.MaximumPowerInWatts);
+		supply.Verify(x => x.BeginDrawdown(feeder), Times.Exactly(independent ? 2 : 0));
 	}
+
+    private static GameItem CreateRuntimeParent(IFuturemud world, long id, IRoom location)
+    {
+        var item = new GameItem(new MudSharp.Models.GameItem
+        {
+            Id = id,
+            GameItemProtoId = 7,
+            GameItemProtoRevision = 0,
+            Condition = 1.0,
+            EffectData = "<Effects/>"
+        }, world);
+        typeof(GameItem).GetProperty("Location", System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)!.SetValue(item, location);
+        return item;
+    }
+
+    private static void AddComponent(GameItem item, IGameItemComponent component)
+    {
+        var components = (List<IGameItemComponent>)typeof(GameItem)
+            .GetField("_components", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(item)!;
+        components.Add(component);
+    }
 
 	private static DbPrototype CreatePrototype(string type, ConnectorType port, params XElement[] settings) => new()
 	{

@@ -16,6 +16,15 @@ namespace MudSharp.Construction.Grids
         void JoinGrid(IProducePower producer);
         void LeaveGrid(IProducePower producer);
         void RecalculateGrid();
+        void RecalculateGrid(Action afterAllocation)
+        {
+            RecalculateGrid();
+            afterAllocation();
+        }
+
+        bool CanDrawdownSpike(double wattage) =>
+            double.IsFinite(wattage) && wattage >= 0.0 &&
+            TotalSupply > 0.0 && wattage <= TotalSupply - TotalDrawdown;
         bool DrawdownSpike(double wattage);
     }
 }

@@ -28,13 +28,15 @@ Flying and swimming charges begin one difficulty harder than ordinary ground cha
 
 ## Charge Resolution And Responses
 
-An ordinary unmounted `ChargeToMeleeMove` retains its historical range-closing behaviour. A mounted context changes the move into an opposed shock action:
+A [personal charge](Combat_Strategy_Runtime.md#closing-to-melee) can earn a one-strike opening. A mounted or vehicle charge earns its advantage through the opposed impact check. The impact resolves as follows:
 
 1. The attacker rolls the domain check with momentum and relative-size modifiers.
 2. The defender rolls `OpposeMountedChargeCheck`; bracing makes this easier and contributes a flat defense bonus.
 3. A winning charge grants offensive advantage, penalises the defender's defensive advantage, and may knock down or unseat a target when the conveyance is substantially larger, the charge wins strongly, or the target is themselves mounted or aboard a vehicle.
 4. A charge-only wielded attack is delivered after the impact. Couched lances are preferred over other mounted weapon attacks.
 5. An animal mount may also deliver one authored domain impact attack. This is a trample on land, an aerial sweep-through while flying, or an aquatic charge while swimming.
+
+A queued `engage` or `charge` keeps the original opponent and checks the current rider or vehicle controller before applying range or impact. The controller of an operational vehicle can close on an opponent outside it when both are in physical reach. Co-occupants in reach can engage or charge each other in personal melee.
 
 Ground trampling is only considered when the mount is larger than the target. This keeps "ride over" behaviour for small opponents without turning every mounted engagement into an automatic extra hoof attack. Vehicles do not borrow animal natural attacks; their size and momentum still contribute to the opposed impact and knockdown result.
 

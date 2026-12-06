@@ -1,6 +1,7 @@
 #nullable enable
 
 using MudSharp.Construction;
+using MudSharp.NPC.AI;
 
 namespace MudSharp.Combat.Moves;
 
@@ -38,19 +39,57 @@ public static class RouteCombatMovementUtilities
 
 	public static bool TryEnterMelee(ICharacter assailant, ICharacter target)
 	{
-		using var execution = MudSharp.NPC.AI.CommandExecutionScope.EnterBodyOperation(assailant);
+		using var execution = CommandExecutionScope.EnterBodyOperation(assailant);
 		if (!ArePhysicallyImmediate(assailant, target))
 		{
 			return false;
 		}
 
-		if (!MudSharp.NPC.AI.CommandExecutionScope.TryContinue()) return false;
+		if (!CommandExecutionScope.TryContinue()) return false;
 		assailant.MeleeRange = true;
-		if (assailant.MeleeRange) MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted();
-		if (!MudSharp.NPC.AI.CommandExecutionScope.TryContinue()) return false;
-		using var targetExecution = MudSharp.NPC.AI.CommandExecutionScope.EnterOwnedOperation(target);
+		if (assailant.MeleeRange) CommandExecutionScope.MarkCommitted();
+		if (!CommandExecutionScope.TryContinue()) return false;
+		using var targetExecution = CommandExecutionScope.EnterOwnedOperation(target);
 		target.MeleeRange = true;
 		return true;
+	}
+
+	internal static bool TryEnterMelee(ICharacter assailant, ICharacter target, Func<bool> approachIsCurrent)
+	{
+		using var execution = CommandExecutionScope.EnterBodyOperation(assailant);
+		if (!approachIsCurrent() || !ArePhysicallyImmediate(assailant, target)) return false;
+		var combat = assailant.Combat;
+		assailant.MeleeRange = true;
+		bool StillClosing() => approachIsCurrent() && assailant.MeleeRange && ReferenceEquals(assailant.CombatTarget, target);
+		if (!StillClosing())
+		{
+			UndoApproachFlag(assailant, target, combat);
+			return false;
+		}
+
+		if (ReferenceEquals(target.CombatTarget, assailant) && !target.MeleeRange)
+		{
+			using (CommandExecutionScope.EnterOwnedOperation(target))
+			{
+				target.MeleeRange = true;
+			}
+			if (!StillClosing())
+			{
+				UndoApproachFlag(assailant, target, combat);
+				UndoApproachFlag(target, assailant, combat);
+				return false;
+			}
+		}
+
+		CommandExecutionScope.MarkCommitted();
+		return true;
+	}
+
+	private static void UndoApproachFlag(ICharacter actor, ICharacter target, ICombat? combat)
+	{
+		using var cleanup = CommandExecutionScope.EnterIndependent();
+		if (actor.MeleeRange && ReferenceEquals(actor.Combat, combat) && ReferenceEquals(actor.CombatTarget, target))
+			actor.MeleeRange = false;
 	}
 
 	public static bool TryAdvanceTowardImmediate(ICharacter assailant, ICharacter target)

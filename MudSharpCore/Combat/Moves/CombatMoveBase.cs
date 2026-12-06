@@ -81,7 +81,7 @@ public abstract class CombatMoveBase : ICombatMove
 
     public abstract CombatMoveResult ResolveMove(ICombatMove defenderMove);
 
-    public IEnumerable<ICharacter> CharacterTargets => _characterTargets;
+    public virtual IEnumerable<ICharacter> CharacterTargets => _characterTargets;
 
     public IEnumerable<IPerceiver> Targets => _targets;
 

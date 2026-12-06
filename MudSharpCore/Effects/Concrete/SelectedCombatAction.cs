@@ -107,38 +107,35 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
         }
     }
 
-    internal class ChargeAction : CombatActionType
+    internal class ChargeAction(MeleeApproachSelection selection) : CombatActionType
     {
-        public ICharacter Target { get; init; }
+        public override string CombatEndedMessage => MeleeApproachSelection.FightEnded;
+		public override bool CanResolveWithoutTarget => true;
 
         public override string Describe(IPerceiver voyeur)
         {
-            return $"charge into melee with {Target.HowSeen(voyeur)}.";
+            return $"charge into melee with {selection.Target.HowSeen(voyeur)}.";
         }
 
         public override ICombatMove GetCombatMove(ICharacter actor)
         {
-            if (!CommandExecutionScope.TryContinue(actor)) return null;
-            actor.CombatTarget = Target;
-            // TODO - override default melee strategy when charging manually
-            return new ChargeToMeleeMove { Assailant = actor };
+            return new ChargeToMeleeMove { Assailant = actor, Selection = selection };
         }
     }
 
-    internal class MoveToMeleeAction : CombatActionType
+    internal class MoveToMeleeAction(MeleeApproachSelection selection) : CombatActionType
     {
-        public ICharacter Target { get; init; }
+        public override string CombatEndedMessage => MeleeApproachSelection.FightEnded;
+		public override bool CanResolveWithoutTarget => true;
 
         public override string Describe(IPerceiver voyeur)
         {
-            return $"move into melee with {Target.HowSeen(voyeur)}.";
+            return $"move into melee with {selection.Target.HowSeen(voyeur)}.";
         }
 
         public override ICombatMove GetCombatMove(ICharacter actor)
         {
-            if (!CommandExecutionScope.TryContinue(actor)) return null;
-            actor.CombatTarget = Target;
-            return new MoveToMeleeMove { Assailant = actor };
+            return new MoveToMeleeMove { Assailant = actor, Selection = selection };
         }
     }
 
@@ -666,19 +663,19 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
 
     public static SelectedCombatAction GetEffectCharge(ICharacter actor, ICharacter target)
     {
-        return new SelectedCombatAction(actor, new ChargeAction
-        {
-            Target = target
-        });
+        return GetEffectCharge(actor, new MeleeApproachSelection(actor, target));
     }
+
+	internal static SelectedCombatAction GetEffectCharge(ICharacter actor, MeleeApproachSelection selection) =>
+		new(actor, new ChargeAction(selection));
 
     public static SelectedCombatAction GetEffectMoveToMelee(ICharacter actor, ICharacter target)
     {
-        return new SelectedCombatAction(actor, new MoveToMeleeAction
-        {
-            Target = target
-        });
+        return GetEffectMoveToMelee(actor, new MeleeApproachSelection(actor, target));
     }
+
+	internal static SelectedCombatAction GetEffectMoveToMelee(ICharacter actor, MeleeApproachSelection selection) =>
+		new(actor, new MoveToMeleeAction(selection));
 
     public static SelectedCombatAction GetEffectBoardVehicle(ICharacter actor, IVehicle vehicle,
         IVehicleOccupantSlotPrototype slot, IVehicleAccessPoint accessPoint)

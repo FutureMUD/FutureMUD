@@ -111,11 +111,13 @@ public class NaturalAttackMove : WeaponAttackMove
 		UnseenCombatOpening.Consume(Assailant, defenderMove.Assailant as ICharacter);
         _attackWasAttempted = true;
         if (_physicalGuard is not null) MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted();
+		var chargeBonus = ChargeOpening.Consume(Assailant, defenderMove.Assailant);
         Dictionary<Difficulty, CheckOutcome> attackRoll = CombatCheck.For(Gameworld, Check)
                                   .CheckAgainstAllDifficulties(Assailant, CheckDifficulty, AttackCheckTrait, defenderMove.Assailant,
-                                      Assailant.OffensiveAdvantage);
+                                      Assailant.OffensiveAdvantage + chargeBonus);
         _attemptOutcome = attackRoll[CheckDifficulty].Outcome;
         if (!CanContinueAttack()) return InterruptedAttack();
+		ChargeOpening.ReportUse(Assailant, chargeBonus);
         Assailant.OffensiveAdvantage = 0;
         if (defenderMove.Assailant is not IHaveWounds defenderHaveWounds)
         {

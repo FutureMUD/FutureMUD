@@ -6,7 +6,7 @@ using MudSharp.Vehicles;
 
 namespace MudSharp.Combat.Moves;
 
-public class MoveToMeleeMove : CombatMoveBase
+public class MoveToMeleeMove : MeleeApproachMove
 {
     public override string Description => "Moving into melee range";
 
@@ -40,25 +40,18 @@ public class MoveToMeleeMove : CombatMoveBase
     public override CombatMoveResult ResolveMove(ICombatMove defenderMove)
     {
 		using var commandExecution = MudSharp.NPC.AI.CommandExecutionScope.EnterMove(this);
-		if (!CanContinueCommand()) return CombatMoveResult.Irrelevant;
-		if (Assailant.CombatTarget is ICharacter boundaryTarget &&
-		    !VehicleCombatService.Instance.CanCrossVehicleBoundary(Assailant, boundaryTarget, false, false,
-			    out var boundaryReason))
-		{
-			Assailant.OutputHandler.Send(boundaryReason);
-			return CombatMoveResult.Irrelevant;
-		}
-        if (Assailant.CombatTarget is not ICharacter target)
-        {
-            return CombatMoveResult.Irrelevant;
-        }
-
-        if (!Assailant.ColocatedWith(target) || Assailant.MeleeRange || target.Combat != Assailant.Combat)
-        {
-            return CombatMoveResult.Irrelevant;
-        }
+		if (!TryBeginApproach(out var target)) return CombatMoveResult.Irrelevant;
 
         ICombatMove response = defenderMove;
+		if (response is not null && !ReferenceEquals(response.Assailant, target))
+		{
+			return RefuseApproach("You cannot find an opening to move into melee.");
+		}
+		if (response is (SkirmishAndFire or StandAndFireMove) &&
+		    !ReferenceEquals(((CombatMoveBase)response).PrimaryTarget, Assailant))
+		{
+			return RefuseApproach("You cannot find an opening to move into melee.");
+		}
 
         if (response is SkirmishResponseMove skirmish)
         {
@@ -67,60 +60,54 @@ public class MoveToMeleeMove : CombatMoveBase
 
         if (response is SkirmishAndFire skirmishAndFire)
         {
-            CombatMoveResult outcome = HandleSkirmish(target, skirmishAndFire);
+			CombatMoveResult approachResult = HandleSkirmish(target, skirmishAndFire);
+			if (ReferenceEquals(approachResult, CombatMoveResult.Irrelevant)) return approachResult;
 			MudSharp.NPC.AI.CommandExecutionScope.ResolveIndependent(skirmishAndFire,
 				() => Assailant.ResponseToMove(skirmishAndFire, skirmishAndFire.Assailant));
-            return outcome;
-        }
-
-        Assailant.MeleeRange = true;
-        if (target.CombatTarget == Assailant)
-        {
-            target.MeleeRange = true;
+			return approachResult;
         }
 
         if (response is StandAndFireMove standAndFire)
         {
-            string message = Gameworld.CombatMessageManager.GetMessageFor(Assailant, target, null, null,
-                BuiltInCombatMoveType.MoveToMelee, Outcome.NotTested, null);
-            Assailant.OutputHandler.Handle(new EmoteOutput(new Emote(message, Assailant, Assailant, target),
-                style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
-			return MudSharp.NPC.AI.CommandExecutionScope.ResolveIndependent(standAndFire,
+            if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to approach.");
+			string message = Gameworld.CombatMessageManager.GetMessageFor(Assailant, target, null, null,
+				BuiltInCombatMoveType.MoveToMelee, Outcome.NotTested, null);
+			if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to approach.");
+			if (!TryEnterMeleeRange(target)) return RefuseApproach("You can no longer reach your target.");
+			Assailant.OutputHandler.Handle(new EmoteOutput(new Emote(message, Assailant, Assailant, target),
+				style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
+			if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to approach.");
+			MudSharp.NPC.AI.CommandExecutionScope.ResolveIndependent(standAndFire,
 				() => Assailant.ResponseToMove(standAndFire, standAndFire.Assailant));
+			return new CombatMoveResult { MoveWasSuccessful = Assailant.MeleeRange && ApproachIsCurrent(target) };
         }
 
         if (response == null || response is HelplessDefenseMove)
         {
             // Unopposed - they may already be engaged in melee or just be ambivalent
-            string message = Gameworld.CombatMessageManager.GetMessageFor(Assailant, target, null, null,
-                BuiltInCombatMoveType.MoveToMelee, Outcome.NotTested, null);
-            Assailant.OutputHandler.Handle(new EmoteOutput(new Emote(message, Assailant, Assailant, target),
-                style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
-            return new CombatMoveResult
-            {
-                MoveWasSuccessful = true
-            };
+            return EnterMeleeAndReport(target, Outcome.NotTested);
         }
 
-        throw new NotImplementedException($"Unknown response in MoveToMeleeMove: {response.Description}");
+		return RefuseApproach("You cannot find an opening to move into melee.");
     }
+
+	private CombatMoveResult EnterMeleeAndReport(ICharacter target, Outcome outcome)
+	{
+		string message = Gameworld.CombatMessageManager.GetMessageFor(Assailant, target, null, null,
+			BuiltInCombatMoveType.MoveToMelee, outcome, null);
+		if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to approach.");
+		if (!TryEnterMeleeRange(target)) return RefuseApproach("You can no longer reach your target.");
+		Assailant.OutputHandler.Handle(new EmoteOutput(new Emote(message, Assailant, Assailant, target),
+			style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
+		if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to approach.");
+		return new CombatMoveResult { MoveWasSuccessful = true };
+	}
 
     private CombatMoveResult HandleSkirmish(ICharacter target, ICombatMove response)
     {
         if (response == null || response is HelplessDefenseMove || target.CurrentSpeed == null)
         {
-            Assailant.OutputHandler.Handle(
-                new EmoteOutput(
-                    new Emote(
-                        Gameworld.CombatMessageManager.GetMessageFor(Assailant, target, null, null,
-                            BuiltInCombatMoveType.MoveToMelee, Outcome.MajorPass, null), Assailant, Assailant,
-                        target), style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
-            Assailant.MeleeRange = true;
-            target.MeleeRange = true;
-            return new CombatMoveResult
-            {
-                MoveWasSuccessful = true
-            };
+			return EnterMeleeAndReport(target, Outcome.MajorPass);
         }
 
         ICharacter assailantMover = Assailant.GetCombatMover();
@@ -146,6 +133,7 @@ public class MoveToMeleeMove : CombatMoveBase
                 assailantMover.CurrentSpeeds.Remove(assailantPosition);
             }
         }
+		if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to approach.");
 
         ICharacter targetMover = target.GetCombatMover();
         IPositionState targetPosition = targetMover.PositionState;
@@ -192,45 +180,40 @@ public class MoveToMeleeMove : CombatMoveBase
                 targetMover.CurrentSpeeds.Remove(targetPosition);
             }
         }
+		if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to approach.");
 
         if (speed <= targetspeed)
         {
-            Assailant.OutputHandler.Handle(
-                new EmoteOutput(
-                    new Emote(
-                        Gameworld.CombatMessageManager.GetMessageFor(Assailant, target, null, null,
-                            BuiltInCombatMoveType.MoveToMelee, Outcome.MajorPass, null), Assailant, Assailant,
-                        target), style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
-            Assailant.MeleeRange = true;
-            target.MeleeRange = true;
-            return new CombatMoveResult
-            {
-                MoveWasSuccessful = true
-            };
+			return EnterMeleeAndReport(target, Outcome.MajorPass);
         }
 
-        Assailant.OutputHandler.Handle(
-            new EmoteOutput(
-                new Emote(
-                    Gameworld.CombatMessageManager.GetMessageFor(Assailant, target, null, null,
-                        BuiltInCombatMoveType.MoveToMelee, Outcome.MajorFail, null), Assailant, Assailant, target),
-                style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
+		string failureMessage = Gameworld.CombatMessageManager.GetFailMessageFor(Assailant, target, null, null,
+			BuiltInCombatMoveType.MoveToMelee, Outcome.MajorFail, null);
+		if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to approach.");
+		Assailant.OutputHandler.Handle(new EmoteOutput(new Emote(failureMessage, Assailant, Assailant, target),
+			style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
+		if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to approach.");
         if (target.CombatSettings.SkirmishToOtherLocations && target.Movement == null && targetMover.Movement == null &&
             speed <= targetspeed * 1.25)
         {
-            IRoomExit exit = target.Location.ExitsFor(target).Where(x => target.CanCross(x).Success).GetRandomElement();
+			var exits = target.Location.ExitsFor(target).ToArray();
+			IRoomExit exit = exits.Where(x => target.CanCross(x).Success && ApproachIsCurrent(target)).GetRandomElement();
             if (exit != null)
             {
+				if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to approach.");
+				var combat = target.Combat;
                 target.Move(exit, new Emote("fleeing from $0", target, Assailant));
                 foreach (
                     ICharacter other in
-                    target.Combat.Combatants.OfType<ICharacter>()
+                    combat.Combatants.OfType<ICharacter>()
                           .Where(
                               x =>
+                                  ReferenceEquals(target.Combat, combat) && ReferenceEquals(x.Combat, combat) &&
                                   x.ColocatedWith(target) && x.CombatTarget == target &&
                                   x.CombatSettings.PursuitMode == PursuitMode.AlwaysPursue && x.Movement == null)
                           .ToList())
                 {
+					if (!ReferenceEquals(target.Combat, combat) || !CanContinueCommand()) break;
                     other.Move(exit, new Emote("pursuing $0", other, target));
                 }
             }

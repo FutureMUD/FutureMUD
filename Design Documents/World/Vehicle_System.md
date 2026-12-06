@@ -909,6 +909,8 @@ The `AquaticVehicleAttack` type attacks the exterior as a single action but does
 
 Controlled vehicles also participate in the shared [Mounted Combat](../Combat/Mounted_Combat.md) charge system. A controller who is an occupant of an intact vehicle can use ground-vehicle or aquatic-vehicle charge checks, with momentum derived from route speed or the active propulsion profile and impact size derived from the exterior item. This targets a character and resolves spacing, advantage, and possible knockdown; it does not use `AquaticVehicleAttack`, rock every occupant, or damage the hull. Chariots, motorbikes, carts, and surface craft therefore share charge and hit-and-run strategy logic without being represented as animal mounts.
 
+From a stationary vehicle, co-occupants in physical reach can use `engage` or `charge` to enter personal melee. Their personal charge can earn the first-strike opening. Closing on an opponent outside requires a controller and an operational vehicle. A charge against that opponent earns its advantage through vehicle impact. Both commands respect the occupied surface-water boundary, and a queued approach rechecks occupancy and control before resolving.
+
 ## Implementation Phases
 
 ### Phase 1: Core Hybrid Vehicle Framework

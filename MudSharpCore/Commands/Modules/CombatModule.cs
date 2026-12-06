@@ -3607,7 +3607,9 @@ The syntax is:
     [NoMovementCommand]
     [RequiredCharacterState(CharacterState.Able)]
     [DelayBlock("general", "aim", "You must first stop {0} before you can do that.")]
-    [HelpInfo("charge", @"The #3charge#0 command closes the distance to enter melee with a combat target. It is available only while in combat but outside melee range. With no argument it charges your current target; name another valid opponent to choose them instead.
+    [HelpInfo("charge", @"The #3charge#0 command rushes a combat target from outside melee range. With no argument it uses your current target. You can name another valid opponent.
+
+A personal charge is better at catching a skirmisher and gives your first melee strike against that opponent an advantage. An evaded charge or a braced strike that stops you takes longer to recover from. Primary riders and vehicle controllers use their conveyance's impact when they charge. Use #3engage#0 for a more cautious approach.
 
 The syntax is:
 
@@ -3641,19 +3643,14 @@ The syntax is:
             return;
         }
 
-        if (!actor.CanMove(CanMoveFlags.IgnoreCancellableActionBlockers))
+        var approach = new MeleeApproachSelection(actor, target);
+        if (approach.WhyCannotBegin(actor, ChargeToMeleeMove.MoveStaminaCost(actor), true) is { } reason)
         {
-            actor.Send("You can't charge at anything because you can't move.");
+            actor.Send(reason);
             return;
         }
 
-        if (!actor.CanSpendStamina(ChargeToMeleeMove.MoveStaminaCost(actor)))
-        {
-            actor.Send("You lack the stamina to charge into melee right now.");
-            return;
-        }
-
-        if (actor.TakeOrQueueCombatAction(SelectedCombatAction.GetEffectCharge(actor, target)) &&
+        if (actor.TakeOrQueueCombatAction(SelectedCombatAction.GetEffectCharge(actor, approach)) &&
             actor.Gameworld.GetStaticBool("EchoQueuedActions"))
         {
             actor.Send(
@@ -3665,7 +3662,7 @@ The syntax is:
     [NoMovementCommand]
     [RequiredCharacterState(CharacterState.Able)]
     [DelayBlock("general", "aim", "You must first stop {0} before you can do that.")]
-    [HelpInfo("engage", @"The #3engage#0 command moves you into melee range with a combat target without using a charge. It is available only while in combat but outside melee range. With no argument it uses your current target; name another valid opponent to choose them instead.
+    [HelpInfo("engage", @"The #3engage#0 command is the controlled way to move into melee with a combat target. It keeps your normal defences and costs less stamina than #3charge#0 with standard settings. With no argument it uses your current target. You can name another valid opponent.
 
 The syntax is:
 
@@ -3699,19 +3696,14 @@ The syntax is:
             return;
         }
 
-        if (!actor.CanMove(CanMoveFlags.IgnoreCancellableActionBlockers))
+        var approach = new MeleeApproachSelection(actor, target);
+        if (approach.WhyCannotBegin(actor, MoveToMeleeMove.MoveStaminaCost(actor), false) is { } reason)
         {
-            actor.Send("You can't engage anything because you can't move.");
+            actor.Send(reason);
             return;
         }
 
-        if (!actor.CanSpendStamina(ChargeToMeleeMove.MoveStaminaCost(actor)))
-        {
-            actor.Send("You lack the stamina to engage in melee right now.");
-            return;
-        }
-
-        if (actor.TakeOrQueueCombatAction(SelectedCombatAction.GetEffectMoveToMelee(actor, target)) &&
+        if (actor.TakeOrQueueCombatAction(SelectedCombatAction.GetEffectMoveToMelee(actor, approach)) &&
             actor.Gameworld.GetStaticBool("EchoQueuedActions"))
         {
             actor.Send(

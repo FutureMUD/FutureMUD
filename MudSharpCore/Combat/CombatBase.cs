@@ -496,10 +496,10 @@ public abstract partial class CombatBase : ICombat
         if (perceiver.CombatTarget == null)
         {
 			if (perceiver is ICharacter targetless && targetless.State.IsAble() &&
-			    targetless.EffectsOfType<SelectedCombatAction>().FirstOrDefault(x => x.CanResolveWithoutTarget) is { } escape &&
+			    targetless.EffectsOfType<SelectedCombatAction>().FirstOrDefault(x => x.CanResolveWithoutTarget) is { } manualAction &&
 			    !StrategyBase.CheckCoreCombatStoppers(targetless))
 			{
-				CombatAction(perceiver, escape.Consume(targetless));
+				CombatAction(perceiver, manualAction.Consume(targetless));
 				return;
 			}
 

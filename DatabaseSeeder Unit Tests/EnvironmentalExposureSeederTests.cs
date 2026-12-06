@@ -137,7 +137,7 @@ public class EnvironmentalExposureSeederTests
 		using var context = Context();
 		var seeder = new EnvironmentalExposureSeeder();
 		seeder.SeedData(context, Options());
-		var gas = context.Gases.Single(x => x.Name == "Chlorine");
+		var gas = context.Gases.Single(x => x.Name == "chlorine");
 		var materialId = context.Materials.Single(x => x.Name == "flesh").Id;
 		var root = XElement.Parse(gas.SurfaceReactionInfo);
 		var external = root.Elements("Reaction").Single(x => (long?)x.Attribute("Material") == materialId && (int?)x.Attribute("Routes") == (int)ExposureRoute.GasContact);
@@ -180,7 +180,7 @@ public class EnvironmentalExposureSeederTests
 		using var context = Context();
 		var seeder = new EnvironmentalExposureSeeder();
 		seeder.SeedData(context, Options());
-		var gas = context.Gases.Single(x => x.Name == "Chlorine");
+		var gas = context.Gases.Single(x => x.Name == "chlorine");
 		var materialId = context.Materials.Single(x => x.Name == "flesh").Id;
 		var root = XElement.Parse(gas.SurfaceReactionInfo);
 		var rules = root.Elements("Reaction").Where(x => (long?)x.Attribute("Material") == materialId).ToArray();
@@ -203,7 +203,7 @@ public class EnvironmentalExposureSeederTests
 		using var context = Context();
 		new EnvironmentalExposureSeeder().SeedData(context, Options());
 		var materialId = context.Materials.Single(x => x.Name == "flesh").Id;
-		var rules = XElement.Parse(context.Gases.Single(x => x.Name == "Chlorine").SurfaceReactionInfo).Elements("Reaction")
+		var rules = XElement.Parse(context.Gases.Single(x => x.Name == "chlorine").SurfaceReactionInfo).Elements("Reaction")
 			.Where(x => (long?)x.Attribute("Material") == materialId).ToArray();
 		var inhaled = rules.Single(x => (int?)x.Attribute("Routes") == (int)ExposureRoute.Inhalation);
 		var rate = (double)inhaled.Attribute("DamageRate")!;

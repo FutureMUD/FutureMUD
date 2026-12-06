@@ -1110,9 +1110,11 @@ It is at home in villages, towns and diaspora communities alike, maintaining a s
 	private (Liquid BloodLiquid, Liquid SweatLiquid, Material
         DriedBlood, Material DriedSweat) CreateBloodAndSweat(string racialDescriptor)
     {
+        var waterId = _context.Liquids.Single(x => x.Name == "water").Id;
+        var driedBloodName = $"dried {racialDescriptor.ToLowerInvariant()} blood";
         Material driedBlood = SeederRepeatabilityHelper.EnsureNamedEntity(
             _context.Materials,
-            $"Dried {racialDescriptor} Blood",
+            driedBloodName,
             x => x.Name,
             () =>
             {
@@ -1120,7 +1122,7 @@ It is at home in villages, towns and diaspora communities alike, maintaining a s
                 _context.Materials.Add(created);
                 return created;
             });
-        driedBlood.Name = $"Dried {racialDescriptor} Blood";
+        driedBlood.Name = driedBloodName;
         driedBlood.MaterialDescription = "dried blood";
         driedBlood.Density = 1520;
         driedBlood.Organic = true;
@@ -1138,15 +1140,16 @@ It is at home in villages, towns and diaspora communities alike, maintaining a s
         driedBlood.ShearYield = 1000;
         driedBlood.ShearStrainAtYield = 2;
         driedBlood.YoungsModulus = 0.1;
-        driedBlood.SolventId = 1;
+        driedBlood.SolventId = waterId;
         driedBlood.SolventVolumeRatio = 4;
         driedBlood.ResidueDesc = "It is covered in {0}dried blood";
         driedBlood.ResidueColour = "red";
         driedBlood.Absorbency = 0;
 
+        var bloodName = $"{racialDescriptor.ToLowerInvariant()} blood";
         Liquid blood = SeederRepeatabilityHelper.EnsureNamedEntity(
             _context.Liquids,
-            $"{racialDescriptor} Blood",
+            bloodName,
             x => x.Name,
             () =>
             {
@@ -1154,7 +1157,7 @@ It is at home in villages, towns and diaspora communities alike, maintaining a s
                 _context.Liquids.Add(created);
                 return created;
             });
-        blood.Name = $"{racialDescriptor} Blood";
+        blood.Name = bloodName;
         blood.Description = "blood";
         blood.LongDescription = "a virtually opaque dark red fluid";
         blood.TasteText = "It has a sharply metallic, umami taste";
@@ -1167,8 +1170,8 @@ It is at home in villages, towns and diaspora communities alike, maintaining a s
         blood.WaterLitresPerLitre = 0.8;
         blood.DrinkSatiatedHoursPerLitre = 6;
         blood.FoodSatiatedHoursPerLitre = 4;
-        blood.Viscosity = 1;
-        blood.Density = 1;
+        blood.Viscosity = 3.5;
+        blood.Density = 1060;
         blood.Organic = true;
         blood.ThermalConductivity = 0.609;
         blood.ElectricalConductivity = 0.005;
@@ -1182,15 +1185,16 @@ It is at home in villages, towns and diaspora communities alike, maintaining a s
         blood.DampShortDescription = "(blood damp)";
         blood.WetShortDescription = "(bloody)";
         blood.DrenchedShortDescription = "(blood drenched)";
-        blood.SolventId = 1;
+        blood.SolventId = waterId;
         blood.SolventVolumeRatio = 5;
         blood.InjectionConsequence = (int)LiquidInjectionConsequence.BloodReplacement;
         blood.ResidueVolumePercentage = 0.05;
         blood.DriedResidue = driedBlood;
 
+        var driedSweatName = $"dried {racialDescriptor.ToLowerInvariant()} sweat";
         Material driedSweat = SeederRepeatabilityHelper.EnsureNamedEntity(
             _context.Materials,
-            $"Dried {racialDescriptor} Sweat",
+            driedSweatName,
             x => x.Name,
             () =>
             {
@@ -1198,7 +1202,7 @@ It is at home in villages, towns and diaspora communities alike, maintaining a s
                 _context.Materials.Add(created);
                 return created;
             });
-        driedSweat.Name = $"Dried {racialDescriptor} Sweat";
+        driedSweat.Name = driedSweatName;
         driedSweat.MaterialDescription = "dried sweat";
         driedSweat.Density = 1520;
         driedSweat.Organic = true;
@@ -1216,15 +1220,16 @@ It is at home in villages, towns and diaspora communities alike, maintaining a s
         driedSweat.ShearYield = 1000;
         driedSweat.ShearStrainAtYield = 2;
         driedSweat.YoungsModulus = 0.1;
-        driedSweat.SolventId = 1;
+        driedSweat.SolventId = waterId;
         driedSweat.SolventVolumeRatio = 3;
         driedSweat.ResidueDesc = "It is covered in {0}dried sweat";
         driedSweat.ResidueColour = "yellow";
         driedSweat.Absorbency = 0;
 
+        var sweatName = $"{racialDescriptor.ToLowerInvariant()} sweat";
         Liquid sweat = SeederRepeatabilityHelper.EnsureNamedEntity(
             _context.Liquids,
-            $"{racialDescriptor} Sweat",
+            sweatName,
             x => x.Name,
             () =>
             {
@@ -1232,7 +1237,7 @@ It is at home in villages, towns and diaspora communities alike, maintaining a s
                 _context.Liquids.Add(created);
                 return created;
             });
-        sweat.Name = $"{racialDescriptor} Sweat";
+        sweat.Name = sweatName;
         sweat.Description = "sweat";
         sweat.LongDescription = "a relatively clear, translucent fluid that smells strongly of body odor";
         sweat.TasteText = "It tastes like a pungent, salty lick of someone's underarms";
@@ -1245,8 +1250,8 @@ It is at home in villages, towns and diaspora communities alike, maintaining a s
         sweat.WaterLitresPerLitre = 0.95;
         sweat.DrinkSatiatedHoursPerLitre = 5;
         sweat.FoodSatiatedHoursPerLitre = 0;
-        sweat.Viscosity = 1;
-        sweat.Density = 1;
+        sweat.Viscosity = 1.05;
+        sweat.Density = 1005;
         sweat.Organic = true;
         sweat.ThermalConductivity = 0.609;
         sweat.ElectricalConductivity = 0.005;
@@ -1260,11 +1265,29 @@ It is at home in villages, towns and diaspora communities alike, maintaining a s
         sweat.DampShortDescription = "(sweat-damp)";
         sweat.WetShortDescription = "(sweaty)";
         sweat.DrenchedShortDescription = "(sweat-drenched)";
-        sweat.SolventId = 1;
+        sweat.SolventId = waterId;
         sweat.SolventVolumeRatio = 5;
         sweat.InjectionConsequence = (int)LiquidInjectionConsequence.Harmful;
         sweat.ResidueVolumePercentage = 0.05;
         sweat.DriedResidue = driedSweat;
+        var tags = CoreTagCatalogue.Ensure(_context).Family("existing_core_material");
+        var fluidTag = tags["Body Fluid"];
+        var residueTag = tags["Dried Body Fluid"];
+        foreach (var liquid in new[] { blood, sweat })
+        {
+            if (!_context.LiquidsTags.Any(x => x.LiquidId == liquid.Id && x.TagId == fluidTag.Id))
+            {
+                _context.LiquidsTags.Add(new LiquidsTags { Liquid = liquid, Tag = fluidTag });
+            }
+        }
+
+        foreach (var residue in new[] { driedBlood, driedSweat })
+        {
+            if (!_context.MaterialsTags.Any(x => x.MaterialId == residue.Id && x.TagId == residueTag.Id))
+            {
+                _context.MaterialsTags.Add(new MaterialsTags { Material = residue, Tag = residueTag });
+            }
+        }
         _context.SaveChanges();
 
         return (blood, sweat, driedBlood, driedSweat);

@@ -58,7 +58,7 @@ private static readonly (string Name, string Description, string LongDescription
         EnsureBodypartShape("Chassis");
 
         _hydraulicResidue = EnsureMaterialClone(
-            "Dried Hydraulic Residue",
+            "dried hydraulic residue",
             FindTemplateMaterial(MaterialBehaviourType.Grease),
             material =>
             {
@@ -70,7 +70,7 @@ private static readonly (string Name, string Description, string LongDescription
                 material.ResidueColour = "blue";
             });
         _oilResidue = EnsureMaterialClone(
-            "Dried Machine Oil Residue",
+            "dried machine oil residue",
             FindTemplateMaterial(MaterialBehaviourType.Grease),
             material =>
             {
@@ -82,7 +82,7 @@ private static readonly (string Name, string Description, string LongDescription
                 material.ResidueColour = "black";
             });
         _chassisAlloy = EnsureMaterialClone(
-            "Robot Chassis Alloy",
+            "robot chassis alloy",
             FindTemplateMaterial(MaterialBehaviourType.Metal),
             material =>
             {
@@ -94,7 +94,7 @@ private static readonly (string Name, string Description, string LongDescription
                 material.ResidueColour = "silver";
             });
         _circuitryMaterial = EnsureMaterialClone(
-            "Robot Circuitry",
+            "robot circuitry",
             FindTemplateMaterial(MaterialBehaviourType.Plastic),
             material =>
             {
@@ -118,6 +118,15 @@ private static readonly (string Name, string Description, string LongDescription
                 liquid.SmellText = "It smells of machine shops, hot seals, and solvent.";
                 liquid.VagueSmellText = "It smells industrial and oily.";
                 liquid.Organic = false;
+                liquid.Density = 870;
+                liquid.WaterLitresPerLitre = 0;
+                liquid.FoodSatiatedHoursPerLitre = 0;
+                liquid.DrinkSatiatedHoursPerLitre = 0;
+                liquid.SolventId = _context.Liquids.FirstOrDefault(x => x.Name == "soapy water")?.Id;
+                liquid.Viscosity = 40;
+                liquid.ThermalConductivity = 0.14;
+                liquid.ElectricalConductivity = 0.000001;
+                liquid.SpecificHeatCapacity = 1900;
                 liquid.DisplayColour = "blue";
                 liquid.DriedResidue = _hydraulicResidue;
                 liquid.LeaveResidueInRooms = true;
@@ -140,8 +149,16 @@ private static readonly (string Name, string Description, string LongDescription
                 liquid.SmellText = "It smells of old machinery and hot metal.";
                 liquid.VagueSmellText = "It smells oily and metallic.";
                 liquid.Organic = false;
+                liquid.Density = 890;
+                liquid.WaterLitresPerLitre = 0;
+                liquid.FoodSatiatedHoursPerLitre = 0;
+                liquid.DrinkSatiatedHoursPerLitre = 0;
+                liquid.SolventId = _context.Liquids.FirstOrDefault(x => x.Name == "soapy water")?.Id;
+                liquid.Viscosity = 100;
+                liquid.ThermalConductivity = 0.14;
+                liquid.ElectricalConductivity = 0.000001;
+                liquid.SpecificHeatCapacity = 1900;
                 liquid.DisplayColour = "black";
-                liquid.Viscosity = Math.Max(liquid.Viscosity, 1.5);
                 liquid.DriedResidue = _oilResidue;
                 liquid.LeaveResidueInRooms = true;
                 liquid.DampDescription = "It is smeared with machine oil";
@@ -151,6 +168,21 @@ private static readonly (string Name, string Description, string LongDescription
                 liquid.WetShortDescription = "(wet with machine oil)";
                 liquid.DrenchedShortDescription = "(drenched in machine oil)";
             });
+
+        var tags = CoreTagCatalogue.Ensure(_context).Family("existing_core_material");
+        var manufacturedMaterialsTag = tags["Manufactured Materials"];
+        foreach (var material in new[] { _hydraulicResidue, _oilResidue, _chassisAlloy, _circuitryMaterial })
+        {
+            if (!_context.MaterialsTags.Any(x => x.MaterialId == material.Id && x.TagId == manufacturedMaterialsTag.Id))
+                _context.MaterialsTags.Add(new MaterialsTags { Material = material, Tag = manufacturedMaterialsTag });
+        }
+        var oilTag = tags["Oil"];
+        foreach (var liquid in new[] { _hydraulicFluid, _machineOil })
+        {
+            if (!_context.LiquidsTags.Any(x => x.LiquidId == liquid.Id && x.TagId == oilTag.Id))
+                _context.LiquidsTags.Add(new LiquidsTags { Liquid = liquid, Tag = oilTag });
+        }
+        _context.SaveChanges();
 
 		_robotFrameArmour = EnsureArmourDefinition(
 			"Robot Frame Armour",
@@ -247,9 +279,10 @@ private static readonly (string Name, string Description, string LongDescription
 
     private Material EnsureMaterialClone(string name, Material template, Action<Material> configure)
     {
-        Material? existing = _context.Materials.FirstOrDefault(x => x.Name == name);
+        Material? existing = _context.Materials.FirstOrDefault(x => x.Name.ToLower() == name);
         if (existing is not null)
         {
+            existing.Name = name;
             return existing;
         }
 
@@ -292,9 +325,10 @@ private static readonly (string Name, string Description, string LongDescription
 
     private Liquid EnsureLiquidClone(string name, Liquid template, Action<Liquid> configure)
     {
-        Liquid? existing = _context.Liquids.FirstOrDefault(x => x.Name == name);
+        Liquid? existing = _context.Liquids.FirstOrDefault(x => x.Name.ToLower() == name);
         if (existing is not null)
         {
+            existing.Name = name;
             return existing;
         }
 

@@ -1,5 +1,6 @@
 ﻿using MudSharp.Form.Material;
 using MudSharp.GameItems;
+using MudSharp.GameItems.Components;
 
 #nullable enable
 
@@ -23,7 +24,9 @@ public sealed class SurfaceContaminationEffect : Effect, ICleanableEffect, IIngr
 
 	public override bool PreventsItemFromMerging(IGameItem effectOwnerItem, IGameItem targetItem)
 	{
-		return !SurfaceOwner.SurfaceLiquidState.IsEmpty;
+		return !SurfaceOwner.SurfaceLiquidState.IsEmpty &&
+		       !(effectOwnerItem is GameItem && targetItem is GameItem &&
+		         effectOwnerItem.IsItemType<StackableGameItemComponent>() && targetItem.IsItemType<StackableGameItemComponent>());
 	}
 
 	public TimeSpan BaseCleanTime => TimeSpan.FromSeconds(Gameworld.GetStaticDouble("BaseCleanTime"));

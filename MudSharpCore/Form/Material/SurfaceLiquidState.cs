@@ -66,7 +66,7 @@ public sealed class SurfaceLiquidState : ISurfaceLiquidState
 		_liquidNotificationDepth++;
 		return new LiquidNotificationScope(this);
 	}
-	private void LiquidChanged() { if (_liquidNotificationDepth == 0) _changed?.Invoke(); }
+	private void LiquidChanged(LiquidMixture _) { if (_liquidNotificationDepth == 0) _changed?.Invoke(); }
 
 	public SurfaceLiquidState(IFuturemud gameworld, Action? changed = null, Action? beforeMutation = null)
 	{
@@ -75,7 +75,7 @@ public sealed class SurfaceLiquidState : ISurfaceLiquidState
 		_beforeMutation = beforeMutation;
 		ContaminatingLiquid = LiquidMixture.CreateEmpty(gameworld);
 		ContaminatingLiquid.BeforeMutation = beforeMutation;
-		ContaminatingLiquid.OnLiquidMixtureChanged += _ => LiquidChanged();
+		ContaminatingLiquid.OnLiquidMixtureChanged += LiquidChanged;
 		LastResolvedUtc = DateTime.UtcNow;
 	}
 
@@ -95,10 +95,9 @@ public sealed class SurfaceLiquidState : ISurfaceLiquidState
 		{
 			var incoming = new LiquidMixture(mixRoot, gameworld);
 			SubstanceDose.LimitSurfaceLots(Array.Empty<LiquidInstance>(), incoming);
-			ContaminatingLiquid = LiquidMixture.CreateEmpty(gameworld);
-			ContaminatingLiquid.AddLiquid(incoming);
-			ContaminatingLiquid.BeforeMutation = beforeMutation;
-			ContaminatingLiquid.OnLiquidMixtureChanged += _ => LiquidChanged();
+			var mixture = LiquidMixture.CreateEmpty(gameworld);
+			mixture.AddLiquid(incoming);
+			ReplaceMixture(mixture);
 		}
 
 		foreach (var element in root.Element("Residues")?.Elements("Residue") ?? Enumerable.Empty<XElement>())
@@ -128,6 +127,45 @@ public sealed class SurfaceLiquidState : ISurfaceLiquidState
 	public bool IsEmpty => ContaminatingLiquid.IsEmpty && ResidueWeight <= 0.0;
 	public bool IsWet => !ContaminatingLiquid.IsEmpty;
 	public DateTime LastResolvedUtc { get; set; }
+
+	private void ReplaceMixture(LiquidMixture mixture)
+	{
+		ContaminatingLiquid.BeforeMutation = null;
+		ContaminatingLiquid.OnLiquidMixtureChanged -= LiquidChanged;
+		ContaminatingLiquid = mixture;
+		mixture.BeforeMutation = _beforeMutation;
+		mixture.OnLiquidMixtureChanged += LiquidChanged;
+	}
+
+	// Prepare detached mixtures so settling, saving or description callbacks cannot
+	// observe half a transfer. The item publishes the change once both quantities are set.
+	internal void TransferStackShare(SurfaceLiquidState? target, double fraction, bool preview)
+	{
+		if (target is not null && !target.IsWet && (IsWet || target.IsEmpty))
+			target.LastResolvedUtc = LastResolvedUtc;
+
+		if (IsWet)
+		{
+			var remainder = ContaminatingLiquid.Clone();
+			var portion = remainder.RemoveLiquidVolume(remainder.TotalVolume * fraction);
+			if (target is not null && portion is not null)
+			{
+				var combined = target.ContaminatingLiquid.Clone();
+				SubstanceDose.LimitSurfaceLots(combined.Instances, portion);
+				combined.AddLiquid(portion);
+				target.ReplaceMixture(combined);
+			}
+			if (!preview) ReplaceMixture(remainder);
+		}
+
+		foreach (var residue in _residues)
+		{
+			var weight = residue.Weight * fraction;
+			target?.AddResidue(residue.Material, residue.OriginalLiquid, weight);
+			if (!preview) residue.RemoveWeight(weight);
+		}
+		if (!preview) _residues.RemoveAll(x => x.Weight <= 0.0);
+	}
 
 	public ILiquid? LiquidRequired
 	{

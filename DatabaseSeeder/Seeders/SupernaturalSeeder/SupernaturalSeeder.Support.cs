@@ -402,19 +402,20 @@ public partial class SupernaturalSeeder
 
 	private void EnsureSupernaturalMaterials()
 	{
+		var tags = CoreTagCatalogue.Ensure(_context).Family("existing_core_material");
 		EnsureSupernaturalMaterial("spirit energy", "spirit energy", MaterialBehaviourType.Spirit, 1.0, false,
-			"pale");
+			"pale", tags["Supernatural Material"]);
 		EnsureSupernaturalMaterial("celestial substance", "celestial substance", MaterialBehaviourType.Spirit,
-			500.0, false, "white-gold");
+			500.0, false, "white-gold", tags["Supernatural Material"]);
 		EnsureSupernaturalMaterial("infernal hide", "infernal hide", MaterialBehaviourType.Skin, 1150.0, false,
-			"sooty");
+			"sooty", tags["Supernatural Material"], tags["Animal Skin"]);
 		EnsureSupernaturalMaterial("undead tissue", "undead tissue", MaterialBehaviourType.Remains, 1050.0, true,
-			"grey");
+			"grey", tags["Supernatural Material"], tags["Animal Product"]);
 		_context.SaveChanges();
 	}
 
 	private void EnsureSupernaturalMaterial(string name, string description, MaterialBehaviourType behaviour,
-		double density, bool organic, string residueColour)
+		double density, bool organic, string residueColour, params Tag[] tags)
 	{
 		Material? material = _context.Materials.FirstOrDefault(x => x.Name == name);
 		if (material is null)
@@ -423,12 +424,25 @@ public partial class SupernaturalSeeder
 			_context.Materials.Add(material);
 		}
 
+		foreach (var tag in tags)
+		{
+			if (!material.MaterialsTags.Any(x => x.TagId == tag.Id || x.Tag == tag))
+			{
+				material.MaterialsTags.Add(new MaterialsTags { Material = material, Tag = tag });
+			}
+		}
+
 		material.MaterialDescription = description;
 		material.BehaviourType = (int)behaviour;
 		material.Type = (int)MaterialType.Solid;
 		material.Density = density;
 		material.Organic = organic;
-		material.Absorbency = behaviour is MaterialBehaviourType.Skin or MaterialBehaviourType.Remains ? 0.15 : 0.0;
+		material.Absorbency = behaviour switch
+		{
+			MaterialBehaviourType.Skin => 0.4,
+			MaterialBehaviourType.Remains => 0.15,
+			_ => 0.0
+		};
 		material.ShearYield = behaviour == MaterialBehaviourType.Spirit ? 1000 : 30000;
 		material.ImpactYield = behaviour == MaterialBehaviourType.Spirit ? 1000 : 50000;
 		material.ElectricalConductivity = 0.0001;

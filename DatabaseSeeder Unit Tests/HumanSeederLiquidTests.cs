@@ -21,13 +21,14 @@ public class HumanSeederLiquidTests
 		using var context = BuildContext();
 		context.Liquids.AddRange(
 			new Liquid { Id = 65, Name = "water", DisplayColour = "blue" },
-			new Liquid { Id = 126, Name = "Blood", DisplayColour = "red" },
-			new Liquid { Id = 127, Name = "Sweat", DisplayColour = "yellow" });
+			new Liquid { Id = 126, Name = "blood", DisplayColour = "red" },
+			new Liquid { Id = 127, Name = "sweat", DisplayColour = "yellow" });
 		if (unrelatedLiquidAtIdOne)
 		{
 			context.Liquids.Add(new Liquid { Id = 1, Name = "oil", DisplayColour = "yellow" });
 		}
 		context.SaveChanges();
+		new CoreDataSeeder().SeedTagsForTesting(context);
 
 		var (blood, sweat) = HumanSeeder.SeedBloodAndSweat(context);
 		// The gas helper flushes the pending human liquids in the production path.

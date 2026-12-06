@@ -43,7 +43,7 @@ namespace MudSharp.Models
         public string ResidueSdesc { get; set; }
         public string ResidueDesc { get; set; }
         public string ResidueColour { get; set; }
-        public double Absorbency { get; set; }
+        public double Absorbency { get; set; } = 0.25;
 
         public virtual ICollection<BodypartProto> BodypartProto { get; set; }
         public virtual ICollection<Liquid> Liquids { get; set; }

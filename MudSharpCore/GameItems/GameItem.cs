@@ -1212,9 +1212,10 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 	{
 	}
 
-	internal GameItem(GameItem rhs, bool temporary, bool preserveMorphTime, Action<GameItem> beforeExposure)
+	internal GameItem(GameItem rhs, bool temporary, bool preserveMorphTime, Action<GameItem> beforeExposure,
+		bool preparedSplit = false)
     {
-		_temporaryCopy = temporary;
+		IsTemporaryCopy = temporary;
 		if (!temporary) SpellOwnedItemValuePolicy.RequireOrdinaryValue(rhs, "copying");
 		if (rhs.GetItemType<ICorpse>() is not null && rhs.Gameworld.SpellOwnedCorpseAnimations?.IsBorrowedCorpse(rhs.Id) == true)
 			throw new InvalidOperationException("A borrowed animated corpse cannot be copied.");
@@ -1231,10 +1232,10 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
         _overrideSdesc = rhs._overrideSdesc;
         _overrideDesc = rhs._overrideDesc;
         Gameworld = rhs.Gameworld;
-		if (beforeExposure is null) MudSharp.Magic.PsychometricRecorder.CopyHistory(rhs, this);
+		if (!preparedSplit) MudSharp.Magic.PsychometricRecorder.CopyHistory(rhs, this);
         _name = rhs.Name;
         _keywords = new Lazy<List<string>>(() => rhs.Keywords.ToList());
-		if (beforeExposure is null)
+		if (!preparedSplit)
 		{
 			PositionState = rhs.PositionState;
 			PositionModifier = rhs.PositionModifier;
@@ -1242,12 +1243,12 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 			PositionEmote = rhs.PositionEmote;
 		}
         _condition = rhs.Condition;
-		if (beforeExposure is null) Location = rhs.Location;
+		if (!preparedSplit) Location = rhs.Location;
         _ownerReference = rhs._ownerReference == null
             ? null
             : new FrameworkItemReference(rhs._ownerReference.Id, rhs._ownerReference.FrameworkItemType, rhs.Gameworld);
         _owner = rhs._owner;
-        if (beforeExposure is not null && Prototype.Morphs)
+        if (preparedSplit && Prototype.Morphs)
         {
             if (preserveMorphTime)
             {
@@ -1276,6 +1277,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
                 : component.Copy(this, temporary));
         }
 
+        if (temporary) beforeExposure?.Invoke(this);
         if (!temporary)
         {
 			if (beforeExposure is not null)
@@ -1289,12 +1291,16 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 				}
 				// An Add observer may request an ID/flush. Queue the parent first.
 				Gameworld.SaveManager.AddInitialisation(this);
+				if (_surfaceLiquidState is { IsEmpty: false })
+				{
+					rhs.PublishStackSurfaceTransfer(this);
+				}
 			}
             Gameworld.Add(this);
 			if (beforeExposure is null) Gameworld.SaveManager.AddInitialisation(this);
         }
 
-		if (beforeExposure is not null)
+		if (preparedSplit)
 		{
 			MudSharp.Magic.PsychometricRecorder.CopyHistory(rhs, this);
 			PositionState = rhs.PositionState;
@@ -1305,9 +1311,12 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
         if (!temporary) FinaliseComponents();
 
-        LoadSurfaceLiquidState(rhs.SaveSurfaceLiquidState());
+        if (beforeExposure is null)
+            LoadSurfaceLiquidState(rhs.SaveSurfaceLiquidState());
+        else if (temporary && _surfaceLiquidState is { IsEmpty: false })
+            EnsureSurfaceContaminationEffect();
 
-        if (beforeExposure is null && Prototype.Morphs)
+        if (!preparedSplit && Prototype.Morphs)
         {
             if (preserveMorphTime)
             {
@@ -1405,7 +1414,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
     private bool _suspended;
     private bool _quitting;
     private bool _resumeRegistration;
-    private bool _temporaryCopy;
+    internal bool IsTemporaryCopy { get; }
 
     #endregion
 
@@ -1470,11 +1479,12 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
                 return (0.0, 0.0);
             }
 
-            // Coating amount is based on ~0.2L for a "normal" sized object and loosely tied to surface area
-            // Absorbency amount is an abstracted value from material properties
-            return (Math.Pow((int)Size, 2) * 0.008 / Gameworld.UnitManager.BaseFluidToLitres,
-                Material.Absorbency * Prototype.Weight * Gameworld.UnitManager.BaseWeightToKilograms /
-                Gameworld.UnitManager.BaseFluidToLitres);
+            var coating = SurfaceLiquidCapacity.FilmVolume(Gameworld, Size, "SurfaceLiquidNormalItemAreaSquareMetres");
+            var dryWeight = GetItemType<ICommodity>()?.Weight ?? Prototype.Weight;
+            var absorbed = Material.Absorbency * dryWeight * Gameworld.UnitManager.BaseWeightToKilograms /
+                           Gameworld.UnitManager.BaseFluidToLitres;
+            var quantity = Math.Max(0, Quantity);
+            return (coating * quantity, absorbed * quantity);
         }
     }
 
@@ -2253,7 +2263,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
     public void Login()
     {
-        if (Deleted || _active || _quitting || _finalisingLoad || _nativeDeletionStarted || _nativeRowDeleted || InAuctionEscrow() || _temporaryCopy || _currencyPreview || HasSupersedingInstance) return;
+        if (Deleted || _active || _quitting || _finalisingLoad || _nativeDeletionStarted || _nativeRowDeleted || InAuctionEscrow() || IsTemporaryCopy || _currencyPreview || HasSupersedingInstance) return;
         FinaliseLoadTimeTasks();
         if (Deleted) return;
         if (_resumeRegistration && Gameworld is Futuremud world) world.Add(this);
@@ -2708,14 +2718,10 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
     {
         get
         {
-#if DEBUG
-            double weight = (Prototype.Weight + _components.Sum(x => x.ComponentWeight) + SurfaceLiquidState.AddedWeight +
-                          EffectsOfType<IEffectAddsWeight>().Sum(x => x.AddedWeight)) *
-                         _components.Aggregate(1.0, (a, b) => a * b.ComponentWeightMultiplier);
-#endif
-            return (Prototype.Weight + _components.Sum(x => x.ComponentWeight) + SurfaceLiquidState.AddedWeight +
-                    EffectsOfType<IEffectAddsWeight>().Sum(x => x.AddedWeight)) *
-                   _components.Aggregate(1.0, (a, b) => a * b.ComponentWeightMultiplier);
+            var unitWeight = Prototype.Weight + _components.Sum(x => x.ComponentWeight) +
+                             EffectsOfType<IEffectAddsWeight>().Sum(x => x.AddedWeight);
+            return unitWeight * _components.Aggregate(1.0, (a, b) => a * b.ComponentWeightMultiplier) +
+                   (_surfaceLiquidState?.AddedWeight ?? 0.0);
         }
         set
         {
@@ -2727,6 +2733,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
     public bool CanMerge(IGameItem otherItem)
     {
+        if (ReferenceEquals(this, otherItem)) return false;
 		if (SpellCreationOrigin?.IsTemporary == true || otherItem.SpellCreationOrigin?.IsTemporary == true) return false;
 		if (Economy.Lending.LoanService.IsRetainedPawn(this) || Economy.Lending.LoanService.IsRetainedPawn(otherItem)) return false;
         if (Deleted || Destroyed || otherItem.Deleted || otherItem.Destroyed ||
@@ -2788,6 +2795,19 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
         if (thisStackable != null && thatStackable != null)
         {
+			if (ReferenceEquals(this, otherItem)) return;
+			if (otherItem is GameItem absorbed && thisStackable is StackableGameItemComponent survivor &&
+			    thatStackable is StackableGameItemComponent source)
+			{
+				SettleStackSurface();
+				absorbed.SettleStackSurface();
+				if (source.Quantity <= 0 || survivor.Quantity <= 0) return;
+				CombineStackContents(absorbed, survivor, source);
+				MudSharp.Magic.PsychometricRecorder.MergeHistory(this, absorbed);
+				survivor.NotifyQuantityChanged();
+				NotifyStockItemMerge(absorbed);
+				return;
+			}
 			MudSharp.Magic.PsychometricRecorder.MergeHistory(this, otherItem);
             thisStackable.Quantity += thatStackable.Quantity;
             NotifyStockItemMerge(otherItem);
@@ -2816,6 +2836,17 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
         }
         // TODO - anything else that might occur on merging?
     }
+
+	private void CombineStackContents(GameItem absorbed, StackableGameItemComponent survivor, StackableGameItemComponent source)
+	{
+		var quantity = checked(survivor.Quantity + source.Quantity);
+		var transferred = absorbed.TransferStackSurfaceTo(this, 1.0);
+		source.SetTransferredQuantity(0);
+		survivor.SetTransferredQuantity(quantity);
+		source.MarkQuantityChanged();
+		survivor.MarkQuantityChanged();
+		if (transferred) absorbed.PublishStackSurfaceTransfer(this);
+	}
 
 	internal void NotifyCommittedCurrencyMerge(GameItem absorbed)
 	{

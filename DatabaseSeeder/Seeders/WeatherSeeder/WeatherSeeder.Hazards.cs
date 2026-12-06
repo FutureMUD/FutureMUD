@@ -252,8 +252,8 @@ public partial class WeatherSeeder
 	private (Gas Ordinary, Gas Severe)? InstallDustGases(FuturemudDatabaseContext context, List<SeederManagedRecord> records,
 		Func<string, string, long, SeederManagedRecord> record, List<string> conflicts)
 	{
-		var air = context.Gases.FirstOrDefault(x => x.Name == "Breathable Atmosphere") ??
-			context.Gases.FirstOrDefault(x => x.Name == "air");
+		var air = context.Gases.FirstOrDefault(x => x.Name.ToLower() == "breathable atmosphere") ??
+			context.Gases.FirstOrDefault(x => x.Name.ToLower() == "air");
 		if (air is null) { conflicts.Add("Dust requires the stock Breathable Atmosphere gas (or legacy air); dust installation was skipped."); return null; }
 		var ownedDrug = records.SingleOrDefault(x => x.EntityType == "Drug" && x.StableKey == "Weather Dust Irritant");
 		var drug = ownedDrug?.LogicalId is { } drugId ? context.Drugs.Find(drugId) : null;
@@ -294,6 +294,14 @@ public partial class WeatherSeeder
 			gas.SmellText = "a dry, dusty smell";
 			gas.VagueSmellText = "a dusty smell";
 			gas.SmellIntensity = 1;
+			// Ordinary dusty air counts as breathable. The severe aerosol belongs only to the parent gas family.
+			var atmosphereTag = context.GasesTags.Where(x => x.GasId == air.Id && x.Tag.Name == "Breathable Atmospheres")
+				.Select(x => x.Tag).FirstOrDefault();
+			var tagId = severe ? atmosphereTag?.ParentId : atmosphereTag?.Id;
+			if (tagId.HasValue)
+			{
+				gas.GasesTags.Add(new GasesTags { Gas = gas, TagId = tagId.Value });
+			}
 			context.Gases.Add(gas);
 			context.SaveChanges();
 			record("Gas", name, gas.Id);

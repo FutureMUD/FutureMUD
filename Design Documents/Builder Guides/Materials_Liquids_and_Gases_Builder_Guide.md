@@ -47,6 +47,23 @@ Choose the behaviour type when creating a solid. Examples include `Fabric`, `Sto
 | `absorbency`, `transmission`, `thermalresponse` | Configure retained liquid, exposure passing through a material and its response to heat. A wet outer garment and the body underneath can have different exposure. |
 | `residuecolour`, `residuesdesc`, `residuedesc`, `solvent`, `solventratio` | Define how the solid appears and cleans up **when deposited as residue**. This is where the dyer sets the dry pigment's description. |
 
+#### How much liquid stays on an item?
+
+The stock calculations use two capacities. Material **absorbency** is litres of additional liquid retained per dry kilogram. A value of 150% in the material editor means 1.5 L/kg. A 200 g cotton item can absorb 300 mL. A 200 g item of glass has zero internal capacity. Both can also carry a surface film. During ordinary exposure, the two capacities share one retained mixture and excess liquid can run off.
+
+Film capacity in litres equals wetted area in square metres multiplied by film thickness in millimetres. These Static Configurations control the estimate.
+
+| Configuration | Default | Meaning |
+| --- | ---: | --- |
+| `SurfaceLiquidFilmThicknessMillimetres` | 0.1 | Effective drained film across the wetted surface. Set to zero to disable the film. |
+| `SurfaceLiquidNormalItemAreaSquareMetres` | 0.1 | Area of a Normal item. A flat 20 × 25 cm object wetted on both faces has this area. |
+| `SurfaceLiquidHumanBodyAreaSquareMetres` | 1.8 | Reference area of a Normal body. External bodyparts share this area according to their relative hit chances. |
+| `SurfaceLiquidAdjacentSizeLinearScale` | 1.5 | Estimated change in length per size category. Area changes by the square of this factor. |
+
+With the defaults, a Normal item carries up to **10 mL** on its surface. The 200 g cotton example therefore holds 310 mL in total. A Normal body carries up to 180 mL, of which a region with 5% of the external hit weight accounts for 9 mL. A Small item has about 4.4 mL of film capacity. Item shape, finish, orientation and drainage time can all affect the measured value for a real specimen. The stock film thickness represents mixed orientations, informed by drained-surface estimates on walls and pipes. The adult body reference is rounded. [Savannah River National Laboratory drainage study](https://sti.srs.gov/fulltext/WSRC-STI-2006-00031.pdf) · [EPA Exposure Factors Handbook, chapter 7](https://www.epa.gov/system/files/documents/2025-01/efh-chapter07_508.pdf)
+
+Stackable items share retained liquid evenly among their units. If a stack of ten cotton items retains 500 mL of water, splitting off three items takes 150 mL and leaves 350 mL behind. Merging wet stacks combines the liquids and any dried residues. Each stack's carried weight includes its retained mass once.
+
 ### Liquids, mixtures and substitution
 
 A liquid has a display colour, descriptions, smell, taste and viscosity. For `smell` and `taste`, give the intensity and quote the distinct and optional vague descriptions. A drink can also carry hydration, hunger or thirst effects, alcohol, a drug or an on-drink prog. Review those fields when cloning a beverage for industrial use. For perishable stock, `liquid set freshness <stale-duration> <spoiled-duration> <stale-liquid> <spoiled-liquid>` specifies its successor liquids. Use quotes around multiword arguments. [Hospitality and serving vessels](Hospitality_Builder_Guide.md)

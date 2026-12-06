@@ -105,7 +105,8 @@ public sealed class EnvironmentalExposureService
 		Advance(Clock());
 		return new ChangeScope(Refresh);
 	}
-	public static IDisposable Changing(IPerceivable target) => target.Gameworld is { } world && Services.TryGetValue(world, out var service)
+	public static IDisposable Changing(IPerceivable target) => target is not GameItem { IsTemporaryCopy: true } &&
+		target.Gameworld is { } world && Services.TryGetValue(world, out var service)
 		? service.Change(target) : new ChangeScope(() => { });
 	public static IDisposable ChangingDefinitions(IFuturemud world) => Services.TryGetValue(world, out var service)
 		? service.DefinitionsChanging() : new ChangeScope(() => { });
@@ -134,7 +135,7 @@ public sealed class EnvironmentalExposureService
 
 	public void Track(IPerceivable target)
 	{
-		if (_world.SaveManager?.MudBootingMode == true) return;
+		if (target is GameItem { IsTemporaryCopy: true } || _world.SaveManager?.MudBootingMode == true) return;
 		if ((target is IGameItem trackedItem ? trackedItem.LocationLevelPerceivable?.Location : target.Location) is Room physicalRoom)
 			_weatherRooms.Add(physicalRoom);
 		if (target is IGameItem remains && remains.GetItemType<ICorpse>()?.OriginalBody is { } remainsBody)

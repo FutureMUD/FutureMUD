@@ -10,19 +10,47 @@ public partial class GameItem
 	private SurfaceLiquidState? _surfaceLiquidState;
 	private bool _surfaceLiquidChanged;
 
-	public ISurfaceLiquidState SurfaceLiquidState => _surfaceLiquidState ??= new SurfaceLiquidState(Gameworld, SurfaceLiquidChanged, () => EnvironmentalExposureService.SettleExisting(this));
+	private SurfaceLiquidState NativeSurfaceLiquidState => _surfaceLiquidState ??= new SurfaceLiquidState(Gameworld, SurfaceLiquidChanged, () => EnvironmentalExposureService.SettleExisting(this));
+	public ISurfaceLiquidState SurfaceLiquidState => NativeSurfaceLiquidState;
+
+	internal void SettleStackSurface()
+	{
+		if (_surfaceLiquidState is { IsWet: true }) EnvironmentalExposureService.SettleExisting(this);
+	}
+
+	internal bool TransferStackSurfaceTo(GameItem? target, double fraction, bool preview = false)
+	{
+		if (_surfaceLiquidState is not { IsEmpty: false } || fraction <= 0.0) return false;
+		_surfaceLiquidState.TransferStackShare(target?.NativeSurfaceLiquidState, fraction, preview);
+		return true;
+	}
 
 	public void SurfaceLiquidChanged()
 	{
-		if (_noSave)
-		{
-			return;
-		}
+		MarkSurfaceLiquidChanged();
+		RefreshSurfaceLiquid();
+	}
 
+	private void MarkSurfaceLiquidChanged()
+	{
+		if (_noSave) return;
 		_surfaceLiquidChanged = true;
 		Changed = true;
+	}
+
+	private void RefreshSurfaceLiquid()
+	{
+		if (_noSave) return;
 		EnsureSurfaceContaminationEffect();
 		EnvironmentalExposureService.For(Gameworld).Track(this);
+	}
+
+	private void PublishStackSurfaceTransfer(GameItem target)
+	{
+		MarkSurfaceLiquidChanged();
+		target.MarkSurfaceLiquidChanged();
+		RefreshSurfaceLiquid();
+		target.RefreshSurfaceLiquid();
 	}
 
 	private void LoadSurfaceLiquidState(string? xml)

@@ -1113,13 +1113,13 @@ public partial class Body : PerceiverItem, IBody
     }
 
     public (double Coating, double Absorb) LiquidAbsorbtionAmounts =>
-        // Coating amount is based on ~0.1L for a "normal" sized person and loosely tied to surface area
-        (Math.Pow((int)Size, 2) * 0.0012 / Gameworld.UnitManager.BaseFluidToLitres, 0.0);
+        (SurfaceLiquidCapacity.FilmVolume(Gameworld, Size, "SurfaceLiquidHumanBodyAreaSquareMetres"), 0.0);
 
     public (double Coating, double Absorb) LiquidAbsorbtionAmountsForBodyparts(IEnumerable<IExternalBodypart> parts)
     {
-        (double coating, double _) = LiquidAbsorbtionAmounts;
-        return (coating * parts.Sum(x => x.RelativeHitChance) / Bodyparts.OfType<IExternalBodypart>().Sum(x => x.RelativeHitChance), 0.0);
+        var areas = ExposureTransport.BodyAreas(this);
+        var fraction = parts.Distinct().Sum(part => areas.GetValueOrDefault(part));
+        return (LiquidAbsorbtionAmounts.Coating * fraction, 0.0);
     }
 
     public ItemSaturationLevel SaturationLevel

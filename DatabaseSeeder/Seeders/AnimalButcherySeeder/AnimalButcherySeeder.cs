@@ -975,7 +975,15 @@ It creates reusable butchery outputs, raw carcass cuts, hides, glands, trophies 
 				BehaviourType = (int)spec.BehaviourType,
 				Density = 1000 * spec.RelativeDensity,
 				Organic = spec.Organic,
-				Absorbency = spec.BehaviourType is MaterialBehaviourType.Feather or MaterialBehaviourType.Skin ? 0.2 : 0.05,
+				Absorbency = spec.BehaviourType switch
+				{
+					MaterialBehaviourType.Feather => 1.5,
+					MaterialBehaviourType.Skin => 0.4,
+					MaterialBehaviourType.Meat => 0.05,
+					MaterialBehaviourType.Grease => 0.0,
+					MaterialBehaviourType.Scale or MaterialBehaviourType.Shell => 0.02,
+					_ => 0.05
+				},
 				ShearYield = spec.BehaviourType == MaterialBehaviourType.Meat ? 10000 : 20000,
 				ImpactYield = spec.BehaviourType == MaterialBehaviourType.Meat ? 10000 : 50000,
 				ElectricalConductivity = 0.0001,

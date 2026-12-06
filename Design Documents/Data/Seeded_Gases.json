@@ -1,19 +1,19 @@
 [
     {
-        "Gas Name":  "Acetylene",
+        "Gas Name":  "acetylene",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Fuel Gases"
                  ]
     },
     {
-        "Gas Name":  "Ammonia",
+        "Gas Name":  "ammonia",
         "Tags":  [
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Argon",
+        "Gas Name":  "argon",
         "Tags":  [
                      "Materials / Gases / Elemental Gases",
                      "Materials / Gases / Elemental Gases / Noble Gases",
@@ -21,73 +21,73 @@
                  ]
     },
     {
-        "Gas Name":  "Biogas",
+        "Gas Name":  "biogas",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Fuel Gases"
                  ]
     },
     {
-        "Gas Name":  "Breathable Atmosphere",
+        "Gas Name":  "breathable atmosphere",
         "Tags":  [
                      "Materials / Gases / Breathable Atmospheres"
                  ]
     },
     {
-        "Gas Name":  "Butane",
+        "Gas Name":  "butane",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Fuel Gases"
                  ]
     },
     {
-        "Gas Name":  "Carbon Dioxide",
+        "Gas Name":  "carbon dioxide",
         "Tags":  [
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Carbon Monoxide",
+        "Gas Name":  "carbon monoxide",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Fuel Gases"
                  ]
     },
     {
-        "Gas Name":  "Chlorine",
+        "Gas Name":  "chlorine",
         "Tags":  [
                      "Materials / Gases / Elemental Gases",
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Chlorine Dioxide",
+        "Gas Name":  "chlorine dioxide",
         "Tags":  [
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Chlorodifluoromethane",
+        "Gas Name":  "chlorodifluoromethane",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Refrigerant Gases"
                  ]
     },
     {
-        "Gas Name":  "Cold Dry Breathable Atmosphere",
+        "Gas Name":  "cold dry breathable atmosphere",
         "Tags":  [
                      "Materials / Gases / Breathable Atmospheres"
                  ]
     },
     {
-        "Gas Name":  "Difluoromethane",
+        "Gas Name":  "difluoromethane",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Refrigerant Gases"
                  ]
     },
     {
-        "Gas Name":  "Dimethyl Ether",
+        "Gas Name":  "dimethyl ether",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Fuel Gases",
@@ -95,46 +95,46 @@
                  ]
     },
     {
-        "Gas Name":  "Ethane",
+        "Gas Name":  "ethane",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Fuel Gases"
                  ]
     },
     {
-        "Gas Name":  "Ethylene",
+        "Gas Name":  "ethylene",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Fuel Gases"
                  ]
     },
     {
-        "Gas Name":  "Filtered Breathable Atmosphere",
+        "Gas Name":  "filtered breathable atmosphere",
         "Tags":  [
                      "Materials / Gases / Breathable Atmospheres"
                  ]
     },
     {
-        "Gas Name":  "Fluorine",
+        "Gas Name":  "fluorine",
         "Tags":  [
                      "Materials / Gases / Elemental Gases",
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Formaldehyde",
+        "Gas Name":  "formaldehyde",
         "Tags":  [
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Fresh Breathable Atmosphere",
+        "Gas Name":  "fresh breathable atmosphere",
         "Tags":  [
                      "Materials / Gases / Breathable Atmospheres"
                  ]
     },
     {
-        "Gas Name":  "Helium",
+        "Gas Name":  "helium",
         "Tags":  [
                      "Materials / Gases / Elemental Gases",
                      "Materials / Gases / Elemental Gases / Noble Gases",
@@ -142,31 +142,31 @@
                  ]
     },
     {
-        "Gas Name":  "High Altitude Breathable Atmosphere",
+        "Gas Name":  "high altitude breathable atmosphere",
         "Tags":  [
                      "Materials / Gases / Breathable Atmospheres"
                  ]
     },
     {
-        "Gas Name":  "High-Oxygen Breathable Atmosphere",
+        "Gas Name":  "high-oxygen breathable atmosphere",
         "Tags":  [
                      "Materials / Gases / Breathable Atmospheres"
                  ]
     },
     {
-        "Gas Name":  "Hot Humid Breathable Atmosphere",
+        "Gas Name":  "hot humid breathable atmosphere",
         "Tags":  [
                      "Materials / Gases / Breathable Atmospheres"
                  ]
     },
     {
-        "Gas Name":  "Humid Breathable Atmosphere",
+        "Gas Name":  "humid breathable atmosphere",
         "Tags":  [
                      "Materials / Gases / Breathable Atmospheres"
                  ]
     },
     {
-        "Gas Name":  "Hydrogen",
+        "Gas Name":  "hydrogen",
         "Tags":  [
                      "Materials / Gases / Elemental Gases",
                      "Materials / Gases / Industrial Gases",
@@ -174,31 +174,31 @@
                  ]
     },
     {
-        "Gas Name":  "Hydrogen Chloride",
+        "Gas Name":  "hydrogen chloride",
         "Tags":  [
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Hydrogen Cyanide",
+        "Gas Name":  "hydrogen cyanide",
         "Tags":  [
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Hydrogen Fluoride",
+        "Gas Name":  "hydrogen fluoride",
         "Tags":  [
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Hydrogen Sulfide",
+        "Gas Name":  "hydrogen sulfide",
         "Tags":  [
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Isobutane",
+        "Gas Name":  "isobutane",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Fuel Gases",
@@ -206,7 +206,7 @@
                  ]
     },
     {
-        "Gas Name":  "Krypton",
+        "Gas Name":  "krypton",
         "Tags":  [
                      "Materials / Gases / Elemental Gases",
                      "Materials / Gases / Elemental Gases / Noble Gases",
@@ -214,48 +214,48 @@
                  ]
     },
     {
-        "Gas Name":  "Landfill Gas",
+        "Gas Name":  "landfill gas",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Fuel Gases"
                  ]
     },
     {
-        "Gas Name":  "Liquefied Petroleum Gas",
+        "Gas Name":  "liquefied petroleum gas",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Fuel Gases"
                  ]
     },
     {
-        "Gas Name":  "Methane",
+        "Gas Name":  "methane",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Fuel Gases"
                  ]
     },
     {
-        "Gas Name":  "Methyl Bromide",
+        "Gas Name":  "methyl bromide",
         "Tags":  [
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Methyl Chloride",
+        "Gas Name":  "methyl chloride",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Refrigerant Gases"
                  ]
     },
     {
-        "Gas Name":  "Natural Gas",
+        "Gas Name":  "natural gas",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Fuel Gases"
                  ]
     },
     {
-        "Gas Name":  "Neon",
+        "Gas Name":  "neon",
         "Tags":  [
                      "Materials / Gases / Elemental Gases",
                      "Materials / Gases / Elemental Gases / Noble Gases",
@@ -263,33 +263,33 @@
                  ]
     },
     {
-        "Gas Name":  "Nitric Oxide",
+        "Gas Name":  "nitric oxide",
         "Tags":  [
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Nitrogen",
+        "Gas Name":  "nitrogen",
         "Tags":  [
                      "Materials / Gases / Elemental Gases",
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Nitrogen Dioxide",
+        "Gas Name":  "nitrogen dioxide",
         "Tags":  [
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Nitrous Oxide",
+        "Gas Name":  "nitrous oxide",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Medical Gases"
                  ]
     },
     {
-        "Gas Name":  "Oxygen",
+        "Gas Name":  "oxygen",
         "Tags":  [
                      "Materials / Gases / Elemental Gases",
                      "Materials / Gases / Industrial Gases",
@@ -297,139 +297,139 @@
                  ]
     },
     {
-        "Gas Name":  "Oxygen-Enriched Breathable Atmosphere",
+        "Gas Name":  "oxygen-enriched breathable atmosphere",
         "Tags":  [
                      "Materials / Gases / Breathable Atmospheres"
                  ]
     },
     {
-        "Gas Name":  "Ozone",
+        "Gas Name":  "ozone",
         "Tags":  [
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Phosgene",
+        "Gas Name":  "phosgene",
         "Tags":  [
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Phosphine",
+        "Gas Name":  "phosphine",
         "Tags":  [
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Polluted Breathable Atmosphere",
+        "Gas Name":  "polluted breathable atmosphere",
         "Tags":  [
                      "Materials / Gases / Breathable Atmospheres"
                  ]
     },
     {
-        "Gas Name":  "Pressurized Breathable Atmosphere",
+        "Gas Name":  "pressurized breathable atmosphere",
         "Tags":  [
                      "Materials / Gases / Breathable Atmospheres"
                  ]
     },
     {
-        "Gas Name":  "Propane",
+        "Gas Name":  "propane",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Fuel Gases"
                  ]
     },
     {
-        "Gas Name":  "Propylene",
+        "Gas Name":  "propylene",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Fuel Gases"
                  ]
     },
     {
-        "Gas Name":  "Refrigerant R-134a",
+        "Gas Name":  "refrigerant r-134a",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Refrigerant Gases"
                  ]
     },
     {
-        "Gas Name":  "Silane",
+        "Gas Name":  "silane",
         "Tags":  [
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Smoke-Tainted Breathable Atmosphere",
+        "Gas Name":  "smoke-tainted breathable atmosphere",
         "Tags":  [
                      "Materials / Gases / Breathable Atmospheres"
                  ]
     },
     {
-        "Gas Name":  "Stale Breathable Atmosphere",
+        "Gas Name":  "stale breathable atmosphere",
         "Tags":  [
                      "Materials / Gases / Breathable Atmospheres"
                  ]
     },
     {
-        "Gas Name":  "Steam",
+        "Gas Name":  "steam",
         "Tags":  [
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Sulfur Dioxide",
+        "Gas Name":  "sulfur dioxide",
         "Tags":  [
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Sulfur Hexafluoride",
+        "Gas Name":  "sulfur hexafluoride",
         "Tags":  [
                      "Materials / Gases / Industrial Gases"
                  ]
     },
     {
-        "Gas Name":  "Sulfurous Breathable Atmosphere",
+        "Gas Name":  "sulfurous breathable atmosphere",
         "Tags":  [
                      "Materials / Gases / Breathable Atmospheres"
                  ]
     },
     {
-        "Gas Name":  "Synthesis Gas",
+        "Gas Name":  "synthesis gas",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Fuel Gases"
                  ]
     },
     {
-        "Gas Name":  "Tetrafluoromethane",
+        "Gas Name":  "tetrafluoromethane",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Refrigerant Gases"
                  ]
     },
     {
-        "Gas Name":  "Thin Breathable Atmosphere",
+        "Gas Name":  "thin breathable atmosphere",
         "Tags":  [
                      "Materials / Gases / Breathable Atmospheres"
                  ]
     },
     {
-        "Gas Name":  "Very Thin Breathable Atmosphere",
+        "Gas Name":  "very thin breathable atmosphere",
         "Tags":  [
                      "Materials / Gases / Breathable Atmospheres"
                  ]
     },
     {
-        "Gas Name":  "Vinyl Chloride",
+        "Gas Name":  "vinyl chloride",
         "Tags":  [
                      "Materials / Gases / Industrial Gases",
                      "Materials / Gases / Industrial Gases / Fuel Gases"
                  ]
     },
     {
-        "Gas Name":  "Xenon",
+        "Gas Name":  "xenon",
         "Tags":  [
                      "Materials / Gases / Elemental Gases",
                      "Materials / Gases / Elemental Gases / Noble Gases",
@@ -437,11 +437,15 @@
                  ]
     },
     {
-        "Gas Name": "Benzoin Fumigation Smoke",
+        "Gas Name": "benzoin fumigation smoke",
         "Tags": ["Materials / Gases / Industrial Gases", "Materials / Gases / Industrial Gases / Medical Gases"]
     },
     {
-        "Gas Name": "Hartshorn Vapour",
+        "Gas Name": "hartshorn vapour",
         "Tags": ["Materials / Gases / Industrial Gases", "Materials / Gases / Industrial Gases / Medical Gases"]
-    }
+    },
+    {"Gas Name": "choking dust", "Tags": ["Materials / Gases"]},
+    {"Gas Name": "dusty air", "Tags": ["Materials / Gases / Breathable Atmospheres"]},
+    {"Gas Name": "hot volcanic fumes", "Tags": ["Materials / Gases"]},
+    {"Gas Name": "spectral miasma", "Tags": ["Materials / Gases"]}
 ]

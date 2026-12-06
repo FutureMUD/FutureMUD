@@ -1252,7 +1252,7 @@ public partial class CoreDataSeeder
         ICollection<string>? errors = null)
     {
 	    var stockGases = EnsureStockGases(context);
-	    var breathableAtmosphere = stockGases["Breathable Atmosphere"];
+	    var breathableAtmosphere = stockGases["breathable atmosphere"];
 	    var terrainsAlreadyInstalled = context.Terrains.Count() > 1;
 
 	    if (!terrainsAlreadyInstalled)
@@ -1265,7 +1265,7 @@ public partial class CoreDataSeeder
 
 	    var stockTerrainAtmospheres = new Dictionary<string, StockTerrainAtmosphere>(StringComparer.OrdinalIgnoreCase)
 	    {
-		    ["Void"] = new("Breathable Atmosphere", "Gas")
+		    ["Void"] = new("breathable atmosphere", "Gas")
 	    };
 	    var allocatedEditorCodes = context.Terrains
 		    .AsEnumerable()
@@ -1348,161 +1348,161 @@ public partial class CoreDataSeeder
 
         #region Urban
 
-        AddTerrain("Residence", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Residence", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
                 RoomOutdoorsType.IndoorsWithWindows, Color.CornflowerBlue, "Re", true,
                 tags: ["Urban", "Residential", "Private"]);
-        AddTerrain("Bedroom", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Bedroom", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
                 RoomOutdoorsType.IndoorsWithWindows, Color.MediumPurple, "Br",
                 tags: ["Urban", "Residential", "Private"]);
-        AddTerrain("Kitchen", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Kitchen", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
                 RoomOutdoorsType.IndoorsWithWindows, Color.Orange, "Ki",
                 tags: ["Urban", "Residential", "Private"]);
-        AddTerrain("Bathroom", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Bathroom", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
                 RoomOutdoorsType.IndoorsWithWindows, Color.SkyBlue, "To",
                 tags: ["Urban", "Residential", "Private"]);
-        AddTerrain("Living Room", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Living Room", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
                 RoomOutdoorsType.IndoorsWithWindows, Color.SeaGreen, "LR",
                 tags: ["Urban", "Residential", "Private"]);
-        AddTerrain("Hallway", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Hallway", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
                 RoomOutdoorsType.Indoors, Color.CadetBlue, "Hw",
                 tags: ["Urban", "Residential", "Private"]);
-        AddTerrain("Hall", "indoors", 0.5, 3.0, Difficulty.Hard, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Hall", "indoors", 0.5, 3.0, Difficulty.Hard, Difficulty.Automatic, "breathable atmosphere",
                 RoomOutdoorsType.Indoors, Color.Teal, "Ha", tags: ["Urban", "Administrative", "Public"]);
-        AddTerrain("Barracks", "indoors", 0.5, 3.0, Difficulty.Hard, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Barracks", "indoors", 0.5, 3.0, Difficulty.Hard, Difficulty.Automatic, "breathable atmosphere",
                 RoomOutdoorsType.Indoors, Color.OliveDrab, "Bk", tags: ["Urban", "Residential", "Private"]);
-        AddTerrain("Gymnasium", "indoors", 0.5, 3.0, Difficulty.Hard, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Gymnasium", "indoors", 0.5, 3.0, Difficulty.Hard, Difficulty.Automatic, "breathable atmosphere",
                 RoomOutdoorsType.Indoors, Color.Goldenrod, "Gy", tags: ["Urban", "Commercial", "Public"]);
-        AddTerrain("Shopfront", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Shopfront", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
                 RoomOutdoorsType.IndoorsWithWindows, Color.SandyBrown, "Sf",
                 tags: ["Urban", "Commercial", "Public"]);
-        AddTerrain("Workshop", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "Polluted Breathable Atmosphere",
+        AddTerrain("Workshop", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "polluted breathable atmosphere",
                 RoomOutdoorsType.IndoorsWithWindows, Color.SaddleBrown, "Ws",
                 tags: ["Urban", "Industrial", "Private"]);
-        AddTerrain("Office", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Office", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
                 RoomOutdoorsType.IndoorsWithWindows, Color.LightSteelBlue, "Of",
                 tags: ["Urban", "Administrative", "Private"]);
-        AddTerrain("Factory", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "Polluted Breathable Atmosphere",
+        AddTerrain("Factory", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "polluted breathable atmosphere",
                 RoomOutdoorsType.IndoorsWithWindows, Color.Silver, "Fa",
                 tags: ["Urban", "Industrial", "Private"]);
-        AddTerrain("Warehouse", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "Stale Breathable Atmosphere",
+        AddTerrain("Warehouse", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "stale breathable atmosphere",
                 RoomOutdoorsType.IndoorsWithWindows, Color.DarkGray, "Wh",
                 tags: ["Urban", "Industrial", "Private"]);
         AddTerrain("Indoor Market", "indoors", 0.5, 3.0, Difficulty.ExtremelyEasy, Difficulty.Easy,
-                "Breathable Atmosphere", RoomOutdoorsType.IndoorsWithWindows, Color.Plum, "Im",
+                "breathable atmosphere", RoomOutdoorsType.IndoorsWithWindows, Color.Plum, "Im",
                 tags: ["Urban", "Commercial", "Public"]);
         AddTerrain("Underground Market", "indoors", 0.5, 3.0, Difficulty.ExtremelyEasy, Difficulty.Easy,
-                "Stale Breathable Atmosphere", RoomOutdoorsType.IndoorsWithWindows, Color.DarkOrchid, "Um",
+                "stale breathable atmosphere", RoomOutdoorsType.IndoorsWithWindows, Color.DarkOrchid, "Um",
                 tags: ["Urban", "Commercial", "Public"]);
-        AddTerrain("Garage", "indoors", 0.5, 3.0, Difficulty.ExtremelyEasy, Difficulty.Easy, "Polluted Breathable Atmosphere",
+        AddTerrain("Garage", "indoors", 0.5, 3.0, Difficulty.ExtremelyEasy, Difficulty.Easy, "polluted breathable atmosphere",
                 RoomOutdoorsType.IndoorsWithWindows, Color.DimGray, "Ga",
                 tags: ["Urban", "Industrial", "Private"]);
         AddTerrain("Underground Garage", "indoors", 0.5, 3.0, Difficulty.ExtremelyEasy, Difficulty.Easy,
-                "Polluted Breathable Atmosphere", RoomOutdoorsType.IndoorsNoLight, Color.DarkSlateGray, "Ug",
+                "polluted breathable atmosphere", RoomOutdoorsType.IndoorsNoLight, Color.DarkSlateGray, "Ug",
                 tags: ["Urban", "Industrial", "Private"]);
-        AddTerrain("Barn", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Barn", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
                 RoomOutdoorsType.Indoors, Color.Brown, "Bn", tags: ["Rural"]);
-        AddTerrain("Cell", "indoors", 0.5, 3.0, Difficulty.Insane, Difficulty.Automatic, "Stale Breathable Atmosphere",
+        AddTerrain("Cell", "indoors", 0.5, 3.0, Difficulty.Insane, Difficulty.Automatic, "stale breathable atmosphere",
                 RoomOutdoorsType.IndoorsNoLight, Color.LightSlateGray, "Ce",
                 tags: ["Urban", "Administrative", "Private"]);
-        AddTerrain("Dank Cell", "indoors", 0.5, 3.0, Difficulty.Insane, Difficulty.Automatic, "Humid Breathable Atmosphere",
+        AddTerrain("Dank Cell", "indoors", 0.5, 3.0, Difficulty.Insane, Difficulty.Automatic, "humid breathable atmosphere",
                 RoomOutdoorsType.IndoorsNoLight, Color.Gray, "Dc",
                 tags: ["Urban", "Administrative", "Private"]);
-        AddTerrain("Dungeon", "indoors", 0.5, 3.0, Difficulty.Insane, Difficulty.Automatic, "Stale Breathable Atmosphere",
+        AddTerrain("Dungeon", "indoors", 0.5, 3.0, Difficulty.Insane, Difficulty.Automatic, "stale breathable atmosphere",
                 RoomOutdoorsType.IndoorsNoLight, Color.Indigo, "Du",
                 tags: ["Urban", "Administrative", "Private"]);
-        AddTerrain("Grotto", "cave", 0.5, 3.0, Difficulty.Insane, Difficulty.Automatic, "Humid Breathable Atmosphere",
+        AddTerrain("Grotto", "cave", 0.5, 3.0, Difficulty.Insane, Difficulty.Automatic, "humid breathable atmosphere",
                 RoomOutdoorsType.IndoorsNoLight, Color.DarkSlateBlue, "Gr", tags: ["Rural"]);
-        AddTerrain("Cellar", "indoors", 0.5, 3.0, Difficulty.Insane, Difficulty.Automatic, "Stale Breathable Atmosphere",
+        AddTerrain("Cellar", "indoors", 0.5, 3.0, Difficulty.Insane, Difficulty.Automatic, "stale breathable atmosphere",
                  RoomOutdoorsType.IndoorsNoLight, Color.BurlyWood, "Cl",
                  tags: ["Urban", "Residential", "Private"]);
         AddTerrain("Baths", "indoors", 0.5, 3.0, Difficulty.ExtremelyHard, Difficulty.ExtremelyEasy,
-                 "Humid Breathable Atmosphere", RoomOutdoorsType.Indoors, Color.LightBlue, "Bt",
+                 "humid breathable atmosphere", RoomOutdoorsType.Indoors, Color.LightBlue, "Bt",
                  tags: ["Urban", "Aquatic", "Commercial", "Public"]);
         AddTerrain("Indoor Pool", $"shallowwater {poolwater.Id}", 0.5, 5.0, Difficulty.ExtremelyHard,
-                 Difficulty.ExtremelyEasy, "Humid Breathable Atmosphere", RoomOutdoorsType.Indoors, Color.DeepSkyBlue, "IP",
+                 Difficulty.ExtremelyEasy, "humid breathable atmosphere", RoomOutdoorsType.Indoors, Color.DeepSkyBlue, "IP",
                  tags: ["Urban", "Aquatic", "Private"]);
         AddTerrain("Indoor Spring", $"shallowwater {springwater.Id}", 0.5, 5.0, Difficulty.ExtremelyHard,
-                 Difficulty.ExtremelyEasy, "Humid Breathable Atmosphere", RoomOutdoorsType.Indoors, Color.MediumAquamarine, "IS", tags: ["Rural", "Aquatic"]);
+                 Difficulty.ExtremelyEasy, "humid breathable atmosphere", RoomOutdoorsType.Indoors, Color.MediumAquamarine, "IS", tags: ["Rural", "Aquatic"]);
 
 		AddTerrain("Vehicle Interior", "indoors", 0.5, 2.0, Difficulty.Hard, Difficulty.Automatic,
-			"Breathable Atmosphere", RoomOutdoorsType.Indoors, Color.LightSlateGray, "VI", tags: ["Vehicle"]);
+			"breathable atmosphere", RoomOutdoorsType.Indoors, Color.LightSlateGray, "VI", tags: ["Vehicle"]);
 		AddTerrain("Vehicle Passenger Cabin", "indoors", 0.5, 2.0, Difficulty.Hard, Difficulty.Automatic,
-			"Breathable Atmosphere", RoomOutdoorsType.IndoorsWithWindows, Color.LightSteelBlue, "VC", tags: ["Vehicle"]);
+			"breathable atmosphere", RoomOutdoorsType.IndoorsWithWindows, Color.LightSteelBlue, "VC", tags: ["Vehicle"]);
 		AddTerrain("Vehicle Cargo Hold", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.VeryEasy,
-			"Stale Breathable Atmosphere", RoomOutdoorsType.Indoors, Color.DimGray, "VH", tags: ["Vehicle"]);
+			"stale breathable atmosphere", RoomOutdoorsType.Indoors, Color.DimGray, "VH", tags: ["Vehicle"]);
 		AddTerrain("Ship Corridor", "indoors", 0.5, 2.0, Difficulty.Hard, Difficulty.Automatic,
-			"Breathable Atmosphere", RoomOutdoorsType.Indoors, Color.CadetBlue, "SC", tags: ["Ship"]);
+			"breathable atmosphere", RoomOutdoorsType.Indoors, Color.CadetBlue, "SC", tags: ["Ship"]);
 		AddTerrain("Ship Cabin", "indoors", 0.5, 2.0, Difficulty.Hard, Difficulty.Automatic,
-			"Breathable Atmosphere", RoomOutdoorsType.IndoorsWithWindows, Color.SteelBlue, "SB", tags: ["Ship"]);
+			"breathable atmosphere", RoomOutdoorsType.IndoorsWithWindows, Color.SteelBlue, "SB", tags: ["Ship"]);
 		AddTerrain("Ship Cargo Hold", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.VeryEasy,
-			"Stale Breathable Atmosphere", RoomOutdoorsType.Indoors, Color.DarkSlateGray, "SH", tags: ["Ship"]);
+			"stale breathable atmosphere", RoomOutdoorsType.Indoors, Color.DarkSlateGray, "SH", tags: ["Ship"]);
 		AddTerrain("Ship Engine Room", "indoors", 0.6, 4.0, Difficulty.Easy, Difficulty.Easy,
-			"Polluted Breathable Atmosphere", RoomOutdoorsType.Indoors, Color.SlateGray, "SE", tags: ["Ship"]);
+			"polluted breathable atmosphere", RoomOutdoorsType.Indoors, Color.SlateGray, "SE", tags: ["Ship"]);
 		AddTerrain("Spaceship Corridor", "indoors", 0.5, 2.0, Difficulty.Hard, Difficulty.Automatic,
-			"Pressurized Breathable Atmosphere", RoomOutdoorsType.Indoors, Color.LightCyan, "XC", tags: ["Spaceship"]);
+			"pressurized breathable atmosphere", RoomOutdoorsType.Indoors, Color.LightCyan, "XC", tags: ["Spaceship"]);
 		AddTerrain("Spaceship Cabin", "indoors", 0.5, 2.0, Difficulty.Hard, Difficulty.Automatic,
-			"Pressurized Breathable Atmosphere", RoomOutdoorsType.IndoorsWithWindows, Color.PowderBlue, "XB", tags: ["Spaceship"]);
+			"pressurized breathable atmosphere", RoomOutdoorsType.IndoorsWithWindows, Color.PowderBlue, "XB", tags: ["Spaceship"]);
 		AddTerrain("Spaceship Bridge", "indoors", 0.5, 2.0, Difficulty.Hard, Difficulty.VeryEasy,
-			"Pressurized Breathable Atmosphere", RoomOutdoorsType.IndoorsWithWindows, Color.DeepSkyBlue, "XG", tags: ["Spaceship"]);
+			"pressurized breathable atmosphere", RoomOutdoorsType.IndoorsWithWindows, Color.DeepSkyBlue, "XG", tags: ["Spaceship"]);
 		AddTerrain("Spaceship Engineering", "indoors", 0.6, 4.0, Difficulty.Easy, Difficulty.Easy,
-			"Polluted Breathable Atmosphere", RoomOutdoorsType.Indoors, Color.DarkCyan, "XE", tags: ["Spaceship"]);
+			"polluted breathable atmosphere", RoomOutdoorsType.Indoors, Color.DarkCyan, "XE", tags: ["Spaceship"]);
 		AddTerrain("Spaceship Cargo Hold", "indoors", 0.5, 3.0, Difficulty.Easy, Difficulty.VeryEasy,
-			"Stale Breathable Atmosphere", RoomOutdoorsType.Indoors, Color.Teal, "XH", tags: ["Spaceship"]);
+			"stale breathable atmosphere", RoomOutdoorsType.Indoors, Color.Teal, "XH", tags: ["Spaceship"]);
 		AddTerrain("Spaceship Airlock", "indoors", 0.5, 2.0, Difficulty.Insane, Difficulty.Automatic,
-			"Pressurized Breathable Atmosphere", RoomOutdoorsType.Indoors, Color.MediumTurquoise, "XA", tags: ["Spaceship"]);
+			"pressurized breathable atmosphere", RoomOutdoorsType.Indoors, Color.MediumTurquoise, "XA", tags: ["Spaceship"]);
 
-        AddTerrain("Rooftop", "rooftopsonly", 0.75, 7.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Rooftop", "rooftopsonly", 0.75, 7.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
                 RoomOutdoorsType.Outdoors, Color.DarkSlateGray, tags: ["Urban", "Private"]);
         AddTerrain("Ghetto Street", "outdoors", 0.75, 7.0, Difficulty.Easy, Difficulty.Automatic,
-                "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DimGray, tags: ["Urban", "Public"]);
-        AddTerrain("Slum Street", "outdoors", 0.75, 7.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+                "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DimGray, tags: ["Urban", "Public"]);
+        AddTerrain("Slum Street", "outdoors", 0.75, 7.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
                 RoomOutdoorsType.Outdoors, Color.Gray, tags: ["Urban", "Public"]);
-        AddTerrain("Poor Street", "outdoors", 0.75, 7.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Poor Street", "outdoors", 0.75, 7.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
                 RoomOutdoorsType.Outdoors, Color.SlateGray, tags: ["Urban", "Public"]);
         AddTerrain("Urban Street", "outdoors", 0.75, 7.0, Difficulty.Easy, Difficulty.Automatic,
-                "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGray, tags: ["Urban", "Public"]);
+                "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGray, tags: ["Urban", "Public"]);
         AddTerrain("Suburban Street", "outdoors", 0.75, 7.0, Difficulty.Easy, Difficulty.Automatic,
-                "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.LightSlateGray, tags: ["Urban", "Public"]);
+                "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.LightSlateGray, tags: ["Urban", "Public"]);
         AddTerrain("Wealthy Street", "outdoors", 0.75, 7.0, Difficulty.Easy, Difficulty.Automatic,
-                "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.Gainsboro, tags: ["Urban", "Public"]);
+                "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.Gainsboro, tags: ["Urban", "Public"]);
         AddTerrain("Village Street", "outdoors", 0.75, 7.0, Difficulty.Easy, Difficulty.Automatic,
-                "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.LightGray, tags: ["Rural"]);
+                "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.LightGray, tags: ["Rural"]);
         AddTerrain("Rural Street", "outdoors", 0.75, 7.0, Difficulty.Easy, Difficulty.Automatic,
-                "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.WhiteSmoke, tags: ["Rural"]);
+                "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.WhiteSmoke, tags: ["Rural"]);
 
-        AddTerrain("Marketplace", "outdoors", 1.0, 7.0, Difficulty.Easy, Difficulty.VeryEasy, "Breathable Atmosphere",
+        AddTerrain("Marketplace", "outdoors", 1.0, 7.0, Difficulty.Easy, Difficulty.VeryEasy, "breathable atmosphere",
                 RoomOutdoorsType.Outdoors, Color.SlateGray, tags: ["Urban", "Commercial", "Public"]);
-        AddTerrain("Courtyard", "outdoors", 1.0, 7.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Courtyard", "outdoors", 1.0, 7.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
                 RoomOutdoorsType.Outdoors, Color.SlateGray, tags: ["Urban", "Private"]);
-        AddTerrain("Park", "trees", 1.0, 7.0, Difficulty.VeryEasy, Difficulty.Automatic, "Fresh Breathable Atmosphere",
+        AddTerrain("Park", "trees", 1.0, 7.0, Difficulty.VeryEasy, Difficulty.Automatic, "fresh breathable atmosphere",
                 RoomOutdoorsType.Outdoors, Color.LightGreen, tags: ["Urban", "Natural", "Public", "Diggable Soil"]);
-        AddTerrain("Garden", "trees", 1.0, 7.0, Difficulty.VeryEasy, Difficulty.Automatic, "Fresh Breathable Atmosphere",
+        AddTerrain("Garden", "trees", 1.0, 7.0, Difficulty.VeryEasy, Difficulty.Automatic, "fresh breathable atmosphere",
                 RoomOutdoorsType.Outdoors, Color.LightGreen, tags: ["Urban", "Natural", "Private", "Diggable Soil"]);
-        AddTerrain("Lawn", "outdoors", 1.0, 7.0, Difficulty.VeryEasy, Difficulty.Automatic, "Fresh Breathable Atmosphere",
+        AddTerrain("Lawn", "outdoors", 1.0, 7.0, Difficulty.VeryEasy, Difficulty.Automatic, "fresh breathable atmosphere",
                 RoomOutdoorsType.Outdoors, Color.LightGreen, tags: ["Urban", "Natural", "Private", "Diggable Soil"]);
         AddTerrain("Showground", "outdoors", 1.0, 7.0, Difficulty.VeryHard, Difficulty.Automatic,
-                "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.LightGreen,
+                "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.LightGreen,
                 tags: ["Urban", "Commercial", "Public", "Diggable Soil"]);
-        AddTerrain("Forum", "outdoors", 1.0, 7.0, Difficulty.VeryEasy, Difficulty.VeryEasy, "Breathable Atmosphere",
+        AddTerrain("Forum", "outdoors", 1.0, 7.0, Difficulty.VeryEasy, Difficulty.VeryEasy, "breathable atmosphere",
                 RoomOutdoorsType.Outdoors, Color.SlateGray, tags: ["Urban", "Administrative", "Public"]);
         AddTerrain("Public Square", "outdoors", 1.0, 7.0, Difficulty.VeryEasy, Difficulty.VeryEasy,
-                "Polluted Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.SlateGray,
+                "polluted breathable atmosphere", RoomOutdoorsType.Outdoors, Color.SlateGray,
                 tags: ["Urban", "Administrative", "Public"]);
         AddTerrain("Outdoor Mall", "outdoors", 1.0, 7.0, Difficulty.VeryEasy, Difficulty.VeryEasy,
-                "Polluted Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.SlateGray,
+                "polluted breathable atmosphere", RoomOutdoorsType.Outdoors, Color.SlateGray,
                 tags: ["Urban", "Commercial", "Public"]);
-        AddTerrain("Alleyway", "outdoors", 1.0, 7.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Alleyway", "outdoors", 1.0, 7.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
                 RoomOutdoorsType.Outdoors, Color.SlateGray, tags: ["Urban", "Public"]);
         AddTerrain("Garbage Dump", "outdoors", 1.5, 10.0, Difficulty.VeryEasy, Difficulty.VeryEasy,
-                "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.SlateGray,
+                "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.SlateGray,
                 tags: ["Urban", "Industrial", "Private", "Diggable Soil"]);
         AddTerrain("Midden Heap", "outdoors", 1.5, 10.0, Difficulty.VeryEasy, Difficulty.VeryEasy,
-                "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.SlateGray,
+                "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.SlateGray,
                 tags: ["Urban", "Industrial", "Private", "Diggable Soil"]);
-        AddTerrain("Gatehouse", "indoors", 1.0, 7.0, Difficulty.Easy, Difficulty.Trivial, "Breathable Atmosphere",
+        AddTerrain("Gatehouse", "indoors", 1.0, 7.0, Difficulty.Easy, Difficulty.Trivial, "breathable atmosphere",
                 RoomOutdoorsType.IndoorsClimateExposed, Color.SlateGray,
                 tags: ["Urban", "Administrative", "Private"]);
-        AddTerrain("Battlement", "outdoors", 1.0, 7.0, Difficulty.VeryHard, Difficulty.Trivial, "Breathable Atmosphere",
+        AddTerrain("Battlement", "outdoors", 1.0, 7.0, Difficulty.VeryHard, Difficulty.Trivial, "breathable atmosphere",
                 RoomOutdoorsType.Outdoors, Color.SlateGray, tags: ["Urban", "Administrative", "Private"]);
 
         #endregion
@@ -1510,54 +1510,54 @@ public partial class CoreDataSeeder
         #region Roads
 
         AddTerrain("Animal Trail", "outdoors", 1.75, 10.0, Difficulty.Normal, Difficulty.Automatic,
-            "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DimGray, tags: ["Rural", "Diggable Soil"]);
-        AddTerrain("Trail", "outdoors", 1.6, 10.0, Difficulty.Normal, Difficulty.Automatic, "Breathable Atmosphere",
+            "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DimGray, tags: ["Rural", "Diggable Soil"]);
+        AddTerrain("Trail", "outdoors", 1.6, 10.0, Difficulty.Normal, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.DimGray, tags: ["Rural", "Diggable Soil"]);
-        AddTerrain("Dirt Road", "outdoors", 1.5, 10.0, Difficulty.Hard, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Dirt Road", "outdoors", 1.5, 10.0, Difficulty.Hard, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.DimGray, tags: ["Rural", "Diggable Soil"]);
         AddTerrain("Compacted Dirt Road", "outdoors", 1.4, 10.0, Difficulty.ExtremelyHard, Difficulty.Automatic,
-            "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DimGray, tags: ["Rural"]);
+            "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DimGray, tags: ["Rural"]);
         AddTerrain("Gravel Road", "outdoors", 1.3, 10.0, Difficulty.ExtremelyHard, Difficulty.Automatic,
-            "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DimGray, tags: ["Rural"]);
+            "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DimGray, tags: ["Rural"]);
         AddTerrain("Cobblestone Road", "outdoors", 1.2, 10.0, Difficulty.ExtremelyHard, Difficulty.Automatic,
-            "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DimGray, tags: ["Rural"]);
+            "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DimGray, tags: ["Rural"]);
         AddTerrain("Asphalt Road", "outdoors", 1.0, 10.0, Difficulty.Insane, Difficulty.Automatic,
-            "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DimGray, tags: ["Urban"]);
+            "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DimGray, tags: ["Urban"]);
 
         #endregion
 
         #region Terrestrial
 
         AddTerrain("Grasslands", "outdoors", 2.0, 15.0, Difficulty.Normal, Difficulty.Automatic,
-            "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.LightGreen, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Savannah", "outdoors", 2.0, 15.0, Difficulty.Normal, Difficulty.Automatic, "Breathable Atmosphere",
+            "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.LightGreen, tags: ["Terrestrial", "Diggable Soil"]);
+        AddTerrain("Savannah", "outdoors", 2.0, 15.0, Difficulty.Normal, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.LightGreen, tags: ["Terrestrial", "Diggable Soil"]);
         AddTerrain("Shrublands", "outdoors", 2.0, 15.0, Difficulty.Normal, Difficulty.Automatic,
-            "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.LightGreen, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Steppe", "outdoors", 2.0, 15.0, Difficulty.Normal, Difficulty.Automatic, "Breathable Atmosphere",
+            "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.LightGreen, tags: ["Terrestrial", "Diggable Soil"]);
+        AddTerrain("Steppe", "outdoors", 2.0, 15.0, Difficulty.Normal, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.LightGreen, tags: ["Terrestrial", "Diggable Soil"]);
         AddTerrain("Shortgrass Prairie", "outdoors", 2.0, 15.0, Difficulty.Normal, Difficulty.Automatic,
-            "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.LightGreen, tags: ["Terrestrial", "Diggable Soil"]);
+            "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.LightGreen, tags: ["Terrestrial", "Diggable Soil"]);
         AddTerrain("Tallgrass Prairie", "outdoors", 2.0, 15.0, Difficulty.Normal, Difficulty.Automatic,
-            "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.LightGreen, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Heath", "outdoors", 2.0, 15.0, Difficulty.Normal, Difficulty.Automatic, "Breathable Atmosphere",
+            "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.LightGreen, tags: ["Terrestrial", "Diggable Soil"]);
+        AddTerrain("Heath", "outdoors", 2.0, 15.0, Difficulty.Normal, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.LightGreen, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Pasture", "outdoors", 2.0, 15.0, Difficulty.Normal, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Pasture", "outdoors", 2.0, 15.0, Difficulty.Normal, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.LightGreen, tags: ["Rural", "Diggable Soil"]);
-        AddTerrain("Meadow", "outdoors", 2.0, 15.0, Difficulty.Normal, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Meadow", "outdoors", 2.0, 15.0, Difficulty.Normal, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.LightGreen, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Field", "outdoors", 2.0, 15.0, Difficulty.Normal, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Field", "outdoors", 2.0, 15.0, Difficulty.Normal, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.LightGreen, tags: ["Rural", "Diggable Soil"]);
-        AddTerrain("Tundra", "outdoors", 2.0, 15.0, Difficulty.Normal, Difficulty.Automatic, "Cold Dry Breathable Atmosphere",
+        AddTerrain("Tundra", "outdoors", 2.0, 15.0, Difficulty.Normal, Difficulty.Automatic, "cold dry breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.LightGreen, tags: ["Terrestrial", "Diggable Soil"]);
         AddTerrain("Flood Plain", "outdoors", 2.0, 15.0, Difficulty.Normal, Difficulty.Automatic,
-            "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.LightGreen, tags: ["Terrestrial", "Riparian", "Diggable Soil", "Foragable Clay"]);
+            "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.LightGreen, tags: ["Terrestrial", "Riparian", "Diggable Soil", "Foragable Clay"]);
         AddTerrain("Chaparral", "outdoors", 2.5, 18.0, Difficulty.Normal, Difficulty.Automatic,
-            "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.OliveDrab, tags: ["Terrestrial", "Arid", "Diggable Soil"]);
+            "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.OliveDrab, tags: ["Terrestrial", "Arid", "Diggable Soil"]);
         AddTerrain("Badlands", "outdoors", 3.5, 18.0, Difficulty.Hard, Difficulty.Automatic,
-            "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.SandyBrown, tags: ["Terrestrial", "Arid"]);
+            "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.SandyBrown, tags: ["Terrestrial", "Arid"]);
         AddTerrain("Salt Flat", "outdoors", 2.5, 18.0, Difficulty.Hard, Difficulty.Automatic,
-            "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.Linen, tags: ["Terrestrial", "Arid", "Foragable Sand"]);
+            "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.Linen, tags: ["Terrestrial", "Arid", "Foragable Sand"]);
 		AddTerrain("Sahel", "outdoors", 2.5, 18.0, Difficulty.Normal, Difficulty.Automatic,
 			"Hot Dry Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkKhaki,
 			tags: ["Terrestrial", "Arid", "Diggable Soil"]);
@@ -1571,170 +1571,170 @@ public partial class CoreDataSeeder
 			"Dry Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.Peru,
 			tags: ["Terrestrial", "Riparian", "Arid", "Diggable Soil", "Foragable Sand"]);
 		AddTerrain("Montane Grassland", "outdoors", 3.5, 18.0, Difficulty.Normal, Difficulty.Automatic,
-			"High Altitude Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.YellowGreen,
+			"high altitude breathable atmosphere", RoomOutdoorsType.Outdoors, Color.YellowGreen,
 			tags: ["Terrestrial", "Diggable Soil"]);
 		AddTerrain("Alpine Meadow", "outdoors", 3.5, 20.0, Difficulty.Normal, Difficulty.Automatic,
-			"High Altitude Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.PaleGreen,
+			"high altitude breathable atmosphere", RoomOutdoorsType.Outdoors, Color.PaleGreen,
 			tags: ["Terrestrial", "Diggable Soil"]);
 		AddTerrain("Karst", "outdoors", 4.0, 20.0, Difficulty.Easy, Difficulty.Automatic,
-			"Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.LightSlateGray, tags: ["Terrestrial"]);
+			"breathable atmosphere", RoomOutdoorsType.Outdoors, Color.LightSlateGray, tags: ["Terrestrial"]);
 		AddTerrain("Rice Paddy", $"shallowwater {riverwater.Id}", 3.0, 22.0, Difficulty.Easy, Difficulty.Easy,
-			"Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.YellowGreen,
+			"humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.YellowGreen,
 			tags: ["Rural", "Wetland", "Diggable Soil", "Foragable Clay"]);
 		AddTerrain("Terraced Field", "outdoors", 2.5, 16.0, Difficulty.Normal, Difficulty.Automatic,
-			"Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.Olive,
+			"breathable atmosphere", RoomOutdoorsType.Outdoors, Color.Olive,
 			tags: ["Rural", "Diggable Soil"]);
 
-        AddTerrain("Hills", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Hills", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.OrangeRed, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Foothills", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Foothills", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.OrangeRed, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Mound", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Mound", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.OrangeRed, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Drumlin", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Drumlin", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.OrangeRed, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Butte", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Butte", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.OrangeRed, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Kuppe", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Kuppe", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.OrangeRed, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Mesa", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Mesa", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.OrangeRed, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Canyon", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Canyon", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.OrangeRed, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Knoll", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Knoll", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.OrangeRed, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Moor", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Moor", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.OrangeRed, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Tell", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Tell", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.OrangeRed, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Dunes", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Dunes", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.OrangeRed, tags: ["Terrestrial", "Diggable Soil", "Foragable Sand"]);
         AddTerrain("Plateau", "outdoors", 3.0, 15.0, Difficulty.Easy, Difficulty.Automatic,
-            "High Altitude Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.Peru, tags: ["Terrestrial", "Diggable Soil"]);
+            "high altitude breathable atmosphere", RoomOutdoorsType.Outdoors, Color.Peru, tags: ["Terrestrial", "Diggable Soil"]);
         AddTerrain("Escarpment", "cliff", 4.5, 22.0, Difficulty.VeryHard, Difficulty.Automatic,
-            "High Altitude Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.IndianRed, tags: ["Terrestrial"]);
+            "high altitude breathable atmosphere", RoomOutdoorsType.Outdoors, Color.IndianRed, tags: ["Terrestrial"]);
         AddTerrain("Scree Slope", "outdoors", 4.0, 25.0, Difficulty.Hard, Difficulty.Automatic,
-            "High Altitude Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkKhaki, tags: ["Terrestrial"]);
+            "high altitude breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkKhaki, tags: ["Terrestrial"]);
         AddTerrain("Talus Field", "outdoors", 4.0, 25.0, Difficulty.Hard, Difficulty.Automatic,
-            "High Altitude Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGoldenrod, tags: ["Terrestrial"]);
+            "high altitude breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGoldenrod, tags: ["Terrestrial"]);
 
         AddTerrain("Mountainside", "outdoors", 4.0, 20.0, Difficulty.ExtremelyEasy, Difficulty.Automatic,
-            "High Altitude Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.Red, tags: ["Terrestrial", "Diggable Soil"]);
+            "high altitude breathable atmosphere", RoomOutdoorsType.Outdoors, Color.Red, tags: ["Terrestrial", "Diggable Soil"]);
         AddTerrain("Mountain Pass", "outdoors", 4.0, 20.0, Difficulty.ExtremelyEasy, Difficulty.Automatic,
-            "High Altitude Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.Red, tags: ["Terrestrial", "Diggable Soil"]);
+            "high altitude breathable atmosphere", RoomOutdoorsType.Outdoors, Color.Red, tags: ["Terrestrial", "Diggable Soil"]);
         AddTerrain("Mountain Ridge", "outdoors", 4.0, 20.0, Difficulty.ExtremelyEasy, Difficulty.Automatic,
-            "Thin Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.Red, tags: ["Terrestrial"]);
-        AddTerrain("Cliff Face", "cliff", 5.0, 20.0, Difficulty.Insane, Difficulty.Automatic, "High Altitude Breathable Atmosphere",
+            "thin breathable atmosphere", RoomOutdoorsType.Outdoors, Color.Red, tags: ["Terrestrial"]);
+        AddTerrain("Cliff Face", "cliff", 5.0, 20.0, Difficulty.Insane, Difficulty.Automatic, "high altitude breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.Red, tags: ["Terrestrial"]);
         AddTerrain("Cliff Edge", "outdoors", 5.0, 20.0, Difficulty.ExtremelyEasy, Difficulty.Automatic,
-            "High Altitude Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.Red, tags: ["Terrestrial"]);
+            "high altitude breathable atmosphere", RoomOutdoorsType.Outdoors, Color.Red, tags: ["Terrestrial"]);
 
-        AddTerrain("Valley", "outdoors", 3.0, 10.0, Difficulty.Normal, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Valley", "outdoors", 3.0, 10.0, Difficulty.Normal, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.Beige, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Vale", "outdoors", 3.0, 10.0, Difficulty.Normal, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Vale", "outdoors", 3.0, 10.0, Difficulty.Normal, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.Beige, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Dell", "trees", 3.0, 10.0, Difficulty.Normal, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Dell", "trees", 3.0, 10.0, Difficulty.Normal, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.Beige, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Glen", "trees", 3.0, 10.0, Difficulty.Normal, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Glen", "trees", 3.0, 10.0, Difficulty.Normal, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.Beige, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Strath", "trees", 3.0, 10.0, Difficulty.Normal, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Strath", "trees", 3.0, 10.0, Difficulty.Normal, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.Beige, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Combe", "outdoors", 3.0, 10.0, Difficulty.Normal, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Combe", "outdoors", 3.0, 10.0, Difficulty.Normal, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.Beige, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Ravine", "outdoors", 3.0, 10.0, Difficulty.Normal, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Ravine", "outdoors", 3.0, 10.0, Difficulty.Normal, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.Beige, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Gorge", "outdoors", 3.0, 10.0, Difficulty.Normal, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Gorge", "outdoors", 3.0, 10.0, Difficulty.Normal, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.Beige, tags: ["Terrestrial", "Diggable Soil"]);
-        AddTerrain("Gully", "outdoors", 3.0, 10.0, Difficulty.Normal, Difficulty.Automatic, "Breathable Atmosphere",
+        AddTerrain("Gully", "outdoors", 3.0, 10.0, Difficulty.Normal, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.Beige, tags: ["Terrestrial", "Diggable Soil"]);
 
         AddTerrain("Boreal Forest", "talltrees", 3.5, 20.0, Difficulty.VeryEasy, Difficulty.ExtremelyEasy,
-            "Fresh Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Terrestrial", "Diggable Soil"]);
+            "fresh breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Terrestrial", "Diggable Soil"]);
         AddTerrain("Broadleaf Forest", "talltrees", 3.5, 20.0, Difficulty.VeryEasy, Difficulty.ExtremelyEasy,
-            "Fresh Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Terrestrial", "Diggable Soil"]);
+            "fresh breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Terrestrial", "Diggable Soil"]);
         AddTerrain("Temperate Coniferous Forest", "talltrees", 3.5, 20.0, Difficulty.VeryEasy, Difficulty.ExtremelyEasy,
-            "Fresh Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Terrestrial", "Diggable Soil"]);
+            "fresh breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Terrestrial", "Diggable Soil"]);
         AddTerrain("Temperate Rainforest", "talltrees", 3.5, 20.0, Difficulty.VeryEasy, Difficulty.ExtremelyEasy,
-            "Fresh Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Terrestrial", "Diggable Soil"]);
+            "fresh breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Terrestrial", "Diggable Soil"]);
         AddTerrain("Tropical Rainforest", "talltrees", 3.5, 20.0, Difficulty.VeryEasy, Difficulty.ExtremelyEasy,
-            "Hot Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Terrestrial", "Diggable Soil"]);
+            "hot humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Terrestrial", "Diggable Soil"]);
 		AddTerrain("Tropical Dry Forest", "talltrees", 3.5, 20.0, Difficulty.Easy, Difficulty.Easy,
 			"Hot Dry Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.OliveDrab,
 			tags: ["Terrestrial", "Arid", "Diggable Soil"]);
 		AddTerrain("Monsoon Forest", "talltrees", 3.5, 22.0, Difficulty.VeryEasy, Difficulty.Easy,
-			"Hot Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.ForestGreen,
+			"hot humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.ForestGreen,
 			tags: ["Terrestrial", "Diggable Soil"]);
 		AddTerrain("Cloud Forest", "talltrees", 4.0, 22.0, Difficulty.VeryEasy, Difficulty.Hard,
-			"Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.SeaGreen,
+			"humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.SeaGreen,
 			tags: ["Terrestrial", "Diggable Soil"]);
 		AddTerrain("Bamboo Forest", "talltrees", 3.0, 16.0, Difficulty.Easy, Difficulty.Easy,
-			"Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.MediumSeaGreen,
+			"humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.MediumSeaGreen,
 			tags: ["Terrestrial", "Diggable Soil"]);
         AddTerrain("Bramble", "talltrees", 3.0, 20.0, Difficulty.VeryEasy, Difficulty.ExtremelyEasy,
-            "Fresh Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Terrestrial", "Diggable Soil"]);
+            "fresh breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Terrestrial", "Diggable Soil"]);
         AddTerrain("Plantation Forest", "talltrees", 3.0, 10.0, Difficulty.VeryEasy, Difficulty.ExtremelyEasy,
-            "Fresh Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Rural", "Diggable Soil"]);
+            "fresh breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Rural", "Diggable Soil"]);
         AddTerrain("Orchard", "talltrees", 3.0, 10.0, Difficulty.VeryEasy, Difficulty.ExtremelyEasy,
-            "Fresh Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Rural", "Diggable Soil"]);
+            "fresh breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Rural", "Diggable Soil"]);
         AddTerrain("Grove", "talltrees", 3.0, 10.0, Difficulty.VeryEasy, Difficulty.ExtremelyEasy,
-            "Fresh Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Rural", "Diggable Soil"]);
+            "fresh breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Rural", "Diggable Soil"]);
         AddTerrain("Woodland", "talltrees", 3.0, 10.0, Difficulty.VeryEasy, Difficulty.ExtremelyEasy,
-            "Fresh Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Rural", "Diggable Soil"]);
+            "fresh breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Rural", "Diggable Soil"]);
 
         AddTerrain("Bog", $"shallowwatertrees {swampwater.Id}", 4.0, 30.0, Difficulty.VeryEasy,
-            Difficulty.ExtremelyEasy, "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkOliveGreen, tags: ["Terrestrial", "Wetland", "Diggable Soil", "Foragable Clay"]);
+            Difficulty.ExtremelyEasy, "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkOliveGreen, tags: ["Terrestrial", "Wetland", "Diggable Soil", "Foragable Clay"]);
         AddTerrain("Fen", $"shallowwater {swampwater.Id}", 4.0, 30.0, Difficulty.VeryEasy,
-            Difficulty.ExtremelyEasy, "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.OliveDrab, tags: ["Terrestrial", "Wetland", "Riparian", "Diggable Soil", "Foragable Clay"]);
+            Difficulty.ExtremelyEasy, "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.OliveDrab, tags: ["Terrestrial", "Wetland", "Riparian", "Diggable Soil", "Foragable Clay"]);
         AddTerrain("Marsh", $"shallowwater {swampwater.Id}", 4.0, 30.0, Difficulty.VeryEasy,
-            Difficulty.ExtremelyEasy, "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkSeaGreen, tags: ["Terrestrial", "Wetland", "Riparian", "Diggable Soil", "Foragable Clay"]);
+            Difficulty.ExtremelyEasy, "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkSeaGreen, tags: ["Terrestrial", "Wetland", "Riparian", "Diggable Soil", "Foragable Clay"]);
         AddTerrain("Salt Marsh", $"shallowwater {brackishwater.Id}", 4.0, 30.0, Difficulty.VeryEasy,
-            Difficulty.ExtremelyEasy, "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkKhaki, tags: ["Terrestrial", "Littoral", "Wetland", "Diggable Soil", "Foragable Clay", "Foragable Sand"]);
+            Difficulty.ExtremelyEasy, "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkKhaki, tags: ["Terrestrial", "Littoral", "Wetland", "Diggable Soil", "Foragable Clay", "Foragable Sand"]);
         AddTerrain("Mangrove Swamp", $"shallowwatertrees {brackishwater.Id}", 4.0, 30.0, Difficulty.VeryEasy,
-            Difficulty.ExtremelyEasy, "Hot Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Terrestrial", "Littoral", "Wetland", "Diggable Soil", "Foragable Sand"]);
+            Difficulty.ExtremelyEasy, "hot humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkGreen, tags: ["Terrestrial", "Littoral", "Wetland", "Diggable Soil", "Foragable Sand"]);
         AddTerrain("Wetland", $"shallowwater {swampwater.Id}", 4.0, 30.0, Difficulty.VeryEasy, Difficulty.ExtremelyEasy,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.Teal, tags: ["Terrestrial", "Wetland", "Diggable Soil", "Foragable Clay"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.Teal, tags: ["Terrestrial", "Wetland", "Diggable Soil", "Foragable Clay"]);
         AddTerrain("Swamp Forest", $"shallowwatertrees {swampwater.Id}", 4.0, 30.0, Difficulty.VeryEasy,
-            Difficulty.ExtremelyEasy, "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkSlateGray, tags: ["Terrestrial", "Wetland", "Diggable Soil", "Foragable Clay"]);
+            Difficulty.ExtremelyEasy, "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkSlateGray, tags: ["Terrestrial", "Wetland", "Diggable Soil", "Foragable Clay"]);
         AddTerrain("Tropical Freshwater Swamp", $"shallowwatertrees {swampwater.Id}", 4.0, 30.0, Difficulty.VeryEasy,
-            Difficulty.ExtremelyEasy, "Hot Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.SeaGreen, tags: ["Terrestrial", "Wetland", "Diggable Soil", "Foragable Clay"]);
+            Difficulty.ExtremelyEasy, "hot humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.SeaGreen, tags: ["Terrestrial", "Wetland", "Diggable Soil", "Foragable Clay"]);
         AddTerrain("Temperate Freshwater Swamp", $"shallowwatertrees {swampwater.Id}", 4.0, 30.0, Difficulty.VeryEasy,
-            Difficulty.ExtremelyEasy, "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.CadetBlue, tags: ["Terrestrial", "Wetland", "Diggable Soil", "Foragable Clay"]);
+            Difficulty.ExtremelyEasy, "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.CadetBlue, tags: ["Terrestrial", "Wetland", "Diggable Soil", "Foragable Clay"]);
 
         AddTerrain("Sandy Desert", "outdoors", 4.0, 20.0, Difficulty.VeryHard, Difficulty.Automatic,
-            "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.Yellow, tags: ["Terrestrial", "Arid", "Diggable Soil", "Foragable Sand"]);
+            "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.Yellow, tags: ["Terrestrial", "Arid", "Diggable Soil", "Foragable Sand"]);
         AddTerrain("Rocky Desert", "outdoors", 4.0, 20.0, Difficulty.VeryHard, Difficulty.Automatic,
-            "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.Yellow, tags: ["Terrestrial", "Arid", "Diggable Soil"]);
+            "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.Yellow, tags: ["Terrestrial", "Arid", "Diggable Soil"]);
         AddTerrain("Coastal Desert", "outdoors", 4.0, 20.0, Difficulty.VeryHard, Difficulty.Automatic,
-            "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.Yellow, tags: ["Terrestrial", "Arid", "Diggable Soil", "Foragable Sand"]);
-        AddTerrain("Oasis", "trees", 2.0, 12.0, Difficulty.Easy, Difficulty.Automatic, "Breathable Atmosphere",
+            "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.Yellow, tags: ["Terrestrial", "Arid", "Diggable Soil", "Foragable Sand"]);
+        AddTerrain("Oasis", "trees", 2.0, 12.0, Difficulty.Easy, Difficulty.Automatic, "breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.MediumSeaGreen, tags: ["Terrestrial", "Arid", "Diggable Soil"]);
         AddTerrain("Volcanic Plain", "outdoors", 3.5, 20.0, Difficulty.Hard, Difficulty.Automatic,
-            "Sulfurous Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.Firebrick, tags: ["Terrestrial", "Volcanic"]);
+            "sulfurous breathable atmosphere", RoomOutdoorsType.Outdoors, Color.Firebrick, tags: ["Terrestrial", "Volcanic"]);
         AddTerrain("Lava Field", "outdoors", 4.0, 25.0, Difficulty.Hard, Difficulty.Automatic,
-            "Sulfurous Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkRed, tags: ["Terrestrial", "Volcanic"]);
+            "sulfurous breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkRed, tags: ["Terrestrial", "Volcanic"]);
         AddTerrain("Caldera", "outdoors", 3.5, 20.0, Difficulty.Normal, Difficulty.Automatic,
-            "Sulfurous Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.IndianRed, tags: ["Terrestrial", "Volcanic"]);
+            "sulfurous breathable atmosphere", RoomOutdoorsType.Outdoors, Color.IndianRed, tags: ["Terrestrial", "Volcanic"]);
         AddTerrain("Crater", "outdoors", 3.5, 20.0, Difficulty.Normal, Difficulty.Automatic,
-            "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.BurlyWood, tags: ["Terrestrial"]);
+            "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.BurlyWood, tags: ["Terrestrial"]);
         AddTerrain("Glacier", "outdoors", 4.0, 22.0, Difficulty.Hard, Difficulty.Automatic,
-            "Cold Dry Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.LightCyan, tags: ["Terrestrial", "Glacial"]);
+            "cold dry breathable atmosphere", RoomOutdoorsType.Outdoors, Color.LightCyan, tags: ["Terrestrial", "Glacial"]);
         AddTerrain("Ice Field", "outdoors", 3.0, 18.0, Difficulty.Hard, Difficulty.Automatic,
-            "Cold Dry Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.AliceBlue, tags: ["Terrestrial", "Glacial"]);
+            "cold dry breathable atmosphere", RoomOutdoorsType.Outdoors, Color.AliceBlue, tags: ["Terrestrial", "Glacial"]);
         AddTerrain("Snowfield", "outdoors", 3.0, 18.0, Difficulty.Normal, Difficulty.Automatic,
-            "Cold Dry Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.WhiteSmoke, tags: ["Terrestrial", "Glacial"]);
+            "cold dry breathable atmosphere", RoomOutdoorsType.Outdoors, Color.WhiteSmoke, tags: ["Terrestrial", "Glacial"]);
 
         AddTerrain("Cave Entrance", "indoors", 3.0, 20.0, Difficulty.Normal, Difficulty.Automatic,
-            "Breathable Atmosphere", RoomOutdoorsType.IndoorsClimateExposed, Color.SlateGray, tags: ["Terrestrial"]);
-        AddTerrain("Cave", "cave", 3.0, 20.0, Difficulty.Normal, Difficulty.Automatic, "Stale Breathable Atmosphere",
+            "breathable atmosphere", RoomOutdoorsType.IndoorsClimateExposed, Color.SlateGray, tags: ["Terrestrial"]);
+        AddTerrain("Cave", "cave", 3.0, 20.0, Difficulty.Normal, Difficulty.Automatic, "stale breathable atmosphere",
             RoomOutdoorsType.IndoorsNoLight, Color.DimGray, tags: ["Terrestrial"]);
-        AddTerrain("Cavern", "cave", 3.0, 20.0, Difficulty.Normal, Difficulty.Automatic, "Stale Breathable Atmosphere",
+        AddTerrain("Cavern", "cave", 3.0, 20.0, Difficulty.Normal, Difficulty.Automatic, "stale breathable atmosphere",
             RoomOutdoorsType.IndoorsNoLight, Color.DarkSlateGray, tags: ["Terrestrial"]);
         AddTerrain("Cave Pool", $"shallowwatercave {springwater.Id}", 3.0, 15.0, Difficulty.Normal,
-            Difficulty.Normal, "Humid Breathable Atmosphere", RoomOutdoorsType.IndoorsNoLight, Color.SteelBlue, tags: ["Terrestrial", "Aquatic"]);
+            Difficulty.Normal, "humid breathable atmosphere", RoomOutdoorsType.IndoorsNoLight, Color.SteelBlue, tags: ["Terrestrial", "Aquatic"]);
         AddTerrain("Underground Water", $"deepwatercave {springwater.Id}", 4.0, 22.0, Difficulty.Easy,
-            Difficulty.Hard, "Humid Breathable Atmosphere", RoomOutdoorsType.IndoorsNoLight, Color.MidnightBlue, tags: ["Terrestrial", "Aquatic"]);
+            Difficulty.Hard, "humid breathable atmosphere", RoomOutdoorsType.IndoorsNoLight, Color.MidnightBlue, tags: ["Terrestrial", "Aquatic"]);
 		AddTerrain("Cenote", $"deepwatercave {springwater.Id}", 4.0, 22.0, Difficulty.Easy,
-			Difficulty.Hard, "Humid Breathable Atmosphere", RoomOutdoorsType.IndoorsClimateExposed, Color.Turquoise,
+			Difficulty.Hard, "humid breathable atmosphere", RoomOutdoorsType.IndoorsClimateExposed, Color.Turquoise,
 			tags: ["Terrestrial", "Aquatic", "Foragable Clay"]);
 
         #endregion
@@ -1742,54 +1742,54 @@ public partial class CoreDataSeeder
         #region Water
 
         AddTerrain("Sandy Beach", "outdoors", 4.0, 20.0, Difficulty.Insane, Difficulty.Automatic,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.Yellow, tags: ["Littoral", "Diggable Soil", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.Yellow, tags: ["Littoral", "Diggable Soil", "Foragable Sand"]);
         AddTerrain("Rocky Beach", "outdoors", 4.0, 20.0, Difficulty.Insane, Difficulty.Automatic,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.Yellow, tags: ["Littoral"]);
-        AddTerrain("Beachrock", "outdoors", 4.0, 20.0, Difficulty.Insane, Difficulty.Automatic, "Humid Breathable Atmosphere",
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.Yellow, tags: ["Littoral"]);
+        AddTerrain("Beachrock", "outdoors", 4.0, 20.0, Difficulty.Insane, Difficulty.Automatic, "humid breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.Yellow, tags: ["Littoral"]);
-        AddTerrain("Riverbank", "outdoors", 3.0, 20.0, Difficulty.Normal, Difficulty.Automatic, "Humid Breathable Atmosphere",
+        AddTerrain("Riverbank", "outdoors", 3.0, 20.0, Difficulty.Normal, Difficulty.Automatic, "humid breathable atmosphere",
             RoomOutdoorsType.Outdoors, Color.Yellow, tags: ["Riparian", "Diggable Soil", "Foragable Clay", "Foragable Sand"]);
         AddTerrain("Lake Shore", "outdoors", 3.0, 20.0, Difficulty.Normal, Difficulty.Automatic,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.Yellow, tags: ["Littoral", "Diggable Soil", "Foragable Clay", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.Yellow, tags: ["Littoral", "Diggable Soil", "Foragable Clay", "Foragable Sand"]);
 
         AddTerrain("Ocean Shallows", $"shallowwater {saltwater.Id}", 3.0, 15.0, Difficulty.VeryHard, Difficulty.VeryEasy,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Littoral", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Littoral", "Foragable Sand"]);
         AddTerrain("Ocean Surf", $"water {saltwater.Id}", 4.0, 20.0, Difficulty.VeryHard, Difficulty.Easy,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Littoral", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Littoral", "Foragable Sand"]);
         AddTerrain("Ocean", $"deepwater {saltwater.Id}", 4.0, 22.0, Difficulty.Normal, Difficulty.Normal,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Sand"]);
         AddTerrain("Mudflat", "outdoors", 4.0, 30.0, Difficulty.VeryHard, Difficulty.Automatic,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.SaddleBrown, tags: ["Littoral", "Wetland", "Diggable Soil", "Foragable Clay", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.SaddleBrown, tags: ["Littoral", "Wetland", "Diggable Soil", "Foragable Clay", "Foragable Sand"]);
         AddTerrain("Bay", $"water {saltwater.Id}", 3.5, 18.0, Difficulty.Hard, Difficulty.Easy,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Sand"]);
         AddTerrain("Lagoon", $"water {brackishwater.Id}", 3.0, 15.0, Difficulty.Normal, Difficulty.Normal,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Sand"]);
         AddTerrain("Cove", $"shallowwater {saltwater.Id}", 3.0, 15.0, Difficulty.Hard, Difficulty.Easy,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Sand"]);
         AddTerrain("Tide Pool", $"shallowwater {saltwater.Id}", 2.0, 10.0, Difficulty.Normal, Difficulty.Normal,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Sand"]);
         AddTerrain("Shoal", $"shallowwater {saltwater.Id}", 3.0, 15.0, Difficulty.VeryHard, Difficulty.VeryEasy,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Sand"]);
         AddTerrain("Coral Reef", $"deepwater {saltwater.Id}", 4.0, 22.0, Difficulty.Easy, Difficulty.Hard,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Sand"]);
         AddTerrain("Reef", $"deepwater {saltwater.Id}", 4.0, 22.0, Difficulty.Easy, Difficulty.Hard,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Sand"]);
         AddTerrain("Sound", $"deepwater {saltwater.Id}", 4.0, 22.0, Difficulty.Normal, Difficulty.Normal,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Sand"]);
         AddTerrain("Estuary", $"shallowwater {brackishwater.Id}", 3.0, 18.0, Difficulty.Normal, Difficulty.Normal,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Clay", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Clay", "Foragable Sand"]);
         AddTerrain("Shallow River", $"shallowwater {riverwater.Id}", 3.0, 18.0, Difficulty.VeryHard, Difficulty.VeryEasy,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Clay", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Clay", "Foragable Sand"]);
         AddTerrain("River", $"water {riverwater.Id}", 3.5, 20.0, Difficulty.Hard, Difficulty.Easy,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Clay", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Clay", "Foragable Sand"]);
         AddTerrain("Deep River", $"deepwater {riverwater.Id}", 4.0, 24.0, Difficulty.Normal, Difficulty.Normal,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Clay", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Clay", "Foragable Sand"]);
         AddTerrain("Shallow Lake", $"shallowwater {lakewater.Id}", 3.0, 15.0, Difficulty.VeryHard, Difficulty.VeryEasy,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Clay", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Clay", "Foragable Sand"]);
         AddTerrain("Lake", $"water {lakewater.Id}", 3.5, 18.0, Difficulty.Hard, Difficulty.Easy,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Clay", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Clay", "Foragable Sand"]);
         AddTerrain("Deep Lake", $"deepwater {lakewater.Id}", 4.0, 22.0, Difficulty.Normal, Difficulty.Normal,
-            "Humid Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Clay", "Foragable Sand"]);
+            "humid breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Clay", "Foragable Sand"]);
         AddTerrain("Deep Ocean", $"verydeepunderwater {saltwater.Id}", 5.0, 30.0, Difficulty.Easy,
             Difficulty.Hard, "salt water", RoomOutdoorsType.Outdoors, Color.DarkBlue, tags: ["Aquatic", "Foragable Sand"], atmosphereType: "Liquid");
 
@@ -1810,24 +1810,24 @@ public partial class CoreDataSeeder
 		AddTerrain("Airless Planet Surface", "outdoors", 3.5, 22.0, Difficulty.Hard, Difficulty.Automatic, null,
 			RoomOutdoorsType.Outdoors, Color.SlateGray, tags: ["Planetary", "Vacuum"]);
 		AddTerrain("Habitable Exoplanet Plains", "outdoors", 2.5, 16.0, Difficulty.Normal, Difficulty.Automatic,
-			"Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.MediumAquamarine,
+			"breathable atmosphere", RoomOutdoorsType.Outdoors, Color.MediumAquamarine,
 			tags: ["Planetary", "Diggable Soil"]);
 		AddTerrain("Alien Forest", "talltrees", 3.5, 22.0, Difficulty.Easy, Difficulty.Easy,
-			"Oxygen-Enriched Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.MediumPurple,
+			"oxygen-enriched breathable atmosphere", RoomOutdoorsType.Outdoors, Color.MediumPurple,
 			tags: ["Planetary", "Diggable Soil"]);
 		AddTerrain("Frozen Exoplanet Surface", "outdoors", 4.0, 24.0, Difficulty.Hard, Difficulty.Automatic,
-			"Very Thin Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.LightCyan,
+			"very thin breathable atmosphere", RoomOutdoorsType.Outdoors, Color.LightCyan,
 			tags: ["Planetary", "Glacial"]);
 		AddTerrain("Carbon Dioxide Planet Surface", "outdoors", 3.5, 22.0, Difficulty.Hard, Difficulty.Automatic,
-			"Carbon Dioxide", RoomOutdoorsType.Outdoors, Color.IndianRed, tags: ["Planetary", "Arid"]);
+			"carbon dioxide", RoomOutdoorsType.Outdoors, Color.IndianRed, tags: ["Planetary", "Arid"]);
 		AddTerrain("Methane World Surface", "outdoors", 4.0, 24.0, Difficulty.Hard, Difficulty.Automatic,
-			"Methane", RoomOutdoorsType.Outdoors, Color.Olive, tags: ["Planetary", "Glacial"]);
+			"methane", RoomOutdoorsType.Outdoors, Color.Olive, tags: ["Planetary", "Glacial"]);
 		AddTerrain("Volcanic Exoplanet Surface", "outdoors", 4.5, 28.0, Difficulty.Hard, Difficulty.Automatic,
-			"Sulfur Dioxide", RoomOutdoorsType.Outdoors, Color.DarkRed, tags: ["Planetary", "Volcanic"]);
+			"sulfur dioxide", RoomOutdoorsType.Outdoors, Color.DarkRed, tags: ["Planetary", "Volcanic"]);
 		AddTerrain("Gas Giant Atmosphere", "cliff", 5.0, 30.0, Difficulty.Insane, Difficulty.Insane,
-			"Hydrogen", RoomOutdoorsType.Outdoors, Color.Goldenrod, tags: ["Planetary"]);
+			"hydrogen", RoomOutdoorsType.Outdoors, Color.Goldenrod, tags: ["Planetary"]);
 		AddTerrain("Artificial Habitat", "indoors", 0.6, 3.0, Difficulty.Normal, Difficulty.Automatic,
-			"Pressurized Breathable Atmosphere", RoomOutdoorsType.IndoorsWithWindows, Color.MediumAquamarine, "AH",
+			"pressurized breathable atmosphere", RoomOutdoorsType.IndoorsWithWindows, Color.MediumAquamarine, "AH",
 			tags: ["Artificial"]);
         AddTerrain("Orbital Space", "outdoors", 1.0, 5.0, Difficulty.Insane, Difficulty.Automatic, null,
             RoomOutdoorsType.Outdoors, Color.Black, tags: ["Extraterrestrial", "Space", "Vacuum"],
@@ -1842,7 +1842,7 @@ public partial class CoreDataSeeder
             RoomOutdoorsType.Outdoors, Color.Black, tags: ["Extraterrestrial", "Space", "Vacuum"],
             gravityModel: GravityModel.ZeroGravity);
         AddTerrain("Zero-G Spaceship Compartment", "indoors", 0.5, 2.0, Difficulty.Normal, Difficulty.Automatic,
-            "Pressurized Breathable Atmosphere", RoomOutdoorsType.Indoors, Color.MidnightBlue, "ZG",
+            "pressurized breathable atmosphere", RoomOutdoorsType.Indoors, Color.MidnightBlue, "ZG",
             tags: ["Spaceship", "Space"],
             gravityModel: GravityModel.ZeroGravity);
 
@@ -1851,40 +1851,40 @@ public partial class CoreDataSeeder
 		#region Supernatural
 
 		AddTerrain("Astral Expanse", "outdoors", 1.5, 8.0, Difficulty.Normal, Difficulty.Normal,
-			"Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.MediumOrchid, tags: ["Astral"]);
+			"breathable atmosphere", RoomOutdoorsType.Outdoors, Color.MediumOrchid, tags: ["Astral"]);
 		AddTerrain("Astral Void", "cliff", 1.0, 5.0, Difficulty.Hard, Difficulty.Hard, null,
 			RoomOutdoorsType.Outdoors, Color.Indigo, tags: ["Astral", "Vacuum"], gravityModel: GravityModel.ZeroGravity);
 		AddTerrain("Fae Glade", "trees", 2.5, 14.0, Difficulty.VeryEasy, Difficulty.Normal,
-			"Fresh Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.PaleGreen,
+			"fresh breathable atmosphere", RoomOutdoorsType.Outdoors, Color.PaleGreen,
 			tags: ["Fae", "Diggable Soil"]);
 		AddTerrain("Fae Wilds", "talltrees", 3.5, 20.0, Difficulty.ExtremelyEasy, Difficulty.Hard,
-			"Fresh Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.SpringGreen,
+			"fresh breathable atmosphere", RoomOutdoorsType.Outdoors, Color.SpringGreen,
 			tags: ["Fae", "Diggable Soil"]);
 		AddTerrain("Shadow Realm", "outdoors", 2.5, 14.0, Difficulty.ExtremelyEasy, Difficulty.Hard,
-			"Stale Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.DarkSlateBlue, tags: ["Shadow"]);
+			"stale breathable atmosphere", RoomOutdoorsType.Outdoors, Color.DarkSlateBlue, tags: ["Shadow"]);
 		AddTerrain("Shadow Labyrinth", "cave", 3.0, 18.0, Difficulty.ExtremelyEasy, Difficulty.VeryHard,
-			"Stale Breathable Atmosphere", RoomOutdoorsType.IndoorsNoLight, Color.DarkMagenta, tags: ["Shadow"]);
+			"stale breathable atmosphere", RoomOutdoorsType.IndoorsNoLight, Color.DarkMagenta, tags: ["Shadow"]);
 		AddTerrain("Heavenly Realm", "outdoors", 1.5, 8.0, Difficulty.Hard, Difficulty.Normal,
-			"Fresh Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.GhostWhite, tags: ["Celestial"]);
+			"fresh breathable atmosphere", RoomOutdoorsType.Outdoors, Color.GhostWhite, tags: ["Celestial"]);
 		AddTerrain("Celestial Palace", "indoors", 0.5, 3.0, Difficulty.Hard, Difficulty.Automatic,
-			"Fresh Breathable Atmosphere", RoomOutdoorsType.IndoorsWithWindows, Color.LightGoldenrodYellow, "HP",
+			"fresh breathable atmosphere", RoomOutdoorsType.IndoorsWithWindows, Color.LightGoldenrodYellow, "HP",
 			tags: ["Celestial"]);
 		AddTerrain("Hellscape", "outdoors", 4.0, 25.0, Difficulty.Easy, Difficulty.Easy,
-			"Sulfurous Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.Firebrick, tags: ["Infernal", "Volcanic"]);
+			"sulfurous breathable atmosphere", RoomOutdoorsType.Outdoors, Color.Firebrick, tags: ["Infernal", "Volcanic"]);
 		AddTerrain("Infernal Fortress", "indoors", 0.75, 5.0, Difficulty.Easy, Difficulty.Easy,
-			"Smoke-Tainted Breathable Atmosphere", RoomOutdoorsType.Indoors, Color.DarkRed, "NF", tags: ["Infernal"]);
+			"smoke-tainted breathable atmosphere", RoomOutdoorsType.Indoors, Color.DarkRed, "NF", tags: ["Infernal"]);
 		AddTerrain("Dreamscape", "outdoors", 1.5, 8.0, Difficulty.Easy, Difficulty.Easy,
-			"Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.HotPink, tags: ["Dream"]);
+			"breathable atmosphere", RoomOutdoorsType.Outdoors, Color.HotPink, tags: ["Dream"]);
 
 		#endregion
 
         // Raw movement_loss Sewer:Cavern = 8:4 and Ruins:Cavern = 4:4.
         // Native Cavern stamina is 20. Rates stay 3; source additions are not speed factors.
         AddTerrain("Sewer", "cave", 3.0, 40.0, Difficulty.Normal, Difficulty.Automatic,
-            "Stale Breathable Atmosphere", RoomOutdoorsType.IndoorsNoLight, Color.DarkOliveGreen,
+            "stale breathable atmosphere", RoomOutdoorsType.IndoorsNoLight, Color.DarkOliveGreen,
             tags: ["Terrestrial"]);
         AddTerrain("Ruins", "outdoors", 3.0, 20.0, Difficulty.Normal, Difficulty.Automatic,
-            "Breathable Atmosphere", RoomOutdoorsType.Outdoors, Color.SlateGray,
+            "breathable atmosphere", RoomOutdoorsType.Outdoors, Color.SlateGray,
             tags: ["Terrestrial"]);
 
 

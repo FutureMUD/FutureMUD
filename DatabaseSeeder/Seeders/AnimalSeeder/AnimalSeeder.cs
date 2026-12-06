@@ -71,6 +71,9 @@ public partial class AnimalSeeder : IFoundationSeeder
 
     private Gas _breathableAir = null!;
     private FuturemudDatabaseContext _context = null!;
+    private Liquid _water = null!;
+    private Tag _bodyFluidTag = null!;
+    private Tag _driedBodyFluidTag = null!;
 
     private CorpseModel _defaultCorpseModel = null!;
     private HealthStrategy _healthStrategy = null!;
@@ -952,13 +955,19 @@ public partial class AnimalSeeder : IFoundationSeeder
         _freshWaters.Add(_context.Liquids.First(x => x.Name == "spring water"));
         _freshWaters.Add(_context.Liquids.First(x => x.Name == "tap water"));
         _freshWaters.Add(_context.Liquids.First(x => x.Name == "rain water"));
-        _freshWaters.Add(_context.Liquids.First(x => x.Name == "water"));
-			var bloodLiquid = _context.Liquids.FirstOrDefault(x => x.Name == "blood");
+        _water = _context.Liquids.First(x => x.Name == "water");
+        _freshWaters.Add(_water);
+        var materialTags = CoreTagCatalogue.Ensure(_context).Family("existing_core_material");
+        _bodyFluidTag = materialTags["Body Fluid"];
+        _driedBodyFluidTag = materialTags["Dried Body Fluid"];
+			var bloodLiquid = _context.Liquids.FirstOrDefault(x => x.Name.ToLower() == "blood");
+			if (bloodLiquid is not null) bloodLiquid.Name = "blood";
 			if (bloodLiquid is null)
 			{
 				Material driedBlood = new()
             {
-                Name = "dried Blood",
+                Name = "dried blood",
+                MaterialsTags = [new() { Tag = _driedBodyFluidTag }],
                 MaterialDescription = "dried blood",
                 Density = 1520,
                 Organic = true,
@@ -976,7 +985,7 @@ public partial class AnimalSeeder : IFoundationSeeder
                 ShearYield = 1000,
                 ShearStrainAtYield = 2,
                 YoungsModulus = 0.1,
-                SolventId = 1,
+                SolventId = _water.Id,
                 SolventVolumeRatio = 4,
                 ResidueDesc = "It is covered in {0}dried blood",
                 ResidueColour = "red",
@@ -985,7 +994,8 @@ public partial class AnimalSeeder : IFoundationSeeder
             _context.Materials.Add(driedBlood);
             Liquid blood = new()
             {
-                Name = "Blood",
+                Name = "blood",
+                LiquidsTags = [new() { Tag = _bodyFluidTag }],
                 Description = "blood",
                 LongDescription = "a virtually opaque dark red fluid",
                 TasteText = "It has a sharply metallic, umami taste",
@@ -998,12 +1008,12 @@ public partial class AnimalSeeder : IFoundationSeeder
                 WaterLitresPerLitre = 0.8,
                 DrinkSatiatedHoursPerLitre = 6,
                 FoodSatiatedHoursPerLitre = 4,
-                Viscosity = 1,
-                Density = 1,
+                Viscosity = 3.5,
+                Density = 1060,
                 Organic = true,
-                ThermalConductivity = 0.609,
-                ElectricalConductivity = 0.005,
-                SpecificHeatCapacity = 4181,
+                ThermalConductivity = 0.52,
+                ElectricalConductivity = 0.7,
+                SpecificHeatCapacity = 3600,
                 FreezingPoint = -20,
                 BoilingPoint = 100,
                 DisplayColour = "bold red",
@@ -1013,7 +1023,7 @@ public partial class AnimalSeeder : IFoundationSeeder
                 DampShortDescription = "(blood damp)",
                 WetShortDescription = "(bloody)",
                 DrenchedShortDescription = "(blood drenched)",
-                SolventId = 1,
+                SolventId = _water.Id,
                 SolventVolumeRatio = 5,
                 InjectionConsequence = (int)LiquidInjectionConsequence.BloodReplacement,
                 ResidueVolumePercentage = 0.05,
@@ -1024,12 +1034,14 @@ public partial class AnimalSeeder : IFoundationSeeder
 			}
 			_bloodLiquid = bloodLiquid;
 
-			var sweatLiquid = _context.Liquids.FirstOrDefault(x => x.Name == "sweat");
+			var sweatLiquid = _context.Liquids.FirstOrDefault(x => x.Name.ToLower() == "sweat");
+			if (sweatLiquid is not null) sweatLiquid.Name = "sweat";
 			if (sweatLiquid is null)
 			{
 				Material driedSweat = new()
             {
-                Name = "dried Sweat",
+                Name = "dried sweat",
+                MaterialsTags = [new() { Tag = _driedBodyFluidTag }],
                 MaterialDescription = "dried sweat",
                 Density = 1520,
                 Organic = true,
@@ -1047,7 +1059,7 @@ public partial class AnimalSeeder : IFoundationSeeder
                 ShearYield = 1000,
                 ShearStrainAtYield = 2,
                 YoungsModulus = 0.1,
-                SolventId = 1,
+                SolventId = _water.Id,
                 SolventVolumeRatio = 3,
                 ResidueDesc = "It is covered in {0}dried sweat",
                 ResidueColour = "yellow",
@@ -1056,7 +1068,8 @@ public partial class AnimalSeeder : IFoundationSeeder
             _context.Materials.Add(driedSweat);
             Liquid sweat = new()
             {
-                Name = "Sweat",
+                Name = "sweat",
+                LiquidsTags = [new() { Tag = _bodyFluidTag }],
                 Description = "sweat",
                 LongDescription = "a relatively clear, translucent fluid that smells strongly of body odor",
                 TasteText = "It tastes like a pungent, salty lick of someone's underarms",
@@ -1069,12 +1082,12 @@ public partial class AnimalSeeder : IFoundationSeeder
                 WaterLitresPerLitre = 0.95,
                 DrinkSatiatedHoursPerLitre = 5,
                 FoodSatiatedHoursPerLitre = 0,
-                Viscosity = 1,
-                Density = 1,
+                Viscosity = 1.05,
+                Density = 1005,
                 Organic = true,
-                ThermalConductivity = 0.609,
-                ElectricalConductivity = 0.005,
-                SpecificHeatCapacity = 4181,
+                ThermalConductivity = 0.6,
+                ElectricalConductivity = 0.6,
+                SpecificHeatCapacity = 4100,
                 FreezingPoint = -20,
                 BoilingPoint = 100,
                 DisplayColour = "yellow",
@@ -1084,7 +1097,7 @@ public partial class AnimalSeeder : IFoundationSeeder
                 DampShortDescription = "(sweat-damp)",
                 WetShortDescription = "(sweaty)",
                 DrenchedShortDescription = "(sweat-drenched)",
-                SolventId = 1,
+                SolventId = _water.Id,
                 SolventVolumeRatio = 5,
                 InjectionConsequence = (int)LiquidInjectionConsequence.Harmful,
                 ResidueVolumePercentage = 0.05,

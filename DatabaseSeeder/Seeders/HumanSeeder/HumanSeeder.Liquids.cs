@@ -18,7 +18,7 @@ public partial class HumanSeeder
 
 		Material driedBlood = new()
 		{
-			Name = "Dried Human Blood",
+			Name = "dried human blood",
 			MaterialDescription = "dried blood",
 			Density = 1520,
 			Organic = true,
@@ -45,7 +45,7 @@ public partial class HumanSeeder
 		context.Materials.Add(driedBlood);
 		Liquid blood = new()
 		{
-			Name = "Human Blood",
+			Name = "human blood",
 			Description = "blood",
 			LongDescription = "a virtually opaque dark red fluid",
 			TasteText = "It has a sharply metallic, umami taste",
@@ -58,12 +58,12 @@ public partial class HumanSeeder
 			WaterLitresPerLitre = 0.8,
 			DrinkSatiatedHoursPerLitre = 6,
 			FoodSatiatedHoursPerLitre = 4,
-			Viscosity = 1,
-			Density = 1,
+			Viscosity = 3.5,
+			Density = 1060,
 			Organic = true,
-			ThermalConductivity = 0.609,
-			ElectricalConductivity = 0.005,
-			SpecificHeatCapacity = 4181,
+			ThermalConductivity = 0.52,
+			ElectricalConductivity = 0.7,
+			SpecificHeatCapacity = 3600,
 			FreezingPoint = -20,
 			BoilingPoint = 100,
 			DisplayColour = "bold red",
@@ -79,13 +79,13 @@ public partial class HumanSeeder
 			ResidueVolumePercentage = 0.05,
 			DriedResidue = driedBlood,
 			CountAsQuality = (int)ItemQuality.Legendary,
-			CountAs = context.Liquids.First(x => x.Name == "Blood")
+			CountAs = context.Liquids.First(x => x.Name == "blood")
 		};
 		context.Liquids.Add(blood);
 
 		Material driedSweat = new()
 		{
-			Name = "Dried Human Sweat",
+			Name = "dried human sweat",
 			MaterialDescription = "dried sweat",
 			Density = 1520,
 			Organic = true,
@@ -112,7 +112,7 @@ public partial class HumanSeeder
 		context.Materials.Add(driedSweat);
 		Liquid sweat = new()
 		{
-			Name = "Human Sweat",
+			Name = "human sweat",
 			Description = "sweat",
 			LongDescription = "a relatively clear, translucent fluid that smells strongly of body odor",
 			TasteText = "It tastes like a pungent, salty lick of someone's underarms",
@@ -125,12 +125,12 @@ public partial class HumanSeeder
 			WaterLitresPerLitre = 0.95,
 			DrinkSatiatedHoursPerLitre = 5,
 			FoodSatiatedHoursPerLitre = 0,
-			Viscosity = 1,
-			Density = 1,
+			Viscosity = 1.05,
+			Density = 1005,
 			Organic = true,
-			ThermalConductivity = 0.609,
-			ElectricalConductivity = 0.005,
-			SpecificHeatCapacity = 4181,
+			ThermalConductivity = 0.6,
+			ElectricalConductivity = 0.6,
+			SpecificHeatCapacity = 4100,
 			FreezingPoint = -20,
 			BoilingPoint = 100,
 			DisplayColour = "yellow",
@@ -146,9 +146,15 @@ public partial class HumanSeeder
 			ResidueVolumePercentage = 0.05,
 			DriedResidue = driedSweat,
 			CountAsQuality = (int)ItemQuality.Legendary,
-			CountAs = context.Liquids.First(x => x.Name == "Sweat")
+			CountAs = context.Liquids.First(x => x.Name == "sweat")
 		};
 		context.Liquids.Add(sweat);
+
+		var tags = CoreTagCatalogue.Ensure(context).Family("existing_core_material");
+		context.LiquidsTags.Add(new LiquidsTags { Liquid = blood, Tag = tags["Body Fluid"] });
+		context.LiquidsTags.Add(new LiquidsTags { Liquid = sweat, Tag = tags["Body Fluid"] });
+		context.MaterialsTags.Add(new MaterialsTags { Material = driedBlood, Tag = tags["Dried Body Fluid"] });
+		context.MaterialsTags.Add(new MaterialsTags { Material = driedSweat, Tag = tags["Dried Body Fluid"] });
 		return (blood, sweat);
 	}
 }

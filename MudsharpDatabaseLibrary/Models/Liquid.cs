@@ -30,9 +30,9 @@ namespace MudSharp.Models
         public double TasteIntensity { get; set; }
         public double SmellIntensity { get; set; }
         public double AlcoholLitresPerLitre { get; set; }
-        public double WaterLitresPerLitre { get; set; }
+        public double WaterLitresPerLitre { get; set; } = 1;
         public double FoodSatiatedHoursPerLitre { get; set; }
-        public double DrinkSatiatedHoursPerLitre { get; set; }
+        public double DrinkSatiatedHoursPerLitre { get; set; } = 12;
         public double Viscosity { get; set; }
         public double Density { get; set; }
         public bool Organic { get; set; }
@@ -58,7 +58,7 @@ namespace MudSharp.Models
         public long? DrugId { get; set; }
         public double DrugGramsPerUnitVolume { get; set; }
         public int InjectionConsequence { get; set; }
-        public double ResidueVolumePercentage { get; set; }
+        public double ResidueVolumePercentage { get; set; } = 0.05;
         public double RelativeEnthalpy { get; set; }
         public long? GasFormId { get; set; }
         public bool LeaveResidueInRooms { get; set; }

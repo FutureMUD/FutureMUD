@@ -1282,12 +1282,18 @@ public partial class UsefulSeeder
                 new XElement("CalibrationInspectionDifficulty", (int)inspectionDifficulty));
         }
 
-        Material EnsureMaterial(string name, MaterialBehaviourType behaviourType)
+        Material EnsureMaterial(string name, MaterialBehaviourType behaviourType, double density, double absorbency)
         {
             Material? material = context.Materials.Local.FirstOrDefault(x => x.Name.EqualTo(name)) ??
-                                 context.Materials.FirstOrDefault(x => x.Name == name);
+                                 context.Materials.FirstOrDefault(x => x.Name.ToLower() == name);
             if (material is not null)
             {
+                material.Name = name;
+                if (material.Density == 0)
+                {
+                    material.Density = density;
+                    material.Absorbency = absorbency;
+                }
                 return material;
             }
 
@@ -1297,6 +1303,9 @@ public partial class UsefulSeeder
                     context.Materials.Any() ? context.Materials.Max(x => x.Id) : 0L,
                     context.Materials.Local.Any() ? context.Materials.Local.Max(x => x.Id) : 0L) + 1,
                 Name = name,
+                Organic = true,
+                Density = density,
+                Absorbency = absorbency,
                 MaterialDescription = name.ToLowerInvariant(),
                 BehaviourType = (int)behaviourType,
                 ResidueSdesc = string.Empty,
@@ -1757,9 +1766,17 @@ public partial class UsefulSeeder
             "A closable chest container for archive bundles, ledgers, tablets and sealed records.",
             ContainerDefinition(160000, SizeCategory.Large, true, false, "in"));
 
-        Material paperMaterial = EnsureMaterial("Paper", MaterialBehaviourType.Plant);
-        Material parchmentMaterial = EnsureMaterial("Parchment", MaterialBehaviourType.Skin);
-        Material palmLeafMaterial = EnsureMaterial("Palm Leaf", MaterialBehaviourType.Plant);
+        Material paperMaterial = EnsureMaterial("paper", MaterialBehaviourType.Fabric, 850, 0.75);
+        Material parchmentMaterial = EnsureMaterial("parchment", MaterialBehaviourType.Fabric, 950, 0.20);
+        Material palmLeafMaterial = EnsureMaterial("palm leaf", MaterialBehaviourType.Plant, 650, 0.35);
+        foreach (var path in new[] { "Materials / Natural Materials / Vegetation / Leaf", "Materials / Writing Product" })
+        {
+            var tag = CoreTagCatalogue.Require(context, path);
+            if (!context.MaterialsTags.Any(x => x.MaterialId == palmLeafMaterial.Id && x.TagId == tag.Id))
+            {
+                palmLeafMaterial.MaterialsTags.Add(new MaterialsTags { Material = palmLeafMaterial, Tag = tag });
+            }
+        }
         GameItemComponentProto holdable = EnsureComponent("Holdable", "Holdable",
             "Allows an item to be picked up and manipulated.",
             new XElement("Definition"));

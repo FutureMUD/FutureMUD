@@ -118,8 +118,13 @@ public partial class CoreDataSeeder
 			double shearStrength, double impactStrength, double absorbency, double thermalConductivity,
 			double electricalConductivity, double specificHeatCapacity, params string[] materialTags)
 		{
-			if (materials.ContainsKey(name))
+			if (materials.TryGetValue(name, out var existing))
 			{
+				foreach (var tag in materialTags)
+				{
+					EnsureTag(existing, tag);
+				}
+
 				return;
 			}
 
@@ -149,6 +154,25 @@ public partial class CoreDataSeeder
 			}
 		}
 
+		foreach (var originalName in new[] { "ABS plastic", "PTFE", "Epsom salts", "Peruvian balsam", "dried Sweat" })
+		{
+			if (!materials.TryGetValue(originalName, out var stock) || stock.Name != originalName)
+			{
+				continue;
+			}
+
+			stock.Name = originalName.ToLowerInvariant();
+			if (stock.MaterialDescription == originalName)
+			{
+				stock.MaterialDescription = stock.Name;
+			}
+		}
+
+		foreach (var name in new[] { "dried blood", "dried sweat", "dried vomit" })
+		{
+			EnsureTag(materials[name], "Dried Body Fluid");
+		}
+
 		RenameMaterial("coach", "coachwood", "coach");
 		RenameMaterial("aubergene", "aubergine", "aubergene", "eggplant", "brinjal");
 
@@ -168,6 +192,8 @@ public partial class CoreDataSeeder
 		EnsureTag(materials["roman cement"], "Manufactured Materials");
 		EnsureTag(materials["slaked lime"], "Manufactured Materials");
 
+		RemoveTag(materials["native gold"], "Native Nickel Ore");
+		RemoveTag(materials["native nickel"], "Native Gold Ore");
 		RemoveTag(materials["soap"], "Natural Materials");
 		RemoveTag(materials["soap"], "Animal Product");
 		RemoveTag(materials["paraffin wax"], "Natural Materials");
@@ -184,12 +210,12 @@ public partial class CoreDataSeeder
 			"ostrich", "mutton", "kangaroo", "alligator"
 		})
 		{
-			AddMaterial(name, MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, "Meat");
+			AddMaterial(name, MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, "Meat");
 		}
 
 		foreach (var name in new[]
 		{
-			"cherry", "fig", "date", "coconut", "guava", "grapefruit", "mandarin", "tangerine", "persimmon",
+			"cherry fruit", "fig", "date", "coconut", "guava", "grapefruit", "mandarin", "tangerine", "persimmon",
 			"quince", "cranberry", "raspberry", "blackberry", "strawberry", "blueberry", "watermelon",
 			"cantaloupe", "honeydew", "lychee", "papaya", "kiwi fruit", "passionfruit", "currant", "dragonfruit"
 		})
@@ -232,16 +258,22 @@ public partial class CoreDataSeeder
 			"Herb", "Textile Dye");
 		AddMaterial("indigo dye cake", MaterialBehaviourType.Powder, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500,
 			"Textile Dye");
-		foreach (var name in new[] { "taffeta", "ribbon", "calico", "chintz" })
-		{
-			AddMaterial(name, MaterialBehaviourType.Fabric, 0.45, true, 10000, 25000, 1.0, 0.14, 0.0001, 500,
-				"Natural Fiber Fabric", "Primary Production Commodity");
-		}
-		foreach (var name in new[] { "ramie cloth", "barkcloth", "camelid wool", "raffia cloth" })
-		{
-			AddMaterial(name, MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 2.0, 0.14, 0.0001, 500,
-				"Natural Fiber Fabric", "Primary Production Commodity");
-		}
+		AddMaterial("taffeta", MaterialBehaviourType.Fabric, 0.45, true, 10000, 25000, 0.45, 0.06, 1e-10, 1350,
+			"Natural Fiber Fabric", "Primary Production Commodity");
+		AddMaterial("ribbon", MaterialBehaviourType.Fabric, 0.45, true, 10000, 25000, 0.5, 0.06, 1e-10, 1350,
+			"Natural Fiber Fabric", "Primary Production Commodity");
+		AddMaterial("calico", MaterialBehaviourType.Fabric, 0.45, true, 10000, 25000, 1.25, 0.06, 1e-10, 1350,
+			"Natural Fiber Fabric", "Primary Production Commodity");
+		AddMaterial("chintz", MaterialBehaviourType.Fabric, 0.45, true, 10000, 25000, 0.7, 0.06, 1e-10, 1350,
+			"Natural Fiber Fabric", "Primary Production Commodity");
+		AddMaterial("ramie cloth", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 1.15, 0.06, 1e-10, 1350,
+			"Natural Fiber Fabric", "Primary Production Commodity");
+		AddMaterial("barkcloth", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 1.5, 0.06, 1e-10, 1350,
+			"Natural Fiber Fabric", "Primary Production Commodity");
+		AddMaterial("camelid wool", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 1.25, 0.06, 1e-10, 1350,
+			"Animal Fiber Fabric", "Primary Production Commodity");
+		AddMaterial("raffia cloth", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 0.85, 0.06, 1e-10, 1350,
+			"Natural Fiber Fabric", "Primary Production Commodity");
 
 		AddMaterial("gourd shell", MaterialBehaviourType.Shell, 0.2, true, 12000, 18000, 0.15, 0.08, 0.0001, 1800,
 			"Natural Materials", "Primary Production Commodity");
@@ -253,22 +285,22 @@ public partial class CoreDataSeeder
 		EnsureAlias(materials["pith"], "shola pith", "sola pith", "sholapith");
 		AddMaterial("papier-mache", MaterialBehaviourType.Fabric, 0.45, true, 6000, 16000, 0.8, 0.12, 0.0001, 1300,
 			"Paper Product", "Manufactured Materials", "Primary Production Commodity");
-		AddMaterial("birch bark", MaterialBehaviourType.Fabric, 0.55, true, 9000, 18000, 0.7, 0.12, 0.0001, 1400,
+		AddMaterial("birch bark", MaterialBehaviourType.Fabric, 0.55, true, 9000, 18000, 0.08, 0.12, 0.0001, 1400,
+			"Wood", "Primary Production Commodity");
+		AddMaterial("hemp cloth", MaterialBehaviourType.Fabric, 1.45, true, 14000, 30000, 1.2, 0.06, 1e-10, 1350,
 			"Natural Fiber Fabric", "Primary Production Commodity");
-		AddMaterial("hemp cloth", MaterialBehaviourType.Fabric, 1.45, true, 14000, 30000, 1.8, 0.14, 0.0001, 500,
-			"Natural Fiber Fabric", "Primary Production Commodity");
-		AddMaterial("brocade", MaterialBehaviourType.Fabric, 1.7, true, 12000, 28000, 1.6, 0.14, 0.0001, 500,
+		AddMaterial("brocade", MaterialBehaviourType.Fabric, 1.7, true, 12000, 28000, 0.65, 0.06, 1e-10, 1350,
 			"Natural Fiber Fabric", "Manufactured Materials", "Primary Production Commodity");
-		AddMaterial("damask", MaterialBehaviourType.Fabric, 1.4, true, 11000, 26000, 1.5, 0.14, 0.0001, 500,
+		AddMaterial("damask", MaterialBehaviourType.Fabric, 1.4, true, 11000, 26000, 0.75, 0.06, 1e-10, 1350,
 			"Natural Fiber Fabric", "Manufactured Materials", "Primary Production Commodity");
-		AddMaterial("silk gauze", MaterialBehaviourType.Fabric, 0.35, true, 6500, 14000, 0.9, 0.10, 0.0001, 500,
-			"Natural Fiber Fabric", "Manufactured Materials", "Primary Production Commodity");
-		AddMaterial("featherwork", MaterialBehaviourType.Feather, 0.3, true, 5000, 10000, 0.5, 0.08, 0.0001, 1300,
+		AddMaterial("silk gauze", MaterialBehaviourType.Fabric, 0.35, true, 6500, 14000, 0.65, 0.06, 1e-10, 1350,
+			"Animal Fiber Fabric", "Manufactured Materials", "Primary Production Commodity");
+		AddMaterial("featherwork", MaterialBehaviourType.Feather, 0.3, true, 5000, 10000, 0.30, 0.08, 0.0001, 1300,
 			"Animal Product", "Manufactured Materials", "Primary Production Commodity");
-		AddMaterial("beadwork", MaterialBehaviourType.Fabric, 1.8, true, 9000, 22000, 0.6, 0.18, 0.0001, 500,
+		AddMaterial("beadwork", MaterialBehaviourType.Fabric, 1.8, true, 9000, 22000, 0.2, 0.06, 1e-10, 1350,
 			"Manufactured Materials", "Primary Production Commodity");
 
-		AddMaterial("logwood", MaterialBehaviourType.Wood, 0.75, true, 40000, 10000, 0.05, 0.14, 0.0001, 420,
+		AddMaterial("logwood", MaterialBehaviourType.Wood, 0.75, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500,
 			"Hardwood", "Textile Dye", "Primary Production Commodity");
 		AddMaterial("cochineal", MaterialBehaviourType.Powder, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500,
 			"Animal Product", "Textile Dye", "Primary Production Commodity");
@@ -286,7 +318,7 @@ public partial class CoreDataSeeder
 			"Herb", "Primary Production Commodity");
 		AddMaterial("snuff", MaterialBehaviourType.Powder, 0.7, true, 1000, 1000, 0.0, 0.14, 0.0001, 500,
 			"Herb", "Primary Production Commodity");
-		AddMaterial("roasted coffee", MaterialBehaviourType.Food, 0.6, true, 1000, 1000, 0.0, 0.14, 0.0001, 500,
+		AddMaterial("roasted coffee", MaterialBehaviourType.Food, 0.6, true, 1000, 1000, 0.3, 0.14, 0.0001, 500,
 			"Food", "Primary Production Commodity");
 		AddMaterial("cacao bean", MaterialBehaviourType.Food, 0.6, true, 1000, 1000, 0.0, 0.14, 0.0001, 500,
 			"Food Crop", "Primary Production Commodity");
@@ -294,9 +326,9 @@ public partial class CoreDataSeeder
 			"Food", "Primary Production Commodity");
 		AddMaterial("chocolate block", MaterialBehaviourType.Food, 1.3, true, 1000, 1000, 0.0, 0.14, 0.0001, 500,
 			"Food", "Primary Production Commodity");
-		AddMaterial("tea brick", MaterialBehaviourType.Food, 0.7, true, 1000, 1000, 0.0, 0.14, 0.0001, 500,
+		AddMaterial("tea brick", MaterialBehaviourType.Food, 0.7, true, 1000, 1000, 0.8, 0.14, 0.0001, 500,
 			"Food", "Primary Production Commodity");
-		AddMaterial("cotton fibre", MaterialBehaviourType.Plant, 0.15, true, 1000, 1000, 1.0, 0.08, 0.0001, 500,
+		AddMaterial("cotton fibre", MaterialBehaviourType.Plant, 0.15, true, 1000, 1000, 3.0, 0.08, 0.0001, 500,
 			"Fiber Crop", "Primary Production Commodity");
 		AddMaterial("ochre pigment", MaterialBehaviourType.Powder, 2.8, false, 1000, 1000, 0.0, 0.14, 0.0001, 500,
 			"Textile Dye", "Stone");
@@ -319,19 +351,19 @@ public partial class CoreDataSeeder
 		AddMaterial("benzoin resin", MaterialBehaviourType.Paste, 1.1, true, 1000, 1000, 0.1, 0.14, 0.0001, 500, "Herb");
 		AddMaterial("camphor", MaterialBehaviourType.Powder, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, "Herb");
 		AddMaterial("cinchona bark", MaterialBehaviourType.Plant, 0.8, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, "Herb");
-		AddMaterial("guaiacum wood", MaterialBehaviourType.Wood, 1.1, true, 40000, 10000, 0.05, 0.14, 0.0001, 500, "Hardwood");
+		AddMaterial("guaiacum wood", MaterialBehaviourType.Wood, 1.1, true, 40000, 10000, 0.05, 0.14, 1e-10, 1500, "Hardwood");
 		AddMaterial("ipecacuanha root", MaterialBehaviourType.Plant, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, "Herb");
 		AddMaterial("opium gum", MaterialBehaviourType.Paste, 1.1, true, 1000, 1000, 0.1, 0.14, 0.0001, 500, "Herb");
-		AddMaterial("Peruvian balsam", MaterialBehaviourType.Paste, 1.1, true, 1000, 1000, 0.1, 0.14, 0.0001, 500, "Herb");
+		AddMaterial("peruvian balsam", MaterialBehaviourType.Paste, 1.1, true, 1000, 1000, 0.1, 0.14, 0.0001, 500, "Herb");
 		AddMaterial("rhubarb root", MaterialBehaviourType.Plant, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, "Herb");
 		AddMaterial("senna leaf", MaterialBehaviourType.Plant, 0.6, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, "Herb");
 		AddMaterial("sarsaparilla root", MaterialBehaviourType.Plant, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, "Herb");
 		AddMaterial("sassafras bark", MaterialBehaviourType.Plant, 0.8, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, "Herb");
 		AddMaterial("turpentine resin", MaterialBehaviourType.Paste, 0.9, true, 1000, 1000, 0.1, 0.14, 0.0001, 500, "Herb");
-		AddMaterial("Epsom salts", MaterialBehaviourType.Powder, 1.7, false, 1000, 1000, 0.0, 0.14, 0.0001, 500, "Stone");
+		AddMaterial("epsom salts", MaterialBehaviourType.Powder, 1.7, false, 1000, 1000, 0.0, 0.14, 0.0001, 500, "Stone");
 		AddMaterial("calomel", MaterialBehaviourType.Powder, 6.3, false, 1000, 1000, 0.0, 0.14, 0.0001, 500, "Stone");
 		AddMaterial("tartar emetic", MaterialBehaviourType.Powder, 2.0, false, 1000, 1000, 0.0, 0.14, 0.0001, 500, "Stone");
-		AddMaterial("bezoar", MaterialBehaviourType.Stone, 2.0, true, 60000000, 200000, 0.0, 0.14, 0.0001, 500, "Animal Product");
+		AddMaterial("bezoar", MaterialBehaviourType.Stone, 2.0, true, 60000, 200000, 0.0, 2.5, 0.0001, 800, "Animal Product");
 		AddMaterial("ergot", MaterialBehaviourType.Plant, 0.7, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, "Herb");
 		AddMaterial("green vitriol", MaterialBehaviourType.Powder, 1.9, false, 1000, 1000, 0.0, 0.14, 0.0001, 500, "Stone");
 		EnsureTag(materials["alum"], "Textile Mordant");
@@ -410,45 +442,45 @@ public partial class CoreDataSeeder
 		EnsureAlias(materials["egyptian blue frit"], "egyptian blue", "blue frit");
 		EnsureAlias(materials["bone black pigment"], "bone black");
 
-		AddMaterial("bog iron ore", MaterialBehaviourType.Ore, 3.4, false, 10000, 200000, 0.05, 0.14, 0.0001,
-			500, "Iron Ore");
-		AddMaterial("magnetite sand", MaterialBehaviourType.Ore, 4.2, false, 10000, 200000, 0.0, 0.14, 0.0001,
-			500, "Iron Ore");
-		AddMaterial("placer gold concentrate", MaterialBehaviourType.Ore, 3.8, false, 10000, 200000, 0.0, 0.14,
-			0.0001, 500, "Gold Ore");
-		AddMaterial("rock salt", MaterialBehaviourType.Stone, 2.1, false, 10000, 200000, 0.0, 0.14, 0.0001,
-			500, "Economically Useful Stone");
-		AddMaterial("volcanic ash", MaterialBehaviourType.Powder, 0.9, false, 1000, 1000, 0.0, 0.14, 0.0001,
+		AddMaterial("bog iron ore", MaterialBehaviourType.Ore, 3.4, false, 10000, 200000, 0.05, 3.0, 0.0001,
+			700, "Iron Ore");
+		AddMaterial("magnetite sand", MaterialBehaviourType.Ore, 4.2, false, 10000, 200000, 0.0, 3.0, 0.0001,
+			700, "Iron Ore");
+		AddMaterial("placer gold concentrate", MaterialBehaviourType.Ore, 3.8, false, 10000, 200000, 0.0, 3.0,
+			0.0001, 700, "Gold Ore");
+		AddMaterial("rock salt", MaterialBehaviourType.Stone, 2.1, false, 10000, 200000, 0.0, 2.5, 0.0001,
+			800, "Economically Useful Stone");
+		AddMaterial("volcanic ash", MaterialBehaviourType.Powder, 0.9, false, 1000, 1000, 0.25, 0.14, 0.0001,
 			500, "Natural Materials");
 		AddMaterial("shell lime", MaterialBehaviourType.Powder, 0.975, false, 1000, 1000, 0.0, 0.14, 0.0001,
 			500, "Manufactured Materials");
-		AddMaterial("coral", MaterialBehaviourType.Shell, 1.2, true, 20000, 50000, 2.0, 0.14, 0.0001, 500,
+		AddMaterial("coral", MaterialBehaviourType.Shell, 1.6, true, 20000, 50000, 0.12, 0.14, 0.0001, 500,
 			"Natural Materials");
 		AddMaterial("coral lime", MaterialBehaviourType.Powder, 0.975, false, 1000, 1000, 0.0, 0.14, 0.0001,
 			500, "Manufactured Materials");
-		AddMaterial("rock crystal", MaterialBehaviourType.Stone, 2.65, false, 60000000, 200000, 0.0, 0.14,
-			0.0001, 500, "Gemstone");
-		AddMaterial("faience", MaterialBehaviourType.Ceramic, 1.9, false, 40000, 100000, 0.0, 0.002, 0.0001,
-			500, "Faience");
+		AddMaterial("rock crystal", MaterialBehaviourType.Stone, 2.65, false, 60000, 200000, 0.0, 2.5,
+			0.0001, 800, "Gemstone");
+		AddMaterial("faience", MaterialBehaviourType.Ceramic, 1.9, false, 40000, 100000, 0.04, 1.1, 1e-10,
+			840, "Faience");
 		AddMaterial("enamel", MaterialBehaviourType.Ceramic, 2.5, false, 33000, 90000, 0.0, 1.0, 0.0001, 840,
 			"Enamel", "Glass");
 		AddMaterial("niello", MaterialBehaviourType.Metal, 6.0, false, 10500, 0, 0.0, 17.9, 14500000, 500,
 			"Inlay Material", "Medieval Age");
-		AddMaterial("silver-gilt", MaterialBehaviourType.Metal, 12.0, false, 85000, 0, 0.0, 17.9, 14500000,
-			500, "Gilded Metal", "Precious Metal", "Medieval Age");
-		AddMaterial("gilded bronze", MaterialBehaviourType.Metal, 9.0, false, 314000, 0, 0.0, 17.9, 14500000,
-			500, "Gilded Metal", "Bronze Age");
-		AddMaterial("gilded copper", MaterialBehaviourType.Metal, 9.2, false, 68000, 0, 0.0, 17.9, 14500000,
-			500, "Gilded Metal", "Bronze Age");
-		AddMaterial("mother-of-pearl", MaterialBehaviourType.Shell, 1.2, true, 20000, 50000, 2.0, 0.14, 0.0001,
+		AddMaterial("silver-gilt", MaterialBehaviourType.Metal, 10.5, false, 85000, 0, 0.0, 360, 48000000,
+			240, "Gilded Metal", "Precious Metal", "Medieval Age");
+		AddMaterial("gilded bronze", MaterialBehaviourType.Metal, 8.8, false, 314000, 0, 0.0, 54, 8500000,
+			380, "Gilded Metal", "Bronze Age");
+		AddMaterial("gilded copper", MaterialBehaviourType.Metal, 8.97, false, 68000, 0, 0.0, 390, 57000000,
+			386, "Gilded Metal", "Bronze Age");
+		AddMaterial("mother-of-pearl", MaterialBehaviourType.Shell, 2.7, true, 20000, 50000, 0.003, 0.14, 0.0001,
 			500, "Shell", "Gemstone");
-		AddMaterial("nacre", MaterialBehaviourType.Shell, 1.2, true, 20000, 50000, 2.0, 0.14, 0.0001, 500,
+		AddMaterial("nacre", MaterialBehaviourType.Shell, 2.7, true, 20000, 50000, 0.003, 0.14, 0.0001, 500,
 			"Shell", "Gemstone");
-		AddMaterial("cowrie shell", MaterialBehaviourType.Shell, 1.2, true, 20000, 50000, 2.0, 0.14, 0.0001,
+		AddMaterial("cowrie shell", MaterialBehaviourType.Shell, 2.7, true, 20000, 50000, 0.003, 0.14, 0.0001,
 			500, "Shell");
-		AddMaterial("conch shell", MaterialBehaviourType.Shell, 1.2, true, 20000, 50000, 2.0, 0.14, 0.0001,
+		AddMaterial("conch shell", MaterialBehaviourType.Shell, 2.7, true, 20000, 50000, 0.008, 0.14, 0.0001,
 			500, "Shell");
-		AddMaterial("tortoiseshell", MaterialBehaviourType.Shell, 1.2, true, 20000, 50000, 2.0, 0.14, 0.0001,
+		AddMaterial("tortoiseshell", MaterialBehaviourType.Shell, 1.3, true, 20000, 50000, 0.02, 0.14, 0.0001,
 			500, "Tortoiseshell", "Animal Product");
 		foreach (var name in new[]
 		         {
@@ -462,7 +494,7 @@ public partial class CoreDataSeeder
 
 		foreach (var name in new[] { "dried flower", "dried petal" })
 		{
-			AddMaterial(name, MaterialBehaviourType.Plant, 0.2, true, 1000, 1000, 0.1, 0.08, 0.0001, 500,
+			AddMaterial(name, MaterialBehaviourType.Plant, 0.2, true, 1000, 1000, 0.65, 0.08, 0.0001, 500,
 				"Dried Flower");
 		}
 
@@ -474,8 +506,8 @@ public partial class CoreDataSeeder
 
 		AddMaterial("rush", MaterialBehaviourType.Plant, 0.3, true, 5000, 5000, 0.1, 0.08, 0.0001, 500,
 			"Rush");
-		AddMaterial("greenstone", MaterialBehaviourType.Stone, 3.0, false, 60000000, 200000, 0.0, 0.14,
-			0.0001, 500, "Gemstone");
+		AddMaterial("greenstone", MaterialBehaviourType.Stone, 3.0, false, 60000, 200000, 0.0, 2.5,
+			0.0001, 800, "Gemstone");
 		AddMaterial("copperas", MaterialBehaviourType.Powder, 1.9, false, 1000, 1000, 0.0, 0.14, 0.0001, 500,
 			"Economically Useful Stone");
 		AddMaterial("potash", MaterialBehaviourType.Powder, 0.975, false, 1000, 1000, 0.0, 0.14, 0.0001, 500,
@@ -526,7 +558,7 @@ public partial class CoreDataSeeder
 			"dumpling"
 		})
 		{
-			AddMaterial(name, MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500,
+			AddMaterial(name, MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.65, 0.14, 0.0001, 500,
 				"Baked Good");
 		}
 
@@ -539,7 +571,7 @@ public partial class CoreDataSeeder
 				"Animal Product");
 		}
 
-		AddMaterial("milk", MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, "Food",
+		AddMaterial("milk", MaterialBehaviourType.Food, 1.03, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, "Food",
 			"Animal Product", "Pastoral Product", "Raw Milk");
 		AddMaterial("egg", MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, "Food",
 			"Animal Product", "Pastoral Product", "Egg Product");
@@ -590,21 +622,21 @@ public partial class CoreDataSeeder
 
 		foreach (var name in new[] { "straw", "hay" })
 		{
-			AddMaterial(name, MaterialBehaviourType.Plant, 0.2, true, 1000, 1000, 0.1, 0.08, 0.0001, 500,
+			AddMaterial(name, MaterialBehaviourType.Plant, 0.2, true, 1000, 1000, 1.1, 0.08, 0.0001, 500,
 				"Vegetation", "Agricultural Crop");
 		}
 		AddMaterial("reed", MaterialBehaviourType.Plant, 0.3, true, 5000, 5000, 0.1, 0.08, 0.0001, 500,
 			"Vegetation");
 
-		AddMaterial("firewood", MaterialBehaviourType.Wood, 0.5, true, 10000, 10000, 0.02, 0.15, 0.0001, 500,
+		AddMaterial("firewood", MaterialBehaviourType.Wood, 0.5, true, 10000, 10000, 0.02, 0.15, 1e-10, 1500,
 			"Wood");
-		AddMaterial("hazel", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420,
+		AddMaterial("hazel", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.15, 0.14, 1e-10, 1500,
 			"Hardwood");
-		AddMaterial("rattan", MaterialBehaviourType.Wood, 0.4, true, 30000, 10000, 0.08, 0.14, 0.0001, 420,
+		AddMaterial("rattan", MaterialBehaviourType.Wood, 0.4, true, 30000, 10000, 0.08, 0.14, 1e-10, 1500,
 			"Wood");
-		AddMaterial("cane", MaterialBehaviourType.Wood, 0.4, true, 25000, 8000, 0.08, 0.14, 0.0001, 420,
+		AddMaterial("cane", MaterialBehaviourType.Wood, 0.4, true, 25000, 8000, 0.08, 0.14, 1e-10, 1500,
 			"Wood");
-		AddMaterial("wicker", MaterialBehaviourType.Wood, 0.35, true, 15000, 8000, 0.12, 0.12, 0.0001, 500,
+		AddMaterial("wicker", MaterialBehaviourType.Wood, 0.35, true, 15000, 8000, 0.12, 0.12, 1e-10, 1500,
 			"Manufactured Wood");
 
 		EnsureAlias(materials["corn"], "maize");
@@ -616,7 +648,7 @@ public partial class CoreDataSeeder
 			"canihua", "pitseed goosefoot", "maygrass", "little barley", "erect knotweed", "african rice"
 		})
 		{
-			AddMaterial(name, MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500,
+			AddMaterial(name, MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.35, 0.14, 0.0001, 500,
 				"Food Crop");
 		}
 
@@ -625,7 +657,7 @@ public partial class CoreDataSeeder
 			"grass pea", "cowpea", "mung bean", "pigeon pea", "bambara groundnut", "lupin", "adzuki bean"
 		})
 		{
-			AddMaterial(name, MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500,
+			AddMaterial(name, MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.45, 0.14, 0.0001, 500,
 				"Food Crop");
 		}
 
@@ -687,7 +719,7 @@ public partial class CoreDataSeeder
 			         "african yam bean", "kersting groundnut", "lablab bean", "tarwi bean"
 		         })
 		{
-			AddMaterial(name, MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500,
+			AddMaterial(name, MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.4, 0.14, 0.0001, 500,
 				"Food Crop");
 		}
 
@@ -722,7 +754,7 @@ public partial class CoreDataSeeder
 
 		foreach (var name in new[] { "sainfoin hay", "clover hay" })
 		{
-			AddMaterial(name, MaterialBehaviourType.Plant, 0.2, true, 1000, 1000, 0.1, 0.08, 0.0001, 500,
+			AddMaterial(name, MaterialBehaviourType.Plant, 0.2, true, 1000, 1000, 1.1, 0.08, 0.0001, 500,
 				"Vegetation", "Agricultural Crop");
 		}
 
@@ -753,13 +785,13 @@ public partial class CoreDataSeeder
 
 		foreach (var name in new[] { "agave fibre", "henequen fibre", "raffia fibre" })
 		{
-			AddMaterial(name, MaterialBehaviourType.Plant, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500,
+			AddMaterial(name, MaterialBehaviourType.Plant, 1.0, true, 1000, 1000, 1.4, 0.14, 0.0001, 500,
 				"Fiber Crop");
 		}
 
 		foreach (var name in new[]
 		         {
-			         "pine resin", "mastic resin", "gum arabic", "frankincense resin", "myrrh resin", "latex"
+			         "pine resin", "mastic resin", "gum arabic", "frankincense resin", "myrrh resin"
 		         })
 		{
 			AddMaterial(name, MaterialBehaviourType.Paste, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500,
@@ -772,26 +804,22 @@ public partial class CoreDataSeeder
 				"Herb");
 		}
 
-		foreach (var name in new[]
-		         {
-			         "mopane", "miombo wood", "mangrove wood", "mulberry wood", "agarwood", "mesquite"
-		         })
-		{
-			AddMaterial(name, MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420,
-				"Hardwood");
-		}
+		AddMaterial("mopane", MaterialBehaviourType.Wood, 1.08, true, 40000, 10000, 0.05, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("miombo wood", MaterialBehaviourType.Wood, 0.68, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("mangrove wood", MaterialBehaviourType.Wood, 0.85, true, 40000, 10000, 0.05, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("mulberry wood", MaterialBehaviourType.Wood, 0.67, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("agarwood", MaterialBehaviourType.Wood, 0.65, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("mesquite", MaterialBehaviourType.Wood, 0.80, true, 40000, 10000, 0.05, 0.14, 1e-10, 1500,
+			"Hardwood");
 
-		foreach (var name in new[] { "rubber" })
-		{
-			AddMaterial(name, MaterialBehaviourType.Plant, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500,
-				"Natural Materials");
-		}
+		AddMaterial("rubber", MaterialBehaviourType.Elastomer, 0.93, true, 12000, 25000, 0.0, 0.13, 1e-13, 1900,
+			"Elastomer");
 
-		foreach (var name in new[] { "charcoal" })
-		{
-			AddMaterial(name, MaterialBehaviourType.Powder, 0.4, true, 1000, 1000, 0.0, 0.08, 0.0001, 500,
-				"Manufactured Materials");
-		}
 
 		EnsureAlias(materials["canihua"], "canahua", "kaniwa");
 		EnsureAlias(materials["pitseed goosefoot"], "goosefoot", "chenopod");
@@ -820,80 +848,192 @@ public partial class CoreDataSeeder
 			}
 		}
 
-		foreach (var name in new[]
-		{
-			"acacia", "applewood", "birch", "blackwood", "cypress", "holly", "hornbeam", "juniper", "larch",
-			"linden", "olive wood", "pearwood", "poplar", "redwood", "rowan", "sycamore", "tamarind wood",
-			"wenge", "ironwood", "jacaranda", "rosewood"
-		})
-		{
-			AddMaterial(name, MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420,
-				"Hardwood");
-		}
+		AddMaterial("acacia", MaterialBehaviourType.Wood, 0.75, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("applewood", MaterialBehaviourType.Wood, 0.80, true, 40000, 10000, 0.05, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("birch", MaterialBehaviourType.Wood, 0.65, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("blackwood", MaterialBehaviourType.Wood, 0.66, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("cypress", MaterialBehaviourType.Wood, 0.51, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500,
+			"Softwood");
+		AddMaterial("holly", MaterialBehaviourType.Wood, 0.76, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("hornbeam", MaterialBehaviourType.Wood, 0.79, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("juniper", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.15, 0.14, 1e-10, 1500,
+			"Softwood");
+		AddMaterial("larch", MaterialBehaviourType.Wood, 0.59, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500,
+			"Softwood");
+		AddMaterial("linden", MaterialBehaviourType.Wood, 0.46, true, 40000, 10000, 0.15, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("olive wood", MaterialBehaviourType.Wood, 0.90, true, 40000, 10000, 0.05, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("pearwood", MaterialBehaviourType.Wood, 0.69, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("poplar", MaterialBehaviourType.Wood, 0.43, true, 40000, 10000, 0.15, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("redwood", MaterialBehaviourType.Wood, 0.41, true, 40000, 10000, 0.15, 0.14, 1e-10, 1500,
+			"Softwood");
+		AddMaterial("rowan", MaterialBehaviourType.Wood, 0.73, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("sycamore", MaterialBehaviourType.Wood, 0.56, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("tamarind wood", MaterialBehaviourType.Wood, 0.85, true, 40000, 10000, 0.05, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("wenge", MaterialBehaviourType.Wood, 0.87, true, 40000, 10000, 0.05, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("ironwood", MaterialBehaviourType.Wood, 1.05, true, 40000, 10000, 0.05, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("jacaranda", MaterialBehaviourType.Wood, 0.60, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500,
+			"Hardwood");
+		AddMaterial("rosewood", MaterialBehaviourType.Wood, 0.83, true, 40000, 10000, 0.05, 0.14, 1e-10, 1500,
+			"Hardwood");
 
-		foreach (var name in new[]
-		{
-			"travertine", "serpentine", "pumice", "tuff", "scoria", "soapstone", "flint", "breccia", "dolostone",
-			"arkose", "laterite", "marlstone", "trachyte", "komatiite", "anorthosite"
-		})
-		{
-			AddMaterial(name, MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
-				"Stone");
-		}
+		AddMaterial("travertine", MaterialBehaviourType.Stone, 2.4, false, 10000, 200000, 0.03, 2.5, 0.0001, 800,
+			"Stone");
+		AddMaterial("serpentine", MaterialBehaviourType.Stone, 2.6, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Stone");
+		AddMaterial("pumice", MaterialBehaviourType.Stone, 0.70, false, 10000, 200000, 0.30, 0.25, 1e-10, 835,
+			"Stone");
+		AddMaterial("tuff", MaterialBehaviourType.Stone, 1.7, false, 10000, 200000, 0.12, 2.5, 0.0001, 800,
+			"Stone");
+		AddMaterial("scoria", MaterialBehaviourType.Stone, 1.4, false, 10000, 200000, 0.12, 2.5, 0.0001, 800,
+			"Stone");
+		AddMaterial("soapstone", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Stone");
+		AddMaterial("flint", MaterialBehaviourType.Stone, 2.6, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Stone");
+		AddMaterial("breccia", MaterialBehaviourType.Stone, 2.6, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Stone");
+		AddMaterial("dolostone", MaterialBehaviourType.Stone, 2.85, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Stone");
+		AddMaterial("arkose", MaterialBehaviourType.Stone, 2.5, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Stone");
+		AddMaterial("laterite", MaterialBehaviourType.Stone, 2.0, false, 10000, 200000, 0.08, 2.5, 0.0001, 800,
+			"Stone");
+		AddMaterial("marlstone", MaterialBehaviourType.Stone, 2.4, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Stone");
+		AddMaterial("trachyte", MaterialBehaviourType.Stone, 2.6, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Stone");
+		AddMaterial("komatiite", MaterialBehaviourType.Stone, 3.1, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Stone");
+		AddMaterial("anorthosite", MaterialBehaviourType.Stone, 2.75, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Stone");
 
-		foreach (var name in new[]
-		{
-			"garnet", "zircon", "labradorite", "fluorite", "iolite", "kunzite", "morganite", "chrysoberyl",
-			"bloodstone", "smoky quartz", "amazonite", "rhodonite", "charoite", "larimar", "tiger's eye",
-			"unakite"
-		})
-		{
-			AddMaterial(name, MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500,
-				"Gemstone");
-		}
+		AddMaterial("garnet", MaterialBehaviourType.Stone, 3.9, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Gemstone");
+		AddMaterial("zircon", MaterialBehaviourType.Stone, 4.65, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Gemstone");
+		AddMaterial("labradorite", MaterialBehaviourType.Stone, 2.7, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Gemstone");
+		AddMaterial("fluorite", MaterialBehaviourType.Stone, 3.18, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Gemstone");
+		AddMaterial("iolite", MaterialBehaviourType.Stone, 2.6, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Gemstone");
+		AddMaterial("kunzite", MaterialBehaviourType.Stone, 3.2, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Gemstone");
+		AddMaterial("morganite", MaterialBehaviourType.Stone, 2.73, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Gemstone");
+		AddMaterial("chrysoberyl", MaterialBehaviourType.Stone, 3.72, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Gemstone");
+		AddMaterial("bloodstone", MaterialBehaviourType.Stone, 2.6, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Gemstone");
+		AddMaterial("smoky quartz", MaterialBehaviourType.Stone, 2.65, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Gemstone");
+		AddMaterial("amazonite", MaterialBehaviourType.Stone, 2.56, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Gemstone");
+		AddMaterial("rhodonite", MaterialBehaviourType.Stone, 3.6, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Gemstone");
+		AddMaterial("charoite", MaterialBehaviourType.Stone, 2.6, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Gemstone");
+		AddMaterial("larimar", MaterialBehaviourType.Stone, 2.8, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Gemstone");
+		AddMaterial("tiger's eye", MaterialBehaviourType.Stone, 2.65, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Gemstone");
+		AddMaterial("unakite", MaterialBehaviourType.Stone, 2.75, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
+			"Gemstone");
 
-		foreach (var name in new[]
-		{
-			"satin", "velvet", "lace", "muslin", "corduroy", "flannel", "gabardine", "seersucker", "twill",
-			"cambric"
-		})
-		{
-			AddMaterial(name, MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 2.0, 0.14, 0.0001, 500,
-				"Natural Fiber Fabric");
-		}
+		AddMaterial("satin", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 0.5, 0.06, 1e-10, 1350,
+			"Natural Fiber Fabric");
+		AddMaterial("velvet", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 1.75, 0.06, 1e-10, 1350,
+			"Natural Fiber Fabric");
+		AddMaterial("lace", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 0.65, 0.06, 1e-10, 1350,
+			"Natural Fiber Fabric");
+		AddMaterial("muslin", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 1.4, 0.06, 1e-10, 1350,
+			"Natural Fiber Fabric");
+		AddMaterial("corduroy", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 1.25, 0.06, 1e-10, 1350,
+			"Natural Fiber Fabric");
+		AddMaterial("flannel", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 1.6, 0.06, 1e-10, 1350,
+			"Natural Fiber Fabric");
+		AddMaterial("gabardine", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 0.7, 0.06, 1e-10, 1350,
+			"Natural Fiber Fabric");
+		AddMaterial("seersucker", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 1.15, 0.06, 1e-10, 1350,
+			"Natural Fiber Fabric");
+		AddMaterial("twill", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 0.95, 0.06, 1e-10, 1350,
+			"Natural Fiber Fabric");
+		AddMaterial("cambric", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 0.9, 0.06, 1e-10, 1350,
+			"Natural Fiber Fabric");
 
-		foreach (var name in new[]
-		{
-			"rayon", "viscose", "chiffon", "organza", "fleece", "jersey knit", "aramid fiber", "olefin fabric"
-		})
-		{
-			AddMaterial(name, MaterialBehaviourType.Fabric, 1.3, false, 10000, 25000, 0.0, 0.14, 0.0001, 500,
-				"Synthetic Fiber Fabric");
-		}
+		AddMaterial("rayon", MaterialBehaviourType.Fabric, 1.3, false, 10000, 25000, 1.65, 0.06, 1e-10, 1350,
+			"Synthetic Fiber Fabric");
+		AddMaterial("viscose", MaterialBehaviourType.Fabric, 1.3, false, 10000, 25000, 1.65, 0.06, 1e-10, 1350,
+			"Synthetic Fiber Fabric");
+		AddMaterial("chiffon", MaterialBehaviourType.Fabric, 1.3, false, 10000, 25000, 0.35, 0.06, 1e-10, 1350,
+			"Fabric");
+		AddMaterial("organza", MaterialBehaviourType.Fabric, 1.3, false, 10000, 25000, 0.35, 0.06, 1e-10, 1350,
+			"Fabric");
+		AddMaterial("fleece", MaterialBehaviourType.Fabric, 1.3, false, 10000, 25000, 1.2, 0.06, 1e-10, 1350,
+			"Synthetic Fiber Fabric");
+		AddMaterial("jersey knit", MaterialBehaviourType.Fabric, 1.3, false, 10000, 25000, 1.4, 0.06, 1e-10, 1350,
+			"Fabric");
+		AddMaterial("aramid fiber", MaterialBehaviourType.Fabric, 1.3, false, 10000, 25000, 0.3, 0.06, 1e-10, 1350,
+			"Synthetic Fiber Fabric");
+		AddMaterial("olefin fabric", MaterialBehaviourType.Fabric, 1.3, false, 10000, 25000, 0.25, 0.06, 1e-10, 1350,
+			"Synthetic Fiber Fabric");
 
-		foreach (var name in new[]
-		{
-			"ceramic tile", "stone tile", "porcelain tile", "mortar", "grout", "clinker", "firebrick",
-			"glazed ceramic", "enamelware", "refractory brick"
-		})
-		{
-			AddMaterial(name, MaterialBehaviourType.Ceramic, 2.0, false, 40000, 100000, 0.0, 0.002, 0.0001, 500,
-				"Ceramic");
-		}
+		AddMaterial("ceramic tile", MaterialBehaviourType.Ceramic, 2.2, false, 40000, 100000, 0.05, 1.1, 1e-10, 840,
+			"Ceramic");
+		AddMaterial("stone tile", MaterialBehaviourType.Stone, 2.65, false, 40000, 100000, 0.004, 0.002, 0.0001, 500,
+			"Stone");
+		AddMaterial("porcelain tile", MaterialBehaviourType.Ceramic, 2.4, false, 40000, 100000, 0.003, 1.1, 1e-10, 840,
+			"Ceramic");
+		AddMaterial("mortar", MaterialBehaviourType.Ceramic, 2.0, false, 40000, 100000, 0.10, 1.1, 1e-10, 840,
+			"Ceramic");
+		AddMaterial("grout", MaterialBehaviourType.Ceramic, 2.1, false, 40000, 100000, 0.08, 1.1, 1e-10, 840,
+			"Ceramic");
+		AddMaterial("clinker", MaterialBehaviourType.Ceramic, 2.0, false, 40000, 100000, 0.035, 1.1, 1e-10, 840,
+			"Ceramic");
+		AddMaterial("firebrick", MaterialBehaviourType.Ceramic, 2.1, false, 40000, 100000, 0.12, 1.1, 1e-10, 840,
+			"Ceramic");
+		AddMaterial("glazed ceramic", MaterialBehaviourType.Ceramic, 2.35, false, 40000, 100000, 0.005, 1.1, 1e-10, 840,
+			"Ceramic");
+		AddMaterial("enamelware", MaterialBehaviourType.Ceramic, 2.0, false, 40000, 100000, 0.0, 1.1, 1e-10, 840,
+			"Ceramic");
+		AddMaterial("refractory brick", MaterialBehaviourType.Ceramic, 2.0, false, 40000, 100000, 0.12, 1.1, 1e-10, 840,
+			"Ceramic");
 
-		foreach (var name in new[]
-		{
-			"acetal", "epoxy resin", "phenolic resin", "PTFE", "ethylene-vinyl acetate", "neoprene",
-			"silicone rubber", "vinyl ester resin", "polyethylene foam"
-		})
-		{
-			AddMaterial(name, MaterialBehaviourType.Plastic, 1.0, false, 25000, 55000, 0.0, 0.2, 0.0001, 1200,
-				"Plastic");
-		}
+		AddMaterial("acetal", MaterialBehaviourType.Plastic, 1.41, false, 25000, 55000, 0.0, 0.2, 1e-13, 1200,
+			"Plastic");
+		AddMaterial("epoxy resin", MaterialBehaviourType.Plastic, 1.17, false, 25000, 55000, 0.0, 0.2, 1e-13, 1200,
+			"Plastic");
+		AddMaterial("phenolic resin", MaterialBehaviourType.Plastic, 1.3, false, 25000, 55000, 0.0, 0.2, 1e-13, 1200,
+			"Plastic");
+		AddMaterial("ptfe", MaterialBehaviourType.Plastic, 2.16, false, 25000, 55000, 0.0, 0.25, 1e-16, 1000,
+			"Plastic");
+		AddMaterial("ethylene-vinyl acetate", MaterialBehaviourType.Plastic, 1.0, false, 25000, 55000, 0.0, 0.2, 1e-13, 1200,
+			"Plastic");
+		AddMaterial("neoprene", MaterialBehaviourType.Elastomer, 1.23, false, 25000, 55000, 0.0, 0.19, 1e-11, 1450,
+			"Elastomer");
+		AddMaterial("silicone rubber", MaterialBehaviourType.Elastomer, 1.15, false, 25000, 55000, 0.0, 0.20, 1e-13, 1500,
+			"Elastomer");
+		AddMaterial("vinyl ester resin", MaterialBehaviourType.Plastic, 1.0, false, 25000, 55000, 0.0, 0.2, 1e-13, 1200,
+			"Plastic");
+		AddMaterial("polyethylene foam", MaterialBehaviourType.Plastic, 0.04, false, 25000, 55000, 0.0, 0.04, 1e-13, 1900,
+			"Plastic");
 
 		AddMaterial("bone", MaterialBehaviourType.Bone, 1.8, true, 25000, 60000, 0.05, 0.32, 0.0001, 1300,
-			"Animal Product");
-		AddMaterial("gut", MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500,
 			"Animal Product");
 		AddMaterial("muscle", MaterialBehaviourType.Muscle, 1.05, true, 12000, 15000, 0.05, 0.5, 0.0001, 3400,
 			"Animal Product");
@@ -901,20 +1041,20 @@ public partial class CoreDataSeeder
 			"Animal Product");
 		AddMaterial("skin", MaterialBehaviourType.Skin, 1.1, true, 12000, 15000, 0.2, 0.14, 0.0001, 2500,
 			"Animal Skin");
-		AddMaterial("claw", MaterialBehaviourType.Claw, 1.2, true, 20000, 50000, 0.05, 0.14, 0.0001, 500,
+		AddMaterial("claw", MaterialBehaviourType.Claw, 1.2, true, 20000, 50000, 0.04, 0.14, 0.0001, 500,
 			"Animal Product");
-		AddMaterial("beak", MaterialBehaviourType.Beak, 1.2, true, 20000, 50000, 0.05, 0.14, 0.0001, 500,
+		AddMaterial("beak", MaterialBehaviourType.Beak, 1.3, true, 20000, 50000, 0.03, 0.14, 0.0001, 500,
 			"Animal Product");
-		AddMaterial("rawhide", MaterialBehaviourType.Skin, 1.4, true, 18000, 10000, 0.25, 0.14, 0.0001, 500,
+		AddMaterial("rawhide", MaterialBehaviourType.Skin, 1.09, true, 18000, 10000, 0.25, 0.14, 0.0001, 2700,
 			"Animal Skin", "Animal Product");
 		AddMaterial("sinew", MaterialBehaviourType.Muscle, 1.3, true, 30000, 40000, 0.1, 0.14, 0.0001, 500,
 			"Animal Product");
-		AddMaterial("horsehair", MaterialBehaviourType.Hair, 1.4, true, 15000, 10000, 0.1, 0.14, 0.0001, 500,
+		AddMaterial("horsehair", MaterialBehaviourType.Hair, 1.32, true, 15000, 10000, 0.40, 0.14, 0.0001, 1350,
 			"Hair", "Animal Product");
-		AddMaterial("goat leather", MaterialBehaviourType.Leather, 1.4, true, 26000, 10000, 0.2, 0.14, 0.0001, 500,
+		AddMaterial("goat leather", MaterialBehaviourType.Leather, 0.90, true, 26000, 10000, 0.2, 0.14, 0.0001, 1500,
 			"Leather");
-		AddMaterial("sheep leather", MaterialBehaviourType.Leather, 1.3, true, 22000, 10000, 0.22, 0.14, 0.0001,
-			500, "Leather");
+		AddMaterial("sheep leather", MaterialBehaviourType.Leather, 0.90, true, 22000, 10000, 0.22, 0.14, 0.0001,
+			1500, "Leather");
 		AddMaterial("resin", MaterialBehaviourType.Paste, 1.1, true, 8000, 12000, 0.0, 0.19, 0.0001, 1800,
 			"Natural Materials");
 		AddMaterial("pitch", MaterialBehaviourType.Paste, 1.2, false, 8000, 12000, 0.0, 0.15, 0.0001, 1700,
@@ -928,13 +1068,13 @@ public partial class CoreDataSeeder
 		AddMaterial("latex", MaterialBehaviourType.Elastomer, 0.95, true, 12000, 25000, 0.0, 0.14, 0.0001, 2000,
 			"Elastomer");
 		AddMaterial("charcoal", MaterialBehaviourType.Powder, 0.4, true, 2000, 2000, 0.2, 0.08, 0.0001, 1000,
-			"Natural Materials");
+			"Manufactured Materials");
 		AddMaterial("soot", MaterialBehaviourType.Powder, 0.25, true, 1000, 1000, 0.2, 0.08, 0.0001, 900,
 			"Natural Materials");
 		EnsureAlias(materials["soot"], "lamp black", "carbon black");
 		AddMaterial("chalk dust", MaterialBehaviourType.Powder, 0.7, false, 1000, 1000, 0.1, 0.16, 0.0001, 900,
 			"Stone");
-		AddMaterial("sponge", MaterialBehaviourType.Fabric, 0.3, true, 2000, 5000, 5.0, 0.05, 0.0001, 600,
+		AddMaterial("sponge", MaterialBehaviourType.Fabric, 0.3, true, 2000, 5000, 8.0, 0.05, 0.0001, 600,
 			"Natural Materials");
 		EnsureAlias(materials["rawhide"], "raw hide");
 		EnsureAlias(materials["reed"], "reeds");
@@ -943,33 +1083,33 @@ public partial class CoreDataSeeder
 		EnsureAlias(materials["sheep leather"], "sheepskin", "sheepskin leather");
 		EnsureAlias(materials["lacquer"], "urushi");
 
-		AddMaterial("limonite ore", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+		AddMaterial("limonite ore", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
 			"Primary Production Ore", "Iron Ore");
-		AddMaterial("bog iron ore", MaterialBehaviourType.Ore, 3.2, false, 10000, 160000, 0.0, 0.14, 0.0001, 500,
+		AddMaterial("bog iron ore", MaterialBehaviourType.Ore, 3.2, false, 10000, 160000, 0.0, 3.0, 0.0001, 700,
 			"Primary Production Ore", "Iron Ore");
-		AddMaterial("iron bloom", MaterialBehaviourType.Metal, 7.0, false, 80000, 0, 0.0, 17.9, 14500000, 500,
+		AddMaterial("iron bloom", MaterialBehaviourType.Metal, 7.0, false, 80000, 0, 0.0, 50, 1600000, 460,
 			"Primary Production Metal Stock", "Iron Age");
-		AddMaterial("wrought iron billet", MaterialBehaviourType.Metal, 7.74, false, 107000, 0, 0.0, 17.9, 14500000, 500,
+		AddMaterial("wrought iron billet", MaterialBehaviourType.Metal, 7.75, false, 107000, 0, 0.0, 73, 9000000, 450,
 			"Primary Production Metal Stock", "Iron Age");
-		AddMaterial("slag", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+		AddMaterial("slag", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
 			"Primary Production Waste");
-		AddMaterial("dried peat", MaterialBehaviourType.Soil, 0.45, true, 100, 5000, 0.0, 0.10, 0.0001, 500,
+		AddMaterial("dried peat", MaterialBehaviourType.Soil, 0.24, true, 100, 5000, 4.0, 0.10, 0.0001, 850,
 			"Primary Production Fuel");
 		AddMaterial("coal", MaterialBehaviourType.Stone, 1.35, false, 10000, 200000, 0.0, 0.25, 0.0001, 900,
 			"Primary Production Fuel", "Hot Fire");
 		AddMaterial("coke", MaterialBehaviourType.Stone, 0.85, false, 10000, 200000, 0.0, 0.20, 0.0001, 900,
 			"Primary Production Fuel", "Hot Fire");
-		AddMaterial("stone rubble", MaterialBehaviourType.Stone, 2.4, false, 10000, 120000, 0.0, 0.14, 0.0001, 500,
+		AddMaterial("stone rubble", MaterialBehaviourType.Stone, 2.4, false, 10000, 120000, 0.0, 2.5, 0.0001, 800,
 			"Primary Production Waste", "Primary Production Aggregate");
-		AddMaterial("gravel", MaterialBehaviourType.Stone, 1.8, false, 10000, 120000, 0.0, 0.14, 0.0001, 500,
+		AddMaterial("gravel", MaterialBehaviourType.Stone, 1.8, false, 10000, 120000, 0.0, 2.5, 0.0001, 800,
 			"Primary Production Aggregate");
-		AddMaterial("prepared clay", MaterialBehaviourType.Soil, 1.25, false, 100, 5000, 0.0, 0.14, 0.0001, 500,
+		AddMaterial("prepared clay", MaterialBehaviourType.Soil, 1.25, false, 100, 5000, 0.2, 0.14, 0.0001, 850,
 			"Primary Production Clay");
-		AddMaterial("green brick", MaterialBehaviourType.Soil, 1.8, false, 1000, 10000, 0.0, 0.14, 0.0001, 500,
+		AddMaterial("green brick", MaterialBehaviourType.Soil, 1.8, false, 1000, 10000, 0.14, 0.14, 0.0001, 850,
 			"Primary Production Clay");
-		AddMaterial("fired brick", MaterialBehaviourType.Ceramic, 1.9, false, 40000, 100000, 0.0, 0.002, 0.0001, 500,
+		AddMaterial("fired brick", MaterialBehaviourType.Ceramic, 1.9, false, 40000, 100000, 0.12, 1.1, 1e-10, 840,
 			"Primary Production Stone", "Primary Production Clay", "Ceramic");
-		AddMaterial("roof tile", MaterialBehaviourType.Ceramic, 1.9, false, 40000, 100000, 0.0, 0.002, 0.0001, 500,
+		AddMaterial("roof tile", MaterialBehaviourType.Ceramic, 1.9, false, 40000, 100000, 0.06, 1.1, 1e-10, 840,
 			"Primary Production Stone", "Primary Production Clay", "Ceramic");
 		AddMaterial("glass batch", MaterialBehaviourType.Powder, 1.6, false, 1000, 1000, 0.0, 0.14, 0.0001, 500,
 			"Primary Production Glass Stock");
@@ -988,6 +1128,11 @@ public partial class CoreDataSeeder
 		AddMaterial("cinnabar pigment", MaterialBehaviourType.Powder, 3.5, false, 1000, 1000, 0.0, 0.14, 0.0001, 500,
 			"Primary Production Pigment", "Textile Dye");
 
+		EnsureTag(materials["zircon"], "Gemstone");
+		EnsureTag(materials["bog iron ore"], "Primary Production Ore");
+		EnsureTag(materials["potash"], "Primary Production Flux");
+		EnsureTag(materials["potash"], "Primary Production Glass Stock");
+		EnsureTag(materials["latex"], "Natural Materials");
 		EnsureTag(materials["hematite"], "Primary Production Ore");
 		EnsureTag(materials["magnetite"], "Primary Production Ore");
 		EnsureTag(materials["cassiterite"], "Primary Production Ore");
@@ -1104,7 +1249,7 @@ public partial class CoreDataSeeder
 		EnsureAlias(materials["wrought iron billet"], "iron billet");
 		EnsureAlias(materials["slag"], "furnace slag");
 
-		EnsureAlias(materials["PTFE"], "teflon");
+		EnsureAlias(materials["ptfe"], "teflon");
 		EnsureAlias(materials["silicone rubber"], "silicone");
 		EnsureAlias(materials["ethylene-vinyl acetate"], "eva");
 		EnsureAlias(materials["olefin fabric"], "polyolefin fabric");
@@ -1218,16 +1363,17 @@ public partial class CoreDataSeeder
             context.SaveChanges();
         }
 
+        // Relative density is converted to kg/m³ above. Absorbency is litres retained per dry kilogram.
         #region Simplified
-        AddMaterial("textile", MaterialBehaviourType.Fabric, 1.0, true, 10000, 10000, 0.3, 10.0, 0.0001, 500, null, "Simplified", "Fabric");
-        AddMaterial("wood", MaterialBehaviourType.Wood, 0.5, true, 10000, 10000, 0.01, 0.15, 0.0001, 500, null, "Simplified", "Wood");
+        AddMaterial("textile", MaterialBehaviourType.Fabric, 1.0, true, 10000, 10000, 1.2, 0.06, 1e-10, 1350, null, "Simplified", "Fabric");
+        AddMaterial("wood", MaterialBehaviourType.Wood, 0.5, true, 10000, 10000, 0.08, 0.15, 1e-10, 1500, null, "Simplified", "Wood");
         AddMaterial("metal", MaterialBehaviourType.Metal, 7.0, false, 40000, 10000, 0.0, 18.0, 14500000, 500, null, "Simplified", "Manufactured Metal");
-        AddMaterial("stone", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500, null, "Simplified", "Stone");
-        AddMaterial("glass", MaterialBehaviourType.Ceramic, 2.5, false, 33000, 90000, 0.0, 1.0, 0.0001, 840, null, "Simplified", "Glass");
+        AddMaterial("stone", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 2.5, 0.0001, 800, null, "Simplified", "Stone");
+        AddMaterial("glass", MaterialBehaviourType.Ceramic, 2.5, false, 33000, 90000, 0.0, 1, 1e-11, 840, null, "Simplified", "Glass");
         AddMaterial("vegetation", MaterialBehaviourType.Plant, 1.0, true, 1000, 1000, 0.01, 10.0, 0.0001, 500, null, "Simplified", "Vegetation");
         AddMaterial("ceramic", MaterialBehaviourType.Ceramic, 2.4, false, 40000, 120000, 0.0, 1.5, 0.0001, 800, null, "Simplified", "Ceramic");
-        AddMaterial("meat", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.1, 0.14, 0.0001, 500, null, "Simplified", "Meat");
-        AddMaterial("other", MaterialBehaviourType.Mana, 1.0, false, 10000, 10000, 0.3, 0.14, 0.0001, 500, null, "Simplified");
+        AddMaterial("meat", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null, "Simplified", "Meat");
+        AddMaterial("other", MaterialBehaviourType.Mana, 1.0, false, 10000, 10000, 0.05, 0.14, 0.0001, 500, null, "Simplified");
         #endregion
 
         #region Metals
@@ -1235,126 +1381,126 @@ public partial class CoreDataSeeder
         AddMaterial("aluminium", MaterialBehaviourType.Metal, 2.7, false, 90000, 0, 0.0, 205.0, 37700000, 900,
             materialTags: "Modern Age");
         AddMaterialAliases("aluminium", "aluminum");
-        AddMaterial("antimony", MaterialBehaviourType.Metal, 6.68, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("antimony", MaterialBehaviourType.Stone, 6.68, false, 10500, 0, 0.0, 24, 2500000, 207,
+            materialTags: "Natural Materials");
+        AddMaterial("arsenic", MaterialBehaviourType.Stone, 5.7, false, 10500, 0, 0.0, 50, 3000000, 329,
+            materialTags: "Natural Materials");
+        AddMaterial("arsenical bronze", MaterialBehaviourType.Metal, 7.85, false, 250000, 0, 0.0, 54, 8500000, 380,
             materialTags: "Bronze Age");
-        AddMaterial("arsenic", MaterialBehaviourType.Metal, 5.7, false, 10500, 0, 0.0, 17.9, 14500000, 500,
-            materialTags: "Bronze Age");
-        AddMaterial("arsenical bronze", MaterialBehaviourType.Metal, 7.85, false, 250000, 0, 0.0, 17.9, 14500000, 500,
-            materialTags: "Bronze Age");
-        AddMaterial("bell bronze", MaterialBehaviourType.Metal, 8.5, false, 250000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("bell bronze", MaterialBehaviourType.Metal, 8.5, false, 250000, 0, 0.0, 40, 5500000, 380,
             materialTags: ["Bronze Age", "Cast Metal"]);
-        AddMaterial("beryllium", MaterialBehaviourType.Metal, 1.85, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("beryllium", MaterialBehaviourType.Metal, 1.85, false, 10500, 0, 0.0, 200, 25000000, 1825,
             materialTags: "Industrial Age");
-        AddMaterial("bismuth bronze", MaterialBehaviourType.Metal, 7.85, false, 314000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("bismuth bronze", MaterialBehaviourType.Metal, 7.85, false, 314000, 0, 0.0, 54, 8500000, 380,
             materialTags: "Bronze Age");
-        AddMaterial("bismuth", MaterialBehaviourType.Metal, 9.79, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("bismuth", MaterialBehaviourType.Metal, 9.79, false, 10500, 0, 0.0, 8, 770000, 122,
             materialTags: "Bronze Age");
-        AddMaterial("boron", MaterialBehaviourType.Metal, 2.3, false, 10500, 0, 0.0, 17.9, 14500000, 500,
-            materialTags: "Industrial Age");
-        AddMaterial("brass", MaterialBehaviourType.Metal, 8.4, false, 207000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("boron", MaterialBehaviourType.Stone, 2.3, false, 10500, 0, 0.0, 27, 0.0001, 1030,
+            materialTags: "Natural Materials");
+        AddMaterial("brass", MaterialBehaviourType.Metal, 8.4, false, 207000, 0, 0.0, 121, 16200000, 380,
             materialTags: "Bronze Age");
-        AddMaterial("bromine", MaterialBehaviourType.Metal, 6.6, false, 10500, 0, 0.0, 17.9, 14500000, 500,
-            materialTags: "Industrial Age");
-        AddMaterial("bronze", MaterialBehaviourType.Metal, 8.7, false, 314000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("bromine", MaterialBehaviourType.Stone, 4.05, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+            materialTags: "Natural Materials");
+        AddMaterial("bronze", MaterialBehaviourType.Metal, 8.7, false, 314000, 0, 0.0, 54, 8500000, 380,
             materialTags: "Bronze Age");
-        AddMaterial("cadmium", MaterialBehaviourType.Metal, 8.69, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("cadmium", MaterialBehaviourType.Metal, 8.69, false, 10500, 0, 0.0, 97, 13800000, 232,
             materialTags: "Industrial Age");
         AddMaterial("carbon steel", MaterialBehaviourType.Metal, 7.85, false, 340000, 0, 0.0, 50.0, 6100000, 490,
             materialTags: "Modern Age");
-        AddMaterial("cast iron", MaterialBehaviourType.Metal, 7.1, false, 40000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("cast iron", MaterialBehaviourType.Metal, 7.1, false, 40000, 0, 0.0, 50, 1600000, 460,
             materialTags: ["Iron Age", "Cast Metal"]);
-        AddMaterial("cesium", MaterialBehaviourType.Metal, 1.93, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("cesium", MaterialBehaviourType.Metal, 1.93, false, 10500, 0, 0.0, 36, 4800000, 242,
             materialTags: "Industrial Age");
-        AddMaterial("chromium", MaterialBehaviourType.Metal, 7.15, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("chromium", MaterialBehaviourType.Metal, 7.15, false, 10500, 0, 0.0, 94, 7900000, 449,
             materialTags: "Industrial Age");
-        AddMaterial("cobalt", MaterialBehaviourType.Metal, 8.86, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("cobalt", MaterialBehaviourType.Metal, 8.86, false, 10500, 0, 0.0, 100, 16000000, 421,
             materialTags: "Renaissance Age");
-        AddMaterial("copper", MaterialBehaviourType.Metal, 8.96, false, 68000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("copper", MaterialBehaviourType.Metal, 8.96, false, 68000, 0, 0.0, 394, 58000000, 386,
             materialTags: "Bronze Age");
-        AddMaterial("crucible steel", MaterialBehaviourType.Metal, 7.85, false, 240000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("crucible steel", MaterialBehaviourType.Metal, 7.85, false, 240000, 0, 0.0, 50, 6100000, 490,
             materialTags: "Renaissance Age");
-        AddMaterial("electrum", MaterialBehaviourType.Metal, 8.8, false, 85000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("electrum", MaterialBehaviourType.Metal, 14, false, 85000, 0, 0.0, 17.9, 14500000, 500,
             materialTags: "Bronze Age");
-        AddMaterial("gallium", MaterialBehaviourType.Metal, 5.91, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("gallium", MaterialBehaviourType.Metal, 5.91, false, 10500, 0, 0.0, 40, 7000000, 371,
             materialTags: "Industrial Age");
-        AddMaterial("galvanized steel", MaterialBehaviourType.Metal, 7.95, false, 320000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("galvanized steel", MaterialBehaviourType.Metal, 7.95, false, 320000, 0, 0.0, 50, 6100000, 490,
             materialTags: "Modern Age");
-        AddMaterial("germanium", MaterialBehaviourType.Metal, 5.5, false, 10500, 0, 0.0, 17.9, 14500000, 500,
-            materialTags: "Industrial Age");
-        AddMaterial("gold", MaterialBehaviourType.Metal, 19.3, false, 120000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("germanium", MaterialBehaviourType.Stone, 5.32, false, 10500, 0, 0.0, 60, 2, 320,
+            materialTags: "Natural Materials");
+        AddMaterial("gold", MaterialBehaviourType.Metal, 19.3, false, 40000, 0, 0.0, 318, 41000000, 129,
             materialTags: ["Bronze Age", "Precious Metal"]);
-        AddMaterial("hafnium", MaterialBehaviourType.Metal, 13.3, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("hafnium", MaterialBehaviourType.Metal, 13.3, false, 10500, 0, 0.0, 23, 3000000, 144,
             materialTags: "Industrial Age");
         AddMaterial("high tensile steel", MaterialBehaviourType.Metal, 7.85, false, 650000, 0, 0.0, 50.0, 6100000, 490,
             materialTags: "Modern Age");
-        AddMaterial("indium", MaterialBehaviourType.Metal, 7.31, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("indium", MaterialBehaviourType.Metal, 7.31, false, 10500, 0, 0.0, 82, 11900000, 233,
             materialTags: "Industrial Age");
-        AddMaterial("iridium", MaterialBehaviourType.Metal, 22.562, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("iridium", MaterialBehaviourType.Metal, 22.562, false, 10500, 0, 0.0, 147, 21000000, 131,
             materialTags: ["Industrial Age", "Precious Metal"]);
-        AddMaterial("lead", MaterialBehaviourType.Metal, 11.3, false, 131000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("lead", MaterialBehaviourType.Metal, 11.3, false, 10000, 0, 0.0, 35, 4800000, 128,
             materialTags: "Bronze Age");
-        AddMaterial("magnesium", MaterialBehaviourType.Metal, 1.74, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("magnesium", MaterialBehaviourType.Metal, 1.74, false, 10500, 0, 0.0, 156, 22500000, 1020,
             materialTags: "Industrial Age");
         AddMaterial("manganese steel", MaterialBehaviourType.Metal, 8.0, false, 450000, 0, 0.0, 28.0, 1350000, 500,
             materialTags: "Modern Age");
-        AddMaterial("manganese", MaterialBehaviourType.Metal, 7.3, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("manganese", MaterialBehaviourType.Metal, 7.3, false, 10500, 0, 0.0, 8, 690000, 479,
             materialTags: "Modern Age");
-        AddMaterial("mild bronze", MaterialBehaviourType.Metal, 8.7, false, 275000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("mild bronze", MaterialBehaviourType.Metal, 8.7, false, 275000, 0, 0.0, 54, 8500000, 380,
             materialTags: "Bronze Age");
         AddMaterial("mild steel", MaterialBehaviourType.Metal, 7.85, false, 250000, 0, 0.0, 50.0, 6100000, 490,
             materialTags: "Modern Age");
         AddMaterialAliases("mild steel", "steel");
-        AddMaterial("molybdenum", MaterialBehaviourType.Metal, 10.2, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("molybdenum", MaterialBehaviourType.Metal, 10.2, false, 10500, 0, 0.0, 139, 18700000, 251,
             materialTags: "Modern Age");
-        AddMaterial("neodymium", MaterialBehaviourType.Metal, 7.01, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("neodymium", MaterialBehaviourType.Metal, 7.01, false, 10500, 0, 0.0, 17, 1600000, 190,
             materialTags: "Modern Age");
-        AddMaterial("nickel brass", MaterialBehaviourType.Metal, 8.4, false, 207000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("nickel brass", MaterialBehaviourType.Metal, 8.4, false, 207000, 0, 0.0, 33, 4000000, 390,
             materialTags: "Bronze Age");
-        AddMaterial("nickel", MaterialBehaviourType.Metal, 8.9, false, 58600, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("nickel", MaterialBehaviourType.Metal, 8.9, false, 58600, 0, 0.0, 91, 14300000, 444,
             materialTags: "Bronze Age");
-        AddMaterial("niobium", MaterialBehaviourType.Metal, 8.57, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("niobium", MaterialBehaviourType.Metal, 8.57, false, 10500, 0, 0.0, 54, 6600000, 265,
             materialTags: "Modern Age");
-        AddMaterial("open hearth steel", MaterialBehaviourType.Metal, 7.85, false, 300000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("open hearth steel", MaterialBehaviourType.Metal, 7.85, false, 300000, 0, 0.0, 50, 6100000, 490,
             materialTags: "Industrial Age");
-        AddMaterial("orichalcum", MaterialBehaviourType.Metal, 8.4, false, 207000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("orichalcum", MaterialBehaviourType.Metal, 8.4, false, 207000, 0, 0.0, 121, 16200000, 380,
             materialTags: "Bronze Age");
-        AddMaterial("osmium", MaterialBehaviourType.Metal, 22.59, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("osmium", MaterialBehaviourType.Metal, 22.59, false, 10500, 0, 0.0, 88, 12000000, 130,
             materialTags: ["Industrial Age", "Precious Metal"]);
-        AddMaterial("palladium", MaterialBehaviourType.Metal, 12.0, false, 180000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("palladium", MaterialBehaviourType.Metal, 12.0, false, 180000, 0, 0.0, 72, 9500000, 244,
             materialTags: ["Industrial Age", "Precious Metal"]);
-        AddMaterial("pewter", MaterialBehaviourType.Metal, 7.25, false, 30000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("pewter", MaterialBehaviourType.Metal, 7.25, false, 30000, 0, 0.0, 55, 7000000, 230,
             materialTags: "Bronze Age");
-        AddMaterial("phosphorus", MaterialBehaviourType.Metal, 1.82, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("phosphorus", MaterialBehaviourType.Stone, 1.82, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+            materialTags: "Natural Materials");
+        AddMaterial("pig iron", MaterialBehaviourType.Metal, 7.1, false, 75000, 0, 0.0, 50, 1600000, 460,
             materialTags: "Industrial Age");
-        AddMaterial("pig iron", MaterialBehaviourType.Metal, 7.1, false, 75000, 0, 0.0, 17.9, 14500000, 500,
-            materialTags: "Industrial Age");
-        AddMaterial("platinum", MaterialBehaviourType.Metal, 21.5, false, 165000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("platinum", MaterialBehaviourType.Metal, 21.5, false, 165000, 0, 0.0, 72, 9400000, 133,
             materialTags: ["Iron Age", "Precious Metal"]);
-        AddMaterial("potassium", MaterialBehaviourType.Metal, 0.89, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("potassium", MaterialBehaviourType.Metal, 0.89, false, 10500, 0, 0.0, 102, 13900000, 760,
             materialTags: "Industrial Age");
-        AddMaterial("powder-coated steel", MaterialBehaviourType.Metal, 8.0, false, 320000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("powder-coated steel", MaterialBehaviourType.Metal, 8.0, false, 320000, 0, 0.0, 50, 6100000, 490,
             materialTags: "Modern Age");
         AddMaterial("rare earth metal", MaterialBehaviourType.Metal, 2.99, false, 10500, 0, 0.0, 17.9, 14500000, 500,
             materialTags: "Modern Age");
-        AddMaterial("rhenium", MaterialBehaviourType.Metal, 20.8, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("rhenium", MaterialBehaviourType.Metal, 20.8, false, 10500, 0, 0.0, 48, 5200000, 137,
             materialTags: "Industrial Age");
-        AddMaterial("rhodium", MaterialBehaviourType.Metal, 12.4, false, 700000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("rhodium", MaterialBehaviourType.Metal, 12.4, false, 700000, 0, 0.0, 150, 23000000, 243,
             materialTags: ["Industrial Age", "Precious Metal"]);
-        AddMaterial("rubidium", MaterialBehaviourType.Metal, 1.53, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("rubidium", MaterialBehaviourType.Metal, 1.53, false, 10500, 0, 0.0, 58, 7800000, 363,
             materialTags: "Industrial Age");
-        AddMaterial("ruthenium", MaterialBehaviourType.Metal, 12.2, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("ruthenium", MaterialBehaviourType.Metal, 12.2, false, 10500, 0, 0.0, 117, 13700000, 238,
             materialTags: ["Industrial Age", "Precious Metal"]);
-        AddMaterial("selenium", MaterialBehaviourType.Metal, 4.81, false, 10500, 0, 0.0, 17.9, 14500000, 500,
-            materialTags: "Industrial Age");
-        AddMaterial("silicon", MaterialBehaviourType.Metal, 2.33, false, 10500, 0, 0.0, 17.9, 14500000, 500,
-            materialTags: "Industrial Age");
-        AddMaterial("silver", MaterialBehaviourType.Metal, 10.5, false, 55700, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("selenium", MaterialBehaviourType.Stone, 4.81, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+            materialTags: "Natural Materials");
+        AddMaterial("silicon", MaterialBehaviourType.Stone, 2.33, false, 10500, 0, 0.0, 149, 0.0004, 705,
+            materialTags: "Natural Materials");
+        AddMaterial("silver", MaterialBehaviourType.Metal, 10.5, false, 55700, 0, 0.0, 429, 63000000, 235,
             materialTags: ["Bronze Age", "Precious Metal"]);
-        AddMaterial("sodium", MaterialBehaviourType.Metal, 0.97, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("sodium", MaterialBehaviourType.Metal, 0.97, false, 10500, 0, 0.0, 142, 21000000, 1230,
             materialTags: "Industrial Age");
-        AddMaterial("spelter", MaterialBehaviourType.Metal, 7.85, false, 25000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("spelter", MaterialBehaviourType.Metal, 7.14, false, 25000, 0, 0.0, 116, 16900000, 388,
             materialTags: "Industrial Age");
-        AddMaterial("sponge iron", MaterialBehaviourType.Metal, 7.1, false, 75000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("sponge iron", MaterialBehaviourType.Metal, 7.1, false, 75000, 0, 0.0, 50, 1600000, 460,
             materialTags: "Iron Age");
         AddMaterial("stainless steel", MaterialBehaviourType.Metal, 7.9, false, 290000, 0, 0.0, 16.0, 1450000, 500,
             materialTags: "Modern Age");
@@ -1362,198 +1508,198 @@ public partial class CoreDataSeeder
             materialTags: "Modern Age");
         AddMaterial("tool steel", MaterialBehaviourType.Metal, 7.75, false, 550000, 0, 0.0, 24.0, 1400000, 460,
             materialTags: "Modern Age");
-        AddMaterial("sterling silver", MaterialBehaviourType.Metal, 7.85, false, 55700, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("sterling silver", MaterialBehaviourType.Metal, 10.36, false, 85000, 0, 0.0, 360, 48000000, 240,
             materialTags: ["Renaissance Age", "Precious Metal"]);
-        AddMaterial("strontium", MaterialBehaviourType.Metal, 2.64, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("strontium", MaterialBehaviourType.Metal, 2.64, false, 10500, 0, 0.0, 35, 7600000, 300,
             materialTags: "Industrial Age");
-        AddMaterial("sulfur", MaterialBehaviourType.Metal, 2, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("sulfur", MaterialBehaviourType.Stone, 2.07, false, 10500, 0, 0.0, 0.21, 1e-15, 710,
+            materialTags: "Natural Materials");
+        AddMaterial("tantalum", MaterialBehaviourType.Metal, 16.4, false, 10500, 0, 0.0, 57, 7600000, 140,
             materialTags: "Industrial Age");
-        AddMaterial("tantalum", MaterialBehaviourType.Metal, 16.4, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("tellurium", MaterialBehaviourType.Stone, 6.24, false, 10500, 0, 0.0, 2, 5000, 202,
+            materialTags: "Natural Materials");
+        AddMaterial("thallium", MaterialBehaviourType.Metal, 11.8, false, 10500, 0, 0.0, 46, 5600000, 129,
             materialTags: "Industrial Age");
-        AddMaterial("tellurium", MaterialBehaviourType.Metal, 6.24, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("thorium", MaterialBehaviourType.Metal, 11.7, false, 10500, 0, 0.0, 54, 6500000, 113,
             materialTags: "Industrial Age");
-        AddMaterial("thallium", MaterialBehaviourType.Metal, 11.8, false, 10500, 0, 0.0, 17.9, 14500000, 500,
-            materialTags: "Industrial Age");
-        AddMaterial("thorium", MaterialBehaviourType.Metal, 11.7, false, 10500, 0, 0.0, 17.9, 14500000, 500,
-            materialTags: "Industrial Age");
-        AddMaterial("tin", MaterialBehaviourType.Metal, 7.26, false, 11800, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("tin", MaterialBehaviourType.Metal, 7.26, false, 15000, 0, 0.0, 67, 9200000, 228,
             materialTags: "Bronze Age");
-        AddMaterial("titanium", MaterialBehaviourType.Metal, 4.51, false, 275000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("titanium", MaterialBehaviourType.Metal, 4.51, false, 275000, 0, 0.0, 22, 2400000, 523,
             materialTags: "Industrial Age");
-        AddMaterial("tungsten", MaterialBehaviourType.Metal, 19.3, false, 750000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("tungsten", MaterialBehaviourType.Metal, 19.3, false, 750000, 0, 0.0, 174, 18000000, 134,
             materialTags: "Industrial Age");
-        AddMaterial("uranium", MaterialBehaviourType.Metal, 19.1, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("uranium", MaterialBehaviourType.Metal, 19.1, false, 10500, 0, 0.0, 28, 3600000, 116,
             materialTags: "Modern Age");
-        AddMaterial("vanadium", MaterialBehaviourType.Metal, 6.0, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("vanadium", MaterialBehaviourType.Metal, 6.0, false, 10500, 0, 0.0, 31, 4900000, 489,
             materialTags: "Modern Age");
-        AddMaterial("wootz steel", MaterialBehaviourType.Metal, 7.85, false, 240000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("wootz steel", MaterialBehaviourType.Metal, 7.85, false, 240000, 0, 0.0, 50, 6100000, 490,
             materialTags: "Medieval Age");
-        AddMaterial("wrought iron", MaterialBehaviourType.Metal, 7.74, false, 107000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("wrought iron", MaterialBehaviourType.Metal, 7.74, false, 107000, 0, 0.0, 73, 9000000, 450,
             materialTags: "Iron Age");
-        AddMaterial("zinc", MaterialBehaviourType.Metal, 7.14, false, 124000, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("zinc", MaterialBehaviourType.Metal, 7.14, false, 124000, 0, 0.0, 116, 16900000, 388,
             materialTags: "Bronze Age");
-        AddMaterial("zirconium", MaterialBehaviourType.Metal, 6.52, false, 10500, 0, 0.0, 17.9, 14500000, 500,
+        AddMaterial("zirconium", MaterialBehaviourType.Metal, 6.52, false, 10500, 0, 0.0, 23, 2400000, 278,
             materialTags: "Industrial Age");
 
         #endregion
 
         #region Ore
 
-        AddMaterial("acanthite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("acanthite", MaterialBehaviourType.Ore, 7.25, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Silver Ore");
-        AddMaterial("anglesite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("anglesite", MaterialBehaviourType.Ore, 6.35, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Lead Ore");
-        AddMaterial("argentite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("argentite", MaterialBehaviourType.Ore, 7.2, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Silver Ore");
-        AddMaterial("arsenopyrite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("arsenopyrite", MaterialBehaviourType.Ore, 6.1, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Arsenic Ore");
-        AddMaterial("azurite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("azurite", MaterialBehaviourType.Ore, 3.83, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Copper Oxide Ore");
-        AddMaterial("barite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("barite", MaterialBehaviourType.Ore, 4.5, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Barium Ore");
-        AddMaterial("bastnasite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("bastnasite", MaterialBehaviourType.Ore, 4.95, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Rare Earth Ore");
-        AddMaterial("bauxite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("bauxite", MaterialBehaviourType.Ore, 2.5, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Aluminium Ore");
-        AddMaterial("bertrandite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("bertrandite", MaterialBehaviourType.Ore, 2.60, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Beryllium Ore");
-        AddMaterial("bismuthinite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("bismuthinite", MaterialBehaviourType.Ore, 6.8, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Bismuth Ore");
-        AddMaterial("borax", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("borax", MaterialBehaviourType.Ore, 1.72, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Boron Ore");
-        AddMaterial("bornite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("bornite", MaterialBehaviourType.Ore, 5.1, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Copper Sulphide Ore");
-        AddMaterial("braunite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("braunite", MaterialBehaviourType.Ore, 4.8, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Manganese Ore");
-        AddMaterial("brochantite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("brochantite", MaterialBehaviourType.Ore, 3.97, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Copper Oxide Ore");
-        AddMaterial("brucite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("brucite", MaterialBehaviourType.Ore, 2.39, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Magnesium Ore");
-        AddMaterial("calaverite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("calaverite", MaterialBehaviourType.Ore, 9.2, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Gold Ore");
-        AddMaterial("carnallite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("carnallite", MaterialBehaviourType.Ore, 1.60, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Magnesium Ore");
-        AddMaterial("cassiterite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("cassiterite", MaterialBehaviourType.Ore, 6.95, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Tin Ore");
-        AddMaterial("celestite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("celestite", MaterialBehaviourType.Ore, 3.96, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Strontium Ore");
-        AddMaterial("cerargyrite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("cerargyrite", MaterialBehaviourType.Ore, 5.55, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Silver Ore");
-        AddMaterial("cerussite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("cerussite", MaterialBehaviourType.Ore, 6.55, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Lead Ore");
-        AddMaterial("chalcopyrite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("chalcopyrite", MaterialBehaviourType.Ore, 4.2, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Copper Sulphide Ore");
-        AddMaterial("chalcocite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("chalcocite", MaterialBehaviourType.Ore, 5.65, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Copper Sulphide Ore");
-        AddMaterial("chromite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("chromite", MaterialBehaviourType.Ore, 4.7, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Chromium Ore");
-        AddMaterial("chrysocolla", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("chrysocolla", MaterialBehaviourType.Ore, 2.2, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Copper Oxide Ore");
-        AddMaterial("cinnabar", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("cinnabar", MaterialBehaviourType.Ore, 8.1, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Mercury Ore");
-        AddMaterial("cobaltite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("cobaltite", MaterialBehaviourType.Ore, 6.3, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Cobalt Ore");
-        AddMaterial("colemanite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("colemanite", MaterialBehaviourType.Ore, 2.42, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Boron Ore");
-        AddMaterial("columbite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("columbite", MaterialBehaviourType.Ore, 5.4, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Niobium Ore");
-        AddMaterial("cuprite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("cuprite", MaterialBehaviourType.Ore, 6.1, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Copper Oxide Ore");
-        AddMaterial("djurleite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("djurleite", MaterialBehaviourType.Ore, 5.6, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Copper Sulphide Ore");
-        AddMaterial("dolomite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("dolomite", MaterialBehaviourType.Ore, 2.85, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Magnesium Ore");
-        AddMaterial("galena", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("galena", MaterialBehaviourType.Ore, 7.58, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Lead Ore");
-        AddMaterial("halite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("halite", MaterialBehaviourType.Ore, 2.17, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Sodium Ore");
-        AddMaterial("hausmannite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("hausmannite", MaterialBehaviourType.Ore, 4.84, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Manganese Ore");
-        AddMaterial("hematite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("hematite", MaterialBehaviourType.Ore, 5.26, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Iron Ore");
-        AddMaterial("ilmenite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("ilmenite", MaterialBehaviourType.Ore, 4.72, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Titanium Ore");
-        AddMaterial("kernite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("kernite", MaterialBehaviourType.Ore, 1.91, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Boron Ore");
-        AddMaterial("lepidolite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("lepidolite", MaterialBehaviourType.Ore, 2.85, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Rubidium Ore");
-        AddMaterial("leucoxene", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("leucoxene", MaterialBehaviourType.Ore, 3.8, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Titanium Ore");
-        AddMaterial("loparite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("loparite", MaterialBehaviourType.Ore, 4.8, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Rare Earth Ore");
-        AddMaterial("magnesite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("magnesite", MaterialBehaviourType.Ore, 3.0, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Magnesium Ore");
-        AddMaterial("magnetite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("magnetite", MaterialBehaviourType.Ore, 5.18, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Iron Ore");
-        AddMaterial("malachite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("malachite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Copper Oxide Ore");
-        AddMaterial("molybdenite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("molybdenite", MaterialBehaviourType.Ore, 4.73, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Molybdenum Ore");
-        AddMaterial("monazite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("monazite", MaterialBehaviourType.Ore, 5.2, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Rare Earth Ore");
-        AddMaterial("native copper", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("native copper", MaterialBehaviourType.Ore, 8.96, false, 10000, 200000, 0.0, 394, 58000000, 386,
             materialTags: "Native Copper Ore");
-        AddMaterial("native gold", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
-            materialTags: "Native Nickel Ore");
-        AddMaterial("native nickel", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("native gold", MaterialBehaviourType.Ore, 19.3, false, 10000, 200000, 0.0, 318, 41000000, 129,
             materialTags: "Native Gold Ore");
-        AddMaterial("native platinum", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("native nickel", MaterialBehaviourType.Ore, 8.9, false, 10000, 200000, 0.0, 91, 14300000, 444,
+            materialTags: "Native Nickel Ore");
+        AddMaterial("native platinum", MaterialBehaviourType.Ore, 21.45, false, 10000, 200000, 0.0, 72, 9400000, 133,
             materialTags: "Native Platinum Ore");
-        AddMaterial("native silver", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("native silver", MaterialBehaviourType.Ore, 10.49, false, 10000, 200000, 0.0, 429, 63000000, 235,
             materialTags: "Native Silver Ore");
-        AddMaterial("native tin", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("native tin", MaterialBehaviourType.Ore, 7.31, false, 10000, 200000, 0.0, 67, 9200000, 228,
             materialTags: "Native Tin Ore");
-        AddMaterial("olivine", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("olivine", MaterialBehaviourType.Ore, 3.35, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Magnesium Ore");
-        AddMaterial("pegmatite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("pegmatite", MaterialBehaviourType.Ore, 2.65, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Lithium Ore");
-        AddMaterial("pentlandite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("pentlandite", MaterialBehaviourType.Ore, 4.8, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Nickel Ore");
-        AddMaterial("petzite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("petzite", MaterialBehaviourType.Ore, 9.0, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Gold Ore");
-        AddMaterial("pollucite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("pollucite", MaterialBehaviourType.Ore, 2.9, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Cesium Ore");
-        AddMaterial("proustite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("proustite", MaterialBehaviourType.Ore, 5.57, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Silver Ore");
-        AddMaterial("pyrargyrite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("pyrargyrite", MaterialBehaviourType.Ore, 5.85, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Silver Ore");
-        AddMaterial("pyrite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("pyrite", MaterialBehaviourType.Ore, 5.01, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Iron Ore");
-        AddMaterial("pyrolusite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("pyrolusite", MaterialBehaviourType.Ore, 5.0, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Manganese Ore");
-        AddMaterial("rhodochrosite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("rhodochrosite", MaterialBehaviourType.Ore, 3.69, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Manganese Ore");
-        AddMaterial("rutile", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("rutile", MaterialBehaviourType.Ore, 4.25, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Titanium Ore");
-        AddMaterial("scheelite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("scheelite", MaterialBehaviourType.Ore, 6.0, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Tungsten Ore");
-        AddMaterial("siderite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("siderite", MaterialBehaviourType.Ore, 3.96, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Iron Ore");
-        AddMaterial("sperrylite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("sperrylite", MaterialBehaviourType.Ore, 10.6, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Platinum Ore");
-        AddMaterial("sphalerite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("sphalerite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Zinc Ore");
-        AddMaterial("stibnite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("stibnite", MaterialBehaviourType.Ore, 4.63, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Antimony Ore");
-        AddMaterial("strontianite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("strontianite", MaterialBehaviourType.Ore, 3.78, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Strontium Ore");
-        AddMaterial("sylvanite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("sylvanite", MaterialBehaviourType.Ore, 8.1, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Gold Ore");
-        AddMaterial("sylvite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("sylvite", MaterialBehaviourType.Ore, 1.99, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Potassium Ore");
-        AddMaterial("tantalite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("tantalite", MaterialBehaviourType.Ore, 7.5, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Tantalum Ore");
-        AddMaterial("tenorite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("tenorite", MaterialBehaviourType.Ore, 6.45, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Copper Oxide Ore");
-        AddMaterial("tetrahedrite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("tetrahedrite", MaterialBehaviourType.Ore, 4.9, false, 10000, 200000, 0.0, 3.0, 0.0001, 700, null,
             "Copper Sulphide Ore", "Silver Ore", "Antimony Ore");
-        AddMaterial("ulexite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("ulexite", MaterialBehaviourType.Ore, 1.96, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Boron Ore");
-        AddMaterial("witherite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("witherite", MaterialBehaviourType.Ore, 4.29, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Barium Ore");
-        AddMaterial("wolframite", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("wolframite", MaterialBehaviourType.Ore, 7.4, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Tungsten Ore");
-        AddMaterial("zircon", MaterialBehaviourType.Ore, 4.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("zircon", MaterialBehaviourType.Ore, 4.65, false, 10000, 200000, 0.0, 3.0, 0.0001, 700,
             materialTags: "Hafnium Ore");
 
         #endregion
@@ -1561,169 +1707,169 @@ public partial class CoreDataSeeder
         #region Stone
 
         ResidueInformation dustResidue = new("(dusty)", "It is covered in a layer of dust");
-        AddMaterial("limestone", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("limestone", MaterialBehaviourType.Stone, 2.5, false, 10000, 200000, 0.02, 2.5, 0.0001, 800,
             dustResidue, "Calcite");
-        AddMaterial("orthoclase", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("orthoclase", MaterialBehaviourType.Stone, 2.56, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Feldspar");
-        AddMaterial("microcline", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("microcline", MaterialBehaviourType.Stone, 2.56, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Feldspar");
-        AddMaterial("albite", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("albite", MaterialBehaviourType.Stone, 2.62, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Feldspar");
-        AddMaterial("gypsum", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("gypsum", MaterialBehaviourType.Stone, 2.32, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Gypsum");
-        AddMaterial("alabaster", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("alabaster", MaterialBehaviourType.Stone, 2.3, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Gypsum");
-        AddMaterial("selenite", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("selenite", MaterialBehaviourType.Stone, 2.32, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Gypsum");
-        AddMaterial("satinspar", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("satinspar", MaterialBehaviourType.Stone, 2.32, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Gypsum");
-        AddMaterial("perlite", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("perlite", MaterialBehaviourType.Stone, 2.3, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Economically Useful Stone");
-        AddMaterial("soda ash", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("soda ash", MaterialBehaviourType.Stone, 2.54, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Soda Ash");
-        AddMaterial("chabazite", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("chabazite", MaterialBehaviourType.Stone, 2.1, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Zeolite");
-        AddMaterial("clinoptilolite", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("clinoptilolite", MaterialBehaviourType.Stone, 2.2, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Zeolite");
-        AddMaterial("mordenite", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("mordenite", MaterialBehaviourType.Stone, 2.15, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Zeolite");
-        AddMaterial("wollastonite", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("wollastonite", MaterialBehaviourType.Stone, 2.9, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Economically Useful Stone");
-        AddMaterial("vermiculite", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("vermiculite", MaterialBehaviourType.Stone, 2.4, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Economically Useful Stone");
-        AddMaterial("talc", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500, dustResidue,
+        AddMaterial("talc", MaterialBehaviourType.Stone, 2.75, false, 10000, 200000, 0.0, 2.5, 0.0001, 800, dustResidue,
             "Economically Useful Stone");
-        AddMaterial("pyrophyllite", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("pyrophyllite", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Economically Useful Stone");
-        AddMaterial("graphite", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("graphite", MaterialBehaviourType.Stone, 2.23, false, 10000, 200000, 0.0, 100, 100000, 710,
             dustResidue, "Economically Useful Stone");
-        AddMaterial("kyanite", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("kyanite", MaterialBehaviourType.Stone, 3.6, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Economically Useful Stone");
-        AddMaterial("andalusite", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("andalusite", MaterialBehaviourType.Stone, 3.15, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Economically Useful Stone");
-        AddMaterial("muscovite", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("muscovite", MaterialBehaviourType.Stone, 2.83, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Economically Useful Stone");
-        AddMaterial("phlogopite", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("phlogopite", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Economically Useful Stone");
-        AddMaterial("brimstone", MaterialBehaviourType.Stone, 2.07, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("brimstone", MaterialBehaviourType.Stone, 2.07, false, 10000, 200000, 0.0, 0.21, 1e-15, 710,
             dustResidue, "Economically Useful Stone");
-        AddMaterial("kaolinite", MaterialBehaviourType.Stone, 2.07, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("kaolinite", MaterialBehaviourType.Stone, 2.6, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Economically Useful Stone");
-        AddMaterial("saltpeter", MaterialBehaviourType.Stone, 2.07, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("saltpeter", MaterialBehaviourType.Stone, 2.11, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Economically Useful Stone");
 
-        AddMaterial("sandstone", MaterialBehaviourType.Stone, 2.4, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("sandstone", MaterialBehaviourType.Stone, 2.3, false, 10000, 200000, 0.05, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("siltstone", MaterialBehaviourType.Stone, 2.5, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("siltstone", MaterialBehaviourType.Stone, 2.5, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("mudstone", MaterialBehaviourType.Stone, 2.51, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("mudstone", MaterialBehaviourType.Stone, 2.4, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("shale", MaterialBehaviourType.Stone, 2.25, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("shale", MaterialBehaviourType.Stone, 2.5, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("claystone", MaterialBehaviourType.Stone, 2.7, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("claystone", MaterialBehaviourType.Stone, 2.45, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("conglomerate", MaterialBehaviourType.Stone, 2.0, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("conglomerate", MaterialBehaviourType.Stone, 2.5, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("chert", MaterialBehaviourType.Stone, 2.65, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("chert", MaterialBehaviourType.Stone, 2.6, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("chalk", MaterialBehaviourType.Stone, 2.71, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("chalk", MaterialBehaviourType.Stone, 1.75, false, 10000, 200000, 0.18, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("granite", MaterialBehaviourType.Stone, 2.6, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("granite", MaterialBehaviourType.Stone, 2.7, false, 10000, 200000, 0.003, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("diorite", MaterialBehaviourType.Stone, 2.87, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("diorite", MaterialBehaviourType.Stone, 2.85, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("gabbro", MaterialBehaviourType.Stone, 2.92, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("gabbro", MaterialBehaviourType.Stone, 3.0, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("rhyolite", MaterialBehaviourType.Stone, 2.6, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("rhyolite", MaterialBehaviourType.Stone, 2.45, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("basalt", MaterialBehaviourType.Stone, 2.85, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("basalt", MaterialBehaviourType.Stone, 2.9, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("andesite", MaterialBehaviourType.Stone, 2.43, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("andesite", MaterialBehaviourType.Stone, 2.65, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("dacite", MaterialBehaviourType.Stone, 2.4, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("dacite", MaterialBehaviourType.Stone, 2.6, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("obsidian", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("obsidian", MaterialBehaviourType.Stone, 2.4, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("jet", MaterialBehaviourType.Stone, 1.32, false, 10000, 200000, 0.0, 0.14, 0.0001, 500, dustResidue,
+        AddMaterial("jet", MaterialBehaviourType.Stone, 1.3, false, 10000, 200000, 0.0, 2.5, 0.0001, 800, dustResidue,
             "Stone");
-        AddMaterial("quartzite", MaterialBehaviourType.Stone, 2.6, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("quartzite", MaterialBehaviourType.Stone, 2.65, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("slate", MaterialBehaviourType.Stone, 2.75, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("slate", MaterialBehaviourType.Stone, 2.75, false, 10000, 200000, 0.003, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("phyllite", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("phyllite", MaterialBehaviourType.Stone, 2.75, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("schist", MaterialBehaviourType.Stone, 2.9, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("schist", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("gneiss", MaterialBehaviourType.Stone, 2.8, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("gneiss", MaterialBehaviourType.Stone, 2.75, false, 10000, 200000, 0.0, 2.5, 0.0001, 800,
             dustResidue, "Stone");
-        AddMaterial("marble", MaterialBehaviourType.Stone, 2.78, false, 10000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("marble", MaterialBehaviourType.Stone, 2.7, false, 10000, 200000, 0.002, 2.5, 0.0001, 800,
             dustResidue, "Stone");
 
         #endregion
 
         #region Gem Stones
 
-        AddMaterial("diamond", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("diamond", MaterialBehaviourType.Stone, 3.52, false, 60000, 200000, 0.0, 1000, 1e-12, 510, null,
             "Gemstone");
-        AddMaterial("amethyst", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("amethyst", MaterialBehaviourType.Stone, 2.65, false, 60000, 200000, 0.0, 2.5, 0.0001, 800, null,
             "Gemstone");
-        AddMaterial("sapphire", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("sapphire", MaterialBehaviourType.Stone, 4.0, false, 60000, 200000, 0.0, 2.5, 0.0001, 800, null,
             "Gemstone");
-        AddMaterial("turquoise", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("turquoise", MaterialBehaviourType.Stone, 2.7, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
             null, "Gemstone");
-        AddMaterial("opal", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("opal", MaterialBehaviourType.Stone, 2.1, false, 60000, 200000, 0.0, 2.5, 0.0001, 800, null,
             "Gemstone");
-        AddMaterial("jade", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("jade", MaterialBehaviourType.Stone, 3.2, false, 60000, 200000, 0.0, 2.5, 0.0001, 800, null,
             "Gemstone");
-        AddMaterial("emerald", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("emerald", MaterialBehaviourType.Stone, 2.73, false, 60000, 200000, 0.0, 2.5, 0.0001, 800, null,
             "Gemstone");
-        AddMaterial("amber", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("amber", MaterialBehaviourType.Stone, 1.08, false, 60000, 200000, 0.0, 2.5, 0.0001, 800, null,
             "Gemstone");
-        AddMaterial("pearl", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("pearl", MaterialBehaviourType.Stone, 2.7, false, 60000, 200000, 0.0, 2.5, 0.0001, 800, null,
             "Gemstone");
-        AddMaterial("lapis lazuli", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("lapis lazuli", MaterialBehaviourType.Stone, 2.8, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
             null, "Gemstone");
-        AddMaterial("topaz", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("topaz", MaterialBehaviourType.Stone, 3.53, false, 60000, 200000, 0.0, 2.5, 0.0001, 800, null,
             "Gemstone");
-        AddMaterial("nephrite", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("nephrite", MaterialBehaviourType.Stone, 3.0, false, 60000, 200000, 0.0, 2.5, 0.0001, 800, null,
             "Gemstone");
-        AddMaterial("moonstone", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("moonstone", MaterialBehaviourType.Stone, 2.56, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
             null, "Gemstone");
-        AddMaterial("agate", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("agate", MaterialBehaviourType.Stone, 2.6, false, 60000, 200000, 0.0, 2.5, 0.0001, 800, null,
             "Gemstone");
-        AddMaterial("quartz", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("quartz", MaterialBehaviourType.Stone, 2.65, false, 60000, 200000, 0.0, 2.5, 0.0001, 800, null,
             "Gemstone");
-        AddMaterial("rose quartz", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("rose quartz", MaterialBehaviourType.Stone, 2.65, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
             null, "Gemstone");
-        AddMaterial("tourmaline", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("tourmaline", MaterialBehaviourType.Stone, 3.1, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
             null, "Gemstone");
-        AddMaterial("onyx", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("onyx", MaterialBehaviourType.Stone, 2.6, false, 60000, 200000, 0.0, 2.5, 0.0001, 800, null,
             "Gemstone");
-        AddMaterial("peridot", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("peridot", MaterialBehaviourType.Stone, 3.34, false, 60000, 200000, 0.0, 2.5, 0.0001, 800, null,
             "Gemstone");
-        AddMaterial("ruby", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("ruby", MaterialBehaviourType.Stone, 4.0, false, 60000, 200000, 0.0, 2.5, 0.0001, 800, null,
             "Gemstone");
-        AddMaterial("citrine", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("citrine", MaterialBehaviourType.Stone, 2.65, false, 60000, 200000, 0.0, 2.5, 0.0001, 800, null,
             "Gemstone");
-        AddMaterial("alexandrite", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("alexandrite", MaterialBehaviourType.Stone, 3.72, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
             null, "Gemstone");
-        AddMaterial("spinel", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("spinel", MaterialBehaviourType.Stone, 3.58, false, 60000, 200000, 0.0, 2.5, 0.0001, 800, null,
             "Gemstone");
-        AddMaterial("aquamarine", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("aquamarine", MaterialBehaviourType.Stone, 2.7, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
             null, "Gemstone");
-        AddMaterial("carnelian", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("carnelian", MaterialBehaviourType.Stone, 2.6, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
             null, "Gemstone");
-        AddMaterial("jasper", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("jasper", MaterialBehaviourType.Stone, 2.65, false, 60000, 200000, 0.0, 2.5, 0.0001, 800, null,
             "Gemstone");
-        AddMaterial("aventurine", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("aventurine", MaterialBehaviourType.Stone, 2.65, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
             null, "Gemstone");
-        AddMaterial("chalcedony", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("chalcedony", MaterialBehaviourType.Stone, 2.6, false, 60000, 200000, 0.0, 2.5, 0.0001, 800,
             null, "Gemstone");
-        AddMaterial("beryl", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("beryl", MaterialBehaviourType.Stone, 2.72, false, 60000, 200000, 0.0, 2.5, 0.0001, 800, null,
             "Gemstone");
-        AddMaterial("sunstone", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("sunstone", MaterialBehaviourType.Stone, 2.65, false, 60000, 200000, 0.0, 2.5, 0.0001, 800, null,
             "Gemstone");
-        AddMaterial("ametrine", MaterialBehaviourType.Stone, 3.5, false, 60000000, 200000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("ametrine", MaterialBehaviourType.Stone, 2.65, false, 60000, 200000, 0.0, 2.5, 0.0001, 800, null,
             "Gemstone");
 
         #endregion
@@ -1731,149 +1877,149 @@ public partial class CoreDataSeeder
         #region Wood
 
         ResidueInformation sawdust = new("(sawdust)", "It is covered in a layer of sawdust", "yellow");
-        AddMaterial("alder", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("alder", MaterialBehaviourType.Wood, 0.45, true, 40000, 10000, 0.15, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("ash", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("ash", MaterialBehaviourType.Wood, 0.67, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("aspen", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("aspen", MaterialBehaviourType.Wood, 0.42, true, 40000, 10000, 0.15, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("bamboo", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("bamboo", MaterialBehaviourType.Wood, 0.70, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500, sawdust,
+            "Wood");
+        AddMaterial("beech", MaterialBehaviourType.Wood, 0.71, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("beech", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("boxwood", MaterialBehaviourType.Wood, 0.96, true, 40000, 10000, 0.05, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("boxwood", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
-            "Hardwood");
-        AddMaterial("cedar", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("cedar", MaterialBehaviourType.Wood, 0.38, true, 40000, 10000, 0.15, 0.14, 1e-10, 1500, sawdust,
             "Softwood");
-        AddMaterial("cherry", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("cherry", MaterialBehaviourType.Wood, 0.56, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("chestnut", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("chestnut", MaterialBehaviourType.Wood, 0.56, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("coach", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("coach", MaterialBehaviourType.Wood, 0.66, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("cork", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("cork", MaterialBehaviourType.Wood, 0.24, true, 40000, 10000, 0.02, 0.14, 1e-10, 1500, sawdust,
+            "Wood");
+        AddMaterial("cottonwood", MaterialBehaviourType.Wood, 0.45, true, 40000, 10000, 0.15, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("cottonwood", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("dogwood", MaterialBehaviourType.Wood, 0.80, true, 40000, 10000, 0.05, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("dogwood", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("ebony", MaterialBehaviourType.Wood, 1.12, true, 40000, 10000, 0.05, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("ebony", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("elm", MaterialBehaviourType.Wood, 0.57, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("elm", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("eucalyptus", MaterialBehaviourType.Wood, 0.80, true, 40000, 10000, 0.05, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("eucalyptus", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
-            "Hardwood");
-        AddMaterial("fir", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("fir", MaterialBehaviourType.Wood, 0.47, true, 40000, 10000, 0.15, 0.14, 1e-10, 1500, sawdust,
             "Softwood");
-        AddMaterial("hickory", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("hickory", MaterialBehaviourType.Wood, 0.80, true, 40000, 10000, 0.05, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("mahogany", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("mahogany", MaterialBehaviourType.Wood, 0.55, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("maple", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("maple", MaterialBehaviourType.Wood, 0.66, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("oak", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("oak", MaterialBehaviourType.Wood, 0.70, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("particle board", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420,
+        AddMaterial("particle board", MaterialBehaviourType.Wood, 0.68, true, 40000, 10000, 0.30, 0.14, 1e-10, 1500,
             sawdust, "Manufactured Wood");
-        AddMaterial("medium density fiberboard", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14,
-            0.0001, 420, sawdust, "Manufactured Wood");
-        AddMaterial("plywood", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("medium density fiberboard", MaterialBehaviourType.Wood, 0.75, true, 40000, 10000, 0.25, 0.14,
+            1e-10, 1500, sawdust, "Manufactured Wood");
+        AddMaterial("plywood", MaterialBehaviourType.Wood, 0.56, true, 40000, 10000, 0.09, 0.14, 1e-10, 1500, sawdust,
             "Manufactured Wood");
-        AddMaterial("pine", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("pine", MaterialBehaviourType.Wood, 0.48, true, 40000, 10000, 0.15, 0.14, 1e-10, 1500, sawdust,
             "Softwood");
-        AddMaterial("sandalwood", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("sandalwood", MaterialBehaviourType.Wood, 0.90, true, 40000, 10000, 0.05, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("spruce", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("spruce", MaterialBehaviourType.Wood, 0.43, true, 40000, 10000, 0.15, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("teak", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("teak", MaterialBehaviourType.Wood, 0.65, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("walnut", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("walnut", MaterialBehaviourType.Wood, 0.61, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("willow", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("willow", MaterialBehaviourType.Wood, 0.42, true, 40000, 10000, 0.15, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
-        AddMaterial("yew", MaterialBehaviourType.Wood, 0.5, true, 40000, 10000, 0.05, 0.14, 0.0001, 420, sawdust,
+        AddMaterial("yew", MaterialBehaviourType.Wood, 0.67, true, 40000, 10000, 0.10, 0.14, 1e-10, 1500, sawdust,
             "Hardwood");
 
         #endregion
 
         #region Soil
 
-        AddMaterial("clay", MaterialBehaviourType.Soil, 1.21, false, 100, 5000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("clay", MaterialBehaviourType.Soil, 1.21, false, 100, 5000, 0.32, 0.14, 0.0001, 850,
             new ResidueInformation("(muddy)", "It is covered in a layer of dry mud", "yellow", "water", 7.0), "Soil");
-        AddMaterial("sodic clay", MaterialBehaviourType.Soil, 1.21, false, 100, 5000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("sodic clay", MaterialBehaviourType.Soil, 1.21, false, 100, 5000, 0.22, 0.14, 0.0001, 850,
             new ResidueInformation("(muddy)", "It is covered in a layer of dry mud", "yellow", "water", 7.0), "Soil");
-        AddMaterial("kaolinite clay", MaterialBehaviourType.Soil, 1.21, false, 100, 5000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("kaolinite clay", MaterialBehaviourType.Soil, 1.21, false, 100, 5000, 0.22, 0.14, 0.0001, 850,
             new ResidueInformation("(muddy)", "It is covered in a layer of dry mud", "yellow", "water", 7.0), "Soil");
-        AddMaterial("fire clay", MaterialBehaviourType.Soil, 1.21, false, 100, 5000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("fire clay", MaterialBehaviourType.Soil, 1.21, false, 100, 5000, 0.22, 0.14, 0.0001, 850,
             new ResidueInformation("(muddy)", "It is covered in a layer of dry mud", "yellow", "water", 7.0), "Soil");
-        AddMaterial("pelagic clay", MaterialBehaviourType.Soil, 1.21, false, 100, 5000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("pelagic clay", MaterialBehaviourType.Soil, 1.21, false, 100, 5000, 0.22, 0.14, 0.0001, 850,
             new ResidueInformation("(muddy)", "It is covered in a layer of dry mud", "yellow", "water", 7.0), "Soil");
-        AddMaterial("silty clay", MaterialBehaviourType.Soil, 1.21, false, 100, 5000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("silty clay", MaterialBehaviourType.Soil, 1.21, false, 100, 5000, 0.22, 0.14, 0.0001, 850,
             new ResidueInformation("(muddy)", "It is covered in a layer of dry mud", "yellow", "water", 6.0), "Soil");
-        AddMaterial("sandy clay", MaterialBehaviourType.Soil, 1.330, false, 100, 5000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("sandy clay", MaterialBehaviourType.Soil, 1.330, false, 100, 5000, 0.22, 0.14, 0.0001, 850,
             new ResidueInformation("(muddy)", "It is covered in a layer of dry mud", "yellow", "water", 5.0), "Soil");
-        AddMaterial("clay loam", MaterialBehaviourType.Soil, 1.32, false, 100, 5000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("clay loam", MaterialBehaviourType.Soil, 1.32, false, 100, 5000, 0.22, 0.14, 0.0001, 850,
             new ResidueInformation("(muddy)", "It is covered in a layer of dry mud", "yellow", "water", 5.0), "Soil");
-        AddMaterial("sandy clay loam", MaterialBehaviourType.Soil, 1.41, false, 100, 5000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("sandy clay loam", MaterialBehaviourType.Soil, 1.41, false, 100, 5000, 0.22, 0.14, 0.0001, 850,
             new ResidueInformation("(muddy)", "It is covered in a layer of dry mud", "yellow", "water", 4.0), "Soil");
-        AddMaterial("silty clay loam", MaterialBehaviourType.Soil, 1.29, false, 100, 5000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("silty clay loam", MaterialBehaviourType.Soil, 1.29, false, 100, 5000, 0.22, 0.14, 0.0001, 850,
             new ResidueInformation("(muddy)", "It is covered in a layer of dry mud", "yellow", "water", 4.0), "Soil");
-        AddMaterial("loam", MaterialBehaviourType.Soil, 1.41, false, 100, 5000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("loam", MaterialBehaviourType.Soil, 1.41, false, 100, 5000, 0.22, 0.14, 0.0001, 850,
             new ResidueInformation("(muddy)", "It is covered in a layer of dry mud", "yellow", "water", 4.0), "Soil");
-        AddMaterial("sandy loam", MaterialBehaviourType.Soil, 1.56, false, 100, 5000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("sandy loam", MaterialBehaviourType.Soil, 1.56, false, 100, 5000, 0.22, 0.14, 0.0001, 850,
             new ResidueInformation("(muddy)", "It is covered in a layer of dry mud", "yellow", "water", 4.0), "Soil");
-        AddMaterial("silt loam", MaterialBehaviourType.Soil, 1.41, false, 100, 5000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("silt loam", MaterialBehaviourType.Soil, 1.41, false, 100, 5000, 0.22, 0.14, 0.0001, 850,
             new ResidueInformation("(muddy)", "It is covered in a layer of dry mud", "yellow", "water", 4.0), "Soil");
-        AddMaterial("loamy sand", MaterialBehaviourType.Soil, 1.41, false, 100, 5000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("loamy sand", MaterialBehaviourType.Soil, 1.41, false, 100, 5000, 0.22, 0.14, 0.0001, 850,
             new ResidueInformation("(sandy)", "It is covered in a layer of dry sand", "yellow", "water", 2.0), "Soil");
-        AddMaterial("silt", MaterialBehaviourType.Soil, 1.45, false, 100, 5000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("silt", MaterialBehaviourType.Soil, 1.45, false, 100, 5000, 0.25, 0.14, 0.0001, 850,
             new ResidueInformation("(silty)", "It is covered in a layer of dry silt", "yellow", "water", 2.0), "Soil");
-        AddMaterial("sand", MaterialBehaviourType.Soil, 1.71, false, 100, 5000, 0.0, 0.14, 0.0001, 500,
+        AddMaterial("sand", MaterialBehaviourType.Soil, 1.71, false, 100, 5000, 0.12, 0.14, 0.0001, 850,
             new ResidueInformation("(sandy)", "It is covered in a layer of dry sand", "yellow", "water", 2.0), "Soil");
-        AddMaterial("peat", MaterialBehaviourType.Soil, 0.85, false, 100, 5000, 0.0, 0.14, 0.0001, 500, null, "Soil");
+        AddMaterial("peat", MaterialBehaviourType.Soil, 0.45, true, 100, 5000, 2.0, 0.14, 0.0001, 850, null, "Soil");
 
         #endregion
 
         #region Food
         AddMaterial("food", MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null, "Food");
-        AddMaterial("beef", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null, "Meat");
-        AddMaterial("pork", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null, "Meat");
-        AddMaterial("lamb", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null, "Meat");
-        AddMaterial("chicken", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("beef", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null, "Meat");
+        AddMaterial("pork", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null, "Meat");
+        AddMaterial("lamb", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null, "Meat");
+        AddMaterial("chicken", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null,
             "Meat");
-        AddMaterial("rabbit", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("rabbit", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null,
             "Meat");
-        AddMaterial("venison", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("venison", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null,
             "Meat");
-        AddMaterial("game bird", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("game bird", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null,
             "Meat");
-        AddMaterial("camel", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null, "Meat");
-        AddMaterial("dog", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null, "Meat");
-        AddMaterial("cat", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null, "Meat");
-        AddMaterial("insect", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("camel", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null, "Meat");
+        AddMaterial("dog", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null, "Meat");
+        AddMaterial("cat", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null, "Meat");
+        AddMaterial("insect", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null,
             "Meat");
-        AddMaterial("fish", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null, "Meat");
-        AddMaterial("crab", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null, "Meat");
-        AddMaterial("shark", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null, "Meat");
-        AddMaterial("whale", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null, "Meat");
-        AddMaterial("shellfish", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("fish", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null, "Meat");
+        AddMaterial("crab", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null, "Meat");
+        AddMaterial("shark", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null, "Meat");
+        AddMaterial("whale", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null, "Meat");
+        AddMaterial("shellfish", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null,
             "Meat");
-        AddMaterial("shrimp", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("shrimp", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null,
             "Meat");
-        AddMaterial("squid", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null, "Meat");
-        AddMaterial("mollusc", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("squid", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null, "Meat");
+        AddMaterial("mollusc", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null,
             "Meat");
-        AddMaterial("human meat", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("human meat", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null,
             "Meat");
-        AddMaterial("game mammal", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("game mammal", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null,
             "Meat");
-        AddMaterial("snake", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null, "Meat");
-        AddMaterial("lizard", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("snake", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null, "Meat");
+        AddMaterial("lizard", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null,
             "Meat");
-        AddMaterial("frog", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null, "Meat");
-        AddMaterial("turtle", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("frog", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null, "Meat");
+        AddMaterial("turtle", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null,
             "Meat");
-        AddMaterial("snail", MaterialBehaviourType.Meat, 1.3, true, 10000, 10000, 0.0, 0.14, 0.0001, 500, null, "Meat");
+        AddMaterial("snail", MaterialBehaviourType.Meat, 1.05, true, 10000, 10000, 0.02, 0.48, 0.4, 3500, null, "Meat");
 
         AddMaterial("fruit", MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null, "Fruit");
         AddMaterial("apple", MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null, "Fruit");
@@ -1998,7 +2144,7 @@ public partial class CoreDataSeeder
             "Spice");
         AddMaterial("black pepper", MaterialBehaviourType.Powder, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
             "Spice");
-        AddMaterial("salt", MaterialBehaviourType.Powder, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null, "Spice");
+        AddMaterial("salt", MaterialBehaviourType.Powder, 2.17, false, 1000, 1000, 0.0, 6, 1e-12, 850, null, "Spice");
         AddMaterial("chilli powder", MaterialBehaviourType.Powder, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
             "Spice");
         AddMaterial("coriander", MaterialBehaviourType.Powder, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
@@ -2026,11 +2172,11 @@ public partial class CoreDataSeeder
             "Baked Good");
         AddMaterial("pastry", MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
             "Baked Good");
-        AddMaterial("bread", MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("bread", MaterialBehaviourType.Food, 0.32, true, 1000, 1000, 1.8, 0.14, 0.0001, 500, null,
             "Baked Good");
-        AddMaterial("sourdough bread", MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("sourdough bread", MaterialBehaviourType.Food, 0.38, true, 1000, 1000, 1.5, 0.14, 0.0001, 500, null,
             "Baked Good");
-        AddMaterial("rye bread", MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("rye bread", MaterialBehaviourType.Food, 0.48, true, 1000, 1000, 1.1, 0.14, 0.0001, 500, null,
             "Baked Good");
         AddMaterial("dough", MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
             "Baked Good");
@@ -2041,9 +2187,9 @@ public partial class CoreDataSeeder
             "Food", "Animal Product");
         AddMaterial("cheese", MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null, "Food",
             "Animal Product");
-        AddMaterial("honey", MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null, "Food",
+        AddMaterial("honey", MaterialBehaviourType.Food, 1.42, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null, "Food",
             "Animal Product", "Apiary Product");
-        AddMaterial("honeycomb", MaterialBehaviourType.Food, 0.95, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null, "Food",
+        AddMaterial("honeycomb", MaterialBehaviourType.Food, 0.45, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null, "Food",
             "Animal Product", "Apiary Product");
         AddMaterial("yoghurt", MaterialBehaviourType.Food, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null, "Food",
             "Animal Product");
@@ -2075,265 +2221,265 @@ public partial class CoreDataSeeder
 
         #region Animal Skins and Leather
 
-        AddMaterial("animal skin", MaterialBehaviourType.Skin, 1.4, true, 15000, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("animal skin", MaterialBehaviourType.Skin, 1.09, true, 15000, 10000, 0.2, 0.14, 0.0001, 2700, null,
             "Animal Skin");
-        AddMaterial("cow hide", MaterialBehaviourType.Skin, 1.4, true, 20000, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("cow hide", MaterialBehaviourType.Skin, 1.09, true, 20000, 10000, 0.2, 0.14, 0.0001, 2700, null,
             "Animal Skin");
-        AddMaterial("deer hide", MaterialBehaviourType.Skin, 1.4, true, 15000, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("deer hide", MaterialBehaviourType.Skin, 1.09, true, 15000, 10000, 0.2, 0.14, 0.0001, 2700, null,
             "Animal Skin");
-        AddMaterial("bear hide", MaterialBehaviourType.Skin, 1.4, true, 17500, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("bear hide", MaterialBehaviourType.Skin, 1.09, true, 17500, 10000, 0.2, 0.14, 0.0001, 2700, null,
             "Thick Animal Skin");
-        AddMaterial("dog hide", MaterialBehaviourType.Skin, 1.4, true, 15000, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("dog hide", MaterialBehaviourType.Skin, 1.09, true, 15000, 10000, 0.2, 0.14, 0.0001, 2700, null,
             "Animal Skin");
-        AddMaterial("cat hide", MaterialBehaviourType.Skin, 1.4, true, 15000, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("cat hide", MaterialBehaviourType.Skin, 1.09, true, 15000, 10000, 0.2, 0.14, 0.0001, 2700, null,
             "Animal Skin");
-        AddMaterial("fox hide", MaterialBehaviourType.Skin, 1.4, true, 15000, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("fox hide", MaterialBehaviourType.Skin, 1.09, true, 15000, 10000, 0.2, 0.14, 0.0001, 2700, null,
             "Animal Skin");
-        AddMaterial("pig hide", MaterialBehaviourType.Skin, 1.4, true, 15000, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("pig hide", MaterialBehaviourType.Skin, 1.09, true, 15000, 10000, 0.2, 0.14, 0.0001, 2700, null,
             "Animal Skin");
-        AddMaterial("wolf hide", MaterialBehaviourType.Skin, 1.4, true, 15000, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("wolf hide", MaterialBehaviourType.Skin, 1.09, true, 15000, 10000, 0.2, 0.14, 0.0001, 2700, null,
             "Animal Skin");
-        AddMaterial("snake hide", MaterialBehaviourType.Skin, 1.4, true, 15000, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("snake hide", MaterialBehaviourType.Skin, 1.09, true, 15000, 10000, 0.2, 0.14, 0.0001, 2700, null,
             "Animal Skin");
-        AddMaterial("alligator hide", MaterialBehaviourType.Skin, 1.4, true, 15000, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("alligator hide", MaterialBehaviourType.Skin, 1.09, true, 15000, 10000, 0.2, 0.14, 0.0001, 2700, null,
             "Thick Animal Skin");
-        AddMaterial("crocodile hide", MaterialBehaviourType.Skin, 1.4, true, 20000, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("crocodile hide", MaterialBehaviourType.Skin, 1.09, true, 20000, 10000, 0.2, 0.14, 0.0001, 2700, null,
             "Thick Animal Skin");
-        AddMaterial("lion hide", MaterialBehaviourType.Skin, 1.4, true, 17500, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("lion hide", MaterialBehaviourType.Skin, 1.09, true, 17500, 10000, 0.2, 0.14, 0.0001, 2700, null,
             "Thick Animal Skin");
-        AddMaterial("tiger hide", MaterialBehaviourType.Skin, 1.4, true, 17500, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("tiger hide", MaterialBehaviourType.Skin, 1.09, true, 17500, 10000, 0.2, 0.14, 0.0001, 2700, null,
             "Thick Animal Skin");
-        AddMaterial("elephant hide", MaterialBehaviourType.Skin, 1.4, true, 17500, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("elephant hide", MaterialBehaviourType.Skin, 1.09, true, 17500, 10000, 0.2, 0.14, 0.0001, 2700, null,
             "Thick Animal Skin");
-        AddMaterial("rhino hide", MaterialBehaviourType.Skin, 1.4, true, 17500, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("rhino hide", MaterialBehaviourType.Skin, 1.09, true, 17500, 10000, 0.2, 0.14, 0.0001, 2700, null,
             "Thick Animal Skin");
-        AddMaterial("rabbit hide", MaterialBehaviourType.Skin, 1.4, true, 12000, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("rabbit hide", MaterialBehaviourType.Skin, 1.09, true, 12000, 10000, 0.2, 0.14, 0.0001, 2700, null,
             "Animal Skin");
-        AddMaterial("small mammal hide", MaterialBehaviourType.Skin, 1.4, true, 12000, 10000, 0.2, 0.14, 0.0001, 500,
+        AddMaterial("small mammal hide", MaterialBehaviourType.Skin, 1.09, true, 12000, 10000, 0.2, 0.14, 0.0001, 2700,
             null, "Animal Skin");
 
-        AddMaterial("leather", MaterialBehaviourType.Leather, 1.4, true, 25000, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("leather", MaterialBehaviourType.Leather, 0.90, true, 25000, 10000, 0.2, 0.14, 0.0001, 1500, null,
             "Leather", "Simplified");
-        AddMaterial("cow leather", MaterialBehaviourType.Leather, 1.4, true, 32000, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("cow leather", MaterialBehaviourType.Leather, 0.90, true, 32000, 10000, 0.2, 0.14, 0.0001, 1500, null,
             "Leather");
-        AddMaterial("deer leather", MaterialBehaviourType.Leather, 1.4, true, 25000, 10000, 0.2, 0.14, 0.0001, 500,
+        AddMaterial("deer leather", MaterialBehaviourType.Leather, 0.90, true, 25000, 10000, 0.2, 0.14, 0.0001, 1500,
             null, "Leather");
-        AddMaterial("bear leather", MaterialBehaviourType.Leather, 1.4, true, 28000, 10000, 0.2, 0.14, 0.0001, 500,
+        AddMaterial("bear leather", MaterialBehaviourType.Leather, 0.90, true, 28000, 10000, 0.2, 0.14, 0.0001, 1500,
             null, "Leather");
-        AddMaterial("dog leather", MaterialBehaviourType.Leather, 1.4, true, 25000, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("dog leather", MaterialBehaviourType.Leather, 0.90, true, 25000, 10000, 0.2, 0.14, 0.0001, 1500, null,
             "Leather");
-        AddMaterial("cat leather", MaterialBehaviourType.Leather, 1.4, true, 25000, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("cat leather", MaterialBehaviourType.Leather, 0.90, true, 25000, 10000, 0.2, 0.14, 0.0001, 1500, null,
             "Leather");
-        AddMaterial("fox leather", MaterialBehaviourType.Leather, 1.4, true, 25000, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("fox leather", MaterialBehaviourType.Leather, 0.90, true, 25000, 10000, 0.2, 0.14, 0.0001, 1500, null,
             "Leather");
-        AddMaterial("pig leather", MaterialBehaviourType.Leather, 1.4, true, 25000, 10000, 0.2, 0.14, 0.0001, 500, null,
+        AddMaterial("pig leather", MaterialBehaviourType.Leather, 0.90, true, 25000, 10000, 0.2, 0.14, 0.0001, 1500, null,
             "Leather");
-        AddMaterial("wolf leather", MaterialBehaviourType.Leather, 1.4, true, 25000, 10000, 0.2, 0.14, 0.0001, 500,
+        AddMaterial("wolf leather", MaterialBehaviourType.Leather, 0.90, true, 25000, 10000, 0.2, 0.14, 0.0001, 1500,
             null, "Leather");
-        AddMaterial("snake leather", MaterialBehaviourType.Leather, 1.4, true, 25000, 10000, 0.2, 0.14, 0.0001, 500,
+        AddMaterial("snake leather", MaterialBehaviourType.Leather, 0.90, true, 25000, 10000, 0.2, 0.14, 0.0001, 1500,
             null, "Leather");
-        AddMaterial("alligator leather", MaterialBehaviourType.Leather, 1.4, true, 25000, 10000, 0.2, 0.14, 0.0001, 500,
+        AddMaterial("alligator leather", MaterialBehaviourType.Leather, 0.90, true, 25000, 10000, 0.2, 0.14, 0.0001, 1500,
             null, "Leather");
-        AddMaterial("crocodile leather", MaterialBehaviourType.Leather, 1.4, true, 32000, 10000, 0.2, 0.14, 0.0001, 500,
+        AddMaterial("crocodile leather", MaterialBehaviourType.Leather, 0.90, true, 32000, 10000, 0.2, 0.14, 0.0001, 1500,
             null, "Leather");
-        AddMaterial("lion leather", MaterialBehaviourType.Leather, 1.4, true, 28000, 10000, 0.2, 0.14, 0.0001, 500,
+        AddMaterial("lion leather", MaterialBehaviourType.Leather, 0.90, true, 28000, 10000, 0.2, 0.14, 0.0001, 1500,
             null, "Leather");
-        AddMaterial("tiger leather", MaterialBehaviourType.Leather, 1.4, true, 28000, 10000, 0.2, 0.14, 0.0001, 500,
+        AddMaterial("tiger leather", MaterialBehaviourType.Leather, 0.90, true, 28000, 10000, 0.2, 0.14, 0.0001, 1500,
             null, "Leather");
-        AddMaterial("elephant leather", MaterialBehaviourType.Leather, 1.4, true, 28000, 10000, 0.2, 0.14, 0.0001, 500,
+        AddMaterial("elephant leather", MaterialBehaviourType.Leather, 0.90, true, 28000, 10000, 0.2, 0.14, 0.0001, 1500,
             null, "Leather");
-        AddMaterial("rhino leather", MaterialBehaviourType.Leather, 1.4, true, 28000, 10000, 0.2, 0.14, 0.0001, 500,
+        AddMaterial("rhino leather", MaterialBehaviourType.Leather, 0.90, true, 28000, 10000, 0.2, 0.14, 0.0001, 1500,
             null, "Leather");
-        AddMaterial("rabbit leather", MaterialBehaviourType.Leather, 1.4, true, 25000, 10000, 0.2, 0.14, 0.0001, 500,
+        AddMaterial("rabbit leather", MaterialBehaviourType.Leather, 0.90, true, 25000, 10000, 0.2, 0.14, 0.0001, 1500,
             null, "Leather");
-        AddMaterial("small mammal leather", MaterialBehaviourType.Leather, 1.4, true, 25000, 10000, 0.2, 0.14, 0.0001,
-            500, null, "Leather");
+        AddMaterial("small mammal leather", MaterialBehaviourType.Leather, 0.90, true, 25000, 10000, 0.2, 0.14, 0.0001,
+            1500, null, "Leather");
 
         #endregion
 
         #region Hair
 
-        AddMaterial("fur", MaterialBehaviourType.Hair, 1.4, true, 15000, 10000, 0.1, 0.14, 0.0001, 500, null, "Hair");
-        AddMaterial("hair", MaterialBehaviourType.Hair, 1.4, true, 15000, 10000, 0.1, 0.14, 0.0001, 500, null, "Hair");
-        AddMaterial("human hair", MaterialBehaviourType.Hair, 1.4, true, 15000, 10000, 0.1, 0.14, 0.0001, 500, null,
+        AddMaterial("fur", MaterialBehaviourType.Hair, 1.32, true, 15000, 10000, 0.40, 0.14, 0.0001, 1350, null, "Hair");
+        AddMaterial("hair", MaterialBehaviourType.Hair, 1.32, true, 15000, 10000, 0.40, 0.14, 0.0001, 1350, null, "Hair");
+        AddMaterial("human hair", MaterialBehaviourType.Hair, 1.32, true, 15000, 10000, 0.40, 0.14, 0.0001, 1350, null,
             "Hair");
-        AddMaterial("dog hair", MaterialBehaviourType.Hair, 1.4, true, 15000, 10000, 0.1, 0.14, 0.0001, 500, null,
+        AddMaterial("dog hair", MaterialBehaviourType.Hair, 1.32, true, 15000, 10000, 0.40, 0.14, 0.0001, 1350, null,
             "Hair");
-        AddMaterial("cat hair", MaterialBehaviourType.Hair, 1.4, true, 15000, 10000, 0.1, 0.14, 0.0001, 500, null,
+        AddMaterial("cat hair", MaterialBehaviourType.Hair, 1.32, true, 15000, 10000, 0.40, 0.14, 0.0001, 1350, null,
             "Hair");
-        AddMaterial("bear fur", MaterialBehaviourType.Hair, 1.4, true, 15000, 10000, 0.1, 0.14, 0.0001, 500, null,
+        AddMaterial("bear fur", MaterialBehaviourType.Hair, 1.32, true, 15000, 10000, 0.40, 0.14, 0.0001, 1350, null,
             "Hair");
-        AddMaterial("fox fur", MaterialBehaviourType.Hair, 1.4, true, 15000, 10000, 0.1, 0.14, 0.0001, 500, null,
+        AddMaterial("fox fur", MaterialBehaviourType.Hair, 1.32, true, 15000, 10000, 0.40, 0.14, 0.0001, 1350, null,
             "Hair");
-        AddMaterial("lion fur", MaterialBehaviourType.Hair, 1.4, true, 15000, 10000, 0.1, 0.14, 0.0001, 500, null,
+        AddMaterial("lion fur", MaterialBehaviourType.Hair, 1.32, true, 15000, 10000, 0.40, 0.14, 0.0001, 1350, null,
             "Hair");
-        AddMaterial("tiger fur", MaterialBehaviourType.Hair, 1.4, true, 15000, 10000, 0.1, 0.14, 0.0001, 500, null,
+        AddMaterial("tiger fur", MaterialBehaviourType.Hair, 1.32, true, 15000, 10000, 0.40, 0.14, 0.0001, 1350, null,
             "Hair");
-        AddMaterial("rabbit fur", MaterialBehaviourType.Hair, 1.4, true, 15000, 10000, 0.1, 0.14, 0.0001, 500, null,
+        AddMaterial("rabbit fur", MaterialBehaviourType.Hair, 1.32, true, 15000, 10000, 0.40, 0.14, 0.0001, 1350, null,
             "Hair");
-        AddMaterial("ermine", MaterialBehaviourType.Hair, 1.4, true, 15000, 10000, 0.1, 0.14, 0.0001, 500, null,
+        AddMaterial("ermine", MaterialBehaviourType.Hair, 1.32, true, 15000, 10000, 0.40, 0.14, 0.0001, 1350, null,
             "Hair");
-        AddMaterial("vair", MaterialBehaviourType.Hair, 1.4, true, 15000, 10000, 0.1, 0.14, 0.0001, 500, null, "Hair");
+        AddMaterial("vair", MaterialBehaviourType.Hair, 1.32, true, 15000, 10000, 0.40, 0.14, 0.0001, 1350, null, "Hair");
 
         #endregion
 
         #region Cloth
 
-        AddMaterial("broadcloth", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("broadcloth", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 1.0, 0.06, 1e-10, 1350, null,
             "Natural Fiber Fabric");
-        AddMaterial("burlap", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("burlap", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 1.6, 0.06, 1e-10, 1350, null,
             "Natural Fiber Fabric");
-        AddMaterial("canvas", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("canvas", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 0.65, 0.06, 1e-10, 1350, null,
             "Natural Fiber Fabric");
-        AddMaterial("cotton", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("cotton", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 1.5, 0.06, 1e-10, 1350, null,
             "Natural Fiber Fabric");
-        AddMaterial("denim", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("denim", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 0.85, 0.06, 1e-10, 1350, null,
             "Natural Fiber Fabric");
-        AddMaterial("felt", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("felt", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 2.0, 0.06, 1e-10, 1350, null,
             "Animal Fiber Fabric");
-        AddMaterial("hemp", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("hemp", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 1.3, 0.06, 1e-10, 1350, null,
             "Natural Fiber Fabric");
-        AddMaterial("hessian", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("hessian", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 1.6, 0.06, 1e-10, 1350, null,
             "Natural Fiber Fabric");
-        AddMaterial("jute", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("jute", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 1.5, 0.06, 1e-10, 1350, null,
             "Natural Fiber Fabric");
-        AddMaterial("linen", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("linen", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 1.1, 0.06, 1e-10, 1350, null,
             "Natural Fiber Fabric");
-        AddMaterial("silk", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 2.0, 0.14, 0.0001, 500, null,
-            "Natural Fiber Fabric");
-        AddMaterial("tweed", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("silk", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 0.55, 0.06, 1e-10, 1350, null,
             "Animal Fiber Fabric");
-        AddMaterial("wool", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("tweed", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 0.85, 0.06, 1e-10, 1350, null,
             "Animal Fiber Fabric");
-        AddMaterial("cashmere", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("wool", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 1.2, 0.06, 1e-10, 1350, null,
             "Animal Fiber Fabric");
-        AddMaterial("mohair", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("cashmere", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 1.35, 0.06, 1e-10, 1350, null,
+            "Animal Fiber Fabric");
+        AddMaterial("mohair", MaterialBehaviourType.Fabric, 1.5, true, 10000, 25000, 1.1, 0.06, 1e-10, 1350, null,
             "Animal Fiber Fabric");
 
         #endregion
 
         #region Ceramic
 
-        AddMaterial("bone china", MaterialBehaviourType.Ceramic, 0.7, false, 40000, 100000, 0.0, 0.002, 0.0001, 500,
+        AddMaterial("bone china", MaterialBehaviourType.Ceramic, 2.45, false, 40000, 100000, 0.002, 1.1, 1e-10, 840,
             null, "Ceramic");
-        AddMaterial("brick", MaterialBehaviourType.Ceramic, 1.9, false, 40000, 100000, 0.0, 0.002, 0.0001, 500, null,
+        AddMaterial("brick", MaterialBehaviourType.Ceramic, 1.9, false, 40000, 100000, 0.12, 1.1, 1e-10, 840, null,
             "Ceramic");
-        AddMaterial("concrete", MaterialBehaviourType.Ceramic, 2.4, false, 40000, 250000, 0.0, 0.002, 0.0001, 500, null,
+        AddMaterial("concrete", MaterialBehaviourType.Ceramic, 2.4, false, 40000, 250000, 0.055, 1.1, 1e-10, 840, null,
             "Ceramic");
-        AddMaterial("earthenware", MaterialBehaviourType.Ceramic, 0.7, false, 40000, 100000, 0.0, 0.002, 0.0001, 500,
+        AddMaterial("earthenware", MaterialBehaviourType.Ceramic, 1.9, false, 40000, 100000, 0.12, 1.1, 1e-10, 840,
             null, "Ceramic");
         AddMaterial("fiberglass", MaterialBehaviourType.Ceramic, 2.5, false, 100000, 200000, 0.0, 1.04, 0.0001, 800,
             null, "Ceramic", "Glass");
         AddMaterialAliases("fiberglass", "fibreglass", "glass fibre");
-        AddMaterial("fired clay", MaterialBehaviourType.Ceramic, 0.7, false, 40000, 100000, 0.0, 0.002, 0.0001, 500,
+        AddMaterial("fired clay", MaterialBehaviourType.Ceramic, 1.85, false, 40000, 100000, 0.13, 1.1, 1e-10, 840,
             null, "Ceramic");
-        AddMaterial("silicate glass", MaterialBehaviourType.Ceramic, 2.5, false, 33000, 90000, 0.0, 1.0, 0.0001, 840, null,
+        AddMaterial("silicate glass", MaterialBehaviourType.Ceramic, 2.5, false, 33000, 90000, 0.0, 1, 1e-11, 840, null,
             "Ceramic", "Glass");
-        AddMaterial("soda-lime glass", MaterialBehaviourType.Ceramic, 2.5, false, 33000, 90000, 0.0, 1.0, 0.0001, 840, null,
+        AddMaterial("soda-lime glass", MaterialBehaviourType.Ceramic, 2.5, false, 33000, 90000, 0.0, 1, 1e-11, 840, null,
             "Ceramic", "Glass");
         AddMaterial("borosilicate glass", MaterialBehaviourType.Ceramic, 2.23, false, 40000, 105000, 0.0, 1.2, 0.0001, 830, null,
             "Ceramic", "Glass");
         AddMaterial("lead glass", MaterialBehaviourType.Ceramic, 3.1, false, 30000, 85000, 0.0, 0.8, 0.0001, 500, null,
             "Ceramic", "Glass");
-        AddMaterial("tempered glass", MaterialBehaviourType.Ceramic, 2.5, false, 55000, 180000, 0.0, 1.0, 0.0001, 840, null,
+        AddMaterial("tempered glass", MaterialBehaviourType.Ceramic, 2.5, false, 55000, 180000, 0.0, 1, 1e-11, 840, null,
             "Ceramic", "Glass");
-        AddMaterial("reinforced concrete", MaterialBehaviourType.Ceramic, 2.9, false, 80000, 350000, 0.0, 0.002, 0.0001,
-            500, null, "Ceramic");
-        AddMaterial("plaster", MaterialBehaviourType.Ceramic, 0.35, false, 40000, 100000, 0.0, 0.002, 0.0001, 500, null,
+        AddMaterial("reinforced concrete", MaterialBehaviourType.Ceramic, 2.45, false, 80000, 350000, 0.045, 1.1, 1e-10,
+            840, null, "Ceramic");
+        AddMaterial("plaster", MaterialBehaviourType.Ceramic, 0.9, false, 40000, 100000, 0.30, 1.1, 1e-10, 840, null,
             "Ceramic");
-        AddMaterial("porcelain", MaterialBehaviourType.Ceramic, 0.7, false, 40000, 100000, 0.0, 0.002, 0.0001, 500,
+        AddMaterial("porcelain", MaterialBehaviourType.Ceramic, 2.4, false, 40000, 100000, 0.002, 1.1, 1e-10, 840,
             null, "Ceramic");
-        AddMaterial("stoneware", MaterialBehaviourType.Ceramic, 0.7, false, 40000, 100000, 0.0, 0.002, 0.0001, 500,
+        AddMaterial("stoneware", MaterialBehaviourType.Ceramic, 2.3, false, 40000, 100000, 0.015, 1.1, 1e-10, 840,
             null, "Ceramic");
-        AddMaterial("terracotta", MaterialBehaviourType.Ceramic, 0.7, false, 40000, 100000, 0.0, 0.002, 0.0001, 500,
+        AddMaterial("terracotta", MaterialBehaviourType.Ceramic, 1.85, false, 40000, 100000, 0.14, 1.1, 1e-10, 840,
             null, "Ceramic");
 
         #endregion
 
         #region Plastics
 
-        AddMaterial("ABS plastic", MaterialBehaviourType.Plastic, 1.04, false, 40000, 90000, 0, 0.18, 0.0001, 1300, null,
+        AddMaterial("abs plastic", MaterialBehaviourType.Plastic, 1.04, false, 40000, 90000, 0, 0.18, 1e-13, 1300, null,
             "Plastic");
-        AddMaterial("acrylic", MaterialBehaviourType.Plastic, 1.18, false, 45000, 95000, 0, 0.19, 0.0001, 1470, null,
+        AddMaterial("acrylic", MaterialBehaviourType.Plastic, 1.18, false, 45000, 95000, 0, 0.19, 1e-13, 1470, null,
             "Plastic");
-        AddMaterial("acrylic fiber", MaterialBehaviourType.Fabric, 0.975, false, 10000, 25000, 0, 0.14, 0.0001, 500,
+        AddMaterial("acrylic fiber", MaterialBehaviourType.Fabric, 0.975, false, 10000, 25000, 0.35, 0.06, 1e-10, 1350,
             null, "Plastic", "Synthetic Fiber Fabric");
         AddMaterial("glass-reinforced plastic", MaterialBehaviourType.Plastic, 1.85, false, 70000, 150000, 0, 0.30,
-            0.0001, 900, null, "Plastic");
+            1e-13, 900, null, "Plastic");
         AddMaterialAliases("glass-reinforced plastic", "grp", "frp");
         AddMaterial("low-density polyethylene", MaterialBehaviourType.Plastic, 0.92, false, 10000, 22000, 0, 0.33,
-            0.0001, 1900, null, "Plastic");
+            1e-13, 1900, null, "Plastic");
         AddMaterialAliases("low-density polyethylene", "ldpe");
         AddMaterial("high-density polyethylene", MaterialBehaviourType.Plastic, 0.95, false, 26000, 60000, 0, 0.48,
-            0.0001, 1900, null, "Plastic");
+            1e-13, 1900, null, "Plastic");
         AddMaterialAliases("high-density polyethylene", "hdpe");
-        AddMaterial("melamine formaldehyde", MaterialBehaviourType.Plastic, 0.975, false, 10000, 25000, 0, 0.14, 0.0001,
+        AddMaterial("melamine formaldehyde", MaterialBehaviourType.Plastic, 1.5, false, 10000, 25000, 0, 0.14, 1e-13,
             500, null, "Plastic");
-        AddMaterial("microfiber", MaterialBehaviourType.Fabric, 1.35, false, 10000, 25000, 0, 0.14, 0.0001, 500, null,
+        AddMaterial("microfiber", MaterialBehaviourType.Fabric, 1.35, false, 10000, 25000, 3.0, 0.06, 1e-10, 1350, null,
             "Plastic", "Synthetic Fiber Fabric");
-        AddMaterial("nylon", MaterialBehaviourType.Fabric, 1.3, false, 10000, 25000, 0, 0.14, 0.0001, 500, null,
+        AddMaterial("nylon", MaterialBehaviourType.Fabric, 1.3, false, 10000, 25000, 0.25, 0.06, 1e-10, 1350, null,
             "Plastic", "Synthetic Fiber Fabric");
-        AddMaterial("polycarbonate", MaterialBehaviourType.Plastic, 1.2, false, 65000, 140000, 0, 0.20, 0.0001, 1200, null,
+        AddMaterial("polycarbonate", MaterialBehaviourType.Plastic, 1.2, false, 65000, 140000, 0, 0.20, 1e-13, 1200, null,
             "Plastic");
         AddMaterial("polyethylene terephthalate", MaterialBehaviourType.Plastic, 1.38, false, 55000, 120000, 0, 0.24,
-            0.0001, 1200, null, "Plastic");
+            1e-13, 1200, null, "Plastic");
         AddMaterialAliases("polyethylene terephthalate", "pet", "pete");
-        AddMaterial("polyester", MaterialBehaviourType.Fabric, 1.3, false, 10000, 25000, 0, 0.14, 0.0001, 500, null,
+        AddMaterial("polyester", MaterialBehaviourType.Fabric, 1.3, false, 10000, 25000, 0.35, 0.06, 1e-10, 1350, null,
             "Plastic", "Synthetic Fiber Fabric");
-        AddMaterial("poly-cotton blend", MaterialBehaviourType.Fabric, 1.3, false, 10000, 25000, 0, 0.14, 0.0001, 500,
+        AddMaterial("poly-cotton blend", MaterialBehaviourType.Fabric, 1.3, false, 10000, 25000, 0.9, 0.06, 1e-10, 1350,
             null, "Plastic", "Blended Fiber Fabric");
-        AddMaterial("polypropylene", MaterialBehaviourType.Plastic, 0.90, false, 25000, 55000, 0, 0.22, 0.0001, 1900,
+        AddMaterial("polypropylene", MaterialBehaviourType.Plastic, 0.90, false, 25000, 55000, 0, 0.22, 1e-13, 1900,
             null, "Plastic");
         AddMaterialAliases("polypropylene", "pp");
-        AddMaterial("polystyrene", MaterialBehaviourType.Plastic, 0.975, false, 10000, 25000, 0, 0.14, 0.0001, 500,
+        AddMaterial("polystyrene", MaterialBehaviourType.Plastic, 1.05, false, 10000, 25000, 0, 0.14, 1e-13, 500,
             null, "Plastic");
-        AddMaterial("polyurethane", MaterialBehaviourType.Plastic, 0.975, false, 10000, 25000, 0, 0.14, 0.0001, 500,
+        AddMaterial("polyurethane", MaterialBehaviourType.Plastic, 0.975, false, 10000, 25000, 0, 0.14, 1e-13, 500,
             null, "Plastic");
-        AddMaterial("polyvinyl chloride", MaterialBehaviourType.Plastic, 1.38, false, 18000, 40000, 0, 0.19, 0.0001,
+        AddMaterial("polyvinyl chloride", MaterialBehaviourType.Plastic, 1.38, false, 18000, 40000, 0, 0.19, 1e-13,
             900, null, "Plastic");
         AddMaterialAliases("polyvinyl chloride", "pvc");
-        AddMaterial("spandex", MaterialBehaviourType.Fabric, 1.15, false, 10000, 25000, 0, 0.14, 0.0001, 500, null,
+        AddMaterial("spandex", MaterialBehaviourType.Fabric, 1.15, false, 10000, 25000, 0.25, 0.06, 1e-10, 1350, null,
             "Plastic", "Synthetic Fiber Fabric");
-        AddMaterial("synthetic rubber", MaterialBehaviourType.Elastomer, 0.975, false, 10000, 25000, 0, 0.14, 0.0001,
-            500, null, "Plastic");
+        AddMaterial("synthetic rubber", MaterialBehaviourType.Elastomer, 0.975, false, 10000, 25000, 0, 0.16, 1e-13,
+            1800, null, "Plastic");
 
         #endregion
 
         #region Miscellaneous
 
-        AddMaterial("cardboard", MaterialBehaviourType.Fabric, 1.52, true, 2000, 25000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("cardboard", MaterialBehaviourType.Fabric, 0.45, true, 2000, 25000, 1.25, 0.06, 1e-10, 1350, null,
             "Paper Product");
-        AddMaterial("paper", MaterialBehaviourType.Fabric, 1.52, true, 2000, 25000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("paper", MaterialBehaviourType.Fabric, 0.85, true, 2000, 25000, 0.75, 0.06, 1e-10, 1350, null,
             "Writing Product");
-        AddMaterial("papyrus", MaterialBehaviourType.Fabric, 1.52, true, 2000, 25000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("papyrus", MaterialBehaviourType.Fabric, 0.70, true, 2000, 25000, 0.65, 0.06, 1e-10, 1350, null,
             "Writing Product");
-        AddMaterial("parchment", MaterialBehaviourType.Fabric, 1.52, true, 2000, 25000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("parchment", MaterialBehaviourType.Fabric, 0.95, true, 2000, 25000, 0.20, 0.14, 0.0001, 500, null,
             "Writing Product", "Animal Product");
-        AddMaterial("shell", MaterialBehaviourType.Shell, 1.2, true, 20000, 50000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("shell", MaterialBehaviourType.Shell, 2.65, true, 20000, 50000, 0.008, 0.14, 0.0001, 500, null,
             "Animal Product");
-        AddMaterial("chitin", MaterialBehaviourType.Shell, 1.2, true, 20000, 50000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("chitin", MaterialBehaviourType.Shell, 1.4, true, 20000, 50000, 0.12, 0.14, 0.0001, 500, null,
             "Animal Product");
-        AddMaterial("keratin", MaterialBehaviourType.Shell, 1.2, true, 20000, 50000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("keratin", MaterialBehaviourType.Shell, 1.3, true, 20000, 50000, 0.08, 0.14, 0.0001, 500, null,
             "Animal Product");
-        AddMaterial("scale", MaterialBehaviourType.Scale, 1.2, true, 20000, 50000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("scale", MaterialBehaviourType.Scale, 1.4, true, 20000, 50000, 0.025, 0.14, 0.0001, 500, null,
             "Animal Product");
-        AddMaterial("tooth", MaterialBehaviourType.Tooth, 1.0, true, 20000, 50000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("tooth", MaterialBehaviourType.Tooth, 2.3, true, 20000, 50000, 0.008, 0.14, 0.0001, 500, null,
             "Animal Product");
-        AddMaterial("tusk", MaterialBehaviourType.Tooth, 1.2, true, 20000, 50000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("tusk", MaterialBehaviourType.Tooth, 1.85, true, 20000, 50000, 0.025, 0.14, 0.0001, 500, null,
             "Animal Product");
-        AddMaterial("antler", MaterialBehaviourType.Horn, 1.2, true, 20000, 50000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("antler", MaterialBehaviourType.Horn, 1.6, true, 20000, 50000, 0.055, 0.14, 0.0001, 500, null,
             "Animal Product");
-        AddMaterial("horn", MaterialBehaviourType.Horn, 1.2, true, 20000, 50000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("horn", MaterialBehaviourType.Horn, 1.3, true, 20000, 50000, 0.08, 0.14, 0.0001, 500, null,
             "Animal Product");
-        AddMaterial("ivory", MaterialBehaviourType.Tooth, 1.2, true, 20000, 50000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("ivory", MaterialBehaviourType.Tooth, 1.85, true, 20000, 50000, 0.025, 0.14, 0.0001, 500, null,
             "Animal Product");
-        AddMaterial("fin", MaterialBehaviourType.Flesh, 1.0, true, 10000, 25000, 2.0, 0.14, 0.0001, 500, null,
+        AddMaterial("fin", MaterialBehaviourType.Flesh, 1.05, true, 10000, 25000, 0.02, 0.14, 0.0001, 500, null,
             "Animal Product");
         AddMaterial("grass", MaterialBehaviourType.Plant, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
             "Natural Materials");
         AddMaterial("leaf", MaterialBehaviourType.Plant, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
             "Natural Materials");
-        AddMaterial("moss", MaterialBehaviourType.Plant, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("moss", MaterialBehaviourType.Plant, 1.0, true, 1000, 1000, 5.0, 0.14, 0.0001, 500, null,
             "Natural Materials");
         AddMaterial("seaweed", MaterialBehaviourType.Plant, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
             "Natural Materials");
@@ -2341,37 +2487,37 @@ public partial class CoreDataSeeder
             "Natural Materials");
         AddMaterial("vine", MaterialBehaviourType.Plant, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
             "Natural Materials");
-        AddMaterial("compost", MaterialBehaviourType.Plant, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("compost", MaterialBehaviourType.Plant, 1.0, true, 1000, 1000, 0.6, 0.14, 0.0001, 500, null,
             "Natural Materials");
-        AddMaterial("mulch", MaterialBehaviourType.Plant, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("mulch", MaterialBehaviourType.Plant, 1.0, true, 1000, 1000, 0.7, 0.14, 0.0001, 500, null,
             "Natural Materials");
         AddMaterial("feces", MaterialBehaviourType.Feces, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
             "Natural Materials", "Animal Product");
         AddMaterial("feather", MaterialBehaviourType.Feather, 1.283, true, 1000, 1000, 0.05, 0.14, 0.0001, 500, null,
             "Natural Materials", "Animal Product");
-        AddMaterial("soap", MaterialBehaviourType.Soap, 0.2, true, 1000, 1000, 0.05, 0.14, 0.0001, 500, null,
-            "Natural Materials", "Animal Product");
-        AddMaterial("beeswax", MaterialBehaviourType.Wax, 0.2, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("soap", MaterialBehaviourType.Soap, 1.02, true, 1000, 1000, 0.05, 0.14, 0.0001, 500, null,
+            "Manufactured Materials");
+        AddMaterial("beeswax", MaterialBehaviourType.Wax, 0.96, true, 1000, 1000, 0.0, 0.25, 1e-12, 2500, null,
             "Natural Materials", "Animal Product", "Apiary Product");
-        AddMaterial("guano", MaterialBehaviourType.Wax, 0.2, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("guano", MaterialBehaviourType.Feces, 0.65, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
             "Natural Materials", "Animal Product");
-        AddMaterial("paraffin wax", MaterialBehaviourType.Wax, 0.2, false, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
-            "Natural Materials");
-        AddMaterial("cream", MaterialBehaviourType.Cream, 0.2, false, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("paraffin wax", MaterialBehaviourType.Wax, 0.90, false, 1000, 1000, 0.0, 0.25, 1e-13, 2100, null,
             "Manufactured Materials");
-        AddMaterial("gel", MaterialBehaviourType.Cream, 0.2, false, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("cream", MaterialBehaviourType.Cream, 1.0, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
             "Manufactured Materials");
-        AddMaterial("jelly", MaterialBehaviourType.Cream, 0.2, false, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("gel", MaterialBehaviourType.Cream, 1.0, false, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
             "Manufactured Materials");
-        AddMaterial("grease", MaterialBehaviourType.Grease, 0.2, false, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("jelly", MaterialBehaviourType.Cream, 1.05, false, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
             "Manufactured Materials");
-        AddMaterial("lard", MaterialBehaviourType.Grease, 0.2, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("grease", MaterialBehaviourType.Grease, 0.90, false, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
             "Manufactured Materials");
-        AddMaterial("paste", MaterialBehaviourType.Cream, 0.2, false, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("lard", MaterialBehaviourType.Grease, 0.92, true, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
             "Manufactured Materials");
-        AddMaterial("glue", MaterialBehaviourType.Paste, 0.2, false, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("paste", MaterialBehaviourType.Cream, 1.1, false, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
             "Manufactured Materials");
-        AddMaterial("dried adhesive", MaterialBehaviourType.Paste, 0.2, false, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
+        AddMaterial("glue", MaterialBehaviourType.Paste, 1.1, false, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
+            "Manufactured Materials");
+        AddMaterial("dried adhesive", MaterialBehaviourType.Paste, 1.15, false, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
             "Manufactured Materials");
         AddMaterial("gunpowder", MaterialBehaviourType.Powder, 0.975, false, 1000, 1000, 0.0, 0.14, 0.0001, 500, null,
             "Manufactured Materials", "Gunpowder");
@@ -2380,25 +2526,25 @@ public partial class CoreDataSeeder
         AddMaterial("mana", MaterialBehaviourType.Mana, 1.0, false, 1, 1, 0.0, 0, 0, 0, null, "Elemental Materials");
         AddMaterial("spirit energy", MaterialBehaviourType.Spirit, 1.0, false, 1, 1, 0.0, 0, 0, 0, null,
             "Elemental Materials");
-        AddMaterial("natural rubber", MaterialBehaviourType.Elastomer, 0.975, true, 20000, 35000, 0, 0.14, 0.0001, 500,
+        AddMaterial("natural rubber", MaterialBehaviourType.Elastomer, 0.975, true, 20000, 35000, 0, 0.13, 1e-13, 1900,
             null, "Elastomer");
-        AddMaterial("vulcanized rubber", MaterialBehaviourType.Elastomer, 0.975, true, 20000, 35000, 0, 0.14, 0.0001,
-            500, null, "Elastomer");
+        AddMaterial("vulcanized rubber", MaterialBehaviourType.Elastomer, 0.975, true, 20000, 35000, 0, 0.16, 1e-13,
+            1800, null, "Elastomer");
         AddMaterial("calcium hydroxide", MaterialBehaviourType.Powder, 0.975, false, 1000, 1000, 0, 0.14, 0.0001, 500,
-            null, "Natural Materials");
+            null, "Manufactured Materials");
         AddMaterial("calcium oxide", MaterialBehaviourType.Powder, 0.975, false, 1000, 1000, 0, 0.14, 0.0001, 500, null,
-            "Natural Materials");
+            "Manufactured Materials");
         AddMaterial("lye", MaterialBehaviourType.Powder, 0.975, false, 1000, 1000, 0, 0.14, 0.0001, 500, null,
-            "Natural Materials");
+            "Manufactured Materials");
         AddMaterial("portland cement", MaterialBehaviourType.Powder, 0.975, false, 1000, 1000, 0, 0.14, 0.0001, 500,
-            null, "Natural Materials");
+            null, "Manufactured Materials");
         AddMaterial("pozzolanic ash", MaterialBehaviourType.Powder, 0.975, false, 1000, 1000, 0, 0.14, 0.0001, 500,
             null, "Natural Materials");
         AddMaterial("roman cement", MaterialBehaviourType.Powder, 0.975, false, 1000, 1000, 0, 0.14, 0.0001, 500, null,
-            "Natural Materials");
+            "Manufactured Materials");
         AddMaterial("slaked lime", MaterialBehaviourType.Powder, 0.975, false, 1000, 1000, 0, 0.14, 0.0001, 500, null,
-            "Natural Materials");
-        AddMaterial("wood ash", MaterialBehaviourType.Powder, 0.975, true, 1000, 1000, 0, 0.14, 0.0001, 500, null,
+            "Manufactured Materials");
+        AddMaterial("wood ash", MaterialBehaviourType.Powder, 0.975, true, 1000, 1000, 0.35, 0.14, 0.0001, 500, null,
             "Natural Materials");
 
         #endregion
@@ -2411,6 +2557,15 @@ public partial class CoreDataSeeder
         Dictionary<Liquid, string> liquidCountsAs = new();
         Dictionary<Liquid, string> liquidSolvents = new();
 
+        void EnsureLiquidTag(Liquid liquid, string tagName)
+        {
+            var tag = tags[tagName];
+            if (!liquid.LiquidsTags.Any(x => x.TagId == tag.Id || x.Tag?.Id == tag.Id))
+            {
+                liquid.LiquidsTags.Add(new LiquidsTags { Liquid = liquid, Tag = tag });
+            }
+        }
+
         void AddLiquid(string name, string description, string longDescription, string taste, string? vagueTaste,
             string smell, string? vagueSmell, double tasteIntensity, double smellIntensity, double alcohol,
             double food, double unusedNutritionValue, double water, double satiated, double viscosity, double density,
@@ -2419,16 +2574,19 @@ public partial class CoreDataSeeder
             double residueVolumePercentage, LiquidInjectionConsequence injectionConsequence,
             (string Liquid, ItemQuality Quality)? countsAs, double thermalConductivity = 0.609,
             double electricalConductivity = 0.005, double specificHeatCapacity = 4181, string? solvent = null,
-            params string[] materialTags)
+            double legacyDensity = 1.0, params string[] materialTags)
         {
             if (liquids.TryGetValue(name, out var existing))
             {
+                // Older stock used kg/L in this kg/m³ field. Preserve independently edited densities.
+                if (existing.Density == legacyDensity)
+                {
+                    existing.Density = density;
+                }
+
                 foreach (string tag in materialTags)
                 {
-                    if (!existing.LiquidsTags.Any(x => x.TagId == tags[tag].Id || x.Tag?.Id == tags[tag].Id))
-                    {
-                        existing.LiquidsTags.Add(new LiquidsTags { Liquid = existing, Tag = tags[tag] });
-                    }
+                    EnsureLiquidTag(existing, tag);
                 }
 
                 return;
@@ -2491,84 +2649,84 @@ public partial class CoreDataSeeder
 
             foreach (string tag in materialTags)
             {
-                liquid.LiquidsTags.Add(new LiquidsTags { Liquid = liquid, Tag = tags[tag] });
+                EnsureLiquidTag(liquid, tag);
             }
         }
 
         #region Water
 
         AddLiquid("water", "a clear liquid", "a clear, translucent liquid", "It has no real taste",
-            "It has no real taste", "It has no real smell", "It has no real smell", 1, 1, 0, 0, 0, 1.0, 12.0, 1.0, 1.0,
+            "It has no real taste", "It has no real smell", "It has no real smell", 1, 1, 0, 0, 0, 1.0, 12.0, 1.0, 1000,
             false, "blue", "It is damp", "It is wet", "It is soaking wet", "(damp)", "(wet)", "(soaked)", 1.0, null,
             0.05, LiquidInjectionConsequence.Harmful, null, materialTags: ["Water", "Beverage"]);
         AddLiquid("rain water", "a clear liquid", "a clear, translucent liquid", "It has no real taste",
-            "It has no real taste", "It has no real smell", "It has no real smell", 1, 1, 0, 0, 0, 1.0, 12.0, 1.0, 1.0,
+            "It has no real taste", "It has no real smell", "It has no real smell", 1, 1, 0, 0, 0, 1.0, 12.0, 1.0, 1000,
             false, "blue", "It is damp", "It is wet", "It is soaking wet", "(damp)", "(wet)", "(soaked)", 1.0, null,
             0.05, LiquidInjectionConsequence.Harmful,
             ("water", ItemQuality.Excellent), materialTags: ["Water", "Beverage"]);
         AddLiquid("tap water", "a clear liquid", "a clear, translucent liquid", "It has no real taste",
-            "It has no real taste", "It has no real smell", "It has no real smell", 1, 1, 0, 0, 0, 1.0, 12.0, 1.0, 1.0,
+            "It has no real taste", "It has no real smell", "It has no real smell", 1, 1, 0, 0, 0, 1.0, 12.0, 1.0, 1000,
             false, "blue", "It is damp", "It is wet", "It is soaking wet", "(damp)", "(wet)", "(soaked)", 1.0, null,
             0.05, LiquidInjectionConsequence.Harmful,
             ("water", ItemQuality.Excellent), materialTags: ["Water", "Beverage"]);
         AddLiquid("spring water", "a clear liquid", "a clear, translucent liquid", "It has no real taste",
-            "It has no real taste", "It has no real smell", "It has no real smell", 1, 1, 0, 0, 0, 1.0, 12.0, 1.0, 1.0,
+            "It has no real taste", "It has no real smell", "It has no real smell", 1, 1, 0, 0, 0, 1.0, 12.0, 1.0, 1000,
             false, "blue", "It is damp", "It is wet", "It is soaking wet", "(damp)", "(wet)", "(soaked)", 1.0, null,
             0.05, LiquidInjectionConsequence.Harmful,
             ("water", ItemQuality.Excellent), materialTags: ["Water", "Beverage"]);
         AddLiquid("pool water", "a clear liquid", "a clear, translucent liquid", "It has no real taste",
-            "It has no real taste", "It has no real smell", "It has no real smell", 1, 1, 0, 0, 0, 1.0, 12.0, 1.0, 1.0,
+            "It has no real taste", "It has no real smell", "It has no real smell", 1, 1, 0, 0, 0, 1.0, 12.0, 1.0, 1000,
             false, "blue", "It is damp", "It is wet", "It is soaking wet", "(damp)", "(wet)", "(soaked)", 1.0, null,
             0.05, LiquidInjectionConsequence.Harmful,
             ("water", ItemQuality.Excellent), materialTags: ["Water"]);
         AddLiquid("river water", "a clear liquid", "a clear, translucent liquid with some small impurities",
             "It has no real taste", "It has no real taste", "It has no real smell", "It has no real smell", 1, 1, 0, 0,
-            0, 1.0, 12.0, 1.0, 1.0, false, "blue", "It is damp", "It is wet", "It is soaking wet", "(damp)", "(wet)",
+            0, 1.0, 12.0, 1.0, 1000, false, "blue", "It is damp", "It is wet", "It is soaking wet", "(damp)", "(wet)",
             "(soaked)", 1.0, null, 0.05, LiquidInjectionConsequence.Harmful,
             ("water", ItemQuality.Good), materialTags: ["Water"]);
         AddLiquid("lake water", "a clear liquid", "a clear, translucent liquid with some small impurities",
             "It has no real taste", "It has no real taste", "It has no real smell", "It has no real smell", 1, 1, 0, 0,
-            0, 1.0, 12.0, 1.0, 1.0, false, "blue", "It is damp", "It is wet", "It is soaking wet", "(damp)", "(wet)",
+            0, 1.0, 12.0, 1.0, 1000, false, "blue", "It is damp", "It is wet", "It is soaking wet", "(damp)", "(wet)",
             "(soaked)", 1.0, null, 0.05, LiquidInjectionConsequence.Harmful,
             ("water", ItemQuality.Good), materialTags: ["Water"]);
         AddLiquid("swamp water", "a clear liquid", "a clear, translucent liquid with some small impurities",
             "It has no real taste", "It has no real taste", "It has no real smell", "It has no real smell", 1, 1, 0, 0,
-            0, 1.0, 12.0, 1.0, 1.0, false, "blue", "It is damp", "It is wet", "It is soaking wet", "(damp)", "(wet)",
+            0, 1.0, 12.0, 1.0, 1000, false, "blue", "It is damp", "It is wet", "It is soaking wet", "(damp)", "(wet)",
             "(soaked)", 1.0, null, 0.05, LiquidInjectionConsequence.Harmful,
             ("water", ItemQuality.Standard), materialTags: ["Water"]);
         AddLiquid("salt water", "a clear liquid", "a clear, translucent liquid", "It has a strong salty taste",
             "It has a strong salty taste", "It smells strongly of salt", "It smells of salt", 1000, 100, 0, 0, 0, -0.5,
-            -6.0, 1.0, 1.029, false, "blue", "It is damp", "It is wet", "It is soaking wet", "(damp)", "(wet)",
+            -6.0, 1.0, 1025, false, "blue", "It is damp", "It is wet", "It is soaking wet", "(damp)", "(wet)",
             "(soaked)", 1.0, "salt", 0.029, LiquidInjectionConsequence.Harmful,
-            ("water", ItemQuality.Poor), materialTags: ["Water"]);
+            ("water", ItemQuality.Poor), legacyDensity: 1.029, materialTags: ["Water"]);
         AddLiquid("brackish water", "a clear liquid", "a clear, translucent liquid", "It has a salty taste",
-            "It has a salty taste", "It smells of salt", "It smells of salt", 500, 50, 0, 0, 0, -0.25, -3.0, 1.0, 1.015,
+            "It has a salty taste", "It smells of salt", "It smells of salt", 500, 50, 0, 0, 0, -0.25, -3.0, 1.0, 1012,
             false, "blue", "It is damp", "It is wet", "It is soaking wet", "(damp)", "(wet)", "(soaked)", 1.0, "salt",
             0.015, LiquidInjectionConsequence.Harmful,
-            ("water", ItemQuality.Standard), materialTags: ["Water"]);
+            ("water", ItemQuality.Standard), legacyDensity: 1.015, materialTags: ["Water"]);
         AddLiquid("saline solution", "a clear liquid", "a clear, translucent liquid",
             "It has a very, very mild salty taste", "It has no real taste", "It has no real smell",
-            "It has no real smell", 100, 1, 0, 0, 0, 0.9, 9.0, 1.0, 1.009, false, "blue", "It is damp", "It is wet",
+            "It has no real smell", 100, 1, 0, 0, 0, 0.9, 9.0, 1.0, 1005, false, "blue", "It is damp", "It is wet",
             "It is soaking wet", "(damp)", "(wet)", "(soaked)", 1.0, "salt", 0.009,
             LiquidInjectionConsequence.Hydrating,
-            ("water", ItemQuality.Good), materialTags: ["Water"]);
+            ("water", ItemQuality.Good), legacyDensity: 1.009, materialTags: ["Water"]);
         AddLiquid("dextrose solution", "a clear liquid", "a clear, translucent liquid",
             "It has a very, very mild sweet and salty taste", "It has no real taste", "It has no real smell",
-            "It has no real smell", 100, 1, 0, 5.0, 200, 0.9, 9.0, 1.0, 1.009, false, "blue", "It is damp", "It is wet",
+            "It has no real smell", 100, 1, 0, 5.0, 200, 0.9, 9.0, 1.0, 1018, false, "blue", "It is damp", "It is wet",
             "It is soaking wet", "(damp)", "(wet)", "(soaked)", 1.0, null, 0.009, LiquidInjectionConsequence.Hydrating,
-            ("water", ItemQuality.Good), materialTags: ["Water"]);
+            ("water", ItemQuality.Good), legacyDensity: 1.009, materialTags: ["Water"]);
         AddLiquid("detergent", "a clear, soapy liquid", "a clear, soapy liquid",
             "It has a strong soapy taste", "It has a strong soapy taste", "It smells strongly of soap",
-            "It smells of soap", 1000, 100, 0, 0, 0, -0.5, -6.0, 1.0, 1.029, false, "bold blue", "It is damp",
+            "It smells of soap", 1000, 100, 0, 0, 0, -0.5, -6.0, 1.0, 1030, false, "bold blue", "It is damp",
             "It is wet", "It is soaking wet", "(soap-damp)", "(soap-wet)", "(soap-soaked)", 1.0, null, 0.029,
             LiquidInjectionConsequence.Harmful,
-            ("water", ItemQuality.Legendary), materialTags: ["Water", "Detergent"]);
+            ("water", ItemQuality.Legendary), legacyDensity: 1.029, materialTags: ["Water", "Detergent"]);
         AddLiquid("soapy water", "a clear liquid with soap suds", "a clear, translucent liquid with soap suds",
             "It has a strong soapy taste", "It has a strong soapy taste", "It smells strongly of soap",
-            "It smells of soap", 1000, 100, 0, 0, 0, -0.5, -6.0, 1.0, 1.029, false, "bold blue", "It is damp",
+            "It smells of soap", 1000, 100, 0, 0, 0, -0.5, -6.0, 1.0, 1002, false, "bold blue", "It is damp",
             "It is wet", "It is soaking wet", "(damp)", "(wet)", "(soaked)", 1.0, null, 0.029,
             LiquidInjectionConsequence.Harmful,
-            ("water", ItemQuality.Legendary), materialTags: ["Water", "Detergent"]);
+            ("water", ItemQuality.Legendary), legacyDensity: 1.029, materialTags: ["Water", "Detergent"]);
 
         #endregion
 
@@ -2603,6 +2761,7 @@ public partial class CoreDataSeeder
             SolventVolumeRatio = 4,
             ResidueDesc = "It is covered in {0}dried blood",
             ResidueColour = "red",
+            MaterialsTags = [new() { Tag = tags["Dried Body Fluid"] }],
             Absorbency = 0
         };
         if (!materials.ContainsKey("dried blood"))
@@ -2628,13 +2787,13 @@ public partial class CoreDataSeeder
             WaterLitresPerLitre = 0.8,
             DrinkSatiatedHoursPerLitre = 6,
             FoodSatiatedHoursPerLitre = 4,
-            Viscosity = 1,
-            Density = 1,
+            Viscosity = 3.5,
+            Density = 1060,
             Organic = true,
-            ThermalConductivity = 0.609,
-            ElectricalConductivity = 0.005,
-            SpecificHeatCapacity = 4181,
-            FreezingPoint = -20,
+            ThermalConductivity = 0.52,
+            ElectricalConductivity = 0.7,
+            SpecificHeatCapacity = 3600,
+            FreezingPoint = -0.56,
             BoilingPoint = 100,
             DisplayColour = "bold red",
             DampDescription = "It is damp with blood",
@@ -2649,17 +2808,22 @@ public partial class CoreDataSeeder
             ResidueVolumePercentage = 0.05,
             DriedResidue = driedBlood
         };
+        EnsureLiquidTag(blood, "Body Fluid");
         if (!liquids.ContainsKey("blood"))
         {
             context.Liquids.Add(blood);
             liquids[blood.Name] = blood;
         }
+        else if (blood.Density == 1)
+        {
+            blood.Density = 1060;
+        }
 
-        Material driedSweat = materials.TryGetValue("dried Sweat", out var existingDriedSweat)
+        Material driedSweat = materials.TryGetValue("dried sweat", out var existingDriedSweat)
             ? existingDriedSweat
             : new()
         {
-            Name = "dried Sweat",
+            Name = "dried sweat",
             MaterialDescription = "dried sweat",
             Density = 1520,
             Organic = true,
@@ -2681,9 +2845,10 @@ public partial class CoreDataSeeder
             SolventVolumeRatio = 3,
             ResidueDesc = "It is covered in {0}dried sweat",
             ResidueColour = "yellow",
+            MaterialsTags = [new() { Tag = tags["Dried Body Fluid"] }],
             Absorbency = 0
         };
-        if (!materials.ContainsKey("dried Sweat"))
+        if (!materials.ContainsKey("dried sweat"))
         {
             context.Materials.Add(driedSweat);
             materials[driedSweat.Name] = driedSweat;
@@ -2707,12 +2872,12 @@ public partial class CoreDataSeeder
             DrinkSatiatedHoursPerLitre = 5,
             FoodSatiatedHoursPerLitre = 0,
             Viscosity = 1,
-            Density = 1,
+            Density = 1005,
             Organic = true,
-            ThermalConductivity = 0.609,
-            ElectricalConductivity = 0.005,
-            SpecificHeatCapacity = 4181,
-            FreezingPoint = -20,
+            ThermalConductivity = 0.6,
+            ElectricalConductivity = 1,
+            SpecificHeatCapacity = 4150,
+            FreezingPoint = -0.3,
             BoilingPoint = 100,
             DisplayColour = "yellow",
             DampDescription = "It is damp with sweat",
@@ -2727,10 +2892,15 @@ public partial class CoreDataSeeder
             ResidueVolumePercentage = 0.05,
             DriedResidue = driedSweat
         };
+        EnsureLiquidTag(sweat, "Body Fluid");
         if (!liquids.ContainsKey("sweat"))
         {
             context.Liquids.Add(sweat);
             liquids[sweat.Name] = sweat;
+        }
+        else if (sweat.Density == 1)
+        {
+            sweat.Density = 1005;
         }
 
         Material driedVomit = materials.TryGetValue("dried vomit", out var existingDriedVomit)
@@ -2759,6 +2929,7 @@ public partial class CoreDataSeeder
             SolventVolumeRatio = 3,
             ResidueDesc = "It is covered in {0}dried vomit",
             ResidueColour = "yellow",
+            MaterialsTags = [new() { Tag = tags["Dried Body Fluid"] }],
             Absorbency = 0
         };
         if (!materials.ContainsKey("dried vomit"))
@@ -2785,12 +2956,12 @@ public partial class CoreDataSeeder
             DrinkSatiatedHoursPerLitre = 2,
             FoodSatiatedHoursPerLitre = 0,
             Viscosity = 5,
-            Density = 1.3,
+            Density = 1040,
             Organic = true,
-            ThermalConductivity = 0.609,
-            ElectricalConductivity = 0.005,
-            SpecificHeatCapacity = 4181,
-            FreezingPoint = -20,
+            ThermalConductivity = 0.52,
+            ElectricalConductivity = 0.7,
+            SpecificHeatCapacity = 3800,
+            FreezingPoint = -0.8,
             BoilingPoint = 100,
             DisplayColour = "yellow",
             DampDescription = "It is stained with vomit",
@@ -2805,10 +2976,15 @@ public partial class CoreDataSeeder
             ResidueVolumePercentage = 0.05,
             DriedResidue = driedVomit
         };
+        EnsureLiquidTag(vomit, "Body Fluid");
         if (!liquids.ContainsKey("vomit"))
         {
             context.Liquids.Add(vomit);
             liquids[vomit.Name] = vomit;
+        }
+        else if (vomit.Density == 1.3)
+        {
+            vomit.Density = 1040;
         }
 
         #endregion
@@ -2817,93 +2993,93 @@ public partial class CoreDataSeeder
 
         AddLiquid("lager", "an amber liquid", "a fairly translucent dark amber fluid",
             "It has a smooth, crisp and moderately bitter taste", "It has the bitter taste of beer",
-            "It has a bitter, alcoholic smell", "It has a bitter smell", 150, 40, 0.06, 3.7, 340, 0.92, 12.0, 1.0, 1.0,
+            "It has a bitter, alcoholic smell", "It has a bitter smell", 150, 40, 0.06, 3.7, 340, 0.92, 12.0, 1.5, 1010,
             true, "yellow", "It is damp with beer", "It is wet with beer", "It is soaking wet with beer", "(damp)",
             "(wet)", "(soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("light lager", "an amber liquid", "a fairly translucent dark amber fluid",
             "It has a smooth and moderately bitter taste", "It has the bitter taste of beer",
-            "It has a bitter, alcoholic smell", "It has a bitter smell", 150, 40, 0.035, 2.4, 205, 0.95, 12.0, 1.0, 1.0,
+            "It has a bitter, alcoholic smell", "It has a bitter smell", 150, 40, 0.035, 2.4, 205, 0.95, 12.0, 1.5, 1010,
             true, "yellow", "It is damp with beer", "It is wet with beer", "It is soaking wet with beer", "(damp)",
             "(wet)", "(soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("pale ale", "an amber liquid",
             "a moderately translucent dark amber fluid with a tendency to form frothy light amber foam",
             "It has a strong, rich bitter taste", "It has the bitter taste of beer", "It has a bitter, alcoholic smell",
-            "It has a bitter smell", 150, 40, 0.08, 3.7, 340, 0.92, 12.0, 1.0, 1.0, true, "yellow",
+            "It has a bitter smell", 150, 40, 0.08, 3.7, 340, 0.92, 12.0, 1.5, 1010, true, "yellow",
             "It is damp with beer", "It is wet with beer", "It is soaking wet with beer", "(damp)", "(wet)", "(soaked)",
             5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("amber ale", "an amber liquid",
             "a moderately translucent dark amber fluid with a tendency to form frothy light amber foam",
             "It has a smooth, crisp and moderately bitter taste", "It has the bitter taste of beer",
-            "It has a bitter, alcoholic smell", "It has a bitter smell", 150, 40, 0.08, 3.7, 340, 0.92, 12.0, 1.0, 1.0,
+            "It has a bitter, alcoholic smell", "It has a bitter smell", 150, 40, 0.08, 3.7, 340, 0.92, 12.0, 1.5, 1010,
             true, "yellow", "It is damp with beer", "It is wet with beer", "It is soaking wet with beer", "(damp)",
             "(wet)", "(soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("dark ale", "an amber liquid", "a fairly translucent dark amber fluid",
             "It has a rich and very bitter taste", "It has the bitter taste of beer",
-            "It has a bitter, alcoholic smell", "It has a bitter smell", 150, 40, 0.08, 5.0, 500, 0.90, 10.0, 1.0, 1.0,
+            "It has a bitter, alcoholic smell", "It has a bitter smell", 150, 40, 0.08, 5.0, 500, 0.90, 10.0, 1.5, 1010,
             true, "yellow", "It is damp with beer", "It is wet with beer", "It is soaking wet with beer", "(damp)",
             "(wet)", "(soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Alcoholic"]);
 
         AddLiquid("red wine", "an dark burgundy liquid", "a transparent dark burgundy fluid",
             "It has a dry and sharp taste, with a distinct after note of tannin", "It has the sharp taste of wine",
-            "It has a sharp, alcoholic smell", "It has a sharp smell", 150, 40, 0.14, 2.0, 200, 0.8, 8.0, 1.0, 1.0,
+            "It has a sharp, alcoholic smell", "It has a sharp smell", 150, 40, 0.14, 2.0, 200, 0.8, 8.0, 1.0, 993,
             true, "magenta", "It is damp with wine", "It is wet with wine", "It is soaking wet with wine",
             "(wine-damp)", "(wine-wet)", "(wine-soaked)", 7.0, null, 0.05, LiquidInjectionConsequence.Harmful, null,
             solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("watered red wine", "a burgundy liquid", "a transparent burgundy fluid",
             "It has a faint sharp taste, with a slight after note of tannin", "It has the taste of watered-down wine",
-            "It has a slightly alcoholic smell", "It has a sharp smell", 150, 40, 0.035, 1.0, 100, 0.97, 12.0, 1.0, 1.0,
+            "It has a slightly alcoholic smell", "It has a sharp smell", 150, 40, 0.035, 1.0, 100, 0.97, 12.0, 1.0, 998,
             true, "magenta", "It is damp with wine", "It is wet with wine", "It is soaking wet with wine",
             "(wine-damp)", "(wine-wet)", "(wine-soaked)", 3.5, null, 0.05, LiquidInjectionConsequence.Harmful, null,
             solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("white wine", "a clear amber liquid", "a transparent amber fluid", "It has a dry and floral taste",
             "It has the dry, floral taste of white wine", "It has a floral, alcoholic smell",
-            "It has a slightly alcoholic smell", 150, 40, 0.14, 2.0, 200, 0.8, 8.0, 1.0, 1.0, true, "yellow",
+            "It has a slightly alcoholic smell", 150, 40, 0.14, 2.0, 200, 0.8, 8.0, 1.0, 990, true, "yellow",
             "It is damp with wine", "It is wet with wine", "It is soaking wet with wine", "(wine-damp)", "(wine-wet)",
             "(wine-soaked)", 7.0, null, 0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Alcoholic"]);
 
         AddLiquid("vodka", "a clear liquid", "a crystal clear liquid smelling strongly of alcohol",
             "It has little taste beyond that of the very strong alcohol",
             "It has little taste beyond that of the very strong alcohol", "It smells strongly of alcohol",
-            "It smells strongly of alcohol", 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 1.0, 1.0, true, "yellow",
+            "It smells strongly of alcohol", 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 2.6, 949, true, "yellow",
             "It is damp with alcohol", "It is wet with alcohol", "It is soaking wet with alcohol", "(damp)",
             "(liquor-wet)", "(liquor-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null,
             solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("bourbon whiskey", "a translucent brown liquid",
             "a translucent, dark brown liquid smelling strongly of alcohol",
             "It tastes first and foremost of alcohol, but it is supplemented by an oakey, sweet note that contrasts with it",
-            null, "It smells strongly of alcohol", null, 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 1.0, 1.0, true, "yellow",
+            null, "It smells strongly of alcohol", null, 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 2.6, 949, true, "yellow",
             "It is damp with alcohol", "It is wet with alcohol", "It is soaking wet with alcohol", "(damp)",
             "(liquor-wet)", "(liquor-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null,
             solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("scotch whiskey", "a translucent brown liquid",
             "a translucent, dark brown liquid smelling strongly of alcohol",
             "It tastes first and foremost of alcohol, but it is supplemented by an oakey, dry note that contrasts with it",
-            null, "It smells strongly of alcohol", null, 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 1.0, 1.0, true, "yellow",
+            null, "It smells strongly of alcohol", null, 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 2.6, 949, true, "yellow",
             "It is damp with alcohol", "It is wet with alcohol", "It is soaking wet with alcohol", "(damp)",
             "(liquor-wet)", "(liquor-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null,
             solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("whiskey", "a translucent brown liquid",
             "a translucent, dark brown liquid smelling strongly of alcohol",
             "It tastes first and foremost of alcohol, but it is supplemented by an oakey, dry note that contrasts with it",
-            null, "It smells strongly of alcohol", null, 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 1.0, 1.0, true, "yellow",
+            null, "It smells strongly of alcohol", null, 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 2.6, 949, true, "yellow",
             "It is damp with alcohol", "It is wet with alcohol", "It is soaking wet with alcohol", "(damp)",
             "(liquor-wet)", "(liquor-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null,
             solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("rum", "a translucent brown liquid", "a translucent, dark brown liquid smelling strongly of alcohol",
             "It tastes first and foremost of alcohol, but it is supplemented by a very sweet, sugary aftertaste", null,
-            "It smells strongly of alcohol", null, 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 1.0, 1.0, true, "yellow",
+            "It smells strongly of alcohol", null, 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 2.6, 949, true, "yellow",
             "It is damp with alcohol", "It is wet with alcohol", "It is soaking wet with alcohol", "(damp)",
             "(liquor-wet)", "(liquor-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null,
             solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("gin", "a clear liquid", "a clear liquid smelling strongly of alcohol",
             "It tastes first and foremost of alcohol, followed by the unmistakable and unique taste of juniper berry",
-            null, "It smells strongly of alcohol", null, 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 1.0, 1.0, true, "yellow",
+            null, "It smells strongly of alcohol", null, 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 2.6, 949, true, "yellow",
             "It is damp with alcohol", "It is wet with alcohol", "It is soaking wet with alcohol", "(damp)",
             "(liquor-wet)", "(liquor-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null,
             solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("tequila", "a transparent brown liquid", "a transparent brown liquid smelling strongly of alcohol",
             "It tastes first and foremost of alcohol, but it is supplemented by the distinctive taste of agave", null,
-            "It smells strongly of alcohol", null, 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 1.0, 1.0, true, "yellow",
+            "It smells strongly of alcohol", null, 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 2.6, 949, true, "yellow",
             "It is damp with alcohol", "It is wet with alcohol", "It is soaking wet with alcohol", "(damp)",
             "(liquor-wet)", "(liquor-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null,
             solvent: "water", materialTags: ["Alcoholic"]);
@@ -2911,124 +3087,124 @@ public partial class CoreDataSeeder
         AddLiquid("ethanol", "a clear liquid", "a crystal clear liquid smelling strongly of alcohol",
             "It has little taste beyond that of the very strong alcohol",
             "It has little taste beyond that of the very strong alcohol", "It smells strongly of alcohol",
-            "It smells strongly of alcohol", 500, 500, 1.0, 5.4, 390, -0.1, -3.0, 1.0, 1.0, true, "yellow",
+            "It smells strongly of alcohol", 500, 500, 1.0, 0, 390, -0.1, -3.0, 1.0, 789, true, "yellow",
             "It is damp with alcohol", "It is wet with alcohol", "It is soaking wet with alcohol", "(damp)",
             "(liquor-wet)", "(liquor-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Deadly, ("fuel", ItemQuality.VeryGood),
             solvent: "water", materialTags: ["Alcoholic", "Disgusting", "Fuel"]);
         AddLiquid("methanol", "a clear liquid", "a crystal clear liquid smelling strongly of alcohol",
             "It has little taste beyond that of the very strong alcohol",
             "It has little taste beyond that of the very strong alcohol", "It smells strongly of alcohol",
-            "It smells strongly of alcohol", 500, 500, 1.0, 5.4, 390, -0.1, -3.0, 1.0, 1.0, true, "yellow",
+            "It smells strongly of alcohol", 500, 500, 1.0, 0, 390, 0, 0, 1.0, 792, true, "yellow",
             "It is damp with alcohol", "It is wet with alcohol", "It is soaking wet with alcohol", "(damp)",
             "(liquor-wet)", "(liquor-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Deadly, ("fuel", ItemQuality.VeryGood),
-            solvent: "water", materialTags: ["Alcoholic", "Disgusting", "Fuel"]);
+            solvent: "water", materialTags: ["Disgusting", "Fuel"]);
 
         AddLiquid("orange juice", "orange juice", "a translucent orange liquid with fruit pulp",
             "It tastes like orange juice", "It tastes like orange juice", "It smells of oranges",
-            "It smells of oranges", 200, 100, 0, 5.4, 390, 0.9, 9.0, 1.0, 1.0, true, "orange", "It is damp with juice",
+            "It smells of oranges", 200, 100, 0, 5.4, 390, 0.9, 9.0, 1.6, 1045, true, "orange", "It is damp with juice",
             "It is wet with juice", "It is soaking wet with juice", "(damp)", "(wet)", "(juice-soaked)", 5.0, null,
             0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage"]);
         AddLiquid("apple juice", "apple juice", "a transparent brown liquid with fruit pulp",
             "It tastes like apple juice", "It tastes like apple juice", "It smells of apples", "It smells of apples",
-            200, 100, 0, 5.4, 390, 0.9, 9.0, 1.0, 1.0, true, "yellow", "It is damp with juice", "It is wet with juice",
+            200, 100, 0, 5.4, 390, 0.9, 9.0, 1.6, 1045, true, "yellow", "It is damp with juice", "It is wet with juice",
             "It is soaking wet with juice", "(damp)", "(wet)", "(juice-soaked)", 5.0, null, 0.05,
             LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage"]);
         AddLiquid("pineapple juice", "pineapple juice", "a translucent yellow liquid with fruit pulp",
             "It tastes like pineapple juice", "It tastes like pineapple juice", "It smells of pineapples",
-            "It smells of pineapples", 200, 100, 0, 5.4, 390, 0.9, 9.0, 1.0, 1.0, true, "yellow",
+            "It smells of pineapples", 200, 100, 0, 5.4, 390, 0.9, 9.0, 1.6, 1045, true, "yellow",
             "It is damp with juice", "It is wet with juice", "It is soaking wet with juice", "(damp)", "(wet)",
             "(juice-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage"]);
         AddLiquid("pomegranate juice", "pomegranate juice", "a translucent purple liquid with fruit pulp",
             "It tastes like pomegranate juice", "It tastes like pomegranate juice", "It smells of pomegranates",
-            "It smells of pomegranates", 200, 100, 0, 5.4, 390, 0.9, 9.0, 1.0, 1.0, true, "magenta",
+            "It smells of pomegranates", 200, 100, 0, 5.4, 390, 0.9, 9.0, 1.6, 1045, true, "magenta",
             "It is damp with juice", "It is wet with juice", "It is soaking wet with juice", "(damp)", "(wet)",
             "(juice-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage"]);
 
         AddLiquid("white wine vinegar", "a clear liquid", "a clear, translucent liquid", "It tastes like vinegar", null,
-            "It smells of vinegar", null, 200, 100, 0, 5.4, 390, 0.5, 0.0, 1.0, 1.0, true, "magenta", "It is damp",
+            "It smells of vinegar", null, 200, 100, 0, 0.2, 390, 0.9, 0.0, 1.0, 1010, true, "magenta", "It is damp",
             "It is wet", "It is soaking wet", "(damp)", "(wet)", "(soaked)", 5.0, null, 0.05,
-            LiquidInjectionConsequence.Harmful, null, solvent: "water");
+            LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Food", "Water Soluble"]);
         AddLiquid("balsamic vineger", "a dark brown liquid", "a translucent dark brown liquid",
-            "It tastes like balsamic vinegar", null, "It smells of pomegranates", null, 200, 100, 0, 5.4, 390, 0.5, 0,
-            1.0, 1.0, true, "magenta", "It is damp with vinegar", "It is wet with vinegar",
+            "It tastes like balsamic vinegar", null, "It smells of pomegranates", null, 200, 100, 0, 0.2, 390, 0.9, 0,
+            1.0, 1130, true, "magenta", "It is damp with vinegar", "It is wet with vinegar",
             "It is soaking wet with vinegar", "(damp)", "(wet)", "(vinegar-soaked)", 5.0, null, 0.05,
-            LiquidInjectionConsequence.Harmful, null, solvent: "water");
+            LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Food", "Water Soluble"]);
 
         AddLiquid("olive oil", "a transparent yellow oil", "a transparent yellow oil", "It tastes like olive oil", null,
-            "It smells of oil", null, 200, 100, 0, 5.4, 390, 0.5, 0, 2.0, 1.0, true, "yellow", "It is damp with oil",
+            "It smells of oil", null, 200, 100, 0, 5.4, 390, 0, 0, 90, 915, true, "yellow", "It is damp with oil",
             "It is covered with oil", "It is soaking with oil", "(oil-damp)", "(oily)", "(oil-soaked)", 5.0, null, 0.05,
-            LiquidInjectionConsequence.Harmful, ("fuel", ItemQuality.Substandard), solvent: "soapy water");
+            LiquidInjectionConsequence.Harmful, ("fuel", ItemQuality.Substandard), solvent: "soapy water", materialTags: ["Cooking Oil", "Food"]);
         AddLiquid("vegetable oil", "a transparent yellow oil", "a transparent yellow oil",
-            "It tastes like vegetable oil", null, "It smells of oil", null, 200, 100, 0, 5.4, 390, 0.5, 0, 2.0, 1.0,
+            "It tastes like vegetable oil", null, "It smells of oil", null, 200, 100, 0, 5.4, 390, 0, 0, 65, 920,
             true, "yellow", "It is damp with oil", "It is covered with oil", "It is soaking with oil", "(oil-damp)",
             "(oily)", "(oil-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, ("fuel", ItemQuality.Substandard),
-            solvent: "soapy water");
+            solvent: "soapy water", materialTags: ["Cooking Oil", "Food"]);
         AddLiquid("canola oil", "a transparent yellow oil", "a transparent yellow oil", "It tastes like canola oil",
-            null, "It smells of oil", null, 200, 100, 0, 5.4, 390, 0.5, 0, 2.0, 1.0, true, "yellow",
+            null, "It smells of oil", null, 200, 100, 0, 5.4, 390, 0, 0, 78, 915, true, "yellow",
             "It is damp with oil", "It is covered with oil", "It is soaking with oil", "(oil-damp)", "(oily)",
-            "(oil-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, ("fuel", ItemQuality.Substandard), solvent: "soapy water");
+            "(oil-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, ("fuel", ItemQuality.Substandard), solvent: "soapy water", materialTags: ["Cooking Oil", "Food"]);
         AddLiquid("peanut oil", "a transparent yellow oil", "a transparent yellow oil", "It tastes like peanut oil",
-            null, "It smells of oil", null, 200, 100, 0, 5.4, 390, 0.5, 0, 2.0, 1.0, true, "yellow",
+            null, "It smells of oil", null, 200, 100, 0, 5.4, 390, 0, 0, 86, 916, true, "yellow",
             "It is damp with oil", "It is covered with oil", "It is soaking with oil", "(oil-damp)", "(oily)",
-            "(oil-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, ("fuel", ItemQuality.Substandard), solvent: "soapy water");
+            "(oil-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, ("fuel", ItemQuality.Substandard), solvent: "soapy water", materialTags: ["Cooking Oil", "Food"]);
         AddLiquid("sesame oil", "a transparent yellow oil", "a transparent yellow oil", "It tastes like sesame oil",
-            null, "It smells of oil", null, 200, 100, 0, 5.4, 390, 0.5, 0, 2.0, 1.0, true, "yellow",
+            null, "It smells of oil", null, 200, 100, 0, 5.4, 390, 0, 0, 76, 918, true, "yellow",
             "It is damp with oil", "It is covered with oil", "It is soaking with oil", "(oil-damp)", "(oily)",
-            "(oil-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, ("fuel", ItemQuality.Substandard), solvent: "soapy water");
+            "(oil-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, ("fuel", ItemQuality.Substandard), solvent: "soapy water", materialTags: ["Cooking Oil", "Food"]);
         AddLiquid(name: "whale oil", description: "a transparent dark yellow oil", longDescription: "a transparent dark yellow oil", taste: "It tastes like whale oil", vagueTaste: null,
-            smell: "It smells of oil", vagueSmell: null, tasteIntensity: 200, smellIntensity: 100, alcohol: 0, food: 5.4, unusedNutritionValue: 0.0, water: 0.5, satiated: 0, viscosity: 2.0, density: 1.0, organic: true, displayColour: "yellow", dampDesc: "It is damp with oil",
+            smell: "It smells of oil", vagueSmell: null, tasteIntensity: 200, smellIntensity: 100, alcohol: 0, food: 5.4, unusedNutritionValue: 0.0, water: 0, satiated: 0, viscosity: 55, density: 920, organic: true, displayColour: "yellow", dampDesc: "It is damp with oil",
             wetDesc: "It is covered with oil", drenchedDesc: "It is soaking with oil", dampSdesc: "(oil-damp)", wetSdesc: "(oily)", drenchedSdesc: "(oil-soaked)", solventVolumeRatio: 5.0, dried: null, residueVolumePercentage: 0.05,
-            injectionConsequence: LiquidInjectionConsequence.Harmful, countsAs: ("fuel", ItemQuality.Heroic), solvent: "soapy water");
+            injectionConsequence: LiquidInjectionConsequence.Harmful, countsAs: ("fuel", ItemQuality.Heroic), solvent: "soapy water", materialTags: ["Oil", "Animal Product"]);
         AddLiquid("sperm oil", "a transparent dark yellow oil", "a transparent dark yellow oil", "It tastes like sperm oil", null,
-            "It smells of oil", null, 200, 100, 0, 5.4, 390, 0.5, 0, 2.0, 1.0, true, "yellow", "It is damp with oil",
+            "It smells of oil", null, 200, 100, 0, 5.4, 390, 0, 0, 29, 880, true, "yellow", "It is damp with oil",
             "It is covered with oil", "It is soaking with oil", "(oil-damp)", "(oily)", "(oil-soaked)", 5.0, null, 0.05,
-            LiquidInjectionConsequence.Harmful, ("fuel", ItemQuality.Heroic), solvent: "soapy water");
+            LiquidInjectionConsequence.Harmful, ("fuel", ItemQuality.Heroic), solvent: "soapy water", materialTags: ["Oil", "Animal Product"]);
         AddLiquid("train oil", "a transparent dark yellow oil", "a transparent dark yellow oil", "It tastes like train oil", null,
-            "It smells of oil", null, 200, 100, 0, 5.4, 390, 0.5, 0, 2.0, 1.0, true, "yellow", "It is damp with oil",
+            "It smells of oil", null, 200, 100, 0, 5.4, 390, 0, 0, 55, 920, true, "yellow", "It is damp with oil",
             "It is covered with oil", "It is soaking with oil", "(oil-damp)", "(oily)", "(oil-soaked)", 5.0, null, 0.05,
-            LiquidInjectionConsequence.Harmful, ("fuel", ItemQuality.Excellent), solvent: "soapy water");
+            LiquidInjectionConsequence.Harmful, ("fuel", ItemQuality.Excellent), solvent: "soapy water", materialTags: ["Oil", "Animal Product"]);
 
         AddLiquid("milk", "a creamy white liquid", "a translucent white liquid",
             "It tastes creamy and sweet, with a full bodied flavour", null, "It smells like milk", null, 200, 100, 0,
-            5.4, 390, 0.9, 9.0, 1.0, 1.0, true, "bold white", "It is damp with milk", "It is wet with milk",
+            5.4, 390, 0.9, 9.0, 2, 1030, true, "bold white", "It is damp with milk", "It is wet with milk",
             "It is soaking wet with milk", "(damp)", "(wet)", "(milk-soaked)", 5.0, null, 0.05,
-            LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage"]);
+            LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage", "Animal Product"]);
         AddLiquid("goat's milk", "a creamy white liquid", "a translucent white liquid",
             "It tastes creamy and sweet, with a full bodied flavour", null, "It smells like milk", null, 200, 100, 0,
-            5.4, 390, 0.9, 9.0, 1.0, 1.0, true, "bold white", "It is damp with milk", "It is wet with milk",
+            5.4, 390, 0.9, 9.0, 2, 1032, true, "bold white", "It is damp with milk", "It is wet with milk",
             "It is soaking wet with milk", "(damp)", "(wet)", "(milk-soaked)", 5.0, null, 0.05,
-            LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage"]);
+            LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage", "Animal Product"]);
         AddLiquid("sheep's milk", "a creamy white liquid", "a translucent white liquid",
             "It tastes creamy and sweet, with a full bodied flavour", null, "It smells like milk", null, 200, 100, 0,
-            5.4, 390, 0.9, 9.0, 1.0, 1.0, true, "bold white", "It is damp with milk", "It is wet with milk",
+            5.4, 390, 0.9, 9.0, 2, 1036, true, "bold white", "It is damp with milk", "It is wet with milk",
             "It is soaking wet with milk", "(damp)", "(wet)", "(milk-soaked)", 5.0, null, 0.05,
-            LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage"]);
+            LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage", "Animal Product"]);
 
         AddLiquid("tea", "a clear brown liquid", "a transparent brown liquid",
-            "It tastes bitter and aromatic, like black tea", null, "It smells like tea", null, 200, 100, 0, 1.0, 50,
-            0.9, 9.0, 1.0, 1.0, true, "yellow", "It is damp with tea", "It is wet with tea",
+            "It tastes bitter and aromatic, like black tea", null, "It smells like tea", null, 200, 100, 0, 0, 50,
+            0.99, 9.0, 1.0, 1000, true, "yellow", "It is damp with tea", "It is wet with tea",
             "It is soaking wet with tea", "(damp)", "(wet)", "(tea-soaked)", 5.0, null, 0.05,
             LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage"]);
         AddLiquid("tea with milk", "a light brown liquid", "a translucent light brown liquid",
             "It tastes bitter and aromatic, like black tea mixed with milk", null, "It smells like tea", null, 100, 50,
-            0, 1.0, 50, 0.9, 9.0, 1.0, 1.0, true, "yellow", "It is damp with tea", "It is wet with tea",
+            0, 1.0, 50, 0.97, 9.0, 1.0, 1005, true, "yellow", "It is damp with tea", "It is wet with tea",
             "It is soaking wet with tea", "(damp)", "(wet)", "(tea-soaked)", 5.0, null, 0.05,
             LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage"]);
         AddLiquid("green tea", "a clear brown liquid", "a translucent brown liquid",
-            "It tastes bitter and aromatic, like green tea", null, "It smells like tea", null, 200, 100, 0, 1.0, 50,
-            0.9, 9.0, 1.0, 1.0, true, "yellow", "It is damp with tea", "It is wet with tea",
+            "It tastes bitter and aromatic, like green tea", null, "It smells like tea", null, 200, 100, 0, 0, 50,
+            0.99, 9.0, 1.0, 1000, true, "yellow", "It is damp with tea", "It is wet with tea",
             "It is soaking wet with tea", "(damp)", "(wet)", "(tea-soaked)", 5.0, null, 0.05,
             LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage"]);
         AddLiquid("coffee", "a dark brown liquid", "a translucent dark brown liquid",
-            "It tastes bitter and rich, like black coffee", null, "It smells like coffee", null, 200, 100, 0, 0, 0, 9.0,
-            1.0, 1.0, 1.0, true, "yellow", "It is damp with coffee", "It is wet with coffee",
+            "It tastes bitter and rich, like black coffee", null, "It smells like coffee", null, 200, 100, 0, 0, 0, 0.99,
+            9.0, 1.0, 1000, true, "yellow", "It is damp with coffee", "It is wet with coffee",
             "It is soaking wet with tea", "(damp)", "(wet)", "(coffee-soaked)", 5.0, null, 0.05,
             LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage"]);
         AddLiquid("latte", "a light brown liquid", "a translucent light brown liquid",
             "It tastes slightly bitter and rich, like black coffee mixed with milk", null, "It smells like coffee",
-            null, 100, 50, 0, 2, 200, 0.9, 9.0, 1.0, 1.0, true, "yellow", "It is damp with coffee",
+            null, 100, 50, 0, 2, 200, 0.9, 9.0, 2, 1025, true, "yellow", "It is damp with coffee",
             "It is wet with coffee", "It is soaking wet with tea", "(damp)", "(wet)", "(coffee-soaked)", 5.0, null,
-            0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage"]);
+            0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage", "Animal Product"]);
 
         #endregion
 
@@ -3037,90 +3213,90 @@ public partial class CoreDataSeeder
             taste: "It has little taste beyond that of the very strong alcohol",
             vagueTaste: "It has little taste beyond that of the very strong alcohol",
             smell: "It smells strongly of pure alcohol",
-            vagueSmell: "It smells strongly of alcohol", tasteIntensity: 1000, smellIntensity: 100, alcohol: 1.0,
-            food: 5.4, unusedNutritionValue: 0.0, water: -0.5, satiated: -6.0, viscosity: 1.0, density: 1.029, organic: true,
+            vagueSmell: "It smells strongly of alcohol", tasteIntensity: 1000, smellIntensity: 100, alcohol: 0.0,
+            food: 0.0, unusedNutritionValue: 0.0, water: 0.0, satiated: 0.0, viscosity: 1.0, density: 850, organic: true,
             displayColour: "yellow", dampDesc: "It is damp with alcohol",
             wetDesc: "It is soaking wet with alcohol", drenchedDesc: "It is drenched with alcohol", dampSdesc: "(damp)",
             wetSdesc: "(liquor-soaked)", drenchedSdesc: "(liquor-drenched)", solventVolumeRatio: 1.0, dried: null,
             residueVolumePercentage: 0.029,
-            injectionConsequence: LiquidInjectionConsequence.Harmful, countsAs: null, materialTags: ["Fuel"]);
+            injectionConsequence: LiquidInjectionConsequence.Harmful, countsAs: null, legacyDensity: 1.029, materialTags: ["Fuel"]);
         AddLiquid(name: "kerosene", description: "a clear liquid",
             longDescription: "a transparent fluid",
             taste: "It has a sulfurous, sweet, slimy taste", vagueTaste: "It has the taste of kerosene fuel; YUCK!",
             smell: "It smells like kerosene",
             vagueSmell: "It smells like kerosene", tasteIntensity: 1000, smellIntensity: 100, alcohol: 0.0, food: 0.0,
-            unusedNutritionValue: 0.0, water: -0.5, satiated: -6.0, viscosity: 0.85, density: 0.9, organic: false,
+            unusedNutritionValue: 0.0, water: 0.0, satiated: 0.0, viscosity: 0.85, density: 810, organic: false,
             displayColour: "magenta", dampDesc: "It is damp with kerosene",
             wetDesc: "It is soaked with kerosene", drenchedDesc: "It is drenched with kerosene",
             dampSdesc: "(kerosene-damp)", wetSdesc: "(kerosene-soaked)", drenchedSdesc: "(kerosene-drenched)",
             solventVolumeRatio: 5.0, dried: null, residueVolumePercentage: 0.029, solvent: "detergent",
-            injectionConsequence: LiquidInjectionConsequence.Deadly, countsAs: ("fuel", ItemQuality.VeryGood), materialTags: ["Fuel"]);
+            injectionConsequence: LiquidInjectionConsequence.Deadly, countsAs: ("fuel", ItemQuality.VeryGood), legacyDensity: 0.9, materialTags: ["Fuel"]);
         AddLiquid(name: "gasoline", description: "a clear liquid",
             longDescription: "a transparent, orangey-amber fluid",
             taste: "It has a sulfurous, sweet, slimy taste", vagueTaste: "It has the taste of gasoline fuel; YUCK!",
             smell: "It smells like gasoline",
             vagueSmell: "It smells like gasoline", tasteIntensity: 1000, smellIntensity: 100, alcohol: 0.0, food: 0.0,
-            unusedNutritionValue: 0.0, water: -0.5, satiated: -6.0, viscosity: 0.85, density: 0.9, organic: false,
+            unusedNutritionValue: 0.0, water: 0.0, satiated: 0.0, viscosity: 0.85, density: 745, organic: false,
             displayColour: "magenta", dampDesc: "It is damp with gasoline",
             wetDesc: "It is soaked with gasoline", drenchedDesc: "It is drenched with gasoline",
             dampSdesc: "(gasoline-damp)", wetSdesc: "(gasoline-soaked)", drenchedSdesc: "(gasoline-drenched)",
             solventVolumeRatio: 5.0, dried: null, residueVolumePercentage: 0.029, solvent: "detergent",
-            injectionConsequence: LiquidInjectionConsequence.Deadly, countsAs: ("fuel", ItemQuality.Heroic), materialTags: ["Fuel"]);
+            injectionConsequence: LiquidInjectionConsequence.Deadly, countsAs: ("fuel", ItemQuality.Heroic), legacyDensity: 0.9, materialTags: ["Fuel"]);
         AddLiquid(name: "diesel", description: "a clear liquid",
             longDescription: "a transparent, yellowy-amber fluid",
             taste: "It has a sulfurous, sweet, slimy taste", vagueTaste: "It has the taste of diesel fuel; YUCK!",
             smell: "It smells like diesel",
             vagueSmell: "It smells like diesel", tasteIntensity: 1000, smellIntensity: 100, alcohol: 0.0, food: 0.0,
-            unusedNutritionValue: 0.0, water: -0.5, satiated: -6.0, viscosity: 0.85, density: 0.9, organic: false,
+            unusedNutritionValue: 0.0, water: 0.0, satiated: 0.0, viscosity: 0.85, density: 840, organic: false,
             displayColour: "magenta", dampDesc: "It is damp with diesel",
             wetDesc: "It is soaked with diesel", drenchedDesc: "It is drenched with diesel",
             dampSdesc: "(diesel-damp)", wetSdesc: "(diesel-soaked)", drenchedSdesc: "(diesel-drenched)",
             solventVolumeRatio: 5.0, dried: null, residueVolumePercentage: 0.029, solvent: "detergent",
-            injectionConsequence: LiquidInjectionConsequence.Deadly, countsAs: ("fuel", ItemQuality.Heroic), materialTags: ["Fuel"]);
+            injectionConsequence: LiquidInjectionConsequence.Deadly, countsAs: ("fuel", ItemQuality.Heroic), legacyDensity: 0.9, materialTags: ["Fuel"]);
         AddLiquid(name: "crude oil", description: "a thick, black liquid",
             longDescription: "a thick yellow-black liquid",
             taste: "It has a sulfurous, sweet, slimy taste", vagueTaste: "It has an unimaginably bad taste, you feel in great danger from drinking this; YUCK!",
             smell: "It smells like sulfur",
             vagueSmell: "It smells like sulfur", tasteIntensity: 1000, smellIntensity: 100, alcohol: 0.0, food: 0.0,
-            unusedNutritionValue: 0.0, water: -0.5, satiated: -6.0, viscosity: 10, density: 0.9, organic: false,
+            unusedNutritionValue: 0.0, water: 0.0, satiated: 0.0, viscosity: 10, density: 900, organic: false,
             displayColour: "bold magenta", dampDesc: "It is damp with crude oil",
             wetDesc: "It is soaked with crude oil", drenchedDesc: "It is drenched with crude oil",
             dampSdesc: "(petroleum-damp)", wetSdesc: "(petroleum-soaked)", drenchedSdesc: "(petroleum-drenched)",
             solventVolumeRatio: 25.0, dried: null, residueVolumePercentage: 0.029, solvent: "detergent",
-            injectionConsequence: LiquidInjectionConsequence.Deadly, countsAs: ("fuel", ItemQuality.Standard), materialTags: ["Fuel"]);
+            injectionConsequence: LiquidInjectionConsequence.Deadly, countsAs: ("fuel", ItemQuality.Standard), legacyDensity: 0.9, materialTags: ["Fuel"]);
         AddLiquid(name: "heavy crude oil", description: "a very thick, black liquid",
             longDescription: "a thick yellow-black liquid",
             taste: "It has a sulfurous, sweet, slimy taste", vagueTaste: "It has an unimaginably bad taste, you feel in great danger from drinking this; YUCK!",
             smell: "It smells like sulfur",
             vagueSmell: "It smells like sulfur", tasteIntensity: 1000, smellIntensity: 100, alcohol: 0.0, food: 0.0,
-            unusedNutritionValue: 0.0, water: -0.5, satiated: -6.0, viscosity: 4, density: 0.8, organic: false,
+            unusedNutritionValue: 0.0, water: 0.0, satiated: 0.0, viscosity: 300, density: 975, organic: false,
             displayColour: "bold magenta", dampDesc: "It is damp with crude oil",
             wetDesc: "It is soaked with crude oil", drenchedDesc: "It is drenched with crude oil",
             dampSdesc: "(petroleum-damp)", wetSdesc: "(petroleum-soaked)", drenchedSdesc: "(petroleum-drenched)",
             solventVolumeRatio: 25.0, dried: null, residueVolumePercentage: 0.029, solvent: "detergent",
-            injectionConsequence: LiquidInjectionConsequence.Deadly, countsAs: ("fuel", ItemQuality.Standard), materialTags: ["Fuel"]);
+            injectionConsequence: LiquidInjectionConsequence.Deadly, countsAs: ("fuel", ItemQuality.Standard), legacyDensity: 0.8, materialTags: ["Fuel"]);
         AddLiquid(name: "light crude oil", description: "a sticky, black liquid",
             longDescription: "a sticky yellow-black liquid",
             taste: "It has a sulfurous, sweet, slimy taste", vagueTaste: "It has an unimaginably bad taste, you feel in great danger from drinking this; YUCK!",
             smell: "It smells like sulfur",
             vagueSmell: "It smells like sulfur", tasteIntensity: 1000, smellIntensity: 100, alcohol: 0.0, food: 0.0,
-            unusedNutritionValue: 0.0, water: -0.5, satiated: -6.0, viscosity: 30, density: 0.9, organic: false,
+            unusedNutritionValue: 0.0, water: 0.0, satiated: 0.0, viscosity: 8, density: 835, organic: false,
             displayColour: "bold magenta", dampDesc: "It is damp with crude oil",
             wetDesc: "It is soaked with crude oil", drenchedDesc: "It is drenched with crude oil",
             dampSdesc: "(petroleum-damp)", wetSdesc: "(petroleum-soaked)", drenchedSdesc: "(petroleum-drenched)",
             solventVolumeRatio: 25.0, dried: null, residueVolumePercentage: 0.029, solvent: "detergent",
-            injectionConsequence: LiquidInjectionConsequence.Deadly, countsAs: ("fuel", ItemQuality.Standard), materialTags: ["Fuel"]);
+            injectionConsequence: LiquidInjectionConsequence.Deadly, countsAs: ("fuel", ItemQuality.Standard), legacyDensity: 0.9, materialTags: ["Fuel"]);
         AddLiquid(name: "heavy fuel oil", description: "a viscous, black liquid",
             longDescription: "a thick black liquid",
             taste: "It has a sulfurous, sweet, slimy taste", vagueTaste: "It has an unimaginably bad taste, you feel in great danger from drinking this; YUCK!",
             smell: "It smells like sulfur",
             vagueSmell: "It smells like sulfur", tasteIntensity: 1000, smellIntensity: 100, alcohol: 0.0, food: 0.0,
-            unusedNutritionValue: 0.0, water: -0.5, satiated: -6.0, viscosity: 4, density: 0.8, organic: false,
+            unusedNutritionValue: 0.0, water: 0.0, satiated: 0.0, viscosity: 500, density: 980, organic: false,
             displayColour: "bold magenta", dampDesc: "It is damp with fuel oil",
             wetDesc: "It is soaked with fuel oil", drenchedDesc: "It is drenched with fuel oil",
             dampSdesc: "(oil-damp)", wetSdesc: "(oil-soaked)", drenchedSdesc: "(oil-drenched)",
             solventVolumeRatio: 25.0, dried: null, residueVolumePercentage: 0.029, solvent: "detergent",
-            injectionConsequence: LiquidInjectionConsequence.Deadly, countsAs: ("fuel", ItemQuality.Excellent), materialTags: ["Fuel"]);
+            injectionConsequence: LiquidInjectionConsequence.Deadly, countsAs: ("fuel", ItemQuality.Excellent), legacyDensity: 0.8, materialTags: ["Fuel"]);
         #endregion
 
         context.SaveChanges();

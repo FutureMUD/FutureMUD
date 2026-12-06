@@ -17,6 +17,15 @@ public static class DefaultStaticSettings
     public static readonly IReadOnlyDictionary<string, string> DefaultStaticConfigurations =
         new Dictionary<string, string>
         {
+			// 0.1 mm approximates a drained wet film for mixed surface orientations. The SRNL
+			// study reports 0.010-0.022 mm on vertical walls and 0.081-0.13 mm in horizontal pipes.
+			// https://sti.srs.gov/fulltext/WSRC-STI-2006-00031.pdf
+			// The 1.8 m2 body default is a conventional adult whole-body area reference (EPA EFH, Ch. 7).
+			// https://www.epa.gov/system/files/documents/2025-01/efh-chapter07_508.pdf
+			{ "SurfaceLiquidFilmThicknessMillimetres", "0.1" },
+			{ "SurfaceLiquidNormalItemAreaSquareMetres", "0.1" },
+			{ "SurfaceLiquidAdjacentSizeLinearScale", "1.5" },
+			{ "SurfaceLiquidHumanBodyAreaSquareMetres", "1.8" },
 			{ "EnableWearableSizing", "false" },
 			{ "DefaultWearableScalarSizeProg", "0" },
 			{ "TailoringTraitId", "0" },

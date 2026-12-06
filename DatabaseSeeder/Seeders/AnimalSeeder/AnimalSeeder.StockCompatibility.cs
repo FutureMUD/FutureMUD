@@ -14,7 +14,7 @@ public partial class AnimalSeeder
 
 	internal static void EnsureStockAirBreathing(FuturemudDatabaseContext context)
 	{
-		var air = context.Gases.FirstOrDefault(x => x.Name == "Breathable Atmosphere");
+		var air = context.Gases.FirstOrDefault(x => x.Name == "breathable atmosphere");
 		if (air is null) return;
 		var names = RaceTemplates.Values.Where(x => x.BreathingMode is
 			AnimalBreathingMode.Simple or AnimalBreathingMode.Insect or AnimalBreathingMode.Blowhole)

@@ -1,5 +1,6 @@
 StableKey	Path	Family	Declaration
 core.tag.afba1a0ce1c8af744d1951b94989616c	Materials	existing_core_material	AddTag(context, "Materials", "");
+core.tag.74ae54417d1dce87d3eb8c8476ba7294	Materials / Supernatural Material	existing_core_material	AddTag(context, "Supernatural Material", "Materials");
 core.tag.ef7d009c7e812da10f8aa235954c0e12	Functions	existing_core_material	AddTag(context, "Functions", "");
 core.tag.81f7a5feed1928a6898b03cec5ece2f3	Functions / Material Functions	existing_core_material	AddTag(context, "Material Functions", "Functions");
 core.tag.51cd9ec8a60645de6b37d8c9eb514e28	Functions / Material Functions / Hot Fire	existing_core_material	AddTag(context, "Hot Fire", "Material Functions");
@@ -23,6 +24,7 @@ core.tag.739c5d6d3b9a6f707ff9cd252e81f765	Functions / Material Functions / Prima
 core.tag.cc02d23093f95191e34e2cd1274b377d	Functions / Material Functions / Primary Production / Primary Production Commodity	existing_core_material	AddTag(context, "Primary Production Commodity", "Primary Production");
 core.tag.52a84dfe4932440f284fc9972b70d814	Materials / Simplified	existing_core_material	AddTag(context, "Simplified", "Materials");
 core.tag.8f1c8ccc231ab76bdac72927b6d7186c	Materials / Animal Product	existing_core_material	AddTag(context, "Animal Product", "Materials");
+core.tag.caa415d81233b16ea7efd78a0d2008c0	Materials / Animal Product / Dried Body Fluid	existing_core_material	AddTag(context, "Dried Body Fluid", "Animal Product");
 core.tag.bc5436932d4c8b57df91bb3cf4591fb3	Materials / Animal Product / Butchery Output	existing_core_material	AddTag(context, "Butchery Output", "Animal Product");
 core.tag.7af0d6f253c375d6fa5755ff9c43827c	Materials / Animal Product / Butchery Output / Raw Meat Cut	existing_core_material	AddTag(context, "Raw Meat Cut", "Butchery Output");
 core.tag.e00d1ee8408a78bf058cc62ad6b8f617	Materials / Animal Product / Butchery Output / Raw Hide	existing_core_material	AddTag(context, "Raw Hide", "Butchery Output");
@@ -156,6 +158,9 @@ core.tag.87b9bb8775198b071e4f576c8c2102f9	Materials / Manufactured Materials / P
 core.tag.f7e74ea5d071fb326143d87b02587858	Materials / Writing Product	existing_core_material	AddTag(context, "Writing Product", "Materials");
 core.tag.8ac7db8a6f2f6bacb7977d6165a39352	Materials / Gunpowder	existing_core_material	AddTag(context, "Gunpowder", "Materials");
 core.tag.a2deabe78938028db2614c15b3185c2b	Materials / Liquids	existing_core_material	AddTag(context, "Liquids", "Materials");
+core.tag.94181b02719dc5520d818a75cb843629	Materials / Liquids / Oil	existing_core_material	AddTag(context, "Oil", "Liquids");
+core.tag.1ce6da733fac4b55d124558e92cb51c5	Materials / Liquids / Oil / Cooking Oil	existing_core_material	AddTag(context, "Cooking Oil", "Oil");
+core.tag.51909cd5083c764d6b0a87b0bb47be01	Materials / Liquids / Body Fluid	existing_core_material	AddTag(context, "Body Fluid", "Liquids");
 core.tag.73be31799222a88e70120de78e53a618	Materials / Liquids / Water	existing_core_material	AddTag(context, "Water", "Liquids");
 core.tag.73142bd344e825f867510d8f026d5871	Materials / Liquids / Detergent	existing_core_material	AddTag(context, "Detergent", "Liquids");
 core.tag.796c2632a62ceb03ea2cd5ac725fda14	Materials / Liquids / Water Soluble	existing_core_material	AddTag(context, "Water Soluble", "Liquids");

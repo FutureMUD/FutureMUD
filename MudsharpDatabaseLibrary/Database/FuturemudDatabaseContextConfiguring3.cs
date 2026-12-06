@@ -93,7 +93,7 @@ namespace MudSharp.Database
 				entity.Property(e => e.ExposureInfo).HasColumnType("mediumtext").IsRequired(false);
                 entity.Property(e => e.Id).HasColumnType("bigint(20)");
 
-                entity.Property(e => e.Absorbency).HasDefaultValueSql("'0.25'");
+                entity.Property(e => e.Absorbency).HasDefaultValueSql("'0.25'").HasSentinel(0.25);
 
                 entity.Property(e => e.BehaviourType).HasColumnType("int(11)");
 

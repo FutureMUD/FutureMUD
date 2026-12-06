@@ -175,6 +175,12 @@ If it discovers it has no viable clinch attacks but has viable normal melee atta
 
 A clinch strategy that attempts `InitiateGrapple` and then extends the grapple across available limbs. Once multiple limbs are controlled, it may attempt takedowns unless trip intentions are forbidden.
 
+`grapple` toggles the grappling stance and `grapple control` selects it explicitly. Starting and extending grapples support helpless or absent responses, dodge, counter-grapple, and magical defense. The move checks that the opponent is still within reach and that the same hold and any selected limb are still available before it applies control. An unusable response or interruption cancels that attempt. Automatic grappling stays quiet when a move cannot go ahead.
+
+`breakout` queues an attempt against the holds in place when the player gives the command. `struggle` also keeps the grapple it was queued against. A held character can take either escape action during their combat turn without selecting an opponent. If none of the original holds remains by their turn, the player gets one explanation and the cancelled attempt spends no stamina. `release` ends the holder's grip. Removing either effect clears its paired effect and event subscriptions. A valid grapple may continue outside combat, including after the grappler has subdued the opponent.
+
+Breakout strength uses `BreakoutAttackerStrengthExpression` and `BreakoutDefenderStrengthExpression`. The runtime reads the legacy stock attacker formula with its missing closing parenthesis repaired in memory. Builder-authored formulas keep their configured values. A formula with a syntax error cancels the attempt before stamina is spent.
+
 ### GrappleForIncapacitation
 
 Extends `GrappleForControl`. As more limbs become controlled, it increasingly prefers wrenching grappled non-head limbs over extending control.

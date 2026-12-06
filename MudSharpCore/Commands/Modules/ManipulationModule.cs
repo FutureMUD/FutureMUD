@@ -1440,7 +1440,7 @@ The syntax is simply #3struggle#0, which can be used on a short delay and costs 
     [RequiredCharacterState(CharacterState.Able)]
     [HelpInfo("breakout", @"The #3breakout#0 command is used, typically in combat, to manually direct your combat strategy to try to break free of a grapple when it might not otherwise want to (like if you yourself were grappling your opponent).
 
-The syntax is simply #3breakout#0.", AutoHelp.HelpArg)]
+The syntax is simply #3breakout#0. In combat it takes a turn. If the hold ends before your turn, the attempt is cancelled without spending stamina.", AutoHelp.HelpArg)]
     protected static void Breakout(ICharacter actor, string command)
     {
         if (!actor.CombinedEffectsOfType<IBeingGrappled>().Any())
@@ -1455,10 +1455,9 @@ The syntax is simply #3breakout#0.", AutoHelp.HelpArg)]
             return;
         }
 
-        BreakoutMove move = new(actor);
         if (actor.Combat == null)
         {
-            move.ResolveMove(null);
+            new BreakoutMove(actor).ResolveMove(null);
         }
         else
         {

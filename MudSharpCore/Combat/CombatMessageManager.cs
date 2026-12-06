@@ -75,6 +75,7 @@ public class CombatMessageManager : ICombatMessageManager
 		BuiltInCombatMoveType.BreakClinch => "@ try|tries to break free of the clinch with $1",
 		BuiltInCombatMoveType.ResistClinch => failed ? ", and $1 $1|are|is unable to stop the clinch" : ", but $1 $1|slip|slips out of reach",
 		BuiltInCombatMoveType.ResistBreakClinch => failed ? ", and $1 cannot hold on" : ", but $1 $1|keep|keeps $0 in the clinch",
+		BuiltInCombatMoveType.Breakout => "@ try|tries to break free of the grapple.",
 		_ => null
 	};
 

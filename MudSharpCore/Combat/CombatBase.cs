@@ -4,6 +4,7 @@ using MudSharp.Body.Traits;
 using MudSharp.Character.Name;
 using MudSharp.Arenas;
 using MudSharp.Combat.Moves;
+using MudSharp.Combat.Strategies;
 using MudSharp.Commands.Trees;
 using MudSharp.Construction;
 using MudSharp.Database;
@@ -494,6 +495,14 @@ public abstract partial class CombatBase : ICombat
 
         if (perceiver.CombatTarget == null)
         {
+			if (perceiver is ICharacter targetless && targetless.State.IsAble() &&
+			    targetless.EffectsOfType<SelectedCombatAction>().FirstOrDefault(x => x.CanResolveWithoutTarget) is { } escape &&
+			    !StrategyBase.CheckCoreCombatStoppers(targetless))
+			{
+				CombatAction(perceiver, escape.Consume(targetless));
+				return;
+			}
+
             Gameworld.Scheduler.AddSchedule(new Schedule<IPerceiver>(perceiver, CombatAction, ScheduleType.Combat,
                     GetCombatDelay(perceiver, Difficulty.Automatic),
                     $"Combat delay no target for {perceiver.HowSeen(perceiver, flags: PerceiveIgnoreFlags.IgnoreCanSee | PerceiveIgnoreFlags.IgnoreSelf)}"));

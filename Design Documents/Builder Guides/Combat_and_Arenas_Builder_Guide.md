@@ -49,6 +49,8 @@ Check the displayed Will Spar prog and response delay. The type defaults to an a
 
 In melee, try `clinch start` followed by `clinch break` once the clinch succeeds. If a low posture prevents the first attempt, use `stand` and wait for the character to get up before retrying. `clinch` toggles the ongoing stance if you want automatic attempts. A one-off attempt gives a short explanation if the opponent leaves before the move can finish.
 
+Use `grapple control` to try to hold the practice partner and take control of available limbs. The grappler needs natural attacks of the Initiate Grapple and Extend Grapple types to exercise both steps. The holder can use `release`. The held character can use `struggle` or `breakout`, which take a turn during combat. For a cancellation check, have the holder release after the held character queues `breakout`. The queued action should explain that the hold is already gone and leave stamina untouched.
+
 ## Stage a two-person test arena event
 
 Use two private test rooms, one for waiting and one for the bout. Reserve them for this arena. Choose a test economic zone and its currency, an arena manager and two consenting test players. The first test uses each player's own practice equipment, one slot per side, surrender enabled, and no automatic elimination. Keep fees at zero and leave betting and NPC backfill out of the exercise.

@@ -1,9 +1,10 @@
 ﻿using MudSharp.Body;
+using MudSharp.Effects.Interfaces;
 using MudSharp.RPG.Checks;
 
 namespace MudSharp.Effects.Concrete;
 
-public class BeingGrappled : Effect, IBeingGrappled
+public class BeingGrappled : Effect, IBeingGrappled, IEffectRemovalNotification
 {
     public BeingGrappled(ICharacter owner, IGrappling grappling) : base(owner)
     {
@@ -20,6 +21,8 @@ public class BeingGrappled : Effect, IBeingGrappled
     }
 
     public IGrappling Grappling { get; set; }
+
+	public void OnRemovedFromOwner() => (Grappling as Grappling)?.TargetEffectRemoved(this);
 
     public LimbIneffectiveReason Reason => LimbIneffectiveReason.Grappling;
 

@@ -48,6 +48,7 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
         public abstract ICombatMove GetCombatMove(ICharacter actor);
         public abstract string Describe(IPerceiver voyeur);
 		public virtual string CombatEndedMessage => null;
+		public virtual bool CanResolveWithoutTarget => false;
     }
 
 	internal sealed class ClinchAction(ICharacter target, bool breaking) : CombatActionType
@@ -74,8 +75,11 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
 	internal static SelectedCombatAction GetEffectClinch(ICharacter actor, ICharacter target, bool breaking) =>
 		new(actor, new ClinchAction(target, breaking));
 
-    internal class StruggleAction : CombatActionType
+    internal class StruggleAction(IBeingGrappled hold) : CombatActionType
     {
+        public override string CombatEndedMessage => hold is null ? null : GrappleCombat.FightEndedMessage;
+		public override bool CanResolveWithoutTarget => hold is not null;
+
         public override string Describe(IPerceiver voyeur)
         {
             return $"struggle free from their impairment.";
@@ -83,20 +87,23 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
 
         public override ICombatMove GetCombatMove(ICharacter actor)
         {
-            return new StruggleMove { Assailant = actor };
+            return new StruggleMove { Assailant = actor, CapturedHold = hold };
         }
     }
 
-    internal class BreakoutAction : CombatActionType
+    internal class BreakoutAction(IBeingGrappled[] holds) : CombatActionType
     {
+        public override string CombatEndedMessage => GrappleCombat.FightEndedMessage;
+		public override bool CanResolveWithoutTarget => true;
+
         public override string Describe(IPerceiver voyeur)
         {
-            return "breaking out from their impairment";
+            return "break free of the grapple";
         }
 
         public override ICombatMove GetCombatMove(ICharacter actor)
         {
-            return new BreakoutMove(actor);
+            return new BreakoutMove(actor, holds);
         }
     }
 
@@ -530,12 +537,12 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
 
     public static SelectedCombatAction GetEffectStruggle(ICharacter actor)
     {
-        return new SelectedCombatAction(actor, new StruggleAction());
+        return new SelectedCombatAction(actor, new StruggleAction(actor.CombinedEffectsOfType<IBeingGrappled>().FirstOrDefault()));
     }
 
     public static SelectedCombatAction GetEffectBreakout(ICharacter actor)
     {
-        return new SelectedCombatAction(actor, new BreakoutAction());
+        return new SelectedCombatAction(actor, new BreakoutAction(actor.CombinedEffectsOfType<IBeingGrappled>().ToArray()));
     }
 
     public static SelectedCombatAction GetEffectGetItem(ICharacter actor, IGameItem target, IEmote playerEmote)
@@ -743,6 +750,7 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
     private readonly CombatActionType _action;
     private readonly CommandExecutionAuthority _commandAuthority;
 	private bool _removed;
+	internal bool CanResolveWithoutTarget => _action.CanResolveWithoutTarget;
 
     private SelectedCombatAction(ICharacter owner, CombatActionType action, IFutureProg applicabilityProg = null) :
         base(owner, owner.Combat, applicabilityProg)
@@ -777,6 +785,12 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
         _commandAuthority?.Bind(move);
         return move;
     }
+
+	internal ICombatMove Consume(ICharacter actor)
+	{
+		actor.RemoveEffect(this, true);
+		return GetMove(actor);
+	}
 
     public bool ShouldRemove(CharacterState state)
     {

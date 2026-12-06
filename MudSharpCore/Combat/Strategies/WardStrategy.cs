@@ -18,7 +18,8 @@ public class WardStrategy : StandardMeleeStrategy
     protected override ICombatMove ResponseToStartClinch(StartClinchMove move, ICharacter defender,
         IPerceiver assailant)
     {
-        if (!defender.CanSpendStamina(WardDefenseMove.MoveStaminaCost(defender)))
+        if (defender.EffectsOfType<IWardBeatenEffect>().Any() ||
+            !defender.CanSpendStamina(WardDefenseMove.MoveStaminaCost(defender)))
         {
             return base.ResponseToStartClinch(move, defender, assailant);
         }

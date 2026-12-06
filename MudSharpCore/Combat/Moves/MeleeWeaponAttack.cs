@@ -24,8 +24,8 @@ public class MeleeWeaponAttack : WeaponAttackMove
     private Outcome _attemptOutcome = Outcome.NotTested;
     private Outcome _attemptDefenderOutcome = Outcome.NotTested;
     private readonly IBody _originalDefenderBody;
-    private bool CanContinueStrike() => CanContinueCommand() && (_physicalGuard?.Invoke() ?? true);
-    private CombatMoveResult InterruptedStrike() => (_coordinationStages.HasValue || _physicalGuard is not null) && AttackWasAttempted
+    private bool CanContinueStrike() => CanContinueCommand() && (_physicalGuard?.Invoke() ?? true) && CanContinueWardExchange();
+    private CombatMoveResult InterruptedStrike() => (_coordinationStages.HasValue || _physicalGuard is not null || WardExchangeCommitted) && AttackWasAttempted
         ? new CombatMoveResult { AttackerOutcome = _attemptOutcome, DefenderOutcome = _attemptDefenderOutcome, RecoveryDifficulty = RecoveryDifficultyFailure,
             DefenderResponseWasUsed = DefenceWasAttempted }
         : CombatMoveResult.Irrelevant;
@@ -102,7 +102,7 @@ public class MeleeWeaponAttack : WeaponAttackMove
 		if (!CanContinueStrike()) return InterruptedStrike();
 		using var hostileAttempt = HostileAttackAdmission.BeginAttempt(Assailant, PrimaryCharacterTarget);
 		defenderMove = MagicDefenseMove.Revalidate(defenderMove, this);
-		if (!CanContinueStrike()) return InterruptedStrike();
+		if (!BeginWardExchange(defenderMove) || !CanContinueStrike()) return InterruptedStrike();
 		using var scope = new MagicDefenseDamageScope(this, defenderMove);
 		return scope.Finish(ResolveAttackWithDefense(defenderMove));
     }
@@ -173,10 +173,10 @@ public class MeleeWeaponAttack : WeaponAttackMove
         WardResult wardResult = null;
         if (ward != null)
         {
-            DefenceWasAttempted = true;
             wardResult = ResolveWard(ward);
+			DefenceWasAttempted = WardWasAttempted;
 			if (!CanContinueStrike()) return InterruptedStrike();
-            if (wardResult.WardSucceeded)
+            if (wardResult?.WardSucceeded == true)
             {
                 Assailant.OutputHandler.Handle(
                     new EmoteOutput(new Emote($"{attackEmote}{wardResult.WardEmotes}".Fullstop(), Assailant,
@@ -187,11 +187,10 @@ public class MeleeWeaponAttack : WeaponAttackMove
                 return new CombatMoveResult { RecoveryDifficulty = RecoveryDifficultyFailure };
             }
 
-			var warder = defenderMove.Assailant;
-            WardBeaten newEffect = new(warder, warder.Combat);
-            warder.AddEffect(newEffect);
-			try { if (!CanContinueStrike()) return InterruptedStrike(); defenderMove = warder.ResponseToMove(this, Assailant) ?? new HelplessDefenseMove { Assailant = warder }; }
-			finally { warder.RemoveEffect(newEffect); }
+			defenderMove = SelectWardFallback(ward);
+			if (defenderMove is null || !CanContinueStrike()) return InterruptedStrike();
+			RecordWardFallback(defenderMove);
+			ReportWardPassed(wardResult, defenderMove);
 			if (!CanContinueStrike()) return InterruptedStrike();
         }
 
@@ -248,7 +247,7 @@ public class MeleeWeaponAttack : WeaponAttackMove
         if ((_coordinationStages.HasValue || _physicalGuard is not null) && !CanContinueStrike())
         {
             if (blockCheck[defenderDifficulty].FailureDegrees() >= 2)
-                _originalDefenderBody.SpendStamina(Gameworld.GetStaticDouble("BlockFailureAdditionalStamina"));
+                if (!WardWasAttempted) _originalDefenderBody.SpendStamina(Gameworld.GetStaticDouble("BlockFailureAdditionalStamina"));
             return InterruptedStrike();
         }
         defenderMove.Assailant.DefensiveAdvantage = 0;
@@ -265,7 +264,7 @@ public class MeleeWeaponAttack : WeaponAttackMove
         }
         if (blockCheck[defenderDifficulty].FailureDegrees() >= 2)
         {
-            defenderMove.Assailant.SpendStamina(Gameworld.GetStaticDouble("BlockFailureAdditionalStamina"));
+            if (!WardWasAttempted) defenderMove.Assailant.SpendStamina(Gameworld.GetStaticDouble("BlockFailureAdditionalStamina"));
         }
         OpposedOutcome result = new(attackRoll, blockCheck, CheckDifficulty, defenderDifficulty);
 #if DEBUG

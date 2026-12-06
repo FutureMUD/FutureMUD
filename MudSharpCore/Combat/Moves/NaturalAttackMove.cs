@@ -16,7 +16,7 @@ public class NaturalAttackMove : WeaponAttackMove
     private readonly Func<bool> _physicalGuard;
     private bool _attackWasAttempted;
     private Outcome _attemptOutcome = Outcome.NotTested;
-    private CombatMoveResult InterruptedAttack() => _physicalGuard is not null && _attackWasAttempted
+    private CombatMoveResult InterruptedAttack() => (_physicalGuard is not null || WardExchangeCommitted) && _attackWasAttempted
         ? new CombatMoveResult { AttackerOutcome = _attemptOutcome, RecoveryDifficulty = RecoveryDifficultyFailure }
         : CombatMoveResult.Irrelevant;
 
@@ -32,7 +32,7 @@ public class NaturalAttackMove : WeaponAttackMove
         NaturalAttack = attack;
     }
 
-    protected virtual bool CanContinueAttack() => CanContinueCommand() && (_physicalGuard?.Invoke() ?? true);
+    protected virtual bool CanContinueAttack() => CanContinueCommand() && (_physicalGuard?.Invoke() ?? true) && CanContinueWardExchange();
 
     #region Overrides of CombatMoveBase
 
@@ -83,7 +83,7 @@ public class NaturalAttackMove : WeaponAttackMove
 		if (!CanContinueAttack()) return InterruptedAttack();
 		using var hostileAttempt = HostileAttackAdmission.BeginAttempt(Assailant, PrimaryCharacterTarget);
 		defenderMove = MagicDefenseMove.Revalidate(defenderMove, this);
-		if (!CanContinueAttack()) return InterruptedAttack();
+		if (!BeginWardExchange(defenderMove) || !CanContinueAttack()) return InterruptedAttack();
 		using var scope = new MagicDefenseDamageScope(this, defenderMove);
 		return scope.Finish(ResolveAttackWithDefense(defenderMove));
     }
@@ -154,7 +154,7 @@ public class NaturalAttackMove : WeaponAttackMove
         {
             wardResult = ResolveWard(ward);
 			if (!CanContinueAttack()) return InterruptedAttack();
-            if (wardResult.WardSucceeded)
+            if (wardResult?.WardSucceeded == true)
             {
                 Assailant.OutputHandler.Handle(
                     new EmoteOutput(new Emote($"{attackEmote}{wardResult.WardEmotes}".Fullstop(), Assailant,
@@ -166,11 +166,10 @@ public class NaturalAttackMove : WeaponAttackMove
                 };
             }
 
-			var warder = defenderMove.Assailant;
-            WardBeaten newEffect = new(warder, warder.Combat);
-            warder.AddEffect(newEffect);
-			try { if (!CanContinueAttack()) return InterruptedAttack(); defenderMove = warder.ResponseToMove(this, Assailant) ?? new HelplessDefenseMove { Assailant = warder }; }
-			finally { warder.RemoveEffect(newEffect); }
+			defenderMove = SelectWardFallback(ward);
+			if (defenderMove is null || !CanContinueAttack()) return InterruptedAttack();
+			RecordWardFallback(defenderMove);
+			ReportWardPassed(wardResult, defenderMove);
 			if (!CanContinueAttack()) return InterruptedAttack();
         }
 
@@ -180,6 +179,11 @@ public class NaturalAttackMove : WeaponAttackMove
 			if (!CanContinueAttack()) return InterruptedAttack();
 			return ResolveHelplessDefenseMove(new HelplessDefenseMove { Assailant = fallbackMagic.Assailant }, attackRoll, defenderHaveWounds, attackEmote);
         }
+
+		if (defenderMove is HelplessDefenseMove or TooExhaustedMove)
+		{
+			return ResolveHelplessDefenseMove(defenderMove, attackRoll, defenderHaveWounds, attackEmote);
+		}
 
         if (defenderMove is DodgeMove dodge)
         {
@@ -229,7 +233,7 @@ public class NaturalAttackMove : WeaponAttackMove
         }
         if (blockCheck[defenderDifficulty].FailureDegrees() >= 2)
         {
-            defenderMove.Assailant.SpendStamina(Gameworld.GetStaticDouble("BlockFailureAdditionalStamina"));
+            if (!WardWasAttempted) defenderMove.Assailant.SpendStamina(Gameworld.GetStaticDouble("BlockFailureAdditionalStamina"));
         }
         OpposedOutcome result = new(attackRoll, blockCheck, CheckDifficulty, defenderDifficulty);
 #if DEBUG

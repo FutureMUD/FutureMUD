@@ -26,8 +26,9 @@ public abstract partial class CombatBase : ICombatSequenceResolver
 			var committed = CommandExecutionScope.HasCommitted;
 			var attack = child as MeleeWeaponAttack;
 			var executed = committed || attack?.AttackWasAttempted == true;
-			var usedResponse = response;
-			if ((!result.DefenderResponseWasUsed || ReferenceEquals(result, CombatMoveResult.Irrelevant)) &&
+			var trackedWard = WardDefenseMove.TrackedWard(response);
+			var usedResponse = trackedWard is not null ? trackedWard.UsedResponse : response;
+			if (trackedWard is null && (!result.DefenderResponseWasUsed || ReferenceEquals(result, CombatMoveResult.Irrelevant)) &&
 			    attack?.DefenceWasAttempted != true && response is not MagicDefenseMove { Committed: true }) usedResponse = null;
 			var attackerCost = executed && child.UsesStaminaWithResult(result) && child.Assailant.Race.RaceUsesStamina ? child.StaminaCost : 0;
 			var defenderCost = usedResponse?.Assailant.Race.RaceUsesStamina == true &&

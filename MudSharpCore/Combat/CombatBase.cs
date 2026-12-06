@@ -412,10 +412,20 @@ public abstract partial class CombatBase : ICombat
         }
 
 		perceiver.RemoveAllEffects(x => x.IsEffectType<IdleCombatant>());
+		if (move is CombatMoveBase combatMove && !combatMove.CanResolveInCombat(this))
+		{
+			CombatAction(perceiver, null);
+			return;
+		}
 		ICombatMove targetResponse = move is MultiTargetCombatMove or ICombatMoveSequence
 			? null
 			: move.CharacterTargets.FirstOrDefault()?.ResponseToMove(move, perceiver);
 		// A defensive response can invoke callbacks. Check again immediately before resolution.
+		if (move is CombatMoveBase respondingMove && !respondingMove.CanResolveInCombat(this))
+		{
+			CombatAction(perceiver, null);
+			return;
+		}
 		if (!ReferenceEquals(perceiver.Combat, this) || !_combatants.Any(x => ReferenceEquals(x, perceiver))) return;
 		if (!MudSharp.NPC.AI.CommandExecutionAuthority.MayExecute(move, perceiver as ICharacter))
 		{

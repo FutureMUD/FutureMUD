@@ -57,21 +57,25 @@ public class CombatMessageManager : ICombatMessageManager
         BuiltInCombatMoveType type, Outcome outcome, IBodypart bodypart)
     {
         return GetCombatMessageFor(character, target, weapon, attack, type, outcome, bodypart)?.Message ??
-               BackstabFallback(type);
+               FallbackMessage(type, false) ?? "Error - missing combat message";
     }
 
     public string GetFailMessageFor(ICharacter character, IPerceiver target, IGameItem weapon, IWeaponAttack attack,
         BuiltInCombatMoveType type, Outcome outcome, IBodypart bodypart)
     {
         return GetCombatMessageFor(character, target, weapon, attack, type, outcome, bodypart)?.FailMessage ??
-               BackstabFallback(type);
+               FallbackMessage(type, true) ?? "Error - missing combat message";
     }
 
-	internal static string BackstabFallback(BuiltInCombatMoveType type) => type switch
+	internal static string FallbackMessage(BuiltInCombatMoveType type, bool failed) => type switch
 	{
 		BuiltInCombatMoveType.BackstabAttack => "@ attempt|attempts to backstab $1 with $2",
 		BuiltInCombatMoveType.BackstabAttackUnarmed => "@ attempt|attempts to backstab $1 with &0's {0}",
-		_ => "Error - missing combat message"
+		BuiltInCombatMoveType.StartClinch => "@ try|tries to clinch with $1",
+		BuiltInCombatMoveType.BreakClinch => "@ try|tries to break free of the clinch with $1",
+		BuiltInCombatMoveType.ResistClinch => failed ? ", and $1 $1|are|is unable to stop the clinch" : ", but $1 $1|slip|slips out of reach",
+		BuiltInCombatMoveType.ResistBreakClinch => failed ? ", and $1 cannot hold on" : ", but $1 $1|keep|keeps $0 in the clinch",
+		_ => null
 	};
 
     public string GetMessageFor(ICharacter character, IPerceiver target, IAuxiliaryCombatAction action, Outcome outcome)
@@ -105,7 +109,7 @@ public class CombatMessageManager : ICombatMessageManager
                 .ToList();
         foreach (BuiltInCombatMoveType typeValue in Enum.GetValues(typeof(BuiltInCombatMoveType)).Cast<BuiltInCombatMoveType>())
         {
-			if (BackstabCombat.IsBackstab(typeValue)) continue; // These types have built-in fallback narration.
+			if (FallbackMessage(typeValue, false) is not null) continue;
             if (_combatMessages.Any(x =>
                     x.Type == typeValue && (!x.Outcome.HasValue || x.Outcome == Outcome.None) &&
                     x.WeaponAttackProg?.ExecuteBool(null, null, null, 0, "") != false))

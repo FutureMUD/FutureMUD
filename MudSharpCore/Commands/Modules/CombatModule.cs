@@ -2456,27 +2456,73 @@ The syntax is simply #3ward#0 to toggle the setting on or off.", AutoHelp.HelpAr
     [RequiredCharacterState(CharacterState.Able)]
     [HelpInfo("clinch", @"The #3Clinch#0 command is used to begin to try to get very close to your melee target. Some weapons have special attacks at this close range that often are difficult or impossible to defend against. However, there are also special attacks others can use to break out of clinches, so it isn't without risk.
 
-The syntax is simply #3clinch#0 to toggle the setting on or off.", AutoHelp.HelpArg)]
+#3clinch#0 toggles the stance. Use #3clinch start#0 to try once against your current target or #3clinch break#0 to try to get free. If you succeed, you also enter or leave the clinch stance.", AutoHelp.HelpArg)]
     protected static void Clinch(ICharacter actor, string command)
     {
 		if (!HasCombatSettings(actor)) return;
         if (actor.Combat == null)
         {
-            actor.Send("You are not in combat, and so cannot begin to clinch.");
+            actor.Send("You can only clinch in combat.");
             return;
         }
 
-        if (!actor.MeleeRange)
+        var arguments = new StringStack(command.RemoveFirstWord());
+        if (!arguments.IsFinished)
+        {
+            var verb = arguments.PopSpeech().ToLowerInvariant();
+            if (!arguments.IsFinished || verb is not ("start" or "break"))
+            {
+                actor.Send($"Use {"clinch".ColourCommand()}, {"clinch start".ColourCommand()}, or {"clinch break".ColourCommand()}.");
+                return;
+            }
+
+            var breaking = verb == "break";
+            var target = actor.CombatTarget as ICharacter;
+            if (breaking && (target is null || !ClinchCombat.HasClinch(actor, target)))
+            {
+                target = actor.Combat.Combatants.OfType<ICharacter>().FirstOrDefault(x =>
+                    !ReferenceEquals(x, actor) && ClinchCombat.HasClinch(actor, x));
+            }
+
+            if (target is null)
+            {
+                actor.Send(breaking ? "You are not in a clinch." : "You need a character as your melee target to start a clinch.");
+                return;
+            }
+
+            var reason = breaking
+                ? ClinchCombat.WhyCannotBreak(actor, target)
+                : ClinchCombat.WhyCannotStart(actor, target);
+            if (reason is not null)
+            {
+                actor.Send(reason);
+                return;
+            }
+
+            if (actor.TakeOrQueueCombatAction(SelectedCombatAction.GetEffectClinch(actor, target, breaking)) &&
+                actor.Gameworld.GetStaticBool("EchoQueuedActions"))
+            {
+                actor.Send($"{"[Queued Action]: ".ColourBold(Telnet.Yellow)}{(breaking ? "Break the clinch." : "Start a clinch.")}");
+            }
+            return;
+        }
+
+        if (actor.CombatStrategyMode != CombatStrategyMode.Clinch && !actor.MeleeRange)
         {
             actor.OutputHandler.Send("You are not in melee range, so you cannot switch into clinching mode.");
             return;
         }
+		if (actor.CombatStrategyMode != CombatStrategyMode.Clinch && actor.CombatTarget is not ICharacter)
+		{
+			actor.Send("You need a character as your melee target to start a clinch.");
+			return;
+		}
 
         if (actor.CombatStrategyMode == CombatStrategyMode.Clinch)
         {
-            if (actor.CombatSettings.PreferredMeleeMode == CombatStrategyMode.FullDefense)
+            actor.CombatStrategyMode = ClinchCombat.StanceAfterClinch(actor);
+            if (actor.CombatStrategyMode == CombatStrategyMode.FullDefense)
             {
-                actor.CombatStrategyMode = CombatStrategyMode.FullDefense;
                 actor.OutputHandler.Handle(
                     new EmoteOutput(
                         new Emote(
@@ -2484,7 +2530,6 @@ The syntax is simply #3clinch#0 to toggle the setting on or off.", AutoHelp.Help
                             actor, actor), flags: OutputFlags.NoticeCheckRequired));
                 return;
             }
-            actor.CombatStrategyMode = CombatStrategyMode.StandardMelee;
             actor.OutputHandler.Handle(
                 new EmoteOutput(
                     new Emote(
@@ -2498,6 +2543,11 @@ The syntax is simply #3clinch#0 to toggle the setting on or off.", AutoHelp.Help
             new EmoteOutput(
                 new Emote("@ shift|shifts into an aggressive stance, attempting to get up close and personal.",
                     actor, actor), flags: OutputFlags.NoticeCheckRequired));
+		if (actor.CombatTarget is ICharacter opponent && !ClinchCombat.HasClinch(actor, opponent) &&
+		    ClinchCombat.WhyCannotStart(actor, opponent) is { } blocker)
+		{
+			actor.Send(blocker);
+		}
     }
 
     [PlayerCommand("Defend", "defend")]

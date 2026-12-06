@@ -44,6 +44,8 @@ Returning `null` intentionally idles the combatant for a short combat tick. The 
 
 Automatic position management uses `ICharacterCombatSettings.PreferToStandOverAttacking`, which defaults to `true`. When true, a combatant who can stand and afford the standing move does so before automatic attack selection. When false, the shared strategy pipeline tries the strategy's normal attack selection first; a real attack is used from the current position, while no attack or a `TooExhaustedMove` falls back to standing. If standing is unavailable, the normal attack pipeline still runs. Manual position management disables both automatic standing choices. Builders and players configure this with `combat config upright <true|false>`.
 
+A deliberate `stand` or other posture change in combat takes a turn. If the fight ends before the action, or the action is blocked by opposition, injury, movement, or exhaustion, the player gets one explanation. Automatic position selection stays quiet when it cannot proceed. An absent, helpless, or exhausted response leaves the move unopposed. An active response from an opponent still in the fight prevents the change. An aborted posture change costs no stamina.
+
 ## Surface-Water Vehicle Boundaries
 
 An unsupported swimmer at the water surface cannot use an ordinary contact attack, clinch, grapple, charge, or move-to-melee action against an occupant of an intact surface-water vehicle. Ranged attacks remain legal and resolve the occupant slot's directional vehicle cover. Occupants of the same vehicle bypass its cover and contact boundary.
@@ -158,6 +160,12 @@ Expected active no-move cases mirror `StandardMelee`.
 ### Clinch
 
 A melee strategy that tries to enter and fight in clinch range. It starts a clinch when upright, not cooling down, and able to clinch the target. Once clinching, it rolls between clinch weapon attacks and unarmed clinch attacks. It suppresses the base clinch-breaking behaviour because clinch is the desired state.
+
+`clinch` toggles the stance. `clinch start` makes one attempt against the current melee target and adopts clinch stance if it succeeds. `clinch break` makes one attempt to get free, choosing the current target if they are a clinch partner. A successful escape also takes the character out of clinch stance. A queued attempt keeps the selected opponent and reports once if the opponent leaves reach or another blocker prevents the attempt. The regular stance waits quietly between opportunities.
+
+Starting a clinch supports unopposed, helpless, dodge, ward, and magical responses. Breaking one supports unopposed, helpless, magical, and a clinch-strategy response that contests the escape. An unsupported or mismatched response cancels the attempt safely. Clinch resolution rechecks the captured opponent through defensive responses and combat-message progs before applying effects. Cancellation before resolution consumes no stamina and does not apply a clinch or cooldown.
+
+Clinch attempts and contests use the world's combat messages when available. They have built-in narration for worlds that lack a matching message.
 
 Each pairwise clinch expires when either linked participant leaves combat, including departure caused by death or incapacitation. Every direct clinch-removal path also runs the effect removal lifecycle so that both participant event subscriptions detach immediately. Other clinches in a multi-holder combat remain independent.
 

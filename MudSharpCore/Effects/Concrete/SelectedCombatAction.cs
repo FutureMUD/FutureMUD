@@ -47,7 +47,32 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
     {
         public abstract ICombatMove GetCombatMove(ICharacter actor);
         public abstract string Describe(IPerceiver voyeur);
+		public virtual string CombatEndedMessage => null;
     }
+
+	internal sealed class ClinchAction(ICharacter target, bool breaking) : CombatActionType
+	{
+		public override string CombatEndedMessage => ClinchCombat.TargetLost;
+
+		public override ICombatMove GetCombatMove(ICharacter actor)
+		{
+			var reason = breaking ? ClinchCombat.WhyCannotBreak(actor, target) : ClinchCombat.WhyCannotStart(actor, target);
+			if (reason is not null)
+			{
+				actor.Send(reason);
+				return null;
+			}
+
+			return breaking
+				? new BreakClinchMove(actor, target) { IsManual = true }
+				: new StartClinchMove(target) { Assailant = actor, IsManual = true };
+		}
+
+		public override string Describe(IPerceiver voyeur) => breaking ? "break the clinch" : $"clinch with {target.HowSeen(voyeur)}";
+	}
+
+	internal static SelectedCombatAction GetEffectClinch(ICharacter actor, ICharacter target, bool breaking) =>
+		new(actor, new ClinchAction(target, breaking));
 
     internal class StruggleAction : CombatActionType
     {
@@ -411,6 +436,7 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
 
     internal class RepositionAction : CombatActionType
     {
+		public override string CombatEndedMessage => "The fight ended before you could change position.";
         public IPositionState TargetState { get; init; }
         public PositionModifier TargetModifier { get; init; }
         public IPerceivable TargetTarget { get; init; }
@@ -716,13 +742,31 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
 
     private readonly CombatActionType _action;
     private readonly CommandExecutionAuthority _commandAuthority;
+	private bool _removed;
 
     private SelectedCombatAction(ICharacter owner, CombatActionType action, IFutureProg applicabilityProg = null) :
         base(owner, owner.Combat, applicabilityProg)
     {
         _action = action;
         _commandAuthority = CommandExecutionAuthority.CaptureSelected(owner);
+		if (_action.CombatEndedMessage is not null) owner.OnLeaveCombat += OwnerOnLeaveCombat;
     }
+
+	private void OwnerOnLeaveCombat(IPerceivable participant) => ExpireEffect();
+
+	public override void ExpireEffect()
+	{
+		var message = _removed ? null : _action.CombatEndedMessage;
+		base.ExpireEffect();
+		if (message is not null) Owner.OutputHandler?.Send(message);
+	}
+
+	public override void RemovalEffect()
+	{
+		_removed = true;
+		if (_action.CombatEndedMessage is not null) ((ICharacter)Owner).OnLeaveCombat -= OwnerOnLeaveCombat;
+		base.RemovalEffect();
+	}
 
     public ICombatMove GetMove(ICharacter actor)
     {

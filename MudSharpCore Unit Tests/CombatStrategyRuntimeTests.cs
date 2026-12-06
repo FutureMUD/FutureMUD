@@ -23,6 +23,7 @@ using MudSharp.GameItems.Interfaces;
 using MudSharp.Health;
 using MudSharp.Magic.Powers;
 using MudSharp.Movement;
+using MudSharp.PerceptionEngine;
 using MudSharp.RPG.Checks;
 using MudSharp.Vehicles;
 using System;
@@ -191,6 +192,159 @@ public class CombatStrategyRuntimeTests
 		ICombatMove response = ClinchStrategy.Instance.ResponseToMove(move, defender.Object, attacker.Object);
 
 		Assert.IsInstanceOfType(response, typeof(StartClinchMove));
+	}
+
+	private static (Mock<ICharacter> Actor, Mock<ICharacter> Target, Mock<ICombat> Combat, Mock<IOutputHandler> Output)
+		CreateCloseCombatPair()
+	{
+		var world = CreateGameworld();
+		var actor = CreateDefendingCharacter(world.Object);
+		var target = CreateDefendingCharacter(world.Object);
+		var combat = new Mock<ICombat>();
+		var output = new Mock<IOutputHandler>();
+		actor.SetupGet(x => x.OutputHandler).Returns(output.Object);
+		actor.SetupProperty(x => x.Combat, combat.Object);
+		actor.SetupGet(x => x.CombatTarget).Returns(target.Object);
+		actor.SetupGet(x => x.MeleeRange).Returns(true);
+		actor.Setup(x => x.ColocatedWith(target.Object)).Returns(true);
+		target.SetupProperty(x => x.Combat, combat.Object);
+		target.SetupGet(x => x.CombatTarget).Returns(actor.Object);
+		combat.SetupGet(x => x.Combatants).Returns([actor.Object, target.Object]);
+		return (actor, target, combat, output);
+	}
+
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void OpposedStand_OnlyTheManualAttemptExplainsTheBlock(bool manual)
+	{
+		var (actor, target, _, output) = CreateCloseCombatPair();
+		actor.Object.PositionState = PositionKneeling.Instance;
+		RepositionMove move = manual
+			? new RepositionMove { Assailant = actor.Object, TargetState = PositionStanding.Instance }
+			: new StandMove { Assailant = actor.Object };
+		target.Setup(x => x.ResponseToMove(move, actor.Object)).Returns(new DodgeMove { Assailant = target.Object });
+
+		var result = move.ResolveMove(null!);
+
+		Assert.AreSame(CombatMoveResult.Irrelevant, result);
+		Assert.AreSame(PositionKneeling.Instance, actor.Object.PositionState);
+		Assert.IsFalse(move.UsesStaminaWithResult(result));
+		output.Verify(x => x.Send("Your opponent prevents you from standing up.", true, false),
+			manual ? Times.Once() : Times.Never());
+	}
+
+	[TestMethod]
+	public void QueuedStand_ExplainsAStaggerThatStartedBeforeTheTurn()
+	{
+		var (actor, _, _, output) = CreateCloseCombatPair();
+		actor.Object.PositionState = PositionKneeling.Instance;
+		var action = SelectedCombatAction.GetEffectReposition(actor.Object, PositionStanding.Instance,
+			PositionModifier.None, null!, null!, null!);
+		var staggered = new Staggered(actor.Object);
+		actor.Setup(x => x.EffectsOfType<IPreventPositionChange>(It.IsAny<Predicate<IPreventPositionChange>>()))
+			.Returns([staggered]);
+
+		var move = action.GetMove(actor.Object);
+		action.RemovalEffect();
+		var result = move.ResolveMove(null!);
+		Assert.AreSame(CombatMoveResult.Irrelevant, result);
+		Assert.AreSame(PositionKneeling.Instance, actor.Object.PositionState);
+		Assert.IsFalse(move.UsesStaminaWithResult(result));
+		output.Verify(x => x.Send(staggered.WhyPreventsChange(PositionKneeling.Instance, PositionStanding.Instance), true, false),
+			Times.Once);
+	}
+
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void ClinchMove_TargetLeavesDuringDefensiveResponse_ReportsOnceAndDoesNotSpendStamina(bool breaking)
+	{
+		var (actor, target, combat, output) = CreateCloseCombatPair();
+		CombatMoveBase move;
+		if (breaking)
+		{
+			var clinch = new ClinchEffect(actor.Object, target.Object);
+			actor.Setup(x => x.EffectsOfType<ClinchEffect>(It.IsAny<Predicate<ClinchEffect>>())).Returns([clinch]);
+			move = new BreakClinchMove(actor.Object, target.Object) { IsManual = true };
+		}
+		else
+		{
+			move = new StartClinchMove(target.Object) { Assailant = actor.Object, IsManual = true };
+		}
+		target.Setup(x => x.ResponseToMove(move, actor.Object)).Callback(() => target.Object.Combat = null!)
+			.Returns(new HelplessDefenseMove { Assailant = target.Object });
+
+		Assert.IsTrue(move.CanResolveInCombat(combat.Object));
+		var result = move.ResolveMove(target.Object.ResponseToMove(move, actor.Object));
+
+		Assert.AreSame(CombatMoveResult.Irrelevant, result);
+		Assert.IsFalse(move.UsesStaminaWithResult(result));
+		output.Verify(x => x.Send(ClinchCombat.TargetLost, true, false), Times.Once);
+	}
+
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void ClinchMove_UnsupportedResponseDoesNotUseTheOpening(bool breaking)
+	{
+		var (actor, target, _, output) = CreateCloseCombatPair();
+		actor.SetupProperty(x => x.OffensiveAdvantage, 5.0);
+		actor.Setup(x => x.CanMove(CanMoveFlags.IgnoreCancellableActionBlockers)).Returns(CanMoveResponse.True);
+		actor.Setup(x => x.EffectsOfType<ClinchCooldown>(It.IsAny<Predicate<ClinchCooldown>>())).Returns([]);
+		CombatMoveBase move;
+		ICombatMove response;
+		if (breaking)
+		{
+			var clinch = new ClinchEffect(actor.Object, target.Object);
+			actor.Setup(x => x.EffectsOfType<ClinchEffect>(It.IsAny<Predicate<ClinchEffect>>())).Returns([clinch]);
+			move = new BreakClinchMove(actor.Object, target.Object) { IsManual = true };
+			response = new DodgeMove { Assailant = target.Object };
+		}
+		else
+		{
+			move = new StartClinchMove(target.Object) { Assailant = actor.Object, IsManual = true };
+			response = new StartClinchMove(actor.Object) { Assailant = target.Object };
+		}
+
+		var result = move.ResolveMove(response);
+
+		Assert.AreSame(CombatMoveResult.Irrelevant, result);
+		Assert.AreEqual(5.0, actor.Object.OffensiveAdvantage);
+		Assert.IsFalse(move.UsesStaminaWithResult(result));
+		output.Verify(x => x.Send(breaking ? "You cannot find an opening to break the clinch." :
+			"You cannot find an opening to clinch.", true, false), Times.Once);
+	}
+
+	[TestMethod]
+	public void StartClinch_BeatenWardCannotSupplyAnotherCharactersResponse()
+	{
+		var (actor, target, _, output) = CreateCloseCombatPair();
+		var world = Mock.Get(actor.Object.Gameworld);
+		world.SetupGet(x => x.CombatMessageManager).Returns(Mock.Of<ICombatMessageManager>());
+		actor.Setup(x => x.EffectsOfType<ClinchCooldown>(It.IsAny<Predicate<ClinchCooldown>>())).Returns([]);
+		foreach (var (type, outcome) in new[]
+		         {
+			         (CheckType.StartClinch, Outcome.MajorPass), (CheckType.Ward, Outcome.MajorFail),
+			         (CheckType.WardDefense, Outcome.MajorPass)
+		         })
+		{
+			var check = new Mock<ICheck>();
+			check.Setup(x => x.CheckAgainstAllDifficulties(It.IsAny<IPerceivableHaveTraits>(), It.IsAny<Difficulty>(),
+				It.IsAny<ITraitDefinition>(), It.IsAny<IPerceivable>(), It.IsAny<double>(), It.IsAny<TraitUseType>(),
+				It.IsAny<(string, object)[]>())).Returns(Enum.GetValues<Difficulty>()
+				.ToDictionary(x => x, _ => CheckOutcome.SimpleOutcome(type, outcome)));
+			world.Setup(x => x.GetCheck(type)).Returns(check.Object);
+		}
+		var move = new StartClinchMove(target.Object) { Assailant = actor.Object, IsManual = true };
+		target.Setup(x => x.ResponseToMove(move, actor.Object)).Returns(new DodgeMove { Assailant = actor.Object });
+
+		var result = move.ResolveMove(new WardDefenseMove { Assailant = target.Object });
+
+		Assert.AreSame(CombatMoveResult.Irrelevant, result);
+		Assert.IsFalse(move.UsesStaminaWithResult(result));
+		target.Verify(x => x.ResponseToMove(move, actor.Object), Times.Once);
+		output.Verify(x => x.Send("You cannot find an opening to clinch.", true, false), Times.Once);
 	}
 
 	[TestMethod]

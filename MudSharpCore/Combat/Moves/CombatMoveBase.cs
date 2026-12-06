@@ -10,6 +10,8 @@ public abstract class CombatMoveBase : ICombatMove
     private ICharacter _assailant;
 	private bool _executionRejected;
 	internal void RejectUnexecutedCommand() => _executionRejected = true;
+	internal virtual bool CanResolveInCombat(ICombat combat) => true;
+	protected virtual bool IncludeCurrentCombatTarget => true;
 	protected bool CanContinueCommand() => CommandExecutionScope.TryContinue();
 	protected CombatMoveResult RefusedContinuationResult() => CommandExecutionScope.HasCommitted
 		? new CombatMoveResult() : CombatMoveResult.Irrelevant;
@@ -41,7 +43,8 @@ public abstract class CombatMoveBase : ICombatMove
 		{
 			var response = target.ResponseToMove(this, Assailant);
 			if (!CanContinueAfterInternalResponse(combat)) yield break;
-			if (response is not null) yield return response;
+			if (response is not null && ReferenceEquals(target.Combat, combat) &&
+			    combat.Combatants.Any(x => ReferenceEquals(x, target))) yield return response;
 		}
 	}
 
@@ -55,7 +58,7 @@ public abstract class CombatMoveBase : ICombatMove
         init
         {
             _assailant = value;
-            if (value.CombatTarget is ICharacter item && !_characterTargets.Contains(item))
+            if (IncludeCurrentCombatTarget && value.CombatTarget is ICharacter item)
             {
                 _characterTargets.Add(item);
             }

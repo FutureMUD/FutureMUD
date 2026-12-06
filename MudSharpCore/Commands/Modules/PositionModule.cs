@@ -893,7 +893,7 @@ The syntax can be either of the following:
                 character.PositionModifier == PositionModifier.On)
             {
                 character.MovePosition(desiredState, PositionModifier.None, character.PositionTarget, emote, pmote,
-                    true);
+                    character.Combat is null);
                 return;
             }
 
@@ -902,7 +902,20 @@ The syntax can be either of the following:
                 character.PositionModifier != PositionModifier.None &&
                 desiredState.Upright)
             {
-                character.MovePosition(desiredState, PositionModifier.None, targetAsCharacter, emote, pmote, true);
+                character.MovePosition(desiredState, PositionModifier.None, targetAsCharacter, emote, pmote,
+                    character.Combat is null);
+                return;
+            }
+
+            if (character.Combat is not null)
+            {
+                if (!character.CanMovePosition(desiredState))
+                {
+                    character.Send(character.WhyCannotMovePosition(desiredState));
+                    return;
+                }
+
+                character.MovePosition(desiredState, character.PositionModifier, character.PositionTarget, emote, pmote);
                 return;
             }
 

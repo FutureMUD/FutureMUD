@@ -36,12 +36,13 @@ public sealed class MagicDefenseMove : CombatMoveBase, IDefenseMove
 	public override CombatMoveResult ResolveMove(ICombatMove defenderMove) => throw new InvalidOperationException("A magical defense resolves against its incoming attack.");
 	public void ResolveDefenseUsed(OpposedOutcome outcome) { }
 
-	public bool TryDefend(ICombatMove attack, CheckOutcome roll, out CombatMoveResult result)
+	public bool TryDefend(ICombatMove attack, CheckOutcome roll, out CombatMoveResult result, Func<bool>? canReact = null)
 	{
 		result = new CombatMoveResult { AttackerOutcome = roll.Outcome, RecoveryDifficulty = attack.RecoveryDifficultyFailure };
 		if (Committed || !Effect.Available || !Assailant.Effects.Contains(Effect)) return false;
 		var permitted = Power.CanDefend(Assailant, attack);
-		if (!CommandExecutionScope.TryContinue() || !permitted || !Effect.Available || !Assailant.Effects.Contains(Effect)) return false;
+		if (!CommandExecutionScope.TryContinue() || !permitted || !Effect.Available || !Assailant.Effects.Contains(Effect) ||
+		    canReact?.Invoke() == false) return false;
 		if (roll.IsFail()) return true;
 		Committed = true;
 		MagicDefenseDamageScope.Bind(this);

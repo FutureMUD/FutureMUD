@@ -296,7 +296,12 @@ public partial class QueuedCommandAuthorityTests
 		target.SetupGet(x => x.CombatTarget).Returns(f.Actor.Object);
 		combat.JoinCombat(target.Object);
 		f.Actor.SetupGet(x => x.CombatTarget).Returns(target.Object);
-		f.Actor.SetupGet(x => x.PositionState).Returns(PositionKneeling.Instance);
+		f.Actor.SetupProperty(x => x.PositionState, PositionKneeling.Instance);
+		f.Actor.SetupProperty(x => x.PositionModifier, PositionModifier.None);
+		f.Actor.Setup(x => x.CanMovePosition(PositionStanding.Instance, PositionModifier.None, null, true, false)).Returns(true);
+		f.Actor.Setup(x => x.CanSpendStamina(It.IsAny<double>())).Returns(true);
+		f.Actor.Setup(x => x.MovePosition(PositionStanding.Instance, PositionModifier.None, null, null, null, true, false))
+			.Callback(() => f.Actor.Object.PositionState = PositionStanding.Instance);
 		f.Item.Setup(x => x.ColocatedWith(f.Actor.Object)).Returns(true);
 		f.World.Setup(x => x.GetStaticDouble("StandMoveStaminaCost")).Returns(7.0);
 		f.Actor.SetupGet(x => x.Race).Returns(Mock.Of<MudSharp.Character.Heritage.IRace>(x => x.RaceUsesStamina));
@@ -324,9 +329,10 @@ public partial class QueuedCommandAuthorityTests
 			{ move = MakeMove(); CommandExecutionAuthority.Capture(f.Actor.Object)!.Bind(move); }
 		}
 		var responses = 0;
+		var internalResponse = kind == "get" ? 2 : 1;
 		target.Setup(x => x.ResponseToMove(move, f.Actor.Object)).Callback(() =>
 		{
-			if (++responses != 2) return; // Outer response is valid; revoke only inside ResolveMove.
+			if (++responses != internalResponse) return; // Position changes only ask once, inside ResolveMove.
 			switch (change)
 			{
 				case "expire": f.Grant = null; break;
@@ -341,7 +347,7 @@ public partial class QueuedCommandAuthorityTests
 		{
 			f.Actor.Invocations.Clear(); f.Body.Invocations.Clear();
 			combat.CombatAction(f.Actor.Object, move);
-			Assert.AreEqual(2, responses, "The real move must reach its internal defender callback.");
+			Assert.AreEqual(internalResponse, responses, "The real move must reach its internal defender callback.");
 			var mutations = kind == "get" ? f.Body.Invocations.Count(x => x.Method.Name == "Get") : f.Actor.Invocations.Count(x => x.Method.Name == "MovePosition");
 			Assert.AreEqual(change == "direct" ? 1 : 0, mutations);
 			if (change != "direct")

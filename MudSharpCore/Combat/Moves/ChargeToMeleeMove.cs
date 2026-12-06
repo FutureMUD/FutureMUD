@@ -2,6 +2,7 @@ using MudSharp.Body.Position;
 using MudSharp.Body;
 using MudSharp.Construction.Boundary;
 using MudSharp.Character.Heritage;
+using MudSharp.Effects.Concrete;
 using MudSharp.GameItems.Interfaces;
 using MudSharp.Movement;
 using MudSharp.RPG.Checks;
@@ -9,11 +10,14 @@ using MudSharp.Vehicles;
 
 namespace MudSharp.Combat.Moves;
 
-public class ChargeToMeleeMove : CombatMoveBase
+public class ChargeToMeleeMove : MeleeApproachMove
 {
+    private const double PersonalChargePursuitTimeMultiplier = 0.85;
+    private const double StoppedPersonalChargeDelay = 1.5;
+
     public override string Description => "Charging into melee combat";
-	public bool IsMountedCharge => MountedCombatService.Instance.ResolveContext(Assailant) is not null;
-	public bool IsBehemothCharge => Assailant.CombatTarget is ICharacter target && CanBehemothCharge(Assailant, target);
+	public bool IsMountedCharge => ApproachTarget is ICharacter target && ChargeContextFor(target) is not null;
+	public bool IsBehemothCharge => ApproachTarget is ICharacter target && CanBehemothCharge(Assailant, target);
 	public bool IsImpactCharge => IsMountedCharge || IsBehemothCharge;
 
     private bool _calculatedStamina = false;
@@ -46,30 +50,28 @@ public class ChargeToMeleeMove : CombatMoveBase
     public override CombatMoveResult ResolveMove(ICombatMove defenderMove)
     {
 		using var commandExecution = MudSharp.NPC.AI.CommandExecutionScope.EnterMove(this);
-		if (!CanContinueCommand()) return CombatMoveResult.Irrelevant;
-		if (Assailant.CombatTarget is ICharacter boundaryTarget &&
-		    !VehicleCombatService.Instance.CanCrossVehicleBoundary(Assailant, boundaryTarget, false, false,
-			    out var boundaryReason))
-		{
-			Assailant.OutputHandler.Send(boundaryReason);
-			return CombatMoveResult.Irrelevant;
-		}
-        if (Assailant.CombatTarget is not ICharacter target)
-        {
-            _delay = 0;
-            return CombatMoveResult.Irrelevant;
-        }
-
-        if (!Assailant.ColocatedWith(target) || Assailant.MeleeRange || target.Combat != Assailant.Combat)
-        {
-            _delay = 0;
-            return CombatMoveResult.Irrelevant;
-        }
+        if (!TryBeginApproach(out var target)) return CombatMoveResult.Irrelevant;
 
         ICombatMove response = defenderMove;
 
-		var mountedContext = MountedCombatService.Instance.ResolveContext(Assailant);
+		if (response is not null && !ReferenceEquals(response.Assailant, target))
+			return RefuseApproach("You cannot find an opening to charge.");
+		if (response is EvadeMountedChargeMove or CounterMountedChargeMove && ChargeContextFor(target) is null)
+			return RefuseApproach("You cannot find an opening to charge.");
+		if (response is not null && response is not IDefenseMove && response is not ReceiveChargeMove &&
+		    response is not StandAndFireMove && response is not SkirmishResponseMove && response is not SkirmishAndFire &&
+		    response is not EvadeMountedChargeMove && response is not CounterMountedChargeMove)
+			return RefuseApproach("You cannot find an opening to charge.");
+		if (response is CombatMoveBase targetedResponse &&
+		    (response is EvadeMountedChargeMove or CounterMountedChargeMove or StandAndFireMove or SkirmishAndFire or ReceiveChargeMove ||
+		     response is IDefenseMove && targetedResponse.Targets.Any()) &&
+		    !ReferenceEquals(targetedResponse.PrimaryTarget, Assailant))
+			return RefuseApproach("You cannot find an opening to charge.");
+
+		var mountedContext = ChargeContextFor(target);
 		var behemothAttack = mountedContext is null ? GetBehemothChargeAttack(target) : null;
+		var personalCharge = mountedContext is null && behemothAttack is null;
+		if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
 		if (mountedContext is not null && response is EvadeMountedChargeMove evade)
 		{
 			return ResolveMountedEvasion(target, mountedContext, evade);
@@ -80,96 +82,79 @@ public class ChargeToMeleeMove : CombatMoveBase
 			return ResolveMountedCounterCharge(target, mountedContext, counter);
 		}
 
-        if (response is SkirmishResponseMove skirmish)
+        if (response is SkirmishResponseMove or SkirmishAndFire)
         {
-			var outcome = HandleSkirmish(target, skirmish);
-			ResolveCaughtSkirmishImpact(target, mountedContext, behemothAttack, outcome);
-			return outcome;
-        }
-
-        if (response is SkirmishAndFire skirmishAndFire)
-        {
-			CombatMoveResult outcome = HandleSkirmish(target, skirmishAndFire);
-            MudSharp.NPC.AI.CommandExecutionScope.ResolveIndependent(skirmishAndFire,
-				() => new HelplessDefenseMove { Assailant = Assailant });
-			ResolveCaughtSkirmishImpact(target, mountedContext, behemothAttack, outcome);
-            return outcome;
+			var outcome = HandleSkirmish(target, personalCharge);
+			if (ReferenceEquals(outcome, CombatMoveResult.Irrelevant)) return outcome;
+			if (outcome.MoveWasSuccessful && !ApproachIsCurrent(target))
+				return RefuseApproach("Your target is no longer available to charge.");
+			if (response is SkirmishAndFire skirmishAndFire)
+			{
+				MudSharp.NPC.AI.CommandExecutionScope.ResolveIndependent(skirmishAndFire,
+					() => new HelplessDefenseMove { Assailant = Assailant });
+			}
+			if (!outcome.MoveWasSuccessful) return outcome;
+			if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
+			ResolveCaughtSkirmishImpact(target, mountedContext, behemothAttack);
+			return CompleteSuccessfulCharge(target, personalCharge);
         }
 
 		var mountedWeaponAttack = GetMountedWeaponAttack(target);
-        Assailant.MeleeRange = true;
-        if (target.CombatTarget == Assailant)
-        {
-            target.MeleeRange = true;
-        }
-		// Ordinary charges retain their established spacing-only behaviour. Mounted charges earn advantage
-		// through the opposed impact resolution below.
+		if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
+		var receiveCharge = response as ReceiveChargeMove;
+		var standAndFire = response as StandAndFireMove;
+		if (personalCharge && receiveCharge is not null)
+		{
+			var interception = HandleReceiveCharge(receiveCharge, target);
+			if (interception.WoundsCaused.Any(x => ReferenceEquals(x.Parent, Assailant.Body) || ReferenceEquals(x.Parent, Assailant)))
+			{
+				return StopCharge(true, "The braced strike stops your charge and leaves you recovering.");
+			}
+			if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
+		}
 
-        if (response is ReceiveChargeMove receiveCharge)
-        {
-			SendChargeMessage(target, mountedContext, Outcome.MinorPass);
+		var chargeMessage = GetChargeMessage(target, mountedContext,
+			receiveCharge is null ? Outcome.NotTested : Outcome.MinorPass);
+		if (!ApproachIsCurrent(target) || !TryEnterMeleeRange(target))
+			return RefuseApproach("You can no longer reach your target.");
+		EmitChargeMessage(target, mountedContext, chargeMessage);
+		if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
+
+		if (!personalCharge && receiveCharge is not null)
+		{
 			HandleReceiveCharge(receiveCharge, target);
-			mountedContext = MountedCombatService.Instance.ResolveContext(Assailant);
-			if (mountedContext is not null)
-			{
-				ResolveMountedImpact(target, mountedContext, true);
-			}
-			ResolveBehemothImpact(target, behemothAttack);
-			ResolveMountedWeaponAttack(mountedWeaponAttack, target,
-				new HelplessDefenseMove { Assailant = target });
-            _delay = 0;
-            return new CombatMoveResult { MoveWasSuccessful = true };
-        }
-
-        if (response is StandAndFireMove standAndFire)
-        {
-			SendChargeMessage(target, mountedContext, Outcome.NotTested);
-            MudSharp.NPC.AI.CommandExecutionScope.ResolveIndependent(standAndFire,
+		}
+		else if (standAndFire is not null)
+		{
+			MudSharp.NPC.AI.CommandExecutionScope.ResolveIndependent(standAndFire,
 				() => new HelplessDefenseMove { Assailant = Assailant });
-			mountedContext = MountedCombatService.Instance.ResolveContext(Assailant);
-			if (mountedContext is not null)
-			{
-				ResolveMountedImpact(target, mountedContext, false);
-			}
-			ResolveBehemothImpact(target, behemothAttack);
-			ResolveMountedWeaponAttack(mountedWeaponAttack, target,
-				new HelplessDefenseMove { Assailant = target });
-            _delay = 0;
-            return new CombatMoveResult { MoveWasSuccessful = true };
-        }
+		}
+		if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
 
-        if (response == null || response is HelplessDefenseMove)
-        {
-            // Unopposed - they may already be engaged in melee or just be ambivalent
-			SendChargeMessage(target, mountedContext, Outcome.NotTested);
-			if (mountedContext is not null)
-			{
-				ResolveMountedImpact(target, mountedContext, false);
-			}
-			ResolveBehemothImpact(target, behemothAttack);
-			ResolveMountedWeaponAttack(mountedWeaponAttack, target,
-				new HelplessDefenseMove { Assailant = target });
-            _delay = 0;
-            return new CombatMoveResult { MoveWasSuccessful = true };
-        }
-
-		// A defender can legitimately select an ordinary melee defence while a charge closes.
-		// It has no special interception semantics, so resolve the charge as a normal close rather
-		// than leaving a reachable combat path to throw.
-		SendChargeMessage(target, mountedContext, Outcome.NotTested);
 		if (mountedContext is not null)
 		{
-			ResolveMountedImpact(target, mountedContext, false);
+			ResolveMountedImpact(target, mountedContext, receiveCharge is not null);
 		}
+		if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
 		ResolveBehemothImpact(target, behemothAttack);
-		ResolveMountedWeaponAttack(mountedWeaponAttack, target, response);
-		_delay = 0;
-		return new CombatMoveResult { MoveWasSuccessful = true };
+		if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
+		var mountedAttackDefense = response is IDefenseMove && response is not HelplessDefenseMove
+			? response
+			: new HelplessDefenseMove { Assailant = target };
+		ResolveMountedWeaponAttack(mountedWeaponAttack, target, mountedAttackDefense);
+		return CompleteSuccessfulCharge(target, personalCharge);
     }
+
+	private CombatMoveResult CompleteSuccessfulCharge(ICharacter target, bool personalCharge)
+	{
+		if (personalCharge && ApproachIsCurrent(target)) ChargeOpening.Grant(Assailant, target);
+		_delay = 0.0;
+		return new CombatMoveResult { MoveWasSuccessful = true };
+	}
 
 	private (IMeleeWeapon Weapon, IWeaponAttack Attack, bool Couched)? GetMountedWeaponAttack(ICharacter target)
 	{
-		if (MountedCombatService.Instance.ResolveContext(Assailant) is null)
+		if (ChargeContextFor(target) is null)
 		{
 			return null;
 		}
@@ -196,6 +181,7 @@ public class ChargeToMeleeMove : CombatMoveBase
 		{
 			return;
 		}
+		if (!ApproachIsCurrent(target)) return;
 
 		if (attack.Value.Couched)
 		{
@@ -215,9 +201,12 @@ public class ChargeToMeleeMove : CombatMoveBase
 			CheckType.OpposeMountedChargeCheck);
 		if (opposed.Outcome == OpposedOutcomeDirection.Proponent)
 		{
-			SendChargeMessage(target, context, attackRoll.Outcome);
-			SetMeleeRange(target);
+			var chargeMessage = GetChargeMessage(target, context, attackRoll.Outcome);
+			if (!ApproachIsCurrent(target) || !TryEnterMeleeRange(target)) return RefuseApproach("Your target is no longer available to charge.");
+			EmitChargeMessage(target, context, chargeMessage);
+			if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
 			ApplyMountedImpact(target, context, Math.Max(1, (int)opposed.Degree));
+			if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
 			ResolveMountedWeaponAttack(GetMountedWeaponAttack(target), target,
 				new HelplessDefenseMove { Assailant = target });
 			_delay = 0.0;
@@ -229,7 +218,10 @@ public class ChargeToMeleeMove : CombatMoveBase
 			};
 		}
 
-		SendChargeMessage(target, context, defenseRoll.Outcome, true);
+		var evadeMessage = GetChargeMessage(target, context, defenseRoll.Outcome, true);
+		if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
+		EmitChargeMessage(target, context, evadeMessage);
+		if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
 		target.DefensiveAdvantage += 2.0 + (int)opposed.Degree;
 		_delay = 1.0;
 		return new CombatMoveResult
@@ -258,27 +250,38 @@ public class ChargeToMeleeMove : CombatMoveBase
 		var defenseRoll = defenseCheck.Check(target, Difficulty.Normal, null, Assailant,
 			defenderContext.Momentum + SizeMomentumBonus(defenderContext, Assailant));
 		var opposed = new OpposedOutcome(attackRoll, defenseRoll);
-		SetMeleeRange(target);
+		if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
 
 		if (opposed.Outcome == OpposedOutcomeDirection.Proponent)
 		{
-			SendChargeMessage(target, context, attackRoll.Outcome);
+			var chargeMessage = GetChargeMessage(target, context, attackRoll.Outcome);
+			if (!ApproachIsCurrent(target) || !TryEnterMeleeRange(target)) return RefuseApproach("You can no longer reach your target.");
+			EmitChargeMessage(target, context, chargeMessage);
+			if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
 			ApplyMountedImpact(target, context, Math.Max(1, (int)opposed.Degree));
+			if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
 			ResolveMountedWeaponAttack(GetMountedWeaponAttack(target), target,
 				new HelplessDefenseMove { Assailant = target });
 		}
 		else if (opposed.Outcome == OpposedOutcomeDirection.Opponent)
 		{
-			SendChargeMessage(target, context, defenseRoll.Outcome, true);
+			var counterMessage = GetChargeMessage(target, context, defenseRoll.Outcome, true);
+			if (!ApproachIsCurrent(target) || !TryEnterMeleeRange(target)) return RefuseApproach("You can no longer reach your target.");
+			EmitChargeMessage(target, context, counterMessage);
+			if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
 			Assailant.OutputHandler.Handle(new EmoteOutput(new Emote(
 				"@ are|is broken out of &0's charge by $1's counter-charge!", Assailant, Assailant, target),
 				style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
+			if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
 			Assailant.DoCombatKnockdown(Math.Max(1, (int)opposed.Degree));
 			target.OffensiveAdvantage += 2.0 + (int)opposed.Degree;
 		}
 		else
 		{
-			SendChargeMessage(target, context, Outcome.NotTested);
+			var chargeMessage = GetChargeMessage(target, context, Outcome.NotTested);
+			if (!ApproachIsCurrent(target) || !TryEnterMeleeRange(target)) return RefuseApproach("You can no longer reach your target.");
+			EmitChargeMessage(target, context, chargeMessage);
+			if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
 		}
 
 		_delay = 0.0;
@@ -297,6 +300,7 @@ public class ChargeToMeleeMove : CombatMoveBase
 	{
 		var (_, _, opposed) = ResolveMountedContest(target, context, braced,
 			CheckType.OpposeMountedChargeCheck);
+		if (!ApproachIsCurrent(target)) return;
 		if (opposed.Outcome != OpposedOutcomeDirection.Proponent)
 		{
 			target.DefensiveAdvantage += 1.0 + (int)opposed.Degree;
@@ -334,20 +338,18 @@ public class ChargeToMeleeMove : CombatMoveBase
 	}
 
 	private void ResolveCaughtSkirmishImpact(ICharacter target, MountedCombatContext mountedContext,
-		INaturalAttack behemothAttack, CombatMoveResult outcome)
+		INaturalAttack behemothAttack)
 	{
-		if (!outcome.MoveWasSuccessful)
-		{
-			return;
-		}
-
 		if (mountedContext is not null)
 		{
 			ResolveMountedImpact(target, mountedContext, false);
+			if (!ApproachIsCurrent(target)) return;
 			ResolveMountedWeaponAttack(GetMountedWeaponAttack(target), target,
 				new HelplessDefenseMove { Assailant = target });
+			if (!ApproachIsCurrent(target)) return;
 		}
 
+		if (!ApproachIsCurrent(target)) return;
 		ResolveBehemothImpact(target, behemothAttack);
 	}
 
@@ -410,6 +412,7 @@ public class ChargeToMeleeMove : CombatMoveBase
 			target.OutputHandler.Handle(new EmoteOutput(new Emote(
 				"@ are|is knocked sprawling by the force of $1's charge!", target, target, Assailant),
 				style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
+			if (!ApproachIsCurrent(target)) return;
 			target.DoCombatKnockdown(Math.Max(1, degrees + Math.Max(0, sizeDifference - 1)));
 		}
 	}
@@ -459,16 +462,7 @@ public class ChargeToMeleeMove : CombatMoveBase
 		                  (int)target.CurrentContextualSize(SizeContext.GrappleDefense), -3, 5);
 	}
 
-	private void SetMeleeRange(ICharacter target)
-	{
-		Assailant.MeleeRange = true;
-		if (target.CombatTarget == Assailant || target.CombatTarget is null)
-		{
-			target.MeleeRange = true;
-		}
-	}
-
-	private void SendChargeMessage(ICharacter target, MountedCombatContext context, Outcome outcome,
+	private string GetChargeMessage(ICharacter target, MountedCombatContext context, Outcome outcome,
 		bool failure = false)
 	{
 		var moveType = context is null
@@ -481,7 +475,11 @@ public class ChargeToMeleeMove : CombatMoveBase
 		{
 			message = FallbackChargeMessage(context, failure);
 		}
+		return message;
+	}
 
+	private void EmitChargeMessage(ICharacter target, MountedCombatContext context, string message)
+	{
 		Assailant.OutputHandler.Handle(new EmoteOutput(new Emote(message, Assailant, Assailant, target,
 			context?.Conveyance ?? Assailant), style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
 	}
@@ -510,35 +508,13 @@ public class ChargeToMeleeMove : CombatMoveBase
 		};
 	}
 
-    private void HandleReceiveCharge(ReceiveChargeMove receiveCharge, ICharacter target)
-    {
+    private CombatMoveResult HandleReceiveCharge(ReceiveChargeMove receiveCharge, ICharacter target) =>
 		MudSharp.NPC.AI.CommandExecutionScope.ResolveIndependent(receiveCharge,
 			() => Assailant.ResponseToMove(receiveCharge, target));
-    }
 
-    private CombatMoveResult HandleSkirmish(ICharacter target, ICombatMove response)
+    private CombatMoveResult HandleSkirmish(ICharacter target, bool personalCharge)
     {
-        if (response == null || response is HelplessDefenseMove || target.CurrentSpeed == null)
-        {
-            Assailant.OutputHandler.Handle(
-                new EmoteOutput(
-                    new Emote(
-                        Gameworld.CombatMessageManager.GetMessageFor(Assailant, target, null, null,
-                            BuiltInCombatMoveType.ChargeToMelee, Outcome.MajorPass, null), Assailant, Assailant,
-                        target), style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
-            if (!CanContinueCommand()) return RefusedContinuationResult();
-            Assailant.MeleeRange = true;
-            if (Assailant.MeleeRange) MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted();
-            if (!CanContinueCommand()) return RefusedContinuationResult();
-            target.MeleeRange = true;
-            if (!CanContinueCommand()) return RefusedContinuationResult();
-            Assailant.OffensiveAdvantage += Gameworld.GetStaticDouble("OffensiveAdvantageFromCharge");
-            _delay = 0;
-            return new CombatMoveResult
-            {
-                MoveWasSuccessful = true
-            };
-        }
+        if (target.CurrentSpeed == null) return CloseAgainstSkirmisher(target);
 
         ICharacter assailantMover = Assailant.GetCombatMover();
         IPositionState assailantPosition = assailantMover.PositionState;
@@ -551,6 +527,7 @@ public class ChargeToMeleeMove : CombatMoveBase
         }
 
         double speed = Assailant.ApplyMovementSpeedCheck(assailantMover.MoveSpeed(null), false);
+		if (personalCharge) speed *= PersonalChargePursuitTimeMultiplier;
 
         if (assailantTempSpeed != null)
         {
@@ -563,6 +540,7 @@ public class ChargeToMeleeMove : CombatMoveBase
                 assailantMover.CurrentSpeeds.Remove(assailantPosition);
             }
         }
+        if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
 
         ICharacter targetMover = target.GetCombatMover();
         IPositionState targetPosition = targetMover.PositionState;
@@ -582,13 +560,11 @@ public class ChargeToMeleeMove : CombatMoveBase
         {
             case CombatStrategyMode.Skirmish:
             case CombatStrategyMode.Swooper:
-                moveTypeMultiplier = 1.3;
+                moveTypeMultiplier = personalCharge ? 1.25 : 1.3;
                 break;
             case CombatStrategyMode.FullSkirmish:
-                moveTypeMultiplier = 1.05;
-                break;
             case CombatStrategyMode.Flee:
-                moveTypeMultiplier = 1.05;
+                moveTypeMultiplier = personalCharge ? 1.0 : 1.05;
                 break;
             default:
                 moveTypeMultiplier = 1.5;
@@ -609,67 +585,62 @@ public class ChargeToMeleeMove : CombatMoveBase
                 targetMover.CurrentSpeeds.Remove(targetPosition);
             }
         }
+        if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
 
-        if (speed <= targetspeed)
-        {
-            Assailant.OutputHandler.Handle(
-                new EmoteOutput(
-                    new Emote(
-                        Gameworld.CombatMessageManager.GetMessageFor(Assailant, target, null, null,
-                            BuiltInCombatMoveType.ChargeToMelee, Outcome.MajorPass, null), Assailant, Assailant,
-                        target), style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
-            if (!CanContinueCommand()) return RefusedContinuationResult();
-            Assailant.MeleeRange = true;
-            if (Assailant.MeleeRange) MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted();
-            if (!CanContinueCommand()) return RefusedContinuationResult();
-            if (target.CombatTarget == Assailant || target.CombatTarget == null)
-            {
-                ApplyOwnedMutation(target, () => target.MeleeRange = true);
-            }
+        if (speed <= targetspeed) return CloseAgainstSkirmisher(target);
 
-            if (!CanContinueCommand()) return RefusedContinuationResult();
-            Assailant.OffensiveAdvantage += Gameworld.GetStaticDouble("OffensiveAdvantageFromCharge");
-            _delay = 0;
-            return new CombatMoveResult
-            {
-                MoveWasSuccessful = true
-            };
-        }
-
+        var failureMessage = Gameworld.CombatMessageManager.GetFailMessageFor(Assailant, target, null, null,
+            BuiltInCombatMoveType.ChargeToMelee, Outcome.MajorFail, null);
+        if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
         Assailant.OutputHandler.Handle(
             new EmoteOutput(
-                new Emote(
-                    Gameworld.CombatMessageManager.GetMessageFor(Assailant, target, null, null,
-                        BuiltInCombatMoveType.ChargeToMelee, Outcome.MajorFail, null), Assailant, Assailant, target),
+                new Emote(failureMessage, Assailant, Assailant, target),
                 style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
+        if (!ApproachIsCurrent(target)) return StopCharge(personalCharge);
         if (target.CombatSettings.SkirmishToOtherLocations && target.Movement == null && targetMover.Movement == null &&
             speed <= targetspeed * 1.25)
         {
             IRoomExit exit = target.Location.ExitsFor(target).Where(x => target.CanCross(x).Success).GetRandomElement();
+            if (!ApproachIsCurrent(target)) return StopCharge(personalCharge);
+
             if (exit != null)
             {
+                var combat = target.Combat;
+                var pursuers = combat?.Combatants.OfType<ICharacter>()
+                    .Where(x => x.ColocatedWith(target) && x.CombatTarget == target &&
+                                x.CombatSettings.PursuitMode == PursuitMode.AlwaysPursue && x.Movement == null)
+                    .ToList() ?? [];
                 target.Move(exit, new Emote("fleeing from $0", target, Assailant));
-                foreach (
-                    ICharacter other in
-                    target.Combat.Combatants.OfType<ICharacter>()
-                          .Where(
-                              x =>
-                                  x.ColocatedWith(target) && x.CombatTarget == target &&
-                                  x.CombatSettings.PursuitMode == PursuitMode.AlwaysPursue && x.Movement == null)
-                          .ToList())
+                if (CanContinueCommand() && ReferenceEquals(target.Combat, combat))
                 {
-                    other.Move(exit, new Emote("pursuing $0", other, target));
+                    foreach (var other in pursuers.Where(x => ReferenceEquals(x.Combat, combat) &&
+                                 x.ColocatedWith(target) && x.CombatTarget == target && x.Movement == null))
+                    {
+                        other.Move(exit, new Emote("pursuing $0", other, target));
+                    }
                 }
             }
         }
 
-        _delay = 1.0;
-        return new CombatMoveResult
-        {
-            MoveWasSuccessful = false,
-            RecoveryDifficulty = Difficulty.Normal
-        };
+        return StopCharge(personalCharge);
     }
+
+	private CombatMoveResult CloseAgainstSkirmisher(ICharacter target)
+	{
+		var message = Gameworld.CombatMessageManager.GetMessageFor(Assailant, target, null, null,
+			BuiltInCombatMoveType.ChargeToMelee, Outcome.MajorPass, null);
+		if (!ApproachIsCurrent(target) || !TryEnterMeleeRange(target))
+			return RefuseApproach("You can no longer reach your target.");
+		EmitChargeMessage(target, null, message);
+		return new CombatMoveResult { MoveWasSuccessful = true };
+	}
+
+	private CombatMoveResult StopCharge(bool personalCharge, string message = "You need a moment to recover from the charge.")
+	{
+		_delay = personalCharge ? StoppedPersonalChargeDelay : 1.0;
+		if (personalCharge) Assailant.Send(message);
+		return new CombatMoveResult { RecoveryDifficulty = personalCharge ? Difficulty.Hard : Difficulty.Normal };
+	}
 
     #region Overrides of CombatMoveBase
 

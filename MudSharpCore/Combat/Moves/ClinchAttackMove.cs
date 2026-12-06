@@ -80,10 +80,12 @@ public class ClinchAttackMove : WeaponAttackMove
 
 		UnseenCombatOpening.Consume(Assailant, defenderMove.Assailant as ICharacter);
         WorsenCombatPosition(defenderMove.Assailant, Assailant);
+		var chargeBonus = ChargeOpening.Consume(Assailant, defenderMove.Assailant);
         CheckOutcome attackRoll = CombatCheck.For(Gameworld, Check)
                                   .Check(Assailant, CheckDifficulty, Weapon.WeaponType.AttackTrait,
                                       defenderMove.Assailant,
-                                      Assailant.OffensiveAdvantage);
+                                      Assailant.OffensiveAdvantage + chargeBonus);
+		ChargeOpening.ReportUse(Assailant, chargeBonus);
         Assailant.OffensiveAdvantage = 0;
         Assailant.OffensiveAdvantage = 0;
         if (defenderMove.Assailant is not IHaveWounds defenderHaveWounds)

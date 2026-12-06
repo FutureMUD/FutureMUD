@@ -71,6 +71,8 @@ public class CombatMessageManager : ICombatMessageManager
 	{
 		BuiltInCombatMoveType.BackstabAttack => "@ attempt|attempts to backstab $1 with $2",
 		BuiltInCombatMoveType.BackstabAttackUnarmed => "@ attempt|attempts to backstab $1 with &0's {0}",
+		BuiltInCombatMoveType.MoveToMelee when failed => "@ attempt|attempts to advance into melee range with $1, but fall|falls short",
+		BuiltInCombatMoveType.ChargeToMelee when failed => "@ attempt|attempts to charge into melee range with $1, but fall|falls short",
 		BuiltInCombatMoveType.StartClinch => "@ try|tries to clinch with $1",
 		BuiltInCombatMoveType.BreakClinch => "@ try|tries to break free of the clinch with $1",
 		BuiltInCombatMoveType.ResistClinch => failed ? ", and $1 $1|are|is unable to stop the clinch" : ", but $1 $1|slip|slips out of reach",

@@ -143,6 +143,14 @@ Manual auxiliary commands require a visible, colocated target on the same room l
 
 NPC strategy integration does not add another percentage bucket. Existing weapon, natural, and auxiliary percentages still decide the action category. When a candidate action has one or more NPC-usable manual command bindings, the underlying action's normal weighting is multiplied by the highest applicable manual-command multiplier. The default comes from `ManualCombatCommand.DefaultAiWeightMultiplier`, and per-style overrides are persisted in `CharacterCombatSettings_ManualCombatCommands` through `combat config manual <verb> <multiplier|off|clear>`. A missing override row means the command's default multiplier applies.
 
+## Closing to melee
+
+`engage [<target>]` is a controlled approach with normal defences and the lower stock stamina cost. A personal `charge [<target>]` uses 85% of the approacher's calculated pursuit time against a skirmisher and spends the charge stamina cost. A skirmisher who escapes or a braced weapon that wounds the charger stops a personal charge and gives it Hard recovery with a base delay of 1.5. A defensive shot and the approach have their own outcomes.
+
+A successful personal charge gives the next melee strike against the charged opponent the `OffensiveAdvantageFromCharge` attack-check bonus, which defaults to 6. The strike uses it even on a miss. The opening ends if the attacker changes targets, leaves melee, or leaves the fight. A further charge replaces any existing personal opening. Mounted, vehicle, and authored behemoth impact charges use their existing impact rules as the payoff. A personal charge between two occupants of the same vehicle works like an on-foot charge.
+
+The queued commands keep the opponent chosen at entry. The approach checks that the same participants, combat, physical reach, and mount or vehicle roles still apply before changing melee range. If the approach is cancelled before it starts, the player gets one explanation and spends no stamina. If a skirmisher keeps their distance, the move displays its failure message and both stay at range. Unavailable automatic attempts stay quiet.
+
 ## Strategy Rundown
 
 ### StandardMelee

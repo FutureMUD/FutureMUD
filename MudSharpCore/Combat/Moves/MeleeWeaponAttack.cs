@@ -133,12 +133,14 @@ public class MeleeWeaponAttack : WeaponAttackMove
 		UnseenCombatOpening.Consume(Assailant, defenderMove.Assailant as ICharacter);
         AttackWasAttempted = true;
         if (_coordinationStages.HasValue || _physicalGuard is not null) MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted();
+		var chargeBonus = ChargeOpening.Consume(Assailant, defenderMove.Assailant);
         Dictionary<Difficulty, CheckOutcome> attackRoll = CombatCheck.For(Gameworld, Check)
                                   .CheckAgainstAllDifficulties(Assailant, CheckDifficulty,
                                       AttackCheckTrait,
-                                      defenderMove.Assailant, Assailant.OffensiveAdvantage + magicAttackBonus);
+                                      defenderMove.Assailant, Assailant.OffensiveAdvantage + magicAttackBonus + chargeBonus);
         _attemptOutcome = attackRoll[CheckDifficulty].Outcome;
 		if (!CanContinueStrike()) return InterruptedStrike();
+		ChargeOpening.ReportUse(Assailant, chargeBonus);
         Assailant.OffensiveAdvantage = 0;
         if (defenderMove.Assailant is not IHaveWounds defenderHaveWounds)
         {

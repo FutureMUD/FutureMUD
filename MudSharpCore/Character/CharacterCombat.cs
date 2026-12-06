@@ -812,6 +812,7 @@ public partial class Character
             }
             else
             {
+				if (_meleeRange) RemoveAllEffects<ChargeOpening>();
                 HandleEvent(EventType.NoLongerEngagedInMelee, this);
             }
 

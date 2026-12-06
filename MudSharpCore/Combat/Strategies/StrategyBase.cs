@@ -43,7 +43,7 @@ public abstract class StrategyBase : ICombatStrategy
     /// </summary>
     /// <param name="combatant">The combatant being checked</param>
     /// <returns>true if the combatant should not choose a move</returns>
-    protected bool CheckCoreCombatStoppers(IPerceiver combatant)
+    protected internal static bool CheckCoreCombatStoppers(IPerceiver combatant)
     {
         if (combatant.Effects.Any(x => x.IsBlockingEffect("combat")))
         {
@@ -329,8 +329,7 @@ public abstract class StrategyBase : ICombatStrategy
             SelectedCombatAction manualAction = ch.EffectsOfType<SelectedCombatAction>().FirstOrDefault();
             if (manualAction != null)
             {
-                ch.RemoveEffect(manualAction, true);
-                return manualAction.GetMove(ch);
+                return manualAction.Consume(ch);
             }
 
             // Characters who are not manually managing their positions should see if they need to stand.

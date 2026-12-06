@@ -606,9 +606,10 @@ The syntax is one of the following:
             return;
         }
 
-        if (!actor.MeleeRange || actor.CombatTarget == null)
+        var leavingGrappleStance = ss.IsFinished && actor.CombatStrategyMode.IsGrappleMode();
+        if (!leavingGrappleStance && (!actor.MeleeRange || actor.CombatTarget is not ICharacter))
         {
-            actor.Send("You can only use this command when you are in melee range of a target.");
+            actor.Send("You need a character as your melee target to start grappling.");
             return;
         }
 

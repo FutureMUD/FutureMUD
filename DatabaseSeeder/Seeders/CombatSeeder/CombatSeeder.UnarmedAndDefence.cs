@@ -1252,7 +1252,7 @@ public partial class CombatSeeder
         context.StaticConfigurations.Add(new StaticConfiguration
         {
             SettingName = "BreakoutAttackerStrengthExpression",
-            Definition = $"((2*{strength.Alias}:{strength.Id})-(3*limbs)"
+            Definition = $"((2*{strength.Alias}:{strength.Id})-(3*limbs))"
         });
         context.StaticConfigurations.Add(new StaticConfiguration
         {

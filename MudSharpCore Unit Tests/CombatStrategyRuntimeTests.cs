@@ -317,9 +317,14 @@ public class CombatStrategyRuntimeTests
 	}
 
 	[TestMethod]
-	public void StartClinch_BeatenWardCannotSupplyAnotherCharactersResponse()
+	[DataRow(false)]
+	[DataRow(true)]
+	public void StartClinch_InvalidFallbackAfterBeatenWard_CancelsAndKeepsOneWardCost(bool targetLeaves)
 	{
 		var (actor, target, _, output) = CreateCloseCombatPair();
+		var room = Mock.Of<IRoom>();
+		actor.SetupGet(x => x.Location).Returns(room);
+		target.SetupGet(x => x.Location).Returns(room);
 		var world = Mock.Get(actor.Object.Gameworld);
 		world.SetupGet(x => x.CombatMessageManager).Returns(Mock.Of<ICombatMessageManager>());
 		actor.Setup(x => x.EffectsOfType<ClinchCooldown>(It.IsAny<Predicate<ClinchCooldown>>())).Returns([]);
@@ -337,14 +342,24 @@ public class CombatStrategyRuntimeTests
 			world.Setup(x => x.GetCheck(type)).Returns(check.Object);
 		}
 		var move = new StartClinchMove(target.Object) { Assailant = actor.Object, IsManual = true };
-		target.Setup(x => x.ResponseToMove(move, actor.Object)).Returns(new DodgeMove { Assailant = actor.Object });
+		target.Setup(x => x.ResponseToMove(move, actor.Object))
+			.Callback(() =>
+			{
+				if (targetLeaves) target.Object.Combat = null!;
+			})
+			.Returns(new DodgeMove { Assailant = targetLeaves ? target.Object : actor.Object });
 
-		var result = move.ResolveMove(new WardDefenseMove { Assailant = target.Object });
+		var ward = new WardDefenseMove { Assailant = target.Object };
+		var result = move.ResolveMove(ward);
 
-		Assert.AreSame(CombatMoveResult.Irrelevant, result);
-		Assert.IsFalse(move.UsesStaminaWithResult(result));
+		Assert.IsFalse(result.MoveWasSuccessful);
+		Assert.IsTrue(move.UsesStaminaWithResult(result));
+		Assert.AreSame(ward, WardDefenseMove.ResponseForSettlement(ward, result));
+		actor.Verify(x => x.AddEffect(It.IsAny<ClinchEffect>()), Times.Never);
 		target.Verify(x => x.ResponseToMove(move, actor.Object), Times.Once);
-		output.Verify(x => x.Send("You cannot find an opening to clinch.", true, false), Times.Once);
+		target.Verify(x => x.RemoveEffect(It.IsAny<WardBeaten>(), true), Times.Once);
+		var reason = targetLeaves ? "Your target is no longer within reach." : "The defence is no longer available.";
+		output.Verify(x => x.Send(reason, true, false), Times.Once);
 	}
 
 	[TestMethod]

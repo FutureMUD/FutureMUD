@@ -56,7 +56,7 @@ public abstract partial class CombatBase : IAdditionalCombatActionResolver
 			var result = move is ICombatMoveSequence sequence ? ResolveSequence(sequence) : CommandExecutionScope.Resolve(move, response);
 			if (ReferenceEquals(result, CombatMoveResult.Irrelevant)) return false;
 			if (move is not ICombatMoveSequence)
-				CompleteMoveResolution(actor, move, result.DefenderResponseWasUsed ? response : null, result, true, body, targetBody, target);
+				CompleteMoveResolution(actor, move, WardDefenseMove.ResponseForSettlement(response, result), result, true, body, targetBody, target);
 			foreach (var tactic in actor.EffectsOfType<ICombatTacticEffect>().ToList())
 			{
 				if (!Current() || !CommandExecutionScope.TryContinue()) break;

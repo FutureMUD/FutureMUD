@@ -16,6 +16,7 @@ public sealed class MagicDefenseMove : CombatMoveBase, IDefenseMove
 	public bool Committed { get; private set; }
 	private ICombatMove? _fallback;
 	private bool _usingFallback;
+	internal WardDefenseMove? FallbackWard => _usingFallback ? _fallback as WardDefenseMove : null;
 	public int DifficultStageUps => 0;
 	public override double StaminaCost => _usingFallback ? _fallback?.StaminaCost ?? 0 : Power.ReactionStamina;
 	public override CheckType Check => CheckType.GenericSkillCheck;

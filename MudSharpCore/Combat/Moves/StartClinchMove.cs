@@ -99,7 +99,7 @@ public class StartClinchMove : WeaponAttackMove
     {
 		using var commandExecution = CommandExecutionScope.EnterMove(this);
 		var combat = Assailant.Combat;
-		bool IsCurrent() => CanContinueCommand() && CanResolveInCombat(combat);
+		bool IsCurrent() => CanContinueCommand() && CanContinueWardExchange() && CanResolveInCombat(combat);
 		bool FromTarget(ICombatMove response) => response is null || ReferenceEquals(response.Assailant, CharacterTarget);
 		CombatMoveResult NoOpening()
 		{
@@ -114,7 +114,7 @@ public class StartClinchMove : WeaponAttackMove
 		}
 		if (!FromTarget(defenderMove)) return NoOpening();
 		defenderMove = MagicDefenseMove.Revalidate(defenderMove, this);
-		if (!IsCurrent()) return CombatMoveResult.Irrelevant;
+		if (!BeginWardExchange(defenderMove) || !IsCurrent()) return CombatMoveResult.Irrelevant;
 		if (!FromTarget(defenderMove) || defenderMove is not (null or HelplessDefenseMove or DodgeMove or WardDefenseMove or MagicDefenseMove))
 		{
 			return NoOpening();
@@ -145,8 +145,8 @@ public class StartClinchMove : WeaponAttackMove
         if (ward != null)
         {
             wardResult = ResolveWard(ward);
-			if (!IsCurrent()) return CombatMoveResult.Irrelevant;
-            if (wardResult.WardSucceeded)
+			if (!IsCurrent()) return WardInterruptionResult();
+            if (wardResult?.WardSucceeded == true)
             {
                 Assailant.OutputHandler.Handle(
                     new EmoteOutput(
@@ -159,31 +159,21 @@ public class StartClinchMove : WeaponAttackMove
                 };
             }
 
-			WardBeaten newEffect = new(CharacterTarget, combat);
-			CharacterTarget.AddEffect(newEffect);
-			try
-			{
-				defenderMove = CharacterTarget.ResponseToMove(this, Assailant);
-			}
-			finally
-			{
-				CharacterTarget.RemoveEffect(newEffect);
-			}
-			if (!IsCurrent()) return CombatMoveResult.Irrelevant;
-			if (!FromTarget(defenderMove) || defenderMove is not (null or HelplessDefenseMove or DodgeMove or MagicDefenseMove))
-			{
-				return NoOpening();
-			}
+			defenderMove = SelectWardFallback(ward);
+			if (defenderMove is null || !IsCurrent()) return WardInterruptionResult();
 
 			// Beating the ward also beats the follow-up mundane defense.
-			if (defenderMove is not MagicDefenseMove) defenderMove = new HelplessDefenseMove { Assailant = CharacterTarget };
+			if (wardResult is not null && defenderMove is not MagicDefenseMove ||
+			    defenderMove is not (HelplessDefenseMove or DodgeMove or MagicDefenseMove))
+				defenderMove = new HelplessDefenseMove { Assailant = CharacterTarget };
+			RecordWardFallback(defenderMove);
         }
 
         if (defenderMove is MagicDefenseMove magicalDefense)
         {
 			var defended = magicalDefense.TryDefend(this, attackRoll[CheckDifficulty], out var magicResult,
 				() => TargetIsCurrent(combat));
-			if (!IsCurrent()) return CombatMoveResult.Irrelevant;
+			if (!IsCurrent()) return WardInterruptionResult();
 			if (defended)
 			{
 				if (IsManual && !magicalDefense.Committed) Assailant.Send("You fail to start the clinch.");
@@ -232,7 +222,7 @@ public class StartClinchMove : WeaponAttackMove
         {
             string dodgeEmote = Gameworld.CombatMessageManager.GetFailMessageFor(CharacterTarget, Assailant, null, null,
                 BuiltInCombatMoveType.ResistClinch, dodgeCheck[dodgeDifficulty], null);
-			if (!isCurrent()) return CombatMoveResult.Irrelevant;
+			if (!isCurrent()) return WardInterruptionResult();
 			CharacterTarget.DefensiveAdvantage = 0;
             Assailant.OutputHandler.Handle(
                 new EmoteOutput(
@@ -242,7 +232,7 @@ public class StartClinchMove : WeaponAttackMove
                         wardResult?.WardWeapon?.Parent), style: OutputStyle.CombatMessage,
                     flags: OutputFlags.InnerWrap));
             ProcessWardFreeAttack(Assailant, CharacterTarget, wardResult);
-			if (!isCurrent()) return CombatMoveResult.Irrelevant;
+			if (!isCurrent()) return WardInterruptionResult();
 			ApplyClinch();
             return new CombatMoveResult
             {
@@ -256,7 +246,7 @@ public class StartClinchMove : WeaponAttackMove
         {
             string dodgeEmote = Gameworld.CombatMessageManager.GetMessageFor(CharacterTarget, Assailant, null, null,
                 BuiltInCombatMoveType.ResistClinch, dodgeCheck[dodgeDifficulty], null);
-			if (!isCurrent()) return CombatMoveResult.Irrelevant;
+			if (!isCurrent()) return WardInterruptionResult();
 			CharacterTarget.DefensiveAdvantage = 0;
             Assailant.OutputHandler.Handle(
                 new EmoteOutput(
@@ -284,7 +274,7 @@ public class StartClinchMove : WeaponAttackMove
                     CharacterTarget, null, null, wardResult?.WardWeapon?.Parent), style: OutputStyle.CombatMessage,
                 flags: OutputFlags.InnerWrap));
         ProcessWardFreeAttack(Assailant, CharacterTarget, wardResult);
-		if (!isCurrent()) return CombatMoveResult.Irrelevant;
+		if (!isCurrent()) return WardInterruptionResult();
 		ApplyClinch();
         return new CombatMoveResult
         {

@@ -79,7 +79,9 @@ holder weak without being an absolute substitute for the standard strategy's hel
 
 `RangeBaseStrategy` handles ranged defenses, receive-charge opportunities, and ranged-natural defenses. It delegates melee magic power attack defense to `StandardMeleeStrategy`; ranged magic uses ranged block/dodge coverage. Ranged strategies normally rely on the melee-range setter to switch them to their preferred melee strategy once melee range is established.
 
-`WardStrategy` extends melee defense by trying a ward defense before falling back to standard defense. Wards are available against start-clinch, weapon attacks, and magic attack powers when the defender is not ward-beaten, has stamina, the assailant is upright, and the defender has a usable warding weapon or unarmed ward attack. The Combat Seeder supplies unfiltered `WardDefense` and `WardCounter` fallback messages; attack-specific messages remain eligible only for their linked attack.
+`WardStrategy` tries a ward before standard defense. Starting a clinch, melee weapon and natural strikes, and melee magic attack powers can draw a ward from a defender with stamina and a usable warding weapon or unarmed ward attack. The temporary `WardBeaten` effect suppresses another ward during the same exchange. The Combat Seeder supplies general `WardDefense` and `WardCounter` messages. Attack-specific messages remain eligible for their linked attack.
+
+The exchange keeps the same attacker, defender and bodies in reach. A holding ward ends the strike. A beaten or unusable ward can hand off once to a valid defense from the same defender. Losing the warding weapon removes the ward and its counter from the rest of the exchange. Losing the target ends the exchange with one short message. The defender pays one response cost. A rolled ward takes that cost even when the exchange continues to a fallback. If the ward becomes unavailable before its roll, the fallback supplies the cost. A fallback block following a rolled ward carries no additional stamina surcharge. The existing free ward counter uses the same weapon and reach checks.
 
 ## Shared Attack Behaviour
 
@@ -171,7 +173,7 @@ A melee strategy that tries to enter and fight in clinch range. It starts a clin
 
 `clinch` toggles the stance. `clinch start` makes one attempt against the current melee target and adopts clinch stance if it succeeds. `clinch break` makes one attempt to get free, choosing the current target if they are a clinch partner. A successful escape also takes the character out of clinch stance. A queued attempt keeps the selected opponent and reports once if the opponent leaves reach or another blocker prevents the attempt. The regular stance waits quietly between opportunities.
 
-Starting a clinch supports unopposed, helpless, dodge, ward, and magical responses. Breaking one supports unopposed, helpless, magical, and a clinch-strategy response that contests the escape. An unsupported or mismatched response cancels the attempt safely. Clinch resolution rechecks the captured opponent through defensive responses and combat-message progs before applying effects. Cancellation before resolution consumes no stamina and does not apply a clinch or cooldown.
+Starting a clinch supports unopposed, helpless, dodge, ward, and magical responses. Beating a ward also beats the mundane follow-up to a clinch attempt. A magical follow-up can still contest it. Breaking a clinch supports unopposed, helpless, magical, and a clinch-strategy response that contests the escape. An unsupported or mismatched response cancels the attempt safely. Clinch resolution rechecks the captured opponent through defensive responses and combat-message progs before applying effects. Cancellation before a contest consumes no stamina and does not apply a clinch or cooldown.
 
 Clinch attempts and contests use the world's combat messages when available. They have built-in narration for worlds that lack a matching message.
 

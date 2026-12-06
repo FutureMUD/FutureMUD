@@ -43,25 +43,28 @@ public class MagicPowerAttackMove : WeaponAttackMove, IMagicPowerAttackMove
 		if (!CanContinueCommand()) return CombatMoveResult.Irrelevant;
 		using var hostileAttempt = HostileAttackAdmission.BeginAttempt(Assailant, PrimaryCharacterTarget);
 		defenderMove = MagicDefenseMove.Revalidate(defenderMove, this);
-		if (!CanContinueCommand()) return CombatMoveResult.Irrelevant;
+		if (!CanContinueCommand() || !BeginWardExchange(defenderMove)) return CombatMoveResult.Irrelevant;
+		bool IsCurrent() => CanContinueCommand() && CanContinueWardExchange();
 		var target = PrimaryCharacterTarget;
 		if (_committed || target is null) return CombatMoveResult.Irrelevant;
 		var permitted = AttackPower.CanInvokePower(Assailant, target);
-		if (!CanContinueCommand() || !permitted) return CombatMoveResult.Irrelevant;
-		if (!HostileAttackAdmission.TryNotify(Assailant, target, CanContinueCommand)) return CombatMoveResult.Irrelevant;
+		if (!IsCurrent() || !permitted) return CombatMoveResult.Irrelevant;
+		if (!HostileAttackAdmission.TryNotify(Assailant, target, IsCurrent)) return CombatMoveResult.Irrelevant;
 		MudSharp.Effects.Concrete.UnseenCombatOpening.Consume(Assailant, target);
 		_committed = true;
 		MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted();
 		AttackPower.UseAttackPower(this);
-		if (!CanContinueCommand()) return Failed(Outcome.NotTested);
+		if (!IsCurrent()) return Failed(Outcome.NotTested);
 		defenderMove ??= new HelplessDefenseMove { Assailant = target };
 		var rolls = Gameworld.GetCheck(Check).CheckAgainstAllDifficulties(Assailant, CheckDifficulty,
 			AttackPower.AttackerTrait, target, Assailant.OffensiveAdvantage);
 		Assailant.OffensiveAdvantage = 0;
 		var attackRoll = rolls[CheckDifficulty];
+		if (!IsCurrent()) return Failed(attackRoll.Outcome);
 		DetermineTargetBodypart(defenderMove, attackRoll);
 		var attackEmote = (AttackPower as MagicAttackPower)?.AttackEmote ?? "@ direct|directs a surge of force at $1.";
 		Assailant.OutputHandler.Handle(new EmoteOutput(new Emote(attackEmote, Assailant, Assailant, target), style: OutputStyle.CombatMessage));
+		if (!IsCurrent()) return Failed(attackRoll.Outcome);
 		if (attackRoll.IsFail()) return Failed(attackRoll.Outcome);
 		if (this is IRangedAttackMove)
 		{
@@ -77,19 +80,18 @@ public class MagicPowerAttackMove : WeaponAttackMove, IMagicPowerAttackMove
 		if (defenderMove is WardDefenseMove ward)
 		{
 			var result = ResolveWard(ward);
-			if (result.WardSucceeded) { target.Send("Your ward holds the attack at bay."); return Failed(attackRoll.Outcome); }
-			var beaten = new WardBeaten(target, target.Combat);
-			target.AddEffect(beaten);
-			try { if (!CanContinueCommand()) return Failed(attackRoll.Outcome); defenderMove = target.ResponseToMove(this, Assailant) ?? new HelplessDefenseMove { Assailant = target }; }
-			finally { target.RemoveEffect(beaten); }
-			if (!CanContinueCommand()) return Failed(attackRoll.Outcome);
+			if (!IsCurrent()) return Failed(attackRoll.Outcome);
+			if (result?.WardSucceeded == true) { target.Send("Your ward holds the attack at bay."); return Failed(attackRoll.Outcome); }
+			defenderMove = SelectWardFallback(ward);
+			if (defenderMove is null || !IsCurrent()) return Failed(attackRoll.Outcome);
+			RecordWardFallback(defenderMove);
 		}
 		CheckOutcome? defenseRoll = null;
 		switch (defenderMove)
 		{
 			case MagicDefenseMove magic:
-				if (magic.TryDefend(this, attackRoll, out var defenseResult)) return defenseResult;
-				if (!CanContinueCommand()) return Failed(attackRoll.Outcome);
+				if (magic.TryDefend(this, attackRoll, out var defenseResult, IsCurrent)) return defenseResult;
+				if (!IsCurrent()) return Failed(attackRoll.Outcome);
 				break;
 			case BlockMove block:
 				defenseRoll = CombatCheck.ForDefense(Gameworld, block.Check, this).Check(target,
@@ -111,7 +113,7 @@ public class MagicPowerAttackMove : WeaponAttackMove, IMagicPowerAttackMove
 				break;
 		}
 		target.DefensiveAdvantage = 0;
-		if (!CanContinueCommand()) return Failed(attackRoll.Outcome);
+		if (!IsCurrent()) return Failed(attackRoll.Outcome);
 		var opposed = new OpposedOutcome(attackRoll, defenseRoll?.Outcome ?? Outcome.NotTested);
 		if (defenseRoll is not null && opposed.Outcome != OpposedOutcomeDirection.Proponent)
 		{
@@ -132,12 +134,12 @@ public class MagicPowerAttackMove : WeaponAttackMove, IMagicPowerAttackMove
 					.Check(Assailant, Difficulty.Normal, AttackPower.AttackerTrait, target)
 			};
 			if (defenderMove is MagicDefenseMove magic) damage = magic.Absorb(damage);
-			if (damage is null) return Failed(attackRoll.Outcome);
+			if (damage is null || !IsCurrent()) return Failed(attackRoll.Outcome);
 			wounds.AddRange(target.CommandSufferDamage(damage));
 			wounds.ProcessPassiveWounds();
 		}
-		MagicAttackEffectResolver.Apply(Assailant, target, AttackPower);
-		if (CanContinueCommand()) AttackPower.ApplyAttackSpell(Assailant, target, attackRoll);
+		if (IsCurrent()) MagicAttackEffectResolver.Apply(Assailant, target, AttackPower);
+		if (IsCurrent()) AttackPower.ApplyAttackSpell(Assailant, target, attackRoll);
 		return new CombatMoveResult { MoveWasSuccessful = true, AttackerOutcome = attackRoll.Outcome,
 			DefenderOutcome = defenseRoll?.Outcome ?? Outcome.NotTested, WoundsCaused = wounds,
 			RecoveryDifficulty = RecoveryDifficultySuccess };

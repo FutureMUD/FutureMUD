@@ -6,9 +6,43 @@ summary: Build a glazed cider mug, bottle cider and forge nails. Choose material
 
 # Crafting System Builder Workflows
 
-A Wayfarer potter brings clay and a measure of slate-blue glaze to the wheel. A few minutes later the inn has an empty slate-blue cider mug for its next guest. Players can see where the colour came from, a cracked firing costs the potter materials, and a better kiln can improve the quality of the next batch. Build the mug first, then use the stable badge, pottery order and mixed glaze to choose a product that fits the commission. The harness, cider bottle and nails show how the same editor handles a service, a liquid and bulk goods.
+A craft is a recipe one maker performs. The builder decides what the maker must bring, when each resource is committed, and what a successful or failed attempt yields. Use a project for an undertaking that people can fund, supply or work in shifts. A smith crafts nails, and a carpenter can deliver them to a bridge project. [Project authoring](Projects_System_Builder_Workflows.md)
 
-Choose a **craft** when one maker performs a sequence of tasks with particular materials and tools. Choose a **project** when people need to supply a shared undertaking, take shifts or be paid for labour. A smith can craft nails for a carpenter to deliver to a bridge project. The bridge sponsor does not need to participate in the forging. [Project authoring](Projects_System_Builder_Workflows.md)
+## How a recipe runs
+
+1. **Availability.** The maker needs access to a Current recipe. Its appearance prog controls who sees it, and its use prog can impose an additional condition on starting. The player can inspect the workshop's proposed supplies with `craft preview <recipe>`.
+2. **Inputs and tools.** Inputs supply things the recipe commits, such as a portion of clay or an order slip. Tools supply things the maker needs while working, such as a kiln in the room or an awl in hand. A tool can have a usage cost and still remain in the workshop. A repair input is a special case that returns the customer's own item.
+3. **Phases.** Each phase has an echo and a duration. The first mention of an input in a normal echo schedules its commitment. Tool references schedule when the maker needs the tool. A pause in an interruptible craft leaves a progress item that can be resumed. Cancellation ends that attempt. Put expensive ingredients in the phase where the worker actually commits them.
+4. **Outcome and quality.** At the designated fail phase the engine checks whether the batch succeeds. Product references control when the maker gets the output. Schedule a success-only product at or after that check. Quality decides the workmanship of a product that was made. It is a separate decision from whether the maker gets the product at all.
+
+### Choose a count, a mass or a volume
+
+| What the maker supplies | Craft input and measure | Example |
+| --- | --- | --- |
+| Discrete items | `simple` for an exact prototype or `tag` for alternatives, with `quantity` | Two empty bottles. |
+| Solid commodity stock | `commodity` for an exact solid or `commoditytag` for a family of materials, with `weight` | 200 g of sugar from one qualifying pile. Use `piletag` for a required form of the lot, such as granules. |
+| Liquid in open vessels | `liquid` for a named liquid or `tagliquid` for a family, with `amount` | 250 mL of cider drawn from the maker's available supply. |
+
+A recipe can say “a cup of sugar” on the page. Choose how much that dry measure weighs in your game, then enter that mass on the commodity input. The engine parses the configured unit for the input's dimension. A measuring cup can be a reusable tool if having one matters in play. [Materials, liquids and gases](Materials_Liquids_and_Gases_Builder_Guide.md)
+
+## One recipe or several?
+
+Keep shaping, glazing and firing in one craft when a potter takes one commission from clay to mug. Phases can change the tools, echoes, time and risk along the way. An interrupted mug can wait for work to resume as a progress item.
+
+Split off **Prepare a batch of glaze** when a supplier should be able to sell glaze, an apprentice should be able to stock the shelf, or several recipes should draw from the same batch. Give that first craft an ordinary, storable glaze product. Make it an input to **Fire a glazed mug**. Set the batch size and the downstream quantity together so the workshop knows how many mugs one delivery will supply. Each craft now has its own access rules, check, revision and point at which losses occur.
+
+## Choosing a product when inputs vary
+
+| What should change from batch to batch? | Product to reach for |
+| --- | --- |
+| Nothing except ordinary product quality | `simple` for a fixed prototype, `commodity` for a bulk lot, `liquid` for filled vessels. |
+| A visible feature already exists on an ingredient | `variable` copies the Characteristic from a variable-aware input, as with the mug’s glaze. A fixed value on the same product can specify another feature. |
+| A particular ingredient prototype implies an output feature | `inputvariable` maps an item prototype from a numbered input to a value on one output prototype. Plan a mapping for each ingredient the recipe admits. |
+| A rule must choose a Characteristic using several consumed inputs | `progvariable` asks a selector for a numeric characteristic-value ID. Supply a valid value of the output’s definition for each intended case. |
+| The recipe can produce different item prototypes or a different number of objects | `prog` returns an item or an item collection. Its item inputs are grouped by craft slot; it can also receive the consumed liquid mixtures. Put a success-only effect on a normal product at or after the outcome check. |
+| A meal needs to remember its ingredients | `cookedfood` starts with a prepared-food prototype and records the recipe ingredients. `progcookedfood` adds a prog-selected base. [Food, cooking and preservation](Food_Cooking_and_Preservation_Builder_Guide.md) |
+
+Use `onstart` for a consequence of beginning work, `oncancel` for a cancellation and `onfinish` for a consequence common to **both** completed outcomes. Each callback gets the character. It cannot inspect the consumed input slots through that parameter. A firing that finishes with potsherds still calls `onfinish`; the normal and failure products already distinguish those two outcomes.
 
 ## Fire the Wayfarer Inn’s glazed cider mug
 
@@ -321,19 +355,6 @@ craft set product 1 tag <nails-pile-tag-id>
 
 The first contract can count 100 explicit items; the second can take 2 kg of iron carrying the **Nails** pile tag. A tag on the iron solid would describe the underlying material and would also match other forms of iron. Keep the pile tag for the shape the smith has produced. Choose one output per batch so the forge does not issue the same stock twice. [Commodities, counted items and project supply](Primary_Production_and_Agriculture_Builder_Guide.md)
 
-## Choosing a product when inputs vary
-
-| What should change from batch to batch? | Product to reach for |
-| --- | --- |
-| Nothing except ordinary product quality | `simple` for a fixed prototype, `commodity` for a bulk lot, `liquid` for filled vessels. |
-| A visible feature already exists on an ingredient | `variable` copies the Characteristic from a variable-aware input, as with the mug’s glaze. A fixed value on the same product can specify another feature. |
-| A particular ingredient prototype implies an output feature | `inputvariable` maps an item prototype from a numbered input to a value on one output prototype. Plan a mapping for each ingredient the recipe admits. |
-| A rule must choose a Characteristic using several consumed inputs | `progvariable` asks a selector for a numeric characteristic-value ID. Supply a valid value of the output’s definition for each intended case. |
-| The recipe can produce different item prototypes or a different number of objects | `prog` returns an item or an item collection. Its item inputs are grouped by craft slot; it can also receive the consumed liquid mixtures. Put a success-only effect on a normal product at or after the outcome check. |
-| A meal needs to remember its ingredients | `cookedfood` starts with a prepared-food prototype and records the recipe ingredients. `progcookedfood` adds a prog-selected base. [Cooking and prepared foods](../Crafting/Food_and_Cooking_System.md) |
-
-Use `onstart` for a consequence of beginning work, `oncancel` for a cancellation and `onfinish` for a consequence common to **both** completed outcomes. Each callback gets the character. It cannot inspect the consumed input slots through that parameter. A firing that finishes with potsherds still calls `onfinish`; the normal and failure products already distinguish those two outcomes.
-
 ## Main Command Surface
 
 ### Player-facing commands
@@ -473,12 +494,14 @@ Use:
 | `simplematerial` | Items made from an exact material or material tag | `material`, `tag`, `quantity`, `quality` | Must set either the exact material or the material tag |
 | `tag` | Tagged item input | `tag`, `quantity`, `quality` | Best for generic consumables like thread or padding |
 | `tagvariable` | Tagged item input that also supplies characteristics | `tag`, `quantity`, `variable`, `quality` | Item must expose every declared characteristic definition |
-| `commodity` | Exact-material commodity pile input | `material`, `weight`, optional `tag`, `quality` | Must set exact material and positive weight |
-| `commoditytag` | Material-tagged commodity pile input | `material`, `weight`, optional `tag`, `quality` | Uses a material tag rather than one exact solid |
+| `commodity` | Exact-material commodity pile input | `material`, `weight`, `piletag`, `characteristic`, `quality` | Select an exact solid and positive mass. Use `piletag` for the lot (untagged by default). |
+| `commoditytag` | Material-tagged commodity pile input | `material`, `weight`, `piletag`, `characteristic`, `quality` | Here `material` or `tag` selects the material classification. `piletag` selects the lot (untagged by default). |
 | `liquid` | Specific liquid input | `liquid`, `amount`, `quality` | Must set liquid and positive amount |
 | `tagliquid` | Input accepting tagged liquids | `tag`, `amount`, `quality` | The liquid itself carries the tag |
 | `repair` | Target item to repair | `tag`, `repair`, `quality` | Returns the original tagged item and adds condition on successful completion, capped at 100%. |
 | `field` | Local agriculture field input | `use`, `crop`, `woodland`, `condition`, `health`, `yield`, `consume` | Requires a matching field in the crafter's current cell and can consume crop or woodland yield |
+
+For either commodity input, `craft set input 1 characteristic <definition> <value>` requires that value on the lot. Use `characteristic <definition> any` to require the definition while accepting any of its values. An item prototype tag, material classification and pile tag are three different selection criteria.
 
 ## Builder Reference: Tools
 All tools also support the shared base tool options:

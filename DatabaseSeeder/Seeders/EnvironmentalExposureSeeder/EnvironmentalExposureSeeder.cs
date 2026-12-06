@@ -140,7 +140,7 @@ public partial class EnvironmentalExposureSeeder : IFoundationSeeder
 		var desired = new Gas { Name = name, Description = name, DisplayColour = "green", SmellText = "a pungent mineral smell",
 			VagueSmellText = "an unfamiliar smell", Density = 1.5, Viscosity = 0.018, SpecificHeatCapacity = 1000, ThermalConductivity = 0.02,
 			BoilingPoint = -20, SmellIntensity = 10, OxidationFactor = 0 };
-		var gasTagId = _context.GasesTags.Where(x => x.Gas.Name == "breathable atmosphere" && x.Tag.Name == "Breathable Atmospheres")
+		var gasTagId = _context.GasesTags.Where(x => x.Gas.Name.ToLower() == "breathable atmosphere" && x.Tag.Name == "Breathable Atmospheres")
 			.Select(x => x.Tag.ParentId).FirstOrDefault();
 		if (gasTagId.HasValue) desired.GasesTags.Add(new GasesTags { Gas = desired, TagId = gasTagId.Value });
 		return Owned("gas:" + name, module, desired, () => _context.Gases.FirstOrDefault(x => x.Name.ToLower() == name));

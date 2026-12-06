@@ -198,7 +198,7 @@ public partial class SupernaturalSeeder : IFoundationSeeder
 		       context.CorpseModels.Any(x => x.Name == "Organic Human Corpse") &&
 		       context.CorpseModels.Any(x => x.Name == "Organic Animal Corpse") &&
 		       context.Liquids.Any(x => x.Name == "blood") &&
-		       context.Gases.Any(x => x.Name == "breathable atmosphere") &&
+		       context.Gases.Any(x => x.Name.ToLower() == "breathable atmosphere") &&
 		       context.TraitDefinitions
 			       .Where(x => x.Type == (int)TraitType.Attribute)
 			       .AsEnumerable()

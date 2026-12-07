@@ -2,7 +2,7 @@
 
 ## Scope
 
-This pass used `impdebug combatsim` against the local `demo_dbo` data to compare human melee loadouts, tactics, armour levels and skill bands. It deliberately tested historically suspect combinations, especially warding polearms and dual daggers, without requiring a universal rock-paper-scissors model.
+This pass used `debug combatsim` against the local `demo_dbo` data to compare human melee loadouts, tactics, armour levels and skill bands. It deliberately tested historically suspect combinations, especially warding polearms and dual daggers, without requiring a universal rock-paper-scissors model.
 
 The permanent fixtures created in `demo_dbo` are development evidence rather than stock game content. Engine and seeder changes are the portable source of truth. The accompanying `Human_Combat_Balance_*.txt` files are an execution ledger from the live tuning session; they include intermediate and diagnostic commands and must not be replayed as an idempotent setup script.
 

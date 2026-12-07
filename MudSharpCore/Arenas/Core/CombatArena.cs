@@ -93,16 +93,6 @@ public sealed partial class CombatArena : SaveableItem, ICombatArena
             ArenaEvent arenaEvent = new(ev, this, eventType);
             _events.Add(arenaEvent);
         }
-
-        foreach (IArenaEvent evt in _events)
-        {
-            if (evt.State is ArenaEventState.Completed or ArenaEventState.Aborted)
-            {
-                continue;
-            }
-
-            Gameworld.ArenaScheduler.Schedule(evt);
-        }
     }
 
     public CombatArena(IFuturemud gameworld, string name, IEconomicZone zone, ICurrency currency)

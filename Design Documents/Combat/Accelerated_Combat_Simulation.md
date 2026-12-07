@@ -2,9 +2,9 @@
 
 ## Purpose
 
-The accelerated combat simulator is a founder diagnostic for testing ordinary combat strategies without waiting for wall-clock combat delays. It supports two or more named teams and accepts both loaded characters and current NPC templates. The simulator uses the real combat move, health, effect, item and heartbeat code; it is not a separate statistical combat model.
+The accelerated combat simulator is a Senior Admin diagnostic for testing ordinary combat strategies without waiting for wall-clock combat delays. It supports two or more named teams and accepts both loaded characters and current NPC templates. The simulator uses the real combat move, health, effect, item and heartbeat code; it is not a separate statistical combat model.
 
-The workflow is staged under `impdebug combatsim`. A founder selects one or more cells, adds combatants to teams and starting positions, reviews preflight warnings, and then runs the staged scenario. The completed session retains a summary and a bounded transcript until it is replaced or cleared. The same staged scenario can also be run as a bounded batch across a deterministic sequence of seeds to compare aggregate outcomes.
+The workflow is staged under `debug combatsim`. A Senior Admin selects one or more cells, adds combatants to teams and starting positions, reviews preflight warnings, and then runs the staged scenario. The completed session retains a summary and a bounded transcript until it is replaced or cleared. The same staged scenario can also be run as a bounded batch across a deterministic sequence of seeds to compare aggregate outcomes.
 
 Ranged participants may additionally stage exact initial separation in metres, initial aim from `0.0` to `1.0`, and an installed source-cell cover item. Transient cells copy source cover definitions, and these ranged starting conditions are included in the execution fingerprint. See [Ranged Weapon Balance Pass](./Ranged_Weapon_Balance_Pass.md) for the tuned workflow and evidence matrix.
 
@@ -71,30 +71,30 @@ Simulation character death uses a reduced death path, so it does not post death-
 
 `FUTUREMUD_ENVIRONMENT` values `development`, `dev`, `test`, `testing` and `local` are treated as non-production. The variable being unset, `production`, `staging`, or any unrecognised value is treated as production. Every production run requires the literal `confirm-production` option; it is deliberately not remembered. Preflight warnings additionally require `force`.
 
-## Founder workflow
+## Staff workflow
 
 ```text
-impdebug combatsim new [<cell>]
-impdebug combatsim cell add <cell>
-impdebug combatsim cell remove <number>
-impdebug combatsim cell list
-impdebug combatsim add character <loaded character> team <team> [cell <number>] [layer <layer>] [state <position>] [range <melee|ranged>]
-impdebug combatsim add template <NPC template> team <team> [cell <number>] [layer <layer>] [state <position>] [range <melee|ranged>] [count <number>]
-impdebug combatsim remove <slot>
-impdebug combatsim set scene <cell>
-impdebug combatsim set seed <number>
-impdebug combatsim set maxtime <timespan>
-impdebug combatsim set maxevents <number>
-impdebug combatsim set transcript <number>
-impdebug combatsim show
-impdebug combatsim validate
-impdebug combatsim run [force] [confirm-production]
-impdebug combatsim batch <runs> [seed <start>] [step <increment>] [force] [confirm-production]
-impdebug combatsim batchreport [runs [<start>] [<count>]]
-impdebug combatsim batchreport trace <run> <random|state|materialisation> [<start>] [<count>]
-impdebug combatsim report
-impdebug combatsim transcript [<start>] [<count>]
-impdebug combatsim clear
+debug combatsim new [<cell>]
+debug combatsim cell add <cell>
+debug combatsim cell remove <number>
+debug combatsim cell list
+debug combatsim add character <loaded character> team <team> [cell <number>] [layer <layer>] [state <position>] [range <melee|ranged>]
+debug combatsim add template <NPC template> team <team> [cell <number>] [layer <layer>] [state <position>] [range <melee|ranged>] [count <number>]
+debug combatsim remove <slot>
+debug combatsim set scene <cell>
+debug combatsim set seed <number>
+debug combatsim set maxtime <timespan>
+debug combatsim set maxevents <number>
+debug combatsim set transcript <number>
+debug combatsim show
+debug combatsim validate
+debug combatsim run [force] [confirm-production]
+debug combatsim batch <runs> [seed <start>] [step <increment>] [force] [confirm-production]
+debug combatsim batchreport [runs [<start>] [<count>]]
+debug combatsim batchreport trace <run> <random|state|materialisation> [<start>] [<count>]
+debug combatsim report
+debug combatsim transcript [<start>] [<count>]
+debug combatsim clear
 ```
 
 `new` creates staged cell 1; `set scene <cell>` replaces that first/default cell. `cell add <cell>` appends another cell and `cell remove <number>` removes an unused non-default staged cell. The `add` command takes its optional arguments in any order. `cell` is the one-based staged-cell number rather than a room lookup, which keeps multi-word cell names unambiguous. `ground`, `trees`, `sky`, `highair`, `water`, and the named `RoomLayer` values are accepted layers; `state` accepts normal position-state names such as `standing`, `sitting`, `prone`, and `flying`. Participants default to `range melee`. `range ranged` begins them outside melee and explicitly selects their preferred ranged strategy after target acquisition, which is useful for deterministic charge, receive-charge, skirmish and ranged-opening tests.

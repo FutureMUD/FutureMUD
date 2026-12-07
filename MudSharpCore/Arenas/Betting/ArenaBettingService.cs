@@ -1,4 +1,5 @@
 ﻿#nullable enable
+using Microsoft.EntityFrameworkCore;
 using MudSharp.Arenas;
 using MudSharp.Database;
 using MudSharp.Economy.Currency;
@@ -110,6 +111,9 @@ public class ArenaBettingService : IArenaBettingService
         }
 
         using IDisposable? scope = BeginContext(out FuturemudDatabaseContext? context);
+        using var transaction = context.Database.IsRelational() && context.Database.CurrentTransaction is null
+            ? context.Database.BeginTransaction()
+            : null;
         DateTime now = DateTime.UtcNow;
         ArenaBet bet = new()
         {
@@ -151,9 +155,10 @@ public class ArenaBettingService : IArenaBettingService
         }
 
         context.ArenaBets.Add(bet);
-        context.SaveChanges();
-
         arenaEvent.Arena.Credit(stake, $"Arena bet stake for event #{arenaEvent.Id}");
+        SaveFundingBalances(context, arenaEvent.Arena);
+        context.SaveChanges();
+        transaction?.Commit();
         AutomaticCrimeExtensions.CheckPossibleCrime(_gameworld, actor, CrimeTypes.Gambling, null, null, crimeContext);
     }
 
@@ -175,34 +180,7 @@ public class ArenaBettingService : IArenaBettingService
             throw new InvalidOperationException("Bets cannot be cancelled once the fight is live.");
         }
 
-        using IDisposable? scope = BeginContext(out FuturemudDatabaseContext? context);
-        var actorIdentityId = CharacterInstanceIdentityComparer.IdentityId(actor);
-        ArenaBet? bet = context.ArenaBets.FirstOrDefault(x => x.ArenaEventId == arenaEvent.Id && x.CharacterId == actorIdentityId && !x.IsCancelled);
-        if (bet is null)
-        {
-            return;
-        }
-
-        bet.IsCancelled = true;
-        bet.CancelledAt = DateTime.UtcNow;
-
-        if (arenaEvent.EventType.BettingModel == BettingModel.PariMutuel)
-        {
-            ArenaBetPool? pool = context.ArenaBetPools.FirstOrDefault(x => x.ArenaEventId == arenaEvent.Id && x.SideIndex == bet.SideIndex);
-            pool?.TotalStake = Math.Max(0.0m, pool.TotalStake - bet.Stake);
-        }
-
-        context.SaveChanges();
-        arenaEvent.Arena.Debit(bet.Stake, $"Arena bet refund for event #{arenaEvent.Id}");
-        if (!_paymentService.TryDisburse(actor, arenaEvent, bet.Stake))
-        {
-            RecordOutstandingPayout(context, arenaEvent, bet.CharacterId, bet.Stake);
-            string owedText = arenaEvent.Arena.Currency.Describe(bet.Stake, CurrencyDescriptionPatternType.ShortDecimal)
-                                     .ColourValue();
-            actor.OutputHandler.Send(
-                $"The arena owes you {owedText} from your cancelled wager. A payout has been recorded for later collection."
-                    .Colour(Telnet.Yellow));
-        }
+        RefundBets(arenaEvent, "withdrawn by bettor", actor);
     }
 
     /// <inheritdoc />
@@ -217,6 +195,41 @@ public class ArenaBettingService : IArenaBettingService
         arenaEvent.RecordOutcome(outcome, winningList);
 
         using IDisposable? scope = BeginContext(out FuturemudDatabaseContext? context);
+        // Persist the settlement boundary with its payouts. The queued event save can lag a reboot.
+        var storedEvent = context.ArenaEvents.Find(arenaEvent.Id);
+        if (storedEvent?.ResolvedAt is not null)
+        {
+            return;
+        }
+
+        if (outcome == ArenaOutcome.Aborted)
+        {
+            RefundAll(arenaEvent, "Event ended without a result.");
+        }
+
+        using var transaction = context.Database.IsRelational() && context.Database.CurrentTransaction is null
+            ? context.Database.BeginTransaction()
+            : null;
+        if (outcome != ArenaOutcome.Aborted)
+        {
+            SettleWagers(context, arenaEvent, outcome, winningList);
+        }
+
+        _financeService.AccrueAppearancePayouts(arenaEvent);
+        SaveFundingBalances(context, arenaEvent.Arena);
+        if (storedEvent is not null)
+        {
+            storedEvent.State = (int)ArenaEventState.Resolving;
+            storedEvent.ResolvedAt = DateTime.UtcNow;
+        }
+
+        context.SaveChanges();
+        transaction?.Commit();
+    }
+
+    private void SettleWagers(FuturemudDatabaseContext context, IArenaEvent arenaEvent, ArenaOutcome outcome,
+        List<int>? winningList)
+    {
         List<ArenaBet> activeBets = context.ArenaBets.Where(x => x.ArenaEventId == arenaEvent.Id && !x.IsCancelled).ToList();
         if (!activeBets.Any())
         {
@@ -324,48 +337,106 @@ public class ArenaBettingService : IArenaBettingService
             throw new ArgumentNullException(nameof(arenaEvent));
         }
 
+        RefundBets(arenaEvent, reason, null);
+    }
+
+    private void RefundBets(IArenaEvent arenaEvent, string reason, ICharacter? cancellingBettor)
+    {
         using IDisposable? scope = BeginContext(out FuturemudDatabaseContext? context);
-        List<ArenaBet> bets = context.ArenaBets.Where(x => x.ArenaEventId == arenaEvent.Id && !x.IsCancelled).ToList();
-        if (!bets.Any())
+        using var transaction = context.Database.IsRelational() && context.Database.CurrentTransaction is null
+            ? context.Database.BeginTransaction()
+            : null;
+        var storedEvent = context.ArenaEvents.Find(arenaEvent.Id);
+        if (storedEvent?.ResolvedAt is not null)
         {
             return;
         }
 
-        foreach (ArenaBet? bet in bets)
+        var activeBets = context.ArenaBets.Where(x => x.ArenaEventId == arenaEvent.Id && !x.IsCancelled);
+        if (cancellingBettor is not null)
+        {
+            var characterId = CharacterInstanceIdentityComparer.IdentityId(cancellingBettor);
+            activeBets = activeBets.Where(x => x.CharacterId == characterId);
+        }
+
+        var bets = activeBets.ToList();
+        if (bets.Count == 0)
+        {
+            return;
+        }
+
+        // Keep each cancellation and its funded claim together before attempting coin delivery.
+        var refunds = new List<ArenaBetPayout>(bets.Count);
+        var now = DateTime.UtcNow;
+        if (cancellingBettor is null && storedEvent is not null && arenaEvent.State <= ArenaEventState.RegistrationOpen)
+        {
+            // Normally an open event survives reboot. Finish its abort if the server stops after funding refunds.
+            storedEvent.CompletedAt = now;
+        }
+
+        foreach (var bet in bets)
         {
             bet.IsCancelled = true;
-            bet.CancelledAt = DateTime.UtcNow;
-            arenaEvent.Arena.Debit(bet.Stake, $"Arena bet refund ({reason}) for event #{arenaEvent.Id}");
-            ICharacter? bettor = _gameworld.Characters.Get(bet.CharacterId);
-            if (bettor is not null && _paymentService.TryDisburse(bettor, arenaEvent, bet.Stake))
+            bet.CancelledAt = now;
+            var refund = new ArenaBetPayout
             {
-                string refundText = arenaEvent.Arena.Currency
-                                           .Describe(bet.Stake, CurrencyDescriptionPatternType.ShortDecimal)
-                                           .ColourValue();
-                bettor.OutputHandler.Send(
-                    $"Your stake of {refundText} has been refunded because {reason.Colour(Telnet.Yellow)} for {arenaEvent.Name.ColourName()}.");
+                ArenaEventId = arenaEvent.Id,
+                CharacterId = bet.CharacterId,
+                PayoutType = (int)ArenaPayoutType.Bet,
+                Amount = bet.Stake,
+                CreatedAt = now
+            };
+            context.ArenaBetPayouts.Add(refund);
+            refunds.Add(refund);
+        }
+
+        foreach (var pool in context.ArenaBetPools.Where(x => x.ArenaEventId == arenaEvent.Id))
+        {
+            pool.TotalStake = cancellingBettor is null
+                ? 0m
+                : Math.Max(0m, pool.TotalStake - bets.Where(x => x.SideIndex == pool.SideIndex).Sum(x => x.Stake));
+        }
+
+        arenaEvent.Arena.Debit(refunds.Sum(x => x.Amount), $"Arena bet refund ({reason}) for event #{arenaEvent.Id}");
+        SaveFundingBalances(context, arenaEvent.Arena);
+        context.SaveChanges();
+        transaction?.Commit();
+
+        foreach (var refund in refunds)
+        {
+            var bettor = cancellingBettor ?? _gameworld.Characters.Get(refund.CharacterId);
+            if (bettor is null)
+            {
                 continue;
             }
 
-            RecordOutstandingPayout(context, arenaEvent, bet.CharacterId, bet.Stake);
-            if (bettor is not null)
+            var amount = arenaEvent.Arena.Currency.Describe(refund.Amount, CurrencyDescriptionPatternType.ShortDecimal);
+            if (_paymentService.TryDisburse(bettor, arenaEvent, refund.Amount))
             {
-                string owedText = arenaEvent.Arena.Currency
-                                         .Describe(bet.Stake, CurrencyDescriptionPatternType.ShortDecimal)
-                                         .ColourValue();
-                bettor.OutputHandler.Send(
-                    $"The arena owes you {owedText} from {arenaEvent.Name.ColourName()} due to {reason.Colour(Telnet.Yellow)}. You can collect it later."
-                        .Colour(Telnet.Yellow));
+                refund.CollectedAt = DateTime.UtcNow;
+                context.SaveChanges();
+                bettor.OutputHandler.Send($"Your stake of {amount.ColourValue()} on {arenaEvent.Name.ColourName()} has been refunded.");
+            }
+            else
+            {
+                bettor.OutputHandler.Send($"Your refund of {amount.ColourValue()} on {arenaEvent.Name.ColourName()} is available to collect.");
             }
         }
+    }
 
-        List<ArenaBetPool> pools = context.ArenaBetPools.Where(x => x.ArenaEventId == arenaEvent.Id).ToList();
-        foreach (ArenaBetPool? pool in pools)
+    private static void SaveFundingBalances(FuturemudDatabaseContext context, ICombatArena arena)
+    {
+        // Arena cash movements normally queue balances for the world save loop. Include them in this financial commit.
+        var storedArena = context.Arenas.Find(arena.Id);
+        if (storedArena is not null)
         {
-            pool.TotalStake = 0.0m;
+            storedArena.VirtualBalance = arena.CashBalance;
         }
 
-        context.SaveChanges();
+        if (arena.BankAccount?.Changed == true)
+        {
+            arena.BankAccount.Save();
+        }
     }
 
     /// <inheritdoc />

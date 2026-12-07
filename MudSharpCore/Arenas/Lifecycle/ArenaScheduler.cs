@@ -167,6 +167,12 @@ public class ArenaScheduler : IArenaScheduler
     /// <inheritdoc />
     public void RecoverAfterReboot()
     {
+        // An overdue timer may advance synchronously. Only schedule survivors of reboot cleanup.
+        foreach (var arenaEvent in _gameworld.CombatArenas.SelectMany(arena => arena.ActiveEvents).ToList())
+        {
+            Schedule(arenaEvent);
+        }
+
         foreach (IArenaEventType? eventType in _gameworld.CombatArenas.SelectMany(x => x.EventTypes))
         {
             SyncRecurringSchedule(eventType);

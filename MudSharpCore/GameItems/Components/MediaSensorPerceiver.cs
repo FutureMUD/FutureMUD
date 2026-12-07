@@ -2,8 +2,10 @@
 
 using MudSharp.Construction;
 using MudSharp.Effects;
+using MudSharp.Form.Audio;
 using MudSharp.GameItems;
 using MudSharp.Planes;
+using MudSharp.RPG.Checks;
 
 namespace MudSharp.GameItems.Components;
 
@@ -16,18 +18,27 @@ internal sealed class MediaSensorPerceiver : DummyPerceiver
 {
 	private readonly IPerceivable _owner;
 	private readonly double _minimumIllumination;
+	private readonly bool _recordInlineSpeech;
 
-	public MediaSensorPerceiver(IPerceivable owner, IRoom location, double minimumIllumination)
+	public MediaSensorPerceiver(IPerceivable owner, IRoom location, double minimumIllumination,
+		bool recordInlineSpeech = false)
 		: base("a media sensor", "it is a media sensor", location)
 	{
 		_owner = owner;
 		_minimumIllumination = Math.Max(0.0, minimumIllumination);
+		_recordInlineSpeech = recordInlineSpeech;
 		RoomLayer = owner.RoomLayer;
 	}
 
 	public override bool CanHear(IPerceivable thing)
 	{
 		return InSameObservableLocation(thing) && _owner.SharesPlaneWith(thing);
+	}
+
+	internal bool CanRecordInlineSpeech(IPerceivable speaker, AudioVolume volume)
+	{
+		return _recordInlineSpeech && CanHear(speaker) &&
+		       Location.LocalAudioDifficulty(this, volume, _owner.GetProximity(speaker)) != Difficulty.Impossible;
 	}
 
 	public override bool CanSee(IPerceivable thing, PerceiveIgnoreFlags flags = PerceiveIgnoreFlags.None)

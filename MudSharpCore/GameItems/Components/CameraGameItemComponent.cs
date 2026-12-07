@@ -114,7 +114,8 @@ public class CameraGameItemComponent : MediaEndpointPoweredComponentBase, IMedia
 			return false;
 		}
 
-		var sensor = new MediaSensorPerceiver(Parent, room, _prototype.SensorSensitivity);
+		var sensor = new MediaSensorPerceiver(Parent, room, _prototype.SensorSensitivity,
+			recordInlineSpeech: MediaCapabilities.HasFlag(MediaCapabilities.Audio));
 		if (!output.ShouldSee(sensor))
 		{
 			return false;

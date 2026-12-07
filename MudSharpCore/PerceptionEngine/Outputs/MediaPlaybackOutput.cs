@@ -67,7 +67,6 @@ public sealed class MediaPlaybackOutput : Output, IMediaPacketOutput
 		var origin = payload.SpeakerCharacterId is { } characterId
 			? _gameworld.Characters.Get(characterId) as IPerceivable ?? _presentationSource
 			: _presentationSource;
-		var preamble = new Emote("@ play|plays back a recorded voice", _presentationSource, _presentationSource);
 		if (payload.IsSigned)
 		{
 			var language = _gameworld.SignedLanguages.Get(payload.LanguageId);
@@ -79,12 +78,13 @@ public sealed class MediaPlaybackOutput : Output, IMediaPacketOutput
 			var variety = language.Varieties.FirstOrDefault(x => x.Id == payload.AccentOrVarietyId);
 			var info = new SignedLanguageInfo(language, variety, payload.RawText, (Outcome)payload.Outcome, origin,
 				null, _presentationSource);
-			return new LanguageOutput(preamble, info, null, flags: OutputFlags.PurelyVisual);
+			var signedPreamble = new Emote("@ play|plays back recorded signing", _presentationSource, _presentationSource);
+			return new LanguageOutput(signedPreamble, info, null, flags: OutputFlags.PurelyVisual);
 		}
 
 		var spokenLanguage = _gameworld.Languages.Get(payload.LanguageId);
-		var accent = _gameworld.Accents.Get(payload.AccentOrVarietyId);
-		if (spokenLanguage is null || accent is null)
+		var accent = payload.AccentOrVarietyId == 0L ? null : _gameworld.Accents.Get(payload.AccentOrVarietyId);
+		if (spokenLanguage is null || (payload.AccentOrVarietyId != 0L && accent is null))
 		{
 			return null;
 		}
@@ -94,6 +94,7 @@ public sealed class MediaPlaybackOutput : Output, IMediaPacketOutput
 			: AudioVolume.Decent;
 		var spoken = new SpokenLanguageInfo(spokenLanguage, accent, volume, payload.RawText,
 			(Outcome)payload.Outcome, origin, null, _presentationSource);
+		var preamble = new Emote("@ play|plays back a recorded voice", _presentationSource, _presentationSource);
 		return new LanguageOutput(preamble, spoken, null, flags: OutputFlags.PurelyAudible);
 	}
 }

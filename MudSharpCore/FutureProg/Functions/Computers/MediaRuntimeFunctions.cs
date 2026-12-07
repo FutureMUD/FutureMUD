@@ -358,6 +358,54 @@ internal sealed class WaitMediaEventFunction : ComputerMediaBuiltInFunction
 	}
 }
 
+internal sealed class WriteMediaFrameFunction : ComputerMediaBuiltInFunction
+{
+	public static void RegisterFunctionCompiler()
+	{
+		FutureProg.RegisterBuiltInFunctionCompiler(new FunctionCompilerInformation(
+			"writemediaframe",
+			[ProgVariableTypes.Text, ProgVariableTypes.Text],
+			(pars, _) => new WriteMediaFrameFunction(pars),
+			["output", "text"],
+			["The local video output name", "Plain display text, up to 4096 characters"],
+			"Writes one screen frame to a local video output. Returns true when emitted, even if there are no viewers.",
+			"Computers", ProgVariableTypes.Boolean, allowedContexts: ComputerRuntimeFunctionContexts.ProgramOnly));
+	}
+
+	private WriteMediaFrameFunction(IList<IFunction> parameterFunctions) : base(parameterFunctions)
+	{
+	}
+
+	public override ProgVariableTypes ReturnType
+	{
+		get => ProgVariableTypes.Boolean;
+		protected set { }
+	}
+
+	public override StatementResult Execute(IVariableSpace variables)
+	{
+		if (base.Execute(variables) == StatementResult.Error || !TryGetMediaContext(out var context))
+		{
+			return StatementResult.Error;
+		}
+
+		var text = TextArgument(ParameterFunctions[1]);
+		if (text.Length > 4096 || string.IsNullOrWhiteSpace(text) ||
+		    text.Any(c => char.IsControl(c) && c is not ('\r' or '\n' or '\t')))
+		{
+			Result = new BooleanVariable(false);
+			return StatementResult.Normal;
+		}
+
+		// The physical output stamps its endpoint, timestamp and sequence when it emits the frame.
+		var packet = new MediaPacket(Guid.NewGuid(), 0L, System.DateTime.UtcNow, MediaCapabilities.Video,
+			MediaEventKind.SceneSnapshot, MediaEndpointAddress.Empty, [], new MediaScenePayload(text, string.Empty));
+		Result = new BooleanVariable(context.Gameworld.ComputerMediaService.PublishToOutput(context.Host,
+			TextArgument(ParameterFunctions[0]), packet, out _));
+		return StatementResult.Normal;
+	}
+}
+
 internal sealed class PublishMediaFeedFunction : ComputerMediaBuiltInFunction
 {
 	public static void RegisterFunctionCompiler()

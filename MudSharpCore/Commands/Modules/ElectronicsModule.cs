@@ -85,6 +85,7 @@ You can use the following syntax:
 	#3programming network account enable|disable <user@domain>#0 - enables or disables a shared network account (administrators only)
 	#3programming network account password <user@domain> <password>#0 - changes a shared network account password (administrators only)
 	#3programming network vpn add|remove <network>#0 - changes which VPN networks this host exposes for authenticated tunnels (administrators only)
+	#3programming media [service on|off]#0 - shows or changes Media feed service availability on your connected host
 	#3programming boards#0 - shows boards service status for the connected host (administrators only)
 	#3programming boards service on|off#0 - enables or disables the connected host's boards service advertisement (administrators only)
 	#3programming boards add|remove <board>#0 - changes which boards this host exposes to computer users (administrators only)
@@ -157,6 +158,7 @@ If more than one terminal could be used, specify one explicitly or connect first
 		"app",
 		"apps",
 		"network",
+		"media",
 		"boards",
 		"mail",
 		"ftp",
@@ -823,6 +825,9 @@ If more than one terminal could be used, specify one explicitly or connect first
 				return;
 			case "network":
 				ProgrammingNetwork(actor, ss);
+				return;
+			case "media":
+				ProgrammingMedia(actor, ss);
 				return;
 			case "boards":
 				ProgrammingBoards(actor, ss);
@@ -3076,6 +3081,35 @@ If more than one terminal could be used, specify one explicitly or connect first
 				actor.Send("You must specify add, remove, enable, disable or list.");
 				return;
 		}
+	}
+
+	private static void ProgrammingMedia(ICharacter actor, StringStack ss)
+	{
+		var host = GetCurrentProgrammingTerminalSession(actor)?.Host;
+		if (host is null)
+		{
+			actor.Send("Connect to a computer terminal to configure its host's Media service.");
+			return;
+		}
+
+		if (!ss.IsFinished)
+		{
+			var action = ss.PopForSwitch();
+			var setting = ss.PopForSwitch();
+			if (action != "service" || setting is not ("on" or "off") || !ss.IsFinished)
+			{
+				actor.Send($"Use {"programming media service on|off".ColourCommand()} to change Media service availability.");
+				return;
+			}
+
+			if (!host.SetNetworkServiceEnabled("media", setting == "on", out var error))
+			{
+				actor.Send(error);
+				return;
+			}
+		}
+
+		actor.Send($"Media service enabled on {host.Name.ColourName()}: {host.IsNetworkServiceEnabled("media").ToColouredString()}.");
 	}
 
 	private static void ProgrammingBoards(ICharacter actor, StringStack ss)

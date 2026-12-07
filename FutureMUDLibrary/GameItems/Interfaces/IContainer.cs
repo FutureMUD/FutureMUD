@@ -57,6 +57,8 @@ namespace MudSharp.GameItems.Interfaces
         IEnumerable<IGameItem> Contents { get; }
         string ContentsPreposition { get; }
         bool Transparent { get; }
+        /// <summary>Remaining mass capacity for an item already inside to gain weight. Slot-only containers have no mass limit.</summary>
+        double RemainingContentsWeight => double.PositiveInfinity;
         bool CanPut(IGameItem item);
         void Put(ICharacter? putter, IGameItem item, bool allowMerge = true);
         WhyCannotPutReason WhyCannotPut(IGameItem item);

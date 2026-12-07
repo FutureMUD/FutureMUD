@@ -224,6 +224,7 @@ public class OfferingReceiverGameItemComponent : GameItemComponent, IOfferingRec
 	public string ContentsPreposition => "on";
 	public bool Transparent => true;
 
+	public double RemainingContentsWeight => _prototype.MaximumContentsWeight - _contents.Sum(x => x.Weight);
 	public bool CanPut(IGameItem item)
 	{
 		return CanAcceptItem(null, item);

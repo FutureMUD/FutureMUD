@@ -21,6 +21,7 @@ Staff can run `economy issuance` to see issued, retired and net amounts for each
 
 | Operation | Amount and attribution |
 | --- | --- |
+| Starting role allowance | Face value actually delivered from the approved entitlement, attributed to its recipient character. Pending amounts are outside the money supply. |
 | Staff `loadcurrency` | Face value of the coins created, attributed to the staff account. |
 | Prog `loadcurrency`, `loadcoins`, `givecurrency` | Face value created, attributed to the executing FutureProg. A numeric reward in `givecurrency`, including a literal, is expressed in base currency units. A pile created without a destination may have no economic zone. |
 | Prog `takecurrency` or `deleteitem` | Value taken less change actually returned, or value of currency destroyed with the item. |

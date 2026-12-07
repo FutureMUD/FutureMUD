@@ -2,6 +2,8 @@
 
 ## Existing-world accounting coverage
 
+Starting role allowances use existing role currency definitions and saved character effects. They apply to new approvals. Existing characters receive no inferred balance. Worlds that used an outfitting prog for the same allowance should remove the duplicate payment for future entrants.
+
 The EconomicSettlementRecords migration adds the settlement index and the payroll and hotel accounting fields. Existing worlds can enable either tax policy after upgrade without replaying a seeder. New snapshots distinguish native-currency trends from legacy all-currency totals. Historical captures, bank fees and shop receipts retain their recorded values. An old aggregate gives no reliable split by currency, and gaps in past movement events cannot be filled from a current balance. Operators can take a new baseline after upgrade. [Money flows and settlement records](Economy_System_Workflows_and_Integration.md#money-flows-and-settlement-records)
 
 The retention migration creates empty summary tables and five maintenance queue records. A world uses the default horizons on its first run. Existing journal history is compacted incrementally, with the same rules as later activity. Builders may change the horizons through `economy config retention`. [Automated retention](Economy_System_Workflows_and_Integration.md#automated-retention)

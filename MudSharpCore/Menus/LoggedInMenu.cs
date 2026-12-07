@@ -2,7 +2,6 @@ using Dapper;
 using MudSharp.Accounts;
 using MudSharp.Character;
 using MudSharp.CharacterCreation;
-using MudSharp.CharacterCreation.Screens;
 using MudSharp.Commands;
 using MudSharp.Construction;
 using MudSharp.Database;
@@ -623,7 +622,7 @@ internal class LoggedInMenu : Menu
                 character = FMDB.Context.Characters.Find(character.Id);
                 loginCharacter = Gameworld.TryGetCharacter(character.Id, true);
 
-                if (ShowCharacterIntroMenu.IsRequired(character, loginCharacter, Gameworld))
+                if (!character.ShownIntroductionMessage)
                 {
                     ICharacterIntroTemplate template = Gameworld.CharacterIntroTemplates.OrderByDescending(x => x.ResolutionPriority)
                                             .FirstOrDefault(x => x.AppliesToCharacter(loginCharacter));
@@ -633,22 +632,10 @@ internal class LoggedInMenu : Menu
                             loginCharacter, template.GetCharacterIntro());
                         return;
                     }
-
                     Gameworld.Add(loginCharacter, false);
-                    loginCharacter.Register(OutputHandler);
-                    StartingLocation startingLocation =
-                        (Gameworld.ChargenStoryboard.StageScreenMap[ChargenStage.SelectStartingLocation] as
-                            StartingLocationPickerScreenStoryboard)?.Locations.FirstOrDefault(
-                            x => loginCharacter.Roles.Contains(x.Role));
-                    startingLocation?.OnCommenceProg?.Execute(loginCharacter);
                 }
-                else
-                {
-                    loginCharacter.Register(OutputHandler);
-                }
-
-                character.ShownIntroductionMessage = true;
-                FMDB.Context.SaveChanges();
+                loginCharacter.Register(OutputHandler);
+                CharacterLoginMenu.CompleteFirstEntry(loginCharacter);
             }
 
             if (InvalidCharacteristicsMenu.IsRequired(loginCharacter))

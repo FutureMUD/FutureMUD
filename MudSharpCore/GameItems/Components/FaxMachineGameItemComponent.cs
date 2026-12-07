@@ -397,6 +397,7 @@ public class FaxMachineGameItemComponent : TelephoneGameItemComponent, IFaxMachi
     public string ContentsPreposition => "in";
     public bool Transparent => false;
 
+    public double RemainingContentsWeight => _prototype.PaperWeightCapacity - _contents.Sum(x => x.Weight);
     public bool CanPut(IGameItem item)
     {
         return IsOpen &&

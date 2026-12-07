@@ -851,6 +851,7 @@ public class WashingMachineGameItemComponent : GameItemComponent, ILiquidContain
 
     public bool Transparent => _prototype.Transparent;
 
+    public double RemainingContentsWeight => _prototype.WeightCapacity - _laundryContents.Sum(x => x.Weight);
     public bool CanPut(IGameItem item)
     {
         return

@@ -190,7 +190,8 @@ Use `role list Profession`, `role show <role>`, `role new <type> <name>`, `role 
 | `view <level>`, `permission <level>`, `approvers <account> ...`, `approvers clear` | The first controls builder visibility. The second sets minimum review authority. A list of named accounts allows **one of them** to review that role. A reviewer below High Admin must satisfy the list for each selected role that has one. Set the authority above automatic approval if the named review matters. |
 | `clan <clan> rank <rank>`, `paygrade <paygrade>`, `appointment <appointment>`, `remove` | Each subcommand follows `clan <clan>`. Set rank first to establish membership. Choose a paygrade available to the rank and toggle eligible appointments. Removing the membership here changes the role's future grant. [Clans and town government](Clan_Builder_Guide.md) |
 | `trait <trait name> <amount> [boost]`, `merit <merit>` | A positive trait adjustment can supply a missing skill at character creation. Append `boost` to modify it only for someone who already has it. An amount of zero removes the adjustment. The merit command toggles a merit or flaw. |
-| `alive <n>`, `total <n>`, `expired`, `cost <amount> <resource>`, `currency <currency> <amount>` | These controls have important limitations in the current engine. The picker checks availability without enforcing the stored population limits or expired flag. To withdraw a role, give it an always-false availability prog. The role cost editor takes amount first but edits a temporary cost collection, so a new price does not stick. The currency field saves, but character creation does not issue those coins. The ferry example uses an eligibility prog for the account threshold and an explicit first-login payment. |
+| `alive <n>`, `total <n>`, `expired`, `cost <amount> <resource>` | These controls have important limitations in the current engine. The picker checks availability without enforcing the stored population limits or expired flag. To withdraw a role, give it an always-false availability prog. The role cost editor takes amount first but edits a temporary cost collection, so a new price does not stick. |
+| `currency <currency> <amount>` | A positive currency amount grants spending money to newly approved characters. Grants across selected roles add by currency and are issued after the commencement prog. Set zero to remove a grant for future approvals. |
 
 The **RolePicker** storyboard controls the presentation of the categories. `chargen set Profession name <label>` changes the caption, `Profession blurb` edits its introduction and `Profession canskip` toggles whether an applicant may select none. `swap <type1> <type2>` changes their order within that screen. Categories with no eligible roles are skipped. This is separate from ordering the role screen among the other chargen stages.
 
@@ -205,6 +206,8 @@ Choose how training reaches play:
 A **starting place** joins three records: a StartingLocation role with a chargen eligibility prog, a room, and an entry on `StartingLocationPicker`. Create a distinct role per entry so first login can identify the correct commencement prog. The entry's optional prog takes the **live character** and returns void. Edit the storyboard and use `location add <name> <starting-role> <room> [commencement-prog]`, then enter the location blurb. Use `location rename`, `role`, `room`, `blurb`, `commence` or `remove` after `location` to maintain it. `skipone` controls automatic selection when exactly one place is available. Leave ordinary applicants at least one usable starting place.
 
 ## Build the application journey
+
+For the player's first session, including private intro templates, a pre-game outfitting shop, role-based departure, hints and helpfiles, see [New player onboarding](New_Player_Onboarding_Builder_Guide.md).
 
 A **stage** is a decision such as choosing characteristics. Its **storyboard** is the installed screen implementation and its settings. An **application** holds one applicant's answers. A FutureProg that runs on an application can read answers already given. At this point there is no live character to dress or move.
 
@@ -520,7 +523,7 @@ outfittemplate show FerryWorkKit
 register character FerryIssue number
 ```
 
-Compile **IssueFerryKit(ch character) → void**. Run it on first login at the guild landing. The register records an issue begun before creating anything, so a partial issue stays visible to staff and a repeated call cannot pay twice.
+Compile **IssueFerryKit(ch character) → void**. Run it on first login at the guild landing. The register records an issue begun before creating anything, so a partial issue stays visible to staff and a repeated call cannot issue a second coat.
 
 ```futureprog
 if (isnull(@ch.location) or getregister(@ch, "FerryIssue") != 0)
@@ -530,8 +533,7 @@ if (not(@ch.roles.any(r, @r.name == "Ferry Pilot" or @r.name == "Senior Ferry Pi
   return
 end if
 var kit = tooutfittemplate("FerryWorkKit")
-var coin = tocurrency("Harbour Coin")
-if (isnull(@kit) or isnull(@coin))
+if (isnull(@kit))
   send(@ch, "The clerk cannot complete your issue. Please ask staff at the landing.")
   return
 end if
@@ -541,19 +543,18 @@ if (isnull(@issued))
   send(@ch, "The clerk has held your issue for staff to inspect.")
   return
 end if
-if (givecurrency(@coin, 10, @ch, true))
-  setregister @ch "FerryIssue" 2
-  send(@ch, "The clerk enters your coat and first allowance in the guild book.")
-end if
+setregister @ch "FerryIssue" 2
+send(@ch, "The clerk enters your coat in the guild book.")
 ```
 
-The outfit loader assigns ownership and attempts the requested placement. A coat that cannot be worn can land in the room. The currency function can likewise place a new pile at the character's feet if they cannot take it. If the register stays at 1, inspect the character and the landing, supply only what is missing, then mark the issue complete. Keep the role's currency field empty when using this stipend. [Starting outfits, ownership and partial issues](FutureProg_Builder_Guide.md#issue-a-starting-outfit)
+The outfit loader assigns ownership and attempts the requested placement. A coat that cannot be worn can land in the room. If the register stays at 1, inspect the character and the landing, supply only what is missing, then mark the issue complete. The role pays the ten-unit allowance separately. The engine tries a matching pile, a suitable accessible container and then a hand. A player who cannot carry the coins can make room and use `claimallowance` later. [Starting outfits, ownership and partial issues](FutureProg_Builder_Guide.md#issue-a-starting-outfit)
 
 Create the location role and its entry. Use the landing room's real ID or unique name. The last argument of `location add` is the commencement prog, and the room argument is required. The location role's Boolean prog determines who sees the landing.
 
 ```text
 role new StartingLocation Guild Landing Start
 role set prog IsFerryPilot
+role set currency "Harbour Coin" 10 pennies
 role close
 chargen edit StartingLocationPicker
 chargen set location add "Ferry Landing" "Guild Landing Start" <landing-room-id> IssueFerryKit
@@ -561,7 +562,7 @@ chargen show
 chargen close
 ```
 
-Enter a blurb describing the gangway, the clerk and the first shift. For an existing landing use `chargen set location commence "Ferry Landing" IssueFerryKit` while editing the picker. If a commencement prog already welcomes entrants, call the issue prog from it to retain both actions. Keep a public starting place for non-pilots.
+Here a penny is the base unit of Harbour Coin. Substitute the notation accepted by your currency. Enter a blurb describing the gangway, the clerk and the first shift. For an existing landing use `chargen set location commence "Ferry Landing" IssueFerryKit` while editing the picker. If a commencement prog already welcomes entrants, call the issue prog from it to retain both actions. Keep a public starting place for non-pilots.
 
 **The applicant's journey.** Anja chooses Riverfolk, Reedbank ancestry, Estuary upbringing and Ferry Pilot. She keeps an eye-colour roll from her ancestry, enters **Anja Vale** under the port naming rules, and reckons her birthday by its calendar. Harbour Speech comes from the free-skills policy. She chooses Ropework and Navigation in River Trades and exchanges Weather Lore for an eligible ordinary skill. She selects the ferry landing. At submission she can review her name, description, choices and the account cost. If she goes back to change her upbringing, the dependent name, birthday and skills choices should reopen so the new upbringing can take effect.
 

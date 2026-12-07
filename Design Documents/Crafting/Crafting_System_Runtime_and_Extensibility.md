@@ -269,6 +269,8 @@ Current verified notes:
 - the quality formula receives the `outcome` variable, and craft checks may also consult the trait context
 - if `DisableCraftQualityCalculation` is set globally, item products skip applying the computed reference quality
 
+Some older craft clones stored the literal `ExpressionEngine.Expression` in place of their formula. Loading that value uses the established default, `5 + (outcome/3) + (variable/20)`, where `variable` is the crafter's value for the check trait. Loading leaves the stored revision alone. A normal save writes the effective formula, and a clone or new revision writes it to the new row. Authored formulas carry their original text, including trait bindings, through the same operations.
+
 ## Phase Semantics and Echo Tokens
 Phases are more than timed messages. The engine parses token references in phase echoes and fail echoes to determine when craft elements come into play.
 

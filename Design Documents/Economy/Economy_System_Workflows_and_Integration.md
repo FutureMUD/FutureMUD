@@ -42,6 +42,8 @@ The hotel rule applies from its saved effective date, initially the scheduled be
 
 ### Persistence, recovery and capacity
 
+To reconcile a shop across fiscal close, compare the shop's taxable transactions with its closed-period report. Use the transaction's stored UTC second at the cutoff. Compare remittances separately with the shop's outstanding tax and the zone's held revenue. Close carries the existing sales-tax liability forward and records the assessment in the report. If a close was interrupted, check the current period and the committed reports after restart. The open period can be closed normally once the database is available.
+
 The engine appends to `EconomicActivityRecords` using the established currency, zone, financial period, participant and reference fields. UTC and row ID give detail pages a stable order even when entries share a timestamp. Aggregation and filtering run in MySQL. The game resolves display names only on the page being shown. A saved deployment timestamp identifies the start of issuance coverage. Existing worlds retain their historical activity with its original classifications.
 
 The settlement joins an existing EF transaction when one is active. Rolling it back rolls back its journal entries. Ordinary item operations use the game's deferred save manager. The issuance report reads committed rows, so a recently loaded pile may take a save cycle to appear. An abrupt stop between item persistence and activity persistence can leave an unmatched item or entry. The engine cannot reconstruct that missing history from a balance snapshot. A repeat flush after a successful save does not duplicate rows.

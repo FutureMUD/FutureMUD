@@ -29,7 +29,7 @@ using Object = System.Object;
 
 namespace MudSharp.Economy;
 
-public class EconomicZone : SaveableItem, IEconomicZone
+public partial class EconomicZone : SaveableItem, IEconomicZone
 {
     private readonly All<FinancialPeriod> _financialPeriods = new();
     private DateListener _periodEndListener;
@@ -72,7 +72,7 @@ public class EconomicZone : SaveableItem, IEconomicZone
     // Pair adjacent retained periods to present both old and new reports under the trading dates.
     private IEnumerable<(IFinancialPeriod Closed, IFinancialPeriod Opened)> PeriodClosures()
     {
-        var periods = _financialPeriods.OrderBy(x => x.FinancialPeriodStart).ToList();
+        var periods = _financialPeriods.OrderBy(x => x.FinancialPeriodStart).ThenBy(x => x.Id).ToList();
         for (var i = 1; i < periods.Count; i++)
         {
             yield return (periods[i - 1], periods[i]);
@@ -532,33 +532,6 @@ public class EconomicZone : SaveableItem, IEconomicZone
         Changed = false;
     }
 
-    public void SaveFinancialPeriodResults()
-    {
-        using (new FMDB())
-        {
-            Models.EconomicZone dbitem = FMDB.Context.EconomicZones.Find(Id);
-            FMDB.Context.ShopFinancialPeriodResults.RemoveRange(dbitem.ShopFinancialPeriodResults);
-            foreach ((long key, List<FinancialPeriodResult> results) in _shopsPreviousFinancialPeriodResults)
-            {
-                foreach (FinancialPeriodResult result in results)
-                {
-                    dbitem.ShopFinancialPeriodResults.Add(new ShopFinancialPeriodResult
-                    {
-                        EconomicZoneId = Id,
-                        ShopId = key,
-                        FinancialPeriodId = result.Period.Id,
-                        GrossRevenue = result.GrossRevenue,
-                        NetRevenue = result.NetRevenue,
-                        SalesTax = result.SalesTax,
-                        ProfitsTax = result.ProfitsTax
-                    });
-                }
-            }
-
-            FMDB.Context.SaveChanges();
-        }
-    }
-
     public override string FrameworkItemType => "EconomicZone";
 
     public ProgVariableTypes Type => ProgVariableTypes.EconomicZone;
@@ -661,126 +634,19 @@ public class EconomicZone : SaveableItem, IEconomicZone
         join result in _shopsPreviousFinancialPeriodResults[shop.Id] on closure.Opened equals result.Period
         select new FinancialPeriodResult(closure.Closed, result.GrossRevenue, result.NetRevenue, result.SalesTax, result.ProfitsTax);
 
-    public void CloseCurrentFinancialPeriod()
-    {
-        IFinancialPeriod oldPeriod = CurrentFinancialPeriod;
-        DateTime oldPeriodRealStart = oldPeriod.FinancialPeriodStart;
-        DateTime oldPeriodRealEnd = DateTime.UtcNow;
-        oldPeriod.FinancialPeriodEnd = oldPeriodRealEnd;
-        oldPeriod.Changed = true;
-        var mudNow = FinancialPeriodReferenceCalendar.CurrentDateTime.GetByTimeZone(FinancialPeriodTimezone);
-        if (mudNow < oldPeriod.FinancialPeriodEndMUD)
-        {
-            oldPeriod.FinancialPeriodEndMUD = mudNow;
-        }
-        MudDateTime oldPeriodMudEnd = oldPeriod.FinancialPeriodEndMUD;
-
-        var recurrenceAnchor = FinancialPeriodInterval.Type is IntervalType.Hourly or IntervalType.Minutely
-            ? oldPeriodMudEnd
-            : new MudDateTime(oldPeriodMudEnd.GetByTimeZone(FinancialPeriodTimezone).Date,
-                FinancialPeriodReferenceTime, FinancialPeriodTimezone);
-        var nextMudEnd = FinancialPeriodInterval.GetNextDateTime(recurrenceAnchor);
-        DateTime newRealEnd = FinancialPeriodInterval.GetNextDateTime(oldPeriodRealEnd);
-
-        FinancialPeriod newPeriod = new(this, oldPeriodRealEnd, newRealEnd, oldPeriodMudEnd, nextMudEnd);
-        _financialPeriods.Add(newPeriod);
-        CurrentFinancialPeriod = newPeriod;
-
-        decimal totalPeriodTax = 0.0M;
-        var lendingProfit = Lending.LoanService.ShopProfit(this, oldPeriodRealStart, oldPeriodRealEnd, PermitTaxableLosses);
-        foreach (IShop shop in Gameworld.Shops.Where(x => x.EconomicZone == this))
-        {
-            var transactions = shop.TransactionRecords.Where(x => oldPeriod.InPeriod(x.RealDateTime));
-            (decimal salesTax, decimal grossRevenue, decimal netRevenue) = transactions.Sum3(x => x.Tax,
-                x => x.TransactionType == ShopTransactionType.Sale ? x.PretaxValue : 0.0M, x => x.NetValue);
-            netRevenue += lendingProfit.GetValueOrDefault(shop.Id);
-            totalPeriodTax += salesTax;
-            // Checkout already posted the sales tax to the shop's outstanding balance.
-            decimal profitTax = 0.0M;
-            foreach (IProfitTax tax in ProfitTaxes)
-            {
-                if (!tax.Applies(shop, grossRevenue, netRevenue))
-                {
-                    continue;
-                }
-
-                decimal value = tax.TaxValue(shop, grossRevenue, netRevenue);
-                if (value < 0)
-                {
-                    if (PermitTaxableLosses)
-                    {
-                        totalPeriodTax += value;
-                        _shopsTaxesInCredit[shop.Id] += -1 * value;
-                    }
-
-                    continue;
-                }
-
-                profitTax += value;
-            }
-
-            _shopsOutstandingProfitTaxes[shop.Id] += profitTax;
-            totalPeriodTax += profitTax;
-            if (_shopsTaxesInCredit[shop.Id] > 0.0M)
-            {
-                if (_shopsTaxesInCredit[shop.Id] <= _shopsOutstandingProfitTaxes[shop.Id])
-                {
-                    _shopsOutstandingProfitTaxes[shop.Id] -= _shopsTaxesInCredit[shop.Id];
-                    _shopsTaxesInCredit[shop.Id] = 0.0M;
-                }
-                else
-                {
-                    _shopsTaxesInCredit[shop.Id] -= _shopsOutstandingProfitTaxes[shop.Id];
-                    _shopsOutstandingProfitTaxes[shop.Id] = 0.0M;
-                }
-            }
-
-            _shopsPreviousFinancialPeriodResults.Add(shop.Id,
-                new FinancialPeriodResult(newPeriod, grossRevenue, netRevenue, salesTax, profitTax));
-        }
-
-		if (_hotelProfitTaxes.Any(x => x.AppliesInPeriod(oldPeriod)))
-		{
-			var hotels = Gameworld.Properties.Where(x => x.EconomicZone == this &&
-				(x.IsApprovedHotel || x.UnassessedHotelRoomRevenue > 0.0M)).ToList();
-			var expenses = VirtualCashLedger.HotelOperatingExpenses(hotels.Select(x => x.Id).ToArray(), Currency.Id, oldPeriodRealStart, oldPeriodRealEnd);
-			foreach (var property in hotels)
-			{
-				property.AccrueHotelRoomRevenue(oldPeriod.FinancialPeriodEndMUD);
-				var eligibleExpenses = expenses.GetValueOrDefault(property.Id);
-				totalPeriodTax += property.AssessHotelProfit(oldPeriod.Id, eligibleExpenses);
-			}
-		}
-
-        // Withheld taxes have already entered held revenue. Add them to the period assessment once.
-        totalPeriodTax += VirtualCashLedger.SalaryWithheld(this, oldPeriodRealStart, oldPeriodRealEnd);
-        _historicalRevenues.Add((newPeriod, totalPeriodTax + Lending.LoanService.BankTaxWithheld(this, oldPeriodRealStart, oldPeriodRealEnd)));
-		Gameworld.EconomyAnalytics?.NotifyFinancialPeriodClosed(Id, oldPeriod.Id);
-
-        int closedPeriodsToRemove = _financialPeriods.Count - 1 - PreviousFinancialPeriodsToKeep;
-        if (closedPeriodsToRemove > 0)
-        {
-            List<FinancialPeriod> periodsToRemove = _financialPeriods.OrderBy(x => x.FinancialPeriodStart).Take(closedPeriodsToRemove).ToList();
-            foreach (FinancialPeriod period in periodsToRemove)
-            {
-                period.Delete();
-                _financialPeriods.Remove(period);
-                _historicalRevenues.RemoveAll(x => x.Period == period);
-                _shopsPreviousFinancialPeriodResults.RemoveAll(x => x.Period == period);
-            }
-        }
-
-        Changed = true;
-        SaveFinancialPeriodResults();
-        ScheduleFinancialPeriodClose();
-    }
-
     private void ScheduleFinancialPeriodClose()
     {
         _periodEndListener?.CancelListener();
+        var period = CurrentFinancialPeriod;
         _periodEndListener = new DateListener(
-            CurrentFinancialPeriod.FinancialPeriodEndMUD, 0,
-            _ => CloseCurrentFinancialPeriod(), Array.Empty<object>(), $"Close Financial Period for EZ #{Id} {Name}");
+            period.FinancialPeriodEndMUD, 0,
+            _ =>
+            {
+                if (ReferenceEquals(CurrentFinancialPeriod, period))
+                {
+                    CloseCurrentFinancialPeriod();
+                }
+            }, Array.Empty<object>(), $"Close Financial Period for EZ #{Id} {Name}");
         Gameworld.Add(_periodEndListener);
     }
 

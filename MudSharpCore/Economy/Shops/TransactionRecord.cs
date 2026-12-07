@@ -58,7 +58,7 @@ public class TransactionRecord : LateInitialisingItem, ITransactionRecord
         Shop = shop;
         EconomicZone = shop.EconomicZone;
         MudDateTime = mudtime;
-        RealDateTime = DateTime.UtcNow;
+        RealDateTime = FinancialPeriod.StoredUtcSecond(DateTime.UtcNow);
         ThirdPartyId = thirdparty?.Id;
         PretaxValue = pretaxvalue;
         Tax = tax;

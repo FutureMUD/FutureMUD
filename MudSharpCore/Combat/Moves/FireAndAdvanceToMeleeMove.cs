@@ -1,207 +1,123 @@
-using MudSharp.Body.Position;
-using MudSharp.Construction.Boundary;
-using MudSharp.Movement;
+#nullable enable
+
+using MudSharp.Body;
+using MudSharp.NPC.AI;
 using MudSharp.RPG.Checks;
 
 namespace MudSharp.Combat.Moves;
 
-public class FireAndAdvanceToMeleeMove : CombatMoveBase
+public class FireAndAdvanceToMeleeMove : MeleeApproachMove
 {
-    public FireAndAdvanceToMeleeMove(ICharacter assailant, ICharacter target, IRangedWeapon weapon)
-    {
-        Assailant = assailant;
-        _characterTargets.Add(target);
-        Weapon = weapon;
-    }
+	private double? _movementCost;
+	private RangedWeaponAttackMove? _shot;
+	protected override bool IncludeCurrentCombatTarget => false;
 
-    private bool _calculatedStamina = false;
-    private double _staminaCost = 0.0;
+	public FireAndAdvanceToMeleeMove(ICharacter assailant, ICharacter target, IRangedWeapon weapon)
+	{
+		Assailant = assailant;
+		_characterTargets.Add(target);
+		Weapon = weapon;
+	}
 
-    public override double StaminaCost
-    {
-        get
-        {
-            if (!_calculatedStamina)
-            {
-                _staminaCost = MoveStaminaCost(Assailant);
-                _calculatedStamina = true;
-            }
+	public IRangedWeapon Weapon { get; }
+	internal IBody? MovementBody { get; private set; }
+	internal IBody? SkirmisherBody { get; private set; }
+	internal (ICombatMove Response, IBody Body, CombatMoveResult Result)? ShotDefence { get; private set; }
+	internal CombatMoveResult? ShotResult => _shot?.ApproachShotResult;
+	public override double StaminaCost => (_movementCost ??= MoveStaminaCost(Assailant)) + (_shot?.StaminaCost ?? 0.0);
+	public override double BaseDelay => 0.5;
+	public override string Description =>
+		$"Advancing to Melee and firing {Weapon.Parent.HowSeen(Assailant)} at {CharacterTargets.First().HowSeen(Assailant)}.";
 
-            return _staminaCost;
-        }
-    }
+	public static double BaseStaminaCost(IFuturemud gameworld) => gameworld.GetStaticDouble("FireAndAdvanceToMeleeStaminaCost");
 
-    public static double BaseStaminaCost(IFuturemud gameworld)
-    {
-        return gameworld.GetStaticDouble("FireAndAdvanceToMeleeStaminaCost");
-    }
+	public static double MoveStaminaCost(ICharacter assailant) =>
+		BaseStaminaCost(assailant.Gameworld) * CombatBase.GraceMoveStaminaMultiplier(assailant);
 
-    public static double MoveStaminaCost(ICharacter assailant)
-    {
-        return BaseStaminaCost(assailant.Gameworld) * CombatBase.GraceMoveStaminaMultiplier(assailant);
-    }
+	public override CombatMoveResult ResolveMove(ICombatMove defenderMove)
+	{
+		using var execution = CommandExecutionScope.EnterMove(this);
+		if (!TryBeginApproach(out var target)) return CombatMoveResult.Irrelevant;
+		if (defenderMove is not null &&
+		    (!ReferenceEquals(defenderMove.Assailant, target) || defenderMove is not (SkirmishResponseMove or HelplessDefenseMove)))
+		{
+			return RefuseApproach("You cannot find an opening to advance into melee.");
+		}
 
-    public IRangedWeapon Weapon { get; set; }
+		var movementBody = Assailant.Body;
+		var targetBody = target.Body;
+		var skirmish = defenderMove as SkirmishResponseMove;
+		var skirmishCost = skirmish?.StaminaCost ?? 0.0;
+		var skirmishUsed = skirmish is not null && target.CurrentSpeed is not null && target.CanSpendStamina(skirmishCost);
+		var pursuit = skirmishUsed ? ContestSkirmish(target) : (Caught: true, CanWithdraw: false);
+		if (pursuit is not { } movement || !ApproachIsCurrent(target))
+			return RefuseApproach("Your target is no longer available to approach.");
+		if (movement.Caught && !TryEnterMeleeRange(target))
+			return RefuseApproach("You can no longer reach your target.");
 
-    #region Overrides of CombatMoveBase
+		MovementBody = movementBody;
+		if (skirmishUsed) SkirmisherBody = targetBody;
+		CommandExecutionScope.MarkCommitted();
+		if (!movement.Caught && movement.CanWithdraw) WithdrawFromSkirmish(target);
 
-    public override double BaseDelay => 0.5;
+		ResolveShot(target, movement.Caught, skirmishUsed ? skirmishCost : 0.0);
+		return new CombatMoveResult
+		{
+			MoveWasSuccessful = movement.Caught,
+			AttackerOutcome = movement.Caught ? Outcome.MajorPass : Outcome.MajorFail,
+			DefenderResponseWasUsed = skirmishUsed,
+			RecoveryDifficulty = _shot?.ApproachShotCommitted == true
+				? ShotResult!.RecoveryDifficulty
+				: movement.Caught ? Difficulty.Automatic : Difficulty.Normal
+		};
+	}
 
-    #endregion
+	private void ResolveShot(ICharacter target, bool caught, double skirmishCost)
+	{
+		var shot = new RangedWeaponAttackMove(Assailant, target, Weapon);
+		_shot = shot;
+		shot.BeginApproachShot();
+		ICombatMove? defence = null;
+		string? message = null;
+		var targetBody = target.Body;
+		var admission = CaptureApproachShotAdmission(shot, target);
+		shot.ResolveApproachShot(() =>
+		{
+			message = caught
+				? Gameworld.CombatMessageManager.GetMessageFor(Assailant, target, Weapon.Parent, null,
+					BuiltInCombatMoveType.AdvanceAndFire, Outcome.MajorPass, null)
+				: Gameworld.CombatMessageManager.GetFailMessageFor(Assailant, target, Weapon.Parent, null,
+					BuiltInCombatMoveType.AdvanceAndFire, Outcome.MajorFail, null);
+			if (!CanContinueCommand()) return null;
+			var response = target.ResponseToMove(shot, Assailant);
+			if (response is null || !ReferenceEquals(response.Assailant, target)) return null;
+			if (!target.CanSpendStamina(skirmishCost + response.StaminaCost))
+				return new HelplessDefenseMove { Assailant = target };
+			return defence = response;
+		}, admission, this, _movementCost!.Value);
 
-    public override string Description
-        =>
-            $"Advancing to Melee and firing {Weapon.Parent.HowSeen(Assailant)} at {CharacterTargets.First().HowSeen(Assailant)}.";
+		if (shot.ApproachShotResult is { } result && defence is not null &&
+		    (defence is MagicDefenseMove { Committed: true } ||
+		     shot.ApproachShotCommitted && result.DefenderResponseWasUsed && result.DefenderOutcome != Outcome.NotTested))
+		{
+			ShotDefence = (defence, targetBody, result);
+		}
 
-    #region Overrides of RangedWeaponAttackBase
+		if (shot.ApproachShotCommitted)
+		{
+			if (message is not null) Report(string.Format(message, Weapon.FireVerbForEchoes), target);
+			return;
+		}
 
-    public override CombatMoveResult ResolveMove(ICombatMove defenderMove)
-    {
-		using var commandExecution = MudSharp.NPC.AI.CommandExecutionScope.EnterMove(this);
-		if (!CanContinueCommand()) return CombatMoveResult.Irrelevant;
-        ICharacter target = defenderMove?.Assailant ?? CharacterTargets.First();
-        HandleSkirmish(target, defenderMove);
-        if (!CanContinueCommand()) return CombatMoveResult.Irrelevant;
+		if (!caught || Assailant.MeleeRange && ApproachIsCurrent(target))
+		{
+			Report(caught ? "@ advance|advances into melee range with $1." :
+				"@ attempt|attempts to advance into melee range with $1, but fall|falls short.", target);
+		}
+		Assailant.Send("You lose the shot.");
+	}
 
-        RangedWeaponAttackMove dummyMove = new(Assailant, target, Weapon) { SuppressAttackMessage = true };
-        return MudSharp.NPC.AI.CommandExecutionScope.ResolveOwned(this, dummyMove,
-            () => target.ResponseToMove(dummyMove, Assailant));
-    }
-
-    #endregion
-
-    private void HandleSkirmish(ICharacter target, ICombatMove response)
-    {
-        string fireAction = "fire|fires";
-        switch (Weapon.WeaponType.RangedWeaponType)
-        {
-            case RangedWeaponType.Sling:
-            case RangedWeaponType.Thrown:
-                fireAction = "throw|throws";
-                break;
-        }
-
-        if (response == null || response is HelplessDefenseMove || target.CurrentSpeed == null)
-        {
-            Assailant.OutputHandler.Handle(
-                new EmoteOutput(
-                    new Emote(
-                        string.Format(
-                            Gameworld.CombatMessageManager.GetMessageFor(Assailant, target, null, null,
-                                BuiltInCombatMoveType.AdvanceAndFire, Outcome.MajorPass, null), fireAction),
-                        Assailant, Assailant, target, Weapon.Parent), style: OutputStyle.CombatMessage,
-                    flags: OutputFlags.InnerWrap));
-			RouteCombatMovementUtilities.TryEnterMelee(Assailant, target);
-            return;
-        }
-
-        ICharacter assailantMover = Assailant.GetCombatMover();
-        IPositionState assailantPosition = assailantMover.PositionState;
-        bool assailantHadSpeed = assailantMover.CurrentSpeeds.TryGetValue(assailantPosition, out IMoveSpeed oldAssailantSpeed);
-        IMoveSpeed assailantTempSpeed =
-                    assailantMover.Speeds.Where(x => x.Position == assailantPosition).FirstMin(x => x.Multiplier);
-        if (assailantTempSpeed != null)
-        {
-            assailantMover.CurrentSpeeds[assailantPosition] = assailantTempSpeed;
-        }
-
-        double speed = Assailant.ApplyMovementSpeedCheck(assailantMover.MoveSpeed(null), false);
-
-        if (assailantTempSpeed != null)
-        {
-            if (assailantHadSpeed)
-            {
-                assailantMover.CurrentSpeeds[assailantPosition] = oldAssailantSpeed;
-            }
-            else
-            {
-                assailantMover.CurrentSpeeds.Remove(assailantPosition);
-            }
-        }
-
-        ICharacter targetMover = target.GetCombatMover();
-        IPositionState targetPosition = targetMover.PositionState;
-        bool targetHadSpeed = targetMover.CurrentSpeeds.TryGetValue(targetPosition, out IMoveSpeed oldTargetSpeed);
-        IMoveSpeed targetTempSpeed =
-                    targetMover.Speeds.Where(x => x.Position == targetPosition).FirstMin(x => x.Multiplier);
-        if (targetTempSpeed != null)
-        {
-            targetMover.CurrentSpeeds[targetPosition] = targetTempSpeed;
-        }
-        double moveTypeMultiplier;
-        double locationMultiplier = target.CombatSettings.SkirmishToOtherLocations && target.Movement == null &&
-                targetMover.Movement == null
-                ? 1.0
-                : 1.25;
-        switch (target.CombatSettings.PreferredMeleeMode)
-        {
-            case CombatStrategyMode.Skirmish:
-            case CombatStrategyMode.Swooper:
-                moveTypeMultiplier = 1.25;
-                break;
-            case CombatStrategyMode.FullSkirmish:
-                moveTypeMultiplier = 1.0;
-                break;
-            case CombatStrategyMode.Flee:
-                moveTypeMultiplier = 1.0;
-                break;
-            default:
-                moveTypeMultiplier = 1.5;
-                break;
-        }
-
-        double targetBaseSpeed = target.ApplyMovementSpeedCheck(targetMover.MoveSpeed(null), true);
-        double targetspeed = targetBaseSpeed * moveTypeMultiplier * locationMultiplier;
-
-        if (targetTempSpeed != null)
-        {
-            if (targetHadSpeed)
-            {
-                targetMover.CurrentSpeeds[targetPosition] = oldTargetSpeed;
-            }
-            else
-            {
-                targetMover.CurrentSpeeds.Remove(targetPosition);
-            }
-        }
-
-        if (speed <= targetspeed)
-        {
-            Assailant.OutputHandler.Handle(
-                new EmoteOutput(
-                    new Emote(
-                        Gameworld.CombatMessageManager.GetMessageFor(Assailant, target, null, null,
-                            BuiltInCombatMoveType.AdvanceAndFire, Outcome.MajorPass, null), Assailant, Assailant,
-                        target), style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
-			RouteCombatMovementUtilities.TryEnterMelee(Assailant, target);
-            return;
-        }
-
-        Assailant.OutputHandler.Handle(
-            new EmoteOutput(
-                new Emote(
-                    Gameworld.CombatMessageManager.GetMessageFor(Assailant, target, null, null,
-                        BuiltInCombatMoveType.AdvanceAndFire, Outcome.MajorFail, null), Assailant, Assailant, target),
-                style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
-        if (target.CombatSettings.SkirmishToOtherLocations && target.Movement == null && targetMover.Movement == null &&
-            speed <= targetspeed * 1.25)
-        {
-            IRoomExit exit = target.Location.ExitsFor(target).Where(x => target.CanCross(x).Success).GetRandomElement();
-            if (exit != null)
-            {
-                target.Move(exit, new Emote("fleeing from $0", target, Assailant));
-                foreach (
-                    ICharacter other in
-                    target.Combat.Combatants.OfType<ICharacter>()
-                          .Where(
-                              x =>
-                                  x.ColocatedWith(target) && x.CombatTarget == target &&
-                                  x.CombatSettings.PursuitMode == PursuitMode.AlwaysPursue && x.Movement == null)
-                          .ToList())
-                {
-                    other.Move(exit, new Emote("pursuing $0", other, target));
-                }
-            }
-        }
-    }
+	private void Report(string message, ICharacter target) => Assailant.OutputHandler.Handle(new EmoteOutput(
+		new Emote(message, Assailant, Assailant, target, Weapon.Parent), style: OutputStyle.CombatMessage,
+		flags: OutputFlags.InnerWrap));
 }

@@ -1544,6 +1544,7 @@ It is classified as {WeaponType.Classification.Describe().Colour(Telnet.Green)}.
 					IgnitionStrikesRemaining = expectedStrikes = 0;
 					if (prototype.IgnitionFamily == MusketIgnitionFamily.Wheellock) WheelWound = expectedWheel = false;
 					Changed = true;
+					MudSharp.NPC.AI.CommandExecutionScope.MarkRangedShotCommitted(actor);
 				}, CurrentLoad)) return;
 				// Consume only this detached spent stone; a callback's replacement/custody wins.
 				if (ComponentItemTransfer.IsDetached(stone)) stone.Delete();
@@ -1554,7 +1555,7 @@ It is classified as {WeaponType.Classification.Describe().Colour(Telnet.Green)}.
 				IgnitionStrikesRemaining = expectedStrikes = Math.Max(0, expectedStrikes - 1);
 				if (prototype.IgnitionFamily == MusketIgnitionFamily.Wheellock) WheelWound = expectedWheel = false;
 				Changed = true;
-				MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted(actor);
+				MudSharp.NPC.AI.CommandExecutionScope.MarkRangedShotCommitted(actor);
 			}
 			if (!Continue()) return;
 		}
@@ -1670,7 +1671,7 @@ It is classified as {WeaponType.Classification.Describe().Colour(Telnet.Green)}.
 		NeedsCleaning = expectedCleaning = true;
 		IsReadied = expectedReadied = false;
 		Changed = true;
-		MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted(actor);
+		MudSharp.NPC.AI.CommandExecutionScope.MarkRangedShotCommitted(actor);
 		MudSharp.Effects.Concrete.UnseenCombatOpening.Consume(actor, (originalTarget ?? target) as ICharacter);
 		var isJam = false;
 		if (misfire && !catastrophe)

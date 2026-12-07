@@ -1,345 +1,278 @@
+#nullable enable
+
+using MudSharp.Body;
 using MudSharp.Body.Position;
 using MudSharp.Body.Position.PositionStates;
+using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Effects.Concrete;
+using MudSharp.Form.Shape;
 using MudSharp.Movement;
+using MudSharp.NPC.AI;
 using MudSharp.RPG.Checks;
-
-#nullable enable
-#nullable disable warnings
 
 namespace MudSharp.Combat.Moves;
 
 public class FleeMove : CombatMoveBase
 {
-    public override string Description => "Fleeing from combat";
+	private ICombat? _combat;
+	private IRoom? _origin;
+	private IBody? _body;
+	private ICharacter? _mover;
+	private RoomLayer _layer;
+	private readonly record struct Pursuer(ICharacter Character, IBody Body, ICharacter Mover);
 
-    public override double BaseDelay => Gameworld.GetStaticDouble("FleeMoveBaseDelay");
+	public override string Description => "Fleeing from combat";
+	public override double BaseDelay => Gameworld.GetStaticDouble("FleeMoveBaseDelay");
+	public static double BaseStaminaCost(IFuturemud gameworld) => 0.0;
+	public static double MoveStaminaCost(ICharacter assailant) => 0.0;
 
-    private bool _calculatedStamina = false;
-    private double _staminaCost = 0.0;
+	public override CombatMoveResult ResolveMove(ICombatMove defenderMove)
+	{
+		using var execution = CommandExecutionScope.EnterMove(this);
+		_combat = Assailant.Combat;
+		_origin = Assailant.Location;
+		_body = Assailant.Body;
+		_mover = Assailant.GetCombatMover();
+		_layer = Assailant.RoomLayer;
+		if (!CanStillFlee()) return CombatMoveResult.Irrelevant;
 
-    public override double StaminaCost
-    {
-        get
-        {
-            if (!_calculatedStamina)
-            {
-                _staminaCost = MoveStaminaCost(Assailant);
-                _calculatedStamina = true;
-            }
-
-            return _staminaCost;
-        }
-    }
-
-    public static double BaseStaminaCost(IFuturemud gameworld)
-    {
-        return 0.0;
-        //return gameworld.GetStaticDouble("FleeMoveStaminaCost");
-    }
-
-    public static double MoveStaminaCost(ICharacter assailant)
-    {
-        return BaseStaminaCost(assailant.Gameworld) * CombatBase.GraceMoveStaminaMultiplier(assailant);
-    }
-
-    public override CombatMoveResult ResolveMove(ICombatMove defenderMove)
-    {
-		using var commandExecution = MudSharp.NPC.AI.CommandExecutionScope.EnterMove(this);
-		if (!CanContinueCommand()) return CombatMoveResult.Irrelevant;
-        if (Assailant.PositionState.MoveRestrictions == MovementAbility.Restricted)
-        {
-            Assailant.MovePosition(Assailant.PositionState.TransitionOnMovement, PositionModifier.None, null, null,
-                null, true);
-        }
-
-        if (!Assailant.PositionState.Upright && Assailant.Body.CanStand(false))
-        {
-            Assailant.MovePosition(PositionStanding.Instance, PositionModifier.None, null, null, null);
-        }
-
-        List<IGrouping<IParty, ICharacter>> possiblePursuers =
-            Assailant.Combat.Combatants.Where(
-                         x => x.CombatStrategyMode != CombatStrategyMode.Flee && x.CombatTarget == Assailant)
-                     .OfType<ICharacter>()
-                     .Where(x => x.CombatSettings.PursuitMode != PursuitMode.NeverPursue)
-                     .GroupBy(x => x.Party)
-                     .ToList();
-
-        if (!possiblePursuers.Any())
-        {
-            return ResolveFlee(Enumerable.Empty<ICharacter>());
-        }
-
-        List<ICharacter> actualPursuers = new();
-        foreach (IGrouping<IParty, ICharacter> group in possiblePursuers)
-        {
-            if (group.Key == null)
-            {
-                foreach (ICharacter pursuer in group)
-                {
-                    if (pursuer.CombatSettings.PursuitMode == PursuitMode.OnlyAttemptToStop &&
-						(!Assailant.ColocatedWith(pursuer) || !pursuer.MeleeRange || !Assailant.MeleeRange))
-                    {
-                        continue;
-                    }
-
-                    actualPursuers.Add(pursuer);
-                }
-            }
-            else
-            {
-                bool allPursuing =
-                    group.Key.CharacterMembers.All(
-                        x =>
-                            (x.Combat == Assailant.Combat &&
-                             x.CombatSettings.PursuitMode == PursuitMode.AlwaysPursue) ||
-                            x.CombatSettings.PursuitMode == PursuitMode.OnlyPursueIfWholeGroupPursue ||
-                            (x.CombatSettings.PursuitMode == PursuitMode.OnlyAttemptToStop &&
-							 x.ColocatedWith(Assailant) && x.MeleeRange && Assailant.MeleeRange));
-                foreach (ICharacter pursuer in group)
-                {
-                    if (!allPursuing &&
-                        pursuer.CombatSettings.PursuitMode == PursuitMode.OnlyPursueIfWholeGroupPursue)
-                    {
-                        continue;
-                    }
-
-                    if (pursuer.CombatSettings.PursuitMode == PursuitMode.OnlyAttemptToStop &&
-						(!Assailant.ColocatedWith(pursuer) || !pursuer.MeleeRange || !Assailant.MeleeRange))
-                    {
-                        continue;
-                    }
-
-                    actualPursuers.Add(pursuer);
-                }
-            }
-        }
-
-        return ResolveFlee(actualPursuers);
-    }
-
-    private CombatMoveResult ResolveFlee(IEnumerable<ICharacter> pursuers)
-    {
-        if (Assailant.Combat.CanFreelyLeaveCombat(Assailant))
-        {
-            Assailant.Combat.LeaveCombat(Assailant);
-            return new CombatMoveResult
-            {
-                MoveWasSuccessful = true
-            };
-        }
-
-        if (!pursuers.Any())
-        {
-            DoFlee(pursuers);
-            return new CombatMoveResult
-            {
-                MoveWasSuccessful = true
-            };
-        }
-
-        ICharacter assailantMover = Assailant.GetCombatMover();
-        List<(ICharacter Mover, PreFleeSpeed Effect)> temporaryMoverEffects = new();
-
-        PreFleeSpeed? AddTemporaryMoverEffect(ICharacter mover)
-        {
-            if (mover.EffectsOfType<PreFleeSpeed>().Any())
-            {
-                return null;
-            }
-
-            PreFleeSpeed effect = new(mover, mover.CurrentSpeeds.Values.ToList());
-            mover.AddEffect(effect);
-            temporaryMoverEffects.Add((mover, effect));
-            return effect;
-        }
-
-        try
-        {
-            if (!Assailant.EffectsOfType<PreFleeSpeed>().Any())
-            {
-                Assailant.AddEffect(new PreFleeSpeed(Assailant, Assailant.CurrentSpeeds.Values.ToList()));
-            }
-
-            if (assailantMover != Assailant)
-            {
-                AddTemporaryMoverEffect(assailantMover);
-            }
-
-            assailantMover.CurrentSpeeds[assailantMover.PositionState] =
-                assailantMover.Speeds.Where(x => x.Position == assailantMover.PositionState).FirstMin(x => x.Multiplier);
-            foreach (ICharacter pursuer in pursuers)
-            {
-                ICharacter pursuerMover = pursuer.GetCombatMover();
-                if (!pursuer.EffectsOfType<PreFleeSpeed>().Any())
-                {
-                    pursuer.AddEffect(new PreFleeSpeed(pursuer, pursuer.CurrentSpeeds.Values.ToList()));
-                }
-
-                if (pursuerMover != pursuer)
-                {
-                    AddTemporaryMoverEffect(pursuerMover);
-                }
-
-                pursuerMover.CurrentSpeeds[pursuerMover.PositionState] =
-                    pursuerMover.Speeds.Where(x => x.Position == pursuerMover.PositionState)
-                        .FirstMin(x => x.Multiplier);
-            }
-
-            double assailantSpeed = Assailant.ApplyMovementSpeedCheck(assailantMover.MoveSpeed(null), true);
-            List<Tuple<ICharacter, double>> speeds = pursuers.Select(x =>
-            {
-                ICharacter mover = x.GetCombatMover();
-                double baseSpeed = mover.MoveSpeed(null);
-                return Tuple.Create(x, x.ApplyMovementSpeedCheck(baseSpeed, false));
-            }).ToList();
-
-            ICheck fleeCheck = Gameworld.GetCheck(CheckType.FleeMeleeCheck);
-            Difficulty fleeDifficulty = Difficulty.Easy.StageUp(speeds.Count(x => x.Item2 <= assailantSpeed));
-            CheckOutcome fleeResult = fleeCheck.Check(Assailant, fleeDifficulty);
-            ICheck opposedFleeCheck = Gameworld.GetCheck(CheckType.OpposeFleeMeleeCheck);
-
-            if (Assailant.MeleeRange)
-            {
-                Dictionary<ICharacter, OpposedOutcomeDegree> successfulOpponents = new();
-                foreach (ICharacter pursuer in pursuers)
-                {
-                    OpposedOutcome outcome = new(fleeResult,
-                        opposedFleeCheck.Check(pursuer,
-                            speeds.First(x => x.Item1 == pursuer).Item2 >= assailantSpeed
-                            ? Difficulty.Normal
-                            : Difficulty.VeryHard, Assailant));
-                    if (outcome.Outcome == OpposedOutcomeDirection.Opponent)
-                    {
-                        successfulOpponents[pursuer] = outcome.Degree;
-                    }
-                }
-
-                if (successfulOpponents.Any())
-                {
-                    DoFailFlee(pursuers.ToList(), successfulOpponents.WhereMax(x => x.Value).GetRandomElement().Key);
-                    return new CombatMoveResult { RecoveryDifficulty = Difficulty.Normal };
-                }
-            }
-
-            if (speeds.All(x => x.Item2 > assailantSpeed))
-            {
-                DoFlee(pursuers);
-                return new CombatMoveResult { RecoveryDifficulty = Difficulty.Easy, MoveWasSuccessful = true };
-            }
-
-            DoFlee(pursuers);
-            return new CombatMoveResult { RecoveryDifficulty = Difficulty.Normal, MoveWasSuccessful = true };
-        }
-        finally
-        {
-            foreach ((ICharacter mover, PreFleeSpeed effect) in temporaryMoverEffects)
-            {
-                mover.RemoveEffect(effect, true);
-            }
-        }
-    }
-
-    private void DoFlee(IEnumerable<ICharacter> pursuers)
-    {
-        int i = 1;
-        List<ICharacter> perceiverArgs = new()
-        { Assailant };
-        perceiverArgs.AddRange(pursuers);
-
-        if (Assailant.MeleeRange)
-        {
-            Assailant.OutputHandler.Handle(pursuers.Any()
-                ? new EmoteOutput(
-                    new Emote(
-                        $"@ flee|flees from melee combat, though opposed by {pursuers.Select(x => $"${i++}").ListToString()}.",
-                        Assailant, perceiverArgs.ToArray()), style: OutputStyle.CombatMessage,
-                    flags: OutputFlags.InnerWrap)
-                : new EmoteOutput(new Emote($"@ flee|flees from melee combat unoppposed.", Assailant),
-                    style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
-
-            Assailant.MeleeRange = false;
-            Assailant.RemoveAllEffects<ClinchEffect>(fireRemovalAction: true);
-            foreach (IPerceiver opponent in Assailant.Combat.Combatants.Where(x => x.CombatTarget == Assailant && x.MeleeRange)
-                                              .ToList())
-            {
-                opponent.MeleeRange = false;
-                opponent.RemoveAllEffects<ClinchEffect>(x => x.Target == Assailant, true);
-            }
-
-			RouteCombatMovementUtilities.TryRetreatAlongRoute(Assailant, pursuers);
-
-            return;
-        }
-
-		if (Assailant.Location.RouteDefinition is not null &&
-		    RouteCombatMovementUtilities.TryRetreatAlongRoute(Assailant, pursuers))
+		var canLeave = _combat!.CanFreelyLeaveCombat(Assailant);
+		if (!CanStillFlee()) return CombatMoveResult.Irrelevant;
+		if (canLeave)
 		{
-			Assailant.RemoveAllEffects(x => x.IsEffectType<ISneakEffect>());
-			Assailant.OutputHandler.Handle(new EmoteOutput(
-				new Emote("@ flee|flees along the route away from combat.", Assailant),
-				style: OutputStyle.CombatMessage,
-				flags: OutputFlags.InnerWrap));
-			return;
+			_combat.LeaveCombat(Assailant);
+			return OutcomeOf(!ReferenceEquals(Assailant.Combat, _combat), Difficulty.Automatic);
 		}
 
-        List<IRoomExit> directions = Assailant.Location.ExitsFor(Assailant).Where(x => Assailant.CanCross(x).Success).ToList();
-        // TODO - try to crash through doors if stuck
-        if (!directions.Any())
-        {
-            Assailant.OutputHandler.Handle(
-                new EmoteOutput(
-                    new Emote($"@ attempt|attempts to flee from combat, but have|has nowhere to go!", Assailant),
-                    style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
-            return;
-        }
+		if (Assailant.PositionState.MoveRestrictions == MovementAbility.Restricted &&
+		    Assailant.PositionState.TransitionOnMovement is { } transition)
+		{
+			Assailant.MovePosition(transition, PositionModifier.None, null, null, null, true);
+		}
+		if (!CanStillFlee()) return CombatMoveResult.Irrelevant;
+		if (!Assailant.PositionState.Upright && Assailant.Body.CanStand(false) && CanStillFlee())
+		{
+			Assailant.MovePosition(PositionStanding.Instance, PositionModifier.None, null, null, null);
+		}
+		if (!CanStillFlee()) return CombatMoveResult.Irrelevant;
 
-        List<IRoomExit> preferredDirections =
-            directions.Where(x => x.Destination.Characters.All(y => y.Combat != Assailant.Combat)).ToList();
-        IRoomExit exit = preferredDirections.Any()
-            ? preferredDirections.GetRandomElement()
-            : directions.GetRandomElement();
-        Assailant.RemoveAllEffects(x => x.IsEffectType<ISneakEffect>());
+		var pursuers = SelectPursuers();
+		if (pursuers.Length == 0) return OutcomeOf(TryWithdraw(pursuers), Difficulty.Automatic);
+
+		var temporaryPaces = new List<(ICharacter Mover, PreFleeSpeed Effect)>();
+		try
+		{
+			PreparePace(Assailant, _mover!, temporaryPaces);
+			foreach (var pursuer in pursuers)
+			{
+				if (!CanStillFlee()) return CombatMoveResult.Irrelevant;
+				if (CanPursue(pursuer)) PreparePace(pursuer.Character, pursuer.Mover, temporaryPaces);
+			}
+
+			if (!CanStillFlee()) return CombatMoveResult.Irrelevant;
+			var escapeTime = Assailant.ApplyMovementSpeedCheck(_mover!.MoveSpeed(null!), true);
+			var times = new List<(Pursuer Pursuer, double Time)>();
+			foreach (var pursuer in pursuers)
+			{
+				if (!CanStillFlee()) return CombatMoveResult.Irrelevant;
+				if (!CanPursue(pursuer)) continue;
+				var time = pursuer.Character.ApplyMovementSpeedCheck(pursuer.Mover.MoveSpeed(null!), false);
+				if (CanPursue(pursuer)) times.Add((pursuer, time));
+			}
+			if (!CanStillFlee()) return CombatMoveResult.Irrelevant;
+
+			if (Assailant.MeleeRange && times.Any(x => CanStopInMelee(x.Pursuer)))
+			{
+				var stopper = ResolveOpposition(times, escapeTime);
+				if (!CanStillFlee()) return CombatMoveResult.Irrelevant;
+				if (stopper is { } opponent)
+				{
+					if (RecentFleeBlocker.Record(Assailant, opponent))
+						Report("@ try|tries to break away, but $1 $1|stop|stops &0.", opponent);
+					return OutcomeOf(false, Difficulty.Normal);
+				}
+			}
+
+			var activePursuers = times.Where(x => CanPursue(x.Pursuer)).ToArray();
+			var progressed = TryWithdraw(activePursuers.Select(x => x.Pursuer).ToArray());
+			return OutcomeOf(progressed, progressed && activePursuers.All(x => x.Time > escapeTime)
+				? Difficulty.Easy : Difficulty.Normal);
+		}
+		finally
+		{
+			foreach (var (mover, effect) in temporaryPaces)
+			{
+				if (mover.EffectsOfType<PreFleeSpeed>().Contains(effect)) mover.RemoveEffect(effect, true);
+			}
+		}
+	}
+
+	private bool CanStillFlee() => CanContinueCommand() && _combat is not null && _origin is not null &&
+		ReferenceEquals(Assailant.Combat, _combat) && _combat.Combatants.Any(x => ReferenceEquals(x, Assailant)) &&
+		Assailant.State.IsAble() && ReferenceEquals(Assailant.Body, _body) && ReferenceEquals(Assailant.GetCombatMover(), _mover) &&
+		ReferenceEquals(Assailant.Location, _origin) && Assailant.RoomLayer == _layer &&
+		Assailant.Movement is null && _mover!.Movement is null;
+
+	private bool CanPursue(Pursuer pursuer) => ReferenceEquals(pursuer.Character.Combat, _combat) &&
+		_combat!.Combatants.Any(x => ReferenceEquals(x, pursuer.Character)) && ReferenceEquals(pursuer.Character.CombatTarget, Assailant) &&
+		ReferenceEquals(pursuer.Character.Body, pursuer.Body) && ReferenceEquals(pursuer.Character.GetCombatMover(), pursuer.Mover) &&
+		pursuer.Character.State.IsAble() && pursuer.Character.CombatStrategyMode != CombatStrategyMode.Flee &&
+		pursuer.Character.CombatSettings.PursuitMode != PursuitMode.NeverPursue && pursuer.Character.Movement is null &&
+		pursuer.Mover.Movement is null && ReferenceEquals(pursuer.Character.Location, _origin) && pursuer.Character.RoomLayer == _layer;
+
+	private bool CanStopInMelee(Pursuer pursuer) => Assailant.MeleeRange && pursuer.Character.MeleeRange &&
+		CanPursue(pursuer) && RouteCombatMovementUtilities.ArePhysicallyImmediate(Assailant, pursuer.Character);
+
+	private Pursuer[] SelectPursuers() => _combat!.Combatants.OfType<ICharacter>().ToArray()
+		.Select(x => new Pursuer(x, x.Body, x.GetCombatMover()))
+		.Where(x => CanPursue(x) && (x.Character.CombatSettings.PursuitMode != PursuitMode.OnlyAttemptToStop || CanStopInMelee(x)))
+		.Where(x => x.Character.CombatSettings.PursuitMode != PursuitMode.OnlyPursueIfWholeGroupPursue ||
+		            x.Character.Party is not { } party || party.CharacterMembers.All(WillPartyMemberPursue))
+		.ToArray();
+
+	private bool WillPartyMemberPursue(ICharacter member) => member.CombatSettings.PursuitMode switch
+	{
+		PursuitMode.AlwaysPursue => ReferenceEquals(member.Combat, _combat),
+		PursuitMode.OnlyPursueIfWholeGroupPursue => true,
+		PursuitMode.OnlyAttemptToStop => Assailant.MeleeRange && member.MeleeRange &&
+			RouteCombatMovementUtilities.ArePhysicallyImmediate(Assailant, member),
+		_ => false
+	};
+
+	private ICharacter? ResolveOpposition(List<(Pursuer Pursuer, double Time)> times, double escapeTime)
+	{
+		var fleeCheck = Gameworld.GetCheck(CheckType.FleeMeleeCheck);
+		var difficulty = Difficulty.Easy.StageUp(times.Count(x => x.Time <= escapeTime));
+		var fleeRoll = fleeCheck.Check(Assailant, difficulty);
+		var oppose = Gameworld.GetCheck(CheckType.OpposeFleeMeleeCheck);
+		var successes = new List<(Pursuer Pursuer, OpposedOutcomeDegree Degree)>();
+		foreach (var (pursuer, time) in times)
+		{
+			if (!CanStillFlee()) return null;
+			if (!CanStopInMelee(pursuer)) continue;
+			var outcome = new OpposedOutcome(fleeRoll,
+				oppose.Check(pursuer.Character, time >= escapeTime ? Difficulty.Normal : Difficulty.VeryHard, Assailant));
+			if (outcome.Outcome == OpposedOutcomeDirection.Opponent && CanStopInMelee(pursuer))
+				successes.Add((pursuer, outcome.Degree));
+		}
+		return successes.Where(x => CanStopInMelee(x.Pursuer)).WhereMax(x => x.Degree)
+			.Select(x => x.Pursuer.Character).GetRandomElement();
+	}
+
+	private static void PreparePace(ICharacter character, ICharacter mover,
+		List<(ICharacter Mover, PreFleeSpeed Effect)> temporaryPaces)
+	{
+		var position = mover.PositionState;
+		var fastest = mover.Speeds.Where(x => x.Position == position).FirstMin(x => x.Multiplier);
+		if (fastest is null) return;
+		if (!character.EffectsOfType<PreFleeSpeed>().Any())
+			character.AddEffect(new PreFleeSpeed(character, character.CurrentSpeeds.Values.ToArray()));
+		if (!ReferenceEquals(character, mover) && !mover.EffectsOfType<PreFleeSpeed>().Any())
+		{
+			var saved = new PreFleeSpeed(mover, mover.CurrentSpeeds.Values.ToArray());
+			mover.AddEffect(saved);
+			temporaryPaces.Add((mover, saved));
+		}
+		mover.CurrentSpeeds[position] = fastest;
+	}
+
+	private bool TryWithdraw(Pursuer[] pursuers)
+	{
+		if (!CanStillFlee()) return false;
+		if (Assailant.MeleeRange)
+		{
+			var opponents = _combat!.Combatants.Where(x => ReferenceEquals(x.CombatTarget, Assailant) && x.MeleeRange).ToArray();
+			Assailant.MeleeRange = false;
+			if (Assailant.MeleeRange || !CanStillFlee()) return false;
+			CommandExecutionScope.MarkCommitted();
+			Assailant.RemoveAllEffects<ClinchEffect>(fireRemovalAction: true);
+			foreach (var opponent in opponents)
+			{
+				if (!CanStillFlee()) break;
+				if (!ReferenceEquals(opponent.Combat, _combat) || !ReferenceEquals(opponent.CombatTarget, Assailant)) continue;
+				opponent.MeleeRange = false;
+				opponent.RemoveAllEffects<ClinchEffect>(x => ReferenceEquals(x.Target, Assailant), true);
+			}
+			if (CanStillFlee())
+			{
+				Assailant.RemoveAllEffects<RecentFleeBlocker>();
+				RouteCombatMovementUtilities.TryRetreatAlongRoute(Assailant, pursuers.Where(CanPursue).Select(x => x.Character));
+				Report("@ break|breaks away from melee.");
+			}
+			return true;
+		}
+
+		if (_origin!.RouteDefinition is not null &&
+		    RouteCombatMovementUtilities.TryRetreatAlongRoute(Assailant, pursuers.Where(CanPursue).Select(x => x.Character)))
+		{
+			Assailant.RemoveAllEffects<RecentFleeBlocker>();
+			Assailant.RemoveAllEffects(x => x.IsEffectType<ISneakEffect>());
+			Report("@ retreat|retreats along the route.");
+			return true;
+		}
+
+		var exits = _origin.ExitsFor(Assailant).ToArray()
+			.Where(x => CanStillFlee() && Assailant.CanCross(x).Success).ToList();
+		if (!CanStillFlee()) return false;
+		if (exits.Count == 0)
+		{
+			if (RecentFleeBlocker.Record(Assailant)) Assailant.Send("You have nowhere to flee.");
+			return false;
+		}
+
+		var exit = exits.Where(x => x.Destination.Characters.All(y => !ReferenceEquals(y.Combat, _combat)))
+			.GetRandomElement() ?? exits.GetRandomElement();
+		if (Assailant.EffectsOfType<RecentFleeBlocker>().Any(x => x.ExitWasBlocked) &&
+		    !MudSharp.Movement.Movement.CanStartMovement(_mover!, exit)) return false;
+		if (!CanStillFlee()) return false;
+		Assailant.RemoveAllEffects(x => x.IsEffectType<ISneakEffect>());
+		if (!CanStillFlee()) return false;
 		var escape = new PendingCombatEscape(Assailant, exit);
 		Assailant.AddEffect(escape);
-        if (Assailant.Move(exit, new Emote($"fleeing from combat", Assailant)))
-        {
-            foreach (ICharacter pursuer in pursuers)
-            {
-                if (pursuer.CombatSettings.PursuitMode == PursuitMode.OnlyPursueIfWholeGroupPursue &&
-                    pursuer.Party != null && pursuer.Party.Leader != pursuer &&
-                    pursuers.All(x => pursuer.Party.Members.Contains(x)))
-                {
-                    continue;
-                }
+		if (!CanStillFlee() || !_origin.ExitsFor(Assailant).Any(x => ReferenceEquals(x.Exit, exit.Exit) &&
+		    ReferenceEquals(x.Destination, exit.Destination)))
+		{
+			escape.Cancel();
+			if (CanStillFlee() && RecentFleeBlocker.Record(Assailant)) Assailant.Send("Your escape route is blocked.");
+			return false;
+		}
+		if (!CanStillFlee() || !Assailant.Move(exit, new Emote("fleeing from combat", Assailant)) ||
+		    !(escape.TraversalInProgress || escape.Completed))
+		{
+			escape.Cancel();
+			if (CanStillFlee()) RecentFleeBlocker.Record(Assailant);
+			return false;
+		}
+		CommandExecutionScope.MarkCommitted();
+		Assailant.RemoveAllEffects<RecentFleeBlocker>();
+		FollowThroughExit(pursuers, exit, escape);
+		return true;
+	}
 
-				if (!pursuer.ColocatedWith(Assailant))
-                {
-                    continue;
-                }
+	private void FollowThroughExit(IEnumerable<Pursuer> pursuers, IRoomExit exit, PendingCombatEscape escape)
+	{
+		foreach (var pursuer in pursuers)
+		{
+			if (!CanContinueCommand() || !ReferenceEquals(Assailant.Combat, _combat) ||
+			    !(escape.TraversalInProgress || escape.Completed)) break;
+			if (!CanPursue(pursuer)) continue;
+			var character = pursuer.Character;
+			if (character.CombatSettings.PursuitMode == PursuitMode.OnlyAttemptToStop) continue;
+			if (character.CombatSettings.PursuitMode == PursuitMode.OnlyPursueIfWholeGroupPursue &&
+			    character.Party is { } party && (party.Leader != character || !party.CharacterMembers.All(WillPartyMemberPursue))) continue;
 
-                pursuer.Move(exit, new Emote($"in pursuit of $0", pursuer, Assailant));
-            }
-        }
-		else Assailant.RemoveEffect(escape, true);
-    }
+			using var pursuit = CommandExecutionScope.EnterIndependent();
+			character.Move(exit, new Emote("in pursuit of $0", character, Assailant));
+		}
+	}
 
-    private void DoFailFlee(IEnumerable<ICharacter> pursuers, ICharacter successful)
-    {
-        int i = 2;
-        List<ICharacter> perceiverArgs = new()
-        { Assailant, successful };
-        perceiverArgs.AddRange(pursuers);
-        Assailant.OutputHandler.Handle(pursuers.Any()
-            ? new EmoteOutput(
-                new Emote(
-                    $"@ attempt|attempts to flee from melee combat, opposed by {pursuers.Select(x => $"${i++}").ListToString()}, but $1 successfully $1|prevent|prevents &0 from doing so!",
-                    Assailant, [.. perceiverArgs]), style: OutputStyle.CombatMessage,
-                flags: OutputFlags.InnerWrap)
-            : new EmoteOutput(
-                new Emote($"@ attempt|attempts to flee from melee combat, but somehow manage|manages to fail.",
-                    Assailant), style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
-    }
+	private CombatMoveResult OutcomeOf(bool progressed, Difficulty recovery)
+	{
+		if (progressed) CommandExecutionScope.MarkCommitted();
+		return new CombatMoveResult { MoveWasSuccessful = progressed, RecoveryDifficulty = recovery };
+	}
+
+	private void Report(string text, params IPerceivable[] opponents) => Assailant.OutputHandler.Handle(new EmoteOutput(
+		new Emote(text, Assailant, [Assailant, .. opponents]), style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
 }

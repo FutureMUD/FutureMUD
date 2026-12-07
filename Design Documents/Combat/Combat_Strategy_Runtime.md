@@ -153,6 +153,20 @@ A successful personal charge gives the next melee strike against the charged opp
 
 The queued commands keep the opponent chosen at entry. The approach checks that the same participants, combat, physical reach, and mount or vehicle roles still apply before changing melee range. If the approach is cancelled before it starts, the player gets one explanation and spends no stamina. If a skirmisher keeps their distance, the move displays its failure message and both stay at range. Unavailable automatic attempts stay quiet.
 
+Stand-and-fire and skirmish-and-fire resolve a shot against the character who approached. The approach can succeed even if the shot misses, and a skirmisher can keep their distance even if their shot is interrupted. `engage` allows the approacher their normal ranged defence. `charge` exposes the approacher to the shot without that defence.
+
+The defender pays the weapon's normal firing cost once the weapon commits to the shot, including a miss. A defender who attempts to skirmish also pays the ordinary skirmish cost, whether or not the approacher catches them. If the defender loses the selected weapon or a clear shot before firing, they receive a brief message. They keep the ammunition and only pay for any skirmish they already attempted.
+
+With Fire and Advance, the approaching character takes the shot. The strategy selects the move when the character can afford the configured `FireAndAdvanceToMeleeStaminaCost` movement cost and the readied weapon's firing cost. A skirmisher can contest the approach, then defend against the shot if they can afford both responses. Reaching melee and landing the shot are separate outcomes. Falling short can still leave a valid shot, and losing the shot after advancing preserves the movement already resolved. The character pays the firing cost and uses ammunition only when the weapon commits. An interrupted shot gives the approaching character one lost-shot message. The game reports falling short or reaching melee if that still describes the encounter.
+
+## Fleeing and pursuit
+
+`flee` toggles the intent to escape. In a friendly spar it requests a truce. In a hostile fight, an opponent still in melee can stop a breakaway. Breaking away clears the melee and clinch relationship. The character may still be fighting at range and can attempt a further retreat on a later turn.
+
+The game counts an exit retreat once movement actually starts. Crossing the exit uses the normal movement checks, so a door closed during the crossing can still stop it. An actual traversal reports `CharacterEscapedCombat`; the usual combat range and pursuit rules determine when opponents disengage. Retreat inside a route room can create distance within that room. Pursuers can follow a retreat through the chosen exit according to their combat settings. An opponent set to stop only can contest the melee breakaway.
+
+If a pursuer stops the attempt or there is no usable exit, the player gets a brief explanation. The escape intent stays active so it can retry when the situation changes. The same obstacle does not repeat the explanation on every combat turn. A blocked crossing uses the normal movement message for its cause.
+
 ## Strategy Rundown
 
 ### StandardMelee
@@ -213,7 +227,7 @@ A melee strategy that keeps standard defensive reactions and obligatory/inventor
 
 ### Skirmish
 
-A melee-range avoidance strategy. It responds to charge and move-to-melee with skirmish, optionally firing while skirmishing. On its own turn, if engaged in melee or threatened by a melee attacker, it flees from melee range unless super-raging.
+A melee-range avoidance strategy. It skirmishes in response to `engage` and `charge`. A defender with a readied weapon already in hand can also shoot if they can afford both the movement and the shot. On its own turn, if engaged in melee or threatened by a melee attacker, it flees from melee range unless super-raging.
 
 ### FullSkirmish
 

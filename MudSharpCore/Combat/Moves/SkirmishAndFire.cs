@@ -18,11 +18,22 @@ public class SkirmishAndFire : RangedWeaponAttackBase
 
     private bool _calculatedStamina = false;
     private double _staminaCost = 0.0;
+	private double _approachMovementCost;
+	protected override double ApproachMovementCost => _approachMovementCost;
+
+	internal bool TryCommitApproachSkirmish()
+	{
+		var cost = SkirmishResponseMove.MoveStaminaCost(Assailant);
+		if (!Assailant.CanSpendStamina(cost)) return false;
+		_approachMovementCost = cost;
+		return true;
+	}
 
     public override double StaminaCost
     {
         get
         {
+			if (IsApproachReaction) return ApproachMovementCost + base.StaminaCost;
             if (!_calculatedStamina)
             {
                 _staminaCost = MoveStaminaCost(Assailant, Weapon);

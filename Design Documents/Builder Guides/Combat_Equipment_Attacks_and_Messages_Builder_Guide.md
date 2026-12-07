@@ -48,6 +48,8 @@ A combat message selects a move type, then can narrow by attack, verb, outcome o
 
 Write the attempt so the defence can finish the sentence or supply the next action. “The instructor brings the staff around” can be followed by a block, parry or hit. “The instructor knocks the recruit down” promises a result the attack message cannot know. The engine chooses normal or failure text according to the resolving move. A defender's successful block has its own message. Each emote is rendered for the viewer, so the attacker can see “you”, the recruit can see “you” in the target's place, and a spectator can see both names.
 
+When the defender is target `$1` and becomes the subject of a clause, use `#1 %1|slip|slips clear`. The defender reads “you slip clear”, while other viewers read “he slips clear”, “she slips clear” or “they slip clear”. Use `&1` for an object, as in “past him”. Check both outcomes from the attacker’s and defender’s viewpoints and from the room. [Emote token reference](../Markup/Emote_System.md#engine-authored-tokens)
+
 ## Ranged equipment
 
 First choose the kind of item the player will wield. Next choose the ranged type that component accepts. Finally choose what the game must find when the item is loaded. The ranged type owns firing and operating traits, room range, aim difficulty and loss, stamina, delays and accuracy/damage modifiers. The ammunition type owns compatible families, the specific grade, its own effect expressions and hit/miss break chances. The component supplies the item's state, such as whether it is loaded, ready or drawing power.

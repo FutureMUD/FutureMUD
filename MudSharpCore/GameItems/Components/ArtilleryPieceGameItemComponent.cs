@@ -872,7 +872,7 @@ public sealed class ArtilleryPieceGameItemComponent : GameItemComponent, IArtill
 			bodypart = targetWithBody.Body.RandomBodyPartGeometry(Orientation.Centre, Alignment.Front, Facing.Front);
 		}
 		if (!MudSharp.NPC.AI.CommandExecutionScope.TryContinue(actor)) return;
-		MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted(actor);
+		MudSharp.NPC.AI.CommandExecutionScope.MarkRangedShotCommitted(actor);
 		MudSharp.Effects.Concrete.UnseenCombatOpening.Consume(actor, (originalTarget ?? target) as ICharacter);
 		var projectile = ammo.GetFiredItem ?? ammo.Parent;
 		var firedSeparateProjectile = projectile != ammo.Parent;

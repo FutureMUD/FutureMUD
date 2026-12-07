@@ -34,7 +34,7 @@ Remote `master` was refreshed against `4c2f230c1` for the 17 November conflict r
 | F12 — Joined builder guides | **Partial — navigation improved in PR 870.** | The scripted login event walkthrough was added on 3 December. The other joined guides are tracked below. |
 | F13 — Dynamic flooding | **Documented scope boundary; conditional extension.** | Weather/terrain layers do not provide flood state. No flooding feature is implemented or newly authorised by this status update. |
 | F14 — Reserved Messenger | **Documented reserved feature; no defect established.** | The [computer system guide](../Technology/Computer_System.md) retains the explicit unavailable/reserved boundary. Messenger itself remains unimplemented. |
-| F15 — Combat response matrix | **Standing, clinch, grapple control and escape, closing to melee, and warding implemented.** | Qualification includes target loss, escape after a queued hold was released, mounted and vehicle approaches, and the fallback from a beaten ward. The wider response matrix remains open. |
+| F15 — Combat response matrix | **Planned native response tranches complete.** | Live qualification covers standing, clinch, grapple escape, closing to melee, warding, reaction fire, Fire and Advance, and interrupted flight. Rescue, ranged cover, and custom strategy combinations remain separate follow-ups. |
 | F16 — Wound infection TODO | **Closed as false positive; no repair required.** | Infection checks exist; the TODO concerns balance. No duplicate infection mechanism was introduced. |
 | F17 — MudClient PR coverage | **Implemented, hosted-verified and merged — PR 869.** | Dedicated path-filtered Windows/Linux Release workflow passed all 136 existing tests on each platform and retained TRX. Browser/deployment campaigns and coverage collection are separate. |
 | F18 — Obsolete service projects | **Resolved and merged — PR 867.** | Watcher, Upgrade Service and approved obsolete terrain-tool remnants were retired. Active TerrainPlanner and terrain seeding remain; external installations were not uninstalled. |
@@ -433,7 +433,7 @@ This is not an undocumented broken shipped service. Review whether local applica
 
 ### F15 P2 — Combat response assertions warrant a defined extension contract
 
-**Current status, 16 November 2026:** **Open targeted verification.** Supported response combinations and extension behavior still need the proposed behavioral matrix.
+**Current status, 7 December 2026:** **Planned native response tranches implemented and verified.** Rescue, ranged cover, and custom strategy combinations can be reviewed as separate follow-ups.
 
 **Classification: latent edge/extension risk, not a reproduced native combat crash.**
 
@@ -454,6 +454,24 @@ An active NPC skirmisher held the player at range against both commands. The rep
 In the live Release replay, the first practice strike hit the NPC and spent the opening. The second hit with the opening already gone. Against the same active skirmisher, the scheduler showed 3.183 seconds remaining after the failed `engage` and 32.031 seconds after the failed `charge`. The primary rider and wagon driver both caught their skirmisher without gaining a personal opening. The wagon charge knocked the NPC down. Co-occupants of the wagon retained the personal charge outcome.
 
 **Warding follow-up.** A [ward exchange](../Combat/Combat_Strategy_Runtime.md#shared-defensive-behaviour) rechecks reach and the selected defense through authored progs and records one defender stamina cost. A native spear NPC held one strike at bay and, in a separate bout, used one dodge after its ward was beaten. A message callback removed the spear in another bout and the NPC continued with an ordinary defense. A callback that moved the attacker away cancelled the strike with one short message. In each case the NPC spent the 10 stamina of one rolled ward.
+
+**Approach reaction fire follow-up.** Stand-and-fire and skirmish-and-fire settle separately from the approach's spacing. The defender spends the weapon's normal firing stamina when the weapon commits and the ordinary movement stamina when they attempt to skirmish. Automated cases cover missed shots, loss of the selected weapon, and loss of visibility across `engage` and `charge`. See [closing to melee](../Combat/Combat_Strategy_Runtime.md#closing-to-melee).
+
+A live Release encounter used an ordinary player and a native NPC with a hand crossbow. The NPC spent one bolt and 1 stamina while standing against `charge`, and the player reached melee. When the NPC skirmished against `engage` or `charge`, it stayed at range, spent one bolt, and used 26 stamina for the movement and the shot. The disposable fixture disabled passive stamina recovery during measurement.
+
+A combat-message callback dropped the readied crossbow before a standing shot. The charge reached melee and the NPC retained the loaded bolt and its stamina. A callback that moved the approaching player out of the room during a skirmish also preserved the loaded bolt, and the NPC spent only the 25 stamina for skirmishing. Both interruptions suppressed the firing message.
+
+The live encounter exposed “as him falls back” in the [stock skirmish emote](../../DatabaseSeeder/Seeders/CombatSeeder/CombatSeeder.UnarmedAndDefence.cs#L589). New installs seed a subject pronoun and match the verb to it. To update a previously installed stock message, open its `SkirmishAndFire` entry in `cm` and set both `message` and `fail` to `@ {0} $2 at $1 as #0 %0|fall|falls back.`
+
+A short follow-up corrected the same pronoun error in five mounted and vehicle charge failures, first-person verb agreement in stock slam, rescue and counter-grapple messages, and sentence breaks in sparse defence output. These stock edits apply when the messages are seeded. Existing worlds can edit their selected messages through `cm`. See the [builder guidance](../Builder%20Guides/Combat_Equipment_Attacks_and_Messages_Builder_Guide.md#player-commands-progs-and-narration) for testing each viewpoint.
+
+**Fire and Advance follow-up.** The advancing character keeps the selected target and weapon through the approach and shot. Skirmish defends against the approach. The ordinary ranged response handles the shot, and each committed action settles its own stamina cost. The approach keeps its result when the shot misses or is interrupted. Automated cases cover catching the defender despite a miss, firing while staying at range, a defender who both skirmishes and dodges, and the loss of a weapon, target or firing stamina. See [closing to melee](../Combat/Combat_Strategy_Runtime.md#closing-to-melee).
+
+In the final live Release replay, an ordinary player fired a hand crossbow while catching a native NPC skirmisher and while falling short in a second bout. Both shots missed, each consumed one bolt, and the player spent 21 stamina per exchange. When message callbacks dropped the crossbow or moved the NPC away before firing, the player kept the bolt and spent only the 20 stamina for the approach. The weapon-loss bout ended in melee and the target-loss bout ended with a distant opponent. Each interruption displayed one lost-shot message. The NPC spent 25 stamina on each skirmish. Passive recovery was temporarily disabled in the disposable fixture to measure costs.
+
+**Flee and pursuit follow-up.** Breaking contact, starting a crossing, and leaving combat now have separate outcomes. A current opponent can stop a melee breakaway. A stopped or refused crossing produces no escape event. Blocked attempts keep the flee intent and suppress repeated feedback while the obstacle persists. See [fleeing and pursuit](../Combat/Combat_Strategy_Runtime.md#fleeing-and-pursuit).
+
+In a live Release encounter, an ordinary player remained in melee when a native NPC stopped their breakaway. A temporary test-world check adjustment forced that opposed outcome. In a second bout, staff closed the only door after the player had started crossing. The player stayed in the original room and in combat, received one closed-door message, and lost the pending escape. Later combat turns stayed quiet while the door remained closed. With the door open, the player completed the crossing to the adjacent room and the opponent remained a distant target. Automated checks cover the matching traversal event and its cancellation, refusal to pursue when movement fails to start, and a pursuer leaving during the opposition check.
 
 ### F16 P3 — Wound infection TODO is a balance note, not an absent infection system
 

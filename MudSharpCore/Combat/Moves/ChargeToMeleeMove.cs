@@ -84,17 +84,19 @@ public class ChargeToMeleeMove : MeleeApproachMove
 
         if (response is SkirmishResponseMove or SkirmishAndFire)
         {
-			var outcome = HandleSkirmish(target, personalCharge);
+			var skirmishAndFire = response as SkirmishAndFire;
+			skirmishAndFire?.BeginApproachShot();
+			var outcome = HandleSkirmish(target, personalCharge, skirmishAndFire);
 			if (ReferenceEquals(outcome, CombatMoveResult.Irrelevant)) return outcome;
 			if (outcome.MoveWasSuccessful && !ApproachIsCurrent(target))
 				return RefuseApproach("Your target is no longer available to charge.");
-			if (response is SkirmishAndFire skirmishAndFire)
+			if (skirmishAndFire is not null)
 			{
-				MudSharp.NPC.AI.CommandExecutionScope.ResolveIndependent(skirmishAndFire,
-					() => new HelplessDefenseMove { Assailant = Assailant });
+				if (outcome.MoveWasSuccessful) MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted();
+				ResolveReactionShot(skirmishAndFire, true);
 			}
 			if (!outcome.MoveWasSuccessful) return outcome;
-			if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
+			if (!ApproachIsCurrent(target) || !Assailant.MeleeRange) return RefuseApproach("You can no longer reach your target.");
 			ResolveCaughtSkirmishImpact(target, mountedContext, behemothAttack);
 			return CompleteSuccessfulCharge(target, personalCharge);
         }
@@ -103,6 +105,7 @@ public class ChargeToMeleeMove : MeleeApproachMove
 		if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
 		var receiveCharge = response as ReceiveChargeMove;
 		var standAndFire = response as StandAndFireMove;
+		standAndFire?.BeginApproachShot();
 		if (personalCharge && receiveCharge is not null)
 		{
 			var interception = HandleReceiveCharge(receiveCharge, target);
@@ -117,6 +120,7 @@ public class ChargeToMeleeMove : MeleeApproachMove
 			receiveCharge is null ? Outcome.NotTested : Outcome.MinorPass);
 		if (!ApproachIsCurrent(target) || !TryEnterMeleeRange(target))
 			return RefuseApproach("You can no longer reach your target.");
+		if (standAndFire is not null) MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted();
 		EmitChargeMessage(target, mountedContext, chargeMessage);
 		if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
 
@@ -126,8 +130,8 @@ public class ChargeToMeleeMove : MeleeApproachMove
 		}
 		else if (standAndFire is not null)
 		{
-			MudSharp.NPC.AI.CommandExecutionScope.ResolveIndependent(standAndFire,
-				() => new HelplessDefenseMove { Assailant = Assailant });
+			ResolveReactionShot(standAndFire, true);
+			if (!Assailant.MeleeRange) return RefuseApproach("You can no longer reach your target.");
 		}
 		if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
 
@@ -512,9 +516,14 @@ public class ChargeToMeleeMove : MeleeApproachMove
 		MudSharp.NPC.AI.CommandExecutionScope.ResolveIndependent(receiveCharge,
 			() => Assailant.ResponseToMove(receiveCharge, target));
 
-    private CombatMoveResult HandleSkirmish(ICharacter target, bool personalCharge)
+    private CombatMoveResult HandleSkirmish(ICharacter target, bool personalCharge, SkirmishAndFire reaction)
     {
         if (target.CurrentSpeed == null) return CloseAgainstSkirmisher(target);
+		if (reaction is not null)
+		{
+			if (!reaction.TryCommitApproachSkirmish()) return CloseAgainstSkirmisher(target);
+			MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted();
+		}
 
         ICharacter assailantMover = Assailant.GetCombatMover();
         IPositionState assailantPosition = assailantMover.PositionState;

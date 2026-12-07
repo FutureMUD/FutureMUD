@@ -124,12 +124,14 @@ public class FireAndAdvanceStrategy : RangeBaseStrategy
 						: new TooExhaustedMove { Assailant = ch };
 				}
 
-                if (rangedWeapons.Any() && ch.CanSpendStamina(FireAndAdvanceToMeleeMove.MoveStaminaCost(ch)))
+                if (ch.CombatTarget is ICharacter advanceTarget)
                 {
-                    move = new FireAndAdvanceToMeleeMove(ch, ch.CombatTarget as ICharacter, rangedWeapons.First());
-                    if (ch.CanSpendStamina(move.StaminaCost))
+                    var movementCost = FireAndAdvanceToMeleeMove.MoveStaminaCost(ch);
+                    var weapon = rangedWeapons.FirstOrDefault(x =>
+                        ch.CanSpendStamina(movementCost + RangedWeaponAttackBase.ShotStaminaCost(x)));
+                    if (weapon is not null)
                     {
-                        return move;
+                        return new FireAndAdvanceToMeleeMove(ch, advanceTarget, weapon);
                     }
                 }
 

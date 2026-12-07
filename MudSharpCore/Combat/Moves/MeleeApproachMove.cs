@@ -1,7 +1,9 @@
 #nullable enable
 
 using MudSharp.Body;
+using MudSharp.Construction.Boundary;
 using MudSharp.Effects.Interfaces;
+using MudSharp.GameItems.Interfaces;
 using MudSharp.Movement;
 using MudSharp.NPC.AI;
 using MudSharp.Vehicles;
@@ -57,6 +59,12 @@ internal sealed class MeleeApproachSelection(ICharacter actor, ICharacter target
 			return "You must control an operational vehicle to close with an opponent outside it.";
 		return WhyCannotMoveNow(assailant);
 	}
+
+	internal bool ParticipantsCanExchangeFire(ICharacter assailant) =>
+		_combat is not null && ReferenceEquals(assailant.Combat, _combat) && ReferenceEquals(Target.Combat, _combat) &&
+		ReferenceEquals(assailant.Body, _actorBody) && ReferenceEquals(Target.Body, _targetBody) &&
+		assailant.State.IsAble() && Target.State.IsAble() &&
+		_combat.Combatants.Any(x => ReferenceEquals(x, assailant)) && _combat.Combatants.Any(x => ReferenceEquals(x, Target));
 
 	internal string? WhyCannotBegin(ICharacter assailant, double staminaCost, bool charging)
 	{
@@ -155,6 +163,105 @@ public abstract class MeleeApproachMove : CombatMoveBase
 			Assailant.CombatTarget = ReferenceEquals(previous?.Combat, combat) ? previous : null;
 		}
 		return false;
+	}
+
+	protected void ResolveReactionShot(RangedWeaponAttackBase reaction, bool charge)
+	{
+		var shooter = reaction.Assailant;
+		reaction.ResolveApproachShot(() => charge ? new HelplessDefenseMove { Assailant = Assailant } :
+			Assailant.ResponseToMove(reaction, shooter), CaptureApproachShotAdmission(reaction, Assailant));
+	}
+
+	protected Func<bool> CaptureApproachShotAdmission(RangedWeaponAttackBase shot, ICharacter target)
+	{
+		var selection = GetSelection()!;
+		var shooter = shot.Assailant;
+		var weapon = shot.ApproachReactionWeapon;
+		var shooterRoom = shooter.Location;
+		var targetRoom = target.Location;
+		var shooterLayer = shooter.RoomLayer;
+		var targetLayer = target.RoomLayer;
+		bool ParticipantsAreCurrent() => ReferenceEquals(shot.PrimaryTarget, target) &&
+			(!ReferenceEquals(shooter, Assailant) || ReferenceEquals(shooter.CombatTarget, target)) &&
+			selection.ParticipantsCanExchangeFire(Assailant) &&
+			ReferenceEquals(shooter.Location, shooterRoom) && ReferenceEquals(target.Location, targetRoom) &&
+			shooter.RoomLayer == shooterLayer && target.RoomLayer == targetLayer;
+		bool WeaponIsReady() => ReferenceEquals(weapon, shot.Weapon) && weapon.ReadyToFire &&
+			weapon.Parent is { Deleted: false, Destroyed: false } item &&
+			shooter.Body.WieldedItems.IncludingFirearmAttachments().Any(x => ReferenceEquals(x, item));
+		bool ClearShot()
+		{
+			if (shooterRoom is null || targetRoom is null || !ParticipantsAreCurrent() || !WeaponIsReady() ||
+			    !shooter.CanSee(target, PerceiveIgnoreFlags.IgnoreSpotting)) return false;
+			var range = weapon is IFirearm firearm ? (uint)Math.Max(0, firearm.EffectiveRangeInRooms) :
+				weapon.WeaponType.DefaultRangeInRooms;
+			if (!ReferenceEquals(shooterRoom, targetRoom) &&
+			    !shooter.PathBetween(target, Math.Min(range, 10u), false, false, true).Any()) return false;
+			if (shooterRoom.RouteDefinition is not null || targetRoom.RouteDefinition is not null)
+			{
+				var distance = shooter.RoomEquivalentDistanceBetween(target);
+				if (distance < 0 || distance > range) return false;
+			}
+			return ParticipantsAreCurrent() && WeaponIsReady();
+		}
+
+		return ClearShot;
+	}
+
+	protected (bool Caught, bool CanWithdraw)? ContestSkirmish(ICharacter target)
+	{
+		var speed = FastestPursuitTime(Assailant, false);
+		if (!ApproachIsCurrent(target)) return null;
+		var allowsWithdrawal = CanSkirmishToAnotherRoom(target);
+		var targetMultiplier = target.CombatSettings.PreferredMeleeMode switch
+		{
+			CombatStrategyMode.Skirmish or CombatStrategyMode.Swooper => 1.25,
+			CombatStrategyMode.FullSkirmish or CombatStrategyMode.Flee => 1.0,
+			_ => 1.5
+		};
+		var targetSpeed = FastestPursuitTime(target, true) * targetMultiplier * (allowsWithdrawal ? 1.0 : 1.25);
+		if (!ApproachIsCurrent(target)) return null;
+		return (speed <= targetSpeed, allowsWithdrawal && speed <= targetSpeed * 1.25);
+	}
+
+	private static double FastestPursuitTime(ICharacter character, bool evading)
+	{
+		var mover = character.GetCombatMover();
+		var position = mover.PositionState;
+		var fastest = mover.Speeds.Where(x => x.Position == position).FirstMin(x => x.Multiplier);
+		if (fastest is null) return character.ApplyMovementSpeedCheck(mover.MoveSpeed(null!), evading);
+		var hadPrevious = mover.CurrentSpeeds.TryGetValue(position, out var previous);
+		mover.CurrentSpeeds[position] = fastest;
+		try
+		{
+			return character.ApplyMovementSpeedCheck(mover.MoveSpeed(null!), evading);
+		}
+		finally
+		{
+			if (hadPrevious) mover.CurrentSpeeds[position] = previous!;
+			else mover.CurrentSpeeds.Remove(position);
+		}
+	}
+
+	private static bool CanSkirmishToAnotherRoom(ICharacter target) => target.CombatSettings.SkirmishToOtherLocations &&
+		target.Movement is null && target.GetCombatMover().Movement is null;
+
+	protected void WithdrawFromSkirmish(ICharacter target)
+	{
+		if (!ApproachIsCurrent(target) || !CanSkirmishToAnotherRoom(target)) return;
+		var exit = target.Location.ExitsFor(target).ToArray()
+			.Where(x => target.CanCross(x).Success && ApproachIsCurrent(target)).GetRandomElement();
+		if (exit is null || !ApproachIsCurrent(target)) return;
+		var combat = target.Combat;
+		target.Move(exit, new Emote("fleeing from $0", target, Assailant));
+		foreach (var pursuer in combat.Combatants.OfType<ICharacter>()
+			         .Where(x => ReferenceEquals(target.Combat, combat) && ReferenceEquals(x.Combat, combat) &&
+			                     x.ColocatedWith(target) && x.CombatTarget == target &&
+			                     x.CombatSettings.PursuitMode == PursuitMode.AlwaysPursue && x.Movement is null).ToList())
+		{
+			if (!ReferenceEquals(target.Combat, combat) || !CanContinueCommand()) break;
+			pursuer.Move(exit, new Emote("pursuing $0", pursuer, target));
+		}
 	}
 
 	protected MountedCombatContext? ChargeContextFor(ICharacter opponent)

@@ -6,6 +6,7 @@ using MudSharp.Combat;
 using MudSharp.Database;
 using MudSharp.Effects.Concrete;
 using MudSharp.Events;
+using MudSharp.Events.Hooks;
 using MudSharp.GameItems;
 using MudSharp.Models;
 using MudSharp.NPC.AI;
@@ -38,7 +39,10 @@ public class NPC : Character.Character, INPC
     private long? _bodyguardingCharacterId;
 
     public NPC(Models.Npc npc, Models.Character dbchar, IFuturemud gameworld)
-        : base(dbchar, gameworld)
+        : this(npc, dbchar, gameworld, null) { }
+
+    internal NPC(Models.Npc npc, Models.Character dbchar, IFuturemud gameworld, IHook? deferredDefaultHook)
+        : base(dbchar, gameworld, false, deferredDefaultHook)
     {
         LoadNPCFromDB(npc);
         var enabledWildlifeNeeds = EnsureProductionWildlifeNeeds();
@@ -54,7 +58,7 @@ public class NPC : Character.Character, INPC
         PermissionLevel = PermissionLevel.NPC;
         CommandTree = Gameworld.RetrieveAppropriateCommandTree(this);
         Register(new NonPlayerOutputHandler());
-        if (enabledWildlifeNeeds)
+        if (enabledWildlifeNeeds && deferredDefaultHook is null)
         {
             StartNeedsHeartbeat();
         }

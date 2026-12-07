@@ -1957,6 +1957,7 @@ The syntax for this command is as follows:
 	#3hook remove <target> <hook>#0 - removes a hook on a target
 	#3hook defaults#0 - shows all default hooks
 	#3hook adddefault <perceivable type> <hook> <filter prog>#0 - adds a default hook
+	#3hook reapplydefault characters|pcs|npcs <hook>#0 - after confirmation, reconcile a default hook on existing characters, including offline characters
 	#3hook remdefault <perceivable type> <hook> <filter prog>#0 - removes a default hook
 
 You can use the following filters with #3hook list#0:
@@ -1982,6 +1983,9 @@ You can use the following filters with #3hook list#0:
                 return;
             case "adddefault":
                 HookAddDefault(actor, ss);
+                return;
+            case "reapplydefault":
+                HookReapplyDefault(actor, ss);
                 return;
             case "remdefault":
             case "removedefault":

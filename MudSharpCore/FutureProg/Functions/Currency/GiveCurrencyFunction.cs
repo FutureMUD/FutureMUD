@@ -113,7 +113,7 @@ internal class GiveCurrencyFunction : BuiltInFunction
         bool respectGetRules = (bool?)ParameterFunctions[3].Result.GetObject ?? false;
 
         bool success = true;
-        decimal amount = ParameterFunctions[1].ReturnType == ProgVariableTypes.Number
+        decimal amount = ParameterFunctions[1].ReturnType.CompatibleWith(ProgVariableTypes.Number)
             ? (decimal)ParameterFunctions[1].Result.GetObject
             : currency.GetBaseCurrency((string)ParameterFunctions[1].Result.GetObject, out success);
 

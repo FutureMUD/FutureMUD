@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-This pass balances primitive and modern ranged combat around the real combat engine and `impdebug combatsim`, while deliberately allowing modern firearms, explosives, and artillery to remain lethal. It covers aim acquisition and loss, range, posture, stamina, loading, fire modes, melee fireability, attachments, ammunition, armour interaction, cover, throwing weapons, explosives, and artillery.
+This pass balances primitive and modern ranged combat around the real combat engine and `debug combatsim`, while deliberately allowing modern firearms, explosives, and artillery to remain lethal. It covers aim acquisition and loss, range, posture, stamina, loading, fire modes, melee fireability, attachments, ammunition, armour interaction, cover, throwing weapons, explosives, and artillery.
 
 The stock modern package is setting-neutral. Its names describe broad weapon archetypes rather than real manufacturers or models, so game owners can reskin it without inheriting a specific setting.
 
@@ -59,13 +59,13 @@ The settings replacing engine magic numbers are `RangedAimStandingMultiplier` (`
 The ranged-specific staging options are available on both character and template participants:
 
 ```text
-impdebug combatsim add template <template> team <team> range ranged metres <distance> aim <0-1> [cover <item>]
-impdebug combatsim set <number> metres <distance>
-impdebug combatsim set <number> aim <0-1>
-impdebug combatsim set <number> cover <item|none>
-impdebug combatsim run [force] [confirm-production]
-impdebug combatsim report
-impdebug combatsim transcript
+debug combatsim add template <template> team <team> range ranged metres <distance> aim <0-1> [cover <item>]
+debug combatsim set <number> metres <distance>
+debug combatsim set <number> aim <0-1>
+debug combatsim set <number> cover <item|none>
+debug combatsim run [force] [confirm-production]
+debug combatsim report
+debug combatsim transcript
 ```
 
 Initial aim, exact separation, cover selection, copied cover definitions, and RouteCell topology are part of the execution fingerprint. This makes repeated tuning runs comparable and prevents a range or cover change from masquerading as an exact replay.

@@ -8,6 +8,7 @@ using MudSharp.Body.Disfigurements;
 using MudSharp.Celestial;
 using MudSharp.Character.Name;
 using MudSharp.Combat;
+using MudSharp.Combat.Simulation;
 using MudSharp.Communication.Language;
 using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
@@ -2601,6 +2602,7 @@ The following options are available:
 	#3debug mode#0 - toggles opting in to receiving debug messages from the engine
 	#3debug update#0 - downloads and applies the latest patch for FutureMUD (only use if you're using a Binaries folder swap, like the autoseeder sets up)
 	#3debug coordinates#0 - recalculates all the x,y,z coordinates for all zones
+	#3debug combatsim ...#0 - stages and runs an accelerated, group-capable combat simulation
 	#3debug hitchance <target> [<weapon attack>] [front|back|rflank|lflank]#0 - shows hit chances (optionally for attack)
 	#3debug healing#0 - attaches the healing logger (writes to file)
 	#3debug skills#0 - attaches the skill check logger (writes to file)
@@ -2674,6 +2676,10 @@ The following options are available:
             case "coordinates":
                 DebugCoordinates(actor);
                 return;
+			case "combatsim":
+			case "combatsimulation":
+				CombatSimulationCommand.Execute(actor, ss);
+				return;
             case "hitchance":
                 DebugHitChance(actor, ss);
                 return;

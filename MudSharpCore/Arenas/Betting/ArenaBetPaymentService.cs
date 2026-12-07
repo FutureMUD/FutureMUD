@@ -57,8 +57,8 @@ public class ArenaBetPaymentService : IArenaBetPaymentService
         }
 
         ICurrency currency = arena.Currency;
-        Dictionary<ICoin, int> coins = currency.FindCoinsForAmount(amount, out _);
-        if (!coins.Any())
+        Dictionary<ICoin, int> coins = currency.FindCoinsForAmount(amount, out bool exact);
+        if (!exact || !coins.Any())
         {
             return false;
         }

@@ -31,32 +31,32 @@ internal sealed class CombatSimulationCommandSession(IRoom scene)
 
 internal static class CombatSimulationCommand
 {
-	private const string HelpText = @"The #3impdebug combatsim#0 workflow stages and runs an accelerated combat using transient copies of loaded characters or NPC templates across one or more staged rooms. Combat, effects and heartbeats use a private virtual-time scheduler while the normal game loop is blocked. EF SaveChanges calls and ordinary save-queue work are suppressed; generated actors, bodies, items and transient rooms are removed afterward. Direct Dapper writes and external effects from hooks or progs cannot be unwound.
+	private const string HelpText = @"The #3debug combatsim#0 workflow stages and runs an accelerated combat using transient copies of loaded characters or NPC templates across one or more staged rooms. Combat, effects and heartbeats use a private virtual-time scheduler while the normal game loop is blocked. EF SaveChanges calls and ordinary save-queue work are suppressed; generated actors, bodies, items and transient rooms are removed afterward. Direct Dapper writes and external effects from hooks or progs cannot be unwound.
 
 Review #3validate#0 before running. Any warning requires #3force#0. An unset or unrecognised #3FUTUREMUD_ENVIRONMENT#0 is treated as production, where every run also requires the exact #3confirm-production#0 argument. Batch runs do not retain transcripts and have a ten-minute aggregate wall-clock guard.
 
 The syntax is:
 
-	#3impdebug combatsim new [<room>]#0
-	#3impdebug combatsim room add <room>#0
-	#3impdebug combatsim room remove <number>#0
-	#3impdebug combatsim add character <loaded character> team <team> [room <number>] [layer <layer>] [state <position>] [range <melee|ranged>] [metres <distance>] [aim <percent>] [cover <cover>]#0
-	#3impdebug combatsim add template <NPC template> team <team> [room <number>] [layer <layer>] [state <position>] [range <melee|ranged>] [metres <distance>] [aim <percent>] [cover <cover>] [count <number>]#0
-	#3impdebug combatsim remove <slot>#0
-	#3impdebug combatsim set scene <room>#0
-	#3impdebug combatsim set seed <number>#0
-	#3impdebug combatsim set maxtime <timespan>#0
-	#3impdebug combatsim set maxevents <number>#0
-	#3impdebug combatsim set transcript <number>#0
-	#3impdebug combatsim show#0
-	#3impdebug combatsim validate#0
-	#3impdebug combatsim run [force] [confirm-production]#0
-	#3impdebug combatsim batch <runs> [seed <start>] [step <increment>] [force] [confirm-production]#0
-	#3impdebug combatsim batchreport [runs [<start>] [<count>]]#0
-	#3impdebug combatsim batchreport trace <run> <random|state|materialisation> [<start>] [<count>]#0
-	#3impdebug combatsim report#0
-	#3impdebug combatsim transcript [<start>] [<count>]#0
-	#3impdebug combatsim clear#0";
+	#3debug combatsim new [<room>]#0
+	#3debug combatsim room add <room>#0
+	#3debug combatsim room remove <number>#0
+	#3debug combatsim add character <loaded character> team <team> [room <number>] [layer <layer>] [state <position>] [range <melee|ranged>] [metres <distance>] [aim <percent>] [cover <cover>]#0
+	#3debug combatsim add template <NPC template> team <team> [room <number>] [layer <layer>] [state <position>] [range <melee|ranged>] [metres <distance>] [aim <percent>] [cover <cover>] [count <number>]#0
+	#3debug combatsim remove <slot>#0
+	#3debug combatsim set scene <room>#0
+	#3debug combatsim set seed <number>#0
+	#3debug combatsim set maxtime <timespan>#0
+	#3debug combatsim set maxevents <number>#0
+	#3debug combatsim set transcript <number>#0
+	#3debug combatsim show#0
+	#3debug combatsim validate#0
+	#3debug combatsim run [force] [confirm-production]#0
+	#3debug combatsim batch <runs> [seed <start>] [step <increment>] [force] [confirm-production]#0
+	#3debug combatsim batchreport [runs [<start>] [<count>]]#0
+	#3debug combatsim batchreport trace <run> <random|state|materialisation> [<start>] [<count>]#0
+	#3debug combatsim report#0
+	#3debug combatsim transcript [<start>] [<count>]#0
+	#3debug combatsim clear#0";
 
 	private static readonly Dictionary<long, CombatSimulationCommandSession> _sessions = [];
 
@@ -128,7 +128,7 @@ The syntax is:
 		if (sendError)
 		{
 			actor.OutputHandler.Send(
-				$"You have no staged simulation. Begin with {"impdebug combatsim new".ColourCommand()}.");
+				$"You have no staged simulation. Begin with {"debug combatsim new".ColourCommand()}.");
 		}
 
 		return null;
@@ -422,7 +422,7 @@ The syntax is:
 				ShowRooms(actor, session);
 				return;
 			default:
-				actor.OutputHandler.Send("The cell syntax is impdebug combatsim cell add <cell>, cell remove <number>, or cell list.");
+				actor.OutputHandler.Send("The cell syntax is debug combatsim cell add <cell>, cell remove <number>, or cell list.");
 				return;
 		}
 	}
@@ -818,7 +818,7 @@ The syntax is:
 					arguments.Add(option);
 					break;
 				default:
-					actor.OutputHandler.Send("The batch syntax is: impdebug combatsim batch <runs> [seed <start>] [step <increment>] [force] [confirm-production].");
+					actor.OutputHandler.Send("The batch syntax is: debug combatsim batch <runs> [seed <start>] [step <increment>] [force] [confirm-production].");
 					return;
 			}
 		}
@@ -870,7 +870,7 @@ The syntax is:
 
 		if (section != "runs")
 		{
-			actor.OutputHandler.Send("The batch report syntax is impdebug combatsim batchreport [runs [start] [count]] or impdebug combatsim batchreport trace <run> <random|state|materialisation> [start] [count].");
+			actor.OutputHandler.Send("The batch report syntax is debug combatsim batchreport [runs [start] [count]] or debug combatsim batchreport trace <run> <random|state|materialisation> [start] [count].");
 			return;
 		}
 
@@ -890,7 +890,7 @@ The syntax is:
 
 		if (!command.IsFinished)
 		{
-			actor.OutputHandler.Send("The batch report syntax is impdebug combatsim batchreport [runs [start] [count]] or impdebug combatsim batchreport trace <run> <random|state|materialisation> [start] [count].");
+			actor.OutputHandler.Send("The batch report syntax is debug combatsim batchreport [runs [start] [count]] or debug combatsim batchreport trace <run> <random|state|materialisation> [start] [count].");
 			return;
 		}
 
@@ -922,7 +922,7 @@ The syntax is:
 
 		if (!command.IsFinished)
 		{
-			actor.OutputHandler.Send("The batch trace syntax is impdebug combatsim batchreport trace <run> <random|state|materialisation> [start] [count].");
+			actor.OutputHandler.Send("The batch trace syntax is debug combatsim batchreport trace <run> <random|state|materialisation> [start] [count].");
 			return;
 		}
 
@@ -1367,7 +1367,7 @@ The syntax is:
 
 		if (!command.IsFinished)
 		{
-			actor.OutputHandler.Send("The syntax is impdebug combatsim transcript [start] [count].");
+			actor.OutputHandler.Send("The syntax is debug combatsim transcript [start] [count].");
 			return;
 		}
 

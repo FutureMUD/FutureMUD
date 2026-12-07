@@ -416,8 +416,20 @@ public class ArenaBettingServiceTests
         { { 5L, actor.Object } };
         ArenaBettingService service = CreateService(context, financeMock, paymentMock, characters);
         IArenaEvent evt = BuildEvent(arena, BettingModel.FixedOdds, ArenaEventState.RegistrationOpen);
+        SeedArenaGraph(context, 1, 1, evt.Id);
+        arena.SetupGet(x => x.Id).Returns(1L);
+        decimal cash = 1000m;
+        arena.SetupGet(x => x.CashBalance).Returns(() => cash);
+        arena.Setup(x => x.Debit(It.IsAny<decimal>(), It.IsAny<string>())).Callback<decimal, string>((amount, _) => cash -= amount);
+        arena.Setup(x => x.Credit(It.IsAny<decimal>(), It.IsAny<string>())).Callback<decimal, string>((amount, _) => cash += amount);
         service.PlaceBet(actor.Object, evt, 0, 50m);
+        Assert.AreEqual(1050m, context.Arenas.Single().VirtualBalance);
         service.Settle(evt, ArenaOutcome.Win, new[] { 0 });
+        context.ChangeTracker.Clear();
+        service.Settle(evt, ArenaOutcome.Win, new[] { 0 });
+        financeMock.Verify(x => x.AccrueAppearancePayouts(evt), Times.Once);
+        Assert.IsNotNull(context.ArenaEvents.Single().ResolvedAt);
+        Assert.AreEqual(cash, context.Arenas.Single().VirtualBalance);
         Assert.AreEqual(1, context.ArenaBetPayouts.Count());
         ArenaBetPayout payout = context.ArenaBetPayouts.Single();
         Assert.IsFalse(payout.IsBlocked);
@@ -530,7 +542,42 @@ public class ArenaBettingServiceTests
     }
 
     [TestMethod]
-    public void RefundAll_MarksBetsCancelled()
+    public void CancelBet_UndeliveredRefundSurvivesEventAbort()
+    {
+        using var context = BuildContext();
+        var payment = new Mock<IArenaBetPaymentService>();
+        var arena = new Mock<ICombatArena>();
+        arena.SetupGet(x => x.Id).Returns(1L);
+        arena.SetupGet(x => x.Currency).Returns(Mock.Of<ICurrency>());
+        var bettor = new Mock<ICharacter>();
+        bettor.SetupGet(x => x.Id).Returns(9L);
+        bettor.SetupGet(x => x.OutputHandler).Returns(Mock.Of<IOutputHandler>());
+        var service = CreateService(context, new Mock<IArenaFinanceService>(), payment, new Dictionary<long, ICharacter>());
+        var evt = BuildEvent(arena, BettingModel.PariMutuel, ArenaEventState.RegistrationOpen);
+        SeedArenaGraph(context, 1, 1, evt.Id, ArenaEventState.RegistrationOpen);
+        context.ArenaBets.AddRange(
+            new ArenaBet { ArenaEventId = evt.Id, CharacterId = 9, Stake = 10m, SideIndex = 0, ModelSnapshot = "{}" },
+            new ArenaBet { ArenaEventId = evt.Id, CharacterId = 11, Stake = 7m, SideIndex = 0, ModelSnapshot = "{}" });
+        context.ArenaBetPools.Add(new ArenaBetPool { ArenaEventId = evt.Id, SideIndex = 0, TotalStake = 17m });
+        context.SaveChanges();
+
+        service.CancelBet(bettor.Object, evt);
+        context.ChangeTracker.Clear();
+        Assert.IsNull(context.ArenaEvents.Single().CompletedAt);
+        Assert.AreEqual(7m, context.ArenaBetPools.Single().TotalStake);
+        Assert.AreEqual(10m, context.ArenaBetPayouts.Single().Amount);
+        Assert.IsNull(context.ArenaBetPayouts.Single().CollectedAt);
+
+        service.RefundAll(evt, "Cancelled by the marshal");
+        context.ChangeTracker.Clear();
+        Assert.IsNotNull(context.ArenaEvents.Single().CompletedAt);
+        Assert.AreEqual(0m, context.ArenaBetPools.Single().TotalStake);
+        Assert.AreEqual(2, context.ArenaBetPayouts.Count());
+        Assert.AreEqual(17m, context.ArenaBetPayouts.Sum(x => x.Amount));
+    }
+
+    [TestMethod]
+    public void RefundAll_Replayed_PaysOnlineAndPreservesOfflineClaimOnce()
     {
         using FuturemudDatabaseContext context = BuildContext();
         Mock<IArenaFinanceService> financeMock = new();
@@ -553,12 +600,29 @@ public class ArenaBettingServiceTests
         Dictionary<long, ICharacter> characters = new()
         { { 9L, actor.Object } };
         ArenaBettingService service = CreateService(context, financeMock, paymentMock, characters);
-        IArenaEvent evt = BuildEvent(arena, BettingModel.FixedOdds, ArenaEventState.RegistrationOpen);
+        IArenaEvent evt = BuildEvent(arena, BettingModel.PariMutuel, ArenaEventState.RegistrationOpen);
         service.PlaceBet(actor.Object, evt, 0, 10m);
+        context.ArenaBets.AddRange(
+            new ArenaBet { ArenaEventId = evt.Id, CharacterId = 11, Stake = 7m, ModelSnapshot = "{}" },
+            new ArenaBet { ArenaEventId = evt.Id, CharacterId = 12, Stake = 3m, IsCancelled = true, ModelSnapshot = "{}" });
+        context.SaveChanges();
+
         service.RefundAll(evt, "cancelled");
-        ArenaBet bet = context.ArenaBets.Single();
-        Assert.IsTrue(bet.IsCancelled);
-        arena.Verify(x => x.Debit(10m, It.Is<string>(s => s.Contains("refund"))), Times.Once);
+        context.ChangeTracker.Clear();
+        service.RefundAll(evt, "restart");
+
+        Assert.IsTrue(context.ArenaBets.All(x => x.IsCancelled));
+        Assert.AreEqual(0m, context.ArenaBetPools.Single().TotalStake);
+        Assert.AreEqual(2, context.ArenaBetPayouts.Count());
+        var online = context.ArenaBetPayouts.Single(x => x.CharacterId == 9);
+        Assert.IsNotNull(online.CollectedAt);
+        Assert.AreEqual(10m, online.Amount);
+        var offline = context.ArenaBetPayouts.Single(x => x.CharacterId == 11);
+        Assert.IsNull(offline.CollectedAt);
+        Assert.IsFalse(offline.IsBlocked);
+        Assert.AreEqual(7m, offline.Amount);
+        paymentMock.Verify(x => x.TryDisburse(actor.Object, evt, 10m), Times.Once);
+        arena.Verify(x => x.Debit(17m, It.Is<string>(s => s.Contains("refund"))), Times.Once);
     }
 
     [TestMethod]

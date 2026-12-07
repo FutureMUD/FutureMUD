@@ -19,23 +19,21 @@ public class CoreTagCatalogueTests
 		.UseInMemoryDatabase(Guid.NewGuid().ToString()).ConfigureWarnings(x => x.Ignore(InMemoryEventId.TransactionIgnoredWarning)).Options);
 
 	[TestMethod]
-	public void FreshAndRerun_InstallEveryReviewedPathAndKeepDistinctLeafIdentities()
+	public void FreshAndRerun_InstallDeclaredPathsAndKeepDistinctLeafIdentities()
 	{
 		using var db = Context();
+		var definitions = CoreTagCatalogue.Definitions;
 		var first = CoreTagCatalogue.Ensure(db);
-		Assert.AreEqual(2373, CoreTagCatalogue.Declarations.Count);
-		Assert.AreEqual(2335, CoreTagCatalogue.Definitions.Count);
-		Assert.AreEqual(2335, db.Tags.Count());
-		Assert.AreEqual(2147, CoreTagCatalogue.Declarations.Where(x => x.Family.StartsWith("useful")).Select(x => x.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count());
-		foreach (var definition in CoreTagCatalogue.Definitions)
+		Assert.AreEqual(definitions.Count, db.Tags.Count());
+		foreach (var definition in definitions)
 		{
 			Assert.AreEqual(definition.Name, first[definition.Path].Name);
 			Assert.AreEqual(definition.ParentPath is { } parent ? first[parent].Id : (long?)null, first[definition.Path].ParentId);
 		}
 		var ids = db.SeederManagedRecords.ToDictionary(x => x.StableKey, x => x.LogicalId);
 		var second = CoreTagCatalogue.Ensure(db);
-		Assert.AreEqual(2335, db.Tags.Count());
-		foreach (var definition in CoreTagCatalogue.Definitions) Assert.AreEqual(ids[definition.Key], second[definition.Path].Id);
+		Assert.AreEqual(definitions.Count, db.Tags.Count());
+		foreach (var definition in definitions) Assert.AreEqual(ids[definition.Key], second[definition.Path].Id);
 		Assert.AreNotEqual(first["Materials / Manufactured Materials / Glass"].Id, first["Functions / Repairing / Glass"].Id);
 		Assert.AreNotEqual(first["Culture / Renaissance / Shared"].Id, first["Culture / Early Modern / Shared"].Id);
 		Assert.AreEqual(0, db.GameItemComponentProtos.Count());

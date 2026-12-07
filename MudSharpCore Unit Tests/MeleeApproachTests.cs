@@ -208,6 +208,7 @@ public class MeleeApproachTests
 	public void Charge_BracedStrikeWoundsCharger_StopsBeforeContactAndAddsRecovery()
 	{
 		using var f = new ApproachFixture();
+		f.Target.Setup(x => x.ColocatedWith(f.Actor.Object)).Returns(true);
 		var wound = Mock.Of<IWound>(x => x.Parent == f.Actor.Object.Body);
 		var response = new Mock<ReceiveChargeMove>(f.Target.Object, Mock.Of<IMeleeWeapon>(), Mock.Of<IWeaponAttack>(), f.Actor.Object);
 		response.SetupGet(x => x.PrimaryTarget).Returns(f.Actor.Object);

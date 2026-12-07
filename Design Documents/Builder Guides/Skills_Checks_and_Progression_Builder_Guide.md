@@ -12,7 +12,7 @@ For a new skill, start with [traits and acquisition](#traits-acquisition-and-cap
 
 ## Traits, acquisition and caps
 
-An **attribute** is a characteristic of the person, such as Dexterity. An **ordinary skill** records training in a particular ability. A **derived trait** calculates its value from other traits. A **two-component skill** records practical experience and theory separately and uses an expression to combine them. A **knowledge** records whether a character knows something. Require a knowledge when the character must know a secret technique. Use a skill check when the quality of their execution matters. An activity can require both.
+An **attribute** is a characteristic of the person, such as Dexterity. An **ordinary skill** records training in a particular ability. A **derived trait** calculates its value from other traits. A **two-component skill** records practical experience and theory separately and uses an expression to combine them. A **knowledge** records whether a character knows something. Require a knowledge when the character must know a secret technique. Use a skill check when the quality of their execution matters. An activity can require both. For teachable subjects, conditional bonuses and worked guild schooling, see [Merits, flaws and knowledges](Merits_Flaws_and_Knowledges_Builder_Guide.md).
 
 | Value | What it tells the builder |
 | --- | --- |

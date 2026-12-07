@@ -60,26 +60,30 @@ public class MoveToMeleeMove : MeleeApproachMove
 
         if (response is SkirmishAndFire skirmishAndFire)
         {
+			skirmishAndFire.BeginApproachReaction();
 			CombatMoveResult approachResult = HandleSkirmish(target, skirmishAndFire);
 			if (ReferenceEquals(approachResult, CombatMoveResult.Irrelevant)) return approachResult;
-			MudSharp.NPC.AI.CommandExecutionScope.ResolveIndependent(skirmishAndFire,
-				() => Assailant.ResponseToMove(skirmishAndFire, skirmishAndFire.Assailant));
-			return approachResult;
+			if (approachResult.MoveWasSuccessful) MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted();
+			ResolveReactionShot(skirmishAndFire, false);
+			return approachResult.MoveWasSuccessful
+				? new CombatMoveResult { MoveWasSuccessful = ApproachIsCurrent(target) && Assailant.MeleeRange }
+				: approachResult;
         }
 
         if (response is StandAndFireMove standAndFire)
         {
+			standAndFire.BeginApproachReaction();
             if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to approach.");
 			string message = Gameworld.CombatMessageManager.GetMessageFor(Assailant, target, null, null,
 				BuiltInCombatMoveType.MoveToMelee, Outcome.NotTested, null);
 			if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to approach.");
 			if (!TryEnterMeleeRange(target)) return RefuseApproach("You can no longer reach your target.");
+			MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted();
 			Assailant.OutputHandler.Handle(new EmoteOutput(new Emote(message, Assailant, Assailant, target),
 				style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
 			if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to approach.");
-			MudSharp.NPC.AI.CommandExecutionScope.ResolveIndependent(standAndFire,
-				() => Assailant.ResponseToMove(standAndFire, standAndFire.Assailant));
-			return new CombatMoveResult { MoveWasSuccessful = Assailant.MeleeRange && ApproachIsCurrent(target) };
+			ResolveReactionShot(standAndFire, false);
+			return new CombatMoveResult { MoveWasSuccessful = ApproachIsCurrent(target) && Assailant.MeleeRange };
         }
 
         if (response == null || response is HelplessDefenseMove)
@@ -109,6 +113,12 @@ public class MoveToMeleeMove : MeleeApproachMove
         {
 			return EnterMeleeAndReport(target, Outcome.MajorPass);
         }
+
+		if (response is SkirmishAndFire reaction)
+		{
+			if (!reaction.TryCommitApproachSkirmish()) return EnterMeleeAndReport(target, Outcome.MajorPass);
+			MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted();
+		}
 
         ICharacter assailantMover = Assailant.GetCombatMover();
         IPositionState assailantPosition = assailantMover.PositionState;

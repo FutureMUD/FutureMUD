@@ -23,6 +23,9 @@ internal sealed class CommandExecutionScope : IDisposable
 	private bool _disposed;
 	private NativeDisplacementReceipt? _displacement;
 	private Func<bool>? _physicalGuard;
+	private Func<bool>? _reactionAdmission;
+	private bool _checkingReactionAdmission;
+	private bool _rangedShotCommitted;
 	internal bool SoloDisplacement => _physicalGuard is not null;
 
 	private CommandExecutionScope(CommandExecutionAuthority? authority, ICharacter? executor, ICombatMove? move, bool suspendCapture)
@@ -77,7 +80,8 @@ internal sealed class CommandExecutionScope : IDisposable
 	internal static bool TryContinue(ICharacter? executor = null)
 	{
 		var scope = Current.Value;
-		if (scope is null || scope._authority is null && scope._physicalGuard is null || executor is not null && !ReferenceEquals(executor, scope._executor)) return true;
+		if (scope is null || scope._authority is null && scope._physicalGuard is null && scope._reactionAdmission is null ||
+		    executor is not null && !ReferenceEquals(executor, scope._executor)) return true;
 		return scope.Continue();
 	}
 
@@ -93,6 +97,17 @@ internal sealed class CommandExecutionScope : IDisposable
 	private bool Continue()
 	{
 		if (_disposed || _rejected) return false;
+		if (_reactionAdmission is not null)
+		{
+			if (_rangedShotCommitted || _checkingReactionAdmission) return true;
+			_checkingReactionAdmission = true;
+			try
+			{
+				_rejected |= !_reactionAdmission();
+				return !_rejected;
+			}
+			finally { _checkingReactionAdmission = false; }
+		}
 		if (_physicalGuard is not null)
 		{
 			var current = _executor is not null && CommandExecutionAuthority.IsCurrent(_executor, false) &&
@@ -157,6 +172,7 @@ internal sealed class CommandExecutionScope : IDisposable
 
 	internal static bool RejectedBeforeCommit => Current.Value is { _rejected: true, _committed: false };
 	internal static bool HasCommitted => Current.Value is { _committed: true };
+	internal static bool RangedShotCommitted => Current.Value is { _rangedShotCommitted: true };
 	internal static bool IsOrdered(ICharacter actor) => Current.Value is { _authority: not null } scope && ReferenceEquals(actor, scope._executor);
 	internal static bool RequiresDisplacementReceipt(ICharacter actor) => Current.Value is { } scope &&
 		(scope._authority is not null || scope._physicalGuard is not null) && ReferenceEquals(actor, scope._executor);
@@ -164,6 +180,13 @@ internal sealed class CommandExecutionScope : IDisposable
 	{
 		if (Current.Value is { } scope && (executor is null || ReferenceEquals(executor, scope._executor)))
 			scope._committed = true;
+	}
+
+	internal static void MarkRangedShotCommitted(ICharacter actor)
+	{
+		if (Current.Value is not { } scope || !ReferenceEquals(actor, scope._executor)) return;
+		scope._rangedShotCommitted = true;
+		scope._committed = true;
 	}
 
 	internal static CombatMoveResult Resolve(ICombatMove move, ICombatMove? response)
@@ -187,6 +210,16 @@ internal sealed class CommandExecutionScope : IDisposable
 	{
 		using var independent = EnterIndependent();
 		CommandExecutionAuthority.ForgetIndependent(move);
+		return Resolve(move, response());
+	}
+
+	// The reaction can continue independently of the approacher's authority until its own shot commits.
+	internal static CombatMoveResult ResolveIndependentReaction(ICombatMove move, Func<ICombatMove?> response,
+		Func<bool> admission)
+	{
+		using var scope = new CommandExecutionScope(null, move.Assailant, move, true) { _reactionAdmission = admission };
+		CommandExecutionAuthority.ForgetIndependent(move);
+		if (!TryContinue()) return CombatMoveResult.Irrelevant;
 		return Resolve(move, response());
 	}
 

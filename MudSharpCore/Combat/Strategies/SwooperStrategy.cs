@@ -16,17 +16,18 @@ public class SwooperStrategy : RangeBaseStrategy
 
 	private ICombatMove AttemptSwoopSkirmish(ICharacter defender, ICharacter assailant)
 	{
+		var skirmishCost = SkirmishResponseMove.MoveStaminaCost(defender);
 		if (defender.PositionState != PositionFlying.Instance ||
 			defender.MeleeRange ||
-			!defender.CanSpendStamina(SkirmishResponseMove.MoveStaminaCost(defender)) ||
+			!defender.CanSpendStamina(skirmishCost) ||
 			defender.EffectsOfType<IRageEffect>().Any(x => x.IsSuperRaging))
 		{
 			return null;
 		}
 
-		List<IRangedWeapon> rangedWeapons = GetReadyRangedWeapons(defender).ToList();
-		return rangedWeapons.Any()
-			? new SkirmishAndFire(defender, assailant, rangedWeapons.First())
+		var weapon = ReadyWieldedRangedWeapons(defender, skirmishCost).FirstOrDefault();
+		return weapon is not null
+			? new SkirmishAndFire(defender, assailant, weapon)
 			: new SkirmishResponseMove { Assailant = defender };
 	}
 

@@ -17,13 +17,14 @@ public class SkirmishStrategy : StandardMeleeStrategy
     protected override ICombatMove ResponseToChargeToMelee(ChargeToMeleeMove move, ICharacter defender,
         IPerceiver assailant)
     {
-        List<IRangedWeapon> rangedWeapons = GetReadyRangedWeapons(defender).ToList();
-        if (defender.CanSpendStamina(SkirmishResponseMove.MoveStaminaCost(defender)) && !defender.MeleeRange &&
+        var skirmishCost = SkirmishResponseMove.MoveStaminaCost(defender);
+        if (defender.CanSpendStamina(skirmishCost) && !defender.MeleeRange &&
             defender.EffectsOfType<IRageEffect>().All(x => !x.IsSuperRaging))
         {
-            if (rangedWeapons.Any())
+            var weapon = ReadyWieldedRangedWeapons(defender, skirmishCost).FirstOrDefault();
+            if (weapon is not null)
             {
-                return new SkirmishAndFire(defender, move.Assailant, rangedWeapons.First());
+                return new SkirmishAndFire(defender, move.Assailant, weapon);
             }
 
             return new SkirmishResponseMove { Assailant = defender };
@@ -35,13 +36,14 @@ public class SkirmishStrategy : StandardMeleeStrategy
     protected override ICombatMove ResponseToMoveToMelee(MoveToMeleeMove move, ICharacter defender,
         IPerceiver assailant)
     {
-        List<IRangedWeapon> rangedWeapons = GetReadyRangedWeapons(defender).ToList();
-        if (defender.CanSpendStamina(SkirmishResponseMove.MoveStaminaCost(defender)) && !defender.MeleeRange &&
+        var skirmishCost = SkirmishResponseMove.MoveStaminaCost(defender);
+        if (defender.CanSpendStamina(skirmishCost) && !defender.MeleeRange &&
             defender.EffectsOfType<IRageEffect>().All(x => !x.IsSuperRaging))
         {
-            if (rangedWeapons.Any())
+            var weapon = ReadyWieldedRangedWeapons(defender, skirmishCost).FirstOrDefault();
+            if (weapon is not null)
             {
-                return new SkirmishAndFire(defender, move.Assailant, rangedWeapons.First());
+                return new SkirmishAndFire(defender, move.Assailant, weapon);
             }
 
             return new SkirmishResponseMove { Assailant = defender };

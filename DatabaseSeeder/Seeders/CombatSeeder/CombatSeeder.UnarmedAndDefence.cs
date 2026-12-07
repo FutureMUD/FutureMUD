@@ -78,7 +78,7 @@ public partial class CombatSeeder
             BuiltInCombatMoveType.NaturalWeaponAttack, 1.0, 2, MeleeWeaponVerb.Strike, null);
         AddCombatMessage($"$0 sweep|sweeps &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.NaturalWeaponAttack, 1.0, 2, MeleeWeaponVerb.Sweep, null);
-        AddCombatMessage($"$0 slams|slams &0's {{0}} at $1{attackAddendum}", null,
+        AddCombatMessage($"$0 slam|slams &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.NaturalWeaponAttack, 1.0, 2, MeleeWeaponVerb.Slam, null);
         AddCombatMessage($"$0 attempt|attempts to punch $1 with &0's {{0}}{attackAddendum}", null,
             BuiltInCombatMoveType.NaturalWeaponAttack, 1.0, 2, MeleeWeaponVerb.Punch, null);
@@ -105,7 +105,7 @@ public partial class CombatSeeder
             BuiltInCombatMoveType.NaturalWeaponAttack, 1.0, 3, MeleeWeaponVerb.Strike, Outcome.MajorFail);
         AddCombatMessage($"$0 clumsily sweep|sweeps &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.NaturalWeaponAttack, 1.0, 3, MeleeWeaponVerb.Sweep, Outcome.MajorFail);
-        AddCombatMessage($"$0 clumsily slams|slams &0's {{0}} at $1{attackAddendum}", null,
+        AddCombatMessage($"$0 clumsily slam|slams &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.NaturalWeaponAttack, 1.0, 3, MeleeWeaponVerb.Slam, Outcome.MajorFail);
         AddCombatMessage($"$0 clumsily attempt|attempts to punch $1 with &0's {{0}}{attackAddendum}", null,
             BuiltInCombatMoveType.NaturalWeaponAttack, 1.0, 3, MeleeWeaponVerb.Punch, Outcome.MajorFail);
@@ -130,7 +130,7 @@ public partial class CombatSeeder
             BuiltInCombatMoveType.NaturalWeaponAttack, 1.0, 3, MeleeWeaponVerb.Strike, Outcome.MajorPass);
         AddCombatMessage($"$0 adeptly sweep|sweeps &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.NaturalWeaponAttack, 1.0, 3, MeleeWeaponVerb.Sweep, Outcome.MajorPass);
-        AddCombatMessage($"$0 adeptly slams|slams &0's {{0}} at $1{attackAddendum}", null,
+        AddCombatMessage($"$0 adeptly slam|slams &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.NaturalWeaponAttack, 1.0, 3, MeleeWeaponVerb.Slam, Outcome.MajorPass);
         AddCombatMessage($"$0 adeptly attempt|attempts to punch $1 with &0's {{0}}{attackAddendum}", null,
             BuiltInCombatMoveType.NaturalWeaponAttack, 1.0, 3, MeleeWeaponVerb.Punch, Outcome.MajorPass);
@@ -157,7 +157,7 @@ public partial class CombatSeeder
             BuiltInCombatMoveType.ClinchUnarmedAttack, 1.0, 2, MeleeWeaponVerb.Strike, null);
         AddCombatMessage($"$0 sweep|sweeps &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.ClinchUnarmedAttack, 1.0, 2, MeleeWeaponVerb.Sweep, null);
-        AddCombatMessage($"$0 slams|slams &0's {{0}} at $1{attackAddendum}", null,
+        AddCombatMessage($"$0 slam|slams &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.ClinchUnarmedAttack, 1.0, 2, MeleeWeaponVerb.Slam, null);
         AddCombatMessage($"$0 attempt|attempts to punch $1 with &0's {{0}}{attackAddendum}", null,
             BuiltInCombatMoveType.ClinchUnarmedAttack, 1.0, 2, MeleeWeaponVerb.Punch, null);
@@ -184,7 +184,7 @@ public partial class CombatSeeder
             BuiltInCombatMoveType.ClinchUnarmedAttack, 1.0, 3, MeleeWeaponVerb.Strike, Outcome.MajorFail);
         AddCombatMessage($"$0 clumsily sweep|sweeps &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.ClinchUnarmedAttack, 1.0, 3, MeleeWeaponVerb.Sweep, Outcome.MajorFail);
-        AddCombatMessage($"$0 clumsily slams|slams &0's {{0}} at $1{attackAddendum}", null,
+        AddCombatMessage($"$0 clumsily slam|slams &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.ClinchUnarmedAttack, 1.0, 3, MeleeWeaponVerb.Slam, Outcome.MajorFail);
         AddCombatMessage($"$0 clumsily attempt|attempts to punch $1 with &0's {{0}}{attackAddendum}", null,
             BuiltInCombatMoveType.ClinchUnarmedAttack, 1.0, 3, MeleeWeaponVerb.Punch, Outcome.MajorFail);
@@ -209,7 +209,7 @@ public partial class CombatSeeder
             BuiltInCombatMoveType.ClinchUnarmedAttack, 1.0, 3, MeleeWeaponVerb.Strike, Outcome.MajorPass);
         AddCombatMessage($"$0 adeptly sweep|sweeps &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.ClinchUnarmedAttack, 1.0, 3, MeleeWeaponVerb.Sweep, Outcome.MajorPass);
-        AddCombatMessage($"$0 adeptly slams|slams &0's {{0}} at $1{attackAddendum}", null,
+        AddCombatMessage($"$0 adeptly slam|slams &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.ClinchUnarmedAttack, 1.0, 3, MeleeWeaponVerb.Slam, Outcome.MajorPass);
         AddCombatMessage($"$0 adeptly attempt|attempts to punch $1 with &0's {{0}}{attackAddendum}", null,
             BuiltInCombatMoveType.ClinchUnarmedAttack, 1.0, 3, MeleeWeaponVerb.Punch, Outcome.MajorPass);
@@ -238,7 +238,7 @@ public partial class CombatSeeder
             BuiltInCombatMoveType.UnbalancingBlowUnarmed, 1.0, 2, MeleeWeaponVerb.Strike, null);
         AddCombatMessage($"$0 sweep|sweeps &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.UnbalancingBlowUnarmed, 1.0, 2, MeleeWeaponVerb.Sweep, null);
-        AddCombatMessage($"$0 slams|slams &0's {{0}} at $1{attackAddendum}", null,
+        AddCombatMessage($"$0 slam|slams &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.UnbalancingBlowUnarmed, 1.0, 2, MeleeWeaponVerb.Slam, null);
         AddCombatMessage($"$0 attempt|attempts to punch $1 with &0's {{0}}{attackAddendum}", null,
             BuiltInCombatMoveType.UnbalancingBlowUnarmed, 1.0, 2, MeleeWeaponVerb.Punch, null);
@@ -265,7 +265,7 @@ public partial class CombatSeeder
             BuiltInCombatMoveType.UnbalancingBlowUnarmed, 1.0, 3, MeleeWeaponVerb.Strike, Outcome.MajorFail);
         AddCombatMessage($"$0 clumsily sweep|sweeps &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.UnbalancingBlowUnarmed, 1.0, 3, MeleeWeaponVerb.Sweep, Outcome.MajorFail);
-        AddCombatMessage($"$0 clumsily slams|slams &0's {{0}} at $1{attackAddendum}", null,
+        AddCombatMessage($"$0 clumsily slam|slams &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.UnbalancingBlowUnarmed, 1.0, 3, MeleeWeaponVerb.Slam, Outcome.MajorFail);
         AddCombatMessage($"$0 clumsily attempt|attempts to punch $1 with &0's {{0}}{attackAddendum}", null,
             BuiltInCombatMoveType.UnbalancingBlowUnarmed, 1.0, 3, MeleeWeaponVerb.Punch, Outcome.MajorFail);
@@ -290,7 +290,7 @@ public partial class CombatSeeder
             BuiltInCombatMoveType.UnbalancingBlowUnarmed, 1.0, 3, MeleeWeaponVerb.Strike, Outcome.MajorPass);
         AddCombatMessage($"$0 adeptly sweep|sweeps &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.UnbalancingBlowUnarmed, 1.0, 3, MeleeWeaponVerb.Sweep, Outcome.MajorPass);
-        AddCombatMessage($"$0 adeptly slams|slams &0's {{0}} at $1{attackAddendum}", null,
+        AddCombatMessage($"$0 adeptly slam|slams &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.UnbalancingBlowUnarmed, 1.0, 3, MeleeWeaponVerb.Slam, Outcome.MajorPass);
         AddCombatMessage($"$0 adeptly attempt|attempts to punch $1 with &0's {{0}}{attackAddendum}", null,
             BuiltInCombatMoveType.UnbalancingBlowUnarmed, 1.0, 3, MeleeWeaponVerb.Punch, Outcome.MajorPass);
@@ -315,7 +315,7 @@ public partial class CombatSeeder
             BuiltInCombatMoveType.UnbalancingBlowClinch, 1.0, 2, MeleeWeaponVerb.Strike, null);
         AddCombatMessage($"$0 sweep|sweeps &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.UnbalancingBlowClinch, 1.0, 2, MeleeWeaponVerb.Sweep, null);
-        AddCombatMessage($"$0 slams|slams &0's {{0}} at $1{attackAddendum}", null,
+        AddCombatMessage($"$0 slam|slams &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.UnbalancingBlowClinch, 1.0, 2, MeleeWeaponVerb.Slam, null);
         AddCombatMessage($"$0 attempt|attempts to punch $1 with &0's {{0}}{attackAddendum}", null,
             BuiltInCombatMoveType.UnbalancingBlowClinch, 1.0, 2, MeleeWeaponVerb.Punch, null);
@@ -342,7 +342,7 @@ public partial class CombatSeeder
             BuiltInCombatMoveType.UnbalancingBlowClinch, 1.0, 3, MeleeWeaponVerb.Strike, Outcome.MajorFail);
         AddCombatMessage($"$0 clumsily sweep|sweeps &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.UnbalancingBlowClinch, 1.0, 3, MeleeWeaponVerb.Sweep, Outcome.MajorFail);
-        AddCombatMessage($"$0 clumsily slams|slams &0's {{0}} at $1{attackAddendum}", null,
+        AddCombatMessage($"$0 clumsily slam|slams &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.UnbalancingBlowClinch, 1.0, 3, MeleeWeaponVerb.Slam, Outcome.MajorFail);
         AddCombatMessage($"$0 clumsily attempt|attempts to punch $1 with &0's {{0}}{attackAddendum}", null,
             BuiltInCombatMoveType.UnbalancingBlowClinch, 1.0, 3, MeleeWeaponVerb.Punch, Outcome.MajorFail);
@@ -367,7 +367,7 @@ public partial class CombatSeeder
             BuiltInCombatMoveType.UnbalancingBlowClinch, 1.0, 3, MeleeWeaponVerb.Strike, Outcome.MajorPass);
         AddCombatMessage($"$0 adeptly sweep|sweeps &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.UnbalancingBlowClinch, 1.0, 3, MeleeWeaponVerb.Sweep, Outcome.MajorPass);
-        AddCombatMessage($"$0 adeptly slams|slams &0's {{0}} at $1{attackAddendum}", null,
+        AddCombatMessage($"$0 adeptly slam|slams &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.UnbalancingBlowClinch, 1.0, 3, MeleeWeaponVerb.Slam, Outcome.MajorPass);
         AddCombatMessage($"$0 adeptly attempt|attempts to punch $1 with &0's {{0}}{attackAddendum}", null,
             BuiltInCombatMoveType.UnbalancingBlowClinch, 1.0, 3, MeleeWeaponVerb.Punch, Outcome.MajorPass);
@@ -396,7 +396,7 @@ public partial class CombatSeeder
             BuiltInCombatMoveType.StaggeringBlowUnarmed, 1.0, 2, MeleeWeaponVerb.Strike, null);
         AddCombatMessage($"$0 sweep|sweeps &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.StaggeringBlowUnarmed, 1.0, 2, MeleeWeaponVerb.Sweep, null);
-        AddCombatMessage($"$0 slams|slams &0's {{0}} at $1{attackAddendum}", null,
+        AddCombatMessage($"$0 slam|slams &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.StaggeringBlowUnarmed, 1.0, 2, MeleeWeaponVerb.Slam, null);
         AddCombatMessage($"$0 attempt|attempts to punch $1 with &0's {{0}}{attackAddendum}", null,
             BuiltInCombatMoveType.StaggeringBlowUnarmed, 1.0, 2, MeleeWeaponVerb.Punch, null);
@@ -423,7 +423,7 @@ public partial class CombatSeeder
             BuiltInCombatMoveType.StaggeringBlowUnarmed, 1.0, 3, MeleeWeaponVerb.Strike, Outcome.MajorFail);
         AddCombatMessage($"$0 clumsily sweep|sweeps &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.StaggeringBlowUnarmed, 1.0, 3, MeleeWeaponVerb.Sweep, Outcome.MajorFail);
-        AddCombatMessage($"$0 clumsily slams|slams &0's {{0}} at $1{attackAddendum}", null,
+        AddCombatMessage($"$0 clumsily slam|slams &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.StaggeringBlowUnarmed, 1.0, 3, MeleeWeaponVerb.Slam, Outcome.MajorFail);
         AddCombatMessage($"$0 clumsily attempt|attempts to punch $1 with &0's {{0}}{attackAddendum}", null,
             BuiltInCombatMoveType.StaggeringBlowUnarmed, 1.0, 3, MeleeWeaponVerb.Punch, Outcome.MajorFail);
@@ -448,7 +448,7 @@ public partial class CombatSeeder
             BuiltInCombatMoveType.StaggeringBlowUnarmed, 1.0, 3, MeleeWeaponVerb.Strike, Outcome.MajorPass);
         AddCombatMessage($"$0 adeptly sweep|sweeps &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.StaggeringBlowUnarmed, 1.0, 3, MeleeWeaponVerb.Sweep, Outcome.MajorPass);
-        AddCombatMessage($"$0 adeptly slams|slams &0's {{0}} at $1{attackAddendum}", null,
+        AddCombatMessage($"$0 adeptly slam|slams &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.StaggeringBlowUnarmed, 1.0, 3, MeleeWeaponVerb.Slam, Outcome.MajorPass);
         AddCombatMessage($"$0 adeptly attempt|attempts to punch $1 with &0's {{0}}{attackAddendum}", null,
             BuiltInCombatMoveType.StaggeringBlowUnarmed, 1.0, 3, MeleeWeaponVerb.Punch, Outcome.MajorPass);
@@ -473,7 +473,7 @@ public partial class CombatSeeder
             BuiltInCombatMoveType.StaggeringBlowClinch, 1.0, 2, MeleeWeaponVerb.Strike, null);
         AddCombatMessage($"$0 sweep|sweeps &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.StaggeringBlowClinch, 1.0, 2, MeleeWeaponVerb.Sweep, null);
-        AddCombatMessage($"$0 slams|slams &0's {{0}} at $1{attackAddendum}", null,
+        AddCombatMessage($"$0 slam|slams &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.StaggeringBlowClinch, 1.0, 2, MeleeWeaponVerb.Slam, null);
         AddCombatMessage($"$0 attempt|attempts to punch $1 with &0's {{0}}{attackAddendum}", null,
             BuiltInCombatMoveType.StaggeringBlowClinch, 1.0, 2, MeleeWeaponVerb.Punch, null);
@@ -500,7 +500,7 @@ public partial class CombatSeeder
             BuiltInCombatMoveType.StaggeringBlowClinch, 1.0, 3, MeleeWeaponVerb.Strike, Outcome.MajorFail);
         AddCombatMessage($"$0 clumsily sweep|sweeps &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.StaggeringBlowClinch, 1.0, 3, MeleeWeaponVerb.Sweep, Outcome.MajorFail);
-        AddCombatMessage($"$0 clumsily slams|slams &0's {{0}} at $1{attackAddendum}", null,
+        AddCombatMessage($"$0 clumsily slam|slams &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.StaggeringBlowClinch, 1.0, 3, MeleeWeaponVerb.Slam, Outcome.MajorFail);
         AddCombatMessage($"$0 clumsily attempt|attempts to punch $1 with &0's {{0}}{attackAddendum}", null,
             BuiltInCombatMoveType.StaggeringBlowClinch, 1.0, 3, MeleeWeaponVerb.Punch, Outcome.MajorFail);
@@ -525,7 +525,7 @@ public partial class CombatSeeder
             BuiltInCombatMoveType.StaggeringBlowClinch, 1.0, 3, MeleeWeaponVerb.Strike, Outcome.MajorPass);
         AddCombatMessage($"$0 adeptly sweep|sweeps &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.StaggeringBlowClinch, 1.0, 3, MeleeWeaponVerb.Sweep, Outcome.MajorPass);
-        AddCombatMessage($"$0 adeptly slams|slams &0's {{0}} at $1{attackAddendum}", null,
+        AddCombatMessage($"$0 adeptly slam|slams &0's {{0}} at $1{attackAddendum}", null,
             BuiltInCombatMoveType.StaggeringBlowClinch, 1.0, 3, MeleeWeaponVerb.Slam, Outcome.MajorPass);
         AddCombatMessage($"$0 adeptly attempt|attempts to punch $1 with &0's {{0}}{attackAddendum}", null,
             BuiltInCombatMoveType.StaggeringBlowClinch, 1.0, 3, MeleeWeaponVerb.Punch, Outcome.MajorPass);
@@ -537,7 +537,7 @@ public partial class CombatSeeder
         #region Built in Moves
 
         AddCombatMessage(Standalone("$0 rescue|rescues $1 from combat with $2"),
-            Standalone("$0 attempt|attempts to rescue $1 from combat with $2, but is unsuccessful"), BuiltInCombatMoveType.Rescue,
+            Standalone("$0 attempt|attempts to rescue $1 from combat with $2 but fail|fails"), BuiltInCombatMoveType.Rescue,
             1.0, 1, null, null);
         AddCombatMessage(Standalone("$0 attempt|attempts to grapple $1"), null,
             BuiltInCombatMoveType.InitiateGrapple, 1.0, 1, null, null);
@@ -586,7 +586,7 @@ public partial class CombatSeeder
             BuiltInCombatMoveType.ForcedMovementClinch, 1.0, 1, null, null);
         AddCombatMessage(Standalone("@ stand|stands and {0} $2 at $1"), null, BuiltInCombatMoveType.StandAndFire, 1.0, 1, null,
             null);
-        AddCombatMessage(Standalone("@ {0} $2 at $1 as &0 fall|falls back"), null, BuiltInCombatMoveType.SkirmishAndFire, 1.0, 1,
+        AddCombatMessage(Standalone("@ {0} $2 at $1 as #0 %0|fall|falls back"), null, BuiltInCombatMoveType.SkirmishAndFire, 1.0, 1,
             null, null);
         AddCombatMessage(Standalone("@ {0} $2 at $1"), null, BuiltInCombatMoveType.RangedWeaponAttack, 1.0, 1, null, null);
         AddCombatMessage(Standalone("@ unleash|unleashes &0's {0} at $1"), null,
@@ -727,7 +727,7 @@ public partial class CombatSeeder
             $"{CombatSeederMessageStyleHelper.FailurePrefix(messageStyle)}#1 %1|aren't|isn't able to wriggle free", BuiltInCombatMoveType.DodgeExtendGrapple, 1.0,
             1, null, null);
         AddCombatMessage($"{CombatSeederMessageStyleHelper.SuccessPrefix(messageStyle)}#1 %1|manage|manages to turn it around and become the grappler!",
-            $"{CombatSeederMessageStyleHelper.FailurePrefix(messageStyle)}#1 %1|attempt|attempts to turn the grapple around, but is unsuccessful!",
+            $"{CombatSeederMessageStyleHelper.FailurePrefix(messageStyle)}#1 %1|attempt|attempts to turn the grapple around but %1|fail|fails",
             BuiltInCombatMoveType.CounterGrapple, 1.0, 1, null, null);
 
         #endregion
@@ -810,15 +810,15 @@ public partial class CombatSeeder
 		var definitions = new (BuiltInCombatMoveType Type, string Message, string Failure)[]
 		{
 			(BuiltInCombatMoveType.MountedCharge, "$0 thunder|thunders at $1 astride $2",
-				"$0 thunder|thunders at $1 astride $2, but &1 evade|evades the charge"),
+				"$0 thunder|thunders at $1 astride $2, but #1 %1|evade|evades the charge"),
 			(BuiltInCombatMoveType.AerialMountedCharge, "$0 dive|dives from above at $1 on $2",
-				"$0 dive|dives at $1 on $2, but &1 slip|slips clear"),
+				"$0 dive|dives at $1 on $2, but #1 %1|slip|slips clear"),
 			(BuiltInCombatMoveType.AquaticMountedCharge, "$0 surge|surges through the water at $1 on $2",
-				"$0 surge|surges at $1 on $2, but &1 evade|evades"),
+				"$0 surge|surges at $1 on $2, but #1 %1|evade|evades"),
 			(BuiltInCombatMoveType.VehicleCharge, "$0 drive|drives $2 straight at $1",
-				"$0 drive|drives $2 at $1, but &1 evade|evades"),
+				"$0 drive|drives $2 at $1, but #1 %1|evade|evades"),
 			(BuiltInCombatMoveType.AquaticVehicleCharge, "$0 drive|drives $2 through the water at $1",
-				"$0 drive|drives $2 at $1, but &1 evade|evades")
+				"$0 drive|drives $2 at $1, but #1 %1|evade|evades")
 		};
 
 		foreach (var definition in definitions)

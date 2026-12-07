@@ -153,6 +153,10 @@ A successful personal charge gives the next melee strike against the charged opp
 
 The queued commands keep the opponent chosen at entry. The approach checks that the same participants, combat, physical reach, and mount or vehicle roles still apply before changing melee range. If the approach is cancelled before it starts, the player gets one explanation and spends no stamina. If a skirmisher keeps their distance, the move displays its failure message and both stay at range. Unavailable automatic attempts stay quiet.
 
+Stand-and-fire and skirmish-and-fire resolve a shot against the character who approached. The approach can succeed even if the shot misses, and a skirmisher can keep their distance even if their shot is interrupted. `engage` allows the approacher their normal ranged defence. `charge` exposes the approacher to the shot without that defence.
+
+The defender pays the weapon's normal firing cost once the weapon commits to the shot, including a miss. A defender who attempts to skirmish also pays the ordinary skirmish cost, whether or not the approacher catches them. If the defender loses the selected weapon or a clear shot before firing, they receive a brief message. They keep the ammunition and only pay for any skirmish they already attempted.
+
 ## Strategy Rundown
 
 ### StandardMelee
@@ -213,7 +217,7 @@ A melee strategy that keeps standard defensive reactions and obligatory/inventor
 
 ### Skirmish
 
-A melee-range avoidance strategy. It responds to charge and move-to-melee with skirmish, optionally firing while skirmishing. On its own turn, if engaged in melee or threatened by a melee attacker, it flees from melee range unless super-raging.
+A melee-range avoidance strategy. It skirmishes in response to `engage` and `charge`. A defender with a readied weapon already in hand can also shoot if they can afford both the movement and the shot. On its own turn, if engaged in melee or threatened by a melee attacker, it flees from melee range unless super-raging.
 
 ### FullSkirmish
 

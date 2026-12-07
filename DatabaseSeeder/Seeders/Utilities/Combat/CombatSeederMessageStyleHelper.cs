@@ -99,7 +99,7 @@ internal static class CombatSeederMessageStyleHelper
             SeedCombatMessageStyle.Compact =>
                 $", and {trimmedClause} {CompactClauseJoiner(hitVerb)}{trimmedHitClause}",
             SeedCombatMessageStyle.Sparse =>
-                $".\n{trimmedClause}\n#1 {SparseOrSentenceHitConnector(hitVerb)}{trimmedHitClause}",
+                $".\n{EnsureTerminalPunctuation(trimmedClause, '.')}\n#1 {SparseOrSentenceHitConnector(hitVerb)}{trimmedHitClause}",
             _ =>
                 $". {trimmedClause}. #1 {SparseOrSentenceHitConnector(hitVerb)}{trimmedHitClause}"
         };

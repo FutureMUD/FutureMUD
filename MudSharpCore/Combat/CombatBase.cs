@@ -442,11 +442,12 @@ public abstract partial class CombatBase : ICombat
 			CombatAction(perceiver, null);
 			return;
 		}
-		var wardBody = WardDefenseMove.TrackedWard(targetResponse)?.DefenderBody;
+		var responseBody = WardDefenseMove.TrackedWard(targetResponse)?.DefenderBody ??
+			(targetResponse as RangedWeaponAttackBase)?.ApproachReactionBody;
 		targetResponse = WardDefenseMove.ResponseForSettlement(targetResponse, result);
 
         Difficulty recovery = result.RecoveryDifficulty;
-		if (move is not ICombatMoveSequence) CompleteMoveResolution(perceiver, move, targetResponse, result, defenderBody: wardBody);
+		if (move is not ICombatMoveSequence) CompleteMoveResolution(perceiver, move, targetResponse, result, defenderBody: responseBody);
 		if (!ReferenceEquals(perceiver.Combat, this) || !_combatants.Any(x => ReferenceEquals(x, perceiver))) return;
 
 		foreach (var tactic in perceiver.EffectsOfType<ICombatTacticEffect>().ToList())

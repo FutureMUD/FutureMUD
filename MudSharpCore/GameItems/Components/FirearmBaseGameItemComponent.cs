@@ -496,7 +496,7 @@ public abstract class FirearmBaseGameItemComponent : GameItemComponent, IFirearm
 				MudSharp.Combat.HostileAttackAdmission.RecordShotAdmissionRefused();
 				break;
 			}
-			MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted(actor);
+			MudSharp.NPC.AI.CommandExecutionScope.MarkRangedShotCommitted(actor);
 			var ammoContainer = Parent;
 			var shotCompletion = new ProjectileCustodyCompletion(actor, ammo.Parent, target, originalLocation);
             ChamberedRound = null;

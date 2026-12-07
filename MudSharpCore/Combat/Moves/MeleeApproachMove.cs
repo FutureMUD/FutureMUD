@@ -2,6 +2,7 @@
 
 using MudSharp.Body;
 using MudSharp.Effects.Interfaces;
+using MudSharp.GameItems.Interfaces;
 using MudSharp.Movement;
 using MudSharp.NPC.AI;
 using MudSharp.Vehicles;
@@ -57,6 +58,12 @@ internal sealed class MeleeApproachSelection(ICharacter actor, ICharacter target
 			return "You must control an operational vehicle to close with an opponent outside it.";
 		return WhyCannotMoveNow(assailant);
 	}
+
+	internal bool ParticipantsCanExchangeFire(ICharacter assailant) =>
+		_combat is not null && ReferenceEquals(assailant.Combat, _combat) && ReferenceEquals(Target.Combat, _combat) &&
+		ReferenceEquals(assailant.Body, _actorBody) && ReferenceEquals(Target.Body, _targetBody) &&
+		assailant.State.IsAble() && Target.State.IsAble() &&
+		_combat.Combatants.Any(x => ReferenceEquals(x, assailant)) && _combat.Combatants.Any(x => ReferenceEquals(x, Target));
 
 	internal string? WhyCannotBegin(ICharacter assailant, double staminaCost, bool charging)
 	{
@@ -155,6 +162,39 @@ public abstract class MeleeApproachMove : CombatMoveBase
 			Assailant.CombatTarget = ReferenceEquals(previous?.Combat, combat) ? previous : null;
 		}
 		return false;
+	}
+
+	protected void ResolveReactionShot(RangedWeaponAttackBase reaction, bool charge)
+	{
+		var selection = GetSelection()!;
+		var shooter = reaction.Assailant;
+		var weapon = reaction.ApproachReactionWeapon;
+		var shooterRoom = shooter.Location;
+		var targetRoom = Assailant.Location;
+		var shooterLayer = shooter.RoomLayer;
+		var targetLayer = Assailant.RoomLayer;
+		bool ParticipantsAreCurrent() => ReferenceEquals(reaction.PrimaryTarget, Assailant) &&
+			selection.ParticipantsCanExchangeFire(Assailant) &&
+			ReferenceEquals(shooter.Location, shooterRoom) && ReferenceEquals(Assailant.Location, targetRoom) &&
+			shooter.RoomLayer == shooterLayer && Assailant.RoomLayer == targetLayer;
+		bool WeaponIsReady() => ReferenceEquals(weapon, reaction.Weapon) && weapon.ReadyToFire &&
+			weapon.Parent is { Deleted: false, Destroyed: false } item &&
+			shooter.Body.WieldedItems.IncludingFirearmAttachments().Any(x => ReferenceEquals(x, item));
+		bool ClearShot()
+		{
+			if (shooterRoom is null || targetRoom is null || !ParticipantsAreCurrent() || !WeaponIsReady() ||
+			    !shooter.CanSee(Assailant, PerceiveIgnoreFlags.IgnoreSpotting)) return false;
+			var range = weapon is IFirearm firearm ? (uint)Math.Max(0, firearm.EffectiveRangeInRooms) :
+				weapon.WeaponType.DefaultRangeInRooms;
+			if (!ReferenceEquals(shooterRoom, targetRoom) &&
+			    !shooter.PathBetween(Assailant, Math.Min(range, 10u), false, false, true).Any()) return false;
+			if ((shooterRoom.RouteDefinition is not null || targetRoom.RouteDefinition is not null) &&
+			    (shooter.RoomEquivalentDistanceBetween(Assailant) is var distance && (distance < 0 || distance > range))) return false;
+			return ParticipantsAreCurrent() && WeaponIsReady();
+		}
+
+		reaction.ResolveApproachShot(() => charge ? new HelplessDefenseMove { Assailant = Assailant } :
+			Assailant.ResponseToMove(reaction, shooter), ClearShot);
 	}
 
 	protected MountedCombatContext? ChargeContextFor(ICharacter opponent)

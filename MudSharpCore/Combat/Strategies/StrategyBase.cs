@@ -25,16 +25,17 @@ public abstract class StrategyBase : ICombatStrategy
                            (!x.IsLoaded && x.CanLoad(shooter, true)) || (!x.IsReadied && x.CanReady(shooter))));
     }
 
-    protected virtual IEnumerable<IRangedWeapon> GetReadyRangedWeapons(ICharacter shooter)
+    protected virtual IEnumerable<IRangedWeapon> GetReadyRangedWeapons(ICharacter shooter) =>
+        ReadyWieldedRangedWeapons(shooter, 0.0);
+
+    protected static IEnumerable<IRangedWeapon> ReadyWieldedRangedWeapons(ICharacter shooter, double additionalStaminaCost)
     {
         return
             shooter.Body.WieldedItems
                    .IncludingFirearmAttachments()
                    .SelectNotNull(x => x.GetItemType<IRangedWeapon>())
                    .Where(x => x.ReadyToFire &&
-                               shooter.CanSpendStamina(x is IFirearm firearm
-                                   ? firearm.EffectiveStaminaToFire
-                                   : x.WeaponType.StaminaToFire))
+                               shooter.CanSpendStamina(additionalStaminaCost + RangedWeaponAttackBase.ShotStaminaCost(x)))
                    .OrderBy(x => x.Parent.IsItemType<IMeleeWeapon>());
     }
 

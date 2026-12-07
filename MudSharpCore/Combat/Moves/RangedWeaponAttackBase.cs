@@ -105,11 +105,41 @@ public abstract class RangedWeaponAttackBase : CombatMoveBase, IRangedWeaponAtta
 
     public override ExertionLevel AssociatedExertion => ExertionLevel.Heavy;
 
-    public override double StaminaCost =>
-        Weapon is IFirearm firearm ? firearm.EffectiveStaminaToFire : Weapon.WeaponType.StaminaToFire;
+    public override double StaminaCost => IsApproachReaction ? (_approachShotCommitted ? _approachShotCost : 0.0) : ShotStaminaCost(Weapon);
+
+	internal static double ShotStaminaCost(IRangedWeapon weapon) =>
+		weapon is IFirearm firearm ? firearm.EffectiveStaminaToFire : weapon.WeaponType.StaminaToFire;
 
 	private bool _shotAdmissionRefused;
-	public override bool UsesStaminaWithResult(CombatMoveResult result) => !_shotAdmissionRefused && base.UsesStaminaWithResult(result);
+	private bool _approachShotCommitted;
+	private double _approachShotCost;
+	private IEmoteOutput _pendingReactionMessage;
+	protected bool IsApproachReaction { get; private set; }
+	internal IRangedWeapon ApproachReactionWeapon { get; private set; }
+	internal IBody ApproachReactionBody { get; private set; }
+	protected virtual double ApproachMovementCost => 0.0;
+	internal CombatMoveResult ApproachShotResult { get; private set; }
+	public override bool UsesStaminaWithResult(CombatMoveResult result) => IsApproachReaction
+		? _approachShotCommitted || ApproachMovementCost > 0.0
+		: !_shotAdmissionRefused && base.UsesStaminaWithResult(result);
+
+	internal void BeginApproachReaction()
+	{
+		IsApproachReaction = true;
+		ApproachReactionWeapon = Weapon;
+		ApproachReactionBody = Assailant.Body;
+		_approachShotCost = ShotStaminaCost(Weapon);
+		_approachShotCommitted = false;
+		_pendingReactionMessage = null;
+		ApproachShotResult = null;
+	}
+
+	internal void ResolveApproachShot(Func<ICombatMove> response, Func<bool> admission)
+	{
+		ApproachShotResult = MudSharp.NPC.AI.CommandExecutionScope.ResolveIndependentReaction(this, response,
+			() => Assailant.CanSpendStamina(ApproachMovementCost + _approachShotCost) && admission());
+		if (!_approachShotCommitted) Assailant.Send("You lose the shot.");
+	}
 
 	private bool FireWeapon(ICharacter actor, IPerceiver target, Outcome shotOutcome, Outcome coverOutcome,
 		OpposedOutcome defenseOutcome, IBodypart bodypart, IEmoteOutput defenseEmote, IPerceiver originalTarget)
@@ -121,6 +151,12 @@ public abstract class RangedWeaponAttackBase : CombatMoveBase, IRangedWeaponAtta
 		var aimLoss = Weapon is IFirearm firearm ? firearm.EffectiveAimLoss : Weapon.WeaponType.AimBonusLostPerShot;
 		if (!CanContinueCommand()) return false;
 		Weapon.Fire(actor, target, shotOutcome, coverOutcome, defenseOutcome, bodypart, defenseEmote, originalTarget);
+		if (IsApproachReaction)
+		{
+			_approachShotCommitted = MudSharp.NPC.AI.CommandExecutionScope.RangedShotCommitted;
+			if (!_approachShotCommitted) return false;
+			if (_pendingReactionMessage is { } message) Assailant.OutputHandler.Handle(message);
+		}
 		if (HostileAttackAdmission.ShotRefusedBeforeCommit)
 		{
 			_shotAdmissionRefused = true;
@@ -140,13 +176,15 @@ public abstract class RangedWeaponAttackBase : CombatMoveBase, IRangedWeaponAtta
 		using var commandExecution = MudSharp.NPC.AI.CommandExecutionScope.EnterMove(this);
 		_shotAdmissionRefused = false;
 		if (!CanContinueCommand()) return CombatMoveResult.Irrelevant;
-		using var hostileAttempt = HostileAttackAdmission.BeginAttempt(Assailant, CharacterTargets.FirstOrDefault());
+		var reactionTarget = IsApproachReaction ? PrimaryTarget : null;
+		using var hostileAttempt = HostileAttackAdmission.BeginAttempt(Assailant,
+			IsApproachReaction ? reactionTarget as ICharacter : CharacterTargets.FirstOrDefault());
 		defenderMove = MagicDefenseMove.Revalidate(defenderMove, this);
 		if (!CanContinueCommand()) return CombatMoveResult.Irrelevant;
-        IPerceiver target = CharacterTargets.FirstOrDefault() ?? _targets.FirstOrDefault();
+        IPerceiver target = IsApproachReaction ? reactionTarget : CharacterTargets.FirstOrDefault() ?? _targets.FirstOrDefault();
         if (Weapon.ReadyToFire && !Weapon.CanFire(Assailant, target))
         {
-            Assailant.Send(Weapon.WhyCannotFire(Assailant, target));
+            if (!IsApproachReaction) Assailant.Send(Weapon.WhyCannotFire(Assailant, target));
             return new CombatMoveResult
             {
                 RecoveryDifficulty = RecoveryDifficultyFailure,
@@ -317,9 +355,10 @@ public abstract class RangedWeaponAttackBase : CombatMoveBase, IRangedWeaponAtta
                         MoveType, results.Item1, null)
                     : Gameworld.CombatMessageManager.GetFailMessageFor(Assailant, target, Weapon.Parent, null,
                         MoveType, results.Item1, null), Weapon.FireVerbForEchoes);
-            Assailant.OutputHandler.Handle(
-                new EmoteOutput(new Emote(emote, Assailant, Assailant, target, Weapon.Parent),
-                    style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
+            var output = new EmoteOutput(new Emote(emote, Assailant, Assailant, target, Weapon.Parent),
+                style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap);
+            if (IsApproachReaction) _pendingReactionMessage = output;
+            else Assailant.OutputHandler.Handle(output);
         }
 
         if (results.Item1.IsFail())

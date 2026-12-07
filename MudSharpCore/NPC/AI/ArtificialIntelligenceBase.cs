@@ -20,8 +20,16 @@ public abstract class ArtificialIntelligenceBase : SaveableItem, IArtificialInte
     private static readonly Dictionary<string, string> _aiBuilderTypeHelps =
         new(StringComparer.InvariantCultureIgnoreCase);
 
+    private static readonly Dictionary<string, string> _aiCreationBlockReasons =
+        new(StringComparer.InvariantCultureIgnoreCase);
+
     public static (bool Found, string Text) GetTypeHelp(string type)
     {
+        if (GetCreationBlockReason(type) is { } reason)
+        {
+            return (true, reason);
+        }
+
         if (_aiBuilderTypeHelps.ContainsKey(type))
         {
             return (true, _aiBuilderTypeHelps[type]);
@@ -78,6 +86,11 @@ public abstract class ArtificialIntelligenceBase : SaveableItem, IArtificialInte
 
     public IArtificialIntelligence Clone(string newName)
     {
+        if (GetCreationBlockReason(AIType) is { } reason)
+        {
+            throw new InvalidOperationException(reason);
+        }
+
         using (new FMDB())
         {
             ArtificialIntelligence dbnew = new()
@@ -106,9 +119,13 @@ public abstract class ArtificialIntelligenceBase : SaveableItem, IArtificialInte
     #endregion
 
     protected static void RegisterAIType(string type,
-        Func<ArtificialIntelligence, IFuturemud, IArtificialIntelligence> func)
+        Func<ArtificialIntelligence, IFuturemud, IArtificialIntelligence> func, string creationBlockReason = null)
     {
         _AITypeLoaders.Add(type, func);
+        if (creationBlockReason is not null)
+        {
+            _aiCreationBlockReasons.Add(type, creationBlockReason);
+        }
     }
 
     protected static void RegisterAIBuilderInformation(string type,
@@ -123,6 +140,8 @@ public abstract class ArtificialIntelligenceBase : SaveableItem, IArtificialInte
         return _AITypeLoaders[ai.Type](ai, gameworld);
     }
 #nullable enable
+    internal static string? GetCreationBlockReason(string type) => _aiCreationBlockReasons.GetValueOrDefault(type);
+
     public static IArtificialIntelligence? LoadFromBuilderInput(ICharacter actor, StringStack command)
     {
         if (command.IsFinished)
@@ -132,6 +151,12 @@ public abstract class ArtificialIntelligenceBase : SaveableItem, IArtificialInte
         }
 
         string type = command.PopSpeech();
+        if (GetCreationBlockReason(type) is { } reason)
+        {
+            actor.OutputHandler.Send(reason);
+            return null;
+        }
+
         if (!_aiBuilderLoaders.ContainsKey(type))
         {
             actor.OutputHandler.Send($"That is not a valid AI type. The valid types are:\n\n{_aiBuilderLoaders.Keys.Select(x => x.ColourName()).ListToLines(true)}");

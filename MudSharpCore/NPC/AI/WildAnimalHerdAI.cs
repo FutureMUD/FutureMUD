@@ -260,6 +260,8 @@ public class WildAnimalAttackReaction : WildAnimalHerdAIReaction
 
 public class WildAnimalHerdAI : PathingAIBase
 {
+    private const string DeprecationMessage = "WildAnimalHerd is deprecated. Existing definitions remain usable and editable. Use Animal AI with a Wildlife group policy for new herds.";
+
     private readonly Dictionary<WildAnimalHerdState, WildAnimalHerdAIReaction> _stateReactionDictionary = new();
     private IFutureProg _escalateThreatProg;
     private IFutureProg _considersThreatProg;
@@ -287,6 +289,8 @@ public class WildAnimalHerdAI : PathingAIBase
     public override string Show(ICharacter actor)
     {
         StringBuilder sb = new(base.Show(actor));
+        sb.AppendLine(DeprecationMessage.ColourError());
+        sb.AppendLine();
         sb.AppendLine($"Escalate Threat Prog: {_escalateThreatProg?.MXPClickableFunctionName() ?? "None".ColourError()}");
         sb.AppendLine($"Considers Threat Prog: {_considersThreatProg?.MXPClickableFunctionName() ?? "None".ColourError()}");
         sb.AppendLine($"Herd Role Prog: {_herdRoleProg?.MXPClickableFunctionName() ?? "None".ColourError()}");
@@ -341,17 +345,12 @@ public class WildAnimalHerdAI : PathingAIBase
 
     public static void RegisterLoader()
     {
-        RegisterAIType("WildAnimalHerd", (ai, gameworld) => new WildAnimalHerdAI(ai, gameworld));
-        RegisterAIBuilderInformation("wildanimalherd",
-            (gameworld, name) => new WildAnimalHerdAI(gameworld, name),
-            new WildAnimalHerdAI().HelpText);
+        RegisterAIType("WildAnimalHerd", (ai, gameworld) => new WildAnimalHerdAI(ai, gameworld), DeprecationMessage);
     }
 
     public override bool IsReadyToBeUsed => _positionStateWhenResting is not null;
 
-    protected override string TypeHelpText =>
-        @"	#3This is a legacy advanced AI type.#0
-	#3You can create it from the normal builder flow, but the recommended workflow is to clone and tune a seeded example.#0";
+    protected override string TypeHelpText => $"{base.TypeHelpText}\n\n{DeprecationMessage}";
 
     private static string InferReactionType(XElement reactionElement)
     {
@@ -836,31 +835,6 @@ public class WildAnimalHerdAI : PathingAIBase
             ProgVariableTypes.Boolean,
             ProgVariableTypes.Character,
             ProgVariableTypes.Exit);
-    }
-
-    private WildAnimalHerdAI()
-    {
-
-    }
-
-    private WildAnimalHerdAI(IFuturemud gameworld, string name) : base(gameworld, name, "WildAnimalHerd")
-    {
-        _positionStateWhenResting = PositionStanding.Instance;
-        _threatAwarenessDistance = 5;
-        _minimumDistanceForOutsiders = 2;
-        _maximumDistanceForOutsiders = 4;
-        _maximumHerdDispersement = 10;
-        _randomEchoChancePerMinute = 0.0;
-        _sentryScanChancePerMinute = 0.05;
-        _fleersWillEngageInCombatIfCornered = false;
-        _activeTimes.AddRange(Enum.GetValues<TimeOfDay>());
-        OpenDoors = false;
-        UseKeys = false;
-        UseDoorguards = false;
-        CloseDoorsBehind = false;
-        MoveEvenIfObstructionInWay = false;
-        SmashLockedDoors = false;
-        DatabaseInitialise();
     }
 
     private List<ICharacter> GetStressors(ICharacter character, List<INPC> herd)

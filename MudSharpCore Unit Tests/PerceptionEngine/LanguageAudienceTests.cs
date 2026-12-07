@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Linq;
 using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -118,12 +119,20 @@ public class LanguageAudienceTests
 	[TestMethod]
 	[DataRow(false)]
 	[DataRow(true)]
-	public void RecordedLanguage_PreservesSourceWordsAndAppliesTheListenersCurrentComprehension(bool signed)
+	[DoNotParallelize]
+	public void LiveAndRecordedLanguage_UseTheCurrentMaskAndComprehension(bool signed)
 	{
 		var languages = Languages();
+		languages.Spoken.SetupGet(x => x.LanguageObfuscationFactor).Returns(0.2);
+		languages.Signed.SetupGet(x => x.LanguageObfuscationFactor).Returns(0.2);
 		var speaker = new DummyPerceiver("a traveller");
 		var device = new DummyPerceiver("a playback device");
 		var info = Language(signed, speaker, languages);
+		LanguageInfo inline = signed
+			? new EmoteSignedLanguageInfo(languages.Signed.Object, languages.Variety.Object, Words, Outcome.MajorPass,
+				speaker)
+			: new EmoteSpokenLanguageInfo(languages.Spoken.Object, null, AudioVolume.Decent, Words, Outcome.MajorPass,
+				speaker, null);
 		var output = new LanguageOutput(new Emote(signed ? "@ sign|signs" : "@ say|says", speaker), info, null);
 		var payload = MediaComponentUtilities.CreateLanguagePayload(output);
 		Assert.AreEqual(Words, payload.RawText);
@@ -135,7 +144,9 @@ public class LanguageAudienceTests
 		var stored = JsonSerializer.Deserialize<MediaPacket>(JsonSerializer.Serialize(packet))!;
 		Assert.AreEqual(payload, stored.Payload);
 
+		using var settingsWorld = new Futuremud(null);
 		var world = new Mock<IFuturemud>();
+		world.SetupGet(x => x.LanguageScrambler).Returns(settingsWorld.LanguageScrambler);
 		var spoken = new All<ILanguage>();
 		spoken.Add(languages.Spoken.Object);
 		world.SetupGet(x => x.Languages).Returns(spoken);
@@ -143,7 +154,8 @@ public class LanguageAudienceTests
 		signs.Add(languages.Signed.Object);
 		world.SetupGet(x => x.SignedLanguages).Returns(signs);
 		var learned = false;
-		var comprehension = LanguageCheck(() => learned ? Outcome.MajorPass : Outcome.MajorFail);
+		var outcome = Outcome.MajorFail;
+		var comprehension = LanguageCheck(() => outcome);
 		world.Setup(x => x.GetCheck(CheckType.LanguageListenCheck)).Returns(ListenCheck().Object);
 		world.Setup(x => x.GetCheck(CheckType.SpokenLanguageHearCheck)).Returns(comprehension.Object);
 		world.Setup(x => x.GetCheck(CheckType.SignedLanguageUnderstandCheck)).Returns(comprehension.Object);
@@ -155,14 +167,60 @@ public class LanguageAudienceTests
 		listener.SetupGet(x => x.SignedLanguages).Returns(() => learned ? [languages.Signed.Object] : []);
 		listener.Setup(x => x.CanHear(device)).Returns(!signed);
 		listener.Setup(x => x.CanSee(device, PerceiveIgnoreFlags.None)).Returns(signed);
+		listener.Setup(x => x.CanHear(speaker)).Returns(!signed);
+		listener.Setup(x => x.CanSee(speaker, PerceiveIgnoreFlags.None)).Returns(signed);
 		var playback = new MediaPlaybackOutput(world.Object, device, stored);
 		Assert.IsTrue(playback.ShouldSee(listener.Object));
 		var unknown = playback.ParseFor(listener.Object);
 		StringAssert.Contains(unknown, signed ? "unfamiliar signing" : "an unfamiliar tongue");
 		Assert.IsFalse(unknown.Contains(Words, StringComparison.Ordinal));
 		learned = true;
+		outcome = Outcome.MinorFail;
+		AssertMasked(output.ParseFor(listener.Object), "...");
+		AssertMasked(inline.ParseFor(listener.Object), "...");
+		AssertMasked(playback.ParseFor(listener.Object), "...");
+
+		settingsWorld.UpdateStaticString(DefaultStaticSettings.LanguageWordMaskSetting, "[???]");
+		var live = output.ParseFor(listener.Object);
+		var replayed = playback.ParseFor(listener.Object);
+		AssertMasked(live, "[???]");
+		AssertMasked(inline.ParseFor(listener.Object), "[???]");
+		AssertMasked(replayed, "[???]");
+		Assert.IsFalse(live.Contains("...", StringComparison.Ordinal));
+		Assert.IsFalse(replayed.Contains("...", StringComparison.Ordinal));
+		Assert.AreEqual(Words, payload.RawText);
+		StringAssert.Contains(output.ParseFor(null), Words);
+		StringAssert.Contains(playback.ParseFor(null!), Words);
+
+		outcome = Outcome.MajorPass;
+		StringAssert.Contains(output.ParseFor(listener.Object), Words);
 		StringAssert.Contains(playback.ParseFor(listener.Object), Words);
-		StringAssert.Contains(playback.ParseFor(null), Words);
+	}
+
+	private static void AssertMasked(string output, string mask)
+	{
+		Assert.AreEqual(2, output.Split(mask, StringSplitOptions.None).Length, output);
+		Assert.IsFalse(output.Contains(Words, StringComparison.Ordinal), output);
+	}
+
+	[TestMethod]
+	[DoNotParallelize]
+	public void LanguageMask_UsesDefaultForMissingOrInvalidSettingsAndKeepsWorldsIndependent()
+	{
+		using var world = new Futuremud(null);
+		using var otherWorld = new Futuremud(null);
+		const string setting = DefaultStaticSettings.LanguageWordMaskSetting;
+		CollectionAssert.Contains(world.StaticStringNames.ToArray(), setting);
+		Assert.AreEqual("...", DefaultStaticSettings.DefaultStaticStrings[setting]);
+		Assert.AreEqual("...", world.LanguageScrambler.Scramble("unheard", 1.0));
+		world.UpdateStaticString(setting, "  ???  ");
+		Assert.AreEqual("???", world.LanguageScrambler.Scramble("unheard", 1.0));
+		Assert.AreEqual("...", otherWorld.LanguageScrambler.Scramble("unheard", 1.0));
+
+		world.UpdateStaticString(setting, " \r\n ");
+		Assert.AreEqual("...", world.LanguageScrambler.Scramble("unheard", 1.0));
+		world.UpdateStaticString(setting, "???\n???");
+		Assert.AreEqual("...", world.LanguageScrambler.Scramble("unheard", 1.0));
 	}
 
 	[TestMethod]

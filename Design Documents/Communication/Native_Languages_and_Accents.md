@@ -36,6 +36,12 @@ Live speech and quoted speech in player emotes use the selected spoken language,
 
 An explicit null observer requests a complete rendering, as used by room echoes. Structured recordings and relays capture the original utterance and its language data. Playback applies the current listener's comprehension.
 
+### Word mask
+
+`LanguageWordMask` is the world-wide replacement text for individual words a recipient misses when they partially understand speech or signing. The default is `...`. High administrators can inspect it with `show staticstring LanguageWordMask` and change it with `editstaticstring LanguageWordMask`. Enter a short single-line value such as `[???]`. The engine trims surrounding whitespace and uses the default when the value is missing, blank, or contains line breaks or control characters.
+
+Changes apply immediately to live communication and to structured recordings when they are played. Fully understood utterances and observer-independent echoes retain the complete words.
+
 ## Mastery limit
 
 `NativeAccentFamiliarityFloor` defaults to `Easy`. Until mastery requirements are met, Native-role accents of non-native languages cannot improve below that difficulty. The limit applies to stored acquisition and effective difficulty after related-accent bonuses.

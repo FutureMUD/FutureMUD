@@ -1456,6 +1456,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
         if (!_actors.Has(actor))
         {
             _actors.Add(actor);
+            (actor as Character.Character)?.ResumeHookSubscriptions();
             Character.PossessionEffectIndex.For(this).RegisterOwner(actor);
         }
 
@@ -1783,6 +1784,17 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
 	private Dictionary<long, Models.Character>? _bootTimeCachedCharacters;
 
     public ICharacter TryGetCharacter(long id, bool useCachedValues = false)
+        => GetOrLoadCharacter(id, useCachedValues, null);
+
+    public ICharacter TryGetCharacterForHookReview(long id, IHook hook)
+    {
+        var character = GetOrLoadCharacter(id, true, hook);
+        if (character is Character.Character offline && !_actors.Has(offline))
+            offline.SuspendHookSubscriptions();
+        return character;
+    }
+
+    private ICharacter GetOrLoadCharacter(long id, bool useCachedValues, IHook? deferredDefaultHook)
     {
         if (id == 0)
         {
@@ -1846,15 +1858,15 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
             ICharacter newChar;
             if (dbguest != null)
             {
-                newChar = new GuestCharacter(dbchar, this);
+                newChar = new GuestCharacter(dbchar, this, false, deferredDefaultHook);
             }
             else if (dbnpc != null)
             {
-                newChar = new NPC.NPC(dbnpc, dbchar, this);
+                newChar = new NPC.NPC(dbnpc, dbchar, this, deferredDefaultHook);
             }
             else
             {
-                newChar = new Character.Character(dbchar, this, true);
+                newChar = new Character.Character(dbchar, this, true, deferredDefaultHook);
             }
 
             newChar.SilentAssumeControl(new NPCController());

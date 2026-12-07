@@ -4,6 +4,7 @@ using MudSharp.Body.Position.PositionStates;
 using MudSharp.CharacterCreation;
 using MudSharp.Construction;
 using MudSharp.Database;
+using MudSharp.Events.Hooks;
 using MudSharp.GameItems;
 using MudSharp.Models;
 using MudSharp.PerceptionEngine.Handlers;
@@ -20,7 +21,10 @@ public class GuestCharacter : Character
     }
 
     public GuestCharacter(MudSharp.Models.Character character, IFuturemud gameworld, bool temporary = false)
-        : base(character, gameworld, temporary)
+        : this(character, gameworld, temporary, null) { }
+
+    internal GuestCharacter(MudSharp.Models.Character character, IFuturemud gameworld, bool temporary, IHook? deferredDefaultHook)
+        : base(character, gameworld, temporary, deferredDefaultHook)
     {
         Register(new NonPlayerOutputHandler());
         State = CharacterState.Awake;

@@ -430,7 +430,7 @@ public abstract class PerceivedItem : LateKeywordedInitialisingItem, IPerceivabl
 
     #endregion
 
-    protected void LoadHooks(IEnumerable<HooksPerceivable> hooks, string perceiverType)
+    protected void LoadHooks(IEnumerable<HooksPerceivable> hooks, string perceiverType, IHook? deferredDefaultHook = null)
     {
         foreach (HooksPerceivable hook in hooks)
         {
@@ -441,7 +441,8 @@ public abstract class PerceivedItem : LateKeywordedInitialisingItem, IPerceivabl
             }
         }
 
-        List<IDefaultHook> defaultHooks = Gameworld.DefaultHooks.Where(x => x.Applies(this, perceiverType)).ToList();
+        List<IDefaultHook> defaultHooks = Gameworld.DefaultHooks
+            .Where(x => (deferredDefaultHook is null || x.Hook != deferredDefaultHook) && x.Applies(this, perceiverType)).ToList();
         foreach (IDefaultHook hook in defaultHooks)
         {
             InstallHook(hook.Hook);
@@ -1037,38 +1038,62 @@ public abstract class PerceivedItem : LateKeywordedInitialisingItem, IPerceivabl
 
         _installedHooks.Add(hook);
 		_hookedFunctions = _installedHooks.ToLookup(x => x.Type, x => new HookFunction(x, x.Function));
-		if (hook.Type == EventType.PerceivableProximityChanged)
+		if (!_hookSubscriptionsSuspended) SubscribeToHook(hook.Type);
+		return true;
+	}
+
+	private bool _hookSubscriptionsSuspended;
+
+	internal void SuspendHookSubscriptions()
+	{
+		if (_hookSubscriptionsSuspended) return;
+		_hookSubscriptionsSuspended = true;
+		var heartbeat = Gameworld.HeartbeatManager;
+		heartbeat.FuzzyFiveSecondHeartbeat -= FiveSecondHeartbeat;
+		heartbeat.FuzzyTenSecondHeartbeat -= TenSecondHeartbeat;
+		heartbeat.FuzzyMinuteHeartbeat -= MinuteHeartbeat;
+		heartbeat.FuzzyHourHeartbeat -= HourHeartbeat;
+		_proximityHookRegistration?.Dispose();
+		_proximityHookRegistration = null;
+	}
+
+	internal void ResumeHookSubscriptions()
+	{
+		if (!_hookSubscriptionsSuspended) return;
+		_hookSubscriptionsSuspended = false;
+		foreach (var type in _installedHooks.Select(x => x.Type).Distinct())
+		{
+			SubscribeToHook(type);
+		}
+	}
+
+	private void SubscribeToHook(EventType type)
+	{
+		if (type == EventType.PerceivableProximityChanged)
 		{
 			_proximityHookRegistration ??= Gameworld?.ProximityEventService?.Register(this);
 		}
-        foreach (EventType type in SubscribingEvents)
-        {
-            if (hook.Type == type)
-            {
-                switch (type)
-                {
-                    case EventType.FiveSecondTick:
-                        Gameworld.HeartbeatManager.FuzzyFiveSecondHeartbeat -= FiveSecondHeartbeat;
-                        Gameworld.HeartbeatManager.FuzzyFiveSecondHeartbeat += FiveSecondHeartbeat;
-                        break;
-                    case EventType.TenSecondTick:
-                        Gameworld.HeartbeatManager.FuzzyTenSecondHeartbeat -= TenSecondHeartbeat;
-                        Gameworld.HeartbeatManager.FuzzyTenSecondHeartbeat += TenSecondHeartbeat;
-                        break;
-                    case EventType.MinuteTick:
-                        Gameworld.HeartbeatManager.FuzzyMinuteHeartbeat -= MinuteHeartbeat;
-                        Gameworld.HeartbeatManager.FuzzyMinuteHeartbeat += MinuteHeartbeat;
-                        break;
-                    case EventType.HourTick:
-                        Gameworld.HeartbeatManager.FuzzyHourHeartbeat -= HourHeartbeat;
-                        Gameworld.HeartbeatManager.FuzzyHourHeartbeat += HourHeartbeat;
-                        break;
-                }
-            }
-        }
 
-        return true;
-    }
+		switch (type)
+		{
+			case EventType.FiveSecondTick:
+				Gameworld.HeartbeatManager.FuzzyFiveSecondHeartbeat -= FiveSecondHeartbeat;
+				Gameworld.HeartbeatManager.FuzzyFiveSecondHeartbeat += FiveSecondHeartbeat;
+				break;
+			case EventType.TenSecondTick:
+				Gameworld.HeartbeatManager.FuzzyTenSecondHeartbeat -= TenSecondHeartbeat;
+				Gameworld.HeartbeatManager.FuzzyTenSecondHeartbeat += TenSecondHeartbeat;
+				break;
+			case EventType.MinuteTick:
+				Gameworld.HeartbeatManager.FuzzyMinuteHeartbeat -= MinuteHeartbeat;
+				Gameworld.HeartbeatManager.FuzzyMinuteHeartbeat += MinuteHeartbeat;
+				break;
+			case EventType.HourTick:
+				Gameworld.HeartbeatManager.FuzzyHourHeartbeat -= HourHeartbeat;
+				Gameworld.HeartbeatManager.FuzzyHourHeartbeat += HourHeartbeat;
+				break;
+		}
+	}
 
     public bool RemoveHook(IHook hook)
     {

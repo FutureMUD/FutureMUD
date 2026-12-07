@@ -77,6 +77,9 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
         !State.HasFlag(CharacterState.Stasis);
 
     public Character(MudSharp.Models.Character character, IFuturemud gameworld, bool temporary = false)
+        : this(character, gameworld, temporary, null) { }
+
+    internal Character(MudSharp.Models.Character character, IFuturemud gameworld, bool temporary, IHook? deferredDefaultHook)
         : base(character.Id)
     {
         if (character == null)
@@ -110,7 +113,8 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
         Body.BaseLiverAlcoholRemovalKilogramsPerHour = LiverFunction(this);
         (Body as MudSharp.Body.Implementations.Body)?.SanitizeIncompatibleHealthState(true);
         InitialiseStamina();
-        LoadHooks(character.HooksPerceivables, "Character");
+        if (deferredDefaultHook is not null) SuspendHookSubscriptions();
+        LoadHooks(character.HooksPerceivables, "Character", deferredDefaultHook);
         capacityRestoration.Dispose();
         ReconcileCastingResourceCapacities();
     }

@@ -59,6 +59,31 @@ public class NpcTickHookLifecycleTests
 		Set(npc, "_state", CharacterState.Awake); Invoke("SetupEventSubscriptions"); Assert.AreEqual(4, subscriptions.Count);
 	}
 
+	[TestMethod]
+	public void OfflineReview_LoadsSavedHooksAndDefersSelectedFilterAndTickUntilActivation()
+	{
+		var npc = TestObjectFactory.CreateUninitialized<NativeNpc>();
+		var heartbeat = new Mock<IHeartbeatManager>();
+		var world = new Mock<IFuturemud>();
+		world.SetupGet(x => x.HeartbeatManager).Returns(heartbeat.Object);
+		typeof(NativeCharacter).GetProperty("Gameworld")!.SetValue(npc, world.Object);
+		Set(npc, "_installedHooks", new List<IHook>());
+		var hook = Mock.Of<IHook>(x => x.Id == 42 && x.Type == EventType.MinuteTick);
+		world.SetupGet(x => x.Hooks).Returns(new All<IHook> { hook });
+		var filter = new Mock<IDefaultHook>();
+		filter.SetupGet(x => x.Hook).Returns(hook);
+		world.SetupGet(x => x.DefaultHooks).Returns([filter.Object]);
+		npc.SuspendHookSubscriptions();
+		typeof(PerceivedItem).GetMethod("LoadHooks", BindingFlags.Instance | BindingFlags.NonPublic)!
+			.Invoke(npc, [new[] { new MudSharp.Models.HooksPerceivable { HookId = 42 } }, "Character", hook]);
+		filter.Verify(x => x.Applies(npc, "Character"), Times.Never);
+		CollectionAssert.Contains(new List<IHook>(npc.Hooks), hook);
+		heartbeat.VerifyAdd(x => x.FuzzyMinuteHeartbeat += It.IsAny<HeartbeatManagerDelegate>(), Times.Never);
+		npc.ResumeHookSubscriptions();
+		npc.ResumeHookSubscriptions();
+		heartbeat.VerifyAdd(x => x.FuzzyMinuteHeartbeat += It.IsAny<HeartbeatManagerDelegate>(), Times.Once);
+	}
+
 	private static void Set(object target, string name, object value)
 	{
 		for (var type = target.GetType(); type is not null; type = type.BaseType)

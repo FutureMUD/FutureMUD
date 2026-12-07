@@ -22,7 +22,7 @@ Staff can run `economy issuance` to see issued, retired and net amounts for each
 | Operation | Amount and attribution |
 | --- | --- |
 | Staff `loadcurrency` | Face value of the coins created, attributed to the staff account. |
-| Prog `loadcurrency`, `loadcoins`, `givecurrency` | Face value created, attributed to the executing FutureProg. A pile created without a destination may have no economic zone. |
+| Prog `loadcurrency`, `loadcoins`, `givecurrency` | Face value created, attributed to the executing FutureProg. A numeric reward in `givecurrency`, including a literal, is expressed in base currency units. A pile created without a destination may have no economic zone. |
 | Prog `takecurrency` or `deleteitem` | Value taken less change actually returned, or value of currency destroyed with the item. |
 | Staff `purge` or player/staff `junk` | Value of the piles actually destroyed. Junk hooks and confirmations run before destruction is counted. The acting account identifies the junk operation. An accountless character uses its character ID. |
 | Virtual shopper | The completed sale and checkout tax both carry the source flag. The shopper and shop identify the parties. An unspent budget has no effect. |

@@ -116,15 +116,13 @@ public class PreparedCurrencyTransferTests
 		var coins = new Dictionary<ICoin, int> { [fixture.Coin] = 5 };
 		var exact = true;
 		Mock.Get(fixture.Currency).Setup(x => x.FindCoinsForAmount(5m, out exact)).Returns(coins);
-		IFunction[] parameters =
-		[
-			new ConstantFunction(fixture.Currency), new ConstantFunction(new NumberVariable(5m)),
-			new ConstantFunction(target.Object), new ConstantFunction(new BooleanVariable(false))
-		];
-		var function = new GiveCurrencyFunction(parameters, fixture.World.Object);
-
-		Assert.AreEqual(StatementResult.Normal, function.Execute(Mock.Of<IVariableSpace>()));
-		Assert.AreEqual(true, function.Result.GetObject);
+		FutureProgTestBootstrap.EnsureInitialised();
+		var prog = new FutureProg(fixture.World.Object, "PayQuestReward", ProgVariableTypes.Boolean,
+			[Tuple.Create(ProgVariableTypes.Currency, "currency"), Tuple.Create(ProgVariableTypes.Item, "target")],
+			"return givecurrency(@currency, 5, @target, false)");
+		Assert.IsTrue(prog.Compile(), prog.CompileError);
+		Assert.IsTrue(prog.ExecuteWithStatus(out var result, fixture.Currency, target.Object));
+		Assert.AreEqual(true, result);
 		container.Verify(x => x.Put(null, It.IsAny<IGameItem>(), false), Times.Once);
 		analytics.Verify(x => x.RecordActivity(It.Is<EconomicActivityEvent>(activity =>
 			activity.ActivityType == EconomicActivityType.ProgCurrencyGive &&

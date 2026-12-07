@@ -24,6 +24,9 @@ namespace MudSharp.Work.Crafts;
 
 public class Craft : Framework.Revision.EditableItem, ICraft
 {
+    private const string DefaultQualityFormula = "5 + (outcome/3) + (variable/20)";
+    private const string LegacyQualityFormulaPlaceholder = "ExpressionEngine.Expression";
+
     public override string FrameworkItemType => "Craft";
 
     public Craft(Craft rhs, IAccount newOriginator, string newName) : base(newOriginator)
@@ -168,9 +171,12 @@ public class Craft : Framework.Revision.EditableItem, ICraft
         ToolQualityWeighting = craft.ToolQualityWeighting;
         InputQualityWeighting = craft.InputQualityWeighting;
         CheckQualityWeighting = craft.CheckQualityWeighting;
-        QualityFormula = new TraitExpression(
-            craft.QualityFormula == "ExpressionEngine.Expression" ? "5 + (outcome/3) + (variable/20)" : craft.QualityFormula, // TODO - remove this later, fixing a temporary bug
-            Gameworld);
+        // Older clones could persist the expression type name instead of the formula.
+        // Keep their established default quality and write the usable formula on the next save or copy.
+        var qualityFormula = craft.QualityFormula == LegacyQualityFormulaPlaceholder
+            ? DefaultQualityFormula
+            : craft.QualityFormula;
+        QualityFormula = new TraitExpression(qualityFormula, Gameworld);
         FreeSkillChecks = craft.FreeSkillChecks;
         IsPracticalCheck = craft.IsPracticalCheck;
         FailThreshold = (Outcome)craft.FailThreshold;
@@ -237,7 +243,7 @@ public class Craft : Framework.Revision.EditableItem, ICraft
         ActionDescription = "crafting something";
         ActiveCraftItemSDesc = "an item being crafted";
         Category = "general";
-        QualityFormula = new TraitExpression("5 + (outcome/3) + (variable/20)", Gameworld);
+        QualityFormula = new TraitExpression(DefaultQualityFormula, Gameworld);
         FailThreshold = Outcome.MajorFail;
         CheckDifficulty = Difficulty.Normal;
         CheckQualityWeighting = 1.0;

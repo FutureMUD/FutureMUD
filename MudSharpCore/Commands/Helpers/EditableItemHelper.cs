@@ -1915,6 +1915,12 @@ public partial class EditableItemHelper
                 return;
             }
 
+            if (ArtificialIntelligenceBase.GetCreationBlockReason(ai.AIType) is { } reason)
+            {
+                actor.OutputHandler.Send(reason);
+                return;
+            }
+
             if (input.IsFinished)
             {
                 actor.OutputHandler.Send("You must specify a name for your new cloned AI.");

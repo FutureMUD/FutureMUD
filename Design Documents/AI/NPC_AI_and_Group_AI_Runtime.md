@@ -213,7 +213,7 @@ Each concrete AI class normally registers:
 
 If a class registers only the database loader, it can load existing rows but cannot be created from the `ai edit new ...` builder workflow.
 
-That was previously true of `WildAnimalHerdAI`, but it is now builder-registered as well. It remains a more advanced legacy AI than most of the catalogue, but it no longer has a creation-path gap.
+`WildAnimalHerdAI` is registered for loading with a deprecation message. Builders can inspect, edit and assign existing definitions. `ai typehelp wildanimalherd` explains the deprecation. Both `ai edit new wildanimalherd` and `ai clone` reject attempts to create another definition of this type.
 
 #### Group AI Types
 `GroupAITypeFactory.InitialiseGroupAITypes()` scans for `IGroupAIType` implementers that expose a public static `RegisterGroupAIType()` method.
@@ -585,7 +585,7 @@ The table below covers every current concrete AI file in `MudSharpCore/NPC/AI`.
 | `TerritorialWanderer` | Yes | Territory-seeking and territory-maintaining wanderer AI | Also used by spawner open-territory placement |
 | `TrackingAggressorAI` | Yes | Aggression AI that can track enemies over distance | Aggressive classification and pathing-heavy |
 | `WandererAI` | Yes | Core wandering AI for non-flying movers | General-purpose locomotion package |
-| `WildAnimalHerdAI` | Yes | Complex herd/animal behavior with its own role, threat, and reaction model | Still a legacy/advanced AI, but now creatable through the normal builder workflow |
+| `WildAnimalHerdAI` | No, deprecated | Individual herd behavior with its own role, threat and reaction model | Existing definitions remain usable and editable |
 | `ArtificialIntelligenceBase` | Not applicable | Shared base class | Not a concrete AI type |
 | `PathingAIBase` | Not applicable | Shared movement/pathing base | Not a concrete AI type |
 | `PathingAIWithProgTargetsBase` | Not applicable | Shared prog-target pathing base | Not a concrete AI type |
@@ -794,8 +794,11 @@ If the behavior depends on:
 
 then it likely belongs in group AI rather than duplicated per-NPC AI.
 
-### 10. `WildAnimalHerdAI` is still a special case
-`WildAnimalHerdAI` is now builder-creatable, but it is still more complex and more stateful than the ordinary AI set. Treat it as a legacy/advanced implementation, not as the default pattern to copy.
+### 10. `WildAnimalHerdAI` is deprecated
+
+`WildAnimalHerdAI` coordinates its own herds through per-NPC effects. Live groups use separate membership, roles and shared state. Existing herd effects, reactions and the `wildanimalherdrole` FutureProg function continue to use the legacy model.
+
+Use `AnimalAI` with a Wildlife group policy for new herds. The Wildlife policy coordinates movement, feeding, sentries and shared threat responses, and can use role-sensitive emotes.
 
 ### 11. Group AI template edits are immediate
 Because `IGroupAITemplate` is non-revisable, changes affect live behavior immediately. That is powerful, but it also means builders need to be careful with edits to progs, emotes, and type changes.
@@ -878,7 +881,6 @@ The production catalogue also supplies natural-trap bundles for web builders and
 - stock animal and mythical animal templates that exercise these modes for amphibians, aquatic mammals, crocodilians, bears, nesting birds, defensive parents, and weather-sensitive grazers
 
 ### Existing-type fixes landed during this pass
-- `WildAnimalHerdAI` now has normal builder registration and safer defaults for newly created instances.
 - `AggressivePatherAI` and `TrackingAggressorAI` now subscribe correctly to `CharacterEnterCellWitness`.
 - `TerritorialWanderer` now accepts valid percentage input for the `chance` builder command.
 - `ScavengeAI` now validates and displays `OnScavengeItemProg` correctly.

@@ -109,7 +109,7 @@ Use **Monster** for a creature driven by a motive such as guarding territory, re
 
 Use **group AI** for decisions made together. `gait` edits the policy. `group new <policy> <name>` creates an empty live group and `group addmember <group> <nearby-npc>` enrols a character. One NPC can be in one live group. A production Wildlife policy can describe herds, packs, flocks, schools and other social arrangements. Its control scopes can include movement, feeding, threats, activity, shelter and senses. Give the group the scopes it should coordinate and let the individual handle unclaimed decisions, direct combat and urgent survival. The live group holds its leader, sentries and other roles, alertness, action and remembered places.
 
-Use `gait show <id>` to distinguish the configurable `wildlife` type from the older `wimpyherdgrazer`, `neutralherdgrazer`, `territorialherdgrazer` and `familypredator` policies. `WildAnimalHerd` is an older *individual AI* with its own herd logic. When building a new meadow herd, start with individual Animal behaviour and one Wildlife group policy so there is a single owner for coordinated movement. `group show <group>` displays live status. `gait set emote` adds behaviour descriptions that can depend on role, age, gender, target or alertness. Changes to a shared group template take effect on its live groups.
+Use `gait show <id>` to distinguish the configurable `wildlife` type from the older `wimpyherdgrazer`, `neutralherdgrazer`, `territorialherdgrazer` and `familypredator` policies. When building a new meadow herd, start with individual Animal behaviour and one Wildlife group policy so there is a single owner for coordinated movement. `group show <group>` displays live status. `gait set emote` adds behaviour descriptions that can depend on role, age, gender, target or alertness. Changes to a shared group template take effect on its live groups.
 
 ## Behaviour index
 
@@ -132,7 +132,7 @@ Use the names below with `ai typehelp <type>`. For each job, start with the smal
 | `DenBuilder` | Establishes a den or nest using a craft. Supply a valid craft and a suitable site. |
 | `LairScavenger` | Collects eligible items and returns them to a remembered lair. Supply a home and items it can actually collect. |
 | `NaturalTrap` | Maintains a natural trap at an eligible site. Supply a current trap template and site policy. It can observe events alongside the primary controller. |
-| `WildAnimalHerd` | Legacy individual herd behaviour with its own roles and reactions. For an existing herd, inspect its configuration before adding group movement. |
+| `WildAnimalHerd` | Deprecated individual AI with its own herd roles and reactions. Existing definitions can still be inspected, edited and assigned. Creation and cloning are blocked. Use Animal AI with a Wildlife group policy for new herds. |
 | `Aggressor` | Engages eligible targets. Its target prog determines who qualifies, and aggression classification affects how other systems perceive the NPC. |
 | `SemiAggressive` | Combines selective aggression and movement. Inspect the engagement and pathing rules before assigning a second route. |
 | `AggressivePather` | Combines a prog-selected route with target selection and engagement. Use when the same behaviour should own both decisions. |

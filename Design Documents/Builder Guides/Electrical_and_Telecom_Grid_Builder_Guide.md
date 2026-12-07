@@ -83,6 +83,8 @@ Log out with the circuit stable, relogin, and repeat after a server restart. A w
 
 ## Power the exchange and place a call
 
+An exchange can also connect computer hosts. The [station network walkthrough](Computers_Terminals_and_Network_Services_Builder_Guide.md) shows how to attach adapters and make files, mail and a noticeboard available from a second room.
+
 Return to the plant. Load the exchange, its feeder, a telephone jack and a handset there. Use distinct keywords such as `exchangefeed`, `plantjack` and `plantphone`. For the first test use a second instance of the generator and socket item, with a distinct keyword such as `exchangegen`. This lets you cut telephone power independently. For a shared plant, connect the telecom feeder to an electrical grid outlet in the plant and verify that the electrical grid has spare capacity under load.
 
 ```text

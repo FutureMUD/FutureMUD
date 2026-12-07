@@ -2384,6 +2384,7 @@ The syntax is simply #3flee#0 to toggle it on, and the same again to return to y
 			if (!MudSharp.NPC.AI.CommandExecutionScope.TryContinue(actor)) return;
 			MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted(actor);
             actor.CombatStrategyMode = mode;
+			actor.RemoveAllEffects<RecentFleeBlocker>();
             actor.Send("You are no longer attempting to flee.");
 			if (!MudSharp.NPC.AI.CommandExecutionScope.TryContinue(actor)) return;
             actor.AcquireTarget();
@@ -2401,9 +2402,10 @@ The syntax is simply #3flee#0 to toggle it on, and the same again to return to y
 		if (!MudSharp.NPC.AI.CommandExecutionScope.TryContinue(actor)) return;
 		MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted(actor);
         actor.CombatStrategyMode = CombatStrategyMode.Flee;
-        actor.Send("You resolve to flee combat by any means necessary!");
+		actor.RemoveAllEffects<RecentFleeBlocker>();
+        actor.Send("You look for a way to flee.");
         actor.OutputHandler.Handle(new EmoteOutput(
-            new Emote("@ begins looking for a way to escape combat!", actor), flags: OutputFlags.SuppressSource));
+            new Emote("@ look|looks for a way out.", actor), flags: OutputFlags.SuppressSource));
     }
 
     [PlayerCommand("Ward", "ward")]

@@ -39,6 +39,10 @@ public class CombatEscapeEventTests
 		var movement = Mock.Of<IMovement>(x => x.Exit == exit);
 		var effect = new PendingCombatEscape(actor.Object, exit);
 		actor.Setup(x => x.RemoveEffect(effect, true)).Callback(effect.RemovalEffect);
+		actor.Raise(x => x.OnStartMove += null, actor.Object, new MoveEventArgs(actor.Object, movement));
+		var unrelated = Mock.Of<IMovement>(x => x.Exit == exit);
+		actor.Raise(x => x.OnStopMove += null, actor.Object, new MoveEventArgs(actor.Object, unrelated));
+		actor.Verify(x => x.RemoveEffect(effect, true), Times.Never);
 		if (complete)
 		{
 			// Ordinary movers notify OnMoved before Enter changes their location.
@@ -52,6 +56,26 @@ public class CombatEscapeEventTests
 			((IEnumerable<ICharacter>)args[2]).Count() == 1 && ReferenceEquals(((IEnumerable<ICharacter>)args[2]).Single(), visible))), complete ? Times.Once : Times.Never);
 		// Completion/cancellation releases observers; later movement cannot replay the event.
 		actor.Raise(x => x.OnLocationChanged += null, actor.Object, exit);
+		actor.Verify(x => x.RemoveEffect(effect, true), Times.Once);
+	}
+
+	[TestMethod]
+	public void LocationChangeThroughSelectedExitWithoutStartingTheTraversalDoesNotReportAnEscape()
+	{
+		var actor = new Mock<ICharacter>();
+		var origin = new Mock<IRoom>();
+		origin.SetupGet(x => x.Characters).Returns([]);
+		var destination = Mock.Of<IRoom>();
+		var room = origin.Object;
+		actor.SetupGet(x => x.Location).Returns(() => room);
+		var exit = Mock.Of<IRoomExit>(x => x.Exit == Mock.Of<IExit>() && x.Origin == origin.Object && x.Destination == destination);
+		var effect = new PendingCombatEscape(actor.Object, exit);
+		actor.Setup(x => x.RemoveEffect(effect, true)).Callback(effect.RemovalEffect);
+
+		room = destination;
+		actor.Raise(x => x.OnLocationChanged += null, actor.Object, exit);
+
+		actor.Verify(x => x.HandleEvent(EventType.CharacterEscapedCombat, It.IsAny<object[]>()), Times.Never);
 		actor.Verify(x => x.RemoveEffect(effect, true), Times.Once);
 	}
 }

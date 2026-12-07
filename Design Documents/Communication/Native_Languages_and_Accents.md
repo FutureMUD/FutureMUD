@@ -30,6 +30,12 @@ npc set native <language|none>
 
 Simple NPC templates require explicit overrides to be known languages. Variable NPC overrides are applied only when the generated character knows that language. The existing AccentPicker storyboard has a `native` toggle to enable a native-language choice before accents; omitted XML settings default to disabled. Choosing `default` retains automatic inference. No new chargen stage is required.
 
+## Who understands speech
+
+Live speech and quoted speech in player emotes use the selected spoken language, including accentless languages. For ordinary recipients, hearing gates comprehension, including magical comprehension effects. A listener without language perception receives a brief description of speech they cannot understand.
+
+An explicit null observer requests a complete rendering, as used by room echoes. Structured recordings and relays capture the original utterance and its language data. Playback applies the current listener's comprehension.
+
 ## Mastery limit
 
 `NativeAccentFamiliarityFloor` defaults to `Easy`. Until mastery requirements are met, Native-role accents of non-native languages cannot improve below that difficulty. The limit applies to stored acquisition and effective difficulty after related-accent bonuses.

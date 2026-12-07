@@ -1394,8 +1394,8 @@ public class AnsweringMachineGameItemComponent : GameItemComponent, IAnsweringMa
     private SpokenLanguageInfo? BuildPlaybackLanguage(RecordedAudioSegment segment)
     {
         ILanguage? language = Gameworld.Languages.Get(segment.LanguageId);
-        IAccent? accent = Gameworld.Accents.Get(segment.AccentId);
-        if (language == null || accent == null)
+        IAccent? accent = segment.AccentId == 0L ? null : Gameworld.Accents.Get(segment.AccentId);
+        if (language == null || (segment.AccentId != 0L && accent == null))
         {
             return null;
         }

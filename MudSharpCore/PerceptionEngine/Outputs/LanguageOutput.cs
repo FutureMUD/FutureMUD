@@ -41,22 +41,12 @@ public class LanguageOutput : Output, IRecordableLanguageOutput
 
     public override string ParseFor(IPerceiver perceiver)
     {
-        if (perceiver is not ILanguagePerceiver langperceiver)
-        {
-            return ((_preLanguageEmote != null ? _preLanguageEmote.ParseFor(perceiver) : "") +
-                    (_optionalEmote != null && _optionalEmote.RawText.Length > 0
-                            ? ", " + _optionalEmote.ParseFor(perceiver)
-                            : "") +
-                    _languageText.RawText).Proper();
-        }
-
-        // TODO - how should perceivers without language see language output?
         return
             ((_preLanguageEmote != null ? _preLanguageEmote.ParseFor(perceiver) : "") +
              (_optionalEmote != null && _optionalEmote.RawText.Length > 0
                  ? ", " + _optionalEmote.ParseFor(perceiver)
                  : "") +
-             _languageText.ParseFor(langperceiver)).Proper();
+             _languageText.ParseForObserver(perceiver)).Proper();
     }
 
     public override bool ShouldSee(IPerceiver perceiver)
@@ -111,24 +101,6 @@ public class PriorLanguageOutput : Output, IRecordableLanguageOutput
 
     public override string ParseFor(IPerceiver perceiver)
     {
-        if (perceiver is not ILanguagePerceiver langperceiver)
-        {
-            StringBuilder sb2 = new();
-            if (!string.IsNullOrWhiteSpace(_optionalEmote?.RawText))
-            {
-                sb2.Append(_optionalEmote.ParseFor(perceiver) + ", ");
-            }
-
-            if (!string.IsNullOrWhiteSpace(_preLanguageEmote?.RawText))
-            {
-                sb2.Append(_preLanguageEmote.ParseFor(perceiver));
-            }
-
-            sb2.Append(_languageText.RawText);
-            return sb2.ToString().ProperSentences();
-        }
-
-        // TODO - how should perceivers without language see language output?
         StringBuilder sb = new();
         if (!string.IsNullOrWhiteSpace(_optionalEmote?.RawText))
         {
@@ -140,7 +112,7 @@ public class PriorLanguageOutput : Output, IRecordableLanguageOutput
             sb.Append(_preLanguageEmote.ParseFor(perceiver));
         }
 
-        sb.Append(_languageText.ParseFor(langperceiver));
+        sb.Append(_languageText.ParseForObserver(perceiver));
         return sb.ToString().ProperSentences();
     }
 

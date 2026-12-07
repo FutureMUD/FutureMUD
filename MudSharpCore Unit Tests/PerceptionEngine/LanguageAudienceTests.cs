@@ -1,0 +1,291 @@
+#nullable enable
+
+using System;
+using System.Text.Json;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using MudSharp.Body;
+using MudSharp.Body.Traits;
+using MudSharp.Character;
+using MudSharp.Communication.Language;
+using MudSharp.Communication.Language.DifficultyModels;
+using MudSharp.Communication.Language.Scramblers;
+using MudSharp.Computers;
+using MudSharp.Construction;
+using MudSharp.Effects.Interfaces;
+using MudSharp.Form.Audio;
+using MudSharp.Framework;
+using MudSharp.GameItems;
+using MudSharp.GameItems.Components;
+using MudSharp.GameItems.Prototypes;
+using MudSharp.PerceptionEngine;
+using MudSharp.PerceptionEngine.Outputs;
+using MudSharp.PerceptionEngine.Parsers;
+using MudSharp.Planes;
+using MudSharp.RPG.Checks;
+
+namespace MudSharp_Unit_Tests.PerceptionEngine;
+
+[TestClass]
+public class LanguageAudienceTests
+{
+	private const string Words = "Meet at the eastern gate.";
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void LanguageOutputs_DistinguishNullObserverFromARealObserverWithoutLanguage(bool signed)
+	{
+		var speaker = new DummyPerceiver("a traveller");
+		var languages = Languages();
+		var info = Language(signed, speaker, languages, Mock.Of<IAccent>());
+		var action = new Emote(signed ? "@ sign|signs" : "@ say|says", speaker);
+		var gesture = new Emote("with a wave", speaker);
+		IRecordableLanguageOutput[] outputs =
+		[
+			new LanguageOutput(action, info, gesture),
+			new PriorLanguageOutput(action, info, gesture)
+		];
+		var observer = new Mock<IPerceiver>();
+		foreach (var output in outputs)
+		{
+			observer.Setup(x => x.CanHear(speaker)).Returns(false);
+			observer.Setup(x => x.CanSee(speaker, PerceiveIgnoreFlags.None)).Returns(false);
+			StringAssert.Contains(output.ParseFor(observer.Object), signed ? "cannot see clearly" : "cannot hear");
+			observer.Setup(x => x.CanHear(speaker)).Returns(!signed);
+			observer.Setup(x => x.CanSee(speaker, PerceiveIgnoreFlags.None)).Returns(signed);
+			var perceived = output.ParseFor(observer.Object);
+			Assert.IsTrue(perceived.Contains("with a wave", StringComparison.OrdinalIgnoreCase));
+			StringAssert.Contains(perceived, "cannot understand");
+			Assert.IsFalse(perceived.Contains(Words, StringComparison.Ordinal));
+			var canonical = output.ParseFor(null);
+			StringAssert.Contains(canonical, signed ? $"«{Words}»" : $"\"{Words}\"");
+			Assert.IsTrue(canonical.Contains("with a wave", StringComparison.OrdinalIgnoreCase));
+			StringAssert.Contains(output.RawString, Words);
+		}
+	}
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void PlayerEmote_UsesTheSameAudiencePolicyForSpeechAndSigning(bool signed)
+	{
+		var languages = Languages();
+		var speaker = new Mock<ICharacter>();
+		speaker.SetupGet(x => x.Body).Returns(Mock.Of<IBody>());
+		speaker.SetupGet(x => x.CurrentLanguage).Returns(languages.Spoken.Object);
+		speaker.SetupGet(x => x.CurrentSignedLanguage).Returns(languages.Signed.Object);
+		speaker.SetupGet(x => x.CurrentSignedLanguageVariety).Returns(languages.Variety.Object);
+		languages.Signed.Setup(x => x.EvaluateArticulation(speaker.Object.Body))
+			.Returns(SignedLanguageArticulationResult.Success());
+		var world = new Mock<IFuturemud>();
+		speaker.SetupGet(x => x.Gameworld).Returns(world.Object);
+		var check = LanguageCheck();
+		world.Setup(x => x.GetCheck(It.IsAny<CheckType>())).Returns(check.Object);
+		var emote = new PlayerEmote(signed ? $"signs `{Words}`" : $"says \"{Words}\"", speaker.Object);
+
+		Assert.IsTrue(emote.Valid, emote.ErrorMessage);
+		var observer = new Mock<IPerceiver>();
+		observer.Setup(x => x.CanHear(speaker.Object)).Returns(!signed);
+		observer.Setup(x => x.CanSee(speaker.Object, PerceiveIgnoreFlags.None)).Returns(signed);
+		var rendered = emote.ParseFor(observer.Object).RawText();
+		StringAssert.Contains(rendered, "cannot understand");
+		Assert.IsFalse(rendered.Contains(Words, StringComparison.Ordinal));
+		StringAssert.Contains(emote.ParseFor(null).RawText(), signed ? $"«{Words}»" : $"\"{Words}\"");
+	}
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void ComprehensionEffect_RequiresTheLanguageChannelForSpeechAndSigning(bool signed)
+	{
+		var speaker = new DummyPerceiver("a traveller");
+		var receiver = new Mock<ICharacter>();
+		var effect = new Mock<IComprehendLanguageEffect>();
+		effect.Setup(x => x.Applies()).Returns(true);
+		receiver.Setup(x => x.EffectsOfType<IComprehendLanguageEffect>(
+			It.IsAny<Predicate<IComprehendLanguageEffect>>())).Returns([effect.Object]);
+		receiver.SetupGet(x => x.InnerLineFormatLength).Returns(120);
+		var info = Language(signed, speaker, Languages());
+
+		var obscured = info.ParseFor(receiver.Object);
+		StringAssert.Contains(obscured, signed ? "cannot see clearly" : "cannot hear");
+		receiver.Setup(x => x.CanHear(speaker)).Returns(!signed);
+		receiver.Setup(x => x.CanSee(speaker, PerceiveIgnoreFlags.None)).Returns(signed);
+		StringAssert.Contains(info.ParseFor(receiver.Object), Words);
+	}
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void RecordedLanguage_PreservesSourceWordsAndAppliesTheListenersCurrentComprehension(bool signed)
+	{
+		var languages = Languages();
+		var speaker = new DummyPerceiver("a traveller");
+		var device = new DummyPerceiver("a playback device");
+		var info = Language(signed, speaker, languages);
+		var output = new LanguageOutput(new Emote(signed ? "@ sign|signs" : "@ say|says", speaker), info, null);
+		var payload = MediaComponentUtilities.CreateLanguagePayload(output);
+		Assert.AreEqual(Words, payload.RawText);
+		Assert.AreEqual(signed ? languages.Variety.Object.Id : 0L, payload.AccentOrVarietyId);
+		var address = new MediaEndpointAddress(7L, 1L, "source");
+		var packet = new MediaPacket(Guid.NewGuid(), 1L, DateTime.UnixEpoch,
+			signed ? MediaCapabilities.Video : MediaCapabilities.Audio,
+			signed ? MediaEventKind.Video : MediaEventKind.Audio, address, [address], payload);
+		var stored = JsonSerializer.Deserialize<MediaPacket>(JsonSerializer.Serialize(packet))!;
+		Assert.AreEqual(payload, stored.Payload);
+
+		var world = new Mock<IFuturemud>();
+		var spoken = new All<ILanguage>();
+		spoken.Add(languages.Spoken.Object);
+		world.SetupGet(x => x.Languages).Returns(spoken);
+		var signs = new All<ISignedLanguage>();
+		signs.Add(languages.Signed.Object);
+		world.SetupGet(x => x.SignedLanguages).Returns(signs);
+		var learned = false;
+		var comprehension = LanguageCheck(() => learned ? Outcome.MajorPass : Outcome.MajorFail);
+		world.Setup(x => x.GetCheck(CheckType.LanguageListenCheck)).Returns(ListenCheck().Object);
+		world.Setup(x => x.GetCheck(CheckType.SpokenLanguageHearCheck)).Returns(comprehension.Object);
+		world.Setup(x => x.GetCheck(CheckType.SignedLanguageUnderstandCheck)).Returns(comprehension.Object);
+		var listener = new Mock<ILanguagePerceiver>();
+		listener.SetupGet(x => x.Location).Returns(Mock.Of<IRoom>());
+		listener.SetupGet(x => x.Gameworld).Returns(world.Object);
+		listener.SetupGet(x => x.InnerLineFormatLength).Returns(120);
+		listener.SetupGet(x => x.Languages).Returns(() => learned ? [languages.Spoken.Object] : []);
+		listener.SetupGet(x => x.SignedLanguages).Returns(() => learned ? [languages.Signed.Object] : []);
+		listener.Setup(x => x.CanHear(device)).Returns(!signed);
+		listener.Setup(x => x.CanSee(device, PerceiveIgnoreFlags.None)).Returns(signed);
+		var playback = new MediaPlaybackOutput(world.Object, device, stored);
+		Assert.IsTrue(playback.ShouldSee(listener.Object));
+		var unknown = playback.ParseFor(listener.Object);
+		StringAssert.Contains(unknown, signed ? "unfamiliar signing" : "an unfamiliar tongue");
+		Assert.IsFalse(unknown.Contains(Words, StringComparison.Ordinal));
+		learned = true;
+		StringAssert.Contains(playback.ParseFor(listener.Object), Words);
+		StringAssert.Contains(playback.ParseFor(null), Words);
+	}
+
+	[TestMethod]
+	public void InlineSpeech_AppliesLanguageObfuscationEvenWhenEveryWordWasAudible()
+	{
+		var speaker = new DummyPerceiver("a traveller");
+		var listener = new Mock<ILanguagePerceiver>();
+		var languages = Languages();
+		languages.Spoken.SetupGet(x => x.LanguageObfuscationFactor).Returns(0.25);
+		var world = new Mock<IFuturemud>();
+		var scrambler = new Mock<ILanguageScrambler>(MockBehavior.Strict);
+		scrambler.Setup(x => x.Scramble(It.IsAny<ExplodedString>(), 0.0, 0.25)).Returns("Meet at the ...");
+		world.SetupGet(x => x.LanguageScrambler).Returns(scrambler.Object);
+		world.Setup(x => x.GetCheck(CheckType.LanguageListenCheck)).Returns(ListenCheck().Object);
+		world.Setup(x => x.GetCheck(CheckType.SpokenLanguageHearCheck)).Returns(LanguageCheck(() => Outcome.MinorFail).Object);
+		listener.SetupGet(x => x.Gameworld).Returns(world.Object);
+		listener.SetupGet(x => x.Location).Returns(Mock.Of<IRoom>());
+		listener.SetupGet(x => x.Languages).Returns([languages.Spoken.Object]);
+		listener.Setup(x => x.CanHear(speaker)).Returns(true);
+		var info = new EmoteSpokenLanguageInfo(languages.Spoken.Object, null, AudioVolume.Decent, Words,
+			Outcome.MajorPass, speaker, null);
+
+		StringAssert.Contains(info.ParseFor(listener.Object).RawText(), "Meet at the ...");
+	}
+
+	[TestMethod]
+	[DataRow(MediaCapabilities.Audio | MediaCapabilities.Video, Difficulty.Normal, true)]
+	[DataRow(MediaCapabilities.Audio | MediaCapabilities.Video, Difficulty.Impossible, false)]
+	[DataRow(MediaCapabilities.Video, Difficulty.Normal, false)]
+	public void Camera_PreservesInlineSpeechWhenItsMicrophoneCanCaptureIt(MediaCapabilities capabilities,
+		Difficulty audioDifficulty, bool capturesWords)
+	{
+		var world = new Mock<IFuturemud>();
+		var room = new Mock<IRoom>();
+		room.Setup(x => x.LocalAudioDifficulty(It.IsAny<IPerceiver>(), AudioVolume.Decent, It.IsAny<Proximity>()))
+			.Returns(audioDifficulty);
+		world.Setup(x => x.GetCheck(CheckType.SpokenLanguageSpeakCheck)).Returns(LanguageCheck().Object);
+		var item = new Mock<IGameItem>();
+		item.SetupGet(x => x.Id).Returns(47L);
+		item.SetupGet(x => x.TrueLocations).Returns([room.Object]);
+		item.SetupGet(x => x.Gameworld).Returns(world.Object);
+		item.SetupGet(x => x.BasePlanarPresence).Returns(PlanarPresenceDefinition.DefaultMaterial(1L));
+		var speaker = new Mock<ICharacter>();
+		var body = new Mock<IBody>();
+		body.SetupGet(x => x.BasePlanarPresence).Returns(PlanarPresenceDefinition.DefaultMaterial(1L));
+		speaker.SetupGet(x => x.Body).Returns(body.Object);
+		speaker.SetupGet(x => x.Location).Returns(room.Object);
+		speaker.SetupGet(x => x.Gameworld).Returns(world.Object);
+		speaker.SetupGet(x => x.CurrentLanguage).Returns(Languages().Spoken.Object);
+		speaker.SetupGet(x => x.BasePlanarPresence).Returns(PlanarPresenceDefinition.DefaultMaterial(1L));
+		var emote = new PlayerEmote($"nods and says \"{Words}\"", speaker.Object);
+		Assert.IsTrue(emote.Valid, emote.ErrorMessage);
+		var camera = new PoweredCamera(world.Object, item.Object, capabilities);
+
+		Assert.IsTrue(camera.TryCapture(room.Object, new EmoteOutput(emote), out var packet));
+		Assert.IsInstanceOfType<MediaTextPayload>(packet.Payload);
+		var playback = new MediaPlaybackOutput(world.Object, item.Object, packet);
+		var rendered = playback.ParseFor(new DummyPerceiver()).RawText();
+		StringAssert.StartsWith(rendered, "Nods and says");
+		Assert.AreEqual(capturesWords, rendered.Contains(Words, StringComparison.Ordinal));
+	}
+
+	private static (Mock<ILanguage> Spoken, Mock<ISignedLanguage> Signed, Mock<ISignedLanguageVariety> Variety) Languages()
+	{
+		var spoken = new Mock<ILanguage>();
+		spoken.SetupGet(x => x.Id).Returns(1L);
+		spoken.SetupGet(x => x.Name).Returns("Common");
+		spoken.SetupGet(x => x.UnknownLanguageSpokenDescription).Returns("an unfamiliar tongue");
+		spoken.SetupGet(x => x.Model).Returns(Mock.Of<ILanguageDifficultyModel>());
+		var signed = new Mock<ISignedLanguage>();
+		signed.SetupGet(x => x.Id).Returns(2L);
+		signed.SetupGet(x => x.Name).Returns("Common Sign");
+		signed.SetupGet(x => x.UnknownLanguageDescription).Returns("unfamiliar signing");
+		signed.SetupGet(x => x.Model).Returns(Mock.Of<ILanguageDifficultyModel>());
+		var variety = new Mock<ISignedLanguageVariety>();
+		variety.SetupGet(x => x.Id).Returns(3L);
+		variety.SetupGet(x => x.Name).Returns("Coastal");
+		variety.SetupGet(x => x.Suffix).Returns("with coastal forms");
+		variety.SetupGet(x => x.VagueSuffix).Returns("with regional forms");
+		signed.SetupGet(x => x.Varieties).Returns([variety.Object]);
+		return (spoken, signed, variety);
+	}
+
+	private static LanguageInfo Language(bool signed, IPerceivable source,
+		(Mock<ILanguage> Spoken, Mock<ISignedLanguage> Signed, Mock<ISignedLanguageVariety> Variety) languages,
+		IAccent? accent = null) => signed
+		? new SignedLanguageInfo(languages.Signed.Object, languages.Variety.Object, Words, Outcome.MajorPass, source)
+		: new SpokenLanguageInfo(languages.Spoken.Object, accent, AudioVolume.Decent, Words, Outcome.MajorPass, source, null);
+
+	private static Mock<ICheck> LanguageCheck(Func<Outcome>? outcome = null)
+	{
+		var check = new Mock<ICheck>();
+		check.Setup(x => x.Check(It.IsAny<IPerceivableHaveTraits>(), It.IsAny<Difficulty>(), It.IsAny<ITraitDefinition>(),
+				It.IsAny<IPerceivable>(), It.IsAny<double>(), It.IsAny<TraitUseType>(), It.IsAny<(string, object)[]>()))
+			.Returns(() => CheckOutcome.SimpleOutcome(CheckType.None, outcome?.Invoke() ?? Outcome.MajorPass));
+		return check;
+	}
+
+	private static Mock<ICheck> ListenCheck()
+	{
+		var check = new Mock<ICheck>();
+		check.Setup(x => x.Check(It.IsAny<IPerceivableHaveTraits>(), It.IsAny<Difficulty>(),
+				It.IsAny<IPerceivable>(), It.IsAny<IUseTrait>(), It.IsAny<double>(), It.IsAny<TraitUseType>(),
+				It.IsAny<(string, object)[]>()))
+			.Returns(CheckOutcome.SimpleOutcome(CheckType.LanguageListenCheck, Outcome.MajorPass));
+		return check;
+	}
+
+	private sealed class TestCameraPrototype(IFuturemud world, MediaCapabilities capabilities)
+		: CameraGameItemComponentProto(new MudSharp.Models.GameItemComponentProto
+		{
+			Id = 1L,
+			Name = "test camera",
+			EditableItem = new MudSharp.Models.EditableItem(),
+			Definition = $"<Definition><Capabilities>{capabilities}</Capabilities></Definition>"
+		}, world);
+
+	private sealed class PoweredCamera : CameraGameItemComponent
+	{
+		public PoweredCamera(IFuturemud world, IGameItem parent, MediaCapabilities capabilities)
+			: base(new TestCameraPrototype(world, capabilities), parent, temporary: true)
+		{
+			_onAndPowered = true;
+		}
+	}
+}

@@ -354,6 +354,8 @@ The dated queue below records the actual evidence. Its strongest review concerns
 
 **7 December 2026 follow-up.** `WildAnimalHerdAI` is the separate legacy individual controller. Creation and cloning are blocked. Existing definitions, assignments and herd effects remain supported for compatibility. Animal AI with a Wildlife group policy covers the core herd behaviour and is the supported path for new herds. The other F08 review items remain open. [NPC and group AI runtime](../AI/NPC_AI_and_Group_AI_Runtime.md)
 
+**Language audience follow-up.** Standalone and inline speech and signing now distinguish recipients without language perception from an explicit null observer. Recipient output follows the relevant sense and comprehension, and observer-independent room echoes retain complete words. Structured recordings and relays retain the original language payload, and playback renders for the current recipient. Spoken playback also accepts accentless recordings. The configurable word-mask policy remains open. [Spoken language](../Communication/Native_Languages_and_Accents.md#who-understands-speech) · [Signed language](../Communication/Sign_Language_System.md) · [Media runtime](../Technology/Media_System_Runtime_and_Workflows.md)
+
 ### F09 P2 — Synchronous world callbacks and progs remain an operational risk boundary
 
 **Current status, 16 November 2026:** **Open operational qualification.** Execution budgets, authored-world profiling and interruption/failure scenarios remain to be designed and exercised.

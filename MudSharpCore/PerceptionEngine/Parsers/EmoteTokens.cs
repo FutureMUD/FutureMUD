@@ -1,5 +1,6 @@
 using MudSharp.Communication.Language;
 using MudSharp.Form.Audio;
+using MudSharp.GameItems.Components;
 using MudSharp.RPG.Checks;
 using System.Text.RegularExpressions;
 
@@ -200,7 +201,7 @@ public partial class Emote
                 return m.Groups[0].Value;
             }
 
-            if (language == null || accent == null)
+            if (language == null)
             {
                 return m.Groups[0].Value;
             }
@@ -1238,7 +1239,7 @@ public partial class Emote
 
     public class LanguageToken : EmoteToken
     {
-        private readonly LanguageInfo _languageInfo;
+        private readonly EmoteSpokenLanguageInfo _languageInfo;
         private readonly ILanguagePerceiver _languagePerceiver;
         private readonly PermitLanguageOptions _permitLanguageOptions;
 
@@ -1284,12 +1285,8 @@ public partial class Emote
 
         public override string DisplayThirdPerson(IPerceiver perceiver, PerceiveIgnoreFlags flags)
         {
-            if (!(perceiver is ILanguagePerceiver languagePerceiver))
-            {
-                return _languageInfo.ParseFor(_languagePerceiver);
-            }
-
-            if (!perceiver.CanHear(_languageInfo.Proxy ?? _languageInfo.Origin))
+            var source = _languageInfo.Proxy ?? _languageInfo.Origin;
+            if (perceiver is not null && !perceiver.CanHear(source))
             {
                 return "*** inaudible speech ***".ColourBold(Telnet.Cyan);
             }
@@ -1299,7 +1296,10 @@ public partial class Emote
                 case PermitLanguageOptions.IgnoreLanguage:
                     return DisplayFirstPerson();
                 case PermitLanguageOptions.PermitLanguage:
-                    return _languageInfo.ParseFor(languagePerceiver);
+                    return perceiver is MediaSensorPerceiver sensor &&
+                           sensor.CanRecordInlineSpeech(source, _languageInfo.Volume)
+                        ? _languageInfo.ParseFor(null)
+                        : _languageInfo.ParseForObserver(perceiver);
                 case PermitLanguageOptions.LanguageIsGasping:
                     return "*** incomprehensible gasping ***".ColourBold(Telnet.Cyan);
                 case PermitLanguageOptions.LanguageIsMuffling:
@@ -1344,9 +1344,7 @@ public partial class Emote
 		public override string DisplayFirstPerson() => _languageInfo.ParseFor(_target as ILanguagePerceiver);
 
 		public override string DisplayThirdPerson(IPerceiver perceiver, PerceiveIgnoreFlags flags) =>
-			perceiver is ILanguagePerceiver languagePerceiver
-				? _languageInfo.ParseFor(languagePerceiver)
-				: "*** signing ***".ColourBold(Telnet.Cyan);
+			_languageInfo.ParseForObserver(perceiver);
 	}
 
     private class OptionalItselfToken : EmoteToken

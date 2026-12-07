@@ -16,6 +16,8 @@ The runtime is implemented by `ISignedLanguage`, `SignedLanguage`, `SignedLangua
 
 Signing is purely visual. A recipient must be able to see the signer; hearing and vocal anatomy are irrelevant. The normal comprehend-language effect is considered only after that visual gate.
 
+Standalone and inline signing follow the same audience rules. A real observer without language perception sees a description of signing they cannot understand. An explicit null observer, as used by room echoes, receives the complete signed text. Structured video records the original signed utterance, and comprehension is evaluated for the viewer at playback.
+
 ## Comprehension
 
 Expression and understanding use dedicated `SignedLanguageExpressCheck` and `SignedLanguageUnderstandCheck` checks. Exact knowledge uses the signed language's linked trait and difficulty model. Directional mutual-intelligibility records allow a language known by the observer to understand another signed language at an additional configured difficulty. No relationship is inferred merely because two signed languages are used in the same country or share a spoken-language name.

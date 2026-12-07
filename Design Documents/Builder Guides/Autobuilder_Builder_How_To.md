@@ -213,6 +213,14 @@ Common subtype-specific edits include:
 - toggling diagonals on rectangle-based templates
 - adding and editing feature groups on random-feature templates
 
+Feature group names survive saving and cloning. Older groups without saved names receive numbered names such as `Group 1`. Use the name shown by `autoarea show <template>` when editing a group.
+
+### Recovering a legacy river feature group
+
+A saved random-feature template containing a `river` group is unavailable until repaired. At startup, the server logs its name and ID, leaves its XML intact, and loads the other templates. The saved name stays reserved. `show autoareas` lists the templates available to build with.
+
+An operator can back up that row in `AutobuilderAreaTemplates` and edit its saved `Definition` while the server is stopped. Remove the group marked `type="river"` under `Groups`, or replace it with a valid simple, uniform, or road group. Keep the surrounding `Groups` element, even when it is empty. Restart and use `autoarea edit <id>` to check the recovered template before building.
+
 ## Good Practical Defaults
 
 - Start with core stock area templates. They are stable and simple.

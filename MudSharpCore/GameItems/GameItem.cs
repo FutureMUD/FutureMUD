@@ -270,11 +270,6 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
         return false;
     }
 
-    public override bool CanSense(IPerceivable thing, bool ignoreFuzzy = false)
-    {
-        return false;
-    }
-
     public override bool CanSee(IPerceivable thing, PerceiveIgnoreFlags flags = PerceiveIgnoreFlags.None)
     {
         return false;

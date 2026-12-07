@@ -26,7 +26,7 @@ Remote `master` was refreshed against `4c2f230c1` for the 17 November conflict r
 | F04 — Fatal process exit | **Implemented and merged — PR 868.** | Fatal Release exceptions and malformed connection configuration retain exit 1. Three owned Release subprocess cases pass; normal export exits 0. Full world startup/graceful shutdown was not exercised. |
 | F05 — Joined credential/recovery policy | **Implemented and merged — PR 868.** | Versioned Argon2id hashes with legacy migration, expiring one-use recovery, throttling and credential/session concurrency are implemented. Email-free implementor workflows and Debug support remain supported. The [security qualification](../Verification/Account_Security_20261116.md) records the scoped provider/live evidence and outstanding external-provider limits. |
 | F06 — Conflicting documentation/status | **Implemented — PR 870.** | [Suite consolidation](Documentation_Review_20261116.md) corrects the identified contradictions, consolidates completed plans and separates current guides, outstanding designs and dated evidence. This closes the identified presentation work, not every future documentation need. |
-| F07 — Dormant throwing contracts | **Open qualification/cleanup.** | No new caller/registration matrix, dormant API retirement or exception behavior change was implemented. Preserve the distinction between dormant contracts and reachable defects. |
+| F07 — Dormant throwing contracts | **Qualified locally, 8 December 2026.** | The [F07 follow-up](#f07-p2p3--genuine-throwing-placeholders-mostly-belong-to-dormant-contracts) records the startup recovery, retired contracts, supported factory guards, and verification. |
 | F08 — Old behavior hidden by recent edits | **Open review queue.** | The method-level historical queue remains evidence for bounded review; renaming documentation does not qualify those implementations. |
 | F09 — Synchronous callbacks/progs | **Open operational qualification.** | No new callback budget, transaction/interruption policy, load profile or failure campaign was implemented. |
 | F10 — Vehicle recovery assurance | **Qualified locally, 4 December 2026.** | The checkpoint adapter preserves physical body identity. Real-MySQL rollback and replay tests and live train and wagon crash recovery are recorded in the [vehicle test runbook](../World/Vehicle_System_Test_Runbook.md#abrupt-restart-with-an-occupied-train). |
@@ -330,7 +330,7 @@ Documentation is plentiful: 529 tracked Markdown files were found under `Design 
 
 ### F07 P2/P3 — Genuine throwing placeholders mostly belong to dormant contracts
 
-**Current status, 16 November 2026:** **Open qualification/cleanup.** No new dormant-contract retirement or caller/registration/response mapping has been implemented.
+**Baseline, 16 November 2026.** The source audit identified the following placeholder contracts and their known entry points.
 
 **Classification: confirmed incomplete code, with limited or no established gameplay reachability.**
 
@@ -338,9 +338,19 @@ Documentation is plentiful: 529 tracked Markdown files were found under `Design 
 | --- | --- | --- |
 | [`BodyPerception.CanSense`](../../MudSharpCore/Body/Implementations/BodyPerception.cs#L77), delegated by `Character.CanSense` | Unconditionally throws. Full source search found declarations/implementations/delegation, but no normal caller. | Incomplete shared API, not a demonstrated broken player sensing command. Implement, deprecate or narrow the contract before new consumers use it. |
 | [`Body.Listening`](../../MudSharpCore/Body/Implementations/Body.cs#L199), [`ReportCondition`](../../MudSharpCore/Body/Implementations/Body.cs#L478) | Throwing members with no current consumers located. | Legacy contract audit; avoid treating the whole perception/health system as unfinished. |
-| [`MedicalExaminationProposal`](../../MudSharpCore/Health/MedicalExaminationProposal.cs#L85) | Reject/Expire throw, but the class has no construction/registration references. Active medical consent uses other proposal paths. | Orphaned code; retire or integrate deliberately. Not an active surgery rejection bug. |
+| `MedicalExaminationProposal` | Reject/Expire throw, but the class has no construction/registration references. Active medical consent uses other proposal paths. | Orphaned code; retire or integrate deliberately. Not an active surgery rejection bug. |
 | [`AutobuilderAreaTerrainRectangleRandomFeatures`](../../MudSharpCore/Construction/Autobuilder/Areas/AutobuilderAreaTerrainRectangleRandomFeatures.cs#L64) | XML type `river` throws. Current builder creation supports simple/uniform/road; no river implementation was found. | Improve unsupported/legacy XML diagnostics or remove placeholder support. Not a builder-accessible river generator. |
 | `MagicalMeleeAttackPower`, unknown-type project/factory branches | Abstract/nonregistered support base or defensive rejection of invalid persisted types. | Do not count these automatically as missing shipped features. |
+
+**8 December 2026 follow-up.** The saved random-feature area loader is a startup entry point. A read-only scan of 111 area templates across 18 accessible local schemas, including LabMUD, Damnation and Armageddon, found no river groups. A synthetic saved river group reproduced the startup failure on the baseline. Startup now reports the affected template by name and ID and skips it without rewriting its XML or seeding a replacement under its saved name. Normal groups retain their names across save and clone. Older unnamed groups receive numbered labels. [Autobuilder recovery](../Builder%20Guides/Autobuilder_Builder_How_To.md#recovering-a-legacy-river-feature-group)
+
+The caller and registration review found no consumer of `IPerceiver.CanSense` beyond forwarding to the body stub. The common interface and its body, character, party, item and dummy implementations were removed. The media sensor retains its working helper on the concrete type. Extension callers can select the sense they need through `CanSee`, `CanHear` or `CanSmell`. `Body.Listening` and `IBody.ReportCondition` had no in-tree consumers and were retired. The orphaned `MedicalExaminationProposal` was removed. Active medical commands use their own `GenericProposal` consent paths.
+
+The abstract `MagicalMeleeAttackPower` now inherits the abstract command requirement. No saved power model is registered for that type. Unknown persisted project and magic-power types still fail validation at their factories.
+
+A disposable MySQL startup skipped the legacy row without modifying its XML. Live builder commands rejected its reserved name for creation, cloning, single rename and bulk rename. A fresh road group survived the normal autosave before its tags were edited. Simple, uniform and road groups retained their names on clone, and the clone applied seven features across a two-room build. After the XML repair and a cold restart, the original template was available under the same ID and the cloned groups were still editable by name.
+
+The local Debug run passed 83 focused tests and all 9,908 default core tests. The focused suite covers the saved-template boundary, `vitals` consent through accept, decline and expiry, and rejection of unsupported persisted types. Hosted Windows and Linux qualification remains a merge check.
 
 ### F08 P2/P3 — Older behavior deserves review even when the file was touched recently
 

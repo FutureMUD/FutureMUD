@@ -49,6 +49,8 @@ public class RoadFeatureGroup : TerrainFeatureGroup
 
     public RoadFeatureGroup()
     {
+        BaseFeature = "road";
+        StraightRoadFeature = "straight road";
         IsolatedRoadFeature = "isolated road";
         EndOfTheRoadFeature = "end of road";
         BendInTheRoadFeature = "bend in road";

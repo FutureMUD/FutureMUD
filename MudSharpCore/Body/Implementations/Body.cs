@@ -196,8 +196,6 @@ public partial class Body : PerceiverItem, IBody
 
     public AgeCategory AgeCategory => Race.AgeCategory(AgeInYears);
 
-    public bool Listening => throw new NotImplementedException();
-
     public IEnumerable<IEntityDescriptionPattern> EntityDescriptionPatterns
     {
         get
@@ -489,12 +487,6 @@ public partial class Body : PerceiverItem, IBody
         {
             _changingItemPresence = wasChangingItemPresence;
         }
-    }
-
-    public string ReportCondition()
-    {
-        // TODO
-        throw new NotImplementedException();
     }
 
     public IBodypart GetTargetBodypart(string target)

@@ -103,8 +103,6 @@ namespace MudSharp.Body
         string LookGraffitiText(string target);
         string LookGraffitiThingText(IGameItem item, string target);
 
-        string ReportCondition();
-
         void Register(IController controller);
 
         /// <summary>

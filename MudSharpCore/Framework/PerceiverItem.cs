@@ -37,7 +37,6 @@ public abstract partial class PerceiverItem : PerceivedItem, IPerceiver
     }
 
     public abstract bool CanHear(IPerceivable thing);
-    public abstract bool CanSense(IPerceivable thing, bool ignoreFuzzy = false);
     public abstract bool CanSee(IPerceivable thing, PerceiveIgnoreFlags flags = PerceiveIgnoreFlags.None);
     public abstract bool CanSmell(IPerceivable thing);
     public virtual double VisionPercentage => 1.0;

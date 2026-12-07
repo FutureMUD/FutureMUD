@@ -14,6 +14,9 @@ public static class DefaultStaticSettings
 {
     #region Static Strings and Configurations
 
+    public const string LanguageWordMaskSetting = "LanguageWordMask";
+    public const string DefaultLanguageWordMask = "...";
+
     public static readonly IReadOnlyDictionary<string, string> DefaultStaticConfigurations =
         new Dictionary<string, string>
         {
@@ -1093,6 +1096,7 @@ public static class DefaultStaticSettings
 
     public static readonly IReadOnlyDictionary<string, string> DefaultStaticStrings = new Dictionary<string, string>
     {
+        { LanguageWordMaskSetting, DefaultLanguageWordMask },
 		{ "ClanFormOfAddressLookFormat", "Within {clan}, you would normally address {objective} as \"{address}\"." },
 		{"EnvironmentalExposureWarning", "Contact with {0} can cause injury."},
 		{"EnvironmentalExposureContinuing", "You suffer from {0} exposure on your {1}."},

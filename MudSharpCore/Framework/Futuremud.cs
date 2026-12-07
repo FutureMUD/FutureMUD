@@ -120,12 +120,10 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
         _actorCommandTrees.Add(FounderCommandTree.Instance);
         _actorCommandTrees.Add(NPCCommandTree.Instance);
 
-        #region Test / Development Overrides
-
-        LanguageScrambler = WordMaskScrambler.Instance; // TODO - load from config file
+        // A missing override can use the default in memory during output rendering.
+        LanguageScrambler = new WordMaskScrambler(
+            () => _staticStrings.GetValueOrDefault(DefaultStaticSettings.LanguageWordMaskSetting));
         ElectronicLanguageScrambler = ElectronicWordMaskScrambler.Instance;
-
-        #endregion Test / Development Overrides
 
         ClockManager = new ClockManager(this);
         GameItemComponentManager = new GameItemComponentManager();

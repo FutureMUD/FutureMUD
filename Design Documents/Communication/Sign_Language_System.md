@@ -24,6 +24,8 @@ Expression and understanding use dedicated `SignedLanguageExpressCheck` and `Sig
 
 Regional varieties are subordinate to a signed language. Variety recognition can add difficulty and controls whether the precise or vague suffix is shown.
 
+Partial comprehension uses the same [world word mask](Native_Languages_and_Accents.md#word-mask) as speech, including on structured video playback.
+
 ## Anatomy
 
 Each language has one or more alternative articulation profiles tied to a body prototype. A profile contains bodypart-shape requirements with minimum and preferred functional counts. Falling below a minimum blocks production; missing preferred parts stages the expression check upward. `CanUseBodypart` is checked at the moment of signing, so wounds, severing, restraints, or other loss of function are respected.

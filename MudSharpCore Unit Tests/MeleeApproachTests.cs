@@ -35,12 +35,16 @@ using TraitExpression = MudSharp.Body.Traits.TraitExpression;
 namespace MudSharp_Unit_Tests;
 
 [TestClass]
+[DoNotParallelize]
 public class MeleeApproachTests
 {
 	private sealed class ApproachFixture : IDisposable
 	{
 		private readonly PropertyInfo _grace = typeof(CombatBase).GetProperty("GraceMoveStaminaCost", BindingFlags.Static | BindingFlags.NonPublic)!;
 		private readonly object? _previousGrace;
+		private readonly FieldInfo _difficultyBonusScale = typeof(StandardCheck)
+			.GetField("_bonusesPerDifficultyLevel", BindingFlags.Static | BindingFlags.NonPublic)!;
+		private readonly int _previousDifficultyBonusScale;
 		public Mock<IFuturemud> World { get; } = new();
 		public Mock<ICharacter> Actor { get; } = new();
 		public Mock<ICharacter> Target { get; } = new();
@@ -55,6 +59,8 @@ public class MeleeApproachTests
 		{
 			_previousGrace = _grace.GetValue(null);
 			_grace.SetValue(null, new TraitExpression("1", World.Object));
+			_previousDifficultyBonusScale = (int)_difficultyBonusScale.GetValue(null)!;
+			_difficultyBonusScale.SetValue(null, 1);
 			World.Setup(x => x.GetStaticDouble("MoveToMeleeStaminaCost")).Returns(5.0);
 			World.Setup(x => x.GetStaticDouble("ChargeToMeleeStaminaCost")).Returns(15.0);
 			World.Setup(x => x.GetStaticDouble("OffensiveAdvantageFromCharge")).Returns(6.0);
@@ -95,7 +101,11 @@ public class MeleeApproachTests
 			return (MeleeApproachMove)action.GetMove(Actor.Object);
 		}
 
-		public void Dispose() => _grace.SetValue(null, _previousGrace);
+		public void Dispose()
+		{
+			_grace.SetValue(null, _previousGrace);
+			_difficultyBonusScale.SetValue(null, _previousDifficultyBonusScale);
+		}
 	}
 
 	private static void ConfigureSkirmishSpeeds(ApproachFixture f, double approachTime)

@@ -33,11 +33,7 @@ public abstract class CharacterLoginMenu : Menu
 
         if (firstTime && initializeCharacter)
         {
-            StartingLocation? startingLocation =
-                (Gameworld.ChargenStoryboard.StageScreenMap[ChargenStage.SelectStartingLocation] as
-                    StartingLocationPickerScreenStoryboard)?.Locations.FirstOrDefault(
-                    x => Character.Roles.Contains(x.Role));
-            startingLocation?.OnCommenceProg?.Execute(Character);
+            CompleteFirstEntry(Character);
         }
 
         if (InvalidCharacteristicsMenu.IsRequired(Character))
@@ -70,6 +66,26 @@ public abstract class CharacterLoginMenu : Menu
         _nextContext = Character;
         Character.Body.Look(false);
         Economy.Lending.LoanService.NotifyBorrower(Character);
+    }
+
+    internal static void CompleteFirstEntry(ICharacter character)
+    {
+        using (new FMDB())
+        {
+            var row = FMDB.Context.Characters.Find(character.Id)!;
+            if (!row.ShownIntroductionMessage)
+            {
+                row.ShownIntroductionMessage = true;
+                FMDB.Context.SaveChanges();
+                if (character.Gameworld.ChargenStoryboard.StageScreenMap.TryGetValue(ChargenStage.SelectStartingLocation, out var screen)
+                    && screen is StartingLocationPickerScreenStoryboard picker)
+                {
+                    picker.Locations.FirstOrDefault(x => character.Roles.Contains(x.Role))?.OnCommenceProg?.Execute(character);
+                }
+            }
+        }
+
+        PendingRoleCurrency.OnEntry(character);
     }
 
     public override int Timeout => 3600000;

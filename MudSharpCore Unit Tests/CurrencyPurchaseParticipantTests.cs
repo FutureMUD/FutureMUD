@@ -5,6 +5,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Xml.Linq;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Body;
@@ -12,6 +14,8 @@ using MudSharp.Body.Implementations;
 using MudSharp.Character;
 using MudSharp.Character.Heritage;
 using MudSharp.CharacterCreation;
+using MudSharp.Database;
+using MudSharp.Economy;
 using MudSharp.Accounts;
 using MudSharp.Construction;
 using MudSharp.Economy.Currency;
@@ -33,6 +37,146 @@ namespace MudSharp_Unit_Tests;
 [DoNotParallelize]
 public class CurrencyPurchaseParticipantTests
 {
+	[TestMethod]
+	public void StartingAllowance_PendingSurvivesReload_ClaimPaysOnceAndRetiresEntitlement()
+	{
+		using var db = new InMemoryDatabaseTestScope(new DbContextOptionsBuilder<FuturemudDatabaseContext>()
+			.UseInMemoryDatabase(Guid.NewGuid().ToString(), x => x.EnableNullChecks(false)).Options);
+		using var scope = new FMDB();
+		using var fixture = new PurchaseFixture();
+		var actor = Mock.Get(fixture.Buyer.Actor);
+		actor.SetupGet(x => x.IsPrimaryInstance).Returns(true);
+		var exact = true;
+		var coins = fixture.GrantCoins(3);
+		Mock.Get(coins.Single().Key).SetupGet(x => x.Weight).Returns(1);
+		Mock.Get(fixture.Currency).Setup(x => x.FindCoinsForAmount(3m, out exact)).Returns(coins);
+		fixture.World.SetupGet(x => x.Currencies).Returns(new All<ICurrency> { fixture.Currency });
+		fixture.World.SetupGet(x => x.EconomicZones).Returns(new All<IEconomicZone>());
+		var analytics = new Mock<IEconomyAnalyticsService>();
+		fixture.World.SetupGet(x => x.EconomyAnalytics).Returns(analytics.Object);
+		var effects = new List<PendingRoleCurrency>();
+		actor.Setup(x => x.AddEffect(It.IsAny<PendingRoleCurrency>())).Callback<IEffect>(e => effects.Add((PendingRoleCurrency)e));
+		actor.Setup(x => x.EffectsOfType<PendingRoleCurrency>(null)).Returns(() => effects.ToArray());
+		actor.Setup(x => x.RemoveEffect(It.IsAny<PendingRoleCurrency>(), false))
+			.Callback<IEffect, bool>((e, _) => effects.Remove((PendingRoleCurrency)e));
+		actor.Setup(x => x.SaveEffects()).Returns(() => new XElement("Effects", effects.Select(e => e.SaveToXml([]))));
+		PendingRoleCurrency.InitialiseEffectType();
+		effects.Add((PendingRoleCurrency)Effect.LoadEffect(new XElement("Effect",
+			new XElement("Type", "PendingRoleCurrency"), new XElement("ApplicabilityProg", 0),
+			new XElement("Effect", new XElement("RoleCurrencyGrant", new XAttribute("currency", fixture.Currency.Id), 3))), actor.Object));
+		var row = new MudSharp.Models.Character { Id = actor.Object.Id, EffectData = actor.Object.SaveEffects().ToString() };
+		db.Context.Characters.Add(row);
+		db.Context.SaveChanges();
+		PendingRoleCurrency.OnEntry(actor.Object);
+		Assert.AreEqual(10m, fixture.Cash(fixture.Buyer.Body));
+		var xml = actor.Object.SaveEffects();
+		effects.Clear();
+		effects.Add((PendingRoleCurrency)Effect.LoadEffect(xml.Element("Effect"), actor.Object));
+		Mock.Get(fixture.Buyer.Body.Race).Setup(x => x.GetMaximumLiftWeight(actor.Object)).Returns(100);
+		analytics.Setup(x => x.RecordActivity(It.IsAny<EconomicActivityEvent>())).Throws(new InvalidOperationException("journal unavailable"));
+		Assert.ThrowsExactly<InvalidOperationException>(() => PendingRoleCurrency.Claim(actor.Object));
+		Assert.AreEqual(10m, fixture.Cash(fixture.Buyer.Body));
+		Assert.HasCount(1, effects);
+		db.Context.ChangeTracker.Clear();
+		analytics.Reset();
+		PendingRoleCurrency.Claim(actor.Object);
+		PendingRoleCurrency.Claim(actor.Object);
+		PendingRoleCurrency.OnEntry(actor.Object);
+		Assert.AreEqual(13m, fixture.Cash(fixture.Buyer.Body));
+		db.Context.ChangeTracker.Clear();
+		Assert.IsEmpty(XElement.Parse(db.Context.Characters.Find(actor.Object.Id)!.EffectData).Descendants("RoleCurrencyGrant"));
+		effects.Add((PendingRoleCurrency)Effect.LoadEffect(xml.Element("Effect"), actor.Object));
+		PendingRoleCurrency.Claim(actor.Object);
+		Assert.AreEqual(13m, fixture.Cash(fixture.Buyer.Body));
+		analytics.Verify(x => x.RecordActivity(It.Is<EconomicActivityEvent>(e => e.Amount == 3m &&
+			e.ActivityType == EconomicActivityType.StartingRoleCurrency && e.DestinationId == actor.Object.Id)), Times.Once);
+	}
+
+	[TestMethod]
+	public void StartingAllowance_MergesIntoExistingPileAndUsesHandOnlyWhenNecessary()
+	{
+		using var fixture = new PurchaseFixture();
+		var coins = fixture.GrantCoins(3);
+		var merge = fixture.Buyer.Body.PrepareStartingCurrency(fixture.Currency, coins);
+		Assert.IsNotNull(merge);
+		merge.Apply();
+		Assert.AreEqual(13m, fixture.Cash(fixture.Buyer.Body));
+		Assert.AreEqual(1, fixture.Buyer.Body.HeldItems.Count());
+		merge.Undo();
+		Assert.AreEqual(10m, fixture.Cash(fixture.Buyer.Body));
+
+		var hand = fixture.Seller.Body.PrepareStartingCurrency(fixture.Currency, coins);
+		Assert.IsNotNull(hand);
+		hand.Apply();
+		Assert.AreEqual(3m, fixture.Cash(fixture.Seller.Body));
+		hand.Undo();
+		Assert.AreEqual(0m, fixture.Cash(fixture.Seller.Body));
+	}
+
+	[TestMethod]
+	public void StartingAllowance_OverweightGrantLeavesBothCoinsAndHandsUntouched()
+	{
+		using var fixture = new PurchaseFixture();
+		var coins = fixture.GrantCoins(3);
+		Mock.Get(coins.Single().Key).SetupGet(x => x.Weight).Returns(2.0);
+		Mock.Get(fixture.Buyer.Body.Race).Setup(r => r.GetMaximumLiftWeight(fixture.Buyer.Actor)).Returns(21);
+		fixture.Buyer.Body.RecalculateItemHelpers();
+		Assert.IsNull(fixture.Buyer.Body.PrepareStartingCurrency(fixture.Currency, coins));
+		Assert.AreEqual(10m, fixture.Cash(fixture.Buyer.Body));
+	}
+
+	[TestMethod]
+	public void StartingAllowance_PrefersOpenNestedPurse_AndChecksOuterWeightWithoutRequiringItToAcceptLooseCoins()
+	{
+		using var fixture = new PurchaseFixture();
+		var (actor, body, hand) = fixture.Seller;
+		var coins = fixture.GrantCoins(3);
+		Mock.Get(coins.Single().Key).SetupGet(x => x.Weight).Returns(1);
+		Mock.Get(body.Race).Setup(x => x.GetMaximumLiftWeight(actor)).Returns(100);
+		var outer = Bag(false);
+		var purse = Bag(true);
+		Mock.Get(outer.Parent).SetupGet(x => x.InInventoryOf).Returns(body);
+		Mock.Get(purse.Parent).SetupGet(x => x.ContainedIn).Returns(outer.Parent);
+		((List<IGameItem>)outer.Contents).Add(purse.Parent);
+		Set(body, "_heldItems", new List<Tuple<IGameItem, IGrab>> { Tuple.Create(outer.Parent, hand) });
+		body.RecalculateItemHelpers();
+		var first = body.PrepareStartingCurrency(fixture.Currency, coins);
+		Assert.IsNotNull(first);
+		first.Apply();
+		Assert.HasCount(1, purse.Contents.ToList(), $"First placement went to {first.Destination}.");
+		Assert.AreEqual(3m, purse.Contents.Single().GetItemType<ICurrencyPile>().TotalValue);
+		var second = body.PrepareStartingCurrency(fixture.Currency, coins);
+		Assert.IsNotNull(second);
+		second.Apply();
+		Assert.AreEqual(6m, purse.Contents.Single().GetItemType<ICurrencyPile>().TotalValue);
+		Set(outer.Prototype, "WeightLimit", 2.0);
+		var fallback = body.PrepareStartingCurrency(fixture.Currency, coins);
+		Assert.IsNotNull(fallback);
+		fallback.Apply();
+		Assert.AreEqual(6m, purse.Contents.Single().GetItemType<ICurrencyPile>().TotalValue);
+		Assert.AreEqual(3m, fixture.Cash(body));
+
+		GrantBag Bag(bool acceptsCoins)
+		{
+			var item = new Mock<IGameItem>();
+			item.SetupGet(x => x.Gameworld).Returns(fixture.World.Object);
+			item.SetupGet(x => x.BasePlanarPresence).Returns(PlanarPresenceDefinition.DefaultMaterial(1));
+			var proto = TestObjectFactory.CreateUninitialized<ContainerGameItemComponentProto>();
+			Set(proto, "WeightLimit", 20.0);
+			var bag = new GrantBag(proto, item.Object, acceptsCoins);
+			item.Setup(x => x.GetItemType<IContainer>()).Returns(bag);
+			item.Setup(x => x.GetItemType<IOpenable>()).Returns(bag);
+			Set(bag, "_isOpen", true);
+			return bag;
+		}
+	}
+
+	private sealed class GrantBag(ContainerGameItemComponentProto proto, IGameItem parent, bool acceptsCoins)
+		: ContainerGameItemComponent(proto, parent, temporary: true)
+	{
+		public override bool CanPut(IGameItem item) => acceptsCoins && item.Weight <= RemainingContentsWeight;
+	}
+
 	[TestMethod]
 	public void TryGiveCurrency_ParticipantRefuses_DoesNotChangeCashAndDisposes()
 	{
@@ -305,7 +449,7 @@ public class CurrencyPurchaseParticipantTests
 		private readonly Mock<IRoom> _room = new();
 		private readonly All<ICharacter> _actors = new();
 		internal Mock<IFuturemud> World { get; } = new() { DefaultValue = DefaultValue.Mock };
-		internal ICurrency Currency { get; } = Mock.Of<ICurrency>();
+		internal ICurrency Currency { get; } = Mock.Of<ICurrency>(x => x.Id == 27);
 		private ICoin Coin { get; } = Mock.Of<ICoin>(x => x.Value == 1m);
 		private GameItemProto Prototype { get; }
 		internal (ICharacter Actor, Body Body, IGrab Hand) Buyer { get; }
@@ -337,6 +481,7 @@ public class CurrencyPurchaseParticipantTests
 			Prototype = TestObjectFactory.CreateUninitialized<GameItemProto>();
 			typeof(GameItemProto).GetProperty("Gameworld")!.SetValue(Prototype, World.Object);
 			Set(Prototype, "_name", "test currency");
+			Set(Prototype, "BasePlanarPresence", PlanarPresenceDefinition.DefaultMaterial(1));
 			Set(Prototype, "_components", new List<IGameItemComponentProto>
 			{
 				TestObjectFactory.CreateUninitialized<CurrencyGameItemComponentProto>(),
@@ -387,6 +532,8 @@ public class CurrencyPurchaseParticipantTests
 			.Select(x => x.GetItemType<ICurrencyPile>())
 			.Where(x => x is not null && ReferenceEquals(x.Currency, Currency))
 			.Sum(x => x!.TotalValue);
+
+		internal Dictionary<ICoin, int> GrantCoins(int count) => new() { [Coin] = count };
 
 		internal void MoveStockToBuyer(Room storage, GameItem item)
 		{

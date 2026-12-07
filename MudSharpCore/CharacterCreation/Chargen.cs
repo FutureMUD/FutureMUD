@@ -885,6 +885,7 @@ public partial class Chargen : FrameworkItem, IChargen
 
     private void CommitApproval(Models.Chargen application, ICharacter character, DateTime approvalUtc)
     {
+        PendingRoleCurrency.RegisterAtApproval(character);
         var templates = Gameworld.ScriptedEvents.OfType<RPG.ScriptedEvents.ScriptedEvent>()
             .Where(x => x.MatchesNewCharacter(character, approvalUtc))
             .ToList();

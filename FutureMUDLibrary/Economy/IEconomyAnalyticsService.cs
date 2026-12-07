@@ -46,7 +46,8 @@ public enum EconomicActivityType
 	ProgItemDelete = 20,
 	StaffPurge = 21,
 	ItemJunk = 22,
-	ForeignExchangeReceipt = 23
+	ForeignExchangeReceipt = 23,
+	StartingRoleCurrency = 24
 }
 
 public enum EconomyHoldingMetric

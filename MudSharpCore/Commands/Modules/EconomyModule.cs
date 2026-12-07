@@ -57,6 +57,15 @@ namespace MudSharp.Commands.Modules;
 
 internal partial class EconomyModule : Module<ICharacter>
 {
+	[PlayerCommand("ClaimAllowance", "claimallowance")]
+	[RequiredCharacterState(CharacterState.Conscious)]
+	[NoCombatCommand]
+	[HelpInfo("claimallowance", "Claim outstanding starting money from your chargen roles. Make space in an open bag or free a hand first.", AutoHelp.HelpArg)]
+	protected static void ClaimAllowance(ICharacter actor, string input)
+	{
+		MudSharp.CharacterCreation.PendingRoleCurrency.Claim(actor);
+	}
+
     private EconomyModule()
         : base("Economy")
     {

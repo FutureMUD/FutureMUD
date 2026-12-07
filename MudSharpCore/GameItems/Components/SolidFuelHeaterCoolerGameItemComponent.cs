@@ -238,6 +238,7 @@ public class SolidFuelHeaterCoolerGameItemComponent : SwitchableThermalSourceGam
     public string ContentsPreposition => "in";
     public bool Transparent => true;
 
+    public double RemainingContentsWeight => _prototype.MaximumFuelWeight - _contents.Sum(x => x.Weight);
     public bool CanPut(IGameItem item)
     {
         return item != Parent &&

@@ -39,7 +39,7 @@ public class EconomicZoneTests
 	public void CurrencyEditNew_CreatesMintAndStoresReorderedDisplayElements()
 	{
 		using var database = new InMemoryDatabaseTestScope();
-		var world = CreateGameworld(new Mock<ISaveManager>(), out _, out _, out _);
+		var world = CreateGameworld(Mock.Of<ISaveManager>(), out _, out _, out _);
 		var actor = CreateActor(world.Object, out _, out _);
 		actor.Setup(x => x.IsAdministrator(PermissionLevel.SeniorAdmin)).Returns(true);
 		world.SetupGet(x => x.AlwaysTrueProg).Returns(Mock.Of<MudSharp.FutureProg.IFutureProg>(x => x.Id == 1));
@@ -69,7 +69,7 @@ public class EconomicZoneTests
 	public void SalesTax_TagCommandExemptsSelectedItems(string type)
 	{
 		using var database = new InMemoryDatabaseTestScope();
-		var world = CreateGameworld(new Mock<ISaveManager>(), out var calendar, out _, out _);
+		var world = CreateGameworld(Mock.Of<ISaveManager>(), out var calendar, out _, out _);
 		var zone = CreateEconomicZone(world.Object, calendar);
 		var actor = CreateActor(world.Object, out _, out _);
 		var staple = Mock.Of<ITag>(x => x.Id == 1 && x.Name == "Staple Food");
@@ -91,7 +91,7 @@ public class EconomicZoneTests
 	public void ForgiveTaxesForShop_CapsAtOutstandingTaxAndPreservesExistingCredit()
 	{
 		using var database = new InMemoryDatabaseTestScope();
-		var world = CreateGameworld(new Mock<ISaveManager>(), out var calendar, out _, out _);
+		var world = CreateGameworld(Mock.Of<ISaveManager>(), out var calendar, out _, out _);
 		var zone = CreateEconomicZone(world.Object, calendar);
 		var shopMock = new Mock<IShop>();
 		shopMock.SetupGet(x => x.Id).Returns(7);
@@ -167,9 +167,10 @@ public class EconomicZoneTests
 	}
 
 	[TestMethod]
-	[DataRow(false)]
-	[DataRow(true)]
-	public void PeriodClose_ReportsSalesTaxOnceAndPreservesRemittance(bool paidBeforeClose)
+	[DataRow(false, 1)]
+	[DataRow(true, 1)]
+	[DataRow(false, 0)]
+	public void PeriodClose_ReportsSalesTaxOnceAndPreservesRemittance(bool paidBeforeClose, int closedPeriodsToKeep)
 	{
 		using var database = new InMemoryDatabaseTestScope(new DbContextOptionsBuilder<FuturemudDatabaseContext>()
 			.UseInMemoryDatabase(Guid.NewGuid().ToString(), options => options.EnableNullChecks(false)).Options);
@@ -177,11 +178,25 @@ public class EconomicZoneTests
 		var saveManager = new Mock<ISaveManager>();
 		saveManager.Setup(x => x.AddInitialisation(It.IsAny<ILateInitialisingItem>()))
 			.Callback<ILateInitialisingItem>(item => ((MudSharp.Framework.Save.LateInitialisingItem)item).InitialiseWithoutPersistence(++nextPeriodId));
-		var world = CreateGameworld(saveManager, out var calendar, out _, out var listeners);
-		var zone = CreateEconomicZone(world.Object, calendar);
-		database.Context.EconomicZones.Add(new DbEconomicZone { Id = zone.Id, ZoneForTimePurposesId = 1 });
+		var world = CreateGameworld(saveManager.Object, out var calendar, out _, out var listeners);
+		var initialPeriod = new MudSharp.Models.FinancialPeriod
+		{
+			Id = 900L, EconomicZoneId = 1L, PeriodStart = DateTime.UtcNow.Date.AddDays(-1),
+			PeriodEnd = DateTime.UtcNow.Date.AddMonths(1),
+			MudPeriodStart = calendar.CurrentDateTime.GetDateTimeString(),
+			MudPeriodEnd = new RecurringInterval { Type = IntervalType.Yearly, IntervalAmount = 1 }
+				.GetNextDateTime(calendar.CurrentDateTime).GetDateTimeString()
+		};
+		var zone = CreateEconomicZone(world.Object, calendar, initialPeriod, closedPeriodsToKeep);
+		database.Context.EconomicZones.Add(new DbEconomicZone
+		{
+			Id = zone.Id, ZoneForTimePurposesId = 1, CurrentFinancialPeriod = initialPeriod
+		});
 		var actor = CreateActor(world.Object, out _, out _);
-		Assert.IsTrue(zone.BuildingCommand(actor.Object, new StringStack("previous 1")));
+		var analytics = new Mock<IEconomyAnalyticsService>();
+		analytics.SetupGet(x => x.SnapshotsEnabled).Returns(true);
+		analytics.SetupGet(x => x.RolloverSnapshotsEnabled).Returns(true);
+		world.SetupGet(x => x.EconomyAnalytics).Returns(analytics.Object);
 		var allShops = new Mock<IFutureProg>();
 		allShops.SetupGet(x => x.Id).Returns(3L);
 		allShops.SetupGet(x => x.Name).Returns("AlwaysTrue");
@@ -193,6 +208,11 @@ public class EconomicZoneTests
 		Assert.IsTrue(zone.BuildingCommand(actor.Object, new StringStack("profittax add Surplus net")));
 		Assert.IsTrue(zone.BuildingCommand(actor.Object, new StringStack("profittax Surplus prog AlwaysTrue")));
 		var tradingPeriod = zone.CurrentFinancialPeriod;
+		zone.Save();
+		database.Context.SaveChanges();
+		Assert.IsNotNull(database.Context.EconomicZones.Find(zone.Id));
+		Assert.IsNotNull(database.Context.FinancialPeriods.Find(tradingPeriod.Id),
+			"The opening period must be durable before close reconciliation begins.");
 		var sale = Mock.Of<ITransactionRecord>(x => x.TransactionType == ShopTransactionType.Sale &&
 			x.RealDateTime == tradingPeriod.FinancialPeriodStart && x.PretaxValue == 100m &&
 			x.NetValue == 100m && x.Tax == 5m);
@@ -215,6 +235,16 @@ public class EconomicZoneTests
 		Assert.AreEqual("february", zone.CurrentFinancialPeriod.FinancialPeriodEndMUD.Date.Month.Alias);
 		Assert.AreEqual(paidBeforeClose ? 6m : 11m, zone.OutstandingTaxesForShop(shop));
 		Assert.AreEqual(paidBeforeClose ? 5m : 0m, zone.TotalRevenueHeld);
+		if (closedPeriodsToKeep == 0)
+		{
+			Assert.IsNull(zone.FinancialPeriodResultForShop(shop, tradingPeriod));
+			Assert.AreEqual(0, zone.HistoricalRevenues.Count());
+			Assert.IsNull(database.Context.FinancialPeriods.Find(tradingPeriod.Id));
+			analytics.Verify(x => x.TakeSnapshot(EconomySnapshotReason.FinancialPeriodRollover, zone.Id, null), Times.Once);
+			return;
+		}
+
+		analytics.Verify(x => x.NotifyFinancialPeriodClosed(zone.Id, tradingPeriod.Id), Times.Once);
 		var result = zone.FinancialPeriodResultForShop(shop, tradingPeriod);
 		Assert.AreSame(tradingPeriod, result.Period);
 		Assert.AreEqual(100m, result.GrossRevenue);
@@ -224,13 +254,6 @@ public class EconomicZoneTests
 		Assert.IsNull(zone.FinancialPeriodResultForShop(shop, zone.CurrentFinancialPeriod));
 		Assert.AreEqual((tradingPeriod, 11m), zone.HistoricalRevenues.Single());
 
-		foreach (FinancialPeriod period in zone.FinancialPeriods)
-		{
-			var row = (MudSharp.Models.FinancialPeriod)period.DatabaseInsert();
-			row.Id = period.Id;
-		}
-		zone.Save();
-		database.Context.SaveChanges();
 		database.Context.ChangeTracker.Clear();
 		var stored = database.Context.EconomicZones.AsNoTracking().Include(x => x.FinancialPeriods)
 			.Include(x => x.ShopFinancialPeriodResults).Include(x => x.EconomicZoneShopTaxes)
@@ -253,7 +276,7 @@ public class EconomicZoneTests
 		try
 		{
 			var saveManager = new Mock<ISaveManager>();
-			var gameworld = CreateGameworld(saveManager, out var oldCalendar, out var newCalendar, out var listeners);
+			var gameworld = CreateGameworld(saveManager.Object, out var oldCalendar, out var newCalendar, out var listeners);
 			var economicZone = CreateEconomicZone(gameworld.Object, oldCalendar);
 			var originalPeriod = economicZone.CurrentFinancialPeriod;
 			var actor = CreateActor(gameworld.Object, out var outputMessages, out var capturedEffects);
@@ -334,7 +357,7 @@ public class EconomicZoneTests
 	}
 
 	private static Mock<IFuturemud> CreateGameworld(
-		Mock<ISaveManager> saveManager,
+		ISaveManager saveManager,
 		out ICalendar oldCalendar,
 		out ICalendar newCalendar,
 		out List<ITemporalListener> listeners)
@@ -355,7 +378,7 @@ public class EconomicZoneTests
 		gameworld.SetupGet(x => x.Zones).Returns(zones);
 		gameworld.SetupGet(x => x.Shops).Returns(shops);
 		gameworld.SetupGet(x => x.Rooms).Returns(rooms);
-		gameworld.SetupGet(x => x.SaveManager).Returns(saveManager.Object);
+		gameworld.SetupGet(x => x.SaveManager).Returns(saveManager);
 		gameworld
 			.Setup(x => x.Add(It.IsAny<ITemporalListener>()))
 			.Callback<ITemporalListener>(listener => capturedListeners.Add(listener));
@@ -383,12 +406,15 @@ public class EconomicZoneTests
 		return gameworld;
 	}
 
-	private static RuntimeEconomicZone CreateEconomicZone(IFuturemud gameworld, ICalendar oldCalendar)
+	private static RuntimeEconomicZone CreateEconomicZone(IFuturemud gameworld, ICalendar oldCalendar,
+		MudSharp.Models.FinancialPeriod? openingPeriod = null, int closedPeriodsToKeep = 50)
 	{
 		return new RuntimeEconomicZone(new DbEconomicZone
 		{
 			Id = 1L,
 			Name = "Test Economic Zone",
+			CurrentFinancialPeriodId = openingPeriod?.Id,
+			FinancialPeriods = openingPeriod is null ? [] : [openingPeriod],
 			CurrencyId = 1L,
 			ZoneForTimePurposesId = 1L,
 			ReferenceCalendarId = oldCalendar.Id,
@@ -397,10 +423,16 @@ public class EconomicZoneTests
 			IntervalType = (int)IntervalType.Yearly,
 			IntervalAmount = 1,
 			IntervalModifier = 0,
-			PreviousFinancialPeriodsToKeep = 50,
+			PreviousFinancialPeriodsToKeep = closedPeriodsToKeep,
 			EstatesEnabled = true,
 			PermitTaxableLosses = false
 		}, gameworld);
+	}
+
+	internal static Mock<IFuturemud> CreateNativeFinancialPeriodTestWorld(ISaveManager saveManager, out ICalendar calendar)
+	{
+		var world = CreateGameworld(saveManager, out calendar, out _, out _);
+		return world;
 	}
 
 	private static IClock CreateClock(IFuturemud gameworld)

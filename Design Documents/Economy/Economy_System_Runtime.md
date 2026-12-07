@@ -144,6 +144,8 @@ Checkout posts sales tax to the shop's outstanding balance. Closing reports that
 
 An early close ends the current period at the local in-game time and replaces its scheduled listener. On startup the calendar processes an overdue close after shops, transactions and tax rules have loaded.
 
+Shop reports use a half-open trading interval in whole UTC seconds. A transaction stamped at the closing second belongs to the successor period. The engine saves pending shop and zone activity before closing the period. The close itself commits the old period's end, the successor, tax balances, shop results and zone revenue in one database transaction. After an interruption the database holds either the previous open period or the completed close. The calendar loads that state on restart and can close a period that is still overdue.
+
 ### Taxes
 Taxes are zone-owned policy objects rather than global rules.
 

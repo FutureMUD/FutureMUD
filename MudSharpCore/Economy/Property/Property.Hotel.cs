@@ -275,6 +275,12 @@ public partial class Property
 
 	public decimal UnassessedHotelRoomRevenue => _hotelAccountingState.EarnedRoomRevenue;
 
+	internal void RestoreHotelFiscalState(string accountingState, decimal outstandingTaxes)
+	{
+		_hotelAccountingState = HotelAccountingState.FromXml(accountingState);
+		_hotelOutstandingTaxes = outstandingTaxes;
+	}
+
 	public void ResetHotelProfitAccounting()
 	{
 		if (_hotelAccountingState.IsEmpty) return;

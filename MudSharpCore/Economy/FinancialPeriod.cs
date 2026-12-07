@@ -9,15 +9,30 @@ public class FinancialPeriod : LateInitialisingItem, IFinancialPeriod
 {
     public FinancialPeriod(IEconomicZone zone, DateTime financialPeriodStart, DateTime financialPeriodEnd,
         MudDateTime financialPeriodStartMUD, MudDateTime financialPeriodEndMUD)
+        : this(zone, financialPeriodStart, financialPeriodEnd, financialPeriodStartMUD, financialPeriodEndMUD, 0L)
+    {
+    }
+
+    internal FinancialPeriod(IEconomicZone zone, DateTime financialPeriodStart, DateTime financialPeriodEnd,
+        MudDateTime financialPeriodStartMUD, MudDateTime financialPeriodEndMUD, long persistedId)
     {
         Gameworld = zone.Gameworld;
-        Gameworld.SaveManager.AddInitialisation(this);
         EconomicZone = zone;
-        FinancialPeriodStart = financialPeriodStart;
-        FinancialPeriodEnd = financialPeriodEnd;
+        FinancialPeriodStart = StoredUtcSecond(financialPeriodStart);
+        FinancialPeriodEnd = StoredUtcSecond(financialPeriodEnd);
         FinancialPeriodStartMUD = financialPeriodStartMUD;
         FinancialPeriodEndMUD = financialPeriodEndMUD;
+        _id = persistedId;
+        IdInitialised = persistedId != 0L;
+        if (!IdInitialised)
+        {
+            Gameworld.SaveManager.AddInitialisation(this);
+        }
     }
+
+    // Both financial periods and shop transactions are stored in MySQL DATETIME columns without fractions.
+    internal static DateTime StoredUtcSecond(DateTime time) =>
+        new(time.Ticks - time.Ticks % TimeSpan.TicksPerSecond, time.Kind);
 
     public FinancialPeriod(MudSharp.Models.FinancialPeriod period, IEconomicZone zone, IFuturemud gameworld)
     {

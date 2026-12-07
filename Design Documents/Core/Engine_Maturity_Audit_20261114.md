@@ -358,6 +358,8 @@ The dated queue below records the actual evidence. Its strongest review concerns
 
 **Craft quality follow-up, 7 December 2026.** A read-only exact-value scan of 5,586 craft revisions across 17 accessible local schemas found no `ExpressionEngine.Expression` values. The scan includes the local LabMUD, Damnation and Armageddon databases and development fixtures. Current maintained seeders write explicit formulas. Existing worlds outside those databases may still contain older rows, so the loader retains the established fallback. A normal save, clone or new revision writes the effective expression and preserves the reference quality for the same crafter and check outcome. [Craft quality calculation](../Crafting/Crafting_System_Runtime_and_Extensibility.md#quality-check)
 
+**Tax settlement follow-up, 7 December 2026.** Fiscal close now commits the period boundaries, active period, tax liabilities and reports together. In a disposable MySQL fixture with one shop and one zone, a rejected report insert rolled back the close. A separate run terminated the test host during that insert and restarted from the same database. Reports assigned 5 tax to the closing period and 7 to the successor. The shop still owed 10 and the zone's held revenue and receipt ledger each recorded the 2 already remitted. [Financial periods and taxes](../Economy/Economy_System_Runtime.md#economic-zones-and-financial-periods)
+
 ### F09 P2 — Synchronous world callbacks and progs remain an operational risk boundary
 
 **Current status, 16 November 2026:** **Open operational qualification.** Execution budgets, authored-world profiling and interruption/failure scenarios remain to be designed and exercised.

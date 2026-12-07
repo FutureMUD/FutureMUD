@@ -108,6 +108,40 @@ public partial class QueuedCommandAuthorityTests
 	}
 
 	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void OwnedShot_RejectsRevocationBeforeAdmissionOrDuringItsCallback(bool revokeBeforeAdmission)
+	{
+		var f = new Fixture();
+		f.Engage();
+		var parent = Mock.Of<ICombatMove>(x => x.Assailant == f.Actor.Object);
+		var shot = new Mock<ICombatMove>();
+		shot.SetupGet(x => x.Assailant).Returns(f.Actor.Object);
+		using (CommandExecutionAuthority.Enter(f.Actor.Object, f.Commander.Object, "fire", () => f.Allowed))
+			CommandExecutionAuthority.Capture(f.Actor.Object)!.Bind(parent);
+		using var execution = CommandExecutionScope.EnterMove(parent);
+		if (revokeBeforeAdmission) f.Allowed = false;
+		var admissions = 0;
+		var responses = 0;
+
+		var result = CommandExecutionScope.ResolveOwnedShot(parent, shot.Object, () =>
+		{
+			responses++;
+			return null;
+		}, () =>
+		{
+			admissions++;
+			f.Allowed = false;
+			return true;
+		});
+
+		Assert.AreSame(CombatMoveResult.Irrelevant, result);
+		Assert.AreEqual(revokeBeforeAdmission ? 0 : 1, admissions);
+		Assert.AreEqual(0, responses);
+		shot.Verify(x => x.ResolveMove(It.IsAny<ICombatMove>()), Times.Never);
+	}
+
+	[TestMethod]
 	public void DefensiveCallbackRevokesAuthority_NativeCombatGateDoesNotResolveOrCharge()
 	{
 		var f = new Fixture(); var combat = f.Engage();

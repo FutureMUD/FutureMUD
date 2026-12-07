@@ -119,11 +119,12 @@ public abstract class RangedWeaponAttackBase : CombatMoveBase, IRangedWeaponAtta
 	internal IBody ApproachReactionBody { get; private set; }
 	protected virtual double ApproachMovementCost => 0.0;
 	internal CombatMoveResult ApproachShotResult { get; private set; }
+	internal bool ApproachShotCommitted => _approachShotCommitted;
 	public override bool UsesStaminaWithResult(CombatMoveResult result) => IsApproachReaction
 		? _approachShotCommitted || ApproachMovementCost > 0.0
 		: !_shotAdmissionRefused && base.UsesStaminaWithResult(result);
 
-	internal void BeginApproachReaction()
+	internal void BeginApproachShot()
 	{
 		IsApproachReaction = true;
 		ApproachReactionWeapon = Weapon;
@@ -134,11 +135,14 @@ public abstract class RangedWeaponAttackBase : CombatMoveBase, IRangedWeaponAtta
 		ApproachShotResult = null;
 	}
 
-	internal void ResolveApproachShot(Func<ICombatMove> response, Func<bool> admission)
+	internal void ResolveApproachShot(Func<ICombatMove> response, Func<bool> admission, ICombatMove owner = null,
+		double committedMovementCost = 0.0)
 	{
-		ApproachShotResult = MudSharp.NPC.AI.CommandExecutionScope.ResolveIndependentReaction(this, response,
-			() => Assailant.CanSpendStamina(ApproachMovementCost + _approachShotCost) && admission());
-		if (!_approachShotCommitted) Assailant.Send("You lose the shot.");
+		bool CanFire() => Assailant.CanSpendStamina(ApproachMovementCost + committedMovementCost + _approachShotCost) && admission();
+		ApproachShotResult = owner is null
+			? MudSharp.NPC.AI.CommandExecutionScope.ResolveIndependentReaction(this, response, CanFire)
+			: MudSharp.NPC.AI.CommandExecutionScope.ResolveOwnedShot(owner, this, response, CanFire);
+		if (!_approachShotCommitted && owner is null) Assailant.Send("You lose the shot.");
 	}
 
 	private bool FireWeapon(ICharacter actor, IPerceiver target, Outcome shotOutcome, Outcome coverOutcome,

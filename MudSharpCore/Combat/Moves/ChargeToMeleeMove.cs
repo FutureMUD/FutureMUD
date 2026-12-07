@@ -85,7 +85,7 @@ public class ChargeToMeleeMove : MeleeApproachMove
         if (response is SkirmishResponseMove or SkirmishAndFire)
         {
 			var skirmishAndFire = response as SkirmishAndFire;
-			skirmishAndFire?.BeginApproachReaction();
+			skirmishAndFire?.BeginApproachShot();
 			var outcome = HandleSkirmish(target, personalCharge, skirmishAndFire);
 			if (ReferenceEquals(outcome, CombatMoveResult.Irrelevant)) return outcome;
 			if (outcome.MoveWasSuccessful && !ApproachIsCurrent(target))
@@ -105,7 +105,7 @@ public class ChargeToMeleeMove : MeleeApproachMove
 		if (!ApproachIsCurrent(target)) return RefuseApproach("Your target is no longer available to charge.");
 		var receiveCharge = response as ReceiveChargeMove;
 		var standAndFire = response as StandAndFireMove;
-		standAndFire?.BeginApproachReaction();
+		standAndFire?.BeginApproachShot();
 		if (personalCharge && receiveCharge is not null)
 		{
 			var interception = HandleReceiveCharge(receiveCharge, target);

@@ -443,7 +443,8 @@ public abstract partial class CombatBase : ICombat
 			return;
 		}
 		var responseBody = WardDefenseMove.TrackedWard(targetResponse)?.DefenderBody ??
-			(targetResponse as RangedWeaponAttackBase)?.ApproachReactionBody;
+			(targetResponse as RangedWeaponAttackBase)?.ApproachReactionBody ??
+			(move as FireAndAdvanceToMeleeMove)?.SkirmisherBody;
 		targetResponse = WardDefenseMove.ResponseForSettlement(targetResponse, result);
 
         Difficulty recovery = result.RecoveryDifficulty;

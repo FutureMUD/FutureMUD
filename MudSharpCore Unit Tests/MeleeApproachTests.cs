@@ -28,6 +28,7 @@ using MudSharp.Movement;
 using MudSharp.NPC.AI;
 using MudSharp.PerceptionEngine;
 using MudSharp.RPG.Checks;
+using MudSharp.RPG.Law;
 using MudSharp.Vehicles;
 using TraitExpression = MudSharp.Body.Traits.TraitExpression;
 
@@ -482,6 +483,113 @@ public class MeleeApproachTests
 			It.IsAny<OpposedOutcome>(), It.IsAny<IBodypart>(), It.IsAny<IEmoteOutput>(), f.Actor.Object),
 			fired ? Times.Once() : Times.Never());
 		shooterOutput.Verify(x => x.Send("You lose the shot.", true, false), fired ? Times.Never() : Times.Once());
+	}
+
+	[TestMethod]
+	public void FireAndAdvance_RefusesAStaleSelectionWithoutSubstitutingTheCurrentCombatTarget()
+	{
+		using var f = new ApproachFixture();
+		f.Actor.Object.CombatTarget = f.Other.Object;
+		var move = new FireAndAdvanceToMeleeMove(f.Actor.Object, f.Target.Object, Mock.Of<IRangedWeapon>());
+
+		Assert.AreSame(f.Target.Object, move.CharacterTargets.Single());
+		Assert.IsFalse(move.CanResolveInCombat(f.Combat.Object));
+		Assert.AreSame(CombatMoveResult.Irrelevant, move.ResolveMove(null!));
+		Assert.IsFalse(f.Actor.Object.MeleeRange);
+	}
+
+	[TestMethod]
+	[DataRow(true, false, "")]
+	[DataRow(false, true, "")]
+	[DataRow(true, false, "weapon")]
+	[DataRow(false, false, "target")]
+	[DataRow(false, false, "stamina")]
+	public void FireAndAdvance_ResolvesApproachAndShotSeparately(bool caught, bool dodged, string interruption)
+	{
+		using var f = new ApproachFixture();
+		ConfigureSkirmishSpeeds(f, caught ? 1000.0 : 2000.0);
+		f.World.Setup(x => x.GetStaticDouble("FireAndAdvanceToMeleeStaminaCost")).Returns(20.0);
+		f.World.Setup(x => x.GetStaticDouble("SkirmishResponseStaminaCost")).Returns(25.0);
+		f.World.Setup(x => x.GetStaticDouble("DodgeRangeMoveStaminaCost")).Returns(3.0);
+		f.Actor.Setup(x => x.CanSpendStamina(It.IsAny<double>()))
+			.Returns((double cost) => interruption != "stamina" || cost <= 20.0);
+		var race = new Mock<IRace>();
+		race.SetupGet(x => x.CombatSettings).Returns(new RacialCombatSettings { CanDefend = true });
+		f.Target.SetupGet(x => x.Race).Returns(race.Object);
+		f.Target.Setup(x => x.CombinedEffectsOfType<IEffect>()).Returns([]);
+		f.Actor.Setup(x => x.CanSee(f.Target.Object, PerceiveIgnoreFlags.IgnoreSpotting)).Returns(true);
+		f.Room.Setup(x => x.Terrain(f.Actor.Object)).Returns(Mock.Of<ITerrain>());
+		Mock.Get(f.Target.Object.Body).SetupGet(x => x.PositionState).Returns(PositionStanding.Instance);
+		f.Output.SetupGet(x => x.Perceiver).Returns(f.Actor.Object);
+		f.Room.SetupGet(x => x.Characters).Returns([f.Actor.Object]);
+
+		var shotCheck = new Mock<ICheck>();
+		var shotOutcome = dodged ? Outcome.Pass : Outcome.MajorFail;
+		var roll = CheckOutcome.SimpleOutcome(CheckType.FireCrossbow, shotOutcome);
+		shotCheck.Setup(x => x.MultiDifficultyCheck(f.Actor.Object, It.IsAny<Difficulty>(), It.IsAny<Difficulty>(),
+			f.Target.Object, It.IsAny<ITraitDefinition>(), It.IsAny<double>(), It.IsAny<TraitUseType>(),
+			It.IsAny<(string, object)[]>())).Returns(Tuple.Create(roll, roll));
+		f.World.Setup(x => x.GetCheck(CheckType.FireCrossbow)).Returns(shotCheck.Object);
+		var dodge = new DodgeRangeMove { Assailant = f.Target.Object };
+		f.Target.Setup(x => x.ResponseToMove(It.IsAny<RangedWeaponAttackMove>(), f.Actor.Object)).Returns(dodge);
+		if (dodged)
+		{
+			f.World.SetupGet(x => x.LegalAuthorities).Returns(new All<ILegalAuthority>());
+			var dodgeCheck = new Mock<ICheck>();
+			dodgeCheck.Setup(x => x.Check(f.Target.Object, It.IsAny<Difficulty>(), f.Actor.Object,
+				It.IsAny<IUseTrait>(), It.IsAny<double>(), It.IsAny<TraitUseType>(), It.IsAny<(string, object)[]>()))
+				.Returns(CheckOutcome.SimpleOutcome(CheckType.DodgeCheck, Outcome.MajorPass));
+			f.World.Setup(x => x.GetCheck(CheckType.DodgeCheck)).Returns(dodgeCheck.Object);
+			f.Messages.Setup(x => x.GetMessageFor(f.Target.Object, f.Actor.Object, It.IsAny<IGameItem>(), null!,
+				BuiltInCombatMoveType.DodgeRange, Outcome.MajorPass, null!)).Returns("@ dodge|dodges the shot.");
+		}
+
+		var item = Mock.Of<IGameItem>();
+		var weaponType = new Mock<IRangedWeaponType>();
+		weaponType.SetupGet(x => x.AccuracyBonusExpression).Returns(new TraitExpression("0", f.World.Object));
+		weaponType.SetupGet(x => x.StaminaToFire).Returns(5.0);
+		weaponType.SetupGet(x => x.FireCheck).Returns(CheckType.FireCrossbow);
+		var weapon = new Mock<IRangedWeapon>();
+		weapon.SetupGet(x => x.Parent).Returns(item);
+		weapon.SetupGet(x => x.WeaponType).Returns(weaponType.Object);
+		weapon.SetupGet(x => x.ReadyToFire).Returns(true);
+		weapon.SetupGet(x => x.FireVerbForEchoes).Returns("fire|fires");
+		weapon.Setup(x => x.CanFire(f.Actor.Object, f.Target.Object)).Returns(true);
+		weapon.Setup(x => x.Fire(f.Actor.Object, It.IsAny<IPerceiver>(), It.IsAny<Outcome>(), It.IsAny<Outcome>(),
+			It.IsAny<OpposedOutcome>(), It.IsAny<IBodypart>(), It.IsAny<IEmoteOutput>(), f.Target.Object))
+			.Callback(() => CommandExecutionScope.MarkRangedShotCommitted(f.Actor.Object));
+		var wielded = true;
+		Mock.Get(f.Actor.Object.Body).SetupGet(x => x.WieldedItems).Returns(() => wielded ? [item] : []);
+		string ApproachMessage()
+		{
+			wielded = interruption != "weapon";
+			if (interruption == "target") f.Target.SetupGet(x => x.Location).Returns(Mock.Of<IRoom>());
+			return caught ? "@ {0} $2 and close|closes with $1." : "@ {0} $2 but fall|falls short of $1.";
+		}
+		f.Messages.Setup(x => x.GetMessageFor(f.Actor.Object, f.Target.Object, item, null!,
+			BuiltInCombatMoveType.AdvanceAndFire, Outcome.MajorPass, null!)).Returns(ApproachMessage);
+		f.Messages.Setup(x => x.GetFailMessageFor(f.Actor.Object, f.Target.Object, item, null!,
+			BuiltInCombatMoveType.AdvanceAndFire, Outcome.MajorFail, null!)).Returns(ApproachMessage);
+
+		var move = new FireAndAdvanceToMeleeMove(f.Actor.Object, f.Target.Object, weapon.Object);
+		var response = MountedSkirmishStrategy.Instance.ResponseToMove(move, f.Target.Object, f.Actor.Object);
+		Assert.IsInstanceOfType<SkirmishResponseMove>(response);
+		var result = move.ResolveMove(response);
+
+		var fired = interruption.Length == 0;
+		Assert.AreEqual(caught, result.MoveWasSuccessful);
+		Assert.AreEqual(caught, f.Actor.Object.MeleeRange);
+		Assert.AreEqual(caught, f.Target.Object.MeleeRange);
+		Assert.IsTrue(result.DefenderResponseWasUsed);
+		Assert.AreEqual(25.0, response.StaminaCost);
+		Assert.IsTrue(move.UsesStaminaWithResult(result));
+		Assert.AreEqual(fired ? 25.0 : 20.0, move.StaminaCost);
+		Assert.AreEqual(fired ? shotOutcome : Outcome.NotTested, move.ShotResult!.AttackerOutcome);
+		Assert.AreEqual(dodged ? dodge : null, move.ShotDefence?.Response);
+		weapon.Verify(x => x.Fire(f.Actor.Object, It.IsAny<IPerceiver>(), It.IsAny<Outcome>(), It.IsAny<Outcome>(),
+			It.IsAny<OpposedOutcome>(), It.IsAny<IBodypart>(), It.IsAny<IEmoteOutput>(), f.Target.Object),
+			fired ? Times.Once() : Times.Never());
+		f.Output.Verify(x => x.Send("You lose the shot.", true, false), fired ? Times.Never() : Times.Once());
 	}
 
 	[TestMethod]

@@ -52,6 +52,18 @@ public class SkirmishStrategy : StandardMeleeStrategy
         return base.ResponseToMoveToMelee(move, defender, assailant);
     }
 
+    protected override ICombatMove ResponseToFireAndAdvance(FireAndAdvanceToMeleeMove move, ICharacter defender,
+        IPerceiver assailant)
+    {
+        if (!defender.MeleeRange && defender.CanSpendStamina(SkirmishResponseMove.MoveStaminaCost(defender)) &&
+            defender.EffectsOfType<IRageEffect>().All(x => !x.IsSuperRaging))
+        {
+            return new SkirmishResponseMove { Assailant = defender };
+        }
+
+        return base.ResponseToFireAndAdvance(move, defender, assailant);
+    }
+
     protected override ICombatMove HandleCombatMovement(IPerceiver combatant)
     {
         ICombatMove move;

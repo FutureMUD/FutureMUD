@@ -23,8 +23,9 @@ internal sealed class CommandExecutionScope : IDisposable
 	private bool _disposed;
 	private NativeDisplacementReceipt? _displacement;
 	private Func<bool>? _physicalGuard;
-	private Func<bool>? _reactionAdmission;
-	private bool _checkingReactionAdmission;
+	private Func<bool>? _rangedAdmission;
+	private bool _checkingRangedAdmission;
+	private bool _rangedAdmissionRejected;
 	private bool _rangedShotCommitted;
 	internal bool SoloDisplacement => _physicalGuard is not null;
 
@@ -80,7 +81,7 @@ internal sealed class CommandExecutionScope : IDisposable
 	internal static bool TryContinue(ICharacter? executor = null)
 	{
 		var scope = Current.Value;
-		if (scope is null || scope._authority is null && scope._physicalGuard is null && scope._reactionAdmission is null ||
+		if (scope is null || scope._authority is null && scope._physicalGuard is null && scope._rangedAdmission is null ||
 		    executor is not null && !ReferenceEquals(executor, scope._executor)) return true;
 		return scope.Continue();
 	}
@@ -96,17 +97,17 @@ internal sealed class CommandExecutionScope : IDisposable
 
 	private bool Continue()
 	{
-		if (_disposed || _rejected) return false;
-		if (_reactionAdmission is not null)
+		if (_disposed || _rejected || _rangedAdmissionRejected) return false;
+		if (_rangedAdmission is not null && !_rangedShotCommitted && !_checkingRangedAdmission)
 		{
-			if (_rangedShotCommitted || _checkingReactionAdmission) return true;
-			_checkingReactionAdmission = true;
+			if (_authority is not null && !HasCurrentCommandAuthority()) return false;
+			_checkingRangedAdmission = true;
 			try
 			{
-				_rejected |= !_reactionAdmission();
-				return !_rejected;
+				_rangedAdmissionRejected = !_rangedAdmission();
+				if (_rangedAdmissionRejected) return false;
 			}
-			finally { _checkingReactionAdmission = false; }
+			finally { _checkingRangedAdmission = false; }
 		}
 		if (_physicalGuard is not null)
 		{
@@ -115,6 +116,11 @@ internal sealed class CommandExecutionScope : IDisposable
 			if (!current) _rejected = true;
 			return current;
 		}
+		return _authority is null || HasCurrentCommandAuthority();
+	}
+
+	private bool HasCurrentCommandAuthority()
+	{
 		var valid = _move is not null
 			? CommandExecutionAuthority.MayExecute(_move, _executor)
 			: _authority!.MayExecutePrincipal();
@@ -217,7 +223,7 @@ internal sealed class CommandExecutionScope : IDisposable
 	internal static CombatMoveResult ResolveIndependentReaction(ICombatMove move, Func<ICombatMove?> response,
 		Func<bool> admission)
 	{
-		using var scope = new CommandExecutionScope(null, move.Assailant, move, true) { _reactionAdmission = admission };
+		using var scope = new CommandExecutionScope(null, move.Assailant, move, true) { _rangedAdmission = admission };
 		CommandExecutionAuthority.ForgetIndependent(move);
 		if (!TryContinue()) return CombatMoveResult.Irrelevant;
 		return Resolve(move, response());
@@ -231,6 +237,19 @@ internal sealed class CommandExecutionScope : IDisposable
 		var defense = response();
 		if (!TryContinue()) return CombatMoveResult.Irrelevant;
 		return Resolve(child, defense);
+	}
+
+	internal static CombatMoveResult ResolveOwnedShot(ICombatMove parent, ICombatMove shot, Func<ICombatMove?> response,
+		Func<bool> admission)
+	{
+		CommandExecutionAuthority.Inherit(parent, shot);
+		var bound = CommandExecutionAuthority.ForMove(shot);
+		using var scope = new CommandExecutionScope(bound?.Authority, bound?.Executor ?? shot.Assailant, shot, bound is null)
+		{
+			_rangedAdmission = admission
+		};
+		if (!TryContinue()) return CombatMoveResult.Irrelevant;
+		return Resolve(shot, response());
 	}
 
 	public void Dispose()

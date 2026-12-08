@@ -87,6 +87,7 @@ public class Movement : IMovement
 
     public RoomLayer OriginLayer { get; }
     private readonly ICharacter _originalMover;
+	private bool _completed;
 
     /// <inheritdoc />
     public MovementPhase Phase { get; private set; }
@@ -504,7 +505,7 @@ public class Movement : IMovement
     /// <inheritdoc />
     public bool CancelForMoverOnly(IMove mover, bool echo = false)
     {
-        if (mover is not ICharacter ch)
+        if (_completed || mover is not ICharacter ch)
         {
             return false;
         }
@@ -1189,19 +1190,22 @@ public class Movement : IMovement
 
     public void FinalStep()
     {
-        if (Cancelled)
+        if (Cancelled || _completed)
         {
             return;
         }
 
+		// Clearing Character.Movement calls back into CancelForMoverOnly. An arrival must
+		// keep the movers available to room finish events and let slower followers cross.
+		_completed = true;
         foreach (ICharacter mover in CharacterMovers)
         {
-            mover.Movement = null;
+            if (mover.Movement == this) mover.Movement = null;
         }
 
         foreach (IPerceivable target in Targets)
         {
-            if (target is IMove move)
+            if (target is IMove move && move.Movement == this)
             {
                 move.Movement = null;
             }

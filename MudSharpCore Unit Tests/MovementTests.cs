@@ -163,6 +163,44 @@ public class MovementTests
 		StringAssert.Contains(canMoveInternal, "You need at least one working arm, leg, limb or other appendage to crawl.");
 	}
 
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void EndMovement_SlowerFollowerStopsOnlyWhenLeaderCancels(bool leaderArrives)
+	{
+		var (movement, leader, _, destination, queue) = CreateMovementWithMover();
+		queue.Clear();
+		leader.Setup(x => x.Equals(It.IsAny<ICharacter>())).Returns<ICharacter>(other => ReferenceEquals(other, leader.Object));
+		var followerMovement = new Mock<IMovement>();
+		leader.Setup(x => x.StopMovement(movement)).Callback(() => followerMovement.Object.StopMovement());
+
+		// Character.Movement detaches the actor from its old movement when it is cleared.
+		IMovement? active = movement;
+		leader.SetupGet(x => x.Movement).Returns(() => active);
+		leader.SetupSet(x => x.Movement = null).Callback(() =>
+		{
+			var previous = active;
+			active = null;
+			previous?.CancelForMoverOnly(leader.Object, false);
+		});
+
+		if (leaderArrives)
+		{
+			movement.FinalStep();
+			movement.FinalStep();
+			destination.Verify(x => x.ResolveMovement(movement), Times.Once);
+			CollectionAssert.Contains(movement.CharacterMovers.ToList(), leader.Object);
+			followerMovement.Verify(x => x.StopMovement(), Times.Never);
+		}
+		else
+		{
+			Assert.IsTrue(movement.CancelForMoverOnly(leader.Object));
+			followerMovement.Verify(x => x.StopMovement(), Times.Once);
+		}
+
+		Assert.IsNull(active);
+	}
+
     [TestMethod]
     public void FinalStep_SoloMoverWithQueuedCommand_ExecutesQueuedMove()
     {

@@ -395,7 +395,7 @@ ai close
 ai add SchoolPony <pony>
 ```
 
-On a new definition the two companion toggles above turn those behaviours on. A permitted pupil can `mount <pony>`, direct travel as the primary rider and `dismount`. With rider-companion behaviour enabled, riding establishes the handler association and the pony can follow after dismount or reunion. Nearby-only reunion requires the same room and layer. Fit appropriate tack for the intended riding difficulty. Bareback riding, missing reins or other missing riding gear can affect control and falls. Booking the pony into a stable uses that stable's custody and fees; authorising a pupil to ride does not settle that account. [Stable services](Hospitality_Builder_Guide.md) · [Riding and equipment](../Combat/Mounted_Combat.md)
+On a new definition the two companion toggles above turn those behaviours on. A permitted pupil can `mount <pony>`, direct travel as the primary rider and `dismount`. With rider-companion behaviour enabled, riding establishes the handler association and the pony can follow after dismount or reunion. Nearby-only reunion requires the same room and layer. Fit appropriate tack for the intended riding difficulty. Bareback riding, missing reins or other missing riding gear can affect control and falls. Booking the pony into a stable uses that stable's custody and fees; authorising a pupil to ride does not settle that account. [Stable services](Hospitality_Builder_Guide.md) · [Riding and equipment](../Combat/Mounted_Combat.md) · [Mount ownership, training and hire](Mounts_Companions_and_Animal_Handling_Builder_Guide.md)
 
 ### A guardian of the old observatory
 

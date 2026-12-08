@@ -7,11 +7,13 @@ using MudSharp.Economy.Banking;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
 using MudSharp.Economy.Shops;
+using MudSharp.Effects.Concrete;
 using MudSharp.Framework.Save;
 using MudSharp.GameItems.Prototypes;
 using MudSharp.NPC;
 using MudSharp.TimeAndDate.Date;
 using MudSharp.TimeAndDate.Time;
+using MudSharp.Vehicles;
 
 #nullable enable
 
@@ -19,6 +21,7 @@ namespace MudSharp.Economy.Stables;
 
 public partial class Stable : SavableKeywordedItem, IStable
 {
+	private static readonly VehicleHitchService HitchService = new();
 	private readonly List<IEmployeeRecord> _employeeRecords = new();
 	private readonly List<IStableStay> _stays = new();
 	private readonly List<IStableAccount> _stableAccounts = new();
@@ -436,6 +439,11 @@ public partial class Stable : SavableKeywordedItem, IStable
 			return (false, $"{mount.HowSeen(actor, true)} is currently being ridden.");
 		}
 
+		if (mount.AffectedBy<CharacterHitch>() || HitchService.LinksInvolving(Gameworld, mount).Count > 0)
+		{
+			return (false, $"Unhitch {mount.HowSeen(actor)} before lodging it.");
+		}
+
 		if (ActiveStays.Any(x =>
 			    x.MountId == CharacterInstanceIdentityComparer.IdentityId(mount) &&
 			    (x.MountInstanceId is null || x.MountInstanceId == CharacterInstanceIdentityComparer.InstanceId(mount))))
@@ -453,11 +461,13 @@ public partial class Stable : SavableKeywordedItem, IStable
 		return CanUseStable(actor, mount);
 	}
 
-	public IStableStay Lodge(ICharacter actor, ICharacter mount)
+	public IStableStay Lodge(ICharacter actor, ICharacter mount) => Lodge(actor, mount, QuoteLodgeFee(mount, actor));
+
+	public IStableStay Lodge(ICharacter actor, ICharacter mount, decimal lodgeFee)
 	{
+		ArgumentOutOfRangeException.ThrowIfNegative(lodgeFee);
 		var stay = new StableStay(this, mount, actor);
 		_stays.Add(stay);
-		var lodgeFee = QuoteLodgeFee(mount, actor);
 		stay.AddCharge(StableLedgerEntryType.LodgeFee, lodgeFee, actor, "Initial stabling fee");
 		return stay;
 	}
@@ -496,14 +506,19 @@ public partial class Stable : SavableKeywordedItem, IStable
 
 	public (bool Truth, string Reason) CanRedeem(ICharacter actor, IStableTicket ticket)
 	{
+		if (!ticket.IsValid || ticket.StableStay is null || ticket.StableStay.Stable != this)
+		{
+			return (false, "That ticket is no longer valid for this stable.");
+		}
+
+		if (actor.Location != Location)
+		{
+			return (false, $"Take that ticket to {Name.TitleCase()} to collect your mount.");
+		}
+
 		if (!IsReadyToDoBusiness)
 		{
 			return (false, $"{Name.TitleCase()} is not presently ready to redeem mounts.");
-		}
-
-		if (!ticket.IsValid || ticket.StableStay is null || ticket.StableStay.Stable != this)
-		{
-			return (false, "That stable ticket is not valid here.");
 		}
 
 		return (true, string.Empty);

@@ -152,6 +152,7 @@ public interface IStable : IFrameworkItem, ISaveable, IKeywordedItem, IEmploymen
 	(bool Truth, string Reason) CanUseStable(ICharacter actor, ICharacter? mount);
 	(bool Truth, string Reason) CanLodge(ICharacter actor, ICharacter mount);
 	IStableStay Lodge(ICharacter actor, ICharacter mount);
+	IStableStay Lodge(ICharacter actor, ICharacter mount, decimal lodgeFee);
 	IStableStay RegisterStay(ICharacter mount, ICharacter? originalOwner, decimal initialAmountOwing = 0m);
 	(bool Truth, string Reason) CanRedeem(ICharacter actor, IStableTicket ticket);
 	void Redeem(ICharacter actor, IStableStay stay);

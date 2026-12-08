@@ -311,20 +311,37 @@ For a stable that boards only eligible mounts, bind `stable set can <allow-prog>
 
 ### Lodge and collect the same horse
 
-Before checking in, the courier brings a mountable NPC horse to the yard, dismounts, asks for a quote and lodges it.
+Give the NPC horse a Mount AI with a rider permission prog, and give the courier permission to ride it. A wagon needs a tow point that accepts being towed. For a simple test wagon, add `vehicleproto set tow add none manual towed <maximum-weight> shafts` to the draft vehicle prototype, then approve the revision and create a wagon from it. Enter the limit in the world's base weight units. For example, `200000` accepts up to 200 kg in a world with grams as its base unit. A manual tow point accepts a direct hitch. Use a compatible harness with `with <item>` when the tow point requires gear. [Mounted combat and Mount AI](../Combat/Mounted_Combat.md) · [Vehicle authoring](Vehicles_Routes_and_Scheduled_Transit_Builder_Guide.md)
+
+Start with the horse and wagon on the same ground layer in the yard. The courier rides the horse, dismounts, and hitches it to the wagon's shafts. The first argument is the animal doing the pulling. Use a distinctive target keyword such as `bay` if several room descriptions match `horse`. See the hitch on the live wagon with the staff command `vehicle show <id>`. Before leaving the horse at the stable, unhitch it and make sure nobody else is riding it.
+
+```text
+mount horse
+dismount
+hitch horse shafts@wagon
+unhitch horse
+```
+
+The courier asks for a quote and lodges the horse. The quote shows the current drop-off and daily rates. A prog-based lodge fee is evaluated again when the courier lodges the horse, and that transaction uses the same price for payment and the stay ledger.
 
 ```text
 stable quote horse
 stable lodge horse cash
 ```
 
-The horse goes into stable custody and leaves the active room. The engine creates a ticket for that exact stay. After checkout, the courier brings it back to the yard and settles the balance. If two daily fees accrued, they pay `4cr` at collection in addition to the `4cr` drop-off fee.
+The horse goes into stable custody and leaves the active room. The engine creates a ticket for that exact stay. After checkout, the courier brings the ticket back to the issuing yard and settles the balance. If two daily fees accrued, they pay `4cr` at collection in addition to the `4cr` drop-off fee.
 
 ```text
 stable redeem ticket cash
 ```
 
 The same horse returns to the yard and redemption consumes the ticket. If the courier loses it, the manager can find the stay with `stable list active`, verify the claim against `stable show <stay-id>` and use `stable release <stay-id>`. Add `waive` only to forgive the outstanding fees. Ticketless release is a manager exception to the usual settlement process.
+
+### Test custody and settlement after a restart
+
+In a disposable world, have an ordinary player lodge a horse and record the stay number from `stable list active`. Check `stable show <stay-id>` for the lodge charge and matching payment. Then cross a date boundary on the economic zone's reference calendar. The founder command `impdebug addtime 1.00:00:00` advances every in-game clock by one day in a disposable world. Read the stay again to trigger assessment. Each date crossed adds the daily charge once, even if staff inspect the stay multiple times.
+
+Save and stop the server, then start a new process. The horse should stay out of the yard while the player still has the original ticket. Inspect the stay again on the same date to check there is no duplicate charge. Try the ticket away from the issuing stable and with insufficient funds before completing redemption at the yard. Check that the ticket is consumed and that the same horse returns. The stay ledger should show charges and payments netting to zero. A cash-only stable with no linked bank account should show total cash receipts equal to the lodge fee plus the paid daily charges in `stable ledger`.
 
 ### Give a regular caravan credit
 
@@ -349,5 +366,5 @@ The licensed hotel, restaurant shop and stable are separate employment hosts. Us
 | The guest has a key but cannot enter | Check the physical lock pairing. The hotel assignment controls which key the guest receives. |
 | Diners can see a table but cannot start service | Check that the room is a service room and that the local item is a registered Table and Container. |
 | The pie is listed but service has stalled | Inspect the queue, craft and stock. Confirm that workers can reach the kitchen and table, perform the craft and find its inputs and containers. |
-| The stable refuses the horse | Bring the NPC mount to the yard, dismount and check that the horse can be mounted and passes the yard's access policy. |
-| The courier cannot recover the horse | Check the venue, original ticket and amount owing. Inspect the active stay before issuing a ticketless release. |
+| The stable refuses the horse | Bring the NPC mount to the yard, dismount, unhitch it and check that the yard is open. Check the horse's mount permissions and the yard's access policy if the refusal remains. |
+| The courier cannot recover the horse | Return to the issuing yard with the original ticket and enough accessible cash or authorised credit. Staff can inspect the active stay and release it if the ticket is lost. |

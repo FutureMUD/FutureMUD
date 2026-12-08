@@ -31,7 +31,7 @@ Remote `master` was refreshed against `4c2f230c1` for the 17 November conflict r
 | F09 — Synchronous callbacks/progs | **Open operational qualification.** | No new callback budget, transaction/interruption policy, load profile or failure campaign was implemented. |
 | F10 — Vehicle recovery assurance | **Qualified locally, 4 December 2026.** | The checkpoint adapter preserves physical body identity. Real-MySQL rollback and replay tests and live train and wagon crash recovery are recorded in the [vehicle test runbook](../World/Vehicle_System_Test_Runbook.md#abrupt-restart-with-an-occupied-train). |
 | F11 — Electrical grid assurance | **Placed equipment and character lifecycle qualified locally, 6 December 2026.** | The [grid builder guide](../Builder%20Guides/Electrical_and_Telecom_Grid_Builder_Guide.md#verify-a-partial-outage) covers the outage and restart workflow. The [portable and implanted equipment audit](../Items/Electrical_Equipment_Logout_Audit_20261205.md) records the lifecycle fixes and qualification. |
-| F12 — Joined builder guides | **Partial — navigation improved in PR 870.** | Scripted login events, boards/helpfiles and foraging have joined walkthroughs. The remaining guide areas are tracked below. |
+| F12 — Joined builder guides | **Navigation improved in PR 870.** | Scripted login events, boards/helpfiles, foraging and mount custody have joined walkthroughs. The guide coverage is tracked below. |
 | F13 — Dynamic flooding | **Documented scope boundary; conditional extension.** | Weather/terrain layers do not provide flood state. No flooding feature is implemented or newly authorised by this status update. |
 | F14 — Reserved Messenger | **Documented reserved feature; no defect established.** | The [computer system guide](../Technology/Computer_System.md) retains the explicit unavailable/reserved boundary. Messenger itself remains unimplemented. |
 | F15 — Combat response matrix | **Planned native response tranches complete.** | Live qualification covers standing, clinch, grapple escape, closing to melee, warding, reaction fire, Fire and Advance, and interrupted flight. Rescue, ranged cover, and custom strategy combinations remain separate follow-ups. |
@@ -420,6 +420,12 @@ Character-based `fp preview` uses the character's current traits and check bonus
 
 In a disposable MySQL world, an ordinary player gathered an item and a commodity from separate pools, spending 0.5 points each. Eating one bite spent 0.5 points, and eating all exhausted the edible pool. A passive magic formula read the current food stock. A Land magic preview left it unchanged and the completed action exchanged 0.5 food for 1 personal magic unit. An explicit magic penalty prevented recovery on an hourly heartbeat. Removing it allowed the next heartbeat to restore 0.5 food. A cold restart preserved the three pool balances and the personal magic credit, and hourly recovery resumed up to capacity. A second room received the same profile through its zone and had its own full pool. The focused suites passed 231 tests, and the standard filtered Core run passed 9,927 tests.
 
+**8 December 2026 mounts and stables follow-up.** The [stable yard walkthrough](../Builder%20Guides/Hospitality_Builder_Guide.md#open-the-stable-yard) joins Mount AI, wagon tow points, player custody and stable accounts. Direct hitch messages render without exposing emote markup. Lodging refuses a hitched horse, including when a saved link has no active projection. Players collect mounts at the stable that issued the ticket. The stay charge and payment use the same evaluated lodge fee.
+
+In a disposable MySQL world, an ordinary player mounted the stock Horse NPC, hitched and unhitched it from a wagon, and lodged it. A cold restart kept the horse out of the yard and preserved its ticket and stay. Two controlled calendar-day advances charged one penny each with no duplicate assessment. The issuing yard returned the same character and physical instance and consumed the ticket. The stay ledger reconciled to zero, while the cash reserve recorded two payments of `2d` for a total of `4d`. The rebuilt server refused collection away from the issuing yard, at the closed yard and with insufficient accessible cash. It refused lodging before the horse was unhitched. A second lodge and same-day redemption charged only the `2d` lodge fee. The focused Core run passed 111 tests.
+
+The stock-animal install exposed an adjacent startup error in the bodypart-group owner backfill. The fixture filled missing owner IDs from their sole existing body links. That fixture adjustment left the stock horse's anatomy and the tested riding, vehicle and custody paths in use.
+
 **Classification: documentation gaps, scoped to what was located.**
 
 | Area | Existing information | Coverage or remaining gap |
@@ -429,7 +435,8 @@ In a disposable MySQL world, an ordinary player gathered an item and a commodity
 | Scripted login events | Storyteller command help and persisted event/question classes | Builder walkthrough, target/ready/finished lifecycle, answer/prog signatures, reconnect/reload and safe editing. |
 | Boards and helpfiles | Joined builder guide, command help and regression tests | Public and restricted workflows, help discovery and restart verification recorded above. |
 | Foraging | Joined woodland guide, command help and runtime tests | Stock, recovery, safe previews and native consumers verified as recorded above. |
-| Mounts/stables and hospitals | Vehicle/mounted-combat or health/employment docs | Joined setup and operations workflows for these cross-system features. |
+| Mounts and stables | Hospitality worked example, mounted-combat and vehicle docs | Joined mount, wagon and stable custody workflow. |
+| Hospitals | Hospital builder guide, health and employment docs | [Worked hospital and healer's cottage](../Builder%20Guides/Hospital_Builder_Guide.md). |
 
 “Missing” here means no dedicated comprehensive current guide was located in the design-document index/corpus searches. It does not mean there is no command help or relevant documentation anywhere.
 

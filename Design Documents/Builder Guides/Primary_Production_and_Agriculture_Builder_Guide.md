@@ -78,6 +78,8 @@ For a generated district, give the mine-bearing rooms real framework tags throug
 
 ## 1. Foraging and wild resources
 
+For a concept-first woodland walkthrough, race-edible yields, stock inspection, and deterministic selection previews, see [Foraging and Renewable Harvesting](Foraging_and_Renewable_Harvesting_Builder_Guide.md). This section remains the short example within the broader primary-production chain.
+
 A **foragable** defines a possible find. A **foragable profile** groups finds and sets a capacity and hourly recovery for each named yield. The yield name is the pool the player searches. Several different edible finds can draw on `greens`. A pile tag such as **Herbal Ingredient** classifies the goods after they leave the bank.
 
 ### A riverbank sprig of sorrel

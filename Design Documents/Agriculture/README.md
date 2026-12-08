@@ -9,6 +9,7 @@ Start with the master guides below. Outstanding designs are requirements or prop
 
 ## System contracts and guides
 
+- [Foraging and Renewable Harvesting Builder Guide](../Builder%20Guides/Foraging_and_Renewable_Harvesting_Builder_Guide.md) explains profile stock, output definitions, direct edible yields, and the builder preview tools.
 - [Agriculture Builder Workflows](../Builder%20Guides/Agriculture_Builder_Workflows.md)
 - [Agriculture Runtime Model](Agriculture_Runtime_Model.md)
 - [Primary production runtime review](Primary_Production_Runtime_Review.md) traces wild gathering, remains, field work, mineral extraction and scavenging.

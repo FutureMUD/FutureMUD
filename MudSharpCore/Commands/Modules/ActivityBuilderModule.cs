@@ -7,7 +7,7 @@ using MudSharp.Work.Butchering;
 
 namespace MudSharp.Commands.Modules;
 
-internal class ActivityBuilderModule : BaseBuilderModule
+internal partial class ActivityBuilderModule : BaseBuilderModule
 {
     private ActivityBuilderModule()
         : base("ActivityBuilder")
@@ -959,7 +959,7 @@ You can use the following options with this command:
 	#3foragable set chance <#>#0 - the relative weight of this option being found
 	#3foragable set quantity <# or dice>#0 - a number or dice expression for the item quantity found
 	#3foragable set difficulty <difficulty>#0 - the difficulty that the result is evaluated against for this output
-	#3foragable set outcome <min> <max>#0 - the minimum and maximum check outcome that this item can appear on
+	#3foragable set outcome <min> [<max>]#0 - accepts exactly one outcome, or an inclusive range
 	#3foragable set types <type1> [<type2>] ... [<typen>]#0 - sets the yield types that this foragable appears against
 	#3foragable set canforage <prog>#0 - sets a prog that controls whether this foragable can be found
 	#3foragable set canforage clear#0 - clears the can-forage prog
@@ -1007,7 +1007,7 @@ You can use the following options with this command:
     private const string ForagableProfileHelpText =
         @$"This command is used to view and edit foragable profiles. 
 
-Foragable profiles are attached to terrain types, zones or individual rooms, and control both what yield types exist in that location and what item or commodity results can be foraged by players. Rooms inherit from their zone, and zones usually inherit from terrain defaults unless a builder sets a more specific override.
+Foragable profiles control the yield pools and the item or commodity results available to players. A room override takes precedence over a zone profile, then the room's terrain default. Each room has its own stock.
 
 The individual foraged outputs are built using the #Bforagable#0 command. These foragables can be shared between multiple foragable profiles. A profile yield without matching linked foragables can still support grazing/eating systems, but players will not gather items from it with #3forage#0 until you link matching foragables.
 
@@ -1019,6 +1019,9 @@ You can use the following options with this command:
 
 	#3fp list [+key, -key]#0 - shows all the foragable profiles
 	#3fp show <which>#0 - shows a foragable profile
+	#3fp stock [<yield>]#0 - reports the effective room profile, stock, capacity and configured recovery
+	#3fp preview <profile|here|editing> <yield> <outcome> [<trials>]#0 - reports weighted selection at an assumed outcome
+	#3fp preview <profile|here|editing> <yield> character <target> [<trials>]#0 - simulates forage with the character's current skill, default 1,000 attempts. Use me, a room target or an active character ID.
 	#3fp edit <which>#0 - opens a revision of a foragable profile
 	#3fp edit new#0 - creates a new foragable profile
 	#3fp edit#0 - an alias for fp show on an opened foragable profile
@@ -1047,6 +1050,12 @@ You can use the following options with this command:
         StringStack ss = new(input.RemoveFirstWord());
         switch (ss.PopSpeech().ToLowerInvariant())
         {
+            case "stock":
+                ForageStock(actor, ss);
+                break;
+            case "preview":
+                ForagePreview(actor, ss);
+                break;
             case "review":
                 GenericReview(actor, ss, EditableRevisableItemHelper.ForagableProfileHelper);
                 break;

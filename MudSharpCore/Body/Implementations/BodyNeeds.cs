@@ -406,31 +406,28 @@ public partial class Body : IHaveNeeds, IEat
 
     public (bool Success, string ErrorMessage) Eat(string foragableYield, double bites, IEmote? playerEmote)
     {
-        if (bites == 0)
-        {
-            bites = 1000000;
-        }
-
-        (bool Success, string ErrorMessage) result = CanEat(foragableYield, bites);
+        var room = Actor.Location;
+        var result = CanEatForage(foragableYield, bites, out var bitesAvailable);
         if (!result.Success)
         {
             Actor.OutputHandler.Send(result.ErrorMessage);
             return result;
         }
 
-        if (Actor.Location.GetForagableYield(foragableYield) < bites * Actor.Race.BiteYield(foragableYield))
+        bites = bites == 0.0 ? bitesAvailable : Math.Min(bites, bitesAvailable);
+        (string emote, INeedFulfiller fulfiler, double yieldconsumed) = Actor.Race.EatYield(foragableYield, bites);
+        if (!double.IsFinite(yieldconsumed) || yieldconsumed <= 0.0 ||
+            !room.TryConsumeYield(foragableYield, yieldconsumed))
         {
-            bites = Actor.Location.GetForagableYield(foragableYield) / Actor.Race.BiteYield(foragableYield);
+            var error = $"There is no longer enough {foragableYield.ToLowerInvariant().ColourName()} here for those bites.";
+            Actor.OutputHandler.Send(error);
+            return (false, error);
         }
 
-        double bitesLeft = Actor.Location.GetForagableYield(foragableYield) / Actor.Race.BiteYield(foragableYield);
-        (string emote, INeedFulfiller fulfiler, double yieldconsumed) = Actor.Race.EatYield(foragableYield, bites);
         Actor.OutputHandler.Handle(
-            new MixedEmoteOutput(new Emote(string.Format(emote, BiteDescriber(bites, bitesLeft)), Actor, Actor))
+            new MixedEmoteOutput(new Emote(string.Format(emote, BiteDescriber(bites, bitesAvailable)), Actor, Actor))
                 .Append(playerEmote));
         FulfilNeeds(fulfiler);
-        Actor.Location.ConsumeYield(foragableYield, yieldconsumed);
-        bitesLeft -= bites;
 
         // TODO - AI Events
 
@@ -600,13 +597,31 @@ public partial class Body : IHaveNeeds, IEat
 
     public (bool Success, string ErrorMessage) CanEat(string foragableYield, double bites)
     {
+        return CanEatForage(foragableYield, bites, out _);
+    }
+
+    private (bool Success, string ErrorMessage) CanEatForage(string foragableYield, double bites, out double bitesAvailable)
+    {
+        bitesAvailable = 0.0;
+        if (!double.IsFinite(bites) || bites < 0.0)
+        {
+            return (false, "The number of bites must be a finite, non-negative amount.");
+        }
+
         if (!Actor.Race.CanEatForagableYield(foragableYield))
         {
             return (false,
                 $"You are unable to gain any nutrition from eating the foragable type {foragableYield.ToLowerInvariant().Colour(Telnet.Green)} directly.");
         }
 
-        if (Actor.Location.GetForagableYield(foragableYield) <= 0.0)
+        var biteYield = Actor.Race.BiteYield(foragableYield);
+        if (!double.IsFinite(biteYield) || biteYield <= 0.0)
+        {
+            return (false, "Your race's bite yield for this forage is invalid.");
+        }
+
+        bitesAvailable = Actor.Location.GetForagableYield(foragableYield) / biteYield;
+        if (!double.IsFinite(bitesAvailable) || bitesAvailable <= 0.0)
         {
             return (false,
                 $"There isn't enough of the foragable type {foragableYield.ToLowerInvariant().Colour(Telnet.Green)} for you to eat here. Try another location.");

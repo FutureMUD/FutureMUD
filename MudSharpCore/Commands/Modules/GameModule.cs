@@ -1322,7 +1322,7 @@ You can also type 'forage' on its own to see what kinds of yields you can search
         }
 
         List<string> forageTypes =
-            profile.Foragables.Where(ForagableCanProduceOutput)
+            profile.Foragables.Where(ForageResults.HasOutput)
                     .SelectMany(x => x.ForagableTypes)
                     .Select(x => x.ToLowerInvariant())
                     .Where(x => !string.IsNullOrWhiteSpace(x) && profile.MaximumYieldPoints.ContainsKey(x))
@@ -1330,14 +1330,14 @@ You can also type 'forage' on its own to see what kinds of yields you can search
                     .OrderBy(x => x)
                     .ToList();
         StringStack ss = new(input.RemoveFirstWord());
+        if (!forageTypes.Any())
+        {
+            actor.Send("There do not seem to be any useful outputs that can be foraged in this location.");
+            return;
+        }
+
         if (ss.IsFinished)
         {
-            if (!forageTypes.Any())
-            {
-                actor.Send("There do not seem to be any useful outputs that can be foraged in this location.");
-                return;
-            }
-
             actor.Send("You must specify whether you want to forage for {0} in this location.",
                 forageTypes.Select(x => x.Colour(Telnet.Green)).ListToString());
             return;
@@ -1374,7 +1374,8 @@ You can also type 'forage' on its own to see what kinds of yields you can search
 
                 var currentProfile = actor.Location.ForagableProfile;
                 if (currentProfile == null || !currentProfile.MaximumYieldPoints.ContainsKey(type) ||
-                    specificForagable != null && !currentProfile.Foragables.Contains(specificForagable))
+                    specificForagable != null && (!currentProfile.Foragables.Contains(specificForagable) ||
+                        !ForageResults.MatchesYield(specificForagable, type)))
                 {
                     actor.Send("You can no longer forage for that result here.");
                     return;
@@ -1416,10 +1417,10 @@ You can also type 'forage' on its own to see what kinds of yields you can search
                             new Emote(
                                 "@ finish|finishes foraging, but are|is not successful in finding what #0 were|was looking for.",
                                 actor, actor)));
-                    if (forageOutcome[Difficulty.Normal] == Outcome.MajorPass)
+                    if (forageOutcome.TryGetValue(Difficulty.Normal, out var normal) && normal == Outcome.MajorPass)
                     {
                         actor.Send(
-                            "You are fairly certain that the area is picked clean of that type of thing for now.".Colour
+                            "There isn't enough left here to find that result right now.".Colour
                                 (Telnet.Yellow));
                     }
 
@@ -1429,11 +1430,11 @@ You can also type 'forage' on its own to see what kinds of yields you can search
                 List<IGameItem> newItems = new();
                 if (foragable.ItemProto != null)
                 {
-                    int quantity =
-                        (int)Math.Floor(new TraitExpression(foragable.QuantityDiceExpression, actor.Gameworld).EvaluateWith(
+                    var evaluatedQuantity =
+                        Math.Floor(new TraitExpression(foragable.QuantityDiceExpression, actor.Gameworld).EvaluateWith(
                             actor,
                             values: ("outcome", forageOutcome[foragable.ForageDifficulty])));
-                    if (quantity <= 0)
+                    if (!double.IsFinite(evaluatedQuantity) || evaluatedQuantity < 1 || evaluatedQuantity > int.MaxValue)
                     {
                         actor.OutputHandler.Handle(
                             new EmoteOutput(
@@ -1443,6 +1444,7 @@ You can also type 'forage' on its own to see what kinds of yields you can search
                         return;
                     }
 
+                    var quantity = (int)evaluatedQuantity;
                     if (yieldConsumption > 0.0 && !actor.Location.TryConsumeYield(type, yieldConsumption))
                     {
                         actor.OutputHandler.Handle(
@@ -1476,7 +1478,7 @@ You can also type 'forage' on its own to see what kinds of yields you can search
                     var weight = new TraitExpression(foragable.CommodityWeightExpression, actor.Gameworld).EvaluateWith(
                         actor,
                         values: ("outcome", forageOutcome[foragable.ForageDifficulty]));
-                    if (weight <= 0.0)
+                    if (!double.IsFinite(weight) || weight <= 0.0)
                     {
                         actor.OutputHandler.Handle(
                             new EmoteOutput(
@@ -1533,9 +1535,11 @@ You can also type 'forage' on its own to see what kinds of yields you can search
                     (targetContainer.ContainedIn != null ||
                      (targetContainer.IsItemType<IOpenable>() && !targetContainer.GetItemType<IOpenable>().IsOpen) ||
                      !targetContainer.TrueLocations.Contains(actor.Location) ||
+                     !actor.CanManipulateItem(targetContainer).Truth ||
                      newItems.Any(x => !x.IsItemType<IHoldable>() || x.GetItemType<IHoldable>()?.IsHoldable == false)
                     ))
                 {
+                    actor.Send("You can't put the finds into that container.");
                     targetContainer = null;
                 }
 
@@ -1620,12 +1624,6 @@ You can also type 'forage' on its own to see what kinds of yields you can search
         actor.OutputHandler.Handle(new EmoteOutput(new Emote($"@ begin|begins foraging for {type}.", actor)));
     }
 
-    private static bool ForagableCanProduceOutput(IForagable foragable)
-    {
-        return foragable.ItemProto != null ||
-               foragable.CommodityMaterial != null && !string.IsNullOrWhiteSpace(foragable.CommodityWeightExpression);
-    }
-
     private static double GetForageProgQuantity(IGameItem item)
     {
         if (item.GetItemType<ICommodity>() is { } commodity)
@@ -1669,6 +1667,12 @@ You can also type 'forage' on its own to see what kinds of yields you can search
 
             if (token.EqualTo("for") && !specificWords.Any())
             {
+                if (command.IsFinished || command.PeekSpeech().EqualTo("into"))
+                {
+                    actor.Send("What specific result do you want to forage for?");
+                    return false;
+                }
+
                 continue;
             }
 
@@ -1713,9 +1717,8 @@ You can also type 'forage' on its own to see what kinds of yields you can search
         string targetText)
     {
         var candidates = profile.Foragables
-                                .Where(ForagableCanProduceOutput)
+                                .Where(x => ForageResults.MatchesYield(x, forageType))
                                 .Where(x => x.ForageDifficulty != Difficulty.Impossible)
-                                .Where(x => x.ForagableTypes.Any(y => y.EqualTo(forageType)))
                                 .ToList();
         List<IForagable> matches;
         if (long.TryParse(targetText, out var id))

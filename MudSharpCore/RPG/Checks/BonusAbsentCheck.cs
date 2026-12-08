@@ -56,6 +56,20 @@ public class BonusAbsentCheck : StandardCheck
         return result;
     }
 
+    internal override Func<Difficulty, double[], Outcome> PrepareAllDifficultyPreview(IPerceivableHaveTraits checkee,
+        params (string Parameter, object value)[] customParameters)
+    {
+        if (WouldBeAbjectFailure(checkee, null))
+        {
+            return (_, _) => Outcome.MajorFail;
+        }
+
+        var targetNumber = CheckEvaluationContext.EvaluateForCheck(TargetNumberExpression, checkee, null, Type,
+            (IPerceivable)null, customParameters);
+        return (difficulty, rolls) => OutcomeForRolls(rolls,
+            targetNumber + Modifiers[CheckEvaluationContext.Constrain(difficulty, customParameters)]);
+    }
+
     public override Dictionary<Difficulty, CheckOutcome> CheckAgainstAllDifficulties(IPerceivableHaveTraits checkee,
         Difficulty referenceDifficulty, ITraitDefinition trait, IPerceivable target = null,
         double externalBonus = 0.0, TraitUseType traitUseType = TraitUseType.Practical,

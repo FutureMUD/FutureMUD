@@ -347,6 +347,26 @@ public class StandardCheck : FrameworkItem, ICheck
         params (string Parameter, object value)[] customParameters)
     {
         using var learning = CheckLearningScope.Enter(checkee);
+        return ResolveAllDifficulties(checkee, referenceDifficulty, trait, target, externalBonus, traitUseType,
+            customParameters);
+    }
+
+    internal virtual Func<Difficulty, double[], Outcome> PrepareAllDifficultyPreview(IPerceivableHaveTraits checkee,
+        params (string Parameter, object value)[] customParameters)
+    {
+        var targets = ResolveAllDifficulties(checkee, null, null, null, 0.0, TraitUseType.Practical, customParameters);
+        return (difficulty, rolls) => targets[difficulty].IsAbjectFailure
+            ? Outcome.MajorFail
+            : OutcomeForRolls(rolls, targets[difficulty].TargetNumber);
+    }
+
+    protected Outcome OutcomeForRolls(double[] rolls, double targetNumber) =>
+        GetOutcome(RandomUtilities.EvaluateConsecutiveSuccesses(rolls, targetNumber));
+
+    private Dictionary<Difficulty, CheckOutcome> ResolveAllDifficulties(IPerceivableHaveTraits checkee,
+        Difficulty? referenceDifficulty, ITraitDefinition trait, IPerceivable target, double externalBonus,
+        TraitUseType traitUseType, (string Parameter, object value)[] customParameters)
+    {
         Dictionary<Difficulty, CheckOutcome> results = new();
 
         ICharacter checkeeAsCharacter = checkee as ICharacter ?? (checkee as IBody)?.Actor;
@@ -377,19 +397,23 @@ public class StandardCheck : FrameworkItem, ICheck
         double bonus = bonuses.Sum(x => x.Item2);
         // Roll versus target number w/difficulty mods, store outcome
         double targetNumber = CheckEvaluationContext.EvaluateForCheck(TargetNumberExpression, checkee, trait, Type, target, customParameters);
-        double[] rolls = new[]
-        {
+        var abjectPreview = referenceDifficulty is null && WouldBeAbjectFailure(checkee, trait);
+        double[] rolls = referenceDifficulty is null ? [] :
+        [
             Constants.Random.NextDouble() * 100.0,
             Constants.Random.NextDouble() * 100.0,
             Constants.Random.NextDouble() * 100.0
-        };
+        ];
         foreach (Difficulty evaluatedDifficulty in AllDifficulties)
         {
             Difficulty originalDifficulty = evaluatedDifficulty;
             double originalModifier = Modifiers[originalDifficulty];
-            Difficulty difficulty = bonus > 0
-                ? originalDifficulty.StageDown((int)(bonus / BonusesPerDifficultyLevel))
-                : originalDifficulty.StageUp((int)(-1 * bonus / BonusesPerDifficultyLevel));
+            Difficulty difficulty = bonus switch
+            {
+                > 0 => originalDifficulty.StageDown((int)(bonus / BonusesPerDifficultyLevel)),
+                < 0 => originalDifficulty.StageUp((int)(-bonus / BonusesPerDifficultyLevel)),
+                _ => originalDifficulty
+            };
 
             Difficulty difficultyplusburden = difficulty;
 
@@ -408,10 +432,10 @@ public class StandardCheck : FrameworkItem, ICheck
 
             difficultyplusburden = CheckEvaluationContext.Constrain(difficultyplusburden, customParameters);
             double difficultyModifier = Modifiers[difficultyplusburden];
-            int successes = RandomUtilities.EvaluateConsecutiveSuccesses(rolls, targetNumber + difficultyModifier);
-            Outcome outcome = GetOutcome(successes);
-            CheckOutcome result = HandleStandardCheck(checkee, target, outcome, difficulty, trait,
-                evaluatedDifficulty == referenceDifficulty, traitUseType, bonuses);
+            CheckOutcome result = referenceDifficulty is null
+                ? new CheckOutcome { IsAbjectFailure = abjectPreview }
+                : HandleStandardCheck(checkee, target, OutcomeForRolls(rolls, targetNumber + difficultyModifier),
+                    difficulty, trait, evaluatedDifficulty == referenceDifficulty, traitUseType, bonuses);
 
             result.CheckTemplateName = CheckTemplateName;
             result.CheckType = Type;

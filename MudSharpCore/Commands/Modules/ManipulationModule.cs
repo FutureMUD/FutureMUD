@@ -24,6 +24,7 @@ using MudSharp.RPG.Checks;
 using MudSharp.RPG.Law;
 using MudSharp.Traps;
 using MudSharp.Vehicles;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using static MudSharp.Effects.Concrete.Dragging;
 
@@ -3037,23 +3038,27 @@ The syntax is as follows:
         character.Swallow(targetAsSwallowable, container, table, emote);
     }
 
-    private static void EatYield(ICharacter character, Match match)
+    private static void EatYield(ICharacter character, StringStack input, double bites)
     {
-        double bites = match.Groups["bites"].Length > 0 ? double.Parse(match.Groups["bites"].Value) : 1;
-        PlayerEmote emote = new(match.Groups["emote"].Value, character);
+        var yield = input.PopSpeech().Trim().ToLowerInvariant();
+        var emoteText = input.PopParentheses();
+        if (string.IsNullOrWhiteSpace(yield) || !input.IsFinished)
+        {
+            character.Send($"Use {"eat [all|<bites>] yield <type> [(emote)]".ColourCommand()}. Quote a yield name that contains spaces.");
+            return;
+        }
+
+        PlayerEmote emote = new(emoteText, character);
         if (!emote.Valid)
         {
             character.Send(emote.ErrorMessage);
             return;
         }
 
-        string yield = match.Groups["food"].Value.ToLowerInvariant();
         if (!character.Location.ForagableTypes.Any(x => x.EqualTo(yield)))
         {
             character.OutputHandler.Send(
                 $"There is no foragable type {yield.Colour(Telnet.Green)} to eat at this location. You might need to look elsewhere.");
-            character.OutputHandler.Send("Type FORAGE on its own to see a list of foragable types at this location."
-                .ColourCommand());
             return;
         }
 
@@ -3077,7 +3082,9 @@ Additionally, if you can eat foragable yields, the syntax is as per below:
 
 	#3eat yield <which>#0 - eats a bite of a yield directly from a room (if permitted)
 	#3eat all yield <which>#0 - eats all bites of a yield directly from a room
-	#3eat <##bites> yield <which>#0 - eats a certain number of bites of yield from a room";
+	#3eat <##bites> yield <which>#0 - eats a certain number of bites of yield from a room
+
+Quote a yield name that contains spaces.";
 
     [PlayerCommand("Eat", "eat")]
     [RequiredCharacterState(CharacterState.Able)]
@@ -3092,16 +3099,29 @@ Additionally, if you can eat foragable yields, the syntax is as per below:
             return;
         }
 
-        Match match = EatRegex.Match(command.RemoveFirstWord());
-        if (!match.Success)
+        var prefix = ss.PeekSpeech();
+        var bitesOfYield = 1.0;
+        if (prefix.EqualTo("all"))
         {
-            character.OutputHandler.Send(EatHelpText.SubstituteANSIColour());
+            bitesOfYield = 0.0;
+            ss.PopSpeech();
+        }
+        else if (double.TryParse(prefix, NumberStyles.Float, character, out var requestedBites))
+        {
+            bitesOfYield = requestedBites;
+            ss.PopSpeech();
+        }
+
+        if (ss.PopSpeech().EqualTo("yield"))
+        {
+            EatYield(character, ss, bitesOfYield);
             return;
         }
 
-        if (match.Groups["yield"].Length > 0)
+        Match match = EatRegex.Match(command.RemoveFirstWord());
+        if (!match.Success || match.Groups["yield"].Length > 0)
         {
-            EatYield(character, match);
+            character.OutputHandler.Send(EatHelpText.SubstituteANSIColour());
             return;
         }
 

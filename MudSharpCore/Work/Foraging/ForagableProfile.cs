@@ -149,12 +149,6 @@ public class ForagableProfile : EditableItem, IForagableProfile
 
     public override string FrameworkItemType => "ForagableProfile";
 
-    private static bool CanProduceOutput(IForagable item)
-    {
-        return item.ItemProto != null ||
-               item.CommodityMaterial != null && !string.IsNullOrWhiteSpace(item.CommodityWeightExpression);
-    }
-
     private string DescribeForagableOutput(IForagable item, ICharacter actor)
     {
         var proto = item.ItemProto;
@@ -395,19 +389,19 @@ Yield types are the resource pools in a location. Foragables are the item or com
             return RemoveYield(actor, forageType);
         }
 
-        if (!double.TryParse(maximumText, out double maximumYield))
+        if (!double.TryParse(maximumText, System.Globalization.NumberStyles.Float, actor, out double maximumYield))
         {
             actor.Send("The maximum yield must be a number.");
             return false;
         }
 
-        if (!double.IsFinite(maximumYield))
+        if (!double.IsFinite(maximumYield) || maximumYield < 0.0)
         {
-            actor.Send("The maximum yield must be a finite number.");
+            actor.Send("The maximum yield must be a finite, non-negative number. Use clear to remove the yield.");
             return false;
         }
 
-        if (maximumYield <= 0.0)
+        if (maximumYield == 0.0)
         {
             return RemoveYield(actor, forageType);
         }
@@ -418,7 +412,7 @@ Yield types are the resource pools in a location. Foragables are the item or com
             return false;
         }
 
-        if (!double.TryParse(command.PopSpeech(), out double hourlyGain))
+        if (!double.TryParse(command.PopSpeech(), System.Globalization.NumberStyles.Float, actor, out double hourlyGain))
         {
             actor.Send("The hourly yield recovery must be a number.");
             return false;
@@ -513,12 +507,10 @@ Yield types are the resource pools in a location. Foragables are the item or com
         return
             Foragables.Where(
                           x =>
-                              CanProduceOutput(x) &&
-                              x.ForagableTypes.Any(y =>
-                                  y.Equals(foragableType, StringComparison.InvariantCultureIgnoreCase)) &&
+                              x.RelativeChance > 0 && ForageResults.MatchesYield(x, foragableType) &&
                               forageOutcome.TryGetValue(x.ForageDifficulty, out var outcome) &&
                               x.CanForage(character, outcome))
-                      .GetWeightedRandom(x => x.RelativeChance);
+                      .GetWeightedRandom(x => (double)x.RelativeChance);
     }
 
     #endregion

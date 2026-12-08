@@ -52,7 +52,8 @@ internal class VariableRegister : SaveableItem, IVariableRegister
                type != ProgVariableTypes.Effect &&
                type != ProgVariableTypes.Outfit &&
                type != ProgVariableTypes.OutfitItem &&
-               type != ProgVariableTypes.Trap;
+               type != ProgVariableTypes.Trap &&
+               type != ProgVariableTypes.BoardPost;
     }
 
     #region Constructors
@@ -821,6 +822,11 @@ internal class VariableRegister : SaveableItem, IVariableRegister
 			if (Type == ProgVariableTypes.Channel)
 			{
 				return game.Channels.Get(ID);
+			}
+
+			if (Type == ProgVariableTypes.Board)
+			{
+				return game.Boards.Get(ID) as IProgVariable;
 			}
 
 			if (Type == ProgVariableTypes.NameCulture)

@@ -45,7 +45,7 @@ A **hint** gives an active player a short prompt when a Boolean(character) filte
 
 Use `newplayerhint new` to write the text, `newplayerhint set filter <prog>` to choose the audience, `newplayerhint set priority <number>` to order it, and `newplayerhint set repeat` to toggle repetition. Use `newplayerhint list` and `newplayerhint show <id>` to review the set. The filter defines the audience, so scope location-specific advice to that location. A quick shopper may finish before the first hint is due.
 
-A **helpfile** is available when the player asks. Give important instructions a short, discoverable topic, a useful tagline, and search keywords. `hedit prog` can restrict the whole topic and `hedit extra add <topic> <prog>` can add audience-specific paragraphs. Keep the basic exit instructions visible to everyone. Put the exact help command in the room description.
+A **helpfile** is available when the player asks. Give important instructions a short, discoverable topic, a useful tagline, and search keywords. `hedit prog` can restrict the whole topic and `hedit extra add <topic> <prog>` can add audience-specific paragraphs. Keep the basic exit instructions visible to everyone. Put the exact help command in the room description. For help authoring and physical/remote boards, see the [boards and helpfiles builder guide](Boards_and_Helpfiles_Builder_Guide.md).
 
 ## Worked example: the Reedbank outfitter
 

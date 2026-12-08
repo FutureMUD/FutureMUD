@@ -1722,7 +1722,8 @@ You can use the following syntax with this command:
 
             if (boards.Count > 1)
             {
-                actor.OutputHandler.Send($"There are the following boards here that you could look at:\n\n{boards.Select(x => $"\t{x.Parent.HowSeen(actor)}")}");
+                var choices = string.Join("\n", boards.Select(x => $"\t{x.Parent.HowSeen(actor)}"));
+                actor.OutputHandler.Send($"There are the following boards here that you could look at:\n\n{choices}");
                 return;
             }
 
@@ -1760,8 +1761,7 @@ You can use the following syntax with this command:
         StringBuilder sb = new();
         sb.AppendLine($"Showing posts for {boardItem.Parent.HowSeen(actor)}:\n");
         int i = 1;
-        foreach (IBoardPost post in boardItem.Board.Posts.OrderBy(x => x.PostTime)
-                                       .ThenBy(x => x.Id))
+        foreach (IBoardPost post in BoardPostsInDisplayOrder(boardItem))
         {
             sb.AppendLine($"\t{i++.ToString("N0", actor)}) {post.Title.SubstituteANSIColour().ColourIfNotColoured(Telnet.BoldWhite)}{Telnet.RESET}");
         }
@@ -1799,7 +1799,7 @@ You can use the following syntax with this command:
             return;
         }
 
-        IBoardPost post = board.Board.Posts.ElementAtOrDefault(value - 1);
+        IBoardPost post = BoardPostsInDisplayOrder(board).ElementAtOrDefault(value - 1);
         if (post is null)
         {
             actor.OutputHandler.Send("There is no such post on that board.");
@@ -1884,7 +1884,7 @@ You can use the following syntax with this command:
             return;
         }
 
-        IBoardPost post = board.Board.Posts.ElementAtOrDefault(value - 1);
+        IBoardPost post = BoardPostsInDisplayOrder(board).ElementAtOrDefault(value - 1);
         if (post is null)
         {
             actor.OutputHandler.Send("There is no such post on that board.");
@@ -1969,6 +1969,12 @@ You can use the following syntax with this command:
             suppliedArguments: new object[] { actor, input.SafeRemainingArgument, board });
     }
 
+    private static IOrderedEnumerable<IBoardPost> BoardPostsInDisplayOrder(IBoardItem board)
+    {
+        return board.Board.Posts.OrderByDescending(x => x.PostTime)
+                                  .ThenByDescending(x => x.Id);
+    }
+
     private static void CancelAction(IOutputHandler handler, object[] args)
     {
         handler.Send("You decide not to make a board post.");
@@ -1986,7 +1992,22 @@ You can use the following syntax with this command:
         string title = ((string)args[1]).TitleCase();
         IBoardItem board = (IBoardItem)args[2];
 
-        board.Board.MakeNewPost(actor, title, text);
+        IBoardItem currentBoard = actor.Location.GameItemsInImmediateVicinity(actor)
+            .SelectNotNull(x => x.GetItemType<IBoardItem>())
+            .FirstOrDefault(x => ReferenceEquals(x.Parent, board.Parent));
+        if (currentBoard is null)
+        {
+            handler.Send("You can no longer reach that board, so your post was not submitted.");
+            return;
+        }
+
+        if (currentBoard.CanPostToBoard.Execute<bool?>(actor) == false)
+        {
+            handler.Send(currentBoard.CantPostToBoardEcho.SubstituteANSIColour());
+            return;
+        }
+
+        currentBoard.Board.MakeNewPost(actor, title, text);
         handler.Send($"You successfully make your post {title.ColourName()}.");
     }
 

@@ -28,6 +28,8 @@ All named fields and calls above are authored source. The addition steps are sta
 
 **Worked addition.** For a worked new insect named `Example Field Ant`, add a peer `Insect(...)` call next to Ant, retaining a valid existing Insectoid body/attack/pack shape and supplying deliberately authored size, bodypart health multiplier, height-weight model and prose. Its unique race name is the missing-template key. Confirm family dispatch and bodypart aliases, then inspect Race, RacesAttributes, ethnicity/descriptions and natural attacks. A new body plan is a separate anatomy implementation. These instructions were source-checked but not executed.
 
+Stock body-part groups store their owner directly and keep the body association used by description lookup. On startup, existing groups with a single body association and a missing owner are backfilled automatically. The save preserves existing mandatory and optional parts and shape limits.
+
 ## Declared rerun and ownership contract
 
 Metadata declares `Idempotent / FullReconcile`.

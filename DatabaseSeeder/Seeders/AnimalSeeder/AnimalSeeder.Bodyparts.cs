@@ -517,6 +517,7 @@ public partial class AnimalSeeder
     {
         BodypartGroupDescriber describer = new()
         {
+            BodyProto = body,
             DescribedAs = describedAs,
             Comment = comment,
             Type = "shape"
@@ -542,6 +543,7 @@ public partial class AnimalSeeder
     {
         BodypartGroupDescriber describer = new()
         {
+            BodyProto = body,
             DescribedAs = describedAs,
             Comment = comment,
             Type = "bodypart"

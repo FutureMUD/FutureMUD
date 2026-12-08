@@ -1,6 +1,7 @@
 ﻿using MudSharp.Database;
 using MudSharp.FutureProg.Functions.BuiltIn;
 using MudSharp.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace MudSharp.Body.Grouping;
 
@@ -8,6 +9,7 @@ public class BodypartGroupShapeDescriber : BodypartGroupDescriber
 {
     public BodypartGroupShapeDescriber(MudSharp.Models.BodypartGroupDescriber rule, IFuturemud gameworld)
     {
+        Gameworld = gameworld;
         Comment = rule.Comment;
         DescribedAs = rule.DescribedAs;
         _id = rule.Id;
@@ -144,19 +146,34 @@ public class BodypartGroupShapeDescriber : BodypartGroupDescriber
     /// <inheritdoc />
     public override void Save()
     {
-        Models.BodypartGroupDescriber dbitem = FMDB.Context.BodypartGroupDescribers.Find(Id);
+        var dbitem = FMDB.Context.BodypartGroupDescribers
+            .Include(x => x.BodypartGroupDescribersShapeCount)
+            .Single(x => x.Id == Id);
         dbitem.Comment = Comment;
         dbitem.DescribedAs = DescribedAs;
         dbitem.BodyProtoId = BodyPrototype.Id;
-        FMDB.Context.BodypartGroupDescribersShapeCount.RemoveRange(dbitem.BodypartGroupDescribersShapeCount);
-        foreach (KeyValuePair<IBodypartShape, (int Min, int Max)> item in ShapeCount)
+
+        var remainingShapes = ShapeCount.ToDictionary(x => x.Key.Id, x => x.Value);
+        foreach (var shape in dbitem.BodypartGroupDescribersShapeCount.ToList())
         {
-            dbitem.BodypartGroupDescribersShapeCount.Add(new Models.BodypartGroupDescribersShapeCount
+            if (remainingShapes.Remove(shape.TargetId, out var count))
+            {
+                shape.MinCount = count.Min;
+                shape.MaxCount = count.Max;
+                continue;
+            }
+
+            FMDB.Context.BodypartGroupDescribersShapeCount.Remove(shape);
+        }
+
+        foreach (var (shapeId, count) in remainingShapes)
+        {
+            dbitem.BodypartGroupDescribersShapeCount.Add(new BodypartGroupDescribersShapeCount
             {
                 BodypartGroupDescriptionRule = dbitem,
-                TargetId = item.Key.Id,
-                MaxCount = item.Value.Max,
-                MinCount = item.Value.Min
+                TargetId = shapeId,
+                MinCount = count.Min,
+                MaxCount = count.Max
             });
         }
         Changed = false;

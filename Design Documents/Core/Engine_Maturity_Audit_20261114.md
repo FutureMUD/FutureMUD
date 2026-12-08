@@ -426,6 +426,8 @@ In a disposable MySQL world, an ordinary player mounted the stock Horse NPC, hit
 
 The stock-animal install exposed an adjacent startup error in the bodypart-group owner backfill. The fixture filled missing owner IDs from their sole existing body links. That fixture adjustment left the stock horse's anatomy and the tested riding, vehicle and custody paths in use.
 
+The startup follow-up reproduced the crash on MySQL. The Animal seeder now records the group owner during install. Startup backfills older single-owner groups. Group saves update existing part and shape rows in place when their values change. The existing-world test booted twice and restored 105 missing owners. Both boots preserved the authored descriptions, body associations, 102 part membership rows and 425 shape ranges from before the crash. A new database also booted twice after its Animal package finished, with all 18 Quadruped Base group owners present before the first boot. The wider Medieval replay timed out after that package completed. Both worlds reached the Telnet login menu on each boot and retained identical group records between boots without manual database edits.
+
 **Classification: documentation gaps, scoped to what was located.**
 
 | Area | Existing information | Coverage or remaining gap |

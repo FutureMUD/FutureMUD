@@ -1,5 +1,6 @@
 ﻿using MudSharp.Database;
 using MudSharp.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace MudSharp.Body.Grouping;
 
@@ -79,18 +80,32 @@ public class BodypartGroupIDDescriber : BodypartGroupDescriber
     /// <inheritdoc />
     public override void Save()
     {
-        Models.BodypartGroupDescriber dbitem = FMDB.Context.BodypartGroupDescribers.Find(Id);
+        var dbitem = FMDB.Context.BodypartGroupDescribers
+            .Include(x => x.BodypartGroupDescribersBodypartProtos)
+            .Single(x => x.Id == Id);
         dbitem.Comment = Comment;
         dbitem.DescribedAs = DescribedAs;
         dbitem.BodyProtoId = BodyPrototype.Id;
-        FMDB.Context.BodypartGroupDescribersBodypartProtos.RemoveRange(dbitem.BodypartGroupDescribersBodypartProtos);
-        foreach (KeyValuePair<IBodypart, bool> item in Prototypes)
+
+        var remainingParts = Prototypes.ToDictionary(x => x.Key.Id, x => x.Value);
+        foreach (var part in dbitem.BodypartGroupDescribersBodypartProtos.ToList())
         {
-            dbitem.BodypartGroupDescribersBodypartProtos.Add(new Models.BodypartGroupDescribersBodypartProtos()
+            if (remainingParts.Remove(part.BodypartProtoId, out var mandatory))
+            {
+                part.Mandatory = mandatory;
+                continue;
+            }
+
+            FMDB.Context.BodypartGroupDescribersBodypartProtos.Remove(part);
+        }
+
+        foreach (var (partId, mandatory) in remainingParts)
+        {
+            dbitem.BodypartGroupDescribersBodypartProtos.Add(new BodypartGroupDescribersBodypartProtos
             {
                 BodypartGroupDescriber = dbitem,
-                Mandatory = item.Value,
-                BodypartProtoId = item.Key.Id
+                BodypartProtoId = partId,
+                Mandatory = mandatory
             });
         }
         Changed = false;

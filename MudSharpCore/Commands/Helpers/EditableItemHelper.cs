@@ -1470,7 +1470,7 @@ public partial class EditableItemHelper
                 return;
             }
 
-            INPCSpawner target = actor.Gameworld.NPCSpawners.GetByIdOrName(input.SafeRemainingArgument);
+            INPCSpawner target = actor.Gameworld.NPCSpawners.GetByIdOrName(input.PopSpeech());
             if (target is not NPCSpawner npcTarget)
             {
                 actor.OutputHandler.Send("There is no such NPC Spawner to clone.");

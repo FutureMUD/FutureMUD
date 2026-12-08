@@ -1,4 +1,5 @@
-﻿using MudSharp.Body.Needs;
+﻿using Microsoft.EntityFrameworkCore;
+using MudSharp.Body.Needs;
 using MudSharp.Construction;
 using MudSharp.Database;
 using MudSharp.Effects.Concrete;
@@ -135,7 +136,18 @@ public class GroupAI : LateInitialisingItem, IGroupAI
     {
         GroupAi dbitem = FMDB.Context.GroupAis.Find(Id);
         dbitem.Name = Name;
-        dbitem.Definition = SaveToXml().ToString();
+        var definition = SaveToXml();
+        if (_unconfirmedRecruit is { } id && !definition.Element("Members").Elements("Member")
+                .Any(member => (long?)member.Attribute("character") == id))
+        {
+            // If the database was unavailable during commit confirmation, a subsequent tick
+            // must not discard a durable recruit that has not been published in this process.
+            var persisted = FMDB.Context.GroupAis.AsNoTracking().Where(x => x.Id == Id).Select(x => x.Definition).Single();
+            var stored = XElement.Parse(persisted).Element("Members")?.Elements("Member")
+                .FirstOrDefault(member => (long?)member.Attribute("character") == id);
+            if (stored is not null) definition.Element("Members").Add(new XElement(stored));
+        }
+        dbitem.Definition = definition.ToString();
         dbitem.Data = Data.SaveToXml().ToString();
         Changed = false;
     }
@@ -250,6 +262,33 @@ public class GroupAI : LateInitialisingItem, IGroupAI
 
     public ICharacter GroupLeader => GroupMembers.FirstOrDefault(x => RoleFor(x) == GroupRole.Leader);
 
+    internal IEnumerable<ICharacter> PopulationMembers
+    {
+        get { InitialiseGroupMembers(); return _groupMembers; }
+    }
+
+    internal static string AdmissionError(IGroupAI group, INPC npc)
+    {
+        if (npc.GroupAI is { } existing)
+            return $"That NPC already belongs to {existing.Name.ColourName()}.";
+        return TemplateAdmissionError(group, npc.AIs);
+    }
+
+    internal static string TemplateAdmissionError(IGroupAI group, IEnumerable<IArtificialIntelligence> ais)
+        => group.GroupAIType is GroupTypes.WildlifeGroupAIType && ais.OfType<MonsterAI>().Any()
+            ? "Monster AI cannot participate in a Wildlife group." : null;
+
+    private long? _unconfirmedRecruit;
+    internal void PreserveUnconfirmedRecruit(long characterId) => _unconfirmedRecruit = characterId;
+
+    internal string DefinitionWithRecruit(long characterId, long instanceId)
+    {
+        var definition = SaveToXml();
+        definition.Element("Members").Add(new XElement("Member", new XAttribute("character", characterId),
+            new XAttribute("instance", instanceId), new XAttribute("role", GroupRole.Adult)));
+        return definition.ToString();
+    }
+
     public void AddToGroup(ICharacter character)
     {
         InitialiseGroupMembers();
@@ -263,6 +302,12 @@ public class GroupAI : LateInitialisingItem, IGroupAI
 			return;
 		}
 
+        RegisterNewRecruit(character);
+    }
+
+    internal void RegisterNewRecruit(ICharacter character)
+    {
+        InitialiseGroupMembers();
         _groupMembers.Add(character);
         _groupMemberReferences.Add(new GroupMemberReference(
             CharacterInstanceIdentityComparer.IdentityId(character),

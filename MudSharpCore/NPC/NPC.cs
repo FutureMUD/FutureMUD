@@ -65,18 +65,29 @@ public class NPC : Character.Character, INPC
     }
 
     public NPC(IFuturemud gameworld, ICharacterTemplate template, INPCTemplate npcTemplate)
-        : this(gameworld, template, npcTemplate, false)
+        : this(gameworld, template, npcTemplate, NativeInitialisationMode.Immediate, null)
     {
     }
 
 	internal NPC(IFuturemud gameworld, ICharacterTemplate template, INPCTemplate npcTemplate, bool deferInitialisation)
-        : base(gameworld, template, deferInitialisation ? NativeInitialisationMode.Deferred : NativeInitialisationMode.Immediate)
+		: this(gameworld, template, npcTemplate, deferInitialisation ? NativeInitialisationMode.Deferred : NativeInitialisationMode.Immediate, null)
+	{
+	}
+
+	internal NPC(IFuturemud gameworld, ICharacterTemplate template, INPCTemplate npcTemplate, Action<NPC> insertWithMembership)
+		: this(gameworld, template, npcTemplate, NativeInitialisationMode.ExplicitInsert, insertWithMembership)
+	{
+	}
+
+	private NPC(IFuturemud gameworld, ICharacterTemplate template, INPCTemplate npcTemplate,
+		NativeInitialisationMode mode, Action<NPC> insertWithMembership) : base(gameworld, template, mode)
     {
         _AIs.AddRange(npcTemplate.ArtificialIntelligences);
         var enabledWildlifeNeeds = EnsureProductionWildlifeNeeds();
         Template = npcTemplate;
         SetCombatSettingsProvisional(MudSharp.Combat.CharacterCombatSettingsResolver.ResolveProvisional(this, Template));
-        if (deferInitialisation) return;
+        if (mode == NativeInitialisationMode.Deferred) return;
+        insertWithMembership?.Invoke(this);
         InitialiseNativeController();
         if (enabledWildlifeNeeds)
         {

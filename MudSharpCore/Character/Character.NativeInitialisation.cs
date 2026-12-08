@@ -11,7 +11,7 @@ namespace MudSharp.Character;
 
 public partial class Character
 {
-	protected enum NativeInitialisationMode { Immediate, Deferred }
+	protected enum NativeInitialisationMode { Immediate, Deferred, ExplicitInsert }
 	private IReadOnlyList<IDefaultHook>? _preparedNativeHooks;
 
 	internal void PrepareCommittedNativeCharacter(ICharacterTemplate template)

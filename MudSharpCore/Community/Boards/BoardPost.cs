@@ -1,21 +1,23 @@
 ﻿using JetBrains.Annotations;
 using MudSharp.Accounts;
+using MudSharp.Character;
 using MudSharp.Character.Name;
 using MudSharp.Database;
 using MudSharp.Framework.Save;
+using MudSharp.FutureProg.Variables;
 using MudSharp.Models;
 using MudSharp.TimeAndDate;
 
 namespace MudSharp.Community.Boards;
 
-public class BoardPost : LateInitialisingItem, IBoardPost
+public class BoardPost : LateInitialisingItem, IBoardPost, IProgVariable
 {
-    public BoardPost(MudSharp.Models.BoardPost post, IFuturemud gameworld)
+    public BoardPost(MudSharp.Models.BoardPost post, IBoard board, IFuturemud gameworld)
     {
         Gameworld = gameworld;
         _id = post.Id;
         IdInitialised = true;
-        Board = gameworld.Boards.Get(post.BoardId);
+        Board = board;
         Title = post.Title;
         Text = post.Content;
         PostTime = post.PostTime;
@@ -48,7 +50,7 @@ public class BoardPost : LateInitialisingItem, IBoardPost
     {
         Gameworld = gameworld;
         Board = board;
-        AuthorId = author?.Id;
+        AuthorId = author is null ? null : CharacterInstanceIdentityComparer.IdentityId(author);
         _authorName = author?.CurrentName.GetName(NameStyle.FullName) ?? "System";
         AuthorShortDescription =
             author?.HowSeen(author, colour: false,
@@ -58,7 +60,7 @@ public class BoardPost : LateInitialisingItem, IBoardPost
         Title = title;
         Text = text;
         PostTime = DateTime.UtcNow;
-        InGameDateTime = Board.Calendar?.CurrentDateTime ?? author?.Location.DateTime();
+        InGameDateTime = Board.Calendar?.CurrentDateTime ?? author?.Location?.DateTime();
         AuthorIsCharacter = true;
         Gameworld.SaveManager.AddInitialisation(this);
     }
@@ -80,6 +82,7 @@ public class BoardPost : LateInitialisingItem, IBoardPost
     #region Overrides of Item
 
     public override string FrameworkItemType => "BoardPost";
+    public override string Name => Title;
 
     #endregion
 
@@ -197,4 +200,51 @@ public class BoardPost : LateInitialisingItem, IBoardPost
     }
 
     #endregion
+
+	internal void UpdateContent(string title, string text)
+	{
+		Title = title;
+		Text = text;
+		Changed = true;
+	}
+
+	public ProgVariableTypes Type => ProgVariableTypes.BoardPost;
+	public object GetObject => this;
+
+	public IProgVariable GetProperty(string property) => property.ToLowerInvariant() switch
+	{
+		"id" => new NumberVariable(Id),
+		"board" => Board is IProgVariable board ? board : new NullVariable(ProgVariableTypes.Board),
+		"title" => new TextVariable(Title),
+		"text" => new TextVariable(Text),
+		"authorname" => new TextVariable(AuthorName),
+		"posttime" => new DateTimeVariable(PostTime),
+		"ingamedatetime" => InGameDateTime is { } date ? date : new NullVariable(ProgVariableTypes.MudDateTime),
+		_ => throw new NotSupportedException($"Unsupported board post property {property}.")
+	};
+
+	public static void RegisterFutureProgCompiler()
+	{
+		ProgVariable.RegisterDotReferenceCompileInfo(ProgVariableTypes.BoardPost,
+			new Dictionary<string, ProgVariableTypes>
+			{
+				["id"] = ProgVariableTypes.Number,
+				["board"] = ProgVariableTypes.Board,
+				["title"] = ProgVariableTypes.Text,
+				["text"] = ProgVariableTypes.Text,
+				["authorname"] = ProgVariableTypes.Text,
+				["posttime"] = ProgVariableTypes.DateTime,
+				["ingamedatetime"] = ProgVariableTypes.MudDateTime
+			},
+			new Dictionary<string, string>
+			{
+				["id"] = "The post's database ID.",
+				["board"] = "The board that owns this post.",
+				["title"] = "The title of the post.",
+				["text"] = "The body of the post.",
+				["authorname"] = "The displayed author name.",
+				["posttime"] = "When the post was originally written, in UTC.",
+				["ingamedatetime"] = "When the post was originally written in the board's calendar, if known."
+			});
+	}
 }

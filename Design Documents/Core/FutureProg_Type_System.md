@@ -133,6 +133,12 @@ The globally named roots use ID-or-name lookups. Property keys, leases, lease or
 
 `ispropertyowner(property, character)`, `ispropertyleaseholder(property, character)`, and `ispropertytenant(property, character)` use the property system's authoritative access checks. `sendchannel` is intentionally a void operation and delegates to `IChannel.Send(character, text)`, preserving the normal speaker, membership, listener, missed-listener, and Discord paths. It does not add a system-message overload or subscription mutation surface.
 
+## Board references
+
+`Board` and `BoardPost` are exact reference types for builder-authored FutureProgs. Look up a board by ID or exact name with `board` or `toboard`. A board can also be passed by ID or name to `prog execute` and stored as a board ID in the variable register. Obtain post references from `board.posts`, `boardpost(board, id)` or `addboardpost`. For a manual BoardPost argument, pass `(<board name or ID> <post ID>)`. Store a post's numeric ID and its owning board to look it up in later executions.
+
+The board functions work on the existing persisted board record and run in the standard FutureProg context. The fixture's reader and writer progs still govern in-person access. See the [quest notice workflow](../Builder%20Guides/Boards_and_Helpfiles_Builder_Guide.md#worked-example-a-read-only-quest-crier) for the full function surface and an example.
+
 ## Reference Conversion Functions
 
 Straightforward registry conversions share `FrameworkItemLookupFunction`. Owner-scoped conversions use dedicated `ToCharacteristicValueFunction`, `ToBankAccountTypeFunction`, `ToMerchandiseFunction`, `ToLawFunction`, and `ToSignedVarietyFunction` classes, following the existing clan conversion pattern. Each class owns its concrete owner type, lookup rules, return type and compiler registrations; no generic object-based scoped dispatcher is used.

@@ -125,7 +125,7 @@ public class CommandHelpInfo : ICommandHelpInfo
         }
 
         //Try to show the default help as backup
-        if (DefaultHelp.Length > 0)
+        if (!string.IsNullOrEmpty(DefaultHelp))
         {
             outputHandler.Send(
                 $"{$"Help on {HelpName.TitleCase()}".GetLineWithTitleInner(argument, Telnet.Cyan, Telnet.BoldWhite)}\n\n{DefaultHelp.SubstituteANSIColour()}");
@@ -135,7 +135,7 @@ public class CommandHelpInfo : ICommandHelpInfo
         if (HelpName.Length > 0)
         //Try to show a helpfile since we seem to have one designated
         {
-            if (HelpModule.HelpExactMatch(argument, HelpName, false))
+            if (HelpModule.HelpExactMatch(argument, HelpName))
             {
                 return true;
             }

@@ -31,7 +31,7 @@ Remote `master` was refreshed against `4c2f230c1` for the 17 November conflict r
 | F09 — Synchronous callbacks/progs | **Open operational qualification.** | No new callback budget, transaction/interruption policy, load profile or failure campaign was implemented. |
 | F10 — Vehicle recovery assurance | **Qualified locally, 4 December 2026.** | The checkpoint adapter preserves physical body identity. Real-MySQL rollback and replay tests and live train and wagon crash recovery are recorded in the [vehicle test runbook](../World/Vehicle_System_Test_Runbook.md#abrupt-restart-with-an-occupied-train). |
 | F11 — Electrical grid assurance | **Placed equipment and character lifecycle qualified locally, 6 December 2026.** | The [grid builder guide](../Builder%20Guides/Electrical_and_Telecom_Grid_Builder_Guide.md#verify-a-partial-outage) covers the outage and restart workflow. The [portable and implanted equipment audit](../Items/Electrical_Equipment_Logout_Audit_20261205.md) records the lifecycle fixes and qualification. |
-| F12 — Joined builder guides | **Partial — navigation improved in PR 870.** | The scripted login event walkthrough was added on 3 December. The other joined guides are tracked below. |
+| F12 — Joined builder guides | **Partial — navigation improved in PR 870.** | Scripted login events and boards/helpfiles have joined walkthroughs. The remaining guide areas are tracked below. |
 | F13 — Dynamic flooding | **Documented scope boundary; conditional extension.** | Weather/terrain layers do not provide flood state. No flooding feature is implemented or newly authorised by this status update. |
 | F14 — Reserved Messenger | **Documented reserved feature; no defect established.** | The [computer system guide](../Technology/Computer_System.md) retains the explicit unavailable/reserved boundary. Messenger itself remains unimplemented. |
 | F15 — Combat response matrix | **Planned native response tranches complete.** | Live qualification covers standing, clinch, grapple escape, closing to melee, warding, reaction fire, Fire and Advance, and interrupted flight. Rescue, ranged cover, and custom strategy combinations remain separate follow-ups. |
@@ -406,14 +406,22 @@ At the original audit baseline, [`GridSystemTests`](../../MudSharpCore%20Unit%20
 
 **3 December 2026 follow-up.** The [scripted login events guide](../Builder%20Guides/Scripted_Login_Events_Builder_Guide.md) covers room witnesses and catch-up audiences, assignment at character approval, assignment and questionnaire previews, mixed questions and branches, in-game entry, resuming, recovery and journaling. The other guide gaps below remain separately tracked.
 
+**8 December 2026 follow-up.** The [boards and helpfiles builder guide](../Builder%20Guides/Boards_and_Helpfiles_Builder_Guide.md) starts with board records, fixtures, access and presentation, then builds a market crier and companion help topic. Physical board inspection, reading and deletion use the same numbering. A draft rechecks reach and posting permission at submission. Help now offers multiword metadata search and category summaries. Staff can edit restricted topics, reader rules cover command help fallback and chargen, and extra paragraphs retain their order across saves.
+
+Live verification used a disposable MySQL world with two ordinary players and a staff character. A public board and a staff-gated board exercised author and staff deletion, custom read/write refusals and a draft submission after the writer moved out of reach. The cold restart confirmed saved posts, help topics, paragraph order and audience restrictions. The Core unit run passed 9,910 cases, including posting permission changes and chargen visibility.
+
+The [read-only quest crier](../Builder%20Guides/Boards_and_Helpfiles_Builder_Guide.md#worked-example-a-read-only-quest-crier) adds FutureProg lookup, inspection, publishing, editing and removal for existing boards. In the disposable world, a standard FutureProg posted a system notice, updated it under the same ID, and removed a second notice. An ordinary player could read the board and received the configured refusal when trying to post. The remaining notice and the publisher worked after a cold restart. A manual BoardPost argument resolved only on the owning board. The updated suites passed 9,919 Core and 910 shared-library tests.
+
+An optional Character argument lets a prog credit a named character while preserving their ownership and description snapshots. The credited character deleted their post in the disposable world. Ten focused board tests passed after this addition.
+
 **Classification: documentation gaps, scoped to what was located.**
 
-| Area | Existing information | Missing or weak entry point |
+| Area | Existing information | Coverage or remaining gap |
 | --- | --- | --- |
 | Skills, knowledges and learning | Player/staff command help, role progression, NPC packages, chargen and seeder docs | One guide joining skill definition, checks, categories, teaching, learning, knowledge, chargen and FutureProg. |
 | Checks and general merits/flaws | Check/decorator editor guide, individual merit tests/docs, intrinsic racial merits, stock seeder notes | General check semantics and supported merit authoring/catalogue with practical examples. |
 | Scripted login events | Storyteller command help and persisted event/question classes | Builder walkthrough, target/ready/finished lifecycle, answer/prog signatures, reconnect/reload and safe editing. |
-| Boards and helpfiles | Inline command help, board presentation security and help-contract tests | Board permissions/post lifecycle/persistence guide; a discoverable helpfile-authoring guide. |
+| Boards and helpfiles | Joined builder guide, command help and regression tests | Public and restricted workflows, help discovery and restart verification recorded above. |
 | Foraging | Runtime tests and scattered agriculture/item/seeder information | A joined runtime/builder guide for profiles, yields, depletion, recovery and prerequisites. |
 | Mounts/stables and hospitals | Vehicle/mounted-combat or health/employment docs | Joined setup and operations workflows for these cross-system features. |
 

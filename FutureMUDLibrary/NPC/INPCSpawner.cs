@@ -14,7 +14,8 @@ namespace MudSharp.NPC
     {
         Simple,
         OpenTerritory,
-        Multi
+        Multi,
+        Group
     }
 
     public interface INPCSpawner : ISaveable, IEditableItem

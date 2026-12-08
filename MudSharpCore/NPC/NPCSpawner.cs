@@ -1,5 +1,4 @@
-﻿using JetBrains.Annotations;
-using Microsoft.EntityFrameworkCore.Query.SqlExpressions;
+﻿using Microsoft.EntityFrameworkCore;
 using MudSharp.Body.Position.PositionStates;
 using MudSharp.CharacterCreation;
 using MudSharp.Commands.Modules;
@@ -10,11 +9,10 @@ using MudSharp.Framework.Save;
 using MudSharp.Models;
 using MudSharp.NPC.AI;
 using MudSharp.NPC.Templates;
-using Org.BouncyCastle.Asn1.X509;
 
 namespace MudSharp.NPC;
 #nullable enable
-public class NPCSpawner : SaveableItem, INPCSpawner
+public partial class NPCSpawner : SaveableItem, INPCSpawner
 {
     public NPCSpawner(IFuturemud game, string name)
     {
@@ -46,6 +44,9 @@ public class NPCSpawner : SaveableItem, INPCSpawner
         _targetCount = other._targetCount;
         _minimumCount = other._minimumCount;
         _monitoredZones.AddRange(other._monitoredZones);
+        _spawnLocations.AddRange(other._spawnLocations);
+        _targetTemplates.AddRange(other._targetTemplates);
+        _group = other._group.CloneSettings();
         OnSpawnProg = other.OnSpawnProg;
         CountAsNPCProg = other.CountAsNPCProg;
         IsActiveProg = other.IsActiveProg;
@@ -96,6 +97,9 @@ public class NPCSpawner : SaveableItem, INPCSpawner
         _spawnLocations.AddRange(dbitem.Rooms.Select(x => x.RoomId));
         switch (SpawnStrategy)
         {
+            case SpawnStrategy.Group:
+                _group = GroupSpawnerSettings.Load(XElement.Parse(dbitem.Definition));
+                break;
             case SpawnStrategy.Multi:
                 _targetTemplates.AddRange(
                     XElement.Parse(dbitem.Definition)!.Element("Templates")!.Elements("Template").Select(x => (long.Parse(x.Attribute("id")!.Value), double.Parse(x.Attribute("weight")!.Value)))
@@ -116,7 +120,15 @@ public class NPCSpawner : SaveableItem, INPCSpawner
     /// <inheritdoc />
     public override void Save()
     {
-        Models.NPCSpawner dbitem = FMDB.Context.NpcSpawners.Find(Id)!;
+        WriteConfiguration(_requiresGroupReload ? null : SaveDefinition());
+        Changed = false;
+    }
+
+    // Save options and authored locations with the cursor, including edits made just before a heartbeat.
+    private void WriteConfiguration(string? definition)
+    {
+        var dbitem = FMDB.Context.NpcSpawners.Include(x => x.Rooms).Include(x => x.Zones)
+            .AsSplitQuery().Single(x => x.Id == Id);
         dbitem.Name = Name;
         dbitem.CountsAsProgId = CountAsNPCProg?.Id;
         dbitem.OnSpawnProgId = OnSpawnProg?.Id;
@@ -125,26 +137,23 @@ public class NPCSpawner : SaveableItem, INPCSpawner
         dbitem.TargetTemplateId = _targetTemplateId;
         dbitem.TargetCount = _targetCount;
         dbitem.MinimumCount = _minimumCount;
-        dbitem.Definition = SaveDefinition();
-        FMDB.Context.NpcSpawnerRooms.RemoveRange(dbitem.Rooms);
-        foreach (long room in _spawnLocations)
-        {
+        if (definition is not null) dbitem.Definition = definition;
+        var rooms = dbitem.Rooms.Select(x => x.RoomId).ToHashSet();
+        FMDB.Context.NpcSpawnerRooms.RemoveRange(dbitem.Rooms.Where(x => !_spawnLocations.Contains(x.RoomId)).ToList());
+        foreach (var room in _spawnLocations.Where(x => !rooms.Contains(x)))
             dbitem.Rooms.Add(new NPCSpawnerRoom { RoomId = room, NPCSpawnerId = Id });
-        }
-
-        FMDB.Context.NpcSpawnerZones.RemoveRange(dbitem.Zones);
-        foreach (long zone in _monitoredZones)
-        {
-            dbitem.Zones.Add(new NPCSpawnerZone() { ZoneId = zone, NPCSpawnerId = Id });
-        }
-
-        Changed = false;
+        var zones = dbitem.Zones.Select(x => x.ZoneId).ToHashSet();
+        FMDB.Context.NpcSpawnerZones.RemoveRange(dbitem.Zones.Where(x => !_monitoredZones.Contains(x.ZoneId)).ToList());
+        foreach (var zone in _monitoredZones.Where(x => !zones.Contains(x)))
+            dbitem.Zones.Add(new NPCSpawnerZone { ZoneId = zone, NPCSpawnerId = Id });
     }
 
     public string SaveDefinition()
     {
         switch (SpawnStrategy)
         {
+            case SpawnStrategy.Group:
+                return _group.ToXml().ToString();
             case SpawnStrategy.Multi:
                 return new XElement("Definition",
                     new XElement("Templates",
@@ -179,12 +188,17 @@ public class NPCSpawner : SaveableItem, INPCSpawner
 Note that the #6Multi#0 strategy has additional building commands:
 
 	#3npc <template> remove#0 - removes an NPC from the multi criteria
-	#3npc <template> <weighting>#0 - adds an NPC to the multi criteria with a specified relative weighting for load chance";
+	#3npc <template> <weighting>#0 - adds an NPC to the multi criteria with a specified relative weighting for load chance
+{GroupHelp}";
 
     /// <inheritdoc />
     public bool BuildingCommand(ICharacter actor, StringStack command)
     {
-        switch (command.PopForSwitch())
+        if (_requiresGroupReload) return GroupError(actor, "Restart to reconcile the persisted group arrival before editing this spawner.");
+        var verb = command.PopForSwitch();
+        if (SpawnStrategy == SpawnStrategy.Group && TryGroupCommand(actor, verb, command) is bool handled)
+            return handled;
+        switch (verb)
         {
             case "name":
                 return BuildingCommandName(actor, command);
@@ -545,6 +559,7 @@ Note that the #6Multi#0 strategy has additional building commands:
             return false;
         }
 
+        if (SpawnStrategy != strategy) _group = new();
         SpawnStrategy = strategy;
         Changed = true;
         actor.OutputHandler.Send(
@@ -558,6 +573,8 @@ Note that the #6Multi#0 strategy has additional building commands:
         StringBuilder sb = new();
         sb.AppendLine($"NPC Spawner #{Id.ToString("N0", actor)} - {Name}".ColourName());
         sb.AppendLine($"Strategy: {SpawnStrategy.DescribeEnum().ColourName()}");
+        if (SpawnStrategy == SpawnStrategy.Group)
+            return sb.Append(GroupReport(actor, false)).ToString();
         switch (SpawnStrategy)
         {
             case SpawnStrategy.Multi:
@@ -628,6 +645,11 @@ Note that the #6Multi#0 strategy has additional building commands:
 		newCharacter.MoveTo(
 			CharacterInstanceService.CreateDefaultSpawnLocation(location, RoomLayer.GroundLevel),
 			noSave: true);
+        FinishSpawn(newCharacter, npcTemplate, location);
+    }
+
+    private void FinishSpawn(NPC newCharacter, INPCTemplate npcTemplate, IRoom location)
+    {
         Gameworld.Add(newCharacter, true);
         npcTemplate.ApplyTemplateLoadAdditions(newCharacter);
         OnSpawnProg?.Execute(newCharacter);
@@ -685,6 +707,8 @@ Note that the #6Multi#0 strategy has additional building commands:
     {
         switch (SpawnStrategy)
         {
+            case SpawnStrategy.Group:
+                return LivingRoster().OfType<INPC>().Count(npc => _group.Rows.Any(row => row.TemplateId == npc.Template.Id));
             case SpawnStrategy.Multi:
                 return _targetTemplates.SelectNotNull(x => Gameworld.NpcTemplates.Get(x.TemplateId)).Sum(x => CountCurrentNPCs(x));
         }
@@ -699,6 +723,8 @@ Note that the #6Multi#0 strategy has additional building commands:
 
     public int CountCurrentNPCs(INPCTemplate npcTemplate)
     {
+        if (SpawnStrategy == SpawnStrategy.Group)
+            return LivingRoster().OfType<INPC>().Count(npc => npc.Template.Id == npcTemplate.Id);
         var zones = MonitoredZones.ToHashSet();
         return zones.SelectMany(x => x.Characters)
                .OfType<INPC>()
@@ -751,6 +777,11 @@ Note that the #6Multi#0 strategy has additional building commands:
     /// <inheritdoc />
     public void CheckSpawn()
     {
+        if (SpawnStrategy == SpawnStrategy.Group)
+        {
+            CheckGroupSpawn();
+            return;
+        }
         if (SpawnStrategy == SpawnStrategy.Multi)
         {
             CheckSpawnMulti();

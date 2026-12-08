@@ -957,26 +957,11 @@ You can use the following sub-commands:
                 return;
             }
 
-            if (group.GroupMembers.Contains(target))
+            if (MudSharp.NPC.AI.Groups.GroupAI.AdmissionError(group, (INPC)target) is { } reason)
             {
-                actor.OutputHandler.Send(
-                    $"{target.HowSeen(actor, true)} is already a member of the Group AI {group.Name.Colour(Telnet.Cyan)}.");
+                actor.OutputHandler.Send(reason);
                 return;
             }
-
-			if (target is INPC npc && npc.GroupAI is { } existingGroup && !ReferenceEquals(existingGroup, group))
-			{
-				actor.OutputHandler.Send(
-					$"{target.HowSeen(actor, true)} is already controlled by Group AI {existingGroup.Name.Colour(Telnet.Cyan)}. Remove it from that group before adding it here.");
-				return;
-			}
-
-			if (group.GroupAIType is MudSharp.NPC.AI.Groups.GroupTypes.WildlifeGroupAIType &&
-			    target is INPC monsterNpc && monsterNpc.AIs.OfType<MudSharp.NPC.AI.MonsterAI>().Any())
-			{
-				actor.OutputHandler.Send("Monster AI is an individual controller and cannot participate in a Wildlife group.");
-				return;
-			}
             group.AddToGroup(target);
             actor.OutputHandler.Send($"You add {target.HowSeen(actor)} to the Group AI {group.Name.Colour(Telnet.Cyan)}.");
         }
@@ -1089,7 +1074,8 @@ You can use the following sub-commands:
         #region NPC Spawners
 
         public const string NPCSpawnerHelp =
-            $@"The NPCSpawner command is used to view, create and edit NPC Spawners. NPC Spawners monitor zones for populations of NPCs and when they dip below target levels they load more in.
+            $@"The NPCSpawner command is used to view, create and edit NPC Spawners. NPC Spawners replenish zone populations or maintain the roster of one live Group AI.
+	#3npcspawner preview [<id|name>]#0 - explains the selected group spawner’s next refill
 
 The following options are available:
 
@@ -1109,7 +1095,18 @@ NPC Spawners are live editable records. Successful settings take effect immediat
         [HelpInfo("NPCSpawner", NPCSpawnerHelp, AutoHelp.HelpArgOrNoArg)]
         protected static void NPCSpawner(ICharacter actor, string command)
         {
-            GenericBuildingCommand(actor, new StringStack(command.RemoveFirstWord()), EditableItemHelper.NPCSpawnerHelper);
+            var args = new StringStack(command.RemoveFirstWord());
+            if (args.PeekSpeech().EqualTo("preview"))
+            {
+                args.PopSpeech();
+                var spawner = args.IsFinished
+                    ? EditableItemHelper.NPCSpawnerHelper.GetEditableItemFunc(actor) as MudSharp.NPC.NPCSpawner
+                    : actor.Gameworld.NPCSpawners.GetByIdOrName(args.SafeRemainingArgument) as MudSharp.NPC.NPCSpawner;
+                actor.OutputHandler.Send(spawner?.SpawnStrategy == SpawnStrategy.Group
+                    ? spawner.GroupReport(actor, true) : "Select a Group spawner to preview.");
+                return;
+            }
+            GenericBuildingCommand(actor, args, EditableItemHelper.NPCSpawnerHelper);
         }
 
         #endregion

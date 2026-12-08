@@ -232,7 +232,9 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
 		RoleSkillProgressionService.InitialiseNewCharacter(this);
 
         EnsureNativeCreationHasNoAdditionalForms();
-        EnsureProvisionedFormsFromMerits();
+        // Extra form bodies save immediately. For a recruit, provision them only after the
+        // identity and roster have committed. Loading the character also reconciles these merits.
+        if (initialisationMode != NativeInitialisationMode.ExplicitInsert) EnsureProvisionedFormsFromMerits();
         RefreshForcedTransformationHeartbeatRegistration();
 
         foreach (IKnowledge knowledge in template.SelectedKnowledges)
@@ -302,7 +304,8 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
         if (!deferInitialisation)
         {
             CurrentStamina = MaximumStamina;
-            Gameworld.SaveManager.AddInitialisation(this);
+            // A Group recruit inserts its ordinary character graph and roster reference together.
+            if (initialisationMode == NativeInitialisationMode.Immediate) Gameworld.SaveManager.AddInitialisation(this);
         }
         capacityRestoration.Dispose();
         if (!deferInitialisation) ReconcileCastingResourceCapacities();

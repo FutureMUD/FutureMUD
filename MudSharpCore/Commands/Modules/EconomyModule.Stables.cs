@@ -34,7 +34,7 @@ internal partial class EconomyModule
 	#3stable#0 - shows information about the stable here
 	#3stable quote <mount>#0 - shows the price to lodge a mount
 	#3stable lodge <mount> [cash|account <account>|with <payment item>]#0 - stables a mount and gives you a ticket
-	#3stable redeem <ticket> [cash|account <account>|with <payment item>]#0 - redeems a stabled mount
+	#3stable redeem <ticket> [cash|account <account>|with <payment item>]#0 - collects a mount at the stable that issued the ticket
 	#3stable accounts#0 - show accounts that you have access to at this stable
 	#3stable accountstatus <account>#0 - shows your stable account
 	#3stable payaccount <account> <amount> [cash|with <payment item>]#0 - pays or prepays a stable account
@@ -47,7 +47,7 @@ Use #3stable tasks actions#0 and #3stable tasks conditions#0 for the full task a
 	#3stable#0 - shows information about the stable here
 	#3stable quote <mount>#0 - shows the price to lodge a mount
 	#3stable lodge <mount> [cash|account <account>|with <payment item>]#0 - stables a mount and gives you a ticket
-	#3stable redeem <ticket> [cash|account <account>|with <payment item>]#0 - redeems a stabled mount
+	#3stable redeem <ticket> [cash|account <account>|with <payment item>]#0 - collects a mount at the stable that issued the ticket
 	#3stable accounts#0 - show accounts that you have access to at this stable
 	#3stable accountstatus <account>#0 - shows your stable account
 	#3stable payaccount <account> <amount> [cash|with <payment item>]#0 - pays or prepays a stable account
@@ -346,7 +346,7 @@ Administrators can also use:
 			return;
 		}
 
-		var stay = stable.Lodge(actor, mount);
+		var stay = stable.Lodge(actor, mount, price);
 		TakeStablePayment(actor, stable, payment, price, $"Stabling {mount.HowSeen(actor, colour: false)}", stay);
 		var ticket = StableTicketGameItemComponentProto.CreateNewStableTicket(stay);
 		GiveStableTicket(actor, ticket);

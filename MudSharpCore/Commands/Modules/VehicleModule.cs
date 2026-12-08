@@ -1062,7 +1062,7 @@ Use #3vehiclepropulsion <selfpowered|rowed|sail|outboard|engine|externallypulled
 		source.AddEffect(new CharacterHitch(source, target, pullMultiplier, targetTowPoint?.Id, persistentLinkId,
 			hitchItem?.Id));
 		source.AddEffect(new Dragging(source, dragAid, target));
-		actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ hitch|hitches $1 to $2$?3| with $3||.", actor, actor,
+		actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ hitch|hitches $1 to $2$?3| with $3||$.", actor, actor,
 			source, target, hitchItem)));
 	}
 
@@ -1097,7 +1097,7 @@ Use #3vehiclepropulsion <selfpowered|rowed|sail|outboard|engine|externallypulled
 					return;
 				}
 
-				source.OutputHandler.Handle(new EmoteOutput(new Emote("@ accept|accepts $1's proposal to be hitched to $2$?3| with $3||.",
+				source.OutputHandler.Handle(new EmoteOutput(new Emote("@ accept|accepts $1's proposal to be hitched to $2$?3| with $3||$.",
 					source, source, actor, target, hitchItem)));
 				ApplyCharacterHitch(actor, source, target, targetVehicle, targetTowPoint, hitchItem, currentDragAid);
 			},
@@ -1115,7 +1115,7 @@ Use #3vehiclepropulsion <selfpowered|rowed|sail|outboard|engine|externallypulled
 			Keywords = new List<string> { "hitch", target.Name }
 		}), TimeSpan.FromSeconds(60));
 
-		actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ propose|proposes to hitch $1 to $2$?3| with $3||.",
+		actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ propose|proposes to hitch $1 to $2$?3| with $3||$.",
 			actor, actor, source, target, hitchItem)));
 		source.OutputHandler.Send(Accept.StandardAcceptPhrasing);
 	}

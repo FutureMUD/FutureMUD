@@ -19,83 +19,108 @@ public class SkillLessonProposal : LessonProposal
 
     public override void Accept(string message = "")
     {
-        Difficulty teachDifficulty = Skill.TeachDifficulty;
-        Difficulty learnDifficulty = Skill.LearnDifficulty;
-        ILearningFatigueEffect fatigueEffect = Student.EffectsOfType<ILearningFatigueEffect>().FirstOrDefault();
-        if (fatigueEffect != null)
+        if (!CanMeetForLesson())
         {
-            learnDifficulty = fatigueEffect.BlockUntil > DateTime.UtcNow
-                ? Difficulty.Impossible
-                : learnDifficulty.StageUp(fatigueEffect.FatigueDegrees);
+            return;
         }
 
-        if (Student.TraitsOfType(TraitType.Skill).Any(x => x.Definition == Skill) &&
-            Student.TraitValue(Skill) >= Teacher.TraitValue(Skill))
+        if (!Teacher.HasTrait(Skill) || !Skill.CanTeach(Teacher))
         {
-            learnDifficulty = Difficulty.Impossible;
+            RefuseLesson("The teacher can no longer teach that skill.");
+            return;
         }
 
         if (!Skill.CanLearn(Student))
         {
-            learnDifficulty = Difficulty.Impossible;
+            RefuseLesson("The student cannot learn that skill right now.");
+            return;
         }
 
-        CheckOutcome teachoutcome = Teacher.Gameworld.GetCheck(CheckType.SkillTeachCheck)
-                                  .Check(Teacher, teachDifficulty, Skill, Student);
-        // Skip the check on impossible difficulty to avoid skill boosting behaviour
-        Outcome learnoutcome = learnDifficulty != Difficulty.Impossible
-            ? Student.Gameworld.GetCheck(CheckType.SkillLearnCheck).Check(Student, learnDifficulty, Skill, Teacher)
-            : Outcome.MajorFail;
+        var trait = Student.GetTrait(Skill);
+        if (trait != null && Student.TraitValue(Skill) >= Teacher.TraitValue(Skill))
+        {
+            RefuseLesson("The student already knows this skill at least as well as the teacher.");
+            return;
+        }
+
+        var ceiling = trait == null ? double.PositiveInfinity : Student.TraitMaxValue(trait);
+        if (trait != null && (trait is TheoreticalSkill theory ? theory.TheoreticalValue : trait.RawValue) >= ceiling)
+        {
+            RefuseLesson("The student has reached their limit for this skill through lessons.");
+            return;
+        }
+
+        if (!CanMeetForLesson() ||
+            !TryGetLearningDifficulty(Skill.LearnDifficulty, out var learnDifficulty, out var fatigue))
+        {
+            return;
+        }
+
+        var teachOutcome = Teacher.Gameworld.GetCheck(CheckType.SkillTeachCheck)
+            .Check(Teacher, Skill.TeachDifficulty, Skill, Student);
+        var learnOutcome = Student.Gameworld.GetCheck(CheckType.SkillLearnCheck)
+            .Check(Student, learnDifficulty, Skill, Teacher);
+        if (!CanMeetForLesson())
+        {
+            return;
+        }
+
+        var credit = LessonCredit(teachOutcome.Outcome, learnOutcome.Outcome);
 
         Teacher.OutputHandler.Handle(
             new EmoteOutput(new Emote($"@ teach|teaches $1 about {Skill.Name}.", Teacher, Teacher, Student),
                 flags: OutputFlags.SuppressObscured));
-        AddFatigue(fatigueEffect);
+        AddFatigue(fatigue);
 
-        if (TeachLearnMatrix[(int)teachoutcome.Outcome - 2, (int)learnoutcome - 2] <= 0)
+        if (credit <= 0)
         {
-            //Teacher.Send("You do not feel like your student learned much from your lesson.");
             Student.Send("You do not feel like you learned much from your teacher's lesson.");
+            return;
+        }
+
+        // A configured learning check can branch the trait while the lesson resolves.
+        trait = Student.GetTrait(Skill);
+        if (trait == null)
+        {
+            var opening = Student.Gameworld.GetStaticDouble("BaseTeachSkillOpeningValue") * credit;
+            if (!Student.AddTrait(Skill, opening))
+            {
+                Student.Send("You already know that skill.");
+                return;
+            }
+
+            Student.Send($"You have successfully learned the {Skill.Name.Colour(Telnet.Green)} skill.");
+            return;
+        }
+
+        var gain = Student.Gameworld.GetStaticDouble("BaseTeachSkillAmount") * credit;
+        ceiling = Student.TraitMaxValue(trait);
+        if (!double.IsFinite(gain) || gain <= 0.0)
+        {
+            Student.Send("The lesson did not improve your skill.");
+            return;
+        }
+
+        bool gained;
+        if (trait is TheoreticalSkill theoretical)
+        {
+            gained = theoretical.ApplyTheoryLesson(gain, ceiling);
         }
         else
         {
-            if (Student.TraitsOfType(TraitType.Skill).Any(x => x.Definition == Skill))
+            using var write = CheckLearningScope.EnterTraitWrite(trait, Student);
+            var oldValue = trait.RawValue;
+            if (oldValue < ceiling)
             {
-                var trait = Student.Traits.First(x => x.Definition == Skill);
-                var gain = Student.Gameworld.GetStaticDouble("BaseTeachSkillAmount") *
-                    TeachLearnMatrix[(int)teachoutcome.Outcome - 2, (int)learnoutcome - 2];
-                if (trait is Subtypes.Skill skill)
-                {
-                    using var write = CheckLearningScope.EnterTraitWrite(skill, Student);
-                    skill.Value = skill.RawValue + gain;
-                }
-                else
-                {
-                    trait.Value += gain;
-                }
-                Student.OutputHandler.Send("You feel like you learned something from the lesson.");
+                trait.Value = Math.Min(oldValue + gain, ceiling);
             }
-            else
-            {
-                Student.AddTrait(Skill,
-                    Student.Gameworld.GetStaticDouble("BaseTeachSkillOpeningValue") *
-                    TeachLearnMatrix[(int)teachoutcome.Outcome - 2, (int)learnoutcome - 2]);
-                Student.OutputHandler.Send(
-                    $"You have successfully learned the {Skill.Name.Colour(Telnet.Green)} skill.");
-            }
+
+            gained = trait.RawValue > oldValue;
         }
-    }
 
-    public override void Reject(string message = "")
-    {
-        Teacher.Send("Your student has declined the lesson.");
-        Student.Send("You decline the lesson.");
-    }
-
-    public override void Expire()
-    {
-        Teacher.Send("Your student has declined the lesson.");
-        Student.Send("You decline the lesson.");
+        Student.Send(gained
+            ? "You feel like you learned something from the lesson."
+            : "The lesson did not improve your skill.");
     }
 
     public override string Describe(IPerceiver voyeur)

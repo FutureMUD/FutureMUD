@@ -59,18 +59,18 @@ For a starter fatigue advantage, for example, set `merit set scope body` and gra
 
 A knowledge is a named record with a brief description, a longer account of what the holder knows, and free-text type and subtype labels. Acquisition gives the character that record. Lesson **progress** and **ownership** are different states. Until the student earns the knowledge, a gate checking ownership stays closed. The teacher can subsequently teach the same knowledge to another character if teaching is enabled.
 
-Begin with `show knowledges` to browse, `knowledge edit new "<name>"` to create, `knowledge edit "<name>"` to resume, `knowledge show` to inspect and `knowledge close` to finish. As a player, use `knowledges` for your own list and `knowledge "<name>"` for an entry you hold.
+Begin with `show knowledges` or `knowledge list` to browse. For example, `knowledge list name "Kiln Glazing" teacher` searches the name and requires the teaching route. Add `chargen` to require that acquisition route too. Use `knowledge edit new "<name>"` to create, `knowledge edit "<name>"` to resume, `knowledge show` to inspect and `knowledge close` to finish. As a player, use `knowledges` for your own list and `knowledge "<name>"` for an entry you hold.
 
 | Setting after `knowledge set` | What it controls |
 | --- | --- |
 | `name`, `desc`, `ldesc`, `type`, `subtype` followed by text | Identity, player-facing explanation and catalogue grouping. Choosing the type “Pottery” does not itself link the knowledge to that skill. |
 | `learnable LearnableFromTeacher` | Toggles the teaching route. A teacher must already know the subject. Their `teach <student> "*<knowledge name>"` offers a lesson. The student uses `accept teach`. The asterisk inside the quotes disambiguates a knowledge from a skill. |
-| `sessions <positive whole number>`, `teachdifficulty <difficulty>`, `learndifficulty <difficulty>` | Set a progress target and the difficulties for the teacher and student. The outcomes of `KnowledgeTeachCheck` and `KnowledgeLearnCheck` determine lesson credit. Three required units do not guarantee three meetings. Learning fatigue can raise the difficulty or block progress. `learn` reports the student's state. |
+| `sessions <positive whole number>`, `teachdifficulty <difficulty>`, `learndifficulty <difficulty>` | Set a progress target and the difficulties for the teacher and student. The outcomes of `KnowledgeTeachCheck` and `KnowledgeLearnCheck` determine lesson credit. Three units can take a different number of meetings. Learning fatigue can raise the difficulty or block progress. `learn` reports credit and fatigue, including after logging back in. Administrators can use `learn <visible character>`. |
 | `learnprog <prog>` | Boolean accepting the prospective student as a character. Set this for a lesson prerequisite. With no prog the lesson has no additional prog restriction. |
 | `learnable LearnableAtChargen`, `chargenprog <prog>`, `resource <resource> <amount>` | Enable an elective, set a Boolean taking a toon and the current trait, and optionally set an account-resource cost. Zero removes the cost. The skill-based picker needs a selected skill matching that policy and a pick allowance. A sole eligible free choice can be added automatically. The screen's `free` collection prog can grant guaranteed schooling. |
 | `learnable LearnableAtSkillUp` | This flag is exposed by the editor. Ordinary skill improvement currently has no matching automatic knowledge-award path. For a curriculum, use lessons, the chargen picker or an explicit award in the activity that earns the knowledge. |
 
-For a fixed teacher, use `npc set knowledge <knowledge>` on the simple NPC template. For a variable template set `npc set knowledge "<knowledge>" 100%` if every graduate needs it, or use a lower chance for an optional speciality. This supplies the NPC's knowledge. A player or an authored interaction still needs to initiate any lesson.
+For a fixed teacher, use `npc set knowledge <knowledge>` on the simple NPC template. For a variable template set `npc set knowledge "<knowledge>" 100%` if every graduate needs it, or use a lower chance for an optional speciality. This supplies the NPC's knowledge. An authored interaction can have the NPC issue `teach`, or staff can use `force <npc> teach <student> "*<knowledge name>"` to exercise the same offer in a test. The student still accepts the lesson.
 
 Staff can use `giveknowledge <character> <knowledge>` or `removeknowledge <character> <knowledge>`. A prog uses `giveknowledge(@ch, toknowledge("Kiln Glazing"))` or `removeknowledge(@ch, toknowledge("Kiln Glazing"))`. Both functions expect a valid knowledge and return whether the operation changed anything. These routes award or withdraw the knowledge directly, without a lesson roll. A linked script or a surgical procedure can use a knowledge directly. For a custom craft, read the character's knowledges in the craft's own access prog. [Languages and literacy](Languages_Accents_Signing_and_Literacy_Builder_Guide.md) · [Building the health system](Health_System_Builder_Guide.md)
 
@@ -284,7 +284,7 @@ knowledge show
 knowledge close
 ```
 
-On the simple master potter template, use `npc set knowledge "Kiln Glazing"` and submit the revision. A master who is already in the workshop can receive `giveknowledge master "Kiln Glazing"`. A player who knows the recipe can teach it too. The teacher uses `teach apprentice "*Kiln Glazing"` and the apprentice uses `accept teach`. Between sessions, `learn` shows progress and fatigue. Once acquired, `knowledge "Kiln Glazing"` displays the explanation you wrote.
+On the simple master potter template, use `npc set knowledge "Kiln Glazing"` and submit the revision. A master who is already in the workshop can receive `giveknowledge master "Kiln Glazing"`. A player who knows the recipe can teach it too. The teacher uses `teach apprentice "*Kiln Glazing"` and the apprentice uses `accept teach`. Both must still be present and able to take part. A refusal, such as the teacher leaving or the student trying again while blocked by fatigue, leaves lesson credit and fatigue alone. A lesson that goes ahead can cause fatigue even when the rolls award no credit. Between sessions, `learn` shows progress and fatigue. Once acquired, `knowledge "Kiln Glazing"` displays the explanation you wrote.
 
 ### Offer the same schooling at character creation
 
@@ -315,7 +315,7 @@ craft set canuse KnowsGuildGlaze
 craft set whycannotuse ExplainGuildGlaze
 ```
 
-Submit and approve the craft revision. An apprentice can now see the work, discover why it is unavailable, find a teacher and return to the same recipe. The first successful lesson need not finish the schooling. When the knowledge is acquired the gate opens, and the craft's existing Pottery check still decides the quality of the mug. [Cider-mug craft](Crafting_System_Builder_Workflows.md)
+Submit and approve the craft revision. An apprentice can now see the work, discover why it is unavailable, find a teacher and return to the same recipe. The gate applies to whoever starts or resumes a batch, so a qualified potter can pass a half-finished batch to another qualified potter. When the apprentice acquires the knowledge, the gate opens and the craft's Pottery check contributes to the quality of the mug. [Cider-mug craft](Crafting_System_Builder_Workflows.md)
 
 ## When a feature is missing in play
 

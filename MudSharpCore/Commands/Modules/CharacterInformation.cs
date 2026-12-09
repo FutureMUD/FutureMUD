@@ -778,27 +778,56 @@ The aliases #3sk#0, #3ski#0 and #3skil#0 work the same way.", AutoHelp.HelpArg)]
     }
 
     [PlayerCommand("SkillAudit", "skillaudit", "saudit")]
-    [HelpInfo("skillaudit", @"The #3skillaudit#0 command gives a detailed report on each visible skill's current improvement prospects. It identifies the minimum practical and theoretical difficulties at which the skill can still improve, or reports when it cannot improve further.
+    [HelpInfo("skillaudit", @"The #3skillaudit#0 command gives a detailed report on each visible skill's current improvement prospects. It identifies the minimum practical and theoretical difficulties at which the skill can still improve, or reports when it cannot improve further. Administrators may supply a visible character to inspect.
 
 The syntax is:
 
 	#3skillaudit#0
+	#3skillaudit <visible character>#0 - administrators only
 
 The alias #3saudit#0 works the same way.", AutoHelp.HelpArg)]
     protected static void SkillAudit(ICharacter actor, string input)
     {
+        StringStack ss = new(input.RemoveFirstWord());
+        ICharacter subject = actor;
+        if (!ss.IsFinished)
+        {
+            if (!actor.IsAdministrator())
+            {
+                actor.OutputHandler.Send("You can only inspect another character's skill progression if you are an administrator.");
+                return;
+            }
+
+            subject = actor.TargetActor(ss.SafeRemainingArgument);
+            if (subject == null)
+            {
+                actor.OutputHandler.Send("You do not see anyone like that to audit.");
+                return;
+            }
+        }
+
         StringBuilder sb = new();
-        sb.AppendLine($"Full skill audit for {actor.HowSeen(actor, flags: PerceiveIgnoreFlags.IgnoreSelf)}:");
+        sb.AppendLine($"Full skill audit for {subject.HowSeen(actor, flags: PerceiveIgnoreFlags.IgnoreSelf)}:");
         List<Difficulty> difficulties = Enum.GetValues<Difficulty>().ToList();
-        foreach (IGrouping<string, ISkill> group in actor.TraitsOfType(TraitType.Skill).Where(x => !x.Hidden).OfType<ISkill>()
+        foreach (IGrouping<string, ITrait> group in subject.TraitsOfType(TraitType.Skill).Where(x => !x.Hidden)
                                    .GroupBy(x => x.Definition.Group).OrderBy(x => x.Key))
         {
             sb.AppendLine();
             sb.AppendLine($"Category: {group.Key.TitleCase()}".GetLineWithTitle(actor.LineFormatLength,
                 actor.Account.UseUnicode, Telnet.Green, Telnet.Cyan));
             sb.AppendLine();
-            foreach (ISkill skill in group.OrderBy(x => x.Definition.Name))
+            foreach (ITrait trait in group.OrderBy(x => x.Definition.Name))
             {
+                if (trait.Definition is not ISkillDefinition skillDefinition)
+                {
+                    continue;
+                }
+
+                if (trait is TheoreticalSkill theoretical)
+                {
+                    sb.AppendLine($"\t{skillDefinition.Name.ColourName()} has practical {theoretical.PracticalValue.ToString("0.##", actor)} and theoretical {theoretical.TheoreticalValue.ToString("0.##", actor)} training.");
+                }
+
                 Difficulty? minDifficultyPractical = null;
                 Difficulty? minDifficultyTheory = null;
                 foreach (Difficulty difficulty in difficulties)
@@ -808,7 +837,7 @@ The alias #3saudit#0 works the same way.", AutoHelp.HelpArg)]
                         break;
                     }
 
-                    if (skill.SkillDefinition.Improver.CanImprove(actor, skill, difficulty, TraitUseType.Practical,
+                    if (skillDefinition.Improver.CanImprove(subject, trait, difficulty, TraitUseType.Practical,
                             true))
                     {
                         minDifficultyPractical = difficulty;
@@ -823,7 +852,7 @@ The alias #3saudit#0 works the same way.", AutoHelp.HelpArg)]
                         break;
                     }
 
-                    if (skill.SkillDefinition.Improver.CanImprove(actor, skill, difficulty, TraitUseType.Theoretical,
+                    if (skillDefinition.Improver.CanImprove(subject, trait, difficulty, TraitUseType.Theoretical,
                             true))
                     {
                         minDifficultyTheory = difficulty;
@@ -835,31 +864,31 @@ The alias #3saudit#0 works the same way.", AutoHelp.HelpArg)]
                 {
                     if (minDifficultyTheory is null)
                     {
-                        sb.AppendLine($"\t{skill.SkillDefinition.Name.ColourName()} cannot be improved any further.");
+                        sb.AppendLine($"\t{skillDefinition.Name.ColourName()} cannot be improved any further.");
                         continue;
                     }
 
                     sb.AppendLine(
-                        $"\t{skill.SkillDefinition.Name.ColourName()} can only be improved in theoretical ability at minimum difficulty {minDifficultyTheory.DescribeEnum(true).ColourValue()}.");
+                        $"\t{skillDefinition.Name.ColourName()} can only be improved in theoretical ability at minimum difficulty {minDifficultyTheory.DescribeEnum(true).ColourValue()}.");
                     continue;
                 }
 
                 if (minDifficultyTheory is null)
                 {
                     sb.AppendLine(
-                        $"\t{skill.SkillDefinition.Name.ColourName()} can only be improved in practical ability at minimum difficulty {minDifficultyPractical.DescribeEnum(true).ColourValue()}.");
+                        $"\t{skillDefinition.Name.ColourName()} can only be improved in practical ability at minimum difficulty {minDifficultyPractical.DescribeEnum(true).ColourValue()}.");
                     continue;
                 }
 
                 if (minDifficultyTheory == minDifficultyPractical)
                 {
                     sb.AppendLine(
-                        $"\t{skill.SkillDefinition.Name.ColourName()} can only be improved at minimum difficulty {minDifficultyTheory.DescribeEnum(true).ColourValue()}.");
+                        $"\t{skillDefinition.Name.ColourName()} can only be improved at minimum difficulty {minDifficultyTheory.DescribeEnum(true).ColourValue()}.");
                     continue;
                 }
 
                 sb.AppendLine(
-                    $"\t{skill.SkillDefinition.Name.ColourName()} can only be improved at a difficulty of {minDifficultyPractical.DescribeEnum(true).ColourValue()} for practical and {minDifficultyTheory.DescribeEnum(true).ColourValue()} for theory.");
+                    $"\t{skillDefinition.Name.ColourName()} can only be improved at a difficulty of {minDifficultyPractical.DescribeEnum(true).ColourValue()} for practical and {minDifficultyTheory.DescribeEnum(true).ColourValue()} for theory.");
             }
         }
 

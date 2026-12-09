@@ -2384,9 +2384,9 @@ The syntax is as follows:
 	#3skill list [filter]#0 - lists skills
 	#3skill add <who> <skill> [level]#0 - adds a skill to a character
 	#3skill remove <who> <skill>#0 - removes a skill from a character
-	#3skill level <who> <skill> [level]#0 - adds or sets a character's skill level
-	#3skill pause <who> <skill>#0 - recognised but not yet implemented
-	#3skill unpause <who> <skill>#0 - recognised but not yet implemented
+	#3skill level <who> <skill> <level>#0 - adds or sets a character's skill level
+	#3skill pause <who> <skill>#0 - recognized but not implemented
+	#3skill unpause <who> <skill>#0 - recognized but not implemented
 	#3skill show <skill>#0 - shows details of a skill definition
 	#3skill view <skill>#0 - alias for #3skill show#0
 	#3skill edit <skill>#0 - begins editing a skill definition; Senior Admin only
@@ -2523,10 +2523,15 @@ Common #3skill set#0 fields:
                     target.HowSeen(actor));
                 return;
             case "level":
-                dvalue = 1.0;
-                if (!ss.IsFinished && !double.TryParse(ss.PopSpeech(), out dvalue))
+                if (ss.IsFinished)
                 {
-                    actor.Send("You must either specify a value for the new skill, or leave blank to start at 1.");
+                    actor.Send("You must specify the skill value to set.");
+                    return;
+                }
+
+                if (!double.TryParse(ss.PopSpeech(), out dvalue) || !double.IsFinite(dvalue))
+                {
+                    actor.Send("You must specify a valid numeric skill value.");
                     return;
                 }
 
@@ -2544,7 +2549,7 @@ Common #3skill set#0 fields:
                 return;
             case "pause":
             case "unpause":
-                actor.Send("Coming soon.");
+                actor.Send("Skill pausing is not implemented.");
                 return;
             default:
                 actor.Send("Do you want to add, remove, set, pause or unpause a skill?");

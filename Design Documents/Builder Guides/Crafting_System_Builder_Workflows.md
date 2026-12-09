@@ -10,7 +10,7 @@ A craft is a recipe one maker performs. The builder decides what the maker must 
 
 ## How a recipe runs
 
-1. **Availability.** The maker needs access to a Current recipe. Its appearance prog controls who sees it, and its use prog can impose an additional condition on starting. The player can inspect the workshop's proposed supplies with `craft preview <recipe>`.
+1. **Availability.** The maker needs access to a Current recipe. Its appearance prog controls who sees it, and its use prog can impose an additional condition on starting or resuming. The player can inspect the workshop's proposed supplies with `craft preview <recipe>`.
 2. **Inputs and tools.** Inputs supply things the recipe commits, such as a portion of clay or an order slip. Tools supply things the maker needs while working, such as a kiln in the room or an awl in hand. A tool can have a usage cost and still remain in the workshop. A repair input is a special case that returns the customer's own item.
 3. **Phases.** Each phase has an echo and a duration. The first mention of an input in a normal echo schedules its commitment. Tool references schedule when the maker needs the tool. A pause in an interruptible craft leaves a progress item that can be resumed. Cancellation ends that attempt. Put expensive ingredients in the phase where the worker actually commits them.
 4. **Outcome and quality.** At the designated fail phase the engine checks whether the batch succeeds. Product references control when the maker gets the output. Schedule a success-only product at or after that check. Quality decides the workmanship of a product that was made. It is a separate decision from whether the maker gets the product at all.

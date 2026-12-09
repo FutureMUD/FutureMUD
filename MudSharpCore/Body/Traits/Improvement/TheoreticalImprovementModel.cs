@@ -114,40 +114,28 @@ public class TheoreticalImprovementModel : ImprovementModel
     public override bool CanImprove(IHaveTraits person, ITrait trait, Difficulty difficulty, TraitUseType useType,
         bool ignoreTemporaryBlockers)
     {
+		if (trait is null)
+		{
+			return true;
+		}
+
         if (!ignoreTemporaryBlockers && person is IHaveEffects ihe && ihe.AffectedBy<INoTraitGainEffect>(trait.Definition))
         {
             return false;
         }
 
-        if (trait is null)
-        {
-            return true;
-        }
-
-        if (ThresholdDifficulty(trait.RawValue) > difficulty)
+        if (useType is not (TraitUseType.Practical or TraitUseType.Theoretical))
         {
             return false;
         }
 
-        switch (useType)
+        var currentValue = CurrentComponentValue(trait, useType);
+        if (ThresholdDifficulty(currentValue) > difficulty)
         {
-            case TraitUseType.Practical:
-                if (((trait as TheoreticalSkill)?.PracticalValue ?? trait.Value) > person.TraitMaxValue(trait))
-                {
-                    return false;
-                }
-
-                break;
-            case TraitUseType.Theoretical:
-                if (((trait as TheoreticalSkill)?.TheoreticalValue ?? trait.Value) > person.TraitMaxValue(trait))
-                {
-                    return false;
-                }
-
-                break;
+            return false;
         }
 
-        return true;
+        return currentValue < person.TraitMaxValue(trait);
     }
 
     #endregion
@@ -155,6 +143,11 @@ public class TheoreticalImprovementModel : ImprovementModel
     public override double GetImprovement(IHaveTraits person, ITrait trait, Difficulty difficulty, Outcome outcome,
         TraitUseType usetype)
     {
+        if (trait is null || usetype is not (TraitUseType.Practical or TraitUseType.Theoretical))
+        {
+            return 0.0;
+        }
+
         if (person is IHaveEffects ihe && ihe.AffectedBy<INoTraitGainEffect>(trait.Definition))
         {
             trait.Gameworld.LogManager.CustomLogEntry(Logging.LogEntryType.SkillImprovement,
@@ -176,26 +169,12 @@ public class TheoreticalImprovementModel : ImprovementModel
             return 0.0;
         }
 
-        switch (usetype)
+        double currentValue = CurrentComponentValue(trait, usetype);
+        if (currentValue >= person.TraitMaxValue(trait))
         {
-            case TraitUseType.Practical:
-                if (((trait as TheoreticalSkill)?.PracticalValue ?? trait.Value) > person.TraitMaxValue(trait))
-                {
-                    trait.Gameworld.LogManager.CustomLogEntry(Logging.LogEntryType.SkillImprovement,
-                        "-- NoGain [Practical above maximum value]");
-                    return 0.0;
-                }
-
-                break;
-            case TraitUseType.Theoretical:
-                if (((trait as TheoreticalSkill)?.TheoreticalValue ?? trait.Value) > person.TraitMaxValue(trait))
-                {
-                    trait.Gameworld.LogManager.CustomLogEntry(Logging.LogEntryType.SkillImprovement,
-                        "-- NoGain [Theoretical above maximum value]");
-                    return 0.0;
-                }
-
-                break;
+            trait.Gameworld.LogManager.CustomLogEntry(Logging.LogEntryType.SkillImprovement,
+                $"-- NoGain [{usetype} above maximum value]");
+            return 0.0;
         }
 
         double chance = ImprovementChance;
@@ -216,34 +195,10 @@ public class TheoreticalImprovementModel : ImprovementModel
             return 0.0;
         }
 
-        switch (usetype)
-        {
-            case TraitUseType.Practical:
-                if (ThresholdDifficulty((trait as TheoreticalSkill)?.PracticalValue ??
-                                        trait.Value) > difficulty)
-                {
-                    trait.Gameworld.LogManager.CustomLogEntry(Logging.LogEntryType.SkillImprovement,
-                        $"-- NoGain [Difficulty below practical {ThresholdDifficulty(trait.RawValue)} threshold]");
-                    return 0.0;
-                }
-
-                break;
-            case TraitUseType.Theoretical:
-                if (ThresholdDifficulty((trait as TheoreticalSkill)?.TheoreticalValue ??
-                                        trait.Value) > difficulty)
-                {
-                    trait.Gameworld.LogManager.CustomLogEntry(Logging.LogEntryType.SkillImprovement,
-                        $"-- NoGain [Difficulty below theoretical {ThresholdDifficulty(trait.RawValue)} threshold]");
-                    return 0.0;
-                }
-
-                break;
-        }
-
-        if (ThresholdDifficulty(trait.Value) > difficulty)
+        if (ThresholdDifficulty(currentValue) > difficulty)
         {
             trait.Gameworld.LogManager.CustomLogEntry(Logging.LogEntryType.SkillImprovement,
-                $"-- NoGain [Difficulty below {ThresholdDifficulty(trait.RawValue)} threshold]");
+                $"-- NoGain [Difficulty below {usetype} {ThresholdDifficulty(currentValue)} threshold]");
             return 0.0;
         }
 
@@ -254,25 +209,31 @@ public class TheoreticalImprovementModel : ImprovementModel
             phe.AddEffect(new NoTraitGain((IPerceivable)person, trait.Definition), noGainTimespan);
         }
 
-        TheoreticalSkill tts = (trait as TheoreticalSkill);
         if (!CheckLearningScope.CanContinue(person)) return 0.0;
         double gain = ImprovementProg is not null && person is ICharacter ch ?
-            ImprovementProg.ExecuteDouble(ch, trait.Definition, (usetype == TraitUseType.Practical ? tts?.PracticalValue : tts?.TheoreticalValue) ?? trait.Value) :
-            ImprovementExpression.EvaluateWith(person, trait.Definition, TraitBonusContext.None, ("value", (usetype == TraitUseType.Practical ? tts?.PracticalValue : tts?.TheoreticalValue) ?? trait.Value));
-        if (gain <= 0.0)
+            ImprovementProg.ExecuteDouble(ch, trait.Definition, currentValue) :
+            ImprovementExpression.EvaluateWith(person, trait.Definition, TraitBonusContext.None, ("value", currentValue));
+        if (!double.IsFinite(gain) || gain <= 0.0)
         {
             trait.Gameworld.LogManager.CustomLogEntry(Logging.LogEntryType.SkillImprovement, $"-- NoGain [Gain amount was {gain:N2}]");
             return 0.0;
         }
 
         trait.Gameworld.LogManager.CustomLogEntry(Logging.LogEntryType.SkillImprovement, $"-- Skill Gain of {gain:N4}");
-        return gain;
+        return Math.Max(0.0, Math.Min(gain, person.TraitMaxValue(trait) - currentValue));
     }
+
+    private static double CurrentComponentValue(ITrait trait, TraitUseType useType)
+    {
+		return trait is TheoreticalSkill theoreticalSkill
+			? useType == TraitUseType.Practical ? theoreticalSkill.PracticalValue : theoreticalSkill.TheoreticalValue
+			: trait.Value;
+	}
 
     private void LoadFromXml(XElement root)
     {
-        ImprovementChance = Convert.ToDouble(root.Attribute("Chance").Value);
-        ImprovementExpression = new TraitExpression(Gameworld, root.Attribute("Expression").Value);
+        ImprovementChance = (double)root.Attribute("Chance");
+        ImprovementExpression = new TraitExpression(root.Attribute("Expression").Value, Gameworld);
         ImprovementProg = root.Attribute("ImprovementProg") != null
             ? Gameworld.FutureProgs.Get(long.Parse(root.Attribute("ImprovementProg").Value))
             : null;
@@ -282,9 +243,7 @@ public class TheoreticalImprovementModel : ImprovementModel
         ImproveOnSuccess = root.Attribute("ImproveOnSuccess") != null
             ? bool.Parse(root.Attribute("ImproveOnSuccess").Value)
             : true;
-        DifficultyThresholdInterval = root.Attribute("DifficultyThresholdInterval") != null
-            ? double.Parse(root.Attribute("DifficultyThresholdInterval").Value)
-            : 0.0;
+        DifficultyThresholdInterval = (double?)root.Attribute("DifficultyThresholdInterval") ?? 0.0;
         NoGainSecondsDiceExpression = root.Attribute("NoGainSecondsDiceExpression") != null
             ? root.Attribute("NoGainSecondsDiceExpression").Value
             : "0";
@@ -379,9 +338,9 @@ Note: The formula for the #3amount#0 expression is a trait expression and also h
 
     private bool BuildingCommandFail(ICharacter actor)
     {
-        ImproveOnSuccess = !ImproveOnSuccess;
+        ImproveOnFail = !ImproveOnFail;
         Changed = true;
-        actor.OutputHandler.Send($"This improver will {ImproveOnSuccess.NowNoLonger()} check for improvement on successful rolls.");
+        actor.OutputHandler.Send($"This improver will {ImproveOnFail.NowNoLonger()} check for improvement on failed rolls.");
         return true;
     }
 

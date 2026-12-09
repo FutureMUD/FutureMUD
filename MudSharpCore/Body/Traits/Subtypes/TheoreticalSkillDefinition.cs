@@ -1,4 +1,4 @@
-﻿using ExpressionEngine;
+using ExpressionEngine;
 
 namespace MudSharp.Body.Traits.Subtypes;
 
@@ -13,9 +13,16 @@ public class TheoreticalSkillDefinition : SkillDefinition, ITheoreticalSkillDefi
 
     public override TraitType TraitType => TraitType.Skill;
 
+    protected override TraitType PersistedTraitType => TraitType.TheoreticalSkill;
+
     public override ITrait LoadTrait(MudSharp.Models.Trait trait, IHaveTraits owner)
     {
         return new TheoreticalSkill(this, trait, owner);
+    }
+
+    protected override ITrait NewTraitBeforeInsert(IHaveTraits owner, double value)
+    {
+        return new TheoreticalSkill(this, value, owner);
     }
 
     #endregion

@@ -84,7 +84,7 @@ The syntax is:
                 x.Category,
                 x.CheckTrait is ISkillDefinition sd
                     ? sd.Improver.CanImprove(actor, actor.GetTrait(x.CheckTrait), x.CheckDifficulty,
-                        TraitUseType.Practical, true).ToColouredString()
+                        x.IsPracticalCheck ? TraitUseType.Practical : TraitUseType.Theoretical, true).ToColouredString()
                     : "N/A"
             }),
             new[] { "Name", "Blurb", "Category", "Can Skill Up?" },
@@ -606,7 +606,7 @@ You can use the following syntax:
                 x.Category,
                 x.CheckTrait is ISkillDefinition sd
                     ? sd.Improver.CanImprove(actor, actor.GetTrait(x.CheckTrait), x.CheckDifficulty,
-                        TraitUseType.Practical, true).ToColouredString()
+                        x.IsPracticalCheck ? TraitUseType.Practical : TraitUseType.Theoretical, true).ToColouredString()
                     : "N/A"
             }),
             new[] { "Recipe", "Blurb", "Category", "Can Skill Up?" },

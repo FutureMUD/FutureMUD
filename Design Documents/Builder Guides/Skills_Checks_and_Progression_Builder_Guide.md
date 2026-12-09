@@ -176,9 +176,9 @@ All four use `1d500+4000` seconds between gain opportunities for the same trait 
 
 A use category belongs to the **activity**. A skill definition determines **what the character stores**. An ordinary skill has one trained value even if one activity calls it practical and another calls it theoretical. A two-component definition stores practical and theoretical values and combines them using its own expression. With `(practical + theory) / 2`, practical 50 and theory 30 produce a rating of 40. Two more points of theory raise the combined rating to 41. The theoretical improver considers the exercised component when assessing practice. Its no-gain effect belongs to the trait, so switching activities does not clear the wait.
 
-A new craft’s outcome roll is practical. `craft set practical` toggles the selected recipe’s outcome roll and its extra uses between practical and theoretical. The craft’s separate quality roll uses its own ordinary practical call. Check both paths before promising that a study exercise offers only theory. A lesson that directly sets the general value of a two-component skill sets both components to that value.
+A new craft’s outcome roll is practical. `craft set practical` toggles the selected recipe’s outcome roll and its extra uses between practical and theoretical. The craft’s separate quality roll uses its own ordinary practical call. Check both paths before promising that a study exercise offers only theory. A lesson in a two-component skill the student already knows improves the theory component. Staff setting its overall value with `skill level` sets both components.
 
-**Current editor limits.** `skill edit new` and `skill clone` create ordinary skills. Selecting a theoretical improver alone cannot create the two stored components or their combining expression. Saving an existing two-component definition through the ordinary skill editor can persist its type as ordinary. The theoretical improver’s `fail` editor currently toggles the success flag, and `skillaudit` can omit two-component skill instances. For ordinary skills, `skillaudit` shows the minimum difficulty needed for practice.
+**Current editor limits.** `skill edit new` and `skill clone` create ordinary skills. Selecting a theoretical improver alone cannot create the two stored components or their combining expression. `skillaudit` includes existing two-component skills and reports their practical and theoretical improvement thresholds. Administrators can use `skillaudit <visible character>` alongside `learn <visible character>` to check the thresholds and any active cooldowns.
 
 ## Decorators and what players see
 
@@ -254,7 +254,7 @@ chargenskillgroup set enabled yes
 
 In the skill group the applicant uses `pick Pottery`, then `done`. Their group allocation pays for that base choice. The skill’s `Artisan` group on the sheet is a display category. The chargen group is an entitlement with its own eligibility, members and pick count. If another background already grants Pottery, `newonly` makes the applicant choose an eligible **new** skill. Make sure enough choices remain for applicants who receive mandatory skills. [Character creation](Character_Creation_Builder_Workflows.md)
 
-**During play.** The teacher uses `teach <apprentice> Pottery` and the apprentice accepts the lesson. `learn` reports the learner’s state. Repeated offers during the fatigue period make a poor curriculum. Staff can grant or correct a value with `skill level <character> Pottery <level>`. That is a direct award, so it tells you little about a player’s eligibility for lessons.
+**During play.** The teacher uses `teach <apprentice> Pottery` and the apprentice uses `accept teach` while both are still present and available. `learn` reports the learner’s state. Wait out the fatigue block before offering further lessons. Staff can grant or correct a value with `skill level <character> Pottery <level>`. Supply the intended level every time. This direct award bypasses lesson eligibility and rolls.
 
 ### Design an apprenticeship and its specialisation
 

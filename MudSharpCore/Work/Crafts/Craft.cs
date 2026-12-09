@@ -1018,9 +1018,9 @@ public class Craft : Framework.Revision.EditableItem, ICraft
             return (false, "You must first stop moving before you can perform any crafts.");
         }
 
-        if (CanUseProg?.ExecuteBool(character) == false)
+        if (GetCraftAccessRefusal(character) is { } refusal)
         {
-            return (false, WhyCannotUseProg?.Execute(character).ToString() ?? "You cannot use that craft right now.");
+            return (false, refusal);
         }
 
         (bool success, IEnumerable<(ICraftInput Input, IPerceivable Target)> _, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missingInput) = ScoutToolsAndInputs(character, component);
@@ -1249,8 +1249,24 @@ public class Craft : Framework.Revision.EditableItem, ICraft
         component.Parent.Delete();
     }
 
+    private string GetCraftAccessRefusal(ICharacter character)
+    {
+        if (CanUseProg?.ExecuteBool(character) != false)
+        {
+            return null;
+        }
+
+        var reason = WhyCannotUseProg?.Execute(character)?.ToString();
+        return string.IsNullOrWhiteSpace(reason) ? "You cannot use that craft right now." : reason;
+    }
+
     public (bool Success, string Error) CanResumeCraft(ICharacter character, IActiveCraftGameItemComponent active)
     {
+        if (GetCraftAccessRefusal(character) is { } refusal)
+        {
+            return (false, refusal);
+        }
+
         (bool success, IEnumerable<(ICraftInput Input, IPerceivable Target)> _, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missingInput) = ScoutToolsAndInputs(character, active, active.Phase);
         if (!success)
         {
@@ -1445,7 +1461,7 @@ public class Craft : Framework.Revision.EditableItem, ICraft
             $"Type: {(IsPracticalCheck ? "Practical" : "Theoretical").ColourValue()}"
         );
         if (CheckTrait is ISkillDefinition sd && !sd.Improver.CanImprove(character, character.GetTrait(sd),
-                CheckDifficulty, TraitUseType.Practical, true))
+                CheckDifficulty, IsPracticalCheck ? TraitUseType.Practical : TraitUseType.Theoretical, true))
         {
             sb.AppendLine($"Warning: You cannot improve your skill with this craft.".Colour(Telnet.Red));
         }

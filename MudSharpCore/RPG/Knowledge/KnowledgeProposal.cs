@@ -24,48 +24,60 @@ public class KnowledgeLessonProposal : LessonProposal, IProposal
 
     public override void Accept(string message = "")
     {
-		if (!Teacher.Knowledges.Contains(Knowledge) || PsychicSuppressionEffect.Suppresses(Student, "knowledge", Knowledge.Id))
+        if (!CanMeetForLesson())
+        {
+            return;
+        }
+
+		if (!Knowledge.Learnable.HasFlag(LearnableType.LearnableFromTeacher))
 		{
-			Teacher.Send("The lesson cannot proceed while the required recollection is unavailable.");
-			Student.Send("The lesson cannot proceed while the required recollection is unavailable.");
+			RefuseLesson("That knowledge cannot be taught.");
 			return;
 		}
-        Difficulty teachDifficulty = Knowledge.TeachDifficulty;
-        Difficulty learnDifficulty = Knowledge.LearnDifficulty;
-        ILearningFatigueEffect fatigueEffect = Student.EffectsOfType<ILearningFatigueEffect>().FirstOrDefault();
-        if (fatigueEffect != null)
-        {
-            learnDifficulty = fatigueEffect.BlockUntil > DateTime.UtcNow
-                ? Difficulty.Impossible
-                : learnDifficulty.StageUp(fatigueEffect.FatigueDegrees);
-        }
+
+		if (!Teacher.Knowledges.Contains(Knowledge) || PsychicSuppressionEffect.Suppresses(Student, "knowledge", Knowledge.Id))
+		{
+			RefuseLesson("The lesson cannot proceed while the required recollection is unavailable.");
+			return;
+		}
 
         if (Student.Knowledges.Contains(Knowledge))
         {
-            learnDifficulty = Difficulty.Impossible;
+            RefuseLesson("The student already knows that subject.");
+            return;
         }
 
-        if (Knowledge.CanLearnProg != null &&
-            !(Knowledge.CanLearnProg.ExecuteBool(Student, Knowledge)))
+        if (Knowledge.CanLearnProg?.ExecuteBool(Student, Knowledge) == false)
         {
-            learnDifficulty = Difficulty.Impossible;
+            RefuseLesson("The student cannot learn that knowledge right now.");
+            return;
         }
 
-        CheckOutcome teachoutcome = Teacher.Gameworld.GetCheck(CheckType.KnowledgeTeachCheck)
-                                  .Check(Teacher, teachDifficulty, Student);
-        // Skip the check on impossible difficulty to avoid skill boosting behaviour
-        Outcome learnoutcome = learnDifficulty != Difficulty.Impossible
-            ? Student.Gameworld.GetCheck(CheckType.KnowledgeLearnCheck).Check(Student, learnDifficulty, Teacher)
-            : Outcome.MajorFail;
+        if (!CanMeetForLesson() ||
+            !TryGetLearningDifficulty(Knowledge.LearnDifficulty, out var learnDifficulty, out var fatigue))
+        {
+            return;
+        }
+
+        var teachOutcome = Teacher.Gameworld.GetCheck(CheckType.KnowledgeTeachCheck)
+            .Check(Teacher, Knowledge.TeachDifficulty, Student);
+        var learnOutcome = Student.Gameworld.GetCheck(CheckType.KnowledgeLearnCheck)
+            .Check(Student, learnDifficulty, Teacher);
+        if (!CanMeetForLesson())
+        {
+            return;
+        }
+
+        var credit = LessonCredit(teachOutcome.Outcome, learnOutcome.Outcome);
 
         Teacher.OutputHandler.Handle(
             new EmoteOutput(new Emote($"@ teach|teaches $1 about {Knowledge.Name}.", Teacher, Teacher, Student),
                 flags: OutputFlags.SuppressObscured));
-        AddFatigue(fatigueEffect);
+        AddFatigue(fatigue);
         ICharacterKnowledge teacherKnowledge = Teacher.CharacterKnowledges.FirstOrDefault(x => x.Knowledge == Knowledge);
         teacherKnowledge?.TimesTaught += 1;
 
-        if (TeachLearnMatrix[(int)teachoutcome.Outcome - 2, (int)learnoutcome - 2] <= 0)
+        if (credit <= 0)
         {
             Teacher.Send("You do not feel like your student learned much from your lesson.");
             Student.Send("You do not feel like you learned much from your teacher's lesson.");
@@ -79,8 +91,7 @@ public class KnowledgeLessonProposal : LessonProposal, IProposal
                 Student.AddEffect(effect);
             }
 
-            if (effect.KnowledgeLesson(
-                    Knowledge, TeachLearnMatrix[(int)teachoutcome.Outcome - 2, (int)learnoutcome - 2]))
+            if (effect.KnowledgeLesson(Knowledge, credit))
             {
                 Student.AddKnowledge(new CharacterKnowledge(Student, Knowledge, $"Taught by {Teacher.Id}"));
                 Student.Send($"You have successfully learned the {Knowledge.Name.Colour(Telnet.Green)} knowledge!");
@@ -95,18 +106,6 @@ public class KnowledgeLessonProposal : LessonProposal, IProposal
                     "You feel like you learned something, but that you will require more lessons before you truly master the knowledge.");
             }
         }
-    }
-
-    public override void Reject(string message = "")
-    {
-        Teacher.Send("Your student has declined the lesson.");
-        Student.Send("You decline the lesson.");
-    }
-
-    public override void Expire()
-    {
-        Teacher.Send("Your student has declined the lesson.");
-        Student.Send("You decline the lesson.");
     }
 
     public override string Describe(IPerceiver voyeur)

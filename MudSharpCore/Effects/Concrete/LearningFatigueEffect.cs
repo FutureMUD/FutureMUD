@@ -51,7 +51,7 @@ public class LearningFatigueEffect : Effect, ILearningFatigueEffect
     private void LoadFromXml(XElement root)
     {
         XElement element = root.Element("BlockUntil");
-        TimeSpan timespan = TimeSpan.FromSeconds(double.Parse(element.Value));
+        TimeSpan timespan = TimeSpan.FromSeconds((double)element);
         if (timespan.TotalSeconds <= 0.0)
         {
             BlockUntil = DateTime.MinValue;

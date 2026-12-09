@@ -7,6 +7,15 @@ namespace MudSharp.Body.Traits.Subtypes;
 
 public class TheoreticalSkill : Trait
 {
+    public TheoreticalSkill(TheoreticalSkillDefinition definition, double value, IHaveTraits owner)
+    {
+        _definition = definition;
+        _value = value;
+        PracticalValue = value;
+        TheoreticalValue = value;
+        _owner = owner;
+    }
+
     public TheoreticalSkill(TheoreticalSkillDefinition defintion, MudSharp.Models.Trait trait, IHaveTraits owner)
         : base(trait, owner)
     {
@@ -27,8 +36,28 @@ public class TheoreticalSkill : Trait
 
     public double TheoreticalValue { get; private set; }
 
+    internal bool ApplyTheoryLesson(double gain, double ceiling)
+    {
+        if (!double.IsFinite(gain) || gain <= 0.0 || TheoreticalValue >= ceiling)
+        {
+            return false;
+        }
+
+        double oldValue = Value;
+        TheoreticalValue = Math.Min(TheoreticalValue + gain, ceiling);
+
+        Changed = true;
+        if (oldValue != Value)
+        {
+            TraitChanged(oldValue, Value);
+        }
+
+        return true;
+    }
+
     private readonly TheoreticalSkillDefinition _definition;
     public override ITraitDefinition Definition => _definition;
+    public override double MaxValue => _definition.Cap?.Evaluate(Owner) ?? base.MaxValue;
 
     public override double Value
     {

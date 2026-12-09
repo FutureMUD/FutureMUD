@@ -5,6 +5,8 @@ on:
     paths:
       - "FutureMUD.Web/**"
       - "FutureMUD.Web.Tests/**"
+      - "scripts/Publish-WebsiteRelease.ps1"
+      - "scripts/Test-WebsiteReleasePublisher.ps1"
       - "FutureMUDLibrary/Documentation/**"
       - "Design Documents/Builder Guides/*.md"
       - ".github/dependabot.yml"
@@ -15,6 +17,8 @@ on:
     paths:
       - "FutureMUD.Web/**"
       - "FutureMUD.Web.Tests/**"
+      - "scripts/Publish-WebsiteRelease.ps1"
+      - "scripts/Test-WebsiteReleasePublisher.ps1"
       - "FutureMUDLibrary/Documentation/**"
       - "Design Documents/Builder Guides/*.md"
       - ".github/dependabot.yml"
@@ -99,6 +103,10 @@ jobs:
 
       - name: Test website
         run: dotnet test FutureMUD.Web.Tests/FutureMUD.Web.Tests.csproj -c Release --no-restore -m:1
+
+      - name: Test release upload retries
+        shell: pwsh
+        run: ./scripts/Test-WebsiteReleasePublisher.ps1
 
   codeql:
     name: CodeQL

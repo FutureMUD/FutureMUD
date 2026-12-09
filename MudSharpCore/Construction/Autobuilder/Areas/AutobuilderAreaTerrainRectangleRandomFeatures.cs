@@ -238,8 +238,8 @@ public class AutobuilderAreaTerrainRectangleRandomFeatures : AutobuilderAreaTerr
                 return BuildingCommandGroupRemove(actor, command);
         }
 
-        TerrainFeatureGroup group = TerrainFeatureGroups.FirstOrDefault(x => x.Name.EqualTo(command.Last)) ??
-                    TerrainFeatureGroups.FirstOrDefault(x => x.Name.StartsWith(command.Last));
+        TerrainFeatureGroup group = TerrainFeatureGroups.FirstOrDefault(x => x.Name?.EqualTo(command.Last) == true) ??
+                    TerrainFeatureGroups.FirstOrDefault(x => x.Name?.StartsWith(command.Last, StringComparison.InvariantCultureIgnoreCase) == true);
         if (group == null)
         {
             actor.OutputHandler.Send(
@@ -271,8 +271,8 @@ public class AutobuilderAreaTerrainRectangleRandomFeatures : AutobuilderAreaTerr
         }
 
         string text = command.SafeRemainingArgument;
-        TerrainFeatureGroup group = TerrainFeatureGroups.FirstOrDefault(x => x.Name.EqualTo(text)) ??
-                    TerrainFeatureGroups.FirstOrDefault(x => x.Name.StartsWith(text));
+        TerrainFeatureGroup group = TerrainFeatureGroups.FirstOrDefault(x => x.Name?.EqualTo(text) == true) ??
+                    TerrainFeatureGroups.FirstOrDefault(x => x.Name?.StartsWith(text, StringComparison.InvariantCultureIgnoreCase) == true);
         if (group == null)
         {
             actor.OutputHandler.Send($"There is no such terrain feature group.");

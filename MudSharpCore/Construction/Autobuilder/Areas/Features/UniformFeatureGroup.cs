@@ -1,4 +1,4 @@
-﻿using MudSharp.Commands.Trees;
+using MudSharp.Commands.Trees;
 using MudSharp.Effects.Concrete;
 
 namespace MudSharp.Construction.Autobuilder.Areas.Features;
@@ -12,6 +12,7 @@ public class UniformFeatureGroup : TerrainFeatureGroup
 
     public UniformFeatureGroup(XElement root, IFuturemud gameworld)
     {
+        Name = root.Element("Name")?.Value ?? string.Empty;
         NumberOfFeaturesPerRoom = int.Parse(root.Element("NumberOfFeaturesPerRoom")?.Value ?? "1");
         XElement element = root.Element("Features");
         if (element == null)
@@ -21,15 +22,7 @@ public class UniformFeatureGroup : TerrainFeatureGroup
 
         foreach (XElement sub in element.Elements())
         {
-            switch (sub.Attribute("type")?.Value ?? "")
-            {
-                case "adjacent":
-                    Features.Add(new AdjacentFeature(sub, gameworld));
-                    break;
-                default:
-                    Features.Add(new Feature(sub, gameworld));
-                    break;
-            }
+            Features.Add(Feature.FromXml(sub, gameworld));
         }
     }
 
@@ -37,6 +30,7 @@ public class UniformFeatureGroup : TerrainFeatureGroup
     {
         return new XElement("Group",
             new XAttribute("type", "uniform"),
+            new XElement("Name", new XCData(Name ?? string.Empty)),
             new XElement("NumberOfFeaturesPerRoom", NumberOfFeaturesPerRoom),
             new XElement("Features",
                 from feature in Features

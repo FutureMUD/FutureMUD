@@ -1,4 +1,4 @@
-﻿using MudSharp.Effects.Concrete;
+using MudSharp.Effects.Concrete;
 using System.Threading;
 
 namespace MudSharp.Construction.Autobuilder.Areas.Features;
@@ -14,6 +14,7 @@ public class SimpleFeatureGroup : TerrainFeatureGroup
     {
         return new XElement("Group",
             new XAttribute("type", "simple"),
+            new XElement("Name", new XCData(Name ?? string.Empty)),
             new XElement("MaximumFeatureDensity", MaximumFeatureDensity),
             new XElement("MinimumFeatureDensity", MinimumFeatureDensity),
             new XElement("MaximumFeaturesPerRoom", MaximumFeaturesPerRoom),
@@ -26,6 +27,7 @@ public class SimpleFeatureGroup : TerrainFeatureGroup
 
     public SimpleFeatureGroup(XElement root, IFuturemud gameworld)
     {
+        Name = root.Element("Name")?.Value ?? string.Empty;
         MaximumFeatureDensity = double.Parse(root.Element("MaximumFeatureDensity")?.Value ??
                                              throw new ApplicationException(
                                                  "The SimpleFeatureGroup had no MaximumFeatureDensity element."));
@@ -44,15 +46,7 @@ public class SimpleFeatureGroup : TerrainFeatureGroup
 
         foreach (XElement sub in element.Elements())
         {
-            switch (sub.Attribute("type")?.Value ?? "")
-            {
-                case "adjacent":
-                    Features.Add(new AdjacentFeature(sub, gameworld));
-                    break;
-                default:
-                    Features.Add(new Feature(sub, gameworld));
-                    break;
-            }
+            Features.Add(Feature.FromXml(sub, gameworld));
         }
     }
 

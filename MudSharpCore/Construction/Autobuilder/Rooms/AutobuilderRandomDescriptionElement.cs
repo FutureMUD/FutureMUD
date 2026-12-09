@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.ChangeTracking.Internal;
+using Microsoft.EntityFrameworkCore.ChangeTracking.Internal;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
 
 namespace MudSharp.Construction.Autobuilder.Rooms;
@@ -118,7 +118,7 @@ public class AutobuilderRandomDescriptionElement : IAutobuilderRandomDescription
         List<string> tags = new();
         while (!command.IsFinished)
         {
-            tags.Add(command.PopSpeech().ToLowerInvariant());
+            tags.Add(command.PopSpeech());
         }
 
         if (!tags.Any())
@@ -129,11 +129,7 @@ public class AutobuilderRandomDescriptionElement : IAutobuilderRandomDescription
 
         foreach (string tag in tags)
         {
-            if (_tags.Contains(tag))
-            {
-                _tags.Remove(tag);
-            }
-            else
+            if (_tags.RemoveAll(existing => existing.Equals(tag, StringComparison.OrdinalIgnoreCase)) == 0)
             {
                 _tags.Add(tag);
             }
@@ -310,7 +306,7 @@ public class AutobuilderRandomDescriptionElement : IAutobuilderRandomDescription
 
     public virtual bool Applies(ITerrain terrain, IEnumerable<string> tags)
     {
-        return (Terrains.Contains(terrain) || !Terrains.Any()) && Tags.All(tags.Contains);
+        return (Terrains.Contains(terrain) || !Terrains.Any()) && Tags.All(required => tags.Contains(required, StringComparer.OrdinalIgnoreCase));
     }
 
     public virtual (string RoomName, string DescriptionText) TextForTags(ITerrain terrain, IEnumerable<string> tags)

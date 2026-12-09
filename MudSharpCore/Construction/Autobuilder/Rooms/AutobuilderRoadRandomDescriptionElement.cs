@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 
 namespace MudSharp.Construction.Autobuilder.Rooms;
 
@@ -10,19 +10,12 @@ public class AutobuilderRoadRandomDescriptionElement : AutobuilderRandomDescript
 
     public AutobuilderRoadRandomDescriptionElement(IFuturemud gameworld) : base(gameworld)
     {
-        TagRegex = new Regex("InvalidRegexRoadTags");
+        RefreshTagRegex();
     }
 
     public AutobuilderRoadRandomDescriptionElement(XElement root, IFuturemud gameworld) : base(root, gameworld)
     {
-        if (Tags.Any())
-        {
-            TagRegex = new Regex($"{Tags.First()}=(?<directions>.+)");
-        }
-        else
-        {
-            TagRegex = new Regex("InvalidRegexRoadTags");
-        }
+        RefreshTagRegex();
     }
 
 	public override IAutobuilderRandomDescriptionElement Clone()
@@ -30,19 +23,20 @@ public class AutobuilderRoadRandomDescriptionElement : AutobuilderRandomDescript
 		return new AutobuilderRoadRandomDescriptionElement(SaveToXml(), Gameworld);
 	}
 
+    private void RefreshTagRegex()
+    {
+        string selector = Tags.FirstOrDefault();
+        TagRegex = selector == null
+            ? new Regex("(?!)")
+            : new Regex($@"\A{Regex.Escape(selector)}=(?<directions>.+)\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    }
+
     #region Overrides of AutobuilderRandomDescriptionElement
 
     protected override bool BuildingCommandTag(ICharacter actor, StringStack command)
     {
         bool @base = base.BuildingCommandTag(actor, command);
-        if (Tags.Any())
-        {
-            TagRegex = new Regex($"{Tags.First()}=(?<directions>.+)");
-        }
-        else
-        {
-            TagRegex = new Regex("InvalidRegexRoadTags");
-        }
+        RefreshTagRegex();
 
         return @base;
     }
@@ -112,7 +106,7 @@ public class AutobuilderRoadRandomDescriptionElement : AutobuilderRandomDescript
     {
         return (!Terrains.Any() ||
                 Terrains.Contains(terrain)) && tags.Any(x => TagRegex.IsMatch(x)) &&
-               Tags.Skip(1).All(x => tags.Contains(x));
+               Tags.Skip(1).All(required => tags.Contains(required, StringComparer.OrdinalIgnoreCase));
     }
 
     public override (string RoomName, string DescriptionText) TextForTags(ITerrain terrain, IEnumerable<string> tags)

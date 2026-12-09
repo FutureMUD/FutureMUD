@@ -36,6 +36,7 @@ public class AdjacentFeature : Feature
     public override XElement SaveToXml()
     {
         XElement @base = base.SaveToXml();
+        @base.SetAttributeValue("type", "adjacent");
         @base.Add(new XElement("IgnoreExits", IgnoreExits));
         @base.Add(new XElement("AdjacentFeatureTag", new XCData(AdjacentFeatureTag)));
         XElement adjacent = new("Adjacents");

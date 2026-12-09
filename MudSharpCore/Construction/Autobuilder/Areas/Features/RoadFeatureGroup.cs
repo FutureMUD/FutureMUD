@@ -5,6 +5,7 @@ public class RoadFeatureGroup : TerrainFeatureGroup
 {
     public RoadFeatureGroup(XElement root, IFuturemud gameworld)
     {
+        Name = root.Element("Name")?.Value ?? string.Empty;
         BaseFeature = root.Element("BaseFeature")?.Value ??
                       throw new ApplicationException("There was no BaseFeature element for the RoadFeatureGroup.");
         StraightRoadFeature = root.Element("StraightRoadFeature")?.Value ??
@@ -60,6 +61,7 @@ public class RoadFeatureGroup : TerrainFeatureGroup
     {
         return new XElement("Group",
             new XAttribute("type", "road"),
+            new XElement("Name", new XCData(Name ?? string.Empty)),
             new XElement("BaseFeature", new XCData(BaseFeature)),
             new XElement("StraightRoadFeature", new XCData(StraightRoadFeature)),
             new XElement("CrossRoadsFeature", new XCData(CrossRoadsFeature)),

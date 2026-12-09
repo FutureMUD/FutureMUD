@@ -15,24 +15,45 @@ $ErrorActionPreference = 'Stop'
 $chunkSize = 4MB
 $headers = @{ Authorization = "Bearer $Token" }
 
-function Invoke-PublishingRequest([scriptblock]$Send) {
+function Invoke-PublishingRequest([string]$Operation, [scriptblock]$Send, [switch]$RetryTransient) {
+	$maxRetries = 5
 	for ($attempt = 0; ; $attempt++) {
 		try {
 			return & $Send
 		}
-		catch [Microsoft.PowerShell.Commands.HttpResponseException] {
-			$response = $_.Exception.Response
-			if ([int]$response.StatusCode -ne 429 -or $attempt -ge 5) { throw }
+		catch {
+			if ($attempt -ge $maxRetries) { throw }
+			$failure = $_.Exception
+			$retryAfter = $null
+			if ($failure -is [Microsoft.PowerShell.Commands.HttpResponseException]) {
+				$status = [int]$failure.Response.StatusCode
+				if ($status -ne 429 -and
+				    (-not $RetryTransient -or $status -notin (408, 500, 502, 503, 504, 520, 521, 522, 523, 524))) {
+					throw
+				}
+				$reason = "HTTP $status"
+				$retryAfter = $failure.Response.Headers.RetryAfter
+			} elseif ($RetryTransient -and
+			          ($failure -is [System.Net.Http.HttpRequestException] -or $failure -is [System.Net.Http.HttpIOException]) -and
+			          $failure.HttpRequestError -in ('ConnectionError', 'ResponseEnded')) {
+				$reason = $failure.HttpRequestError
+			} elseif ($RetryTransient -and $failure -is [System.Threading.Tasks.TaskCanceledException] -and
+			          $failure.InnerException -is [System.TimeoutException]) {
+				$reason = 'request timeout'
+			} else {
+				throw
+			}
+
 			$delay = [Math]::Pow(2, $attempt + 1)
-			$retryAfter = $response.Headers.RetryAfter
 			if ($null -ne $retryAfter.Delta) {
 				$delay = [Math]::Max($delay, $retryAfter.Delta.TotalSeconds)
 			} elseif ($null -ne $retryAfter.Date) {
 				$delay = [Math]::Max($delay, ($retryAfter.Date - [DateTimeOffset]::UtcNow).TotalSeconds)
 			}
 			if ($delay -gt 120) { throw }
-			Write-Warning "Publishing request rate-limited. Retrying in $([Math]::Ceiling($delay)) seconds."
-			Start-Sleep -Seconds ([Math]::Ceiling($delay))
+			$delaySeconds = [Math]::Ceiling($delay)
+			Write-Warning "$Operation failed ($reason). Retry $($attempt + 1) of $maxRetries in $delaySeconds seconds."
+			Start-Sleep -Seconds $delaySeconds
 		}
 	}
 }
@@ -94,7 +115,7 @@ if ($UpdateManifest -or $UpdateManifestSignature -or $UpdateManifestKeyId) {
 	}
 }
 
-$draft = Invoke-PublishingRequest {
+$draft = Invoke-PublishingRequest 'Create or resume release draft' -RetryTransient -Send {
 	Invoke-RestMethod -Method Post -Uri "$BaseUrl/api/publishing/v1/releases" -Headers $headers -ContentType 'application/json' -Body ($request | ConvertTo-Json -Depth 8)
 }
 $allFiles = @{}
@@ -125,7 +146,7 @@ foreach ($artifactId in $allFiles.Keys) {
 				'Content-Range' = "bytes $start-$end/$($fileInfo.Length)"
 				Digest = "sha-256=$digest"
 			}
-			Invoke-PublishingRequest {
+			Invoke-PublishingRequest "Upload $artifactId chunk $index" -RetryTransient -Send {
 				Invoke-RestMethod -Method Put -Uri "$BaseUrl/api/publishing/v1/releases/$($draft.uploadId)/artifacts/$artifactId/chunks/$index" -Headers $chunkHeaders -ContentType 'application/octet-stream' -Body $body
 			} | Out-Null
 			$index++
@@ -136,10 +157,11 @@ foreach ($artifactId in $allFiles.Keys) {
 	}
 }
 
-Invoke-PublishingRequest {
+Invoke-PublishingRequest 'Complete release upload' -RetryTransient -Send {
 	Invoke-RestMethod -Method Post -Uri "$BaseUrl/api/publishing/v1/releases/$($draft.uploadId)/complete" -Headers $headers
 } | Out-Null
-$release = Invoke-PublishingRequest {
+# A lost response can mean promotion already committed. Only retry an explicit rate-limit rejection.
+$release = Invoke-PublishingRequest 'Promote release' -Send {
 	Invoke-RestMethod -Method Post -Uri "$BaseUrl/api/publishing/v1/releases/$($draft.uploadId)/promote" -Headers $headers
 }
 Write-Output "Promoted $($release.product) $($release.version) from $($release.sourceCommit)."

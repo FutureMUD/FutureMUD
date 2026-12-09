@@ -7,6 +7,8 @@ The autobuilder subsystem exists to let builders generate cells in bulk without 
 - Area templates decide topology: how many cells to create, which cells exist, how exits are linked, and what arguments the builder must supply.
 - Room templates decide presentation: terrain, cell name, description text, light, outdoors behaviour, forage profile, and any description randomisation.
 
+For in-game commands and worked examples, see the [Autobuilder and Terrain Planner guide](../Builder%20Guides/Autobuilder_Builder_How_To.md).
+
 This split is the key design choice to preserve when extending the subsystem.
 
 ## Core Contracts
@@ -32,7 +34,7 @@ Room templates are the cell materialisation layer.
 - `ShowCommandByline` is the short summary shown in room-template listings.
 - `Clone(...)` creates a persistent copy with its own database row.
 
-`AutobuilderRoomBase` owns shared save logic and the `ApplyAutobuilderTagsAsFrameworkTags` toggle. When enabled, any autobuilder tag that matches a framework tag name is applied directly to the created cell.
+`AutobuilderRoomBase` owns shared save logic and the `ApplyAutobuilderTagsAsFrameworkTags` toggle. When enabled, it applies explicit framework tag IDs, bound selectors, or unambiguous legacy names to the created room. See [stock selector identity](#stock-selector-identity).
 
 ### `IAutobuilderParameter`
 
@@ -144,6 +146,8 @@ Elements can be:
 
 `CreateRoom(...)` and `RedescribeRoom(...)` both use the same mandatory/fixed-position selection rules, so area-generated feature tags can reliably enforce ordered prose layers.
 
+Simple and road elements preserve authored selector spelling. Matching and toggling selectors ignore case. A simple element requires every configured label. A road element requires an exact first label followed by `=` and the direction list, plus any additional labels as separate tags.
+
 Road elements are special because they interpret one tag as `tag=directions` and expand `$directions`, `$thedirections`, and `$dashdirections` tokens. In practice that means seeded road prose must key off topology tags such as `Trail Straight`, `Trail Bend`, or `Dirt Road Tee`, not a plain base tag like `Trail`.
 
 ## Feature Propagation
@@ -158,6 +162,8 @@ Feature groups currently include:
 - simple density-based feature groups
 - uniform per-room feature groups
 - road feature groups
+
+Named feature groups store their builder-assigned name in the template XML. Older groups that omitted the name remain loadable. Simple and uniform groups can contain adjacent features. The feature stores `type="adjacent"`, its neighbour label, its per-direction labels and the exit policy. Loaders also recognise older adjacent records from the neighbour settings when the discriminator is missing or says `none`. Each directional label identifies the neighbour's position relative to the source.
 
 Generated feature groups become string tags passed into the room template. If `ApplyAutobuilderTagsAsFrameworkTags` is on, matching framework tags are also written to the cells themselves. In contrast, `terrain feature rectangle` parses each explicit feature-mask entry as a positive framework tag ID, resolves it to the exact tag, passes its name to descriptive feature rules, and applies that resolved tag directly to the created cell. This prevents duplicate tag names from selecting the wrong framework tag.
 

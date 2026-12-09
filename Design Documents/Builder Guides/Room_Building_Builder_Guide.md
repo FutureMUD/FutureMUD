@@ -762,10 +762,10 @@ Important room-template concepts:
 
 ### Post-Build Progs
 
-`room new <area template>` can run one or more progs on every generated room. Put `prog=<prog>` arguments before the area template name.
+`room new <area template>` can run one or more progs on every generated room. Put `prog=<prog>` arguments immediately after the area template name and before its parameters.
 
 ```text
-room new prog=DecorateRoad prog=AddDistrictRegisters "Terrain Rectangle" 2 3 Blank 12,12,12,12,12,12
+room new "Terrain Rectangle" prog=DecorateRoad prog=AddDistrictRegisters 2 3 Blank 12,12,12,12,12,12
 ```
 
 The prog must accept either a single location or a collection of locations. This is useful for adding variable register values, applying stock effects, placing signs, or doing post-generation cleanup.

@@ -289,6 +289,11 @@ public abstract class Project : EditableItem, IProject
             return "You are not allowed to cancel that project.";
         }
 
+        if (local.CurrentPhase == null)
+        {
+            return "That project has already ended.";
+        }
+
         var invariantFailure = WhyCannotCancelProjectInvariant(actor, local);
         if (!string.IsNullOrEmpty(invariantFailure))
         {

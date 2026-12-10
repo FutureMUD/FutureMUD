@@ -275,6 +275,7 @@ When the last phase completes:
 
 ### Cancellation
 Cancellation rules are delegated to the template definition:
+- the project must still be active when the cancellation is confirmed
 - hard engine invariants run first
 - administrators bypass builder-authored cancel rules, but not hard invariants
 - optional `CanCancelProg(character, project)` and `WhyCannotCancelProg(character, project)` can author content-driven policy

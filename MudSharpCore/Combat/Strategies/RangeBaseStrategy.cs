@@ -389,23 +389,13 @@ public abstract class RangeBaseStrategy : StrategyBase
         if (combatant is ICharacter ch && !combatant.EffectsOfType<PassiveInterdiction>().Any() &&
             !combatant.EffectsOfType<Rescue>().Any())
         {
-            IGuardCharacterEffect guard = combatant.EffectsOfType<IGuardCharacterEffect>().FirstOrDefault();
-            if (guard == null || !guard.Interdicting || !guard.Targets.Any())
+            var guard = ch.EffectsOfType<IGuardCharacterEffect>().FirstOrDefault(x => x.Interdicting && x.Applies());
+            var ally = guard?.Targets.FirstOrDefault(x => ch.CombatTarget != x &&
+                PassiveInterdiction.PassivelyInterceding.WhyCannotInterpose(ch, x) is null &&
+                InterposeMove.HasIncomingThreat(ch, x));
+            if (ally is not null)
             {
-                return null;
-            }
-
-            ICharacter targetNeedsRescuing =
-                guard?.Targets.FirstOrDefault(guardedCh =>
-					guardedCh.ColocatedWith(ch) &&
-                    ch.CombatTarget != guardedCh &&
-                    ch.Combat.Combatants.Any(
-                        combatCh => combatCh != ch &&
-                                    combatCh.Aim?.Target == guardedCh &&
-                                    ch.CanSee(combatCh)));
-            if (targetNeedsRescuing != null)
-            {
-                return new InterposeMove(ch, targetNeedsRescuing);
+                return new InterposeMove(ch, ally, guard);
             }
         }
 

@@ -1,216 +1,192 @@
-using MudSharp.Body.Position;
-using MudSharp.Movement;
-using MudSharp.RPG.Checks;
+#nullable enable
 
+using MudSharp.Body.Position;
 using MudSharp.Construction;
 using MudSharp.GameItems;
+using MudSharp.Movement;
+using MudSharp.NPC.AI;
+using MudSharp.RPG.Checks;
 
 namespace MudSharp.Combat.Moves;
 
 public class TakeCover : CombatMoveBase
 {
-    public override string Description => "Seeking cover.";
+	private readonly IRoom _startingRoom;
+	private readonly RoomLayer _startingLayer;
+	private double? _staminaCost;
 
-    public CombatantCover Cover { get; init; }
+	public TakeCover(ICharacter assailant, CombatantCover cover)
+	{
+		Assailant = assailant;
+		Cover = cover;
+		_startingRoom = assailant.Location;
+		_startingLayer = assailant.RoomLayer;
+	}
 
-    private bool _calculatedStamina = false;
-    private double _staminaCost = 0.0;
+	protected override bool IncludeCurrentCombatTarget => false;
+	public override string Description => "Seeking cover.";
+	public CombatantCover Cover { get; }
+	public bool IsManual { get; init; }
+	public bool RequireMovingCover { get; init; }
+	public override double StaminaCost => _staminaCost ??= MoveStaminaCost(Assailant);
+	public override double BaseDelay => 0.5;
 
-    public override double StaminaCost
-    {
-        get
-        {
-            if (!_calculatedStamina)
-            {
-                _staminaCost = MoveStaminaCost(Assailant);
-                _calculatedStamina = true;
-            }
+	public static double MoveStaminaCost(ICharacter assailant) =>
+		assailant.Gameworld.GetStaticDouble("TakeCoverMoveStaminaCost") * CombatBase.GraceMoveStaminaMultiplier(assailant);
 
-            return _staminaCost;
-        }
-    }
+	internal static string? WhyCannotSeekCover(ICharacter actor)
+	{
+		if (actor.IsEngagedInMelee)
+		{
+			return "You cannot take cover while engaged in melee.";
+		}
 
-    public static double BaseStaminaCost(IFuturemud gameworld)
-    {
-        return gameworld.GetStaticDouble("TakeCoverMoveStaminaCost");
-    }
+		return actor.CanMove(CanMoveFlags.IgnoreCancellableActionBlockers)
+			? null
+			: "You need to be able to move to seek cover.";
+	}
 
-    public static double MoveStaminaCost(ICharacter assailant)
-    {
-        return BaseStaminaCost(assailant.Gameworld) * CombatBase.GraceMoveStaminaMultiplier(assailant);
-    }
+	internal static IEnumerable<(IRangedCover Cover, IProvideCover? Provider)> NearbyCover(ICharacter actor)
+	{
+		foreach (var (thing, proximity) in actor.LocalThingsAndProximities())
+		{
+			if (proximity <= Proximity.Immediate && thing is IGameItem { Destroyed: false } item &&
+			    item.GetItemType<IProvideCover>() is { Cover: { } cover } provider &&
+			    actor.ColocatedWith(item) && actor.CanSee(item))
+			{
+				yield return (cover, provider);
+			}
+		}
 
-    public override double BaseDelay => 0.5;
+		foreach (var cover in actor.Location.GetCoverFor(actor))
+		{
+			yield return (cover, null);
+		}
+	}
 
-    public static string WhyZeroCoverFitness(ICharacter assailant, bool seekMovableCover, IRangedCover cover,
-        IProvideCover coverItem)
-    {
-        if (seekMovableCover && !cover.CoverStaysWhileMoving)
-        {
-            return "That cover cannot be used while moving.";
-        }
+	internal static string? WhyCannotUseCover(ICharacter actor, IRangedCover cover, IProvideCover? provider,
+		bool requireMovingCover)
+	{
+		if (requireMovingCover && !cover.CoverStaysWhileMoving)
+		{
+			return "That cover cannot be used while moving.";
+		}
 
-        if (cover.MaximumSimultaneousCovers > 0)
-        {
-            if (
-				assailant.LocalThingsAndProximities()
-				         .Where(x => x.Proximity <= Proximity.Immediate)
-				         .Select(x => x.Thing)
-				         .OfType<ICharacter>()
-				         .Except(assailant)
-                         .Count(x => x.Cover?.Cover == cover && x.Cover?.CoverItem == coverItem) >=
-                cover.MaximumSimultaneousCovers)
-            {
-                return "There are already too many people taking cover there.";
-            }
-        }
+		if (cover.MaximumSimultaneousCovers > 0 &&
+		    actor.LocalThingsAndProximities()
+		         .Count(x => x.Proximity <= Proximity.Immediate && x.Thing is ICharacter other &&
+		                     !ReferenceEquals(other, actor) && other.Cover is { } occupied &&
+		                     ReferenceEquals(occupied.Cover, cover) && ReferenceEquals(occupied.CoverItem, provider)) >=
+		    cover.MaximumSimultaneousCovers)
+		{
+			return "There are already too many people taking cover there.";
+		}
 
-        if (cover.HighestPositionState.CompareTo(assailant.PositionState) == PositionHeightComparison.Lower)
-        {
-            if (!assailant.CanMovePosition(cover.HighestPositionState))
-            {
-                return
-                    $"You cannot use that cover because you cannot become {cover.HighestPositionState.Name.ToLowerInvariant()}, because {assailant.WhyCannotMovePosition(cover.HighestPositionState, assailant.PositionModifier, assailant.PositionTarget, false, false).ToLowerInvariant()}";
-            }
-        }
+		var position = cover.HighestPositionState;
+		if (position.CompareTo(actor.PositionState) == PositionHeightComparison.Lower && !actor.CanMovePosition(position))
+		{
+			return $"You cannot get low enough to use that cover. {actor.WhyCannotMovePosition(position, actor.PositionModifier, actor.PositionTarget, false, false)}";
+		}
 
-        throw new NotImplementedException();
-    }
+		return null;
+	}
 
-    public static double CoverFitness(ICharacter assailant, bool seekMovableCover, IRangedCover cover,
-        IProvideCover coverItem)
-    {
-        double fitness = 0.0;
-        if (seekMovableCover && !cover.CoverStaysWhileMoving)
-        {
-            return 0.0;
-        }
+	private static double CoverScore(IRangedCover cover)
+	{
+		var extent = cover.CoverExtent switch
+		{
+			CoverExtent.Marginal => 1.0,
+			CoverExtent.Partial => 2.0,
+			CoverExtent.NearTotal => 5.0,
+			CoverExtent.Total => 10.0,
+			_ => 0.0
+		};
+		return extent + (cover.CoverType == CoverType.Hard ? 10.0 : 0.0) + (cover.CoverStaysWhileMoving ? 1.0 : 0.0);
+	}
 
-        if (cover.MaximumSimultaneousCovers > 0)
-        {
-            if (
-				assailant.LocalThingsAndProximities()
-				         .Where(x => x.Proximity <= Proximity.Immediate)
-				         .Select(x => x.Thing)
-				         .OfType<ICharacter>()
-				         .Except(assailant)
-                         .Count(x => x.Cover?.Cover == cover && x.Cover?.CoverItem == coverItem) >=
-                cover.MaximumSimultaneousCovers)
-            {
-                return 0.0;
-            }
-        }
+	internal static CombatantCover? GetCoverFor(ICharacter actor, bool requireMovingCover,
+		IPositionState? minimumFiringPosition = null, bool requireUprightCover = false)
+	{
+		var candidate = NearbyCover(actor)
+			.Where(x => !requireUprightCover || x.Cover.HighestPositionState.Upright ||
+			            x.Cover.HighestPositionState.CompareTo(actor.PositionState) != PositionHeightComparison.Lower)
+			.Where(x => minimumFiringPosition?.CompareTo(x.Cover.HighestPositionState) != PositionHeightComparison.Higher)
+			.Where(x => WhyCannotUseCover(actor, x.Cover, x.Provider, requireMovingCover) is null)
+			.Select(x => (x.Cover, x.Provider, Score: CoverScore(x.Cover)))
+			.Where(x => x.Score > 0)
+			.WhereMax(x => x.Score)
+			.GetRandomElement();
+		return candidate.Cover is null ? null : new CombatantCover(actor, candidate.Cover, candidate.Provider);
+	}
 
-        if (cover.HighestPositionState.CompareTo(assailant.PositionState) == PositionHeightComparison.Lower)
-        {
-            if (!assailant.CanMovePosition(cover.HighestPositionState))
-            {
-                return 0.0;
-            }
-        }
+	private string? WhyCoverIsUnavailable()
+	{
+		if (!ReferenceEquals(Assailant.Location, _startingRoom) || Assailant.RoomLayer != _startingLayer ||
+		    !NearbyCover(Assailant).Any(x => ReferenceEquals(x.Cover, Cover.Cover) &&
+		                                     ReferenceEquals(x.Provider, Cover.CoverItem)))
+		{
+			return "Your chosen cover is no longer available.";
+		}
 
-        switch (cover.CoverType)
-        {
-            case CoverType.Hard:
-                fitness += 10.0;
-                break;
-        }
+		return WhyCannotUseCover(Assailant, Cover.Cover, Cover.CoverItem, RequireMovingCover);
+	}
 
-        switch (cover.CoverExtent)
-        {
-            case CoverExtent.Marginal:
-                fitness += 1.0;
-                break;
-            case CoverExtent.Partial:
-                fitness += 2.0;
-                break;
-            case CoverExtent.NearTotal:
-                fitness += 5.0;
-                break;
-            case CoverExtent.Total:
-                fitness += 10.0;
-                break;
-        }
+	private bool Refuse(string reason)
+	{
+		if (IsManual)
+		{
+			Assailant.Send(reason);
+		}
 
-        if (cover.CoverStaysWhileMoving)
-        {
-            fitness += 1.0;
-        }
+		return false;
+	}
 
-        return fitness;
-    }
+	internal bool TryTakePosition(bool inCombat)
+	{
+		if (!CanContinueCommand()) return false;
+		if ((WhyCannotSeekCover(Assailant) ?? WhyCoverIsUnavailable()) is { } reason) return Refuse(reason);
+		if (inCombat && !Assailant.CanSpendStamina(StaminaCost)) return Refuse("You are too exhausted to take cover.");
+		if (!CanContinueCommand()) return false;
 
-    public static CombatantCover GetCoverFor(ICharacter assailant, bool seekMovableCover)
-    {
-        List<IRangedCover> locationCovers = assailant.Location.GetCoverFor(assailant).ToList();
-		List<IProvideCover> itemCovers = assailant.LocalThingsAndProximities()
-			.Select(x => (x.Thing, x.Proximity))
-			.Where(x => x.Proximity <= Proximity.Immediate)
-			.Select(x => x.Thing)
-			.OfType<IGameItem>()
-			.SelectNotNull(x => x.GetItemType<IProvideCover>())
-                     .Where(x => x.Cover != null && assailant.CanSee(x.Parent))
-                     .ToList();
+		var target = Cover.CoverItem?.Parent;
+		var position = Cover.Cover.HighestPositionState;
+		if (position.CompareTo(Assailant.PositionState) != PositionHeightComparison.Lower)
+		{
+			position = Assailant.PositionState;
+		}
 
-        List<Tuple<IRangedCover, IProvideCover, double>> fitness = new();
-        fitness.AddRange(
-            locationCovers.Select(
-                x =>
-                    new Tuple<IRangedCover, IProvideCover, double>(x, null,
-                        CoverFitness(assailant, seekMovableCover, x, null))));
-        fitness.AddRange(
-            itemCovers.Select(
-                x =>
-                    new Tuple<IRangedCover, IProvideCover, double>(x.Cover, x,
-                        CoverFitness(assailant, seekMovableCover, x.Cover, x))));
+		Assailant.Cover?.ReleaseEvents();
+		Assailant.SetPosition(position, target is null ? PositionModifier.None : PositionModifier.Behind, target, null);
+		if (!CanContinueCommand()) return false;
+		if ((WhyCoverIsUnavailable() ?? (Assailant.IsEngagedInMelee ? "You cannot take cover while engaged in melee." : null)) is { } changed)
+		{
+			return Refuse(changed);
+		}
 
+		if (!ReferenceEquals(Assailant.PositionTarget, target) ||
+		    Cover.Cover.HighestPositionState.CompareTo(Assailant.PositionState) == PositionHeightComparison.Lower)
+		{
+			return Refuse("You cannot get into position to use that cover.");
+		}
 
-        Tuple<IRangedCover, IProvideCover, double> random = fitness.WhereMax(x => x.Item3).GetRandomElement();
-        return random == null ? null : new CombatantCover(assailant, random.Item1, random.Item2);
-    }
+		CommandExecutionScope.MarkCommitted(Assailant);
+		Assailant.Cover = Cover;
+		Cover.RegisterEvents();
+		var emote = Cover.Cover.DescribeAction(Assailant, target);
+		Assailant.OutputHandler.Handle(inCombat
+			? new EmoteOutput(emote, style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap)
+			: new EmoteOutput(emote));
+		return true;
+	}
 
-    public override CombatMoveResult ResolveMove(ICombatMove defenderMove)
-    {
-		using var commandExecution = MudSharp.NPC.AI.CommandExecutionScope.EnterMove(this);
-		if (!CanContinueCommand()) return CombatMoveResult.Irrelevant;
-        if (!Assailant.CanMove(CanMoveFlags.IgnoreCancellableActionBlockers))
-        {
-            Assailant.Send("You need to be able to move to be able to seek cover.");
-            return new CombatMoveResult
-            {
-                RecoveryDifficulty = Difficulty.Automatic
-            };
-        }
+	public override bool UsesStaminaWithResult(CombatMoveResult result) =>
+		result.MoveWasSuccessful && base.UsesStaminaWithResult(result);
 
-		if (Cover.CoverItem != null &&
-			(!Assailant.ColocatedWith(Cover.CoverItem.Parent) || Cover.CoverItem.Parent.Destroyed))
-        {
-            Assailant.Send("Your desired cover is no longer there.");
-            return new CombatMoveResult
-            {
-                RecoveryDifficulty = Difficulty.Automatic
-            };
-        }
-
-        Assailant.Cover?.LeaveCover();
-		if (!CanContinueCommand()) return CombatMoveResult.Irrelevant;
-        Assailant.OutputHandler.Handle(
-            new EmoteOutput(Cover.Cover.DescribeAction(Assailant, Cover.CoverItem?.Parent),
-                style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
-		if (!CanContinueCommand()) return CombatMoveResult.Irrelevant;
-        Assailant.SetPosition(
-            Cover.Cover.HighestPositionState.CompareTo(Assailant.PositionState) == PositionHeightComparison.Lower
-                ? Assailant.PositionState = Cover.Cover.HighestPositionState
-                : Assailant.PositionState, Cover.CoverItem != null ? PositionModifier.Behind : PositionModifier.None,
-            Cover.CoverItem?.Parent, null);
-		if (!CanContinueCommand()) return CombatMoveResult.Irrelevant;
-		MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted();
-        Assailant.Cover = Cover;
-        Cover.RegisterEvents();
-        return new CombatMoveResult
-        {
-            RecoveryDifficulty = Difficulty.Normal,
-            MoveWasSuccessful = true
-        };
-    }
+	public override CombatMoveResult ResolveMove(ICombatMove defenderMove)
+	{
+		using var execution = CommandExecutionScope.EnterMove(this);
+		return TryTakePosition(inCombat: true)
+			? new CombatMoveResult { RecoveryDifficulty = Difficulty.Normal, MoveWasSuccessful = true }
+			: CombatMoveResult.Irrelevant;
+	}
 }

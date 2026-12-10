@@ -145,6 +145,14 @@ Manual auxiliary commands require a visible, colocated target on the same room l
 
 NPC strategy integration does not add another percentage bucket. Existing weapon, natural, and auxiliary percentages still decide the action category. When a candidate action has one or more NPC-usable manual command bindings, the underlying action's normal weighting is multiplied by the highest applicable manual-command multiplier. The default comes from `ManualCombatCommand.DefaultAiWeightMultiplier`, and per-style overrides are persisted in `CharacterCombatSettings_ManualCombatCommands` through `combat config manual <verb> <multiplier|off|clear>`. A missing override row means the command's default multiplier applies.
 
+## Ranged strategy settings and cover
+
+Use `combat config melee` and `combat config range` to list the choices for each slot. Both accept the displayed names and the strategy identifiers. The same slot rules apply to saved settings. `Full Skirmish` is a melee preference and can be selected with `combat config melee Full Skirmish`. Older invalid selections still load as the standard strategy for that slot.
+
+`cover` picks suitable nearby cover, `cover move` requires cover that can be used while moving, and `cover <target>` selects a specific nearby provider. Automatic cover strategies use the same availability, capacity and posture checks. They can prefer cover high enough to use their ranged weapons. A manually queued attempt keeps the selected provider and rechecks it when the action resolves. If it is gone, full, or the character cannot use it, the player gets a short reason and spends no stamina. Automatic cancellations stay quiet.
+
+A weapon's configured minimum firing position applies to `fire`, including a queued shot. A rider counts as upright for firing, so a stock bow still works from the saddle. If the character has taken cover below the weapon's minimum position, they must rise high enough or switch weapons. A shot refused for posture spends no ammunition or firing stamina. The [vehicle cover rules](#surface-water-vehicle-boundaries) determine the effective protection when both personal and slot cover apply.
+
 ## Closing to melee
 
 `engage [<target>]` is a controlled approach with normal defences and the lower stock stamina cost. A personal `charge [<target>]` uses 85% of the approacher's calculated pursuit time against a skirmisher and spends the charge stamina cost. A skirmisher who escapes or a braced weapon that wounds the charger stops a personal charge and gives it Hard recovery with a base delay of 1.5. A defensive shot and the approach have their own outcomes.

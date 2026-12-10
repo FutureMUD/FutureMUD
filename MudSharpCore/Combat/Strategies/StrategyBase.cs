@@ -765,7 +765,7 @@ public abstract class StrategyBase : ICombatStrategy
         if (combatant.Aim == null)
         {
             List<IRangedWeapon> readyRangedWeapons =
-                GetReadyRangedWeapons(combatant).ToList();
+                GetReadyRangedWeapons(combatant).Where(x => x.CanFireFromPosition(combatant.PositionState)).ToList();
             if (readyRangedWeapons.Any())
             {
                 if (combatant.CombatTarget.Location == combatant.Location)
@@ -797,7 +797,8 @@ public abstract class StrategyBase : ICombatStrategy
             }
         }
 
-		if (combatant.Aim?.Weapon is IRangedWeapon aimedWeapon && aimedWeapon.ReadyToFire)
+		if (combatant.Aim?.Weapon is IRangedWeapon aimedWeapon && aimedWeapon.ReadyToFire &&
+		    aimedWeapon.CanFireFromPosition(combatant.PositionState))
         {
 			if (combatant.CanSpendStamina(aimedWeapon.WeaponType.StaminaToFire) &&
                 combatant.Aim.AimPercentage >= combatant.CombatSettings.RequiredMinimumAim)

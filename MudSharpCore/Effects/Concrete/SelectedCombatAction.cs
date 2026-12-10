@@ -224,29 +224,17 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
         }
     }
 
-    internal class TakeCoverAction : CombatActionType
+    internal sealed class TakeCoverAction(TakeCover move) : CombatActionType
     {
-        public CombatantCover Cover { get; init; }
+        public override string CombatEndedMessage => "You can no longer take cover in that fight.";
+        public override bool CanResolveWithoutTarget => true;
 
-        public override string Describe(IPerceiver voyeur)
-        {
-            return
-                $"take cover {(Cover.CoverItem != null ? $"behind {Cover.CoverItem.Parent.HowSeen(voyeur)}" : $"using {Cover.Cover.DescriptionString}")}.";
-        }
+        public override string Describe(IPerceiver voyeur) =>
+            move.Cover.CoverItem is { } item
+                ? $"take cover behind {item.Parent.HowSeen(voyeur)}."
+                : $"take cover using {move.Cover.Cover.DescriptionString}.";
 
-        public override ICombatMove GetCombatMove(ICharacter actor)
-        {
-            if (!actor.CanSpendStamina(TakeCover.MoveStaminaCost(actor)))
-            {
-                return new TooExhaustedMove { Assailant = actor };
-            }
-
-            return new TakeCover
-            {
-                Assailant = actor,
-                Cover = Cover
-            };
-        }
+        public override ICombatMove GetCombatMove(ICharacter actor) => move;
     }
 
     internal class RemoveItemAction : CombatActionType
@@ -575,13 +563,8 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
         });
     }
 
-    public static SelectedCombatAction GetEffectTakeCover(ICharacter actor, CombatantCover cover)
-    {
-        return new SelectedCombatAction(actor, new TakeCoverAction
-        {
-            Cover = cover
-        });
-    }
+    public static SelectedCombatAction GetEffectTakeCover(ICharacter actor, TakeCover move) =>
+        new(actor, new TakeCoverAction(move));
 
     public static SelectedCombatAction GetEffectRemoveItem(ICharacter actor, IGameItem item, IEmote playerEmote)
     {

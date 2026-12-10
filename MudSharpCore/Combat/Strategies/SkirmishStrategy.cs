@@ -21,7 +21,7 @@ public class SkirmishStrategy : StandardMeleeStrategy
         if (defender.CanSpendStamina(skirmishCost) && !defender.MeleeRange &&
             defender.EffectsOfType<IRageEffect>().All(x => !x.IsSuperRaging))
         {
-            var weapon = ReadyWieldedRangedWeapons(defender, skirmishCost).FirstOrDefault();
+            var weapon = ReadyWieldedRangedWeapons(defender, skirmishCost).FirstOrDefault(x => x.CanFireFromPosition(defender.PositionState));
             if (weapon is not null)
             {
                 return new SkirmishAndFire(defender, move.Assailant, weapon);
@@ -40,7 +40,7 @@ public class SkirmishStrategy : StandardMeleeStrategy
         if (defender.CanSpendStamina(skirmishCost) && !defender.MeleeRange &&
             defender.EffectsOfType<IRageEffect>().All(x => !x.IsSuperRaging))
         {
-            var weapon = ReadyWieldedRangedWeapons(defender, skirmishCost).FirstOrDefault();
+            var weapon = ReadyWieldedRangedWeapons(defender, skirmishCost).FirstOrDefault(x => x.CanFireFromPosition(defender.PositionState));
             if (weapon is not null)
             {
                 return new SkirmishAndFire(defender, move.Assailant, weapon);

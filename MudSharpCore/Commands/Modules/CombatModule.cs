@@ -3092,6 +3092,12 @@ The syntax is:
             return;
         }
 
+        if (aiming.Weapon.WhyCannotFireFromPosition(actor) is { } positionReason)
+        {
+            actor.Send(positionReason);
+            return;
+        }
+
         if (!aiming.Weapon.CanFire(actor, aiming.Target))
         {
             actor.Send(aiming.Weapon.WhyCannotFire(actor, aiming.Target));
@@ -3514,95 +3520,59 @@ The syntax is:
             return;
         }
 
-        if (!actor.CanMove(CanMoveFlags.IgnoreCancellableActionBlockers))
+        if (TakeCover.WhyCannotSeekCover(actor) is { } reason)
         {
-            actor.Send("You need to be able to move to be able to seek cover.");
+            actor.Send(reason);
             return;
         }
 
-        if (ss.IsFinished || ss.Peek().Equals("move", StringComparison.InvariantCultureIgnoreCase))
+        var requireMovingCover = ss.Peek().Equals("move", StringComparison.InvariantCultureIgnoreCase);
+        CombatantCover cover;
+        if (ss.IsFinished || requireMovingCover)
         {
-            CombatantCover cover = TakeCover.GetCoverFor(actor, !ss.IsFinished);
-            if (cover == null)
+            cover = TakeCover.GetCoverFor(actor, requireMovingCover);
+            if (cover is null)
             {
-                actor.Send(
-                    "Unfortunately there is no suitable cover nearby!");
+                actor.Send(requireMovingCover
+                    ? "There is no suitable cover nearby that you can move with."
+                    : "There is no suitable cover nearby.");
                 return;
             }
-
-            if (actor.Combat != null)
-            {
-                if (actor.TakeOrQueueCombatAction(SelectedCombatAction.GetEffectTakeCover(actor, cover)) &&
-                    actor.Gameworld.GetStaticBool("EchoQueuedActions"))
-                {
-                    actor.Send(
-                        $"{"[Queued Action]: ".ColourBold(Telnet.Yellow)}Seeking cover @ {cover.Cover.Describe(actor, cover.CoverItem?.Parent, actor)}");
-                }
-
-                return;
-            }
-
-            actor.Cover?.LeaveCover();
-            actor.OutputHandler.Handle(new EmoteOutput(cover.Cover.DescribeAction(actor, cover.CoverItem?.Parent)));
-            actor.SetPosition(
-                cover.Cover.HighestPositionState.CompareTo(actor.PositionState) == PositionHeightComparison.Lower
-                    ? actor.PositionState = cover.Cover.HighestPositionState
-                    : actor.PositionState, cover.CoverItem != null ? PositionModifier.Behind : PositionModifier.None,
-                cover.CoverItem?.Parent, null);
-            actor.Cover = cover;
-            cover.RegisterEvents();
-            return;
-        }
-
-		List<IKeywordedItem> targets = new();
-		targets.AddRange(actor.Location.GameItemsInImmediateVicinity(actor)
-		                              .Where(x => x.GetItemType<IProvideCover>()?.Cover != null));
-        targets.AddRange(actor.Location.GetCoverFor(actor));
-        IKeywordedItem target = targets.GetFromItemListByKeyword(ss.PopSpeech(), actor);
-        if (target == null)
-        {
-            actor.Send("You don't see any cover like that nearby.");
-            return;
-        }
-
-        CombatantCover newcover;
-        if (target is not IRangedCover targetCover)
-        {
-            newcover = new CombatantCover(actor, ((IGameItem)target).GetItemType<IProvideCover>().Cover,
-                ((IGameItem)target).GetItemType<IProvideCover>());
         }
         else
         {
-            newcover = new CombatantCover(actor, targetCover, null);
-        }
-
-        if (TakeCover.CoverFitness(actor, false, newcover.Cover, newcover.CoverItem) <= 0.0)
-        {
-            actor.Send(TakeCover.WhyZeroCoverFitness(actor, false, newcover.Cover, newcover.CoverItem));
-            return;
-        }
-
-        if (actor.Combat != null)
-        {
-            if (actor.TakeOrQueueCombatAction(SelectedCombatAction.GetEffectTakeCover(actor, newcover)) &&
-                actor.Gameworld.GetStaticBool("EchoQueuedActions"))
+            var candidates = TakeCover.NearbyCover(actor).ToList();
+            var keyword = ss.PopSpeech();
+            var target = candidates.Select(x => x.Provider is null ? (IKeywordedItem)x.Cover : x.Provider.Parent)
+                .GetFromItemListByKeyword(keyword, actor);
+            if (target is null)
             {
-                actor.Send(
-                    $"{"[Queued Action]: ".ColourBold(Telnet.Yellow)}Seeking cover @ {newcover.Cover.Describe(actor, newcover.CoverItem?.Parent, actor)}");
+                actor.Send("You don't see any cover like that nearby.");
+                return;
             }
 
+            var choice = candidates.First(x => ReferenceEquals(x.Provider is null ? (IKeywordedItem)x.Cover : x.Provider.Parent, target));
+            if (TakeCover.WhyCannotUseCover(actor, choice.Cover, choice.Provider, false) is { } unavailable)
+            {
+                actor.Send(unavailable);
+                return;
+            }
+
+            cover = new CombatantCover(actor, choice.Cover, choice.Provider);
+        }
+
+        var move = new TakeCover(actor, cover) { IsManual = true, RequireMovingCover = requireMovingCover };
+        if (actor.Combat is null)
+        {
+            move.TryTakePosition(inCombat: false);
             return;
         }
 
-        actor.Cover?.LeaveCover();
-        actor.OutputHandler.Handle(new EmoteOutput(newcover.Cover.DescribeAction(actor, newcover.CoverItem?.Parent)));
-        actor.SetPosition(
-            newcover.Cover.HighestPositionState.CompareTo(actor.PositionState) == PositionHeightComparison.Lower
-                ? actor.PositionState = newcover.Cover.HighestPositionState
-                : actor.PositionState, newcover.CoverItem != null ? PositionModifier.Behind : PositionModifier.None,
-            newcover.CoverItem?.Parent, null);
-        actor.Cover = newcover;
-        newcover.RegisterEvents();
+        if (actor.TakeOrQueueCombatAction(SelectedCombatAction.GetEffectTakeCover(actor, move)) &&
+            actor.Gameworld.GetStaticBool("EchoQueuedActions"))
+        {
+            actor.Send($"{"[Queued Action]: ".ColourBold(Telnet.Yellow)}Seeking cover @ {cover.Cover.Describe(actor, cover.CoverItem?.Parent, actor)}");
+        }
     }
 
     [PlayerCommand("Charge", "charge")]
@@ -5053,92 +5023,46 @@ The following options refer to flags listed in the SHOW COMBATFLAGS list:
 			: StringUtilities.HMark + "You will now prefer to attack from a lower position before standing up.");
 	}
 
-    private static void CombatConfigMeleeStrategy(ICharacter actor, StringStack command)
+    private static void CombatConfigStrategy(ICharacter actor, StringStack command, bool ranged)
     {
-        List<CombatStrategyMode> meleeStrategies = Enum.GetValues(typeof(CombatStrategyMode)).OfType<CombatStrategyMode>()
-                                  .Where(x => x.IsMeleeStrategy())
-                                  .ToList();
-        string validStrategyText = StringUtilities.GetTextTable(
-            from item in meleeStrategies
-            select new List<string>
-            {
-                item.Describe(),
-                item.DescribeWordy()
-            },
-            new List<string>
-            {
-                "Name",
-                "Description"
-            },
-            actor,
-            Telnet.TextRed
-        );
+        var slot = ranged ? "ranged" : "melee";
+        var options = Enum.GetValues<CombatStrategyMode>()
+            .Where(x => ranged ? x.IsRangedStrategy() : x.IsMeleeStrategy())
+            .ToArray();
 
-        if (command.IsFinished)
+        if (!command.IsFinished)
         {
-            actor.OutputHandler.Send(
-                $"Which melee strategy do you want to set? The valid strategies are:\n{validStrategyText}",
-                false);
-            return;
+            var input = command.SafeRemainingArgument;
+            var choice = options.Where(x => x.Describe().EqualTo(input)).Select(x => (CombatStrategyMode?)x).FirstOrDefault();
+            if (choice is null && input.TryParseEnum<CombatStrategyMode>(out var parsed) && options.Contains(parsed))
+            {
+                choice = parsed;
+            }
+
+            if (choice is { } value)
+            {
+                if (ranged)
+                {
+                    actor.CombatSettings.PreferredRangedMode = value;
+                }
+                else
+                {
+                    actor.CombatSettings.PreferredMeleeMode = value;
+                }
+
+                actor.CombatSettings.Changed = true;
+                actor.OutputHandler.Send($"Changed the {slot} strategy to {value.Describe().ColourName()} ({value.DescribeWordy()})");
+                return;
+            }
         }
 
-        string stratName = command.SafeRemainingArgument;
-        if (!stratName.TryParseEnum<CombatStrategyMode>(out CombatStrategyMode value))
-        {
-            actor.OutputHandler.Send(
-                $"That is not a valid melee strategy. The valid strategies are:\n{validStrategyText}",
-                false);
-            return;
-        }
-
-        actor.CombatSettings.PreferredMeleeMode = value;
-        actor.CombatSettings.Changed = true;
-        actor.OutputHandler.Send(
-            $"Changed the melee strategy to {value.Describe().ColourName()} ({value.DescribeWordy()})");
-    }
-
-    private static void CombatConfigRangedStrategy(ICharacter actor, StringStack command)
-    {
-        List<CombatStrategyMode> rangeStrategies = Enum.GetValues(typeof(CombatStrategyMode)).OfType<CombatStrategyMode>()
-                                  .Where(x => x.IsRangedStrategy())
-                                  .ToList();
-        string validStrategyText = StringUtilities.GetTextTable(
-            from item in rangeStrategies
-            select new List<string>
-            {
-                item.Describe(),
-                item.DescribeWordy()
-            },
-            new List<string>
-            {
-                "Name",
-                "Description"
-            },
-            actor,
-            Telnet.TextRed
-        );
-
-        if (command.IsFinished)
-        {
-            actor.OutputHandler.Send(
-                $"Which ranged strategy do you want to set? The valid strategies are:\n{validStrategyText}",
-                false);
-            return;
-        }
-
-        string stratName = command.SafeRemainingArgument;
-        if (!stratName.TryParseEnum<CombatStrategyMode>(out CombatStrategyMode value))
-        {
-            actor.OutputHandler.Send(
-                $"That is not a valid ranged strategy. The valid strategies are:\n{validStrategyText}",
-                false);
-            return;
-        }
-
-        actor.CombatSettings.PreferredRangedMode = value;
-        actor.CombatSettings.Changed = true;
-        actor.OutputHandler.Send(
-            $"Changed the ranged strategy to {value.Describe().ColourName()} ({value.DescribeWordy()})");
+        var optionTable = StringUtilities.GetTextTable(
+            options.Select(x => new[] { x.Describe(), x.DescribeWordy() }),
+            new[] { "Name", "Description" }, actor, Telnet.TextRed);
+        var message = command.IsFinished
+            ? $"Which {slot} strategy do you want to set?"
+            : $"That is not a valid {slot} strategy.";
+        actor.OutputHandler.Send($"{message} The valid strategies are:\n{optionTable}", false);
     }
 
     private static void CombatConfigAutoMelee(ICharacter actor, StringStack command)
@@ -5339,11 +5263,11 @@ The following options refer to flags listed in the SHOW COMBATFLAGS list:
                 CombatConfigCharacter(actor, command);
                 break;
             case "melee":
-                CombatConfigMeleeStrategy(actor, command);
+                CombatConfigStrategy(actor, command, ranged: false);
                 break;
             case "range":
             case "ranged":
-                CombatConfigRangedStrategy(actor, command);
+                CombatConfigStrategy(actor, command, ranged: true);
                 break;
             case "weapon":
                 CombatConfigWeapon(actor, command);

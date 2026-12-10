@@ -90,6 +90,8 @@ Use `comp list gun`, `comp list internalmagazinegun`, `comp list boltaction` and
 
 **Cover belongs to the scene.** For a yard screen with space for one recruit, use `rcover edit new YardScreen`, `rcover set type hard`, `rcover set extent Partial` and `rcover set max 1`. Inspect `rcover show YardScreen` and choose the highest position the screen should accommodate with `rcover set position <position>`. Create a `Cover` component, link it with `comp set cover <yard-screen-type-id>`, and check whether it provides cover by default. Approve the component and attach it to the screen item. Once the recruit uses `cover screen`, the screen can intercept an incoming game projectile. A painted screen in the room description alone cannot do that.
 
+Compare that cover's highest position with the weapon type's minimum firing position. A screen that requires kneeling can still protect a recruit whose bow requires standing, but they will have to rise or switch weapons before firing back. Use `cover move` to test a provider intended to move with its user, and test a one-person screen with the place already occupied. [Ranged strategy and cover rules](../Combat/Combat_Strategy_Runtime.md#ranged-strategy-settings-and-cover)
+
 ## Worked example — the watch training yard
 
 The instructor carries a banded ash staff. Recruits learn to recognise two calls, **Measure** and **Sweep**, while a partner carries a round drill shield. Both moves should be available through the instructor's staff. Visitors who own an ordinary quarterstaff should keep their existing repertoire.

@@ -1542,8 +1542,9 @@ Note: See the closely related #3projects#0 command for information about your cu
                 {
                     item.Name,
                     item.Description,
-                    project.MaterialProgress[item].ToString("P0", actor),
-                    item.IsMandatoryForProjectCompletion.ToColouredString()
+                    item.IsMandatoryForProjectCompletion.ToColouredString(),
+                    (item.QuantityRequired > 0.0 ? project.MaterialProgress[item] / item.QuantityRequired : 1.0)
+                        .ToString("P0", actor)
                 },
                 new List<string>
                 {

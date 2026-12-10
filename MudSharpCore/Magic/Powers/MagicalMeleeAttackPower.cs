@@ -8,10 +8,5 @@ public abstract class MagicalMeleeAttackPower : MagicPowerBase
     {
     }
 
-    public override void UseCommand(ICharacter actor, string verb, StringStack command)
-    {
-        throw new NotImplementedException();
-    }
-
     public override IEnumerable<string> Verbs => Enumerable.Empty<string>();
 }

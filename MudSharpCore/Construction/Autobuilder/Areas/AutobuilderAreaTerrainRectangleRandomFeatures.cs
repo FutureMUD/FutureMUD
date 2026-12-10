@@ -8,6 +8,10 @@ using MudSharp.GameItems.Prototypes;
 
 namespace MudSharp.Construction.Autobuilder.Areas;
 
+internal sealed class UnsupportedAutobuilderFeatureException(string message) : NotSupportedException(message)
+{
+}
+
 public class AutobuilderAreaTerrainRectangleRandomFeatures : AutobuilderAreaTerrainRectangle
 {
     public new static void RegisterAutobuilderLoader()
@@ -56,23 +60,33 @@ public class AutobuilderAreaTerrainRectangleRandomFeatures : AutobuilderAreaTerr
 
         try
         {
+            var savedNames = groupElement.Elements()
+                .Select(x => x.Attribute("name")?.Value.Trim())
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .ToHashSet(StringComparer.InvariantCultureIgnoreCase);
             foreach (XElement sub in groupElement.Elements())
             {
-                switch (sub.Attribute("type")?.Value.ToLowerInvariant() ?? "none")
+                TerrainFeatureGroup group = sub.Attribute("type")?.Value.ToLowerInvariant() switch
                 {
-                    case "road":
-                        TerrainFeatureGroups.Add(new RoadFeatureGroup(sub, Gameworld));
-                        break;
-                    case "river":
-                        throw new NotImplementedException();
-                    case "uniform":
-                        TerrainFeatureGroups.Add(new UniformFeatureGroup(sub, Gameworld));
-                        break;
-                    case "none":
-                    default:
-                        TerrainFeatureGroups.Add(new SimpleFeatureGroup(sub, Gameworld));
-                        break;
+                    "road" => new RoadFeatureGroup(sub, Gameworld),
+                    "river" => throw new UnsupportedAutobuilderFeatureException(
+                        $"Autobuilder area template '{Name}' (ID {Id}) uses an unsupported river feature group. " +
+                        "Back up its saved XML, remove the river group or replace it with a supported group, then restart."),
+                    "uniform" => new UniformFeatureGroup(sub, Gameworld),
+                    _ => new SimpleFeatureGroup(sub, Gameworld)
+                };
+                var name = sub.Attribute("name")?.Value.Trim();
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    var number = TerrainFeatureGroups.Count + 1;
+                    do
+                    {
+                        name = $"Group {number++}";
+                    } while (!savedNames.Add(name));
                 }
+
+                group.Name = name;
+                TerrainFeatureGroups.Add(group);
             }
         }
         catch (ApplicationException e)
@@ -88,7 +102,9 @@ public class AutobuilderAreaTerrainRectangleRandomFeatures : AutobuilderAreaTerr
         XElement groups = new("Groups");
         foreach (TerrainFeatureGroup item in TerrainFeatureGroups)
         {
-            groups.Add(item.SaveToXml());
+            var group = item.SaveToXml();
+            group.SetAttributeValue("name", item.Name);
+            groups.Add(group);
         }
 
         @base.Add(groups);

@@ -23,6 +23,7 @@ using MudSharp.Community;
 using MudSharp.Community.Boards;
 using MudSharp.Computers;
 using MudSharp.Construction;
+using MudSharp.Construction.Autobuilder.Areas;
 using MudSharp.Construction.Boundary;
 using MudSharp.Construction.Grids;
 using MudSharp.Database;
@@ -1729,7 +1730,14 @@ For information on the syntax to use in emotes (such as those included in bracke
         List<AutobuilderAreaTemplate> areaTemplates = FMDB.Context.AutobuilderAreaTemplates.AsNoTracking().ToList();
         foreach (AutobuilderAreaTemplate item in areaTemplates)
         {
-            _autobuilderAreas.Add(Construction.Autobuilder.AutobuilderFactory.LoadArea(item, this));
+            try
+            {
+                _autobuilderAreas.Add(Construction.Autobuilder.AutobuilderFactory.LoadArea(item, this));
+            }
+            catch (UnsupportedAutobuilderFeatureException exception)
+            {
+                ConsoleUtilities.WriteLine("#1Skipped a saved area template. Its XML is unchanged. {0}#0", exception.Message);
+            }
         }
 
         count = _autobuilderAreas.Count;
@@ -1739,9 +1747,10 @@ For information on the syntax to use in emotes (such as those included in bracke
         ConsoleUtilities.WriteLine($"Duration: #2{sw.ElapsedMilliseconds}ms#0");
 #endif
 
-        if (_autobuilderAreas.Count < 6)
+        // An unavailable template still occupies its saved slot and name.
+        if (areaTemplates.Count < 6)
         {
-            if (!_autobuilderAreas.Any(x => x.Name == "Rectangle"))
+            if (!areaTemplates.Any(x => x.Name == "Rectangle"))
             {
                 AutobuilderAreaTemplate dbitem = new()
                 {
@@ -1755,7 +1764,7 @@ For information on the syntax to use in emotes (such as those included in bracke
                 _autobuilderAreas.Add(Construction.Autobuilder.AutobuilderFactory.LoadArea(dbitem, this));
             }
 
-            if (!_autobuilderAreas.Any(x => x.Name.CollapseString().EqualTo("RectangleDiagonals")))
+            if (!areaTemplates.Any(x => x.Name.CollapseString().EqualTo("RectangleDiagonals")))
             {
                 AutobuilderAreaTemplate dbitem = new()
                 {
@@ -1769,7 +1778,7 @@ For information on the syntax to use in emotes (such as those included in bracke
                 _autobuilderAreas.Add(Construction.Autobuilder.AutobuilderFactory.LoadArea(dbitem, this));
             }
 
-            if (!_autobuilderAreas.Any(x => x.Name.CollapseString().EqualTo("TerrainRectangle")))
+            if (!areaTemplates.Any(x => x.Name.CollapseString().EqualTo("TerrainRectangle")))
             {
                 AutobuilderAreaTemplate dbitem = new()
                 {
@@ -1783,7 +1792,7 @@ For information on the syntax to use in emotes (such as those included in bracke
                 _autobuilderAreas.Add(Construction.Autobuilder.AutobuilderFactory.LoadArea(dbitem, this));
             }
 
-            if (!_autobuilderAreas.Any(x => x.Name.CollapseString().EqualTo("TerrainRectangleDiagonals")))
+            if (!areaTemplates.Any(x => x.Name.CollapseString().EqualTo("TerrainRectangleDiagonals")))
             {
                 AutobuilderAreaTemplate dbitem = new()
                 {
@@ -1797,7 +1806,7 @@ For information on the syntax to use in emotes (such as those included in bracke
                 _autobuilderAreas.Add(Construction.Autobuilder.AutobuilderFactory.LoadArea(dbitem, this));
             }
 
-            if (!_autobuilderAreas.Any(x => x.Name.CollapseString().EqualTo("FeatureRectangle")))
+            if (!areaTemplates.Any(x => x.Name.CollapseString().EqualTo("FeatureRectangle")))
             {
                 AutobuilderAreaTemplate dbitem = new()
                 {
@@ -1811,7 +1820,7 @@ For information on the syntax to use in emotes (such as those included in bracke
                 _autobuilderAreas.Add(Construction.Autobuilder.AutobuilderFactory.LoadArea(dbitem, this));
             }
 
-            if (!_autobuilderAreas.Any(x => x.Name.CollapseString().EqualTo("FeatureRectangleDiagonals")))
+            if (!areaTemplates.Any(x => x.Name.CollapseString().EqualTo("FeatureRectangleDiagonals")))
             {
                 AutobuilderAreaTemplate dbitem = new()
                 {

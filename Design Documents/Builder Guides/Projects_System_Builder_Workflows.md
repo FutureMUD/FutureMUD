@@ -177,6 +177,8 @@ project details <bridge>
 
 A labourer uses `project join <bridge> Groundcrew`. A timber merchant brings beams within reach, uses `project preview <bridge> Timber` and then `project supply <bridge> Timber`. Supplying is independent of holding a crew place. The merchant receives the material payment immediately. Crew members accumulate wages and use `project claim` to collect them. An empty reserve stops paid work before the next unpaid contribution. Funding the site again gives workers a reason to return.
 
+Use rates the currency can pay exactly. If a funded delivery still says it cannot produce a cash pile, check the currency's denominations with `coin list <town-currency> change`. The engine uses coins enabled for change to make material payments and cash claims.
+
 When phase two opens, the reserve carries over but the phase-one rates and assignments clear. Set `project pay <bridge> labour Decking <hourly-wage>` and, if wanted, a separate `Foreman` rate. Carpenters join Decking and the smith supplies Nails in this phase. Use `project queue join <bridge> Decking until completion` to wait for the role when eligible. A queue is consulted when the character is free. If a character is assigned to a standing personal regimen, they must leave it to take the shift.
 
 To recruit a local NPC, create a `projectworker` AI, give it the town currency, an hourly floor at or below the advertised wage, and a path from its usual room to the bank. Use `ai show` to inspect the search toggle before changing it. Attach the AI to a present worker with `ai add WayfarerBridgeHand <nearby-npc>`. An unskilled hand can take a footing shift and still be ineligible for a decking shift. A qualified PC can take a full place held by an NPC. [Paid project worker settings](#paid-project-worker-ai)
@@ -421,7 +423,7 @@ The current implementation uses the requirement's inventory plan and previews th
 ### `project supply <project> [requirement]`
 Use `project supply` to contribute materials to the current phase.
 
-With no requirement argument, it lists the current phase's material requirements.
+With no requirement argument, it lists the current phase's material requirements, whether each is mandatory, and its percentage supplied.
 
 With a requirement argument, it:
 1. builds the requirement's inventory plan
@@ -474,6 +476,7 @@ Current behavior:
 Use `project cancel` to destroy an active project.
 
 Current rules:
+- confirming a pending cancellation after the project has ended reports that it has already ended
 - a personal project cannot be cancelled while an unfinished active job still depends on that exact active project instance
 - administrators bypass builder-authored cancellation progs, but not the active-job invariant
 - if no custom cancel progs are configured, both personal and local projects fall back to owner-only cancellation

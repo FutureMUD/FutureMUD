@@ -37,11 +37,6 @@ public class DummyPerceiver : DummyPerceivable, IPerceiver
         return true;
     }
 
-    public virtual bool CanSense(IPerceivable thing, bool ignoreFuzzy = false)
-    {
-        return true;
-    }
-
     public virtual bool CanSee(IPerceivable thing, PerceiveIgnoreFlags flags = PerceiveIgnoreFlags.None)
     {
         return true;

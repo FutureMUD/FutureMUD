@@ -74,11 +74,6 @@ public partial class Body
         return !Actor.State.HasFlag(CharacterState.Unconscious);
     }
 
-    public override bool CanSense(IPerceivable thing, bool ignoreFuzzy = false)
-    {
-        throw new NotImplementedException();
-    }
-
     private bool IsInInventory(IGameItem item)
     {
         return item != null && (item.InInventoryOf == this || IsInInventory(item.ContainedIn));

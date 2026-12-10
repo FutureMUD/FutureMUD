@@ -359,11 +359,6 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
 
     public override double VisionPercentage => Body.VisionPercentage;
 
-    public override bool CanSense(IPerceivable thing, bool ignoreFuzzy = false)
-    {
-        return Body.CanSense(thing, ignoreFuzzy);
-    }
-
     public override bool CanSmell(IPerceivable thing)
     {
         return Body.CanSmell(thing);

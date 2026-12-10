@@ -218,3 +218,10 @@ room new "Monument Square" 3 3 "Monument Views" 7,7,7,7,19,7,7,7,7
 ```
 
 With cardinal exits, the centre describes the statue itself, the four approaches describe the view inward, and the four corners have the ordinary common description. If all eight neighbours should see over the hedges regardless of exits, `autoarea set group Monument feature 1 ignoreexits` toggles placement by neighbouring coordinates. The generic view sentence also works from the corners; add diagonal elements if each needs a distinct view. This rule reaches one room in each direction. Place an actual statue item in the centre if players should be able to examine or use it independently of the room prose.
+## Recovering a legacy river feature group
+
+Feature group names survive saving and cloning. Older groups without saved names receive numbered names such as `Group 1`. Use the name shown by `autoarea show <template>` when editing a group.
+
+A saved random-feature template containing a `river` group is unavailable until repaired. At startup, the server logs its name and ID, leaves its XML intact, and loads the other templates. The saved name stays reserved. `show autoareas` lists the templates available to build with.
+
+Back up the affected row in `AutobuilderAreaTemplates` and edit its saved `Definition` while the server is stopped. Remove the group marked `type="river"` under `Groups`, or replace it with a valid simple, uniform, or road group. Keep the surrounding `Groups` element, even when it is empty. Restart and use `autoarea edit <id>` to check the recovered template before building.

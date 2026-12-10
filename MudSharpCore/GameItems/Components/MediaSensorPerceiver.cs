@@ -72,7 +72,7 @@ internal sealed class MediaSensorPerceiver : DummyPerceiver
 		return thing.HiddenFromPerception(this, PerceptionTypes.AllVisual, flags);
 	}
 
-	public override bool CanSense(IPerceivable thing, bool ignoreFuzzy = false)
+	public bool CanSense(IPerceivable thing)
 	{
 		return CanSee(thing) || CanHear(thing);
 	}

@@ -149,7 +149,7 @@ public abstract class RangedWeaponAttackBase : CombatMoveBase, IRangedWeaponAtta
 		OpposedOutcome defenseOutcome, IBodypart bodypart, IEmoteOutput defenseEmote, IPerceiver originalTarget)
 	{
 		// Message constructors in the arguments can execute authored eligibility before this call.
-		if (!CanContinueCommand()) return false;
+		if (!CanContinueCommand() || FiringPositionRefused()) return false;
 		var aim = actor.Aim;
 		var targetedPart = actor.TargettedBodypart;
 		var aimLoss = Weapon is IFirearm firearm ? firearm.EffectiveAimLoss : Weapon.WeaponType.AimBonusLostPerShot;
@@ -175,6 +175,22 @@ public abstract class RangedWeaponAttackBase : CombatMoveBase, IRangedWeaponAtta
 		return true;
 	}
 
+	private bool FiringPositionRefused()
+	{
+		if (!Weapon.ReadyToFire || Weapon.WhyCannotFireFromPosition(Assailant) is not { } reason)
+		{
+			return false;
+		}
+
+		_shotAdmissionRefused = true;
+		if (!IsApproachReaction)
+		{
+			Assailant.Send(reason);
+		}
+
+		return true;
+	}
+
     public override CombatMoveResult ResolveMove(ICombatMove defenderMove)
     {
 		using var commandExecution = MudSharp.NPC.AI.CommandExecutionScope.EnterMove(this);
@@ -186,8 +202,10 @@ public abstract class RangedWeaponAttackBase : CombatMoveBase, IRangedWeaponAtta
 		defenderMove = MagicDefenseMove.Revalidate(defenderMove, this);
 		if (!CanContinueCommand()) return CombatMoveResult.Irrelevant;
         IPerceiver target = IsApproachReaction ? reactionTarget : CharacterTargets.FirstOrDefault() ?? _targets.FirstOrDefault();
+		if (FiringPositionRefused()) return CombatMoveResult.Irrelevant;
         if (Weapon.ReadyToFire && !Weapon.CanFire(Assailant, target))
         {
+            _shotAdmissionRefused = true;
             if (!IsApproachReaction) Assailant.Send(Weapon.WhyCannotFire(Assailant, target));
             return new CombatMoveResult
             {

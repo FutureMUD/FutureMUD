@@ -17,10 +17,10 @@ public class FireNoCoverStrategy : RangeBaseStrategy
     protected override ICombatMove ResponseToChargeToMelee(ChargeToMeleeMove move, ICharacter defender,
         IPerceiver assailant)
     {
-        List<IRangedWeapon> rangedWeapons = GetReadyRangedWeapons(defender).ToList();
-        if (!defender.IsEngagedInMelee && rangedWeapons.Any())
+        var weapon = GetReadyRangedWeapons(defender).FirstOrDefault(x => x.CanFireFromPosition(defender.PositionState));
+        if (!defender.IsEngagedInMelee && weapon is not null)
         {
-            return new StandAndFireMove(defender, assailant as ICharacter, rangedWeapons.First());
+            return new StandAndFireMove(defender, assailant as ICharacter, weapon);
         }
 
         return base.ResponseToChargeToMelee(move, defender, assailant);

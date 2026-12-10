@@ -25,7 +25,7 @@ public class SwooperStrategy : RangeBaseStrategy
 			return null;
 		}
 
-		var weapon = ReadyWieldedRangedWeapons(defender, skirmishCost).FirstOrDefault();
+		var weapon = ReadyWieldedRangedWeapons(defender, skirmishCost).FirstOrDefault(x => x.CanFireFromPosition(defender.PositionState));
 		return weapon is not null
 			? new SkirmishAndFire(defender, assailant, weapon)
 			: new SkirmishResponseMove { Assailant = defender };

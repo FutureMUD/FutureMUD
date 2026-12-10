@@ -1540,7 +1540,7 @@ The syntax is #3rescue <target>#0 or #3rescue none#0 to stop trying to rescue th
                 return;
             }
 
-            actor.RemoveEffect(effect);
+            effect.Stop();
             actor.Send("You are no longer attempting to rescue {0}.", effect.RescueTarget.HowSeen(actor));
             return;
         }
@@ -1552,45 +1552,12 @@ The syntax is #3rescue <target>#0 or #3rescue none#0 to stop trying to rescue th
             return;
         }
 
-        if (target.Combat == null || !target.MeleeRange ||
-            target.Combat.Combatants.All(x => x.CombatTarget != target))
+        if (RescueCombat.TryBegin(actor, target, manual: true) is { } reason)
         {
-            actor.Send("{0} is not in need of any rescuing.", target.HowSeen(actor, true));
+            actor.Send(reason);
             return;
         }
 
-        if (effect != null)
-        {
-            if (effect.RescueTarget == target)
-            {
-                actor.Send("You are already attempting to rescue {0}.", target.HowSeen(actor));
-                return;
-            }
-
-            actor.RemoveEffect(effect);
-        }
-
-        if (actor.Combat != null && actor.Combat != target.Combat)
-        {
-            actor.Send("You must end your own combat first before you can join someone elses!");
-            return;
-        }
-
-        if (actor.Combat == null)
-        {
-            target.Combat.JoinCombat(actor);
-            List<IPerceiver> potentialTargets =
-                target.Combat.Combatants.Where(
-                    x =>
-                        x.CombatTarget == target && x.ColocatedWith(target) && x.MeleeRange &&
-                        actor.CanEngage(x)).ToList();
-            if (potentialTargets.Any())
-            {
-                actor.Engage(potentialTargets.GetRandomElement());
-            }
-        }
-
-        actor.AddEffect(new Rescue(actor, target));
         actor.OutputHandler.Handle(
             new EmoteOutput(new Emote("@ begin|begins to attempt to rescue $0 from combat!", actor, target)));
     }
@@ -1606,7 +1573,7 @@ When you guard a person, it means you will automatically use the #3rescue#0 comm
 
 The syntax for using this version is #6guard <target>#0 where the target is a character. If you target the same person again, it will remove them from the list of people you are guarding.
 
-You can also #3guard interpose <target>#0 as an alias for the #3interpose#0 command.
+Use #3guard interpose#0 to toggle automatic protection from ranged attacks for the people you are guarding. Use #3interpose <target>#0 to shield someone directly.
 
 #6Guarding Items#0
 
@@ -1725,6 +1692,11 @@ Similarly to reverse the above you can use the following:
             }
 
             guardCharacter.Interdicting = !guardCharacter.Interdicting;
+            if (!guardCharacter.Interdicting)
+            {
+                actor.RemoveAllEffects(x => x is PassiveInterdiction.PassivelyInterceding protection &&
+                                            ReferenceEquals(protection.GuardSource, guardCharacter), true);
+            }
             actor.OutputHandler.Send(
                 $"You will {(guardCharacter.Interdicting ? "now" : "no longer")} interpose yourself between your guard targets and their ranged attackers.");
             return;
@@ -2000,16 +1972,15 @@ The syntax is:
             return;
         }
 
-        if (!PassiveInterdiction.PassivelyInterceding.CanInterpose(actor, target))
+        if (PassiveInterdiction.PassivelyInterceding.WhyCannotInterpose(actor, target) is { } reason)
         {
-            actor.OutputHandler.Send(
-                $"You are already interposing with too many or too large targets to be able to effectively shield {target.HowSeen(actor)} from ranged attack.");
+            actor.Send(reason);
             return;
         }
 
-        actor.OutputHandler.Handle(new EmoteOutput(
-            new Emote("@ begin|begins interposing %0 between ranged attackers who fire at $1.", actor, actor, target)));
         actor.AddEffect(new PassiveInterdiction.PassivelyInterceding(actor, target));
+        actor.OutputHandler.Handle(new EmoteOutput(
+            new Emote("@ begin|begins shielding $0 from ranged attacks.", actor, target)));
     }
 
     [PlayerCommand("Spar", "spar")]

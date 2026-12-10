@@ -145,6 +145,14 @@ Manual auxiliary commands require a visible, colocated target on the same room l
 
 NPC strategy integration does not add another percentage bucket. Existing weapon, natural, and auxiliary percentages still decide the action category. When a candidate action has one or more NPC-usable manual command bindings, the underlying action's normal weighting is multiplied by the highest applicable manual-command multiplier. The default comes from `ManualCombatCommand.DefaultAiWeightMultiplier`, and per-style overrides are persisted in `CharacterCombatSettings_ManualCombatCommands` through `combat config manual <verb> <multiplier|off|clear>`. A missing override row means the command's default multiplier applies.
 
+## Rescue and protecting allies
+
+Use `rescue <ally>` to try to draw one nearby melee attacker onto yourself, or `rescue none` to stop. You can join your ally's fight from nearby. Resolution checks that you are standing and can act, that the ally is still within reach in the same fight, and that the chosen attacker is still attacking them in melee. A manual attempt that becomes impossible ends with one brief reason. A successful rescue turns that attacker onto you and keeps the existing brief restriction on targeting the ally again.
+
+Use `guard <ally>` to try to rescue an ally automatically while fighting alongside them. `guard interpose` toggles automatic ranged protection for your guarded allies. For direct protection, `interpose <target>` shields that target from ranged fire and repeating the target removes that protection. Automatic interposition checks the same reach and capacity as direct interposition. It also requires the original guard order and an incoming ranged threat. When you step away, can no longer act, or enter melee, the associated ranged obstruction stops applying. Changing a guard order only clears protection from that order.
+
+The NPC Rescuer AI uses its configured friend prog to choose an ally in melee danger and starts the same rescue attempt. Automatic attempts that lose their opportunity end quietly.
+
 ## Ranged strategy settings and cover
 
 Use `combat config melee` and `combat config range` to list the choices for each slot. Both accept the displayed names and the strategy identifiers. The same slot rules apply to saved settings. `Full Skirmish` is a melee preference and can be selected with `combat config melee Full Skirmish`. Older invalid selections still load as the standard strategy for that slot.

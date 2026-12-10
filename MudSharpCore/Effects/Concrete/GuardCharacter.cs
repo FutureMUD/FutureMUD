@@ -4,11 +4,14 @@ namespace MudSharp.Effects.Concrete;
 
 public class GuardCharacter : Effect, IGuardCharacterEffect, IAffectProximity
 {
-    private readonly List<ICharacter> _targets;
+    private readonly List<ICharacter> _targets = new();
 
     public GuardCharacter(ICharacter owner, params ICharacter[] targets) : base(owner)
     {
-        _targets = targets.ToList();
+        foreach (var target in targets)
+        {
+            AddTarget(target);
+        }
     }
 
     public (bool Affects, Proximity Proximity) GetProximityFor(IPerceivable thing)
@@ -39,15 +42,19 @@ public class GuardCharacter : Effect, IGuardCharacterEffect, IAffectProximity
 
     public void RemoveTarget(ICharacter target)
     {
+        if (!_targets.Remove(target)) return;
         ReleaseEvents(target);
+        if (_targets.Count == 0) Owner.RemoveEffect(this, true);
     }
 
     public override void RemovalEffect()
     {
-        foreach (ICharacter target in Targets.ToList())
+        foreach (var target in Targets.ToArray())
         {
             ReleaseEvents(target);
         }
+
+        _targets.Clear();
     }
 
     public override string Describe(IPerceiver voyeur)
@@ -58,30 +65,31 @@ public class GuardCharacter : Effect, IGuardCharacterEffect, IAffectProximity
 
     private void ReleaseEvents(ICharacter target)
     {
-        _targets.Remove(target);
         target.OnQuit -= Target_OnQuit;
         target.OnDeleted -= Target_OnDeleted;
         target.OnDeath -= Target_OnDeath;
-
-        if (!_targets.Any())
+        Owner.RemoveAllEffects(x => x is PassiveInterdiction.PassivelyInterceding protection &&
+                                    ReferenceEquals(protection.GuardSource, this) && protection.Target == target, true);
+        foreach (var rescue in Owner.EffectsOfType<Rescue>()
+                     .Where(x => ReferenceEquals(x.Guard, this) && ReferenceEquals(x.RescueTarget, target)).ToArray())
         {
-            Owner.RemoveEffect(this);
+            rescue.Stop();
         }
     }
 
     private void Target_OnDeleted(IPerceivable owner)
     {
-        ReleaseEvents((ICharacter)owner);
+        RemoveTarget((ICharacter)owner);
     }
 
     private void Target_OnDeath(IPerceivable owner)
     {
-        ReleaseEvents((ICharacter)owner);
+        RemoveTarget((ICharacter)owner);
     }
 
     private void Target_OnQuit(IPerceivable owner)
     {
-        ReleaseEvents((ICharacter)owner);
+        RemoveTarget((ICharacter)owner);
     }
 
     public bool ShouldRemove(IAffectedByChangeInGuarding newEffect)

@@ -70,6 +70,14 @@ combat config global
 
 **Try the settings in a spar.** Stand together, use `spar <partner>`, then `accept spar` on the other character. `combat status` shows the resulting fight. In friendly combat, `flee` requests its end. A spar can still cause wounds. To make the yard instructor accept invitations, create a `SparPartner` AI with `ai edit new sparpartner YardInstructor`, inspect its Will Spar prog and response delay, then attach it to the instructor's NPC template. `ai add YardInstructor <live-npc>` attaches it to one existing NPC. A spar is particularly useful for comparing what the **player** had to do after a disarm or knockdown.
 
+## Rehearse protecting an ally
+
+Start with a rescuer, an ally, and a native NPC attacker. When the NPC is attacking the ally in melee, use `rescue <ally>` from nearby. A successful attempt draws that attacker onto the rescuer. For an interruption drill, have the ally leave before the rescuer's turn. The player should receive one short reason, and the rescue should end without redirecting the attacker.
+
+Use `guard <ally>` to set up automatic rescue while fighting alongside them. `guard interpose` adds automatic ranged protection for guarded allies. To test it directly, use `interpose <ally>`, fire a practice shot at the ally, then repeat after the interposer steps away. Keep everyone within reach for the first shot. Interposition depends on relative size, so use a larger guard or repeat the shot if necessary.
+
+To test a dedicated NPC rescuer, use `ai edit new rescuer YardRescuer`, `ai set friend <prog>` and `ai add YardRescuer <live-npc>`. The friend prog takes two character arguments, the rescuer followed by the candidate, and returns a boolean. Use a non-static prog when the answer depends on either character. Give it one known ally and check that the NPC comes to their aid when a melee attacker threatens them. [Runtime rules](../Combat/Combat_Strategy_Runtime.md#rescue-and-protecting-allies)
+
 ## Build the weekly novice tournament
 
 Each Saturday, Reedbank holds a two-person staff bout. Anyone can enter while their **Reedbank Novice** rating is at most 1550. The first entrant knocked down or conceding loses, and the marshal keeps a time limit. Competitors bring the practice kit issued in the yard. A reserve waits behind the ring in case a seat goes unfilled. The town can run one match each week with a single recurring event type. A bracket with several rounds would need separate matches and someone to arrange the winners' next pairings.

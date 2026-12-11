@@ -29,6 +29,12 @@ public class ActivePersonalProject : ActiveProject, IPersonalProject
 
 	public override void Cancel(ICharacter actor)
 	{
+		if (!TryRefundRemainingCash())
+		{
+			actor.OutputHandler.Send("The project could not refund its remaining funds. You can try cancelling again.");
+			return;
+		}
+
 		actor.OutputHandler.Send($"You cancel your personal project '{Name.Colour(Telnet.Cyan)}'.");
 		ProjectDefinition.OnCancelProg?.Execute(this);
 		var workers = ClearWorkersFromProject();
@@ -70,16 +76,21 @@ public class ActivePersonalProject : ActiveProject, IPersonalProject
         return workers;
     }
 
-    private bool CheckForProjectCompletion(IEnumerable<ICharacter> workersToResume)
+    protected override bool CheckForProjectCompletion(IEnumerable<ICharacter> workersToResume, bool refundSettled = false)
     {
         if (AreCurrentPhaseCompletionRequirementsMet())
         {
             var resumeList = workersToResume.DistinctBy(x => x.InstanceId).ToList();
-            CompletePhaseActions(this, CurrentPhase.CompletionActions);
 
             IProjectPhase nextPhase =
                 ProjectDefinition.Phases.ElementAtOrDefault(ProjectDefinition.Phases.ToList().IndexOf(CurrentPhase) +
                                                             1);
+            if (nextPhase is null && !refundSettled && !TryRefundBeforeCompletion())
+            {
+                return false;
+            }
+
+            CompletePhaseActions(this, CurrentPhase.CompletionActions);
             if (nextPhase != null)
             {
                 ClearWorkersFromProject();
@@ -161,6 +172,12 @@ public class ActivePersonalProject : ActiveProject, IPersonalProject
         if (_labourProgress[labour] >= labour.TotalProgressRequired)
         {
             _labourProgress[labour] = labour.TotalProgressRequired;
+            var finishingProject = FinalPhaseRequirementsMet;
+            if (finishingProject && !TryRefundBeforeCompletion())
+            {
+                // Keep workers and their queue claims until the final close can actually proceed.
+                return false;
+            }
             var workers = ClearWorkersFromLabour(labour);
             foreach (var worker in workers.DefaultIfEmpty(CharacterOwner))
             {
@@ -171,7 +188,7 @@ public class ActivePersonalProject : ActiveProject, IPersonalProject
                 }
             }
 
-            var changedProjectState = CheckForProjectCompletion(workers);
+            var changedProjectState = CheckForProjectCompletion(workers, refundSettled: finishingProject);
             if (!changedProjectState)
             {
                 foreach (var worker in workers.DefaultIfEmpty(CharacterOwner))

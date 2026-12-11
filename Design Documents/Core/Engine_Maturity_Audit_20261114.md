@@ -6,7 +6,7 @@ Findings reviewed on 10 December 2026 against master at `ad2bcc580`, including t
 
 FutureMUD has established systems across most of the audited engine. The follow-up work resolved the specific credential, employment approval, dormant-contract, vehicle recovery, electrical and native combat findings. F09 now has a measured execution and recovery contract for scripted events. F12 has verified several builder-to-player workflows, including the funded Wayfarer footbridge.
 
-The highest-priority outstanding recovery check is whether a process stop can lose or duplicate a project wage or refund. The footbridge campaign reconciled completion after a cold restart and cancellation in a separate live run. The reserve and payable are written separately. The hospital playthrough remains deferred.
+The F12 payment recovery follow-up puts each project wage or refund in one transaction with its reserve debit and ledger entry. MySQL regression coverage confirms rollback and a clean retry for a rejected payable. The hospital playthrough remains deferred.
 
 ## Finding status
 
@@ -25,7 +25,7 @@ The highest-priority outstanding recovery check is whether a process stop can lo
 | F09 — Synchronous callbacks and progs | **Scoped fix merged and qualified** | Bounded scheduler dispatch and cooperative scripted-event limits. [Execution and recovery contract](World_Callback_Execution.md) | Profile another representative authored workflow and define its failure and recovery policy before applying limits there. |
 | F10 — Vehicle recovery assurance | **Scoped work merged and qualified** | MySQL rollback/replay and live crash recovery of an occupied train and hitched wagons. [Vehicle evidence](#vehicle-and-power-recovery) | Power ledger replay has provider coverage. A live electrically powered route recovery is optional further qualification. |
 | F11 — Grid and equipment lifecycle | **Resolved, merged** | Placed loads, carried connections and health-related implants qualified across power loss, relog and cold restart. [Power evidence](#vehicle-and-power-recovery) | — |
-| F12 — Joined builder and player workflows | **In progress** | Scripted events, boards/helpfiles, foraging, stables and teaching merged. The verified footbridge is delivered with this report. [Builder workflow evidence](#builder-and-player-workflows) | Qualify interruption between the reserve debit and wage/refund writes. The hospital playthrough is deferred. |
+| F12 — Joined builder and player workflows | **In progress** | Scripted events, boards/helpfiles, foraging, stables, teaching and the footbridge walkthrough merged. The project payment recovery follow-up is delivered with this update. [Builder workflow evidence](#builder-and-player-workflows) | Project material and room invalidation remain separate checks. The hospital playthrough is deferred. |
 | F13 — Dynamic flooding | **Conditional extension** | Authored terrain layers define terrain states. Dynamic flood simulation is outside that contract. [Baseline finding](#f13-p3--flood-state-is-not-implemented-by-authored-terrain-layers) | Revisit only if dynamic flooding becomes a product requirement. |
 | F14 — Messenger application | **Reserved** | The application remains visibly unavailable. [Computer system guide](../Technology/Computer_System.md) | Revisit only if Messenger is commissioned. |
 | F15 — Combat response matrix | **Native work through ranged settings and cover merged. Rescue and ally protection delivered with this update.** | Live native NPC encounters cover melee and ranged interruption, saved settings, cover, rescue, projectile interception and RescuerAI. [Combat evidence](#combat-response-matrix) | Custom strategy combinations remain an optional follow-up. |
@@ -37,7 +37,6 @@ The highest-priority outstanding recovery check is whether a process stop can lo
 
 | Order | Work | Completion criteria |
 | --- | --- | --- |
-| **Priority recovery check** | **F12 — Project payment recovery.** Stop the process between the reserve write and the payable write, once for a wage and once for a refund. | After a process restart, the reserve and payables reconcile, each legitimate payment can be claimed once, and an operator can tell whether recovery is needed. |
 | **Queued assurance** | **F09 — Another authored world-loop workflow.** Choose a representative callback path outside scripted events using measured cost and player impact. | Measure normal and slow work, exercise a thrown or interrupted run, and document which side effects commit and what staff can safely retry. |
 | **Deferred** | **F12 — Hospital playthrough.** The [worked hospital guide](../Builder%20Guides/Hospital_Builder_Guide.md) is available. | When resumed, exercise treatment, staffing, equipment custody and billing through interruption and restart in one disposable world. |
 
@@ -87,7 +86,11 @@ The 10 December walkthrough exercised the native project, crafting and coin syst
 
 Completing the project activated the approved bridge overlay, which persisted through another cold restart. A separate traversal check reached both banks. The completion ledger reconciled 120d as 100d in material payments, 4d of wages and a 16d refund. A second project spent 1d of a 30d reserve on wages before cancellation and returned 29d to the owner. Both reserves reached zero and duplicate claims were refused. A stale staff confirmation reported that the project had ended, and the cancelled bridge stayed closed. The Debug build and 54 focused tests passed.
 
-The code still writes the reserve debit separately from its wage or refund payable. The campaign covered cold starts after orderly shutdown. The roadmap calls for stopping the process between those writes. [Payment source](../../MudSharpCore/Work/Projects/ConcreteTypes/ActiveProject.cs) · [Footbridge builder walkthrough](../Builder%20Guides/Projects_System_Builder_Workflows.md#rebuild-the-wayfarer-footbridge) · [Project runtime overview](../Crafting/Projects_System_Overview.md)
+**Project payment recovery, 11 December.** Before the fix, MySQL rejected a wage payable after its 1d debit and a cancellation refund after its 30d debit. Both ledger entries survived restart without a claimable payable. The fix commits the debit, ledger and payable together. The MySQL regression rejected both insert types, verified rollback and then confirmed exactly one debit and payable on each clean retry. [Payment source](../../MudSharpCore/Work/Projects/ProjectPaymentService.cs) · [Footbridge builder walkthrough](../Builder%20Guides/Projects_System_Builder_Workflows.md#rebuild-the-wayfarer-footbridge) · [Project runtime overview](../Crafting/Projects_System_Overview.md)
+
+In native command replays, a rejected wage left the 30d reserve and labour progress unchanged. A clean tick after restart created one claimable 1d wage. A rejected cancellation refund left the funded project active. Retrying cancellation after restart created one 30d refund. Both payments were collected once, and the claimed state survived another restart.
+
+The native completion replay started one paid tick from the end. A rejected refund kept the bridge closed, the final worker assigned, one 1d wage payable and 29d in reserve. After a cold restart, the next successful refund retry opened the bridge and added one 29d payable without repeating the wage. The player collected both payables once. The default Core Release suite passed 9,987 tests.
 
 ### Combat response matrix
 

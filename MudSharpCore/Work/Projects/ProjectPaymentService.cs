@@ -7,6 +7,11 @@ using MudSharp.Economy.Currency;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Prototypes;
 using MudSharp.Models;
+using MudSharp.Server;
+using System.Data;
+using System.Data.Common;
+using System.IO;
+using System.Net.Sockets;
 
 #nullable enable
 
@@ -85,61 +90,130 @@ public static class ProjectPaymentService
 		pile.InsertAtSource(actor, true);
 	}
 
-	public static void CreateLabourPayable(IActiveProject project, ICharacter worker, IProjectLabourRequirement labour,
-		ICurrency currency, decimal amount)
+	internal static bool TryReserveLabourPayment(IActiveProject project, ICharacter worker,
+		IProjectLabourRequirement labour, ICurrency currency, decimal amount)
 	{
-		CreatePayable(project, worker, currency, amount, ProjectPayableType.Labour, labour.Id, labour.Name,
-			$"Labour on {labour.Name} for project {project.Name}");
+		return TryReservePayable(project, worker, currency, amount, labour);
 	}
 
-	public static void CreateProjectRefundPayable(IActiveProject project, ICharacter owner, ICurrency currency,
-		decimal amount)
+	internal static bool TryRefundProjectReserve(IActiveProject project, ICharacter owner, ICurrency currency)
 	{
-		CreatePayable(project, owner, currency, amount, ProjectPayableType.ProjectRefund, null, null,
-			$"Unspent project funds returned from {project.Name}");
+		return TryReservePayable(project, owner, currency, null, null);
 	}
 
-	private static void CreatePayable(IActiveProject project, ICharacter recipient, ICurrency currency, decimal amount,
-		ProjectPayableType type, long? labourRequirementId, string? requirementName, string reason)
+	private static bool TryReservePayable(IActiveProject project, ICharacter recipient, ICurrency currency,
+		decimal? wage, IProjectLabourRequirement? labour)
 	{
-		if (amount <= 0.0M)
+		// Resolve world objects before opening the independent database session.
+		var projectId = project.Id;
+		var definitionId = project.ProjectDefinition.Id;
+		var revision = project.ProjectDefinition.RevisionNumber;
+		var projectName = project.Name;
+		var ownerId = CharacterInstanceIdentityComparer.IdentityId(project.CharacterOwner);
+		var recipientId = CharacterInstanceIdentityComparer.IdentityId(recipient);
+		var type = labour is null ? ProjectPayableType.ProjectRefund : ProjectPayableType.Labour;
+		var reason = labour is null
+			? $"Unspent project funds returned from {projectName}"
+			: $"Labour on {labour.Name} for project {projectName}";
+		var ledgerReason = labour is null
+			? $"Unspent funds returned from project {projectName}"
+			: $"Labour payment for {recipient.PersonalName.GetName(NameStyle.FullName)} on {labour.Name}";
+
+		ProjectPayable? DebitAndBuildPayable(out bool settled)
 		{
-			return;
+			var amount = wage ?? VirtualCashLedger.Balance(project, currency);
+			if (amount <= 0.0M)
+			{
+				settled = true;
+				return null;
+			}
+
+			var payable = new ProjectPayable
+			{
+				ActiveProjectId = projectId,
+				ProjectDefinitionId = definitionId,
+				ProjectRevisionNumber = revision,
+				ProjectName = projectName,
+				ProjectOwnerCharacterId = ownerId,
+				CharacterId = recipientId,
+				CurrencyId = currency.Id,
+				Amount = amount,
+				PayableType = (int)type,
+				ProjectLabourRequirementId = labour?.Id,
+				RequirementName = labour?.Name,
+				Reason = reason,
+				EarnedAt = DateTime.UtcNow
+			};
+
+			settled = VirtualCashLedger.Debit(project, currency, amount, recipient, recipient,
+				labour is null ? "ProjectRefund" : "ProjectPayable", ledgerReason, null, null, out _, project,
+				$"Project #{projectId:N0}");
+			return settled ? payable : null;
 		}
-
-		var payable = new ProjectPayable
-		{
-			ActiveProjectId = project.Id,
-			ProjectDefinitionId = project.ProjectDefinition.Id,
-			ProjectRevisionNumber = project.ProjectDefinition.RevisionNumber,
-			ProjectName = project.Name,
-			ProjectOwnerCharacterId = CharacterInstanceIdentityComparer.IdentityId(project.CharacterOwner),
-			CharacterId = CharacterInstanceIdentityComparer.IdentityId(recipient),
-			CurrencyId = currency.Id,
-			Amount = amount,
-			PayableType = (int)type,
-			ProjectLabourRequirementId = labourRequirementId,
-			RequirementName = requirementName,
-			Reason = reason,
-			EarnedAt = DateTime.UtcNow
-		};
 
 		if (UseInMemoryPayables)
 		{
 			lock (InMemoryLock)
 			{
-				payable.Id = InMemoryPayables.Count + 1;
-				InMemoryPayables.Add(payable);
+				if (DebitAndBuildPayable(out var settled) is { } payable)
+				{
+					payable.Id = InMemoryPayables.Count + 1;
+					InMemoryPayables.Add(payable);
+				}
+
+				return settled;
+			}
+		}
+
+		long? committingPayableId = null;
+		try
+		{
+			using var independent = FMDB.BeginIndependentScope(requireWrites: true);
+			using var database = new FMDB();
+			var context = FMDB.Context;
+			using var transaction = context.Database.BeginTransaction(IsolationLevel.Serializable);
+			if (DebitAndBuildPayable(out var settled) is not { } payable)
+			{
+				return settled;
 			}
 
-			return;
+			context.ProjectPayables.Add(payable);
+			context.SaveChanges();
+			committingPayableId = payable.Id;
+			transaction.Commit();
+			return true;
+		}
+		catch (Exception failure) when (IsPaymentDatabaseFailure(failure))
+		{
+			// A lost commit response cannot distinguish a rollback from a committed payable.
+			// Check the assigned ID using a clean session before reporting that it is safe to retry.
+			if (committingPayableId is { } payableId)
+			{
+				using var independent = FMDB.BeginIndependentScope(requireWrites: true);
+				using var database = new FMDB();
+				if (FMDB.Context.ProjectPayables.AsNoTracking().Any(x => x.Id == payableId))
+				{
+					return true;
+				}
+			}
+
+			ExceptionReporter.WriteFallback(null, ExceptionReporter.Format(failure,
+				$"Project #{projectId} {type} payment rolled back", false));
+			return false;
+		}
+	}
+
+	private static bool IsPaymentDatabaseFailure(Exception failure)
+	{
+		for (Exception? cause = failure; cause is not null; cause = cause.InnerException)
+		{
+			if (cause is DbException or DbUpdateException or TimeoutException or IOException or SocketException)
+			{
+				return true;
+			}
 		}
 
-		using (new FMDB())
-		{
-			FMDB.Context.ProjectPayables.Add(payable);
-			FMDB.Context.SaveChanges();
-		}
+		return false;
 	}
 
 	public static IReadOnlyList<ProjectPayable> OutstandingPayablesFor(ICharacter actor)

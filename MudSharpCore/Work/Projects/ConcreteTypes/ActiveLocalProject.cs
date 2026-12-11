@@ -58,6 +58,12 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 
 	public override void Cancel(ICharacter actor)
 	{
+		if (!TryRefundRemainingCash())
+		{
+			actor.OutputHandler.Send("The project could not refund its remaining funds. You can try cancelling again.");
+			return;
+		}
+
 		var locationCharacters = CharactersAtProjectSite();
 		var workers = _activeLabour.Select(x => x.Character).DistinctBy(x => x.InstanceId).ToList();
 		var queueParticipants = workers.Append(CharacterOwner).DistinctBy(x => x.InstanceId).ToList();
@@ -87,15 +93,20 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
         _activeLabour.Clear();
     }
 
-    private bool CheckForProjectCompletion(IEnumerable<ICharacter> releasedWorkers)
+    protected override bool CheckForProjectCompletion(IEnumerable<ICharacter> releasedWorkers, bool refundSettled = false)
     {
         if (AreCurrentPhaseCompletionRequirementsMet())
         {
-            CompletePhaseActions(this, CurrentPhase.CompletionActions);
 
             IProjectPhase nextPhase =
                 ProjectDefinition.Phases.ElementAtOrDefault(ProjectDefinition.Phases.ToList().IndexOf(CurrentPhase) +
                                                             1);
+            if (nextPhase is null && !refundSettled && !TryRefundBeforeCompletion())
+            {
+                return false;
+            }
+
+            CompletePhaseActions(this, CurrentPhase.CompletionActions);
             if (nextPhase != null)
             {
 				var phaseWorkers = _activeLabour.Select(x => x.Character).Concat(releasedWorkers).DistinctBy(x => x.InstanceId).ToList();
@@ -143,6 +154,12 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
         if (_labourProgress[labour] >= labour.TotalProgressRequired)
         {
             _labourProgress[labour] = labour.TotalProgressRequired;
+            var finishingProject = FinalPhaseRequirementsMet;
+            if (finishingProject && !TryRefundBeforeCompletion())
+            {
+                // Keep workers and their queue claims until the final close can actually proceed.
+                return false;
+            }
 			HandleAtProjectSite(
                 $"The {labour.Name.ColourValue()} labour requirement of the {ProjectDefinition.Name.Colour(Telnet.Cyan)} local project is now complete.");
             var releasedWorkers = _activeLabour.Where(x => x.Labour == labour).Select(x => x.Character).ToList();
@@ -154,7 +171,7 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
             }
 
             _activeLabour.RemoveAll(x => x.Labour == labour);
-            var changedProjectState = CheckForProjectCompletion(releasedWorkers);
+            var changedProjectState = CheckForProjectCompletion(releasedWorkers, refundSettled: finishingProject);
             if (!changedProjectState)
             {
 				TryJoinQueuedProjectLabourFor(CharactersAtProjectSite().Concat(releasedWorkers));

@@ -97,6 +97,7 @@ public class ProjectWorkerAITests
 		var currency = Currency(3, "crowns");
 		var owner = Character(10, "Owner");
 		var worker = Character(20, "Worker");
+		worker.Setup(x => x.PersonalName.GetName(MudSharp.Character.Name.NameStyle.FullName)).Returns("Worker");
 		var labour = Labour(50, "Masonry");
 		var projectDefinition = new Mock<IProject>();
 		projectDefinition.SetupGet(x => x.Id).Returns(100);
@@ -107,7 +108,12 @@ public class ProjectWorkerAITests
 		project.SetupGet(x => x.CharacterOwner).Returns(owner.Object);
 		project.SetupGet(x => x.ProjectDefinition).Returns(projectDefinition.Object);
 
-		ProjectPaymentService.CreateLabourPayable(project.Object, worker.Object, labour.Object, currency.Object, 7.5M);
+		project.SetupGet(x => x.FrameworkItemType).Returns("ActiveProject");
+		VirtualCashLedger.Credit(project.Object, currency.Object, 10.0M, null, null, "Commission", "Test wage reserve");
+
+		Assert.IsTrue(ProjectPaymentService.TryReserveLabourPayment(project.Object, worker.Object, labour.Object,
+			currency.Object, 7.5M));
+		Assert.AreEqual(2.5M, VirtualCashLedger.Balance(project.Object, currency.Object));
 
 		var payables = ProjectPaymentService.OutstandingPayablesFor(worker.Object).ToList();
 		Assert.AreEqual(1, payables.Count);

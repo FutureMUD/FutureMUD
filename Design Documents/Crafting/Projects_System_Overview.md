@@ -288,7 +288,7 @@ When cancellation succeeds:
 The current hard invariant is:
 - a personal project cannot be cancelled while any unfinished active job still references that exact active project instance
 
-Any unspent payment reserve on a deleted active project is removed from the project's virtual cash reserve and returned to the project owner as a claimable project payable.
+Ending a project returns its unspent reserve to the owner as a claimable project payable. The reserve debit, ledger entry and refund payable commit together. A refund failure leaves the project available so the player can issue `project cancel` again. If the final requirements are complete, the project retries its refund on a later project tick before running its final actions and finish prog.
 
 ### Project payment reserves
 
@@ -302,7 +302,7 @@ Project owners and administrators can:
 - set or clear per-hour labour rates by current-phase labour requirement
 - set or clear per-unit material rates by current-phase material requirement
 
-Labour payments are measured in hours, so the normal 15-minute project tick pays one quarter of the configured hourly rate when the project uses the default `ProjectProgressMultiplier = 0.25`. Labour payments become persisted project payables that the worker must later claim. Material payments are paid immediately when `project supply` successfully contributes counted material.
+Labour payments are measured in hours, so the normal 15-minute project tick pays one quarter of the configured hourly rate when the project uses the default `ProjectProgressMultiplier = 0.25`. Each labour payment commits its reserve debit, ledger entry and claimable payable together before awarding progress. A failed payment stops that paid shift without reducing the reserve or adding labour progress. Once payment is available again, the worker can rejoin. Material payments are paid immediately when `project supply` successfully contributes counted material.
 
 Labour payment increases apply immediately. A decrease or removal also applies immediately when nobody is currently assigned to that labour, but if active workers are present the command creates an `Accept` proposal. Accepting recomputes the current workers, removes them from that labour through the normal project leave path, and then applies the lower rate.
 

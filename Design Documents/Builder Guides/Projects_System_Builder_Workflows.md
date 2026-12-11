@@ -460,7 +460,7 @@ Labour rates are hourly. With the default 15-minute project tick, a worker earns
 
 Increasing labour pay is immediate. Lowering or clearing a labour pay rate is also immediate if nobody is currently working that labour, but if active workers are present the command warns that they will be removed and requires `ACCEPT` before applying the lower rate.
 
-Paid work is pay-before-progress. If the reserve cannot cover a paid labour tick, that worker is removed from the active project before progress is recorded. If the reserve cannot cover a paid material contribution, `project supply` fails before consuming the item. Clear the rate with `none` if the requirement should accept unpaid volunteer contributions.
+Paid work is pay-before-progress. If the reserve cannot cover a paid labour tick, that worker is removed from the active project before progress is recorded. If the reserve cannot cover a paid material contribution, `project supply` fails before consuming the item. Clear the rate with `none` if the requirement should accept unpaid volunteer contributions. If the game cannot save a wage, the worker can rejoin after the payment problem is resolved. The failed tick leaves the project funds and progress where they were.
 
 Changing the payment currency requires an empty project reserve so existing virtual balances do not become ambiguous.
 
@@ -481,6 +481,8 @@ Current rules:
 - administrators bypass builder-authored cancellation progs, but not the active-job invariant
 - if no custom cancel progs are configured, both personal and local projects fall back to owner-only cancellation
 - unspent project reserve cash is returned to the project owner as a claimable project payment
+
+If a refund cannot be saved, the project stays active. Use `project cancel` again after the payment problem is resolved. A project that has met its final requirements retries the refund on a later project tick. Its completion actions run once the refund succeeds.
 
 ### `project queue`
 Use `project queue` to manage what labour role you want to auto-join next.

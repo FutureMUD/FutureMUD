@@ -545,7 +545,7 @@ Paid project builders additionally need:
 - project workers to use `project claim` for owed labour pay, or `ProjectWorkerAI` with `claim` and optional `deposit` enabled for autonomous collection
 - bank account types if project-worker NPCs should automatically open deposit accounts rather than collecting cash
 
-Lowering or clearing a labour pay rate while workers are active creates an `Accept` confirmation. If accepted, everyone currently working that labour is removed before the lower rate applies, so workers do not silently continue under reduced pay.
+If reserving a wage fails, the shift stops before awarding progress and the worker can rejoin later. A refund failure leaves cancellation available to retry. A project with all final requirements met retries completion on a later project tick. Lowering or clearing a labour pay rate while workers are active creates an `Accept` confirmation. If accepted, everyone currently working that labour is removed before the lower rate applies, so workers do not silently continue under reduced pay.
 
 NPC project workers are intentionally lower priority than players. A qualified player can join a full project labour by displacing an NPC worker in that same role, while NPC workers still require genuinely free slots and cannot displace each other.
 

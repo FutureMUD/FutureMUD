@@ -484,6 +484,8 @@ Current rules:
 
 If a refund cannot be saved, the project stays active. Use `project cancel` again after the payment problem is resolved. A project that has met its final requirements retries the refund on a later project tick. Its completion actions run once the refund succeeds.
 
+Staff room deletion is refused while the room is the site of an active local project. Complete or cancel the project before deleting the room. Workers and owners can claim amounts already owed after the site is deleted.
+
 ### `project queue`
 Use `project queue` to manage what labour role you want to auto-join next.
 
@@ -827,7 +829,7 @@ Check:
 
 If the project runs out of reserve cash:
 - paid labourers are removed from work before the next unpaid tick can create progress
-- paid material supply is rejected before the material is consumed
+- paid material supply is refused with the material intact. You can retry after the reserve or payment write is available.
 - the project remains visible as an active project if its completion requirements are still incomplete
 - the owner can fund it, lower/clear rates, or cancel it
 

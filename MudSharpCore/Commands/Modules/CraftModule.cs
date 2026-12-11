@@ -1587,16 +1587,12 @@ Note: See the closely related #3projects#0 command for information about your cu
         }
 
         IGameItem target = plan.ScoutAllTargets().First(x => x.OriginalReference?.ToString() == "target").PrimaryTarget;
-        double progress = materialRequirement.QuantitySuppliedByItem(target, project);
-        if (!project.CanPayMaterialContribution(materialRequirement, progress, out var paymentError))
-        {
-            actor.OutputHandler.Send(paymentError.ColourError());
-            return;
-        }
+		if (!project.TrySupplyMaterial(actor, materialRequirement, target, out var reason))
+		{
+			actor.OutputHandler.Send(reason.ColourError());
+			return;
+		}
 
-        progress = materialRequirement.SupplyItem(actor, target, project);
-        project.PayMaterialContribution(actor, materialRequirement, progress);
-        project.FulfilMaterial(materialRequirement, progress);
         plan.FinalisePlanNoRestore();
     }
 

@@ -3,6 +3,7 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
 using MudSharp.Database;
+using MudSharp.Effects.Concrete;
 using MudSharp.Framework.Save;
 using MudSharp.GameItems.Components;
 using MudSharp.GameItems.Interfaces;
@@ -49,17 +50,10 @@ public partial class GameItem
 			{
 				var context = FMDB.Context;
 				using var transaction = context.Database.BeginTransaction(IsolationLevel.Serializable);
-				var rows = ValidateNativeDeletionCustody(context, plan);
-				foreach (var node in plan)
-				{
-					DisableHitchLinks(context, node.Item._id);
-					context.GameItems.Remove(rows[node.Item._id]);
-					// Each command runs in child-first order inside the same transaction.
-					context.SaveChanges();
-				}
+				StageOrdinaryDeletion(context, plan);
 
 				transaction.Commit();
-				foreach (var node in plan) node.Item.MarkNativeItemRowDeleted();
+				PublishOrdinaryDeletion(plan);
 			}
 
 			DetachDeletedItemRows(caller, plan.Select(x => x.Item._id).ToHashSet());
@@ -225,6 +219,26 @@ public partial class GameItem
 		}
 	}
 
+	internal static void StageOrdinaryDeletion(FuturemudDatabaseContext context,
+		IReadOnlyList<NativeDeletionNode> plan)
+	{
+		var rows = ValidateNativeDeletionCustody(context, plan);
+		foreach (var node in plan)
+		{
+			DisableHitchLinks(context, node.Item.Id);
+			context.GameItems.Remove(rows[node.Item.Id]);
+			context.SaveChanges();
+		}
+	}
+
+	internal static void PublishOrdinaryDeletion(IReadOnlyList<NativeDeletionNode> plan)
+	{
+		foreach (var node in plan)
+		{
+			node.Item.MarkNativeItemRowDeleted();
+		}
+	}
+
 	private void MarkNativeItemRowDeleted()
 	{
 		_nativeRowDeleted = true;
@@ -292,7 +306,7 @@ public partial class GameItem
 		}
 	}
 
-	internal IReadOnlyList<NativeDeletionNode>? BuildOrdinaryContainerDeletionPlan()
+	internal IReadOnlyList<NativeDeletionNode>? BuildOrdinaryContainerDeletionPlan(bool projectMaterial = false)
 	{
 		var plan = new List<NativeDeletionNode>();
 		var visited = new HashSet<long>();
@@ -303,7 +317,8 @@ public partial class GameItem
 			if (item._id == 0 || item.Deleted || item._nativeDeletionStarted || item._nativeRowDeleted ||
 			    item._deletionObserverFailure is not null || item.HasDeletionObservers ||
 			    item.HasSupersedingInstance || item.SpellCreationOrigin is not null ||
-			    item.InAuctionEscrow() || item._overridingWoundBehaviourComponent is not null || item.Effects.Any() || item.Hooks.Any() ||
+			    item.InAuctionEscrow() || item._overridingWoundBehaviourComponent is not null || item.Hooks.Any() ||
+			    item.Effects.Any(effect => !projectMaterial || effect is not SurfaceContaminationEffect) ||
 			    !visited.Add(item._id))
 			{
 				return false;
@@ -332,7 +347,11 @@ public partial class GameItem
 					children = ((PileGameItemComponent)component).Contents;
 				}
 				else if (type == typeof(HoldableGameItemComponent) || type == typeof(StackableGameItemComponent) ||
-				         type == typeof(AmmunitionGameItemComponent) || type == typeof(SimpleLockGameItemComponent))
+				         type == typeof(AmmunitionGameItemComponent) || type == typeof(SimpleLockGameItemComponent) ||
+				         projectMaterial && (type == typeof(CommodityGameItemComponent) ||
+				             type == typeof(FoodGameItemComponent) || type == typeof(PreparedFoodGameItemComponent) ||
+				             type == typeof(HandToolGameItemComponent) || type == typeof(MeleeWeaponGameItemComponent) ||
+				             type == typeof(WearableGameItemComponent)))
 				{
 					continue;
 				}

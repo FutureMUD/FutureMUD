@@ -2099,6 +2099,11 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
     public (bool Truth, IEnumerable<string> Errors) ProposeDelete()
     {
         ProposalRejectionResponse response = new();
+		if (LocalProjects.Any())
+		{
+			response.RejectWithReason("The room is the site of an active local project. Complete or cancel the project first.");
+		}
+
         RoomProposedForDeletion?.Invoke(this, response);
         return (!response.IsRejected, response.Reasons);
     }

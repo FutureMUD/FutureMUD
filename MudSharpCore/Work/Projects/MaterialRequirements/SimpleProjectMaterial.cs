@@ -56,12 +56,12 @@ public class SimpleProjectMaterial : MaterialRequirementBase
 
     public override double QuantitySuppliedByItem(IGameItem item, IActiveProject project)
     {
-        return RequiredAmount - project.MaterialProgress[this];
+		return Math.Min(item.Quantity, RequiredAmount - project.MaterialProgress[this]);
     }
 
     public override double SupplyItem(ICharacter actor, IGameItem item, IActiveProject project)
     {
-        int amount = (int)(RequiredAmount - project.MaterialProgress[this]);
+        int amount = (int)QuantitySuppliedByItem(item, project);
         if (item.DropsWhole(amount))
         {
             actor.OutputHandler.Handle(new EmoteOutput(new Emote(

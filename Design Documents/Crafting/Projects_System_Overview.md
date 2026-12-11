@@ -230,11 +230,11 @@ Material supply is driven by `IProjectMaterialRequirement.GetPlanForCharacter`.
 The current flow is:
 1. The material requirement creates an inventory plan.
 2. `project preview` or `project supply` scouts the first feasible target with original reference `target`.
-3. The requirement decides how much of that item counts.
-4. If that requirement has a per-unit material payment, the project preflights the exact contribution amount against its virtual cash reserve before consuming the item.
-5. `FulfilMaterial` increments active-project progress for that requirement.
+3. The requirement decides how much of that item counts. A short stack supplies only the units actually delivered.
+4. A paid delivery checks the reserve and exact coin denominations before settling. The consumed item or remaining quantity, reserve debit, ledger entry, material progress and coin payout commit together. The payout has a saved location at the supplier's position before ordinary pickup runs.
+5. The project publishes the new progress and checks for phase completion. If the server stops after committing the delivery, a later project tick can check the saved completed requirements.
 
-Supply is always against the current phase only. If a paid material requirement cannot be paid, the supply attempt is rejected and the item is not consumed. Clearing the material rate makes the requirement volunteer-supplied again.
+Supply is always against the current phase only. A refused paid delivery leaves the material and reserve available for retry. Some items have effects, hooks or dependent components that require their own removal workflow. If their custody cannot be settled as part of the delivery, use an ordinary delivery item for that requirement. Clearing the material rate makes the requirement volunteer-supplied again.
 
 ### Scheduled ticking and labour progress
 Active projects advance in the main scheduler loop.

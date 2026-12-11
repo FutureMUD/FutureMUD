@@ -1,3 +1,4 @@
+using MudSharp.GameItems;
 ﻿using MudSharp.Construction;
 using MudSharp.Database;
 using MudSharp.Economy;
@@ -19,6 +20,7 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
     public sealed override string FrameworkItemType => "ActiveProject";
 
 	private bool _completionAwaitingRefund;
+	private bool _resumePaidMaterialPhaseCompletion;
 
     private sealed record CachedActiveProjectLabour(
         long CharacterId,
@@ -67,6 +69,10 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
 			FinalPhaseRequirementsMet &&
 			(_labourProgress.Any(x => x.Value > 0 && x.Value >= x.Key.TotalProgressRequired) ||
 			 _materialProgress.Any(x => x.Value > 0 && x.Value >= x.Key.QuantityRequired));
+		// A committed contribution can survive a stop before the phase transition runs.
+		_resumePaidMaterialPhaseCompletion = !_completionAwaitingRefund &&
+			_materialProgress.Any(x => x.Value >= x.Key.QuantityRequired && MaterialPaymentRateFor(x.Key) > 0) &&
+			AreCurrentPhaseCompletionRequirementsMet();
     }
 
     protected ActiveProject(IProject project)
@@ -457,44 +463,23 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
             : 0.0M;
     }
 
-    public decimal PayMaterialContribution(ICharacter actor, IProjectMaterialRequirement material, double progress)
-    {
-        var amount = MaterialPaymentAmountFor(material, progress);
-        if (amount <= 0.0M)
-        {
-            return 0.0M;
-        }
+	public bool TrySupplyMaterial(ICharacter actor, IProjectMaterialRequirement material, IGameItem item, out string error)
+	{
+		var progress = material.QuantitySuppliedByItem(item, this);
+		if (!CanPayMaterialContribution(material, progress, out error))
+		{
+			return false;
+		}
 
-        var currency = PaymentCurrency;
-        if (currency == null)
-        {
-            return 0.0M;
-        }
+		var amount = MaterialPaymentAmountFor(material, progress);
+		if (amount <= 0.0M)
+		{
+			FulfilMaterial(material, material.SupplyItem(actor, item, this));
+			return true;
+		}
 
-        if (!CanPayMaterialContribution(material, progress, out var error))
-        {
-            actor.OutputHandler.Send(error.ColourError());
-            return 0.0M;
-        }
-
-        if (!VirtualCashLedger.Debit(this, currency, amount, actor, actor, "MaterialContributor",
-                $"Material payment for {material.Name} on project {Name}", null, null, out error, this,
-                $"Project #{Id:N0}"))
-        {
-            actor.OutputHandler.Send(error.ColourError());
-            return 0.0M;
-        }
-
-        ProjectPaymentService.TryGiveCash(actor, currency, amount, out var message);
-        actor.OutputHandler.Send(
-            $"The project pays you {currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} for supplying {material.Name.ColourName()}.");
-        if (!string.IsNullOrWhiteSpace(message))
-        {
-            actor.OutputHandler.Send(message.ColourCommand());
-        }
-
-        return amount;
-    }
+		return ProjectMaterialDelivery.TryDeliver(this, actor, material, item, progress, PaymentCurrency, amount, out error);
+	}
 
     private readonly List<CachedActiveProjectLabour> _cachedActiveLabour;
 
@@ -861,6 +846,13 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
 
 	public virtual void DoProjectsTick()
 	{
+		if (_resumePaidMaterialPhaseCompletion)
+		{
+			_resumePaidMaterialPhaseCompletion = false;
+			CheckCachedLabour();
+			if (CheckForProjectCompletion([])) return;
+		}
+
 		if (_completionAwaitingRefund)
 		{
 			CheckCachedLabour();

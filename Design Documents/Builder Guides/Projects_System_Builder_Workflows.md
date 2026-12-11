@@ -192,6 +192,21 @@ ai show
 ai close
 ```
 
+### Recover an interrupted project
+
+A player who sees “Phase completion is paused for staff review” in `project details` should give staff the active project number. A message about a pending refund means the engine will try settlement again on a later tick.
+
+Administrators can use `project recovery list` and then `project recovery show 42` to inspect active project 42. Check the phase, last confirmed step, next action or finish prog, and saved world state. For the footbridge, check both banks, the active overlay package and the commission register. For a reward, check the amount already issued, including any merged pile.
+
+| What staff find | What to do |
+| --- | --- |
+| A prog could not compile and execution never started | Repair the prog, then use `project recovery retry 42`. |
+| All actions were confirmed but deletion failed | Resolve the dependency and use `project recovery retry 42`. The engine will finish without issuing the rewards again. |
+| A step might have run | Reconcile any missing or partial changes first. For example, use `project recovery acknowledge 42 Verified both approaches and cleared the commission`. This permanently skips that step and continues with the remaining work. |
+| The phase or action plan no longer matches | Restore the original revision and investigate the saved state before continuing. |
+
+Acknowledgement writes a staff note on the owner's account with the project, phase, step, author and reason. Inspect the project again if a later step pauses. Acknowledging a discovery does not authorise a dependent sample. Include any missing sample in the manual reconciliation.
+
 ## A joiner’s apprenticeship
 
 A bridge repair pays for labour and opens a crossing for everyone. The apprenticeship belongs to the joiner. Make it finite so it can lead somewhere. In the example a joiner who already knows basic Carpentry spends time practising mortise joints, then receives three improvement checks. These checks go to the project owner and use the world’s ordinary skill and advancement rules. Three checks need not yield three gains.

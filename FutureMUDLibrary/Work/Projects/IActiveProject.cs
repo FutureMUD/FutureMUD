@@ -13,6 +13,7 @@ namespace MudSharp.Work.Projects
         ICharacter CharacterOwner { get; }
         IProject ProjectDefinition { get; }
         IProjectPhase CurrentPhase { get; }
+		bool CompletionInProgress { get; }
         IRoom Location { get; }
         IReadOnlyDictionary<IProjectLabourRequirement, double> LabourProgress { get; }
         IReadOnlyDictionary<IProjectMaterialRequirement, double> MaterialProgress { get; }

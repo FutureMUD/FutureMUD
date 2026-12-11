@@ -50,7 +50,9 @@ public enum RuntimeProgCallback
 {
 	ScriptedEventAudience,
 	ScriptedEventAnswerFilter,
-	ScriptedEventConsequence
+	ScriptedEventConsequence,
+	ProjectPhaseAction,
+	ProjectFinish
 }
 
 /// <summary>

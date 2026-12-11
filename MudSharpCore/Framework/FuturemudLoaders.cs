@@ -538,13 +538,9 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
                 }
             },
             ScheduleType.System, new TimeSpan(0, 5, 0), "Main Character Minutes Loop"));
-        Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this, fm =>
-            {
-                foreach (IActiveProject project in ActiveProjects.ToList())
-                {
-                    project.DoProjectsTick();
-                }
-            }, ScheduleType.System, TimeSpan.FromMinutes(GetStaticDouble("ProjectTickMinutes")),
+		var projectTicks = new ProjectTickDispatcher(this, TimeProvider.System);
+		Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this, _ => projectTicks.Tick(),
+			ScheduleType.System, TimeSpan.FromMinutes(GetStaticDouble("ProjectTickMinutes")),
             "Main ActiveProjects Tick"));
         Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this, fm =>
             {

@@ -29,6 +29,12 @@ public class ActivePersonalProject : ActiveProject, IPersonalProject
 
 	public override void Cancel(ICharacter actor)
 	{
+		if (CompletionInProgress)
+		{
+			actor.OutputHandler.Send("This project is already completing a phase.");
+			return;
+		}
+
 		if (!TryRefundRemainingCash())
 		{
 			actor.OutputHandler.Send("The project could not refund its remaining funds. You can try cancelling again.");
@@ -90,7 +96,7 @@ public class ActivePersonalProject : ActiveProject, IPersonalProject
                 return false;
             }
 
-            CompletePhaseActions(this, CurrentPhase.CompletionActions);
+			if (!TryCompleteActions(nextPhase is null)) return false;
             if (nextPhase != null)
             {
                 ClearWorkersFromProject();
@@ -99,6 +105,7 @@ public class ActivePersonalProject : ActiveProject, IPersonalProject
 					worker.HandleProjectQueuePhaseChange(this);
 				}
                 CurrentPhase = nextPhase;
+				ClearCompletion();
                 _labourProgress.Clear();
                 _materialProgress.Clear();
                 _labourPaymentRates.Clear();
@@ -149,7 +156,6 @@ public class ActivePersonalProject : ActiveProject, IPersonalProject
                     $"Your {ProjectDefinition.Name.Colour(Telnet.Cyan)} personal project has been completed.");
             }
 
-			ProjectDefinition.OnFinishProg?.Execute(this);
 			var workers = ClearWorkersFromProject();
 			var queueParticipants = workers.Append(CharacterOwner).DistinctBy(x => x.InstanceId).ToList();
 			foreach (var worker in queueParticipants)
@@ -167,11 +173,18 @@ public class ActivePersonalProject : ActiveProject, IPersonalProject
 
     public override bool FulfilLabour(IProjectLabourRequirement labour, double progress)
     {
+		if (CompletionInProgress) return false;
         _labourProgress[labour] += progress;
         Changed = true;
         if (_labourProgress[labour] >= labour.TotalProgressRequired)
         {
             _labourProgress[labour] = labour.TotalProgressRequired;
+			if (AreCurrentPhaseCompletionRequirementsMet() && HasCompletionActions)
+			{
+				// Keep claims attached through a hold so recovery can release or resume each worker once.
+				return CheckForProjectCompletion(ActiveLabour.Select(x => x.Character).ToList());
+			}
+
             var finishingProject = FinalPhaseRequirementsMet;
             if (finishingProject && !TryRefundBeforeCompletion())
             {
@@ -205,6 +218,7 @@ public class ActivePersonalProject : ActiveProject, IPersonalProject
 
     public override void FulfilMaterial(IProjectMaterialRequirement material, double progress)
     {
+		if (CompletionInProgress) return;
         _materialProgress[material] += progress;
         Changed = true;
         if (_materialProgress[material] >= material.QuantityRequired)
@@ -222,6 +236,7 @@ public class ActivePersonalProject : ActiveProject, IPersonalProject
 
     public override void Join(ICharacter actor, IProjectLabourRequirement labour)
     {
+		if (CompletionInProgress) return;
         AssignLabour(actor, labour);
         actor.OutputHandler.Send(
             $"You begin working on the {labour.Name.ColourValue()} task of your {ProjectDefinition.Name.Colour(Telnet.Cyan)} personal project.");

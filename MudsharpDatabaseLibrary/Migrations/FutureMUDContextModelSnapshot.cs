@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261203025645_AddAnatomyChangePackages";
+    public override string LastMigrationId => "20261211204537_ProjectCompletionCheckpoint";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -702,6 +702,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.Property<long?>("CharacterId")
                     .HasColumnType("bigint(20)");
+
+                b.Property<string>("CompletionCheckpoint")
+                    .HasColumnType("longtext");
 
                 b.Property<long>("CurrentPhaseId")
                     .HasColumnType("bigint(20)");

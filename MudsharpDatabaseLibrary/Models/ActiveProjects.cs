@@ -21,6 +21,7 @@ namespace MudSharp.Models
         public long? RoomId { get; set; }
 		public int RoomLayer { get; set; }
 		public decimal? RoutePosition { get; set; }
+		public string CompletionCheckpoint { get; set; }
         public long? PaymentCurrencyId { get; set; }
 
         public virtual Room Room { get; set; }

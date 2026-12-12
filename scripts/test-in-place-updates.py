@@ -121,13 +121,14 @@ class InPlaceUpdateTests(unittest.TestCase):
                             "Add-Type -OutputType ConsoleApplication -OutputAssembly " + path.name +
                             " -TypeDefinition 'class Stub { static void Main() { System.Threading.Thread.Sleep(60000); } }'"],
                            cwd=path.parent, check=True, creationflags=FLAGS)
-            args = [str(path), "60"]
+            process = subprocess.Popen([str(path), "60"], cwd=path.parent, creationflags=FLAGS)
         else:
-            shutil.copy("/bin/sleep", path)
-            # Multi-call coreutils selects the command by argv[0]. Keep /proc/PID/exe
-            # pointing at the test installation while invoking the sleep command.
-            args = ["sleep", "60"]
-        process = subprocess.Popen(args, executable=str(path), cwd=path.parent, creationflags=FLAGS)
+            # A renamed multi-call /bin/sleep may exit immediately. Block in the
+            # shell's read builtin so /proc/PID/exe stays at the installation path.
+            shutil.copy("/bin/sh", path)
+            process = subprocess.Popen([str(path), "-c", "read -r stop"], cwd=path.parent,
+                                       stdin=subprocess.PIPE)
+            self.addCleanup(process.stdin.close)
 
         def stop():
             if process.poll() is None:

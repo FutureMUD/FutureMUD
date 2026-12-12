@@ -1,6 +1,39 @@
 (function () {
 	let sendCommandHelper = null;
 
+	function canUsePasswords(endpoint) {
+		const socket = new URL(endpoint);
+		return window.isSecureContext && window.top === window &&
+			socket.host === location.host && !socket.username && !socket.password &&
+			(socket.protocol === 'wss:' && location.protocol === 'https:' ||
+				socket.protocol === 'ws:' && location.protocol === 'http:' &&
+				['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) &&
+			typeof window.PasswordCredential === 'function' &&
+			typeof navigator.credentials?.get === 'function' && typeof navigator.credentials.store === 'function';
+	}
+
+	window.mudClientPasswords = {
+		available: canUsePasswords,
+		async store(endpoint, username, password) {
+			try {
+				if (!canUsePasswords(endpoint) || !username || !password) return false;
+				await navigator.credentials.store(new PasswordCredential({ id: username, password }));
+				return true;
+			} catch {
+				return false;
+			}
+		},
+		async choose(endpoint, username) {
+			try {
+				if (!canUsePasswords(endpoint) || !username) return null;
+				const entry = await navigator.credentials.get({ password: true, mediation: 'required' });
+				return entry?.type === 'password' && entry.id === username ? entry.password : null;
+			} catch {
+				return null;
+			}
+		}
+	};
+
 	window.mudClientDialog = function (dialog, helper) {
 		dialog.addEventListener('cancel', event => {
 			event.preventDefault();

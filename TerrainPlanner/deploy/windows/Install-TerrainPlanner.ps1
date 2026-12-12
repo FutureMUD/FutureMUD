@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-	[Parameter(Mandatory = $true)][ValidatePattern('^[A-Za-z0-9.-]+$')][string]$Hostname,
+	[ValidatePattern('^[A-Za-z0-9.-]+$')][string]$Hostname,
 	[string]$InstallRoot = "$env:ProgramFiles\FutureMUD\TerrainPlanner",
 	[string]$CaddyExecutable,
 	[string]$Caddyfile
@@ -46,6 +46,14 @@ $sharedRoot = Join-Path $InstallRoot 'shared'
 $configPath = Join-Path $sharedRoot 'appsettings.Production.json'
 $currentPath = Join-Path $InstallRoot 'current'
 $previousTarget = Get-ReleaseJunctionTarget -Path $currentPath
+
+# The first run creates the shared settings and stops before activating a release.
+if (-not $previousTarget -and -not $Hostname) {
+	throw 'Supply -Hostname for the first Terrain Planner installation.'
+}
+if ($previousTarget -and -not (Test-Path -LiteralPath $configPath -PathType Leaf)) {
+	throw "Missing shared configuration at $configPath. Restore it before upgrading."
+}
 
 New-Item -ItemType Directory -Force -Path (Join-Path $InstallRoot 'releases'), $sharedRoot, (Join-Path $sharedRoot 'keys') | Out-Null
 if (-not (Test-Path -LiteralPath $configPath)) {
@@ -117,5 +125,7 @@ try {
 	throw "Terrain Planner activation failed; the previous release was restored. $($activationError.Exception.Message)"
 }
 Get-ChildItem (Join-Path $InstallRoot 'releases') -Directory | Sort-Object LastWriteTimeUtc -Descending | Select-Object -Skip 3 | Remove-Item -Recurse -Force
-& (Join-Path $packageRoot 'deploy\windows\Install-CaddySite.ps1') -Hostname $Hostname -CaddyExecutable $CaddyExecutable -Caddyfile $Caddyfile
-Write-Host "Terrain Planner $version is healthy at https://$Hostname."
+if (-not $previousTarget) {
+	& (Join-Path $packageRoot 'deploy\windows\Install-CaddySite.ps1') -Hostname $Hostname -CaddyExecutable $CaddyExecutable -Caddyfile $Caddyfile
+}
+Write-Host "Terrain Planner $version passed its local readiness check."

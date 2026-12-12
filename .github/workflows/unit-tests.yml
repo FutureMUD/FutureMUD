@@ -37,6 +37,8 @@ jobs:
           dotnet-version: '11.0.x'
       - name: Check development solution filters and helper build order
         run: python scripts/update-development-solutions.py --check
+      - name: Exercise Engine and Discord Bot updates in temporary installations
+        run: python scripts/test-in-place-updates.py
       - name: Run default unit-test gate on Linux
         if: runner.os == 'Linux'
         shell: bash

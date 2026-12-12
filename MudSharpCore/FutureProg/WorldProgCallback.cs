@@ -16,15 +16,15 @@ internal sealed class WorldProgCallback
 	private static WorldProgCallback? _active;
 
 	private readonly TimeProvider _clock;
-	private readonly long _started;
+	private long _started;
+	private TimeSpan _spent;
 	private int _steps;
 	private bool _exhausted;
 	private bool _failed;
 
-	private WorldProgCallback(TimeProvider clock)
+	internal WorldProgCallback(TimeProvider clock)
 	{
 		_clock = clock;
-		_started = clock.GetTimestamp();
 	}
 
 	// World progs run synchronously. Nested calls spend the same budget and cannot start a new one.
@@ -45,14 +45,53 @@ internal sealed class WorldProgCallback
 			return true;
 		}
 
-		var scope = new WorldProgCallback(clock);
+		return new WorldProgCallback(clock).TryRun(world, kind, prog, out result, arguments, false);
+	}
+
+	// Each candidate in a single decision spends the same budget. Only charge time inside progs.
+	internal bool TryPredicate(IFuturemud world, RuntimeProgCallback kind, IFutureProg prog,
+		out object? result, object[] arguments)
+	{
+		if (_active is not null)
+		{
+			Checkpoint();
+			if (!ExecutePredicate(prog, out result, arguments))
+			{
+				FailActiveExecution();
+			}
+			return true;
+		}
+
+		return TryRun(world, kind, prog, out result, arguments, true);
+	}
+
+	private static bool ExecutePredicate(IFutureProg prog, out object? result, object[] arguments)
+	{
+		result = null;
+		if (!string.IsNullOrEmpty(prog.CompileError) || prog.ReturnType != ProgVariableTypes.Boolean)
+		{
+			return false;
+		}
+
+		// Preserve FullyStatic caching. Interpreter failures signal the active scope before returning.
+		result = prog.Execute(arguments);
+		return result is null or bool;
+	}
+
+	private bool TryRun(IFuturemud world, RuntimeProgCallback kind, IFutureProg prog,
+		out object? result, object[] arguments, bool predicate)
+	{
 		var started = Stopwatch.GetTimestamp();
-		_active = scope;
+		_started = _clock.GetTimestamp();
+		_active = this;
 		var succeeded = false;
 		try
 		{
-			var executed = prog.ExecuteWithStatus(out result, arguments);
-			scope.CheckElapsed();
+			if (predicate) Checkpoint();
+			var executed = predicate
+				? ExecutePredicate(prog, out result, arguments)
+				: prog.ExecuteWithStatus(out result, arguments);
+			CheckElapsed();
 			succeeded = executed;
 			return succeeded;
 		}
@@ -64,8 +103,9 @@ internal sealed class WorldProgCallback
 		finally
 		{
 			_active = null;
+			if (predicate) _spent += _clock.GetElapsedTime(_started);
 			(world as IRuntimePerformanceMonitorProvider)?.RuntimePerformanceMonitor?.RecordProgCallback(
-				kind, prog.Id, Stopwatch.GetTimestamp() - started, succeeded, scope._exhausted);
+				kind, prog.Id, Stopwatch.GetTimestamp() - started, succeeded, _exhausted);
 		}
 	}
 
@@ -101,7 +141,7 @@ internal sealed class WorldProgCallback
 			throw new CallbackStoppedException("A nested FutureProg failed.");
 		}
 
-		if (_exhausted || _clock.GetElapsedTime(_started) >= MaximumElapsed)
+		if (_exhausted || _spent + _clock.GetElapsedTime(_started) >= MaximumElapsed)
 		{
 			Exhaust();
 		}

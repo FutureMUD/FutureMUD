@@ -234,7 +234,7 @@ public sealed class ScriptedAiCharacterInstance : Character, IArtificialIntellig
 			return base.HandleEvent(type, arguments);
 		}
 
-		var aiEvents = _AIs.Any(x => x.HandleEvent(type, arguments));
+		var aiEvents = _AIs.Any(x => PeriodicAiDecision.HandleEvent(x, type, arguments));
 		return base.HandleEvent(type, arguments) || aiEvents;
 	}
 

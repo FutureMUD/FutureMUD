@@ -83,8 +83,8 @@ public sealed class NaturalTrapAI : ArtificialIntelligenceBase, IEventObserverAI
 	{
 		if (type != EventType.MinuteTick || arguments.Length == 0 || arguments[0] is not ICharacter character ||
 		    character.State.IsDead() || character.State.IsInStatis() || character.Location is null ||
-		    !DeployEnabledProg.ExecuteBool(false, character) ||
-		    !SiteProg.ExecuteBool(false, character, character.Location) ||
+		    !DeployEnabledProg.ExecuteDecision(false, character) ||
+		    !SiteProg.ExecuteDecision(false, character, character.Location) ||
 		    !IsReadyToBeUsed)
 		{
 			return false;

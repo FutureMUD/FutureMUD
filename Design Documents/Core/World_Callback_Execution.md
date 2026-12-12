@@ -33,6 +33,24 @@ A single project still runs synchronously, including worker checks, skill use, w
 
 Before an action can issue a reward, the active project records the ordered plan and marks the step pending. After it returns successfully, the engine flushes queued changes before advancing the saved cursor. If the world stops between those writes, the step may have made all, some or none of its changes. Ticks leave the project paused. Staff must inspect the actual result and use [project recovery](../Builder%20Guides/Projects_System_Builder_Workflows.md#recover-an-interrupted-project). Acknowledgement and the account note commit together. A confirmed boundary permits a retry of remaining work. A lost connection during commit can require a reload to establish the saved state. These guarantees begin with the first checkpoint on the upgraded engine.
 
+## Periodic NPC and group decisions
+
+The automatic heartbeat queues the five-second, ten-second, minute and hour event delegates on AI-controlled characters and the ten-second and minute group ticks. Other fuzzy subscribers run first. The queue starts up to 32 callbacks and stops starting more after 20 ms per slice, then schedules a continuation behind other due work. Each callback runs synchronously on the world thread. A large crowd can still cost time to enumerate. Group rosters, searches, native actions and hooks can each exceed the allowance.
+
+The queue keeps one outstanding entry per bound delegate in arrival order. A later tick of the same kind for that instance merges into the waiting entry. Unsubscribing cancels pending work even when the same delegate is added again. A new subscription waits for its next generation. The complete NPC event travels together, including hooks and effect handlers on paused or hook-only NPCs. Manual heartbeat commands still dispatch synchronously. The queue is transient. A restart rebuilds subscriptions and does not replay missed events.
+
+Each attached AI receives a separate allowance on each periodic event. One group tick shares an allowance across all members and candidates. A delayed walking, flying or arboreal wander evaluation gets its own allowance at expiry after checking attachment, pause, stasis, death, movement, combat and performance claims. For each allowance, the engine counts 50,000 steps or 50 ms cumulatively across the following Boolean checks, including nested progs. Each predicate call costs one step even on a static cache hit. Time in native work between calls is excluded.
+
+- Wander enablement, destination and descent checks, and the pathing-enabled check on prog-target pathing AIs.
+- Animal, monster and shared creature checks for movement, habitat, territory, awareness, hunting, shelter, protection and home building, plus Natural Trap deployment and site checks.
+- Group threat, room avoidance, preferred room, shelter and territorial aggression checks.
+
+A valid false result follows the existing policy. An interpreter failure, invalid predicate or exhausted allowance ends that decision immediately. An ordinary AI failure blocks lower-priority behaviour for that event. Observer failures leave other observers and ordinary AI eligible. Hooks still run. Group failure releases any temporary performance roster. No failed check grants movement by default. Work already performed, including messages and movement, remains in effect. Keep predicates read-only. The next normal opportunity evaluates current state afresh and can call the same prog again. There is no immediate retry, durable pause or rollback. Staff should reconcile any unintended side effects before allowing further calls.
+
+Use `debug performance on` and `debug performance` to inspect `NpcDecision`, `NpcWander` and `GroupDecision` timings by prog ID, failures and budget exhaustion. The heartbeat census lists pending AI ticks and cumulative continuations, coalesced and cancelled counts since startup. Those queue counts survive a monitoring reset. A console and debug warning identifies the first affected instance or group, AI where applicable, and prog. Further warnings for that prog are suppressed for one minute. Correct the prog and watch for healthy calls on later ticks.
+
+These limits apply at the listed decision sites. Ordinary hooks, action progs, path destinations and waypoints, unrelated AI families and nonperiodic events retain their normal execution rules. Native callback exceptions outside predicate execution still reach the scheduler failure boundary.
+
 ## Recipient scans
 
 Template preview and the recheck after staff confirmation run in slices on the world thread. Each slice visits up to 32 candidates and stops starting more after 20 ms. The scan pages candidates in character ID order and queries attendance for each page. An individual page query, character load or prog can exceed the slice budget. The final database copy transaction also runs in one operation. A preview is taken over the duration of the scan. Changes to the template audience or its filter source cancel the scan, and a disconnect cancels unfinished work.
@@ -81,3 +99,40 @@ A separate staffing test used cloned offline characters with one worker per proj
 - A foreign key blocked final deletion after a commodity reward. Before the change the same project produced another 1,234 units on each boot. With the checkpoint the project remained visible at one confirmed step out of one. Repeated live retries, a later tick and a cold retry after removing the guard left the amount unchanged.
 - A separate constraint refused checkpoint advancement after a reward had been written. The pending state and commodity mass survived restart. A player could not use the staff command. Staff retry and acknowledgement without a reason were refused. Acknowledgement with a reason recorded the account note and completed without replay. A second restart preserved the terminal result.
 - A local phase prog activated the Wayfarer overlay with the owner offline. A separate personal project used the same prog as its finish hook. A blocked final deletion retained the worker and the confirmed hook. After the guard was removed a live retry released the worker, and a cold restart preserved the open crossing and cleared assignment.
+
+## NPC and group profile
+
+On 12 December 2026, two Telnet clients entered disposable MySQL copies of the Wayfarer fixture. The observer issued `look` while an administrator enabled and reset `debug performance`. Each run lasted about 35 seconds. The Release baseline included the project changes at `71eb7af6d`. These single runs on a shared Windows host include scheduling, network polling and unrelated world work. Compare the same scenario across builds. The two probes used different socket polling intervals.
+
+Each neutral grazer group had one leader in the same room as the other groups and both clients. The threat predicate sent a marker to its target and returned false. The slow version also ran 200,000 arithmetic iterations after sending the marker. Markers seen by players sample only checks that reached them.
+
+| Groups and predicate | Longest main scheduler pass before / after | Guarded calls / budget failures |
+|---|---:|---:|
+| 10 cheap | 30.0 / 30.5 ms | 588 / 0 |
+| 100 cheap | 82.8 / 50.6 ms | 43,680 / 0 |
+| 10 slow | 1,302.7 / 30.8 ms | 42 / 42 |
+
+Both cheap scenarios preserved the player marker counts of 44 and 440. With the slow predicate, the longest single ten-second group callback fell from 505.1 to 17.9 ms. Each guarded decision stopped before reaching the player. The observer received no markers in this case. The longest remaining loop included an 832 ms log flush. A limit on predicates cannot preempt that work.
+
+After shutdown the slow predicate was replaced with a cheap one on the same database. In 25 seconds after cold restart, 420 checks succeeded, the player saw 32 markers and all ten groups retained the same members, instance IDs, leader roles, alertness and action. Saving changed the XML formatting. The check compared the parsed state.
+
+The individual NPC probe placed walking Wanderers in one room with a one-second wait. Their enabled prog sent a room marker and returned false, with the same optional arithmetic loop. The effect scheduler already yields between delayed callbacks. The useful signals here were time spent in that scheduler, managed allocation and passes leaving due work behind.
+
+| Wanderers and predicate | Mean effect scheduler pass before / after | Maximum before / after | Guarded calls / budget failures |
+|---|---:|---:|---:|
+| 10 cheap | 0.031 / 0.036 ms | 0.31 / 1.12 ms | 74 / 0 |
+| 10 slow | 8.66 / 1.15 ms | 129.6 / 11.4 ms | 72 / 72 |
+| 100 slow | 35.17 / 7.89 ms | 38.6 / 27.0 ms | 720 / 720 |
+
+With 100 slow Wanderers, the effect scheduler deferred due work on 140 of 140 passes before and 36 of 140 afterwards. Its managed allocations fell from 13.82 GB to 3.04 GB over the observation window. The early marker could still be seen on failed decisions. The engine reduced work by stopping the expensive predicates, so those results do not represent a speedup for successful execution of the same loops.
+
+### Player response checks
+
+The initial socket sampler accepted a status prompt that background messages could also produce. The tables above use server-side counters only. The slow scenarios were repeated from cold starts on the same fixtures. The group probe required the room title followed by the final prompt for every timed command. The Wanderer probe required both the title and the status line. The repeat used the final Release build for both workloads. The earlier group runs preceded one additional check for a staged performance claim at Wanderer expiry.
+
+| Repeated workload | Verified replies before / after | Median `look` before / after | Longest `look` before / after |
+|---|---:|---:|---:|
+| 10 slow groups | 64 / 68 | 253 / 252 ms | 1,138 / 468 ms |
+| 100 slow Wanderers | 69 / 68 | 52 / 52 ms | 263 / 261 ms |
+
+The group repeat reduced the longest scheduler pass from 1,391.8 to 34.6 ms and the longest group callback from 448.6 to 18.3 ms. All 42 expensive decisions hit the limit. The 100-Wanderer repeat reduced mean effect scheduler time from 34.66 to 8.22 ms, with 720 budget failures and little change in command latency. The measurements show the cost of these specific workloads. They provide no general latency guarantee.

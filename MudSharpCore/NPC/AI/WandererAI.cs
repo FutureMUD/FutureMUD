@@ -70,6 +70,7 @@ public class WandererAI : ArtificialIntelligenceBase
     {
         return new XElement("Definition",
             new XElement("FutureProg", WillWanderIntoRoomProg?.Id ?? 0),
+            new XElement("IsWanderingProg", IsWanderingProg?.Id ?? 0),
             new XElement("WanderTimeDiceExpression", new XCData(WanderTimeDiceExpression)),
             new XElement("TargetBody", TargetBodyPrototype?.Id ?? 0),
             new XElement("TargetSpeed", TargetMoveSpeed?.Id ?? 0),
@@ -95,7 +96,7 @@ public class WandererAI : ArtificialIntelligenceBase
             return;
         }
 
-        character.AddEffect(new WandererWaiting(character, actor => EvaluateWander(character)),
+        character.AddEffect(new WandererWaiting(character, _ => PeriodicAiDecision.Wander(this, character, EvaluateWander)),
             TimeSpan.FromSeconds(Dice.Roll(WanderTimeDiceExpression)));
     }
 
@@ -112,7 +113,7 @@ public class WandererAI : ArtificialIntelligenceBase
             return;
         }
 
-        if (!IsWanderingProg.ExecuteBool(false, character))
+        if (!IsWanderingProg.ExecuteDecision(false, character))
         {
             return;
         }
@@ -146,7 +147,7 @@ public class WandererAI : ArtificialIntelligenceBase
             character.Location.ExitsFor(character)
 					 .Where(x => RoomPolicyRules.AllowsWandering(x.Destination))
                      .Where(
-                         x => WillWanderIntoRoomProg?.ExecuteBool(character, x.Destination, character.Location) !=
+                         x => WillWanderIntoRoomProg?.ExecuteDecision(character, x.Destination, character.Location) !=
                               false)
                      .Where(
                          x =>

@@ -251,7 +251,7 @@ public sealed class WildlifeGroupAIType : GroupAIType, IGroupAIControlPolicy, IE
 		if (ControlScope.HasFlag(GroupAIControlScope.Shelter) && data.HomeRoom is null &&
 			(Tactic.In(WildlifeGroupTactic.Territorial, WildlifeGroupTactic.Roosting) ||
 			 Kind.In(WildlifeGroupKind.Family, WildlifeGroupKind.Colony)) &&
-			ShelterRoomProg.ExecuteBool(false, leader, leader.Location))
+			ShelterRoomProg.ExecuteDecision(false, leader, leader.Location))
 		{
 			data.HomeRoom = leader.Location;
 			group.Changed = true;
@@ -267,7 +267,7 @@ public sealed class WildlifeGroupAIType : GroupAIType, IGroupAIControlPolicy, IE
 		IEnumerable<IRoomExit> exits = leader.Location.ExitsFor(leader)
 			.Where(CanMoveExitFunctionFor(leader, group));
 		IRoomExit? destination = exits
-			.Where(x => PreferredRoomProg.ExecuteBool(false, leader, x.Destination))
+			.Where(x => PreferredRoomProg.ExecuteDecision(false, leader, x.Destination))
 			.GetRandomElement() ?? exits.GetRandomElement();
 		if (destination is not null && leader.CanMove(destination))
 		{
@@ -667,7 +667,7 @@ public sealed class WildlifeGroupAIType : GroupAIType, IGroupAIControlPolicy, IE
 
 		IRoomExit? destination = leader.Location.ExitsFor(leader)
 			.Where(CanMoveExitFunctionFor(leader, group))
-			.Where(x => PreferredRoomProg.ExecuteBool(false, leader, x.Destination))
+			.Where(x => PreferredRoomProg.ExecuteDecision(false, leader, x.Destination))
 			.Where(x => !data.WasRecentlyForaged(x.Destination))
 			.Where(x => members.Any(member =>
 				ForagerAIHelpers.HasFoodOpportunity(member, x.Destination) ||

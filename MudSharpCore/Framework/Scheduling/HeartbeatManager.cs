@@ -1,3 +1,5 @@
+using MudSharp.NPC;
+using MudSharp.NPC.AI.Groups;
 ﻿
 namespace MudSharp.Framework.Scheduling;
 
@@ -10,10 +12,12 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
     private HeartbeatManagerDelegate _thirtySecondHeartbeat;
 
     private uint heartbeatCount;
+    private readonly AiHeartbeatQueue _aiTicks;
 
     public HeartbeatManager(IFuturemud gameworld)
     {
         Gameworld = gameworld;
+        _aiTicks = new AiHeartbeatQueue(gameworld, InvokeHeartbeat, TimeProvider.System);
     }
 
     public void StartHeartbeatTick()
@@ -206,6 +210,7 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
         }
         remove
         {
+            _aiTicks.Cancel(value);
             _FuzzyFiveSecondGeneration1 -= value;
             _FuzzyFiveSecondGeneration2 -= value;
             _FuzzyFiveSecondGeneration3 -= value;
@@ -254,6 +259,7 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
         }
         remove
         {
+            _aiTicks.Cancel(value);
             _FuzzyTenSecondGeneration1 -= value;
             _FuzzyTenSecondGeneration2 -= value;
             _FuzzyTenSecondGeneration3 -= value;
@@ -347,6 +353,7 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
         }
         remove
         {
+            _aiTicks.Cancel(value);
             _FuzzyMinuteGeneration1 -= value;
             _FuzzyMinuteGeneration2 -= value;
             _FuzzyMinuteGeneration3 -= value;
@@ -534,6 +541,7 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
         }
         remove
         {
+            _aiTicks.Cancel(value);
             _FuzzyHourGeneration1 -= value;
             _FuzzyHourGeneration2 -= value;
             _FuzzyHourGeneration3 -= value;
@@ -574,38 +582,38 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
         switch (heartbeatCount % 5)
         {
             case 0:
-                InvokeHeartbeat(_FuzzyFiveSecondGeneration1, "FuzzyFiveSecond1");
+                InvokeFuzzyHeartbeat(_FuzzyFiveSecondGeneration1, "FuzzyFiveSecond1");
                 break;
             case 1:
-                InvokeHeartbeat(_FuzzyFiveSecondGeneration2, "FuzzyFiveSecond2");
+                InvokeFuzzyHeartbeat(_FuzzyFiveSecondGeneration2, "FuzzyFiveSecond2");
                 break;
             case 2:
-                InvokeHeartbeat(_FuzzyFiveSecondGeneration3, "FuzzyFiveSecond3");
+                InvokeFuzzyHeartbeat(_FuzzyFiveSecondGeneration3, "FuzzyFiveSecond3");
                 break;
             case 3:
-                InvokeHeartbeat(_FuzzyFiveSecondGeneration4, "FuzzyFiveSecond4");
+                InvokeFuzzyHeartbeat(_FuzzyFiveSecondGeneration4, "FuzzyFiveSecond4");
                 break;
             case 4:
-                InvokeHeartbeat(_FuzzyFiveSecondGeneration5, "FuzzyFiveSecond5");
+                InvokeFuzzyHeartbeat(_FuzzyFiveSecondGeneration5, "FuzzyFiveSecond5");
                 break;
         }
 
         switch (heartbeatCount % 10)
         {
             case 0:
-                InvokeHeartbeat(_FuzzyTenSecondGeneration1, "FuzzyTenSecond1");
+                InvokeFuzzyHeartbeat(_FuzzyTenSecondGeneration1, "FuzzyTenSecond1");
                 break;
             case 2:
-                InvokeHeartbeat(_FuzzyTenSecondGeneration2, "FuzzyTenSecond2");
+                InvokeFuzzyHeartbeat(_FuzzyTenSecondGeneration2, "FuzzyTenSecond2");
                 break;
             case 4:
-                InvokeHeartbeat(_FuzzyTenSecondGeneration3, "FuzzyTenSecond3");
+                InvokeFuzzyHeartbeat(_FuzzyTenSecondGeneration3, "FuzzyTenSecond3");
                 break;
             case 6:
-                InvokeHeartbeat(_FuzzyTenSecondGeneration4, "FuzzyTenSecond4");
+                InvokeFuzzyHeartbeat(_FuzzyTenSecondGeneration4, "FuzzyTenSecond4");
                 break;
             case 8:
-                InvokeHeartbeat(_FuzzyTenSecondGeneration5, "FuzzyTenSecond5");
+                InvokeFuzzyHeartbeat(_FuzzyTenSecondGeneration5, "FuzzyTenSecond5");
                 break;
         }
 
@@ -631,19 +639,19 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
         switch (heartbeatCount % 60)
         {
             case 0:
-                InvokeHeartbeat(_FuzzyMinuteGeneration1, "FuzzyMinute1");
+                InvokeFuzzyHeartbeat(_FuzzyMinuteGeneration1, "FuzzyMinute1");
                 break;
             case 12:
-                InvokeHeartbeat(_FuzzyMinuteGeneration2, "FuzzyMinute2");
+                InvokeFuzzyHeartbeat(_FuzzyMinuteGeneration2, "FuzzyMinute2");
                 break;
             case 24:
-                InvokeHeartbeat(_FuzzyMinuteGeneration3, "FuzzyMinute3");
+                InvokeFuzzyHeartbeat(_FuzzyMinuteGeneration3, "FuzzyMinute3");
                 break;
             case 36:
-                InvokeHeartbeat(_FuzzyMinuteGeneration4, "FuzzyMinute4");
+                InvokeFuzzyHeartbeat(_FuzzyMinuteGeneration4, "FuzzyMinute4");
                 break;
             case 48:
-                InvokeHeartbeat(_FuzzyMinuteGeneration5, "FuzzyMinute5");
+                InvokeFuzzyHeartbeat(_FuzzyMinuteGeneration5, "FuzzyMinute5");
                 break;
         }
 
@@ -707,26 +715,49 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
         switch (heartbeatCount % 3600)
         {
             case 0:
-                InvokeHeartbeat(_FuzzyHourGeneration1, "FuzzyHour1");
+                InvokeFuzzyHeartbeat(_FuzzyHourGeneration1, "FuzzyHour1");
                 break;
             case 720:
-                InvokeHeartbeat(_FuzzyHourGeneration2, "FuzzyHour2");
+                InvokeFuzzyHeartbeat(_FuzzyHourGeneration2, "FuzzyHour2");
                 break;
             case 1440:
-                InvokeHeartbeat(_FuzzyHourGeneration3, "FuzzyHour3");
+                InvokeFuzzyHeartbeat(_FuzzyHourGeneration3, "FuzzyHour3");
                 break;
             case 2160:
-                InvokeHeartbeat(_FuzzyHourGeneration4, "FuzzyHour4");
+                InvokeFuzzyHeartbeat(_FuzzyHourGeneration4, "FuzzyHour4");
                 break;
             case 2880:
-                InvokeHeartbeat(_FuzzyHourGeneration5, "FuzzyHour5");
+                InvokeFuzzyHeartbeat(_FuzzyHourGeneration5, "FuzzyHour5");
                 break;
         }
+
+        _aiTicks.Dispatch();
     }
+
+	private static bool IsAiTick(HeartbeatManagerDelegate callback) =>
+		callback.Target is IGroupAI ||
+		callback.Target is IArtificialIntelligenceControlledCharacter && callback.Method.DeclaringType == typeof(PerceivedItem);
+
+	private void InvokeFuzzyHeartbeat(HeartbeatManagerDelegate callbacks, string cadence)
+	{
+		if (callbacks is null) return;
+
+		// Queue the snapshot before invoking other subscribers so a removal can cancel this tick.
+		foreach (var callback in Delegate.EnumerateInvocationList(callbacks))
+		{
+			if (IsAiTick(callback)) _aiTicks.Enqueue(callback, cadence);
+		}
+
+		foreach (var callback in Delegate.EnumerateInvocationList(callbacks))
+		{
+			if (!IsAiTick(callback)) InvokeHeartbeat(callback, cadence);
+		}
+	}
 
 	public void AppendPerformanceReport(System.Text.StringBuilder sb)
 	{
 		sb.AppendLine("Heartbeat subscribers:");
+		_aiTicks.AppendReport(sb);
 		AppendSubscriberCount(sb, "Second", _secondHeartbeat);
 		AppendSubscriberCount(sb, "Ten Second", _tenSecondHeartbeat);
 		AppendSubscriberCount(sb, "Thirty Second", _thirtySecondHeartbeat);

@@ -190,7 +190,7 @@ public class GroupAI : LateInitialisingItem, IGroupAI
 		InitialiseGroupMembers();
 		if (Alertness >= GroupAlertness.Agitated || !_groupMembers.Any(x => x.EffectsOfType<PerformanceClaimEffect>().Any()))
 		{
-			behaviour(this);
+			PeriodicAiDecision.Group(Gameworld, this, behaviour);
 			return;
 		}
 
@@ -202,7 +202,7 @@ public class GroupAI : LateInitialisingItem, IGroupAI
 		if (!roles.ContainsValue(GroupRole.Leader)) roles[available[0]] = GroupRole.Leader;
 		_tickMembers = available;
 		_tickRoles = roles;
-		try { behaviour(this); }
+		try { PeriodicAiDecision.Group(Gameworld, this, behaviour); }
 		finally { _tickMembers = null; _tickRoles = null; }
 	}
 

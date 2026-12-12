@@ -96,6 +96,12 @@ Give future recruits a definition with `npc set ai add <definition>` on their te
 
 [FutureProg for builders](FutureProg_Builder_Guide.md) · [Event and hook contracts](../AI/Event_System_for_AI_and_Hooks.md)
 
+### When a periodic decision stops
+
+Keep policy checks short and read-only. A herd checking 30 visible characters shares one allowance across the entire scan. If a check fails or takes too long, the group ends this decision and reconsiders on a later tick. A message or other effect that already happened stays in the world. Under load the engine can combine waiting ticks for the same NPC, including its hooks. Use elapsed game time for precise timers.
+
+Ask a senior administrator to enable `debug performance on` and inspect `debug performance` for the prog ID and failure counts. Reduce expensive searches or repeated loops, then check that the next decisions succeed. See [which checks have limits](../Core/World_Callback_Execution.md#periodic-npc-and-group-decisions). If an older walking or flying wanderer lost its enabled prog on save, set it again and verify it after reloading.
+
 ### Movement, perception and relationships
 
 Give a walker both a **destination** and a **way to reach it**. `PathToLocation` uses a Boolean pathing-enabled prog and a location-returning target prog. Returning the NPC's own room or a null location gives it nowhere new to go. A valid destination can still be unreachable because of an overlay, a one-way exit, water, an inaccessible layer, a closed door or the search range. The ordinary destination search extends up to twelve exits. Inspect the AI's door, key and guard settings before changing the map. Use separate posts for a stationary gatekeeper and a mobile watch member. Both can use the same uniform.

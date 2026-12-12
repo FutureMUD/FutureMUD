@@ -52,7 +52,10 @@ public enum RuntimeProgCallback
 	ScriptedEventAnswerFilter,
 	ScriptedEventConsequence,
 	ProjectPhaseAction,
-	ProjectFinish
+	ProjectFinish,
+	NpcDecision,
+	NpcWander,
+	GroupDecision
 }
 
 /// <summary>

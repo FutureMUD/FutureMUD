@@ -1661,7 +1661,7 @@ public partial class AnimalAI : CreatureAIBase
 			habitatProg = seasonalProg;
 		}
 
-		return habitatProg.ExecuteBool(false, character, room, character.Location);
+		return habitatProg.ExecuteDecision(false, character, room, character.Location);
 	}
 
 	/// <summary>
@@ -1804,7 +1804,7 @@ public partial class AnimalAI : CreatureAIBase
 			return false;
 		}
 
-		return EcologyShelterEnabled && ShelterNeededProg.ExecuteBool(false, character) && !IsAtEcologyRoom(character, ShelterRoomProg) ||
+		return EcologyShelterEnabled && ShelterNeededProg.ExecuteDecision(false, character) && !IsAtEcologyRoom(character, ShelterRoomProg) ||
 		       EcologySeasonalEnabled && !IsAtEcologyRoom(character, SeasonalRoomProg) ||
 		       EcologyNestingEnabled && IsNestingSeason(character) && !IsAtNest(character);
 	}
@@ -1812,7 +1812,7 @@ public partial class AnimalAI : CreatureAIBase
 	private (IRoom? Target, IEnumerable<IRoomExit> Path) GetEcologyPath(ICharacter character)
 	{
 		if (EcologyShelterEnabled &&
-		    ShelterNeededProg.ExecuteBool(false, character) &&
+		    ShelterNeededProg.ExecuteDecision(false, character) &&
 		    !IsAtEcologyRoom(character, ShelterRoomProg))
 		{
 			return GetEcologyRoomPath(character, ShelterRoomProg);
@@ -1833,13 +1833,13 @@ public partial class AnimalAI : CreatureAIBase
 
 	private bool IsAtEcologyRoom(ICharacter character, IFutureProg cellProg)
 	{
-		return cellProg.ExecuteBool(false, character, character.Location, character.Location);
+		return cellProg.ExecuteDecision(false, character, character.Location, character.Location);
 	}
 
 	private (IRoom? Target, IEnumerable<IRoomExit> Path) GetEcologyRoomPath(ICharacter character, IFutureProg cellProg)
 	{
 		Tuple<IPerceivable, IEnumerable<IRoomExit>> targetPath = character.AcquireTargetAndPath(
-			x => x is IRoom room && cellProg.ExecuteBool(false, character, room, character.Location),
+			x => x is IRoom room && cellProg.ExecuteDecision(false, character, room, character.Location),
 			DefaultNeedRange,
 			GetAnimalSuitabilityFunction(character));
 		return targetPath.Item1 is IRoom target && targetPath.Item2.Any()
@@ -1855,7 +1855,7 @@ public partial class AnimalAI : CreatureAIBase
 			return ReferenceEquals(home.HomeRoom, character.Location);
 		}
 
-		if (NestSiteProg.ExecuteBool(false, character, character.Location, character.Location))
+		if (NestSiteProg.ExecuteDecision(false, character, character.Location, character.Location))
 		{
 			home.SetHomeRoom(character.Location);
 			return true;
@@ -1887,7 +1887,7 @@ public partial class AnimalAI : CreatureAIBase
 		}
 
 		List<ICharacter> protectedTargets = VisibleEcologyCharacters(character, includeSociallyTrusted: true)
-		                                    .Where(x => ProtectProg.ExecuteBool(false, character, x))
+		                                    .Where(x => ProtectProg.ExecuteDecision(false, character, x))
 		                                    .ToList();
 		if (!protectedTargets.Any())
 		{
@@ -1926,8 +1926,8 @@ public partial class AnimalAI : CreatureAIBase
 
 	private bool IsParentingThreat(ICharacter character, ICharacter target)
 	{
-		return AwarenessThreatProg.ExecuteBool(false, character, target) ||
-		       WillAttackProg.ExecuteBool(false, character, target);
+		return AwarenessThreatProg.ExecuteDecision(false, character, target) ||
+		       WillAttackProg.ExecuteDecision(false, character, target);
 	}
 
 	private bool TrySleepAtRefuge(ICharacter character)
@@ -1972,8 +1972,8 @@ public partial class AnimalAI : CreatureAIBase
 			.DistinctPhysicalInstances()
 			.Where(x => !IsSociallyTrusted(character, x))
 			.Where(x => CanObserveTarget(character, x))
-			.Where(x => AwarenessThreatProg.ExecuteBool(false, character, x) ||
-			            WillAttackProg.ExecuteBool(false, character, x) ||
+			.Where(x => AwarenessThreatProg.ExecuteDecision(false, character, x) ||
+			            WillAttackProg.ExecuteDecision(false, character, x) ||
 			            ReferenceEquals(x.CombatTarget, character));
 	}
 
@@ -1981,7 +1981,7 @@ public partial class AnimalAI : CreatureAIBase
 	{
 		return EcologyParentingEnabled && IsNestingSeason(character) &&
 		       VisibleEcologyCharacters(character, includeSociallyTrusted: true)
-		       .Any(x => ProtectProg.ExecuteBool(false, character, x));
+		       .Any(x => ProtectProg.ExecuteDecision(false, character, x));
 	}
 
 	internal (AnimalThreatResponseType Response, AnimalEngagementPurpose Purpose) ResolveThreatDecision(ICharacter character, ICharacter target)
@@ -2010,7 +2010,7 @@ public partial class AnimalAI : CreatureAIBase
 		}
 
 		if (PredatorAIHelpers.IsHungry(character) &&
-		    WillAttackProg.ExecuteBool(false, character, target) &&
+		    WillAttackProg.ExecuteDecision(false, character, target) &&
 		    HungryPreyResponse != AnimalThreatResponseType.Inherit)
 		{
 			return (HungryPreyResponse, AnimalEngagementPurpose.Hunt);
@@ -2244,8 +2244,8 @@ public partial class AnimalAI : CreatureAIBase
 	private bool TryFlee(ICharacter character, ICharacter target)
 	{
 		if (IsSociallyTrusted(character, target) ||
-		    (!WillAttackProg.ExecuteBool(false, character, target) &&
-		     !AwarenessThreatProg.ExecuteBool(false, character, target)))
+		    (!WillAttackProg.ExecuteDecision(false, character, target) &&
+		     !AwarenessThreatProg.ExecuteDecision(false, character, target)))
 		{
 			return false;
 		}
@@ -2308,7 +2308,7 @@ public partial class AnimalAI : CreatureAIBase
 		NpcHomeBaseEffect home = ResolveHomeBase(character);
 		if (home.HomeRoom is null)
 		{
-			if (BurrowSiteProg.ExecuteBool(false, character, character.Location))
+			if (BurrowSiteProg.ExecuteDecision(false, character, character.Location))
 			{
 				home.SetHomeRoom(character.Location);
 			}
@@ -2447,7 +2447,7 @@ public partial class AnimalAI : CreatureAIBase
 		}
 
 		return !IsGroupControlled(ch, GroupAIControlScope.Movement) &&
-		       MovementEnabledProg.ExecuteBool(false, ch) &&
+		       MovementEnabledProg.ExecuteDecision(false, ch) &&
 		       RandomUtilities.DoubleRandom(0.0, 1.0) <= WanderChancePerMinute;
 	}
 
@@ -2560,7 +2560,7 @@ public partial class AnimalAI : CreatureAIBase
 		}
 
 		Tuple<IPerceivable, IEnumerable<IRoomExit>> targetPath = ch.AcquireTargetAndPath(
-			x => x is IRoom room && BurrowSiteProg.ExecuteBool(false, ch, room),
+			x => x is IRoom room && BurrowSiteProg.ExecuteDecision(false, ch, room),
 			DefaultNeedRange,
 			GetAnimalSuitabilityFunction(ch));
 		return targetPath.Item1 is IRoom burrowRoom && targetPath.Item2.Any()

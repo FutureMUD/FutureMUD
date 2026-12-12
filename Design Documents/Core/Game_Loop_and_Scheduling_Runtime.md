@@ -30,6 +30,8 @@ The normal scheduler and effect scheduler use stable min-heaps ordered by trigge
 
 `HeartbeatManager` is a one-second repeating schedule. Hard heartbeats fire at their normal cadence; fuzzy heartbeats retain their five-generation distribution. Heartbeat subscribers execute synchronously on the game-loop thread, so expensive callbacks should subscribe only while they have active work.
 
+Automatic periodic events for AI-controlled characters and group ticks run in a shared FIFO after the other heartbeat subscribers. Each slice starts at most 32 callbacks and yields after 20 ms between callbacks. Pending events of the same kind for the same instance coalesce. Detachment cancels the waiting event. See [periodic NPC and group decisions](World_Callback_Execution.md#periodic-npc-and-group-decisions) for timing, hook delivery and failure rules.
+
 ## Demand-gated work
 
 Static `GameItemHealthStrategy` items evaluate destruction when wounded and once during item login. They do not retain a recurring ten-second heartbeat because their status cannot change with time. Body-backed and item-component override health behaviour continues to own its existing periodic processing.

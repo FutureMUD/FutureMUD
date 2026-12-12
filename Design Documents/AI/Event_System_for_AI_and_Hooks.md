@@ -517,6 +517,8 @@ Periodic tick events used by AI include:
 - `MinuteTick`
 - `HourTick`
 
+Automatic delivery to an AI-controlled character can run late. Only one pending event of each cadence is retained per instance, including its hooks and effects. Unsubscribing discards it. Avoid using tick counts for exact elapsed time. Manual delivery remains synchronous. See [periodic NPC and group decisions](../Core/World_Callback_Execution.md#periodic-npc-and-group-decisions).
+
 ### Load and initialization
 Important startup/load events include:
 

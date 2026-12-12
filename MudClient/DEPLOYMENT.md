@@ -194,14 +194,22 @@ That is the easiest production setup because the browser automatically turns it 
 
 ### Custom title, icon, and styling
 
-Each deployment can brand the browser client without rebuilding it. Before the first install, edit `web/wwwroot/appsettings.json` in the extracted package:
+**Players** can open **Settings → Appearance** and preview a different title, tagline, colour profile, accent, title style, banner position or icon. Choose **Save** to keep these preferences in this browser. **Cancel** or Escape discards the draft. **Use site appearance → Save** removes the personal overrides without changing aliases, hotkeys or display settings. **Reset all** also resets those other settings.
+
+The picker accepts PNG, JPEG and WebP files up to 8 MiB each. The browser scales them to a maximum edge of 1,600 pixels for banners or 192 for icons. If the encoded copy is still too large or browser storage is full, try a smaller file. Images stay in browser storage. Use **Hide banner** for more room to read. Colour profiles style the interface and plain transcript text. The game still controls ANSI colours.
+
+**Operators** can set defaults for everyone without rebuilding. Merge the following example into the public `web/wwwroot/appsettings.json`, keeping your own WebSocket endpoint. Place your own banner and icon in the public `custom/` directory or omit those fields.
 
 ```json
 {
   "ClientBranding": {
-    "Title": "Example MUD",
-    "IconUrl": "custom/example-icon.png",
-    "AboutText": "The official browser client for Example MUD."
+    "Title": "Port Meridian",
+    "Tagline": "West Quay",
+    "IconUrl": "custom/anchor.svg",
+    "BannerUrl": "custom/harbour.jpg",
+    "AboutText": "A city at the edge of the sea.",
+    "Profile": "Aurora",
+    "Accent": "#63f5d3"
   },
   "WebSocketServer": {
     "Endpoint": "/ws"
@@ -209,9 +217,11 @@ Each deployment can brand the browser client without rebuilding it. Before the f
 }
 ```
 
-`Title` is used for the browser tab and About panel. `IconUrl` must be a local relative path; it is used for the browser icon and in the About panel. `AboutText` is plain text. Do not put passwords, tokens, private hostnames, or other secrets in this public browser configuration.
-
-Put the icon and any other branding images in `web/wwwroot/custom/`. Edit `web/wwwroot/custom/custom.css` to override the standard theme; that stylesheet loads after the normal client CSS. Images beside the stylesheet can be referenced with relative URLs such as `url("background.jpg")`. The included file has a commented background/theme example.
+- Set `Title` and `IconUrl` for the header, browser tab and About panel. `Tagline` and `AboutText` are plain text. Keep all secrets out of this public file.
+- Use local relative asset paths. Put your own artwork under `custom/`. Choose a wide banner with the subject near the centre-right and room for the title on the left. The header crops to fit each screen by default. To keep the entire image visible, enable **Show full scene** or set `FitBanner` to `true`. This takes precedence over the banner position. Omit `BannerUrl` for a compact header.
+- Choose `Harbour` (default), `Aurora`, `Ember`, `Gilt`, `Moonlight` or `Contrast`. Override any of `Background`, `Surface`, `Text` and `Accent` with six-digit hex colours such as `#102932`. Keep the background and panels dark so that game output stays legible. Invalid colours fall back to the profile.
+- Use `TitleStyle` to choose `Sans` (default) or `Serif`. Set `BannerPosition` to a whole number between 0 (top) and 100 (bottom) to adjust the crop. Omit the setting for the responsive default.
+- For additional styling, `web/wwwroot/custom/custom.css` loads last. Profile colours are set on the client itself and take precedence over inherited `:root` values. The included stylesheet has a background example.
 
 The installers preserve these files across upgrades in:
 

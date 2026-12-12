@@ -28,7 +28,11 @@ Authenticated read-only endpoints are:
 
 ## Planner model and workflow
 
-The UI renders the visible viewport to one HTML canvas. Pointer input is batched before crossing into WebAssembly, so a 200 x 200 map does not create 40,000 Blazor components. The desktop-first workspace provides terrain and tag palettes, search, coordinate rulers, pan/zoom, paint, flood fill, rectangle, eyedropper, erase, undo/redo, room inspection, layer/map clears, and keyboard shortcuts.
+The UI renders the visible viewport to one HTML canvas. Pointer input is batched before crossing into WebAssembly, so a 200 x 200 map does not create 40,000 Blazor components. The responsive workspace provides terrain and tag palettes, search, coordinate rulers, pan/zoom, paint, flood fill, rectangle, eyedropper, erase, undo/redo, room inspection, layer/map clears, and keyboard shortcuts.
+
+The map starts fitted to the available canvas. Use **Pan** to drag without painting, **−** and **+** to zoom, and **Fit** to centre the full grid again. A mouse wheel zooms at the pointer. Middle-drag or hold Space while dragging on the focused canvas to pan. Selecting a brush exits Pan. The initial brush is the first terrain in the catalogue.
+
+**Map** manages levels, dimensions and clears. **Cell** shows the selected location, vertical connections and tag legend. Select the coordinates beneath the canvas to open it directly. **Export** contains stack tokens, masks and portable project JSON. On narrower screens use **Map details** to open these sections and **Palette** to select terrain or tags. Press Escape or toggle the panel to return to the map. When neither a live nor a cached catalogue is available, the planner offers **Retry**.
 
 A room has one terrain and zero or more tags. Painting terrain replaces the terrain; setting terrain `0` also clears tags. Tag painting is additive and tag erasing removes only the active tag. Tags use deterministic accessible marker colours with per-project overrides; the inspector and used-tag legend show hierarchical names. Every live tag remains paintable, including tags with duplicate short names or characters that were unsafe in the former name-based mask format.
 

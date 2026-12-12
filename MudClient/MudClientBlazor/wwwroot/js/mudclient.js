@@ -1,6 +1,38 @@
 (function () {
 	let sendCommandHelper = null;
 
+	window.mudClientDialog = function (dialog, helper) {
+		dialog.addEventListener('cancel', event => {
+			event.preventDefault();
+			helper.invokeMethodAsync('DismissDialog');
+		});
+		dialog.addEventListener('keydown', event => {
+			if (event.target.matches('.key-input') && !['Tab', 'Escape'].includes(event.key)) event.preventDefault();
+		});
+		dialog.addEventListener('click', event => {
+			if (event.target.closest('.settings-nav')) dialog.querySelector('.settings-body').scrollTop = 0;
+		});
+		dialog.showModal();
+	};
+
+	window.mudClientArtwork = async function (input, edge) {
+		const file = input.files[0];
+		if (!file || file.size > 8388608 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return null;
+		const image = await createImageBitmap(file);
+		try {
+			const scale = Math.min(1, edge / Math.max(image.width, image.height));
+			const canvas = document.createElement('canvas');
+			canvas.width = Math.max(1, Math.round(image.width * scale));
+			canvas.height = Math.max(1, Math.round(image.height * scale));
+			canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+			const data = canvas.toDataURL('image/webp', 0.85);
+			return data.length <= 1000000 ? data : null;
+		} finally {
+			image.close();
+			input.value = '';
+		}
+	};
+
 	window.registerSendCommandHandler = function (dotNetHelper) {
 		sendCommandHelper = dotNetHelper;
 	};
@@ -50,7 +82,7 @@
 				return true;
 			}
 
-			return !!(target && target.closest && target.closest('[data-hotkey-settings="true"]'));
+			return !!(target && target.closest && target.closest('dialog'));
 		}
 
 		function handleKeydown(event) {
@@ -163,6 +195,7 @@
 	window.mudClientTranscript = (function () {
 		let element = null;
 		let mutationObserver = null;
+		let resizeObserver = null;
 		let scrollHandler = null;
 		let keydownHandler = null;
 		let interactionHandler = null;
@@ -291,6 +324,8 @@
 				element.addEventListener('load', contentLoadHandler, true);
 				mutationObserver = new MutationObserver(scheduleScrollToBottom);
 				mutationObserver.observe(element, { childList: true, subtree: true });
+				resizeObserver = new ResizeObserver(scheduleScrollToBottom);
+				resizeObserver.observe(element);
 			},
 			dispose: function () {
 				if (element && scrollHandler) {
@@ -313,6 +348,7 @@
 
 				if (mutationObserver) {
 					mutationObserver.disconnect();
+					resizeObserver.disconnect();
 				}
 
 				if (scrollFrame !== null) {
@@ -321,6 +357,7 @@
 
 				element = null;
 				mutationObserver = null;
+				resizeObserver = null;
 				scrollHandler = null;
 				keydownHandler = null;
 				interactionHandler = null;

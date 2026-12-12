@@ -9,13 +9,20 @@
 @inject ILogger<Index> Logger
 @inject IConfiguration Configuration
 
-<PageTitle>@Branding.Title</PageTitle>
+<PageTitle>@DisplayTitle</PageTitle>
 <HeadContent>
-	<link rel="icon" type="image/png" href="@Branding.IconUrl" />
+	<link rel="icon" href="@DisplayIcon" />
 </HeadContent>
 
-<div class="app-root" style="@GetClientStyle()">
+<div class="app-root @(UseSiteCss ? "" : "themed")" style="@GetClientStyle()">
 	<div class="app-grid">
+		<ClientMasthead Site="Branding" Appearance="Appearance">
+			<div class="connection-status" role="status">
+				<span class="connection-dot @(isConnected ? "is-connected" : "is-disconnected")" aria-hidden="true"></span>
+				<span>@(_connecting ? "Connecting…" : isConnected ? "Connected" : "Disconnected")</span>
+				<button type="button" class="client-button secondary-button" disabled="@(_connecting || _webSocketEndpoint is null)" @onclick="ToggleConnection">@connectionButtonText</button>
+			</div>
+		</ClientMasthead>
 		<div class="play-surface">
 			<div class="@GetMessageContainerClass()" @ref="MessageContainer" tabindex="0" role="region" aria-label="MUD output">
 				@foreach (var message in _transcript.RenderedEntries)
@@ -31,7 +38,7 @@
 					{
 						<button type="button"
 								class="@GetHotkeyButtonClass(binding)"
-								disabled="@(!CanSendHotkeyBinding(binding))"
+								disabled="@(!isConnected || !CanSendHotkeyBinding(binding))"
 								title="@GetHotkeyTitle(binding)"
 								@onclick="() => SendHotkeyBindingAsync(binding)">
 							<span class="hotkey-button-label">@GetHotkeyPadLabel(binding)</span>
@@ -40,34 +47,47 @@
 					}
 				</div>
 				<div class="quick-alias-panel" aria-label="Quick aliases">
-					<button type="button"
-							class="@GetLoginAliasButtonClass()"
-							disabled="@(!CanSendLoginAlias)"
-							title="@GetLoginAliasTitle()"
-							@onclick="SendLoginAliasAsync">
-						<span class="quick-alias-label">@CurrentQuickAliasSettings.Login.Label</span>
-					</button>
+					<div class="hotkey-panel-title">Quick aliases</div>
+					@if (CanSendLoginAlias)
+					{
+						<button type="button"
+								class="quick-alias-button quick-alias-login"
+								disabled="@(!isConnected)"
+								title="Run login"
+								@onclick="SendLoginAliasAsync">
+							<span class="quick-alias-label">@CurrentQuickAliasSettings.Login.Label</span>
+						</button>
+					}
 					<div class="quick-alias-grid">
-						@foreach (var alias in DesktopQuickAliases)
+						@foreach (var alias in ActiveQuickAliases)
 						{
 							<button type="button"
-									class="@GetQuickAliasButtonClass(alias)"
-									disabled="@(!CanSendQuickAlias(alias))"
-									title="@GetQuickAliasTitle(alias)"
+									class="quick-alias-button"
+									disabled="@(!isConnected)"
+									title="@alias.Command"
 									@onclick="() => SendQuickAliasAsync(alias)">
 								<span class="quick-alias-label">@alias.Label</span>
 							</button>
 						}
 					</div>
+					<button class="client-button secondary-button" @onclick="() => OpenSettingsAsync(SettingsPage.Aliases)">Edit aliases</button>
 				</div>
 			</aside>
 		</div>
 
 		<div class="hotkey-strip" aria-label="Hotkey commands">
+			@if (CanSendLoginAlias)
+			{
+				<button class="quick-alias-button quick-alias-login" disabled="@(!isConnected)" @onclick="SendLoginAliasAsync">@CurrentQuickAliasSettings.Login.Label</button>
+			}
+			@foreach (var alias in ActiveQuickAliases)
+			{
+				<button class="quick-alias-button" disabled="@(!isConnected)" @onclick="() => SendQuickAliasAsync(alias)">@alias.Label</button>
+			}
 			@foreach (var binding in MobileHotkeyBindings)
 			{
 				<button type="button"
-						class="hotkey-button"
+						class="hotkey-button" disabled="@(!isConnected)"
 						title="@GetHotkeyTitle(binding)"
 						@onclick="() => SendHotkeyBindingAsync(binding)">
 					<span class="hotkey-button-label">@binding.Label</span>
@@ -78,259 +98,281 @@
 
 		<div class="input-container">
 			<label for="userInput" class="visually-hidden">Command Input</label>
-			<textarea id="userInput"
+			<textarea id="userInput" rows="2"
 					  @bind="UserInput"
 					  @bind:event="oninput"
 					  @onkeydown="HandleKeyDown"
 					  class="input-field"
-					  placeholder="Type a command..."
+					  placeholder="Type a command…"
 					  autocomplete="off">
 			</textarea>
+			<button class="client-button primary-button send-button" disabled="@(!isConnected || _isSendingBatch)" @onclick="SubmitInputAsync">
+				Send <span aria-hidden="true">↵</span>
+			</button>
 			<div class="input-toolbar">
-				<label class="client-button secondary-button file-input-button">
-					Load text file
+				<label class="client-button secondary-button file-input-button" title="Load up to 1 MiB for review before sending">
+					Load text
 					<InputFile OnChange="LoadTextFileAsync" accept=".txt,text/plain" />
 				</label>
-				<span class="input-help">Loads up to 1 MiB into the command box for review; it is not sent automatically.</span>
+				<button type="button" class="client-button secondary-button" @onclick="SaveLog">Save log</button>
+				<span class="input-help">Enter to send · Shift + Enter for a new line</span>
+				<button type="button" class="client-button secondary-button settings-button" @onclick="ToggleHotkeySettings">Settings</button>
+				<button type="button" class="client-button secondary-button" title="@AboutButtonTitle" @onclick="ToggleAbout">About</button>
 			</div>
+			@if (_isSendingBatch)
+			{
+				<div class="batch-progress" role="status">@_batchProgressText
+					<button type="button" class="client-button secondary-button" @onclick="CancelCommandBatch">Cancel batch</button>
+				</div>
+			}
 		</div>
 
 		@if (_hotkeySettingsOpen)
 		{
-			<section class="settings-panel" aria-label="Client settings" data-hotkey-settings="true">
+			<dialog @ref="_dialog" class="settings-panel" aria-label="Client settings">
 				<div class="settings-panel-header">
 					<div>
 						<h2>Settings</h2>
-						<p>Display, input, command stacking, aliases, and hotkey preferences are saved in this browser.</p>
+						<p>Preferences are saved in this browser.</p>
 					</div>
 					<div class="settings-actions">
-						<button type="button" class="client-button secondary-button" @onclick="ResetHotkeyDraft">Reset</button>
+						<button type="button" class="client-button secondary-button" @onclick="ResetHotkeyDraft">Reset all</button>
 						<button type="button" class="client-button secondary-button" @onclick="CancelHotkeySettingsAsync">Cancel</button>
 						<button type="button" class="client-button primary-button" disabled="@(!CanSaveHotkeySettings)" @onclick="SaveHotkeySettingsAsync">Save</button>
 					</div>
 				</div>
 
-				@if (!string.IsNullOrWhiteSpace(HotkeySettingsError) || HotkeyDraftErrors.Count > 0 || ClientSettingsDraftErrors.Count > 0)
-				{
-					<div class="settings-error" role="alert">
-						@if (!string.IsNullOrWhiteSpace(HotkeySettingsError))
-						{
-							<div>@HotkeySettingsError</div>
-						}
-						@foreach (var error in HotkeyDraftErrors)
-						{
-							<div>@error</div>
-						}
-						@foreach (var error in ClientSettingsDraftErrors)
-						{
-							<div>@error</div>
-						}
-					</div>
-				}
-
-				<div class="settings-section">
-					<h3>Display</h3>
-					<div class="client-settings-grid">
-						<label>
-							<span>Font</span>
-							<select class="settings-input" value="@ClientSettingsDraft.FontFamily" @onchange="args => UpdateClientFontFamily(args.Value?.ToString())" aria-label="Client font">
-								@foreach (var font in ClientSettings.FontOptions)
-								{
-									<option value="@font.CssValue">@font.Label</option>
-								}
-							</select>
-						</label>
-						<label>
-							<span>Font size (px)</span>
-							<input class="settings-input" type="number" min="8" max="32" step="1" value="@ClientSettingsDraft.FontSizePx" @oninput="args => UpdateClientFontSize(args.Value?.ToString())" aria-label="Font size in pixels" />
-						</label>
-						<label>
-							<span>Window width (px)</span>
-							<input class="settings-input" type="number" min="1000" max="5000" step="50" value="@ClientSettingsDraft.AppWidthPx" @oninput="args => UpdateAppWidth(args.Value?.ToString())" aria-label="Client window width in pixels" />
-							<small>Controls the maximum width on larger screens.</small>
-						</label>
-						<label>
-							<span>Wrap width (px)</span>
-							<input class="settings-input" type="number" min="0" max="3000" step="10" value="@ClientSettingsDraft.MessageWrapWidthPx" @oninput="args => UpdateMessageWrapWidth(args.Value?.ToString())" aria-label="Manual message wrap width in pixels" />
-							<small>0 uses the available width.</small>
-						</label>
-						<label>
-							<span>Wide text</span>
-							<select class="settings-input" value="@ClientSettingsDraft.OutputWidthBehavior.ToString()" @onchange="args => UpdateOutputWidthBehavior(args.Value?.ToString())" aria-label="Wide text behavior">
-								<option value="Wrap">Wrap to window</option>
-								<option value="HorizontalScroll">Scroll horizontally</option>
-							</select>
-							<small>Horizontal scrolling preserves MUD-formatted line widths on narrow screens.</small>
-						</label>
-						<label>
-							<span>Left offset (px)</span>
-							<input class="settings-input" type="number" min="0" max="500" step="1" value="@ClientSettingsDraft.MessageLeftOffsetPx" @oninput="args => UpdateMessageLeftOffset(args.Value?.ToString())" aria-label="Message left offset in pixels" />
-						</label>
-						<label>
-							<span>Line height</span>
-							<input class="settings-input" type="number" min="1" max="3" step="0.05" value="@ClientSettingsDraft.MessageLineHeight" @oninput="args => UpdateMessageLineHeight(args.Value?.ToString())" aria-label="Message line height" />
-						</label>
-						<label>
-							<span>Message gap (px)</span>
-							<input class="settings-input" type="number" min="0" max="100" step="1" value="@ClientSettingsDraft.MessageSpacingPx" @oninput="args => UpdateMessageSpacing(args.Value?.ToString())" aria-label="Message spacing in pixels" />
-						</label>
-					</div>
-				</div>
-
-				<div class="settings-section">
-					<h3>Input and command stacking</h3>
-					<div class="client-settings-grid">
-						<label class="settings-checkbox">
-							<input type="checkbox" checked="@ClientSettingsDraft.ClearInputAfterSend" @onchange="args => UpdateClearInputAfterSend(args.Value)" />
-							<span>Clear input after sending</span>
-						</label>
-						<label class="settings-checkbox">
-							<input type="checkbox" checked="@ClientSettingsDraft.SemicolonCommandStackingEnabled" @onchange="args => UpdateSemicolonCommandStacking(args.Value)" />
-							<span>Split stacked commands</span>
-						</label>
-						<label>
-							<span>Stacking character</span>
-							<input class="settings-input" maxlength="1" value="@ClientSettingsDraft.CommandStackingDelimiter" @oninput="args => UpdateCommandStackingDelimiter(args.Value?.ToString())" aria-label="Command stacking character" />
-							<small>Use \; to send the character literally.</small>
-						</label>
-						<label class="settings-checkbox">
-							<input type="checkbox" checked="@ClientSettingsDraft.NewlineCommandStackingEnabled" @onchange="args => UpdateNewlineCommandStacking(args.Value)" />
-							<span>Split pasted new lines into commands</span>
-						</label>
-						<label>
-							<span>Delay between stacked commands (ms)</span>
-							<input class="settings-input" type="number" min="50" max="2000" step="25" value="@ClientSettingsDraft.StackedCommandDelayMs" @oninput="args => UpdateStackedCommandDelay(args.Value?.ToString())" aria-label="Delay between stacked commands in milliseconds" />
-							<small>100 ms is responsive while still pacing FutureMUD input. Quick Login keeps its safer prompt delay.</small>
-						</label>
-					</div>
-				</div>
-
-				<div class="settings-section">
-					<h3>Quick Login</h3>
-					<div class="login-settings-grid">
-						<label>
-							<span>Initial Command</span>
-							<input class="settings-input"
-								   value="@QuickAliasDraft.Login.InitialCommand"
-								   @oninput="args => UpdateLoginInitialCommand(args.Value?.ToString())"
-								   aria-label="Login initial command" />
-						</label>
-						<label>
-							<span>Username</span>
-							<input class="settings-input"
-								   value="@QuickAliasDraft.Login.Username"
-								   @oninput="args => UpdateLoginUsername(args.Value?.ToString())"
-								   aria-label="Login username" />
-						</label>
-						<label>
-							<span>Password</span>
-							<input class="settings-input"
-								   type="password"
-								   autocomplete="current-password"
-								   value="@QuickAliasDraft.Login.Password"
-								   @oninput="args => UpdateLoginPassword(args.Value?.ToString())"
-								   aria-label="Login password" />
-							<small>Kept only in this tab's memory and never saved to browser storage.</small>
-						</label>
-					</div>
-				</div>
-
-				<div class="settings-section">
-					<h3>Quick Aliases</h3>
-					<div class="alias-settings-grid" role="table" aria-label="Quick alias map">
-						<div class="alias-settings-grid-row settings-grid-header" role="row">
-							<div role="columnheader">On</div>
-							<div role="columnheader">Button</div>
-							<div role="columnheader">Text</div>
+				<nav class="settings-nav" aria-label="Settings sections">
+					@foreach (var page in Enum.GetValues<SettingsPage>())
+					{
+						<button class="client-button" aria-pressed="@(_settingsPage == page ? "true" : "false")" @onclick="() => _settingsPage = page">@(page)</button>
+					}
+				</nav>
+				<div class="settings-body">
+					@if (!string.IsNullOrWhiteSpace(HotkeySettingsError) || HotkeyDraftErrors.Count > 0 || ClientSettingsDraftErrors.Count > 0)
+					{
+						<div class="settings-error" role="alert">
+							@if (!string.IsNullOrWhiteSpace(HotkeySettingsError))
+							{
+								<div>@HotkeySettingsError</div>
+							}
+							@foreach (var error in HotkeyDraftErrors)
+							{
+								<div>@error</div>
+							}
+							@foreach (var error in ClientSettingsDraftErrors)
+							{
+								<div>@error</div>
+							}
 						</div>
-						@foreach (var alias in QuickAliasDraft.Aliases)
-						{
-							<div class="alias-settings-grid-row" role="row" @key="alias.Id">
-								<label class="toggle-cell" role="cell">
-									<input type="checkbox"
-										   checked="@alias.IsEnabled"
-										   @onchange="args => UpdateAliasEnabled(alias, args.Value)" />
-									<span class="visually-hidden">Enable @alias.Label</span>
-								</label>
-								<div role="cell">
-									<input class="settings-input"
-										   value="@alias.Label"
-										   @oninput="args => UpdateAliasLabel(alias, args.Value?.ToString())"
-										   aria-label="Alias button label" />
-								</div>
-								<div role="cell">
-									<input class="settings-input command-input"
-										   value="@alias.Command"
-										   @oninput="args => UpdateAliasCommand(alias, args.Value?.ToString())"
-										   aria-label="@($"Text for {alias.Label}")" />
-								</div>
-							</div>
-						}
-					</div>
-				</div>
+					}
 
-				<div class="settings-section">
-					<h3>Numpad</h3>
-					<div class="settings-grid" role="table" aria-label="Hotkey binding map">
-						<div class="settings-grid-row settings-grid-header" role="row">
-							<div role="columnheader">On</div>
-							<div role="columnheader">Button</div>
-							<div role="columnheader">Key</div>
-							<div role="columnheader">Command</div>
-							<div role="columnheader">Clear</div>
+					<div hidden="@(_settingsPage != SettingsPage.Appearance)">
+						<AppearanceEditor Site="Branding" Draft="ClientSettingsDraft.Appearance" LoadingChanged="busy => _loadingImage = busy" Restore="() => ClientSettingsDraft.Appearance = new()" />
+					</div>
+					<div class="settings-section" hidden="@(_settingsPage != SettingsPage.Display)">
+						<h3>Display</h3>
+						<div class="client-settings-grid">
+							<label>
+								<span>Font</span>
+								<select class="settings-input" value="@ClientSettingsDraft.FontFamily" @onchange="args => UpdateClientFontFamily(args.Value?.ToString())" aria-label="Client font">
+									@foreach (var font in ClientSettings.FontOptions)
+									{
+										<option value="@font.CssValue">@font.Label</option>
+									}
+								</select>
+							</label>
+							<label>
+								<span>Font size (px)</span>
+								<input class="settings-input" type="number" min="8" max="32" step="1" value="@ClientSettingsDraft.FontSizePx" @oninput="args => UpdateClientFontSize(args.Value?.ToString())" aria-label="Font size in pixels" />
+							</label>
+							<label>
+								<span>Window width (px)</span>
+								<input class="settings-input" type="number" min="1000" max="5000" step="50" value="@ClientSettingsDraft.AppWidthPx" @oninput="args => UpdateAppWidth(args.Value?.ToString())" aria-label="Client window width in pixels" />
+								<small>Controls the maximum width on larger screens.</small>
+							</label>
+							<label>
+								<span>Wrap width (px)</span>
+								<input class="settings-input" type="number" min="0" max="3000" step="10" value="@ClientSettingsDraft.MessageWrapWidthPx" @oninput="args => UpdateMessageWrapWidth(args.Value?.ToString())" aria-label="Manual message wrap width in pixels" />
+								<small>0 uses the available width.</small>
+							</label>
+							<label>
+								<span>Wide text</span>
+								<select class="settings-input" value="@ClientSettingsDraft.OutputWidthBehavior.ToString()" @onchange="args => UpdateOutputWidthBehavior(args.Value?.ToString())" aria-label="Wide text behavior">
+									<option value="Wrap">Wrap to window</option>
+									<option value="HorizontalScroll">Scroll horizontally</option>
+								</select>
+								<small>Horizontal scrolling preserves MUD-formatted line widths on narrow screens.</small>
+							</label>
+							<label>
+								<span>Left offset (px)</span>
+								<input class="settings-input" type="number" min="0" max="500" step="1" value="@ClientSettingsDraft.MessageLeftOffsetPx" @oninput="args => UpdateMessageLeftOffset(args.Value?.ToString())" aria-label="Message left offset in pixels" />
+							</label>
+							<label>
+								<span>Line height</span>
+								<input class="settings-input" type="number" min="1" max="3" step="0.05" value="@ClientSettingsDraft.MessageLineHeight" @oninput="args => UpdateMessageLineHeight(args.Value?.ToString())" aria-label="Message line height" />
+							</label>
+							<label>
+								<span>Message gap (px)</span>
+								<input class="settings-input" type="number" min="0" max="100" step="1" value="@ClientSettingsDraft.MessageSpacingPx" @oninput="args => UpdateMessageSpacing(args.Value?.ToString())" aria-label="Message spacing in pixels" />
+							</label>
 						</div>
-						@foreach (var binding in HotkeyDraft)
-						{
-							<div class="settings-grid-row" role="row" @key="binding.Id">
-								<label class="toggle-cell" role="cell">
-									<input type="checkbox"
-										   checked="@binding.IsEnabled"
-										   @onchange="args => UpdateDraftEnabled(binding, args.Value)" />
-									<span class="visually-hidden">Enable @binding.Label</span>
-								</label>
-								<div role="cell">
-									<input class="settings-input"
-										   value="@binding.Label"
-										   @oninput="args => UpdateDraftLabel(binding, args.Value?.ToString())"
-										   aria-label="Button label" />
-								</div>
-								<div role="cell">
-									<input class="settings-input key-input"
-										   value="@binding.KeyDisplay"
-										   readonly
-										   placeholder="Press a key"
-										   @onkeydown="args => CaptureHotkeyKey(binding, args)"
-										   @onkeydown:preventDefault="true"
-										   @onkeydown:stopPropagation="true"
-										   aria-label="@($"Key for {binding.Label}")" />
-								</div>
-								<div role="cell">
-									<input class="settings-input command-input"
-										   value="@binding.Command"
-										   @oninput="args => UpdateDraftCommand(binding, args.Value?.ToString())"
-										   aria-label="@($"Command for {binding.Label}")" />
-								</div>
-								<div role="cell">
-									<button type="button"
-											class="client-button compact-button"
-											@onclick="() => ClearDraftKey(binding)"
-											aria-label="@($"Clear key for {binding.Label}")">
-										Clear
-									</button>
-								</div>
+					</div>
+
+					<div class="settings-section" hidden="@(_settingsPage != SettingsPage.Input)">
+						<h3>Input and command stacking</h3>
+						<div class="client-settings-grid">
+							<label class="settings-checkbox">
+								<input type="checkbox" checked="@ClientSettingsDraft.ClearInputAfterSend" @onchange="args => UpdateClearInputAfterSend(args.Value)" />
+								<span>Clear input after sending</span>
+							</label>
+							<label class="settings-checkbox">
+								<input type="checkbox" checked="@ClientSettingsDraft.SemicolonCommandStackingEnabled" @onchange="args => UpdateSemicolonCommandStacking(args.Value)" />
+								<span>Split stacked commands</span>
+							</label>
+							<label>
+								<span>Stacking character</span>
+								<input class="settings-input" maxlength="1" value="@ClientSettingsDraft.CommandStackingDelimiter" @oninput="args => UpdateCommandStackingDelimiter(args.Value?.ToString())" aria-label="Command stacking character" />
+								<small>Use \; to send the character literally.</small>
+							</label>
+							<label class="settings-checkbox">
+								<input type="checkbox" checked="@ClientSettingsDraft.NewlineCommandStackingEnabled" @onchange="args => UpdateNewlineCommandStacking(args.Value)" />
+								<span>Split pasted new lines into commands</span>
+							</label>
+							<label>
+								<span>Delay between stacked commands (ms)</span>
+								<input class="settings-input" type="number" min="50" max="2000" step="25" value="@ClientSettingsDraft.StackedCommandDelayMs" @oninput="args => UpdateStackedCommandDelay(args.Value?.ToString())" aria-label="Delay between stacked commands in milliseconds" />
+								<small>100 ms is responsive while still pacing FutureMUD input. Quick Login keeps its safer prompt delay.</small>
+							</label>
+						</div>
+					</div>
+
+					<div class="settings-section" hidden="@(_settingsPage != SettingsPage.Aliases)">
+						<h3>Quick Login</h3>
+						<div class="login-settings-grid">
+							<label>
+								<span>Initial Command</span>
+								<input class="settings-input"
+									   value="@QuickAliasDraft.Login.InitialCommand"
+									   @oninput="args => UpdateLoginInitialCommand(args.Value?.ToString())"
+									   aria-label="Login initial command" />
+							</label>
+							<label>
+								<span>Username</span>
+								<input class="settings-input"
+									   value="@QuickAliasDraft.Login.Username"
+									   @oninput="args => UpdateLoginUsername(args.Value?.ToString())"
+									   aria-label="Login username" />
+							</label>
+							<label>
+								<span>Password</span>
+								<input class="settings-input"
+									   type="password"
+									   autocomplete="current-password"
+									   value="@QuickAliasDraft.Login.Password"
+									   @oninput="args => UpdateLoginPassword(args.Value?.ToString())"
+									   aria-label="Login password" />
+								<small>Kept only in this tab's memory and never saved to browser storage.</small>
+							</label>
+						</div>
+					</div>
+
+					<div class="settings-section" hidden="@(_settingsPage != SettingsPage.Aliases)">
+						<h3>Quick Aliases</h3>
+						<div class="alias-settings-grid" role="table" aria-label="Quick alias map">
+							<div class="alias-settings-grid-row settings-grid-header" role="row">
+								<div role="columnheader">On</div>
+								<div role="columnheader">Button</div>
+								<div role="columnheader">Text</div>
 							</div>
-						}
+							@foreach (var alias in QuickAliasDraft.Aliases)
+							{
+								<div class="alias-settings-grid-row" role="row" @key="alias.Id">
+									<label class="toggle-cell" role="cell">
+										<input type="checkbox"
+											   checked="@alias.IsEnabled"
+											   @onchange="args => UpdateAliasEnabled(alias, args.Value)" />
+										<span class="visually-hidden">Enable @alias.Label</span>
+									</label>
+									<div role="cell">
+										<input class="settings-input"
+											   value="@alias.Label"
+											   @oninput="args => UpdateAliasLabel(alias, args.Value?.ToString())"
+											   aria-label="Alias button label" />
+									</div>
+									<div role="cell">
+										<input class="settings-input command-input"
+											   value="@alias.Command"
+											   @oninput="args => UpdateAliasCommand(alias, args.Value?.ToString())"
+											   aria-label="@($"Text for {alias.Label}")" />
+									</div>
+								</div>
+							}
+						</div>
+					</div>
+
+					<div class="settings-section" hidden="@(_settingsPage != SettingsPage.Hotkeys)">
+						<h3>Numpad</h3>
+						<div class="settings-grid" role="table" aria-label="Hotkey binding map">
+							<div class="settings-grid-row settings-grid-header" role="row">
+								<div role="columnheader">On</div>
+								<div role="columnheader">Button</div>
+								<div role="columnheader">Key</div>
+								<div role="columnheader">Command</div>
+								<div role="columnheader">Clear</div>
+							</div>
+							@foreach (var binding in HotkeyDraft)
+							{
+								<div class="settings-grid-row" role="row" @key="binding.Id">
+									<label class="toggle-cell" role="cell">
+										<input type="checkbox"
+											   checked="@binding.IsEnabled"
+											   @onchange="args => UpdateDraftEnabled(binding, args.Value)" />
+										<span class="visually-hidden">Enable @binding.Label</span>
+									</label>
+									<div role="cell">
+										<input class="settings-input"
+											   value="@binding.Label"
+											   @oninput="args => UpdateDraftLabel(binding, args.Value?.ToString())"
+											   aria-label="Button label" />
+									</div>
+									<div role="cell">
+										<input class="settings-input key-input"
+											   value="@binding.KeyDisplay"
+											   readonly
+											   placeholder="Press a key"
+											   @onkeydown="args => CaptureHotkeyKey(binding, args)"
+											   @onkeydown:stopPropagation="true"
+											   aria-label="@($"Key for {binding.Label}")" />
+									</div>
+									<div role="cell">
+										<input class="settings-input command-input"
+											   value="@binding.Command"
+											   @oninput="args => UpdateDraftCommand(binding, args.Value?.ToString())"
+											   aria-label="@($"Command for {binding.Label}")" />
+									</div>
+									<div role="cell">
+										<button type="button"
+												class="client-button compact-button"
+												@onclick="() => ClearDraftKey(binding)"
+												aria-label="@($"Clear key for {binding.Label}")">
+											Clear
+										</button>
+									</div>
+								</div>
+							}
+						</div>
 					</div>
 				</div>
-			</section>
+			</dialog>
 		}
 		
 		@if (_aboutOpen)
 		{
-			<section class="about-panel" role="region" aria-labelledby="about-title">
-				<img class="about-icon" src="@Branding.IconUrl" alt="" />
+			<dialog @ref="_dialog" class="about-panel" aria-labelledby="about-title">
+				<img class="about-icon" src="@DisplayIcon" alt="" />
 				<div class="about-copy">
-					<h2 id="about-title">@Branding.Title</h2>
+					<h2 id="about-title">@DisplayTitle</h2>
 					<p>@Branding.AboutText</p>
 					<dl class="about-details">
 						<div><dt>Client</dt><dd>@ProductInformation.Name</dd></div>
@@ -338,27 +380,8 @@
 					</dl>
 				</div>
 				<button type="button" class="client-button secondary-button about-close" @onclick="ToggleAbout">Close</button>
-			</section>
+			</dialog>
 		}
-
-		<div class="status-footer">
-			<div class="connection-status" aria-live="polite">
-				<span class="connection-dot @(isConnected ? "is-connected" : "is-disconnected")" aria-hidden="true"></span>
-				<span>@(isConnected ? "Connected" : "Disconnected")</span>
-			</div>
-
-			<div class="button-container">
-				@if (_isSendingBatch)
-				{
-					<span class="batch-progress" role="status">@_batchProgressText</span>
-					<button type="button" class="client-button secondary-button" @onclick="CancelCommandBatch">Cancel Batch</button>
-				}
-				<button type="button" class="client-button primary-button" @onclick="ToggleConnection">@connectionButtonText</button>
-				<button type="button" class="client-button secondary-button" @onclick="SaveLog">Save Log</button>
-				<button type="button" class="client-button secondary-button" @onclick="ToggleHotkeySettings">Settings</button>
-				<button type="button" class="client-button secondary-button" title="@AboutButtonTitle" aria-expanded="@_aboutOpen" @onclick="ToggleAbout">About</button>
-			</div>
-		</div>
 	</div>
 </div>
 
@@ -464,6 +487,24 @@
 	private string? HotkeySettingsError { get; set; }
 	private bool _hotkeySettingsOpen;
 	private bool _aboutOpen;
+	private bool _connecting;
+	private bool _loadingImage;
+	private enum SettingsPage { Appearance, Display, Input, Aliases, Hotkeys }
+	private SettingsPage _settingsPage;
+	private ElementReference _dialog;
+	private bool _showDialog;
+	private ClientAppearance Appearance => CurrentClientSettings.Appearance;
+	private string DisplayTitle => Appearance.Title.Length > 0 ? Appearance.Title : Branding.Title;
+	private string DisplayIcon => Appearance.Icon.Length > 0 ? Appearance.Icon : Branding.IconUrl;
+
+	[JSInvokable]
+	public async Task DismissDialog()
+	{
+		if (_hotkeySettingsOpen) await CancelHotkeySettingsAsync();
+		_aboutOpen = false;
+		StateHasChanged();
+	}
+
 	private bool _isSendingBatch;
 	private string _batchProgressText = string.Empty;
 
@@ -508,6 +549,21 @@
 
 	protected override async Task OnAfterRenderAsync(bool firstRender)
 	{
+		if (_showDialog)
+		{
+			_showDialog = false;
+			try
+			{
+				await JSRuntime.InvokeVoidAsync("mudClientDialog", _dialog, _objectReference);
+			}
+			catch (JSException ex)
+			{
+				Logger.LogWarning(ex, "Unable to open the client dialog.");
+				await DismissDialog();
+				AddMessage("Couldn’t open this panel. Try refreshing your browser.");
+			}
+		}
+
 		if (!firstRender)
 		{
 			return;
@@ -521,15 +577,15 @@
 
 	private IEnumerable<HotkeyBinding> MobileHotkeyBindings => GetOrderedActiveHotkeyBindings(MobileHotkeySortOrder, includeNoOpButtons: false);
 
-	private IEnumerable<QuickAliasBinding> DesktopQuickAliases => CurrentQuickAliasSettings.Aliases
-		.Where(alias => alias.IsEnabled && !string.IsNullOrWhiteSpace(alias.Label));
+	private IEnumerable<QuickAliasBinding> ActiveQuickAliases => CurrentQuickAliasSettings.Aliases
+		.Where(alias => CanSendQuickAlias(alias) && !string.IsNullOrWhiteSpace(alias.Label));
 
 	private bool CanSendLoginAlias => CurrentQuickAliasSettings.Login.IsEnabled &&
 		(!string.IsNullOrWhiteSpace(CurrentQuickAliasSettings.Login.InitialCommand) ||
 		 !string.IsNullOrWhiteSpace(CurrentQuickAliasSettings.Login.Username) ||
 		 !string.IsNullOrEmpty(CurrentQuickAliasSettings.Login.Password));
 
-	private bool CanSaveHotkeySettings => HotkeyDraftErrors.Count == 0 && ClientSettingsDraftErrors.Count == 0;
+	private bool CanSaveHotkeySettings => !_loadingImage && HotkeyDraftErrors.Count == 0 && ClientSettingsDraftErrors.Count == 0;
 	private string AboutButtonTitle => $"About {ProductInformation.Name} {ProductInformation.Version}";
 
 	private string GetMessageContainerClass()
@@ -539,11 +595,15 @@
 			: "message-container output-wrap";
 	}
 
+	private bool UseSiteCss => Appearance.Profile.Length == 0 && Appearance.Accent.Length == 0 &&
+		Branding.Colours == ColourProfile.Presets[0];
+
 	private string GetClientStyle()
 	{
 		var settings = CurrentClientSettings;
 		var wrapWidth = settings.MessageWrapWidthPx > 0 ? $"{settings.MessageWrapWidthPx}px" : "none";
-		return $"--client-app-width:{settings.AppWidthPx}px;--client-font-family:{settings.FontFamily};--client-font-size:{settings.FontSizePx}px;--client-message-wrap-width:{wrapWidth};--client-message-left-offset:{settings.MessageLeftOffsetPx}px;--client-message-line-height:{settings.MessageLineHeight.ToString(System.Globalization.CultureInfo.InvariantCulture)};--client-message-spacing:{settings.MessageSpacingPx}px";
+		var style = UseSiteCss ? "" : settings.Appearance.Resolve(Branding).Style;
+		return $"{style}--client-app-width:{settings.AppWidthPx}px;--client-font-family:{settings.FontFamily};--client-font-size:{settings.FontSizePx}px;--client-message-wrap-width:{wrapWidth};--client-message-left-offset:{settings.MessageLeftOffsetPx}px;--client-message-line-height:{settings.MessageLineHeight.ToString(System.Globalization.CultureInfo.InvariantCulture)};--client-message-spacing:{settings.MessageSpacingPx}px";
 	}
 
 	private async Task LoadClientSettingsAsync()
@@ -625,14 +685,12 @@
 		ApplyQuickAliasSettings(settings);
 	}
 
-	private async Task ToggleHotkeySettings()
-	{
-		if (_hotkeySettingsOpen)
-		{
-			await CancelHotkeySettingsAsync();
-			return;
-		}
+	private Task ToggleHotkeySettings() => OpenSettingsAsync(SettingsPage.Appearance);
 
+	private async Task OpenSettingsAsync(SettingsPage page)
+	{
+		_showDialog = true;
+		_settingsPage = page;
 		HotkeyDraft = CurrentHotkeySettings.Bindings.Select(binding => binding.Clone()).ToList();
 		QuickAliasDraft = CurrentQuickAliasSettings.Clone();
 		ClientSettingsDraft = CurrentClientSettings.Clone();
@@ -678,7 +736,7 @@
 		catch (Exception ex)
 		{
 			Logger.LogWarning(ex, "Unable to save command settings.");
-			HotkeySettingsError = "Could not save command settings in this browser.";
+			HotkeySettingsError = "Could not save settings. Check browser storage or try smaller images.";
 			return;
 		}
 
@@ -889,7 +947,7 @@
 
 	private void CaptureHotkeyKey(HotkeyBinding binding, KeyboardEventArgs args)
 	{
-		if (IsModifierKey(args.Code))
+		if (args.Key is "Tab" or "Escape" || IsModifierKey(args.Code))
 		{
 			return;
 		}
@@ -1029,32 +1087,6 @@
 			: $"hotkey-button hotkey-button-{binding.Id}";
 	}
 
-	private string GetLoginAliasButtonClass()
-	{
-		return CanSendLoginAlias
-			? "quick-alias-button quick-alias-login"
-			: "quick-alias-button quick-alias-login is-empty";
-	}
-
-	private string GetLoginAliasTitle()
-	{
-		return CanSendLoginAlias ? "Run login" : "Login is not configured";
-	}
-
-	private static string GetQuickAliasButtonClass(QuickAliasBinding alias)
-	{
-		return CanSendQuickAlias(alias)
-			? "quick-alias-button"
-			: "quick-alias-button is-empty";
-	}
-
-	private static string GetQuickAliasTitle(QuickAliasBinding alias)
-	{
-		return string.IsNullOrWhiteSpace(alias.Command)
-			? "No text configured"
-			: alias.Command;
-	}
-
 	private static string GetHotkeyPadLabel(HotkeyBinding binding)
 	{
 		if (DefaultHotkeyLabels.TryGetValue(binding.Id, out var defaultLabel) &&
@@ -1120,6 +1152,7 @@
 
 		try
 		{
+			_connecting = true;
 			_clientWebSocket?.Dispose();
 			_clientWebSocket = new ClientWebSocket();
 			_telnetStreamParser.Reset();
@@ -1134,10 +1167,13 @@
 		catch (Exception ex)
 		{
 			isConnected = false;
-			AddMessage(
-				$"Error connecting to WebSocket proxy at {EscapeHtml(endpoint.ToString())}: {EscapeHtml(GetDetailedExceptionMessage(ex))}. " +
-				"Make sure MudWebSocketProxy is running and listening on that endpoint.");
+			Logger.LogWarning(ex, "Unable to reach the WebSocket proxy.");
+			AddMessage("Couldn’t reach the game server. Check your connection and choose Reconnect to try again.");
 			return false;
+		}
+		finally
+		{
+			_connecting = false;
 		}
 	}
 
@@ -1463,7 +1499,7 @@
 	{
 		if (_clientWebSocket?.State != WebSocketState.Open)
 		{
-			AddMessage("Not connected to the MUD. Start MudWebSocketProxy and use Reconnect.");
+			AddMessage("Choose Reconnect before sending commands.");
 			await InvokeAsync(StateHasChanged);
 			return false;
 		}
@@ -1627,25 +1663,32 @@
 
 	private async Task HandleKeyDown(KeyboardEventArgs e)
 	{
-		if (e.Key == "Enter" && !e.ShiftKey)
+		if (isConnected && !_isSendingBatch && e.Key == "Enter" && !e.ShiftKey)
 		{
-			var completed = await SendMessageAsync(UserInput);
-			if (!completed)
-			{
-				return;
-			}
-			if (CurrentClientSettings.ClearInputAfterSend)
-			{
-				UserInput = string.Empty;
-			}
-			else
-			{
-				await JSRuntime.InvokeVoidAsync("setSelectionRange", "userInput", 0, UserInput.Length);
-			}
-
-			CommandHistoryIndex = CommandHistory.Count;
-			_commandHistoryDraft = UserInput;
+			await SubmitInputAsync();
 		}
+	}
+
+	private async Task SubmitInputAsync()
+	{
+		var submitted = UserInput;
+		if (!await SendMessageAsync(submitted) || UserInput != submitted)
+		{
+			return;
+		}
+
+		if (CurrentClientSettings.ClearInputAfterSend)
+		{
+			UserInput = string.Empty;
+			await FocusCommandInputAsync();
+		}
+		else
+		{
+			await JSRuntime.InvokeVoidAsync("setSelectionRange", "userInput", 0, UserInput.Length);
+		}
+
+		CommandHistoryIndex = CommandHistory.Count;
+		_commandHistoryDraft = UserInput;
 	}
 
 	[JSInvokable]
@@ -1689,6 +1732,7 @@
 	private void ToggleAbout()
 	{
 		_aboutOpen = !_aboutOpen;
+		_showDialog = _aboutOpen;
 	}
 
 	private async Task LoadTextFileAsync(InputFileChangeEventArgs args)
@@ -1777,7 +1821,7 @@
 	[JSInvokable]
 	public async Task HandleHotkeyCode(string keyCode)
 	{
-		if (_hotkeySettingsOpen)
+		if (_hotkeySettingsOpen || _aboutOpen || !isConnected)
 		{
 			return;
 		}

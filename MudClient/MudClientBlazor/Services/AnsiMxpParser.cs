@@ -18,6 +18,12 @@ public class AnsiMxpParser
 		return _sendCommands.TryGetValue(id, out command);
 	}
 
+	public static bool IsLoginPasswordPrompt(string record)
+	{
+		var text = AnsiRegex.Replace(MxpModeAnsiRegex.Replace(record, string.Empty), string.Empty);
+		return text.Trim().Equals("Please enter your password:", StringComparison.Ordinal);
+	}
+
 	public string Parse(string input)
 	{
 		if (string.IsNullOrEmpty(input))

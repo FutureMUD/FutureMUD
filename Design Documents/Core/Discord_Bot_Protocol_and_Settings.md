@@ -49,6 +49,8 @@ The bot discards terminal control markers, decodes foreground SGR colours, and d
 
 ## Settings and account links
 
+The [in-place updater](FutureMUD_Website_and_Publishing.md#update-an-engine-or-discord-bot-installation-in-place) keeps both files below. For a standalone installation, run the bot from the directory containing its executable so a restart uses the same settings and account links.
+
 `settings.json` must deserialize to a non-null settings object with a positive port, non-empty token, server authentication secret, and game name, plus non-null prefix, administrator, and custom-reaction collections. Malformed or incomplete JSON is reported and is not partially applied.
 
 `accountlinks.data` remains a line-oriented comma-separated compatibility format:

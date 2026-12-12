@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace MudClientBlazor.Services;
 
 public sealed class LoginAliasSettings
@@ -5,8 +7,31 @@ public sealed class LoginAliasSettings
 	public string Label { get; set; } = "Login";
 	public string InitialCommand { get; set; } = string.Empty;
 	public string Username { get; set; } = string.Empty;
+	public bool UsePasswordManager { get; set; }
+
+	[JsonIgnore]
 	public string Password { get; set; } = string.Empty;
+
+	// Detect old local preferences without ever accepting their password for login.
+	[JsonIgnore]
+	public bool HadLegacyPassword { get; private set; }
+
+	[JsonPropertyName("password")]
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+	public string? LegacyPassword
+	{
+		get => null;
+		set => HadLegacyPassword |= !string.IsNullOrEmpty(value);
+	}
+
 	public bool IsEnabled { get; set; } = true;
+
+	public bool HasLineBreaks()
+	{
+		return InitialCommand.AsSpan().ContainsAny('\r', '\n', '\0') ||
+		       Username.AsSpan().ContainsAny('\r', '\n', '\0') ||
+		       Password.AsSpan().ContainsAny('\r', '\n', '\0');
+	}
 
 	public LoginAliasSettings Clone()
 	{
@@ -15,6 +40,7 @@ public sealed class LoginAliasSettings
 			Label = Label,
 			InitialCommand = InitialCommand,
 			Username = Username,
+			UsePasswordManager = UsePasswordManager,
 			Password = Password,
 			IsEnabled = IsEnabled
 		};
@@ -138,6 +164,7 @@ public sealed class QuickAliasSettings
 			Label = string.IsNullOrWhiteSpace(savedLogin.Label) ? defaultLogin.Label : savedLogin.Label.Trim(),
 			InitialCommand = savedLogin.InitialCommand ?? string.Empty,
 			Username = savedLogin.Username ?? string.Empty,
+			UsePasswordManager = savedLogin.UsePasswordManager,
 			Password = savedLogin.Password ?? string.Empty,
 			IsEnabled = savedLogin.IsEnabled
 		};

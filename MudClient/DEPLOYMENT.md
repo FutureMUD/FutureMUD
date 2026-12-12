@@ -247,9 +247,19 @@ Reload the browser client after changing the configuration or CSS. Use a hard re
 
 The supplied Caddy and Nginx examples restrict framing and browser capabilities, set a no-referrer policy, prevent content-type sniffing, and use a Content Security Policy compatible with Blazor WebAssembly and FutureMUD ANSI/MXP output. Preserve those headers when integrating the client into an existing site. The proxy should remain bound to loopback so only the trusted local reverse proxy can supply forwarded client addresses.
 
-Quick Login usernames and aliases are browser-local preferences. Passwords are deliberately held only in the current tab's memory and are removed from older saved settings when loaded. Let the browser or a password manager retain credentials instead of weakening this boundary.
+### Quick Login
 
-The client can load a UTF-8 text file of up to 1 MiB into the command box for review. It never sends a selected file automatically. Newline stacking then sends at the configured pace (100 ms by default), while Quick Login retains a separate 750 ms prompt-transition delay. The client and proxy both cap batch/message sizes and rates; these are safety controls, not substitutes for normal FutureMUD account and command permissions.
+Open **Settings > Aliases**. For the standard FutureMUD menu, enter a lowercase **l** as the initial command and your account name as the username. Leave the initial command empty if the game is already asking for an account name.
+
+- **This tab only** is the default. Type or autofill a password, then choose **Save**. Reloading the tab clears the client's copy.
+- **Save or update in browser** asks the browser's password manager to save the entered username and password when you choose **Save**. Accept the browser's prompt if it appears. The browser controls whether to retain the entry.
+- **Use a saved browser password** works with an existing entry for this site. Press **Login** and select the exact saved username. Cancelling or choosing another account sends nothing. To forget a saved password, delete the entry in your browser. Resetting the client only clears its preferences.
+
+Direct integration requires a top-level secure page, a same-host and same-port WSS proxy, and browser support for [PasswordCredential](https://developer.mozilla.org/en-US/docs/Web/API/PasswordCredential). Local development can use loopback HTTP and WS. Where direct access is unavailable, select **This tab only** and use manual entry or password manager autofill.
+
+The client stores the username, initial command and storage preference locally. It discards legacy passwords in those preferences. Never put a password in a command, hotkey or ordinary alias. When sending a username and password, Login waits up to ten seconds for the standard FutureMUD password prompt before sending the password as a single hidden command. For a customised prompt, log in manually.
+
+The client can load a UTF-8 text file of up to 1 MiB into the command box for review. It never sends a selected file automatically. Newline stacking then sends at the configured pace (100 ms by default), while Quick Login waits 750 ms between its initial command and username. The client and proxy both cap batch/message sizes and rates; these are safety controls, not substitutes for normal FutureMUD account and command permissions.
 
 ## Linux Service
 

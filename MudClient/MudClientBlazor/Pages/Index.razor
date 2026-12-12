@@ -52,7 +52,7 @@
 					{
 						<button type="button"
 								class="quick-alias-button quick-alias-login"
-								disabled="@(!isConnected)"
+								disabled="@(!isConnected || _loggingIn)"
 								title="Run login"
 								@onclick="SendLoginAliasAsync">
 							<span class="quick-alias-label">@CurrentQuickAliasSettings.Login.Label</span>
@@ -78,7 +78,7 @@
 		<div class="hotkey-strip" aria-label="Hotkey commands">
 			@if (CanSendLoginAlias)
 			{
-				<button class="quick-alias-button quick-alias-login" disabled="@(!isConnected)" @onclick="SendLoginAliasAsync">@CurrentQuickAliasSettings.Login.Label</button>
+				<button class="quick-alias-button quick-alias-login" disabled="@(!isConnected || _loggingIn)" @onclick="SendLoginAliasAsync">@CurrentQuickAliasSettings.Login.Label</button>
 			}
 			@foreach (var alias in ActiveQuickAliases)
 			{
@@ -129,7 +129,7 @@
 
 		@if (_hotkeySettingsOpen)
 		{
-			<dialog @ref="_dialog" class="settings-panel" aria-label="Client settings">
+			<dialog @ref="_dialog" class="settings-panel" aria-label="Client settings" inert="@_storingPassword">
 				<div class="settings-panel-header">
 					<div>
 						<h2>Settings</h2>
@@ -247,35 +247,73 @@
 						</div>
 					</div>
 
-					<div class="settings-section" hidden="@(_settingsPage != SettingsPage.Aliases)">
-						<h3>Quick Login</h3>
-						<div class="login-settings-grid">
-							<label>
-								<span>Initial Command</span>
-								<input class="settings-input"
-									   value="@QuickAliasDraft.Login.InitialCommand"
-									   @oninput="args => UpdateLoginInitialCommand(args.Value?.ToString())"
-									   aria-label="Login initial command" />
-							</label>
-							<label>
-								<span>Username</span>
-								<input class="settings-input"
-									   value="@QuickAliasDraft.Login.Username"
-									   @oninput="args => UpdateLoginUsername(args.Value?.ToString())"
-									   aria-label="Login username" />
-							</label>
-							<label>
-								<span>Password</span>
-								<input class="settings-input"
-									   type="password"
-									   autocomplete="current-password"
-									   value="@QuickAliasDraft.Login.Password"
-									   @oninput="args => UpdateLoginPassword(args.Value?.ToString())"
-									   aria-label="Login password" />
-								<small>Kept only in this tab's memory and never saved to browser storage.</small>
-							</label>
-						</div>
-					</div>
+					@if (_settingsPage == SettingsPage.Aliases)
+					{
+						<section class="settings-section">
+							<h3>Quick Login</h3>
+							<p>Enter <strong>l</strong> (lowercase L) for the standard login menu. Leave it blank at the account name prompt.</p>
+							<form method="post" @onsubmit:preventDefault @onsubmit="SaveHotkeySettingsAsync">
+								<div class="login-settings-grid">
+									<label>
+										<span>Initial Command</span>
+										<input class="settings-input" autocomplete="off" placeholder="e.g. l"
+											   value="@QuickAliasDraft.Login.InitialCommand"
+											   @oninput="args => UpdateLoginInitialCommand(args.Value?.ToString())"
+											   aria-label="Login initial command" />
+									</label>
+									<label>
+										<span>Username</span>
+										<input class="settings-input" name="username" autocomplete="username" autocapitalize="none" spellcheck="false"
+											   value="@QuickAliasDraft.Login.Username"
+											   @oninput="args => UpdateLoginUsername(args.Value?.ToString())"
+											   aria-label="Login username" />
+									</label>
+									@if (_passwordMode != PasswordMode.Browser)
+									{
+										<label>
+											<span>Password</span>
+											<input class="settings-input" name="password" type="password" autocomplete="current-password"
+												   value="@QuickAliasDraft.Login.Password"
+												   @oninput="args => UpdateLoginPassword(args.Value?.ToString())"
+												   aria-label="Login password" />
+										</label>
+									}
+								</div>
+								<label class="password-options">
+									<span>Password storage</span>
+									<select class="settings-input" @bind="_passwordMode">
+										<option value="Tab">This tab only</option>
+										@if (_passwordManagerAvailable || _passwordMode == PasswordMode.Browser)
+										{
+											<option value="Browser">Use a saved browser password</option>
+										}
+										@if (_passwordManagerAvailable)
+										{
+											<option value="Store">Save or update in browser</option>
+										}
+									</select>
+								</label>
+								<small aria-live="polite">
+									@if (!_passwordManagerAvailable)
+									{
+										<text>Direct password manager access is unavailable. Choose This tab only and type or autofill your password.</text>
+									}
+									else if (_passwordMode == PasswordMode.Tab)
+									{
+										<text>The client forgets this password when you reload or close the tab.</text>
+									}
+									else
+									{
+										@if (_passwordMode == PasswordMode.Store)
+										{
+											<text>Save will ask your browser to store this password. </text>
+										}
+										<text>Login asks you to choose the matching account. Remove saved passwords in your browser.</text>
+									}
+								</small>
+							</form>
+						</section>
+					}
 
 					<div class="settings-section" hidden="@(_settingsPage != SettingsPage.Aliases)">
 						<h3>Quick Aliases</h3>
@@ -486,6 +524,12 @@
 	private IReadOnlyList<string> ClientSettingsDraftErrors { get; set; } = [];
 	private string? HotkeySettingsError { get; set; }
 	private bool _hotkeySettingsOpen;
+	private enum PasswordMode { Tab, Browser, Store }
+	private PasswordMode _passwordMode;
+	private bool _passwordManagerAvailable;
+	private bool _storingPassword;
+	private bool _loggingIn;
+	private TaskCompletionSource<bool>? _passwordPrompt;
 	private bool _aboutOpen;
 	private bool _connecting;
 	private bool _loadingImage;
@@ -543,6 +587,15 @@
 			return;
 		}
 
+		try
+		{
+			_passwordManagerAvailable = await JSRuntime.InvokeAsync<bool>("mudClientPasswords.available", _webSocketEndpoint.AbsoluteUri);
+		}
+		catch (JSException)
+		{
+			_passwordManagerAvailable = false;
+		}
+
 		// Connect to the local WebSocket proxy. The proxy then connects to the telnet MUD server.
 		await ConnectToWebSocketAsync(_webSocketEndpoint);
 	}
@@ -585,7 +638,7 @@
 		 !string.IsNullOrWhiteSpace(CurrentQuickAliasSettings.Login.Username) ||
 		 !string.IsNullOrEmpty(CurrentQuickAliasSettings.Login.Password));
 
-	private bool CanSaveHotkeySettings => !_loadingImage && HotkeyDraftErrors.Count == 0 && ClientSettingsDraftErrors.Count == 0;
+	private bool CanSaveHotkeySettings => !_storingPassword && !_loadingImage && HotkeyDraftErrors.Count == 0 && ClientSettingsDraftErrors.Count == 0;
 	private string AboutButtonTitle => $"About {ProductInformation.Name} {ProductInformation.Version}";
 
 	private string GetMessageContainerClass()
@@ -661,14 +714,8 @@
 			if (!string.IsNullOrWhiteSpace(json))
 			{
 				var savedSettings = JsonSerializer.Deserialize<QuickAliasSettings>(json, HotkeyJsonOptions);
-				var hadPersistedPassword = !string.IsNullOrEmpty(savedSettings?.Login?.Password);
-				if (savedSettings?.Login != null)
-				{
-					savedSettings.Login.Password = string.Empty;
-				}
-
 				settings = QuickAliasSettings.Normalize(savedSettings);
-				if (hadPersistedPassword)
+				if (savedSettings?.Login?.HadLegacyPassword == true)
 				{
 					var sanitizedJson = JsonSerializer.Serialize(QuickAliasSettings.CreatePersistentCopy(settings), HotkeyJsonOptions);
 					await JSRuntime.InvokeVoidAsync("localStorage.setItem", QuickAliasStorageKey, sanitizedJson);
@@ -693,6 +740,7 @@
 		_settingsPage = page;
 		HotkeyDraft = CurrentHotkeySettings.Bindings.Select(binding => binding.Clone()).ToList();
 		QuickAliasDraft = CurrentQuickAliasSettings.Clone();
+		_passwordMode = QuickAliasDraft.Login.UsePasswordManager ? PasswordMode.Browser : PasswordMode.Tab;
 		ClientSettingsDraft = CurrentClientSettings.Clone();
 		HotkeySettingsError = null;
 		ValidateHotkeyDraft();
@@ -703,6 +751,8 @@
 
 	private async Task CancelHotkeySettingsAsync()
 	{
+		if (_storingPassword) return;
+		QuickAliasDraft.Login.Password = string.Empty;
 		_hotkeySettingsOpen = false;
 		HotkeySettingsError = null;
 		await SetBrowserHotkeyCaptureEnabledAsync(true);
@@ -723,6 +773,45 @@
 		});
 		var quickAliasSettings = QuickAliasSettings.Normalize(QuickAliasDraft);
 		var clientSettings = ClientSettings.Normalize(ClientSettingsDraft);
+		var login = quickAliasSettings.Login;
+		login.UsePasswordManager = _passwordMode != PasswordMode.Tab;
+		if (login.UsePasswordManager)
+		{
+			login.Username = login.Username.Trim();
+			if (string.IsNullOrWhiteSpace(login.Username) || (_passwordMode == PasswordMode.Store && login.Password.Length == 0))
+			{
+				_settingsPage = SettingsPage.Aliases;
+				HotkeySettingsError = "Enter the account name and, when saving a new password, its password.";
+				return;
+			}
+
+			if (_passwordMode == PasswordMode.Store)
+			{
+				_storingPassword = true;
+				try
+				{
+					if (!await JSRuntime.InvokeAsync<bool>("mudClientPasswords.store", _webSocketEndpoint!.AbsoluteUri, login.Username, login.Password))
+					{
+						HotkeySettingsError = "Could not save the password. Try again or choose This tab only.";
+						return;
+					}
+				}
+				catch (JSException)
+				{
+					HotkeySettingsError = "The browser password manager is unavailable. Choose This tab only.";
+					return;
+				}
+				finally
+				{
+					_storingPassword = false;
+				}
+
+				_passwordMode = PasswordMode.Browser;
+				QuickAliasDraft.Login.Password = string.Empty;
+			}
+
+			login.Password = string.Empty;
+		}
 
 		try
 		{
@@ -742,6 +831,7 @@
 
 		ApplyHotkeySettings(settings);
 		ApplyQuickAliasSettings(quickAliasSettings);
+		QuickAliasDraft.Login.Password = string.Empty;
 		ApplyClientSettings(clientSettings);
 		_hotkeySettingsOpen = false;
 		HotkeySettingsError = null;
@@ -753,6 +843,7 @@
 	{
 		HotkeyDraft = HotkeySettings.CreateDefault().Bindings.Select(binding => binding.Clone()).ToList();
 		QuickAliasDraft = QuickAliasSettings.CreateDefault();
+		_passwordMode = PasswordMode.Tab;
 		ClientSettingsDraft = ClientSettings.CreateDefault();
 		HotkeySettingsError = null;
 		ValidateHotkeyDraft();
@@ -992,33 +1083,94 @@
 
 	private async Task SendLoginAliasAsync()
 	{
+		var socket = _clientWebSocket;
+		if (!CanSendLoginAlias || _loggingIn || _commandSequenceSemaphore.CurrentCount == 0 ||
+		    socket?.State != WebSocketState.Open)
+		{
+			return;
+		}
+
+		_loggingIn = true;
 		try
 		{
-			if (!CanSendLoginAlias)
+			var login = CurrentQuickAliasSettings.Login.Clone();
+			if (login.UsePasswordManager)
 			{
+				string? password = null;
+				if (_passwordManagerAvailable && !string.IsNullOrWhiteSpace(login.Username))
+				{
+					try
+					{
+						password = await JSRuntime.InvokeAsync<string?>("mudClientPasswords.choose", _webSocketEndpoint!.AbsoluteUri, login.Username);
+					}
+					catch (JSException)
+					{
+						// Browser errors may include credential details. Keep the failure local and generic.
+					}
+				}
+
+				if (string.IsNullOrEmpty(password))
+				{
+					AddMessage("No matching password selected. Choose the saved account or use This tab only in Settings > Aliases.");
+					return;
+				}
+
+				login.Password = password;
+			}
+
+			if (login.HasLineBreaks())
+			{
+				AddMessage("Quick Login stopped. Each field must contain a single line.");
 				return;
 			}
 
-			foreach (var step in LoginAliasCommandSequence.Build(CurrentQuickAliasSettings.Login))
+			var steps = LoginAliasCommandSequence.Build(login);
+			for (var i = 0; i < steps.Count; i++)
 			{
-				var completed = await SendSingleCommandAsync(
-					step.Command,
-					step.EchoCommand,
-					step.LogCommandText,
-					step.AddToHistory);
-				if (!completed)
+				if (socket != _clientWebSocket || socket.State != WebSocketState.Open)
+				{
+					return;
+				}
+
+				var step = steps[i];
+				// Arm before sending the username so a fast response cannot be missed.
+				if (i + 1 < steps.Count && steps[i + 1].IsPassword && !string.IsNullOrWhiteSpace(login.Username))
+				{
+					_passwordPrompt = new(TaskCreationOptions.RunContinuationsAsynchronously);
+				}
+
+				if (!await SendMessageAsync(step.Command, step.EchoCommand, step.LogCommandText, step.AddToHistory,
+					    splitCommands: false, loginSocket: socket))
 				{
 					break;
 				}
 
-				if (step.DelayAfterCommand)
+				if (step.DelayAfterCommand && _passwordPrompt != null)
+				{
+					if (!await _passwordPrompt.Task.WaitAsync(TimeSpan.FromSeconds(10)))
+					{
+						AddMessage("Quick Login stopped. The game did not ask for a password.");
+						break;
+					}
+				}
+				else if (step.DelayAfterCommand)
 				{
 					await Task.Delay(LoginAliasStepDelay);
 				}
 			}
 		}
+		catch (OperationCanceledException) when (socket != _clientWebSocket || _cancellationTokenSource.IsCancellationRequested)
+		{
+			// The original session ended while selecting or sending the login.
+		}
+		catch (TimeoutException)
+		{
+			AddMessage("Quick Login timed out waiting for the password prompt. No password was sent.");
+		}
 		finally
 		{
+			_passwordPrompt = null;
+			_loggingIn = false;
 			await FocusCommandInputAsync();
 		}
 	}
@@ -1153,6 +1305,7 @@
 		try
 		{
 			_connecting = true;
+			_passwordPrompt?.TrySetResult(false);
 			_clientWebSocket?.Dispose();
 			_clientWebSocket = new ClientWebSocket();
 			_telnetStreamParser.Reset();
@@ -1192,6 +1345,7 @@
 					result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), _cancellationTokenSource.Token);
 					if (result.MessageType == WebSocketMessageType.Close)
 					{
+						if (webSocket == _clientWebSocket) _passwordPrompt?.TrySetResult(false);
 						await FlushPendingServerTextAsync();
 						AddMessage("<span style=\"color:yellow\">The MUD has disconnected.</span>");
 						isConnected = false;
@@ -1284,7 +1438,9 @@
 			return;
 		}
 
-		var parsedMessage = _ansiMxpParser.Parse(_pendingServerText.ToString());
+		var record = _pendingServerText.ToString();
+		_passwordPrompt?.TrySetResult(AnsiMxpParser.IsLoginPasswordPrompt(record));
+		var parsedMessage = _ansiMxpParser.Parse(record);
 		_pendingServerText.Clear();
 		if (string.IsNullOrWhiteSpace(parsedMessage))
 		{
@@ -1457,11 +1613,16 @@
 		await SendFrameAsync(data, _cancellationTokenSource.Token);
 	}
 
-	private async Task SendFrameAsync(byte[] data, CancellationToken cancellationToken)
+	private async Task SendFrameAsync(byte[] data, CancellationToken cancellationToken, ClientWebSocket? loginSocket = null)
 	{
 		await _sendSemaphore.WaitAsync(cancellationToken);
 		try
 		{
+			if (loginSocket != null && loginSocket != _clientWebSocket)
+			{
+				throw new OperationCanceledException("Quick Login connection changed.");
+			}
+
 			if (_clientWebSocket?.State != WebSocketState.Open)
 			{
 				throw new WebSocketException("The WebSocket proxy connection is not open.");
@@ -1481,22 +1642,20 @@
 		return await SendMessageAsync(inputMessage, echoCommand: true, logCommandText: true, addToHistory: true, splitCommands: true);
 	}
 
-	private async Task<bool> SendSingleCommandAsync(
-		string inputMessage,
-		bool echoCommand,
-		bool logCommandText,
-		bool addToHistory)
-	{
-		return await SendMessageAsync(inputMessage, echoCommand, logCommandText, addToHistory, splitCommands: false);
-	}
-
 	private async Task<bool> SendMessageAsync(
 		string inputMessage,
 		bool echoCommand,
 		bool logCommandText,
 		bool addToHistory,
-		bool splitCommands)
+		bool splitCommands,
+		ClientWebSocket? loginSocket = null)
 	{
+		if (_loggingIn && loginSocket == null)
+		{
+			AddMessage("Wait for Quick Login to finish before sending commands.");
+			return false;
+		}
+
 		if (_clientWebSocket?.State != WebSocketState.Open)
 		{
 			AddMessage("Choose Reconnect before sending commands.");
@@ -1565,7 +1724,7 @@
 				}
 
 				var payload = commandBytes.Concat(new byte[] { 13, TelnetConstants.IAC, TelnetConstants.EOR }).ToArray();
-				await SendFrameAsync(payload, cancellationToken);
+				await SendFrameAsync(payload, cancellationToken, loginSocket);
 
 				if (isBatch)
 				{

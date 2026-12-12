@@ -364,6 +364,10 @@ jobs:
           # Carry the framework-dependent setting into executable project references as well.
           dotnet publish $env:PROJECT_PATH -c Release -r $env:RUNTIME --self-contained false -o $output -m:1 -p:RestoreBuildInParallel=false -p:BuildInParallel=false -p:UseSharedCompilation=false -p:NuGetAudit=false -p:PublishSingleFile=$singleFile -p:IncludeNativeLibrariesForSelfExtract=$includeNativeLibraries -p:PublishTrimmed=false -p:DebugType=embedded -p:PublishSelfContained=false @runtimeProperties
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($env:PRODUCT -in @('engine', 'discordbot')) {
+            $updater = if ($env:RUNTIME -eq 'win-x64') { 'Update-FutureMUD.ps1' } else { 'update-futuremud.py' }
+            Copy-Item -LiteralPath "scripts/$updater" -Destination $output -ErrorAction Stop
+          }
           $archive = "$($env:PRODUCT)-$($env:VERSION)-$($env:RUNTIME).zip"
           Compress-Archive -Path "$output/*" -DestinationPath (Join-Path $env:RUNNER_TEMP $archive) -CompressionLevel Optimal
       - name: Assemble self-contained hosted web archive

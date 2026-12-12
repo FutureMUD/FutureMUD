@@ -662,6 +662,19 @@ dialog::backdrop { background: rgb(2 6 12 / 72%); }
 	min-width: 0;
 }
 
+.password-options {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0.8rem 0 0.35rem;
+}
+
+.password-options select {
+	width: auto;
+	max-width: 100%;
+}
+
 .login-settings-grid label {
 	display: grid;
 	gap: 0.28rem;

@@ -4,7 +4,7 @@ This work addresses [engine maturity finding F09](Engine_Maturity_Audit_20261114
 
 ## Consolidated review, 12 December 2026
 
-**The two P1 calendar failures are repaired locally. Broader F09 qualification remains open at P2.** The first six tranches reduced stalls and made several interrupted operations recoverable. The seventh addresses the calendar failures found in their review. The eighth measures synchronous persistence. None sets a deadline for a whole world loop. The figures below come from individual disposable-world campaigns on successive builds. Different scenarios use different sampling windows. Each link gives the workload, trade-offs and recovery checks.
+**The two P1 calendar failures are repaired. Broader F09 qualification remains open at P2.** The first six tranches reduced stalls and made several interrupted operations recoverable. The seventh addresses the calendar failures found in their review. The eighth measures synchronous persistence. The ninth reduces the work of collecting employment figures. None sets a deadline for a whole world loop. The figures below come from individual disposable-world campaigns on successive builds. Different scenarios use different sampling windows. Each link gives the workload, trade-offs and recovery checks.
 
 | Tranche | What the comparison established | What still matters |
 |---|---|---|
@@ -16,6 +16,7 @@ This work addresses [engine maturity finding F09](Engine_Maturity_Audit_20261114
 | [6. General FutureProg](#general-futureprog-profile) | A delayed five-million-iteration loop stopped at its step limit. The longest `look` fell from 682 to 266 ms. | The ordinary call completed and still stalled play. Its longest `look` rose from 1,144 to 1,279 ms in this sample. |
 | [7. Recurring calendar progs](#recurring-calendar-progs-p1) | A daily schedule waited through a restart. Removing a reconciled schedule prevented the next invocation and fatal save. | Check the effects before acknowledging a paused run. Simultaneous calendar callbacks still share the clock update. |
 | [8. Synchronous persistence](#synchronous-persistence-profile) | Employment collection dominated the first snapshot. A controlled log delay appeared in the database write. An interrupted collection no longer published a partial snapshot. | A single database operation, owner or native callback can still occupy the world thread. |
+| [9. Employment market reads](#employment-market-reads) | Reports read unloaded employers in batches without creating staff boards. | A repeat report reads unloaded hosts again. First access to full employment state can still occur during gameplay. |
 
 ### Where the guarantees meet
 
@@ -105,11 +106,30 @@ After the heartbeat the final build processed 30 dirty owners across six batches
 
 **Controlled delay.** After the comparison window a separate MySQL session held only the disposable world's command log table for 1.2 seconds. One player `look` was recorded exactly once. The final report attributed 1,122.6 ms of the 1,123.8 ms log phase to writing, with preparation peaking at 1.1 ms. The server exited cleanly. An earlier test parser misread grouped numbers above 999 ms. The final run used a fresh clone and checked the full numbers. This verifies attribution for a known wait. The cause of the historical stall remains unknown.
 
-The fixture had no reportable holdings, real-day activity or job openings in this sample. It contained a single saved arena employment host. A larger world can have different costs. Test first access across several host counts, including dormant hosts, and compare query counts before deciding on a loading change. Reusing a stale market between captures could hide employment changes.
+The fixture had no reportable holdings, real-day activity or job openings in this sample. It contained a single saved arena employment host. The next comparison varies the number of employers.
+
+### Employment market reads
+
+The [market report](../../MudSharpCore/Economy/Analytics/EconomyAnalyticsService.Employment.cs) reads live contracts and vacancies for employers whose employment state is already in memory. For unloaded native employers it issues two read queries per batch of up to 1,000 distinct host IDs. One finds current contracts with eligible character identities. The other reads open positions. The census matches both host type and ID, then counts occupancy by state and opening ID. It builds host totals directly from each employer's rows. Reports retain employers with zero jobs and never cache a prior market.
+
+The [regression tests](../../MudSharpCore%20Unit%20Tests/Economy/EconomyEmploymentAnalyticsTests.cs) cover a second batch at 1,001 hotels, overlapping shop and bank IDs, suspended staff, PC occupancy, excluded characters, cross-zone employment, an uncommitted ambient write, a saved opening edit and switching to live state.
+
+#### First and repeat captures, 12 December 2026
+
+Four fresh Wayfarer MySQL clones started with seven boards, no arena employment state and either one or 100 empty arenas. Each Release server took a global snapshot, reset the counters, repeated the snapshot and listed the employers. All four runs returned the expected employer count, zero vacancies and 23 new entries per capture. Times below are elapsed milliseconds inside the server.
+
+| Employers | Build | First employment | First whole capture | Repeat employment | First employment allocation |
+|---:|---|---:|---:|---:|---:|
+| 1 | Tranche 8 | 361.2 | 479.1 | 0.30 | 8,478,512 bytes |
+| 1 | Tranche 9 | 23.1 | 129.1 | 1.41 | 758,488 bytes |
+| 100 | Tranche 8 | 1,228.7 | 1,339.0 | 0.31 | 61,222,760 bytes |
+| 100 | Tranche 9 | 25.3 | 137.6 | 1.65 | 926,536 bytes |
+
+The earlier first captures created one staff board and one state per arena. Both new runs retained seven boards and zero arena states. At 100 employers the first command took 359 ms including the wait for a game turn, down from 1,560 ms. Repeated collection cost more because unloaded hosts were read again. These are individual observations on a shared development machine. They measure first access in a server process and do not predict the cost of a market with many contracts, a remote database or a later full payroll pass.
 
 ### Remaining qualification, P2
 
-1. **Measure individual stalls.** The [AI profile](#npc-and-group-profile) recorded an 832 ms log flush. [Agriculture](#agriculture-and-ecology-profile) included an economy snapshot of about 425 ms. The cancellation trial also logged 577 ms in [`CheckSnapshotSchedule`](../../MudSharpCore/Economy/Analytics/EconomyAnalyticsService.cs). Snapshot work, save flushing, clocks, synchronous tools and ordinary progs remain capable of occupying the world loop. Use the [stage breakdown](#synchronous-persistence-profile) to distinguish cold employment loading, later reporting work and database delays. Confirm the dominant costs at larger host counts before changing the loading policy.
+1. **Measure individual stalls.** The [AI profile](#npc-and-group-profile) recorded an 832 ms log flush. [Agriculture](#agriculture-and-ecology-profile) included an economy snapshot of about 425 ms. The cancellation trial also logged 577 ms in [`CheckSnapshotSchedule`](../../MudSharpCore/Economy/Analytics/EconomyAnalyticsService.cs). Snapshot work, save flushing, clocks, synchronous tools and ordinary progs remain capable of occupying the world loop. Use the [stage breakdown](#synchronous-persistence-profile) to distinguish cold employment loading, later reporting work and database delays. Measure the first full employment operation after a report, large populated markets and the effect of slow database writes during competing work.
 2. **Measure sustained overlap.** Combine due project completions, repeated AI decisions, scheduled rules, recovery, effect bursts and guarded progs on one disposable world. Record verified command latency, queue depth and oldest outstanding work during load and through drain. Check final rewards, wages, resources and timer counts after restart. Include overload long enough to observe whether waiting heartbeat seconds keep increasing. The existing single-workload results cannot establish a safe population limit.
 3. **Qualify additional callers individually.** Start with expensive ordinary prog IDs from `debug performance`. Decide what the caller should do on failure and how to reconcile partial effects. A global timeout could turn a failed decision into a permissive default or strand a committed operation. Keep world mutations serial.
 

@@ -1171,6 +1171,12 @@ namespace MudSharp.Database
                     .HasCharSet("utf8mb4")
                     .UseCollation("utf8mb4_unicode_ci");
 
+                entity.Property(e => e.ExecutionState)
+                    .IsRequired(false)
+                    .HasColumnType("varchar(32)")
+                    .HasCharSet("utf8mb4")
+                    .UseCollation("utf8mb4_bin");
+
                 entity.Property(e => e.ReferenceTime)
                     .IsRequired()
                     .HasColumnType("varchar(500)")

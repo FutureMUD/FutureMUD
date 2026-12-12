@@ -203,7 +203,7 @@ public static class ProjectPaymentService
 		}
 	}
 
-	private static bool IsPaymentDatabaseFailure(Exception failure)
+	internal static bool IsPaymentDatabaseFailure(Exception failure)
 	{
 		for (Exception? cause = failure; cause is not null; cause = cause.InnerException)
 		{

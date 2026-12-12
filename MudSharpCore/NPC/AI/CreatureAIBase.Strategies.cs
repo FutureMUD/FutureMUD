@@ -380,7 +380,7 @@ public abstract partial class CreatureAIBase : PathingAIBase
 		public (IRoom? Target, IEnumerable<IRoomExit> Path) GetPath(CreatureAIBase ai, ICharacter character)
 		{
 			Tuple<IPerceivable, IEnumerable<IRoomExit>> targetPath = character.AcquireTargetAndPath(
-				x => x is IRoom room && ai.RefugeRoomProg.ExecuteBool(false, character, room, character.Location),
+				x => x is IRoom room && ai.RefugeRoomProg.ExecuteDecision(false, character, room, character.Location),
 				DefaultNeedRange,
 				ai.GetAnimalSuitabilityFunction(character));
 			return targetPath.Item1 is IRoom target && targetPath.Item2.Any()
@@ -403,7 +403,7 @@ public abstract partial class CreatureAIBase : PathingAIBase
 
 		public bool RoomMatches(CreatureAIBase ai, ICharacter character, IRoom room)
 		{
-			return ai.MovementRoomProg.ExecuteBool(false, character, room, character.Location);
+			return ai.MovementRoomProg.ExecuteDecision(false, character, room, character.Location);
 		}
 
 		public bool CanReachTargetLayer(CreatureAIBase ai, ICharacter character, RoomLayer targetLayer)
@@ -430,7 +430,7 @@ public abstract partial class CreatureAIBase : PathingAIBase
 		{
 			return character.Race.CanSwim &&
 			       RoomSupportsSwimming(character, room) &&
-			       ai.MovementRoomProg.ExecuteBool(false, character, room, character.Location);
+			       ai.MovementRoomProg.ExecuteDecision(false, character, room, character.Location);
 		}
 
 		public bool CanReachTargetLayer(CreatureAIBase ai, ICharacter character, RoomLayer targetLayer)
@@ -458,7 +458,7 @@ public abstract partial class CreatureAIBase : PathingAIBase
 
 		public bool RoomMatches(CreatureAIBase ai, ICharacter character, IRoom room)
 		{
-			return ai.MovementRoomProg.ExecuteBool(false, character, room, character.Location);
+			return ai.MovementRoomProg.ExecuteDecision(false, character, room, character.Location);
 		}
 
 		public bool CanReachTargetLayer(CreatureAIBase ai, ICharacter character, RoomLayer targetLayer)
@@ -483,9 +483,9 @@ public abstract partial class CreatureAIBase : PathingAIBase
 
 		public bool RoomMatches(CreatureAIBase ai, ICharacter character, IRoom room)
 		{
-			return ai.MovementRoomProg.ExecuteBool(false, character, room, character.Location) &&
+			return ai.MovementRoomProg.ExecuteDecision(false, character, room, character.Location) &&
 			       (ArborealWandererAI.RoomSupportsTreeLayers(character, room) ||
-			        ai.AllowDescentProg.ExecuteBool(false, character, room));
+			        ai.AllowDescentProg.ExecuteDecision(false, character, room));
 		}
 
 		public bool CanReachTargetLayer(CreatureAIBase ai, ICharacter character, RoomLayer targetLayer)
@@ -498,7 +498,7 @@ public abstract partial class CreatureAIBase : PathingAIBase
 			List<(IRoom Room, int Distance)> treeTargets = character.RoomsAndDistancesInVicinity(
 					(uint)ai.MovementRange,
 					ai.GetAnimalSuitabilityFunction(character, true),
-					room => ai.MovementRoomProg.ExecuteBool(false, character, room, character.Location) &&
+					room => ai.MovementRoomProg.ExecuteDecision(false, character, room, character.Location) &&
 					        ai.IsWithinPreferredHabitat(character, room) &&
 					        ArborealWandererAI.RoomSupportsTreeLayers(character, room))
 				.ToList();
@@ -517,10 +517,10 @@ public abstract partial class CreatureAIBase : PathingAIBase
 			List<(IRoom Room, int Distance)> descentTargets = character.RoomsAndDistancesInVicinity(
 					(uint)ai.MovementRange,
 					ai.GetAnimalSuitabilityFunction(character, true),
-					room => ai.MovementRoomProg.ExecuteBool(false, character, room, character.Location) &&
+					room => ai.MovementRoomProg.ExecuteDecision(false, character, room, character.Location) &&
 					        ai.IsWithinPreferredHabitat(character, room) &&
 					        !ArborealWandererAI.RoomSupportsTreeLayers(character, room) &&
-					        ai.AllowDescentProg.ExecuteBool(false, character, room))
+					        ai.AllowDescentProg.ExecuteDecision(false, character, room))
 				.ToList();
 			target = descentTargets.GetWeightedRandom(x => Math.Sqrt(x.Distance)).Room;
 			if (target is null)
@@ -575,14 +575,14 @@ public abstract partial class CreatureAIBase : PathingAIBase
 
 		public bool RoomMatches(CreatureAIBase ai, ICharacter character, IRoom room)
 		{
-			if (!ai.MovementRoomProg.ExecuteBool(false, character, room, character.Location))
+			if (!ai.MovementRoomProg.ExecuteDecision(false, character, room, character.Location))
 			{
 				return false;
 			}
 
 			return RoomSupportsSwimming(character, room)
-				? ai.AmphibiousWaterRoomProg.ExecuteBool(false, character, room, character.Location)
-				: ai.AmphibiousLandRoomProg.ExecuteBool(false, character, room, character.Location);
+				? ai.AmphibiousWaterRoomProg.ExecuteDecision(false, character, room, character.Location)
+				: ai.AmphibiousLandRoomProg.ExecuteDecision(false, character, room, character.Location);
 		}
 
 		public bool CanReachTargetLayer(CreatureAIBase ai, ICharacter character, RoomLayer targetLayer)

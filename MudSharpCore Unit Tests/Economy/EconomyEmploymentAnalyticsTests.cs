@@ -4,14 +4,20 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Character;
+using MudSharp.Database;
 using MudSharp.Economy;
 using MudSharp.Economy.Analytics;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
+using MudSharp.Economy.Hotels;
+using MudSharp.Economy.Property;
 using MudSharp.Framework;
+using MudSharp.Magic;
+using MudSharp.Magic.Lifecycle;
 using MudSharp.NPC;
 using MudSharp.NPC.AI;
 using MudSharp.Work.Projects;
@@ -21,6 +27,117 @@ namespace MudSharp_Unit_Tests.Economy;
 [TestClass]
 public class EconomyEmploymentAnalyticsTests
 {
+	[TestMethod]
+	public void EmploymentMarket_UninitialisedHotelsAcrossBatches_LeavesEmploymentAndAmbientWritesAlone()
+	{
+		using var db = new InMemoryDatabaseTestScope();
+		var property = Mock.Of<IProperty>();
+		var hosts = Enumerable.Range(1, 1001).Select(id => new Hotel(property, id)).ToArray();
+		db.Context.EmploymentHostStates.Add(new()
+		{
+			HostType = "Hotel", HostId = 1001,
+			JobOpenings = { new() { RuntimeId = 7, MaxPositions = 2, Status = (int)JobOpeningStatus.Open } }
+		});
+		db.Context.SaveChanges();
+		db.Context.ChangeTracker.Clear();
+		var unsaved = db.Context.EmploymentHostStates.Add(new() { HostType = "Hotel", HostId = 1 });
+
+		var market = EconomyAnalyticsService.BuildEmploymentMarket(hosts, [], [], null, _ => null);
+
+		Assert.AreEqual(1001, market.Hosts.Count);
+		Assert.AreEqual(2, market.Hosts.Last().VacantPositions);
+		Assert.AreEqual(7L, market.Openings.Single().Id);
+		Assert.IsTrue(hosts.All(x => x.HasUnloadedEmployment));
+		Assert.AreEqual(EntityState.Added, unsaved.State);
+		Assert.AreEqual(1, db.Context.ChangeTracker.Entries().Count());
+		Assert.AreEqual(1, db.Context.EmploymentHostStates.Count());
+		Assert.IsFalse(db.Context.Boards.Any());
+	}
+
+	[TestMethod]
+	public void EmploymentMarket_ColdAndLiveHostsWithSameId_UsesCurrentStateAndHostLocalOccupancy()
+	{
+		using var db = new InMemoryDatabaseTestScope(new DbContextOptionsBuilder<FuturemudDatabaseContext>()
+			.UseInMemoryDatabase(Guid.NewGuid().ToString(), options => options.EnableNullChecks(false)).Options);
+		var context = db.Context;
+		foreach (var id in new[] { 1, 2, 3, 4, 5 })
+		{
+			context.Characters.Add(new() { Id = id, IsArchived = id == 3 });
+			if (id != 2)
+			{
+				context.Npcs.Add(new() { CharacterId = id });
+			}
+		}
+
+		context.MagicSpellLifecycles.Add(new()
+		{
+			Id = Guid.NewGuid(), Diagnostic = SpellOwnedNpcService.ActivationPendingDiagnostic,
+			Entities = { new() { Kind = (int)SpellOwnedEntityKind.AutonomousCharacter, EntityId = 4 } }
+		});
+		var shop = new MudSharp.Models.EmploymentHostState { HostType = "Shop", HostId = 1 };
+		void AddContract(long employee, EmploymentStatus status, long opening)
+		{
+			shop.Contracts.Add(new()
+			{
+				RuntimeId = shop.Contracts.Count + 1, EmployeeId = employee, Status = (int)status,
+				Role = (int)EmploymentRole.Manager, OriginOpeningId = opening
+			});
+		}
+
+		AddContract(1, EmploymentStatus.Suspended, 7);
+		AddContract(2, EmploymentStatus.Active, 7); // PC occupies a position too.
+		AddContract(3, EmploymentStatus.Active, 7); // Archived.
+		AddContract(4, EmploymentStatus.Active, 7); // Pending activation.
+		AddContract(5, EmploymentStatus.Ended, 7);
+		AddContract(6, EmploymentStatus.Active, 7); // Missing character.
+		AddContract(1, EmploymentStatus.Active, 8);
+		shop.JobOpenings.Add(new() { RuntimeId = 7, MaxPositions = 4, NpcApplicationsOnly = true });
+		shop.JobOpenings.Add(new() { RuntimeId = 8, MaxPositions = 1 });
+		shop.JobOpenings.Add(new() { RuntimeId = 9, MaxPositions = 5, Status = (int)JobOpeningStatus.Closed });
+		context.EmploymentHostStates.Add(shop);
+		context.EmploymentHostStates.Add(new()
+		{
+			HostId = 1, HostType = "Bank",
+			JobOpenings = { new() { RuntimeId = 7, MaxPositions = 99 } }
+		});
+		context.SaveChanges();
+		context.ChangeTracker.Clear();
+
+		var cold = Host(1, 2);
+		cold.SetupGet(x => x.FrameworkItemType).Returns("Shop");
+		cold.SetupGet(x => x.EmploymentHostType).Returns(EmploymentHostType.Shop);
+		cold.SetupGet(x => x.HasUnloadedEmployment).Returns(true);
+		var live = Host(1, 1);
+		live.SetupGet(x => x.FrameworkItemType).Returns("Bank");
+		live.SetupGet(x => x.EmploymentHostType).Returns(EmploymentHostType.Bank);
+		live.SetupGet(x => x.JobOpenings).Returns([Opening(live.Object, 7, false, 3, 0, true)]);
+		EconomyEmploymentMarket Report(long? zone = null) => EconomyAnalyticsService.BuildEmploymentMarket(
+			[cold.Object, live.Object, cold.Object], [], [Worker(1).Object, Worker(5).Object], zone, _ => 1);
+
+		var market = Report();
+		Assert.AreEqual(2, market.Hosts.Count);
+		Assert.AreEqual(1, market.EmployedNpcs);
+		Assert.AreEqual(1, market.FreeNpcs);
+		Assert.AreEqual(1, market.Roles.Single(x => x.Name == EmploymentRole.Manager.DescribeEnum()).EmployedNpcs);
+		Assert.AreEqual(2, market.Openings.Count);
+		Assert.AreEqual(2, market.Openings.Single(x => !x.AcceptsPcs).VacantPositions);
+		Assert.AreEqual(3, market.Openings.Single(x => x.AcceptsPcs).VacantPositions);
+		var local = Report(1);
+		Assert.AreEqual(0, local.EmployedNpcs);
+		Assert.AreEqual(1, local.FreeNpcs);
+		Assert.AreEqual(3, local.Openings.Single().VacantPositions);
+		Assert.IsFalse(context.ChangeTracker.HasChanges());
+		cold.VerifyGet(x => x.EmploymentContracts, Times.Never);
+		cold.VerifyGet(x => x.JobOpenings, Times.Never);
+
+		context.EmploymentJobOpenings.Single(x => x.MaxPositions == 4).MaxPositions = 5;
+		context.SaveChanges();
+		Assert.AreEqual(3, Report(2).Openings.Single().VacantPositions);
+		cold.SetupGet(x => x.HasUnloadedEmployment).Returns(false);
+		Assert.IsEmpty(Report(2).Openings);
+		Assert.AreEqual(2, Report().FreeNpcs);
+	}
+
 	[TestMethod]
 	public void EmploymentMarket_LegacyRoleText_RemovesTerminalControlsWithoutChangingPlainName()
 	{

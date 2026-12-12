@@ -277,6 +277,76 @@ public class ForagingRuntimeTests
 	}
 
 	[TestMethod]
+	public void HourHeartbeat_LoadedDepletedRoomRecoversUntilFullAndCanDepleteAgain()
+	{
+		var profiles = new RevisableAll<IForagableProfile>();
+		profiles.Add(CreateRecoveringProfileMock(94L, "food", 5.0, 1.0).Object);
+		var gameworld = new Mock<IFuturemud>();
+		var heartbeat = new HeartbeatManager(gameworld.Object);
+		gameworld.SetupGet(x => x.ForagableProfiles).Returns(profiles);
+		gameworld.SetupGet(x => x.HeartbeatManager).Returns(heartbeat);
+		gameworld.SetupGet(x => x.SaveManager).Returns(Mock.Of<ISaveManager>());
+		var room = CreateLoadedRoom(gameworld.Object, 94L, "food", 3.0);
+		room.Id = 101;
+		gameworld.Setup(x => x.Rooms.Get(101L)).Returns(room);
+		heartbeat.ManuallyFireHeartbeatHour();
+		Assert.AreEqual(4.0, room.GetForagableYield("food"));
+		heartbeat.ManuallyFireHeartbeatHour();
+		Assert.AreEqual(5.0, room.GetForagableYield("food"));
+		room.YieldsChanged = false;
+		heartbeat.ManuallyFireHeartbeatHour();
+		Assert.IsFalse(room.YieldsChanged);
+		Assert.IsTrue(room.TryConsumeYield("food", 2.0));
+		heartbeat.ManuallyFireHeartbeatHour();
+		Assert.AreEqual(4.0, room.GetForagableYield("food"));
+	}
+
+	[TestMethod]
+	public void HourHeartbeat_FailedSaveBetweenSlicesRequeuesStockWithoutAnotherIncrement()
+	{
+		var profiles = new RevisableAll<IForagableProfile>();
+		profiles.Add(CreateRecoveringProfileMock(94L, "food", 5.0, 1.0).Object);
+		var saves = new SaveManager();
+		var continuations = new Queue<ISchedule>();
+		var scheduler = new Mock<IScheduler>();
+		scheduler.Setup(x => x.AddSchedule(It.IsAny<ISchedule>())).Callback<ISchedule>(continuations.Enqueue);
+		var gameworld = new Mock<IFuturemud>();
+		var heartbeat = new HeartbeatManager(gameworld.Object);
+		gameworld.SetupGet(x => x.Scheduler).Returns(scheduler.Object);
+		gameworld.SetupGet(x => x.ForagableProfiles).Returns(profiles);
+		gameworld.SetupGet(x => x.HeartbeatManager).Returns(heartbeat);
+		gameworld.SetupGet(x => x.SaveManager).Returns(saves);
+		var rooms = new Dictionary<long, Room>();
+		gameworld.Setup(x => x.Rooms.Get(It.IsAny<long>())).Returns((long id) => rooms[id]);
+		for (var id = 1; id <= 17; id++)
+		{
+			var room = CreateLoadedRoom(gameworld.Object, 94L, "food", 3.0);
+			room.Id = id;
+			rooms.Add(id, room);
+		}
+
+		heartbeat.ManuallyFireHeartbeatHour();
+		Assert.AreEqual(1, continuations.Count);
+		var attempted = rooms.Values.First(r => r.YieldsChanged);
+		Assert.IsTrue(rooms.Values.Any(r => !r.YieldsChanged));
+		attempted.PrepareForSaveAttempt();
+		attempted.YieldsChanged = false;
+		attempted.Changed = false;
+		saves.Abort(attempted);
+		saves.RecoverFailedSaveBatch([attempted], new HashSet<ISaveable> { attempted });
+		Assert.IsTrue(saves.IsQueued(attempted));
+		Assert.IsTrue(attempted.YieldsChanged);
+		for (var i = 0; i < rooms.Count && continuations.TryDequeue(out var step); i++) step.Fire();
+
+		Assert.AreEqual(0, continuations.Count);
+		foreach (var room in rooms.Values)
+		{
+			Assert.AreEqual(4.0, room.GetForagableYield("food"));
+			Assert.IsTrue(saves.IsQueued(room));
+		}
+	}
+
+	[TestMethod]
 	public void Room_YieldConsumptionAndRecovery_NotifyOnlyActualChanges()
 	{
 		var profile = CreateRecoveringProfileMock(94L, "food", 5.0, 1.0);

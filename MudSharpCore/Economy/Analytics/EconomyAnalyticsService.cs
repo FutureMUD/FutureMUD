@@ -12,6 +12,7 @@ using MudSharp.Economy.Employment;
 using MudSharp.Economy.Lending;
 using MudSharp.Economy.Property;
 using MudSharp.Framework;
+using MudSharp.Framework.Diagnostics;
 using MudSharp.GameItems.Interfaces;
 
 namespace MudSharp.Economy.Analytics;
@@ -154,7 +155,14 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 
 	private void CheckSnapshotSchedule()
 	{
-		_gameworld.DiscordConnection?.CheckEconomyRiskDigest();
+		if (_gameworld.DiscordConnection is { } discord)
+		{
+			using var digest = PersistenceTimer.Start((_gameworld as IRuntimePerformanceMonitorProvider)?.RuntimePerformanceMonitor,
+				RuntimePersistenceStage.EconomyDigestCheck, 1);
+			discord.CheckEconomyRiskDigest();
+			digest?.Complete();
+		}
+
 		if (!SnapshotsEnabled || _snapshotInProgress)
 		{
 			return;
@@ -599,6 +607,7 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 			}
 		}
 
+		if (!economicZoneId.HasValue && !currencyId.HasValue) return holdings;
 		return holdings
 			.Where(x => (!economicZoneId.HasValue || x.EconomicZoneId == economicZoneId) &&
 			            (!currencyId.HasValue || x.CurrencyId == currencyId))
@@ -618,9 +627,6 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 	{
 		using (new FMDB())
 		{
-			var coinValues = FMDB.Context.Coins
-				.AsNoTracking()
-				.ToDictionary(x => x.Id, x => (x.CurrencyId, x.Value));
 			var currencyComponents = (from component in FMDB.Context.GameItemComponents.AsNoTracking()
 				join prototype in FMDB.Context.GameItemComponentProtos.AsNoTracking()
 					on new { Id = component.GameItemComponentProtoId, Revision = component.GameItemComponentProtoRevision }
@@ -635,6 +641,11 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 					item.OwnerId,
 					item.OwnerType
 				}).ToList();
+			if (currencyComponents.Count == 0) return;
+
+			var coinValues = FMDB.Context.Coins
+				.AsNoTracking()
+				.ToDictionary(x => x.Id, x => (x.CurrencyId, x.Value));
 			var itemCustody = currencyComponents.ToDictionary(x => x.GameItemId,
 				x => (x.ContainerId, x.OwnerId, OwnerType: (string?)x.OwnerType));
 			var parentIds = itemCustody.Values
@@ -667,9 +678,9 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 				parentIds = nextParentIds;
 			}
 
-			var rootIds = currencyComponents
-				.Select(x => RootItemId(x.GameItemId, itemCustody))
-				.ToHashSet();
+			// Resolve each custody chain once, preserving component order and cycle handling.
+			var roots = currencyComponents.Select(x => RootItemId(x.GameItemId, itemCustody)).ToArray();
+			var rootIds = roots.ToHashSet();
 			var bodyItems = new Dictionary<long, long>();
 			var cellItems = new Dictionary<long, long>();
 			var tillItems = new Dictionary<long, long>();
@@ -711,6 +722,7 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 				}
 
 				var missingIds = ids.Where(x => !bodyCustodians.ContainsKey(x)).ToList();
+				if (missingIds.Count == 0) continue;
 				foreach (var instance in FMDB.Context.CharacterInstances.AsNoTracking()
 					         .Where(x => missingIds.Contains(x.BodyId) && x.IsControllable)
 					         .Select(x => new
@@ -758,9 +770,10 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 				}
 			}
 
-			foreach (var component in currencyComponents)
+			for (var i = 0; i < currencyComponents.Count; i++)
 			{
-				var rootId = RootItemId(component.GameItemId, itemCustody);
+				var component = currencyComponents[i];
+				var rootId = roots[i];
 				var rootOwner = itemCustody.GetValueOrDefault(rootId);
 				var (ownerType, ownerId, bucket, zoneId, description) = ResolvePhysicalCustody(
 					rootOwner.OwnerType ?? component.OwnerType, rootOwner.OwnerId ?? component.OwnerId,
@@ -1143,6 +1156,7 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 	private static long RootItemId(long itemId,
 		IReadOnlyDictionary<long, (long? ContainerId, long? OwnerId, string? OwnerType)> itemCustody)
 	{
+		if (!itemCustody.TryGetValue(itemId, out var item) || item.ContainerId is null) return itemId;
 		var rootId = itemId;
 		var visited = new HashSet<long>();
 		while (itemCustody.TryGetValue(rootId, out var custody) && custody.ContainerId is { } parentId &&
@@ -1432,6 +1446,14 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 					return null;
 				}
 
+				var monitor = (_gameworld as IRuntimePerformanceMonitorProvider)?.RuntimePerformanceMonitor;
+				using var total = PersistenceTimer.Start(monitor, reason switch
+				{
+					EconomySnapshotReason.Baseline => RuntimePersistenceStage.SnapshotBaseline,
+					EconomySnapshotReason.Periodic => RuntimePersistenceStage.SnapshotPeriodic,
+					EconomySnapshotReason.FinancialPeriodRollover => RuntimePersistenceStage.SnapshotRollover,
+					_ => RuntimePersistenceStage.SnapshotManual
+				});
 				var now = DateTime.UtcNow;
 				var zone = economicZoneId.HasValue
 					? _gameworld.EconomicZones.Get(economicZoneId.Value)
@@ -1444,8 +1466,10 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 					MudDateTime = zone?.ZoneForTimePurposes.DateTime().GetDateTimeString(),
 					Reason = (int)reason
 				};
-				FMDB.Context.EconomySnapshots.Add(snapshot);
+				using var census = PersistenceTimer.Start(monitor, RuntimePersistenceStage.SnapshotHoldings);
 				var holdings = GetCurrentHoldings(economicZoneId);
+				census?.Complete(holdings.Count);
+				using var grouping = PersistenceTimer.Start(monitor, RuntimePersistenceStage.SnapshotGrouping, holdings.Count);
 				foreach (var group in holdings
 				         .Where(x => x.CurrencyId > 0)
 				         .GroupBy(x => new { x.CurrencyId, x.Metric, x.ControlBucket }))
@@ -1461,7 +1485,11 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 					});
 				}
 
+				grouping?.Complete();
+				using var volume = PersistenceTimer.Start(monitor, RuntimePersistenceStage.SnapshotVolume);
 				var dayVolume = GetVolume(EconomyQueryWindowKind.RealDay, economicZoneId);
+				volume?.Complete(dayVolume.EventCount);
+				using var entries = PersistenceTimer.Start(monitor, RuntimePersistenceStage.SnapshotEntries);
 				var primaryCurrency = zone?.Currency ?? _gameworld.Currencies.FirstOrDefault();
 				if (primaryCurrency is not null && primaryCurrency.BaseCurrencyToGlobalBaseCurrencyConversion <= 0M)
 				{
@@ -1470,8 +1498,10 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 				if (primaryCurrency is not null)
 				{
 					AddCurrencySnapshotEntries(snapshot, holdings, dayVolume);
-					AddEmploymentSnapshotEntries(snapshot, GetEmploymentMarket(economicZoneId), dayVolume,
-						primaryCurrency);
+					using var employment = PersistenceTimer.Start(monitor, RuntimePersistenceStage.SnapshotEmployment);
+					var market = GetEmploymentMarket(economicZoneId);
+					employment?.Complete(market.Openings.Count);
+					AddEmploymentSnapshotEntries(snapshot, market, dayVolume, primaryCurrency);
 					var broadSupply = holdings
 						.Where(x => x.Metric is EconomyHoldingMetric.PhysicalCash or EconomyHoldingMetric.BankDeposits or
 							EconomyHoldingMetric.VirtualBalance)
@@ -1526,7 +1556,13 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 					});
 				}
 
+				entries?.Complete(snapshot.Entries.Count);
+				using var write = PersistenceTimer.Start(monitor, RuntimePersistenceStage.SnapshotWrite, snapshot.Entries.Count);
+				// Lazy employment host creation can call SaveChanges on this same context during the census.
+				// Attach only the finished graph so a nested save cannot publish a partial snapshot.
+				FMDB.Context.EconomySnapshots.Add(snapshot);
 				FMDB.Context.SaveChanges();
+				write?.Complete();
 				LastSnapshotUtc = now;
 				if (reason is EconomySnapshotReason.Baseline or EconomySnapshotReason.Periodic)
 				{
@@ -1534,6 +1570,7 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 					_lastScheduledSnapshotId = snapshot.Id;
 				}
 
+				total?.Complete(snapshot.Entries.Count);
 				return snapshot.Id;
 			}
 		}

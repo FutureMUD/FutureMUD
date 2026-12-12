@@ -185,7 +185,11 @@ public class ResourceDiscoveryProjectActionTests
 
 		try
 		{
-			ActiveProject.CompletePhaseActions(project.Object, phase.CompletionActions.Prepend(unrelatedAction.Object));
+			var markers = new HashSet<long>();
+			foreach (var action in ActiveProject.OrderedActions(phase.CompletionActions.Prepend(unrelatedAction.Object)))
+			{
+				ActiveProject.CompleteNativeAction(project.Object, action, markers);
+			}
 		}
 		finally
 		{

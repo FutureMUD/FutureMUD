@@ -7,8 +7,8 @@ namespace MudSharp.Effects;
 
 public partial class EffectScheduler : IScheduler, IHaveFuturemud, IEffectScheduler
 {
-	protected readonly Dictionary<IEffect, IEffectSchedule> _scheduleMap = new();
-	private readonly StableScheduleHeap<IEffectSchedule> _schedules = new();
+	protected readonly Dictionary<IEffect, IEffectSchedule> _scheduleMap = new(ReferenceEqualityComparer.Instance);
+	private readonly StableScheduleHeap<IEffectSchedule> _schedules = new(indexed: true);
 	private readonly TimeProvider _timeProvider;
 	public DateTime? NextTriggerUtc => _schedules.TryPeek(out var next) ? next.TriggerUtc : null;
 	public int LastCheckFiredCount { get; private set; }
@@ -52,7 +52,7 @@ public partial class EffectScheduler : IScheduler, IHaveFuturemud, IEffectSchedu
 
 	public void AddSchedule(ISchedule schedule)
 	{
-		AddSchedule((EffectSchedule)schedule);
+		AddSchedule((IEffectSchedule)schedule);
 	}
 
 	public void AddOrDelaySchedule(ISchedule schedule, IFrameworkItem item)
@@ -69,9 +69,11 @@ public partial class EffectScheduler : IScheduler, IHaveFuturemud, IEffectSchedu
 
 	public void DelaySchedule(ISchedule schedule, TimeSpan delay)
 	{
+		var effectSchedule = (IEffectSchedule)schedule;
+		if (!_scheduleMap.TryGetValue(effectSchedule.Effect, out var current) ||
+		    !ReferenceEquals(current, schedule)) return;
 		schedule.TriggerETA += delay;
-		_schedules.RemoveAll(x => ReferenceEquals(x, schedule));
-		AddSchedule(schedule);
+		AddSchedule(effectSchedule);
 	}
 
 	public void DelayScheduleType(IFrameworkItem item, ScheduleType type, TimeSpan delay)
@@ -93,6 +95,8 @@ public partial class EffectScheduler : IScheduler, IHaveFuturemud, IEffectSchedu
 		var workStarted = _timeProvider.GetTimestamp();
 		var fired = 0;
 		var overdue = 0;
+		var monitor = (Gameworld as IRuntimePerformanceMonitorProvider)?.RuntimePerformanceMonitor;
+		TimeSpan oldest = TimeSpan.Zero;
 		while (fired < Scheduler.MaximumSchedulesPerCheck && _schedules.TryPeek(out var next) &&
 		       UtcNow >= next.TriggerUtc &&
 		       (fired == 0 || _timeProvider.GetElapsedTime(workStarted) < Scheduler.MaximumWallTimePerCheck))
@@ -102,11 +106,7 @@ public partial class EffectScheduler : IScheduler, IHaveFuturemud, IEffectSchedu
 			var now = UtcNow;
 			if (now - entry.TriggerUtc > TimeSpan.FromSeconds(10))
 			{
-				overdue++;
-				Console.ForegroundColor = ConsoleColor.Yellow;
-				Console.WriteLine(
-					$"[PERF] Effect Schedule was {(now - entry.TriggerUtc).TotalSeconds:N2}s overdue: {schedule.DebugInfoString.RawText()}");
-				Console.ResetColor();
+				if (overdue++ == 0) oldest = now - entry.TriggerUtc;
 			}
 
 			_scheduleMap.Remove(schedule.Effect);
@@ -120,12 +120,15 @@ public partial class EffectScheduler : IScheduler, IHaveFuturemud, IEffectSchedu
 					("EntityType", () => schedule.Effect.Owner.FrameworkItemType));
 				throw;
 			}
-			var fireElapsed = Stopwatch.GetElapsedTime(fireStarted);
+			var elapsedTicks = Stopwatch.GetTimestamp() - fireStarted;
+			if (monitor?.Enabled == true)
+				monitor.RecordEffectExpiry(schedule.Effect.GetType(), elapsedTicks);
+			var fireElapsed = Stopwatch.GetElapsedTime(0, elapsedTicks);
 			if (fireElapsed.TotalMilliseconds > 100)
 			{
 				Console.ForegroundColor = ConsoleColor.DarkYellow;
 				Console.WriteLine(
-					$"[PERF] Effect Schedule took {fireElapsed.TotalSeconds:N2}s to fire: {schedule.DebugInfoString.RawText()}");
+					$"[PERF] Effect Schedule took {fireElapsed.TotalSeconds:N2}s to fire: {schedule.Effect.GetType().FullName}");
 				Console.ResetColor();
 			}
 
@@ -134,7 +137,13 @@ public partial class EffectScheduler : IScheduler, IHaveFuturemud, IEffectSchedu
 
 		LastCheckFiredCount = fired;
 
-		(Gameworld as IRuntimePerformanceMonitorProvider)?.RuntimePerformanceMonitor.RecordSchedulerCheck(
+		if (overdue > 0)
+		{
+			// Descriptions can run game code or fail for expired owners. Keep them out of dispatch.
+			Console.WriteLine($"[PERF] {overdue:N0} effect expiries over 10s late, oldest {oldest.TotalSeconds:N2}s.");
+		}
+
+		monitor?.RecordSchedulerCheck(
 			RuntimeSchedulerKind.Effect,
 			_schedules.Count,
 			fired,
@@ -147,6 +156,13 @@ public partial class EffectScheduler : IScheduler, IHaveFuturemud, IEffectSchedu
 	/// </summary>
 	public void Destroy(IPerceivable target, bool save = false, bool fireRemovalAction = false)
 	{
+		if (!fireRemovalAction && !save)
+		{
+			foreach (var effect in _scheduleMap.Keys.Where(x => ReferenceEquals(x.Owner, target)).ToArray())
+				Unschedule(effect);
+			return;
+		}
+
 		var schedules = _schedules
 			.SnapshotOrdered()
 			.Where(x => x.Schedule.Effect.Owner == target)
@@ -157,10 +173,10 @@ public partial class EffectScheduler : IScheduler, IHaveFuturemud, IEffectSchedu
 			return;
 		}
 
-		_schedules.RemoveAll(x => x.Effect.Owner == target);
+		// Detach the complete snapshot before callbacks can install replacement timers.
+		foreach (var schedule in schedules) Unschedule(schedule.Effect);
 		foreach (var schedule in schedules)
 		{
-			_scheduleMap.Remove(schedule.Effect);
 			if (fireRemovalAction)
 			{
 				schedule.Effect.ExpireEffect();
@@ -185,13 +201,8 @@ public partial class EffectScheduler : IScheduler, IHaveFuturemud, IEffectSchedu
 
 	public void Unschedule(IEffect effect, bool fireExpireAction = false, bool fireRemovalAction = false)
 	{
-		if (!IsScheduled(effect))
-		{
-			return;
-		}
-
-		_schedules.RemoveAll(x => x.Effect == effect);
-		_scheduleMap.Remove(effect);
+		if (!_scheduleMap.Remove(effect, out var schedule)) return;
+		_schedules.Remove(schedule);
 		if (fireExpireAction)
 		{
 			effect.ExpireEffect();
@@ -200,6 +211,9 @@ public partial class EffectScheduler : IScheduler, IHaveFuturemud, IEffectSchedu
 
 	public void AddSchedule(IEffectSchedule schedule)
 	{
+		// A second registration replaces the timer. An older heap entry must never expire
+		// the same effect or remove its replacement's lookup.
+		if (_scheduleMap.TryGetValue(schedule.Effect, out var previous)) _schedules.Remove(previous);
 		_schedules.Add(schedule.TriggerETA, schedule);
 		_scheduleMap[schedule.Effect] = schedule;
 	}

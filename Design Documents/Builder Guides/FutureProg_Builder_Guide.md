@@ -61,10 +61,19 @@ The `prog` command requires Admin authority. Look up the field in the caller's e
 | `prog set category <name>`, `prog set subcategory <name>`, `prog set comment` | Group related progs and record who calls them and which catalogue records they expect. |
 | `prog set text`, `prog set append`, `prog edit close` | Replace or append source, then close the edit selection when finished. In the text editor submit with `@` alone on a line, or abandon with `*cancel`. |
 | `prog execute <name> <arguments>`, `prog help arguments` | Supply values such as `self`, `here` or `null`. Execution really runs actions that create property, spend materials or change rooms. |
+| `prog guarded <name or id> <arguments>` | Run with the same arguments and static caching as `prog execute`, with a cooperative limit of 50,000 steps or 50 ms. Earlier changes can survive a stop. |
 | `show events`, `show event <event>`, `prog edit newevent <event> <name>` | Inspect an event and initialise a Void prog with its argument names and types. |
 | `builderrefs prog <id>` | Find registered references before changing a signature or replacing a shared rule. Also inspect authored calls in other progs. |
 
 Edits are live. Submitting invalid source can leave a bound prog uncompiled. Prepare substantial replacements under a fresh name, compile, then bind them in the owning editor. A compile verifies types and syntax. The caller determines which objects arrive, whether an action can succeed and what players see.
+
+### Checking expensive progs
+
+For a read-only rule, try `prog guarded EastWatchAdmits <guard> <visitor> null` using two characters you can resolve. A returned false is a decision. An execution stop means the run failed or reached a limit. A native action can take longer than 50 ms before the interpreter gets control back. Ordinary `prog execute` still runs without this extra limit.
+
+Both commands run real actions. If a run stops after issuing an item or queuing a delayed action, inspect the recipient and pending work before trying again. Each positive `delayprog` delay starts a separate guarded run when due. An immediate call shares its caller's limits. A stopped delayed call writes a debug warning and gets no automatic retry. [Recurring calendar progs](Events_Hooks_and_Scripted_Interactions_Builder_Guide.md#the-prog-scheduler) use the same limits. A stopped run pauses its schedule until an administrator reviews the effects and acknowledges or removes it.
+
+Senior administrators can use `debug performance on`, reproduce the problem, then inspect `debug performance`. Look for the prog ID under ordinary executions or authored callbacks, including `Manual` and `Delayed`. Use `debug performance reset` between trials and `debug performance off` when finished. [Timing and recovery details](../Core/World_Callback_Execution.md#general-futureprog-execution)
 
 ### Events, messages and stages
 

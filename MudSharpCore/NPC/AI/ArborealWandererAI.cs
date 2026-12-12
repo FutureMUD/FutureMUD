@@ -342,7 +342,7 @@ public class ArborealWandererAI : PathingAIBase
             return;
         }
 
-        character.AddEffect(new WandererWaiting(character, _ => EvaluateWander(character)),
+        character.AddEffect(new WandererWaiting(character, _ => PeriodicAiDecision.Wander(this, character, EvaluateWander)),
             TimeSpan.FromSeconds(Dice.Roll(WanderTimeDiceExpression)));
     }
 
@@ -353,7 +353,7 @@ public class ArborealWandererAI : PathingAIBase
 
     private void EvaluateWander(ICharacter character)
     {
-        if (character.State.HasFlag(CharacterState.Dead) || !IsWanderingProg.ExecuteBool(false, character))
+        if (character.State.HasFlag(CharacterState.Dead) || !IsWanderingProg.ExecuteDecision(false, character))
         {
             return;
         }
@@ -379,7 +379,7 @@ public class ArborealWandererAI : PathingAIBase
 
     private bool RoomMatchesProg(ICharacter character, IRoom room)
     {
-        return WillWanderIntoRoomProg?.ExecuteBool(false, character, room, character.Location) ?? true;
+        return WillWanderIntoRoomProg?.ExecuteDecision(false, character, room, character.Location) ?? true;
     }
 
     private RoomLayer ChooseTreeLayer(ICharacter character, IRoom room)
@@ -436,7 +436,7 @@ public class ArborealWandererAI : PathingAIBase
             GetSuitabilityFunction(ch, true),
             room => RoomMatchesProg(ch, room) &&
                     !RoomSupportsTreeLayers(ch, room) &&
-                    (AllowDescentProg?.ExecuteBool(false, ch, room) ?? false))
+                    (AllowDescentProg?.ExecuteDecision(false, ch, room) ?? false))
             .ToList();
         target = descentTargets.GetWeightedRandom(x => Math.Sqrt(x.Distance)).Room;
         if (target is null)

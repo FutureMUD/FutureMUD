@@ -8,6 +8,7 @@ using MudSharp.Economy;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
 using MudSharp.Effects.Concrete;
+using MudSharp.Effects.Interfaces;
 using MudSharp.Events;
 using MudSharp.Models;
 using RestaurantShop = MudSharp.Economy.Shops.Restaurant;
@@ -588,6 +589,16 @@ public class EmploymentWorkerAI : PathingAIBase
 		}
 
 		var now = EmploymentClock.CurrentInstant(host);
+		if (worker.Gameworld.Scheduler is not null)
+		{
+			EmploymentOperationsDispatcher.For(worker.Gameworld).RequestWork(host, now,
+				CanEvaluateManagerGoals(worker, host)
+					? () => CanContinueManagerWork(worker, host)
+					: null);
+			worker.AddEffect(new EmploymentWorkerHostEvaluationEffect(worker, host), TimeSpan.FromMinutes(1));
+			return;
+		}
+
 		if (!EmploymentHostOperationsScheduler.TryEvaluateHost(host, now, TimeSpan.FromMinutes(1), out var result,
 			    usePhysicalItemMovement: true, evaluateManagerGoals: CanEvaluateManagerGoals(worker, host)))
 		{
@@ -599,6 +610,15 @@ public class EmploymentWorkerAI : PathingAIBase
 		DebugWorker(worker,
 			$"host evaluation for {host.EmploymentHostName} spawned {result!.ScheduledRuleTaskCount:N0} scheduled task(s), {result.ManagerGoalTaskCount:N0} manager-goal task(s), accrued {result.PayableCount:N0} payable(s), and ended {result.ContractEndCount:N0} contract(s).");
 		worker.AddEffect(new EmploymentWorkerHostEvaluationEffect(worker, host), TimeSpan.FromMinutes(1));
+	}
+
+	internal bool CanContinueManagerWork(ICharacter worker, IEmploymentHost host)
+	{
+		return TaskingEnabled && worker is IArtificialIntelligenceControlledCharacter controlled &&
+		       controlled.AIs.Any(x => ReferenceEquals(x, this)) &&
+		       !worker.State.HasFlag(CharacterState.Stasis) && !worker.State.HasFlag(CharacterState.Dead) &&
+		       !worker.EffectsOfType<IPauseAIEffect>().Any() && !worker.EffectsOfType<PerformanceClaimEffect>().Any() &&
+		       worker.Combat is null && IsGenerallyAble(worker) && CanEvaluateManagerGoals(worker, host);
 	}
 
 	internal bool CanEvaluateManagerGoals(ICharacter worker, IEmploymentHost host)
@@ -616,11 +636,13 @@ public class EmploymentWorkerAI : PathingAIBase
 
 	private bool TryHandlePayroll(ICharacter worker, IEmploymentHost host)
 	{
-		var created = host.Payroll.EvaluatePayroll();
-		if (created.Any())
+		if (worker.Gameworld.Scheduler is not null)
 		{
-			DebugWorker(worker,
-				$"payroll evaluation for {host.EmploymentHostName} accrued {created.Count:N0} payable(s).");
+			EmploymentOperationsDispatcher.For(worker.Gameworld).RequestPayroll(host, EmploymentClock.CurrentInstant(host));
+		}
+		else
+		{
+			host.Payroll.EvaluatePayroll();
 		}
 
 		if (!host.Payroll.OutstandingLiabilitiesFor(worker).Any())
@@ -785,7 +807,8 @@ public class EmploymentWorkerAI : PathingAIBase
 		}
 
 		var acted = false;
-		for (var i = 0; i < task.ActionPlan.Steps.Count; i++)
+		var started = TimeProvider.System.GetTimestamp();
+		for (var i = 0; i < Math.Min(task.ActionPlan.Steps.Count, 8); i++)
 		{
 			if (task.Status is EmploymentTaskStatus.Completed or EmploymentTaskStatus.Cancelled or EmploymentTaskStatus.Failed)
 			{
@@ -802,6 +825,8 @@ public class EmploymentWorkerAI : PathingAIBase
 				return acted;
 			}
 
+			var stepIndex = (task as EmploymentActiveTask)?.NextStepIndex ?? -1;
+			var step = stepIndex >= 0 ? task.ActionPlan.Steps[stepIndex] : null;
 			var result = _dispatcher.AdvanceTask(task, context);
 			acted = true;
 			DebugWorker(worker,
@@ -813,6 +838,23 @@ public class EmploymentWorkerAI : PathingAIBase
 					RemoveTaskContext(worker, host, task);
 				}
 
+				return true;
+			}
+
+			// Resume from the durable step state on the next ordinary task tick. Never run
+			// another operation on this employee after a handoff, partial step or purchase.
+			if (task.AssignedEmployee is null)
+			{
+				RemoveTaskContext(worker, host, task);
+				return true;
+			}
+
+			// Keep an adjacent collection and delivery together when they share a location.
+			var delivering = step is GetItemsByIdActionStep or GetItemsByTagActionStep or GetCommodityActionStep &&
+			                 task.ActionPlan.Steps.ElementAtOrDefault(stepIndex + 1) is DeliverItemsActionStep;
+			if (!result.Completed || step?.IsFinancialStep == true ||
+			    (!delivering && TimeProvider.System.GetElapsedTime(started) >= EmploymentOperationsDispatcher.SliceBudget))
+			{
 				return true;
 			}
 		}

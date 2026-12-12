@@ -874,6 +874,8 @@ public sealed class EmploymentPayable : IEmploymentPayable
 public sealed class EmploymentPayroll : IEmploymentPayroll
 {
 	private const int MaxPeriodsPerEvaluation = 1000;
+	internal const int BatchSize = 32;
+	private readonly Dictionary<long, DateTimeOffset> _accruedThrough = new();
 	private readonly EmploymentHostState _state;
 	private readonly List<IEmploymentPayable> _payables = new();
 	private readonly IEmploymentPersistenceStore? _persistence;
@@ -889,6 +891,14 @@ public sealed class EmploymentPayroll : IEmploymentPayroll
 		_state = state;
 		_persistence = persistence;
 		_payables.AddRange(payables);
+		foreach (var payable in _payables)
+		{
+			if (payable.ContractId is { } contractId &&
+			    (!_accruedThrough.TryGetValue(contractId, out var last) || last < payable.PayPeriodEnd))
+			{
+				_accruedThrough[contractId] = payable.PayPeriodEnd;
+			}
+		}
 	}
 
 	public IReadOnlyCollection<IEmploymentPayable> Payables => _payables;
@@ -927,70 +937,49 @@ public sealed class EmploymentPayroll : IEmploymentPayroll
 
 	public IReadOnlyCollection<IEmploymentPayable> EvaluatePayroll(DateTimeOffset now)
 	{
+		return AccrueBatches(now).SelectMany(batch => batch).ToList();
+	}
+
+	// Yield only after a complete commit. A manual payroll run may advance the same
+	// contract between slices, so consult the live high-water mark on every resume.
+	internal IEnumerable<IReadOnlyList<EmploymentPayable>> AccrueBatches(DateTimeOffset now)
+	{
 		_state.EvaluateContractLifecycle(now);
-		var created = new List<IEmploymentPayable>();
-		foreach (var contract in _state.EmploymentContracts
-		                               .Where(x => x.Status is EmploymentStatus.Active or EmploymentStatus.Ended)
-		                               .OrderBy(x => x.Id))
+		var pending = new List<EmploymentPayable>();
+		var work = 0;
+		foreach (var contract in _state.EmploymentContracts.OrderBy(x => x.Id).ToArray())
 		{
 			var periodLength = PeriodLength(contract.Compensation.Cadence);
 			var amount = contract.Compensation.FixedRate ?? contract.Compensation.MinimumEffectivePay;
-			if (periodLength is null || amount is null || !amount.IsPositive)
+			var periodStart = contract.StartedAt;
+			for (var i = 0; i < MaxPeriodsPerEvaluation; i++)
 			{
-				continue;
-			}
-
-			var evaluationEnd = contract.Status == EmploymentStatus.Ended && contract.EndsAt.HasValue
-				? contract.EndsAt.Value < now ? contract.EndsAt.Value : now
-				: now;
-			if (evaluationEnd <= contract.StartedAt)
-			{
-				continue;
-			}
-
-			var periodStart = _payables
-			                  .Where(x => x.ContractId == contract.Id)
-			                  .Select(x => x.PayPeriodEnd)
-			                  .DefaultIfEmpty(contract.StartedAt)
-			                  .Max();
-			if (periodStart < contract.StartedAt)
-			{
-				periodStart = contract.StartedAt;
-			}
-
-			var createdForContract = 0;
-			while (createdForContract++ < MaxPeriodsPerEvaluation)
-			{
-				var periodEnd = periodStart.Add(periodLength.Value);
-				var isFinalPartialPeriod =
-					contract.Status == EmploymentStatus.Ended &&
-					contract.EndsAt.HasValue &&
-					periodEnd > contract.EndsAt.Value &&
-					contract.EndsAt.Value > periodStart;
-				if (periodEnd > evaluationEnd)
+				if (work == BatchSize)
 				{
-					if (!isFinalPartialPeriod)
-					{
-						break;
-					}
-
-					periodEnd = evaluationEnd;
+					yield return CommitAccruals(pending);
+					pending = [];
+					work = 0;
 				}
 
-				if (periodEnd <= periodStart)
+				work++;
+				if (contract.Status is not (EmploymentStatus.Active or EmploymentStatus.Ended) ||
+				    periodLength is null || amount is null || !amount.IsPositive)
 				{
 					break;
 				}
 
-				if (_payables.Any(x =>
-					    x.ContractId == contract.Id &&
-					    x.PayPeriodStart == periodStart &&
-					    x.PayPeriodEnd == periodEnd))
+				if (_accruedThrough.TryGetValue(contract.Id, out var last) && last > periodStart)
 				{
-					periodStart = periodEnd;
-					continue;
+					periodStart = last;
 				}
 
+				var final = contract.Status == EmploymentStatus.Ended && contract.EndsAt is { } end && end <= now;
+				var evaluationEnd = final ? contract.EndsAt!.Value : now;
+				if (periodStart >= evaluationEnd) break;
+
+				var remaining = evaluationEnd - periodStart;
+				if (!final && remaining < periodLength.Value) break;
+				var periodEnd = remaining < periodLength.Value ? evaluationEnd : periodStart.Add(periodLength.Value);
 				var payableAmount = AmountForPeriod(amount, contract.Compensation.Cadence, contract.Schedule,
 					periodStart, periodEnd, periodLength.Value);
 				if (!payableAmount.IsPositive)
@@ -1018,19 +1007,32 @@ public sealed class EmploymentPayroll : IEmploymentPayroll
 					null,
 					null,
 					null);
-				_payables.Add(payable);
-				created.Add(payable);
-				_persistence?.SavePayable(payable);
-				_state.EmploymentRegister.Record(
-					EmploymentRegisterEntryType.WageAccrued,
-					null,
-					$"Accrued {DescribeMoney(payable.Amount)} payable to {payable.EmployeeName} for {payable.Role} wages.",
-					payable.CorrelationId);
+				pending.Add(payable);
 				periodStart = periodEnd;
 			}
 		}
 
-		return created;
+		if (pending.Count > 0) yield return CommitAccruals(pending);
+	}
+
+	private IReadOnlyList<EmploymentPayable> CommitAccruals(List<EmploymentPayable> pending)
+	{
+		if (pending.Count == 0) return pending;
+
+		var recordedAt = EmploymentClock.CurrentInstant(_state.Host);
+		var entries = pending.Select(payable => new EmploymentRegisterEntry(payable.CorrelationId,
+			EmploymentRegisterEntryType.WageAccrued, _state.Host, null,
+			$"Accrued {DescribeMoney(payable.Amount)} payable to {payable.EmployeeName} for {payable.Role} wages.",
+			recordedAt)).ToArray();
+		_persistence?.SaveAccruals(pending, entries);
+		foreach (var payable in pending)
+		{
+			_accruedThrough[payable.ContractId!.Value] = payable.PayPeriodEnd;
+		}
+
+		_payables.AddRange(pending);
+		((EmploymentRegister)_state.EmploymentRegister).PublishCommitted(entries);
+		return pending;
 	}
 
 	public int MaximumOverdueDays()
@@ -1375,7 +1377,7 @@ public sealed class EmploymentRegister : IEmploymentRegister
 
 	public IReadOnlyCollection<IEmploymentRegisterEntry> Entries => _entries;
 
-	internal void AddForCompatibilityLoad(IEnumerable<IEmploymentRegisterEntry> entries)
+	internal void PublishCommitted(IEnumerable<IEmploymentRegisterEntry> entries)
 	{
 		_entries.AddRange(entries);
 	}

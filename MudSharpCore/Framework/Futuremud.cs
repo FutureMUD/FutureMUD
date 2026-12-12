@@ -137,7 +137,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
         ArenaNpcService = new ArenaNpcService(this);
         ArenaParticipationService = new ArenaParticipationService(this);
         ArenaCommandService = new ArenaCommandService(this);
-        SaveManager = new SaveManager();
+        SaveManager = new SaveManager(RuntimePerformanceMonitor);
         HeartbeatManager = new HeartbeatManager(this);
 		EnvironmentalMagic = new MudSharp.Magic.Environment.EnvironmentalMagicCoordinator(this,
 			regionalGathering: new MudSharp.Magic.Environment.RegionalGatheringCoordinator(this));
@@ -511,6 +511,9 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
 			ForceOutgoingMessages();
 			LinearRouteMovement.MaterialiseAllForShutdown(this);
 			RouteVehicleMovementStrategy.MaterialiseAllForShutdown(this);
+			// A periodic save may still hold up to a minute of elapsed time on a quiet owner.
+			MudSharp.Server.ExceptionReporter.Operation = "Game loop: Save effect durations";
+			EffectScheduler.SaveScheduledEffectDurations();
             MudSharp.Server.ExceptionReporter.Operation = "Game loop: SaveFlush";
             SaveManager.Flush();
         }
@@ -2623,6 +2626,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
 
     public void Destroy(IRoom room)
     {
+		EcologyTicks.For(this).TrackForage(room, null);
 		EnvironmentalMagic?.Unregister(room);
         room.OwningZone.Unregister(room);
         _rooms.Remove(room);

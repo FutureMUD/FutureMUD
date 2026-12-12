@@ -66,6 +66,14 @@ public partial class GameItem
 		_surfaceLiquidChanged = false;
 	}
 
+	internal string? ProjectMaterialStackRemainder(double fraction)
+	{
+		if (_surfaceLiquidState is not { IsEmpty: false }) return null;
+		var remainder = new SurfaceLiquidState(Gameworld, _surfaceLiquidState.SaveToXml(), () => { });
+		remainder.TransferStackShare(null, fraction, preview: false);
+		return remainder.IsEmpty ? null : remainder.SaveToXml().ToString();
+	}
+
 	private string? SaveSurfaceLiquidState()
 	{
 		return SurfaceLiquidState.IsEmpty ? null : SurfaceLiquidState.SaveToXml().ToString();

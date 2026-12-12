@@ -1175,6 +1175,14 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 		}
 	}
 
+	internal void ActivateCommittedCurrencyPayout(Models.GameItem row,
+		IReadOnlyList<(GameItemComponent Component, Models.GameItemComponent Row)> components)
+	{
+		if (!_currencyPreview) throw new InvalidOperationException("The payout must be an unpublished currency pile.");
+		ActivateCommittedOrdinaryItem(row, components);
+		_currencyPreview = false;
+	}
+
 	internal void FinishCurrencySplitLoading(Func<bool> mayContinue)
 	{
 		if (_currencyPreview) throw new InvalidOperationException("The split has not committed.");

@@ -98,11 +98,21 @@ These commands illustrate three different duties. They assume a Gregorian calend
 
 Use `schedules` to check the schedule ID, prog, interval and **next time**. A reference in the past lets the scheduler find the next upcoming occurrence. For rules involving short months, `"every month on the 5th Tuesday"` skips months without one, while `"every month on the 5th or last Tuesday"` uses the last Tuesday in those months. Schedules are saved across restarts. To change a rule, remove the old schedule with `schedule remove <id>` and add its replacement. The [time and calendars guide](Time_Skies_and_Weather_Builder_Guide.md#give-the-harbour-office-a-fixed-hour) includes a complete bell prog.
 
+The first saved time is the first future occurrence. A future reference can be that first occurrence. Restarting before it leaves the schedule waiting. The server pauses an entry already due at startup, including an old reference that might have been the creation time. It also pauses interrupted, failed and over-budget runs. Check **Status** in `schedules`. For a paused row, **Next Time** identifies the disputed occurrence.
+
+**Recover a paused schedule**
+
+1. Check what actually happened. For example, compare the payroll ledger with the expected payments. Fix any partial effects and the cause of the failure. Changing the prog alone leaves the schedule paused.
+2. To keep the schedule, enter `schedule acknowledge 12 Checked the ledger and paid the remaining clerk` with the correct ID and your own reason. The game records the reason on your account and skips to the next future occurrence. It never repeats the disputed run or catches up missed periods.
+3. Check `schedules` again for **Ready** and the expected time. Use `schedule remove <id>` to retire a schedule instead. Removal does not reverse prior effects or cancel a separate delayed call.
+
+If the server cannot confirm a write, verify the saved row and the actual effects with the operator before replacing the schedule. Invalid or unrecognised records require investigation before removal or repair. See [calendar recovery](../Core/World_Callback_Execution.md#recurring-calendar-progs-p1).
+
 ## When to use a heartbeat or a schedule
 
 Use a **heartbeat hook** when an active NPC needs to check a condition repeatedly. For example, `TenSecondTick` gives a porter a chance about every ten real seconds to check whether there is work to collect. The prog receives the porter as its argument, so several porters can use the same definition and check their own assignments. Choose the slowest tick that gives an acceptable response time.
 
-Use a **prog schedule** when the rule specifies an in-game date or time. One schedule can ring the town bell every day at 15:00 or open the council roll on its appointed Tuesday. The prog runs once per scheduled occurrence regardless of how many NPCs are present. Checking the clock on each NPC’s heartbeat could ring the same bell several times or miss the scheduled minute between checks.
+Use a **prog schedule** when the rule specifies an in-game date or time. One schedule can ring the town bell every day at 15:00 or open the council roll on its appointed Tuesday. The schedule is independent of how many NPCs are present. Checking the clock on each NPC’s heartbeat could ring the same bell several times or miss the scheduled minute between checks.
 
 The [lost-lantern quest](#build-the-lost-lantern-quest) has a different timing rule. Its 30 **real** minutes start when someone returns the lantern. The receive hook records that time and a `MinuteTick` on the lamplighter checks whether the wait has elapsed. If the design called for the lantern to reappear at 15:00 **game time**, a daily scheduled prog could check the quest’s saved state then and place a lantern only if none was outstanding.
 

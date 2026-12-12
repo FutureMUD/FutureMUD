@@ -538,22 +538,12 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
                 }
             },
             ScheduleType.System, new TimeSpan(0, 5, 0), "Main Character Minutes Loop"));
-        Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this, fm =>
-            {
-                foreach (IActiveProject project in ActiveProjects.ToList())
-                {
-                    project.DoProjectsTick();
-                }
-            }, ScheduleType.System, TimeSpan.FromMinutes(GetStaticDouble("ProjectTickMinutes")),
+		var projectTicks = new ProjectTickDispatcher(this, TimeProvider.System);
+		Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this, _ => projectTicks.Tick(),
+			ScheduleType.System, TimeSpan.FromMinutes(GetStaticDouble("ProjectTickMinutes")),
             "Main ActiveProjects Tick"));
-        Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this, fm =>
-            {
-                foreach (var field in fm.AgricultureFields.ToList())
-                {
-                    field.DailyTick();
-                }
-            }, ScheduleType.System, TimeSpan.FromMinutes(60),
-            "Main Agriculture Tick"));
+		Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this, fm => EcologyTicks.For(fm).TickFields(),
+			ScheduleType.System, TimeSpan.FromMinutes(60), "Main Agriculture Tick"));
         Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this,
             fm => { fm.GameStatistics.DoPlayerActivitySnapshot(); }, ScheduleType.System, TimeSpan.FromMinutes(15),
             "Update Online Snapshot"));
@@ -580,7 +570,7 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
             "Market Population Heartbeats"));
         Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this, Economy.Shops.Shop.DoAutopayShopTaxes, ScheduleType.System, TimeSpan.FromMinutes(60), "Shop Autopay Taxes"));
         Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this,
-            fm => { EmploymentScheduledRuleEvaluationService.EvaluateAll(fm); }, ScheduleType.System, TimeSpan.FromMinutes(1),
+            fm => EmploymentOperationsDispatcher.For(fm).Tick(), ScheduleType.System, TimeSpan.FromMinutes(1),
             "Employment Scheduled Rule Evaluation"));
         Chargen.SetupChargen(this);
 		MudSharp.Form.Material.EnvironmentalExposureService.For(this).Refresh();

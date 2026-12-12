@@ -294,6 +294,11 @@ public abstract class Project : EditableItem, IProject
             return "That project has already ended.";
         }
 
+		if (local.CompletionInProgress)
+		{
+			return "This project is already completing a phase.";
+		}
+
         var invariantFailure = WhyCannotCancelProjectInvariant(actor, local);
         if (!string.IsNullOrEmpty(invariantFailure))
         {

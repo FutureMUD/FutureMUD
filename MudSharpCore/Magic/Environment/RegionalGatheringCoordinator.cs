@@ -15,6 +15,7 @@ public sealed class RegionalGatheringCoordinator(IFuturemud world) : IRegionalGa
 	private readonly RegionalGatheringRegistry _registry = new();
 	private readonly Dictionary<RegionalGatheringOwner, PoolSave> _saves = new();
 	private bool _started;
+	private EcologySweep<RegionalGatheringOwner>? _recovery;
 	public IReadOnlyCollection<RegionalGatheringProfile> Profiles => _registry.Profiles;
 	public IReadOnlyCollection<RegionalGatheringPool> Pools => _registry.Pools;
 
@@ -43,6 +44,8 @@ public sealed class RegionalGatheringCoordinator(IFuturemud world) : IRegionalGa
 		_registry.Load(profiles, pools);
 		foreach (var room in world.Rooms) Track(room);
 		_registry.CompleteLoading();
+		_recovery = new(world, TimeProvider.System, "Regional recovery", _registry.RecoverHour,
+			owner => owner.ParticipantKey);
 		world.HeartbeatManager.HourHeartbeat += RecoverHour;
 		_started = true;
 	}
@@ -52,7 +55,8 @@ public sealed class RegionalGatheringCoordinator(IFuturemud world) : IRegionalGa
 		if (!_saves.TryGetValue(owner, out var save)) _saves.Add(owner, save = new(this, world, owner, 0));
 		save.Changed = true;
 	}
-	private void RecoverHour() => _registry.RecoverHour();
+	private void RecoverHour() => _recovery?.Start(_registry.RecoveryCandidates());
+	internal void AppendReport(StringBuilder sb) => _recovery?.AppendReport(sb);
 	private void Track(IRoom room)
 	{
 		if (room.Id <= 0 || !ReferenceEquals(room.Gameworld, world) || room.Temporary || room.OwningZone is null) return;
@@ -116,6 +120,8 @@ public sealed class RegionalGatheringCoordinator(IFuturemud world) : IRegionalGa
 	public void Dispose()
 	{
 		if (_started) world.HeartbeatManager.HourHeartbeat -= RecoverHour;
+		_recovery?.Cancel();
+		_recovery = null;
 		_registry.Changed -= Changed;
 		_started = false;
 	}

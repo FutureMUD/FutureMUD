@@ -6,6 +6,7 @@ using MudSharp.Character.Name;
 using MudSharp.Construction;
 using MudSharp.Database;
 using MudSharp.Effects;
+using MudSharp.Framework.Diagnostics;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Components;
 using System.Diagnostics;
@@ -14,6 +15,15 @@ namespace MudSharp.Framework.Save;
 
 public class SaveManager : ISaveManager
 {
+	private readonly IRuntimePerformanceMonitor _monitor;
+
+	public SaveManager() { }
+
+	internal SaveManager(IRuntimePerformanceMonitor monitor)
+	{
+		_monitor = monitor;
+	}
+
     protected readonly List<ILateInitialisingItem> _initialisationQueue = new();
     protected readonly List<ISaveable> _saveStack = new();
     protected readonly List<ISaveable> _delayedSaveStack = new();
@@ -238,15 +248,26 @@ public class SaveManager : ISaveManager
 
         using (new FMDB())
         {
-            Action action = item.InitialiseItem();
-            FMDB.Context.SaveChanges();
-            action();
-            Abort(item);
+			using var initialisation = PersistenceTimer.Start(_monitor, RuntimePersistenceStage.SaveInitialisation, 1);
+			Action action = item.InitialiseItem();
+			WriteInitialisation(1);
+			action();
+			Abort(item);
+			initialisation?.Complete();
         }
     }
 
+	private void WriteInitialisation(int count)
+	{
+		using var write = PersistenceTimer.Start(_monitor, RuntimePersistenceStage.SaveInitialisationWrite, count);
+		FMDB.Context.SaveChanges();
+		write?.Complete();
+	}
+
     private void FlushInitialisation()
     {
+		using var initialisation = PersistenceTimer.Start(_monitor, RuntimePersistenceStage.SaveInitialisation,
+			_initialisationQueue.Count);
         using (new FMDB())
         {
             List<Action> actions = new();
@@ -272,7 +293,7 @@ public class SaveManager : ISaveManager
                 actions.Add(item.InitialiseItem());
             }
 
-            FMDB.Context.SaveChanges();
+            WriteInitialisation(actions.Count);
             foreach (Action item in actions)
             {
                 item();
@@ -285,7 +306,7 @@ public class SaveManager : ISaveManager
                 actions.Add(item.InitialiseItem());
             }
 
-            FMDB.Context.SaveChanges();
+            WriteInitialisation(actions.Count);
             foreach (Action item in actions)
             {
                 item();
@@ -301,7 +322,7 @@ public class SaveManager : ISaveManager
 
             _initialisationQueue.Clear();
 
-            FMDB.Context.SaveChanges();
+            WriteInitialisation(actions.Count);
             foreach (Action item in actions)
             {
                 item();
@@ -309,10 +330,12 @@ public class SaveManager : ISaveManager
 
             actions.Clear();
         }
+		initialisation?.Complete();
     }
 
     private void FlushTop()
     {
+		using var prepare = PersistenceTimer.Start(_monitor, RuntimePersistenceStage.SavePrepare, _saveStack.Count);
         List<ISaveable> tempStack = _saveStack.ToList();
         HashSet<ISaveable> attemptedItems = new(ReferenceEqualityComparer.Instance);
         _saveStack.Clear();
@@ -367,7 +390,24 @@ public class SaveManager : ISaveManager
                     }
 
                     attemptedItems.Add(item);
-                    item.Save();
+					if (_monitor?.Enabled == true)
+					{
+						var allocated = GC.GetAllocatedBytesForCurrentThread();
+						var start = Stopwatch.GetTimestamp();
+						try
+						{
+							item.Save();
+						}
+						finally
+						{
+							_monitor.RecordSaveOwner(item.GetType(), Stopwatch.GetTimestamp() - start,
+								GC.GetAllocatedBytesForCurrentThread() - allocated);
+						}
+					}
+					else
+					{
+						item.Save();
+					}
                     if (item.Changed == true)
                     {
                         _delayedSaveStack.Add(item);
@@ -381,7 +421,10 @@ public class SaveManager : ISaveManager
                     }
                 }
 
-                FMDB.Context.SaveChanges();
+				prepare?.Complete();
+				using var write = PersistenceTimer.Start(_monitor, RuntimePersistenceStage.SaveWrite, attemptedItems.Count);
+				FMDB.Context.SaveChanges();
+				write?.Complete();
             }
         }
 #if DEBUG

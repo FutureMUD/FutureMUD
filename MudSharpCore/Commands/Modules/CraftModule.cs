@@ -824,6 +824,10 @@ You can use the following admin options with this command:
 	#3edit submit#0 - submits a project for review
 	#3review all#0 - reviews all submitted projects
 	#3review mine#0 - reviews all your own projects
+	#3recovery list#0 - lists projects with interrupted completion
+	#3recovery show <id>#0 - inspects a held project and its next step
+	#3recovery retry <id>#0 - resumes from a confirmed boundary
+	#3recovery acknowledge <id> <reason>#0 - records a reviewed uncertain step and continues without replay
 	#3project rename <match regex> <replacement text>#0 - safely bulk renames active project templates after validating the complete final name set
 		Quote arguments containing spaces; use #6(?i)#0 for case-insensitive matching. The complete draft is shown and nothing changes on a clash.
 	#3set ...#0 - sets some property about the project. See that command for more help.
@@ -875,6 +879,9 @@ Note: See the closely related #3projects#0 command for information about your cu
                     if (!actor.IsAdministrator()) { actor.OutputHandler.Send("You must be an administrator to use builder diagnostics."); return; }
                     BaseBuilderModule.GenericRevisableBuildingCommand(actor, ss.GetUndo(), EditableRevisableItemHelper.ProjectHelper);
                     return;
+				case "recovery":
+					ProjectRecovery(actor, ss);
+					return;
                 case "list":
                     BaseBuilderModule.GenericRevisableList(actor, ss, EditableRevisableItemHelper.ProjectHelper);
                     return;
@@ -1095,6 +1102,50 @@ Note: See the closely related #3projects#0 command for information about your cu
             $"You withdraw {project.PaymentCurrency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} from the payment reserve for {project.Name.ColourName()}.");
     }
 
+	private static void ProjectRecovery(ICharacter actor, StringStack command)
+	{
+		var operation = command.PopForSwitch();
+		if (operation == "list")
+		{
+			var held = actor.Gameworld.ActiveProjects.OfType<ActiveProject>()
+				.Where(x => x.Completion is not null)
+				.OrderBy(x => x.Id)
+				.Select(x => $"#{x.Id.ToStringN0(actor)} {x.Name.ColourName()} - {x.Completion.Step} ({(x.Completion.Pending ? "uncertain" : "retry")})")
+				.ToList();
+			actor.OutputHandler.Send(held.Count == 0 ? "No projects are awaiting recovery." : string.Join("\n", held));
+			return;
+		}
+
+		if (operation is not ("show" or "retry" or "acknowledge") ||
+		    !long.TryParse(command.PopSpeech(), System.Globalization.NumberStyles.Integer |
+			    System.Globalization.NumberStyles.AllowThousands, actor, out var id) ||
+		    operation != "acknowledge" && !command.IsFinished)
+		{
+			actor.OutputHandler.Send("Use project recovery list, show <id>, retry <id> or acknowledge <id> <reason>.");
+			return;
+		}
+
+		if (actor.Gameworld.ActiveProjects.Get(id) is not ActiveProject project || project.Completion is not { } state)
+		{
+			actor.OutputHandler.Send("There is no project awaiting recovery with that active project ID.");
+			return;
+		}
+
+		if (operation == "show")
+		{
+			var guidance = state.Pending
+				? "This step may have run. Reconcile its effects before acknowledging. It will be skipped."
+				: "Retry resumes at this boundary without repeating earlier steps.";
+			actor.OutputHandler.Send($"Project #{id.ToStringN0(actor)} {project.Name.ColourName()}, phase #{state.PhaseId.ToStringN0(actor)}\n" +
+				$"Owner #{project.OwnerId.ToStringN0(actor)}, template #{project.ProjectDefinition.Id.ToStringN0(actor)} revision {project.ProjectDefinition.RevisionNumber.ToStringN0(actor)}.\n" +
+				$"Confirmed steps {state.Next.ToStringN0(actor)}/{state.Plan.Length.ToStringN0(actor)}. Next {state.Step.ColourName()}.\n" +
+				$"Last checkpoint {state.UpdatedUtc.ToString("u", actor)}. {state.Failure}\n{guidance}");
+			return;
+		}
+
+		actor.OutputHandler.Send(project.Recover(actor, operation == "acknowledge" ? command.SafeRemainingArgument : null));
+	}
+
     private static void ProjectPay(ICharacter actor, StringStack ss)
     {
         var project = GetVisibleProject(actor, ss, "Which project do you want to inspect or configure payments for?");
@@ -1108,6 +1159,12 @@ Note: See the closely related #3projects#0 command for information about your cu
             ShowProjectPay(actor, project);
             return;
         }
+
+		if (project.CompletionInProgress)
+		{
+			actor.OutputHandler.Send("This project is already completing a phase.");
+			return;
+		}
 
         if (!CanManageProjectPayments(actor, project))
         {
@@ -1238,7 +1295,7 @@ Note: See the closely related #3projects#0 command for information about your cu
 		{
 			AcceptAction = text =>
 			{
-				if (!actor.Gameworld.ActiveProjects.Has(project) ||
+				if (!actor.Gameworld.ActiveProjects.Has(project) || project.CompletionInProgress ||
 				    !project.CurrentPhase.LabourRequirements.Contains(labour))
 				{
 					actor.OutputHandler.Send("That project is no longer active in the same phase.");
@@ -1587,16 +1644,12 @@ Note: See the closely related #3projects#0 command for information about your cu
         }
 
         IGameItem target = plan.ScoutAllTargets().First(x => x.OriginalReference?.ToString() == "target").PrimaryTarget;
-        double progress = materialRequirement.QuantitySuppliedByItem(target, project);
-        if (!project.CanPayMaterialContribution(materialRequirement, progress, out var paymentError))
-        {
-            actor.OutputHandler.Send(paymentError.ColourError());
-            return;
-        }
+		if (!project.TrySupplyMaterial(actor, materialRequirement, target, out var reason))
+		{
+			actor.OutputHandler.Send(reason.ColourError());
+			return;
+		}
 
-        progress = materialRequirement.SupplyItem(actor, target, project);
-        project.PayMaterialContribution(actor, materialRequirement, progress);
-        project.FulfilMaterial(materialRequirement, progress);
         plan.FinalisePlanNoRestore();
     }
 

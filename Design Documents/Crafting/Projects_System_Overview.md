@@ -230,18 +230,18 @@ Material supply is driven by `IProjectMaterialRequirement.GetPlanForCharacter`.
 The current flow is:
 1. The material requirement creates an inventory plan.
 2. `project preview` or `project supply` scouts the first feasible target with original reference `target`.
-3. The requirement decides how much of that item counts.
-4. If that requirement has a per-unit material payment, the project preflights the exact contribution amount against its virtual cash reserve before consuming the item.
-5. `FulfilMaterial` increments active-project progress for that requirement.
+3. The requirement decides how much of that item counts. A short stack supplies only the units actually delivered.
+4. A paid delivery checks the reserve and exact coin denominations before settling. The consumed item or remaining quantity, reserve debit, ledger entry, material progress and coin payout commit together. The payout has a saved location at the supplier's position before ordinary pickup runs.
+5. The project publishes the new progress and checks for phase completion. If the server stops after committing the delivery, a later project tick can check the saved completed requirements.
 
-Supply is always against the current phase only. If a paid material requirement cannot be paid, the supply attempt is rejected and the item is not consumed. Clearing the material rate makes the requirement volunteer-supplied again.
+Supply is always against the current phase only. A refused paid delivery leaves the material and reserve available for retry. Some items have effects, hooks or dependent components that require their own removal workflow. If their custody cannot be settled as part of the delivery, use an ordinary delivery item for that requirement. Clearing the material rate makes the requirement volunteer-supplied again.
 
 ### Scheduled ticking and labour progress
 Active projects advance in the main scheduler loop.
 
 The current tick path is:
 1. `FuturemudLoaders` schedules `"Main ActiveProjects Tick"` every `ProjectTickMinutes`.
-2. Each active project runs `DoProjectsTick()`.
+2. The dispatcher snapshots active projects and their phases. It visits up to 32 entries or 20 ms of work per slice on the world thread, yielding between projects. A removed, replaced or phase-changed project is skipped. New projects wait for the next sweep. A tick that arrives during a sweep requests one follow-up sweep. Additional overlaps coalesce. A single project, its workers and synchronous database calls can take longer than one slice.
 3. Every active labour entry contributes progress using `HourlyProgress(actor) * ProjectProgressMultiplier`.
 4. Supervision-style multipliers are folded in through `ProgressMultiplierForOtherLabourPerPercentageComplete`.
 5. Applicable `Project Labour Contribution` merits multiply that progress with a numeric `number(character, project)` FutureProg. Results stack multiplicatively; negative results clamp to zero and invalid results use `1.0` with an administrator diagnostic.
@@ -272,6 +272,14 @@ When the last phase completes:
 - `OnFinishProg(project)` executes
 - the runtime active project is destroyed
 - the project is removed from the character or cell container
+
+### Interrupted phase completion
+
+A final refund must settle before phase effects begin. A pending refund still uses the automatic payment retry path. Once a phase has actions or a final hook, the engine saves completed progress and records the next step before invoking it. The ordered plan includes each action ID and type, the configured prog IDs and the final hook when applicable. A confirmed discovery marker survives interruption so a later sample remains conditional on a successful discovery. Confirming a step flushes queued effects first. Acknowledging an uncertain discovery leaves its marker unconfirmed.
+
+Phase action progs and the finish hook share the [cooperative world callback rules](../Core/World_Callback_Execution.md#supported-cooperative-futureprog-limit). A failed invocation, exception, failed checkpoint write or restart during completion pauses the project. While paused, ticks do no work, workers can leave, and the project refuses new labour, supplies, funding, withdrawals, rate changes and cancellation. Staff can inspect and reconcile the project using [project recovery](../Builder%20Guides/Projects_System_Builder_Workflows.md#recover-an-interrupted-project). The engine checks the current phase, mandatory requirements and ordered plan again. A stale or unreadable record requires investigation.
+
+A successful phase change clears the checkpoint with the saved phase ID. After the last confirmed effect, a refused database deletion keeps the project available for retry. No action is replayed by that retry. Phase effects can commit independently, including writes inside a prog. A checkpoint cannot establish whether a partly executed step made every intended change. Start and cancellation progs, contribution merits and ordinary labour impacts retain their own execution rules.
 
 ### Cancellation
 Cancellation rules are delegated to the template definition:
@@ -339,7 +347,7 @@ Active runtime instances persist separately in:
 - `ActiveProjectMaterial`
 - `ProjectPayable`
 
-The active project row stores the selected payment currency. Labour and material progress rows also store the optional payment rate for their requirement. `ProjectPayable` stores earned but unclaimed labour pay, owner refund payables, the project name and revision at the time the payable was created, the earning character, currency, optional labour requirement, and claim metadata. It deliberately does not require a live active-project foreign key, so payables survive project completion and cancellation.
+The active project row stores the selected payment currency and an optional `CompletionCheckpoint` JSON record. The record contains the phase ID, ordered plan, first unconfirmed step, pending flag, confirmed discovery markers, UTC timestamp and optional failure detail. Existing rows start with a null record. Labour and material progress rows also store the optional payment rate for their requirement. `ProjectPayable` stores earned but unclaimed labour pay, owner refund payables, the project name and revision at the time the payable was created, the earning character, currency, optional labour requirement, and claim metadata. It deliberately does not require a live active-project foreign key, so payables survive project completion and cancellation.
 
 Character-side links are stored through:
 - `Character.CurrentProjectId`

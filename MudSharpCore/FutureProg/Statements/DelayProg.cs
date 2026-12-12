@@ -1,4 +1,5 @@
-﻿using MudSharp.Framework.Scheduling;
+﻿using MudSharp.Framework.Diagnostics;
+using MudSharp.Framework.Scheduling;
 using MudSharp.FutureProg.Compiler;
 using MudSharp.FutureProg.Functions;
 using System.Text.RegularExpressions;
@@ -142,7 +143,9 @@ For example:
 
 The above example is a real example that recursively calls itself after a 15 second delay with an incremented ""step"" variable. 
 
-Notice also that the parameter was wrapped in parentheses because it contained spaces.");
+Notice also that the parameter was wrapped in parentheses because it contained spaces.
+
+A positive delay runs once with a fresh limit of 50,000 steps or 50 ms. If it stops, previous changes and other queued actions remain. Check debug messages before repeating an action. A zero or negative delay calls the prog immediately with recursion protection and shares any active limit.");
     }
 
     public override StatementResult Execute(IVariableSpace variables)
@@ -163,14 +166,24 @@ Notice also that the parameter was wrapped in parentheses because it contained s
         }
 
         double delay = (double)(decimal)DelayFunction.Result.GetObject;
-        if (delay <= 0)
-        {
-            TargetProg.Execute(ParameterFunctions.Select(x => x.Result.GetObject).ToArray());
-            return StatementResult.Normal;
-        }
+		var parameters = ParameterFunctions.Select(x => x.Result?.GetObject).ToArray();
+		if (delay <= 0)
+		{
+			TargetProg.ExecuteWithRecursionProtection(parameters);
+			return StatementResult.Normal;
+		}
 
-        object[] parameters = ParameterFunctions.Select(x => x.Result.GetObject).ToArray();
-        Gameworld.Scheduler.AddSchedule(new Schedule(() => { TargetProg.Execute(parameters); },
+		Gameworld.Scheduler.AddSchedule(new Schedule(() =>
+		{
+			var outcome = WorldProgCallback.RunGuarded(Gameworld, RuntimeProgCallback.Delayed, TargetProg,
+				out _, parameters);
+			if (outcome != ProgRunOutcome.Completed)
+			{
+				Gameworld.DebugMessage($"Delayed prog #{TargetProg.Id} ({TargetProg.FunctionName}) stopped " +
+				                       $"({outcome.DescribeEnum()}). Earlier changes and queued actions may remain. " +
+				                       "This invocation will not be retried.");
+			}
+		},
             ScheduleType.FutureProg, TimeSpan.FromMilliseconds(delay), $"Delayed Prog {TargetProg.FunctionName}"));
         return StatementResult.Normal;
     }

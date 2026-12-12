@@ -19,6 +19,7 @@ using MudSharp.Effects.Concrete;
 using MudSharp.Events;
 using MudSharp.Events.Hooks;
 using MudSharp.Form.Material;
+using MudSharp.Framework.Diagnostics;
 using MudSharp.FutureProg.Functions;
 using MudSharp.FutureProg.Variables;
 using MudSharp.GameItems;
@@ -66,6 +67,7 @@ You can use the following commands to interact with progs:
 	#3prog edit newevent <event> <name>#0 - creates and begins editing a new prog with parameters based on an event type
 	#3prog compile#0 - forces all progs to recompile (if necessary for some reason)
 	#3prog execute <prog> [<parameters>]#0 - manually executes a prog. You must be able to resolve the parameters.
+	#3prog guarded <prog> [<parameters>]#0 - executes with a 50,000 step or 50 ms cooperative limit. Changes are real and can survive an interruption.
 
 The following filters can be used with #3prog list#0:
 
@@ -132,6 +134,9 @@ See also the closely related #6hook#0 and #6events#0 areas for some further supp
             case "execute":
                 ProgExecute(actor, ss);
                 break;
+			case "guarded":
+				RunProg(actor, ss, guarded: true);
+				break;
             case "delete":
                 ProgDelete(actor, ss);
                 break;
@@ -828,8 +833,10 @@ A function (See PROG HELP FUNCTIONS) can also function as a statement on a line.
         return "an undisplayable result";
     }
 
-    private static void ProgExecute(ICharacter actor, StringStack ss)
-    {
+	private static void ProgExecute(ICharacter actor, StringStack ss) => RunProg(actor, ss, guarded: false);
+
+	private static void RunProg(ICharacter actor, StringStack ss, bool guarded)
+	{
         string cmd = ss.PopSpeech();
         IFutureProg prog = actor.Gameworld.FutureProgs.GetByIdOrName(cmd);
 
@@ -876,12 +883,29 @@ A function (See PROG HELP FUNCTIONS) can also function as a statement on a line.
         }
         sb.AppendLine();
         sb.AppendLine(new string('=', text.RawTextLength()));
-        Stopwatch sw = new();
-        sw.Start();
-        object result = prog.Execute(parArray.ToArray());
-        sw.Stop();
-        sb.AppendLine($"It returned {DescribeProgVariable(actor, prog.ReturnType, result)}.");
-        sb.AppendLine($"It took approximately {(sw.ElapsedTicks * 100).ToString("N0", actor)} nanoseconds to execute.".Colour(Telnet.Yellow));
+		var arguments = parArray.ToArray();
+		var sw = Stopwatch.StartNew();
+		object result;
+		if (guarded)
+		{
+			var outcome = WorldProgCallback.RunGuarded(actor.Gameworld, RuntimeProgCallback.Manual, prog,
+				out result, arguments);
+			if (outcome != ProgRunOutcome.Completed)
+			{
+				sb.AppendLine($"Execution stopped ({outcome.DescribeEnum()}).".ColourError());
+				sb.AppendLine("Earlier changes and queued actions may remain. Inspect the world before running this prog again.".ColourError());
+				actor.OutputHandler.Send(sb.ToString());
+				return;
+			}
+		}
+		else
+		{
+			result = prog.Execute(arguments);
+		}
+
+		sw.Stop();
+		sb.AppendLine($"It returned {DescribeProgVariable(actor, prog.ReturnType, result)}.");
+		sb.AppendLine($"It took approximately {sw.Elapsed.TotalNanoseconds.ToString("N0", actor).ColourValue()} nanoseconds to execute.");
         actor.OutputHandler.Send(sb.ToString());
     }
 
@@ -2597,7 +2621,7 @@ You can use the following filters with #3hook list#0:
     #region Schedules
     [PlayerCommand("Schedules", "schedules")]
     [CommandPermission(PermissionLevel.Admin)]
-    [HelpInfo("schedules", @"The #3schedules#0 command lists every recurring FutureProg schedule in the game, showing the prog, in-game interval and next execution time. Use #3schedule#0 to create or remove an individual schedule.
+    [HelpInfo("schedules", @"The #3schedules#0 command lists every recurring FutureProg schedule in the game, showing the prog, in-game interval, occurrence time and status. A paused entry shows the disputed occurrence. Use #3schedule#0 to add, acknowledge or remove a schedule.
 
 Schedules use in-character time rather than real time, so their apparent real-world interval depends on the game's time ratio.
 
@@ -2612,11 +2636,14 @@ The syntax is:
                 new[]
                 {
                     schedule.Id.ToString("N0", actor),
-                    schedule.Prog.MXPClickableFunctionNameWithId(),
-                    schedule.Interval.Describe(schedule.NextReferenceTime.Calendar).ColourCommand(),
-                    schedule.NextReferenceTime.ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short).ColourValue()
+                    schedule.Prog?.MXPClickableFunctionNameWithId() ?? "Missing".ColourError(),
+                    schedule.NextReferenceTime.Calendar is null ? "Invalid".ColourError() :
+                        schedule.Interval.Describe(schedule.NextReferenceTime.Calendar).ColourCommand(),
+                    schedule.NextReferenceTime.Calendar is null ? "Unknown".ColourError() :
+                        schedule.NextReferenceTime.ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short).ColourValue(),
+                    schedule.ReviewReason is null ? "Ready".ColourValue() : $"Paused ({schedule.ReviewReason})".ColourError()
                 },
-            new[] { "ID", "Prog", "Interval", "Next Time" },
+            new[] { "ID", "Prog", "Interval", "Next Time", "Status" },
             actor,
             colour: Telnet.Green
         ));
@@ -2627,7 +2654,10 @@ The syntax is:
 The syntax to use this command is as follows:
 
 	#3schedule add <prog> ""every <interval>"" [<datetime>]#0 - adds a schedule
+	#3schedule acknowledge <id> <reason>#0 - records a review and skips to the next future occurrence
 	#3schedule remove <id>#0 - removes a schedule
+
+Check #3schedules#0 for paused entries. Reconcile any partial effects before acknowledging. Acknowledgement never reruns the disputed occurrence or reverses its effects. The reason is recorded on your account.
 
 The interval will be text in one of the following formats:
 
@@ -2652,7 +2682,7 @@ For example:
 	#615/january/1972 11:32:00 am#0
 	#65/martius/552 18:00:00#0
 
-If no datetime argument is supplied with the #3schedule add#0 command, the current location's time and date will be used.";
+If no datetime argument is supplied with the #3schedule add#0 command, the current location's time and date will be used. The first run is the first future occurrence.";
 
     [PlayerCommand("Schedule", "schedule")]
     [CommandPermission(PermissionLevel.Admin)]
@@ -2707,9 +2737,48 @@ If no datetime argument is supplied with the #3schedule add#0 command, the curre
                     }
                 }
 
-                FutureProg.ProgSchedule newSchedule = new(dt, interval, prog);
+                if (dt.Calendar is null)
+                {
+                    actor.Send("You must supply a real date and time for a schedule.");
+                    return;
+                }
+
+                FutureProg.ProgSchedule newSchedule;
+                try
+                {
+                    newSchedule = new(dt, interval, prog);
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    actor.Gameworld.DebugMessage($"Could not confirm schedule creation for prog #{prog.Id} ({ex.GetType().Name}).");
+                    actor.Send("Could not confirm schedule creation. Check schedules and the database before trying again.".ColourError());
+                    return;
+                }
+
                 actor.Gameworld.Add(newSchedule);
-                actor.OutputHandler.Send($"You create schedule #{newSchedule.Id.ToString("N0", actor)} to execute {prog.MXPClickableFunctionName()} {interval.Describe(actor.Location.Calendars.First()).ColourCommand()} starting from {dt.ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short).ColourValue()}.");
+                actor.OutputHandler.Send($"You create schedule #{newSchedule.Id.ToString("N0", actor)} to execute {prog.MXPClickableFunctionName()} {interval.Describe(actor.Location.Calendars.First()).ColourCommand()} starting from {newSchedule.NextReferenceTime.ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short).ColourValue()}.");
+                return;
+            case "acknowledge":
+                if (!long.TryParse(ss.PopSpeech(), out var reviewId) || string.IsNullOrWhiteSpace(ss.SafeRemainingArgument))
+                {
+                    actor.Send("Use " + "schedule acknowledge <id> <reason>".ColourCommand() + " after reconciling any effects.");
+                    return;
+                }
+
+                var paused = actor.Gameworld.ProgSchedules.Get(reviewId);
+                if (paused?.ReviewReason is null)
+                {
+                    actor.Send("There is no paused schedule with that ID.");
+                    return;
+                }
+
+                if (!paused.Acknowledge(actor, ss.SafeRemainingArgument))
+                {
+                    actor.Send("Could not confirm acknowledgement. Check the schedule and database before proceeding.".ColourError());
+                    return;
+                }
+
+                actor.Send($"You acknowledge schedule #{reviewId.ToString("N0", actor)} without replay. Next occurrence is {paused.NextReferenceTime.ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short).ColourValue()}.");
                 return;
             case "remove":
                 if (ss.IsFinished)
@@ -2731,8 +2800,13 @@ If no datetime argument is supplied with the #3schedule add#0 command, the curre
                     return;
                 }
 
-                actor.OutputHandler.Send($"You delete prog schedule #{schedule.Id.ToString("N0", actor)}, which executed {schedule.Prog.MXPClickableFunctionName()} {schedule.Interval.Describe(schedule.NextReferenceTime.Calendar).ColourCommand()} (next would have been {schedule.NextReferenceTime.ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short).ColourValue()}).");
-                schedule.Delete();
+                if (!schedule.Delete())
+                {
+                    actor.Send("Could not confirm schedule removal. It may still run.".ColourError());
+                    return;
+                }
+
+                actor.OutputHandler.Send($"You delete prog schedule #{schedule.Id.ToString("N0", actor)}, which executed {schedule.Prog?.MXPClickableFunctionName() ?? schedule.Name.ColourName()}.");
                 return;
             default:
                 actor.OutputHandler.Send(ScheduleHelp.SubstituteANSIColour());

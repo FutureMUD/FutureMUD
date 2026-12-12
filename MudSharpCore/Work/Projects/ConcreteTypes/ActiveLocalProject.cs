@@ -58,6 +58,12 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 
 	public override void Cancel(ICharacter actor)
 	{
+		if (CompletionInProgress)
+		{
+			actor.OutputHandler.Send("This project is already completing a phase.");
+			return;
+		}
+
 		if (!TryRefundRemainingCash())
 		{
 			actor.OutputHandler.Send("The project could not refund its remaining funds. You can try cancelling again.");
@@ -106,11 +112,12 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
                 return false;
             }
 
-            CompletePhaseActions(this, CurrentPhase.CompletionActions);
+			if (!TryCompleteActions(nextPhase is null)) return false;
             if (nextPhase != null)
             {
 				var phaseWorkers = _activeLabour.Select(x => x.Character).Concat(releasedWorkers).DistinctBy(x => x.InstanceId).ToList();
                 CurrentPhase = nextPhase;
+				ClearCompletion();
                 _labourProgress.Clear();
                 _materialProgress.Clear();
                 _labourPaymentRates.Clear();
@@ -132,7 +139,6 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 			var queueParticipants = workers.Concat(releasedWorkers).Append(CharacterOwner).DistinctBy(x => x.InstanceId).ToList();
 			HandleAtProjectSite(
                 $"The {ProjectDefinition.Name.Colour(Telnet.Cyan)} local project has been completed.");
-            ProjectDefinition.OnFinishProg?.Execute(this);
             ClearWorkersFromProject();
 			foreach (var worker in queueParticipants)
 			{
@@ -149,11 +155,18 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 
     public override bool FulfilLabour(IProjectLabourRequirement labour, double progress)
     {
+		if (CompletionInProgress) return false;
         _labourProgress[labour] += progress;
         Changed = true;
         if (_labourProgress[labour] >= labour.TotalProgressRequired)
         {
             _labourProgress[labour] = labour.TotalProgressRequired;
+			if (AreCurrentPhaseCompletionRequirementsMet() && HasCompletionActions)
+			{
+				// Keep claims attached through a hold so recovery can release or resume each worker once.
+				return CheckForProjectCompletion(ActiveLabour.Select(x => x.Character).ToList());
+			}
+
             var finishingProject = FinalPhaseRequirementsMet;
             if (finishingProject && !TryRefundBeforeCompletion())
             {
@@ -185,6 +198,7 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 
     public override void FulfilMaterial(IProjectMaterialRequirement material, double progress)
     {
+		if (CompletionInProgress) return;
         _materialProgress[material] += progress;
         Changed = true;
         if (_materialProgress[material] >= material.QuantityRequired)
@@ -198,6 +212,7 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 
     public override void Join(ICharacter actor, IProjectLabourRequirement labour)
     {
+		if (CompletionInProgress) return;
 		if (!IsAtProjectSite(actor))
 		{
 			actor.OutputHandler.Send("You are too far away from that local project to work on it.");

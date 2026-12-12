@@ -237,6 +237,12 @@ Periodic tick wiring is explicit:
 
 That means `HandlesEvent` is not just documentation. It directly controls whether the NPC is subscribed to expensive repeating heartbeats.
 
+#### Periodic decisions under load
+
+Automatic NPC and group ticks share a sliced world-thread queue. Each NPC's entire periodic event travels together, including hooks on paused or hook-only instances. Repeated pending callbacks coalesce, and detaching the subscription cancels queued work. Every AI on the event gets a fresh allowance for selected Boolean decisions. One group tick shares its allowance across all candidates. A failed check ends the decision without applying a fallback or replaying earlier actions. See [the exact coverage and recovery contract](../Core/World_Callback_Execution.md#periodic-npc-and-group-decisions).
+
+Walking, flying and arboreal wanderers revalidate the actor and attached AI when their wait expires. `Wanderer` and `FlyingWanderer` now persist `IsWanderingProg` on save and clone. Older XML without the element keeps the always-true default. A choice lost by an earlier save has to be reconfigured.
+
 #### Optional native door-smash scheduling
 
 All `PathingAIBase` AIs retain their legacy native door-smash cadence unless a builder sets `smashdelay <prog>`. The optional prog must return `Number` and accept `(Character smasher, Exit obstruction)`; its result is a nonnegative delay in milliseconds. Negative results become zero. Delay timestamps use exact decimal and integer tick arithmetic and saturate at the last representable timestamp, so even `decimal.MaxValue` cannot overflow the scheduler.

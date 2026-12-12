@@ -4878,7 +4878,9 @@ public partial class UnifiedEmploymentDispatchTests
 	}
 
 	[TestMethod]
-	public void EmploymentPurchaseByItemSelector_UsesExactStockSalePath()
+	[DataRow(false)]
+	[DataRow(true)]
+	public void EmploymentPurchaseByItemSelector_UsesExactStockSalePath(bool interruptSale)
 	{
 		VirtualCashLedger.ClearInMemoryForTests();
 		var currency = Currency();
@@ -4917,7 +4919,9 @@ public partial class UnifiedEmploymentDispatchTests
 			    1,
 			    It.IsAny<IPaymentMethod>(),
 			    It.Is<IEnumerable<IGameItem>>(items => items.Single().Id == selectedItem.Object.Id)))
-		    .Returns(new[] { selectedItem.Object });
+		    .Returns(() => interruptSale
+			    ? throw new InvalidOperationException("Lost confirmation after native sale")
+			    : new[] { selectedItem.Object });
 		state.Hire(actor.Object, Offer(currency.Object, EmploymentRole.Manager,
 			EmploymentAuthority.AssignTasks | EmploymentAuthority.ApprovePurchases | EmploymentAuthority.ManageStockRules), null);
 		VirtualCashLedger.Credit(shop.Object, currency.Object, 20.0M, null, null, "Seed", "Seed balance");
@@ -4934,13 +4938,22 @@ public partial class UnifiedEmploymentDispatchTests
 			Caps(EmploymentAICapability.CanPurchaseCommodities));
 
 		Assert.IsTrue(dispatcher.TryAssignTask(task, [profile], context, out var reason), reason);
-		while (task.Status is not EmploymentTaskStatus.Completed and not EmploymentTaskStatus.Failed)
+		Assert.IsTrue(dispatcher.AdvanceTask(task, context).Success);
+		Assert.IsTrue(dispatcher.AdvanceTask(task, context).Success);
+		var purchase = dispatcher.AdvanceTask(task, context);
+		if (interruptSale)
 		{
-			var result = dispatcher.AdvanceTask(task, context);
-			Assert.IsTrue(result.Success, result.Message);
+			Assert.IsFalse(purchase.Success);
+			Assert.AreEqual(EmploymentTaskStatus.Blocked, task.Status);
+			Assert.IsTrue(((EmploymentActiveTask)task).HasUncertainFinancialSteps);
+			Assert.IsFalse(dispatcher.AdvanceTask(task, new EmploymentTaskContext(shop.Object)).Success);
+		}
+		else
+		{
+			Assert.IsTrue(purchase.Success, purchase.Message);
+			Assert.AreEqual(EmploymentTaskStatus.Completed, task.Status);
 		}
 
-		Assert.AreEqual(EmploymentTaskStatus.Completed, task.Status);
 		shop.Verify(x => x.BuyExact(
 			actor.Object,
 			merchandise.Object,

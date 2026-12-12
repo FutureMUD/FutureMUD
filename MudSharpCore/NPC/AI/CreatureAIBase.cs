@@ -77,7 +77,7 @@ public abstract partial class CreatureAIBase : PathingAIBase
 	protected virtual bool SurvivalNeedsSatisfied(ICharacter actor) => true;
 	protected abstract bool IsSociallyTrusted(ICharacter actor, ICharacter target);
 	protected virtual bool IsWithinPreferredHabitat(ICharacter actor, IRoom room) =>
-		PreferredHabitatProg.ExecuteBool(false, actor, room, actor.Location);
+		PreferredHabitatProg.ExecuteDecision(false, actor, room, actor.Location);
 	internal virtual bool CanHuntTarget(ICharacter actor, ICharacter target) =>
 		PreyRejection(actor, target) is null && AssessPrey(actor, target).Score >= HuntThreshold(actor, false);
 	protected virtual bool TryGuardingAttack(ICharacter actor, ICharacter target) =>
@@ -234,7 +234,7 @@ public abstract partial class CreatureAIBase : PathingAIBase
 
 	protected bool IsWithinToleratedHabitat(ICharacter character, IRoom room)
 	{
-		return ToleratedHabitatProg.ExecuteBool(false, character, room, character.Location);
+		return ToleratedHabitatProg.ExecuteDecision(false, character, room, character.Location);
 	}
 
 	protected bool IsSuitableTerritory(ICharacter character, IRoom room)
@@ -242,10 +242,10 @@ public abstract partial class CreatureAIBase : PathingAIBase
 		if (SuitableTerritoryProg.MatchesParameters(
 			    new[] { ProgVariableTypes.Character, ProgVariableTypes.Location }))
 		{
-			return SuitableTerritoryProg.ExecuteBool(false, character, room);
+			return SuitableTerritoryProg.ExecuteDecision(false, character, room);
 		}
 
-		return SuitableTerritoryProg.ExecuteBool(false, room, character);
+		return SuitableTerritoryProg.ExecuteDecision(false, room, character);
 	}
 
 	protected Func<IRoomExit, bool> GetAnimalSuitabilityFunction(ICharacter character, bool ignoreSafeMovement = false)
@@ -265,7 +265,7 @@ public abstract partial class CreatureAIBase : PathingAIBase
 		HashSet<ICharacter> threats = new();
 		if (witnessedTarget is not null &&
 		    !IsSociallyTrusted(character, witnessedTarget) &&
-		    AwarenessThreatProg.ExecuteBool(false, character, witnessedTarget) &&
+		    AwarenessThreatProg.ExecuteDecision(false, character, witnessedTarget) &&
 		    CanObserveTarget(character, witnessedTarget))
 		{
 			threats.Add(witnessedTarget);
@@ -274,7 +274,7 @@ public abstract partial class CreatureAIBase : PathingAIBase
 		foreach (ICharacter target in ObservedCharacters(character))
 		{
 			if (IsSociallyTrusted(character, target) ||
-			    !AwarenessThreatProg.ExecuteBool(false, character, target))
+			    !AwarenessThreatProg.ExecuteDecision(false, character, target))
 			{
 				continue;
 			}
@@ -325,7 +325,7 @@ public abstract partial class CreatureAIBase : PathingAIBase
 			return false;
 		}
 
-		if (AwarenessAvoidRoomProg.ExecuteBool(false, character, room, character.Location))
+		if (AwarenessAvoidRoomProg.ExecuteDecision(false, character, room, character.Location))
 		{
 			return true;
 		}
@@ -387,7 +387,7 @@ public abstract partial class CreatureAIBase : PathingAIBase
 			.Where(x => !threatRooms.Contains(x.Destination))
 			.Where(x => !x.Destination.Characters.Any(y =>
 			                           !IsSociallyTrusted(character, y) &&
-			                           AwarenessThreatProg.ExecuteBool(false, character, y)))
+			                           AwarenessThreatProg.ExecuteDecision(false, character, y)))
 		                           .GetRandomElement();
 		return exit is not null && character.CanMove(exit) && character.Move(exit);
 	}
@@ -448,7 +448,7 @@ public abstract partial class CreatureAIBase : PathingAIBase
 				? NpcSurvivalAIHelpers.HasLocalWaterSource(character)
 				: NpcSurvivalAIHelpers.HasAquaticWaterSource(character, character.Location,
 					WaterStrategy == AnimalWaterStrategyType.Surface),
-			AnimalRefugeStrategyType.Prog => RefugeRoomProg.ExecuteBool(false, character, character.Location),
+			AnimalRefugeStrategyType.Prog => RefugeRoomProg.ExecuteDecision(false, character, character.Location),
 			_ => true
 		};
 	}
@@ -475,7 +475,7 @@ public abstract partial class CreatureAIBase : PathingAIBase
 		Tuple<IPerceivable, IEnumerable<IRoomExit>> targetPath = character.AcquireTargetAndPath(
 			x => x is IRoom room &&
 			     !ShouldAvoidRoom(character, room) &&
-			     !room.Characters.Any(y => AwarenessThreatProg.ExecuteBool(false, character, y)),
+			     !room.Characters.Any(y => AwarenessThreatProg.ExecuteDecision(false, character, y)),
 			(uint)Math.Max(1, AwarenessRange),
 			GetAnimalSuitabilityFunction(character));
 		return targetPath.Item1 is IRoom target && targetPath.Item2.Any()
@@ -532,7 +532,7 @@ public abstract partial class CreatureAIBase : PathingAIBase
 		NpcHomeBaseEffect home = ResolveHomeBase(character);
 		if (home.HomeRoom is null)
 		{
-			if (BurrowSiteProg.ExecuteBool(false, character, character.Location))
+			if (BurrowSiteProg.ExecuteDecision(false, character, character.Location))
 			{
 				home.SetHomeRoom(character.Location);
 			}
@@ -550,7 +550,7 @@ public abstract partial class CreatureAIBase : PathingAIBase
 		}
 
 		RefreshAnchorItem(character, home);
-		if (home.AnchorItem is not null || BurrowCraft is null || !BuildEnabledProg.ExecuteBool(true, character))
+		if (home.AnchorItem is not null || BurrowCraft is null || !BuildEnabledProg.ExecuteDecision(true, character))
 		{
 			return;
 		}
@@ -587,7 +587,7 @@ public abstract partial class CreatureAIBase : PathingAIBase
 				return;
 			}
 
-			if (AnchorItemProg.ExecuteBool(character, home.AnchorItem) &&
+			if (AnchorItemProg.ExecuteDecision(character, home.AnchorItem) &&
 			    WildlifeShelterClaimEffect.ClaimOrRefresh(home.AnchorItem, character, AllowGroupShelterSharing))
 			{
 				return;
@@ -694,7 +694,7 @@ public abstract partial class CreatureAIBase : PathingAIBase
 		}
 
 		Tuple<IPerceivable, IEnumerable<IRoomExit>> targetPath = ch.AcquireTargetAndPath(
-			x => x is IRoom room && BurrowSiteProg.ExecuteBool(false, ch, room),
+			x => x is IRoom room && BurrowSiteProg.ExecuteDecision(false, ch, room),
 			DefaultNeedRange,
 			GetAnimalSuitabilityFunction(ch));
 		return targetPath.Item1 is IRoom burrowRoom && targetPath.Item2.Any()

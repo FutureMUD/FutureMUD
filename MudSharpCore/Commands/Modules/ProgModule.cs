@@ -19,6 +19,7 @@ using MudSharp.Effects.Concrete;
 using MudSharp.Events;
 using MudSharp.Events.Hooks;
 using MudSharp.Form.Material;
+using MudSharp.Framework.Diagnostics;
 using MudSharp.FutureProg.Functions;
 using MudSharp.FutureProg.Variables;
 using MudSharp.GameItems;
@@ -66,6 +67,7 @@ You can use the following commands to interact with progs:
 	#3prog edit newevent <event> <name>#0 - creates and begins editing a new prog with parameters based on an event type
 	#3prog compile#0 - forces all progs to recompile (if necessary for some reason)
 	#3prog execute <prog> [<parameters>]#0 - manually executes a prog. You must be able to resolve the parameters.
+	#3prog guarded <prog> [<parameters>]#0 - executes with a 50,000 step or 50 ms cooperative limit. Changes are real and can survive an interruption.
 
 The following filters can be used with #3prog list#0:
 
@@ -132,6 +134,9 @@ See also the closely related #6hook#0 and #6events#0 areas for some further supp
             case "execute":
                 ProgExecute(actor, ss);
                 break;
+			case "guarded":
+				RunProg(actor, ss, guarded: true);
+				break;
             case "delete":
                 ProgDelete(actor, ss);
                 break;
@@ -828,8 +833,10 @@ A function (See PROG HELP FUNCTIONS) can also function as a statement on a line.
         return "an undisplayable result";
     }
 
-    private static void ProgExecute(ICharacter actor, StringStack ss)
-    {
+	private static void ProgExecute(ICharacter actor, StringStack ss) => RunProg(actor, ss, guarded: false);
+
+	private static void RunProg(ICharacter actor, StringStack ss, bool guarded)
+	{
         string cmd = ss.PopSpeech();
         IFutureProg prog = actor.Gameworld.FutureProgs.GetByIdOrName(cmd);
 
@@ -876,12 +883,29 @@ A function (See PROG HELP FUNCTIONS) can also function as a statement on a line.
         }
         sb.AppendLine();
         sb.AppendLine(new string('=', text.RawTextLength()));
-        Stopwatch sw = new();
-        sw.Start();
-        object result = prog.Execute(parArray.ToArray());
-        sw.Stop();
-        sb.AppendLine($"It returned {DescribeProgVariable(actor, prog.ReturnType, result)}.");
-        sb.AppendLine($"It took approximately {(sw.ElapsedTicks * 100).ToString("N0", actor)} nanoseconds to execute.".Colour(Telnet.Yellow));
+		var arguments = parArray.ToArray();
+		var sw = Stopwatch.StartNew();
+		object result;
+		if (guarded)
+		{
+			var outcome = WorldProgCallback.RunGuarded(actor.Gameworld, RuntimeProgCallback.Manual, prog,
+				out result, arguments);
+			if (outcome != ProgRunOutcome.Completed)
+			{
+				sb.AppendLine($"Execution stopped ({outcome.DescribeEnum()}).".ColourError());
+				sb.AppendLine("Earlier changes and queued actions may remain. Inspect the world before running this prog again.".ColourError());
+				actor.OutputHandler.Send(sb.ToString());
+				return;
+			}
+		}
+		else
+		{
+			result = prog.Execute(arguments);
+		}
+
+		sw.Stop();
+		sb.AppendLine($"It returned {DescribeProgVariable(actor, prog.ReturnType, result)}.");
+		sb.AppendLine($"It took approximately {sw.Elapsed.TotalNanoseconds.ToString("N0", actor).ColourValue()} nanoseconds to execute.");
         actor.OutputHandler.Send(sb.ToString());
     }
 

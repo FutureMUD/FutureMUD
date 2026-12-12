@@ -66,7 +66,11 @@ Recursion depth is thread-local and represents active protected calls, not lifet
 
 Ordinary sequential protected calls therefore begin at depth zero. Nested user-prog invocation uses the protected entry point and participates in the same active-depth budget.
 
-Scripted-event filters and consequences also use the [world callback execution limit](World_Callback_Execution.md#supported-cooperative-futureprog-limit). This limit is shared by nested calls and checked cooperatively on the world thread. Callers must handle a failed result and account for any side effects already performed.
+A non-positive `delayprog` call enters the same protected recursion path as an immediate user function. A positive delay captures the arguments at the point of scheduling. The callback is transient, runs once on the world thread and receives a new [cooperative execution limit](World_Callback_Execution.md#general-futureprog-execution). The same limit is available through `prog guarded`. A guarded invocation preserves fully static cache hits. The runtime checks the active limit before publishing a newly computed static result. Uncached status callers such as durable notifications retain their separate contract.
+
+A standard `for` still accepts counts through `Int32.MaxValue`. Its internal zero-based counter stops before it can wrap, while the script sees one-based values. Restricted compilation contexts keep their own iteration cap. A `while` condition error propagates as an error to the enclosing statement. A loop can execute its body 10,000 times. A further true condition fails the invocation.
+
+When performance monitoring is enabled, ordinary body timings include argument binding and any nested executions. A fully static cache hit skips the body. Guarded scopes report the enclosing callback once. The [execution report](World_Callback_Execution.md#general-futureprog-execution) explains how to interpret the two tables.
 
 ## Collections, Dictionaries, And Ownership
 

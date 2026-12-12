@@ -17,8 +17,8 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 	private readonly Dictionary<Type, TimingStatistics> _effectExpiries = [];
 	private readonly TimingStatistics _otherEffectExpiries = new();
 	private const int MaximumProgCallbacks = 64;
-	private readonly Dictionary<(RuntimeProgCallback Kind, long Id), ProgCallbackStatistics> _progCallbacks = [];
-	private readonly ProgCallbackStatistics _otherProgCallbacks = new();
+	private readonly ProgTimings _guarded = new();
+	private readonly ProgTimings _general = new();
 	private readonly Process _process = Process.GetCurrentProcess();
 	private readonly IRuntimeNetworkPerformanceSource _networkPerformanceSource;
 	private TimeSpan _startProcessorTime;
@@ -57,8 +57,8 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 		_otherHeartbeatCallbacks.Clear();
 		_effectExpiries.Clear();
 		_otherEffectExpiries.Clear();
-		_progCallbacks.Clear();
-		_otherProgCallbacks.Clear();
+		_guarded.Clear();
+		_general.Clear();
 		_loopCount = 0;
 		_loopOverruns = 0;
 		_totalLoopTicks = 0;
@@ -184,19 +184,8 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 			return;
 		}
 
-		var key = (kind, progId);
-		if (!_progCallbacks.TryGetValue(key, out var statistics))
-		{
-			statistics = _otherProgCallbacks;
-			if (_progCallbacks.Count < MaximumProgCallbacks)
-			{
-				_progCallbacks[key] = statistics = new ProgCallbackStatistics();
-			}
-		}
-
-		statistics.Timing.Record(elapsedStopwatchTicks, 0);
-		if (!succeeded) statistics.Failures++;
-		if (budgetExceeded) statistics.BudgetExceeded++;
+		var timings = kind == RuntimeProgCallback.General ? _general : _guarded;
+		timings.Record((kind, progId), elapsedStopwatchTicks, succeeded, budgetExceeded);
 	}
 
 	public void AppendReport(StringBuilder sb, IFormatProvider formatProvider)
@@ -238,20 +227,8 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 		AppendCallbacks(sb, formatProvider, "effect expiries", _effectExpiries, _otherEffectExpiries,
 			type => type.FullName ?? type.Name);
 
-		if (_progCallbacks.Count > 0)
-		{
-			sb.AppendLine("Slowest authored prog callbacks:");
-			var progs = _progCallbacks
-				.OrderByDescending(x => x.Value.Timing.MaximumTicks)
-				.ThenByDescending(x => x.Value.Timing.TotalTicks)
-				.Take(10)
-				.Select(x => ($"{x.Key.Kind.DescribeEnum()} prog #{x.Key.Id.ToString("N0", formatProvider)}", x.Value));
-			foreach (var (name, stats) in progs.Append(("Other authored prog callbacks", _otherProgCallbacks)))
-			{
-				if (stats.Timing.Count == 0) continue;
-				sb.AppendLine($"\t{name}: {stats.Timing.Describe(formatProvider)}, failures {stats.Failures:N0}, budget exceeded {stats.BudgetExceeded:N0}");
-			}
-		}
+		_guarded.Append(sb, formatProvider, "authored prog callbacks");
+		_general.Append(sb, formatProvider, "ordinary prog executions");
 
 		if (_networkPerformanceSource is not null)
 		{
@@ -287,6 +264,75 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 		}
 
 		if (other.Count > 0) sb.AppendLine($"\tOther {label}: {other.Describe(formatProvider)}");
+	}
+
+	// Ordinary executions can happen outside the world loop. Keep their timings independent
+	// so high-volume general traffic cannot evict guarded callbacks or race a report/reset.
+	private sealed class ProgTimings
+	{
+		private readonly Dictionary<(RuntimeProgCallback Kind, long Id), ProgCallbackStatistics> _samples = [];
+		private readonly ProgCallbackStatistics _other = new();
+
+		public void Clear()
+		{
+			lock (_samples)
+			{
+				_samples.Clear();
+				_other.Clear();
+			}
+		}
+
+		public void Record((RuntimeProgCallback Kind, long Id) key, long ticks, bool succeeded, bool exceeded)
+		{
+			lock (_samples)
+			{
+				if (!_samples.TryGetValue(key, out var stats))
+				{
+					if (_samples.Count < MaximumProgCallbacks)
+					{
+						_samples.Add(key, stats = new ProgCallbackStatistics());
+					}
+					else
+					{
+						var fastest = _samples.MinBy(x => x.Value.Timing.MaximumTicks);
+						stats = _other;
+						if (ticks > fastest.Value.Timing.MaximumTicks)
+						{
+							_samples.Remove(fastest.Key);
+							stats = fastest.Value;
+							_other.Timing.Merge(stats.Timing);
+							_other.Failures += stats.Failures;
+							_other.BudgetExceeded += stats.BudgetExceeded;
+							stats.Clear();
+							_samples.Add(key, stats);
+						}
+					}
+				}
+
+				stats.Timing.Record(ticks, 0);
+				if (!succeeded) stats.Failures++;
+				if (exceeded) stats.BudgetExceeded++;
+			}
+		}
+
+		public void Append(StringBuilder sb, IFormatProvider formatProvider, string label)
+		{
+			lock (_samples)
+			{
+				if (_samples.Count == 0) return;
+				sb.AppendLine($"Slowest {label}:");
+				var progs = _samples
+					.OrderByDescending(x => x.Value.Timing.MaximumTicks)
+					.ThenByDescending(x => x.Value.Timing.TotalTicks)
+					.Take(10)
+					.Select(x => ($"{x.Key.Kind.DescribeEnum()} prog #{x.Key.Id.ToString("N0", formatProvider)}", x.Value));
+				foreach (var (name, stats) in progs.Append(($"Other {label}", _other)))
+				{
+					if (stats.Timing.Count == 0) continue;
+					sb.AppendLine($"\t{name}: {stats.Timing.Describe(formatProvider)}, failures {stats.Failures.ToString("N0", formatProvider)}, budget exceeded {stats.BudgetExceeded.ToString("N0", formatProvider)}");
+				}
+			}
+		}
 	}
 
 	private sealed class ProgCallbackStatistics

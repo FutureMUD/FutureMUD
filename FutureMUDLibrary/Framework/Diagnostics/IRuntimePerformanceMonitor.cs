@@ -55,7 +55,10 @@ public enum RuntimeProgCallback
 	ProjectFinish,
 	NpcDecision,
 	NpcWander,
-	GroupDecision
+	GroupDecision,
+	General,
+	Manual,
+	Delayed
 }
 
 /// <summary>

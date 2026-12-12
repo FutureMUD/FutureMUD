@@ -10,6 +10,7 @@ using MudSharp.Database;
 using MudSharp.Effects;
 using MudSharp.Economy;
 using MudSharp.Form.Material;
+using MudSharp.Framework.Diagnostics;
 using MudSharp.Framework.Save;
 using MudSharp.FutureProg.Compiler;
 using MudSharp.FutureProg.Functions;
@@ -607,6 +608,9 @@ public class FutureProg : SaveableItem, IFutureProg
 
     public object Execute(params object[] variables)
     {
+		if (WorldProgCallback.IsActive && !string.IsNullOrEmpty(CompileError))
+			WorldProgCallback.FailActiveExecution();
+
 		if (StaticType != FutureProgStaticType.FullyStatic)
 		{
 			return ExecuteUncached(variables, out _);
@@ -627,6 +631,7 @@ public class FutureProg : SaveableItem, IFutureProg
 			var value = ExecuteUncached(variables, out var success);
 			if (success)
 			{
+				WorldProgCallback.BeforeCachePublication();
 				_staticReturnValue = value;
 				_staticValueSet = true;
 			}
@@ -644,6 +649,31 @@ public class FutureProg : SaveableItem, IFutureProg
 
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	private object ExecuteUncached(object[] variables, out bool success, bool failParameterErrors = false)
+	{
+		if (Gameworld is IRuntimePerformanceMonitorProvider { RuntimePerformanceMonitor: { Enabled: true } monitor }
+		    && !WorldProgCallback.IsActive)
+			return ExecuteMeasured(monitor, variables, out success, failParameterErrors);
+
+		return BindAndExecute(variables, out success, failParameterErrors);
+	}
+
+	private object ExecuteMeasured(IRuntimePerformanceMonitor monitor, object[] variables, out bool success,
+		bool failParameterErrors)
+	{
+		var started = Stopwatch.GetTimestamp();
+		success = false;
+		try
+		{
+			return BindAndExecute(variables, out success, failParameterErrors);
+		}
+		finally
+		{
+			monitor.RecordProgCallback(RuntimeProgCallback.General, Id, Stopwatch.GetTimestamp() - started,
+				success, false);
+		}
+	}
+
+	private object BindAndExecute(object[] variables, out bool success, bool failParameterErrors)
 	{
 		if (_executionParameters.Length == 0)
 		{

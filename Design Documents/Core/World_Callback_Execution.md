@@ -23,7 +23,24 @@ Scripted-event audience filters, answer filters, answer consequences, project ph
 
 A failed audience check makes that character ineligible. A failed answer filter hides that answer for the current evaluation. If a consequence fails or hits the limit, the saved choice requires staff acknowledgement before play resumes. An interruption after saving the pending choice has the same recovery path. Staff review the actual game state before using `sevent set acknowledge`. Acknowledgement records what they found and allows continuation. It never replays the prog. Designers can use idempotent operations when an effect needs manual reconciliation.
 
-Ordinary FutureProg entry points keep their existing caching, recursion and other execution rules. The cooperative limit can be applied to another caller after it has a defined response to failure and partial effects.
+## General FutureProg execution
+
+Ordinary `Execute` and `ExecuteWithStatus` calls have no new global timeout. Some consumers interpret a null result as a default decision, while others can already have committed work before returning. A caller needs a failure policy before it can opt into interruption. This includes recurring calendar schedules, whose next reference time and any changes made by their progs have separate persistence paths.
+
+| Entry point | Execution and recovery |
+|---|---|
+| `prog execute` | Existing ordinary execution and cache semantics. Can occupy the world thread for the whole call. |
+| `prog guarded` | Same Admin permission, argument resolver and fully static cache. The command reports a step limit, time limit or execution failure separately from a normal result. Check for completed actions before retrying. |
+| `delayprog` with a positive delay | The main scheduler removes the one-shot callback before invoking the target. It receives a fresh 50,000-step and 50 ms budget, even if the creating prog later failed. A debug message identifies a stopped target by ID, name and reason. There is no automatic replay. |
+| `delayprog` with zero or negative delay | Immediate protected call, sharing any active budget and the same 250-level recursion counter as other user calls. |
+
+The limit checks interpreter boundaries and elapsed time before accepting a result. A guarded parent and its immediate descendants spend the same allowance. The guard cannot undo an earlier transfer, message or registration of a separate callback. Positive-delay callbacks are in memory and do not survive a restart. Multiple independent registrations can still fire. Native work can exceed the allowance before returning control. The existing native exception boundary still applies.
+
+### Reading prog timings
+
+Use `debug performance on` before a representative workload. The ordinary table records uncached body executions by prog ID, including nested calls and status executions. Times include binding and work done by descendants, so adding rows can count the same time twice. Fully static hits and rejected status calls that never reach binding do not enter this table. Failures reflect the individual executor's completion status. A default accepted by an ordinary outer caller can coexist with an inner failure.
+
+The guarded table records one inclusive timing per outer callback by caller and prog ID. It distinguishes a failed result from a successful false, void or null. Budget failures also count as failures. Each table retains up to 64 identities and displays up to ten ranked by maximum duration. A new slower sample can replace the lowest maximum. Evicted and unretained samples contribute to the other row. Named counts cover the current stay in the table. Reset clears both tables. Neither retains arguments or world objects.
 
 ## Active projects
 
@@ -261,3 +278,21 @@ All three runs delivered all 2,200 simultaneous expiries and all 80 subscribers 
 The first comparison also exposed a persistence defect. Despite about 24 seconds of play, the baseline saved 53,892 ms remaining on the room effect and the first updated build saved 53,962 ms. Both used an early save made before the next periodic timer refresh.
 
 The final repeat reused the updated test database after confirming the earlier effect was gone. With the shutdown refresh, the same effect had 29,825 ms remaining at the first stop. It expired exactly once after a cold start. A second graceful shutdown left the room's saved effect list empty. The test exercised a normal exit with a working database. It did not simulate a crash or a failed final flush.
+
+## General FutureProg profile
+
+On 12 December 2026 two Telnet clients exercised separate disposable MySQL copies of Wayfarer on a shared Windows host. Both Release builds used the ordinary engine and the same three authored progs. The baseline was `91fe8a4c7`. The administrator enabled performance reporting and reset it before each eight-second window. A second client issued one `look` at a time and required the room title and prompt in every response.
+
+Prog 3710 printed a start marker, summed the numbers from 1 to 5,000,000, printed an end marker and returned the sum. Prog 3711 scheduled 3710 after 1,000 ms and printed markers around that registration. Prog 3712 returned 42.
+
+| Run | Verified replies | Median `look` | Longest `look` | Longest game loop | Result of 3710 |
+|---|---:|---:|---:|---:|---|
+| Baseline `prog execute 3710` | 29 | 262 ms | 1,144 ms | 1,043 ms | Completed |
+| Updated `prog execute 3710` | 28 | 254 ms | 1,279 ms | 1,224 ms | Completed |
+| Baseline `prog execute 3711` | 30 | 258 ms | 682 ms | 668 ms | Completed |
+| Updated `prog execute 3711` | 32 | 253 ms | 266 ms | 17 ms | Step limit |
+| Updated `prog guarded 3710` | 32 | 262 ms | 266 ms | 11 ms | Step limit |
+
+Both direct executions returned 12,500,002,500,000. The updated ordinary timing identified prog 3710 at 1,163 ms. The longest main scheduler pass during delayed execution fell from 659.70 ms to 10.35 ms. The delayed and guarded manual calls recorded one budget failure each, after 5.18 ms and 3.10 ms respectively. Each printed its start marker once. Neither reached its end marker. Both parent markers were present and the delayed warning identified the stopped child. There was no retry during observation. A subsequent guarded call to 3712 returned 42.
+
+These single runs show the effect of stopping excessive work. Ordinary execution still ran the entire loop and the longest observed response increased in that comparison. Host load and warm-up varied, including an automated test run during the updated trial. The numbers do not establish typical throughput or isolate monitoring overhead. The surviving marker demonstrates partial execution. This fixture made no durable gameplay changes.

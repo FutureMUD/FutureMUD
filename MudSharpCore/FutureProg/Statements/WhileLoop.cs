@@ -161,11 +161,17 @@ For example:
     {
         int iterationCount = 0;
 		LocalVariableSpace localVariables = new(variables);
-        while (WhileFunction.Execute(variables) != StatementResult.Error &&
-               ((bool?)WhileFunction.Result.GetObject ?? false))
-        {
-            WorldProgCallback.Checkpoint();
-            if (iterationCount++ > 10000)
+		while (true)
+		{
+			if (WhileFunction.Execute(variables) == StatementResult.Error)
+			{
+				ErrorMessage = WhileFunction.ErrorMessage;
+				return StatementResult.Error;
+			}
+
+			if (WhileFunction.Result?.GetObject is not true) break;
+			WorldProgCallback.Checkpoint();
+			if (iterationCount++ >= 10000)
             {
                 ErrorMessage = "While loop of greater than 10,000 iterations detected, aborting...";
                 return StatementResult.Error;

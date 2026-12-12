@@ -20,7 +20,7 @@ The effective profile resolves in this order:
 2. If none is set there, the zone's profile.
 3. If neither is set, the room terrain's default.
 
-The profile is shared configuration. Stock is held separately by each room, so one clearing's harvest does not debit another clearing even when both use the same profile. The profile's hourly recovery is the base amount restored on each live hourly heartbeat, up to that room's capacity. The server resumes from saved stock after a restart.
+The profile is shared configuration. Stock is held separately by each room, so one clearing's harvest does not debit another clearing even when both use the same profile. The profile's hourly recovery is the base amount restored on each live hourly heartbeat, up to that room's capacity. Large sets of depleted rooms [recover in groups](../Core/World_Callback_Execution.md#agriculture-and-ecology), so neighbouring rooms can update at different moments. A room depleted for the first time during a pass waits for the next hourly heartbeat. The server resumes from saved stock after a restart without replaying an interrupted pass.
 
 ### Foragables define outputs
 

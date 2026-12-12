@@ -2623,6 +2623,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
 
     public void Destroy(IRoom room)
     {
+		EcologyTicks.For(this).TrackForage(room, null);
 		EnvironmentalMagic?.Unregister(room);
         room.OwningZone.Unregister(room);
         _rooms.Remove(room);

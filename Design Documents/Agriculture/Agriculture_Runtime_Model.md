@@ -50,16 +50,13 @@ Apiary adjunct state is also stored in the field definition XML, under `<Apiary>
 Profiles, operations, and crop definitions persist score references by stable enum slot name. This means a builder can rename `Custom1` from one local term to another without rewriting existing field profile, operation, crop, or field XML.
 
 ## Daily Tick
-Agriculture schedules a main agriculture tick through `FuturemudLoaders`. Each field's `DailyTick()` samples the current cell's weather-adjacent state:
+The main agriculture schedule starts once every 60 real minutes while the server is online. The term `DailyTick()` describes one simulation step. Each [scheduled pass](../Core/World_Callback_Execution.md#agriculture-and-ecology) visits a snapshot of the fields in order across multiple world loops. New fields wait until the next pass. Removed fields and replacements are skipped. Each remaining field uses its current state when visited, including operations completed since the start of the pass.
 
-- current season
-- current temperature
-- current weather
-- highest recent precipitation level
+The field samples current precipitation, then updates drainage effects, apiary, crop, herds and woodland in order. Applicable checks use current temperature and pollination support. Each field finishes before the next starts. Ordinary saves can commit part of a pass. After a restart fields resume from saved values at the next scheduled tick.
 
 The tick applies coarse pressure:
 
-- moisture rises with precipitation and falls with heat and drainage.
+- moisture responds to precipitation and drainage.
 - crops gain growth days when conditions are reasonable.
 - crop stress reduces health and yield potential.
 - crop definitions can include additional score ranges, including custom score ranges, and out-of-range values count as stress.

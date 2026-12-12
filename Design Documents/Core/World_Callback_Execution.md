@@ -61,6 +61,18 @@ An accrual batch considers up to 32 periods or contract checks. Each save includ
 
 Automated workers perform up to eight steps per tick, yielding after financial actions and between long sequences. The [employment runtime](../Economy/Employment_System.md#recurring-processing-and-task-progress) describes the collection and delivery exception. A failed financial attempt keeps the [existing evidence and reconciliation requirements](../Economy/Employment_Restart_and_Recovery.md#operator-workflow). No automatic continuation repeats an uncertain purchase. The queue itself is transient. `debug performance` shows pending operations, continuations, coalesced requests, tasks, accrued wages and failures since startup for automatic processing.
 
+## Agriculture and ecology
+
+Three independent passes run on the world thread. The agriculture schedule still fires every 60 real minutes. The hourly heartbeat starts [room forage](../Builder%20Guides/Foraging_and_Renewable_Harvesting_Builder_Guide.md) and [shared regional recovery](../Magic/Regional_Land_Gathering.md#ownership-recovery-and-persistence). Each pass snapshots eligible owners, then visits at most 16 entries per slice and checks a 20 ms allowance between entries. Continuations become due after 100 ms. This delay spreads dirty owners across multiple world loops and, for larger populations, multiple regular saves. Initial enumeration, one owner's work and the save itself can still exceed the allowance.
+
+- [Agriculture](../Agriculture/Agriculture_Runtime_Model.md#daily-tick) retains field order and checks that both the field and its room are still the loaded instances. Each turn samples current conditions. A manual field tick is an additional synchronous update.
+- Depleted rooms share one hourly subscription per world. A room that refills and depletes again receives a new registration. A stale entry cannot credit that new registration or another room with the same ID.
+- Regional recovery visits each eligible Area or Zone once. It rechecks membership in the recovery index and uses the current rate, capacity and balance. A payment between slices still counts against that balance.
+
+If another tick arrives mid-pass, the latest waiting snapshot replaces any older waiting snapshot. A failed owner is identified in the debug message and the pass continues. An owner may already have changed before throwing. Inspect its live and saved state before making corrections. The scheduler never retries that turn. A later periodic tick is independent.
+
+The queues are transient. Shutdown saves dirty owners through the ordinary save manager. A crash can lose unsaved changes. Restart loads committed state and waits for the next online tick. It neither finishes an interrupted pass nor awards offline growth. `debug performance` shows pending entries, processed entries, skips, failures, continuations and coalesced requests since startup. A processed entry can have unchanged stock. Inspect the save phase separately to distinguish callback cost from persistence delays.
+
 ## Recipient scans
 
 Template preview and the recheck after staff confirmation run in slices on the world thread. Each slice visits up to 32 candidates and stops starting more after 20 ms. The scan pages candidates in character ID order and queries attendance for each page. An individual page query, character load or prog can exceed the slice budget. The final database copy transaction also runs in one operation. A preview is taken over the duration of the scan. Changes to the template audience or its filter source cancel the scan, and a disconnect cancels unfinished work.
@@ -166,3 +178,34 @@ A check constraint then refused the first daily period of an eleventh contract. 
 The timing runs preceded the final checks for paused managers, payroll-dependent conditions, per-rule failure isolation and the collection/delivery exception. Automated tests cover those paths and a simulated lost shop purchase confirmation. The live profiles measured task creation and wage accrual only.
 
 A separate live check on the final build rejected the first of two rules on the same employer. The second rule still created its task during that sweep. After removing the constraint and restarting, there were two distinct tasks and two cooldowns. The second task retained its original correlation ID.
+
+## Agriculture and ecology profile
+
+On 12 December 2026 two Telnet clients exercised disposable MySQL copies of the Wayfarer world on a shared Windows host. The Release baseline was `ee4860be0`. Both timing builds shortened only the agriculture schedule from 60 minutes to 60 seconds. Each world had 1,500 fallow fields with moisture 50 and 1,500 rooms with 10 forage units, capacity 100 and recovery 2. One client issued `impdebug heartbeat hour` once. The observer required the room title and a following prompt on every `look`.
+
+| Observation | Before | After |
+|---|---:|---:|
+| Hourly subscribers including the regional service | 1,501 | 2 |
+| Longest regular save | 665 ms | 302 ms |
+| Longest world loop | 678 ms | 426 ms |
+| Verified responses in the first 82 seconds | 160 | 159 |
+| Median / 95th percentile `look` | 188 / 205 ms | 188 / 205 ms |
+| Longest sampled `look` | 363 ms | 377 ms |
+
+The new run used 93 continuations per pass, with 1,500 processed and zero skips, failures or outstanding entries in each. Both runs saved every field at 47 moisture and every room at 12 units before shutdown. A cold boot retained the same totals. The baseline observation lasted 82 seconds. The new run continued to 105 seconds to cover the last save. Save and loop maxima cover the full runs. The longest scheduler pass in each run included an unrelated economy snapshot of about 425 ms. Spaced command samples showed no improvement in typical response time and missed some save stalls.
+
+On a second forage heartbeat in the updated build, the operator requested a graceful shutdown after four seconds. Exactly 272 rooms reached 14 and 1,228 stayed at 12. A further cold boot, login and shutdown preserved that split and all 1,500 field values. This exercise covered an interrupted sweep with a final save. Automated tests separately exercise a failed save between slices, removal and replacement, partial owner failure, overlapping ticks and changes to regional balances and rates. The live fixture had no recovering regional pools or planted crops.
+
+### Continuous forage requests
+
+A second comparison isolated the forage pass before the agriculture timer. Each run started with 1,500 rooms at 12 units. A player issued the next `look` as soon as the preceding room description and prompt arrived. These are single 35-second observations with a different request cadence from the first trial.
+
+| Observation | Before | After |
+|---|---:|---:|
+| Verified responses | 131 | 133 |
+| Median `look` | 254 ms | 254 ms |
+| 95th percentile `look` | 266 ms | 266 ms |
+| Longest `look` | 694 ms | 283 ms |
+| Longest save | 668 ms | 273 ms |
+
+Both worlds finished with all 1,500 rooms at 14 units and every field unchanged at 47 moisture. The trade-off is that rooms later in the pass wait for their turn to regenerate.

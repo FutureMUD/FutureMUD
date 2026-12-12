@@ -760,6 +760,11 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
 		sb.AppendLine("Heartbeat subscribers:");
 		_aiTicks.AppendReport(sb);
 		EmploymentOperationsDispatcher.AppendReport(Gameworld, sb);
+		EcologyTicks.For(Gameworld).AppendReport(sb);
+		if (Gameworld.EnvironmentalMagic?.RegionalGathering is MudSharp.Magic.Environment.RegionalGatheringCoordinator regional)
+		{
+			regional.AppendReport(sb);
+		}
 		AppendSubscriberCount(sb, "Second", _secondHeartbeat);
 		AppendSubscriberCount(sb, "Ten Second", _tenSecondHeartbeat);
 		AppendSubscriberCount(sb, "Thirty Second", _thirtySecondHeartbeat);

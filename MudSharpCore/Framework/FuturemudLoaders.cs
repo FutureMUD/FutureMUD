@@ -542,14 +542,8 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
 		Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this, _ => projectTicks.Tick(),
 			ScheduleType.System, TimeSpan.FromMinutes(GetStaticDouble("ProjectTickMinutes")),
             "Main ActiveProjects Tick"));
-        Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this, fm =>
-            {
-                foreach (var field in fm.AgricultureFields.ToList())
-                {
-                    field.DailyTick();
-                }
-            }, ScheduleType.System, TimeSpan.FromMinutes(60),
-            "Main Agriculture Tick"));
+		Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this, fm => EcologyTicks.For(fm).TickFields(),
+			ScheduleType.System, TimeSpan.FromMinutes(60), "Main Agriculture Tick"));
         Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this,
             fm => { fm.GameStatistics.DoPlayerActivitySnapshot(); }, ScheduleType.System, TimeSpan.FromMinutes(15),
             "Update Online Snapshot"));

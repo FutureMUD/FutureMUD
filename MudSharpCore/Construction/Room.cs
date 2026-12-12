@@ -3031,11 +3031,7 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 				               _foragableYields.Any(item => GetMaxYield(profile, item.Key) > item.Value);
 			}
 
-			Gameworld.HeartbeatManager.HourHeartbeat -= YieldTick;
-			if (requiresTick)
-			{
-				Gameworld.HeartbeatManager.HourHeartbeat += YieldTick;
-			}
+			EcologyTicks.For(Gameworld).TrackForage(this, requiresTick ? YieldTick : null);
 		}
 	}
 

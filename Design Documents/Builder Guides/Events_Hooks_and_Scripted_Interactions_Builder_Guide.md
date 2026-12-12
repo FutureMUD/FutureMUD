@@ -98,7 +98,15 @@ These commands illustrate three different duties. They assume a Gregorian calend
 
 Use `schedules` to check the schedule ID, prog, interval and **next time**. A reference in the past lets the scheduler find the next upcoming occurrence. For rules involving short months, `"every month on the 5th Tuesday"` skips months without one, while `"every month on the 5th or last Tuesday"` uses the last Tuesday in those months. Schedules are saved across restarts. To change a rule, remove the old schedule with `schedule remove <id>` and add its replacement. The [time and calendars guide](Time_Skies_and_Weather_Builder_Guide.md#give-the-harbour-office-a-fixed-hour) includes a complete bell prog.
 
-**Restart warning.** A new schedule using the current time as its reference can fire during a restart before the first date shown by `schedules`. The list can still show the expected future time afterwards. If a schedule fired during startup, removing it can leave a live callback that fires again and crashes the server at the next save. Alert the operator before removing or replacing an affected schedule. For a payment, reward or similar one-off change, check the durable record of the action before issuing it. A schedule ID alone cannot prove that the work ran exactly once. [Calendar recovery finding](../Core/World_Callback_Execution.md#recurring-calendar-progs-p1)
+The first saved time is the first future occurrence. A future reference can be that first occurrence. Restarting before it leaves the schedule waiting. The server pauses an entry already due at startup, including an old reference that might have been the creation time. It also pauses interrupted, failed and over-budget runs. Check **Status** in `schedules`. For a paused row, **Next Time** identifies the disputed occurrence.
+
+**Recover a paused schedule**
+
+1. Check what actually happened. For example, compare the payroll ledger with the expected payments. Fix any partial effects and the cause of the failure. Changing the prog alone leaves the schedule paused.
+2. To keep the schedule, enter `schedule acknowledge 12 Checked the ledger and paid the remaining clerk` with the correct ID and your own reason. The game records the reason on your account and skips to the next future occurrence. It never repeats the disputed run or catches up missed periods.
+3. Check `schedules` again for **Ready** and the expected time. Use `schedule remove <id>` to retire a schedule instead. Removal does not reverse prior effects or cancel a separate delayed call.
+
+If the server cannot confirm a write, verify the saved row and the actual effects with the operator before replacing the schedule. Invalid or unrecognised records require investigation before removal or repair. See [calendar recovery](../Core/World_Callback_Execution.md#recurring-calendar-progs-p1).
 
 ## When to use a heartbeat or a schedule
 

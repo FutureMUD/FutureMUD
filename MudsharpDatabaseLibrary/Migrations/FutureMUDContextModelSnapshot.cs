@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261211204537_ProjectCompletionCheckpoint";
+    public override string LastMigrationId => "20261212110243_RecurringProgScheduleExecution";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -19219,6 +19219,12 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasColumnType("bigint(20)");
 
                 MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                var executionState = b.Property<string>("ExecutionState")
+                    .HasColumnType("varchar(32)")
+                    .UseCollation("utf8mb4_bin");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(executionState, "utf8mb4");
 
                 b.Property<long>("FutureProgId")
                     .HasColumnType("bigint(20)");

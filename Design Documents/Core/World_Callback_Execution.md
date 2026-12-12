@@ -4,7 +4,7 @@ This work addresses [engine maturity finding F09](Engine_Maturity_Audit_20261114
 
 ## Consolidated review, 12 December 2026
 
-**Treat recurring calendar prog recovery as P1. Keep broader F09 qualification open at P2.** The six tranches reduce stalls and make several interrupted operations recoverable. None sets a deadline for a whole world loop. The figures below come from individual disposable-world campaigns on successive builds. Different scenarios use different sampling windows. Each link gives the workload, trade-offs and recovery checks.
+**The two P1 calendar failures are repaired locally. Broader F09 qualification remains open at P2.** The first six tranches reduced stalls and made several interrupted operations recoverable. The seventh addresses the calendar failures found in their review. None sets a deadline for a whole world loop. The figures below come from individual disposable-world campaigns on successive builds. Different scenarios use different sampling windows. Each link gives the workload, trade-offs and recovery checks.
 
 | Tranche | What the comparison established | What still matters |
 |---|---|---|
@@ -14,6 +14,7 @@ This work addresses [engine maturity finding F09](Engine_Maturity_Audit_20261114
 | [4. Agriculture and ecology](#agriculture-and-ecology-profile) | Continuous forage requests peaked at 283 ms, down from 694 ms. Interrupted recovery preserved the 272 updated rooms out of 1,500. | Unsaved changes can be lost. Unfinished owners wait for the next online tick. The live trial used fallow fields and no recovering regional pools. |
 | [5. Effects and heartbeats](#effect-and-heartbeat-profile) | The final burst peaked at 280 ms per `look`, down from 1,274 ms. The replacement timer fired once. | The last subscriber finished 10.97 seconds after registration, up from 2.28 seconds. Graceful shutdown adds a timer refresh. |
 | [6. General FutureProg](#general-futureprog-profile) | A delayed five-million-iteration loop stopped at its step limit. The longest `look` fell from 682 to 266 ms. | The ordinary call completed and still stalled play. Its longest `look` rose from 1,144 to 1,279 ms in this sample. |
+| [7. Recurring calendar progs](#recurring-calendar-progs-p1) | A daily schedule waited through a restart. Removing a reconciled schedule prevented the next invocation and fatal save. | Check the effects before acknowledging a paused run. Simultaneous calendar callbacks still share the clock update. |
 
 ### Where the guarantees meet
 
@@ -26,19 +27,38 @@ The [combined regression](../../MudSharpCore%20Unit%20Tests/Economy/Employment/W
 
 ### Recurring calendar progs, P1
 
-**Confirmed early execution.** On 12 December 2026 the consolidated Release server at `2a8c1304e` ran a console-only probe on a disposable Wayfarer MySQL database. An administrator entered `schedule add 3710 "every 1 days"` without a reference time. At 03:22:49 on 1 January 1300, `schedules` listed 03:22:49 on **2 January** as the first due time. The saved `ProgSchedules.ReferenceDate` stayed at **1 January** through graceful shutdown. The first run printed no marker. Cold startup printed one marker before the server was ready, while the game date was still 1 January. The saved and displayed next times then agreed on 2 January. Looking at the schedule list after restart alone would miss the early execution.
+**Tranche 7.** [ProgSchedule](../../MudSharpCore/FutureProg/ProgSchedule.cs) saves the first strictly future occurrence at creation. The reference anchors the cadence. A future reference can itself be due first. Loading a schedule never invokes the prog. A future date gets a listener for the start of that day, then an owned time listener if needed. Each registration checks its identity before acting. Removal deletes the row, retires the owner, cancels the current listener and aborts queued saves. Even a callback that removes its own schedule cannot rearm it.
 
-[Creation and reload](../../MudSharpCore/FutureProg/ProgSchedule.cs) give the stored value different meanings. Creation persists the supplied anchor and advances it only in memory. [Startup](../../MudSharpCore/Framework/FuturemudLoaders.cs) reads that anchor as a due occurrence. The [listener factory](../../MudSharpCore/TimeAndDate/Listeners/ListenerFactory.cs) invokes overdue work inline. A callback can therefore mutate the world before login. The probe established unintended execution with a console marker. It made no payment or inventory change. These paths predate the six tranches.
+The migration adds nullable `ProgSchedules.ExecutionState`. `ReferenceDate` still contains the full calendar, date, clock, timezone and time. Upgrade leaves existing rows in place. Use the upgraded server when recovering interrupted work. An older executable ignores the checkpoint.
 
-**Confirmed execution after removal and fatal save.** A second test inserted an overdue three-minute schedule for the same console-only prog into the stopped disposable world. The stored clock was 03:23:19 and the reference was 03:22:19. The prog fired once on load. With the next occurrence at 03:25:19, staff used `schedule remove 2`. The database row disappeared and the staff list was empty. About 48 real seconds after removal, the marker appeared again. The server exited with code 1. The fatal report recorded `NullReferenceException` in `ProgSchedule.Save` during [`SaveManager.FlushTop`](../../MudSharpCore/Framework/Save/SaveManager.cs). The fixture ran two game seconds per real second.
+| Stored state | On startup | During a live occurrence |
+|---|---|---|
+| Null (legacy) or `Ready` | Arm a future reference. Pause a due or overdue reference, since old anchors and unpaid work can look identical. | Claim the exact saved occurrence before calling the prog. A missing or changed record prevents the call. |
+| `Running` | Pause as interrupted even if the restored clock is earlier. | Execute under the recurring guard. On success flush pending saves, commit a future reference and `Ready` together, then rearm. |
+| `Failed`, `StepLimit` or `TimeLimit` | Stay paused. | Record the failure at the disputed time. No further listener runs. |
+| Invalid reference, missing prog or unknown state | Leave disarmed for investigation. | Acknowledgement is unavailable. Inspect the row before repair or removal. |
 
-There is a second problem with ownership. When the factory runs an overdue callback immediately, `SchedulePayload` installs the next listener. The outer assignment in `LoadFromDB` then stores the factory's null return over that handle. `Delete` can remove the record while leaving the next listener subscribed. A later callback marks the schedule dirty and `Save` assumes the database row still exists.
+A failed occurrence write stops local dispatch. If the server lost confirmation of a commit, an older in-memory value cannot overwrite the new occurrence. Check the database and reload before reconciling a mismatch. Review the actual effects, then use [`schedule acknowledge <id> <reason>`](../Builder%20Guides/Events_Hooks_and_Scripted_Interactions_Builder_Guide.md#the-prog-scheduler). The next future time and a note on the reviewing administrator's account commit in one transaction. Acknowledgement skips the recorded occurrence even after clock rollback.
 
-**Containment until repaired.** Treat a schedule that fired during load as potentially still armed after removal. Check the actual effects and logs. If the row is gone, a clean restart before the next due time clears the orphaned in-memory registration. Check other schedules for the early-startup risk before restarting. Do not create a replacement that could duplicate the work.
+A claim prevents automatic replay. The save manager can defer a dirty object for another pass. It cannot make arbitrary world effects, pending saves, positive-delay children and the next reference one transaction. Staff may need to repair partial work. Database round trips and save flushing still run on the world thread. Several simultaneous schedules can still stall clock processing.
 
-**Recommended first repair.** Persist the actual first due time at creation. Separate overdue handling from listener installation and ensure cancellation owns every live registration. Prevent retired callbacks from running or rescheduling, and handle a missing row during save without crashing or recreating it. A null check alone would still permit the unwanted action. Decide how to treat old rows, since a historical anchor and a genuinely overdue occurrence can look identical. Do not silently replay ambiguous mutating work. Give staff a visible recovery state and a way to reconcile it. Define failure and acknowledgement behaviour before adding a cooperative budget to recurring calls. Existing `SchedulePayload` ignores the return from ordinary `Execute` and updates the reference separately from any effects.
+#### Verification
 
-Verify creation with omitted, past and future references. Restart before the first occurrence and after a successful occurrence. Check cancellation after an overdue load, deletion during a callback, a failed next-time save, an interrupted mutating prog and a second cold start. For each case compare the database row, live listener, staff list, actual effect count and server exit status.
+[Deterministic tests](../../MudSharpCore%20Unit%20Tests/CalendarProgScheduleTests.cs) cover a current, past or future anchor, an alternate time zone, cancellation during the midnight handoff, re-entry, removal during a call, failed writes, guard failure, two reloads, acknowledgement after clock rollback and invalid records.
+
+The upgrade, cancellation and normal-run checks used the first Release candidate. The final build added handling for missing progs. The rejected write and over-budget checks used that final build.
+
+**Live upgrade and removal.** On a disposable Wayfarer MySQL world, the upgraded Release server added the nullable state column. The staff list and database both showed 2 January 1300 at 03:22:48 through shutdown and cold restart on 1 January. No console marker or board post appeared. An overdue three-minute legacy row paused on load. Acknowledgement recorded the reason and advanced 03:21:54 to 03:24:54. After removal the row and listing were empty. Over 100 real seconds at double game speed the former deadline passed with zero markers, zero posts and a clean exit.
+
+**Normal run and interrupted confirmation.** A two-minute schedule wrote one post and advanced from 03:29:06 to 03:31:06. A cold restart left the count and time unchanged. For a separate occurrence, a temporary MySQL check constraint rejected the next reference after a second post had been saved. Staff saw `Paused (Unconfirmed)`. The database retained `Running` at 03:31:41. After a clean stop, removal of the constraint and cold startup, staff saw `Paused (Interrupted)`. Acknowledgement recorded the reason and advanced to 03:34:41. The post count stayed at two. This exercises a rejected write after a durable effect. An abrupt process kill mid-instruction remains untested.
+
+**Partial effect and guard.** A second disposable world ran a one-minute recurring prog on the final Release build. It started a board post, then entered a five-million-iteration loop. The start marker appeared once. The end marker never appeared. The row paused at 03:23:48 with `StepLimit`. One post survived shutdown. Cold startup, acknowledgement and removal left exactly one post through the next scheduled minute. The staff note recorded the reason and 03:24:48 as the next occurrence. Both processes exited cleanly.
+
+#### Original reproduction
+
+**Original early execution.** On 12 December 2026 the consolidated Release server at `2a8c1304e` ran a console-only probe on a disposable Wayfarer MySQL database. An administrator entered `schedule add 3710 "every 1 days"` without a reference time. At 03:22:49 on 1 January 1300, `schedules` listed 03:22:49 on **2 January** as the first due time. The saved `ProgSchedules.ReferenceDate` stayed at **1 January** through graceful shutdown. The first run printed no marker. Cold startup printed one marker before the server was ready, while the game date was still 1 January. The saved and displayed next times then agreed on 2 January. Looking at the schedule list after restart alone would miss the early execution.
+
+**Original execution after removal and fatal save.** A second test inserted an overdue three-minute schedule for the same console-only prog into the stopped disposable world. The stored clock was 03:23:19 and the reference was 03:22:19. The prog fired once on load. With the next occurrence at 03:25:19, staff used `schedule remove 2`. The database row disappeared and the staff list was empty. About 48 real seconds after removal, the marker appeared again. The server exited with code 1. The fatal report recorded `NullReferenceException` in `ProgSchedule.Save` during [`SaveManager.FlushTop`](../../MudSharpCore/Framework/Save/SaveManager.cs). The fixture ran two game seconds per real second.
 
 ### Remaining qualification, P2
 
@@ -69,13 +89,14 @@ A failed audience check makes that character ineligible. A failed answer filter 
 
 ## General FutureProg execution
 
-Ordinary `Execute` and `ExecuteWithStatus` calls have no new global timeout. Some consumers interpret a null result as a default decision, while others can already have committed work before returning. A caller needs a failure policy before it can opt into interruption. This includes recurring calendar schedules, whose next reference time and any changes made by their progs have separate persistence paths.
+Ordinary `Execute` and `ExecuteWithStatus` calls have no new global timeout. Some consumers interpret a null result as a default decision, while others can already have committed work before returning. A caller needs a failure policy before it can opt into interruption.
 
 | Entry point | Execution and recovery |
 |---|---|
 | `prog execute` | Existing ordinary execution and cache semantics. Can occupy the world thread for the whole call. |
 | `prog guarded` | Same Admin permission, argument resolver and fully static cache. The command reports a step limit, time limit or execution failure separately from a normal result. Check for completed actions before retrying. |
 | `delayprog` with a positive delay | The main scheduler removes the one-shot callback before invoking the target. It receives a fresh 50,000-step and 50 ms budget, even if the creating prog later failed. A debug message identifies a stopped target by ID, name and reason. There is no automatic replay. |
+| [Recurring calendar schedule](#recurring-calendar-progs-p1) | A durable claim precedes a guarded call. Failure or interruption pauses the schedule for review. |
 | `delayprog` with zero or negative delay | Immediate protected call, sharing any active budget and the same 250-level recursion counter as other user calls. |
 
 The limit checks interpreter boundaries and elapsed time before accepting a result. A guarded parent and its immediate descendants spend the same allowance. The guard cannot undo an earlier transfer, message or registration of a separate callback. Positive-delay callbacks are in memory and do not survive a restart. Multiple independent registrations can still fire. Native work can exceed the allowance before returning control. The existing native exception boundary still applies.
@@ -84,7 +105,7 @@ The limit checks interpreter boundaries and elapsed time before accepting a resu
 
 Use `debug performance on` before a representative workload. The ordinary table records uncached body executions by prog ID, including nested calls and status executions. Times include binding and work done by descendants, so adding rows can count the same time twice. Fully static hits and rejected status calls that never reach binding do not enter this table. Failures reflect the individual executor's completion status. A default accepted by an ordinary outer caller can coexist with an inner failure.
 
-The guarded table records one inclusive timing per outer callback by caller and prog ID. It distinguishes a failed result from a successful false, void or null. Budget failures also count as failures. Each table retains up to 64 identities and displays up to ten ranked by maximum duration. A new slower sample can replace the lowest maximum. Evicted and unretained samples contribute to the other row. Named counts cover the current stay in the table. Reset clears both tables. Neither retains arguments or world objects.
+The guarded table records one inclusive timing per outer callback by caller and prog ID. `Recurring` measures the interpreter call. Claim, save and advancement costs fall outside this timing. It distinguishes a failed result from a successful false, void or null. Budget failures also count as failures. Each table retains up to 64 identities and displays up to ten ranked by maximum duration. A new slower sample can replace the lowest maximum. Evicted and unretained samples contribute to the other row. Named counts cover the current stay in the table. Reset clears both tables. Neither retains arguments or world objects.
 
 ## Active projects
 

@@ -51,7 +51,7 @@ internal sealed class WorldProgCallback
 		out object? result, params object[] arguments) =>
 		(_active ?? new WorldProgCallback(clock)).TryRun(world, kind, prog, out result, arguments, Invocation.Uncached);
 
-	// Preserve the normal Execute cache contract for manual and one-shot delayed calls.
+	// Preserve the normal Execute cache contract for manual, delayed and recurring calls.
 	internal static ProgRunOutcome RunGuarded(IFuturemud world, RuntimeProgCallback kind, IFutureProg prog,
 		out object? result, object[] arguments, TimeProvider? clock = null)
 	{

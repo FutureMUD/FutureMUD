@@ -1,16 +1,19 @@
-﻿using MudSharp.Framework;
+#nullable enable
+
+using MudSharp.Character;
+using MudSharp.Framework;
 using MudSharp.Framework.Save;
 using MudSharp.TimeAndDate;
 using MudSharp.TimeAndDate.Intervals;
 
-namespace MudSharp.FutureProg
+namespace MudSharp.FutureProg;
+
+public interface IProgSchedule : ISaveable, IFrameworkItem
 {
-    public interface IProgSchedule : ISaveable, IFrameworkItem
-    {
-        RecurringInterval Interval { get; set; }
-        MudDateTime NextReferenceTime { get; set; }
-        IFutureProg Prog { get; set; }
-        void SchedulePayload(object[] parameters);
-        void Delete();
-    }
+	RecurringInterval Interval { get; }
+	MudDateTime NextReferenceTime { get; }
+	IFutureProg? Prog { get; }
+	string? ReviewReason { get; }
+	bool Acknowledge(ICharacter staff, string reason);
+	bool Delete();
 }

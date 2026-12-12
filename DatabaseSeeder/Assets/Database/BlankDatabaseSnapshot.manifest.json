@@ -1,5 +1,5 @@
 {
   "ProductVersion": "3.12.0.0",
-  "LatestMigrationId": "20261211204537_ProjectCompletionCheckpoint",
-  "GeneratedUtc": "2026-12-11T20:55:12.0958635Z"
+  "LatestMigrationId": "20261212110243_RecurringProgScheduleExecution",
+  "GeneratedUtc": "2026-12-12T11:10:42.9889503Z"
 }

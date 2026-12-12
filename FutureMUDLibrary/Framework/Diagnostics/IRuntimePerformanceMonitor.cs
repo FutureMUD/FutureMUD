@@ -58,7 +58,8 @@ public enum RuntimeProgCallback
 	GroupDecision,
 	General,
 	Manual,
-	Delayed
+	Delayed,
+	Recurring
 }
 
 /// <summary>

@@ -8,6 +8,19 @@ namespace MudSharp.Economy.Employment;
 
 internal static class EmploymentHostDiscovery
 {
+	internal static bool IsLoaded(IFuturemud world, IEmploymentHost host) => host switch
+	{
+		IShop => ReferenceEquals(world.Shops.Get(host.Id), host),
+		IAuctionHouse => ReferenceEquals(world.AuctionHouses.Get(host.Id), host),
+		ICombatArena => ReferenceEquals(world.CombatArenas.Get(host.Id), host),
+		IBank => ReferenceEquals(world.Banks.Get(host.Id), host),
+		IStable => ReferenceEquals(world.Stables.Get(host.Id), host),
+		IHospital => ReferenceEquals(world.Hospitals.Get(host.Id), host),
+		IClan clan => !clan.IsTemplate && ReferenceEquals(world.Clans.Get(host.Id), host),
+		IHotel hotel => ReferenceEquals(world.Properties.Get(hotel.Property.Id)?.ExistingHotel, host),
+		_ => false
+	};
+
 	public static IEnumerable<IEmploymentHost> LoadedHosts(IFuturemud gameworld)
 	{
 		foreach (var shop in gameworld.Shops ?? Enumerable.Empty<IShop>())

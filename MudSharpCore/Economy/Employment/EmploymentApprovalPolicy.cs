@@ -188,7 +188,7 @@ public sealed partial class EmploymentActiveTask
 		}
 		if (Employer.EmploymentRegister is EmploymentRegister register)
 		{
-			register.AddForCompatibilityLoad([entry]);
+			register.PublishCommitted([entry]);
 		}
 		LegacyApproval = LegacyApproval && AuthorisationGrant.Authority.Authorities == EmploymentAuthority.None;
 	}

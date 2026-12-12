@@ -414,16 +414,16 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 		});
 	}
 
-	public void SavePayable(EmploymentPayable payable)
+	public void SaveAccruals(IReadOnlyList<EmploymentPayable> payables, IReadOnlyList<EmploymentRegisterEntry> entries)
 	{
-		WithContext(context =>
+		WithContext(caller =>
 		{
-			if (context.EmploymentPayables.Any(x => x.RuntimeId == payable.Id && x.EmploymentHostStateId == StateId))
-			{
-				return;
-			}
-
-			context.EmploymentPayables.Add(ToRecord(payable));
+			using var independent = caller.Database.IsRelational() ? FMDB.BeginIndependentScope(requireWrites: true) : null;
+			var context = FMDB.Context;
+			// EF writes each bounded batch and its matching register rows in one transaction.
+			// The host/contract/period unique index also rejects a stale second writer.
+			context.EmploymentPayables.AddRange(payables.Select(ToRecord));
+			context.EmploymentRegisterEntries.AddRange(entries.Select(ToRecord));
 			Touch(context);
 			context.SaveChanges();
 		});
@@ -454,19 +454,21 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 		});
 	}
 
+	private DbRegisterEntry ToRecord(EmploymentRegisterEntry entry) => new()
+	{
+		EmploymentHostStateId = StateId,
+		CorrelationId = entry.CorrelationId.ToString("D"),
+		EntryType = (int)entry.EntryType,
+		ActorId = entry.Actor is null ? null : CharacterInstanceIdentityComparer.IdentityId(entry.Actor),
+		Description = entry.Description,
+		RecordedAt = entry.RecordedAt.UtcDateTime
+	};
+
 	public void SaveRegisterEntry(EmploymentRegisterEntry entry)
 	{
 		WithContext(context =>
 		{
-			context.EmploymentRegisterEntries.Add(new DbRegisterEntry
-			{
-				EmploymentHostStateId = StateId,
-				CorrelationId = entry.CorrelationId.ToString("D"),
-				EntryType = (int)entry.EntryType,
-				ActorId = entry.Actor is null ? null : CharacterInstanceIdentityComparer.IdentityId(entry.Actor),
-				Description = entry.Description,
-				RecordedAt = entry.RecordedAt.UtcDateTime
-			});
+			context.EmploymentRegisterEntries.Add(ToRecord(entry));
 			Touch(context);
 			context.SaveChanges();
 		});
@@ -642,6 +644,32 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 			context.EmploymentScheduledRuleTemplates.Remove(dbitem);
 			Touch(context);
 			context.SaveChanges();
+		});
+	}
+
+	public void SaveScheduledSpawn(EmploymentScheduledTaskRule rule, DateTimeOffset now, EmploymentActiveTask task,
+		EmploymentRegisterEntry entry)
+	{
+		WithContext(caller =>
+		{
+			// Plan IDs and approval bindings need intermediate saves. Keep those saves,
+			// the task, its cooldown and the audit record within the same commit.
+			using var independent = caller.Database.IsRelational() ? FMDB.BeginIndependentScope(requireWrites: true) : null;
+			var context = FMDB.Context;
+			using var transaction = context.Database.IsRelational() ? context.Database.BeginTransaction() : null;
+			var row = context.EmploymentScheduledTaskRules.Single(x =>
+				x.EmploymentHostStateId == StateId && x.PublicId == rule.Id.ToString("D"));
+			if (row.Status != (int)EmploymentScheduledRuleStatus.Active ||
+			    row.LastSpawnedAt is { } last && now.UtcDateTime - last < rule.Cooldown)
+			{
+				throw new InvalidOperationException("The scheduled rule is no longer due.");
+			}
+
+			SaveActiveTask(task);
+			row.LastSpawnedAt = now.UtcDateTime;
+			context.EmploymentRegisterEntries.Add(ToRecord(entry));
+			context.SaveChanges();
+			transaction?.Commit();
 		});
 	}
 
@@ -1013,7 +1041,7 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 		registerEntries.AddRange(newEntries);
 		if (state.EmploymentRegister is EmploymentRegister register)
 		{
-			register.AddForCompatibilityLoad(newEntries);
+			register.PublishCommitted(newEntries);
 		}
 
 		Touch(context);

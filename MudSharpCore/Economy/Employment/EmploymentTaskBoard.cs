@@ -59,6 +59,7 @@ public sealed partial class EmploymentTaskContext : IEmploymentTaskContext
 	public IEmploymentHost Employer { get; }
 	internal IEmploymentActiveTask? CurrentTask => _currentTask;
 	internal int CurrentStepIndex => _currentStepIndex;
+	internal DateTimeOffset? PayrollEvaluatedAt { get; set; }
 
 	public void SetManualOrder(string key, bool active)
 	{
@@ -1786,7 +1787,10 @@ public sealed record PayrollLiabilityCondition(string Metric, decimal Threshold,
 
 	public bool IsSatisfied(IEmploymentTaskContext context, DateTimeOffset now, out string reason)
 	{
-		context.Employer.Payroll.EvaluatePayroll(now);
+		if (context is not EmploymentTaskContext prepared || prepared.PayrollEvaluatedAt != now)
+		{
+			context.Employer.Payroll.EvaluatePayroll(now);
+		}
 		var metric = NormaliseMetric(Metric);
 		var value = metric switch
 		{
@@ -3955,12 +3959,22 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 		{
 			IdempotencyKey = concrete.IdempotencyKey
 		};
+		var description = $"Spawned active task {concrete.Name} from scheduled rule.";
+		if (_persistence is not null)
+		{
+			var register = (EmploymentRegister)_host.EmploymentRegister;
+			var entry = new EmploymentRegisterEntry(task.CorrelationId, EmploymentRegisterEntryType.ActiveTaskCreated,
+				_host, null, description, EmploymentClock.CurrentInstant(_host));
+			_persistence.SaveScheduledSpawn(concrete, now, task, entry);
+			register.PublishCommitted([entry]);
+		}
+		else
+		{
+			_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ActiveTaskCreated, null, description, task.CorrelationId);
+		}
+
 		_activeTasks.Add(task);
-		_persistence?.SaveActiveTask(task);
 		concrete.MarkSpawned(now);
-		_persistence?.SaveScheduledRuleState(concrete);
-		_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ActiveTaskCreated, null,
-			$"Spawned active task {concrete.Name} from scheduled rule.", task.CorrelationId);
 		_host.DebugEmployment($"Scheduled task rule {concrete.Name} spawned active task {task.CorrelationId}.");
 		return [task];
 	}

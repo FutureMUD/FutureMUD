@@ -35,6 +35,8 @@ Industrialised ItemSeeder content pricing is governed separately by the [histori
 
 ### Employment task approval persistence
 
+Automatic employment scheduling uses existing rule, task, approval, wage and register rows. The queue is transient and the contract-period uniqueness constraint already exists. The December 2026 change requires no migration, snapshot refresh or seeder replay. It does not backfill historical gaps. See [employment recovery](Employment_Restart_and_Recovery.md#scheduled-tasks-and-wage-accrual).
+
 Employment approval provenance is runtime persistence, not seeded world content. Migration `20261117030326_PersistEmploymentTaskApprovals` adds task provenance, scheduled-rule approver, and manager-goal approval-configuration columns; it does not add economy packages or require setting-specific seed data. The later explicit-retry requirement is an optional field in the existing provenance JSON document and needs no additional schema or seeder change. Existing task rows without provenance and pre-migration rule/goal issuer identities do not gain inferred approval. Re-author legacy automation under an authorised manager for future financial tasks, or explicitly approve an already spawned legacy task. Executed purchase/physical-float steps missing durable `SelectedResources`/`LoadedAssets` custody evidence remain held; native inventory/cash repair alone cannot clear this task-evidence guard. See [Employment task restart and recovery](Employment_Restart_and_Recovery.md) for dated scoped verification and remaining migration/provider limits.
 
 ### Verified current state

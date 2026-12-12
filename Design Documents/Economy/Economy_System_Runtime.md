@@ -486,6 +486,8 @@ Job listings currently include:
 The system is integrated with job-finding cells on economic zones and with command workflows in `EconomyModule`. It remains separate from the newer unified employment-host model described below.
 
 ### Unified Employment Hosts and Task Dispatch
+
+Automatic rule, manager-goal and payroll work shares a world-thread queue that rotates between pending operations. The dispatcher checks the time between individual decisions and bounded accrual batches. Manual evaluation still returns a complete result synchronously. See [execution limits and measurements](../Core/World_Callback_Execution.md#employment-and-management).
 Unified employment is the newer host-facing employment and operations layer. It is intentionally independent from `IJobListing`, `IActiveJob`, job-finding cells, job coffers, and the `job` command.
 
 Verified runtime parts include:

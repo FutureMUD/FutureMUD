@@ -51,6 +51,16 @@ Use `debug performance on` and `debug performance` to inspect `NpcDecision`, `Np
 
 These limits apply at the listed decision sites. Ordinary hooks, action progs, path destinations and waypoints, unrelated AI families and nonperiodic events retain their normal execution rules. Native callback exceptions outside predicate execution still reach the scheduler failure boundary.
 
+## Employment and management
+
+A per-world queue rotates between automatic scheduled-rule sweeps, manager goals and worker-requested payroll. Each slice advances up to 32 times and stops starting work after 20 ms. An advance inspects a rule, a goal, a payroll batch or the end of an operation. The scheduler resumes outstanding work behind other due callbacks. Repeated pending requests of the same kind for the same host merge. Worker requests are also throttled for one in-game minute per host and operation. The minute rule schedule continues without an NPC present.
+
+The dispatcher checks host identity before resuming. It snapshots each rule list or priority-ordered goal list when that operation starts. It rechecks membership and eligibility at use. The manager must still be eligible and attached. A failed scheduled spawn identifies the host and rule and leaves later rules eligible. Scheduled rules and manager goals that refer to payroll can accrue wages in batches before testing liability. The check uses the evaluation time chosen for that decision. A payroll-dependent expression may therefore bring accrual up to date even when another condition makes the work unnecessary.
+
+An accrual batch considers up to 32 periods or contract checks. Each save includes its wage register rows. The next batch checks the latest committed period in case a manual evaluation overtook the queue. The existing 1,000-period limit per contract per evaluation remains. An operator requesting payroll directly waits for the synchronous result. Assignment audits, contract expiry, host discovery, financial steps, individual native calls, task selection and explicit management commands can still exceed the slice budget. The separate marketplace hiring pass and legacy PC jobs are unchanged.
+
+Automated workers perform up to eight steps per tick, yielding after financial actions and between long sequences. The [employment runtime](../Economy/Employment_System.md#recurring-processing-and-task-progress) describes the collection and delivery exception. A failed financial attempt keeps the [existing evidence and reconciliation requirements](../Economy/Employment_Restart_and_Recovery.md#operator-workflow). No automatic continuation repeats an uncertain purchase. The queue itself is transient. `debug performance` shows pending operations, continuations, coalesced requests, tasks, accrued wages and failures since startup for automatic processing.
+
 ## Recipient scans
 
 Template preview and the recheck after staff confirmation run in slices on the world thread. Each slice visits up to 32 candidates and stops starting more after 20 ms. The scan pages candidates in character ID order and queries attendance for each page. An individual page query, character load or prog can exceed the slice budget. The final database copy transaction also runs in one operation. A preview is taken over the duration of the scan. Changes to the template audience or its filter source cancel the scan, and a disconnect cancels unfinished work.
@@ -136,3 +146,23 @@ The initial socket sampler accepted a status prompt that background messages cou
 | 100 slow Wanderers | 69 / 68 | 52 / 52 ms | 263 / 261 ms |
 
 The group repeat reduced the longest scheduler pass from 1,391.8 to 34.6 ms and the longest group callback from 448.6 to 18.3 ms. All 42 expensive decisions hit the limit. The 100-Wanderer repeat reduced mean effect scheduler time from 34.66 to 8.22 ms, with 720 budget failures and little change in command latency. The measurements show the cost of these specific workloads. They provide no general latency guarantee.
+
+## Employment profile
+
+On 12 December 2026 two Telnet clients used disposable MySQL copies of the Wayfarer fixture and an arena employment host. The Release baseline was `3fc777b85`. The observer required the room title and a following prompt for each `look`. These are single comparisons on a shared Windows host. One measures the automatic minute schedule and the other measures a synchronous administrator command.
+
+| Workload | Longest confirmed `look` before / after | Relevant runtime maximum before / after |
+|---|---:|---:|
+| 100 due rules on one host | 2,570 / 453 ms | Main scheduler 2,610 / 456 ms |
+| Same host after restart with cooldowns | 2,023 / 466 ms | 100 tasks retained in both runs |
+| 10 contracts with 31 daily periods each | 6,560 / 741 ms | World loop 6,332 / 481 ms |
+
+The rules had distinct keys and simple nonfinancial plans. The first runs created 100 pending tasks, 100 distinct keys and 100 cooldowns. The new run used 48 continuations. The interval between observing the first four tasks and all 100 was about 7.7 seconds. Median response time stayed near 175 ms. A cold restart and a further sweep produced no duplicates. A separate database constraint refused a single rule's cooldown write. The task and cooldown were absent after shutdown. Removing the constraint and restarting produced one task and one cooldown. These empty plans had no step rows to roll back.
+
+`impdebug payroll 31` took 6.762 seconds before and 0.949 seconds afterwards. Both runs accrued 310 distinct one-day liabilities worth 310d. Immediate re-evaluation added none. No settlement or claim was requested. No bank transactions were recorded and item count stayed at 36.
+
+A check constraint then refused the first daily period of an eleventh contract. In the baseline, a second evaluation persisted the other 30 days and a restart failed to recover the first. With batched writes both refused attempts left the original 310 liabilities intact. After removing the constraint and restarting, all 31 days accrued. Repeating the command and restarting again left 341 distinct payables worth 341d, each with one matching wage entry. The change prevents new gaps from this failure. [Review historical gaps separately](../Economy/Employment_Restart_and_Recovery.md#scheduled-tasks-and-wage-accrual).
+
+The timing runs preceded the final checks for paused managers, payroll-dependent conditions, per-rule failure isolation and the collection/delivery exception. Automated tests cover those paths and a simulated lost shop purchase confirmation. The live profiles measured task creation and wage accrual only.
+
+A separate live check on the final build rejected the first of two rules on the same employer. The second rule still created its task during that sweep. After removing the constraint and restarting, there were two distinct tasks and two cooldowns. The second task retained its original correlation ID.

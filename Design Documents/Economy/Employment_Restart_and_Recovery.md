@@ -1,8 +1,18 @@
 # Employment task restart and recovery
 
-Status: current runtime and persistence contract, source reviewed 17 November 2026. Focused runtime checks, independent real-MySQL writer/reader processes, and live Telnet crash/restart scenarios are recorded below.
+The approval and recovery contract was reviewed on 17 November 2026. The scheduling and wage accrual update was verified on 12 December 2026. Focused runtime checks, independent real-MySQL writer/reader processes, and live Telnet crash/restart scenarios are recorded below.
 
 This guide covers persisted active-task approvals and interrupted financial work. See the [employment roadmap](Employment_Roadmap.md) and [unified dispatch design](Employment_System.md) for the broader system. Historical readiness statements are retained as dated receipts, not current verification.
+
+## Scheduled tasks and wage accrual
+
+The automatic dispatcher holds a transient queue. A restart discards waiting work. Normal world and worker ticks examine the loaded state again. For a scheduled rule, the copied action plan, step state, approval, new task, rule cooldown and task creation entry commit together. A failed attempt may still leave a rule evaluation entry. Check for the task and its correlation ID before concluding that the rule spawned anything. A later evaluation checks the rule's current status, cooldown, conditions and active idempotency key.
+
+Payroll accrual commits small groups of new liabilities and their matching `WageAccrued` entries. The runtime publishes those rows and advances its last accrued period only after the save succeeds. Earlier batches can survive a failure or shutdown. Correct the database problem and evaluate payroll again. Check the contract ID, period start and end, amount, and the matching register correlation ID. A repeated evaluation uses the latest committed end for each contract. It does not transfer money.
+
+Earlier versions could skip a period if a failed insert was followed by a successful retry for later dates. The update prevents that sequence. It does not infer missing historical wages. Compare disputed periods with the original contract, schedule, partial periods and any settlement evidence before adjusting historical accounts. A gap can also reflect a period with no scheduled hours.
+
+An interrupted purchase or settlement still requires the financial reconciliation procedure below. Do not use payroll accrual or a fresh scheduled task as a substitute for reconciling an uncertain payment. The [profiling and failure checks](../Core/World_Callback_Execution.md#employment-profile) cover accrual and rule spawning.
 
 ## Durable task approval
 

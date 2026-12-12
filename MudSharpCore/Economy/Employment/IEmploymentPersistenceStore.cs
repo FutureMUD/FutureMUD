@@ -11,7 +11,7 @@ internal interface IEmploymentPersistenceStore
 	void SaveContractAuthority(EmploymentContract contract);
 	void SaveJobOpening(JobOpening opening);
 	void SaveApplication(EmploymentApplication application);
-	void SavePayable(EmploymentPayable payable);
+	void SaveAccruals(IReadOnlyList<EmploymentPayable> payables, IReadOnlyList<EmploymentRegisterEntry> entries);
 	void SavePayableState(EmploymentPayable payable);
 	void SaveRegisterEntry(EmploymentRegisterEntry entry);
 	void SaveLedgerEntry(EmploymentLedgerEntry entry);
@@ -23,6 +23,8 @@ internal interface IEmploymentPersistenceStore
 	void SaveScheduledRuleTemplate(EmploymentScheduledRuleTemplate template);
 	void DeleteScheduledRuleTemplate(EmploymentScheduledRuleTemplate template);
 	void SaveActiveTask(EmploymentActiveTask task);
+	void SaveScheduledSpawn(EmploymentScheduledTaskRule rule, DateTimeOffset now, EmploymentActiveTask task,
+		EmploymentRegisterEntry entry);
 	void SaveActiveTaskState(EmploymentActiveTask task);
 	void SaveApprovalTransition(EmploymentActiveTask task, EmploymentRegisterEntry entry, Guid expectedGrantId, int expectedRevision)
 	{

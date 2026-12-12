@@ -205,6 +205,8 @@ Administrators can use `project recovery list` and then `project recovery show 4
 | A step might have run | Reconcile any missing or partial changes first. For example, use `project recovery acknowledge 42 Verified both approaches and cleared the commission`. This permanently skips that step and continues with the remaining work. |
 | The phase or action plan no longer matches | Restore the original revision and investigate the saved state before continuing. |
 
+If a project prog uses `delayprog` with a positive delay, check that separate action too. The project can finish before the delayed action fires. A queued action can still fire after its parent stops, or disappear on restart. Keep required rewards in a checkpointed step and check for outstanding work before issuing replacements. [Execution and recovery](../Core/World_Callback_Execution.md#where-the-guarantees-meet)
+
 Acknowledgement writes a staff note on the owner's account with the project, phase, step, author and reason. Inspect the project again if a later step pauses. Acknowledging a discovery does not authorise a dependent sample. Include any missing sample in the manual reconciliation.
 
 ## A joiner’s apprenticeship

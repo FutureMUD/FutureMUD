@@ -9,11 +9,13 @@ namespace MudSharp.Framework.Diagnostics;
 public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 {
 	private const int HistogramBucketCount = 32;
-	private const int MaximumHeartbeatCallbacks = 32;
+	private const int MaximumCallbackKinds = 32;
 	private readonly Dictionary<RuntimeLoopPhase, TimingStatistics> _loopPhases = [];
 	private readonly Dictionary<RuntimeSchedulerKind, SchedulerStatistics> _schedulers = [];
 	private readonly Dictionary<HeartbeatCallbackKey, TimingStatistics> _heartbeatCallbacks = [];
 	private readonly TimingStatistics _otherHeartbeatCallbacks = new();
+	private readonly Dictionary<Type, TimingStatistics> _effectExpiries = [];
+	private readonly TimingStatistics _otherEffectExpiries = new();
 	private const int MaximumProgCallbacks = 64;
 	private readonly Dictionary<(RuntimeProgCallback Kind, long Id), ProgCallbackStatistics> _progCallbacks = [];
 	private readonly ProgCallbackStatistics _otherProgCallbacks = new();
@@ -53,6 +55,8 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 		_schedulers.Clear();
 		_heartbeatCallbacks.Clear();
 		_otherHeartbeatCallbacks.Clear();
+		_effectExpiries.Clear();
+		_otherEffectExpiries.Clear();
 		_progCallbacks.Clear();
 		_otherProgCallbacks.Clear();
 		_loopCount = 0;
@@ -132,19 +136,44 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 			return;
 		}
 
-		var key = new HeartbeatCallbackKey(cadence, callback.Method);
-		if (!_heartbeatCallbacks.TryGetValue(key, out var statistics))
+		RecordCallback(_heartbeatCallbacks, _otherHeartbeatCallbacks,
+			new HeartbeatCallbackKey(cadence, callback.Method), elapsedStopwatchTicks);
+	}
+
+	public void RecordEffectExpiry(Type effectType, long elapsedStopwatchTicks)
+	{
+		if (Enabled) RecordCallback(_effectExpiries, _otherEffectExpiries, effectType, elapsedStopwatchTicks);
+	}
+
+	private static void RecordCallback<TKey>(Dictionary<TKey, TimingStatistics> samples,
+		TimingStatistics other, TKey key, long ticks) where TKey : notnull
+	{
+		if (!samples.TryGetValue(key, out var timing))
 		{
-			if (_heartbeatCallbacks.Count >= MaximumHeartbeatCallbacks)
+			if (samples.Count < MaximumCallbackKinds)
 			{
-				_otherHeartbeatCallbacks.Record(elapsedStopwatchTicks, 0);
-				return;
+				timing = new TimingStatistics();
+			}
+			else
+			{
+				// A late slow callback must not disappear behind the first 32 registrations.
+				var fastest = samples.MinBy(x => x.Value.MaximumTicks);
+				if (ticks <= fastest.Value.MaximumTicks)
+				{
+					other.Record(ticks, 0);
+					return;
+				}
+
+				samples.Remove(fastest.Key);
+				timing = fastest.Value;
+				other.Merge(timing);
+				timing.Clear();
 			}
 
-			_heartbeatCallbacks[key] = statistics = new TimingStatistics();
+			samples.Add(key, timing);
 		}
 
-		statistics.Record(elapsedStopwatchTicks, 0);
+		timing.Record(ticks, 0);
 	}
 
 	public void RecordProgCallback(RuntimeProgCallback kind, long progId, long elapsedStopwatchTicks, bool succeeded,
@@ -204,21 +233,10 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 			}
 		}
 
-		if (_heartbeatCallbacks.Count > 0)
-		{
-			sb.AppendLine("Slowest heartbeat callbacks:");
-			var heartbeatCallbacks = _heartbeatCallbacks
-				.Select(x => (Name: x.Key.Describe(), Statistics: x.Value))
-				.Append((Name: "Other heartbeat callbacks", Statistics: _otherHeartbeatCallbacks))
-				.Where(x => x.Statistics.Count > 0);
-			foreach (var (name, statistics) in heartbeatCallbacks
-			         .OrderByDescending(x => x.Statistics.MaximumTicks)
-			         .ThenByDescending(x => x.Statistics.TotalTicks)
-			         .Take(10))
-			{
-				sb.AppendLine($"\t{name}: {statistics.Describe(formatProvider)}");
-			}
-		}
+		AppendCallbacks(sb, formatProvider, "heartbeat callbacks", _heartbeatCallbacks, _otherHeartbeatCallbacks,
+			key => key.Describe());
+		AppendCallbacks(sb, formatProvider, "effect expiries", _effectExpiries, _otherEffectExpiries,
+			type => type.FullName ?? type.Name);
 
 		if (_progCallbacks.Count > 0)
 		{
@@ -254,6 +272,21 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 	private static string FormatTicks(long ticks, IFormatProvider formatProvider)
 	{
 		return ToTimeSpan(ticks).TotalMilliseconds.ToString("N3", formatProvider) + "ms";
+	}
+
+	private static void AppendCallbacks<TKey>(StringBuilder sb, IFormatProvider formatProvider, string label,
+		Dictionary<TKey, TimingStatistics> samples, TimingStatistics other, Func<TKey, string> describe)
+		where TKey : notnull
+	{
+		if (samples.Count == 0) return;
+		sb.AppendLine($"Slowest {label}:");
+		foreach (var (key, timing) in samples.OrderByDescending(x => x.Value.MaximumTicks)
+			         .ThenByDescending(x => x.Value.TotalTicks).Take(10))
+		{
+			sb.AppendLine($"\t{describe(key)}: {timing.Describe(formatProvider)}");
+		}
+
+		if (other.Count > 0) sb.AppendLine($"\tOther {label}: {other.Describe(formatProvider)}");
 	}
 
 	private sealed class ProgCallbackStatistics
@@ -294,6 +327,15 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 			TotalTicks = 0;
 			MaximumTicks = 0;
 			AllocatedBytes = 0;
+		}
+
+		public void Merge(TimingStatistics other)
+		{
+			Count += other.Count;
+			TotalTicks += other.TotalTicks;
+			MaximumTicks = Math.Max(MaximumTicks, other.MaximumTicks);
+			AllocatedBytes += other.AllocatedBytes;
+			for (var i = 0; i < _histogram.Length; i++) _histogram[i] += other._histogram[i];
 		}
 
 		public void Record(long ticks, long allocatedBytes)

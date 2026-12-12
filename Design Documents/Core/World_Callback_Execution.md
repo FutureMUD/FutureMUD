@@ -73,6 +73,30 @@ If another tick arrives mid-pass, the latest waiting snapshot replaces any older
 
 The queues are transient. Shutdown saves dirty owners through the ordinary save manager. A crash can lose unsaved changes. Restart loads committed state and waits for the next online tick. It neither finishes an interrupted pass nor awards offline growth. `debug performance` shows pending entries, processed entries, skips, failures, continuations and coalesced requests since startup. A processed entry can have unchanged stock. Inspect the save phase separately to distinguish callback cost from persistence delays.
 
+## Effect expiry and heartbeat subscribers
+
+### Effect timers
+
+Each effect instance has one current timer. Adding a replacement removes its predecessor from the heap. Different instances of the same type can still expire independently. Cancelling or moving a timer uses an index into the effect heap. Equal deadlines retain insertion order. A timer still waiting when the scheduler yields remains visible to duration, cancellation and save operations.
+
+The scheduler detaches the timer before invoking the effect. The effect can schedule its next turn without the old entry erasing it. When retiring an owner, the scheduler detaches the selected timers before running any requested expiry or save callbacks. A replacement registered by a callback survives the old batch. An attempt to delay an obsolete schedule has no effect.
+
+Saving effects keep the existing XML and remaining-time rules. Before the final flush on graceful game-loop exit, the engine marks each owner of scheduled saving effects for an update. This adds work at shutdown and prevents a quiet owner from retaining an extra portion of the last 60-second save interval. A crash still leaves the last durable save. Only effects marked for persistence can return after a cold start. Ordinary overdue timers retain the scheduled marker even with zero or negative remaining time. There is no durable record of which side effects an individual callback committed. If a callback throws after making changes, check the owner's saved effects and any resulting world or financial records before intervening. An earlier save can still contain a timer that fired just before a crash.
+
+### Automatic heartbeat dispatch
+
+The heartbeat processes hard cadences and fuzzy generations in their existing order. Each group captures its subscriber list when reached. A slice runs up to 512 ordinary subscribers and checks elapsed time between them, yielding after 20 ms. A continuation enters the main scheduler behind already due work and can run in the same world loop if time permits. A single callback, subscription change or group enumeration can exceed the allowance.
+
+Removing a registration cancels its pending call. Reattaching it waits for a later snapshot of that group. A later cadence observes the subscriptions in force when that group starts. Additional due seconds accumulate as a count while a pass is suspended. They are consumed in order, so recurring costs and healing still get their turns. Sustained overload can make those turns late. The separate [AI queue](#periodic-npc-and-group-decisions) retains its own rules for merging ticks and waits for the remaining subscribers before dispatch.
+
+Staff-triggered heartbeats remain synchronous. They cause additional work and do not drain a suspended automatic pass. The cursor and waiting seconds are transient. After restart, each subsystem reconstructs its subscriptions from loaded state. Native exceptions still stop the pass and propagate with cadence and method context. A callback is never automatically retried by its continuation.
+
+### Interpreting performance reports
+
+Enable `debug performance on` before reproducing the workload. Inspect the scheduler and effect scheduler separately. The report lists up to ten slowest heartbeat methods by cadence and ten slowest expiry types. Each category retains 32 identities. A slower new sample can displace a faster entry into the aggregate for other callbacks. Totals for a named identity cover its current stay in the table. Timing retains no owner or delegate instances. `debug performance reset` clears timing statistics. The heartbeat backlog and lifetime counters remain available independently of the timing session.
+
+The server logs individual heartbeat subscribers and effect expiries taking over 100 ms. A pass with expiries more than ten seconds overdue logs one summary with the count and oldest delay. Dispatch never calls the effect's player-facing description to produce those messages.
+
 ## Recipient scans
 
 Template preview and the recheck after staff confirmation run in slices on the world thread. Each slice visits up to 32 candidates and stops starting more after 20 ms. The scan pages candidates in character ID order and queries attendance for each page. An individual page query, character load or prog can exceed the slice budget. The final database copy transaction also runs in one operation. A preview is taken over the duration of the scan. Changes to the template audience or its filter source cancel the scan, and a disconnect cancels unfinished work.
@@ -209,3 +233,31 @@ A second comparison isolated the forage pass before the agriculture timer. Each 
 | Longest save | 668 ms | 273 ms |
 
 Both worlds finished with all 1,500 rooms at 14 units and every field unchanged at 47 moisture. The trade-off is that rooms later in the pass wait for their turn to regenerate.
+
+## Effect and heartbeat profile
+
+On 12 December 2026 two Telnet clients exercised disposable MySQL copies of Wayfarer on a shared Windows host. The baseline was `5f88046dc`. All three Release builds included the same temporary load generator. One staff command started the following workload. The other client issued `look` continuously for 24 seconds, requiring a room title and prompt before sending the next request.
+
+- Schedule 12,000 timers for an hour and 2,200 for a common deadline two seconds away. The first expiry cancels 4,000 long timers and moves another 4,000.
+- Give one additional effect deadlines of four and five seconds to test replacement.
+- At eight seconds, attach 80 one-shot second-heartbeat subscribers. Each requests a six-millisecond sleep, which took about 15 ms on this host.
+- Save a 55-second effect on room 2, shut down gracefully after the observation window and cold start the server.
+
+| Observation | Baseline | With indexed timers and sliced heartbeats | Final repeat with shutdown refresh |
+|---|---:|---:|---:|
+| Verified responses | 89 | 94 | 93 |
+| Median `look` | 254 ms | 261 ms | 263 ms |
+| 95th percentile `look` | 266 ms | 266 ms | 268 ms |
+| Longest `look` | 1,274 ms | 267 ms | 280 ms |
+| Cancel and move 8,000 timers | 484.79 ms | 4.25 ms | 6.69 ms |
+| Longest effect scheduler pass | 486.07 ms | 6.08 ms | 8.79 ms |
+| Longest main scheduler pass | 1,256.04 ms | 51.41 ms | 37.63 ms |
+| Longest game loop | 1,263.56 ms | 96.69 ms | 66.18 ms |
+| Last subscriber finished after registration | 2.28 s | 10.88 s | 10.97 s |
+| Expiries of the twice-registered effect | 2 | 1 | 1 |
+
+All three runs delivered all 2,200 simultaneous expiries and all 80 subscribers in order, with 8,000 long timers still scheduled. The updated heartbeat used 40 continuations and finished with no waiting ticks. The longest command delay fell, while later subscribers waited longer and typical command latency changed little. These are single observations under synthetic load. The sleep models an indivisible callback and the engine still waits for it to return.
+
+The first comparison also exposed a persistence defect. Despite about 24 seconds of play, the baseline saved 53,892 ms remaining on the room effect and the first updated build saved 53,962 ms. Both used an early save made before the next periodic timer refresh.
+
+The final repeat reused the updated test database after confirming the earlier effect was gone. With the shutdown refresh, the same effect had 29,825 ms remaining at the first stop. It expired exactly once after a cold start. A second graceful shutdown left the room's saved effect list empty. The test exercised a normal exit with a working database. It did not simulate a crash or a failed final flush.

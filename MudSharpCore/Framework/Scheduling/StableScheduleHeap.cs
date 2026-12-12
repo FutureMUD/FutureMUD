@@ -1,18 +1,25 @@
 namespace MudSharp.Framework.Scheduling;
 
 /// <summary>
-/// A compact, stable min-heap for schedules. It deliberately has no tombstones or index map;
-/// uncommon bulk mutations compact and heapify in one pass instead.
+/// Stable min-heap. The optional reference index is for queues with unique schedule instances
+/// and frequent cancellation. Ordinary schedules can still enqueue the same instance twice.
 /// </summary>
 internal sealed class StableScheduleHeap<TSchedule> where TSchedule : class
 {
 	private readonly List<Entry> _entries = [];
+	private readonly Dictionary<TSchedule, int> _positions;
 	private long _nextSequence;
+
+	public StableScheduleHeap(bool indexed = false)
+	{
+		if (indexed) _positions = new(ReferenceEqualityComparer.Instance);
+	}
 
 	public int Count => _entries.Count;
 
 	public void Add(DateTime triggerUtc, TSchedule schedule)
 	{
+		_positions?.Add(schedule, _entries.Count);
 		_entries.Add(new Entry(triggerUtc, _nextSequence++, schedule));
 		SiftUp(_entries.Count - 1);
 	}
@@ -36,17 +43,29 @@ internal sealed class StableScheduleHeap<TSchedule> where TSchedule : class
 			return false;
 		}
 
-		var lastIndex = _entries.Count - 1;
-		if (lastIndex == 0)
-		{
-			_entries.RemoveAt(0);
-			return true;
-		}
-
-		_entries[0] = _entries[lastIndex];
-		_entries.RemoveAt(lastIndex);
-		SiftDown(0);
+		RemoveAt(0);
 		return true;
+	}
+
+	public bool Remove(TSchedule schedule)
+	{
+		if (_positions is null) throw new InvalidOperationException("Single removal requires an indexed heap.");
+		if (!_positions.TryGetValue(schedule, out var index)) return false;
+		RemoveAt(index);
+		return true;
+	}
+
+	private void RemoveAt(int index)
+	{
+		_positions?.Remove(_entries[index].Schedule);
+		var last = _entries[^1];
+		_entries.RemoveAt(_entries.Count - 1);
+		if (index == _entries.Count) return;
+
+		_entries[index] = last;
+		if (_positions is not null) _positions[last.Schedule] = index;
+		if (index > 0 && Compare(last, _entries[(index - 1) / 2]) < 0) SiftUp(index);
+		else SiftDown(index);
 	}
 
 	public TSchedule Find(Func<TSchedule, bool> predicate)
@@ -96,6 +115,11 @@ internal sealed class StableScheduleHeap<TSchedule> where TSchedule : class
 		}
 
 		_entries.RemoveRange(writeIndex, removed);
+		if (_positions is not null)
+		{
+			_positions.Clear();
+			for (var i = 0; i < writeIndex; i++) _positions.Add(_entries[i].Schedule, i);
+		}
 		Heapify();
 		return removed;
 	}
@@ -141,6 +165,14 @@ internal sealed class StableScheduleHeap<TSchedule> where TSchedule : class
 		}
 	}
 
+	private void Swap(int a, int b)
+	{
+		(_entries[a], _entries[b]) = (_entries[b], _entries[a]);
+		if (_positions is null) return;
+		_positions[_entries[a].Schedule] = a;
+		_positions[_entries[b].Schedule] = b;
+	}
+
 	private void SiftUp(int index)
 	{
 		while (index > 0)
@@ -151,7 +183,7 @@ internal sealed class StableScheduleHeap<TSchedule> where TSchedule : class
 				return;
 			}
 
-			(_entries[parent], _entries[index]) = (_entries[index], _entries[parent]);
+			Swap(parent, index);
 			index = parent;
 		}
 	}
@@ -173,7 +205,7 @@ internal sealed class StableScheduleHeap<TSchedule> where TSchedule : class
 				return;
 			}
 
-			(_entries[index], _entries[smallest]) = (_entries[smallest], _entries[index]);
+			Swap(index, smallest);
 			index = smallest;
 		}
 	}

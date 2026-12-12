@@ -1,7 +1,10 @@
+using System.Diagnostics;
+using MudSharp.Framework.Diagnostics;
+using MudSharp.Server;
 using MudSharp.Economy.Employment;
 using MudSharp.NPC;
 using MudSharp.NPC.AI.Groups;
-﻿
+
 namespace MudSharp.Framework.Scheduling;
 
 public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
@@ -14,12 +17,16 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
 
     private uint heartbeatCount;
     private readonly AiHeartbeatQueue _aiTicks;
+	private readonly HeartbeatDispatch _automatic;
 
-    public HeartbeatManager(IFuturemud gameworld)
-    {
-        Gameworld = gameworld;
-        _aiTicks = new AiHeartbeatQueue(gameworld, InvokeHeartbeat, TimeProvider.System);
-    }
+    public HeartbeatManager(IFuturemud gameworld) : this(gameworld, TimeProvider.System) { }
+
+	internal HeartbeatManager(IFuturemud gameworld, TimeProvider clock)
+	{
+		Gameworld = gameworld;
+		_aiTicks = new AiHeartbeatQueue(gameworld, InvokeSubscriber, clock);
+		_automatic = new HeartbeatDispatch(gameworld, clock, DueGroups, InvokeSubscriber, _aiTicks, IsAiTick);
+	}
 
     public void StartHeartbeatTick()
     {
@@ -92,12 +99,12 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
         {
             if (_secondHeartbeat != null && value != null)
             {
-                _secondHeartbeat -= value;
+                Unsubscribe(ref _secondHeartbeat, value, "Second");
             }
 
             _secondHeartbeat += value;
         }
-        remove => _secondHeartbeat -= value;
+        remove => Unsubscribe(ref _secondHeartbeat, value, "Second");
     }
 
     /// <summary>
@@ -110,12 +117,12 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
         {
             if (_tenSecondHeartbeat != null && value != null)
             {
-                _tenSecondHeartbeat -= value;
+                Unsubscribe(ref _tenSecondHeartbeat, value, "TenSecond");
             }
 
             _tenSecondHeartbeat += value;
         }
-        remove => _tenSecondHeartbeat -= value;
+        remove => Unsubscribe(ref _tenSecondHeartbeat, value, "TenSecond");
     }
 
     /// <summary>
@@ -127,12 +134,12 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
         {
             if (_thirtySecondHeartbeat != null && value != null)
             {
-                _thirtySecondHeartbeat -= value;
+                Unsubscribe(ref _thirtySecondHeartbeat, value, "ThirtySecond");
             }
 
             _thirtySecondHeartbeat += value;
         }
-        remove => _thirtySecondHeartbeat -= value;
+        remove => Unsubscribe(ref _thirtySecondHeartbeat, value, "ThirtySecond");
     }
 
     /// <summary>
@@ -145,12 +152,12 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
         {
             if (_minuteHeartbeat != null && value != null)
             {
-                _minuteHeartbeat -= value;
+                Unsubscribe(ref _minuteHeartbeat, value, "Minute");
             }
 
             _minuteHeartbeat += value;
         }
-        remove => _minuteHeartbeat -= value;
+        remove => Unsubscribe(ref _minuteHeartbeat, value, "Minute");
     }
 
     /// <summary>
@@ -163,12 +170,12 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
         {
             if (_hourHeartbeat != null && value != null)
             {
-                _hourHeartbeat -= value;
+                Unsubscribe(ref _hourHeartbeat, value, "Hour");
             }
 
             _hourHeartbeat += value;
         }
-        remove => _hourHeartbeat -= value;
+        remove => Unsubscribe(ref _hourHeartbeat, value, "Hour");
     }
 
     private event HeartbeatManagerDelegate _FuzzyFiveSecondGeneration1;
@@ -212,11 +219,11 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
         remove
         {
             _aiTicks.Cancel(value);
-            _FuzzyFiveSecondGeneration1 -= value;
-            _FuzzyFiveSecondGeneration2 -= value;
-            _FuzzyFiveSecondGeneration3 -= value;
-            _FuzzyFiveSecondGeneration4 -= value;
-            _FuzzyFiveSecondGeneration5 -= value;
+            Unsubscribe(ref _FuzzyFiveSecondGeneration1, value, "FuzzyFiveSecond1");
+            Unsubscribe(ref _FuzzyFiveSecondGeneration2, value, "FuzzyFiveSecond2");
+            Unsubscribe(ref _FuzzyFiveSecondGeneration3, value, "FuzzyFiveSecond3");
+            Unsubscribe(ref _FuzzyFiveSecondGeneration4, value, "FuzzyFiveSecond4");
+            Unsubscribe(ref _FuzzyFiveSecondGeneration5, value, "FuzzyFiveSecond5");
         }
     }
 
@@ -261,11 +268,11 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
         remove
         {
             _aiTicks.Cancel(value);
-            _FuzzyTenSecondGeneration1 -= value;
-            _FuzzyTenSecondGeneration2 -= value;
-            _FuzzyTenSecondGeneration3 -= value;
-            _FuzzyTenSecondGeneration4 -= value;
-            _FuzzyTenSecondGeneration5 -= value;
+            Unsubscribe(ref _FuzzyTenSecondGeneration1, value, "FuzzyTenSecond1");
+            Unsubscribe(ref _FuzzyTenSecondGeneration2, value, "FuzzyTenSecond2");
+            Unsubscribe(ref _FuzzyTenSecondGeneration3, value, "FuzzyTenSecond3");
+            Unsubscribe(ref _FuzzyTenSecondGeneration4, value, "FuzzyTenSecond4");
+            Unsubscribe(ref _FuzzyTenSecondGeneration5, value, "FuzzyTenSecond5");
         }
     }
 
@@ -299,11 +306,11 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
         }
         remove
         {
-            _FuzzyThirtySecondGeneration1 -= value;
-            _FuzzyThirtySecondGeneration2 -= value;
-            _FuzzyThirtySecondGeneration3 -= value;
-            _FuzzyThirtySecondGeneration4 -= value;
-            _FuzzyThirtySecondGeneration5 -= value;
+            Unsubscribe(ref _FuzzyThirtySecondGeneration1, value, "FuzzyThirtySecond1");
+            Unsubscribe(ref _FuzzyThirtySecondGeneration2, value, "FuzzyThirtySecond2");
+            Unsubscribe(ref _FuzzyThirtySecondGeneration3, value, "FuzzyThirtySecond3");
+            Unsubscribe(ref _FuzzyThirtySecondGeneration4, value, "FuzzyThirtySecond4");
+            Unsubscribe(ref _FuzzyThirtySecondGeneration5, value, "FuzzyThirtySecond5");
         }
     }
 
@@ -355,11 +362,11 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
         remove
         {
             _aiTicks.Cancel(value);
-            _FuzzyMinuteGeneration1 -= value;
-            _FuzzyMinuteGeneration2 -= value;
-            _FuzzyMinuteGeneration3 -= value;
-            _FuzzyMinuteGeneration4 -= value;
-            _FuzzyMinuteGeneration5 -= value;
+            Unsubscribe(ref _FuzzyMinuteGeneration1, value, "FuzzyMinute1");
+            Unsubscribe(ref _FuzzyMinuteGeneration2, value, "FuzzyMinute2");
+            Unsubscribe(ref _FuzzyMinuteGeneration3, value, "FuzzyMinute3");
+            Unsubscribe(ref _FuzzyMinuteGeneration4, value, "FuzzyMinute4");
+            Unsubscribe(ref _FuzzyMinuteGeneration5, value, "FuzzyMinute5");
         }
     }
 
@@ -400,11 +407,11 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
         }
         remove
         {
-            _Fuzzy5mGeneration1 -= value;
-            _Fuzzy5mGeneration2 -= value;
-            _Fuzzy5mGeneration3 -= value;
-            _Fuzzy5mGeneration4 -= value;
-            _Fuzzy5mGeneration5 -= value;
+            Unsubscribe(ref _Fuzzy5mGeneration1, value, "FuzzyFiveMinute1");
+            Unsubscribe(ref _Fuzzy5mGeneration2, value, "FuzzyFiveMinute2");
+            Unsubscribe(ref _Fuzzy5mGeneration3, value, "FuzzyFiveMinute3");
+            Unsubscribe(ref _Fuzzy5mGeneration4, value, "FuzzyFiveMinute4");
+            Unsubscribe(ref _Fuzzy5mGeneration5, value, "FuzzyFiveMinute5");
         }
     }
     #endregion
@@ -446,11 +453,11 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
         }
         remove
         {
-            _Fuzzy10mGeneration1 -= value;
-            _Fuzzy10mGeneration2 -= value;
-            _Fuzzy10mGeneration3 -= value;
-            _Fuzzy10mGeneration4 -= value;
-            _Fuzzy10mGeneration5 -= value;
+            Unsubscribe(ref _Fuzzy10mGeneration1, value, "FuzzyTenMinute1");
+            Unsubscribe(ref _Fuzzy10mGeneration2, value, "FuzzyTenMinute2");
+            Unsubscribe(ref _Fuzzy10mGeneration3, value, "FuzzyTenMinute3");
+            Unsubscribe(ref _Fuzzy10mGeneration4, value, "FuzzyTenMinute4");
+            Unsubscribe(ref _Fuzzy10mGeneration5, value, "FuzzyTenMinute5");
         }
     }
     #endregion
@@ -492,11 +499,11 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
         }
         remove
         {
-            _Fuzzy30mGeneration1 -= value;
-            _Fuzzy30mGeneration2 -= value;
-            _Fuzzy30mGeneration3 -= value;
-            _Fuzzy30mGeneration4 -= value;
-            _Fuzzy30mGeneration5 -= value;
+            Unsubscribe(ref _Fuzzy30mGeneration1, value, "FuzzyThirtyMinute1");
+            Unsubscribe(ref _Fuzzy30mGeneration2, value, "FuzzyThirtyMinute2");
+            Unsubscribe(ref _Fuzzy30mGeneration3, value, "FuzzyThirtyMinute3");
+            Unsubscribe(ref _Fuzzy30mGeneration4, value, "FuzzyThirtyMinute4");
+            Unsubscribe(ref _Fuzzy30mGeneration5, value, "FuzzyThirtyMinute5");
         }
     }
     #endregion
@@ -543,221 +550,207 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
         remove
         {
             _aiTicks.Cancel(value);
-            _FuzzyHourGeneration1 -= value;
-            _FuzzyHourGeneration2 -= value;
-            _FuzzyHourGeneration3 -= value;
-            _FuzzyHourGeneration4 -= value;
-            _FuzzyHourGeneration5 -= value;
+            Unsubscribe(ref _FuzzyHourGeneration1, value, "FuzzyHour1");
+            Unsubscribe(ref _FuzzyHourGeneration2, value, "FuzzyHour2");
+            Unsubscribe(ref _FuzzyHourGeneration3, value, "FuzzyHour3");
+            Unsubscribe(ref _FuzzyHourGeneration4, value, "FuzzyHour4");
+            Unsubscribe(ref _FuzzyHourGeneration5, value, "FuzzyHour5");
         }
     }
     #endregion
 
-    private void Heartbeat()
-    {
+    private void Heartbeat() => _automatic.Tick();
+
+	private IEnumerable<HeartbeatGroup> DueGroups()
+	{
         heartbeatCount++;
 
         // Hard set
-        InvokeHeartbeat(_secondHeartbeat, "Second");
+        yield return new(_secondHeartbeat, "Second");
 
         if (heartbeatCount % 10 == 0)
         {
-            InvokeHeartbeat(_tenSecondHeartbeat, "TenSecond");
+            yield return new(_tenSecondHeartbeat, "TenSecond");
         }
 
         if (heartbeatCount % 30 == 0)
         {
-            InvokeHeartbeat(_thirtySecondHeartbeat, "ThirtySecond");
+            yield return new(_thirtySecondHeartbeat, "ThirtySecond");
         }
 
         if (heartbeatCount % 60 == 0)
         {
-            InvokeHeartbeat(_minuteHeartbeat, "Minute");
+            yield return new(_minuteHeartbeat, "Minute");
         }
 
         if (heartbeatCount % 3600 == 0)
         {
-            InvokeHeartbeat(_hourHeartbeat, "Hour");
+            yield return new(_hourHeartbeat, "Hour");
         }
 
         // Fuzzy
         switch (heartbeatCount % 5)
         {
             case 0:
-                InvokeFuzzyHeartbeat(_FuzzyFiveSecondGeneration1, "FuzzyFiveSecond1");
+                yield return new(_FuzzyFiveSecondGeneration1, "FuzzyFiveSecond1", true);
                 break;
             case 1:
-                InvokeFuzzyHeartbeat(_FuzzyFiveSecondGeneration2, "FuzzyFiveSecond2");
+                yield return new(_FuzzyFiveSecondGeneration2, "FuzzyFiveSecond2", true);
                 break;
             case 2:
-                InvokeFuzzyHeartbeat(_FuzzyFiveSecondGeneration3, "FuzzyFiveSecond3");
+                yield return new(_FuzzyFiveSecondGeneration3, "FuzzyFiveSecond3", true);
                 break;
             case 3:
-                InvokeFuzzyHeartbeat(_FuzzyFiveSecondGeneration4, "FuzzyFiveSecond4");
+                yield return new(_FuzzyFiveSecondGeneration4, "FuzzyFiveSecond4", true);
                 break;
             case 4:
-                InvokeFuzzyHeartbeat(_FuzzyFiveSecondGeneration5, "FuzzyFiveSecond5");
+                yield return new(_FuzzyFiveSecondGeneration5, "FuzzyFiveSecond5", true);
                 break;
         }
 
         switch (heartbeatCount % 10)
         {
             case 0:
-                InvokeFuzzyHeartbeat(_FuzzyTenSecondGeneration1, "FuzzyTenSecond1");
+                yield return new(_FuzzyTenSecondGeneration1, "FuzzyTenSecond1", true);
                 break;
             case 2:
-                InvokeFuzzyHeartbeat(_FuzzyTenSecondGeneration2, "FuzzyTenSecond2");
+                yield return new(_FuzzyTenSecondGeneration2, "FuzzyTenSecond2", true);
                 break;
             case 4:
-                InvokeFuzzyHeartbeat(_FuzzyTenSecondGeneration3, "FuzzyTenSecond3");
+                yield return new(_FuzzyTenSecondGeneration3, "FuzzyTenSecond3", true);
                 break;
             case 6:
-                InvokeFuzzyHeartbeat(_FuzzyTenSecondGeneration4, "FuzzyTenSecond4");
+                yield return new(_FuzzyTenSecondGeneration4, "FuzzyTenSecond4", true);
                 break;
             case 8:
-                InvokeFuzzyHeartbeat(_FuzzyTenSecondGeneration5, "FuzzyTenSecond5");
+                yield return new(_FuzzyTenSecondGeneration5, "FuzzyTenSecond5", true);
                 break;
         }
 
         switch (heartbeatCount % 30)
         {
             case 0:
-                InvokeHeartbeat(_FuzzyThirtySecondGeneration1, "FuzzyThirtySecond1");
+                yield return new(_FuzzyThirtySecondGeneration1, "FuzzyThirtySecond1");
                 break;
             case 6:
-                InvokeHeartbeat(_FuzzyThirtySecondGeneration2, "FuzzyThirtySecond2");
+                yield return new(_FuzzyThirtySecondGeneration2, "FuzzyThirtySecond2");
                 break;
             case 12:
-                InvokeHeartbeat(_FuzzyThirtySecondGeneration3, "FuzzyThirtySecond3");
+                yield return new(_FuzzyThirtySecondGeneration3, "FuzzyThirtySecond3");
                 break;
             case 18:
-                InvokeHeartbeat(_FuzzyThirtySecondGeneration4, "FuzzyThirtySecond4");
+                yield return new(_FuzzyThirtySecondGeneration4, "FuzzyThirtySecond4");
                 break;
             case 24:
-                InvokeHeartbeat(_FuzzyThirtySecondGeneration5, "FuzzyThirtySecond5");
+                yield return new(_FuzzyThirtySecondGeneration5, "FuzzyThirtySecond5");
                 break;
         }
 
         switch (heartbeatCount % 60)
         {
             case 0:
-                InvokeFuzzyHeartbeat(_FuzzyMinuteGeneration1, "FuzzyMinute1");
+                yield return new(_FuzzyMinuteGeneration1, "FuzzyMinute1", true);
                 break;
             case 12:
-                InvokeFuzzyHeartbeat(_FuzzyMinuteGeneration2, "FuzzyMinute2");
+                yield return new(_FuzzyMinuteGeneration2, "FuzzyMinute2", true);
                 break;
             case 24:
-                InvokeFuzzyHeartbeat(_FuzzyMinuteGeneration3, "FuzzyMinute3");
+                yield return new(_FuzzyMinuteGeneration3, "FuzzyMinute3", true);
                 break;
             case 36:
-                InvokeFuzzyHeartbeat(_FuzzyMinuteGeneration4, "FuzzyMinute4");
+                yield return new(_FuzzyMinuteGeneration4, "FuzzyMinute4", true);
                 break;
             case 48:
-                InvokeFuzzyHeartbeat(_FuzzyMinuteGeneration5, "FuzzyMinute5");
+                yield return new(_FuzzyMinuteGeneration5, "FuzzyMinute5", true);
                 break;
         }
 
         switch (heartbeatCount % 300)
         {
             case 0:
-                InvokeHeartbeat(_Fuzzy5mGeneration1, "FuzzyFiveMinute1");
+                yield return new(_Fuzzy5mGeneration1, "FuzzyFiveMinute1");
                 break;
             case 60:
-                InvokeHeartbeat(_Fuzzy5mGeneration2, "FuzzyFiveMinute2");
+                yield return new(_Fuzzy5mGeneration2, "FuzzyFiveMinute2");
                 break;
             case 120:
-                InvokeHeartbeat(_Fuzzy5mGeneration3, "FuzzyFiveMinute3");
+                yield return new(_Fuzzy5mGeneration3, "FuzzyFiveMinute3");
                 break;
             case 180:
-                InvokeHeartbeat(_Fuzzy5mGeneration4, "FuzzyFiveMinute4");
+                yield return new(_Fuzzy5mGeneration4, "FuzzyFiveMinute4");
                 break;
             case 240:
-                InvokeHeartbeat(_Fuzzy5mGeneration5, "FuzzyFiveMinute5");
+                yield return new(_Fuzzy5mGeneration5, "FuzzyFiveMinute5");
                 break;
         }
 
         switch (heartbeatCount % 600)
         {
             case 0:
-                InvokeHeartbeat(_Fuzzy10mGeneration1, "FuzzyTenMinute1");
+                yield return new(_Fuzzy10mGeneration1, "FuzzyTenMinute1");
                 break;
             case 120:
-                InvokeHeartbeat(_Fuzzy10mGeneration2, "FuzzyTenMinute2");
+                yield return new(_Fuzzy10mGeneration2, "FuzzyTenMinute2");
                 break;
             case 240:
-                InvokeHeartbeat(_Fuzzy10mGeneration3, "FuzzyTenMinute3");
+                yield return new(_Fuzzy10mGeneration3, "FuzzyTenMinute3");
                 break;
             case 360:
-                InvokeHeartbeat(_Fuzzy10mGeneration4, "FuzzyTenMinute4");
+                yield return new(_Fuzzy10mGeneration4, "FuzzyTenMinute4");
                 break;
             case 480:
-                InvokeHeartbeat(_Fuzzy10mGeneration5, "FuzzyTenMinute5");
+                yield return new(_Fuzzy10mGeneration5, "FuzzyTenMinute5");
                 break;
         }
 
         switch (heartbeatCount % 1800)
         {
             case 0:
-                InvokeHeartbeat(_Fuzzy30mGeneration1, "FuzzyThirtyMinute1");
+                yield return new(_Fuzzy30mGeneration1, "FuzzyThirtyMinute1");
                 break;
             case 360:
-                InvokeHeartbeat(_Fuzzy30mGeneration2, "FuzzyThirtyMinute2");
+                yield return new(_Fuzzy30mGeneration2, "FuzzyThirtyMinute2");
                 break;
             case 720:
-                InvokeHeartbeat(_Fuzzy30mGeneration3, "FuzzyThirtyMinute3");
+                yield return new(_Fuzzy30mGeneration3, "FuzzyThirtyMinute3");
                 break;
             case 1080:
-                InvokeHeartbeat(_Fuzzy30mGeneration4, "FuzzyThirtyMinute4");
+                yield return new(_Fuzzy30mGeneration4, "FuzzyThirtyMinute4");
                 break;
             case 1440:
-                InvokeHeartbeat(_Fuzzy30mGeneration5, "FuzzyThirtyMinute5");
+                yield return new(_Fuzzy30mGeneration5, "FuzzyThirtyMinute5");
                 break;
         }
 
         switch (heartbeatCount % 3600)
         {
             case 0:
-                InvokeFuzzyHeartbeat(_FuzzyHourGeneration1, "FuzzyHour1");
+                yield return new(_FuzzyHourGeneration1, "FuzzyHour1", true);
                 break;
             case 720:
-                InvokeFuzzyHeartbeat(_FuzzyHourGeneration2, "FuzzyHour2");
+                yield return new(_FuzzyHourGeneration2, "FuzzyHour2", true);
                 break;
             case 1440:
-                InvokeFuzzyHeartbeat(_FuzzyHourGeneration3, "FuzzyHour3");
+                yield return new(_FuzzyHourGeneration3, "FuzzyHour3", true);
                 break;
             case 2160:
-                InvokeFuzzyHeartbeat(_FuzzyHourGeneration4, "FuzzyHour4");
+                yield return new(_FuzzyHourGeneration4, "FuzzyHour4", true);
                 break;
             case 2880:
-                InvokeFuzzyHeartbeat(_FuzzyHourGeneration5, "FuzzyHour5");
+                yield return new(_FuzzyHourGeneration5, "FuzzyHour5", true);
                 break;
         }
 
-        _aiTicks.Dispatch();
     }
 
 	private static bool IsAiTick(HeartbeatManagerDelegate callback) =>
 		callback.Target is IGroupAI ||
 		callback.Target is IArtificialIntelligenceControlledCharacter && callback.Method.DeclaringType == typeof(PerceivedItem);
 
-	private void InvokeFuzzyHeartbeat(HeartbeatManagerDelegate callbacks, string cadence)
-	{
-		if (callbacks is null) return;
-
-		// Queue the snapshot before invoking other subscribers so a removal can cancel this tick.
-		foreach (var callback in Delegate.EnumerateInvocationList(callbacks))
-		{
-			if (IsAiTick(callback)) _aiTicks.Enqueue(callback, cadence);
-		}
-
-		foreach (var callback in Delegate.EnumerateInvocationList(callbacks))
-		{
-			if (!IsAiTick(callback)) InvokeHeartbeat(callback, cadence);
-		}
-	}
-
 	public void AppendPerformanceReport(System.Text.StringBuilder sb)
 	{
 		sb.AppendLine("Heartbeat subscribers:");
+		_automatic.AppendReport(sb);
 		_aiTicks.AppendReport(sb);
 		EmploymentOperationsDispatcher.AppendReport(Gameworld, sb);
 		EcologyTicks.For(Gameworld).AppendReport(sb);
@@ -788,28 +781,50 @@ public class HeartbeatManager : IHaveFuturemud, IHeartbeatManager
 			_FuzzyHourGeneration3, _FuzzyHourGeneration4, _FuzzyHourGeneration5);
 	}
 
+	private void Unsubscribe(ref HeartbeatManagerDelegate subscribers, HeartbeatManagerDelegate value, string cadence)
+	{
+		var before = subscribers;
+		subscribers -= value;
+		if (!ReferenceEquals(before, subscribers)) _automatic.Cancel(cadence, before, value);
+	}
+
+	// Explicit staff triggers retain synchronous multicast snapshot semantics.
 	private void InvokeHeartbeat(HeartbeatManagerDelegate callbacks, string cadence)
 	{
-		if (callbacks is null)
-		{
-			return;
-		}
+		foreach (var callback in Delegate.EnumerateInvocationList(callbacks)) InvokeSubscriber(callback, cadence);
+	}
 
-		var monitor = (Gameworld as MudSharp.Framework.Diagnostics.IRuntimePerformanceMonitorProvider)
-			?.RuntimePerformanceMonitor;
-		if (monitor?.Enabled != true)
+	private void InvokeSubscriber(HeartbeatManagerDelegate callback, string cadence)
+	{
+		var started = Stopwatch.GetTimestamp();
+		try
 		{
-			callbacks();
-			return;
-		}
-
-		foreach (var callback in Delegate.EnumerateInvocationList(callbacks))
-		{
-			var started = System.Diagnostics.Stopwatch.GetTimestamp();
 			callback();
-			monitor.RecordHeartbeatCallback(cadence, callback,
-				System.Diagnostics.Stopwatch.GetTimestamp() - started);
 		}
+		catch (Exception error)
+		{
+			AnnotateFailure(error, callback, cadence);
+			throw;
+		}
+
+		var elapsed = Stopwatch.GetTimestamp() - started;
+		if ((Gameworld as IRuntimePerformanceMonitorProvider)?.RuntimePerformanceMonitor is { Enabled: true } monitor)
+		{
+			monitor.RecordHeartbeatCallback(cadence, callback, elapsed);
+		}
+
+		if (elapsed > Stopwatch.Frequency / 10)
+		{
+			Console.WriteLine($"[PERF] {cadence} heartbeat {callback.Method.DeclaringType?.FullName}.{callback.Method.Name} took {Stopwatch.GetElapsedTime(0, elapsed).TotalMilliseconds:N1}ms.");
+		}
+	}
+
+	private static void AnnotateFailure(Exception error, HeartbeatManagerDelegate callback, string cadence)
+	{
+		ExceptionReporter.Annotate(error,
+			("Operation", () => $"Heartbeat {cadence}: {callback.Method.DeclaringType?.FullName}.{callback.Method.Name}"),
+			("EntityType", () => (callback.Target as IFrameworkItem)?.FrameworkItemType),
+			("EntityId", () => (callback.Target as IFrameworkItem)?.Id));
 	}
 
 	private static void AppendSubscriberCount(System.Text.StringBuilder sb, string name,

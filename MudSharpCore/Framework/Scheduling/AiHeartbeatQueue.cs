@@ -45,9 +45,13 @@ internal sealed class AiHeartbeatQueue(IFuturemud world, Action<HeartbeatManager
 		}
 	}
 
+	// A continuation from the previous tick can come due while a new subscriber snapshot
+	// is suspended. Let that snapshot finish (including detachments) before running its AI.
+	internal bool AwaitingSubscribers { get; set; }
+
 	internal void Dispatch()
 	{
-		if (_scheduled || _pending.Count == 0) return;
+		if (AwaitingSubscribers || _scheduled || _pending.Count == 0) return;
 
 		var started = clock.GetTimestamp();
 		var fired = 0;

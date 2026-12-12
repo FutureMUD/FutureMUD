@@ -72,6 +72,7 @@ public interface IRuntimePerformanceMonitor
 	void RecordSchedulerCheck(RuntimeSchedulerKind kind, int queueLength, int fired, int overdue,
 		long elapsedStopwatchTicks, bool deferredDueWork = false);
 	void RecordHeartbeatCallback(string cadence, Delegate callback, long elapsedStopwatchTicks);
+	void RecordEffectExpiry(Type effectType, long elapsedStopwatchTicks) { }
 	void RecordProgCallback(RuntimeProgCallback kind, long progId, long elapsedStopwatchTicks, bool succeeded,
 		bool budgetExceeded);
 	void AppendReport(StringBuilder sb, IFormatProvider formatProvider);

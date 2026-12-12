@@ -26,7 +26,7 @@ public static class SiteMetadataEndpoints
 
 		endpoints.MapGet("/sitemap.xml", (MarkdownContentService content, BuilderGuideCatalogue builderGuides) =>
 		{
-			var routes = new[] { "", "about", "license", "downloads", "getting-started", "news", "patch-notes", "docs/commands", "docs/futureprog/functions", "docs/futureprog/types", "docs/futureprog/collections", "docs/items/components" }
+			var routes = new[] { "", "about", "license", "downloads", "getting-started", "client-themes", "news", "patch-notes", "docs/commands", "docs/futureprog/functions", "docs/futureprog/types", "docs/futureprog/collections", "docs/items/components" }
 				.Concat(content.GetNews().Select(item => $"news/{item.Slug}"))
 				.Concat(content.GetPatchNotes().Select(item => $"patch-notes/{item.Slug}"))
 				.Append(BuilderGuideCatalogue.Route[1..])

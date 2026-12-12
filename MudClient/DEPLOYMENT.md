@@ -33,12 +33,12 @@ Linux additionally requires systemd, bash, curl, unzip, and Caddy v2 managed by 
 
 MudClient 1.2.0 is the first release with a safe upgrade layout. Its release files are immutable under `releases/<version>`; on Linux they remain root-owned and are not writable by the `mudclient` proxy account because root invokes the updater and verification tools from the active release. `current`, `web`, and `proxy` stay at stable paths so an upgrade does not alter Caddy, DNS, TLS, firewall, MUD, or database configuration. Operator settings are moved to `/etc/mudclient` on Linux and `%ProgramData%\FutureMUD\MudClient` on Windows.
 
-To migrate an existing 1.0.1 or 1.1.0 Linux installation, download and extract the 1.3.3 archive once, then run the installer with the original archive:
+To migrate an existing 1.0.1 or 1.1.0 Linux installation, download and extract the 1.4.0 archive once, then run the installer with the original archive:
 
 ~~~bash
-unzip mudclient-1.3.3-linux-x64.zip -d /tmp/mudclient-1.3.3
-sudo bash /tmp/mudclient-1.3.3/mudclient-1.3.3-linux-x64/deploy/linux/install-mudclient.sh \
-  --archive "$PWD/mudclient-1.3.3-linux-x64.zip" --migrate
+unzip mudclient-1.4.0-linux-x64.zip -d /tmp/mudclient-1.4.0
+sudo bash /tmp/mudclient-1.4.0/mudclient-1.4.0-linux-x64/deploy/linux/install-mudclient.sh \
+  --archive "$PWD/mudclient-1.4.0-linux-x64.zip" --migrate
 ~~~
 
 The command keeps the old release as a rollback target, copies proxy and browser settings to durable locations, and retains the existing Caddy configuration. It briefly restarts only the private proxy, so connected browser sessions disconnect and can reconnect; the MUD itself is not restarted.
@@ -51,11 +51,11 @@ sudo /opt/mudclient/current/deploy/linux/update-mudclient.sh
 
 Use `--check` to inspect the signed latest manifest without changing files, or `--rollback` to activate the previous local release. The updater verifies an Ed25519-signed manifest and archive SHA-256 before staging, preserves two prior releases, and restores the prior release if the proxy health check fails.
 
-On Windows, extract the 1.3.3 archive once and run this from an elevated PowerShell window:
+On Windows, extract the 1.4.0 archive once and run this from an elevated PowerShell window:
 
 ~~~powershell
-& 'C:\staging\mudclient-1.3.3-win-x64\deploy\windows\Install-MudClient.ps1' `
-  -ArchivePath 'C:\Users\Administrator\Downloads\mudclient-1.3.3-win-x64.zip' -Migrate
+& 'C:\staging\mudclient-1.4.0-win-x64\deploy\windows\Install-MudClient.ps1' `
+  -ArchivePath 'C:\Users\Administrator\Downloads\mudclient-1.4.0-win-x64.zip' -Migrate
 ~~~
 
 Version 1.3.2 retains the resilient 1.2.0-1.2.4 migration path. It stops the legacy proxy scheduled task and any remaining proxy process before moving the old directories, completes a partially moved legacy `proxy`/`web` pair, reuses the preserved legacy release, and replaces an inactive staged copy before retrying. It also supplies the required .NET Windows Service lifetime for the native `MudClientProxy` service. If activation fails, the legacy task is restored to its previous running state, rollback warnings are reported separately, and the original activation error remains visible.
@@ -87,16 +87,16 @@ Later Windows updates use:
 After verifying the website's published SHA-256 checksum, extract the downloaded package to `/opt/mudclient` and run the installer from that directory:
 
 ~~~bash
-unzip mudclient-1.3.3-linux-x64.zip -d /tmp/mudclient-package
-sudo bash /tmp/mudclient-package/mudclient-1.3.3-linux-x64/deploy/linux/install-mudclient.sh \
-  --archive "$PWD/mudclient-1.3.3-linux-x64.zip" --domain play.example.com
+unzip mudclient-1.4.0-linux-x64.zip -d /tmp/mudclient-package
+sudo bash /tmp/mudclient-package/mudclient-1.4.0-linux-x64/deploy/linux/install-mudclient.sh \
+  --archive "$PWD/mudclient-1.4.0-linux-x64.zip" --domain play.example.com
 ~~~
 
 The script creates the unprivileged proxy service, writes the exact trusted public origin, adds an isolated Caddy site fragment, validates Caddy before reload, and checks the private health endpoint. The selected domain must already resolve to the host. To connect to a MUD on a private network rather than the same machine:
 
 ~~~bash
-sudo bash /tmp/mudclient-package/mudclient-1.3.3-linux-x64/deploy/linux/install-mudclient.sh \
-  --archive "$PWD/mudclient-1.3.3-linux-x64.zip" --domain play.example.com --mud-host 10.0.0.20 --mud-port 4000
+sudo bash /tmp/mudclient-package/mudclient-1.4.0-linux-x64/deploy/linux/install-mudclient.sh \
+  --archive "$PWD/mudclient-1.4.0-linux-x64.zip" --domain play.example.com --mud-host 10.0.0.20 --mud-port 4000
 ~~~
 
 Use `CADDY_CONFIG` and `CADDY_FRAGMENTS_DIR` for nonstandard Caddyfile locations. The installer saves `.before-mudclient-install` backups of the files it changes; review those and take a normal deployment backup before upgrading an existing installation.
@@ -125,7 +125,7 @@ dotnet workload install wasm-tools
 ```
 
 ```powershell
-.\scripts\Publish-ProductPackage.ps1 -RuntimeIdentifier win-x64 -Version 1.3.3
+.\scripts\Publish-ProductPackage.ps1 -RuntimeIdentifier win-x64 -Version 1.4.0
 ```
 
 ```bash
@@ -194,14 +194,24 @@ That is the easiest production setup because the browser automatically turns it 
 
 ### Custom title, icon, and styling
 
-Each deployment can brand the browser client without rebuilding it. Before the first install, edit `web/wwwroot/appsettings.json` in the extracted package:
+See [Customise your Web MUD Client theme](https://futuremud.com/client-themes) for a walkthrough for players and site operators.
+
+**Players** can open **Settings → Appearance** and preview a different title, tagline, colour profile, accent, title style, banner position or icon. Choose **Save** to keep these preferences in this browser. **Cancel** or Escape discards the draft. **Use site appearance → Save** removes the personal overrides without changing aliases, hotkeys or display settings. **Reset all** also resets those other settings.
+
+The picker accepts PNG, JPEG and WebP files up to 8 MiB each. The browser scales them to a maximum edge of 1,600 pixels for banners or 192 for icons. If the encoded copy is still too large or browser storage is full, try a smaller file. Images stay in browser storage. Use **Hide banner** for more room to read. Colour profiles style the interface and plain transcript text. The game still controls ANSI colours.
+
+**Operators** can set defaults for everyone without rebuilding. Merge the following example into the public `web/wwwroot/appsettings.json`, keeping your own WebSocket endpoint. Place your own banner and icon in the public `custom/` directory or omit those fields.
 
 ```json
 {
   "ClientBranding": {
-    "Title": "Example MUD",
-    "IconUrl": "custom/example-icon.png",
-    "AboutText": "The official browser client for Example MUD."
+    "Title": "Port Meridian",
+    "Tagline": "West Quay",
+    "IconUrl": "custom/anchor.svg",
+    "BannerUrl": "custom/harbour.jpg",
+    "AboutText": "A city at the edge of the sea.",
+    "Profile": "Aurora",
+    "Accent": "#63f5d3"
   },
   "WebSocketServer": {
     "Endpoint": "/ws"
@@ -209,9 +219,11 @@ Each deployment can brand the browser client without rebuilding it. Before the f
 }
 ```
 
-`Title` is used for the browser tab and About panel. `IconUrl` must be a local relative path; it is used for the browser icon and in the About panel. `AboutText` is plain text. Do not put passwords, tokens, private hostnames, or other secrets in this public browser configuration.
-
-Put the icon and any other branding images in `web/wwwroot/custom/`. Edit `web/wwwroot/custom/custom.css` to override the standard theme; that stylesheet loads after the normal client CSS. Images beside the stylesheet can be referenced with relative URLs such as `url("background.jpg")`. The included file has a commented background/theme example.
+- Set `Title` and `IconUrl` for the header, browser tab and About panel. `Tagline` and `AboutText` are plain text. Keep all secrets out of this public file.
+- Use local relative asset paths. Put your own artwork under `custom/`. Choose a wide banner with the subject near the centre-right and room for the title on the left. The header crops to fit each screen by default. To keep the entire image visible, enable **Show full scene** or set `FitBanner` to `true`. This takes precedence over the banner position. Omit `BannerUrl` for a compact header.
+- Choose `Harbour` (default), `Aurora`, `Ember`, `Gilt`, `Moonlight` or `Contrast`. Override any of `Background`, `Surface`, `Text` and `Accent` with six-digit hex colours such as `#102932`. Keep the background and panels dark so that game output stays legible. Invalid colours fall back to the profile.
+- Use `TitleStyle` to choose `Sans` (default) or `Serif`. Set `BannerPosition` to a whole number between 0 (top) and 100 (bottom) to adjust the crop. Omit the setting for the responsive default.
+- For additional styling, `web/wwwroot/custom/custom.css` loads last. Profile colours are set on the client itself and take precedence over inherited `:root` values. The included stylesheet has a background example.
 
 The installers preserve these files across upgrades in:
 
@@ -235,9 +247,19 @@ Reload the browser client after changing the configuration or CSS. Use a hard re
 
 The supplied Caddy and Nginx examples restrict framing and browser capabilities, set a no-referrer policy, prevent content-type sniffing, and use a Content Security Policy compatible with Blazor WebAssembly and FutureMUD ANSI/MXP output. Preserve those headers when integrating the client into an existing site. The proxy should remain bound to loopback so only the trusted local reverse proxy can supply forwarded client addresses.
 
-Quick Login usernames and aliases are browser-local preferences. Passwords are deliberately held only in the current tab's memory and are removed from older saved settings when loaded. Let the browser or a password manager retain credentials instead of weakening this boundary.
+### Quick Login
 
-The client can load a UTF-8 text file of up to 1 MiB into the command box for review. It never sends a selected file automatically. Newline stacking then sends at the configured pace (100 ms by default), while Quick Login retains a separate 750 ms prompt-transition delay. The client and proxy both cap batch/message sizes and rates; these are safety controls, not substitutes for normal FutureMUD account and command permissions.
+Open **Settings > Aliases**. For the standard FutureMUD menu, enter a lowercase **l** as the initial command and your account name as the username. Leave the initial command empty if the game is already asking for an account name.
+
+- **This tab only** is the default. Type or autofill a password, then choose **Save**. Reloading the tab clears the client's copy.
+- **Save or update in browser** asks the browser's password manager to save the entered username and password when you choose **Save**. Accept the browser's prompt if it appears. The browser controls whether to retain the entry.
+- **Use a saved browser password** works with an existing entry for this site. Press **Login** and select the exact saved username. Cancelling or choosing another account sends nothing. To forget a saved password, delete the entry in your browser. Resetting the client only clears its preferences.
+
+Direct integration requires a top-level secure page, a same-host and same-port WSS proxy, and browser support for [PasswordCredential](https://developer.mozilla.org/en-US/docs/Web/API/PasswordCredential). Local development can use loopback HTTP and WS. Where direct access is unavailable, select **This tab only** and use manual entry or password manager autofill.
+
+The client stores the username, initial command and storage preference locally. It discards legacy passwords in those preferences. Never put a password in a command, hotkey or ordinary alias. When sending a username and password, Login waits up to ten seconds for the standard FutureMUD password prompt before sending the password as a single hidden command. For a customised prompt, log in manually.
+
+The client can load a UTF-8 text file of up to 1 MiB into the command box for review. It never sends a selected file automatically. Newline stacking then sends at the configured pace (100 ms by default), while Quick Login waits 750 ms between its initial command and username. The client and proxy both cap batch/message sizes and rates; these are safety controls, not substitutes for normal FutureMUD account and command permissions.
 
 ## Linux Service
 

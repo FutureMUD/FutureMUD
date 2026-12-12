@@ -11,6 +11,7 @@
 
 	<PropertyGroup>
 		<RollForward>Major</RollForward>
+		<IncludeEngineReadme>true</IncludeEngineReadme>
 	</PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">

@@ -21,6 +21,10 @@
 				<p class="release-version">Version <strong>@item.Release.Version</strong><span aria-hidden="true"> &middot; </span><time datetime="@item.Release.PublishedAtUtc.ToString("yyyy-MM-dd")">published @item.Release.PublishedAtUtc.ToString("d MMMM yyyy")</time></p>
 			}
 		</header>
+		@if (item.Product.Id == "mudclient")
+		{
+			<p><a href="/client-themes">Customise your Web MUD Client theme</a> with colour profiles, a banner and an icon.</p>
+		}
 		@if (item.Product.Retired)
 		{
 			<p class="release-empty">This historical product is retired. Its final download remains available, but all new Terrain Planner and Engine API releases are published together under <strong>terrainplanner</strong>.</p>

@@ -27,7 +27,7 @@ FLUSH PRIVILEGES;
 Extract the archive. It creates one directory named for the runtime package; change into that directory, then run:
 
 ```bash
-version=2.2.1
+version=2.3.0
 unzip "terrainplanner-$version-linux-x64.zip"
 cd "terrainplanner-$version-linux-x64"
 sudo bash deploy/linux/install-terrainplanner.sh planner.example.com
@@ -47,7 +47,7 @@ The installer creates the unprivileged `terrainplanner` account, installs a hard
 Open an elevated PowerShell prompt. The archive extracts to an outer download directory which contains the actual runtime package directory; change into the inner directory before running the installer:
 
 ```powershell
-$version = '2.2.1'
+$version = '2.3.0'
 $archive = "C:\Install\terrainplanner-$version-win-x64.zip"
 $extractRoot = "C:\Install\terrainplanner-$version"
 Expand-Archive -LiteralPath $archive -DestinationPath $extractRoot -Force
@@ -55,7 +55,7 @@ Set-Location "$extractRoot\terrainplanner-$version-win-x64"
 .\deploy\windows\Install-TerrainPlanner.ps1 -Hostname planner.example.com
 ```
 
-`Expand-Archive` creates an outer download directory containing the actual runtime-package directory. Run the installer only after changing into that inner `terrainplanner-<version>-win-x64` directory. If the Web MUD Client's scheduled task cannot identify Caddy because it was installed in a non-standard location, use the explicit Caddy fallback shown below on the first install and on future updates.
+`Expand-Archive` creates an outer download directory containing the actual runtime-package directory. Run the installer only after changing into that inner `terrainplanner-<version>-win-x64` directory. If the Web MUD Client's scheduled task cannot identify Caddy because it was installed in a non-standard location, use the explicit Caddy fallback shown below on the first install.
 
 On the first run it creates `%ProgramFiles%\FutureMUD\TerrainPlanner\shared\appsettings.Production.json` and stops before creating a release. Replace `REPLACE_WITH_SECRET`, restrict that file to Administrators and SYSTEM, then rerun the same command.
 
@@ -70,19 +70,25 @@ The installer creates the `FutureMUDTerrainPlanner` Windows Service as the low-p
 
 ## Upgrade
 
+Both installers check for an active `current` release link before switching versions. When one exists, they keep the shared settings and leave Caddy untouched, even when an older updater supplies a hostname or Caddy paths. The first installation still configures Caddy after the service becomes ready, including when you rerun setup after editing the configuration template.
+
 Linux:
 
 ```bash
-sudo /opt/futuremud/terrainplanner/current/deploy/linux/update-terrainplanner.sh linux-x64 planner.example.com
+sudo bash /opt/futuremud/terrainplanner/current/deploy/linux/update-terrainplanner.sh linux-x64
 ```
 
 Use `linux-arm64` on ARM64 hosts. Windows:
 
 ```powershell
-& "$env:ProgramFiles\FutureMUD\TerrainPlanner\current\deploy\windows\Update-TerrainPlanner.ps1" -RuntimeIdentifier win-x64 -Hostname planner.example.com
+& "$env:ProgramFiles\FutureMUD\TerrainPlanner\current\deploy\windows\Update-TerrainPlanner.ps1"
 ```
 
-The updater downloads `update-manifest.json`, its Ed25519 signature, and the named archive from futuremud.com. The bundled verifier checks the signature, product/version/runtime identity, size, and SHA-256 before the normal health-checked installer activates it. It automatically reuses the Caddy paths from the Web MUD Client scheduled task; if that task cannot be discovered, pass the same `-CaddyExecutable` and `-Caddyfile` arguments shown above.
+The updater downloads `update-manifest.json`, its Ed25519 signature, and the named archive from futuremud.com. The bundled verifier checks the signature, product/version/runtime identity, size, and SHA-256 before the installer activates it and checks local readiness. Verify the public URL separately.
+
+Older Windows updaters may still prompt for `win-x64` and your existing planner hostname on the first upgrade. Older Linux updaters may request the archive under `latest/` and receive HTTP 404. In that case, download and verify the new versioned archive and run its installer once against the existing installation.
+
+If first-time Caddy setup failed after service activation, correct the underlying issue and run the site helper directly from the active release. On Windows use `.\deploy\windows\Install-CaddySite.ps1 -Hostname planner.example.com` with the optional paths above. On Linux use `sudo bash deploy/linux/install-caddy-site.sh planner.example.com`. Replace the example hostname with your own.
 
 ### Bootstrap an earlier 2.0 installation
 

@@ -1,0 +1,42 @@
+@using MudClientBlazor.Services
+
+<div class="masthead @(ShowBanner ? "illustrated" : "") @(Serif ? "serif" : "") @(Title.Length > 14 ? "long-title" : "")">
+	@if (ShowBanner)
+	{
+		@if (Appearance.FitBanner ?? Site.FitBanner)
+		{
+			<div class="full-banner" aria-hidden="true">
+				<img class="banner-backdrop" alt="" src="@Banner" />
+				<img class="banner-scene" alt="" src="@Banner" />
+			</div>
+		}
+		else
+		{
+			<img class="banner-art" alt="" src="@Banner" style="@BannerStyle" />
+		}
+	}
+	<div class="identity">
+		<img src="@(Appearance.Icon.Length > 0 ? Appearance.Icon : Site.IconUrl)" alt="" />
+		<div>
+			<strong>@Title</strong>
+			@if (Tagline.Length > 0)
+			{
+				<span>@Tagline</span>
+			}
+		</div>
+	</div>
+	@ChildContent
+</div>
+
+@code {
+	[Parameter, EditorRequired] public ClientBrandingOptions Site { get; set; } = null!;
+	[Parameter, EditorRequired] public ClientAppearance Appearance { get; set; } = null!;
+	[Parameter] public RenderFragment? ChildContent { get; set; }
+	private string Title => Appearance.Title.Length > 0 ? Appearance.Title : Site.Title;
+	private bool Serif => (Appearance.TitleStyle.Length > 0 ? Appearance.TitleStyle : Site.TitleStyle) == "Serif";
+	private string? BannerStyle => (Appearance.BannerPosition ?? Site.BannerPosition) is int position
+		? $"--banner-position:{position}%" : null;
+	private string Tagline => Appearance.Tagline.Length > 0 ? Appearance.Tagline : Site.Tagline;
+	private string Banner => Appearance.Banner.Length > 0 ? Appearance.Banner : Site.BannerUrl;
+	private bool ShowBanner => !Appearance.HideArtwork && Banner.Length > 0;
+}

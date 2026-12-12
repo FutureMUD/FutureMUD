@@ -14,6 +14,9 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 	private readonly Dictionary<RuntimeSchedulerKind, SchedulerStatistics> _schedulers = [];
 	private readonly Dictionary<HeartbeatCallbackKey, TimingStatistics> _heartbeatCallbacks = [];
 	private readonly TimingStatistics _otherHeartbeatCallbacks = new();
+	private readonly Dictionary<RuntimePersistenceStage, PersistenceStatistics> _persistence = [];
+	private readonly Dictionary<Type, TimingStatistics> _saveOwners = [];
+	private readonly TimingStatistics _otherSaveOwners = new();
 	private readonly Dictionary<Type, TimingStatistics> _effectExpiries = [];
 	private readonly TimingStatistics _otherEffectExpiries = new();
 	private const int MaximumProgCallbacks = 64;
@@ -55,6 +58,9 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 		_schedulers.Clear();
 		_heartbeatCallbacks.Clear();
 		_otherHeartbeatCallbacks.Clear();
+		_persistence.Clear();
+		_saveOwners.Clear();
+		_otherSaveOwners.Clear();
 		_effectExpiries.Clear();
 		_otherEffectExpiries.Clear();
 		_guarded.Clear();
@@ -140,13 +146,32 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 			new HeartbeatCallbackKey(cadence, callback.Method), elapsedStopwatchTicks);
 	}
 
+	public void RecordPersistenceStage(RuntimePersistenceStage stage, long elapsedStopwatchTicks,
+		long allocatedBytes, long items, bool succeeded)
+	{
+		if (!Enabled || !Enum.IsDefined(stage)) return;
+		if (!_persistence.TryGetValue(stage, out var sample))
+			_persistence.Add(stage, sample = new PersistenceStatistics());
+
+		if (sample.Timing.Count == 0 || elapsedStopwatchTicks > sample.Timing.MaximumTicks)
+			sample.ItemsAtMaximum = items;
+		sample.Items += items;
+		if (!succeeded) sample.Failures++;
+		sample.Timing.Record(elapsedStopwatchTicks, allocatedBytes);
+	}
+
+	public void RecordSaveOwner(Type ownerType, long elapsedStopwatchTicks, long allocatedBytes)
+	{
+		if (Enabled) RecordCallback(_saveOwners, _otherSaveOwners, ownerType, elapsedStopwatchTicks, allocatedBytes);
+	}
+
 	public void RecordEffectExpiry(Type effectType, long elapsedStopwatchTicks)
 	{
 		if (Enabled) RecordCallback(_effectExpiries, _otherEffectExpiries, effectType, elapsedStopwatchTicks);
 	}
 
 	private static void RecordCallback<TKey>(Dictionary<TKey, TimingStatistics> samples,
-		TimingStatistics other, TKey key, long ticks) where TKey : notnull
+		TimingStatistics other, TKey key, long ticks, long allocatedBytes = 0) where TKey : notnull
 	{
 		if (!samples.TryGetValue(key, out var timing))
 		{
@@ -160,7 +185,7 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 				var fastest = samples.MinBy(x => x.Value.MaximumTicks);
 				if (ticks <= fastest.Value.MaximumTicks)
 				{
-					other.Record(ticks, 0);
+					other.Record(ticks, allocatedBytes);
 					return;
 				}
 
@@ -173,7 +198,7 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 			samples.Add(key, timing);
 		}
 
-		timing.Record(ticks, 0);
+		timing.Record(ticks, allocatedBytes);
 	}
 
 	public void RecordProgCallback(RuntimeProgCallback kind, long progId, long elapsedStopwatchTicks, bool succeeded,
@@ -222,6 +247,20 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 			}
 		}
 
+		if (_persistence.Count > 0)
+		{
+			sb.AppendLine("Synchronous persistence (nested timings overlap):");
+			foreach (var (stage, sample) in _persistence.OrderBy(x => x.Key))
+			{
+				sb.AppendLine($"\t{stage}: {sample.Timing.Describe(formatProvider)}, " +
+					$"items {sample.Items.ToString("N0", formatProvider)}, " +
+					$"at max {sample.ItemsAtMaximum.ToString("N0", formatProvider)}, " +
+					$"failures {sample.Failures.ToString("N0", formatProvider)}");
+			}
+		}
+
+		AppendCallbacks(sb, formatProvider, "save owners", _saveOwners, _otherSaveOwners,
+			type => type.FullName ?? type.Name);
 		AppendCallbacks(sb, formatProvider, "heartbeat callbacks", _heartbeatCallbacks, _otherHeartbeatCallbacks,
 			key => key.Describe());
 		AppendCallbacks(sb, formatProvider, "effect expiries", _effectExpiries, _otherEffectExpiries,
@@ -349,6 +388,14 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 		}
 	}
 
+	private sealed class PersistenceStatistics
+	{
+		public TimingStatistics Timing { get; } = new();
+		public long Items { get; set; }
+		public long ItemsAtMaximum { get; set; }
+		public long Failures { get; set; }
+	}
+
 	private sealed class SchedulerStatistics
 	{
 		public int QueueLength { get; set; }
@@ -400,7 +447,7 @@ public sealed class RuntimePerformanceMonitor : IRuntimePerformanceMonitor
 				return "no samples";
 			}
 
-			return $"count {Count:N0}, avg {FormatTicks(TotalTicks / Count, formatProvider)}, p95 {FormatTicks(ApproximatePercentile(0.95), formatProvider)}, max {FormatTicks(MaximumTicks, formatProvider)}, alloc {AllocatedBytes:N0} bytes";
+			return $"count {Count.ToString("N0", formatProvider)}, avg {FormatTicks(TotalTicks / Count, formatProvider)}, p95 {FormatTicks(ApproximatePercentile(0.95), formatProvider)}, max {FormatTicks(MaximumTicks, formatProvider)}, alloc {AllocatedBytes.ToString("N0", formatProvider)} bytes";
 		}
 
 		private long ApproximatePercentile(double percentile)

@@ -740,6 +740,7 @@ Administrators use `economy` as the reporting umbrella:
 - `economy risks [<zone>|all]` flags reserve shortfalls, overdraft liabilities, ambiguous/unclaimed physical cash, stale history, and disabled collection.
 - Linked Admins can use `/economy digest enabled:true` in Discord for private alerts on reserve shortfalls, restored coverage and overdue scheduled snapshots. See [Discord Remote Operations](../Core/Discord_Remote_Operations.md#economy-risk-digest).
 - `economy snapshot [<zone>|all]` takes a labelled manual snapshot only while collection is enabled.
+- To investigate a slow snapshot, a senior administrator can run `debug performance on`, take one manual snapshot and read `debug performance`. Compare `SnapshotHoldings`, `SnapshotVolume` and `SnapshotWrite` with `SnapshotManual`. Use `debug performance reset` before repeating with the same scope, then `debug performance off`. Each manual capture writes history. To observe automatic work without adding a manual row, leave monitoring on until the scheduled capture and check `SnapshotPeriodic`. A digest check alone does not indicate a capture. See [how to read the timings](../Core/World_Callback_Execution.md#synchronous-persistence-profile).
 
 All reported money is currency-formatted rather than shown as raw base units. A row's native amount uses that row's currency description pattern. Aggregated global values are converted into and described by the configured global display currency, so changing the display currency never rewrites snapshots or ledger records.
 

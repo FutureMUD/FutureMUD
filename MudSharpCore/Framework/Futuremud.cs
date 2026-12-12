@@ -137,7 +137,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
         ArenaNpcService = new ArenaNpcService(this);
         ArenaParticipationService = new ArenaParticipationService(this);
         ArenaCommandService = new ArenaCommandService(this);
-        SaveManager = new SaveManager();
+        SaveManager = new SaveManager(RuntimePerformanceMonitor);
         HeartbeatManager = new HeartbeatManager(this);
 		EnvironmentalMagic = new MudSharp.Magic.Environment.EnvironmentalMagicCoordinator(this,
 			regionalGathering: new MudSharp.Magic.Environment.RegionalGatheringCoordinator(this));

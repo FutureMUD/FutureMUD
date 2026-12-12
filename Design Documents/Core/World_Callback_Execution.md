@@ -4,7 +4,7 @@ This work addresses [engine maturity finding F09](Engine_Maturity_Audit_20261114
 
 ## Consolidated review, 12 December 2026
 
-**The two P1 calendar failures are repaired locally. Broader F09 qualification remains open at P2.** The first six tranches reduced stalls and made several interrupted operations recoverable. The seventh addresses the calendar failures found in their review. None sets a deadline for a whole world loop. The figures below come from individual disposable-world campaigns on successive builds. Different scenarios use different sampling windows. Each link gives the workload, trade-offs and recovery checks.
+**The two P1 calendar failures are repaired locally. Broader F09 qualification remains open at P2.** The first six tranches reduced stalls and made several interrupted operations recoverable. The seventh addresses the calendar failures found in their review. The eighth measures synchronous persistence. None sets a deadline for a whole world loop. The figures below come from individual disposable-world campaigns on successive builds. Different scenarios use different sampling windows. Each link gives the workload, trade-offs and recovery checks.
 
 | Tranche | What the comparison established | What still matters |
 |---|---|---|
@@ -15,6 +15,7 @@ This work addresses [engine maturity finding F09](Engine_Maturity_Audit_20261114
 | [5. Effects and heartbeats](#effect-and-heartbeat-profile) | The final burst peaked at 280 ms per `look`, down from 1,274 ms. The replacement timer fired once. | The last subscriber finished 10.97 seconds after registration, up from 2.28 seconds. Graceful shutdown adds a timer refresh. |
 | [6. General FutureProg](#general-futureprog-profile) | A delayed five-million-iteration loop stopped at its step limit. The longest `look` fell from 682 to 266 ms. | The ordinary call completed and still stalled play. Its longest `look` rose from 1,144 to 1,279 ms in this sample. |
 | [7. Recurring calendar progs](#recurring-calendar-progs-p1) | A daily schedule waited through a restart. Removing a reconciled schedule prevented the next invocation and fatal save. | Check the effects before acknowledging a paused run. Simultaneous calendar callbacks still share the clock update. |
+| [8. Synchronous persistence](#synchronous-persistence-profile) | Employment collection dominated the first snapshot. A controlled log delay appeared in the database write. An interrupted collection no longer published a partial snapshot. | A single database operation, owner or native callback can still occupy the world thread. |
 
 ### Where the guarantees meet
 
@@ -60,9 +61,55 @@ The upgrade, cancellation and normal-run checks used the first Release candidate
 
 **Original execution after removal and fatal save.** A second test inserted an overdue three-minute schedule for the same console-only prog into the stopped disposable world. The stored clock was 03:23:19 and the reference was 03:22:19. The prog fired once on load. With the next occurrence at 03:25:19, staff used `schedule remove 2`. The database row disappeared and the staff list was empty. About 48 real seconds after removal, the marker appeared again. The server exited with code 1. The fatal report recorded `NullReferenceException` in `ProgSchedule.Save` during [`SaveManager.FlushTop`](../../MudSharpCore/Framework/Save/SaveManager.cs). The fixture ran two game seconds per real second.
 
+### Synchronous persistence profile
+
+Use `debug performance on`, exercise the workload, then read `debug performance`. Use `debug performance reset` between cold and repeat measurements. `debug performance off` retains the last counters. Sampling is disabled by default. The [monitor](../../MudSharpCore/Framework/Diagnostics/RuntimePerformanceMonitor.cs) records elapsed time, approximate p95, maximum, current-thread managed allocation, total items, items in the slowest sample and failures. Failure means a stage exited without completing. It does not establish whether an external write took effect.
+
+**Read nested timings separately.** The loop phases cover work done at that point in the loop. The stages below cover calls wherever they originate, including explicit flushes during a command or a clock callback. Several stages can contain the same elapsed time and allocations. Their maxima can come from different calls. Reset and measure a single occurrence if attribution matters.
+
+| Stage | What it measures | Item count |
+|---|---|---|
+| `SaveInitialisation` and `SaveInitialisationWrite` | Identity creation and registration callbacks, including the nested database writes. Empty phases still call `SaveChanges`. | Initial queue size or actions in the individual write phase. |
+| `SavePrepare` and slowest save owners | Preparing one dirty batch, including the individual `Save()` calls. Owner work can issue queries or its own writes. | Queued owners. The separate owner table counts calls by concrete type. |
+| `SaveWrite` | Final `SaveChanges` for that batch. | Distinct owners attempted, excluding suppressed saves. |
+| `LogPrepare`, `LogWrite` and `LogCustom` | Command queue and context preparation, database save and installed custom loggers. | Commands queued, commands with a room and custom loggers called, respectively. |
+| `EconomyDigestCheck` | Discord economy digest check, even when a snapshot is not due. | Checks attempted. |
+| `SnapshotBaseline`, `SnapshotPeriodic`, `SnapshotManual` and `SnapshotRollover` | Capture after admission and duplicate checks, including the write. | Snapshot entries. |
+| `SnapshotHoldings`, `SnapshotGrouping` and `SnapshotVolume` | Live and persisted assets, grouping by currency and control, then real-day activity. | Holdings, holdings grouped and activity events represented. |
+| `SnapshotEntries`, `SnapshotEmployment` and `SnapshotWrite` | Derived entries including the nested employment query, the query itself and the final database save. | Total entries, openings and total entries. |
+
+Counts describe work presented to a stage or its completed output. A failed stage can have zero output. A write count does not measure SQL rows affected. Write timings include EF processing and provider time, including any wait during `SaveChanges`. They cannot identify a database lock by themselves. The ten slowest owner types are displayed from at most 32 retained types. Evicted and unretained samples contribute to the other row. The monitor keeps no player, command or item references.
+
+[Regression coverage](../../MudSharpCore%20Unit%20Tests/PersistencePerformanceTests.cs) checks failure requeueing, identity ordering, owner eviction, command filtering, custom log failures, empty skill logs and nested or cyclic cash custody. The [log manager](../../MudSharpCore/Logging/LogManager.cs) now queues the final command row directly. The skill logger skips an empty file write. [Physical cash collection](../../MudSharpCore/Economy/Analytics/EconomyAnalyticsService.cs) reuses roots only within the current census. The order of identity callbacks and dirty saves remains unchanged.
+
+**Snapshot integrity.** The first access to a host's employment state can call [`LoadOrCreate`](../../MudSharpCore/Economy/Employment/EmploymentPersistenceStore.cs). Creating a staff board and host state calls `SaveChanges` in the same context. Attaching the snapshot header before collecting employment allowed that nested save to publish incomplete history. A regression forced a nested save followed by a collection failure. Before the fix one header survived. With the completed graph attached only at the write stage, no header or entries survived and a subsequent capture succeeded. This protects collection failures. It does not resolve an uncertain database commit or roll back host creation.
+
+#### Disposable-world measurements
+
+On 12 December 2026, Release servers on separate clones of the same Wayfarer MySQL dump ran four manual global snapshots, a minute heartbeat with a periodic capture due, ordinary staff commands and 70 seconds of a second player's `look` commands. Each sample required the expected room title and prompt. Counters were reset between snapshots, before the heartbeat and before the remainder of the observation window. Command times include the wait for a game turn. The first manual capture was the first snapshot after startup. It was not a cold database server.
+
+| Observation | Calendar baseline | Tranche 8 final |
+|---|---:|---:|
+| Verified player responses | 271 | 271 |
+| Median / p95 / maximum `look` (ms) | 254 / 267 / 771 | 254 / 266 / 889 |
+| First manual capture command (ms) | 771 | 888 |
+| Three repeat commands (ms) | 278 / 288 / 263 | 274 / 262 / 265 |
+| Longest of six periodic save phases after the heartbeat (ms) | 30.7 | 28.0 |
+| Longest of 256 log phases after the heartbeat (ms) | 27.3 | 44.9 |
+
+Both servers exited cleanly with nine snapshots and 207 entries. The four manual captures and one periodic capture produced 115 new entries. The sorted rows agreed on snapshot ID, reason, currency, metric, control bucket, native value, global value and entity count. The first instrumented run also produced those same rows. The first baseline driver attempt consumed a stale prompt and was excluded. Each accepted comparison started on a fresh clone. The runs shared a development machine with other checks, so the higher final maximum and lower repeat times do not establish a general performance change.
+
+The final build spent 613.7 ms inside the first manual capture. Employment collection took 461.0 ms, included within 466.9 ms of derived entry work. The holdings census took 33.7 ms, real-day volume 66.4 ms and attaching and saving the graph 45.9 ms. Repeat captures took 21.6, 14.5 and 13.1 ms, with employment at 0.45 ms or less. The later periodic capture took 16.4 ms inside a 17.4 ms callback. The first instrumented build before the graph change also spent 328.6 of 443.6 ms in employment. A separate run on that build with a periodic capture first spent 340.4 of 474.9 ms there. These timings include first-use code and database work. The measurements cannot separate query compilation from host loading.
+
+After the heartbeat the final build processed 30 dirty owners across six batches. The slowest preparation took 15.8 ms and the slowest final write 12.2 ms. For 261 commands, preparation peaked at 2.6 ms and the database write at 43.8 ms. A later digest check took 0.025 ms without another capture. These short observations did not reproduce the historical 832 ms log stall.
+
+**Controlled delay.** After the comparison window a separate MySQL session held only the disposable world's command log table for 1.2 seconds. One player `look` was recorded exactly once. The final report attributed 1,122.6 ms of the 1,123.8 ms log phase to writing, with preparation peaking at 1.1 ms. The server exited cleanly. An earlier test parser misread grouped numbers above 999 ms. The final run used a fresh clone and checked the full numbers. This verifies attribution for a known wait. The cause of the historical stall remains unknown.
+
+The fixture had no reportable holdings, real-day activity or job openings in this sample. It contained a single saved arena employment host. A larger world can have different costs. Test first access across several host counts, including dormant hosts, and compare query counts before deciding on a loading change. Reusing a stale market between captures could hide employment changes.
+
 ### Remaining qualification, P2
 
-1. **Measure individual stalls.** The [AI profile](#npc-and-group-profile) recorded an 832 ms log flush. [Agriculture](#agriculture-and-ecology-profile) included an economy snapshot of about 425 ms. The cancellation trial also logged 577 ms in [`CheckSnapshotSchedule`](../../MudSharpCore/Economy/Analytics/EconomyAnalyticsService.cs). Snapshot work, save flushing, clocks, synchronous tools and ordinary progs remain capable of occupying the world loop. Separate time spent collecting data, executing callbacks and committing writes before changing any of them.
+1. **Measure individual stalls.** The [AI profile](#npc-and-group-profile) recorded an 832 ms log flush. [Agriculture](#agriculture-and-ecology-profile) included an economy snapshot of about 425 ms. The cancellation trial also logged 577 ms in [`CheckSnapshotSchedule`](../../MudSharpCore/Economy/Analytics/EconomyAnalyticsService.cs). Snapshot work, save flushing, clocks, synchronous tools and ordinary progs remain capable of occupying the world loop. Use the [stage breakdown](#synchronous-persistence-profile) to distinguish cold employment loading, later reporting work and database delays. Confirm the dominant costs at larger host counts before changing the loading policy.
 2. **Measure sustained overlap.** Combine due project completions, repeated AI decisions, scheduled rules, recovery, effect bursts and guarded progs on one disposable world. Record verified command latency, queue depth and oldest outstanding work during load and through drain. Check final rewards, wages, resources and timer counts after restart. Include overload long enough to observe whether waiting heartbeat seconds keep increasing. The existing single-workload results cannot establish a safe population limit.
 3. **Qualify additional callers individually.** Start with expensive ordinary prog IDs from `debug performance`. Decide what the caller should do on failure and how to reconcile partial effects. A global timeout could turn a failed decision into a permissive default or strand a committed operation. Keep world mutations serial.
 

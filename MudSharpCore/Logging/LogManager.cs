@@ -1,11 +1,12 @@
 ﻿using MudSharp.Database;
+using MudSharp.Framework.Diagnostics;
 using MudSharp.Models;
 
 namespace MudSharp.Logging;
 
 public class LogManager : ILogManager
 {
-    private readonly Queue<CharacterCommand> _commandQueue = new();
+    private readonly Queue<CharacterLog> _commandQueue = new();
 
     private readonly bool _logNpcCommands;
 
@@ -33,7 +34,7 @@ public class LogManager : ILogManager
             return;
         }
 
-        _commandQueue.Enqueue(new CharacterCommand
+        _commandQueue.Enqueue(new CharacterLog
         {
             AccountId = character.Account?.Id == 0 ? default : character.Account?.Id,
             CharacterId = CharacterInstanceIdentityComparer.IdentityId(character),
@@ -59,49 +60,34 @@ public class LogManager : ILogManager
         }
     }
 
-    public void FlushLog()
-    {
-        if (!_commandQueue.Any())
-        {
-            return;
-        }
+	public void FlushLog()
+	{
+		if (_commandQueue.Count == 0) return;
 
-        using (new FMDB())
-        {
-            while (_commandQueue.Any())
-            {
-                CharacterCommand command = _commandQueue.Dequeue();
-                if (command == null || command.RoomId == 0)
-                {
-                    continue;
-                }
+		var monitor = (Gameworld as IRuntimePerformanceMonitorProvider)?.RuntimePerformanceMonitor;
+		using var prepare = PersistenceTimer.Start(monitor, RuntimePersistenceStage.LogPrepare, _commandQueue.Count);
+		using (new FMDB())
+		{
+			var count = 0;
+			while (_commandQueue.TryDequeue(out var command))
+			{
+				if (command.RoomId == 0) continue;
+				FMDB.Context.CharacterLogs.Add(command);
+				count++;
+			}
 
-                CharacterLog dbitem = new();
-                FMDB.Context.CharacterLogs.Add(dbitem);
-                dbitem.AccountId = command.AccountId;
-                dbitem.CharacterId = command.CharacterId;
-                dbitem.RoomId = command.RoomId;
-                dbitem.Command = command.Command;
-                dbitem.IsPlayerCharacter = command.IsPlayerCharacter;
-                dbitem.Time = command.Time;
-            }
+			prepare?.Complete();
+			using var write = PersistenceTimer.Start(monitor, RuntimePersistenceStage.LogWrite, count);
+			FMDB.Context.SaveChanges();
+			write?.Complete();
+		}
 
-            FMDB.Context.SaveChanges();
-        }
-
-        foreach (ICustomLogger logger in _customLoggers)
-        {
-            logger.SaveLog();
-        }
-    }
-
-    internal class CharacterCommand
-    {
-        public long CharacterId { get; init; }
-        public long RoomId { get; init; }
-        public long? AccountId { get; init; }
-        public string Command { get; init; }
-        public DateTime Time { get; init; }
-        public bool IsPlayerCharacter { get; init; }
-    }
+		if (_customLoggers.Count == 0) return;
+		using var custom = PersistenceTimer.Start(monitor, RuntimePersistenceStage.LogCustom, _customLoggers.Count);
+		foreach (var logger in _customLoggers)
+		{
+			logger.SaveLog();
+		}
+		custom?.Complete();
+	}
 }

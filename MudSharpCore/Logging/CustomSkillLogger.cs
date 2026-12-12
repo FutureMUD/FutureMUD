@@ -56,6 +56,8 @@ public class CustomSkillLogger : ICustomLogger
 
     public void SaveLog()
     {
+		if (_pendingLogEntries.Length == 0) return;
+
         using (StreamWriter writer = new(new FileStream(FileName, FileMode.Append)))
         {
             writer.Write(_pendingLogEntries.ToString());

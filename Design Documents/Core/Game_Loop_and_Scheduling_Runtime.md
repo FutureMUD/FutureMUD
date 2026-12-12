@@ -60,6 +60,8 @@ Reporting is best-effort: stderr can also be unavailable, and catastrophic proce
 
 Senior administrators can use `debug performance`, `debug performance on`, `debug performance off`, and `debug performance reset`. Monitoring is disabled by default and is in-memory only. When enabled it records loop and scheduler timing, allocations, memory/GC state, heartbeat callback timing, effect expiry timing by concrete type, subscriber counts, network bytes and operations, queue high-water marks, connection counts, slow-client disconnects, and transport errors. Network aggregates are atomic and never retain connection instances. Diagnostics do not create persistence records or alter runtime scheduling behaviour. The heartbeat report also shows the active cadence, waiting seconds, continuations and cancellations. Continuation and cancellation totals cover the lifetime of this server process.
 
+The [synchronous persistence breakdown](World_Callback_Execution.md#synchronous-persistence-profile) separates command log preparation, database writes, custom loggers, save initialisation, owner calls and economy snapshots. It covers explicit saves during gameplay as well as periodic saves. A long owner call can therefore appear under commands or clocks even when the loop's `SaveFlush` line looks healthy. The diagnostics retain type names and aggregate counts. They do not retain the commands, objects or accounts.
+
 `debug census [loaded character id]` reports current Actors, CachedActors, NPCs, Bodies,
 and distinct current body objects attached to actors/cache/NPCs. `Bodies` is the separate
 detached-body registry; ordinary actor construction does not populate it. It also reports

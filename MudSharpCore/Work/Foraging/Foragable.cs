@@ -1085,8 +1085,7 @@ public class Foragable : EditableItem, IForagable
     public bool CanForage(ICharacter character, Outcome outcome)
     {
         return
-            (MaximumOutcome == Outcome.None || outcome <= MaximumOutcome) &&
-            (MinimumOutcome == Outcome.None || outcome >= MinimumOutcome) &&
+            ForageResults.MeetsOutcome(this, outcome) &&
             (CanForageProg == null || (CanForageProg.ExecuteBool(character, Id)));
     }
 

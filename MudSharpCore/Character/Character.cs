@@ -77,6 +77,9 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
         !State.HasFlag(CharacterState.Stasis);
 
     public Character(MudSharp.Models.Character character, IFuturemud gameworld, bool temporary = false)
+        : this(character, gameworld, temporary, null) { }
+
+    internal Character(MudSharp.Models.Character character, IFuturemud gameworld, bool temporary, IHook? deferredDefaultHook)
         : base(character.Id)
     {
         if (character == null)
@@ -110,7 +113,8 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
         Body.BaseLiverAlcoholRemovalKilogramsPerHour = LiverFunction(this);
         (Body as MudSharp.Body.Implementations.Body)?.SanitizeIncompatibleHealthState(true);
         InitialiseStamina();
-        LoadHooks(character.HooksPerceivables, "Character");
+        if (deferredDefaultHook is not null) SuspendHookSubscriptions();
+        LoadHooks(character.HooksPerceivables, "Character", deferredDefaultHook);
         capacityRestoration.Dispose();
         ReconcileCastingResourceCapacities();
     }
@@ -228,7 +232,9 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
 		RoleSkillProgressionService.InitialiseNewCharacter(this);
 
         EnsureNativeCreationHasNoAdditionalForms();
-        EnsureProvisionedFormsFromMerits();
+        // Extra form bodies save immediately. For a recruit, provision them only after the
+        // identity and roster have committed. Loading the character also reconciles these merits.
+        if (initialisationMode != NativeInitialisationMode.ExplicitInsert) EnsureProvisionedFormsFromMerits();
         RefreshForcedTransformationHeartbeatRegistration();
 
         foreach (IKnowledge knowledge in template.SelectedKnowledges)
@@ -298,7 +304,8 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
         if (!deferInitialisation)
         {
             CurrentStamina = MaximumStamina;
-            Gameworld.SaveManager.AddInitialisation(this);
+            // A Group recruit inserts its ordinary character graph and roster reference together.
+            if (initialisationMode == NativeInitialisationMode.Immediate) Gameworld.SaveManager.AddInitialisation(this);
         }
         capacityRestoration.Dispose();
         if (!deferInitialisation) ReconcileCastingResourceCapacities();
@@ -351,11 +358,6 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
     }
 
     public override double VisionPercentage => Body.VisionPercentage;
-
-    public override bool CanSense(IPerceivable thing, bool ignoreFuzzy = false)
-    {
-        return Body.CanSense(thing, ignoreFuzzy);
-    }
 
     public override bool CanSmell(IPerceivable thing)
     {
@@ -552,6 +554,7 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
     public override void MoveTo(IRoom location, RoomLayer layer, IRoomExit exit = null, bool noSave = false)
     {
         base.MoveTo(location, layer, exit);
+        CharacterRoomPresenceRecorder.Move(this);
         if (!noSave)
         {
             Changed = true;

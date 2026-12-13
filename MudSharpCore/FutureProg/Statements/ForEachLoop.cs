@@ -190,10 +190,12 @@ The scope of the variable declared as the item variable is limited to being used
 		LocalVariableSpace localVariables = new(variables);
 		foreach (object item in (IList)CollectionFunction.Result.GetObject)
         {
+			WorldProgCallback.Checkpoint();
 			localVariables.ClearLocalVariables();
             localVariables.SetVariable(VarName, (IProgVariable)item);
             foreach (IStatement statement in ContainedBlock)
             {
+                WorldProgCallback.Checkpoint();
                 StatementResult result = statement.Execute(localVariables);
                 if (result == StatementResult.Break)
                 {

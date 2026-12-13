@@ -434,6 +434,7 @@ public class BatteryPoweredGameItemComponent : GameItemComponent, IContainer, IO
 
     public bool PrimaryLoadTimePowerProducer => true;
     public bool PrimaryExternalConnectionPowerProducer => false;
+    public bool CanFeedElectricalGrid => true;
 
     public double MaximumPowerInWatts => ProducingPower ? _powerUsers.Sum(x => x.PowerConsumptionInWatts) : 0.0;
 

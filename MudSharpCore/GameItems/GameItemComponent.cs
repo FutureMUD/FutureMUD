@@ -127,6 +127,34 @@ public abstract class GameItemComponent : LateInitialisingItem, IGameItemCompone
 
     internal virtual IEnumerable<ConnectorType> PendingPorts(long peerId, bool independent) => [];
 
+    internal virtual void RetainConnectionForReconnect(long peerId, ConnectorType port, bool independent)
+    {
+    }
+
+    internal static bool ArePhysicallyReachable(IGameItem first, IGameItem second)
+    {
+        var firstRooms = PhysicalLocations(first).ToArray();
+        if (!PhysicalLocations(second).Any(room => firstRooms.Any(x => ReferenceEquals(x, room)))) return false;
+
+        var firstHost = first.LocationLevelPerceivable;
+        var secondHost = second.LocationLevelPerceivable;
+        return firstHost is not null && secondHost is not null &&
+               (ReferenceEquals(firstHost, secondHost) || firstHost.ColocatedWith(secondHost));
+    }
+
+    internal static IEnumerable<IRoom> PhysicalLocations(IGameItem item, HashSet<IGameItem>? visited = null)
+    {
+        visited ??= new HashSet<IGameItem>(ReferenceEqualityComparer.Instance);
+        if (!visited.Add(item)) return [];
+
+        var implantRoom = item.GetItemTypes<IImplant>().Select(x => x.InstalledBody?.Location).FirstOrDefault(x => x is not null);
+        if (implantRoom is not null) return [implantRoom];
+        if (item.InInventoryOf?.Location is { } bodyRoom) return [bodyRoom];
+        if (item.ContainedIn is { } container) return PhysicalLocations(container, visited);
+        if (item is GameItem { DirectLocation: { } room }) return [room];
+        return [];
+    }
+
     internal virtual bool CanRestoreConnectionFrom(IConnectable peer) => true;
 
     /// <summary>
@@ -308,11 +336,12 @@ public abstract class GameItemComponent : LateInitialisingItem, IGameItemCompone
         ConnectableGameItemComponent.GetFreeConnections(endpoint.Connections, endpoint.ConnectedItems);
 
     protected void RestorePendingConnections(IConnectable endpoint,
-        List<Tuple<long, ConnectorType>> pendingConnections, bool loadMissingItems)
+        List<Tuple<long, ConnectorType>> pendingConnections, bool loadMissingItems,
+        Func<ConnectorType, bool>? connectorFilter = null)
     {
         foreach (var saved in pendingConnections.ToList())
         {
-            if (!pendingConnections.Contains(saved)) continue;
+            if (!pendingConnections.Contains(saved) || connectorFilter is not null && !connectorFilter(saved.Item2)) continue;
             var item = Gameworld.Items.Get(saved.Item1);
             if (item is null && loadMissingItems)
             {

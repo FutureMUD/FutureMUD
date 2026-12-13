@@ -196,8 +196,6 @@ public partial class Body : PerceiverItem, IBody
 
     public AgeCategory AgeCategory => Race.AgeCategory(AgeInYears);
 
-    public bool Listening => throw new NotImplementedException();
-
     public IEnumerable<IEntityDescriptionPattern> EntityDescriptionPatterns
     {
         get
@@ -375,7 +373,7 @@ public partial class Body : PerceiverItem, IBody
             FMDB.Context.Traits.Add(dbtrait);
             dbtrait.Body = dbitem;
             dbtrait.TraitDefinitionId = trait.Definition.Id;
-            dbtrait.Value = trait.Value;
+            dbtrait.Value = trait is Skill ? trait.RawValue : trait.Value;
         }
 
         foreach (KeyValuePair<ICharacteristicDefinition, ICharacteristicValue> characteristic in DefaultCharacteristicValues)
@@ -409,6 +407,8 @@ public partial class Body : PerceiverItem, IBody
         OnHeal = null;
     }
 
+    private bool _changingItemPresence;
+
     public void Login()
     {
         if (!IsActiveCharacterBody)
@@ -419,6 +419,7 @@ public partial class Body : PerceiverItem, IBody
         }
 
         _breathingStrategy = Race.BreathingStrategy;
+        LoginBodyItems();
         CalculateOrganFunctions(true);
         ScheduleCachedEffects();
         CheckDrugTick();
@@ -427,10 +428,6 @@ public partial class Body : PerceiverItem, IBody
         StartStaminaTick();
         CheckConsequences();
         CheckHealthStatus();
-        foreach (IGameItem item in AllItems)
-        {
-            item.Login();
-        }
     }
 
     public void Quit()
@@ -441,10 +438,7 @@ public partial class Body : PerceiverItem, IBody
             Gameworld.SaveManager.Flush();
         }
 
-        foreach (IGameItem item in AllItems.ToArray())
-        {
-            item.Quit();
-        }
+        QuitBodyItems();
 
         EndStaminaTick(true);
         EndDrugTick();
@@ -459,26 +453,40 @@ public partial class Body : PerceiverItem, IBody
         _breathingStrategy = new NonBreather();
     }
 
-    internal void LoginDormantFormItems()
+    internal void LoginBodyItems() => ChangeBodyItemPresence(() =>
     {
-        foreach (IGameItem item in AllItems.ToList())
+        // A warm login reuses the body inventory. Item suspension clears the reverse hand
+        // links, so reestablish them before any items try to reconnect to their peers.
+        foreach (var item in HeldOrWieldedItems)
         {
-            item.Login();
+            if (item is MudSharp.GameItems.GameItem { IsActive: false, Deleted: false, Destroyed: false, DirectLocation: null,
+                    ContainedIn: null, InInventoryOf: null, HasSupersedingInstance: false } &&
+                item.GetItemType<IHoldable>() is { } holdable)
+            {
+                holdable.HeldBy = this;
+            }
         }
-    }
 
-    internal void QuitDormantFormItems()
+        Array.ForEach(AllItems.ToArray(), item => item.Login());
+    });
+
+    private void QuitBodyItems() =>
+        ChangeBodyItemPresence(() => Array.ForEach(AllItems.ToArray(), item => item.Quit()));
+
+    private void ChangeBodyItemPresence(Action changePresence)
     {
-        foreach (IGameItem item in AllItems.ToList())
+        // An organ's power callback can request a health check while the rest of its circuit
+        // is still logging in or while the body is suspending. Evaluate once items are ready.
+        var wasChangingItemPresence = _changingItemPresence;
+        _changingItemPresence = true;
+        try
         {
-            item.Quit();
+            changePresence();
         }
-    }
-
-    public string ReportCondition()
-    {
-        // TODO
-        throw new NotImplementedException();
+        finally
+        {
+            _changingItemPresence = wasChangingItemPresence;
+        }
     }
 
     public IBodypart GetTargetBodypart(string target)
@@ -702,6 +710,17 @@ public partial class Body : PerceiverItem, IBody
     {
     }
 
+    internal void LoadSeveredRoots(MudSharp.Models.Body body)
+    {
+        foreach (var row in body.BodiesSeveredParts)
+        {
+            // Race and merit additions can supply parts outside the saved prototype's catalogue.
+            var part = Gameworld.BodypartPrototypes.Get(row.BodypartProtoId) ??
+                       throw new InvalidOperationException($"Body #{body.Id} references missing severed bodypart #{row.BodypartProtoId}.");
+            _severedRoots.Add(part);
+        }
+    }
+
     private void LoadFromDatabase(MudSharp.Models.Body body)
     {
         _noSave = true;
@@ -773,10 +792,7 @@ public partial class Body : PerceiverItem, IBody
             item.FinaliseLoadTimeTasks();
         }
 
-        foreach (BodiesSeveredParts part in body.BodiesSeveredParts)
-        {
-            _severedRoots.Add(Prototype.AllBodypartsBonesAndOrgans.First(x => x.Id == part.BodypartProtoId));
-        }
+        LoadSeveredRoots(body);
 
         foreach (BodiesProsthetics item in body.BodiesProsthetics)
         {
@@ -895,7 +911,7 @@ public partial class Body : PerceiverItem, IBody
                                                   (x.DownstreamOfPart(y.TargetBodypart) ||
                                                    ProstheticTargetsBodypart(y, x))))
                      .ToList();
-        _limbs = Prototype.Limbs.Where(x => x.Parts.Any(y => Bodyparts.Contains(y))).ToList();
+        _limbs = Prototype.Limbs.Where(x => Prototype.PartsForLimb(x).Any(Bodyparts.Contains)).ToList();
     }
 
     #region ISaveable Members
@@ -1089,13 +1105,13 @@ public partial class Body : PerceiverItem, IBody
     }
 
     public (double Coating, double Absorb) LiquidAbsorbtionAmounts =>
-        // Coating amount is based on ~0.1L for a "normal" sized person and loosely tied to surface area
-        (Math.Pow((int)Size, 2) * 0.0012 / Gameworld.UnitManager.BaseFluidToLitres, 0.0);
+        (SurfaceLiquidCapacity.FilmVolume(Gameworld, Size, "SurfaceLiquidHumanBodyAreaSquareMetres"), 0.0);
 
     public (double Coating, double Absorb) LiquidAbsorbtionAmountsForBodyparts(IEnumerable<IExternalBodypart> parts)
     {
-        (double coating, double _) = LiquidAbsorbtionAmounts;
-        return (coating * parts.Sum(x => x.RelativeHitChance) / Bodyparts.OfType<IExternalBodypart>().Sum(x => x.RelativeHitChance), 0.0);
+        var areas = ExposureTransport.BodyAreas(this);
+        var fraction = parts.Distinct().Sum(part => areas.GetValueOrDefault(part));
+        return (LiquidAbsorbtionAmounts.Coating * fraction, 0.0);
     }
 
     public ItemSaturationLevel SaturationLevel

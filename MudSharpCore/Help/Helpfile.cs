@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using MudSharp.CharacterCreation;
 using MudSharp.Database;
 using MudSharp.Framework.Save;
@@ -39,7 +40,7 @@ public class Helpfile : SaveableItem, IEditableHelpfile
         _subcategory = helpfile.Subcategory;
         _publicText = helpfile.PublicText;
         _tagLine = helpfile.TagLine;
-        _keywords = helpfile.Keywords.Split(' ').ToList();
+        _keywords = helpfile.Keywords.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
         _lastEditedBy = helpfile.LastEditedBy;
         _lastEditedDate = helpfile.LastEditedDate;
         if (helpfile.RuleId.HasValue)
@@ -47,7 +48,7 @@ public class Helpfile : SaveableItem, IEditableHelpfile
             _rule = gameworld.FutureProgs.Get(helpfile.RuleId.Value);
         }
 
-        foreach (HelpfilesExtraText et in helpfile.HelpfilesExtraTexts)
+        foreach (HelpfilesExtraText et in helpfile.HelpfilesExtraTexts.OrderBy(x => x.DisplayOrder))
         {
             _additionalTexts.Add(Tuple.Create(gameworld.FutureProgs.Get(et.RuleId), et.Text));
         }
@@ -203,6 +204,11 @@ public class Helpfile : SaveableItem, IEditableHelpfile
 
     public string DisplayHelpFile(IChargen chargen)
     {
+        if (Rule is not null && (!Rule.MatchesParameters([ProgVariableTypes.Chargen]) || !Rule.ExecuteBool(chargen)))
+        {
+            return "There is no helpfile available on that topic.";
+        }
+
         StringBuilder sb = new();
         sb.AppendLine($"Help on {Name.TitleCase()}".GetLineWithTitleInner(chargen, Telnet.Cyan, Telnet.BoldWhite));
         sb.AppendLine();
@@ -225,7 +231,13 @@ public class Helpfile : SaveableItem, IEditableHelpfile
     {
         using (new FMDB())
         {
-            Models.Helpfile dbhelp = FMDB.Context.Helpfiles.Find(Id);
+            var dbhelp = FMDB.Context.Helpfiles.Include(x => x.HelpfilesExtraTexts).SingleOrDefault(x => x.Id == Id);
+            if (dbhelp is null)
+            {
+                Changed = false;
+                return;
+            }
+
             dbhelp.Name = Name;
             dbhelp.Category = Category;
             dbhelp.Subcategory = Subcategory;
@@ -235,19 +247,20 @@ public class Helpfile : SaveableItem, IEditableHelpfile
             dbhelp.LastEditedDate = LastEditedDate;
             dbhelp.RuleId = Rule?.Id;
             dbhelp.Keywords = _keywords.ListToString(separator: " ", conjunction: "");
-            FMDB.Context.HelpfilesExtraTexts.RemoveRange(dbhelp.HelpfilesExtraTexts);
-            int i = 0;
-            foreach (Tuple<IFutureProg, string> et in _additionalTexts)
+            var existing = dbhelp.HelpfilesExtraTexts.ToDictionary(x => x.DisplayOrder);
+            for (var index = 0; index < _additionalTexts.Count; index++)
             {
-                HelpfilesExtraText dbet = new()
+                if (!existing.Remove(index, out var row))
                 {
-                    DisplayOrder = i++,
-                    RuleId = et.Item1.Id,
-                    Text = et.Item2
-                };
-                dbhelp.HelpfilesExtraTexts.Add(dbet);
+                    row = new HelpfilesExtraText { DisplayOrder = index };
+                    dbhelp.HelpfilesExtraTexts.Add(row);
+                }
+
+                row.RuleId = _additionalTexts[index].Item1.Id;
+                row.Text = _additionalTexts[index].Item2;
             }
 
+            FMDB.Context.HelpfilesExtraTexts.RemoveRange(existing.Values);
             FMDB.Context.SaveChanges();
         }
 
@@ -264,9 +277,10 @@ public class Helpfile : SaveableItem, IEditableHelpfile
             using (new FMDB())
             {
                 Gameworld.SaveManager.Flush();
-                Models.Helpfile dbitem = FMDB.Context.Helpfiles.Find(Id);
+                var dbitem = FMDB.Context.Helpfiles.Include(x => x.HelpfilesExtraTexts).SingleOrDefault(x => x.Id == Id);
                 if (dbitem != null)
                 {
+                    FMDB.Context.HelpfilesExtraTexts.RemoveRange(dbitem.HelpfilesExtraTexts);
                     FMDB.Context.Helpfiles.Remove(dbitem);
                     FMDB.Context.SaveChanges();
                 }

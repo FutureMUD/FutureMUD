@@ -47,7 +47,7 @@ public abstract partial class CreatureAIBase
 		if (Hunting.MinimumSizeDifference is { } min && size < min ||
 		    Hunting.MaximumSizeDifference is { } max && size > max) return "outside apparent size bounds";
 		if (Hunting.EligibilityProgId != 0 &&
-		    Gameworld.FutureProgs.Get(Hunting.EligibilityProgId)?.ExecuteBool(false, actor, target) != true) return "eligibility prog";
+		    Gameworld.FutureProgs.Get(Hunting.EligibilityProgId)?.ExecuteDecision(false, actor, target) != true) return "eligibility prog";
 		if (HuntPolicyRejection(actor, target, continuing) is { } policy) return policy;
 		if (!CharacterState.Able.HasFlag(actor.State)) return "hunter cannot act";
 		if (!continuing && actor.Combat is not null) return "already in combat";

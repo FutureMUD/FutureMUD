@@ -7,11 +7,18 @@ public partial class FuturemudDatabaseContext
 {
 	private static void ConfigureEconomyAnalytics(ModelBuilder modelBuilder)
 	{
+		ConfigureSnapshotRetention(modelBuilder);
 		modelBuilder.Entity<EconomicActivityRecord>(entity =>
 		{
 			entity.ToTable("EconomicActivityRecords");
 			entity.HasKey(e => e.Id).HasName("PRIMARY");
 			entity.HasIndex(e => e.RealDateTime).HasDatabaseName("IX_EconomicActivityRecords_RealDateTime");
+			entity.HasIndex(e => new { e.SourceType, e.SourceId, e.RealDateTime, e.Id })
+				.HasDatabaseName("IX_EconomicActivityRecords_Source_Time");
+			entity.HasIndex(e => new { e.DestinationType, e.DestinationId, e.RealDateTime, e.Id })
+				.HasDatabaseName("IX_EconomicActivityRecords_Destination_Time");
+			entity.HasIndex(e => new { e.ReferenceType, e.ReferenceId, e.RealDateTime, e.Id })
+				.HasDatabaseName("IX_EconomicActivityRecords_Reference_Time");
 			entity.HasIndex(e => new { e.EconomicZoneId, e.RealDateTime })
 				.HasDatabaseName("IX_EconomicActivityRecords_Zone_RealDateTime");
 			entity.HasIndex(e => new { e.EconomicZoneId, e.FinancialPeriodId })
@@ -98,6 +105,34 @@ public partial class FuturemudDatabaseContext
 				.HasConstraintName("FK_EconomySnapshotEntries_Snapshots");
 			entity.HasOne(e => e.Currency).WithMany().HasForeignKey(e => e.CurrencyId)
 				.OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_EconomySnapshotEntries_Currencies");
+		});
+	}
+
+	private static void ConfigureSnapshotRetention(ModelBuilder modelBuilder)
+	{
+		modelBuilder.Entity<EconomySnapshotRetentionSample>(entity =>
+		{
+			entity.ToTable("EconomySnapshotRetentionSamples");
+			entity.HasIndex(x => new { x.EconomicZoneId, x.CurrencyId, x.Metric, x.ClosingObservedAtUtc, x.ClosingSnapshotId })
+				.HasDatabaseName("IX_RetainedSnapshots_Series_Closing");
+			entity.HasKey(x => x.Id).HasName("PRIMARY");
+			entity.HasIndex(x => new { x.Tier, x.BucketStartUtc, x.EconomicZoneId, x.CurrencyId, x.Metric })
+				.IsUnique().HasDatabaseName("UX_EconomySnapshotRetentionSamples_Series");
+			entity.Property(x => x.Id).HasColumnType("bigint(20)");
+			entity.Property(x => x.Tier).HasColumnType("int(11)");
+			entity.Property(x => x.BucketStartUtc).HasColumnType("datetime");
+			entity.Property(x => x.EconomicZoneId).IsRequired().HasColumnType("bigint(20)");
+			entity.Property(x => x.CurrencyId).HasColumnType("bigint(20)");
+			entity.Property(x => x.Metric).HasColumnType("int(11)");
+			entity.Property(x => x.LowGlobalBaseValue).HasColumnType("decimal(58,29)");
+			entity.Property(x => x.LowObservedAtUtc).HasColumnType("datetime");
+			entity.Property(x => x.LowSnapshotId).HasColumnType("bigint(20)");
+			entity.Property(x => x.HighGlobalBaseValue).HasColumnType("decimal(58,29)");
+			entity.Property(x => x.HighObservedAtUtc).HasColumnType("datetime");
+			entity.Property(x => x.HighSnapshotId).HasColumnType("bigint(20)");
+			entity.Property(x => x.ClosingGlobalBaseValue).HasColumnType("decimal(58,29)");
+			entity.Property(x => x.ClosingObservedAtUtc).HasColumnType("datetime");
+			entity.Property(x => x.ClosingSnapshotId).HasColumnType("bigint(20)");
 		});
 	}
 }

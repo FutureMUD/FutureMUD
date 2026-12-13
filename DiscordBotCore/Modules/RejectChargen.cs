@@ -13,7 +13,10 @@ namespace Discord_Bot.Modules;
 public class RejectChargen : BaseCommandModule
 {
     [Command("rejectchargen")]
-    public async Task RejectChargenAsync(CommandContext context, string which, [RemainingText] string comment)
+    public Task RejectChargenAsync(CommandContext context, string which, [RemainingText] string comment) =>
+        RejectChargenAsync(new DiscordCommandInvocation(context), which, comment);
+
+    internal static async Task RejectChargenAsync(DiscordCommandInvocation context, string which, string comment)
     {
         if (!DiscordBot.Instance.IsAuthorisedUser(context.User))
         {
@@ -45,7 +48,7 @@ public class RejectChargen : BaseCommandModule
             return;
         }
 
-        await context.Message.CreateReactionAsync(DiscordEmoji.FromUnicode("👌"));
+        await context.AcknowledgeAsync();
         long accountid = DiscordBot.Instance.DetailedUserSettings.First(x => x.DiscordUserId == context.User.Id).MudAccountId;
 
         CachedDiscordRequest request = new()
@@ -57,21 +60,21 @@ public class RejectChargen : BaseCommandModule
         await connection.SendTcpCommand($"rejectchargen {request.RequestId} {which} {accountid} {comment}");
     }
 
-    private async Task HandleMudResponse(string text, CommandContext context)
+    private static async Task HandleMudResponse(string text, DiscordCommandInvocation context)
     {
         StringStack ss = new(text);
         switch (ss.Pop())
         {
             case "nosuchchargen":
                 long chargenId = long.Parse(ss.Pop());
-                await DiscordBot.SendPrivateCommandResponseAsync(context, $"There is no character application with an ID of {chargenId}.");
+                await context.RespondPrivatelyAsync($"There is no character application with an ID of {chargenId}.");
                 return;
             case "chargenapprovalerror":
                 chargenId = long.Parse(ss.Pop());
-                await DiscordBot.SendPrivateCommandResponseAsync(context, $"Error with rejecting character application {chargenId}: {ss.RemainingArgument}");
+                await context.RespondPrivatelyAsync($"Error with rejecting character application {chargenId}: {ss.RemainingArgument}");
                 return;
             case "success":
-                await DiscordBot.SendPrivateCommandResponseAsync(context, "Character application rejected.");
+                await context.RespondPrivatelyAsync("Character application rejected.");
                 return;
             default:
                 return;

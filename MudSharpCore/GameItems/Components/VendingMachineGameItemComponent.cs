@@ -468,6 +468,7 @@ public class VendingMachineGameItemComponent : GameItemComponent, IContainer, IV
 
     #region IContainer Members
 
+    public double RemainingContentsWeight => _prototype.WeightLimit - _contents.Sum(x => x.Weight);
     public bool CanPut(IGameItem item)
     {
         return

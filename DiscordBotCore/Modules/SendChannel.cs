@@ -14,7 +14,10 @@ namespace Discord_Bot.Modules;
 public class SendChannel : BaseCommandModule
 {
     [Command("sendchannel")]
-    public async Task SendChannelAsync(CommandContext context, string channel, [RemainingText] string message)
+    public Task SendChannelAsync(CommandContext context, string channel, [RemainingText] string message) =>
+        SendChannelAsync(new DiscordCommandInvocation(context), channel, message);
+
+    internal static async Task SendChannelAsync(DiscordCommandInvocation context, string channel, string message)
     {
         DetailedUserSetting registration = DiscordBot.Instance.DetailedUserSettings.FirstOrDefault(x => x.DiscordUserId == context.User.Id);
         if (registration == null)
@@ -29,7 +32,7 @@ public class SendChannel : BaseCommandModule
             return;
         }
 
-        await context.Message.CreateReactionAsync(DiscordEmoji.FromUnicode("👌"));
+        await context.AcknowledgeAsync();
         CachedDiscordRequest request = new()
         {
             Context = context,
@@ -39,20 +42,21 @@ public class SendChannel : BaseCommandModule
         await connection.SendTcpCommand($"sendchannel {request.RequestId} \"{registration.MudAccountName}\" \"{channel}\" {message}");
     }
 
-    private async Task HandleMudResponse(string text, CommandContext context)
+    private static async Task HandleMudResponse(string text, DiscordCommandInvocation context)
     {
         StringStack ss = new(text);
         switch (ss.Pop())
         {
             case "sendfailed":
                 string channel = ss.SafeRemainingArgument;
-                await DiscordBot.SendPrivateCommandResponseAsync(context, $"Failed to send your message, you don't have access to any channel called **{channel}**.");
+                await context.RespondPrivatelyAsync($"Failed to send your message, you don't have access to any channel called **{channel}**.");
                 return;
             case "sendfailedaccount":
-                await DiscordBot.SendPrivateCommandResponseAsync(context, "Failed to send your message, couldn't locate your account.");
+                await context.RespondPrivatelyAsync("Failed to send your message, couldn't locate your account.");
                 return;
             case "sendacknowledge":
-                await context.Message.CreateReactionAsync(DiscordEmoji.FromName(context.Client, ":checkered_flag:"));
+                await context.ReactAsync(DiscordEmoji.FromUnicode("🏁"));
+                await context.ReportSlashSubmissionAsync("Message sent to the MUD channel.");
                 return;
         }
     }

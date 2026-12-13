@@ -98,6 +98,7 @@ public static class HotelPersistenceStore
 		       property.HotelCanRentProg is not null ||
 		       property.HotelLostPropertyRetention != MudSharp.TimeAndDate.MudTimeSpan.FromDays(14) ||
 		       property.HotelOutstandingTaxes != 0.0M ||
+		       !string.IsNullOrWhiteSpace(property.HotelAccountingStateXml) ||
 		       property.HotelRooms.Any() ||
 		       property.HotelLostProperties.Any() ||
 		       property.HotelPatronBalances.Any(x => x.Balance != 0.0M) ||
@@ -127,6 +128,7 @@ public static class HotelPersistenceStore
 		hotel.CanRentProgId = property.HotelCanRentProg?.Id;
 		hotel.LostPropertyRetention = property.HotelLostPropertyRetention.GetRoundTripParseText;
 		hotel.OutstandingTaxes = property.HotelOutstandingTaxes;
+		hotel.AccountingState = property.HotelAccountingStateXml;
 		hotel.LastUpdatedAt = DateTime.UtcNow;
 	}
 

@@ -63,15 +63,11 @@
     },
     {
         "Liquid Name":  "animal acid",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Liquids / Body Fluid"]
     },
     {
         "Liquid Name":  "animal spittle",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Liquids / Body Fluid"]
     },
     {
         "Liquid Name":  "apple juice",
@@ -116,9 +112,7 @@
     },
     {
         "Liquid Name":  "balsamic vineger",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Liquids / Water Soluble", "Materials / Natural Materials / Food"]
     },
     {
         "Liquid Name":  "barley water drink",
@@ -165,7 +159,7 @@
     {
         "Liquid Name":  "blood",
         "Tags":  [
-                     "Materials / Liquids / Ritual Offerings / Blood Offering"
+                     "Materials / Liquids / Body Fluid"
                  ]
     },
     {
@@ -231,9 +225,7 @@
     },
     {
         "Liquid Name":  "canola oil",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Liquids / Oil / Cooking Oil", "Materials / Natural Materials / Food"]
     },
     {
         "Liquid Name":  "caper-cinnamon court sauce",
@@ -469,16 +461,15 @@
                  ]
     },
     {
-        "Liquid Name":  "Dwarf Blood",
+        "Liquid Name":  "dwarf blood",
         "Tags":  [
+                     "Materials / Liquids / Body Fluid",
                      "Materials / Liquids / Ritual Offerings / Blood Offering"
                  ]
     },
     {
-        "Liquid Name":  "Dwarf Sweat",
-        "Tags":  [
-
-                 ]
+        "Liquid Name":  "dwarf sweat",
+        "Tags":  ["Materials / Liquids / Body Fluid"]
     },
     {
         "Liquid Name":  "early tomato-herb cooking sauce",
@@ -488,16 +479,15 @@
                  ]
     },
     {
-        "Liquid Name":  "Elven Blood",
+        "Liquid Name":  "elven blood",
         "Tags":  [
+                     "Materials / Liquids / Body Fluid",
                      "Materials / Liquids / Ritual Offerings / Blood Offering"
                  ]
     },
     {
-        "Liquid Name":  "Elven Sweat",
-        "Tags":  [
-
-                 ]
+        "Liquid Name":  "elven sweat",
+        "Tags":  ["Materials / Liquids / Body Fluid"]
     },
     {
         "Liquid Name":  "ephedra brew",
@@ -687,6 +677,7 @@
     {
         "Liquid Name":  "goat\u0027s milk",
         "Tags":  [
+                     "Materials / Animal Product",
                      "Materials / Liquids / Beverage"
                  ]
     },
@@ -786,16 +777,15 @@
                  ]
     },
     {
-        "Liquid Name":  "Hobbit Blood",
+        "Liquid Name":  "hobbit blood",
         "Tags":  [
+                     "Materials / Liquids / Body Fluid",
                      "Materials / Liquids / Ritual Offerings / Blood Offering"
                  ]
     },
     {
-        "Liquid Name":  "Hobbit Sweat",
-        "Tags":  [
-
-                 ]
+        "Liquid Name":  "hobbit sweat",
+        "Tags":  ["Materials / Liquids / Body Fluid"]
     },
     {
         "Liquid Name":  "honey dilution syrup",
@@ -882,22 +872,18 @@
                  ]
     },
     {
-        "Liquid Name":  "Human Blood",
+        "Liquid Name":  "human blood",
         "Tags":  [
-                     "Materials / Liquids / Ritual Offerings / Blood Offering"
+                     "Materials / Liquids / Body Fluid"
                  ]
     },
     {
-        "Liquid Name":  "Human Sweat",
-        "Tags":  [
-
-                 ]
+        "Liquid Name":  "human sweat",
+        "Tags":  ["Materials / Liquids / Body Fluid"]
     },
     {
         "Liquid Name":  "hydraulic fluid",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Liquids / Oil"]
     },
     {
         "Liquid Name":  "infirmary barley water",
@@ -976,6 +962,7 @@
     {
         "Liquid Name":  "latte",
         "Tags":  [
+                     "Materials / Animal Product",
                      "Materials / Liquids / Beverage"
                  ]
     },
@@ -1028,9 +1015,7 @@
     },
     {
         "Liquid Name":  "machine oil",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Liquids / Oil"]
     },
     {
         "Liquid Name":  "maize beer",
@@ -1083,7 +1068,6 @@
     {
         "Liquid Name":  "methanol",
         "Tags":  [
-                     "Materials / Liquids / Beverage / Alcoholic",
                      "Materials / Liquids / Disgusting",
                      "Materials / Liquids / Fuel"
                  ]
@@ -1091,8 +1075,8 @@
     {
         "Liquid Name":  "milk",
         "Tags":  [
-                     "Materials / Liquids / Beverage",
-                     "Materials / Liquids / Ritual Offerings / Libation"
+                     "Materials / Animal Product",
+                     "Materials / Liquids / Beverage"
                  ]
     },
     {
@@ -1222,8 +1206,8 @@
     {
         "Liquid Name":  "olive oil",
         "Tags":  [
-                     "Materials / Liquids / Ritual Offerings / Libation",
-                     "Materials / Liquids / Ritual Offerings / Lamp Oil"
+                     "Materials / Liquids / Oil / Cooking Oil",
+                     "Materials / Natural Materials / Food"
                  ]
     },
     {
@@ -1254,16 +1238,15 @@
                  ]
     },
     {
-        "Liquid Name":  "Orc Blood",
+        "Liquid Name":  "orc blood",
         "Tags":  [
+                     "Materials / Liquids / Body Fluid",
                      "Materials / Liquids / Ritual Offerings / Blood Offering"
                  ]
     },
     {
-        "Liquid Name":  "Orc Sweat",
-        "Tags":  [
-
-                 ]
+        "Liquid Name":  "orc sweat",
+        "Tags":  ["Materials / Liquids / Body Fluid"]
     },
     {
         "Liquid Name":  "Ottoman cardamom coffee liquor",
@@ -1315,9 +1298,7 @@
     },
     {
         "Liquid Name":  "peanut oil",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Liquids / Oil / Cooking Oil", "Materials / Natural Materials / Food"]
     },
     {
         "Liquid Name":  "pear vinegar",
@@ -1473,8 +1454,7 @@
         "Liquid Name":  "rain water",
         "Tags":  [
                      "Materials / Liquids / Beverage",
-                     "Materials / Liquids / Water",
-                     "Materials / Liquids / Ritual Offerings / Libation"
+                     "Materials / Liquids / Water"
                  ]
     },
     {
@@ -1494,8 +1474,7 @@
     {
         "Liquid Name":  "red wine",
         "Tags":  [
-                     "Materials / Liquids / Beverage / Alcoholic",
-                     "Materials / Liquids / Ritual Offerings / Libation"
+                     "Materials / Liquids / Beverage / Alcoholic"
                  ]
     },
     {
@@ -1664,12 +1643,14 @@
     {
         "Liquid Name":  "sesame oil",
         "Tags":  [
-                     "Materials / Liquids / Ritual Offerings / Lamp Oil"
+                     "Materials / Liquids / Oil / Cooking Oil",
+                     "Materials / Natural Materials / Food"
                  ]
     },
     {
         "Liquid Name":  "sheep\u0027s milk",
         "Tags":  [
+                     "Materials / Animal Product",
                      "Materials / Liquids / Beverage"
                  ]
     },
@@ -1766,9 +1747,7 @@
     },
     {
         "Liquid Name":  "sperm oil",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Animal Product", "Materials / Liquids / Oil"]
     },
     {
         "Liquid Name":  "spiced cacao drink",
@@ -1858,8 +1837,7 @@
         "Liquid Name":  "spring water",
         "Tags":  [
                      "Materials / Liquids / Beverage",
-                     "Materials / Liquids / Water",
-                     "Materials / Liquids / Ritual Offerings / Libation"
+                     "Materials / Liquids / Water"
                  ]
     },
     {
@@ -1884,9 +1862,7 @@
     },
     {
         "Liquid Name":  "sweat",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Liquids / Body Fluid"]
     },
     {
         "Liquid Name":  "sweet grape wine",
@@ -1991,21 +1967,18 @@
     },
     {
         "Liquid Name":  "train oil",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Animal Product", "Materials / Liquids / Oil"]
     },
     {
-        "Liquid Name":  "Troll Blood",
+        "Liquid Name":  "troll blood",
         "Tags":  [
+                     "Materials / Liquids / Body Fluid",
                      "Materials / Liquids / Ritual Offerings / Blood Offering"
                  ]
     },
     {
-        "Liquid Name":  "Troll Sweat",
-        "Tags":  [
-
-                 ]
+        "Liquid Name":  "troll sweat",
+        "Tags":  ["Materials / Liquids / Body Fluid"]
     },
     {
         "Liquid Name":  "vanilla-flower cacao liquor",
@@ -2016,9 +1989,7 @@
     },
     {
         "Liquid Name":  "vegetable oil",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Liquids / Oil / Cooking Oil", "Materials / Natural Materials / Food"]
     },
     {
         "Liquid Name":  "Vernon naval rum-water",
@@ -2035,9 +2006,7 @@
     },
     {
         "Liquid Name":  "vomit",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Liquids / Body Fluid"]
     },
     {
         "Liquid Name":  "walnut cooking oil",
@@ -2057,22 +2026,18 @@
         "Liquid Name":  "water",
         "Tags":  [
                      "Materials / Liquids / Beverage",
-                     "Materials / Liquids / Water",
-                     "Materials / Liquids / Ritual Offerings / Libation"
+                     "Materials / Liquids / Water"
                  ]
     },
     {
         "Liquid Name":  "watered red wine",
         "Tags":  [
-                     "Materials / Liquids / Beverage / Alcoholic",
-                     "Materials / Liquids / Ritual Offerings / Libation"
+                     "Materials / Liquids / Beverage / Alcoholic"
                  ]
     },
     {
         "Liquid Name":  "whale oil",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Animal Product", "Materials / Liquids / Oil"]
     },
     {
         "Liquid Name":  "wheat beer",
@@ -2097,15 +2062,12 @@
     {
         "Liquid Name":  "white wine",
         "Tags":  [
-                     "Materials / Liquids / Beverage / Alcoholic",
-                     "Materials / Liquids / Ritual Offerings / Libation"
+                     "Materials / Liquids / Beverage / Alcoholic"
                  ]
     },
     {
         "Liquid Name":  "white wine vinegar",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Liquids / Water Soluble", "Materials / Natural Materials / Food"]
     },
     {
         "Liquid Name":  "willow bark tea",
@@ -2136,5 +2098,307 @@
     { "Liquid Name": "rhubarb tincture", "Tags": ["Materials / Liquids / Medicine"] },
     { "Liquid Name": "epsom salts draught", "Tags": ["Materials / Liquids / Medicine"] },
     { "Liquid Name": "daffy's elixir", "Tags": ["Materials / Liquids / Medicine"] },
-    { "Liquid Name": "godfrey's cordial", "Tags": ["Materials / Liquids / Medicine"] }
+    { "Liquid Name": "godfrey's cordial", "Tags": ["Materials / Liquids / Medicine"] },
+    {"Liquid Name": "adder blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "adder venom", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "albatross blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "alchemical burn salve", "Tags": ["Materials / Liquids"]},
+    {"Liquid Name": "alchemical respirant draught", "Tags": ["Materials / Liquids"]},
+    {"Liquid Name": "alchemical universal solvent", "Tags": ["Materials / Liquids"]},
+    {"Liquid Name": "alligator blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "alpaca blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "alpaca sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "anaconda blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "anchovy blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "ant blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "anteater blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "anteater sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "armadillo blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "armadillo sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "badger blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "badger sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "baleen whale blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "basilisk lizard blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "bear blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "bear sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "bearded dragon blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "beaver blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "beaver sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "bee blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "bee venom", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "beetle blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "bison blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "bison sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "blue-tongued skink blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "boa blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "boar blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "boar sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "breath ward draught", "Tags": ["Materials / Liquids"]},
+    {"Liquid Name": "buffalo blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "buffalo sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "butterfly blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "caiman blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "camel blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "camel sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "capybara blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "capybara sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "carp blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "cassowary blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "cat blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "cat sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "centipede blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "chameleon blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "cheetah blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "cheetah sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "chicken blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "cobra blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "cobra venom", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "cockatoo blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "cockroach blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "cod blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "condor blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "coral snake blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "coral snake venom", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "cow blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "cow sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "coyote blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "coyote sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "crab blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "crane blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "crayfish blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "crocodile blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "crow blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "deer blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "deer sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "dilute cleaning acid", "Tags": ["Materials / Liquids"]},
+    {"Liquid Name": "dingo blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "dingo sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "dog blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "dog sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "dolphin blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "donkey blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "donkey sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "dragonfly blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "duck blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "eagle blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "elemental ward tincture", "Tags": ["Materials / Liquids"]},
+    {"Liquid Name": "elephant blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "elephant sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "elk blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "elk sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "emu blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "falcon blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "ferret blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "ferret sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "finch blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "flamingo blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "fox blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "fox sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "frilled lizard blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "frog blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "gecko blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "giant crab blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "giant panda blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "giant panda sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "giant squid blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "gila monster blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "giraffe blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "giraffe sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "glass-eating ooze acid", "Tags": ["Materials / Liquids"]},
+    {"Liquid Name": "goat blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "goat sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "goose blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "grasshopper blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "grouse blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "guinea pig blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "guinea pig sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "haddock blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "hamster blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "hamster sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "hare blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "hare sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "hawk blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "heron blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "herring blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "hippopotamus blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "hippopotamus sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "hoatzin blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "hornet blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "hornet venom", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "horse blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "horse sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "hummingbird blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "hydrochloric acid", "Tags": ["Materials / Liquids"]},
+    {"Liquid Name": "hydrofluoric acid", "Tags": ["Materials / Liquids"]},
+    {"Liquid Name": "hyena blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "hyena sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "ibis blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "iguana blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "infernal lava", "Tags": ["Materials / Liquids"]},
+    {"Liquid Name": "jackal blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "jackal sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "jaguar blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "jaguar sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "jellyfish blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "jellyfish venom", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "kangaroo blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "kangaroo sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "kingfisher blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "kiwi blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "koala blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "koala sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "koi blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "komodo dragon blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "kookaburra blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "lava", "Tags": ["Materials / Liquids"]},
+    {"Liquid Name": "leopard blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "leopard sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "lion blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "lion sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "lizard blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "llama blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "llama sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "lobster blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "lyrebird blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "macaque blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "macaque sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "macaw blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "mackerel blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "mamba blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "mamba venom", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "mammoth blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "mammoth sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "mandarin duck blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "mantis blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "mink blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "mink sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "moa blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "moccasin blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "moccasin venom", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "monitor lizard blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "moose blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "moose sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "moth blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "mouse blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "mouse sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "mule blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "mule sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "octopus blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "oliphant blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "oliphant sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "orca blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "ostrich blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "otter blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "otter sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "owl blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "ox blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "ox sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "panther blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "panther sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "parrot blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "peacock blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "pelican blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "penguin blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "perch blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "pheasant blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "pig blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "pig sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "pigeon blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "pilchard blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "platypus blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "platypus sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "polecat blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "polecat sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "pollock blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "porpoise blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "prawn blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "python blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "quail blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "rabbit blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "rabbit sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "rat blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "rat sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "rattlesnake blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "rattlesnake venom", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "raven blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "red panda blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "red panda sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "red-crowned crane blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "reindeer blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "reindeer sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "rhea blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "rhinocerous blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "rhinocerous sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "robin blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "sabretooth tiger blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "sabretooth tiger sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "sacred water", "Tags": ["Materials / Liquids / Water"]},
+    {"Liquid Name": "salmon blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "sardine blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "scalding water", "Tags": ["Materials / Liquids / Water"]},
+    {"Liquid Name": "scorpion blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "scorpion venom", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "sea lion blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "seagull blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "seal blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "shark blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "sheep blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "sheep sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "shrew blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "shrew sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "shrimp blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "skink blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "sloth blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "sloth sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "small crab blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "sodium hydroxide solution", "Tags": ["Materials / Liquids"]},
+    {"Liquid Name": "sparrow blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "spider blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "spider venom", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "squid blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "stoat blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "stoat sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "stork blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "sulfuric acid", "Tags": ["Materials / Liquids"]},
+    {"Liquid Name": "swallow blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "swan blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "tapir blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "tapir sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "tarantula blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "tarantula venom", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "tasmanian devil blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "tasmanian devil sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "tegu blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "thorny devil blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "tiger blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "tiger sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "toad blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "toothed whale blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "tortoise blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "toucan blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "tree python blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "tuna blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "turkey blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "turtle blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "vessel ward tincture", "Tags": ["Materials / Liquids"]},
+    {"Liquid Name": "viper blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "viper venom", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "vulture blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "wallaby blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "wallaby sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "walrus blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "warthog blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "warthog sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "wasp blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "wasp venom", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "weasel blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "weasel sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "wolf blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "wolf sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "wolverine blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "wolverine sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "wombat blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "wombat sweat", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "woodpecker blood", "Tags": ["Materials / Liquids / Body Fluid"]},
+    {"Liquid Name": "wren blood", "Tags": ["Materials / Liquids / Body Fluid"]}
 ]

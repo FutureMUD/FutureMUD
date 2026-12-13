@@ -124,17 +124,26 @@ public partial class EnvironmentalExposureSeeder : IFoundationSeeder
 		desired.DraughtProgId = null; desired.DrugId = null; desired.DrugGramsPerUnitVolume = 0; desired.SurfaceReactionInfo = null!;
 		desired.CountAsId = null; desired.StaleLiquidId = null; desired.SpoiledLiquidId = null; desired.StaleAfterSeconds = null; desired.SpoilAfterSeconds = null;
 		desired.GasFormId = null; desired.DriedResidueId = null; desired.ResidueVolumePercentage = 0; desired.SolventId = null;
+		if (name is "lava" or "infernal lava") desired.Density = 2700;
+		if (name == "scalding water") desired.Density = 975;
+		var waterTag = _context.LiquidsTags.Where(x => x.LiquidId == water.Id && x.Tag.Name == "Water").Select(x => x.Tag).FirstOrDefault();
+		var tagId = name is "scalding water" or "sacred water" ? waterTag?.Id : waterTag?.ParentId;
+		if (tagId.HasValue) desired.LiquidsTags.Add(new LiquidsTags { Liquid = desired, TagId = tagId.Value });
 		return Owned("liquid:" + name, module, desired, () => _context.Liquids.FirstOrDefault(x => x.Name == name));
 	}
 
 	private Gas? Gas(string name, string module)
 	{
 		// Existing canonical gases keep all their physiology, drugs, aliases and builder metadata.
-		var existing = _context.Gases.SingleOrDefault(x => x.Name == name);
+		var existing = _context.Gases.SingleOrDefault(x => x.Name.ToLower() == name);
 		if (existing is not null) return existing;
-		return Owned("gas:" + name, module, new Gas { Name = name, Description = name, DisplayColour = "green", SmellText = "a pungent mineral smell",
-			VagueSmellText = "an unfamiliar smell", Density = 1.5, Viscosity = 0.018, SpecificHeatCapacity = 1, ThermalConductivity = 0.02,
-			BoilingPoint = -20, SmellIntensity = 10, OxidationFactor = 0 }, () => _context.Gases.FirstOrDefault(x => x.Name == name));
+		var desired = new Gas { Name = name, Description = name, DisplayColour = "green", SmellText = "a pungent mineral smell",
+			VagueSmellText = "an unfamiliar smell", Density = 1.5, Viscosity = 0.018, SpecificHeatCapacity = 1000, ThermalConductivity = 0.02,
+			BoilingPoint = -20, SmellIntensity = 10, OxidationFactor = 0 };
+		var gasTagId = _context.GasesTags.Where(x => x.Gas.Name.ToLower() == "breathable atmosphere" && x.Tag.Name == "Breathable Atmospheres")
+			.Select(x => x.Tag.ParentId).FirstOrDefault();
+		if (gasTagId.HasValue) desired.GasesTags.Add(new GasesTags { Gas = desired, TagId = gasTagId.Value });
+		return Owned("gas:" + name, module, desired, () => _context.Gases.FirstOrDefault(x => x.Name.ToLower() == name));
 	}
 
 	internal static XElement BiologicalAcidReaction(long animalSkinTagId)

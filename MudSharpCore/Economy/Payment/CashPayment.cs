@@ -42,6 +42,14 @@ public abstract class CashPayment : IPaymentMethod
         return PaymentItems.Sum(x => CountAccessibleMoney(x, Currency, true));
     }
 
+    public static bool TryPrepareCoins(ICurrency currency, decimal amount, ICharacter actor, out Dictionary<ICoin, int> coins)
+    {
+        coins = currency.FindCoinsForAmount(amount, out var exact);
+        if (exact || amount == 0M) return true;
+        actor.OutputHandler.Send("The mint cannot make the exact amount in coin. Choose a different amount or payment method.");
+        return false;
+    }
+
     public abstract void TakePayment(decimal price);
 
     public abstract decimal AccessibleMoneyForCredit();

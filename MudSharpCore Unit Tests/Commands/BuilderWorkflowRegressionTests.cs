@@ -15,6 +15,7 @@ using MudSharp.Character.Name;
 using MudSharp.Combat;
 using MudSharp.Commands.Helpers;
 using MudSharp.Commands.Modules;
+using MudSharp.Computers;
 using MudSharp.Communication.Language;
 using MudSharp.Communication.Language.DifficultyModels;
 using MudSharp.Editor;
@@ -368,6 +369,34 @@ public class BuilderWorkflowRegressionTests
 		database.Context.ChangeTracker.Clear();
 		Assert.AreEqual("New School", new MagicSchool(database.Context.MagicSchools.Single(x => x.Id == clone.Id), world.Object).Name);
 		Assert.AreEqual("Original", database.Context.MagicSchools.Single(x => x.Id == 1).Name);
+	}
+
+	[TestMethod]
+	[DataRow(true, true, "on", true)]
+	[DataRow(true, true, "off", true)]
+	[DataRow(false, true, "on", true)]
+	[DataRow(false, true, "off", true)]
+	[DataRow(false, false, "on", false)]
+	[DataRow(true, false, "on", false)]
+	[DataRow(false, true, "unknown", false)]
+	public void ProgrammingMedia_ConnectedTerminalOperatorsCanChangeTheLocalService(bool admin, bool connected, string setting, bool changes)
+	{
+		var world = World();
+		world.Setup(x => x.GetStaticBool("ProgrammingCommandEnabled")).Returns(true);
+		var actor = Actor(world.Object);
+		actor.Setup(x => x.IsAdministrator(PermissionLevel.JuniorAdmin)).Returns(admin);
+		var host = new Mock<IComputerHost>();
+		host.SetupGet(x => x.Name).Returns("Dispatch");
+		var error = string.Empty;
+		host.Setup(x => x.SetNetworkServiceEnabled("media", It.IsAny<bool>(), out error)).Returns(true);
+		if (connected)
+		{
+			var session = Mock.Of<IComputerTerminalSession>(x => x.Host == host.Object);
+			actor.Setup(x => x.CombinedEffectsOfType<ComputerTerminalSessionEffect>()).Returns([new ComputerTerminalSessionEffect(actor.Object) { Session = session }]);
+		}
+
+		Invoke(typeof(ElectronicsModule), "Programming", actor.Object, $"programming media service {setting}");
+		host.Verify(x => x.SetNetworkServiceEnabled("media", setting == "on", out error), changes ? Times.Once() : Times.Never());
 	}
 
 	[TestMethod]

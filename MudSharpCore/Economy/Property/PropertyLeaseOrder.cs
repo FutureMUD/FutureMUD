@@ -310,9 +310,33 @@ public class PropertyLeaseOrder : SaveableItem, IPropertyLeaseOrder
 
     public IPropertyLease CreateLease(IFrameworkItem lesee, TimeSpan duration)
     {
-        return new PropertyLease(Property, lesee,
+        var lease = new PropertyLease(Property, lesee,
             Property.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime,
             Property.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime + duration, this);
+		var prepaidRent = lease.PaymentBalance;
+		Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+			EconomicActivityType.Rent, EconomicVolumeClassification.GeneralTransfer,
+			Property.EconomicZone.Currency.Id, prepaidRent, Property.EconomicZone.Id,
+			lesee.Id, lesee.FrameworkItemType, Property.Id, Property.FrameworkItemType,
+			lease.Id, "PropertyRentSettlement", $"Rent prepaid at lease signing for {Property.Name}; lease #{lease.Id}"));
+		if (BondRequired > 0M)
+		{
+			Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+				EconomicActivityType.Property, EconomicVolumeClassification.GeneralTransfer,
+				Property.EconomicZone.Currency.Id, BondRequired, Property.EconomicZone.Id,
+				lesee.Id, lesee.FrameworkItemType, Property.Id, Property.FrameworkItemType,
+				lease.Id, "PropertyRentSettlement", $"Refundable bond for {Property.Name}; lease #{lease.Id}"));
+		}
+		foreach (var owner in Property.PropertyOwners)
+		{
+			Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+				EconomicActivityType.Property, EconomicVolumeClassification.None,
+				Property.EconomicZone.Currency.Id, prepaidRent * owner.ShareOfOwnership,
+				Property.EconomicZone.Id, Property.Id, Property.FrameworkItemType,
+				owner.OwnerId, owner.OwnerFrameworkItemType, lease.Id, "PropertyRentSettlement",
+				$"Lease signing rent distribution to {owner.OwnerFrameworkItemType} #{owner.OwnerId}; lease #{lease.Id}"));
+		}
+		return lease;
     }
 
     public IProperty Property

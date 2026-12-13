@@ -6,6 +6,7 @@ using MudSharp.Combat;
 using MudSharp.Database;
 using MudSharp.Effects.Concrete;
 using MudSharp.Events;
+using MudSharp.Events.Hooks;
 using MudSharp.GameItems;
 using MudSharp.Models;
 using MudSharp.NPC.AI;
@@ -38,7 +39,10 @@ public class NPC : Character.Character, INPC
     private long? _bodyguardingCharacterId;
 
     public NPC(Models.Npc npc, Models.Character dbchar, IFuturemud gameworld)
-        : base(dbchar, gameworld)
+        : this(npc, dbchar, gameworld, null) { }
+
+    internal NPC(Models.Npc npc, Models.Character dbchar, IFuturemud gameworld, IHook? deferredDefaultHook)
+        : base(dbchar, gameworld, false, deferredDefaultHook)
     {
         LoadNPCFromDB(npc);
         var enabledWildlifeNeeds = EnsureProductionWildlifeNeeds();
@@ -54,25 +58,36 @@ public class NPC : Character.Character, INPC
         PermissionLevel = PermissionLevel.NPC;
         CommandTree = Gameworld.RetrieveAppropriateCommandTree(this);
         Register(new NonPlayerOutputHandler());
-        if (enabledWildlifeNeeds)
+        if (enabledWildlifeNeeds && deferredDefaultHook is null)
         {
             StartNeedsHeartbeat();
         }
     }
 
     public NPC(IFuturemud gameworld, ICharacterTemplate template, INPCTemplate npcTemplate)
-        : this(gameworld, template, npcTemplate, false)
+        : this(gameworld, template, npcTemplate, NativeInitialisationMode.Immediate, null)
     {
     }
 
 	internal NPC(IFuturemud gameworld, ICharacterTemplate template, INPCTemplate npcTemplate, bool deferInitialisation)
-        : base(gameworld, template, deferInitialisation ? NativeInitialisationMode.Deferred : NativeInitialisationMode.Immediate)
+		: this(gameworld, template, npcTemplate, deferInitialisation ? NativeInitialisationMode.Deferred : NativeInitialisationMode.Immediate, null)
+	{
+	}
+
+	internal NPC(IFuturemud gameworld, ICharacterTemplate template, INPCTemplate npcTemplate, Action<NPC> insertWithMembership)
+		: this(gameworld, template, npcTemplate, NativeInitialisationMode.ExplicitInsert, insertWithMembership)
+	{
+	}
+
+	private NPC(IFuturemud gameworld, ICharacterTemplate template, INPCTemplate npcTemplate,
+		NativeInitialisationMode mode, Action<NPC> insertWithMembership) : base(gameworld, template, mode)
     {
         _AIs.AddRange(npcTemplate.ArtificialIntelligences);
         var enabledWildlifeNeeds = EnsureProductionWildlifeNeeds();
         Template = npcTemplate;
         SetCombatSettingsProvisional(MudSharp.Combat.CharacterCombatSettingsResolver.ResolveProvisional(this, Template));
-        if (deferInitialisation) return;
+        if (mode == NativeInitialisationMode.Deferred) return;
+        insertWithMembership?.Invoke(this);
         InitialiseNativeController();
         if (enabledWildlifeNeeds)
         {

@@ -23,6 +23,7 @@ using MudSharp.Community;
 using MudSharp.Community.Boards;
 using MudSharp.Computers;
 using MudSharp.Construction;
+using MudSharp.Construction.Autobuilder.Areas;
 using MudSharp.Construction.Boundary;
 using MudSharp.Construction.Grids;
 using MudSharp.Database;
@@ -292,6 +293,7 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
 			// session on every navigation query. Disposing FMDB still owns its lifetime.
 			FMDB.Context.Database.OpenConnection();
 			bootTimings.Measure("RecoverNativeItemDeletions", () => MudSharp.GameItems.GameItem.RecoverCheckpointedNativeDeletions(FMDB.Context));
+			bootTimings.Measure("ApplyQueuedAnatomyPackages", MudSharp.Body.AnatomyPackages.AnatomyPackageService.RunStartupQueue);
 
             ConsoleUtilities.WriteLine("\n#ESetting up Email Server...#0");
             ConsoleUtilities.WriteLine(EmailHelper.SetupEmailClient()
@@ -536,22 +538,12 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
                 }
             },
             ScheduleType.System, new TimeSpan(0, 5, 0), "Main Character Minutes Loop"));
-        Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this, fm =>
-            {
-                foreach (IActiveProject project in ActiveProjects.ToList())
-                {
-                    project.DoProjectsTick();
-                }
-            }, ScheduleType.System, TimeSpan.FromMinutes(GetStaticDouble("ProjectTickMinutes")),
+		var projectTicks = new ProjectTickDispatcher(this, TimeProvider.System);
+		Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this, _ => projectTicks.Tick(),
+			ScheduleType.System, TimeSpan.FromMinutes(GetStaticDouble("ProjectTickMinutes")),
             "Main ActiveProjects Tick"));
-        Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this, fm =>
-            {
-                foreach (var field in fm.AgricultureFields.ToList())
-                {
-                    field.DailyTick();
-                }
-            }, ScheduleType.System, TimeSpan.FromMinutes(60),
-            "Main Agriculture Tick"));
+		Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this, fm => EcologyTicks.For(fm).TickFields(),
+			ScheduleType.System, TimeSpan.FromMinutes(60), "Main Agriculture Tick"));
         Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this,
             fm => { fm.GameStatistics.DoPlayerActivitySnapshot(); }, ScheduleType.System, TimeSpan.FromMinutes(15),
             "Update Online Snapshot"));
@@ -578,7 +570,7 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
             "Market Population Heartbeats"));
         Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this, Economy.Shops.Shop.DoAutopayShopTaxes, ScheduleType.System, TimeSpan.FromMinutes(60), "Shop Autopay Taxes"));
         Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this,
-            fm => { EmploymentScheduledRuleEvaluationService.EvaluateAll(fm); }, ScheduleType.System, TimeSpan.FromMinutes(1),
+            fm => EmploymentOperationsDispatcher.For(fm).Tick(), ScheduleType.System, TimeSpan.FromMinutes(1),
             "Employment Scheduled Rule Evaluation"));
         Chargen.SetupChargen(this);
 		MudSharp.Form.Material.EnvironmentalExposureService.For(this).Refresh();
@@ -1111,7 +1103,7 @@ For information on the syntax to use in emotes (such as those included in bracke
 #endif
         List<MudSharp.Models.EconomicZone> zones = FMDB.Context.EconomicZones
                         .Include(x => x.FinancialPeriods)
-                        .ThenInclude(x => x.ShopFinancialPeriodResults)
+                        .Include(x => x.ShopFinancialPeriodResults)
                         .Include(x => x.EconomicZoneRevenues)
                         .Include(x => x.EconomicZoneShopTaxes)
                         .Include(x => x.EconomicZoneTaxes)
@@ -1732,7 +1724,14 @@ For information on the syntax to use in emotes (such as those included in bracke
         List<AutobuilderAreaTemplate> areaTemplates = FMDB.Context.AutobuilderAreaTemplates.AsNoTracking().ToList();
         foreach (AutobuilderAreaTemplate item in areaTemplates)
         {
-            _autobuilderAreas.Add(Construction.Autobuilder.AutobuilderFactory.LoadArea(item, this));
+            try
+            {
+                _autobuilderAreas.Add(Construction.Autobuilder.AutobuilderFactory.LoadArea(item, this));
+            }
+            catch (UnsupportedAutobuilderFeatureException exception)
+            {
+                ConsoleUtilities.WriteLine("#1Skipped a saved area template. Its XML is unchanged. {0}#0", exception.Message);
+            }
         }
 
         count = _autobuilderAreas.Count;
@@ -1742,9 +1741,10 @@ For information on the syntax to use in emotes (such as those included in bracke
         ConsoleUtilities.WriteLine($"Duration: #2{sw.ElapsedMilliseconds}ms#0");
 #endif
 
-        if (_autobuilderAreas.Count < 6)
+        // An unavailable template still occupies its saved slot and name.
+        if (areaTemplates.Count < 6)
         {
-            if (!_autobuilderAreas.Any(x => x.Name == "Rectangle"))
+            if (!areaTemplates.Any(x => x.Name == "Rectangle"))
             {
                 AutobuilderAreaTemplate dbitem = new()
                 {
@@ -1758,7 +1758,7 @@ For information on the syntax to use in emotes (such as those included in bracke
                 _autobuilderAreas.Add(Construction.Autobuilder.AutobuilderFactory.LoadArea(dbitem, this));
             }
 
-            if (!_autobuilderAreas.Any(x => x.Name.CollapseString().EqualTo("RectangleDiagonals")))
+            if (!areaTemplates.Any(x => x.Name.CollapseString().EqualTo("RectangleDiagonals")))
             {
                 AutobuilderAreaTemplate dbitem = new()
                 {
@@ -1772,7 +1772,7 @@ For information on the syntax to use in emotes (such as those included in bracke
                 _autobuilderAreas.Add(Construction.Autobuilder.AutobuilderFactory.LoadArea(dbitem, this));
             }
 
-            if (!_autobuilderAreas.Any(x => x.Name.CollapseString().EqualTo("TerrainRectangle")))
+            if (!areaTemplates.Any(x => x.Name.CollapseString().EqualTo("TerrainRectangle")))
             {
                 AutobuilderAreaTemplate dbitem = new()
                 {
@@ -1786,7 +1786,7 @@ For information on the syntax to use in emotes (such as those included in bracke
                 _autobuilderAreas.Add(Construction.Autobuilder.AutobuilderFactory.LoadArea(dbitem, this));
             }
 
-            if (!_autobuilderAreas.Any(x => x.Name.CollapseString().EqualTo("TerrainRectangleDiagonals")))
+            if (!areaTemplates.Any(x => x.Name.CollapseString().EqualTo("TerrainRectangleDiagonals")))
             {
                 AutobuilderAreaTemplate dbitem = new()
                 {
@@ -1800,7 +1800,7 @@ For information on the syntax to use in emotes (such as those included in bracke
                 _autobuilderAreas.Add(Construction.Autobuilder.AutobuilderFactory.LoadArea(dbitem, this));
             }
 
-            if (!_autobuilderAreas.Any(x => x.Name.CollapseString().EqualTo("FeatureRectangle")))
+            if (!areaTemplates.Any(x => x.Name.CollapseString().EqualTo("FeatureRectangle")))
             {
                 AutobuilderAreaTemplate dbitem = new()
                 {
@@ -1814,7 +1814,7 @@ For information on the syntax to use in emotes (such as those included in bracke
                 _autobuilderAreas.Add(Construction.Autobuilder.AutobuilderFactory.LoadArea(dbitem, this));
             }
 
-            if (!_autobuilderAreas.Any(x => x.Name.CollapseString().EqualTo("FeatureRectangleDiagonals")))
+            if (!areaTemplates.Any(x => x.Name.CollapseString().EqualTo("FeatureRectangleDiagonals")))
             {
                 AutobuilderAreaTemplate dbitem = new()
                 {
@@ -3380,6 +3380,7 @@ For information on the syntax to use in emotes (such as those included in bracke
 
     void IFuturemudLoader.LoadScriptedEvents()
     {
+        MudSharp.Character.CharacterRoomPresenceRecorder.StartTracking();
         ConsoleUtilities.WriteLine("\nLoading #5Scripted Events#0...");
 #if DEBUG
         Stopwatch sw = new();
@@ -4013,31 +4014,9 @@ For information on the syntax to use in emotes (such as those included in bracke
 
         ConsoleUtilities.WriteLine("#ADone finalising Bodypart Group Describers...#0");
 
-        foreach (IBodypart part in BodypartPrototypes)
+        foreach (var prototype in BodyPrototypes.OfType<BodyPrototype>())
         {
-            ILimb partlimb = part.Body.Limbs.FirstOrDefault(x => x.Parts.Contains(part));
-            if (partlimb == null)
-            {
-                List<ILimb> potentialLimbs = part.Body.Limbs.Where(x => part.DownstreamOfPart(x.RootBodypart)).ToList();
-                if (potentialLimbs.Count > 1)
-                {
-                    ILimb bodyRootLimb = potentialLimbs.FirstOrDefault(x => x.RootBodypart.UpstreamConnection == null);
-                    if (bodyRootLimb == null)
-                    {
-                        partlimb = potentialLimbs.First(x => x.LimbType != LimbType.Torso);
-                    }
-                    else
-                    {
-                        partlimb = potentialLimbs.Except(bodyRootLimb).First();
-                    }
-                }
-                else
-                {
-                    partlimb = potentialLimbs.FirstOrDefault();
-                }
-
-                partlimb?.AddBodypart(part);
-            }
+			prototype.InvalidateCachedBodyparts();
         }
     }
 

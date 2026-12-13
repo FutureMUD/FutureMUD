@@ -394,6 +394,7 @@ namespace MudSharp.GameItems.Components
         protected readonly List<IGameItem> _contents = new();
         public IEnumerable<IGameItem> Contents => _contents;
         public string ContentsPreposition => _prototype.ContentsPreposition;
+        public double RemainingContentsWeight => _prototype.WeightLimit - _contents.Sum(x => x.Weight);
         public bool CanPut(IGameItem item)
         {
             return

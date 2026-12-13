@@ -317,6 +317,32 @@ public class ProgArgumentResolverTests
 	}
 
 	[TestMethod]
+	[DataRow("5", true)]
+	[DataRow("invalid", false)]
+	[DataRow("5 extra", false)]
+	public void ProgGuarded_ParsesBeforeRunningAndWarnsOnPartialFailure(string argument, bool valid)
+	{
+		var prog = new Mock<IFutureProg>();
+		prog.SetupGet(x => x.NamedParameters).Returns([Tuple.Create(ProgVariableTypes.Number, "count")]);
+		prog.SetupGet(x => x.ReturnType).Returns(ProgVariableTypes.Void);
+		prog.Setup(x => x.MXPClickableFunctionNameWithId()).Returns("example");
+		prog.Setup(x => x.Execute(It.IsAny<object[]>())).Callback(() =>
+		{
+			for (var i = 0; i <= WorldProgCallback.MaximumSteps; i++) WorldProgCallback.Checkpoint();
+		});
+		var progs = new Mock<IUneditableAll<IFutureProg>>();
+		progs.Setup(x => x.GetByIdOrName("example", It.IsAny<bool>())).Returns(prog.Object);
+		_world.SetupGet(x => x.FutureProgs).Returns(progs.Object);
+
+		typeof(ProgModule).GetMethod("Prog", BindingFlags.Static | BindingFlags.NonPublic)!
+			.Invoke(null, [_actor.Object, $"prog guarded example {argument}"]);
+
+		prog.Verify(x => x.Execute(It.IsAny<object[]>()), valid ? Times.Once() : Times.Never());
+		Assert.AreEqual(valid, _messages.Any(x => x.Contains("Earlier changes and queued actions may remain")));
+		Assert.IsFalse(_messages.Any(x => x.Contains("It returned")));
+	}
+
+	[TestMethod]
 	public void GetArgument_BankAccount_UsesActorsWorldAndRejectsMissingAccounts()
 	{
 		var account = Reference<IBankAccount>(ProgVariableTypes.BankAccount);

@@ -36,6 +36,7 @@ public sealed class Hotel : FrameworkItem, IHotel
 	public IEnumerable<IHotelRoom> Rooms => Property.HotelRooms;
 	public bool IsApprovedHotel => Property.IsApprovedHotel;
 	public IEmploymentHostState Employment => _employment ??= EmploymentPersistenceStore.LoadOrCreate(this);
+	public bool HasUnloadedEmployment => _employment is null;
 	public EmploymentHostType EmploymentHostType => MudSharp.Economy.Employment.EmploymentHostType.Hotel;
 	public IMarket? Market => null;
 

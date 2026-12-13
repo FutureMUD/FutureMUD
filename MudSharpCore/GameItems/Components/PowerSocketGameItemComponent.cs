@@ -7,7 +7,8 @@ using MudSharp.GameItems.Prototypes;
 
 namespace MudSharp.GameItems.Components;
 
-public class PowerSocketGameItemComponent : GameItemComponent, IConnectable, IProducePower, IConsumePower
+public class PowerSocketGameItemComponent : GameItemComponent, IConnectable, IProducePower, IConsumePower,
+    IReportPowerDemand, IRefreshPowerDemand
 {
     protected PowerSocketGameItemComponentProto _prototype;
     public override IGameItemComponentProto Prototype => _prototype;
@@ -207,40 +208,104 @@ public class PowerSocketGameItemComponent : GameItemComponent, IConnectable, IPr
         (independent ? _pendingLoadTimeConnections : _pendingDependentLoadTimeConnections)
         .Where(x => x.Item1 == peerId).Select(x => x.Item2);
 
+    internal override void RetainConnectionForReconnect(long peerId, ConnectorType port, bool independent)
+    {
+        var pending = independent ? _pendingLoadTimeConnections : _pendingDependentLoadTimeConnections;
+        if (!pending.Any(x => x.Item1 == peerId && x.Item2.Equals(port)))
+        {
+            pending.Add(Tuple.Create(peerId, port));
+            Changed = true;
+        }
+    }
+
     public override void FinaliseLoad()
     {
-        RestorePendingConnections(this, _pendingLoadTimeConnections, loadMissingItems: false);
-        RestorePendingConnections(this, _pendingDependentLoadTimeConnections, loadMissingItems: true);
+        RestorePendingConnections(this, _pendingLoadTimeConnections, loadMissingItems: false,
+            connectorFilter: x => !x.Powered);
+        RestorePendingConnections(this, _pendingDependentLoadTimeConnections, loadMissingItems: true,
+            connectorFilter: x => !x.Powered);
+        if (Parent is not GameItem { IsActive: true }) return;
+        RestoreActivePendingConnections(_pendingLoadTimeConnections, loadMissingItems: false);
+        RestoreActivePendingConnections(_pendingDependentLoadTimeConnections, loadMissingItems: true);
+    }
+
+    private void RestoreActivePendingConnections(List<Tuple<long, ConnectorType>> pending, bool loadMissingItems)
+    {
+        foreach (var saved in pending.ToArray())
+        {
+            if (!saved.Item2.Powered) continue;
+            var item = Gameworld.Items.Get(saved.Item1);
+            if (item is null && loadMissingItems)
+            {
+                item = Gameworld.TryGetItem(saved.Item1, true);
+                item?.FinaliseLoadTimeTasks();
+            }
+
+            if (!pending.Contains(saved) || item is not GameItem { IsActive: true } ||
+                (!loadMissingItems && !ArePhysicallyReachable(Parent, item))) continue;
+
+            RestoreExactConnection(this, saved.Item2, item.GetItemTypes<IConnectable>()
+                .Where(peer => peer is not null && !ReferenceEquals(peer, this) && peer.Independent != loadMissingItems));
+        }
     }
 
     public override void Login()
     {
+        base.Login();
         FinaliseLoad();
         if (_connectedPowerSource is not null) return;
-        var candidates = Parent.GetItemTypes<IProducePower>()
-            .Where(x => !ReferenceEquals(x, this) && x.PrimaryLoadTimePowerProducer).ToArray();
+        var candidates = PrimaryPowerSources();
         if (candidates.Length != 1)
         {
             Gameworld.DebugMessage($"Power socket on item {Parent.Id:N0} requires one primary producer; found {candidates.Length}.");
             return;
         }
 
+        ++_sourceEpoch;
         _connectedPowerSource = candidates[0];
         _connectedPowerSource.BeginDrawdown(this);
     }
 
-    public override void Quit() => ReleasePowerSource();
+    private IProducePower[] PrimaryPowerSources() => Parent.GetItemTypes<IProducePower>()
+        .Where(x => !ReferenceEquals(x, this) && x.PrimaryLoadTimePowerProducer).ToArray();
+
+    public override void Quit()
+    {
+        ReleasePowerSource();
+        PreserveConnectionsForReconnect();
+        base.Quit();
+    }
 
     public override void Delete()
     {
         ReleasePowerSource();
         foreach (var peer in _connectedItems.Select(x => x.Item2).Distinct().ToArray()) RawDisconnect(peer, true);
+        _pendingLoadTimeConnections.Clear();
+        _pendingDependentLoadTimeConnections.Clear();
         base.Delete();
+    }
+
+    private void PreserveConnectionsForReconnect()
+    {
+        foreach (var peer in _connectedItems.Where(x => x.Item1.Powered).Select(x => x.Item2).Distinct().ToArray())
+        {
+            foreach (var ports in GetConnectedPortPairs(this, peer))
+            {
+                RetainConnectionForReconnect(peer.Parent.Id, ports.Local, peer.Independent);
+                if (peer is GameItemComponent peerComponent && ports.Peer is { } peerPort)
+                {
+                    peerComponent.RetainConnectionForReconnect(Parent.Id, peerPort, Independent);
+                }
+            }
+
+            RawDisconnect(peer, true);
+        }
     }
 
     private void ReleasePowerSource()
     {
         var source = _connectedPowerSource;
+        ++_sourceEpoch;
         _connectedPowerSource = null;
         source?.EndDrawdown(this);
         OnPowerCutOut();
@@ -263,7 +328,7 @@ public class PowerSocketGameItemComponent : GameItemComponent, IConnectable, IPr
 
     public bool CanBeConnectedTo(IConnectable other)
     {
-        return true; // TODO
+        return true; // The initiating connector checks the physical ports and manipulation permissions.
     }
 
     public bool CanConnect(ICharacter? actor, IConnectable other)
@@ -283,7 +348,7 @@ public class PowerSocketGameItemComponent : GameItemComponent, IConnectable, IPr
             return false;
         }
 
-        return other.FreeConnections.Any(x => _prototype.Connections.Any(x.CompatibleWith)) &&
+        return other.FreeConnections.Any(x => FreeConnections.Any(x.CompatibleWith)) &&
                other.CanBeConnectedTo(this);
     }
 
@@ -335,7 +400,7 @@ public class PowerSocketGameItemComponent : GameItemComponent, IConnectable, IPr
                 $"You cannot connect {Parent.HowSeen(actor)} to {other.Parent.HowSeen(actor)} as the latter has no free connection points.";
         }
 
-        if (!other.FreeConnections.Any(x => _prototype.Connections.Any(x.CompatibleWith)))
+        if (!other.FreeConnections.Any(x => FreeConnections.Any(x.CompatibleWith)))
         {
             return
                 $"You cannot connect {Parent.HowSeen(actor)} to {other.Parent.HowSeen(actor)} as none of the free connection points are compatible.";
@@ -398,7 +463,7 @@ public class PowerSocketGameItemComponent : GameItemComponent, IConnectable, IPr
 
     public bool CanBeDisconnectedFrom(IConnectable other)
     {
-        return true; // TODO - reasons why this might be false
+        return true;
     }
 
     #endregion
@@ -408,6 +473,8 @@ public class PowerSocketGameItemComponent : GameItemComponent, IConnectable, IPr
     public double MaximumPowerInWatts => _connectedPowerSource?.MaximumPowerInWatts ?? 0.0;
     public bool PrimaryLoadTimePowerProducer => false;
     public bool PrimaryExternalConnectionPowerProducer => true;
+    public bool CanFeedElectricalGrid => _connectedPowerSource?.CanFeedElectricalGrid ??
+        (PrimaryPowerSources() is [{ CanFeedElectricalGrid: true }]);
     public double FuelLevel => _connectedPowerSource?.FuelLevel ?? 0.0;
     private readonly List<IConsumePower> _connectedConsumers = new();
     private readonly List<IConsumePower> _powerUsers = new();
@@ -417,11 +484,15 @@ public class PowerSocketGameItemComponent : GameItemComponent, IConnectable, IPr
         if (_connectedConsumers.Contains(item)) return;
         _connectedConsumers.Add(item);
 
-        if (ProducingPower)
+        RefreshPowerDemand(() =>
         {
-            _powerUsers.Add(item);
-            item.OnPowerCutIn();
-        }
+            if (_connectedPowerSource is not null && ProducingPower && _connectedConsumers.Contains(item) &&
+                !_powerUsers.Contains(item))
+            {
+                _powerUsers.Add(item);
+                item.OnPowerCutIn();
+            }
+        });
     }
 
     public void EndDrawdown(IConsumePower item)
@@ -455,7 +526,40 @@ public class PowerSocketGameItemComponent : GameItemComponent, IConnectable, IPr
 
     public bool ProducingPower => _connectedPowerSource?.ProducingPower ?? false;
 
+    public double RequestedPowerInWatts => _connectedConsumers.Sum(x => x.GetRequestedPowerInWatts());
+
+    public void RefreshPowerDemand(Action afterAllocation)
+    {
+        ArgumentNullException.ThrowIfNull(afterAllocation);
+        var source = _connectedPowerSource;
+        if (source is null)
+        {
+            afterAllocation();
+            return;
+        }
+
+        var epoch = _sourceEpoch;
+        void CompleteRefresh()
+        {
+            if (epoch == _sourceEpoch && ReferenceEquals(source, _connectedPowerSource)) afterAllocation();
+        }
+
+        if (source is IRefreshPowerDemand refreshable)
+        {
+            refreshable.RefreshPowerDemand(CompleteRefresh);
+        }
+        else if (source is ICanConnectToElectricalGrid { ElectricalGrid: { } grid })
+        {
+            grid.RecalculateGrid(CompleteRefresh);
+        }
+        else
+        {
+            CompleteRefresh();
+        }
+    }
+
     private IProducePower _connectedPowerSource;
+    private long _sourceEpoch;
 
     #endregion
 

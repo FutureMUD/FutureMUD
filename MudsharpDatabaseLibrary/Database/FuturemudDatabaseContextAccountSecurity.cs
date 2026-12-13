@@ -10,6 +10,7 @@ public partial class FuturemudDatabaseContext
 	{
 		modelBuilder.Entity<Account>(entity =>
 		{
+			entity.HasIndex(x => x.Name).HasPrefixLength(191).HasDatabaseName("IX_Accounts_Name");
 			entity.Property(x => x.CredentialVersion).HasDefaultValue(0L).IsConcurrencyToken();
 			entity.Property(x => x.Password).IsConcurrencyToken();
 			entity.Property(x => x.RecoveryCode).IsConcurrencyToken();

@@ -331,6 +331,7 @@ public class ContainerGameItemComponent : GameItemComponent, IContainer, IOpenab
     public IEnumerable<IGameItem> Contents => _contents;
 
     public string ContentsPreposition => _prototype.ContentsPreposition;
+    public double RemainingContentsWeight => WeightCapacity - _contents.Sum(x => x.Weight);
     public virtual bool CanPut(IGameItem item)
     {
         return

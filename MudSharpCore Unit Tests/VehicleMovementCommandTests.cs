@@ -16,6 +16,7 @@ using MudSharp.Framework.Scheduling;
 using MudSharp.Framework.Save;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Components;
+using MudSharp.GameItems.Interfaces;
 using MudSharp.GameItems.Prototypes;
 using MudSharp.Movement;
 using MudSharp.PerceptionEngine;
@@ -112,6 +113,53 @@ public class VehicleMovementCommandTests
 
 		Assert.IsNotNull(result);
 		Assert.AreSame(platform.Object, result!.Destination);
+	}
+
+	[TestMethod]
+	public void VehicleStatus_FromPlatform_ReportsTotalSlotCapacityOnlyWhileDocked()
+	{
+		var platform = Mock.Of<IRoom>(x => x.Id == 42);
+		var docking = new Mock<IVehicleDocking>();
+		docking.SetupGet(x => x.ExteriorRoom).Returns(platform);
+		docking.SetupGet(x => x.ExteriorLayer).Returns(RoomLayer.GroundLevel);
+		docking.SetupGet(x => x.State).Returns(VehicleDockingState.BoardingOpen);
+		var prototype = new Mock<IVehiclePrototype>();
+		prototype.SetupGet(x => x.OccupantSlots).Returns([
+			Mock.Of<IVehicleOccupantSlotPrototype>(x => x.Capacity == 1),
+			Mock.Of<IVehicleOccupantSlotPrototype>(x => x.Capacity == 20)
+		]);
+		var vehicle = new Mock<IVehicle>();
+		vehicle.SetupGet(x => x.Id).Returns(8);
+		vehicle.SetupGet(x => x.Name).Returns("Quayside Local");
+		vehicle.SetupGet(x => x.Prototype).Returns(prototype.Object);
+		vehicle.SetupGet(x => x.Occupancies).Returns([Mock.Of<IVehicleOccupancy>()]);
+		vehicle.SetupGet(x => x.Dockings).Returns([docking.Object]);
+		vehicle.SetupGet(x => x.MovementState).Returns(Mock.Of<IVehicleMovementState>());
+		var vehicles = new All<IVehicle>();
+		vehicles.Add(vehicle.Object);
+		var gameworld = new Mock<IFuturemud>();
+		gameworld.SetupGet(x => x.Vehicles).Returns(vehicles);
+		var actor = new Mock<ICharacter>();
+		var output = new Mock<IOutputHandler>();
+		actor.SetupGet(x => x.OutputHandler).Returns(output.Object);
+		actor.SetupGet(x => x.Gameworld).Returns(gameworld.Object);
+		actor.SetupGet(x => x.Account).Returns(Mock.Of<IAccount>(x => x.LineFormatLength == 80));
+		actor.SetupGet(x => x.Location).Returns(platform);
+		actor.SetupGet(x => x.RoomLayer).Returns(RoomLayer.GroundLevel);
+		var command = typeof(VehicleModule).GetMethod("VehicleStatus", BindingFlags.Static | BindingFlags.NonPublic)!;
+		var exterior = new Mock<IGameItem>();
+		exterior.Setup(x => x.HasKeyword("train", actor.Object, true, false)).Returns(true);
+		exterior.Setup(x => x.GetItemType<IVehicleExterior>()).Returns(Mock.Of<IVehicleExterior>(x => x.Vehicle == vehicle.Object));
+		vehicle.SetupGet(x => x.ExteriorItem).Returns(exterior.Object);
+
+		command.Invoke(null, [actor.Object, "vehiclestatus \"Quayside Local\""]);
+		command.Invoke(null, [actor.Object, "vehiclestatus train"]);
+		output.Verify(x => x.Send(It.Is<string>(s => s.StripANSIColour().Contains("Occupied places: 1 of 21")),
+			true, false), Times.Exactly(2));
+
+		vehicle.SetupGet(x => x.Dockings).Returns([]);
+		command.Invoke(null, [actor.Object, "vehiclestatus train"]);
+		output.Verify(x => x.Send(It.Is<string>(s => s.Contains("do not see")), true, false), Times.Once);
 	}
 
 	[TestMethod]

@@ -3124,13 +3124,22 @@ public partial class UnifiedEmploymentDispatchTests
 	}
 
 	[TestMethod]
-	public void Payroll_BankSettlementDebitsEmployerAndCreditsEmployeeAccount()
+	[DataRow(false)]
+	[DataRow(true)]
+	public void Payroll_BankSettlementDebitsEmployerAndCreditsEmployeeAccount(bool withhold)
 	{
 		VirtualCashLedger.ClearInMemoryForTests();
 		var currency = Currency();
 		var employeeAccount = BankAccount(currency.Object, 5.0M, 1_000.0M);
 		var (shop, state) = ShopHost(403, "payroll shop", currency.Object, null);
 		IEmploymentHost host = shop.Object;
+		var zone = new Mock<IEconomicZone>();
+		var policy = new Mock<IIncomeTax>();
+		policy.SetupGet(x => x.Rate).Returns(0.20M);
+		policy.Setup(x => x.Applies(It.IsAny<ICharacter>(), IncomeType.SalariesPaid)).Returns(true);
+		zone.SetupGet(x => x.Currency).Returns(currency.Object);
+		zone.SetupGet(x => x.IncomeTaxes).Returns(withhold ? [policy.Object] : []);
+		shop.SetupGet(x => x.EconomicZone).Returns(zone.Object);
 		var employee = Character(11, "Employee").Object;
 		var compensation = new CompensationTerms(
 			new MoneyAmount(currency.Object, 10.0M),
@@ -3154,8 +3163,13 @@ public partial class UnifiedEmploymentDispatchTests
 
 		Assert.AreEqual(EmploymentPayableStatus.Settled, host.Payroll.Payables.Single().Status);
 		Assert.AreEqual(0.0M, VirtualCashLedger.Balance(shop.Object, currency.Object));
-		Assert.AreEqual(15.0M, employeeAccount.Object.CurrentBalance);
-		Assert.AreEqual(1_010.0M, employeeAccount.Object.Bank.CurrencyReserves[currency.Object]);
+		var tax = withhold ? 2M : 0M;
+		Assert.AreEqual(tax, host.Payroll.Payables.Single().TaxWithheld.Amount);
+		Assert.AreEqual(10M - tax, host.Payroll.Payables.Single().NetAmount.Amount);
+		Assert.AreEqual(15M - tax, employeeAccount.Object.CurrentBalance);
+		zone.Verify(x => x.TryReceiveTaxRevenue(currency.Object, 2M, It.IsAny<ICharacter>(), shop.Object,
+			"SalaryWithholding", It.IsAny<string>(), It.IsAny<string>()), withhold ? Times.Once() : Times.Never());
+		Assert.AreEqual(1_010.0M - tax, employeeAccount.Object.Bank.CurrencyReserves[currency.Object]);
 		Assert.IsTrue(host.BusinessLedger.Entries.Any(x => x.EntryType == EmploymentLedgerEntryType.Wage));
 		Assert.IsTrue(host.EmploymentRegister.Entries.Any(x => x.EntryType == EmploymentRegisterEntryType.WageSettled));
 	}
@@ -4864,7 +4878,9 @@ public partial class UnifiedEmploymentDispatchTests
 	}
 
 	[TestMethod]
-	public void EmploymentPurchaseByItemSelector_UsesExactStockSalePath()
+	[DataRow(false)]
+	[DataRow(true)]
+	public void EmploymentPurchaseByItemSelector_UsesExactStockSalePath(bool interruptSale)
 	{
 		VirtualCashLedger.ClearInMemoryForTests();
 		var currency = Currency();
@@ -4903,7 +4919,9 @@ public partial class UnifiedEmploymentDispatchTests
 			    1,
 			    It.IsAny<IPaymentMethod>(),
 			    It.Is<IEnumerable<IGameItem>>(items => items.Single().Id == selectedItem.Object.Id)))
-		    .Returns(new[] { selectedItem.Object });
+		    .Returns(() => interruptSale
+			    ? throw new InvalidOperationException("Lost confirmation after native sale")
+			    : new[] { selectedItem.Object });
 		state.Hire(actor.Object, Offer(currency.Object, EmploymentRole.Manager,
 			EmploymentAuthority.AssignTasks | EmploymentAuthority.ApprovePurchases | EmploymentAuthority.ManageStockRules), null);
 		VirtualCashLedger.Credit(shop.Object, currency.Object, 20.0M, null, null, "Seed", "Seed balance");
@@ -4920,13 +4938,22 @@ public partial class UnifiedEmploymentDispatchTests
 			Caps(EmploymentAICapability.CanPurchaseCommodities));
 
 		Assert.IsTrue(dispatcher.TryAssignTask(task, [profile], context, out var reason), reason);
-		while (task.Status is not EmploymentTaskStatus.Completed and not EmploymentTaskStatus.Failed)
+		Assert.IsTrue(dispatcher.AdvanceTask(task, context).Success);
+		Assert.IsTrue(dispatcher.AdvanceTask(task, context).Success);
+		var purchase = dispatcher.AdvanceTask(task, context);
+		if (interruptSale)
 		{
-			var result = dispatcher.AdvanceTask(task, context);
-			Assert.IsTrue(result.Success, result.Message);
+			Assert.IsFalse(purchase.Success);
+			Assert.AreEqual(EmploymentTaskStatus.Blocked, task.Status);
+			Assert.IsTrue(((EmploymentActiveTask)task).HasUncertainFinancialSteps);
+			Assert.IsFalse(dispatcher.AdvanceTask(task, new EmploymentTaskContext(shop.Object)).Success);
+		}
+		else
+		{
+			Assert.IsTrue(purchase.Success, purchase.Message);
+			Assert.AreEqual(EmploymentTaskStatus.Completed, task.Status);
 		}
 
-		Assert.AreEqual(EmploymentTaskStatus.Completed, task.Status);
 		shop.Verify(x => x.BuyExact(
 			actor.Object,
 			merchandise.Object,
@@ -9250,6 +9277,8 @@ public partial class UnifiedEmploymentDispatchTests
 		account.SetupGet(x => x.Bank).Returns(bank.Object);
 		account.SetupGet(x => x.CurrentBalance).Returns(() => currentBalance);
 		account.Setup(x => x.MaximumWithdrawal()).Returns(() => Math.Max(0.0M, currentBalance));
+		account.Setup(x => x.CanTransfer(It.IsAny<decimal>(), It.IsAny<IBank>()))
+			.Returns((decimal amount, IBank target) => account.Object.CanWithdraw(amount, target.Id == bank.Object.Id));
 		account.Setup(x => x.CanWithdraw(It.IsAny<decimal>(), It.IsAny<bool>()))
 		       .Returns((decimal amount, bool ignoreReserves) =>
 		       {

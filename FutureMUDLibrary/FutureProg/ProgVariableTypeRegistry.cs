@@ -146,6 +146,8 @@ public static class ProgVariableTypeRegistry
 			"PropertySaleOrder", "propertysaleorder");
 		RegisterExact(ProgTypeKind.EconomicZone, ProgVariableTypes.EconomicZone, "EconomicZone", "economiczone");
 		RegisterExact(ProgTypeKind.Channel, ProgVariableTypes.Channel, "Channel", "channel");
+		RegisterExact(ProgTypeKind.Board, ProgVariableTypes.Board, "Board", "board");
+		RegisterExact(ProgTypeKind.BoardPost, ProgVariableTypes.BoardPost, "BoardPost", "boardpost");
 
         RegisterNamed(ProgVariableTypes.CollectionItem, "CollectionItem", false, "collectionitem");
         RegisterNamed(ProgVariableTypes.Perceivable, "Perceivable", false, "perceivable");

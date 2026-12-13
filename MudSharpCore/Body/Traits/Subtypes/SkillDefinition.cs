@@ -40,7 +40,7 @@ public class SkillDefinition : TraitDefinition, ISkillDefinition
         Models.TraitDefinition dbitem = FMDB.Context.TraitDefinitions.Find(Id);
         dbitem.Name = Name;
         dbitem.TraitGroup = Group;
-        dbitem.Type = (int)TraitType;
+        dbitem.Type = (int)PersistedTraitType;
         dbitem.OwnerScope = (int)TraitOwnerScope.Character;
         dbitem.DerivedType = 0;
         dbitem.Alias = string.Empty;
@@ -67,6 +67,8 @@ public class SkillDefinition : TraitDefinition, ISkillDefinition
     public ITraitExpression Cap { get; set; }
 
     public override TraitType TraitType => TraitType.Skill;
+
+    protected virtual TraitType PersistedTraitType => TraitType;
 
     public override string MaxValueString => Cap.OriginalFormulaText;
 

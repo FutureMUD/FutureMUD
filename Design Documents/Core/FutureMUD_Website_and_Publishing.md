@@ -96,6 +96,35 @@ Nginx terminates origin TLS 1.2/1.3, rejects unknown hosts, restores `CF-Connect
 Website deployment is independent of product publishing. Install the ASP.NET Core 11 runtime on the website host before merging the framework upgrade because the master deployment is framework-dependent. Changes to the web project, Markdown, or shared documentation contract run the website tests and publish `linux-x64` without secrets. A fresh production-environment job downloads the one-day workflow artifact, transfers it through a restricted SSH account, and invokes the root-owned helper with one exact commit SHA. The helper atomically claims the upload out of the deployment user's directory, seals and hashes a root-owned copy, bounds archive type/path/count/compressed/expanded sizes and free space, extracts to a new read-only release, atomically switches `/opt/futuremud-web/current`, restarts, health-checks, rolls back on failure or signal, and prunes old releases without deleting active/rollback targets. Secrets remain in GitHub environments and `/etc/futuremud-web/environment`; logs go to journald and never include authorization headers. The stronger planned architecture is GitHub OIDC plus S3/SSM so no public SSH or long-lived deploy key is required.
 
 
+## Update an Engine or Discord Bot installation in place
+
+Run the updater from the directory containing the published executable, as the account that normally runs it. For a ZIP that predates the updater, copy [Update-FutureMUD.ps1](../../scripts/Update-FutureMUD.ps1) or [update-futuremud.py](../../scripts/update-futuremud.py) beside the executable first. The script identifies the product from `MudSharp` or `DiscordBotCore`. If both are present, specify the product explicitly.
+
+1. Back up the installation and, before upgrading the engine, the database. Check the release notes for runtime requirements and migrations.
+2. Preview with `-Check` or `--check`. This downloads and verifies the latest stable archive and lists the files that would change. It leaves running processes alone.
+3. For the engine, shut the game down cleanly without rebooting and wait for the launcher to exit. For a standalone bot, leave it running if you want it restarted. For a supervised bot, stop it through its service manager first and start it the same way afterwards.
+4. Run the update without the check flag. Start the engine with your usual launcher. Check the reported version and, for the bot, confirm it reconnects to Discord and the game.
+
+Windows x64, using Windows PowerShell 5.1 or later, from the engine directory:
+
+```powershell
+.\Update-FutureMUD.ps1 -Product engine -Check
+.\Update-FutureMUD.ps1 -Product engine
+```
+
+Linux, using Python 3.8 or later, from the Discord bot directory:
+
+```bash
+python3 update-futuremud.py --product discordbot --check
+python3 update-futuremud.py --product discordbot
+```
+
+Both scripts accept either `engine` or `discordbot`. Use `-InstallRoot` or `--install-root` to target a different directory. Linux x64 supports both products. Linux ARM64 supports the engine only.
+
+Each update checks the downloaded ZIP against the website's `X-Checksum-SHA256` header before stopping a process or changing release files. The scripts replace only the executable, the packaged readme or font licence and the platform updater. They leave game configuration, start scripts, bot settings and account links in place. If the engine's default `Binaries` directory already contains a staged engine, the updater refreshes that copy too, because the generated launcher reapplies it on every start. Operators with a custom staging directory must keep their launcher and staging contents in sync.
+
+The scripts refuse to stop a running engine. They stop only a standalone bot matching the installation's executable path and restart it in the installation directory. Run the bot with its settings and account links there. A stopped bot stays stopped. Unchanged files require no restart. Replacement failures or an immediate bot exit trigger file rollback. This cannot undo database migrations.
+
 ## In-engine updater
 
 From Engine 2.0.0, `DEBUG UPDATE` downloads the no-store latest redirect for the host runtime (`/downloads/engine/latest/win-x64`, `/downloads/engine/latest/linux-x64`, or `/downloads/engine/latest/linux-arm64`) and fails closed on unsupported platforms. The command verifies the response SHA-256, rejects archive entries that escape its configured binary directory, and stages the release for the restart script to apply. It uses `AppContext.BaseDirectory`, which remains valid for single-file applications.

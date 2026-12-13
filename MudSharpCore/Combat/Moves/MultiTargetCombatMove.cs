@@ -71,6 +71,8 @@ public class MultiTargetCombatMove : CombatMoveBase
 			var result = CommandExecutionScope.ResolveOwned(this, move,
 				() => response = target.ResponseToMove(move, Assailant));
 			if (ReferenceEquals(result, CombatMoveResult.Irrelevant) && !CanContinueCommand()) break;
+			var trackedWard = WardDefenseMove.TrackedWard(response);
+			if (trackedWard is not null) response = trackedWard.UsedResponse;
 			_resolutions.Add(new MultiTargetCombatResolution(move, response, result));
 			results.Add(result);
 			wounds.AddRange(result.WoundsCaused);
@@ -80,9 +82,10 @@ public class MultiTargetCombatMove : CombatMoveBase
 				attackMove.ResolveBloodSpray(result);
 			}
 
-			if (target.Race.RaceUsesStamina && (response?.UsesStaminaWithResult(result) ?? false))
+			if (target.Race.RaceUsesStamina && response?.UsesStaminaWithResult(result) == true)
 			{
-				target.SpendStamina(response!.StaminaCost);
+				if (trackedWard?.DefenderBody is { } wardBody) wardBody.SpendStamina(response.StaminaCost);
+				else target.SpendStamina(response.StaminaCost);
 			}
 		}
 

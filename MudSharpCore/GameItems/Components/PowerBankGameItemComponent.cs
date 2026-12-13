@@ -4,7 +4,7 @@ using MudSharp.GameItems.Prototypes;
 
 namespace MudSharp.GameItems.Components;
 
-public class PowerBankGameItemComponent : ConnectableGameItemComponent, IProducePower, IConsumePower
+public class PowerBankGameItemComponent : ConnectableGameItemComponent, IProducePower, IConsumePower, IRefreshPowerDemand
 {
 	private PowerBankGameItemComponentProto _powerBankPrototype;
 	private IProducePower? _inputSource;
@@ -58,6 +58,7 @@ public class PowerBankGameItemComponent : ConnectableGameItemComponent, IProduce
 	public double WattHoursRemaining { get; private set; }
 	public bool PrimaryLoadTimePowerProducer => false;
 	public bool PrimaryExternalConnectionPowerProducer => true;
+	public bool CanFeedElectricalGrid => true;
 	public double FuelLevel => _powerBankPrototype.CapacityInWattHours > 0.0
 		? WattHoursRemaining / _powerBankPrototype.CapacityInWattHours : 0.0;
 	public bool ProducingPower => _active && WattHoursRemaining > 0.0;
@@ -81,19 +82,30 @@ public class PowerBankGameItemComponent : ConnectableGameItemComponent, IProduce
 
 	public void EndDrawdown(IConsumePower item)
 	{
-		_connectedConsumers.Remove(item);
+		if (!_connectedConsumers.Remove(item)) return;
 		if (_powerUsers.Remove(item))
 		{
 			item.OnPowerCutOut();
 		}
+		TryPowerWaitingConsumers();
 		CheckHeartbeat();
+	}
+
+	public void RefreshPowerDemand(Action afterAllocation)
+	{
+		if (_active)
+		{
+			EnforceOutputLimit();
+			TryPowerWaitingConsumers();
+			CheckHeartbeat();
+		}
+		afterAllocation();
 	}
 
 	private void TryPowerConsumer(IConsumePower item)
 	{
 		if (!_connectedConsumers.Contains(item) || _powerUsers.Contains(item) || !ProducingPower ||
-			_powerUsers.Sum(x => Math.Max(0.0, x.PowerConsumptionInWatts)) +
-			Math.Max(0.0, item.PowerConsumptionInWatts) > _powerBankPrototype.MaximumOutputInWatts)
+			!IsConnectedToOutput(item) || !CanBeginDrawDown(Math.Max(0.0, item.GetRequestedPowerInWatts())))
 		{
 			return;
 		}
@@ -102,8 +114,16 @@ public class PowerBankGameItemComponent : ConnectableGameItemComponent, IProduce
 		item.OnPowerCutIn();
 	}
 
+	private void TryPowerWaitingConsumers()
+	{
+		foreach (var consumer in _connectedConsumers.ToArray())
+		{
+			TryPowerConsumer(consumer);
+		}
+	}
+
 	public bool CanBeginDrawDown(double wattage) => ProducingPower && wattage >= 0.0 &&
-		_powerUsers.Sum(x => Math.Max(0.0, x.PowerConsumptionInWatts)) + wattage <=
+		_powerUsers.Sum(x => Math.Max(0.0, x.GetRequestedPowerInWatts())) + wattage <=
 		_powerBankPrototype.MaximumOutputInWatts;
 	public bool CanDrawdownSpike(double wattage) => ProducingPower && wattage >= 0.0 &&
 		wattage <= _powerBankPrototype.MaximumOutputInWatts && WattHoursRemaining >= wattage / 3600.0;
@@ -184,10 +204,7 @@ public class PowerBankGameItemComponent : ConnectableGameItemComponent, IProduce
 		}
 		else
 		{
-			foreach (var consumer in _connectedConsumers.ToArray())
-			{
-				TryPowerConsumer(consumer);
-			}
+			TryPowerWaitingConsumers();
 		}
 		CheckHeartbeat();
 	}
@@ -198,7 +215,7 @@ public class PowerBankGameItemComponent : ConnectableGameItemComponent, IProduce
 		foreach (var user in _powerUsers.ToList())
 		{
 			if (!_powerUsers.Contains(user)) continue;
-			var requestedWatts = Math.Max(0.0, user.PowerConsumptionInWatts);
+			var requestedWatts = Math.Max(0.0, user.GetRequestedPowerInWatts());
 			if (admittedWatts + requestedWatts <= _powerBankPrototype.MaximumOutputInWatts)
 			{
 				admittedWatts += requestedWatts;
@@ -259,10 +276,7 @@ public class PowerBankGameItemComponent : ConnectableGameItemComponent, IProduce
 		Parent.OnConnected += ParentOnConnected;
 		Parent.OnDisconnected += ParentOnDisconnected;
 		RestoreInputSource();
-		foreach (var consumer in _connectedConsumers.ToArray())
-		{
-			TryPowerConsumer(consumer);
-		}
+		TryPowerWaitingConsumers();
 		CheckHeartbeat();
 	}
 
@@ -270,6 +284,7 @@ public class PowerBankGameItemComponent : ConnectableGameItemComponent, IProduce
 	{
 		ReleasePower();
 		base.Quit();
+		_connectedConsumers.Clear();
 	}
 
 	public override void Delete()

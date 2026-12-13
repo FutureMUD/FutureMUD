@@ -248,19 +248,28 @@ public sealed class RegionalGatheringRegistry
 		Changed?.Invoke(pool.Owner);
 		return true;
 	}
+	/// <summary>Capture eligible owners once, independent of the number of rooms in each pool.</summary>
+	public RegionalGatheringOwner[] RecoveryCandidates() => _recovering.ToArray();
+
 	public void RecoverHour()
 	{
-		foreach (var owner in _recovering.ToArray())
-		{
-			var pool = _pools[owner];
-			var profile = _profiles[pool.ProfileId!.Value];
-			var stock = Math.Min(pool.Capacity, AddRecovery(pool.Stock, profile.RecoveryPerHour));
-			if (!double.IsFinite(stock)) throw new InvalidOperationException("Regional ecological recovery overflow.");
-			_pools[owner] = pool with { Stock = stock, Revision = pool.Revision + 1 };
-			RefreshRecovery(owner);
-			Changed?.Invoke(owner);
-		}
+		foreach (var owner in RecoveryCandidates()) RecoverHour(owner);
 	}
+
+	/// <summary>Apply one online hour using current eligibility, balance, capacity and rate.</summary>
+	public bool RecoverHour(RegionalGatheringOwner owner)
+	{
+		if (!_recovering.Contains(owner)) return false;
+		var pool = _pools[owner];
+		var profile = _profiles[pool.ProfileId!.Value];
+		var stock = Math.Min(pool.Capacity, AddRecovery(pool.Stock, profile.RecoveryPerHour));
+		if (!double.IsFinite(stock)) throw new InvalidOperationException("Regional ecological recovery overflow.");
+		_pools[owner] = pool with { Stock = stock, Revision = pool.Revision + 1 };
+		RefreshRecovery(owner);
+		Changed?.Invoke(owner);
+		return true;
+	}
+
 	private static double AddRecovery(double stock, double recovery)
 	{
 		// Ordinary fractional rates must reach a usable point: ten .1-hour increments are one life.

@@ -788,7 +788,8 @@ public sealed class EmploymentPayable : IEmploymentPayable
 	public EmploymentPayable(long id, Guid correlationId, IEmploymentHost employer, long? contractId, long employeeId,
 		string employeeName, EmploymentRole role, MoneyAmount amount, PayCadence cadence, PaymentMethod paymentMethod,
 		DateTimeOffset payPeriodStart, DateTimeOffset payPeriodEnd, DateTimeOffset dueAt, DateTimeOffset accruedAt,
-		EmploymentPayableStatus status, DateTimeOffset? settledAt, DateTimeOffset? claimedAt, string? settlementNote)
+		EmploymentPayableStatus status, DateTimeOffset? settledAt, DateTimeOffset? claimedAt, string? settlementNote,
+		decimal? netAmount = null, decimal taxWithheld = 0.0M)
 	{
 		Id = id;
 		CorrelationId = correlationId;
@@ -798,6 +799,8 @@ public sealed class EmploymentPayable : IEmploymentPayable
 		EmployeeName = string.IsNullOrWhiteSpace(employeeName) ? $"employee #{employeeId:N0}" : employeeName;
 		Role = role;
 		Amount = amount;
+		NetAmount = new MoneyAmount(amount.Currency, netAmount ?? amount.Amount);
+		TaxWithheld = new MoneyAmount(amount.Currency, taxWithheld);
 		Cadence = cadence;
 		PaymentMethod = paymentMethod;
 		PayPeriodStart = payPeriodStart;
@@ -818,6 +821,8 @@ public sealed class EmploymentPayable : IEmploymentPayable
 	public string EmployeeName { get; }
 	public EmploymentRole Role { get; }
 	public MoneyAmount Amount { get; }
+	public MoneyAmount NetAmount { get; private set; }
+	public MoneyAmount TaxWithheld { get; private set; }
 	public PayCadence Cadence { get; }
 	public PaymentMethod PaymentMethod { get; }
 	public DateTimeOffset PayPeriodStart { get; }
@@ -858,11 +863,19 @@ public sealed class EmploymentPayable : IEmploymentPayable
 		Status = EmploymentPayableStatus.Claimed;
 		ClaimedAt = claimedAt;
 	}
+
+	public void SetTaxAssessment(decimal netAmount, decimal taxWithheld)
+	{
+		NetAmount = new MoneyAmount(Amount.Currency, netAmount);
+		TaxWithheld = new MoneyAmount(Amount.Currency, taxWithheld);
+	}
 }
 
 public sealed class EmploymentPayroll : IEmploymentPayroll
 {
 	private const int MaxPeriodsPerEvaluation = 1000;
+	internal const int BatchSize = 32;
+	private readonly Dictionary<long, DateTimeOffset> _accruedThrough = new();
 	private readonly EmploymentHostState _state;
 	private readonly List<IEmploymentPayable> _payables = new();
 	private readonly IEmploymentPersistenceStore? _persistence;
@@ -878,6 +891,14 @@ public sealed class EmploymentPayroll : IEmploymentPayroll
 		_state = state;
 		_persistence = persistence;
 		_payables.AddRange(payables);
+		foreach (var payable in _payables)
+		{
+			if (payable.ContractId is { } contractId &&
+			    (!_accruedThrough.TryGetValue(contractId, out var last) || last < payable.PayPeriodEnd))
+			{
+				_accruedThrough[contractId] = payable.PayPeriodEnd;
+			}
+		}
 	}
 
 	public IReadOnlyCollection<IEmploymentPayable> Payables => _payables;
@@ -916,70 +937,49 @@ public sealed class EmploymentPayroll : IEmploymentPayroll
 
 	public IReadOnlyCollection<IEmploymentPayable> EvaluatePayroll(DateTimeOffset now)
 	{
+		return AccrueBatches(now).SelectMany(batch => batch).ToList();
+	}
+
+	// Yield only after a complete commit. A manual payroll run may advance the same
+	// contract between slices, so consult the live high-water mark on every resume.
+	internal IEnumerable<IReadOnlyList<EmploymentPayable>> AccrueBatches(DateTimeOffset now)
+	{
 		_state.EvaluateContractLifecycle(now);
-		var created = new List<IEmploymentPayable>();
-		foreach (var contract in _state.EmploymentContracts
-		                               .Where(x => x.Status is EmploymentStatus.Active or EmploymentStatus.Ended)
-		                               .OrderBy(x => x.Id))
+		var pending = new List<EmploymentPayable>();
+		var work = 0;
+		foreach (var contract in _state.EmploymentContracts.OrderBy(x => x.Id).ToArray())
 		{
 			var periodLength = PeriodLength(contract.Compensation.Cadence);
 			var amount = contract.Compensation.FixedRate ?? contract.Compensation.MinimumEffectivePay;
-			if (periodLength is null || amount is null || !amount.IsPositive)
+			var periodStart = contract.StartedAt;
+			for (var i = 0; i < MaxPeriodsPerEvaluation; i++)
 			{
-				continue;
-			}
-
-			var evaluationEnd = contract.Status == EmploymentStatus.Ended && contract.EndsAt.HasValue
-				? contract.EndsAt.Value < now ? contract.EndsAt.Value : now
-				: now;
-			if (evaluationEnd <= contract.StartedAt)
-			{
-				continue;
-			}
-
-			var periodStart = _payables
-			                  .Where(x => x.ContractId == contract.Id)
-			                  .Select(x => x.PayPeriodEnd)
-			                  .DefaultIfEmpty(contract.StartedAt)
-			                  .Max();
-			if (periodStart < contract.StartedAt)
-			{
-				periodStart = contract.StartedAt;
-			}
-
-			var createdForContract = 0;
-			while (createdForContract++ < MaxPeriodsPerEvaluation)
-			{
-				var periodEnd = periodStart.Add(periodLength.Value);
-				var isFinalPartialPeriod =
-					contract.Status == EmploymentStatus.Ended &&
-					contract.EndsAt.HasValue &&
-					periodEnd > contract.EndsAt.Value &&
-					contract.EndsAt.Value > periodStart;
-				if (periodEnd > evaluationEnd)
+				if (work == BatchSize)
 				{
-					if (!isFinalPartialPeriod)
-					{
-						break;
-					}
-
-					periodEnd = evaluationEnd;
+					yield return CommitAccruals(pending);
+					pending = [];
+					work = 0;
 				}
 
-				if (periodEnd <= periodStart)
+				work++;
+				if (contract.Status is not (EmploymentStatus.Active or EmploymentStatus.Ended) ||
+				    periodLength is null || amount is null || !amount.IsPositive)
 				{
 					break;
 				}
 
-				if (_payables.Any(x =>
-					    x.ContractId == contract.Id &&
-					    x.PayPeriodStart == periodStart &&
-					    x.PayPeriodEnd == periodEnd))
+				if (_accruedThrough.TryGetValue(contract.Id, out var last) && last > periodStart)
 				{
-					periodStart = periodEnd;
-					continue;
+					periodStart = last;
 				}
 
+				var final = contract.Status == EmploymentStatus.Ended && contract.EndsAt is { } end && end <= now;
+				var evaluationEnd = final ? contract.EndsAt!.Value : now;
+				if (periodStart >= evaluationEnd) break;
+
+				var remaining = evaluationEnd - periodStart;
+				if (!final && remaining < periodLength.Value) break;
+				var periodEnd = remaining < periodLength.Value ? evaluationEnd : periodStart.Add(periodLength.Value);
 				var payableAmount = AmountForPeriod(amount, contract.Compensation.Cadence, contract.Schedule,
 					periodStart, periodEnd, periodLength.Value);
 				if (!payableAmount.IsPositive)
@@ -1007,19 +1007,32 @@ public sealed class EmploymentPayroll : IEmploymentPayroll
 					null,
 					null,
 					null);
-				_payables.Add(payable);
-				created.Add(payable);
-				_persistence?.SavePayable(payable);
-				_state.EmploymentRegister.Record(
-					EmploymentRegisterEntryType.WageAccrued,
-					null,
-					$"Accrued {DescribeMoney(payable.Amount)} payable to {payable.EmployeeName} for {payable.Role} wages.",
-					payable.CorrelationId);
+				pending.Add(payable);
 				periodStart = periodEnd;
 			}
 		}
 
-		return created;
+		if (pending.Count > 0) yield return CommitAccruals(pending);
+	}
+
+	private IReadOnlyList<EmploymentPayable> CommitAccruals(List<EmploymentPayable> pending)
+	{
+		if (pending.Count == 0) return pending;
+
+		var recordedAt = EmploymentClock.CurrentInstant(_state.Host);
+		var entries = pending.Select(payable => new EmploymentRegisterEntry(payable.CorrelationId,
+			EmploymentRegisterEntryType.WageAccrued, _state.Host, null,
+			$"Accrued {DescribeMoney(payable.Amount)} payable to {payable.EmployeeName} for {payable.Role} wages.",
+			recordedAt)).ToArray();
+		_persistence?.SaveAccruals(pending, entries);
+		foreach (var payable in pending)
+		{
+			_accruedThrough[payable.ContractId!.Value] = payable.PayPeriodEnd;
+		}
+
+		_payables.AddRange(pending);
+		((EmploymentRegister)_state.EmploymentRegister).PublishCommitted(entries);
+		return pending;
 	}
 
 	public int MaximumOverdueDays()
@@ -1178,10 +1191,25 @@ public sealed class EmploymentPayroll : IEmploymentPayroll
 			return true;
 		}
 
-		if (!TryGiveCash(actor, concrete.Amount, out var cashMessage))
+		var zone = EmploymentClock.EconomicZone(_state.Host);
+		var taxWithheld = zone is null || zone.Currency.Id != concrete.Amount.Currency.Id
+			? 0.0M
+			: zone.CalculateIncomeTax(actor, IncomeType.SalariesPaid, concrete.Amount.Amount);
+		taxWithheld = IncomeTaxCalculation.WithholdingForCash(concrete.Amount.Currency, concrete.Amount.Amount, taxWithheld);
+		var netAmount = concrete.Amount.Amount - taxWithheld;
+		var cashMessage = string.Empty;
+		if (netAmount > 0.0M && !TryGiveCash(actor, new MoneyAmount(concrete.Amount.Currency, netAmount), out cashMessage))
 		{
 			message = cashMessage;
 			return false;
+		}
+
+		concrete.SetTaxAssessment(netAmount, taxWithheld);
+		if (taxWithheld > 0.0M && zone is not null)
+		{
+			zone.TryReceiveTaxRevenue(concrete.Amount.Currency, taxWithheld, actor, concrete.Employer,
+				"SalaryWithholding", $"Salary withholding for payable {concrete.CorrelationId:D}",
+				concrete.CorrelationId.ToString("D"));
 		}
 
 		concrete.MarkClaimed(EmploymentClock.CurrentInstant(_state.Host));
@@ -1189,9 +1217,11 @@ public sealed class EmploymentPayroll : IEmploymentPayroll
 		_state.EmploymentRegister.Record(
 			EmploymentRegisterEntryType.WageClaimed,
 			actor,
-			$"Claimed {DescribeMoney(concrete.Amount)} payable to {concrete.EmployeeName}.",
+			$"Claimed {DescribeMoney(new MoneyAmount(concrete.Amount.Currency, netAmount))} net payable to {concrete.EmployeeName}; {DescribeMoney(new MoneyAmount(concrete.Amount.Currency, taxWithheld))} withheld.",
 			concrete.CorrelationId);
-		message = $"You claim {DescribeMoney(concrete.Amount)} in wages from {concrete.Employer.EmploymentHostName.ColourName()}.";
+		message = netAmount > 0.0M
+			? $"You claim {DescribeMoney(new MoneyAmount(concrete.Amount.Currency, netAmount))} in net wages from {concrete.Employer.EmploymentHostName.ColourName()}."
+			: $"Your gross wage was fully withheld for salary tax from {concrete.Employer.EmploymentHostName.ColourName()}.";
 		if (!string.IsNullOrWhiteSpace(cashMessage))
 		{
 			message += $" {cashMessage}";
@@ -1231,8 +1261,8 @@ public sealed class EmploymentPayroll : IEmploymentPayroll
 
 	private static bool TryGiveCash(ICharacter actor, MoneyAmount amount, out string message)
 	{
-		var coins = amount.Currency.FindCoinsForAmount(amount.Amount, out _);
-		if (!coins.Any())
+		var coins = amount.Currency.FindCoinsForAmount(amount.Amount, out var exact);
+		if (!exact || !coins.Any())
 		{
 			message = "The currency system could not produce a cash pile for that wage amount.";
 			return false;
@@ -1347,7 +1377,7 @@ public sealed class EmploymentRegister : IEmploymentRegister
 
 	public IReadOnlyCollection<IEmploymentRegisterEntry> Entries => _entries;
 
-	internal void AddForCompatibilityLoad(IEnumerable<IEmploymentRegisterEntry> entries)
+	internal void PublishCommitted(IEnumerable<IEmploymentRegisterEntry> entries)
 	{
 		_entries.AddRange(entries);
 	}

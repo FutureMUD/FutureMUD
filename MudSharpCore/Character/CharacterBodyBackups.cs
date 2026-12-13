@@ -143,7 +143,7 @@ public partial class Character
 
 		Body = newBody;
 		Corpse = null;
-		newBody.LoginDormantFormItems();
+		newBody.LoginBodyItems();
 		newBody.ActivateForCharacter();
 		_handedness = Body.Handedness;
 		_gender = Body.Gender;

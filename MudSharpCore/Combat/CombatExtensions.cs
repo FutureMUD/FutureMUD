@@ -199,6 +199,18 @@ public static class CombatExtensions
         }
     }
 
+    internal static bool CanFireFromPosition(this IRangedWeapon weapon, IPositionState position)
+    {
+        var firingPosition = position == PositionRiding.Instance ? PositionStanding.Instance : position;
+        return firingPosition is null ||
+               weapon.WeaponType?.MinimumFiringPosition?.CompareTo(firingPosition) != PositionHeightComparison.Higher;
+    }
+
+    internal static string WhyCannotFireFromPosition(this IRangedWeapon weapon, ICharacter shooter) =>
+        weapon.CanFireFromPosition(shooter.PositionState)
+            ? null
+            : $"You need to be {weapon.WeaponType.MinimumFiringPosition.Name.ToLowerInvariant()} or higher to fire that weapon.";
+
     public static string Describe(this CoverExtent extent)
     {
         switch (extent)

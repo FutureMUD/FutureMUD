@@ -244,6 +244,43 @@ public class ExitManager : IExitManager, IHaveFuturemud
         }
     }
 
+	public IEnumerable<(long ExitId, long Room1Id, long Room2Id)> GetStaffMapCompassConnections(
+		IEnumerable<(IRoom Room, IRoomOverlay Overlay)> overlays)
+	{
+		var selected = overlays.ToDictionary(x => x.Room.Id, x => x.Overlay.ExitIDs.ToHashSet());
+		const int lastCompass = (int)CardinalDirection.NorthWest;
+		using (new FMDB())
+		{
+			// Read endpoint metadata together without initialising every room's exits or doors.
+			var compassExits = FMDB.Context.Exits
+				.Where(exit => exit.Direction1 <= lastCompass || exit.Direction2 <= lastCompass)
+				.Select(exit => new { exit.Id, exit.RoomId1, exit.RoomId2, exit.Direction1, exit.Direction2 });
+			foreach (var exit in compassExits)
+			{
+				if (selected.TryGetValue(exit.RoomId1, out var first) && selected.TryGetValue(exit.RoomId2, out var second) &&
+				    (exit.Direction1 is >= 0 and <= lastCompass && first.Contains(exit.Id) ||
+				     exit.Direction2 is >= 0 and <= lastCompass && second.Contains(exit.Id)))
+				{
+					yield return (exit.Id, exit.RoomId1, exit.RoomId2);
+				}
+			}
+		}
+
+		foreach (var exit in TransientExits)
+		{
+			foreach (var room in exit.Rooms)
+			{
+				var side = exit.RoomExitFor(room);
+				if (side is not null && default(StaffMapSpan).IsValidFor(side.OutboundDirection) &&
+				    selected.ContainsKey(side.Origin.Id) && selected.ContainsKey(side.Destination.Id))
+				{
+					yield return (exit.Id, side.Origin.Id, side.Destination.Id);
+					break;
+				}
+			}
+		}
+	}
+
     public IEnumerable<IRoomExit> GetAllExits(IRoom room)
     {
         // Initialise each of the overlays for the room

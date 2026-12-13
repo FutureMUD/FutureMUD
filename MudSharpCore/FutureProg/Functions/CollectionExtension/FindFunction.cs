@@ -45,6 +45,7 @@ For example if you had a CHARACTER COLLECTION, .Find(x, @x.Age > 50) would retur
         int count = 0;
         foreach (IProgVariable item in (IList)CollectionFunction.Result.GetObject)
         {
+            WorldProgCallback.Checkpoint();
             localVariables.SetVariable(VariableName, item);
             if (CollectionItemFunction.Execute(localVariables) == StatementResult.Error)
             {

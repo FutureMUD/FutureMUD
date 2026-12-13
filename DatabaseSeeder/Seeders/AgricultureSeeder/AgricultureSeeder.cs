@@ -384,7 +384,7 @@ public sealed partial class AgricultureSeeder : IFoundationSeeder
 		new("Pears", "A temperate pear orchard crop.", "orchard", 1095, 28, 30, 80, -10, 35, [Yield("pear", 9000000), Yield("pearwood", 250000)], true, 220),
 		new("Peaches", "A stone-fruit orchard crop for warm temperate seasons.", "orchard", 730, 24, 30, 75, -3, 38, [Yield("peach", 7000000)], true, 210),
 		new("Plums", "A stone-fruit orchard crop with moderate cold tolerance.", "orchard", 730, 24, 30, 80, -8, 35, [Yield("plum", 6500000)], true, 210),
-		new("Cherries", "A cool-winter cherry orchard crop.", "orchard", 1095, 18, 30, 75, -10, 32, [Yield("cherry", 4500000)], true, 210),
+		new("Cherries", "A cool-winter cherry orchard crop.", "orchard", 1095, 18, 30, 75, -10, 32, [Yield("cherry fruit", 4500000)], true, 210),
 		new("Figs", "A dry-climate fig orchard crop.", "orchard", 730, 24, 20, 65, 5, 42, [Yield("fig", 5500000)], true, 210),
 		new("Dates", "A hot, dry date palm crop.", "orchard", 1460, 35, 15, 55, 18, 48, [Yield("date", 6500000)], true, 300),
 		new("Bananas", "A tropical banana plantation crop.", "orchard", 450, 35, 60, 95, 18, 40, [Yield("banana", 18000000)], true, 300),

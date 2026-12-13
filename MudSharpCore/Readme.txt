@@ -1,216 +1,120 @@
-﻿______     _                 ___  ____   _______ 
+______     _                 ___  ____   _______
 |  ___|   | |                |  \/  | | | |  _  \
 | |_ _   _| |_ _   _ _ __ ___| .  . | | | | | | |
 |  _| | | | __| | | | '__/ _ \ |\/| | | | | | | |
-| | | |_| | |_| |_| | | |  __/ |  | | |_| | |/ / 
-\_|  \__,_|\__|\__,_|_|  \___\_|  |_/\___/|___/  
-                                                 
-                                                 
-=========1=========2=========3=========4=========5=========6=========7=========8
+| | | |_| | |_| |_| | | |  __/ |  | | |_| | |/ /
+\_|  \__,_|\__|\__,_|_|  \___\_|  |_/\___/|___/
 
-FutureMUD is a MUD engine designed to be used to create RPI MUDs. 
+FutureMUD | Engine and Database Seeder
+======================================
 
-I highly encourage you to join us on our Discord, introduce yourself, and draw
-upon the support that exists there. 
+The Database Seeder sets up your world in MySQL. The Engine (MudSharp) runs
+the game. If you already have a world, skip to "Updating an existing game".
 
-https://discord.gg/MZpPcZF
+Before you start
+----------------
 
-===| Liscensing |===============================================================
+* Download both archives for your server from https://futuremud.com/downloads
+  Choose Windows x64, Linux x64 or Linux ARM64. Extract both into the same
+  private, writable directory. Keep the executables next to each other.
+* Install the .NET 11 Runtime for that operating system and architecture.
+  Run "dotnet --list-runtimes" and check for Microsoft.NETCore.App 11.x.
+* Create an empty database on MySQL Server 8.0 and a dedicated MySQL user.
+  Give that user permission to create and change tables in this database.
+  The seeder and engine both apply database migrations.
+* Arrange an outgoing email service for account and system messages. Allow
+  space for your growing database, logs and backups.
 
-FutureMUD and all its tools are currently available under the following license:
+1. Create the world
+-------------------
 
-Creative Commons Attribution-NonCommercial-NoDerivs 3.0 Unported License
-https://creativecommons.org/licenses/by-nc-nd/3.0/
+Open a terminal in the installation directory. On Windows, use PowerShell.
 
-However, I do intend to revise this in the future to a license that permits 
-commercial usage once I do a bit more research. You can feel free to proceed on
-the assumption that I will change the license in the future with the following
-main assumptions:
+    Windows    .\DatabaseSeeder.exe
 
--- The MUD will always be free to use, no licensing fee will be charged
+    Linux      chmod +x DatabaseSeeder MudSharp
+               ./DatabaseSeeder
 
--- You are free to take donations, sell access to or otherwise monetise your MUD
-   and everything around it
+When prompted, enter your MySQL connection string on one line. Replace the
+sample database, user and password with your own values.
 
--- You are NOT free to on-sell the engine to others or otherwise sub-license the
-   engine
+    server=localhost;port=3306;database=myworld;uid=mud;password=REPLACE_ME
 
--- You may not represent the engine as your own work and you must advertise your
-   game as powered by the FutureMUD engine
+Start with Core. Keep the account name and password you choose for the
+Producer account. These are your in-game administrator credentials. Follow
+the seeder's prompts to complete the required packages and choose the
+content you want. Check any missing prerequisites before starting the game.
 
--- I have not yet decided whether I want to open-source the engine yet. At this
-   stage my reservation is mostly around maintaining control over the creative
-   direction of the engine. I may change my mind on this in the future.
+Stock item catalogues are a separate, optional Item Seeder download. Run it
+against your existing world after Core, Kickstart with Standard Item
+Components, and Animal Seeder. It will list any further requirements.
 
-===| Requirements |=============================================================
+2. Check the generated files
+----------------------------
 
-There are the following minimum requirements:
+The seeder writes files beside the executables. Keep the startup and backup
+scripts private. They can contain your database password in plain text.
 
--- 64 Bit Windows, Linux or MacOS
--- .Net Core 6
--- MySQL Server Version 5.7 or 8.0
+Open Connection.config before starting the engine. The three lines contain
+the listening address, TCP port and trusted proxy addresses, in that order.
+The seeder writes 0.0.0.0 on the first line, which listens on all IPv4
+interfaces. For a local test, use these three lines instead.
 
-You will also need to have an email address that you can send verification 
-emails from eventually, but it is not strictly necessary when you are in the 
-early development stage.
+    127.0.0.1
+    4000
+    127.0.0.1,::1
 
-There are also the following minimum hardware requirements:
+Only trust proxies you control. If you run the Web MUD Client on the same
+machine, its proxy can reach this loopback address. See the client's own
+deployment guide for HTTPS and proxy setup before inviting players.
 
--- Minimum harddrive space ~150mb for the files, ~50mb for an average 
-   database, ~5mb per 10 players per day for text logs
+3. Start the game and sign in
+------------------------------
 
--- ~500mb of RAM for the game engine, but make sure to account for the operating
-   system and anything else running (like the database, web server, etc)
+Run the generated launcher from the installation directory.
 
--- Multi-core processor highly recommended, and running the game engine on its 
-   own dedicated core
+    Windows    .\Start-MUD.bat
+    Linux      ./Start-MUD.sh
 
-During the development stage when you're first building your MUD most of the 
-major cloud hosting sites offer free-tier services that will work, e.g. 
-Amazon's EC2 servers. You could also run it on your local PC and transfer the
-database to a proper server later in your development.
+Wait for the engine to finish loading. From a MUD client on the same
+machine, connect to 127.0.0.1 on port 4000 (or the port you chose). Enter
+the letter L at the main menu and sign in with your Producer account.
 
-===| Contents |================================================================
+If the console closes immediately, run the launcher from a terminal and
+read the first error. Check the runtime, the location of MudSharp, and
+whether MySQL accepts your connection. If a connection is refused, check
+the listening address and port in Connection.config.
 
-There are 4 key executables distributed with the engine:
+Updating an existing game
+-------------------------
 
-1) MudSharpCore
+Read the patch notes and back up the database, configuration and launcher
+before updating. Check that you can restore them. A new engine may migrate
+the database on startup.
 
-This is the actual MUD Engine. This is what you will run on the server.
+To preview an engine update, run the supplied script in the game directory.
 
-2) DatabaseSeeder
+    Windows    .\Update-FutureMUD.ps1 -Product engine -Check
+    Linux      python3 update-futuremud.py --product engine --check
 
-This sets up the database and seeds it with default data. You will run this
-before you run the MUD Server for the first time.
+To install it, shut down the game cleanly, stop the launcher and run the
+same command without -Check or --check. Then start the launcher again.
+Both launchers copy staged updates from Binaries when it contains the
+engine executable. Check there if an older version keeps reappearing.
 
-3) DiscordBot
-
-This optional module adds a discord bot integration for the MUD.
-
-4) TerrainPlanner
-
-This optional module is used to draw terrain for use with the MUD's autobuilder
-module, designed for making large wilderness areas very quickly. This executable
-only works on Windows and is designed to be used by your staff on their own PCs.
-
-===| Installation |=============================================================
-
-This section will run you through how to get the MUD up and running on your MUD
-server. I assume in this guide that you are installing the MUD on a new server
-that has not otherwise been setup or has been setup as a basic WAMP/LAMP server.
-
-I should note however that it's absolutely possible to run all of this 
-on your home PC and then transfer your database file to a hosted MUD server only
-after you've done some building.
-
-1) Ensure that you have installed the latest version of .Net 6. 
-   
-   https://dotnet.microsoft.com/download/dotnet/6.0
-
-2) Ensure that you have installed MySQL Server 5.7 or 8.0
-
-   For Windows
-   https://dev.mysql.com/downloads/installer/
-
-   For Linux
-   https://dev.mysql.com/doc/refman/8.0/en/linux-installation.html
-
-   I recommend that you create a user specifically for the MUD engine rather 
-   than using the root account. Because the engine maintains the database 
-   automatically during updates the user will require all but the GRANT
-   permissions on the database you're creating.
-
-   However, if you're just messing around you can feel free to use the root
-   account to get things set up.
-
-3) Download and Run the DatabaseSeeder application on the MUD Server (wherever 
-   you're running the MUD from). If you're running on Linux, don't forget to 
-   ensure you CHMOD the file to give it execute privs.
-   
-   The Database Seeder will run you through a series of questions that will set 
-   the database up and fill it with the minimum information required to boot the 
-   MUD.
-
-   It will also create some example scripts for launching the MUD, though you
-   may change, ignore, discard these as you please.
-
-   In order to run the Database Seeder you will need to know the connection
-   string to your databse. This is almost certainly in the following format
-   if you installed MySQL with the default settings:
-
-   server=localhost;port=3306;database=YOURMUDDB;uid=YOURUSERNAME;password=YOURPASSWORD;Default Command Timeout=300000
-
-   Where your_dbo is what you want to call the database, username is your 
-   MySQL username, and password is your MySQL password.
-
-4) The Database Seeder sets up a file called Connection.config which contains
-   the IP and Port number for the MUD. By default the MUD will run on port 4000
-   but if you want it to run on a different port this is the place to do it.
-
-   Whichever port you choose (or even if you leave the port open) you will need
-   to configure your server's firewall to allow it through. This is tied very
-   tightly to your operating system and other setup so I can't cover this in 
-   detail in this guide. 
-
-   In many cases you may do this on your hosting control panel entirely (which
-   is the case on Amazon Web Services for example).
-
-5) The MUD Server itself is a console application which means that it does
-   not run with a GUI. Generally you will run it in the console or through
-   a shortcut.
-
-   The Database Seeder will have generated a file called Start-MUD.bat
-   (for Windows) or Start-MUD.sh (for Linux or MacOS). This is an example of
-   how to launch the MUD server and keep it auto-restarting if it crashes or
-   if you reboot it.
-
-   The Windows version of the script also copies files from a folder called 
-   "Binaries" in the base folder. The idea is that you can apply new patches
-   in this folder and the script will copy the files up to the base directory
-   when it reboots. The linux script does not do this so you'll have to either
-   modify it yourself or stop the MUD to apply patches.
-
-   If you want to write your own version of this or you're running it locally
-   what you need to know is that you must launch the MUD server with two 
-   command line arguments.
-
-   The first argument is always "MySql.Data.MySqlClient" for now but this may
-   change to have multiple options one day.
-
-   The second argument is your connection string, the same as you used for the
-   Database Seeder.
-
-   So for example, this is the command you would use to launch the MUD engine
-   manually on Windows (in the command line):
-
-   MudSharp.exe "MySql.Data.MySqlClient" "server=localhost;port=3306;database=YOURMUDDB;uid=YOURUSERNAME;password=YOURPASSWORD;Default Command Timeout=300000"
-
-===| Common Installation Issues |==============================================
-
-Issue: 
-
-When you double click on the DatabaseSeeder.exe file it opens and then instantly 
-closes.
-
-Problem: 
-
-You haven't got .Net 6 installed. Please install .Net 6 from the Microsoft 
-website
-
-Issue: 
-
-You double click on the MudSharpCore.exe and it opens and instantly closes,
-after having already run the Database Seeder.
-
-Problem: 
-
-You aren't supplying any command line arguments. Either use a script or make 
-a shortcut with the command line arguments.
-
-===| Discord Bot Setup |========================================================
-
-TODO
-
-===| Getting Started |==========================================================
-
-TODO
+You can rerun the Database Seeder to add supported content. Check the
+target database first. Each run rewrites Connection.config, so keep a copy
+and restore your network settings before restarting. Review any custom
+launcher that the seeder reports it has preserved.
+
+Help and reference
+------------------
+
+Setup guide    https://futuremud.com/getting-started
+Patch notes    https://futuremud.com/patch-notes
+Licence        https://futuremud.com/license
+Community      https://discord.gg/fyKnckr4PG
+
+When asking for help, include the operating system, product versions and
+the first error. Remove connection strings, passwords and tokens from
+logs and screenshots before sharing them.

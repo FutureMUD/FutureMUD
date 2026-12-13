@@ -24,7 +24,6 @@ namespace MudSharp.Framework
 
         bool BriefCombatMode { get; set; }
         bool CanHear(IPerceivable thing);
-        bool CanSense(IPerceivable thing, bool ignoreFuzzy = false);
         bool CanSee(IPerceivable thing, PerceiveIgnoreFlags flags = PerceiveIgnoreFlags.None);
         bool CanSmell(IPerceivable thing);
         double VisionPercentage { get; }

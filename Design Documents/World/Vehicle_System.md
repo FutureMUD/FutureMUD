@@ -239,6 +239,8 @@ Persistent hitch links are loaded after vehicles, world items, and NPCs are avai
 
 ## Creation Flow
 
+For an in-game walkthrough from hull and crew through platform bindings and a return timetable, see [Vehicles, routes and scheduled transit](../Builder%20Guides/Vehicles_Routes_and_Scheduled_Transit_Builder_Guide.md).
+
 Builder flow:
 
 1. `vehicleproto new <name>`
@@ -635,6 +637,8 @@ Every longitudinal begin, durable-progress/checkpoint, arrival, and stop/cancell
 
 Route checkpoints re-use `IVehicleOperationalReadinessService`. Common readiness is separated from CellExit-only and longitudinal-step checks, but there is one source of truth for access, control, required crew, installations, damage, propulsion, hitches, tow capacity, and tow stress. Coordinate, resource-ledger entries, and newly applied stamina/fuel/power mutations commit in one database transaction, saving only the affected bodies and resource components. Successful commits restore their prior changed/save-queue state; rollback keeps any queue entry required to persist a restored value. Checkpointing never performs a global flush or drains unrelated work. A readiness failure commits the current coordinate, stops the cohort, leaves uncommitted resources untouched, and reports the failed readiness fact. An apply, save, or failed commit instead restores the cohort and every reversible resource snapshot to the preceding durable checkpoint and stops without emitting progress for the failed sequence. An ambiguous commit exception is reconciled by reading back and validating the full durable checkpoint payload, while failure to remove a completed motion row is recoverable and never causes a charge to be replayed.
 
+Vehicle checkpoints restore the recorded physical character instances. The legacy character position mirrors the primary body. A secondary body in the cohort updates its own position and leaves the primary at its recorded location. Legacy motion records with a character ID alone restore that character's primary body.
+
 Player driving adds:
 
 ```text
@@ -649,6 +653,8 @@ An exit target reaches the nearest point in its authored portal band and stops. 
 `drive stop` materialises the current coordinate and ends the active manual execution. A later `drive route <approved route>` may resume only when that coordinate lies on exactly one remaining pinned linear step (or at exactly one pending pinned exit-step origin). It starts a fresh durable motion operation at the current coordinate and continues from that step; it never rewinds to the leg's authored origin. No matching continuation, more than one matching continuation, a changed topology version, or a coordinate already at the terminal end fails closed with an actionable message rather than choosing or recomputing a path.
 
 ## Persistent RoomScale Interiors
+
+`vehicleproto set compartment description <id> <text>` authors the prose used when the factory generates a hosted room from that compartment. The text is copied into later revisions and visible in `vehicleproto show`. Template-backed interiors use their authored overlay text; rooms already created keep their own descriptions.
 
 The compartment prototype is the RoomScale interior blueprint. It stores interior terrain, exposure, atmosphere behavior, and the existing compartment description. Explicit compartment-link prototypes generate normal internal exits. Every live compartment stores the id of its persistent hosted `Cell`; the cell stores its vehicle host identity.
 
@@ -723,7 +729,13 @@ Journey states are `Scheduled`, `Boarding`, `Held`, `Departing`, `EnRoute`, `Dwe
 
 Active journeys pin their revision and never silently reroute. A topology change invalidates dependent drafts and makes approved services fail closed until revalidated. Missed departures during downtime are not backfilled; the scheduler creates the next future recurrence. An interrupted active journey resumes at its durable coordinate and adds the offline duration to accumulated delay.
 
+The service builder requires a local calendar and clock and a dated reference departure. The generic date sentinel `never` has no recurrence anchor. A disabled service is the supported way to suspend the timetable.
+
 ## Docking And Transit UX
+
+The scheduler consumes a due occurrence and skips creating a journey if the assigned vehicle is already on any active journey, including one belonging to another service. A hold before the first successful boarding retries opening the origin platform and starts the configured boarding window on success. A hold after passengers had their window retries departure. Durable journey events preserve that distinction across restart.
+
+At an open platform docking, `embark` and `vehiclestatus` accept the vehicle name, ID or normal exterior item keyword selector, including numbered selectors when more than one train is present. Occupied places compare recorded slot occupants with the sum of slot capacities. Unassigned people walking through a hosted room are outside that count.
 
 Docking is represented by transient exits, not duplicate vehicle items. An ordinary-cell RoomScale vehicle docks between its exterior cell and mapped compartments. A scheduled train within its stop tolerance docks from authored platform cells directly into mapped compartments. Links exist only while the vehicle is stationary, boarding is open, and the access point is usable.
 
@@ -896,6 +908,8 @@ Using `embark` during combat queues the same two-second, 5-stamina boarding acti
 The `AquaticVehicleAttack` type attacks the exterior as a single action but does not damage it. One attack roll determines whether the assault rocks the craft, after which each occupant checks stability independently. Boat damage, capsizing, waves, and swell remain outside this slice.
 
 Controlled vehicles also participate in the shared [Mounted Combat](../Combat/Mounted_Combat.md) charge system. A controller who is an occupant of an intact vehicle can use ground-vehicle or aquatic-vehicle charge checks, with momentum derived from route speed or the active propulsion profile and impact size derived from the exterior item. This targets a character and resolves spacing, advantage, and possible knockdown; it does not use `AquaticVehicleAttack`, rock every occupant, or damage the hull. Chariots, motorbikes, carts, and surface craft therefore share charge and hit-and-run strategy logic without being represented as animal mounts.
+
+From a stationary vehicle, co-occupants in physical reach can use `engage` or `charge` to enter personal melee. Their personal charge can earn the first-strike opening. Closing on an opponent outside requires a controller and an operational vehicle. A charge against that opponent earns its advantage through vehicle impact. Both commands respect the occupied surface-water boundary, and a queued approach rechecks occupancy and control before resolving.
 
 ## Implementation Phases
 

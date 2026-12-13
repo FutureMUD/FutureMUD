@@ -30,6 +30,18 @@ npc set native <language|none>
 
 Simple NPC templates require explicit overrides to be known languages. Variable NPC overrides are applied only when the generated character knows that language. The existing AccentPicker storyboard has a `native` toggle to enable a native-language choice before accents; omitted XML settings default to disabled. Choosing `default` retains automatic inference. No new chargen stage is required.
 
+## Who understands speech
+
+Live speech and quoted speech in player emotes use the selected spoken language, including accentless languages. For ordinary recipients, hearing gates comprehension, including magical comprehension effects. A listener without language perception receives a brief description of speech they cannot understand.
+
+An explicit null observer requests a complete rendering, as used by room echoes. Structured recordings and relays capture the original utterance and its language data. Playback applies the current listener's comprehension.
+
+### Word mask
+
+`LanguageWordMask` is the world-wide replacement text for individual words a recipient misses when they partially understand speech or signing. The default is `...`. High administrators can inspect it with `show staticstring LanguageWordMask` and change it with `editstaticstring LanguageWordMask`. Enter a short single-line value such as `[???]`. The engine trims surrounding whitespace and uses the default when the value is missing, blank, or contains line breaks or control characters.
+
+Changes apply immediately to live communication and to structured recordings when they are played. Fully understood utterances and observer-independent echoes retain the complete words.
+
 ## Mastery limit
 
 `NativeAccentFamiliarityFloor` defaults to `Easy`. Until mastery requirements are met, Native-role accents of non-native languages cannot improve below that difficulty. The limit applies to stored acquisition and effective difficulty after related-accent bonuses.
@@ -39,6 +51,8 @@ Both conditions are required: raw language skill has reached its character-speci
 Existing better familiarity is preserved but cannot improve further before qualification. Native-language accents are exempt. New character starting accents obey the same limit. A later cap increase can prevent further improvement without taking away earned familiarity.
 
 ## Persistence and compatibility
+
+Character saves update familiarity and preference on existing accent rows. Learning an accent adds a row and forgetting one removes it. This applies during startup when the engine saves a character loaded through a corpse.
 
 `NativeLanguagesAndAccentRoles` adds nullable native-language references to characters and heritage, a nullable acquisition-accent reference on character-language rows, accent roles, and `AccentsAssociatedLanguages`. The migration converts old learner-pointer targets to Fallback before removing `Languages.DefaultLearnerAccentId`; other existing accents begin as Native. Existing familiarity and preferred accents are not rewritten. Missing optional NPC/chargen XML remains valid.
 

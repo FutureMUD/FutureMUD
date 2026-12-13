@@ -1367,7 +1367,7 @@ public partial class Character
 		);
 	}
 
-	private void EnsureProvisionedFormsFromMerits()
+	internal void EnsureProvisionedFormsFromMerits()
 	{
 		foreach (var merit in _merits.OfType<IAdditionalBodyFormMerit>())
 		{

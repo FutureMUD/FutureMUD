@@ -4,16 +4,19 @@ using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using MudSharp.Accounts;
 using MudSharp.Body;
 using MudSharp.Character;
 using MudSharp.Combat;
 using MudSharp.Combat.Simulation;
+using MudSharp.Commands.Modules;
 using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Framework;
 using MudSharp.Framework.Scheduling;
 using MudSharp.NPC.Templates;
 using MudSharp.RPG.Law;
+using MudSharp_Unit_Tests.Commands;
 
 #nullable enable
 
@@ -22,6 +25,17 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class CombatSimulationTests
 {
+	[TestMethod]
+	public void DebugCombatSim_DispatchesForSeniorAdminsAndDeniesLowerRanks()
+	{
+		var actor = BuilderWorkflowRegressionTests.Actor(BuilderWorkflowRegressionTests.World().Object);
+		var output = BuilderWorkflowImprovementTests.Capture(actor);
+		var debug = StaffModule.Instance.Commands.TCommands["debug"];
+		Assert.IsFalse(debug.Execute(actor.Object, "debug combatsim help", permissionLevel: PermissionLevel.Admin));
+		Assert.IsTrue(debug.Execute(actor.Object, "debug combatsim help", permissionLevel: PermissionLevel.SeniorAdmin));
+		Assert.IsTrue(output.Any(line => line.Contains("debug combatsim batch") && line.Contains("confirm-production")));
+	}
+
 	[TestMethod]
 	[DataRow(null, true)]
 	[DataRow("", true)]

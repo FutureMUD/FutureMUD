@@ -102,11 +102,13 @@ Where possible you should prefer to revise existing room overlay packages instea
 The following commands do not require you to have adopted an overlay package:
 
 	#3room show#0 - shows builder-specific info about the location you are in
+	#3room preview <factor> <value> [<factor> <value> ...]#0 - reads this overlay's name and description with temporary time, wind, rain, recentrain, season or light values
 	#3room overlay <id> [<revnum>]#0 - temporarily adopt a specific package so you can view the world as if it were live
 	#3room overlay clear#0 - clears your current override for seeing room packages
 	#3room exit list#0 - lists all exits for the current room (including in other overlays)
 	#3room exit hide <exit> <prog>#0 - hides a room exit with a specified prog controlling who can see it
 	#3room exit unhide <exit>#0 - unhides a room exit
+	#3room exit mapspan <id|direction> [suggest|clear|<extra columns> <extra rows>]#0 - views or adjusts map spacing for a compass exit
 	#3room set register <varname> <value>#0 - sets the specified prog variable for the current room to the specified value
 	#3room set register delete <varname>#0 - resets the specified prog variable to its default value for the current room
 	#3room landmark [<prog>] [<sphere>]#0 - sets your current location as a landmark (with optional applicability prog and sphere)
@@ -214,6 +216,9 @@ There is also a universal optional argument which must come first in the form of
                 break;
             case "show":
                 RoomShow(actor, ss);
+                break;
+            case "preview":
+                RoomPreview(actor, ss);
                 break;
             case "set":
             case "edit":
@@ -365,10 +370,12 @@ There is also a universal optional argument which must come first in the form of
 
             sb.AppendLine($"Extra Texts for this landmark:");
             int i = 1;
-            foreach ((IFutureProg Prog, string Text) text in existing.LandmarkDescriptionTexts)
+            foreach (var text in existing.LandmarkDescriptionTexts)
             {
                 sb.AppendLine();
-                sb.AppendLine($"#{i++.ToStringN0(actor)} - Prog: {text.Prog.MXPClickableFunctionName()}");
+                var filter = actor.Gameworld.FutureProgs.Get(text.ProgId);
+                var filterName = filter is null ? $"Missing prog #{text.ProgId.ToStringN0(actor)}".ColourError() : filter.MXPClickableFunctionName();
+                sb.AppendLine($"#{i++.ToStringN0(actor)} - Prog: {filterName}");
                 sb.AppendLine();
                 sb.AppendLine(text.Text.SubstituteANSIColour().Wrap(actor.InnerLineFormatLength));
             }
@@ -386,13 +393,13 @@ There is also a universal optional argument which must come first in the form of
                     return;
                 }
 
-                existing.LandmarkDescriptionTexts[index] = (existing.LandmarkDescriptionTexts[index].Prog, text);
+                existing.LandmarkDescriptionTexts[index] = (existing.LandmarkDescriptionTexts[index].ProgId, text);
                 existing.Changed = true;
                 handler.Send($"You change the text of the {(index + 1).ToOrdinal()} extra text for this landmark to:\n\n{text.SubstituteANSIColour().Wrap(actor.InnerLineFormatLength)}");
             }
             else if (args[0] is IFutureProg prog)
             {
-                existing.LandmarkDescriptionTexts.Add((prog, text));
+                existing.LandmarkDescriptionTexts.Add((prog.Id, text));
                 existing.Changed = true;
                 handler.Send($"You add a new extra text for this landmark with the prog {prog.MXPClickableFunctionName()} and text as follows:\n\n{text.SubstituteANSIColour().Wrap(actor.InnerLineFormatLength)}");
             }
@@ -468,7 +475,7 @@ Enter your text below:");
                     return;
                 }
 
-                existing.LandmarkDescriptionTexts[value - 1] = (prog, existing.LandmarkDescriptionTexts[value - 1].Text);
+                existing.LandmarkDescriptionTexts[value - 1] = (prog.Id, existing.LandmarkDescriptionTexts[value - 1].Text);
                 existing.Changed = true;
                 actor.OutputHandler.Send($"The {value.ToOrdinal()} extra description for this landmark now uses the prog {prog.MXPClickableFunctionName()}.");
                 return;
@@ -523,8 +530,8 @@ Enter your text below:");
                     return;
                 }
 
-                (IFutureProg Prog, string Text) old = existing.LandmarkDescriptionTexts.ElementAt(value - 1);
-                existing.LandmarkDescriptionTexts.Remove(old);
+                var old = existing.LandmarkDescriptionTexts[value - 1];
+                existing.LandmarkDescriptionTexts.RemoveAt(value - 1);
                 existing.Changed = true;
                 actor.OutputHandler.Send($"You remove the {value.ToOrdinal()} landmark description, which was:\n\n{old.Text.SubstituteANSIColour().Wrap(actor.InnerLineFormatLength)}");
                 return;
@@ -2040,6 +2047,7 @@ The syntax is:
 Conditions for 'environment' include:
 
 Times: day, night, morning, afternoon, dusk, dawn, notnight
+Wind: wind:breeze, >wind:strongwind or <wind:galewind. Use room preview to try conditions together.
 Light: pitch black, almost completely dark, extremely dark, very dark, dark, dim, soft, normal, bright, very bright, extremely bright
 Light: Add a > or < to light levels to check higher than (inclusive) or lower than (exclusive)
 {(actor.Location.WeatherController?.RegionalClimate.Seasons.Any() == true ? $"Seasons: {actor.Location.WeatherController.RegionalClimate.Seasons.Select(x => x.Name).ListToCommaSeparatedValues(", ")}\nSeason Groups:{actor.Location.WeatherController.RegionalClimate.Seasons.Select(x => x.SeasonGroup).Distinct().ListToCommaSeparatedValues(", ")}\n" : "")}Precipitation: parched, dry, humid, lightrain, rain, heavyrain, torrentialrain, lightsnow, snow, heavysnow, blizzard, sleet
@@ -2129,8 +2137,8 @@ environment{!rain,*rain=Though the rain has subsided, beads of water still drip 
         switch (actor.Gameworld.GetStaticConfiguration("DescSuggestionAIModel").ToLowerInvariant())
         {
             case "openai":
-                string descModel = Futuremud.Games.First().GetStaticConfiguration("GPT_DescSuggestion_Model");
-                if (!OpenAIHandler.MakeGPTRequest(sb.ToString(), actor.Gameworld.GetStaticString("GPT_RoomSuggestionFinalWord"), GPTCallback, descModel,
+                string descModel = actor.Gameworld.GetStaticConfiguration("GPT_DescSuggestion_Model");
+                if (!OpenAIHandler.MakeGPTRequest(actor.Gameworld, sb.ToString(), actor.Gameworld.GetStaticString("GPT_RoomSuggestionFinalWord"), GPTCallback, descModel,
 						error => actor.OutputHandler.Send(error.ColourError())))
                 {
                     actor.OutputHandler.Send("Your GPT Model is not set up correctly, so you cannot get any suggestions.");
@@ -2700,6 +2708,13 @@ environment{!rain,*rain=Though the rain has subsided, beads of water still drip 
         {
             input.PopSpeech();
             RoomExitUnhide(actor, input);
+            return;
+        }
+
+        if (input.Peek().EqualTo("mapspan"))
+        {
+            input.PopSpeech();
+            RoomExitMapSpan(actor, input);
             return;
         }
 
@@ -3401,6 +3416,7 @@ environment{!rain,*rain=Though the rain has subsided, beads of water still drip 
         sb.AppendLine();
         sb.AppendLine(
             $"{"Times".ColourName()}: {"day, night, morning, afternoon, dusk, dawn, notnight".ColourCommand()}");
+		sb.AppendLine("Wind: wind:breeze, >wind:strongwind or <wind:galewind. Use room preview to try conditions together.");
         sb.AppendLine(
             $"{"Light".ColourName()}: {$"{actor.Gameworld.LightModel.LightDescriptions.Select(x => x.ToLowerInvariant()).ListToCommaSeparatedValues(", ")}".ColourCommand()}");
         sb.AppendLine(

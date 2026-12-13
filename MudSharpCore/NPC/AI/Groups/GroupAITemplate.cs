@@ -90,31 +90,31 @@ public class GroupAITemplate : SaveableItem, IGroupAITemplate
 
         if (prog.MatchesParameters(new[] { ProgVariableTypes.Location }))
         {
-            return (room, alertness) => _avoidRoomProg?.Execute<bool?>(room) == true;
+            return (room, alertness) => _avoidRoomProg?.ExecuteGroupDecision(room) == true;
         }
 
         if (prog.MatchesParameters(new[] { ProgVariableTypes.Location, ProgVariableTypes.Text }))
         {
-            return (room, alertness) => _avoidRoomProg?.Execute<bool?>(room, alertness.DescribeEnum()) == true;
+            return (room, alertness) => _avoidRoomProg?.ExecuteGroupDecision(room, alertness.DescribeEnum()) == true;
         }
 
         if (prog.MatchesParameters(new[] { ProgVariableTypes.Location, ProgVariableTypes.Number }))
         {
-            return (room, alertness) => _avoidRoomProg?.Execute<bool?>(room, (int)alertness) == true;
+            return (room, alertness) => _avoidRoomProg?.ExecuteGroupDecision(room, (int)alertness) == true;
         }
 
         if (prog.MatchesParameters(new[]
                 { ProgVariableTypes.Location, ProgVariableTypes.Number, ProgVariableTypes.Text }))
         {
             return (room, alertness) =>
-                _avoidRoomProg?.Execute<bool?>(room, (int)alertness, alertness.DescribeEnum()) == true;
+                _avoidRoomProg?.ExecuteGroupDecision(room, (int)alertness, alertness.DescribeEnum()) == true;
         }
 
         if (prog.MatchesParameters(new[]
                 { ProgVariableTypes.Location, ProgVariableTypes.Text, ProgVariableTypes.Number }))
         {
             return (room, alertness) =>
-                _avoidRoomProg?.Execute<bool?>(room, alertness.DescribeEnum(), (int)alertness) == true;
+                _avoidRoomProg?.ExecuteGroupDecision(room, alertness.DescribeEnum(), (int)alertness) == true;
         }
 
         return null;
@@ -142,31 +142,31 @@ public class GroupAITemplate : SaveableItem, IGroupAITemplate
 
         if (prog.MatchesParameters(new[] { ProgVariableTypes.Character }))
         {
-            return (ch, alertness) => _considersThreatProg?.Execute<bool?>(ch) == true;
+            return (ch, alertness) => _considersThreatProg?.ExecuteGroupDecision(ch) == true;
         }
 
         if (prog.MatchesParameters(new[] { ProgVariableTypes.Character, ProgVariableTypes.Text }))
         {
-            return (ch, alertness) => _considersThreatProg?.Execute<bool?>(ch, alertness.DescribeEnum()) == true;
+            return (ch, alertness) => _considersThreatProg?.ExecuteGroupDecision(ch, alertness.DescribeEnum()) == true;
         }
 
         if (prog.MatchesParameters(new[] { ProgVariableTypes.Character, ProgVariableTypes.Number }))
         {
-            return (ch, alertness) => _considersThreatProg?.Execute<bool?>(ch, (int)alertness) == true;
+            return (ch, alertness) => _considersThreatProg?.ExecuteGroupDecision(ch, (int)alertness) == true;
         }
 
         if (prog.MatchesParameters(new[]
                 { ProgVariableTypes.Character, ProgVariableTypes.Number, ProgVariableTypes.Text }))
         {
             return (ch, alertness) =>
-                _considersThreatProg?.Execute<bool?>(ch, (int)alertness, alertness.DescribeEnum()) == true;
+                _considersThreatProg?.ExecuteGroupDecision(ch, (int)alertness, alertness.DescribeEnum()) == true;
         }
 
         if (prog.MatchesParameters(new[]
                 { ProgVariableTypes.Character, ProgVariableTypes.Text, ProgVariableTypes.Number }))
         {
             return (ch, alertness) =>
-                _considersThreatProg?.Execute<bool?>(ch, alertness.DescribeEnum(), (int)alertness) == true;
+                _considersThreatProg?.ExecuteGroupDecision(ch, alertness.DescribeEnum(), (int)alertness) == true;
         }
 
         return null;

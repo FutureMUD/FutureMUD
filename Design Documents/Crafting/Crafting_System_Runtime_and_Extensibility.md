@@ -221,6 +221,7 @@ Current verified behaviour:
 - if the craft is not interruptable, pausing immediately becomes cancellation
 - cancellation releases products, executes `OnUseProgCancel`, and deletes the active craft item
 - interruptable crafts keep the active craft item so they can be resumed later
+- the progress item saves the failure branch alongside the check outcome. Older saves recover that branch from the recorded roll and the original recipe revision's failure threshold
 
 `CanResumeCraft` and `ResumeCraft` then:
 
@@ -232,6 +233,7 @@ Current verified behaviour:
 When the last phase completes:
 
 - stored products are released into the room
+- on successful final completion a reserved repair target gains its configured condition (capped at 100%) before it is returned. Failed completion and cancellation return the target at its existing condition
 - any releasable input-side items are also released
 - `OnUseProgComplete` is executed
 - the active craft item is deleted
@@ -266,6 +268,8 @@ Current verified notes:
 
 - the quality formula receives the `outcome` variable, and craft checks may also consult the trait context
 - if `DisableCraftQualityCalculation` is set globally, item products skip applying the computed reference quality
+
+Some older craft clones stored the literal `ExpressionEngine.Expression` in place of their formula. Loading that value uses the established default, `5 + (outcome/3) + (variable/20)`, where `variable` is the crafter's value for the check trait. Loading leaves the stored revision alone. A normal save writes the effective formula, and a clone or new revision writes it to the new row. Authored formulas carry their original text, including trait bindings, through the same operations.
 
 ## Phase Semantics and Echo Tokens
 Phases are more than timed messages. The engine parses token references in phase echoes and fail echoes to determine when craft elements come into play.
@@ -322,7 +326,7 @@ At runtime:
 | `commoditytag` | `CommodityTagInput` | Consume a commodity pile whose material matches a tag | `material`, `weight`, optional `tag`, `characteristic`, `quality` | Uses a material tag instead of one exact solid; characteristic filters work like `commodity` inputs |
 | `liquid` | `LiquidUseInput` | Consume a specific liquid amount | `liquid`, `amount`, `quality` | Valid only with a target liquid and positive amount |
 | `tagliquid` | `LiquidTagUseInput` | Consume liquid from a tagged source item | `tag`, `amount`, `quality` | Useful for containers or apparatus tagged for the craft |
-| `repair` | `ConditionRepairInput` | Target an item to repair by condition percentage | `tag`, `repair`, `quality` | Uses a tagged input item as a repair target rather than raw material |
+| `repair` | `ConditionRepairInput` | Target an item to repair by condition percentage | `tag`, `repair`, `quality` | Holds the original damaged item. Successful completion adds the configured fraction of full condition once |
 | `field` | `AgricultureFieldInput` | Require the agriculture field in the crafter's current cell | `use`, `crop`, `woodland`, `condition`, `health`, `yield`, `consume` | Can require crop or woodland state and consume crop or woodland yield during input reservation |
 
 ### Tools

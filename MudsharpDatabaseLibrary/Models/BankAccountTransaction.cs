@@ -13,6 +13,10 @@ namespace MudSharp.Models
         public int TransactionType { get; set; }
         public decimal Amount { get; set; }
         public string TransactionTime { get; set; }
+        public DateTime? RealDateTime { get; set; }
+        public long? CurrencyIdAtBooking { get; set; }
+        public string OwnerTypeAtBooking { get; set; }
+        public long? OwnerIdAtBooking { get; set; }
         public string TransactionDescription { get; set; }
         public decimal AccountBalanceAfter { get; set; }
 

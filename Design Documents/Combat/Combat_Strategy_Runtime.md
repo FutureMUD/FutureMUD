@@ -44,6 +44,8 @@ Returning `null` intentionally idles the combatant for a short combat tick. The 
 
 Automatic position management uses `ICharacterCombatSettings.PreferToStandOverAttacking`, which defaults to `true`. When true, a combatant who can stand and afford the standing move does so before automatic attack selection. When false, the shared strategy pipeline tries the strategy's normal attack selection first; a real attack is used from the current position, while no attack or a `TooExhaustedMove` falls back to standing. If standing is unavailable, the normal attack pipeline still runs. Manual position management disables both automatic standing choices. Builders and players configure this with `combat config upright <true|false>`.
 
+A deliberate `stand` or other posture change in combat takes a turn. If the fight ends before the action, or the action is blocked by opposition, injury, movement, or exhaustion, the player gets one explanation. Automatic position selection stays quiet when it cannot proceed. An absent, helpless, or exhausted response leaves the move unopposed. An active response from an opponent still in the fight prevents the change. An aborted posture change costs no stamina.
+
 ## Surface-Water Vehicle Boundaries
 
 An unsupported swimmer at the water surface cannot use an ordinary contact attack, clinch, grapple, charge, or move-to-melee action against an occupant of an intact surface-water vehicle. Ranged attacks remain legal and resolve the occupant slot's directional vehicle cover. Occupants of the same vehicle bypass its cover and contact boundary.
@@ -77,7 +79,9 @@ holder weak without being an absolute substitute for the standard strategy's hel
 
 `RangeBaseStrategy` handles ranged defenses, receive-charge opportunities, and ranged-natural defenses. It delegates melee magic power attack defense to `StandardMeleeStrategy`; ranged magic uses ranged block/dodge coverage. Ranged strategies normally rely on the melee-range setter to switch them to their preferred melee strategy once melee range is established.
 
-`WardStrategy` extends melee defense by trying a ward defense before falling back to standard defense. Wards are available against start-clinch, weapon attacks, and magic attack powers when the defender is not ward-beaten, has stamina, the assailant is upright, and the defender has a usable warding weapon or unarmed ward attack. The Combat Seeder supplies unfiltered `WardDefense` and `WardCounter` fallback messages; attack-specific messages remain eligible only for their linked attack.
+`WardStrategy` tries a ward before standard defense. Starting a clinch, melee weapon and natural strikes, and melee magic attack powers can draw a ward from a defender with stamina and a usable warding weapon or unarmed ward attack. The temporary `WardBeaten` effect suppresses another ward during the same exchange. The Combat Seeder supplies general `WardDefense` and `WardCounter` messages. Attack-specific messages remain eligible for their linked attack.
+
+The exchange keeps the same attacker, defender and bodies in reach. A holding ward ends the strike. A beaten or unusable ward can hand off once to a valid defense from the same defender. Losing the warding weapon removes the ward and its counter from the rest of the exchange. Losing the target ends the exchange with one short message. The defender pays one response cost. A rolled ward takes that cost even when the exchange continues to a fallback. If the ward becomes unavailable before its roll, the fallback supplies the cost. A fallback block following a rolled ward carries no additional stamina surcharge. The existing free ward counter uses the same weapon and reach checks.
 
 ## Shared Attack Behaviour
 
@@ -141,6 +145,44 @@ Manual auxiliary commands require a visible, colocated target on the same room l
 
 NPC strategy integration does not add another percentage bucket. Existing weapon, natural, and auxiliary percentages still decide the action category. When a candidate action has one or more NPC-usable manual command bindings, the underlying action's normal weighting is multiplied by the highest applicable manual-command multiplier. The default comes from `ManualCombatCommand.DefaultAiWeightMultiplier`, and per-style overrides are persisted in `CharacterCombatSettings_ManualCombatCommands` through `combat config manual <verb> <multiplier|off|clear>`. A missing override row means the command's default multiplier applies.
 
+## Rescue and protecting allies
+
+Use `rescue <ally>` to try to draw one nearby melee attacker onto yourself, or `rescue none` to stop. You can join your ally's fight from nearby. Resolution checks that you are standing and can act, that the ally is still within reach in the same fight, and that the chosen attacker is still attacking them in melee. A manual attempt that becomes impossible ends with one brief reason. A successful rescue turns that attacker onto you and keeps the existing brief restriction on targeting the ally again.
+
+Use `guard <ally>` to try to rescue an ally automatically while fighting alongside them. `guard interpose` toggles automatic ranged protection for your guarded allies. For direct protection, `interpose <target>` shields that target from ranged fire and repeating the target removes that protection. Automatic interposition checks the same reach and capacity as direct interposition. It also requires the original guard order and an incoming ranged threat. When you step away, can no longer act, or enter melee, the associated ranged obstruction stops applying. Changing a guard order only clears protection from that order.
+
+The NPC Rescuer AI uses its configured friend prog to choose an ally in melee danger and starts the same rescue attempt. Automatic attempts that lose their opportunity end quietly.
+
+## Ranged strategy settings and cover
+
+Use `combat config melee` and `combat config range` to list the choices for each slot. Both accept the displayed names and the strategy identifiers. The same slot rules apply to saved settings. `Full Skirmish` is a melee preference and can be selected with `combat config melee Full Skirmish`. Older invalid selections still load as the standard strategy for that slot.
+
+`cover` picks suitable nearby cover, `cover move` requires cover that can be used while moving, and `cover <target>` selects a specific nearby provider. Automatic cover strategies use the same availability, capacity and posture checks. They can prefer cover high enough to use their ranged weapons. A manually queued attempt keeps the selected provider and rechecks it when the action resolves. If it is gone, full, or the character cannot use it, the player gets a short reason and spends no stamina. Automatic cancellations stay quiet.
+
+A weapon's configured minimum firing position applies to `fire`, including a queued shot. A rider counts as upright for firing, so a stock bow still works from the saddle. If the character has taken cover below the weapon's minimum position, they must rise high enough or switch weapons. A shot refused for posture spends no ammunition or firing stamina. The [vehicle cover rules](#surface-water-vehicle-boundaries) determine the effective protection when both personal and slot cover apply.
+
+## Closing to melee
+
+`engage [<target>]` is a controlled approach with normal defences and the lower stock stamina cost. A personal `charge [<target>]` uses 85% of the approacher's calculated pursuit time against a skirmisher and spends the charge stamina cost. A skirmisher who escapes or a braced weapon that wounds the charger stops a personal charge and gives it Hard recovery with a base delay of 1.5. A defensive shot and the approach have their own outcomes.
+
+A successful personal charge gives the next melee strike against the charged opponent the `OffensiveAdvantageFromCharge` attack-check bonus, which defaults to 6. The strike uses it even on a miss. The opening ends if the attacker changes targets, leaves melee, or leaves the fight. A further charge replaces any existing personal opening. Mounted, vehicle, and authored behemoth impact charges use their existing impact rules as the payoff. A personal charge between two occupants of the same vehicle works like an on-foot charge.
+
+The queued commands keep the opponent chosen at entry. The approach checks that the same participants, combat, physical reach, and mount or vehicle roles still apply before changing melee range. If the approach is cancelled before it starts, the player gets one explanation and spends no stamina. If a skirmisher keeps their distance, the move displays its failure message and both stay at range. Unavailable automatic attempts stay quiet.
+
+Stand-and-fire and skirmish-and-fire resolve a shot against the character who approached. The approach can succeed even if the shot misses, and a skirmisher can keep their distance even if their shot is interrupted. `engage` allows the approacher their normal ranged defence. `charge` exposes the approacher to the shot without that defence.
+
+The defender pays the weapon's normal firing cost once the weapon commits to the shot, including a miss. A defender who attempts to skirmish also pays the ordinary skirmish cost, whether or not the approacher catches them. If the defender loses the selected weapon or a clear shot before firing, they receive a brief message. They keep the ammunition and only pay for any skirmish they already attempted.
+
+With Fire and Advance, the approaching character takes the shot. The strategy selects the move when the character can afford the configured `FireAndAdvanceToMeleeStaminaCost` movement cost and the readied weapon's firing cost. A skirmisher can contest the approach, then defend against the shot if they can afford both responses. Reaching melee and landing the shot are separate outcomes. Falling short can still leave a valid shot, and losing the shot after advancing preserves the movement already resolved. The character pays the firing cost and uses ammunition only when the weapon commits. An interrupted shot gives the approaching character one lost-shot message. The game reports falling short or reaching melee if that still describes the encounter.
+
+## Fleeing and pursuit
+
+`flee` toggles the intent to escape. In a friendly spar it requests a truce. In a hostile fight, an opponent still in melee can stop a breakaway. Breaking away clears the melee and clinch relationship. The character may still be fighting at range and can attempt a further retreat on a later turn.
+
+The game counts an exit retreat once movement actually starts. Crossing the exit uses the normal movement checks, so a door closed during the crossing can still stop it. An actual traversal reports `CharacterEscapedCombat`; the usual combat range and pursuit rules determine when opponents disengage. Retreat inside a route room can create distance within that room. Pursuers can follow a retreat through the chosen exit according to their combat settings. An opponent set to stop only can contest the melee breakaway.
+
+If a pursuer stops the attempt or there is no usable exit, the player gets a brief explanation. The escape intent stays active so it can retry when the situation changes. The same obstacle does not repeat the explanation on every combat turn. A blocked crossing uses the normal movement message for its cause.
+
 ## Strategy Rundown
 
 ### StandardMelee
@@ -159,6 +201,12 @@ Expected active no-move cases mirror `StandardMelee`.
 
 A melee strategy that tries to enter and fight in clinch range. It starts a clinch when upright, not cooling down, and able to clinch the target. Once clinching, it rolls between clinch weapon attacks and unarmed clinch attacks. It suppresses the base clinch-breaking behaviour because clinch is the desired state.
 
+`clinch` toggles the stance. `clinch start` makes one attempt against the current melee target and adopts clinch stance if it succeeds. `clinch break` makes one attempt to get free, choosing the current target if they are a clinch partner. A successful escape also takes the character out of clinch stance. A queued attempt keeps the selected opponent and reports once if the opponent leaves reach or another blocker prevents the attempt. The regular stance waits quietly between opportunities.
+
+Starting a clinch supports unopposed, helpless, dodge, ward, and magical responses. Beating a ward also beats the mundane follow-up to a clinch attempt. A magical follow-up can still contest it. Breaking a clinch supports unopposed, helpless, magical, and a clinch-strategy response that contests the escape. An unsupported or mismatched response cancels the attempt safely. Clinch resolution rechecks the captured opponent through defensive responses and combat-message progs before applying effects. Cancellation before a contest consumes no stamina and does not apply a clinch or cooldown.
+
+Clinch attempts and contests use the world's combat messages when available. They have built-in narration for worlds that lack a matching message.
+
 Each pairwise clinch expires when either linked participant leaves combat, including departure caused by death or incapacitation. Every direct clinch-removal path also runs the effect removal lifecycle so that both participant event subscriptions detach immediately. Other clinches in a multi-holder combat remain independent.
 
 If it discovers it has no viable clinch attacks but has viable normal melee attacks, it switches back to `StandardMelee`.
@@ -166,6 +214,12 @@ If it discovers it has no viable clinch attacks but has viable normal melee atta
 ### GrappleForControl
 
 A clinch strategy that attempts `InitiateGrapple` and then extends the grapple across available limbs. Once multiple limbs are controlled, it may attempt takedowns unless trip intentions are forbidden.
+
+`grapple` toggles the grappling stance and `grapple control` selects it explicitly. Starting and extending grapples support helpless or absent responses, dodge, counter-grapple, and magical defense. The move checks that the opponent is still within reach and that the same hold and any selected limb are still available before it applies control. An unusable response or interruption cancels that attempt. Automatic grappling stays quiet when a move cannot go ahead.
+
+`breakout` queues an attempt against the holds in place when the player gives the command. `struggle` also keeps the grapple it was queued against. A held character can take either escape action during their combat turn without selecting an opponent. If none of the original holds remains by their turn, the player gets one explanation and the cancelled attempt spends no stamina. `release` ends the holder's grip. Removing either effect clears its paired effect and event subscriptions. A valid grapple may continue outside combat, including after the grappler has subdued the opponent.
+
+Breakout strength uses `BreakoutAttackerStrengthExpression` and `BreakoutDefenderStrengthExpression`. The runtime reads the legacy stock attacker formula with its missing closing parenthesis repaired in memory. Builder-authored formulas keep their configured values. A formula with a syntax error cancels the attempt before stamina is spent.
 
 ### GrappleForIncapacitation
 
@@ -189,7 +243,7 @@ A melee strategy that keeps standard defensive reactions and obligatory/inventor
 
 ### Skirmish
 
-A melee-range avoidance strategy. It responds to charge and move-to-melee with skirmish, optionally firing while skirmishing. On its own turn, if engaged in melee or threatened by a melee attacker, it flees from melee range unless super-raging.
+A melee-range avoidance strategy. It skirmishes in response to `engage` and `charge`. A defender with a readied weapon already in hand can also shoot if they can afford both the movement and the shot. On its own turn, if engaged in melee or threatened by a melee attacker, it flees from melee range unless super-raging.
 
 ### FullSkirmish
 

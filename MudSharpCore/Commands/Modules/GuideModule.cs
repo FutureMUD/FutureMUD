@@ -54,7 +54,7 @@ The syntax to edit roles is as follows:
 	#3role set clan <clan> remove#0 - removes a clan membership given by this role
 	#3role set clan <clan> paygrade <paygrade>#0 - sets a paygrade in a clan membership given by this role
 	#3role set clan <clan> appointment <which>#0 - toggles an appointment in a clan membership given by this role
-	#3role set currency <which> <amount>#0 - sets currency to be given to the character at commencement
+	#3role set currency <which> <amount>#0 - grants starting coins after outfitting; use claimallowance to collect pending coins
 	#3role set currency <which> 0#0 - removes currency given by this role
 	#3role set trait <which> <boost>#0 - sets a boost or penalty to an attribute or trait at commencement
 	#3role set trait <which> 0#0 - removes a boost or penalty  to an attribute or trait at commencement

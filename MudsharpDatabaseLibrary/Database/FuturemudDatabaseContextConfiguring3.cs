@@ -93,7 +93,7 @@ namespace MudSharp.Database
 				entity.Property(e => e.ExposureInfo).HasColumnType("mediumtext").IsRequired(false);
                 entity.Property(e => e.Id).HasColumnType("bigint(20)");
 
-                entity.Property(e => e.Absorbency).HasDefaultValueSql("'0.25'");
+                entity.Property(e => e.Absorbency).HasDefaultValueSql("'0.25'").HasSentinel(0.25);
 
                 entity.Property(e => e.BehaviourType).HasColumnType("int(11)");
 
@@ -1170,6 +1170,12 @@ namespace MudSharp.Database
                     .HasColumnType("varchar(500)")
                     .HasCharSet("utf8mb4")
                     .UseCollation("utf8mb4_unicode_ci");
+
+                entity.Property(e => e.ExecutionState)
+                    .IsRequired(false)
+                    .HasColumnType("varchar(32)")
+                    .HasCharSet("utf8mb4")
+                    .UseCollation("utf8mb4_bin");
 
                 entity.Property(e => e.ReferenceTime)
                     .IsRequired()

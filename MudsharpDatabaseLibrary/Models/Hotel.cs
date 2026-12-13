@@ -22,6 +22,7 @@ public partial class Hotel
 	public long? CanRentProgId { get; set; }
 	public string LostPropertyRetention { get; set; } = string.Empty;
 	public decimal OutstandingTaxes { get; set; }
+	public string? AccountingState { get; set; }
 	public DateTime CreatedAt { get; set; }
 	public DateTime LastUpdatedAt { get; set; }
 

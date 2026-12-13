@@ -124,7 +124,7 @@ public class CoreDataSeederTerrainTests
 		CoreDataSeeder.SeedTerrainFoundationsForTesting(context);
 
 		Assert.AreEqual(
-			context.Gases.Single(x => x.Name == "Breathable Atmosphere").Id,
+			context.Gases.Single(x => x.Name == "breathable atmosphere").Id,
 			grasslands.AtmosphereId,
 			"Expected rerun to repair a stock gas atmosphere.");
 		Assert.AreEqual(
@@ -154,7 +154,7 @@ public class CoreDataSeederTerrainTests
         Terrain ocean = context.Terrains.Single(x => x.Name == "Ocean");
         Terrain orbitalSpace = context.Terrains.Single(x => x.Name == "Orbital Space");
         Terrain moonSurface = context.Terrains.Single(x => x.Name == "Moon Surface");
-        Gas breathableAtmosphere = context.Gases.Single(x => x.Name == "Breathable Atmosphere");
+        Gas breathableAtmosphere = context.Gases.Single(x => x.Name == "breathable atmosphere");
         long customAtmosphereId = context.Gases.Select(x => x.Id).AsEnumerable().DefaultIfEmpty(0L).Max() + 1L;
         Gas customAtmosphere = new()
         {

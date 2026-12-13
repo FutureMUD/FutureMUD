@@ -21,6 +21,7 @@ public sealed class ClientSettings
 	];
 
 	public int Version { get; set; } = CurrentVersion;
+	public ClientAppearance Appearance { get; set; } = new();
 	public string FontFamily { get; set; } = DefaultFontFamily;
 	public int FontSizePx { get; set; } = 15;
 	public int AppWidthPx { get; set; } = 1500;
@@ -42,6 +43,7 @@ public sealed class ClientSettings
 		return new ClientSettings
 		{
 			Version = Version,
+			Appearance = Appearance?.Clone() ?? new(),
 			FontFamily = FontFamily,
 			FontSizePx = FontSizePx,
 			AppWidthPx = AppWidthPx,
@@ -70,6 +72,7 @@ public sealed class ClientSettings
 
 		var normalized = settings.Clone();
 		normalized.Version = CurrentVersion;
+		normalized.Appearance = normalized.Appearance.Normalize();
 		normalized.FontFamily = AvailableFonts.Any(font => string.Equals(font.CssValue, settings.FontFamily, StringComparison.Ordinal))
 			? settings.FontFamily
 			: defaults.FontFamily;

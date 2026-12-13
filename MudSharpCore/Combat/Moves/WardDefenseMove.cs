@@ -5,6 +5,30 @@ namespace MudSharp.Combat.Moves;
 
 public class WardDefenseMove : CombatMoveBase, IDefenseMove
 {
+	internal bool TracksResolution { get; private set; }
+	internal ICombatMove UsedResponse { get; private set; }
+	internal IBody DefenderBody { get; private set; }
+
+	internal void BeginResolution()
+	{
+		TracksResolution = true;
+		UsedResponse = null;
+		DefenderBody = Assailant.Body;
+	}
+
+	internal void RecordResponse(ICombatMove response) => UsedResponse ??= response;
+
+	internal static WardDefenseMove TrackedWard(ICombatMove proposed) => proposed switch
+	{
+		WardDefenseMove { TracksResolution: true } ward => ward,
+		MagicDefenseMove { FallbackWard: { TracksResolution: true } ward } => ward,
+		_ => null
+	};
+
+	internal static ICombatMove ResponseForSettlement(ICombatMove proposed, CombatMoveResult result) =>
+		TrackedWard(proposed) is { } ward ? ward.UsedResponse :
+		!ReferenceEquals(result, CombatMoveResult.Irrelevant) && result.DefenderResponseWasUsed ? proposed : null;
+
     public override string Description
         =>
             $"Warding against {CharacterTargets.First().HowSeen(Assailant, type: DescriptionType.Possessive, colour: false, flags: PerceiveIgnoreFlags.IgnoreSelf)} attack.";

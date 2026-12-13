@@ -1,7 +1,7 @@
 using Dapper;
 using MudSharp.Accounts;
+using MudSharp.Character;
 using MudSharp.CharacterCreation;
-using MudSharp.CharacterCreation.Screens;
 using MudSharp.Commands;
 using MudSharp.Construction;
 using MudSharp.Database;
@@ -622,7 +622,7 @@ internal class LoggedInMenu : Menu
                 character = FMDB.Context.Characters.Find(character.Id);
                 loginCharacter = Gameworld.TryGetCharacter(character.Id, true);
 
-                if (ShowCharacterIntroMenu.IsRequired(character, loginCharacter, Gameworld))
+                if (!character.ShownIntroductionMessage)
                 {
                     ICharacterIntroTemplate template = Gameworld.CharacterIntroTemplates.OrderByDescending(x => x.ResolutionPriority)
                                             .FirstOrDefault(x => x.AppliesToCharacter(loginCharacter));
@@ -632,22 +632,10 @@ internal class LoggedInMenu : Menu
                             loginCharacter, template.GetCharacterIntro());
                         return;
                     }
-
                     Gameworld.Add(loginCharacter, false);
-                    loginCharacter.Register(OutputHandler);
-                    StartingLocation startingLocation =
-                        (Gameworld.ChargenStoryboard.StageScreenMap[ChargenStage.SelectStartingLocation] as
-                            StartingLocationPickerScreenStoryboard)?.Locations.FirstOrDefault(
-                            x => loginCharacter.Roles.Contains(x.Role));
-                    startingLocation?.OnCommenceProg?.Execute(loginCharacter);
                 }
-                else
-                {
-                    loginCharacter.Register(OutputHandler);
-                }
-
-                character.ShownIntroductionMessage = true;
-                FMDB.Context.SaveChanges();
+                loginCharacter.Register(OutputHandler);
+                CharacterLoginMenu.CompleteFirstEntry(loginCharacter);
             }
 
             if (InvalidCharacteristicsMenu.IsRequired(loginCharacter))
@@ -656,10 +644,13 @@ internal class LoggedInMenu : Menu
                 return;
             }
 
-            IScriptedEvent scripted = Gameworld.ScriptedEvents.FirstOrDefault(x => x.IsReady && !x.IsFinished && x.Character == loginCharacter && x.EarliestDate <= DateTime.UtcNow);
+            HashSet<long> deferredEventIds = [];
+            IScriptedEvent? scripted = ScriptedEventAvailability
+                .DueForCharacter(Gameworld, CharacterInstanceIdentityComparer.IdentityId(loginCharacter), deferredEventIds)
+                .FirstOrDefault();
             if (scripted is not null)
             {
-                _nextContext = new ScriptedEventMenu(loginCharacter, scripted, false);
+                _nextContext = new ScriptedEventMenu(loginCharacter, scripted, false, deferredEventIds: deferredEventIds);
                 return;
             }
 
@@ -681,16 +672,18 @@ internal class LoggedInMenu : Menu
                 return;
             }
 
-            IScriptedEvent scripted = Gameworld.ScriptedEvents.FirstOrDefault(x => x.IsReady && !x.IsFinished && x.Character == loginCharacter && x.EarliestDate <= DateTime.UtcNow);
-            if (scripted is not null)
-            {
-                _nextContext = new ScriptedEventMenu(loginCharacter, scripted, false);
-                return;
-            }
-
+            loginCharacter.RemoveAllEffects(x => x.IsEffectType<LinkdeadLogout>());
             loginCharacter.Register(OutputHandler);
             loginCharacter.OutputHandler.Handle(new EmoteOutput(new Emote("@ has reconnected.", loginCharacter),
                 flags: OutputFlags.SuppressSource | OutputFlags.SuppressObscured));
+            IScriptedEvent? due = ScriptedEventAvailability.DueForCharacter(Gameworld,
+                CharacterInstanceIdentityComparer.IdentityId(loginCharacter)).FirstOrDefault();
+            if (due is not null)
+            {
+                Economy.Lending.LoanService.NotifyBorrower(loginCharacter);
+                _nextContext = new ScriptedEventMenu(loginCharacter, due, false, returnToWorld: true);
+                return;
+            }
         }
 
         loginCharacter.RemoveAllEffects(x => x.IsEffectType<LinkdeadLogout>());

@@ -178,9 +178,10 @@ public partial class Body
             ILimb limb = GetLimbFor(bodypart);
             if (limb != null)
             {
-                HashSet<long> bodypartIDs = Bodyparts.Where(x => limb.Parts.Contains(x)).Select(x => x.Id).ToHashSet();
+                var limbParts = Prototype.PartsForLimb(limb);
+                HashSet<long> bodypartIDs = Bodyparts.Where(limbParts.Contains).Select(x => x.Id).ToHashSet();
                 HashSet<IBodypart> baseBodyparts =
-                    Prototype.BodypartsFor(Race, Gender.Enum).Where(x => limb.Parts.Contains(x)).ToHashSet();
+                    Prototype.BodypartsFor(Race, Gender.Enum).Where(limbParts.Contains).ToHashSet();
                 HashSet<IBodypart> missingParts = baseBodyparts.Where(x => !bodypartIDs.Contains(x.Id)).ToHashSet();
                 if (missingParts.All(x => !x.Significant))
                 {
@@ -357,7 +358,7 @@ public partial class Body
             return Enumerable.Empty<IBodypart>();
         }
 
-        return Bodyparts.Where(x => limb.Parts.Contains(x)).ToList();
+        return Bodyparts.Where(Prototype.PartsForLimb(limb).Contains).ToList();
     }
 
     public IEnumerable<IBodypart> SeveredRoots => _severedRoots;
@@ -480,7 +481,7 @@ public partial class Body
             result |= CanUseLimbResult.CantUsePain;
         }
 
-        if (limb.Parts.SelectMany(x => x.Bones).Where(x => x.IsVital).Any(x => !_bones.Contains(x)))
+        if (Prototype.PartsForLimb(limb).SelectMany(x => x.Bones).Where(x => x.IsVital).Any(x => !_bones.Contains(x)))
         {
             result |= CanUseLimbResult.CantUseMissingBone;
         }
@@ -565,14 +566,15 @@ public partial class Body
     {
         CanUseLimbResult result = CanUseLimbResult.CanUse;
         List<IAdditionalBodypartsMerit> merits = Merits.OfType<IAdditionalBodypartsMerit>().Where(x => x.Applies(this)).ToList();
+        var limbParts = Prototype.PartsForLimb(limb);
         HashSet<IBodypart> baseBodyparts = Prototype
                             .BodypartsFor(Race, Gender.Enum)
                             .Concat(merits.SelectMany(x => x.AddedBodyparts(Actor)))
                             .Distinct()
                             .PruneBodyparts(merits.SelectMany(x => x.RemovedBodyparts(Actor)))
-                            .Where(x => limb.Parts.Contains(x)).ToHashSet();
+                            .Where(limbParts.Contains).ToHashSet();
 
-        HashSet<long> bodypartIDs = Bodyparts.Where(x => limb.Parts.Contains(x)).Select(x => x.Id).ToHashSet();
+        HashSet<long> bodypartIDs = Bodyparts.Where(limbParts.Contains).Select(x => x.Id).ToHashSet();
 
         HashSet<IBodypart> missingParts = baseBodyparts.Where(x => !bodypartIDs.Contains(x.Id)).ToHashSet();
         if (missingParts.Any(x => x.Significant))
@@ -638,7 +640,7 @@ public partial class Body
         }
 
         bool result = false;
-        foreach (IGameItem item in limb.Parts.OfType<IGrab>().SelectMany(HeldOrWieldedItemsFor).ToList())
+        foreach (IGameItem item in Prototype.PartsForLimb(limb).OfType<IGrab>().SelectMany(HeldOrWieldedItemsFor).ToList())
         {
             switch (why)
             {
@@ -907,8 +909,11 @@ public partial class Body
 
     public ILimb GetLimbFor(IBodypart bodypart)
     {
-        return Prototype.Limbs.FirstOrDefault(x =>
-            x.Parts.Contains(bodypart) || x.Parts.Any(y => y.Organs.Contains(bodypart)));
+        return Prototype.Limbs.FirstOrDefault(limb =>
+        {
+            var parts = Prototype.PartsForLimb(limb);
+            return parts.Contains(bodypart) || parts.Any(x => x.Organs.Contains(bodypart));
+        });
     }
 
     public IMaterial GetMaterial(IBodypart bodypart)

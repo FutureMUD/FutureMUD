@@ -1,5 +1,6 @@
 using MudSharp.Body;
 using MudSharp.Effects.Concrete;
+using MudSharp.NPC.AI;
 using MudSharp.RPG.Checks;
 using static MudSharp.Effects.Concrete.Dragging;
 
@@ -7,13 +8,15 @@ namespace MudSharp.Combat.Moves;
 
 public class StruggleMove : CombatMoveBase
 {
-    public override string Description => throw new NotImplementedException();
+    public override string Description => "Struggling to break free.";
+	internal IBeingGrappled CapturedHold { get; init; }
+	protected override bool IncludeCurrentCombatTarget => false;
 
     public override CombatMoveResult ResolveMove(ICombatMove defenderMove)
     {
-		using var commandExecution = MudSharp.NPC.AI.CommandExecutionScope.EnterMove(this);
+		using var commandExecution = CommandExecutionScope.EnterMove(this);
 		if (!CanContinueCommand()) return CombatMoveResult.Irrelevant;
-        IBeingGrappled grapple = Assailant.CombinedEffectsOfType<IBeingGrappled>().FirstOrDefault();
+        IBeingGrappled grapple = CapturedHold ?? Assailant.CombinedEffectsOfType<IBeingGrappled>().FirstOrDefault();
         if (grapple != null)
         {
             return StruggleFreeFromGrapple(grapple);
@@ -38,16 +41,45 @@ public class StruggleMove : CombatMoveBase
 
     private CombatMoveResult StruggleFreeFromGrapple(IBeingGrappled grapple)
     {
-        Assailant.SpendStamina(Assailant.Gameworld.GetStaticDouble("StruggleFreeFromGrappleStaminaCost"));
+		if (!GrappleCombat.HoldIsCurrent(grapple, Assailant))
+		{
+			Assailant.Send(GrappleCombat.HoldEndedMessage);
+			return CombatMoveResult.Irrelevant;
+		}
+		var staminaCost = Gameworld.GetStaticDouble("StruggleFreeFromGrappleStaminaCost");
+		const string exhausted = "You are too exhausted to struggle free of the grapple.";
+		if (!Assailant.CanSpendStamina(staminaCost))
+		{
+			Assailant.Send(exhausted);
+			return CombatMoveResult.Irrelevant;
+		}
+		if (!CanContinueCommand()) return CombatMoveResult.Irrelevant;
+		ICheck check = Gameworld.GetCheck(CheckType.StruggleFreeFromGrapple);
+		CheckOutcome result = check.Check(Assailant, grapple.StruggleDifficulty, grapple.Grappling.Owner);
+		if (!CanContinueCommand()) return CombatMoveResult.Irrelevant;
+		if (!GrappleCombat.HoldIsCurrent(grapple, Assailant))
+		{
+			Assailant.Send(GrappleCombat.HoldEndedMessage);
+			return CombatMoveResult.Irrelevant;
+		}
+		if (!Assailant.CanSpendStamina(staminaCost))
+		{
+			Assailant.Send(exhausted);
+			return CombatMoveResult.Irrelevant;
+		}
+		CommandExecutionScope.MarkCommitted();
+        Assailant.SpendStamina(staminaCost);
+		if (!CanContinueCommand()) return RefusedContinuationResult();
+		if (!GrappleCombat.HoldIsCurrent(grapple, Assailant)) return ReportInterruptedStruggle();
         grapple.Grappling.CharacterOwner.SpendStamina(
             Assailant.Gameworld.GetStaticDouble("OpposeStruggleFreeFromGrappleStaminaCost"));
 
-        ICheck check = Assailant.Gameworld.GetCheck(CheckType.StruggleFreeFromGrapple);
-        CheckOutcome result = check.Check(Assailant, grapple.StruggleDifficulty, grapple.Grappling.Owner);
         ICheck opponentCheck = Assailant.Gameworld.GetCheck(CheckType.OpposeStruggleFreeFromGrapple);
         CheckOutcome opponentResult = grapple.Grappling.CharacterOwner.CurrentStamina <= 0.0
             ? CheckOutcome.NotTested(CheckType.OpposeStruggleFreeFromGrapple)
             : opponentCheck.Check(grapple.Grappling.CharacterOwner, GetOpposeStruggleDifficulty(Assailant));
+		if (!CanContinueCommand()) return RefusedContinuationResult();
+		if (!GrappleCombat.HoldIsCurrent(grapple, Assailant)) return ReportInterruptedStruggle();
 
         OpposedOutcome opposed = new(result, opponentResult);
         if (opposed.Outcome == OpposedOutcomeDirection.Proponent ||
@@ -101,6 +133,12 @@ public class StruggleMove : CombatMoveBase
             RecoveryDifficulty = Difficulty.Hard
         };
     }
+
+	private CombatMoveResult ReportInterruptedStruggle()
+	{
+		Assailant.Send("The hold ends as you try to struggle free.");
+		return RefusedContinuationResult();
+	}
 
     private CombatMoveResult StruggleFreeFromDrag(IDragging drag)
     {

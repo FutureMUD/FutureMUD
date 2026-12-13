@@ -71,6 +71,7 @@ public class VehicleCargoSpaceGameItemComponent : GameItemComponent, IVehicleCar
 		Changed = true;
 	}
 
+	public double RemainingContentsWeight => BackingContainer?.RemainingContentsWeight ?? 0.0;
 	public bool CanPut(IGameItem item)
 	{
 		return CargoSpace?.CanAccess(null, out _) == true &&

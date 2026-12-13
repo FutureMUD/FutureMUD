@@ -98,6 +98,7 @@ public class ImplantContainerGameItemComponent : ImplantBaseGameItemComponent, I
     protected readonly List<IGameItem> _contents = new();
     public IEnumerable<IGameItem> Contents => _contents;
 
+    public double RemainingContentsWeight => _prototype.WeightLimit - _contents.Sum(x => x.Weight);
     public bool CanPut(IGameItem item)
     {
         return

@@ -107,8 +107,14 @@ public sealed partial class SpellOwnedNpcService(IFuturemud world) : ISpellOwned
 	}
 
 	internal static bool IsActivationPending(FuturemudDatabaseContext context, long characterId) =>
-		context.MagicSpellLifecycles.Any(x => x.Diagnostic.StartsWith(ActivationPendingDiagnostic) &&
-			x.Entities.Any(e => e.Kind == (int)SpellOwnedEntityKind.AutonomousCharacter && e.EntityId == characterId));
+		PendingActivationCharacterIds(context).Contains(characterId);
+
+	internal static IQueryable<long> PendingActivationCharacterIds(FuturemudDatabaseContext context) =>
+		context.MagicSpellLifecycles
+			.Where(x => x.Diagnostic.StartsWith(ActivationPendingDiagnostic))
+			.SelectMany(x => x.Entities)
+			.Where(e => e.Kind == (int)SpellOwnedEntityKind.AutonomousCharacter)
+			.Select(e => e.EntityId);
 
 	public void ObserveNativeDeath(ICharacter character, IGameItem? remains)
 	{

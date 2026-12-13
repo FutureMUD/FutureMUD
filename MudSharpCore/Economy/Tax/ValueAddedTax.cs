@@ -65,7 +65,7 @@ public class ValueAddedTax : SalesTaxBase
     protected override string HelpText =>
         $@"{base.HelpText}
 	#3rate <%>#0 - the percentage tax rate of the sale value
-	#3tag <tag(s)>#0 - toggles item tags the item must possess for this tax to apply";
+	#3tag <tag(s)>#0 - toggles item tags that exempt merchandise from this tax";
 
     public override bool BuildingCommand(ICharacter actor, StringStack command)
     {
@@ -112,7 +112,8 @@ public class ValueAddedTax : SalesTaxBase
         List<ITag> tags = new();
         while (!command.IsFinished)
         {
-            List<ITag> matchedtags = actor.Gameworld.Tags.FindMatchingTags(command.SafeRemainingArgument);
+            var selector = command.PopSpeech();
+            List<ITag> matchedtags = actor.Gameworld.Tags.FindMatchingTags(selector);
             if (matchedtags.Count == 0)
             {
                 actor.OutputHandler.Send("There is no such tag.");

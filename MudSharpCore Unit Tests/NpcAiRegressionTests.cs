@@ -8,6 +8,7 @@ using MudSharp.Body.Needs;
 using MudSharp.Celestial;
 using MudSharp.Character;
 using MudSharp.Character.Heritage;
+using MudSharp.Commands.Helpers;
 using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Effects;
@@ -20,6 +21,7 @@ using MudSharp.FutureProg;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Interfaces;
 using MudSharp.Framework;
+using MudSharp.Framework.Save;
 using MudSharp.Health;
 using MudSharp.Models;
 using MudSharp.Movement;
@@ -42,6 +44,65 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class NpcAiRegressionTests
 {
+	[TestMethod]
+	public void WildAnimalHerdAI_ExistingDefinition_StaysEditableWithCreationBlocked()
+	{
+		ArtificialIntelligenceBase.SetupAI();
+		var (actor, messages) = BuilderActor();
+		All<IArtificialIntelligence> ais = new();
+		Mock<IFuturemud> world = new();
+		var saveManager = Mock.Of<ISaveManager>();
+		world.SetupGet(x => x.AIs).Returns(ais);
+		world.SetupGet(x => x.SaveManager).Returns(saveManager);
+		actor.SetupGet(x => x.Gameworld).Returns(world.Object);
+		var model = new ArtificialIntelligence
+		{
+			Id = 42,
+			Name = "Existing Herd",
+			Type = "WildAnimalHerd",
+			Definition = """
+				<Definition>
+					<Reactions />
+					<RandomEmotes />
+					<AttackWhenAttackedEmotes />
+					<MinimumRoleCounts />
+					<ActiveTimes />
+					<RandomEchoChancePerMinute>0</RandomEchoChancePerMinute>
+					<SentryScanChancePerMinute>0</SentryScanChancePerMinute>
+					<FleersWillEngageInCombatIfCornered>false</FleersWillEngageInCombatIfCornered>
+					<ThreatAwarenessDistance>5</ThreatAwarenessDistance>
+					<MinimumDistanceForOutsiders>2</MinimumDistanceForOutsiders>
+					<MaximumDistanceForOutsiders>4</MaximumDistanceForOutsiders>
+					<MaximumHerdDispersement>10</MaximumHerdDispersement>
+				</Definition>
+				"""
+		};
+
+		var loaded = (WildAnimalHerdAI)ArtificialIntelligenceBase.LoadIntelligence(model, world.Object);
+		ais.Add(loaded);
+		Assert.AreEqual(model.Id, loaded.Id);
+		Assert.IsTrue(loaded.IsReadyToBeUsed);
+		Assert.IsTrue(loaded.BuildingCommand(actor.Object, new StringStack("opendoors")));
+		Assert.IsTrue(loaded.OpenDoors);
+		Mock.Get(saveManager).Verify(x => x.Add(loaded), Times.Once);
+
+		var (found, help) = ArtificialIntelligenceBase.GetTypeHelp("wildanimalherd");
+		Assert.IsTrue(found);
+		StringAssert.Contains(help, "WildAnimalHerd is deprecated.");
+		StringAssert.Contains(help, "Wildlife group policy");
+		Assert.IsFalse(ArtificialIntelligenceBase.AITypes.Contains("wildanimalherd", StringComparer.OrdinalIgnoreCase));
+		Assert.IsTrue(ArtificialIntelligenceBase.AITypes.Contains("animal"));
+
+		messages.Clear();
+		EditableItemHelper.AIHelper.EditableNewAction(actor.Object, new StringStack("WildAnimalHerd NewHerd"));
+		Assert.AreEqual(help, messages.Single());
+		messages.Clear();
+		EditableItemHelper.AIHelper.EditableCloneAction(actor.Object, new StringStack("42 HerdCopy"));
+		Assert.AreEqual(help, messages.Single());
+		Assert.AreEqual(help, Assert.ThrowsExactly<InvalidOperationException>(() => loaded.Clone("HerdCopy")).Message);
+		world.Verify(x => x.Add(It.IsAny<IArtificialIntelligence>()), Times.Never);
+	}
+
     private static T CreatePrivateParameterless<T>() where T : class
     {
         ConstructorInfo? ctor = typeof(T).GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic, null, Type.EmptyTypes, null);

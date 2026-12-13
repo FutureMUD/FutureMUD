@@ -202,16 +202,23 @@ public partial class Chargen : FrameworkItem, IChargen
                              SelectedHeight > 0.0 &&
                              SelectedWeight > 0.0 &&
                              SelectedAttributes.Any() &&
-                             SelectedSkills.Any() &&
+                             HasRequiredSkills(this) &&
 							 (SelectedAccents.Any() || !Gameworld.Languages.Any(x => SelectedSkills.Contains(x.LinkedTrait) && x.Accents.Any())) &&
                              HasRequiredCharacteristics(this) &&
-                             SelectedNotes.Any() &&
+                             HasRequiredNotes(this) &&
                              SelectedStartingLocation != null &&
                              Handedness != Alignment.Irrelevant;
 
     internal static bool HasRequiredCharacteristics(IChargen chargen) =>
         chargen.SelectedCharacteristics.Any() ||
         !chargen.SelectedRace.Characteristics(chargen.SelectedGender).Any();
+
+	internal static bool HasRequiredSkills(IChargen chargen) =>
+		chargen.SelectedSkills.Any() || (chargen.CompletedStages.Contains(ChargenStage.SelectSkills) &&
+			chargen.Gameworld.ChargenStoryboard.StageScreenMap[ChargenStage.SelectSkills] is SkillSkipperScreenStoryboard);
+
+	internal static bool HasRequiredNotes(IChargen chargen) =>
+		chargen.SelectedNotes.Any() || chargen.CompletedStages.Contains(ChargenStage.SelectNotes);
 
     public IEnumerable<Tuple<string, string>> PriorRejections => _priorRejections;
 
@@ -714,8 +721,6 @@ public partial class Chargen : FrameworkItem, IChargen
 
             character.AddEffect(new NewPlayer(character), NewPlayer.NewPlayerEffectLength);
 
-            dbitem.Status = (int)ChargenState.Approved;
-
             foreach (Tuple<string, string> item in SelectedNotes)
             {
                 AccountNote note = new()
@@ -728,8 +733,6 @@ public partial class Chargen : FrameworkItem, IChargen
                 };
                 FMDB.Context.AccountNotes.Add(note);
             }
-
-            FMDB.Context.SaveChanges();
 
             Account dbaccount = FMDB.Context.Accounts.Find(Account.Id);
             if (dbaccount == null)
@@ -754,7 +757,7 @@ public partial class Chargen : FrameworkItem, IChargen
             }
 
             Gameworld.GameStatistics.UpdateApplicationApproved();
-            FMDB.Context.SaveChanges();
+            CommitApproval(dbitem, character, timestamp);
 
             EmailHelper.Instance.SendEmail(EmailTemplateTypes.CharacterApplicationApproved, Account.EmailAddress,
                 Account.Name.Proper(), SelectedName.GetName(NameStyle.FullWithNickname).TitleCase(), "System",
@@ -827,7 +830,6 @@ public partial class Chargen : FrameworkItem, IChargen
             dbitem.ApprovalTime = timestamp;
             dbitem.ApprovedById = approverAccount?.Id;
             ApprovedBy = approverAccount;
-            dbitem.Status = (int)ChargenState.Approved;
 
             foreach (Tuple<string, string> item in SelectedNotes)
             {
@@ -852,8 +854,6 @@ public partial class Chargen : FrameworkItem, IChargen
             };
             FMDB.Context.AccountNotes.Add(approvalNote);
 
-            FMDB.Context.SaveChanges();
-
             Account dbaccount = FMDB.Context.Accounts.Find(Account.Id);
             if (dbaccount == null)
             {
@@ -877,9 +877,41 @@ public partial class Chargen : FrameworkItem, IChargen
             }
 
             Gameworld.GameStatistics.UpdateApplicationApproved();
-            FMDB.Context.SaveChanges();
+            CommitApproval(dbitem, newChar, timestamp);
             newChar.Quit(); //Clean up the newly made character so it doesn't hang around
             return id;
+        }
+    }
+
+    private void CommitApproval(Models.Chargen application, ICharacter character, DateTime approvalUtc)
+    {
+        PendingRoleCurrency.RegisterAtApproval(character);
+        var templates = Gameworld.ScriptedEvents.OfType<RPG.ScriptedEvents.ScriptedEvent>()
+            .Where(x => x.MatchesNewCharacter(character, approvalUtc))
+            .ToList();
+        application.Status = (int)ChargenState.Approved;
+        if (templates.Count == 0)
+        {
+            FMDB.Context.SaveChanges();
+            return;
+        }
+
+        var copies = new List<Models.ScriptedEvent>();
+        using (var transaction = FMDB.Context.Database.BeginTransaction())
+        {
+            long recipient = CharacterInstanceIdentityComparer.IdentityId(character);
+            foreach (var template in templates)
+            {
+                copies.AddRange(template.PersistCopies([recipient]));
+            }
+
+            // PersistCopies flushes the approval and assignment rows in this transaction.
+            transaction.Commit();
+        }
+
+        foreach (var copy in copies)
+        {
+            RPG.ScriptedEvents.ScriptedEvent.RegisterCopy(copy, Gameworld);
         }
     }
 

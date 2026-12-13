@@ -84,7 +84,8 @@ public sealed class DatabaseVehicleRouteMotionPersistence : IVehicleRouteMotionP
 			start.StepSequence,
 			start.Vehicles.Select(x => new VehicleRouteMotionParticipant("Vehicle", x.Id, null))
 				.Concat(start.Items.Select(x => new VehicleRouteMotionParticipant("GameItem", x.Id, null)))
-				.Concat(start.Characters.Select(x => new VehicleRouteMotionParticipant(
+				.Concat(start.Characters.Where(x => x.IsPrimaryInstance || x.InstanceId > 0L)
+					.Select(x => new VehicleRouteMotionParticipant(
 					"Character",
 					CharacterInstanceIdentityComparer.IdentityId(x),
 					CharacterInstanceIdentityComparer.InstanceId(x))))
@@ -397,22 +398,22 @@ public sealed class DatabaseVehicleRouteMotionPersistence : IVehicleRouteMotionP
 					}
 					break;
 				case "Character":
-					var character = FMDB.Context.Characters.Find(participant.Id);
-					if (character is not null)
-					{
-						character.RoutePosition = motion.CheckpointPositionMetres;
-					}
-
-					var instances = FMDB.Context.CharacterInstances
-						.Where(x => x.CharacterId == participant.Id);
-					if (participant.InstanceId is > 0L)
-					{
-						instances = instances.Where(x => x.Id == participant.InstanceId.Value);
-					}
-
-					foreach (var instance in instances)
+					var instances = FMDB.Context.CharacterInstances.Where(x => x.CharacterId == participant.Id);
+					var instanceId = participant.InstanceId.GetValueOrDefault();
+					var hasInstance = instanceId > 0L;
+					var affectedInstances = (hasInstance
+						? instances.Where(x => x.Id == instanceId)
+						: instances.Where(x => x.IsPrimary)).ToList();
+					foreach (var instance in affectedInstances)
 					{
 						instance.RoutePosition = motion.CheckpointPositionMetres;
+					}
+
+					// The legacy Characters row mirrors the primary body only. Old motion records omit the instance.
+					if ((!hasInstance || affectedInstances.Any(x => x.IsPrimary)) &&
+					    FMDB.Context.Characters.Find(participant.Id) is { } character)
+					{
+						character.RoutePosition = motion.CheckpointPositionMetres;
 					}
 					break;
 			}

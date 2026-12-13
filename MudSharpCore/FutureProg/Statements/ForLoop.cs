@@ -222,13 +222,16 @@ The scope of the variable declared as the iteration variable is limited to being
 		}
 
 		LocalVariableSpace localVariables = new(variables);
-		for (int i = 1; i <= repetitions; i++)
+		// Zero-based counting terminates even when repetitions is Int32.MaxValue.
+		for (int i = 0; i < repetitions; i++)
 		{
+			WorldProgCallback.Checkpoint();
 			localVariables.ClearLocalVariables();
-			localVariables.SetVariable(LoopVarName, new NumberVariable(i));
+			localVariables.SetVariable(LoopVarName, new NumberVariable(i + 1));
 
 			foreach (IStatement statement in ContainedBlock)
 			{
+				WorldProgCallback.Checkpoint();
 				StatementResult result = statement.Execute(localVariables);
 				if (result == StatementResult.Break)
 				{

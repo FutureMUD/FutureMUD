@@ -4,6 +4,7 @@ using MudSharp.Body.Traits;
 using MudSharp.Character.Name;
 using MudSharp.Arenas;
 using MudSharp.Combat.Moves;
+using MudSharp.Combat.Strategies;
 using MudSharp.Commands.Trees;
 using MudSharp.Construction;
 using MudSharp.Database;
@@ -412,10 +413,20 @@ public abstract partial class CombatBase : ICombat
         }
 
 		perceiver.RemoveAllEffects(x => x.IsEffectType<IdleCombatant>());
+		if (move is CombatMoveBase combatMove && !combatMove.CanResolveInCombat(this))
+		{
+			CombatAction(perceiver, null);
+			return;
+		}
 		ICombatMove targetResponse = move is MultiTargetCombatMove or ICombatMoveSequence
 			? null
 			: move.CharacterTargets.FirstOrDefault()?.ResponseToMove(move, perceiver);
 		// A defensive response can invoke callbacks. Check again immediately before resolution.
+		if (move is CombatMoveBase respondingMove && !respondingMove.CanResolveInCombat(this))
+		{
+			CombatAction(perceiver, null);
+			return;
+		}
 		if (!ReferenceEquals(perceiver.Combat, this) || !_combatants.Any(x => ReferenceEquals(x, perceiver))) return;
 		if (!MudSharp.NPC.AI.CommandExecutionAuthority.MayExecute(move, perceiver as ICharacter))
 		{
@@ -431,10 +442,13 @@ public abstract partial class CombatBase : ICombat
 			CombatAction(perceiver, null);
 			return;
 		}
-		if (ReferenceEquals(result, CombatMoveResult.Irrelevant) || !result.DefenderResponseWasUsed) targetResponse = null;
+		var responseBody = WardDefenseMove.TrackedWard(targetResponse)?.DefenderBody ??
+			(targetResponse as RangedWeaponAttackBase)?.ApproachReactionBody ??
+			(move as FireAndAdvanceToMeleeMove)?.SkirmisherBody;
+		targetResponse = WardDefenseMove.ResponseForSettlement(targetResponse, result);
 
         Difficulty recovery = result.RecoveryDifficulty;
-		if (move is not ICombatMoveSequence) CompleteMoveResolution(perceiver, move, targetResponse, result);
+		if (move is not ICombatMoveSequence) CompleteMoveResolution(perceiver, move, targetResponse, result, defenderBody: responseBody);
 		if (!ReferenceEquals(perceiver.Combat, this) || !_combatants.Any(x => ReferenceEquals(x, perceiver))) return;
 
 		foreach (var tactic in perceiver.EffectsOfType<ICombatTacticEffect>().ToList())
@@ -484,6 +498,14 @@ public abstract partial class CombatBase : ICombat
 
         if (perceiver.CombatTarget == null)
         {
+			if (perceiver is ICharacter targetless && targetless.State.IsAble() &&
+			    targetless.EffectsOfType<SelectedCombatAction>().FirstOrDefault(x => x.CanResolveWithoutTarget) is { } manualAction &&
+			    !StrategyBase.CheckCoreCombatStoppers(targetless))
+			{
+				CombatAction(perceiver, manualAction.Consume(targetless));
+				return;
+			}
+
             Gameworld.Scheduler.AddSchedule(new Schedule<IPerceiver>(perceiver, CombatAction, ScheduleType.Combat,
                     GetCombatDelay(perceiver, Difficulty.Automatic),
                     $"Combat delay no target for {perceiver.HowSeen(perceiver, flags: PerceiveIgnoreFlags.IgnoreCanSee | PerceiveIgnoreFlags.IgnoreSelf)}"));

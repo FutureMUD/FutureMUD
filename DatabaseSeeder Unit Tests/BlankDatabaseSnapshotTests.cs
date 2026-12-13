@@ -109,6 +109,20 @@ public class BlankDatabaseSnapshotTests
     }
 
 	[TestMethod]
+	public void CommittedBlankSnapshot_StoresOptionalDiscordDigestState()
+	{
+		var snapshot = File.ReadAllText(BlankDatabaseSnapshotManifest.GetSnapshotPath(GetDatabaseSeederProjectDirectory()));
+		StringAssert.Contains(ReadTableDeclaration(snapshot, "discordaccountlinks"), "`EconomyRiskDigestState` mediumtext");
+	}
+
+	[TestMethod]
+	public void CommittedBlankSnapshot_StoresConfirmedManualSentenceOverrides()
+	{
+		var snapshot = File.ReadAllText(BlankDatabaseSnapshotManifest.GetSnapshotPath(GetDatabaseSeederProjectDirectory()));
+		StringAssert.Matches(ReadTableDeclaration(snapshot, "crimes"), new Regex(@"`ManualSentenceMinimumOverride` int(?:\(11\))? NOT NULL DEFAULT (?:0|'0')(?=,|\s)"));
+	}
+
+	[TestMethod]
 	public void CommittedBlankSnapshot_RecordsLatestMigrationInHistory()
 	{
 		string assetDirectory = GetDatabaseSeederProjectDirectory();

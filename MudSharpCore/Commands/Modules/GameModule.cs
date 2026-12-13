@@ -3,6 +3,7 @@ using MudSharp.Accounts;
 using MudSharp.Body;
 using MudSharp.Body.Traits;
 using MudSharp.Body.Traits.Subtypes;
+using MudSharp.Character;
 using MudSharp.Character.Name;
 using MudSharp.Combat;
 using MudSharp.Communication.Language;
@@ -12,10 +13,13 @@ using MudSharp.Construction.Boundary;
 using MudSharp.Database;
 using MudSharp.Effects.Concrete;
 using MudSharp.Events;
+using MudSharp.Framework.Scheduling;
 using MudSharp.Form.Material;
 using MudSharp.FutureProg.Statements;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Prototypes;
+using MudSharp.Menus;
+using MudSharp.RPG.ScriptedEvents;
 using MudSharp.NPC;
 using MudSharp.Planes;
 using MudSharp.RPG.Checks;
@@ -982,7 +986,7 @@ You can use the #3landmarks#0 syntax to see all landmarks that you know, and #3l
 
         sb.AppendLine($"Path: {pathDescription.ColourCommand()}".Wrap(actor.InnerLineFormatLength));
         int index = 1;
-        foreach ((FutureProg.IFutureProg Prog, string Text) text in landmark.LandmarkDescriptionTexts.Where(x => x.Prog.ExecuteBool(actor)))
+        foreach (var text in landmark.LandmarkDescriptionTexts.Where(x => actor.Gameworld.FutureProgs.Get(x.ProgId)?.ExecuteBool(actor) == true))
         {
             sb.AppendLine();
             sb.AppendLine($"About #{index++.ToStringN0(actor)}".GetLineWithTitleInner(actor, Telnet.Cyan, Telnet.BoldWhite));
@@ -1040,7 +1044,7 @@ The syntax is #3tagsearch <tag>#0.", AutoHelp.HelpArgOrNoArg)]
     }
 
     [PlayerCommand("Teach", "teach")]
-    [CommandPermission(PermissionLevel.Player)]
+    [CommandPermission(PermissionLevel.NPC)]
     [RequiredCharacterState(CharacterState.Conscious)]
     [NoHideCommand]
     [NoCombatCommand]
@@ -1064,13 +1068,13 @@ The syntax is #3tagsearch <tag>#0.", AutoHelp.HelpArgOrNoArg)]
             return;
         }
 
-        if (ss.IsFinished)
+        string skilltext = ss.SafeRemainingArgument;
+        if (string.IsNullOrWhiteSpace(skilltext))
         {
             actor.Send("What do you want to teach to {0}?", target.HowSeen(actor));
             return;
         }
 
-        string skilltext = ss.PopSpeech();
         ITrait skillValue =
             actor.TraitsOfType(TraitType.Skill)
                  .FirstOrDefault(
@@ -1080,7 +1084,7 @@ The syntax is #3tagsearch <tag>#0.", AutoHelp.HelpArgOrNoArg)]
         {
             if (skilltext[0] == '*')
             {
-                skilltext = skilltext[1..];
+                skilltext = skilltext[1..].TrimStart();
                 if (skilltext.Length < 1)
                 {
                     actor.Send("Which knowledge do you want to teach?");
@@ -1127,36 +1131,62 @@ The syntax is #3tagsearch <tag>#0.", AutoHelp.HelpArgOrNoArg)]
 
 	[PlayerCommand("Learn", "learn")]
 	[CommandPermission(PermissionLevel.Player)]
-	[HelpInfo("learn", @"The #3learn#0 command reports your current learning state: learning fatigue, skill and knowledge progress, cooldowns, branch modifiers, and any accents for which you are not gaining familiarity. It is an information command; lessons are initiated by other gameplay actions such as teaching.
+	[HelpInfo("learn", @"The #3learn#0 command reports your current learning state: learning fatigue, skill and knowledge progress, cooldowns, branch modifiers, and any accents for which you are not gaining familiarity. Administrators may supply a visible character to inspect. It is an information command; lessons are initiated by other gameplay actions such as teaching.
 
 	The syntax is:
 
-	#3learn#0", AutoHelp.HelpArg)]
+	#3learn#0
+	#3learn <visible character>#0 - administrators only", AutoHelp.HelpArg)]
 	protected static void Learn(ICharacter actor, string input)
     {
-        LearningFatigueEffect fatigue = actor.EffectsOfType<LearningFatigueEffect>().FirstOrDefault();
-        IncreasedBranchChance branch = actor.EffectsOfType<IncreasedBranchChance>().FirstOrDefault();
-        NoAccentGain accent = actor.EffectsOfType<NoAccentGain>().FirstOrDefault();
-        List<INoTraitGainEffect> traits = actor.EffectsOfType<INoTraitGainEffect>().ToList();
+        StringStack ss = new(input.RemoveFirstWord());
+        ICharacter subject = actor;
+        if (!ss.IsFinished)
+        {
+            if (!actor.IsAdministrator())
+            {
+                actor.OutputHandler.Send("You can only inspect another character's learning state if you are an administrator.");
+                return;
+            }
+
+            subject = actor.TargetActor(ss.SafeRemainingArgument);
+            if (subject == null)
+            {
+                actor.OutputHandler.Send("You do not see anyone like that to inspect.");
+                return;
+            }
+        }
+
+        LearningFatigueEffect fatigue = subject.EffectsOfType<LearningFatigueEffect>().FirstOrDefault();
+        IncreasedBranchChance branch = subject.EffectsOfType<IncreasedBranchChance>().FirstOrDefault();
+        NoAccentGain accent = subject.EffectsOfType<NoAccentGain>().FirstOrDefault();
+        List<INoTraitGainEffect> traits = subject.EffectsOfType<INoTraitGainEffect>().ToList();
 
         StringBuilder sb = new();
+        string subjectName = subject == actor
+            ? "You"
+            : subject.HowSeen(actor, flags: PerceiveIgnoreFlags.IgnoreSelf);
+        if (subject != actor) sb.AppendLine($"Learning state for {subjectName}:");
         if (fatigue == null)
         {
             sb.AppendLine(
-                "You are not suffering from any learning fatigue at the moment.".Colour(Telnet.BoldGreen));
+                $"{subjectName} {(subject == actor ? "are" : "is")} not suffering from any learning fatigue at the moment.".Colour(Telnet.BoldGreen));
         }
         else
         {
-            if (fatigue.BlockUntil >= DateTime.UtcNow)
+            var blockRemaining = fatigue.BlockUntil - RuntimeClock.UtcNow;
+            var fatigueLevel = fatigue.FatigueDegrees.ToString("N0", actor);
+            if (blockRemaining > TimeSpan.Zero)
             {
                 sb.AppendLine(
-                    "You are too fatigued of learning to get any benefit from instructor's lessons at present."
+                    $"{subjectName} {(subject == actor ? "are" : "is")} too fatigued to benefit from lessons for {blockRemaining.Describe(actor)} (fatigue level {fatigueLevel})."
                         .Colour(Telnet.BoldRed));
             }
             else
             {
+                var difficultySteps = fatigue.FatigueDegrees == 1 ? "step" : "steps";
                 sb.AppendLine(
-                    $"You are suffering from learning fatigue, and all learning checks will be {fatigue.FatigueDegrees.ToString("N0", actor)} degrees of difficulty harder."
+                    $"{subjectName} {(subject == actor ? "are" : "is")} suffering from learning fatigue. Learning checks are {fatigueLevel} {difficultySteps} harder."
                         .Colour(Telnet.BoldYellow));
             }
         }
@@ -1164,38 +1194,38 @@ The syntax is #3tagsearch <tag>#0.", AutoHelp.HelpArgOrNoArg)]
         if (traits.Any())
         {
             sb.AppendLine(
-                $"You have cooldowns for skill-ups on {traits.Select(x => x.Trait.Name.Colour(Telnet.Green)).ListToString()}.");
+                $"{subjectName} {(subject == actor ? "have" : "has")} cooldowns for skill-ups on {traits.Select(x => x.Trait.Name.Colour(Telnet.Green)).ListToString()}.");
         }
         else
         {
-            sb.AppendLine("None of your skills are on cooldown for skill-ups.");
+            sb.AppendLine($"None of {(subject == actor ? "your" : $"{subjectName}'s")} skills are on cooldown for skill-ups.");
         }
 
         if (branch == null)
         {
-            sb.AppendLine("You do not have any accumulated skill branch modifiers.");
-            sb.AppendLine("You are not in the progress of learning any new knowledges.");
+            sb.AppendLine($"{subjectName} {(subject == actor ? "do" : "does")} not have any accumulated skill branch modifiers.");
+            sb.AppendLine($"{subjectName} {(subject == actor ? "are" : "is")} not in the progress of learning any new knowledges.");
         }
         else
         {
             List<(ISkillDefinition Skill, int Attempts)> skills = branch.GetSkills().ToList();
             if (skills.Any())
             {
-                sb.AppendLine("You have accumulated the following modifiers to your BASE branch chances:");
+                sb.AppendLine($"{subjectName} {(subject == actor ? "have" : "has")} accumulated the following modifiers to BASE branch chances:");
                 TraitExpression expr = IncreasedBranchChance.IncreasedCapExpression;
                 foreach ((ISkillDefinition Skill, int Attempts) skill in skills)
                 {
-                    ILanguage language = actor.Gameworld.Languages.FirstOrDefault(x => x.LinkedTrait == skill.Skill);
+                    ILanguage language = subject.Gameworld.Languages.FirstOrDefault(x => x.LinkedTrait == skill.Skill);
                     string skillName = language == null
                         ? skill.Skill.Name
                         : language.UnknownLanguageSpokenDescription;
                     sb.AppendLine(
-                        $"\t{expr.EvaluateWith(actor, values: [("base", 1.0), ("attempts", skill.Attempts)]).ToString("N2", actor)}x with {skillName.Colour(Telnet.Green)}");
+                        $"\t{expr.EvaluateWith(subject, values: [("base", 1.0), ("attempts", skill.Attempts)]).ToString("N2", actor)}x with {skillName.Colour(Telnet.Green)}");
                 }
             }
             else
             {
-                sb.AppendLine("You do not have any accumulated skill branch modifiers.");
+                sb.AppendLine($"{subjectName} {(subject == actor ? "do" : "does")} not have any accumulated skill branch modifiers.");
             }
 
             List<(IKnowledge Knowledge, double Lessons)> knowledges = branch.GetKnowledges().ToList();
@@ -1203,40 +1233,46 @@ The syntax is #3tagsearch <tag>#0.", AutoHelp.HelpArgOrNoArg)]
             {
                 foreach ((IKnowledge Knowledge, double Lessons) knowledge in knowledges)
                 {
+                    if (subject != actor)
+                    {
+                        sb.AppendLine($"\t{knowledge.Knowledge.Name.ColourName()} lesson credit {knowledge.Lessons.ToString("0.##", actor)}/{knowledge.Knowledge.LearnerSessionsRequired.ToString("N0", actor)}.");
+                        continue;
+                    }
+
                     double ratio = knowledge.Lessons / knowledge.Knowledge.LearnerSessionsRequired;
                     if (ratio >= 0.75)
                     {
                         sb.AppendLine(
-                            $"You feel like you are on the cusp of understanding the {knowledge.Knowledge.Name.Colour(Telnet.Green)} knowledge.");
+                            $"{subjectName} {(subject == actor ? "feel" : "feels")} on the cusp of understanding the {knowledge.Knowledge.Name.Colour(Telnet.Green)} knowledge.");
                     }
                     else if (ratio >= 0.5)
                     {
                         sb.AppendLine(
-                            $"You feel like you are most of the way to understanding the {knowledge.Knowledge.Name.Colour(Telnet.Green)} knowledge.");
+                            $"{subjectName} {(subject == actor ? "feel" : "feels")} most of the way to understanding the {knowledge.Knowledge.Name.Colour(Telnet.Green)} knowledge.");
                     }
                     else if (ratio >= 0.1)
                     {
                         sb.AppendLine(
-                            $"You feel like you are making headway to understanding the {knowledge.Knowledge.Name.Colour(Telnet.Green)} knowledge.");
+                            $"{subjectName} {(subject == actor ? "feel" : "feels")} making headway to understanding the {knowledge.Knowledge.Name.Colour(Telnet.Green)} knowledge.");
                     }
                     else
                     {
                         sb.AppendLine(
-                            $"You feel like you still have a long way to understanding the {knowledge.Knowledge.Name.Colour(Telnet.Green)} knowledge.");
+                            $"{subjectName} {(subject == actor ? "feel" : "feels")} there is still a long way to understanding the {knowledge.Knowledge.Name.Colour(Telnet.Green)} knowledge.");
                     }
                 }
             }
             else
             {
-                sb.AppendLine("You are not in the progress of learning any new knowledges.");
+                sb.AppendLine($"{subjectName} {(subject == actor ? "are" : "is")} not in the progress of learning any new knowledges.");
             }
         }
 
-        List<IAccent> realAccents = accent?.Accents.Where(x => actor.Languages.Contains(x.Language)).ToList() ??
+        List<IAccent> realAccents = accent?.Accents.Where(x => subject.Languages.Contains(x.Language)).ToList() ??
                           new List<IAccent>();
         if (realAccents.Any())
         {
-            sb.AppendLine("You are not gaining any familiarity with the following accents:");
+            sb.AppendLine($"{subjectName} {(subject == actor ? "are" : "is")} not gaining any familiarity with the following accents:");
 
             foreach (IAccent item in realAccents)
             {
@@ -1246,7 +1282,7 @@ The syntax is #3tagsearch <tag>#0.", AutoHelp.HelpArgOrNoArg)]
         }
         else
         {
-            sb.AppendLine("You are gaining familiarity with all accents that you hear at the present time.");
+            sb.AppendLine($"{subjectName} {(subject == actor ? "are" : "is")} gaining familiarity with all accents heard at the present time.");
         }
 
         actor.OutputHandler.Send(sb.ToString());
@@ -1326,7 +1362,7 @@ You can also type 'forage' on its own to see what kinds of yields you can search
         }
 
         List<string> forageTypes =
-            profile.Foragables.Where(ForagableCanProduceOutput)
+            profile.Foragables.Where(ForageResults.HasOutput)
                     .SelectMany(x => x.ForagableTypes)
                     .Select(x => x.ToLowerInvariant())
                     .Where(x => !string.IsNullOrWhiteSpace(x) && profile.MaximumYieldPoints.ContainsKey(x))
@@ -1334,14 +1370,14 @@ You can also type 'forage' on its own to see what kinds of yields you can search
                     .OrderBy(x => x)
                     .ToList();
         StringStack ss = new(input.RemoveFirstWord());
+        if (!forageTypes.Any())
+        {
+            actor.Send("There do not seem to be any useful outputs that can be foraged in this location.");
+            return;
+        }
+
         if (ss.IsFinished)
         {
-            if (!forageTypes.Any())
-            {
-                actor.Send("There do not seem to be any useful outputs that can be foraged in this location.");
-                return;
-            }
-
             actor.Send("You must specify whether you want to forage for {0} in this location.",
                 forageTypes.Select(x => x.Colour(Telnet.Green)).ListToString());
             return;
@@ -1400,7 +1436,8 @@ You can also type 'forage' on its own to see what kinds of yields you can search
 
             var currentProfile = actor.Location.ForagableProfile;
             if (currentProfile == null || !currentProfile.MaximumYieldPoints.ContainsKey(type) ||
-                specificForagable != null && !currentProfile.Foragables.Contains(specificForagable))
+                specificForagable != null && (!currentProfile.Foragables.Contains(specificForagable) ||
+                    !ForageResults.MatchesYield(specificForagable, type)))
             {
                 actor.Send("You can no longer forage for that result here.");
                 return false;
@@ -1442,10 +1479,10 @@ You can also type 'forage' on its own to see what kinds of yields you can search
                         new Emote(
                             "@ finish|finishes foraging, but are|is not successful in finding what #0 were|was looking for.",
                             actor, actor)));
-                if (forageOutcome[Difficulty.Normal] == Outcome.MajorPass)
+                if (forageOutcome.TryGetValue(Difficulty.Normal, out var normal) && normal == Outcome.MajorPass)
                 {
                     actor.Send(
-                        "You are fairly certain that the area is picked clean of that type of thing for now.".Colour
+                        "There isn't enough left here to find that result right now.".Colour
                             (Telnet.Yellow));
                 }
 
@@ -1455,11 +1492,11 @@ You can also type 'forage' on its own to see what kinds of yields you can search
             List<IGameItem> newItems = new();
             if (foragable.ItemProto != null)
             {
-                int quantity =
-                    (int)Math.Floor(new TraitExpression(foragable.QuantityDiceExpression, actor.Gameworld).EvaluateWith(
+                var evaluatedQuantity =
+                    Math.Floor(new TraitExpression(foragable.QuantityDiceExpression, actor.Gameworld).EvaluateWith(
                         actor,
                         values: ("outcome", forageOutcome[foragable.ForageDifficulty])));
-                if (quantity <= 0)
+                if (!double.IsFinite(evaluatedQuantity) || evaluatedQuantity < 1 || evaluatedQuantity > int.MaxValue)
                 {
                     actor.OutputHandler.Handle(
                         new EmoteOutput(
@@ -1469,6 +1506,7 @@ You can also type 'forage' on its own to see what kinds of yields you can search
                     return false;
                 }
 
+                var quantity = (int)evaluatedQuantity;
                 if (stillAllowed?.Invoke() == false) return false;
                 if (yieldConsumption > 0.0 && !actor.Location.TryConsumeYield(type, yieldConsumption))
                 {
@@ -1504,7 +1542,7 @@ You can also type 'forage' on its own to see what kinds of yields you can search
                 var weight = new TraitExpression(foragable.CommodityWeightExpression, actor.Gameworld).EvaluateWith(
                     actor,
                     values: ("outcome", forageOutcome[foragable.ForageDifficulty]));
-                if (weight <= 0.0)
+                if (!double.IsFinite(weight) || weight <= 0.0)
                 {
                     actor.OutputHandler.Handle(
                         new EmoteOutput(
@@ -1564,9 +1602,11 @@ You can also type 'forage' on its own to see what kinds of yields you can search
                 (targetContainer.ContainedIn != null ||
                  (targetContainer.IsItemType<IOpenable>() && !targetContainer.GetItemType<IOpenable>().IsOpen) ||
                  !targetContainer.TrueLocations.Contains(actor.Location) ||
+                 !actor.CanManipulateItem(targetContainer).Truth ||
                  newItems.Any(x => !x.IsItemType<IHoldable>() || x.GetItemType<IHoldable>()?.IsHoldable == false)
                 ))
             {
+                actor.Send("You can't put the finds into that container.");
                 targetContainer = null;
             }
 
@@ -1657,12 +1697,6 @@ You can also type 'forage' on its own to see what kinds of yields you can search
         }
     }
 
-    private static bool ForagableCanProduceOutput(IForagable foragable)
-    {
-        return foragable.ItemProto != null ||
-               foragable.CommodityMaterial != null && !string.IsNullOrWhiteSpace(foragable.CommodityWeightExpression);
-    }
-
     private static double GetForageProgQuantity(IGameItem item)
     {
         if (item.GetItemType<ICommodity>() is { } commodity)
@@ -1706,6 +1740,12 @@ You can also type 'forage' on its own to see what kinds of yields you can search
 
             if (token.EqualTo("for") && !specificWords.Any())
             {
+                if (command.IsFinished || command.PeekSpeech().EqualTo("into"))
+                {
+                    actor.Send("What specific result do you want to forage for?");
+                    return false;
+                }
+
                 continue;
             }
 
@@ -1750,9 +1790,8 @@ You can also type 'forage' on its own to see what kinds of yields you can search
         string targetText)
     {
         var candidates = profile.Foragables
-                                .Where(ForagableCanProduceOutput)
+                                .Where(x => ForageResults.MatchesYield(x, forageType))
                                 .Where(x => x.ForageDifficulty != Difficulty.Impossible)
-                                .Where(x => x.ForagableTypes.Any(y => y.EqualTo(forageType)))
                                 .ToList();
         List<IForagable> matches;
         if (long.TryParse(targetText, out var id))
@@ -2504,4 +2543,71 @@ The syntax is:
     }
 
     #endregion Clean SubCommands
+
+    [PlayerCommand("ScriptedEvents", "events")]
+    [HelpInfo("events", @"The #3events#0 command lists and opens scripted events assigned to your character. Events can also be opened from the character selection menu at login.
+
+The syntax is:
+
+	#3events#0 - lists events that are ready to answer
+	#3events <number>#0 - opens one ready event
+	#3events id <id>#0 - opens a ready event by ID
+
+Use #3back#0 to leave an event and return to your character. Your answers are saved as you go.", AutoHelp.HelpArg)]
+    protected static void ScriptedEvents(ICharacter actor, string command)
+    {
+        if (actor.CharacterController is not IPlayerController controller)
+        {
+            actor.OutputHandler.Send("You need an active player connection to open a scripted event.");
+            return;
+        }
+
+        long characterIdentity = CharacterInstanceIdentityComparer.IdentityId(actor);
+        List<IScriptedEvent> events = ScriptedEventAvailability
+            .DueForCharacter(actor.Gameworld, characterIdentity)
+            .OrderBy(x => x.EarliestDate)
+            .ThenBy(x => x.Id)
+            .ToList();
+        string argument = command.RemoveFirstWord().Trim();
+        if (string.IsNullOrEmpty(argument))
+        {
+            if (events.Count == 0)
+            {
+                actor.OutputHandler.Send("You have no scripted events ready to answer.");
+                return;
+            }
+
+            StringBuilder sb = new();
+            sb.AppendLine("Scripted events ready to answer:");
+            for (int i = 0; i < events.Count; i++)
+            {
+                sb.AppendLine($"{(i + 1).ToString("N0", actor)}. {events[i].Name.ColourName()} (#{events[i].Id.ToString("N0", actor)})");
+            }
+
+            sb.AppendLine("Use events <number> to open one.");
+            actor.OutputHandler.Send(sb.ToString());
+            return;
+        }
+
+        IScriptedEvent? selected = null;
+        if (argument.StartsWith("id ", StringComparison.OrdinalIgnoreCase) &&
+            long.TryParse(argument[3..].Trim(), out long id))
+        {
+            selected = events.FirstOrDefault(x => x.Id == id);
+        }
+        else if (int.TryParse(argument, out int index) && index > 0 && index <= events.Count)
+        {
+            selected = events[index - 1];
+        }
+
+        if (selected is null)
+        {
+            actor.OutputHandler.Send("There is no ready scripted event with that number or ID. Use events to list your ready events.");
+            return;
+        }
+
+        controller.SetContext(new ScriptedEventMenu(actor, selected, false,
+            returnToWorld: true, characterAlreadyInitialized: true, deferredEventIds: []));
+    }
+
 }

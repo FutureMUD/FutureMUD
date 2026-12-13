@@ -91,23 +91,15 @@ public partial class MythicalAnimalSeeder
 		return template.BodypartHealthMultiplier;
 	}
 
-	private void RefreshExistingMythicalCombatBalance()
+	private void RefreshExistingMythicalCombatBalance(IReadOnlyDictionary<string, BodyProto> customBodies)
 	{
 		HashSet<long> refreshedBodies = new();
 		foreach (MythicalRaceTemplate template in Templates.Values)
 		{
-			Race? race = _context.Races.FirstOrDefault(x => x.Name == template.Name);
-			if (race is null || !UsesCombatRebalance || !refreshedBodies.Add(race.BaseBodyId))
-			{
-				continue;
-			}
-
-			BodyProto? body = _context.BodyProtos.Find(race.BaseBodyId);
-			if (body is null)
-			{
-				continue;
-			}
-
+			// A race borrowing foundational anatomy shares it with everyone using that body.
+			if (!UsesCombatRebalance || !customBodies.TryGetValue(template.BodyKey, out var body)) continue;
+			var race = _context.Races.FirstOrDefault(x => x.Name == template.Name);
+			if (race?.BaseBodyId != body.Id || !refreshedBodies.Add(body.Id)) continue;
 			RefreshMythicalBodyparts(template, body);
 		}
 

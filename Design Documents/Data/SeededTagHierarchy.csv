@@ -137,6 +137,7 @@ Nuclear Era	Era	Era / Nuclear Era
 Pre-Industrial Era	Era	Era / Pre-Industrial Era
 Renaissance Era	Era	Era / Renaissance Era
 Stone Age Era	Era	Era / Stone Age Era
+Exposure Accursed		Exposure Accursed
 Food and Drink		Food and Drink
 Antiquity Food	Food and Drink	Food and Drink / Antiquity Food
 Fermenting Foods	Antiquity Food	Food and Drink / Antiquity Food / Fermenting Foods
@@ -1900,6 +1901,7 @@ Raw Fish Cut	Raw Meat Cut	Materials / Animal Product / Butchery Output / Raw Mea
 Raw Non-Fish Meat Cut	Raw Meat Cut	Materials / Animal Product / Butchery Output / Raw Meat Cut / Raw Non-Fish Meat Cut
 Trophy Part	Butchery Output	Materials / Animal Product / Butchery Output / Trophy Part
 Venom Organ	Butchery Output	Materials / Animal Product / Butchery Output / Venom Organ
+Dried Body Fluid	Animal Product	Materials / Animal Product / Dried Body Fluid
 Pastoral Product	Animal Product	Materials / Animal Product / Pastoral Product
 Egg Product	Pastoral Product	Materials / Animal Product / Pastoral Product / Egg Product
 Manure Commodity	Pastoral Product	Materials / Animal Product / Pastoral Product / Manure Commodity
@@ -1997,10 +1999,13 @@ Gunpowder	Materials	Materials / Gunpowder
 Liquids	Materials	Materials / Liquids
 Beverage	Liquids	Materials / Liquids / Beverage
 Alcoholic	Beverage	Materials / Liquids / Beverage / Alcoholic
+Body Fluid	Liquids	Materials / Liquids / Body Fluid
 Detergent	Liquids	Materials / Liquids / Detergent
 Disgusting	Liquids	Materials / Liquids / Disgusting
 Fuel	Liquids	Materials / Liquids / Fuel
 Medicine	Liquids	Materials / Liquids / Medicine
+Oil	Liquids	Materials / Liquids / Oil
+Cooking Oil	Oil	Materials / Liquids / Oil / Cooking Oil
 Ritual Offerings	Liquids	Materials / Liquids / Ritual Offerings
 Blood Offering	Ritual Offerings	Materials / Liquids / Ritual Offerings / Blood Offering
 Lamp Oil	Ritual Offerings	Materials / Liquids / Ritual Offerings / Lamp Oil
@@ -2128,6 +2133,7 @@ Hardwood	Wood	Materials / Natural Materials / Wood / Hardwood
 Manufactured Wood	Wood	Materials / Natural Materials / Wood / Manufactured Wood
 Softwood	Wood	Materials / Natural Materials / Wood / Softwood
 Simplified	Materials	Materials / Simplified
+Supernatural Material	Materials	Materials / Supernatural Material
 Textile Dye	Materials	Materials / Textile Dye
 Textile Mordant	Materials	Materials / Textile Mordant
 Writing Product	Materials	Materials / Writing Product

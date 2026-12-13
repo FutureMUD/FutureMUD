@@ -1,0 +1,94 @@
+@using MudClientBlazor.Services
+@inject IJSRuntime JS
+
+<div class="brand-preview" style="@Draft.Resolve(Site).Style">
+	<ClientMasthead Site="Site" Appearance="Draft" />
+	<div class="preview-line"><b>&gt; look</b> The path continues north.</div>
+</div>
+
+<div class="profile-list" role="group" aria-label="Colour profile">
+	@foreach (var profile in ColourProfile.Presets.Prepend(Site.Colours with { Name = "" }))
+	{
+		<button class="client-button" style="@profile.Style" aria-pressed="@(Draft.Profile == profile.Name ? "true" : "false")"
+				@onclick="() => Choose(profile.Name)">
+			<span></span>@(profile.Name == "" ? "Site default" : profile.Name)
+		</button>
+	}
+</div>
+<div class="client-settings-grid">
+	<label>Title<input class="settings-input" placeholder="@Site.Title" maxlength="100" @bind="Draft.Title" @bind:event="oninput" /></label>
+	<label>Tagline<input class="settings-input" placeholder="@Site.Tagline" maxlength="120" @bind="Draft.Tagline" @bind:event="oninput" /></label>
+	<label>Accent colour<input class="settings-input" type="color" value="@Draft.Resolve(Site).Accent" @oninput="e => Draft.Accent = ColourProfile.Hex(e.Value?.ToString())" /></label>
+	<label>Title style
+		<select class="settings-input" @bind="Draft.TitleStyle">
+			<option value="">Site default</option>
+			<option value="Sans">Sans serif</option>
+			<option value="Serif">Serif</option>
+		</select>
+	</label>
+	<label class="banner-position">Banner position · @(Draft.BannerPosition ?? Site.BannerPosition ?? 62)%
+		<input type="range" disabled="@(Draft.FitBanner ?? Site.FitBanner)" min="0" max="100" aria-label="Banner position" value="@(Draft.BannerPosition ?? Site.BannerPosition ?? 62)"
+			   @oninput="e => Draft.BannerPosition = int.TryParse(e.Value?.ToString(), out var value) ? value : null" />
+		<small>Slide left for the top of the image or right for the bottom.</small>
+	</label>
+</div>
+<p>Choose a wide banner and a square icon. PNG, JPEG or WebP up to 8 MiB each. Images stay in this browser.</p>
+<div class="art-actions">
+	<label class="client-button secondary-button file-input-button">Choose banner<input disabled="@_loading" type="file" accept="image/png,image/jpeg,image/webp" @ref="_banner" @onchange="() => LoadImageAsync(false)" /></label>
+	<label class="client-button secondary-button file-input-button">Choose icon<input disabled="@_loading" type="file" accept="image/png,image/jpeg,image/webp" @ref="_icon" @onchange="() => LoadImageAsync(true)" /></label>
+	<label class="settings-checkbox"><input type="checkbox" checked="@(Draft.FitBanner ?? Site.FitBanner)" @onchange="e => Draft.FitBanner = e.Value is true" /> Show full scene</label>
+	<label class="settings-checkbox"><input type="checkbox" @bind="Draft.HideArtwork" /> Hide banner</label>
+	<button class="client-button secondary-button" @onclick="Restore">Use site appearance</button>
+</div>
+@if (_imageError)
+{
+	<p class="settings-error" role="alert">Couldn’t load that image. Try a smaller PNG, JPEG or WebP.</p>
+}
+
+@code {
+	[Parameter, EditorRequired] public ClientBrandingOptions Site { get; set; } = null!;
+	[Parameter, EditorRequired] public ClientAppearance Draft { get; set; } = null!;
+	[Parameter] public EventCallback Restore { get; set; }
+	private ElementReference _banner;
+	private ElementReference _icon;
+	private bool _imageError;
+	private bool _loading;
+	[Parameter] public EventCallback<bool> LoadingChanged { get; set; }
+
+	private void Choose(string profile)
+	{
+		Draft.Profile = profile;
+		Draft.Accent = "";
+	}
+
+	private async Task LoadImageAsync(bool icon)
+	{
+		var target = Draft;
+		_loading = true;
+		await LoadingChanged.InvokeAsync(true);
+		try
+		{
+			var data = await JS.InvokeAsync<string?>("mudClientArtwork", icon ? _icon : _banner, icon ? 192 : 1600);
+			_imageError = data is null;
+			if (data is null) return;
+			if (icon)
+			{
+				target.Icon = data;
+			}
+			else
+			{
+				target.Banner = data;
+				target.HideArtwork = false;
+			}
+		}
+		catch (JSException)
+		{
+			_imageError = true;
+		}
+		finally
+		{
+			_loading = false;
+			await LoadingChanged.InvokeAsync(false);
+		}
+	}
+}

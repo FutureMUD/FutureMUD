@@ -46,6 +46,7 @@ namespace MudSharp.Economy.Property
         bool ApplyCriminalCodeInProperty { get; set; }
         string PreviewProperty(ICharacter voyeur);
         void SellProperty(IFrameworkItem newOwner);
+        void SellProperty(IFrameworkItem newOwner, decimal salePrice);
         void TransferProperty(IFrameworkItem newOwner, decimal? transferValue = null);
         void DivestOwnership(IPropertyOwner owner, decimal percentage, IFrameworkItem newOwnerItem);
 
@@ -64,6 +65,12 @@ namespace MudSharp.Economy.Property
         IFutureProg HotelCanRentProg { get; set; }
         MudTimeSpan HotelLostPropertyRetention { get; set; }
         decimal HotelOutstandingTaxes { get; set; }
+        string HotelAccountingStateXml { get; }
+        decimal UnassessedHotelRoomRevenue { get; }
+        void ResetHotelProfitAccounting();
+        decimal AccrueHotelRoomRevenue(MudDateTime through);
+        decimal AssessHotelProfit(long financialPeriodId, decimal eligiblePaidExpenses);
+        bool TryPayHotelOperatingExpense(decimal amount, IBankAccount recipient, string reason, ICharacter actor, out string error);
         IEnumerable<IHotelRoom> HotelRooms { get; }
         IEnumerable<IHotelLostProperty> HotelLostProperties { get; }
         IEnumerable<IHotelPatronBalance> HotelPatronBalances { get; }

@@ -24,6 +24,9 @@ namespace MudSharp.Work.Crafts;
 
 public class Craft : Framework.Revision.EditableItem, ICraft
 {
+    private const string DefaultQualityFormula = "5 + (outcome/3) + (variable/20)";
+    private const string LegacyQualityFormulaPlaceholder = "ExpressionEngine.Expression";
+
     public override string FrameworkItemType => "Craft";
 
     public Craft(Craft rhs, IAccount newOriginator, string newName) : base(newOriginator)
@@ -168,9 +171,12 @@ public class Craft : Framework.Revision.EditableItem, ICraft
         ToolQualityWeighting = craft.ToolQualityWeighting;
         InputQualityWeighting = craft.InputQualityWeighting;
         CheckQualityWeighting = craft.CheckQualityWeighting;
-        QualityFormula = new TraitExpression(
-            craft.QualityFormula == "ExpressionEngine.Expression" ? "5 + (outcome/3) + (variable/20)" : craft.QualityFormula, // TODO - remove this later, fixing a temporary bug
-            Gameworld);
+        // Older clones could persist the expression type name instead of the formula.
+        // Keep their established default quality and write the usable formula on the next save or copy.
+        var qualityFormula = craft.QualityFormula == LegacyQualityFormulaPlaceholder
+            ? DefaultQualityFormula
+            : craft.QualityFormula;
+        QualityFormula = new TraitExpression(qualityFormula, Gameworld);
         FreeSkillChecks = craft.FreeSkillChecks;
         IsPracticalCheck = craft.IsPracticalCheck;
         FailThreshold = (Outcome)craft.FailThreshold;
@@ -237,7 +243,7 @@ public class Craft : Framework.Revision.EditableItem, ICraft
         ActionDescription = "crafting something";
         ActiveCraftItemSDesc = "an item being crafted";
         Category = "general";
-        QualityFormula = new TraitExpression("5 + (outcome/3) + (variable/20)", Gameworld);
+        QualityFormula = new TraitExpression(DefaultQualityFormula, Gameworld);
         FailThreshold = Outcome.MajorFail;
         CheckDifficulty = Difficulty.Normal;
         CheckQualityWeighting = 1.0;
@@ -1012,9 +1018,9 @@ public class Craft : Framework.Revision.EditableItem, ICraft
             return (false, "You must first stop moving before you can perform any crafts.");
         }
 
-        if (CanUseProg?.ExecuteBool(character) == false)
+        if (GetCraftAccessRefusal(character) is { } refusal)
         {
-            return (false, WhyCannotUseProg?.Execute(character).ToString() ?? "You cannot use that craft right now.");
+            return (false, refusal);
         }
 
         (bool success, IEnumerable<(ICraftInput Input, IPerceivable Target)> _, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missingInput) = ScoutToolsAndInputs(character, component);
@@ -1243,8 +1249,24 @@ public class Craft : Framework.Revision.EditableItem, ICraft
         component.Parent.Delete();
     }
 
+    private string GetCraftAccessRefusal(ICharacter character)
+    {
+        if (CanUseProg?.ExecuteBool(character) != false)
+        {
+            return null;
+        }
+
+        var reason = WhyCannotUseProg?.Execute(character)?.ToString();
+        return string.IsNullOrWhiteSpace(reason) ? "You cannot use that craft right now." : reason;
+    }
+
     public (bool Success, string Error) CanResumeCraft(ICharacter character, IActiveCraftGameItemComponent active)
     {
+        if (GetCraftAccessRefusal(character) is { } refusal)
+        {
+            return (false, refusal);
+        }
+
         (bool success, IEnumerable<(ICraftInput Input, IPerceivable Target)> _, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missingInput) = ScoutToolsAndInputs(character, active, active.Phase);
         if (!success)
         {
@@ -1439,7 +1461,7 @@ public class Craft : Framework.Revision.EditableItem, ICraft
             $"Type: {(IsPracticalCheck ? "Practical" : "Theoretical").ColourValue()}"
         );
         if (CheckTrait is ISkillDefinition sd && !sd.Improver.CanImprove(character, character.GetTrait(sd),
-                CheckDifficulty, TraitUseType.Practical, true))
+                CheckDifficulty, IsPracticalCheck ? TraitUseType.Practical : TraitUseType.Theoretical, true))
         {
             sb.AppendLine($"Warning: You cannot improve your skill with this craft.".Colour(Telnet.Red));
         }

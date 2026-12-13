@@ -1,6 +1,18 @@
 # FutureMUD Economy System: Seeder State and Gaps
 
+## Existing-world accounting coverage
+
+Starting role allowances use existing role currency definitions and saved character effects. They apply to new approvals. Existing characters receive no inferred balance. Worlds that used an outfitting prog for the same allowance should remove the duplicate payment for future entrants.
+
+The EconomicSettlementRecords migration adds the settlement index and the payroll and hotel accounting fields. Existing worlds can enable either tax policy after upgrade without replaying a seeder. New snapshots distinguish native-currency trends from legacy all-currency totals. Historical captures, bank fees and shop receipts retain their recorded values. An old aggregate gives no reliable split by currency, and gaps in past movement events cannot be filled from a current balance. Operators can take a new baseline after upgrade. [Money flows and settlement records](Economy_System_Workflows_and_Integration.md#money-flows-and-settlement-records)
+
+The retention migration creates empty summary tables and five maintenance queue records. A world uses the default horizons on its first run. Existing journal history is compacted incrementally, with the same rules as later activity. Builders may change the horizons through `economy config retention`. [Automated retention](Economy_System_Workflows_and_Integration.md#automated-retention)
+
 ## Scope
+
+Existing currencies, coins and fiscal periods keep their stored identities. The period-close correction applies to future assessments. A world operator reconciling older sales-tax balances should compare remittances with shop ledgers before making an adjustment. [Economic foundations builder guide](../Builder%20Guides/Economic_Foundations_Builder_Guide.md)
+
+Atomic fiscal close uses the existing period, shop liability and reporting tables and their existing successor-period keys. A modern close records those rows and the active period together. This applies to subsequent closes of worlds installed or upgraded before the change.
 
 Lending starts disabled. The `AddLendingContracts` migration and installer blank snapshot create empty product, contract and posting tables. Builders publish products at individual shops and banks. Fixed caps, collateral coverage and manual approval work in worlds with no lending FutureProgs.
 
@@ -22,6 +34,8 @@ Industrialised ItemSeeder content pricing is governed separately by the [histori
 ## Current Seeder Reality
 
 ### Employment task approval persistence
+
+Automatic employment scheduling uses existing rule, task, approval, wage and register rows. The queue is transient and the contract-period uniqueness constraint already exists. The December 2026 change requires no migration, snapshot refresh or seeder replay. It does not backfill historical gaps. See [employment recovery](Employment_Restart_and_Recovery.md#scheduled-tasks-and-wage-accrual).
 
 Employment approval provenance is runtime persistence, not seeded world content. Migration `20261117030326_PersistEmploymentTaskApprovals` adds task provenance, scheduled-rule approver, and manager-goal approval-configuration columns; it does not add economy packages or require setting-specific seed data. The later explicit-retry requirement is an optional field in the existing provenance JSON document and needs no additional schema or seeder change. Existing task rows without provenance and pre-migration rule/goal issuer identities do not gain inferred approval. Re-author legacy automation under an authorised manager for future financial tasks, or explicitly approve an already spawned legacy task. Executed purchase/physical-float steps missing durable `SelectedResources`/`LoadedAssets` custody evidence remain held; native inventory/cash repair alone cannot clear this task-evidence guard. See [Employment task restart and recovery](Employment_Restart_and_Recovery.md) for dated scoped verification and remaining migration/provider limits.
 
@@ -276,7 +290,7 @@ A useful shop needs:
 This is all possible, but it stops being "easy seeding" and starts becoming opinionated world construction.
 
 ### Properties
-Properties are even more world-specific because the seeded content would need to answer:
+World builders can establish civic holdings, rent and bonds in game using the [property and conveyancing guide](../Builder%20Guides/Property_and_Conveyancing_Builder_Guide.md). Seeded property content would need to answer:
 
 - which cells belong to which property
 - who owns them at install time
@@ -384,9 +398,15 @@ Restaurants are runtime-ready but deliberately have no stock cafe or restaurant 
 
 ### Economy analytics fresh-install state
 
+The [synchronous persistence timings](../Core/World_Callback_Execution.md#synchronous-persistence-profile) start disabled. Operators can collect them on an existing world without seeding data or changing the snapshot interval. The profiling change adds no migration, settings or history rows.
+
+Migration `20261125040236_AddDiscordEconomyRiskDigest` adds a nullable incident record to each Discord account link. New and existing links start opted out.
+
 The Armageddon worldfile package additionally authors command progs for three source gambling games and two carried-item barter traders. These use native cash transfer and whole-item exchange actions, rather than NPC-owned shops. Dice/pebble wagers require a one-stake NPC bankroll; the wheel retains the source five-stake admission requirement and net +3/+2/0/-1 payouts. Initial money comes from the imported NPC cash definition; successful wagers move that actual cash. Halfling zone-39 gifts update the installed Armageddon ecology register only after successful item delivery. These are one-shot setting records and do not import historical balances or player transactions.
 
 Employment-market and PC-income analytics extend the existing integer snapshot metrics and semantic activity ledger without a migration, new seeder settings or blank-database snapshot changes. New captures include employment counts and rolling real-day PC job/project/clan income. Existing captures are retained without invented employment history. Legacy job collection and clan payday hooks begin recording on deployment; an older overall ledger coverage date does not establish complete payroll coverage before those hooks were installed. Free specialist counts depend on the world's loaded employment-worker NPCs and their configured capabilities; no generic NPC population is seeded for these reports.
+
+The economic settlement migration adds the reference/time index, nullable net pay for historical host payables, a zero default for withholding, and nullable hotel accounting state. Existing cash, title and tax history is preserved. New detailed issuance coverage begins when analytics first initialises after upgrade. An existing zone acquires a salary or hotel profit policy when a builder creates one.
 
 Migration `20260904111218_AddEconomyAnalytics` creates `EconomicActivityRecords`, `EconomySnapshots`, and `EconomySnapshotEntries` with bounded-query indexes and adds these game-wide defaults:
 
@@ -396,7 +416,7 @@ Migration `20260904111218_AddEconomyAnalytics` creates `EconomicActivityRecords`
 
 The runtime default registry additionally exposes `EconomyAnalyticsGlobalDisplayCurrencyId = 0`. It is intentionally content-neutral rather than seeded with a world-specific database ID: `0` makes analytics use the world's first currency, and `economy config currency <currency>` persists an explicit selection when the world operator chooses one. `EconomyAnalyticsCashGiftsEnabled = false` is also supplied by runtime bootstrap for fresh and existing worlds; it requires no migration or manual setup. Operators can explicitly enable individual cash-gift history through static configuration if its usefulness warrants the storage cost.
 
-No economy content package is required. The service creates its first baseline after the world, items, characters, and economy hosts finish loading. The activity ledger starts empty and its reports state their actual coverage start; the seeder does not import or reinterpret old bank/shop histories. Operators that do not want durable trend data can set snapshots off immediately (or after installation) without affecting live reports or future activity-volume collection. Existing snapshot rows are retained indefinitely in this initial version; database-constrained games should disable collection before history growth becomes material.
+No economy content package is required. The service creates its first baseline after the world, items, characters, and economy hosts finish loading. The employment census needs no pre-created employment states or boards. A new world can capture its baseline without provisioning these for every employer. Existing boards and saved employment remain in place. The activity ledger starts empty and its reports state their actual coverage start; the seeder does not import or reinterpret old bank/shop histories. Operators that do not want durable trend data can set snapshots off immediately (or after installation) without affecting live reports or future activity-volume collection. Existing snapshot rows are retained indefinitely in this initial version; database-constrained games should disable collection before history growth becomes material.
 
 ## Armageddon source vendors
 
@@ -406,3 +426,5 @@ The worldfile importer also activates the four attached flat-fee wagon-storage a
 
 
 Merchandise load arguments are backed by the `MerchandiseLoadArguments` migration, which gives existing records an empty payload. The blank database snapshot must include that migration. Garment fitting itself uses existing component XML and adds no per-item database rows or size foreign keys.
+
+Economic transaction search requires the participant lookup indexes and nullable bank owner-at-booking fields. The migration preserves unknown owners on existing postings. No seeder choices or historical ownership backfill are required.

@@ -133,6 +133,10 @@ Use `tasks cancel <id-or-name> [reason]` to stop active work. Check the complete
 
 ## Automate recurring work
 
+A busy employer can take several game-loop passes to inspect every rule and goal. Check the task list before issuing a duplicate order. A worker may wait for another five-second tick after making a purchase or completing part of a long plan. Keep the authorised manager on duty for a goal sweep. Pausing that manager stops further queued goal decisions.
+
+For a delayed run, ask a senior administrator to check `debug performance` for pending employment operations and failures. An accrued wage is an amount owed. Paying or claiming it is a separate step. See [scheduled tasks and wage accrual](../Economy/Employment_Restart_and_Recovery.md#scheduled-tasks-and-wage-accrual) before retrying after a database failure.
+
 | Tool | Use it when |
 | --- | --- |
 | **Active task** | Someone needs to do one known job now. Finalise it, inspect it and check the result. |

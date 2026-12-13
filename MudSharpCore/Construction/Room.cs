@@ -2099,6 +2099,11 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
     public (bool Truth, IEnumerable<string> Errors) ProposeDelete()
     {
         ProposalRejectionResponse response = new();
+		if (LocalProjects.Any())
+		{
+			response.RejectWithReason("The room is the site of an active local project. Complete or cancel the project first.");
+		}
+
         RoomProposedForDeletion?.Invoke(this, response);
         return (!response.IsRejected, response.Reasons);
     }
@@ -3026,11 +3031,7 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 				               _foragableYields.Any(item => GetMaxYield(profile, item.Key) > item.Value);
 			}
 
-			Gameworld.HeartbeatManager.HourHeartbeat -= YieldTick;
-			if (requiresTick)
-			{
-				Gameworld.HeartbeatManager.HourHeartbeat += YieldTick;
-			}
+			EcologyTicks.For(Gameworld).TrackForage(this, requiresTick ? YieldTick : null);
 		}
 	}
 

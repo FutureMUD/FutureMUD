@@ -1,7 +1,7 @@
 using DSharpPlus.CommandsNext;
 using DSharpPlus.CommandsNext.Attributes;
-using DSharpPlus.Entities;
 using MudSharp.Framework;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -10,18 +10,21 @@ namespace Discord_Bot.Modules;
 public class Map : BaseCommandModule
 {
     [Command("map")]
-    public async Task MapAsync(CommandContext context, long cellId)
+    public Task MapAsync(CommandContext context, long cellId) =>
+        MapAsync(new DiscordCommandInvocation(context), cellId);
+
+    internal static async Task MapAsync(DiscordCommandInvocation context, long cellId)
     {
         if (!DiscordBot.Instance.IsAuthorisedUser(context.User))
         {
-            await context.RespondAsync($"You are not authorised to do that command, {context.User.Mention}.");
+            await context.RespondAsync("Map requires bot administrator access. Ask this bot's owner to use `/authorise` or the prefix `authorise @user` command.");
             return;
         }
 
         DetailedUserSetting registration = DiscordBot.Instance.DetailedUserSettings.FirstOrDefault(x => x.DiscordUserId == context.User.Id);
         if (registration is null)
         {
-            await context.RespondAsync($"You have not yet linked your MUD account and discord account, which is a necessary prerequisite of this command.");
+            await context.RespondAsync("Map requires a linked MUD account. Log in to a character, use `/register` or the prefix `register <account>` command, and accept the link in game.");
             return;
         }
 
@@ -31,32 +34,47 @@ public class Map : BaseCommandModule
             return;
         }
 
-        await context.Message.CreateReactionAsync(DiscordEmoji.FromUnicode("👌"));
+        await context.AcknowledgeAsync();
         CachedDiscordRequest request = new()
         {
             Context = context,
-            OnResponseAction = HandleMudResponse
+            OnResponseAction = (text, invocation) => HandleMudResponse(text, invocation, cellId)
         };
         if (!await DiscordBot.Instance.TryCacheDiscordRequestAsync(request)) return;
-        await connection.SendTcpCommand($"map {request.RequestId} {registration.MudAccountId} {cellId}");
+        await connection.SendTcpCommand($"map {request.RequestId} {registration.MudAccountId} {cellId} ansi");
     }
 
-    private async Task HandleMudResponse(string text, CommandContext context)
+    private static async Task HandleMudResponse(string text, DiscordCommandInvocation context, long roomId)
     {
         StringStack ss = new(text);
         switch (ss.Pop())
         {
             case "notauthorised":
-                await DiscordBot.SendPrivateCommandResponseAsync(context, "Your linked MUD account is not authorised to view maps.");
+                await context.RespondPrivatelyAsync(
+                    "Map requires an active, verified MUD account at JuniorAdmin or higher. Check `/account linkstatus` or the prefix `account linkstatus` command. If your link predates verified links, use `register` again and accept in game.");
                 return;
             case "nosuchcell":
-                await DiscordBot.SendPrivateCommandResponseAsync(context, $"There is no room with an ID of **{ss.RemainingArgument}**.");
+                await context.RespondPrivatelyAsync($"There is no room with an ID of **{ss.RemainingArgument}**.");
                 return;
             case "map":
-                await DiscordBot.SendPrivateCommandResponseAsync(context, $"```{ss.RemainingArgument}```");
+            case "mapansi":
+                using (var image = DiscordMapImage.Render(ss.RemainingArgument))
+                {
+                    if (image is null)
+                    {
+                        await context.RespondPrivatelyAsync("The game returned an empty map or a map outside the image limits.");
+                        return;
+                    }
+
+                    var id = roomId.ToString(CultureInfo.InvariantCulture);
+                    await context.RespondPrivatelyWithFileAsync($"Map centred on room #{id}.", $"map-{id}.png", image);
+                }
+                return;
+            case "maptoolarge":
+                await context.RespondPrivatelyAsync("The game could not fit the map into a bridge response.");
                 return;
             default:
-                await DiscordBot.SendPrivateCommandResponseAsync(context, $"```{text}```");
+                await context.RespondPrivatelyAsync("The game returned an unexpected response to the map request.");
                 return;
         }
     }

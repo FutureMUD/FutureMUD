@@ -441,8 +441,9 @@ public class BodypartGameItemComponent : GameItemComponent, ISeveredBodypart, IL
 
     public override double ComponentBuoyancy(double fluidDensity)
     {
+        const double tissueDensityKgPerCubicMetre = 1010.0;
         return Contents.Sum(x => x.Buoyancy(fluidDensity)) +
-            (OriginalBody is null ? 0.0 : BodypartWeight - EatenWeight) * (fluidDensity - 1.01);
+            (OriginalBody is null ? 0.0 : BodypartWeight - EatenWeight) * (fluidDensity - tissueDensityKgPerCubicMetre);
     }
 
     public override bool SwapInPlace(IGameItem existingItem, IGameItem newItem)

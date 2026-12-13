@@ -10,12 +10,11 @@ The intended audience is engine developers, maintainers, and agents working on t
 - [Agriculture Runtime Model](../Agriculture/Agriculture_Runtime_Model.md) explains how farming operations use normal local projects plus `AgricultureProjectContext` and the `agriculture` completion action.
 
 ## Core Idea
-Projects model long-running, mostly off-screen work.
+Projects model a sustained commitment. Use a craft for a single maker’s foreground activity, especially where interruption, specific tools, or the properties of individual inputs determine the result. A short session (often under ten minutes) is a design guideline for a craft. Projects suit shared construction, paid shifts, training and delayed changes to the world. A craft can produce the fasteners a project consumes.
 
-They differ from short-lived craft actions in three important ways:
-- project definitions are revisioned builder content, not ad hoc runtime state
-- active projects persist over time and advance on a scheduled tick
-- a character can have multiple active projects available, but only one currently selected labour role in `CurrentProject`
+Project work continues for assigned characters across player logout on the running server’s scheduler. Server downtime does not accrue project ticks. Local projects require physical presence to take a role. Once assigned, a worker retains their slot and any queue claim while away. Normal ticks advance labour, continuity, eligible impacts and any funded wages. Workers can inspect and quit their current assignment remotely. New local assignments still require presence at the site.
+
+Templates are revisioned, each active instance tracks its own work, and a character has only one selected labour role. This gives personal projects an opportunity cost. Someone assigned to a standing conditioning regimen can benefit during ordinary play, but moving to a paid assignment gives up the regimen’s active impacts. A role impact represents a condition of working; a permanent unlock belongs in a completion action or finish hook.
 
 The system is composed from five layers:
 - `IProject` is the revisioned template that builders approve and players browse from the catalogue
@@ -29,7 +28,7 @@ The system is composed from five layers:
 - `IProject` exposes catalogue visibility, initiation gating, start/cancel/finish hooks, player presentation, cancellation rules, and the ordered phase list.
 - `IActiveProject` exposes the project definition, current phase, labour progress, material progress, active workers, payment reserve state, labour and material payment rates, join/leave/cancel operations, tick processing, and player-facing display.
 - `IPersonalProject` is a marker for active projects owned by a single character.
-- `ILocalProject` is a marker for active projects attached to a cell and worked on by multiple people in that location.
+- `ILocalProject` is a marker for active projects attached to a worksite where multiple people can enrol.
 
 ### Phase and requirement contracts
 - `IProjectPhase` owns its phase number, description, labour requirements, material requirements, completion actions, duplication, deletion, and submit validation.
@@ -81,6 +80,10 @@ These are implemented by `ActiveProject.RegisterFutureProgCompiler()` and return
 | `commodityoutput` | `CommodityOutputProjectAction` | Creates a commodity pile in the active project location or owner fallback location when the phase completes |
 | `resourcediscovery` | `ResourceDiscoveryProjectAction` | Creates one configured visible resource marker in the active project location, gated by an optional location tag and duplicate-prevention tag |
 
+For mining and quarrying, a `resourcediscovery` action checks the required room tag and searches the work site for an existing marker by tag or exact prototype revision. To award an ore sample, place a `commodityoutput` action later in the same phase and set its `discovery <prototype>` to the marker prototype. The sample is created only if discovery placed a new matching marker during this phase completion. A barren site or a repeat survey yields no sample. Use `discovery none` for an independent output such as quarried stone. The same ordering applies to personal and local projects. Neither action tracks a remaining ore reserve.
+
+The stock iron, tin, copper and lead prospect samples have this dependency. When loading older definitions, the engine recognises each by its original project name, sample action name and marker prototype. A renamed custom prospect can opt in with `discovery <prototype>`. [Primary production review](../Agriculture/Primary_Production_Runtime_Review.md)
+
 ### Labour impact types
 | Builder keyword | Runtime type | Purpose |
 | --- | --- | --- |
@@ -88,6 +91,8 @@ These are implemented by `ActiveProject.RegisterFutureProgCompiler()` and return
 | `healing` | `HealingImpact` | Modifies healing checks, healing rate, and infection chance |
 | `job` | `JobEffortImpact` | Converts project work into ongoing-job performance effort each project tick |
 | `cap` | `TraitCapImpact` | Modifies trait caps while the impact applies |
+
+A positive cap impact on an ordinary skill lets a worker train beyond the definition's normal cap while committing a project slot to mastery. Reads and improvement writes use the applicable ceiling. Losing the impact limits the usable value without erasing the trained value, which persists across saves. For a base cap of 70 and a +10 impact, a worker trained to 78 uses 70 after leaving, gains nothing while over the ceiling, and resumes at 78 when the impact applies again. Independent magical improvement limits still apply.
 
 ## Runtime Model
 ### Revisioned definitions versus live instances
@@ -180,7 +185,7 @@ Join rules are enforced by:
 - current phase membership
 - the player-facing NPC displacement concession, which lets qualified player characters take over a full labour role when at least one current worker in that role is an NPC
 
-Joining one project labour automatically calls `Leave` on the character's previously selected `CurrentProject.Project` before assigning the new one.
+Taking labour on a different project calls `Leave` on the old project. A direct role change on the same active project replaces the roster entry and updates `CurrentProject` in one assignment. The character retains project continuity and restarts labour continuity.
 
 This means the system models:
 - many active projects existing at once
@@ -225,24 +230,24 @@ Material supply is driven by `IProjectMaterialRequirement.GetPlanForCharacter`.
 The current flow is:
 1. The material requirement creates an inventory plan.
 2. `project preview` or `project supply` scouts the first feasible target with original reference `target`.
-3. The requirement decides how much of that item counts.
-4. If that requirement has a per-unit material payment, the project preflights the exact contribution amount against its virtual cash reserve before consuming the item.
-5. `FulfilMaterial` increments active-project progress for that requirement.
+3. The requirement decides how much of that item counts. A short stack supplies only the units actually delivered.
+4. A paid delivery checks the reserve and exact coin denominations before settling. The consumed item or remaining quantity, reserve debit, ledger entry, material progress and coin payout commit together. The payout has a saved location at the supplier's position before ordinary pickup runs.
+5. The project publishes the new progress and checks for phase completion. If the server stops after committing the delivery, a later project tick can check the saved completed requirements.
 
-Supply is always against the current phase only. If a paid material requirement cannot be paid, the supply attempt is rejected and the item is not consumed. Clearing the material rate makes the requirement volunteer-supplied again.
+Supply is always against the current phase only. A refused paid delivery leaves the material and reserve available for retry. Some items have effects, hooks or dependent components that require their own removal workflow. If their custody cannot be settled as part of the delivery, use an ordinary delivery item for that requirement. Clearing the material rate makes the requirement volunteer-supplied again.
 
 ### Scheduled ticking and labour progress
 Active projects advance in the main scheduler loop.
 
 The current tick path is:
 1. `FuturemudLoaders` schedules `"Main ActiveProjects Tick"` every `ProjectTickMinutes`.
-2. Each active project runs `DoProjectsTick()`.
+2. The dispatcher snapshots active projects and their phases. It visits up to 32 entries or 20 ms of work per slice on the world thread, yielding between projects. A removed, replaced or phase-changed project is skipped. New projects wait for the next sweep. A tick that arrives during a sweep requests one follow-up sweep. Additional overlaps coalesce. A single project, its workers and synchronous database calls can take longer than one slice.
 3. Every active labour entry contributes progress using `HourlyProgress(actor) * ProjectProgressMultiplier`.
 4. Supervision-style multipliers are folded in through `ProgressMultiplierForOtherLabourPerPercentageComplete`.
 5. Applicable `Project Labour Contribution` merits multiply that progress with a numeric `number(character, project)` FutureProg. Results stack multiplicatively; negative results clamp to zero and invalid results use `1.0` with an administrator diagnostic.
 6. If that labour requirement has an hourly payment, the project reserves the tick's fraction of hourly pay as a project payable before recording skill use or progress.
 7. After progress, each worker gains both `CurrentProjectHours += ProjectProgressMultiplier` and `CurrentProjectProjectHours += ProjectProgressMultiplier`.
-8. Any `ILabourImpactActionAtTick` impacts execute.
+8. `ILabourImpactActionAtTick` impacts execute when `Applies` accepts the updated hours for their configured scope, including the tick on which the worker reaches the minimum.
 
 Contribution merits affect project progress and progress estimates only. They do not alter pay, elapsed queue time, continuity hours, labour impacts, or skill-check frequency.
 
@@ -268,8 +273,17 @@ When the last phase completes:
 - the runtime active project is destroyed
 - the project is removed from the character or cell container
 
+### Interrupted phase completion
+
+A final refund must settle before phase effects begin. A pending refund still uses the automatic payment retry path. Once a phase has actions or a final hook, the engine saves completed progress and records the next step before invoking it. The ordered plan includes each action ID and type, the configured prog IDs and the final hook when applicable. A confirmed discovery marker survives interruption so a later sample remains conditional on a successful discovery. Confirming a step flushes queued effects first. Acknowledging an uncertain discovery leaves its marker unconfirmed.
+
+Phase action progs and the finish hook share the [cooperative world callback rules](../Core/World_Callback_Execution.md#supported-cooperative-futureprog-limit). A failed invocation, exception, failed checkpoint write or restart during completion pauses the project. While paused, ticks do no work, workers can leave, and the project refuses new labour, supplies, funding, withdrawals, rate changes and cancellation. Staff can inspect and reconcile the project using [project recovery](../Builder%20Guides/Projects_System_Builder_Workflows.md#recover-an-interrupted-project). The engine checks the current phase, mandatory requirements and ordered plan again. A stale or unreadable record requires investigation.
+
+A successful phase change clears the checkpoint with the saved phase ID. After the last confirmed effect, a refused database deletion keeps the project available for retry. No action is replayed by that retry. Phase effects can commit independently, including writes inside a prog. A checkpoint cannot establish whether a partly executed step made every intended change. Start and cancellation progs, contribution merits and ordinary labour impacts retain their own execution rules.
+
 ### Cancellation
 Cancellation rules are delegated to the template definition:
+- the project must still be active when the cancellation is confirmed
 - hard engine invariants run first
 - administrators bypass builder-authored cancel rules, but not hard invariants
 - optional `CanCancelProg(character, project)` and `WhyCannotCancelProg(character, project)` can author content-driven policy
@@ -282,7 +296,7 @@ When cancellation succeeds:
 The current hard invariant is:
 - a personal project cannot be cancelled while any unfinished active job still references that exact active project instance
 
-Any unspent payment reserve on a deleted active project is removed from the project's virtual cash reserve and returned to the project owner as a claimable project payable.
+Ending a project returns its unspent reserve to the owner as a claimable project payable. The reserve debit, ledger entry and refund payable commit together. A refund failure leaves the project available so the player can issue `project cancel` again. If the final requirements are complete, the project retries its refund on a later project tick before running its final actions and finish prog.
 
 ### Project payment reserves
 
@@ -296,7 +310,7 @@ Project owners and administrators can:
 - set or clear per-hour labour rates by current-phase labour requirement
 - set or clear per-unit material rates by current-phase material requirement
 
-Labour payments are measured in hours, so the normal 15-minute project tick pays one quarter of the configured hourly rate when the project uses the default `ProjectProgressMultiplier = 0.25`. Labour payments become persisted project payables that the worker must later claim. Material payments are paid immediately when `project supply` successfully contributes counted material.
+Labour payments are measured in hours, so the normal 15-minute project tick pays one quarter of the configured hourly rate when the project uses the default `ProjectProgressMultiplier = 0.25`. Each labour payment commits its reserve debit, ledger entry and claimable payable together before awarding progress. A failed payment stops that paid shift without reducing the reserve or adding labour progress. Once payment is available again, the worker can rejoin. Material payments are paid immediately when `project supply` successfully contributes counted material.
 
 Labour payment increases apply immediately. A decrease or removal also applies immediately when nobody is currently assigned to that labour, but if active workers are present the command creates an `Accept` proposal. Accepting recomputes the current workers, removes them from that labour through the normal project leave path, and then applies the lower rate.
 
@@ -333,7 +347,7 @@ Active runtime instances persist separately in:
 - `ActiveProjectMaterial`
 - `ProjectPayable`
 
-The active project row stores the selected payment currency. Labour and material progress rows also store the optional payment rate for their requirement. `ProjectPayable` stores earned but unclaimed labour pay, owner refund payables, the project name and revision at the time the payable was created, the earning character, currency, optional labour requirement, and claim metadata. It deliberately does not require a live active-project foreign key, so payables survive project completion and cancellation.
+The active project row stores the selected payment currency and an optional `CompletionCheckpoint` JSON record. The record contains the phase ID, ordered plan, first unconfirmed step, pending flag, confirmed discovery markers, UTC timestamp and optional failure detail. Existing rows start with a null record. Labour and material progress rows also store the optional payment rate for their requirement. `ProjectPayable` stores earned but unclaimed labour pay, owner refund payables, the project name and revision at the time the payable was created, the earning character, currency, optional labour requirement, and claim metadata. It deliberately does not require a live active-project foreign key, so payables survive project completion and cancellation.
 
 Character-side links are stored through:
 - `Character.CurrentProjectId`
@@ -466,7 +480,8 @@ For every new family member, the expected minimum implementation work is:
 - any required integration consumers
 
 ## Known Quirks And Edge Cases
-- Queue entries are intentionally current-phase-only. If a local project advances phase, old queued labour entries for the previous phase become stale and are removed rather than being remapped.
+- A queue entry configured for `until phase` completes at the boundary. An `until completion` entry stays linked to the active project and rechecks role availability in the new phase.
+- Passive trait, cap and healing impacts and per-tick job effort all honour the minimum hours for the configured scope.
 - For backwards compatibility, characters loaded from worlds that predate `CurrentProjectProjectHours` bootstrap that value from `CurrentProjectHours` if they are already assigned to a current project.
 - Older supervision labour definitions that predate multiplier persistence may have no saved multiplier value. Those now load with a safe default of `100%` rather than preserving the prior broken zero-multiplier behavior. Older definitions also default to non-scaled supervision until a builder enables the `scaled` option.
 - `JobEffortImpact` is created from the builder keyword `job`, but its concrete type stores and loads using the runtime type string `JobEffort`. Treat the builder keyword list in `ProjectFactory` as the source of truth for authoring.

@@ -3,6 +3,7 @@ using MudSharp.Construction;
 using MudSharp.Economy.Currency;
 using MudSharp.Framework;
 using MudSharp.FutureProg;
+using MudSharp.GameItems;
 using System.Collections.Generic;
 
 namespace MudSharp.Work.Projects
@@ -12,6 +13,7 @@ namespace MudSharp.Work.Projects
         ICharacter CharacterOwner { get; }
         IProject ProjectDefinition { get; }
         IProjectPhase CurrentPhase { get; }
+		bool CompletionInProgress { get; }
         IRoom Location { get; }
         IReadOnlyDictionary<IProjectLabourRequirement, double> LabourProgress { get; }
         IReadOnlyDictionary<IProjectMaterialRequirement, double> MaterialProgress { get; }
@@ -32,7 +34,7 @@ namespace MudSharp.Work.Projects
         bool CanPayLabourContribution(IProjectLabourRequirement labour, double hours, out string error);
         bool CanPayMaterialContribution(IProjectMaterialRequirement material, double progress, out string error);
         decimal AwardLabourPayment(ICharacter actor, IProjectLabourRequirement labour, double hours);
-        decimal PayMaterialContribution(ICharacter actor, IProjectMaterialRequirement material, double progress);
+		bool TrySupplyMaterial(ICharacter actor, IProjectMaterialRequirement material, IGameItem item, out string error);
         IEnumerable<(ICharacter Character, IProjectLabourRequirement Labour)> ActiveLabour { get; }
         bool HasFreeLabourSlot(IProjectLabourRequirement labour);
         bool HasDisplaceableNpcWorker(ICharacter actor, IProjectLabourRequirement labour);

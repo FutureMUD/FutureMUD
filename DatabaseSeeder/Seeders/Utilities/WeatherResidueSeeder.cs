@@ -22,6 +22,13 @@ internal static class WeatherResidueSeeder
 		dust.MaterialDescription = "fine dust";
 		dust.ResidueSdesc = "(dusty)";
 		dust.ResidueDesc = "It is coated in a layer of fine dust.";
+		// Mineral dust shares the soil classification of its sand stock.
+		var soilTagId = db.MaterialsTags.Where(x => x.MaterialId == sand.Id && x.Tag.Name == "Soil")
+			.Select(x => (long?)x.TagId).FirstOrDefault();
+		if (soilTagId.HasValue)
+		{
+			dust.MaterialsTags.Add(new MaterialsTags { Material = dust, TagId = soilTagId.Value });
+		}
 		db.Materials.Add(dust);
 		db.SaveChanges();
 		return dust;

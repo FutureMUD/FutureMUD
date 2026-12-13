@@ -437,13 +437,13 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
             return;
         }
 
-        ResolvedAt = DateTime.UtcNow;
         EnforceState(ArenaEventState.Resolving);
         Changed = true;
         ExecuteResolutionOverrideProg();
         EnsureResolvedOutcome();
         Gameworld.ArenaBettingService.Settle(this, Outcome ?? ArenaOutcome.Aborted, WinningSides ?? Array.Empty<int>());
-        Gameworld.ArenaFinanceService.AccrueAppearancePayouts(this);
+        ResolvedAt = DateTime.UtcNow;
+        Changed = true;
         AnnounceArenaOutcome();
     }
 
@@ -464,6 +464,16 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
 
     public void Abort(string reason)
     {
+        if (_state is ArenaEventState.Completed or ArenaEventState.Aborted)
+        {
+            return;
+        }
+
+        if (!ResolvedAt.HasValue)
+        {
+            Gameworld.ArenaBettingService.RefundAll(this, reason);
+        }
+
         RecordOutcome(ArenaOutcome.Aborted, null);
         CompletedAt = DateTime.UtcNow;
         EnforceState(ArenaEventState.Aborted);

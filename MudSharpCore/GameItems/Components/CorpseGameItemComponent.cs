@@ -67,7 +67,8 @@ public class CorpseGameItemComponent : GameItemComponent, ICorpse, ILazyLoadDuri
 
     public override double ComponentBuoyancy(double fluidDensity)
     {
-        return OriginalBody is { } body ? (fluidDensity - 1.01) * (body.Weight - EatenWeight) +
+        const double tissueDensityKgPerCubicMetre = 1010.0;
+        return OriginalBody is { } body ? (fluidDensity - tissueDensityKgPerCubicMetre) * (body.Weight - EatenWeight) +
                body.AllItems.Sum(x => x.Buoyancy(fluidDensity)) : 0.0;
     }
 

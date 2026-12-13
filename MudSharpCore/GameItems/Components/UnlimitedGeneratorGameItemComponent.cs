@@ -142,6 +142,7 @@ public class UnlimitedGeneratorGameItemComponent : GameItemComponent, IProducePo
 
     public bool PrimaryLoadTimePowerProducer => true;
     public bool PrimaryExternalConnectionPowerProducer => false;
+    public bool CanFeedElectricalGrid => true;
     public double FuelLevel => 1.0;
     public bool ProducingPower => _active && SwitchedOn;
 

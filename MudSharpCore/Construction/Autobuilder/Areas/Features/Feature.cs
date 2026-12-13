@@ -1,4 +1,4 @@
-﻿
+
 #nullable enable
 #nullable disable warnings
 
@@ -30,6 +30,15 @@ public class Feature
                                 : gameworld.Terrains.GetByName(x.Value)
                         ) ?? Enumerable.Empty<ITerrain>())
             .ToHashSet();
+    }
+
+    internal static Feature FromXml(XElement definition, IFuturemud gameworld)
+    {
+        // Older saves used the base type even when the adjacent settings were present.
+        bool adjacent = (string?)definition.Attribute("type") == "adjacent" ||
+                        definition.Element("AdjacentFeatureTag") != null ||
+                        definition.Element("Adjacents") != null;
+        return adjacent ? new AdjacentFeature(definition, gameworld) : new Feature(definition, gameworld);
     }
 
     public string Name { get; set; }

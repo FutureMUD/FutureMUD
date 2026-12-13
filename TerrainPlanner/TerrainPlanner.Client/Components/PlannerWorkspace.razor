@@ -4,20 +4,19 @@
 @inject BrowserStorage Storage
 @inject IJSRuntime JS
 
-<div class="planner-shell">
+<div class="planner-shell" @onkeydown="ClosePanelsOnEscape">
 	<header class="planner-header">
 		<div class="planner-brand">
 			<img class="brand-logo compact" src="images/fm-logo.png" alt="" />
 			<div>
 				<strong>Terrain Planner</strong>
-				<span>Engine API v1</span>
+				<span>FutureMUD</span>
 			</div>
 		</div>
 		<div class="project-title">
 			<label for="project-name">Project</label>
 			<input id="project-name" value="@_projectName" @oninput="ProjectNameChanged" />
 		</div>
-		<button class="quiet-button inspector-toggle" @onclick="ToggleInspector">Map details</button>
 		<div class="session-chip">
 			<span class="status-dot @(_offline ? "offline" : "")"></span>
 			<div><strong>@Session.AccountName</strong><span>@Session.AuthorityName · @(_offline ? "cached catalogue" : "live catalogue")</span></div>
@@ -49,29 +48,42 @@
 				<button @onclick="DismissStatus" aria-label="Dismiss message">×</button>
 			</div>
 		}
+		@if (_operationError is not null)
+		{
+			<div role="alert" class="status-banner form-error">@_operationError<button @onclick="() => _operationError = null" aria-label="Dismiss error">×</button></div>
+		}
+		<nav class="workspace-nav" aria-label="Workspace panels">
+			<button class="palette-toggle" aria-expanded="@(_paletteOpen ? "true" : "false")" @onclick="TogglePalette">Palette</button>
+			<span>@BrushName</span>
+			<button aria-expanded="@(_inspectorOpen ? "true" : "false")" @onclick="ToggleInspector">Map details</button>
+		</nav>
 		<div class="planner-body">
-			<aside class="palette-panel">
+			<aside class="palette-panel @(_paletteOpen ? "open" : "")" aria-label="Palette">
 				<div class="panel-heading">
 					<p class="eyebrow">Paint layer</p>
 					<div class="segmented-control">
-						<button class="@(_layer == PlannerLayer.Terrain ? "active" : "")" @onclick="() => SetLayerAsync(PlannerLayer.Terrain)">Terrain</button>
-						<button class="@(_layer == PlannerLayer.Tags ? "active" : "")" @onclick="() => SetLayerAsync(PlannerLayer.Tags)">Tags</button>
+						<button aria-pressed="@(_layer == PlannerLayer.Terrain ? "true" : "false")" class="@(_layer == PlannerLayer.Terrain ? "active" : "")" @onclick="() => SetLayerAsync(PlannerLayer.Terrain)">Terrain</button>
+						<button aria-pressed="@(_layer == PlannerLayer.Tags ? "true" : "false")" class="@(_layer == PlannerLayer.Tags ? "active" : "")" @onclick="() => SetLayerAsync(PlannerLayer.Tags)">Tags</button>
 					</div>
 				</div>
 				<label class="search-box">
-					<span>⌕</span>
-					<input placeholder="Search @(_layer == PlannerLayer.Terrain ? "terrains" : "tags")" @bind="_paletteSearch" @bind:event="oninput" />
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" /></svg>
+					<input type="search" aria-label="Search palette" placeholder="Search @(_layer == PlannerLayer.Terrain ? "terrains" : "tags")" @bind="_paletteSearch" @bind:event="oninput" />
 				</label>
 
 				<div class="palette-list">
+					@if (_layer == PlannerLayer.Tags ? !FilteredTags.Any() : !FilteredTerrains.Any())
+					{
+						<p class="muted">No matching @(_layer == PlannerLayer.Tags ? "tags" : "terrains").</p>
+					}
 					@if (_layer == PlannerLayer.Terrain)
 					{
-						<button class="palette-item blank @(_terrainBrushId == 0 ? "selected" : "")" @onclick="() => SelectTerrainAsync(0)">
+						<button aria-pressed="@(_terrainBrushId == 0 ? "true" : "false")" class="palette-item blank @(_terrainBrushId == 0 ? "selected" : "")" @onclick="() => SelectTerrainAsync(0)">
 							<span class="terrain-swatch blank-swatch"></span><span><strong>Blank</strong><small>No room (ID 0)</small></span>
 						</button>
 						@foreach (var terrain in FilteredTerrains)
 						{
-							<button class="palette-item @(_terrainBrushId == terrain.Id ? "selected" : "")" @onclick="() => SelectTerrainAsync(terrain.Id)">
+							<button title="@terrain.Name" aria-pressed="@(_terrainBrushId == terrain.Id ? "true" : "false")" class="palette-item @(_terrainBrushId == terrain.Id ? "selected" : "")" @onclick="() => SelectTerrainAsync(terrain.Id)">
 								<span class="terrain-swatch" style="background:@WebColour(terrain.EditorColour)">@terrain.EditorText</span>
 								<span><strong>@terrain.Name</strong><small>ID @terrain.Id</small></span>
 							</button>
@@ -81,7 +93,7 @@
 					{
 						@foreach (var tag in FilteredTags)
 						{
-							<button class="palette-item @(_tagBrushId == tag.Id ? "selected" : "")" title="@tag.FullName" @onclick="() => SelectTagAsync(tag.Id)">
+							<button class="palette-item @(_tagBrushId == tag.Id ? "selected" : "")" title="@tag.FullName" aria-pressed="@(_tagBrushId == tag.Id ? "true" : "false")" @onclick="() => SelectTagAsync(tag.Id)">
 								<span class="tag-swatch" style="background:@GetTagColour(tag.Id)"></span>
 								<span><strong>@tag.ShortName</strong><small>@tag.FullName · ID @tag.Id</small></span>
 							</button>
@@ -95,32 +107,46 @@
 					<div class="tool-group" aria-label="Drawing tools">
 						@foreach (var tool in Enum.GetValues<PlannerTool>())
 						{
-							<button class="tool-button @(_tool == tool ? "active" : "")" title="@ToolHelp(tool)" @onclick="() => SetToolAsync(tool)">
-								<span>@ToolIcon(tool)</span>@tool
+							<button class="tool-button @(!_pan && _tool == tool ? "active" : "")" aria-pressed="@(!_pan && _tool == tool ? "true" : "false")" aria-label="@tool" title="@ToolHelp(tool)" @onclick="() => SetToolAsync(tool)">
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="@ToolIcon(tool)" /></svg><span>@tool</span>
 							</button>
 						}
+						<button class="tool-button @(_pan ? "active" : "")" title="Drag to pan" aria-label="Pan" aria-pressed="@(_pan ? "true" : "false")" @onclick="TogglePanAsync">
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4" /></svg><span>Pan</span>
+						</button>
 					</div>
 					<div class="tool-group history-controls">
-						<button class="tool-button" disabled="@(!_history.CanUndo)" @onclick="UndoAsync" title="Undo (Ctrl+Z)">↶ Undo</button>
-						<button class="tool-button" disabled="@(!_history.CanRedo)" @onclick="RedoAsync" title="Redo (Ctrl+Y)">↷ Redo</button>
+						<button class="tool-button" disabled="@(!_history.CanUndo)" @onclick="UndoAsync" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h11q7 0 7 8" /></svg><span>Undo</span></button>
+						<button class="tool-button" disabled="@(!_history.CanRedo)" @onclick="RedoAsync" aria-label="Redo" title="Redo (Ctrl+Y)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l6 6-6 6M21 11H10q-7 0-7 8" /></svg><span>Redo</span></button>
 					</div>
-					<div class="zoom-help">Wheel to zoom · Space-drag to pan</div>
 				</div>
 
 				<div class="canvas-frame">
 					<canvas @ref="_canvas" class="terrain-canvas" tabindex="0" aria-label="Terrain and feature tag grid"></canvas>
-					<div class="canvas-overlay">
-						<span>@_map.Width × @_map.Height · Z=@_z</span>
-						@if (_selectedCell is not null)
-						{
-							<span>Cell (@_selectedCell.X, @_selectedCell.Y)</span>
-						}
+				</div>
+				<div class="map-footer">
+					<span>@_map.Width × @_map.Height · Z=@_z</span>
+					@if (_selectedCell is not null)
+					{
+						<button @onclick="InspectCell">(@_selectedCell.X, @_selectedCell.Y)</button>
+					}
+					<span class="current-brush" title="@BrushName">@BrushName</span>
+					<div class="zoom-controls" title="Wheel to zoom · Space-drag to pan" role="group" aria-label="Map view">
+						<button title="Zoom out" aria-label="Zoom out" @onclick="() => ZoomAsync(-1)">−</button>
+						<button title="Fit map to window" @onclick="() => ZoomAsync(0)">Fit</button>
+						<button title="Zoom in" aria-label="Zoom in" @onclick="() => ZoomAsync(1)">+</button>
 					</div>
 				</div>
 			</main>
 
-			<aside class="inspector-panel @(_inspectorOpen ? "open" : "")">
-				<section>
+			<aside class="inspector-panel @(_inspectorOpen ? "open" : "")" aria-label="Map details">
+				<nav class="segmented-control" aria-label="Map details">
+					@foreach (var tab in Enum.GetValues<InspectorTab>())
+					{
+						<button class="@(_tab == tab ? "active" : "")" aria-pressed="@(_tab == tab ? "true" : "false")" @onclick="() => _tab = tab">@tab</button>
+					}
+				</nav>
+				<section hidden="@(_tab != InspectorTab.Map)">
 					<p class="eyebrow">Z levels</p>
 					<label>Editing level<select value="@_z" @onchange="SelectZAsync">
 						@foreach (var level in _stack.Levels)
@@ -135,6 +161,8 @@
 						<button class="quiet-button" @onclick="RenumberLevelAsync">Renumber level</button>
 						<button class="danger-button" disabled="@(_stack.Levels.Count == 1)" @onclick="DeleteLevelAsync">Delete level</button>
 					</div>
+				</section>
+				<section hidden="@(_tab != InspectorTab.Map)">
 					<p class="eyebrow">Grid · resize all levels</p>
 					<div class="dimension-row">
 						<label>Width<input type="number" min="1" max="200" @bind="_requestedWidth" /></label>
@@ -149,7 +177,7 @@
 					</div>
 				</section>
 
-				<section>
+				<section hidden="@(_tab != InspectorTab.Cell)">
 					<p class="eyebrow">Selected cell</p>
 					@if (_selectedCell is null)
 					{
@@ -192,7 +220,7 @@
 					}
 				</section>
 
-				<section>
+				<section hidden="@(_tab != InspectorTab.Cell)">
 					<p class="eyebrow">Used tag legend</p>
 					@if (!UsedTagIds.Any())
 					{
@@ -208,7 +236,7 @@
 					}
 				</section>
 
-				<section class="import-export-section">
+				<section hidden="@(_tab != InspectorTab.Export)" class="import-export-section">
 					<p class="eyebrow">Complete stack export</p>
 					<p>Use <code>room new &lt;area&gt; &lt;room-template&gt; editor</code>, paste the wrapped data, then submit with <code>@@</code>. Cancel with <code>*cancel</code>.</p>
 					<div class="export-actions">
@@ -239,10 +267,6 @@
 							<button class="quiet-button" @onclick="ImportProjectJsonAsync">Import JSON</button>
 						</div>
 					</details>
-					@if (!string.IsNullOrWhiteSpace(_operationError))
-					{
-						<p class="form-error" role="alert">@_operationError</p>
-					}
 				</section>
 			</aside>
 		</div>
@@ -285,7 +309,12 @@
 	private string _projectJson = string.Empty;
 	private bool _loading = true;
 	private bool _offline;
+	private enum InspectorTab { Map, Cell, Export }
+	private InspectorTab _tab;
 	private bool _inspectorOpen;
+	private bool _paletteOpen;
+	private bool _pan;
+	private string BrushName => _layer == PlannerLayer.Terrain ? TerrainName(_terrainBrushId) : TagName(_tagBrushId);
 	private int _requestedWidth = 5;
 	private int _requestedHeight = 5;
 	private PlannerRoom? _selectedCell;
@@ -346,6 +375,7 @@
 			var cached = await Storage.GetAsync<CachedCatalogue>(CatalogueStorageKey);
 			if (cached is null || cached.Terrains.Count == 0)
 			{
+				_loading = false;
 				_fatalError = $"The live catalogue is unavailable and this browser has no cached copy. {apiError.Message}";
 				return;
 			}
@@ -357,14 +387,9 @@
 			_offline = true;
 			_statusMessage = "The Engine API is unavailable. You can continue editing with the last catalogue cached in this browser.";
 		}
-		if (_fatalError is not null)
-		{
-			_loading = false;
-			StateHasChanged();
-			return;
-		}
 
 		BuildLookups();
+		_terrainBrushId = _terrains.FirstOrDefault()?.Id ?? 0;
 		var saved = await Storage.GetAsync<PlannerProject>(ProjectStorageKey);
 		if (saved is not null)
 		{
@@ -598,7 +623,14 @@
 	{
 		var selected = _selectedCell;
 		await MutateStackAsync(() => _stack.SetLink(link));
-		if (selected is not null) _selectedCell = _map.RoomAt(selected.X, selected.Y);
+		if (selected is not null)
+		{
+			_selectedCell = _map.RoomAt(selected.X, selected.Y);
+			if (_canvasModule is not null)
+			{
+				await _canvasModule.InvokeVoidAsync("selectCell", _canvas, new GridCoordinate(selected.X, selected.Y));
+			}
+		}
 		StateHasChanged();
 	}
 
@@ -644,31 +676,37 @@
 		_selectedCell = null;
 		if (_canvasModule is not null)
 		{
-			await _canvasModule.InvokeVoidAsync("clearSelection", _canvas);
+			await _canvasModule.InvokeVoidAsync("selectCell", _canvas, null);
 		}
 		StateHasChanged();
 	}
 
 	private async Task SetLayerAsync(PlannerLayer layer)
 	{
+		if (_layer != layer) _paletteSearch = string.Empty;
 		_layer = layer;
 		await UpdateInteractionAsync();
 	}
 
 	private async Task SetToolAsync(PlannerTool tool)
 	{
+		_pan = false;
 		_tool = tool;
 		await UpdateInteractionAsync();
 	}
 
 	private async Task SelectTerrainAsync(long id)
 	{
+		_paletteOpen = false;
+		_pan = false;
 		_terrainBrushId = id;
 		await UpdateInteractionAsync();
 	}
 
 	private async Task SelectTagAsync(long id)
 	{
+		_paletteOpen = false;
+		_pan = false;
 		_tagBrushId = id;
 		if (_tagById.TryGetValue(id, out var tag))
 		{
@@ -983,6 +1021,7 @@
 			++_canvasMapVersion,
 			_map.Width,
 			_map.Height,
+			_selectedCell is null ? null : new GridCoordinate(_selectedCell.X, _selectedCell.Y),
 			_map.Rooms
 				.Where(cell => cell.TerrainId != 0 || cell.TagIds.Count != 0 || cell.UnresolvedFeatures.Count != 0)
 				.Select(ToCanvasCell)
@@ -1006,7 +1045,7 @@
 		if (_canvasModule is not null)
 		{
 			await _canvasModule.InvokeVoidAsync("setInteraction", _canvas,
-				_layer.ToString().ToLowerInvariant(), _tool.ToString().ToLowerInvariant());
+				_layer.ToString().ToLowerInvariant(), _pan ? "pan" : _tool.ToString().ToLowerInvariant());
 		}
 		StateHasChanged();
 	}
@@ -1048,12 +1087,12 @@
 	}
 	private static string ToolIcon(PlannerTool tool) => tool switch
 	{
-		PlannerTool.Paint => "✎",
-		PlannerTool.Fill => "◒",
-		PlannerTool.Rectangle => "▭",
-		PlannerTool.Eyedropper => "⌁",
-		PlannerTool.Erase => "⌫",
-		_ => "•"
+		PlannerTool.Paint => "M4 16 17 3l4 4-13 13-5 1zM14 6l4 4",
+		PlannerTool.Fill => "M3 12 13 2l8 8-10 10zM3 12h16M8 2l6 6M20 16q-4 6 0 6t0-6z",
+		PlannerTool.Rectangle => "M3 5h18v14H3z",
+		PlannerTool.Eyedropper => "M14 7l5-5 3 3-5 5M12 5l7 7M13 7 4 16l-2 6 6-2 9-9",
+		PlannerTool.Erase => "M3 14 14 3l7 7-11 11H9zM7 10l7 7M9 21h12",
+		_ => ""
 	};
 	private static string ToolHelp(PlannerTool tool) => tool switch
 	{
@@ -1069,7 +1108,43 @@
 	private string ProjectStorageKey => $"futuremud:terrainplanner:{Session.AccountId}:project";
 	private string CatalogueStorageKey => $"futuremud:terrainplanner:{Session.AccountId}:catalogue";
 	private void DismissStatus() => _statusMessage = null;
-	private void ToggleInspector() => _inspectorOpen = !_inspectorOpen;
+	private void ToggleInspector()
+	{
+		_paletteOpen = false;
+		_inspectorOpen = !_inspectorOpen;
+	}
+
+	private void TogglePalette()
+	{
+		_inspectorOpen = false;
+		_paletteOpen = !_paletteOpen;
+	}
+
+	private void ClosePanelsOnEscape(KeyboardEventArgs args)
+	{
+		if (args.Key == "Escape") _paletteOpen = _inspectorOpen = false;
+	}
+
+	private void InspectCell()
+	{
+		_tab = InspectorTab.Cell;
+		_paletteOpen = false;
+		_inspectorOpen = true;
+	}
+
+	private async Task TogglePanAsync()
+	{
+		_pan = !_pan;
+		await UpdateInteractionAsync();
+	}
+
+	private async Task ZoomAsync(int direction)
+	{
+		if (_canvasModule is not null)
+		{
+			await _canvasModule.InvokeVoidAsync("zoom", _canvas, direction);
+		}
+	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -1099,7 +1174,7 @@
 		IReadOnlyList<TagCatalogueItem> Tags,
 		string? TerrainRevision,
 		string? TagRevision);
-	private sealed record CanvasMapView(long Version, int Width, int Height, CanvasCell[] Cells, CanvasTerrain[] Terrains, CanvasTag[] Tags);
+	private sealed record CanvasMapView(long Version, int Width, int Height, GridCoordinate? Selected, CanvasCell[] Cells, CanvasTerrain[] Terrains, CanvasTag[] Tags);
 	private sealed record CanvasCell(int X, int Y, long TerrainId, long[] TagIds, string Up, string Down);
 	private sealed record CanvasTerrain(long Id, string Colour, string Text);
 	private sealed record CanvasTag(long Id, string Colour);

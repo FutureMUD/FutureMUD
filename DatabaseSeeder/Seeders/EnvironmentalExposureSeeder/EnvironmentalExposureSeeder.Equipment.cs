@@ -12,25 +12,33 @@ public partial class EnvironmentalExposureSeeder
 {
 	private void InstallEquipmentMaterials(bool fantasy)
 	{
-		var template = _context.Materials.OrderBy(x => x.Id).First();
-		Material? Add(string name, double liquid, double gas, double soak, double threshold)
+		var fallback = _context.Materials.OrderBy(x => x.Id).First();
+		Material? Add(string name, string stockName, double liquid, double gas, double soak, double threshold)
 		{
+			var stock = _context.Materials.FirstOrDefault(x => x.Name == stockName);
 			var material = new Material();
-			_context.Entry(material).CurrentValues.SetValues(template);
+			_context.Entry(material).CurrentValues.SetValues(stock ?? fallback);
 			material.Id = 0; material.Name = name; material.MaterialDescription = name;
-			material.Density = 1200; material.Absorbency = liquid > 0 ? 0.1 : 0;
+			material.Density = stock?.Density ?? 1200; material.Absorbency = liquid > 0 ? 0.8 : 0;
 			material.HeatDamagePoint = threshold; material.SolventId = null; material.LiquidFormId = null;
 			material.ExposureInfo = new MaterialExposureProperties { LiquidTransmission = liquid, GasTransmission = gas, ThermalTransmission = 0.5, SoakPerSecond = soak, ThermalSlope = 0.02, ThermalCap = 4 }.Save();
+			if (stock is not null)
+			{
+				foreach (var tagId in _context.MaterialsTags.Where(x => x.MaterialId == stock.Id).Select(x => x.TagId).ToArray())
+				{
+					material.MaterialsTags.Add(new MaterialsTags { Material = material, TagId = tagId });
+				}
+			}
 			var owned = Owned("material:" + name, "equipment", material, () => _context.Materials.FirstOrDefault(x => x.Name == name));
 			if (owned is not null) Overlay("MaterialExposure", owned.Id, "material:" + owned.Id, owned.ExposureInfo, material.ExposureInfo, string.IsNullOrWhiteSpace(owned.ExposureInfo) || ReferenceEquals(owned, material), xml => owned.ExposureInfo = xml);
 			return owned;
 		}
-		Add("exposure porous acid-resistant cloth", 1, 1, 0.1, 180);
-		Add("exposure sealed susceptible rubber", 0, 0, 0, 100);
-		Add("exposure compatible storage polymer", 0, 0, 0, 180);
+		Add("exposure porous acid-resistant cloth", "nylon", 1, 1, 0.1, 180);
+		Add("exposure sealed susceptible rubber", "rubber", 0, 0, 0, 100);
+		Add("exposure compatible storage polymer", "ptfe", 0, 0, 0, 180);
 		if (fantasy)
 		{
-			var bone = Add("exposure accursed bone", 0, 0, 0, 120);
+			var bone = Add("exposure accursed bone", "bone", 0, 0, 0, 120);
 			var tag = Owned("tag:accursed", "fantasy", new Tag { Name = "Exposure Accursed", ShouldSeeProgId = null },
 				() => _context.Tags.FirstOrDefault(x => x.Name == "Exposure Accursed"));
 			if (tag is not null && bone is not null)

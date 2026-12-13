@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Globalization;
+using MudSharp.Community.Boards;
 using MudSharp.Database;
 using MudSharp.Economy.Property;
 using MudSharp.TimeAndDate;
@@ -217,6 +218,17 @@ internal partial class ProgModule
 		{
 			return ResolveFrameworkItemArgument(actor, actor.Gameworld.Channels.GetByIdOrName(parText), "channel",
 				parameterArgument);
+		}
+
+		if (type == ProgVariableTypes.Board)
+		{
+			return ResolveFrameworkItemArgument(actor, Board.Find(actor.Gameworld, parText),
+				"board", parameterArgument);
+		}
+
+		if (type == ProgVariableTypes.BoardPost)
+		{
+			return ResolveBoardPostArgument(actor, parText, parameterArgument);
 		}
 
 		if (type == ProgVariableTypes.NameCulture)

@@ -26,9 +26,13 @@ Within the scoped startup loader, late character/body/item identity reads initia
 
 ## Schedules and heartbeats
 
-The normal scheduler and effect scheduler use stable min-heaps ordered by trigger UTC and insertion order. The normal scheduler fires at most 1,000 schedules per dispatch pass, retaining all remaining entries for the next game-loop iteration. This bounds self-rescheduling work while preserving repeating schedule catch-up: a delayed server executes every missed repetition incrementally rather than coalescing or dropping it. Callbacks remain synchronous; the dispatch count limit does not interrupt an individual callback.
+The main and effect schedulers use stable min-heaps ordered by trigger UTC and insertion order. Each pass starts at least one due callback, then stops starting callbacks after 25 ms or 1,000 starts. Remaining work keeps its deadline and position. Repeating schedules catch up one repetition at a time. Each callback runs to completion on the world thread. The effect heap also indexes each schedule by reference. An effect instance has one current timer. Registering another timer replaces the previous one.
 
-`HeartbeatManager` is a one-second repeating schedule. Hard heartbeats fire at their normal cadence; fuzzy heartbeats retain their five-generation distribution. Heartbeat subscribers execute synchronously on the game-loop thread, so expensive callbacks should subscribe only while they have active work.
+[Recurring calendar progs](World_Callback_Execution.md#recurring-calendar-progs-p1) run from clock listeners during the clock update. The heap dispatch allowance does not cover this work. Each occurrence has its own cooperative interpreter limit. Its database claim, save flush and next-time write are synchronous. Startup pauses due and interrupted entries for staff review.
+
+`HeartbeatManager` is a one-second repeating schedule. Hard heartbeats retain their cadence and fuzzy heartbeats retain their five-generation distribution. Automatic dispatch yields between subscribers after 20 ms or 512 callbacks. The current group resumes before later groups or waiting seconds. Detaching a subscriber cancels its waiting turn. The [effect and heartbeat contract](World_Callback_Execution.md#effect-expiry-and-heartbeat-subscribers) describes cancellation, catch-up, manual dispatch, slow callbacks and recovery.
+
+Automatic periodic events for AI-controlled characters and group ticks run in a shared FIFO after the other heartbeat subscribers. Each slice starts at most 32 callbacks and yields after 20 ms between callbacks. Pending events of the same kind for the same instance coalesce. Detachment cancels the waiting event. See [periodic NPC and group decisions](World_Callback_Execution.md#periodic-npc-and-group-decisions) for timing, hook delivery and failure rules.
 
 ## Demand-gated work
 
@@ -54,7 +58,9 @@ File failures fall back to stderr. The existing Discord crash notification recei
 
 Reporting is best-effort: stderr can also be unavailable, and catastrophic process failures such as stack exhaustion or forced termination cannot be guaranteed a managed text report. No database access, world traversal, forced collection or diagnostic monitoring activation is performed by the shared formatter.
 
-Senior administrators can use `debug performance`, `debug performance on`, `debug performance off`, and `debug performance reset`. Monitoring is disabled by default and is in-memory only. When enabled it records loop and scheduler timing, allocations, memory/GC state, heartbeat callback timing, subscriber counts, network bytes and operations, queue high-water marks, connection counts, slow-client disconnects, and transport errors. Network aggregates are atomic and never retain connection instances. Diagnostics do not create persistence records or alter runtime scheduling behaviour.
+Senior administrators can use `debug performance`, `debug performance on`, `debug performance off`, and `debug performance reset`. Monitoring is disabled by default and is in-memory only. When enabled it records loop and scheduler timing, allocations, memory/GC state, heartbeat callback timing, effect expiry timing by concrete type, subscriber counts, network bytes and operations, queue high-water marks, connection counts, slow-client disconnects, and transport errors. Network aggregates are atomic and never retain connection instances. Diagnostics do not create persistence records or alter runtime scheduling behaviour. The heartbeat report also shows the active cadence, waiting seconds, continuations and cancellations. Continuation and cancellation totals cover the lifetime of this server process.
+
+The [synchronous persistence breakdown](World_Callback_Execution.md#synchronous-persistence-profile) separates command log preparation, database writes, custom loggers, save initialisation, owner calls and economy snapshots. It covers explicit saves during gameplay as well as periodic saves. A long owner call can therefore appear under commands or clocks even when the loop's `SaveFlush` line looks healthy. The diagnostics retain type names and aggregate counts. They do not retain the commands, objects or accounts.
 
 `debug census [loaded character id]` reports current Actors, CachedActors, NPCs, Bodies,
 and distinct current body objects attached to actors/cache/NPCs. `Bodies` is the separate
@@ -74,7 +80,7 @@ effect on a retained actor or body.
 
 ## Boundaries
 
-This runtime model intentionally keeps the 250 ms game loop, save/log cadence, heartbeat callback semantics, Telnet protocol, and one-command-per-ready-connection behavior. `IServer` and `IPlayerConnection` remain source-compatible; event-driven implementations advertise optional async lifecycle interfaces, while synchronous implementations retain their existing entry points.
+This runtime model intentionally keeps the 250 ms game loop, save/log cadence, heartbeat frequencies, Telnet protocol, and one-command-per-ready-connection behavior. `IServer` and `IPlayerConnection` remain source-compatible; event-driven implementations advertise optional async lifecycle interfaces, while synchronous implementations retain their existing entry points.
 
 The listener binds to the IP address and port on the first two lines of `Connection.config`. Its optional third line is a comma-separated allowlist of trusted PROXY protocol senders. Two-line legacy files trust loopback (`127.0.0.1` and `::1`) so the recommended same-host `MudClientProxy` deployment preserves the browser's real address. A blank third line disables the trust boundary. PROXY headers from any other peer are treated as ordinary Telnet input, so operators must list only the exact private proxy addresses they control.
 

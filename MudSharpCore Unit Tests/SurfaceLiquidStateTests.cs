@@ -225,6 +225,47 @@ public class SurfaceLiquidStateTests
 	}
 
 	[TestMethod]
+	public void NormalItem_ComputesFilmAndInternalUptakeFromDifferentProperties()
+	{
+		var world = new Mock<IFuturemud>();
+		world.Setup(x => x.GetStaticDouble(It.IsAny<string>())).Returns<string>(key =>
+			double.Parse(DefaultStaticSettings.DefaultStaticConfigurations[key], System.Globalization.CultureInfo.InvariantCulture));
+		world.SetupGet(x => x.UnitManager.BaseFluidToLitres).Returns(0.001);
+		world.SetupGet(x => x.UnitManager.BaseWeightToKilograms).Returns(0.001);
+		var cotton = CreateSolid("cotton");
+		cotton.SetupGet(x => x.Absorbency).Returns(1.5);
+		var prototype = new Mock<IGameItemProto>();
+		prototype.SetupGet(x => x.Gameworld).Returns(world.Object);
+		prototype.SetupGet(x => x.Size).Returns(SizeCategory.Normal);
+		prototype.SetupGet(x => x.Weight).Returns(200.0);
+		prototype.SetupGet(x => x.Material).Returns(cotton.Object);
+		var item = new GameItem(prototype.Object, null, ItemQuality.Standard, deferSpellInitialisation: true);
+
+		var (film, uptake) = item.LiquidAbsorbtionAmounts;
+		Assert.AreEqual(10.0, film, 1e-9);
+		Assert.AreEqual(300.0, uptake, 1e-9);
+		item.Material = CreateSolid("glass").Object;
+		Assert.AreEqual(film, item.LiquidAbsorbtionAmounts.Coating);
+		Assert.AreEqual(0.0, item.LiquidAbsorbtionAmounts.Absorb);
+	}
+
+	[TestMethod]
+	public void FilmVolume_ConvertsWettedAreaAndThicknessToWorldUnits()
+	{
+		var world = new Mock<IFuturemud>();
+		world.Setup(x => x.GetStaticDouble("test surface area")).Returns(0.25);
+		world.Setup(x => x.GetStaticDouble("SurfaceLiquidFilmThicknessMillimetres")).Returns(0.2);
+		world.Setup(x => x.GetStaticDouble("SurfaceLiquidAdjacentSizeLinearScale")).Returns(2.0);
+		world.SetupGet(x => x.UnitManager.BaseFluidToLitres).Returns(0.001);
+
+		// 0.25 m² under a 0.2 mm film holds 50 mL. Doubling length quadruples area.
+		Assert.AreEqual(50.0, SurfaceLiquidCapacity.FilmVolume(world.Object, SizeCategory.Normal, "test surface area"), 1e-9);
+		Assert.AreEqual(12.5, SurfaceLiquidCapacity.FilmVolume(world.Object, SizeCategory.Small, "test surface area"), 1e-9);
+		world.Setup(x => x.GetStaticDouble("SurfaceLiquidFilmThicknessMillimetres")).Returns(0.0);
+		Assert.AreEqual(0.0, SurfaceLiquidCapacity.FilmVolume(world.Object, SizeCategory.Normal, "test surface area"));
+	}
+
+	[TestMethod]
 	public void SaturationLevel_UsesCoatingAndAbsorbCapacity()
 	{
 		var gameworld = new Mock<IFuturemud>();

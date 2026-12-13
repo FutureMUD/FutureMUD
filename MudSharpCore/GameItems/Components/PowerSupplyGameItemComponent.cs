@@ -2,7 +2,8 @@
 
 namespace MudSharp.GameItems.Components;
 
-public class PowerSupplyGameItemComponent : GameItemComponent, IProducePower, IConsumePower
+public class PowerSupplyGameItemComponent : GameItemComponent, IProducePower, IConsumePower, IReportPowerDemand,
+    IRefreshPowerDemand
 {
     protected PowerSupplyGameItemComponentProto _prototype;
     public override IGameItemComponentProto Prototype => _prototype;
@@ -37,8 +38,11 @@ public class PowerSupplyGameItemComponent : GameItemComponent, IProducePower, IC
             _connectedConsumers.Add(item);
         }
 
-        if (ProducingPower && !_powerUsers.Contains(item))
+        RefreshPowerDemand(SupplyPower);
+
+        void SupplyPower()
         {
+            if (!ProducingPower || !_connectedConsumers.Contains(item) || _powerUsers.Contains(item)) return;
             _powerUsers.Add(item);
             item.OnPowerCutIn();
         }
@@ -47,12 +51,12 @@ public class PowerSupplyGameItemComponent : GameItemComponent, IProducePower, IC
     public void EndDrawdown(IConsumePower item)
     {
         _connectedConsumers.Remove(item);
-        if (_powerUsers.Contains(item))
+        if (_powerUsers.Remove(item))
         {
             item.OnPowerCutOut();
         }
 
-        _powerUsers.Remove(item);
+        RefreshPowerDemand(static () => { });
     }
 
     public bool CanBeginDrawDown(double wattage)
@@ -78,14 +82,17 @@ public class PowerSupplyGameItemComponent : GameItemComponent, IProducePower, IC
 		double.IsFinite(wattage) && wattage >= 0.0 && duration > TimeSpan.Zero &&
 		(_connectedPowerSource?.DrawdownSpike(wattage, duration) ?? false);
 
-    public bool ProducingPower => _connectedPowerSource?.ProducingPower ?? false;
+    public bool ProducingPower => _receivingPower;
 
     private IProducePower _connectedPowerSource;
     private ConnectorType _connectedPowerSourceConnector;
+    private bool _active;
+    private long _connectionEpoch;
+    private bool _receivingPower;
 
     private void Parent_OnConnected(IConnectable other, ConnectorType type)
     {
-        if (!type.Powered)
+        if (!_active || !type.Powered || _connectedPowerSource is not null)
         {
             return;
         }
@@ -99,22 +106,62 @@ public class PowerSupplyGameItemComponent : GameItemComponent, IProducePower, IC
 
         _connectedPowerSource = power;
         _connectedPowerSourceConnector = type;
+        ++_connectionEpoch;
         power.BeginDrawdown(this);
     }
 
     private void Parent_OnDisconnected(IConnectable other, ConnectorType type)
     {
-        if (other.Parent == _connectedPowerSource?.Parent && type.Equals(_connectedPowerSourceConnector))
+        if (other.Parent == _connectedPowerSource?.Parent &&
+            (type.Equals(_connectedPowerSourceConnector) || type.CompatibleWith(_connectedPowerSourceConnector)))
         {
-            if (_connectedPowerSource.ProducingPower)
-            {
-                OnPowerCutOut();
-            }
-
-            _connectedPowerSource.EndDrawdown(this);
-            _connectedPowerSource = null;
-            _connectedPowerSourceConnector = null;
+            ReleasePowerSource();
         }
+    }
+
+    private void ReleasePowerSource()
+    {
+        var source = _connectedPowerSource;
+        if (source is null) return;
+        ++_connectionEpoch;
+        _connectedPowerSource = null;
+        _connectedPowerSourceConnector = null;
+        OnPowerCutOut();
+        source.EndDrawdown(this);
+    }
+
+    public void RefreshPowerDemand(Action afterAllocation)
+    {
+        ArgumentNullException.ThrowIfNull(afterAllocation);
+        var source = _connectedPowerSource;
+        if (!_active || source is null)
+        {
+            afterAllocation();
+            return;
+        }
+
+        var epoch = _connectionEpoch;
+        void CompleteRefresh()
+        {
+            if (_active && epoch == _connectionEpoch && ReferenceEquals(source, _connectedPowerSource))
+            {
+                afterAllocation();
+            }
+        }
+
+        if (source is IRefreshPowerDemand refreshable)
+        {
+            refreshable.RefreshPowerDemand(CompleteRefresh);
+            return;
+        }
+
+        if (source is ICanConnectToElectricalGrid { ElectricalGrid: { } grid })
+        {
+            grid.RecalculateGrid(CompleteRefresh);
+            return;
+        }
+
+        CompleteRefresh();
     }
 
     #endregion
@@ -122,40 +169,71 @@ public class PowerSupplyGameItemComponent : GameItemComponent, IProducePower, IC
     #region IConsumePower Implementation
 
     public double PowerConsumptionInWatts => _powerUsers.Sum(x => x.PowerConsumptionInWatts);
+    public double RequestedPowerInWatts => _connectedConsumers.Sum(x => x.GetRequestedPowerInWatts());
 
     public void OnPowerCutIn()
     {
-        foreach (IConsumePower item in _connectedConsumers.Where(x => !_powerUsers.Contains(x)).ToList())
+        if (!_active || _connectedPowerSource is null) return;
+        _receivingPower = true;
+        foreach (IConsumePower item in _connectedConsumers.ToArray())
         {
+            if (!ProducingPower) break;
+            if (!_connectedConsumers.Contains(item) || _powerUsers.Contains(item)) continue;
             _powerUsers.Add(item);
-        }
-
-        foreach (IConsumePower item in _powerUsers)
-        {
             item.OnPowerCutIn();
         }
     }
 
     public void OnPowerCutOut()
     {
-        foreach (IConsumePower item in _powerUsers)
+        _receivingPower = false;
+        var previousPowerUsers = _powerUsers.ToArray();
+        _powerUsers.Clear();
+        foreach (IConsumePower item in previousPowerUsers)
         {
             item.OnPowerCutOut();
         }
 
-        _powerUsers.Clear();
     }
 
     #endregion
 
     #region Constructors
 
+    public override void Login()
+    {
+        base.Login();
+        if (_active) return;
+        _active = true;
+        Parent.OnConnected += Parent_OnConnected;
+        Parent.OnDisconnected += Parent_OnDisconnected;
+        foreach (var (port, peer) in Parent.ConnectedItems.ToArray()) Parent_OnConnected(peer, port);
+    }
+
+    public override void Quit()
+    {
+        if (_active)
+        {
+            _active = false;
+            Parent.OnConnected -= Parent_OnConnected;
+            Parent.OnDisconnected -= Parent_OnDisconnected;
+        }
+        ReleasePowerSource();
+        base.Quit();
+    }
+
+    public override void Delete()
+    {
+        Quit();
+        Parent.OnConnected -= Parent_OnConnected;
+        Parent.OnDisconnected -= Parent_OnDisconnected;
+        base.Delete();
+    }
+
     public PowerSupplyGameItemComponent(PowerSupplyGameItemComponentProto proto, IGameItem parent,
         bool temporary = false) : base(parent, proto, temporary)
     {
         _prototype = proto;
-        parent.OnConnected += Parent_OnConnected;
-        parent.OnDisconnected += Parent_OnDisconnected;
     }
 
     public PowerSupplyGameItemComponent(MudSharp.Models.GameItemComponent component,
@@ -166,16 +244,12 @@ public class PowerSupplyGameItemComponent : GameItemComponent, IProducePower, IC
         _noSave = true;
         LoadFromXml(XElement.Parse(component.Definition));
         _noSave = false;
-        parent.OnConnected += Parent_OnConnected;
-        parent.OnDisconnected += Parent_OnDisconnected;
     }
 
     public PowerSupplyGameItemComponent(PowerSupplyGameItemComponent rhs, IGameItem newParent,
         bool temporary = false) : base(rhs, newParent, temporary)
     {
         _prototype = rhs._prototype;
-        newParent.OnConnected += Parent_OnConnected;
-        newParent.OnDisconnected += Parent_OnDisconnected;
     }
 
     protected void LoadFromXml(XElement root)

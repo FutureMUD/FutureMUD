@@ -162,7 +162,7 @@ public class PressurePointExtensionTests
 		var part = Part("lthigh", Alignment.Left);
 		var hand = Part("lfoot", Alignment.Left);
 		var limb = Mock.Get(Limb(17, part, LimbType.Leg));
-		limb.SetupGet(x => x.Parts).Returns([part, hand]);
+		body.Setup(x => x.Prototype.PartsForLimb(limb.Object)).Returns(new HashSet<IBodypart> { part, hand });
 		body.SetupGet(x => x.Limbs).Returns([limb.Object]);
 		var item = Mock.Of<IGameItem>();
 		body.Setup(x => x.HeldOrWieldedItemsFor(It.IsAny<IBodypart>())).Returns([item]);

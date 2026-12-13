@@ -1,5 +1,4 @@
 using MudSharp.Commands.Helpers;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using MudSharp.Accounts;
 using MudSharp.Database;
 using MudSharp.Editor;
@@ -8,7 +7,7 @@ using MudSharp.Help;
 
 namespace MudSharp.Commands.Modules;
 
-internal class HelpModule : Module<ICharacter>
+internal partial class HelpModule : Module<ICharacter>
 {
     private HelpModule()
         : base("Help")
@@ -21,11 +20,23 @@ internal class HelpModule : Module<ICharacter>
     private static void HEditNewPost(string text, IOutputHandler handler, object[] parameters)
     {
         ICharacter character = (ICharacter)parameters[0];
+        var name = (string)parameters[1];
+        if (!CanFinishHelpEdit(character, handler) || !PrepareHelpBody(ref text, handler))
+        {
+            return;
+        }
+
+        if (character.Gameworld.Helpfiles.Any(x => x.Name.EqualTo(name)))
+        {
+            handler.Send("A helpfile with that name was created while you were editing.");
+            return;
+        }
+
         using (new FMDB())
         {
             Models.Helpfile dbhelpfile = new()
             {
-                Name = (string)parameters[1],
+                Name = name,
                 Category = (string)parameters[2],
                 Subcategory = (string)parameters[3]
             };
@@ -35,7 +46,7 @@ internal class HelpModule : Module<ICharacter>
             dbhelpfile.Keywords = dbhelpfile.Name;
             dbhelpfile.LastEditedBy = character.Account.Name.Proper();
             dbhelpfile.LastEditedDate = DateTime.UtcNow;
-            dbhelpfile.PublicText = text.SubstituteANSIColour();
+            dbhelpfile.PublicText = text;
             FMDB.Context.Helpfiles.Add(dbhelpfile);
             FMDB.Context.SaveChanges();
             character.Gameworld.Add(new Helpfile(dbhelpfile, character.Gameworld));
@@ -57,9 +68,17 @@ internal class HelpModule : Module<ICharacter>
             return;
         }
 
-        string nameText = command.PopSpeech();
-        string categoryText = command.PopSpeech();
-        string subcategoryText = command.PopSpeech();
+        string nameText = command.PopSpeech().Trim();
+        string categoryText = command.PopSpeech().Trim();
+        string subcategoryText = command.PopSpeech().Trim();
+        var tagline = command.SafeRemainingArgument;
+        if (!ValidateHelpField(actor.OutputHandler, "name", nameText, 255) ||
+            !ValidateHelpField(actor.OutputHandler, "category", categoryText, 255) ||
+            !ValidateHelpField(actor.OutputHandler, "subcategory", subcategoryText, 255) ||
+            !ValidateHelpField(actor.OutputHandler, "tagline", tagline, 500, allowEmpty: true))
+        {
+            return;
+        }
 
         if (actor.Gameworld.Helpfiles.Any(x => x.Name.Equals(nameText, StringComparison.InvariantCultureIgnoreCase)))
         {
@@ -72,7 +91,7 @@ internal class HelpModule : Module<ICharacter>
             nameText.Proper().Colour(Telnet.Green), categoryText.TitleCase().Colour(Telnet.Green),
             subcategoryText.TitleCase().Colour(Telnet.Green));
         actor.EditorMode(HEditNewPost, HEditNewCancel, 1.0, null, EditorOptions.None,
-            new object[] { actor, nameText, categoryText, subcategoryText, command.SafeRemainingArgument });
+            new object[] { actor, nameText, categoryText, subcategoryText, tagline });
     }
 
     private static void HEditDelete(ICharacter actor, StringStack command)
@@ -96,6 +115,7 @@ internal class HelpModule : Module<ICharacter>
             DescriptionString = $"Deleting the {helpfile.Name.ColourName()} ({helpfile.Category.ColourValue()}/{helpfile.Subcategory.ColourValue()}) help file",
             AcceptAction = text =>
             {
+                if (!CanFinishHelpEdit(actor, actor.OutputHandler, helpfile)) return;
                 helpfile.Delete();
                 actor.Gameworld.Destroy(helpfile);
                 actor.OutputHandler.Send($"You delete the {helpfile.Name.ColourName()} ({helpfile.Category.ColourValue()}/{helpfile.Subcategory.ColourValue()}) help file.");
@@ -127,8 +147,8 @@ internal class HelpModule : Module<ICharacter>
             return;
         }
 
-        string name = command.SafeRemainingArgument.Trim();
-        name = name.Replace("\"", ""); //Don't let quote marks into file names under any circumstances. It gets awkward.
+        string name = command.SafeRemainingArgument;
+        if (!ValidateHelpField(actor.OutputHandler, "name", name, 255)) return;
 
         if (actor.Gameworld.Helpfiles.Any(x => x.Name.Equals(name, StringComparison.InvariantCultureIgnoreCase)))
         {
@@ -158,11 +178,11 @@ internal class HelpModule : Module<ICharacter>
             return;
         }
 
+        var keywords = command.SafeRemainingArgument.Split((char[])null, StringSplitOptions.RemoveEmptyEntries)
+            .Select(x => x.ToLowerInvariant()).Distinct().ToArray();
+        if (!ValidateHelpField(actor.OutputHandler, "keywords", string.Join(" ", keywords), 500)) return;
         helpfile.GetEditableHelpfile.Keywords.Clear();
-        helpfile.GetEditableHelpfile.Keywords.AddRange(
-            command.SafeRemainingArgument.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
-                   .Select(x => x.ToLowerInvariant())
-                   .Distinct());
+        helpfile.GetEditableHelpfile.Keywords.AddRange(keywords);
         helpfile.GetEditableHelpfile.LastEditedBy = actor.Account.Name;
         helpfile.GetEditableHelpfile.LastEditedDate = DateTime.UtcNow;
         actor.Send("You change the keywords of helpfile {0} to {1}.", helpfile.Name.Proper().Colour(Telnet.Green),
@@ -190,7 +210,9 @@ internal class HelpModule : Module<ICharacter>
             return;
         }
 
-        helpfile.GetEditableHelpfile.TagLine = command.SafeRemainingArgument.NormaliseSpacing().ProperSentences();
+        var tagline = command.SafeRemainingArgument.NormaliseSpacing().ProperSentences();
+        if (!ValidateHelpField(actor.OutputHandler, "tagline", tagline, 500)) return;
+        helpfile.GetEditableHelpfile.TagLine = tagline;
         helpfile.GetEditableHelpfile.LastEditedBy = actor.Account.Name;
         helpfile.GetEditableHelpfile.LastEditedDate = DateTime.UtcNow;
         actor.Send("You change the tagline of helpfile {0} to \"{1}\".", helpfile.Name.Proper().Colour(Telnet.Green),
@@ -212,7 +234,9 @@ internal class HelpModule : Module<ICharacter>
             return;
         }
 
-        helpfile.GetEditableHelpfile.Category = command.SafeRemainingArgument.Trim();
+        var category = command.SafeRemainingArgument;
+        if (!ValidateHelpField(actor.OutputHandler, "category", category, 255)) return;
+        helpfile.GetEditableHelpfile.Category = category;
         helpfile.GetEditableHelpfile.LastEditedBy = actor.Account.Name;
         helpfile.GetEditableHelpfile.LastEditedDate = DateTime.UtcNow;
         actor.Send("You change the category of helpfile {0} to {1}.", helpfile.Name.Proper().Colour(Telnet.Green),
@@ -234,7 +258,9 @@ internal class HelpModule : Module<ICharacter>
             return;
         }
 
-        helpfile.GetEditableHelpfile.Subcategory = command.SafeRemainingArgument.Trim();
+        var subcategory = command.SafeRemainingArgument;
+        if (!ValidateHelpField(actor.OutputHandler, "subcategory", subcategory, 255)) return;
+        helpfile.GetEditableHelpfile.Subcategory = subcategory;
         helpfile.GetEditableHelpfile.LastEditedBy = actor.Account.Name;
         helpfile.GetEditableHelpfile.LastEditedDate = DateTime.UtcNow;
         actor.Send("You change the subcategory of helpfile {0} to {1}.", helpfile.Name.Proper().Colour(Telnet.Green),
@@ -257,7 +283,8 @@ internal class HelpModule : Module<ICharacter>
             return;
         }
 
-        if (command.PopSpeech().Equals("clear", StringComparison.InvariantCultureIgnoreCase))
+        var rule = command.SafeRemainingArgument;
+        if (rule.EqualTo("clear"))
         {
             if (helpfile.Rule == null)
             {
@@ -267,38 +294,14 @@ internal class HelpModule : Module<ICharacter>
             }
 
             helpfile.GetEditableHelpfile.Rule = null;
+            RecordHelpEdit(actor, helpfile.GetEditableHelpfile);
             actor.Send("You clear the availability rule from helpfile {0}. It is now fully public.",
                 helpfile.Name.Proper().Colour(Telnet.Green));
             return;
         }
 
-        IFutureProg prog = long.TryParse(command.Last, out long value)
-            ? actor.Gameworld.FutureProgs.Get(value)
-            : actor.Gameworld.FutureProgs.FirstOrDefault(
-                x => x.FunctionName.Equals(command.Last, StringComparison.InvariantCultureIgnoreCase));
-        if (prog == null)
-        {
-            actor.Send("There is no such prog.");
-            return;
-        }
-
-        if (!prog.MatchesParameters(new[] { ProgVariableTypes.Toon }))
-        {
-            actor.Send("You may only use progs that take a single toon parameter.");
-            return;
-        }
-
-        if (prog.ReturnType != ProgVariableTypes.Boolean)
-        {
-            actor.Send("You may only use progs that return a boolean.");
-            return;
-        }
-
-        if (!string.IsNullOrEmpty(prog.CompileError))
-        {
-            actor.Send("That prog failed to compile and is thus not available.");
-            return;
-        }
+        var prog = LookupHelpRule(actor, rule);
+        if (prog is null) return;
 
         helpfile.GetEditableHelpfile.Rule = prog;
         helpfile.GetEditableHelpfile.LastEditedBy = actor.Account.Name;
@@ -313,7 +316,14 @@ internal class HelpModule : Module<ICharacter>
     {
         ICharacter actor = (ICharacter)parameters[0];
         IEditableHelpfile helpfile = ((IHelpfile)parameters[1]).GetEditableHelpfile;
-        helpfile.PublicText = text.SubstituteANSIColour();
+        if (!CanFinishHelpEdit(actor, handler, helpfile) || !PrepareHelpBody(ref text, handler)) return;
+        if (!string.Equals(helpfile.PublicText, (string)parameters[2], StringComparison.Ordinal))
+        {
+            handler.Send("The helpfile text changed while you were editing. Open it again to see the current text.");
+            return;
+        }
+
+        helpfile.PublicText = text;
         helpfile.LastEditedBy = actor.Account.Name;
         helpfile.LastEditedDate = DateTime.UtcNow;
         handler.Send(
@@ -344,7 +354,7 @@ internal class HelpModule : Module<ICharacter>
         actor.Send("Replacing:\n\n{0}\nPlease enter the new text in the editor below.",
             helpfile.PublicText.Wrap(80, "\t").NoWrap());
         actor.EditorMode(HEditTextPost, HEditTextCancel, 1.0, null, EditorOptions.None,
-            new object[] { actor, helpfile });
+            new object[] { actor, helpfile, helpfile.PublicText });
     }
 
     private static void HEditExtraTextAddPost(string text, IOutputHandler handler, object[] parameters)
@@ -352,6 +362,13 @@ internal class HelpModule : Module<ICharacter>
         ICharacter actor = (ICharacter)parameters[0];
         IEditableHelpfile helpfile = ((IHelpfile)parameters[1]).GetEditableHelpfile;
         IFutureProg prog = (IFutureProg)parameters[2];
+        if (!CanFinishHelpEdit(actor, handler, helpfile) || !PrepareHelpBody(ref text, handler)) return;
+        if (!ReferenceEquals(actor.Gameworld.FutureProgs.Get(prog.Id), prog) || !IsHelpRuleValid(prog))
+        {
+            handler.Send("The availability prog changed while you were editing. Choose a valid prog and try again.");
+            return;
+        }
+
         helpfile.AdditionalTexts.Add(Tuple.Create(prog, text));
         helpfile.LastEditedBy = actor.Account.Name;
         helpfile.LastEditedDate = DateTime.UtcNow;
@@ -379,33 +396,8 @@ internal class HelpModule : Module<ICharacter>
             return;
         }
 
-        IFutureProg prog = long.TryParse(command.PopSpeech(), out long value)
-            ? actor.Gameworld.FutureProgs.Get(value)
-            : actor.Gameworld.FutureProgs.FirstOrDefault(
-                x => x.FunctionName.Equals(command.Last, StringComparison.InvariantCultureIgnoreCase));
-        if (prog == null)
-        {
-            actor.Send("There is no such prog.");
-            return;
-        }
-
-        if (!prog.MatchesParameters(new[] { ProgVariableTypes.Character }))
-        {
-            actor.Send("You may only use progs that take a single character parameter.");
-            return;
-        }
-
-        if (prog.ReturnType != ProgVariableTypes.Boolean)
-        {
-            actor.Send("You may only use progs that return a boolean.");
-            return;
-        }
-
-        if (!string.IsNullOrEmpty(prog.CompileError))
-        {
-            actor.Send("That prog failed to compile and is thus not available.");
-            return;
-        }
+        var prog = LookupHelpRule(actor, command.SafeRemainingArgument);
+        if (prog is null) return;
 
         actor.Send("Enter the extra text for this helpfile in the editor below.");
         actor.EditorMode(HEditExtraTextAddPost, HEditExtraTextAddCancel, 1.0, null, EditorOptions.None,
@@ -440,14 +432,25 @@ internal class HelpModule : Module<ICharacter>
             return;
         }
 
+        var selected = helpfile.AdditionalTexts.ElementAt(index - 1);
         actor.OutputHandler.Send(
-            $"Are you sure you want to delete the {index.ToOrdinal().ColourValue()} extra text (below)? This cannot be undone.\n\n{helpfile.AdditionalTexts.ElementAt(index - 1).Item2.Wrap(actor.InnerLineFormatLength, "\t")}\n\n{Accept.StandardAcceptPhrasing}");
+            $"Are you sure you want to delete the {index.ToOrdinal().ColourValue()} extra text (below)? This cannot be undone.\n\n{selected.Item2.Wrap(actor.InnerLineFormatLength, "\t")}\n\n{Accept.StandardAcceptPhrasing}");
         actor.AddEffect(new Accept(actor, new GenericProposal
         {
             DescriptionString = $"Deleting the {index.ToOrdinal().ColourValue()} extra text of help file {helpfile.Name.ColourName()}",
             AcceptAction = text =>
             {
-                helpfile.DeleteExtraText(index - 1);
+                if (!CanFinishHelpEdit(actor, actor.OutputHandler, helpfile)) return;
+                var editable = helpfile.GetEditableHelpfile;
+                var currentIndex = editable.AdditionalTexts.FindIndex(x => ReferenceEquals(x, selected));
+                if (currentIndex < 0)
+                {
+                    actor.OutputHandler.Send("That extra text changed or was removed. Use hedit show to check the current paragraphs.");
+                    return;
+                }
+
+                helpfile.DeleteExtraText(currentIndex);
+                RecordHelpEdit(actor, editable);
                 actor.OutputHandler.Send("You delete the extra text.");
             },
             RejectAction = text =>
@@ -464,13 +467,18 @@ internal class HelpModule : Module<ICharacter>
 
     private static void HEditExtraTextEditPost(string text, IOutputHandler handler, object[] parameters)
     {
-        text = text.SubstituteANSIColour();
         ICharacter actor = (ICharacter)parameters[0];
         IEditableHelpfile helpfile = ((IHelpfile)parameters[1]).GetEditableHelpfile;
+        if (!CanFinishHelpEdit(actor, handler, helpfile) || !PrepareHelpBody(ref text, handler)) return;
         Tuple<IFutureProg, string> additionalText = (Tuple<IFutureProg, string>)parameters[2];
-        int index = helpfile.AdditionalTexts.IndexOf(additionalText);
-        helpfile.AdditionalTexts.Insert(index, Tuple.Create(additionalText.Item1, text));
-        helpfile.AdditionalTexts.Remove(additionalText);
+        int index = helpfile.AdditionalTexts.FindIndex(x => ReferenceEquals(x, additionalText));
+        if (index < 0)
+        {
+            handler.Send("That extra text changed or was removed while you were editing. Use hedit show to check the current paragraphs.");
+            return;
+        }
+
+        helpfile.AdditionalTexts[index] = Tuple.Create(additionalText.Item1, text);
         helpfile.LastEditedBy = actor.Account.Name;
         helpfile.LastEditedDate = DateTime.UtcNow;
         handler.Send(string.Format(actor, "You change extra text #{0:N0} for helpfile {1} to:\n\n{2}", index + 1,
@@ -548,38 +556,12 @@ internal class HelpModule : Module<ICharacter>
             return;
         }
 
-        IFutureProg prog = long.TryParse(command.PopSpeech(), out long progid)
-            ? actor.Gameworld.FutureProgs.Get(progid)
-            : actor.Gameworld.FutureProgs.FirstOrDefault(
-                x => x.FunctionName.Equals(command.Last, StringComparison.InvariantCultureIgnoreCase));
-        if (prog == null)
-        {
-            actor.Send("There is no such prog.");
-            return;
-        }
-
-        if (!prog.MatchesParameters(new[] { ProgVariableTypes.Character }))
-        {
-            actor.Send("You may only use progs that take a single character parameter.");
-            return;
-        }
-
-        if (prog.ReturnType != ProgVariableTypes.Boolean)
-        {
-            actor.Send("You may only use progs that return a boolean.");
-            return;
-        }
-
-        if (!string.IsNullOrEmpty(prog.CompileError))
-        {
-            actor.Send("That prog failed to compile and is thus not available.");
-            return;
-        }
+        var prog = LookupHelpRule(actor, command.SafeRemainingArgument);
+        if (prog is null) return;
 
         IEditableHelpfile ehelp = helpfile.GetEditableHelpfile;
-        int index = ehelp.AdditionalTexts.IndexOf(additionalText);
-        ehelp.AdditionalTexts.Insert(index, Tuple.Create(prog, additionalText.Item2));
-        ehelp.AdditionalTexts.Remove(additionalText);
+        int index = value - 1;
+        ehelp.AdditionalTexts[index] = Tuple.Create(prog, additionalText.Item2);
         ehelp.LastEditedBy = actor.Account.Name.Proper();
         ehelp.LastEditedDate = DateTime.UtcNow;
         actor.Send("You edit additional text {0:N0} of helpfile {1} to use prog {2}.", index + 1,
@@ -675,13 +657,78 @@ internal class HelpModule : Module<ICharacter>
     private static IHelpfile GetHelpfile(ICharacter actor, StringStack command, bool useFullArgument = false)
     {
         string helpName = useFullArgument ? command.SafeRemainingArgument : command.PopSpeech();
-        IHelpfile helpfile = actor.Gameworld.Helpfiles.GetByIdOrName(helpName);
-        if (helpfile != null && !helpfile.CanView(actor))
+        return actor.Gameworld.Helpfiles.GetByIdOrName(helpName);
+    }
+
+    private static IFutureProg LookupHelpRule(ICharacter actor, string input)
+    {
+        var prog = new ProgLookupFromBuilderInput(actor, input, ProgVariableTypes.Boolean,
+            [ProgVariableTypes.Character]).LookupProg();
+        if (prog is not null && !string.IsNullOrEmpty(prog.CompileError))
         {
+            actor.Send("That prog failed to compile and is thus not available.");
             return null;
         }
 
-        return helpfile;
+        return prog;
+    }
+
+    private static bool IsHelpRuleValid(IFutureProg prog) =>
+        prog.ReturnType == ProgVariableTypes.Boolean &&
+        prog.MatchesParameters([ProgVariableTypes.Character]) &&
+        string.IsNullOrEmpty(prog.CompileError);
+
+    private static bool CanFinishHelpEdit(ICharacter actor, IOutputHandler handler, IHelpfile topic = null)
+    {
+        if (!actor.IsAdministrator())
+        {
+            handler.Send("You no longer have permission to edit helpfiles.");
+            return false;
+        }
+
+        if (topic is not null && !ReferenceEquals(actor.Gameworld.Helpfiles.Get(topic.Id), topic))
+        {
+            handler.Send("That helpfile is no longer available to edit.");
+            return false;
+        }
+
+        return true;
+    }
+
+    private static bool ValidateHelpField(IOutputHandler handler, string field, string value, int limit,
+        bool allowEmpty = false)
+    {
+        if (!allowEmpty && string.IsNullOrWhiteSpace(value))
+        {
+            handler.Send($"The helpfile {field} cannot be blank.");
+            return false;
+        }
+
+        if (value.Length > limit || value.Any(char.IsSurrogate))
+        {
+            handler.Send($"The helpfile {field} must fit within {limit} characters using supported text.");
+            return false;
+        }
+
+        return true;
+    }
+
+    private static bool PrepareHelpBody(ref string text, IOutputHandler handler)
+    {
+        text = text.SubstituteANSIColour();
+        if (System.Text.Encoding.UTF8.GetByteCount(text) > ushort.MaxValue || text.Any(char.IsSurrogate))
+        {
+            handler.Send("That helpfile text is too long or contains unsupported characters.");
+            return false;
+        }
+
+        return true;
+    }
+
+    private static void RecordHelpEdit(ICharacter actor, IEditableHelpfile topic)
+    {
+        topic.LastEditedBy = actor.Account.Name;
+        topic.LastEditedDate = DateTime.UtcNow;
     }
 
     public const string HEditHelpText = @"This command allows you to create and edit help files.
@@ -689,6 +736,7 @@ internal class HelpModule : Module<ICharacter>
 The syntax for this is as follows:
 
 	#3hedit list [<id>|+keyword|-keyword|category <name>|subcategory <name>|prog <id|name>]#0 - lists matching helpfiles, including reader-restricted topics
+	#3hedit categories#0 - summarises authored topics by category and subcategory
 	#3hedit show <helpfile>#0 - shows builder information about a helpfile
 	#3hedit new <name> <category> <subcategory> [<tagline>]#0 - creates a new helpfile
 	#3hedit delete <which>#0 - deletes a helpfile
@@ -716,6 +764,10 @@ Quote multi-word helpfile names. Extra-text indexes start at 1. Editor cancellat
 
         switch (ss.PopForSwitch())
         {
+            case "categories":
+                ShowHelpCategories(actor, actor.Gameworld.Helpfiles, "Authored Help Categories",
+                    "Use hedit list category <category> to inspect a category's topics.");
+                return;
             case "list":
                 HEditList(actor, ss);
                 return;
@@ -776,6 +828,7 @@ Quote multi-word helpfile names. Extra-text indexes start at 1. Editor cancellat
             from help in helpfiles
             select new List<string>
             {
+                help.Id.ToString("N0", actor),
                 help.Name.TitleCase(),
                 help.Category.TitleCase(),
                 help.Subcategory.TitleCase(),
@@ -784,6 +837,7 @@ Quote multi-word helpfile names. Extra-text indexes start at 1. Editor cancellat
             },
             new List<string>
             {
+                "ID",
                 "Name",
                 "Category",
                 "Subcategory",
@@ -795,192 +849,4 @@ Quote multi-word helpfile names. Extra-text indexes start at 1. Editor cancellat
         actor.OutputHandler.Send(sb.ToString());
     }
 
-    //Finds and echoes an exact match help file. Returns false if it was unable to find the exact match.
-    // - actor is the character trying to read the help file
-    // - helpFileName is the name of the helpfile to search
-    // - requirePermission defaults to false under the assumption that permission to access any aspect of the 
-    //   command calling into this function was already handled at the command level. This prevents situations
-    //   where the actor has permission to use the command but maybe not the helpfile which would result in a
-    //   blank response.
-    public static bool HelpExactMatch(ICharacter actor, string helpFileName, bool requirePermission = false)
-    {
-        IHelpfile exactMatch = actor.Gameworld.Helpfiles.FirstOrDefault(x =>
-            (x.CanView(actor) || requirePermission == false) && x.Name.EqualTo(helpFileName));
-
-        if (exactMatch == null)
-        {
-            return false;
-        }
-
-        List<IHelpfile> helpFilesMatched = new[] { exactMatch }.ToList();
-
-        actor.OutputHandler.Send(helpFilesMatched.First().DisplayHelpFile(actor));
-
-        return true;
-    }
-
-    [PlayerCommand("Help", "help")]
-    [HelpInfo("help", @"The #3help#0 command searches the game's help files and built-in command help, including registered command aliases. With no arguments it lists available categories. Use #3help on#0 to browse a category, or provide a topic; quoted text is useful for multi-word names.
-
-The syntax is:
-
-	#3help#0
-	#3help <topic>#0
-	#3help <category> <topic>#0
-	#3help on <category>#0
-
-For example, #3help get#0 shows the help for getting items, and #3help on commands#0 lists built-in command help.", AutoHelp.HelpArg)]
-    protected static void Help(ICharacter actor, string command)
-    {
-        StringStack ss = new(command.RemoveFirstWord());
-        List<IHelpfile> allHelpfiles = actor.Gameworld.Helpfiles.Where(x => x.CanView(actor)).ToList();
-        bool isAdmin = actor.IsAdministrator();
-        List<ICommandHelpInfo> builtInHelp = actor.Gameworld
-                               .RetrieveAppropriateCommandTree(actor)
-                               .Commands
-                               .CommandHelpInfos
-                               .Distinct()
-                               .Where(x => !x.AdminOnly || isAdmin)
-                               .ToList();
-        List<IHelpInformation> combined = allHelpfiles.OfType<IHelpInformation>().Concat(builtInHelp).ToList();
-        List<string> categories = allHelpfiles
-                         .Select(x => x.Category.TitleCase())
-                         .Concat(["Commands"])
-                         .Distinct()
-                         .OrderBy(x => x)
-                         .ToList();
-        if (ss.IsFinished)
-        {
-            // TODO - make this something the users could configure
-            actor.OutputHandler.Send(string.Format(
-                $@"Welcome to the Help System for {actor.Gameworld.Name.Colour(Telnet.Cyan)}
-
-The help system contains information on a variety of topics that may be useful to you as you play the game. You can view a help file by using the {"help <topic>".Colour(Telnet.Yellow)} command, for example, {"help get".Colour(Telnet.Yellow)}, which would show the help file for the {"get".Colour(Telnet.Yellow)} command.
-
-You can also type {"help on <category>".Colour(Telnet.Yellow)} to see a list of all help files within that category.
-
-See {"help help".Colour(Telnet.Yellow)} to learn conventions common across help files.
-
-The following is a list of all of the categories that exist for you to search:
-
-{categories.ArrangeStringsOntoLines()}"
-
-                ));
-            return;
-        }
-
-        string cmd = ss.PeekSpeech();
-
-        //handle the 'help on <category>' syntax.
-        if (string.Equals(cmd.ToLowerInvariant(), "on", StringComparison.InvariantCultureIgnoreCase))
-        {
-            if (HandleHelpOnCommand(actor, ss, cmd, allHelpfiles, builtInHelp))
-            {
-                return;
-            }
-
-            return;
-        }
-
-        //Next handle 'help <exact match>' or 'help "<exact match>"'
-        if (HelpExactMatch(actor, ss.SafeRemainingArgument, true))
-        //User was shown the exact matching helpfile.
-        {
-            return;
-        }
-
-        string helpfileName, categoryName;
-
-        cmd = ss.PopSpeech();
-
-        if (ss.IsFinished)
-        {
-            //This supports the 'help <file>' or 'help "<file>"' syntax.
-            helpfileName = cmd;
-            categoryName = string.Empty;
-        }
-        else
-        {
-            //This supports the 'help <category> <file>' or 'help "<category>" "<file>"' or 'help "<category>" <file> syntax.
-            categoryName = cmd;
-            helpfileName = ss.SafeRemainingArgument;
-        }
-
-        var helpfilesMatched = FindHelpMatches(combined, actor, categoryName, helpfileName);
-        if (helpfilesMatched.Count == 0)
-        {
-            actor.OutputHandler.Send("No help files matched your query.");
-            return;
-        }
-        if (helpfilesMatched.Count > 1)
-        {
-            actor.OutputHandler.Send("Your query matched multiple help files:\n\n" +
-                                     (from hf in helpfilesMatched
-                                      select hf.Category + " - " + hf.Subcategory + " - " + hf.HelpName).ListToString
-                                         (separator: "\n", conjunction: ""));
-            return;
-        }
-
-        actor.OutputHandler.Send(helpfilesMatched.First().DisplayHelpFile(actor));
-    }
-
-	internal static List<IHelpInformation> FindHelpMatches(IEnumerable<IHelpInformation> topics, ICharacter actor,
-		string category, string query)
-	{
-		var visible = topics.Where(x => x.CanView(actor) &&
-			(string.IsNullOrEmpty(category) || x.Category.StartsWith(category, StringComparison.InvariantCultureIgnoreCase))).ToList();
-		// Authored exact names retain precedence over built-in aliases and prefix matches.
-		var exact = visible.FirstOrDefault(x => x.HelpName.EqualTo(query));
-		if (exact is not null) return [exact];
-		var aliases = visible.OfType<CommandHelpInfo>()
-			.Where(x => x.Aliases.Any(alias => alias.EqualTo(query))).Cast<IHelpInformation>().ToList();
-		if (aliases.Count > 0) return aliases;
-		var names = visible.Where(x => x.HelpName.StartsWith(query, StringComparison.InvariantCultureIgnoreCase)).ToList();
-		if (names.Count > 0) return names;
-		return visible.Where(x => x.Keywords.Any(keyword => keyword.StartsWith(query, StringComparison.InvariantCultureIgnoreCase))).ToList();
-	}
-
-    private static bool HandleHelpOnCommand(ICharacter actor, StringStack ss, string cmd, List<IHelpfile> allHelpfiles, List<ICommandHelpInfo> builtInHelp)
-    {
-        ss.PopSpeech(); //Pop the 'on'
-        cmd = ss.PopSpeech();
-        List<IHelpfile> helpfiles =
-            allHelpfiles
-                .Where(x => x.Category.StartsWith(cmd, StringComparison.InvariantCultureIgnoreCase))
-                .ToList();
-        if (!cmd.EqualTo("commands") && !helpfiles.Any())
-        {
-            actor.OutputHandler.Send($"There are no help files in the {cmd.TitleCase().Colour(Telnet.Cyan)} category.");
-            return true;
-        }
-
-        List<(string Name, string TagLine, string SubCategory, string Keywords)> helpOutput = helpfiles
-                         .Select(x => (Name: x.Name, TagLine: x.TagLine, SubCategory: x.Subcategory, Keywords: x.Keywords.ListToString(separator: " ", conjunction: "")))
-                         .ToList();
-        if (cmd.EqualTo("commands"))
-        {
-            helpOutput.AddRange(builtInHelp
-                                .DistinctBy(x => x.HelpName)
-                                .Where(x => helpfiles.All(y => !y.Name.EqualTo(x.HelpName)))
-                                .Select(x => (Name: x.HelpName, x.TagLine, x.Subcategory, x.Keywords.ListToString(separator: " ", conjunction: "")))
-                                );
-        }
-
-        helpOutput.Sort((x1, x2) => string.Compare(x1.Name, x2.Name, StringComparison.InvariantCultureIgnoreCase));
-        actor.OutputHandler.Send($"There are the following help files in the {cmd.TitleCase().Colour(Telnet.Cyan)} category:\n\n{StringUtilities.GetTextTable(
-            helpOutput.Select(
-                x =>
-                    new[]
-                    {
-                        x.Name.TitleCase(),
-                        x.SubCategory.TitleCase(),
-                        x.TagLine.Proper(),
-                        x.Keywords.ToLowerInvariant()
-                    }),
-            new[] { "Help File", "Subcategory", "Synopsis", "Keywords" },
-            actor,
-            Telnet.Cyan)}"
-        );
-        return false;
-    }
 }

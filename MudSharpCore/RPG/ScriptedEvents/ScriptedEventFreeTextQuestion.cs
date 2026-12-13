@@ -1,33 +1,41 @@
-﻿using MudSharp.Database;
+using MudSharp.Database;
 using MudSharp.Framework.Save;
-using MudSharp.Migrations;
 
 namespace MudSharp.RPG.ScriptedEvents;
 #nullable enable
 internal class ScriptedEventFreeTextQuestion : SaveableItem, IScriptedEventFreeTextQuestion
 {
-    public ScriptedEventFreeTextQuestion(Models.ScriptedEventFreeTextQuestion question, IFuturemud gameworld)
+    private readonly IScriptedEvent _owner;
+
+    public ScriptedEventFreeTextQuestion(Models.ScriptedEventFreeTextQuestion question, IFuturemud gameworld, IScriptedEvent owner)
     {
         Gameworld = gameworld;
+        _owner = owner;
         _id = question.Id;
         _name = "Question";
         Question = question.Question;
         Answer = question.Answer;
+        IsAnswered = question.IsAnswered || !string.IsNullOrEmpty(question.Answer);
+        DisplayOrder = question.DisplayOrder;
     }
 
-    public ScriptedEventFreeTextQuestion(IScriptedEvent scriptedEvent, string question)
+    public ScriptedEventFreeTextQuestion(IScriptedEvent owner, string question, int displayOrder = 0)
     {
-        Gameworld = scriptedEvent.Gameworld;
+        _owner = owner;
+        Gameworld = owner.Gameworld;
         _name = "Question";
         Question = question;
         Answer = "";
+        IsAnswered = false;
+        DisplayOrder = displayOrder;
         using (new FMDB())
         {
             Models.ScriptedEventFreeTextQuestion dbitem = new()
             {
                 Question = question,
                 Answer = "",
-                ScriptedEventId = scriptedEvent.Id,
+                ScriptedEventId = owner.Id,
+                DisplayOrder = displayOrder,
             };
             FMDB.Context.ScriptedEventFreeTextQuestions.Add(dbitem);
             FMDB.Context.SaveChanges();
@@ -37,6 +45,11 @@ internal class ScriptedEventFreeTextQuestion : SaveableItem, IScriptedEventFreeT
 
     public void Delete()
     {
+        if (!_owner.CanEditStructure)
+        {
+            return;
+        }
+
         Gameworld.SaveManager.Abort(this);
         if (_id != 0)
         {
@@ -58,16 +71,37 @@ internal class ScriptedEventFreeTextQuestion : SaveableItem, IScriptedEventFreeT
         Models.ScriptedEventFreeTextQuestion dbitem = FMDB.Context.ScriptedEventFreeTextQuestions.Find(Id)!;
         dbitem.Question = Question;
         dbitem.Answer = Answer;
+        dbitem.IsAnswered = IsAnswered;
+        dbitem.DisplayOrder = DisplayOrder;
         Changed = false;
     }
 
     public override string FrameworkItemType => "ScriptedEventFreeTextQuestion";
     public string Question { get; private set; }
     public string Answer { get; private set; }
+    public bool IsAnswered { get; private set; }
+    public int DisplayOrder { get; private set; }
 
     public void SetAnswer(string answer)
     {
         Answer = answer;
+        Changed = true;
+    }
+
+    public void SetIsAnswered(bool isAnswered)
+    {
+        IsAnswered = isAnswered;
+        Changed = true;
+    }
+
+    public void SetDisplayOrder(int displayOrder)
+    {
+        if (!_owner.CanEditStructure)
+        {
+            throw new InvalidOperationException("A scripted event's question order cannot change after assignment or progress has begun.");
+        }
+
+        DisplayOrder = displayOrder;
         Changed = true;
     }
 
@@ -85,6 +119,12 @@ internal class ScriptedEventFreeTextQuestion : SaveableItem, IScriptedEventFreeT
 
     private bool BuildingCommandQuestion(ICharacter actor)
     {
+        if (!_owner.CanEditStructure)
+        {
+            actor.OutputHandler.Send("This event's question sequence is locked after assignment or progress has begun.");
+            return false;
+        }
+
         actor.OutputHandler.Send($"Replacing:\n\n{Question.SubstituteANSIColour().Wrap(actor.InnerLineFormatLength)}\n\nEnter the question in the editor below:");
         actor.EditorMode(QuestionPost, QuestionCancel, 1.0);
         return true;
@@ -97,6 +137,12 @@ internal class ScriptedEventFreeTextQuestion : SaveableItem, IScriptedEventFreeT
 
     private void QuestionPost(string text, IOutputHandler handler, object[] arg3)
     {
+        if (!_owner.CanEditStructure)
+        {
+            handler.Send("This event's question sequence is locked after assignment or progress has begun.");
+            return;
+        }
+
         Question = text;
         Changed = true;
         handler.Send("You change the question text.");

@@ -19,7 +19,9 @@ namespace MudSharp.Body.PartProtos
         /// <inheritdoc />
         public override bool CanBeImmobilised => false;
 
-        public override BodypartTypeEnum BodypartType => BodypartTypeEnum.BonyDrapeable;
+        public override BodypartTypeEnum BodypartType => BodypartTypeEnum.NonImmobilisingBonyDrapeable;
+
+        public override IBodypart Clone(string newName) => new NonImmobilisingBonyDrapeableBodypartProto(this, newName);
 
         #endregion
     }

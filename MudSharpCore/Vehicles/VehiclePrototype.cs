@@ -726,6 +726,7 @@ All options below are used as #3vehicleproto set <option> ...#0 while editing a 
 A compartment groups seats and controls. It becomes a persistent walkable interior room only for #3roomscale#0 vehicles; for ItemScale and RoomContainer vehicles it still keeps the vehicle's authoring structure organised.
 
 	#3compartment add <name>#0 - adds a compartment
+	#3compartment description <id> <text>#0 - sets the description used when a new hosted interior is created
 	#3compartment remove <id>#0 - removes a compartment and its dependent definitions
 	#3compartment interior <id> <terrain id|name> <indoors|windows|outdoors|dark|climateexposed>#0 - sets the hosted interior room's terrain and exposure; required for RoomScale interiors
 	#3compartment link add <source id> <destination id> <out direction> <in direction> ""<out target>"" ""<in target>""#0 - adds a two-way walkable link between RoomScale compartments
@@ -946,6 +947,9 @@ Use #3hitch#0/#3unhitch#0 to create or remove live tow links, #3vehicle repair#0
 
 				actor.OutputHandler.Send("You add a new vehicle compartment.");
 				return true;
+			case "desc":
+			case "description":
+				return BuildingCommandCompartmentDescription(actor, command);
 			case "interior":
 				return BuildingCommandCompartmentInterior(actor, command);
 			case "link":
@@ -1000,6 +1004,40 @@ Use #3hitch#0/#3unhitch#0 to create or remove live tow links, #3vehicle repair#0
 
 		actor.OutputHandler.Send(BuildingHelp.SubstituteANSIColour());
 		return false;
+	}
+
+	private bool BuildingCommandCompartmentDescription(ICharacter actor, StringStack command)
+	{
+		if (!long.TryParse(command.PopSpeech(), out var id) ||
+		    _compartments.FirstOrDefault(x => x.Id == id) is not VehicleCompartmentPrototype compartment)
+		{
+			actor.OutputHandler.Send("Specify a compartment ID on this vehicle prototype.");
+			return false;
+		}
+
+		var description = command.SafeRemainingArgument;
+		if (string.IsNullOrWhiteSpace(description))
+		{
+			actor.OutputHandler.Send("What description should a passenger see in this compartment?");
+			return false;
+		}
+
+		using (new FMDB())
+		{
+			var row = FMDB.Context.VehicleCompartmentProtos.Find(id);
+			if (row is null)
+			{
+				actor.OutputHandler.Send("That compartment no longer exists.");
+				return false;
+			}
+
+			row.Description = description;
+			FMDB.Context.SaveChanges();
+		}
+
+		compartment.Description = description;
+		actor.OutputHandler.Send($"You update the description of {compartment.Name.ColourName()}.");
+		return true;
 	}
 
 	private bool BuildingCommandCompartmentInterior(ICharacter actor, StringStack command)
@@ -4004,7 +4042,7 @@ public class VehicleCompartmentPrototype : FrameworkItem, IVehicleCompartmentPro
 	}
 
 	public override string FrameworkItemType => "VehicleCompartmentPrototype";
-	public string Description { get; }
+	public string Description { get; internal set; }
 	public int DisplayOrder { get; }
 	public long? InteriorTerrainId { get; }
 	public ITerrain InteriorTerrain { get; }

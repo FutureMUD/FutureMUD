@@ -4,6 +4,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Form.Shape;
 using MudSharp.Framework;
+using MudSharp.Body;
 using MudSharp.Framework.Revision;
 using MudSharp.Framework.Scheduling;
 using MudSharp.GameItems;
@@ -79,7 +80,7 @@ public class PowerToolComponentTests
 
 
 	[TestMethod]
-	public void PowerBank_PreservesStoredChargeAndResumesWaitingOutputAcrossLogout()
+	public void PowerBank_PreservesStoredChargeAndResumesOutputWhenReconnected()
 	{
 		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock };
 		var heartbeat = new Mock<IHeartbeatManager>();
@@ -92,8 +93,13 @@ public class PowerToolComponentTests
 		var parent = Mock.Of<IGameItem>(x => x.Gameworld == world.Object);
 		var consumerParent = Mock.Of<IGameItem>(x => x.Gameworld == world.Object);
 		var consumer = new Mock<IConsumePower>();
+		var requested = 19.0;
+		var receivingPower = false;
+		consumer.As<IReportPowerDemand>().SetupGet(x => x.RequestedPowerInWatts).Returns(() => requested);
 		consumer.SetupGet(x => x.Parent).Returns(consumerParent);
-		consumer.SetupGet(x => x.PowerConsumptionInWatts).Returns(18.0);
+		consumer.SetupGet(x => x.PowerConsumptionInWatts).Returns(() => receivingPower ? requested : 0.0);
+		consumer.Setup(x => x.OnPowerCutIn()).Callback(() => receivingPower = true);
+		consumer.Setup(x => x.OnPowerCutOut()).Callback(() => receivingPower = false);
 		var connector = Mock.Of<IConnectable>(x => x.Parent == consumerParent && x.Independent);
 		var model = CreatePrototype();
 		model.Type = "PowerBank";
@@ -117,6 +123,10 @@ public class PowerToolComponentTests
 		bank.Login();
 		bank.Login();
 		Mock.Get(parent).VerifyAdd(x => x.OnConnected += It.IsAny<ConnectedEvent>(), Times.Once);
+		consumer.Verify(x => x.OnPowerCutIn(), Times.Never);
+		Assert.IsNull(tick);
+		requested = 18.0;
+		bank.RefreshPowerDemand(() => Assert.IsTrue(receivingPower));
 		consumer.Verify(x => x.OnPowerCutIn(), Times.Once);
 		Assert.IsNotNull(tick);
 		tick.Invoke();
@@ -125,17 +135,22 @@ public class PowerToolComponentTests
 		Mock.Get(parent).VerifyRemove(x => x.OnConnected -= It.IsAny<ConnectedEvent>(), Times.Once);
 		Assert.IsNull(tick);
 		consumer.Verify(x => x.OnPowerCutOut(), Times.Once);
+		Mock.Get(connector).Verify(x => x.RawDisconnect(bank, false), Times.Once);
 		Assert.AreEqual(0.795, bank.WattHoursRemaining, 1e-9);
 		Assert.IsFalse(bank.DrawdownSpike(18.0));
 
 		bank.Login();
 		Mock.Get(parent).VerifyAdd(x => x.OnConnected += It.IsAny<ConnectedEvent>(), Times.Exactly(2));
+		Assert.IsNull(tick);
+		consumer.Verify(x => x.OnPowerCutIn(), Times.Once);
+		bank.RawConnect(connector, proto.OutputConnections.Single());
+		bank.BeginDrawdown(consumer.Object);
 		Assert.IsNotNull(tick);
 		consumer.Verify(x => x.OnPowerCutIn(), Times.Exactly(2));
 		bank.Delete();
 		Assert.IsNull(tick);
 		consumer.Verify(x => x.OnPowerCutOut(), Times.Exactly(2));
-		Mock.Get(connector).Verify(x => x.RawDisconnect(bank, false), Times.Once);
+		Mock.Get(connector).Verify(x => x.RawDisconnect(bank, false), Times.Exactly(2));
 	}
 
 	[TestMethod]
@@ -218,9 +233,9 @@ public class PowerToolComponentTests
 	{
 		var router = new ImplantPowerRouterGameItemComponent(proto: null!, parent: Mock.Of<IGameItem>(), temporary: true);
 		var first = new Mock<IImplantPowerPlant>(); var second = new Mock<IImplantPowerPlant>();
-		var plants = (List<IImplantPowerPlant>)typeof(ImplantPowerRouterGameItemComponent)
-			.GetField("_connectedPowerPlants", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(router)!;
-		plants.AddRange([first.Object, second.Object]);
+		var body = new Mock<IBody>();
+		body.SetupGet(x => x.Implants).Returns(new IImplant[] { first.Object, second.Object });
+		router.InstalledBody = body.Object;
 		var duration = TimeSpan.FromMinutes(2);
 		second.Setup(x => x.CanDrawdownSpike(10, duration)).Returns(true);
 		second.Setup(x => x.DrawdownSpike(10, duration)).Returns(true);

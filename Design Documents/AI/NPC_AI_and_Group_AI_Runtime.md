@@ -215,7 +215,7 @@ Each concrete AI class normally registers:
 
 If a class registers only the database loader, it can load existing rows but cannot be created from the `ai edit new ...` builder workflow.
 
-That was previously true of `WildAnimalHerdAI`, but it is now builder-registered as well. It remains a more advanced legacy AI than most of the catalogue, but it no longer has a creation-path gap.
+`WildAnimalHerdAI` is registered for loading with a deprecation message. Builders can inspect, edit and assign existing definitions. `ai typehelp wildanimalherd` explains the deprecation. Both `ai edit new wildanimalherd` and `ai clone` reject attempts to create another definition of this type.
 
 #### Group AI Types
 `GroupAITypeFactory.InitialiseGroupAITypes()` scans for `IGroupAIType` implementers that expose a public static `RegisterGroupAIType()` method.
@@ -238,6 +238,12 @@ Periodic tick wiring is explicit:
 - `NPC.ReleaseEventSubscriptions()` always detaches all four periodic delegates on quit/unload/inactivity, even if an AI has since been removed; repeated setup does not duplicate subscriptions. Primary, secondary and scripted NPC instances share this rule, and dead/stasis instances stay detached.
 
 That means `HandlesEvent` is not just documentation. It directly controls whether the NPC is subscribed to expensive repeating heartbeats.
+
+#### Periodic decisions under load
+
+Automatic NPC and group ticks share a sliced world-thread queue. Each NPC's entire periodic event travels together, including hooks on paused or hook-only instances. Repeated pending callbacks coalesce, and detaching the subscription cancels queued work. Every AI on the event gets a fresh allowance for selected Boolean decisions. One group tick shares its allowance across all candidates. A failed check ends the decision without applying a fallback or replaying earlier actions. See [the exact coverage and recovery contract](../Core/World_Callback_Execution.md#periodic-npc-and-group-decisions).
+
+Walking, flying and arboreal wanderers revalidate the actor and attached AI when their wait expires. `Wanderer` and `FlyingWanderer` now persist `IsWanderingProg` on save and clone. Older XML without the element keeps the always-true default. A choice lost by an earlier save has to be reconfigured.
 
 #### Optional native door-smash scheduling
 
@@ -404,6 +410,8 @@ Local prey in the same reachable layer remains immediately eligible, so an immed
 Group-controlled animals perform those scan checks through their leader and sentries instead of every member. Before a hunting or scavenging group issues a fresh-kill attack, hungry members use the ordinary accessible local-corpse eating path. A remaining edible same-layer corpse suppresses the live hunt; the individual predator order remains local carrion, remote scavenging, remote foraging, then live prey.
 
 Use group AI when the behavior needs to coordinate across multiple NPCs and maintain shared group state.
+
+Linked SeniorAdmins can inspect individual AI assignments and live group rosters from Discord with `/npc overview` and `/npc group id:<ID>`. Group membership alone leaves an NPC in the count for no individual AI assignments. [Discord NPC AI overview](../Core/Discord_Remote_Operations.md#npc-ai-overview)
 
 ## Builder Workflow
 ### `ai`
@@ -585,7 +593,7 @@ The table below covers every current concrete AI file in `MudSharpCore/NPC/AI`.
 | `TerritorialWanderer` | Yes | Territory-seeking and territory-maintaining wanderer AI | Also used by spawner open-territory placement |
 | `TrackingAggressorAI` | Yes | Aggression AI that can track enemies over distance | Aggressive classification and pathing-heavy |
 | `WandererAI` | Yes | Core wandering AI for non-flying movers | General-purpose locomotion package |
-| `WildAnimalHerdAI` | Yes | Complex herd/animal behavior with its own role, threat, and reaction model | Still a legacy/advanced AI, but now creatable through the normal builder workflow |
+| `WildAnimalHerdAI` | No, deprecated | Individual herd behavior with its own role, threat and reaction model | Existing definitions remain usable and editable |
 | `ArtificialIntelligenceBase` | Not applicable | Shared base class | Not a concrete AI type |
 | `PathingAIBase` | Not applicable | Shared movement/pathing base | Not a concrete AI type |
 | `PathingAIWithProgTargetsBase` | Not applicable | Shared prog-target pathing base | Not a concrete AI type |
@@ -603,7 +611,7 @@ The current AI roster clusters into a few families:
 
 The `AnimalAI` water slot uses `NpcKnownWaterLocationsEffect` to persist water memories on each NPC. `water drink` remembers and uses drinkable local liquid sources. `water immerse` treats immersion in a valid aquatic cell as hydration, and `water surface` does the same while preferring cells with a surface-capable layer for air-breathing aquatic animals. When thirsty, animals satisfy water locally before eating, hunting, foraging, returning home, or building; pathing variants first attempt remembered water cells and then search nearby cells for a new compatible water source. If a remembered water cell is dry or no longer suitable when visited, the NPC forgets that location. The awareness slot similarly uses `NpcKnownThreatLocationsEffect` to remember recently seen threat cells with expiry. Wary, wimpy, and skittish animals consult current threats, avoid-cell progs, and remembered threat locations before survival needs.
 
-The `AnimalAI` feeding, refuge, activity, home, and ecology settings cover the former branch-only solo predator and forager behavior plus basic solitary animal instincts. Predator variants eat local edible corpses before hunting and only choose edible prey when using hungry-predator threat behavior. Den predators and den omnivores claim killed prey, drag the corpse back to the den, and resume fighting if attacked while dragging or eating. Forager variants eat direct edible yields first and use `FORAGE` when an eligible discrete forageable has at least one complete yield point; direct edible and grazing yields remain available at fractional amounts. Scavengers eat corpses, severed bodyparts, and edible items without hunting; opportunists combine scavenging and foraging without adding predator attacks; omnivores scavenge and forage before hunting. Denning animals return to their home cell when fed and watered, and can optionally create a burrow through the configured craft. Ecology settings let individual animals seek shelter, return to seasonal or nest cells, and defend protected young or friends through configured progs. Refuge and activity settings allow patterns such as wimpy animals retreating to a configured safe place, skittish arboreal animals returning to tree layers, and flyers returning to sky layers once thirst and hunger are satisfied. Finished catalogue profiles also set `feeding needs active`, so attaching one to an ordinary simple NPC template automatically supplies a persistent active needs model; no separate builder adjustment is required. Omitted legacy XML retains the older no-needs behavior.
+The `AnimalAI` feeding, refuge, activity, home, and ecology settings cover the former branch-only solo predator and forager behavior plus basic solitary animal instincts. Predator variants eat local edible corpses before hunting and only choose edible prey when using hungry-predator threat behavior. Den predators and den omnivores claim killed prey, drag the corpse back to the den, and resume fighting if attacked while dragging or eating. Forager variants can eat fractional edible yields directly. For discrete food the helper checks the result's configured cost. A 100% cost requires one point, 25% requires a quarter point, and zero requires only a configured yield key. A wildlife group with an urgent unmet need can seek a reachable preferred neighbouring room with food. See the [primary production review](../Agriculture/Primary_Production_Runtime_Review.md) for how inherited race diets and food availability affect movement. Scavengers eat corpses, severed bodyparts, and edible items without hunting; opportunists combine scavenging and foraging without adding predator attacks; omnivores scavenge and forage before hunting. Denning animals return to their home cell when fed and watered, and can optionally create a burrow through the configured craft. Ecology settings let individual animals seek shelter, return to seasonal or nest cells, and defend protected young or friends through configured progs. Refuge and activity settings allow patterns such as wimpy animals retreating to a configured safe place, skittish arboreal animals returning to tree layers, and flyers returning to sky layers once thirst and hunger are satisfied. Finished catalogue profiles also set `feeding needs active`, so attaching one to an ordinary simple NPC template automatically supplies a persistent active needs model; no separate builder adjustment is required. Omitted legacy XML retains the older no-needs behavior.
 
 Activity is authoritative for finished wildlife profiles. Diurnal, nocturnal, crepuscular, and custom inactive periods keep an animal resting unless it is in combat, under an immediate threat, or must meet a survival need. `dormancy` additionally supports seasonal `rest`, `hibernation`, and `torpor` policy using the local hemisphere-aware `SeasonGroup` name. `activity nestingseason` gates nest-building and parental behaviour, while `ecology seasonalhabitat <season group> <prog>` changes the preferred habitat in that season without widening tolerated transit. Preferred habitats guide normal movement, tolerated habitats remain traversable transit, and all other habitats are forbidden. Threat selection excludes same-race and same-group creatures before any custom threat prog runs. Contextual policy distinguishes ordinary encounters, hungry prey, attack/cornering, territory or den intrusion, threatened young, and aggressive seasons, with ignore, avoid, flee, posture, and attack responses. Posture has an authored emote, duration, and escalation response.
 
@@ -794,8 +802,11 @@ If the behavior depends on:
 
 then it likely belongs in group AI rather than duplicated per-NPC AI.
 
-### 10. `WildAnimalHerdAI` is still a special case
-`WildAnimalHerdAI` is now builder-creatable, but it is still more complex and more stateful than the ordinary AI set. Treat it as a legacy/advanced implementation, not as the default pattern to copy.
+### 10. `WildAnimalHerdAI` is deprecated
+
+`WildAnimalHerdAI` coordinates its own herds through per-NPC effects. Live groups use separate membership, roles and shared state. Existing herd effects, reactions and the `wildanimalherdrole` FutureProg function continue to use the legacy model.
+
+Use `AnimalAI` with a Wildlife group policy for new herds. The Wildlife policy coordinates movement, feeding, sentries and shared threat responses, and can use role-sensitive emotes.
 
 ### 11. Group AI template edits are immediate
 Because `IGroupAITemplate` is non-revisable, changes affect live behavior immediately. That is powerful, but it also means builders need to be careful with edits to progs, emotes, and type changes.
@@ -878,7 +889,6 @@ The production catalogue also supplies natural-trap bundles for web builders and
 - stock animal and mythical animal templates that exercise these modes for amphibians, aquatic mammals, crocodilians, bears, nesting birds, defensive parents, and weather-sensitive grazers
 
 ### Existing-type fixes landed during this pass
-- `WildAnimalHerdAI` now has normal builder registration and safer defaults for newly created instances.
 - `AggressivePatherAI` and `TrackingAggressorAI` now subscribe correctly to `CharacterEnterCellWitness`.
 - `TerritorialWanderer` now accepts valid percentage input for the `chance` builder command.
 - `ScavengeAI` now validates and displays `OnScavengeItemProg` correctly.
@@ -922,3 +932,13 @@ Retrieve, stand, change-position and reposition moves also revalidate after thei
 The Armageddon worldfile package composes conditional input hooks, native follow/bodyguard commands, periodic progs and `DoorguardAI`. Permission decisions remain package progs, including independently assigned Leader appointments. Noble-gate opening is asynchronous native door handling; a matching room-exit policy enforces permissions while the door is already open. Guard relationship queries and cleanup use loaded actors only, retaining an assigned ID for stale-target cleanup without materialising offline characters.
 
 Defiler retaliation subscribes to the accepted Land magic gathering start witness event, not generic input or foraging. The event does not consume the command; an ensuing native combat action may interrupt its timed gathering normally. See [behaviour dispositions](../Seeding/Armageddon_Worldfile_Behaviour_Dispositions.md) for source attachments, exclusions and idle movement policies.
+
+## Population of a live Group AI
+
+The Group strategy on an NPC spawner reserves one live group ID. It counts active living NPC members, including living members in stasis and members outside the arrival zone. Quotas use template IDs across revisions. Group roles and activity-specific tick rosters do not affect that census. An empty group may recover unless survivor mode is enabled. Deleting the live group suspends recruitment.
+
+The new recruit uses ordinary NPC construction, including its selected roles, merits, initial forms and template features. An explicit insert replaces the ordinary queued identity insert for this NPC. Merit-granted extra bodies are provisioned after commit. If provisioning throws, the primary NPC still enters play and the spawner retries the optional forms on a later check. Authored on-spawn and on-load callbacks see live membership. If a later publication callback throws, the spawner pauses until restart to avoid repeating its side effects. If the database loses a commit acknowledgement, the spawner checks for the generated NPC identity through a fresh session before deciding whether to publish. If even that check is unavailable, it preserves the persisted membership and refill state and suspends recruitment for that group until restart.
+
+The spawner's Definition XML persists its group ID, per-template minimum, target, eligibility prog and unfinished refill, batch limit, minimum real interval, visibility policy, last successful arrival and rotation cursor. A count strictly below minimum starts a refill. Reaching target completes it. Eligible rows share one per-check budget. Finishing a batch starts the interval even if occupied arrival rooms or conditions prevented other rows from filling. The group-wide and per-row Boolean predicates receive the live group ID and living character collection. Null, missing and unsuccessful predicates fail closed. Builder preview evaluates the same predicates, which should be side-effect free.
+
+For each Group arrival the generated native NPC, its primary physical instance reference in GroupAi.Definition, and refill progress are saved in one transaction before publication to live load callbacks. Existing ordinary spawners continue to use zone counting and the normal loading entry point. Group spawner clones retain the authored rules and rooms and start unbound with fresh progress. See the [builder walkthrough](../Builder%20Guides/Wildlife_Habitats_and_Predator_Behaviour_Builder_Guide.md).

@@ -120,12 +120,10 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
         _actorCommandTrees.Add(FounderCommandTree.Instance);
         _actorCommandTrees.Add(NPCCommandTree.Instance);
 
-        #region Test / Development Overrides
-
-        LanguageScrambler = WordMaskScrambler.Instance; // TODO - load from config file
+        // A missing override can use the default in memory during output rendering.
+        LanguageScrambler = new WordMaskScrambler(
+            () => _staticStrings.GetValueOrDefault(DefaultStaticSettings.LanguageWordMaskSetting));
         ElectronicLanguageScrambler = ElectronicWordMaskScrambler.Instance;
-
-        #endregion Test / Development Overrides
 
         ClockManager = new ClockManager(this);
         GameItemComponentManager = new GameItemComponentManager();
@@ -139,7 +137,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
         ArenaNpcService = new ArenaNpcService(this);
         ArenaParticipationService = new ArenaParticipationService(this);
         ArenaCommandService = new ArenaCommandService(this);
-        SaveManager = new SaveManager();
+        SaveManager = new SaveManager(RuntimePerformanceMonitor);
         HeartbeatManager = new HeartbeatManager(this);
 		EnvironmentalMagic = new MudSharp.Magic.Environment.EnvironmentalMagicCoordinator(this,
 			regionalGathering: new MudSharp.Magic.Environment.RegionalGatheringCoordinator(this));
@@ -350,6 +348,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
 				sw.Restart();
 				MudSharp.Server.ExceptionReporter.Operation = "Game loop: PendingCommands";
 				AccountSecurityWorkQueue.ProcessCompleted(this);
+				MudSharp.OpenAI.OpenAIHandler.ProcessGptCompletions(this);
 				ProcessPendingCommands();
 				RecordLoopPhase(RuntimeLoopPhase.PendingCommands, sw, collectPerformance, phaseAllocatedBefore);
                 if (sw.ElapsedMilliseconds > 250)
@@ -513,6 +512,9 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
 			ForceOutgoingMessages();
 			LinearRouteMovement.MaterialiseAllForShutdown(this);
 			RouteVehicleMovementStrategy.MaterialiseAllForShutdown(this);
+			// A periodic save may still hold up to a minute of elapsed time on a quiet owner.
+			MudSharp.Server.ExceptionReporter.Operation = "Game loop: Save effect durations";
+			EffectScheduler.SaveScheduledEffectDurations();
             MudSharp.Server.ExceptionReporter.Operation = "Game loop: SaveFlush";
             SaveManager.Flush();
         }
@@ -1456,6 +1458,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
         if (!_actors.Has(actor))
         {
             _actors.Add(actor);
+            (actor as Character.Character)?.ResumeHookSubscriptions();
             Character.PossessionEffectIndex.For(this).RegisterOwner(actor);
         }
 
@@ -1783,6 +1786,17 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
 	private Dictionary<long, Models.Character>? _bootTimeCachedCharacters;
 
     public ICharacter TryGetCharacter(long id, bool useCachedValues = false)
+        => GetOrLoadCharacter(id, useCachedValues, null);
+
+    public ICharacter TryGetCharacterForHookReview(long id, IHook hook)
+    {
+        var character = GetOrLoadCharacter(id, true, hook);
+        if (character is Character.Character offline && !_actors.Has(offline))
+            offline.SuspendHookSubscriptions();
+        return character;
+    }
+
+    private ICharacter GetOrLoadCharacter(long id, bool useCachedValues, IHook? deferredDefaultHook)
     {
         if (id == 0)
         {
@@ -1846,15 +1860,15 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
             ICharacter newChar;
             if (dbguest != null)
             {
-                newChar = new GuestCharacter(dbchar, this);
+                newChar = new GuestCharacter(dbchar, this, false, deferredDefaultHook);
             }
             else if (dbnpc != null)
             {
-                newChar = new NPC.NPC(dbnpc, dbchar, this);
+                newChar = new NPC.NPC(dbnpc, dbchar, this, deferredDefaultHook);
             }
             else
             {
-                newChar = new Character.Character(dbchar, this, true);
+                newChar = new Character.Character(dbchar, this, true, deferredDefaultHook);
             }
 
             newChar.SilentAssumeControl(new NPCController());
@@ -2530,6 +2544,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
 
     public void Destroy(ICharacter actor)
     {
+        CharacterRoomPresenceRecorder.End(actor);
 		MudSharp.Form.Material.EnvironmentalExposureService.ForgetExisting(this, actor);
         _actors.Remove(actor);
         if (_characters.Remove(actor))
@@ -2612,6 +2627,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
 
     public void Destroy(IRoom room)
     {
+		EcologyTicks.For(this).TrackForage(room, null);
 		EnvironmentalMagic?.Unregister(room);
         room.OwningZone.Unregister(room);
         _rooms.Remove(room);

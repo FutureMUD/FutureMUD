@@ -446,6 +446,8 @@ public interface IEmploymentPayable
 	string EmployeeName { get; }
 	EmploymentRole Role { get; }
 	MoneyAmount Amount { get; }
+	MoneyAmount NetAmount { get; }
+	MoneyAmount TaxWithheld { get; }
 	PayCadence Cadence { get; }
 	PaymentMethod PaymentMethod { get; }
 	DateTimeOffset PayPeriodStart { get; }

@@ -567,6 +567,8 @@ public class AnimalSeederTemplateTests
 			string bloodMaterialName = AnimalSeeder.RaceBloodMaterialNameForTesting(raceName);
 			string sweatMaterialName = AnimalSeeder.RaceSweatMaterialNameForTesting(raceName);
 
+			Assert.AreEqual(raceName.ToLowerInvariant() + " blood", bloodLiquidName);
+			Assert.AreEqual(raceName.ToLowerInvariant() + " sweat", sweatLiquidName);
 			Assert.IsTrue(context.Liquids.Any(x => x.Name == bloodLiquidName));
 			Assert.IsTrue(context.Liquids.Any(x => x.Name == sweatLiquidName));
 			Assert.IsTrue(context.Materials.Any(x =>

@@ -90,7 +90,44 @@ namespace MudSharp.Communication.Language
         public Outcome OriginOutcome { get; protected set; }
         public string RawText => _rawText;
 
-        public abstract string ParseFor(ILanguagePerceiver perceiver);
+#nullable enable annotations
+        /// <summary>A null perceiver renders the complete language fragment without a recipient's sensory or comprehension checks.</summary>
+        public abstract string ParseFor(ILanguagePerceiver? perceiver);
+
+        /// <summary>Renders for any observer, including observers that have senses but lack language perception.</summary>
+        public string ParseForObserver(IPerceiver? observer)
+        {
+            if (observer is null || observer is ILanguagePerceiver)
+            {
+                return ParseFor(observer as ILanguagePerceiver);
+            }
+
+            var source = Proxy ?? Origin;
+            var description = Form switch
+            {
+                LanguageForm.Spoken when !observer.CanHear(source) => "something that you cannot hear",
+                LanguageForm.Signed when !observer.CanSee(source) => "something that you cannot see clearly",
+                _ => "something that you cannot understand"
+            };
+            return FormatWithoutComprehension(description);
+        }
+
+        protected virtual string FormatWithoutComprehension(string description) => $" {description}.";
+
+        protected static string AccentSuffixFor(IAccent? accent, ILanguagePerceiver? perceiver)
+        {
+            if (accent is null)
+            {
+                return string.Empty;
+            }
+
+            var suffix = perceiver is null || perceiver.Accents.Contains(accent) ||
+                         (perceiver as ICharacter)?.IsAdministrator() == true
+                ? accent.AccentSuffix
+                : accent.VagueSuffix;
+            return string.IsNullOrWhiteSpace(suffix) ? string.Empty : $" {suffix}";
+        }
+#nullable restore annotations
     }
 
     public class SpokenLanguageInfo : LanguageInfo
@@ -141,14 +178,14 @@ namespace MudSharp.Communication.Language
                 return (LanguagePerceptionResult.Success, 0.0, 0.0);
             }
 
+            if (!perceiver.CanHear(Proxy ?? Origin))
+            {
+                return (LanguagePerceptionResult.CannotHear, 1.0, 0.0);
+            }
+
             if ((perceiver as IHaveEffects)?.EffectsOfType<IComprehendLanguageEffect>().Any(x => x.Applies()) == true)
             {
                 return (LanguagePerceptionResult.Success, 0.0, 0.0);
-            }
-
-            if (!perceiver.CanHear(Proxy))
-            {
-                return (LanguagePerceptionResult.CannotHear, 1.0, 0.0);
             }
 
             CheckOutcome listenResult = perceiver.Gameworld.GetCheck(CheckType.LanguageListenCheck)
@@ -223,6 +260,7 @@ namespace MudSharp.Communication.Language
         public override string ParseFor(ILanguagePerceiver perceiver)
         {
             (LanguagePerceptionResult Result, double ListenObfuscation, double LanguageObfuscation) result = GetPerceptionResult(perceiver);
+            var accent = AccentSuffixFor(Accent, perceiver);
             switch (result.Result)
             {
                 case LanguagePerceptionResult.CannotHear:
@@ -231,17 +269,17 @@ namespace MudSharp.Communication.Language
                     return $" something in {Language.UnknownLanguageSpokenDescription}.";
                 case LanguagePerceptionResult.HearFailure:
                     return
-                        $" something in {Language.Name.TitleCase()} {(perceiver.Accents.Contains(Accent) || ((perceiver as ICharacter)?.IsAdministrator() ?? false) ? Accent?.AccentSuffix : Accent?.VagueSuffix)}, but you cannot understand {Origin.ApparentGender(perceiver).Objective()}.";
+                        $" something in {Language.Name.TitleCase()}{accent}, but you cannot understand {Origin.ApparentGender(perceiver).Objective()}.";
                 case LanguagePerceptionResult.ListenFailure:
                     return " something that you cannot make out.";
                 case LanguagePerceptionResult.MutuallyIntelligableLanguage:
                     return $", in {Language.Name.TitleCase()}, \n{perceiver.Gameworld.LanguageScrambler.Scramble(new ExplodedString(_rawText), Math.Min(result.ListenObfuscation, 1.0), Math.Min(result.LanguageObfuscation, 1.0)).Fullstop().DoubleQuotes().Wrap(perceiver.InnerLineFormatLength, "   ")}";
                 case LanguagePerceptionResult.PartialSuccess:
                     return
-                        $", in {Language.Name.TitleCase()} {(perceiver.Accents.Contains(Accent) || ((perceiver as ICharacter)?.IsAdministrator() ?? false) ? Accent?.AccentSuffix : Accent?.VagueSuffix)}, \n{perceiver.Gameworld.LanguageScrambler.Scramble(new ExplodedString(_rawText), Math.Min(result.ListenObfuscation, 1.0), Math.Min(result.LanguageObfuscation, 1.0)).Fullstop().DoubleQuotes().Wrap(perceiver.InnerLineFormatLength, "   ")}";
+                        $", in {Language.Name.TitleCase()}{accent}, \n{perceiver.Gameworld.LanguageScrambler.Scramble(new ExplodedString(_rawText), Math.Min(result.ListenObfuscation, 1.0), Math.Min(result.LanguageObfuscation, 1.0)).Fullstop().DoubleQuotes().Wrap(perceiver.InnerLineFormatLength, "   ")}";
                 case LanguagePerceptionResult.Success:
                     return
-                        $", in {Language.Name.TitleCase()} {(perceiver.Accents.Contains(Accent) || ((perceiver as ICharacter)?.IsAdministrator() ?? false) ? Accent?.AccentSuffix : Accent?.VagueSuffix)}, \n{_rawText.Fullstop().DoubleQuotes().Wrap(perceiver.InnerLineFormatLength, "   ")}";
+                        $", in {Language.Name.TitleCase()}{accent}, \n{_rawText.Fullstop().DoubleQuotes().Wrap(perceiver?.InnerLineFormatLength ?? 0, "   ")}";
                 default:
                     throw new ApplicationException("Unknown LanguagePerceptionResult in SpokenLanguageInfo.ParseFor");
             }
@@ -256,36 +294,41 @@ namespace MudSharp.Communication.Language
         {
         }
 
+        protected override string FormatWithoutComprehension(string description) =>
+            $"*** {description} ***".ColourBold(Telnet.Cyan);
+
         public override string ParseFor(ILanguagePerceiver perceiver)
         {
             (LanguagePerceptionResult Result, double ListenObfuscation, double LanguageObfuscation) result = GetPerceptionResult(perceiver);
-            switch (result.Item1)
+            var accent = AccentSuffixFor(Accent, perceiver);
+            var accentHint = accent.Length > 0 ? $", Accent:{accent}" : string.Empty;
+            switch (result.Result)
             {
                 case LanguagePerceptionResult.CannotHear:
                     return "*** something that you cannot hear ***".ColourBold(Telnet.Cyan);
                 case LanguagePerceptionResult.HearFailure:
                     return "*** something that you don't quite understand ***"
                         .FluentTagMXP("send",
-                            $"href='look' hint='Language: {Language.Name.TitleCase()}, Accent: {(perceiver.Accents.Contains(Accent) ? Accent?.AccentSuffix : Accent?.VagueSuffix)}'");
+                            $"href='look' hint='Language: {Language.Name.TitleCase()}{accentHint}'");
                 case LanguagePerceptionResult.ListenFailure:
                     return "*** something that you cannot make out ***".ColourBold(Telnet.Cyan);
                 case LanguagePerceptionResult.UnknownLanguage:
                     return $"*** something in {Language.UnknownLanguageSpokenDescription} ***".ColourBold(Telnet.Cyan);
                 case LanguagePerceptionResult.MutuallyIntelligableLanguage:
                     return
-                        $"\"{perceiver.Gameworld.LanguageScrambler.Scramble(new ExplodedString(_rawText.ProperSentences()), Math.Min(result.Item2, 1.0)).Fullstop()}\""
+                        $"\"{perceiver.Gameworld.LanguageScrambler.Scramble(new ExplodedString(_rawText.ProperSentences()), Math.Min(result.ListenObfuscation, 1.0), Math.Min(result.LanguageObfuscation, 1.0)).Fullstop()}\""
                             .FluentTagMXP("send",
                                           $"href='look' hint='Spoken, Language: {Language.Name.TitleCase()}'");
                 case LanguagePerceptionResult.PartialSuccess:
                     return
-                        $"\"{perceiver.Gameworld.LanguageScrambler.Scramble(new ExplodedString(_rawText.ProperSentences()), Math.Min(result.Item2, 1.0)).Fullstop()}\""
+                        $"\"{perceiver.Gameworld.LanguageScrambler.Scramble(new ExplodedString(_rawText.ProperSentences()), Math.Min(result.ListenObfuscation, 1.0), Math.Min(result.LanguageObfuscation, 1.0)).Fullstop()}\""
                             .FluentTagMXP("send",
-                                $"href='look' hint='Spoken, Language: {Language.Name.TitleCase()}, Accent: {(perceiver.Accents.Contains(Accent) ? Accent?.AccentSuffix : Accent?.VagueSuffix)}'");
+                                $"href='look' hint='Spoken, Language: {Language.Name.TitleCase()}{accentHint}'");
 
                 case LanguagePerceptionResult.Success:
                     return $"\"{_rawText.ProperSentences()}\""
                         .FluentTagMXP("send",
-                            $"href='look' hint='Spoken, Language: {Language.Name.TitleCase()}, Accent: {(perceiver.Accents.Contains(Accent) ? Accent?.AccentSuffix : Accent?.VagueSuffix)}'");
+                            $"href='look' hint='Spoken, Language: {Language.Name.TitleCase()}{accentHint}'");
                 default:
                     throw new ApplicationException(
                         "Unknown LanguagePerceptionResult in EmoteSpokenLanguageInfo.ParseFor");
@@ -312,7 +355,7 @@ namespace MudSharp.Communication.Language
         {
             (LanguagePerceptionResult Result, double LanguageObfuscation) result = GetPerceptionResult(perceiver);
             double ratio = Math.Max(SenderScramble, result.LanguageObfuscation);
-            string accentPortion = Accent == null ? "" : $" {(perceiver.Accents.Contains(Accent) || ((perceiver as ICharacter)?.IsAdministrator() ?? false) ? Accent?.AccentSuffix : Accent?.VagueSuffix)}";
+            string accentPortion = AccentSuffixFor(Accent, perceiver);
             switch (result.Result)
             {
                 case LanguagePerceptionResult.UnknownLanguage:
@@ -327,7 +370,7 @@ namespace MudSharp.Communication.Language
                         $", in {Language.Name.TitleCase()}{accentPortion}, \n{perceiver.Gameworld.LanguageScrambler.Scramble(new ExplodedString(_rawText), ratio).Fullstop().DoubleQuotes().Wrap(perceiver.InnerLineFormatLength, "   ")}";
                 case LanguagePerceptionResult.Success:
                     return
-                        $", in {Language.Name.TitleCase()}{accentPortion}, \n{_rawText.Fullstop().DoubleQuotes().Wrap(perceiver.InnerLineFormatLength, "   ")}";
+                        $", in {Language.Name.TitleCase()}{accentPortion}, \n{_rawText.Fullstop().DoubleQuotes().Wrap(perceiver?.InnerLineFormatLength ?? 0, "   ")}";
                 default:
                     throw new ApplicationException("Unknown LanguagePerceptionResult in PsychicLanguageInfo.ParseFor");
             }
@@ -516,7 +559,7 @@ namespace MudSharp.Communication.Language
 			var result = GetPerceptionResult(perceiver);
 			var variety = Variety is null
 				? string.Empty
-				: $" {(perceiver.SignedLanguageVarieties.Contains(Variety) ? Variety.Suffix : Variety.VagueSuffix)}";
+				: $" {(perceiver is null || perceiver.SignedLanguageVarieties.Contains(Variety) ? Variety.Suffix : Variety.VagueSuffix)}";
 			return result.Result switch
 			{
 				LanguagePerceptionResult.CannotSee => " something that you cannot see clearly.",
@@ -526,7 +569,7 @@ namespace MudSharp.Communication.Language
 				LanguagePerceptionResult.MutuallyIntelligableLanguage or LanguagePerceptionResult.PartialSuccess =>
 					$", in {Language.Name.TitleCase()}{variety}, \n{perceiver.Gameworld.LanguageScrambler.Scramble(new ExplodedString(_rawText), result.Obfuscation).Fullstop().DoubleGuillemets().Wrap(perceiver.InnerLineFormatLength, "   ")}",
 				LanguagePerceptionResult.Success =>
-					$", in {Language.Name.TitleCase()}{variety}, \n{_rawText.Fullstop().DoubleGuillemets().Wrap(perceiver.InnerLineFormatLength, "   ")}",
+					$", in {Language.Name.TitleCase()}{variety}, \n{_rawText.Fullstop().DoubleGuillemets().Wrap(perceiver?.InnerLineFormatLength ?? 0, "   ")}",
 				_ => throw new ApplicationException("Unknown LanguagePerceptionResult in SignedLanguageInfo.ParseFor")
 			};
 		}
@@ -539,6 +582,9 @@ namespace MudSharp.Communication.Language
 			: base(language, variety, text, originOutcome, origin, target, proxy)
 		{
 		}
+
+		protected override string FormatWithoutComprehension(string description) =>
+			$"*** {description} ***".ColourBold(Telnet.Cyan);
 
 		public override string ParseFor(ILanguagePerceiver perceiver)
 		{

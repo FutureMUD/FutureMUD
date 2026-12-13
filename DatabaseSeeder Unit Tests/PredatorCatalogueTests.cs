@@ -56,13 +56,15 @@ public class PredatorCatalogueTests
 	}
 
 	[TestMethod]
-	public void StockAnimalBreathing_UsesCanonicalAirAndPreservesAuthoredTolerances()
+	[DataRow("Breathable Atmosphere")]
+	[DataRow("breathable atmosphere")]
+	public void StockAnimalBreathing_UsesCanonicalAirAndPreservesAuthoredTolerances(string airName)
 	{
 		var options = new DbContextOptionsBuilder<FuturemudDatabaseContext>()
 			.UseInMemoryDatabase(Guid.NewGuid().ToString(), x => x.EnableNullChecks(false)).Options;
 		using var context = new FuturemudDatabaseContext(options);
 		var wrong = new Gas { Id = 1, Name = "Hydrogen" };
-		var air = new Gas { Id = 9, Name = "Breathable Atmosphere" };
+		var air = new Gas { Id = 9, Name = airName };
 		var viper = new Race { Id = 1, Name = "Viper", BreathingModel = "simple" };
 		var custom = new Race { Id = 2, Name = "Custom Snake", BreathingModel = "simple" };
 		context.Gases.AddRange(wrong, air); context.Races.AddRange(viper, custom);

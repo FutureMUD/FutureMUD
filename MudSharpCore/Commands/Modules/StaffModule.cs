@@ -8,6 +8,7 @@ using MudSharp.Body.Disfigurements;
 using MudSharp.Celestial;
 using MudSharp.Character.Name;
 using MudSharp.Combat;
+using MudSharp.Combat.Simulation;
 using MudSharp.Communication.Language;
 using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
@@ -2549,9 +2550,14 @@ There are three forms for this command:
         if (!items.Any(x => x.WarnBeforePurge))
         {
             actor.OutputHandler.Handle(new EmoteOutput(emote, flags: OutputFlags.SuppressObscured));
-            foreach (IGameItem item in items)
+            using (EconomicActivityAttribution.ForDeletion(actor.Gameworld,
+                EconomicActivityType.StaffPurge, actor.Account.Id, "Account"))
             {
-                item.Delete();
+                foreach (IGameItem item in items)
+                {
+                    EconomicActivityAttribution.SetDeletionTarget(actor.Gameworld, item);
+                    item.Delete();
+                }
             }
 
             return;
@@ -2564,9 +2570,14 @@ There are three forms for this command:
             AcceptAction = perc =>
             {
                 actor.OutputHandler.Handle(new EmoteOutput(emote, flags: OutputFlags.SuppressObscured));
-                foreach (IGameItem item in items)
+                using (EconomicActivityAttribution.ForDeletion(actor.Gameworld,
+                    EconomicActivityType.StaffPurge, actor.Account.Id, "Account"))
                 {
-                    item.Delete();
+                    foreach (IGameItem item in items)
+                    {
+                        EconomicActivityAttribution.SetDeletionTarget(actor.Gameworld, item);
+                        item.Delete();
+                    }
                 }
             },
             RejectAction = perc => { actor.OutputHandler.Send("You decide not to purge items."); },
@@ -2591,6 +2602,7 @@ The following options are available:
 	#3debug mode#0 - toggles opting in to receiving debug messages from the engine
 	#3debug update#0 - downloads and applies the latest patch for FutureMUD (only use if you're using a Binaries folder swap, like the autoseeder sets up)
 	#3debug coordinates#0 - recalculates all the x,y,z coordinates for all zones
+	#3debug combatsim ...#0 - stages and runs an accelerated, group-capable combat simulation
 	#3debug hitchance <target> [<weapon attack>] [front|back|rflank|lflank]#0 - shows hit chances (optionally for attack)
 	#3debug healing#0 - attaches the healing logger (writes to file)
 	#3debug skills#0 - attaches the skill check logger (writes to file)
@@ -2664,6 +2676,10 @@ The following options are available:
             case "coordinates":
                 DebugCoordinates(actor);
                 return;
+			case "combatsim":
+			case "combatsimulation":
+				CombatSimulationCommand.Execute(actor, ss);
+				return;
             case "hitchance":
                 DebugHitChance(actor, ss);
                 return;
@@ -3408,20 +3424,19 @@ There are three ways to use this command:
     private const string GridHelpText =
         @"The #3grid#0 command is used to view, edit and create grids, which are ways in which certain resources (like electricity or water) are shared across multiple rooms with different inputs and outputs pulling dynamically from it.
 
-A room can only have one of each kind of grid at a time, and the grids must be added to rooms to apply there. Other items (like electrical sockets) can be connected to the grid once it's there.
+A room can only have one of each kind of grid at a time, and the grids must be added to rooms to apply there. Use #3grid connect#0 to assign equipment to a grid. Use #3connect#0 separately for physical plugs and sockets.
 
 You can use the following subcommands with the grid command:
 
 	#3grid audit#0 - shows all grids
-	#3grid status <grid#>#0 - shows a particular grid
+	#3grid status <grid#>#0 - shows grid details, including available supply, active draw and waiting electrical loads
 	#3grid expand <grid#> <direction>#0 - expands a grid in a direction
 	#3grid withdraw <grid#>#0 removes the current location from the specified grid
 	#3grid connect <thing> <grid#>#0 - connects a grid-interfacing item to a grid
 	#3grid setnumber <phone> <number|auto> [shared|exclusive]#0 - reserves a specific telecommunications number for a phone or telecom endpoint
 	#3grid setrings <grid#> <count>#0 - sets the maximum rings before a telecom call rings out
 	#3grid link <grid#> <othergrid#>#0 - links two telecommunications exchanges for long-distance routing
-	#3grid unlink <grid#> <othergrid#>#0 - removes a telecommunications exchange link
-	#3grid status [grid#]#0 - shows grid details including telecom exchange links and ring limits";
+	#3grid unlink <grid#> <othergrid#>#0 - removes a telecommunications exchange link";
 
     [PlayerCommand("Grid", "grid")]
     [CommandPermission(PermissionLevel.Admin)]
@@ -4200,149 +4215,15 @@ The syntax is #3editstaticconfig <whichsetting>#0, which will drop you into an e
     [PlayerCommand("Map", "map")]
     [CommandPermission(PermissionLevel.JuniorAdmin)]
     [HelpInfo("map",
-        @"This command will show you a textual representation of your surroundings, with some attempt to show you key features. The syntax is simply #3map#0.
+        @"Use #3map#0 to see a staff map centred on your room. The grid follows horizontal compass exits. Diagonal connections meet at room corners, with inset marks for one-way exits and door states. Named and vertical exits are listed by destination room ID.
 
-Warning: This command doesn't play especially nice with diagonal exits (NW, NE, SE, SW) in that it doesn't display them. Also if your building is particularly non-cartesian you might not get a useful map.",
+The legend shows the map centre, visible door states and room features. Single lines across gaps show stretched exits. Layout conflict markers identify exits that imply overlapping or inconsistent positions.",
         AutoHelp.HelpArg)]
     protected static void Map(ICharacter actor, string input)
     {
-        StringStack ss = new(input.RemoveFirstWord());
-        // TODO - different display modes based on input
-
-        int width = (actor.LineFormatLength - 11) / 10;
-        if (width % 2 == 0)
-        {
-            width -= 1;
-        }
-
-        int centre = width / 2;
-
-        IRoom[,] rooms = new IRoom[width, width];
-        bool[,] hasNonCompass = new bool[width, width];
-        bool[,] hasCartesianClashes = new bool[width, width];
-        bool[,] hasBank = new bool[width, width];
-        bool[,] hasShop = new bool[width, width];
-        bool[,] hasAuctionHouse = new bool[width, width];
-        bool[,] hasPlayers = new bool[width, width];
-        bool[,] hasHostiles = new bool[width, width];
-
-        rooms[centre, centre] = actor.Location;
-        List<IRoomExit> exits = actor.Location.ExitsFor(actor, true).ToList();
-        Queue<(IRoomExit Exit, int OriginX, int OriginY)> queue = new();
-
-        foreach (IRoomExit exit in exits)
-        {
-            queue.Enqueue((exit, centre, centre));
-        }
-
-        void AddExitRoom(IRoomExit exitToAdd, int originX, int originY)
-        {
-            switch (exitToAdd.OutboundDirection)
-            {
-                case CardinalDirection.North:
-                    originY -= 1;
-                    break;
-                case CardinalDirection.NorthEast:
-                    originY -= 1;
-                    originX += 1;
-                    break;
-                case CardinalDirection.East:
-                    originX += 1;
-                    break;
-                case CardinalDirection.SouthEast:
-                    originX += 1;
-                    originY += 1;
-                    break;
-                case CardinalDirection.South:
-                    originY += 1;
-                    break;
-                case CardinalDirection.SouthWest:
-                    originX -= 1;
-                    originY += 1;
-                    break;
-                case CardinalDirection.West:
-                    originX -= 1;
-                    break;
-                case CardinalDirection.NorthWest:
-                    originX -= 1;
-                    originY -= 1;
-                    break;
-                case CardinalDirection.Up:
-                case CardinalDirection.Down:
-                case CardinalDirection.Unknown:
-                    hasNonCompass[originX, originY] = true;
-                    break;
-            }
-
-            if (originX < 0 || originX >= width || originY < 0 || originY >= width)
-            {
-                return;
-            }
-
-            if (rooms[originX, originY] is not null)
-            {
-                if (rooms[originX, originY] != exitToAdd.Destination)
-                {
-                    hasCartesianClashes[originX, originY] = true;
-                }
-
-                return;
-            }
-
-            IRoom destinationRoom = exitToAdd.Destination;
-            rooms[originX, originY] = destinationRoom;
-            foreach (IRoomExit newExit in destinationRoom.ExitsFor(actor, true).Except(exitToAdd))
-            {
-                switch (newExit.OutboundDirection)
-                {
-                    case CardinalDirection.Up:
-                    case CardinalDirection.Down:
-                    case CardinalDirection.Unknown:
-                        hasNonCompass[originX, originY] = true;
-                        break;
-                }
-
-                queue.Enqueue((newExit, originX, originY));
-            }
-
-            if (destinationRoom.Shop is not null)
-            {
-                hasShop[originX, originY] = true;
-            }
-
-            if (actor.Gameworld.Banks.Any(x => x.BranchLocations.Contains(destinationRoom)))
-            {
-                hasBank[originX, originY] = true;
-            }
-
-            if (actor.Gameworld.AuctionHouses.Any(x => x.AuctionHouseRoom == destinationRoom))
-            {
-                hasAuctionHouse[originX, originY] = true;
-            }
-
-            if (destinationRoom.Characters.Any(x => x.IsPlayerCharacter))
-            {
-                hasPlayers[originX, originY] = true;
-            }
-
-            if (destinationRoom.Characters.Any(x =>
-                    x is INPC npc && !npc.AffectedBy<IPauseAIEffect>() && npc.AIs.Any(y => y.CountsAsAggressive)))
-            {
-                hasHostiles[originX, originY] = true;
-            }
-        }
-
-        while (queue.Count > 0)
-        {
-            (IRoomExit exit, int x, int y) = queue.Dequeue();
-            AddExitRoom(exit, x, y);
-        }
-
-        hasPlayers[centre, centre] = true;
-
-        actor.OutputHandler.Send(
-            StringUtilities.DrawMap(actor, width, width, rooms, hasNonCompass, hasCartesianClashes, hasBank, hasShop,
-                hasAuctionHouse, hasPlayers, hasHostiles), nopage: true);
+        var width = StaffRoomMap.WidthForLineLength(actor.LineFormatLength);
+        var layout = StaffRoomMap.Build(actor.Location, width, room => room.ExitsFor(actor, true), StaffMapSpanEffect.SpanFor);
+        actor.OutputHandler.Send(StringUtilities.DrawMap(actor, layout), nopage: true);
     }
 
     [PlayerCommand("Reskin", "reskin")]

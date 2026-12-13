@@ -30,7 +30,14 @@ public sealed partial class DiscordConnection
 		try
 		{
 			request = DiscordRemoteWire.DeserializeRequest(stack.SafeRemainingArgument);
-			SendClientMessage($"remote {DiscordRemoteWire.SerializeResponse(Remote.Process(request))}");
+			var connection = _stream;
+			void Reply(DiscordRemoteResponse response)
+			{
+				if (_authenticated && connection == _stream)
+					SendClientMessage($"remote {DiscordRemoteWire.SerializeResponse(response)}");
+			}
+			var immediate = Remote.Process(request, Reply);
+			if (immediate is not null) Reply(immediate);
 		}
 		catch (Exception error) when (error is not SocketException and not IOException)
 		{
@@ -84,4 +91,21 @@ public sealed partial class DiscordConnection
 	}
 
 	public void NotifyAccountMessage(string account, string message) => NotifyLinkedAccount(account, message);
+
+	public void CheckEconomyRiskDigest()
+	{
+		if (!_authenticated) { return; }
+		try
+		{
+			Remote.ProcessEconomyDigest(() => _authenticated, (id, message) =>
+			{
+				var payload = Convert.ToBase64String(Encoding.UTF8.GetBytes(message));
+				SendClientMessage($"accountnotification {id} {payload}");
+			});
+		}
+		catch (Exception error)
+		{
+			Console.WriteLine($"Discord economy digest check failed ({error.GetType().Name}).");
+		}
+	}
 }

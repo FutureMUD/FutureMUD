@@ -63,7 +63,60 @@ public class QuickAliasSettingsTests
 			new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
 		Assert.DoesNotContain("secret", json);
-		Assert.Contains("password", json, StringComparison.OrdinalIgnoreCase);
+		Assert.DoesNotContain("\"password\"", json, StringComparison.OrdinalIgnoreCase);
+	}
+
+	[Fact]
+	public void PasswordManagerChoiceSurvivesReloadButThePasswordDoesNot()
+	{
+		var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+		var settings = QuickAliasSettings.CreateDefault();
+		settings.Login.Username = "tester";
+		settings.Login.UsePasswordManager = true;
+		settings.Login.Password = "secret";
+		var json = JsonSerializer.Serialize(settings.Clone(), options);
+		Assert.DoesNotContain("secret", json);
+
+		var loaded = QuickAliasSettings.Normalize(JsonSerializer.Deserialize<QuickAliasSettings>(json, options));
+		Assert.True(loaded.Login.UsePasswordManager);
+		Assert.Equal("tester", loaded.Login.Username);
+		Assert.Empty(loaded.Login.Password);
+		Assert.False(loaded.Login.HadLegacyPassword);
+	}
+
+	[Fact]
+	public void LegacyPasswordIsFlaggedForRemovalWithoutBeingLoaded()
+	{
+		var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+		var settings = JsonSerializer.Deserialize<QuickAliasSettings>(
+			"""{"login":{"Password":"secret","username":"tester"}}""", options)!;
+		Assert.True(settings.Login.HadLegacyPassword);
+		Assert.Empty(settings.Login.Password);
+		Assert.False(settings.Login.UsePasswordManager);
+		Assert.Equal("tester", settings.Login.Username);
+		Assert.DoesNotContain("secret", JsonSerializer.Serialize(settings, options));
+	}
+
+	[Theory]
+	[InlineData("\nPlease enter your password: ", true)]
+	[InlineData("\r\n\u001b[1z\u001b[33mPlease enter your password: \u001b[0m", true)]
+	[InlineData("Please enter your account name: ", false)]
+	[InlineData("Someone says Please enter your password: ", false)]
+	[InlineData("Please enter your password: \r\nMenu", false)]
+	public void PasswordPromptRequiresTheWholeLoginRecord(string record, bool expected)
+	{
+		Assert.Equal(expected, AnsiMxpParser.IsLoginPasswordPrompt(record));
+	}
+
+	[Theory]
+	[InlineData("l", "name", " first; second ", false)]
+	[InlineData("l", "name", "secret\nsay more", true)]
+	[InlineData("l", "name\rnext", "secret", true)]
+	[InlineData("l\0", "name", "secret", true)]
+	public void LoginFieldsMustEachFitOneLine(string initialCommand, string username, string password, bool invalid)
+	{
+		var login = new LoginAliasSettings { InitialCommand = initialCommand, Username = username, Password = password };
+		Assert.Equal(invalid, login.HasLineBreaks());
 	}
 
 	[Fact]
@@ -99,6 +152,8 @@ public class QuickAliasSettingsTests
 			step =>
 			{
 				Assert.Equal("secret", step.Command);
+				Assert.True(step.IsPassword);
+				Assert.DoesNotContain("secret", step.ToString());
 				Assert.False(step.EchoCommand);
 				Assert.False(step.LogCommandText);
 				Assert.False(step.AddToHistory);

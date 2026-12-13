@@ -16,6 +16,7 @@ Start with the master guides below. Outstanding designs are requirements or prop
 - [Cell spatial ownership migration](Cell_Spatial_Ownership_Migration.md)
 - [Check and Decorator Editors](../Builder%20Guides/Check_and_Decorator_Editors.md)
 - [Building and staging a performance](../Builder%20Guides/Staged_Performance_Builder_Guide.md)
+- [Scripted login events and room attendance](../Builder%20Guides/Scripted_Login_Events_Builder_Guide.md)
 - [Terrain Planner and Engine API](Terrain_Planner_and_Engine_API.md)
 
 ## Dated reviews and verification records

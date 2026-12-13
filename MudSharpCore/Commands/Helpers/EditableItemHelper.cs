@@ -1470,7 +1470,7 @@ public partial class EditableItemHelper
                 return;
             }
 
-            INPCSpawner target = actor.Gameworld.NPCSpawners.GetByIdOrName(input.SafeRemainingArgument);
+            INPCSpawner target = actor.Gameworld.NPCSpawners.GetByIdOrName(input.PopSpeech());
             if (target is not NPCSpawner npcTarget)
             {
                 actor.OutputHandler.Send("There is no such NPC Spawner to clone.");
@@ -1550,7 +1550,7 @@ public partial class EditableItemHelper
 
             string name = input.PopSpeech().TitleCase();
 
-            if (actor.Gameworld.AutobuilderAreas.Any(x => x.Name.EqualTo(name)))
+            if (AutobuilderFactory.IsAreaNameInUse(actor.Gameworld, name))
             {
                 actor.OutputHandler.Send(
                     "There is already an autobuilder area template with that name. Names must be unique.");
@@ -1600,10 +1600,10 @@ public partial class EditableItemHelper
             }
 
             string name = input.SafeRemainingArgument;
-            if (actor.Gameworld.AutobuilderAreas.Any(x => x.Name.EqualTo(name)))
+            if (AutobuilderFactory.IsAreaNameInUse(actor.Gameworld, name))
             {
                 actor.OutputHandler.Send(
-                    $"There is already an autobuilder area template with that name. Names must be unique.");
+                    "There is already an autobuilder area template with that name. Names must be unique.");
                 return;
             }
 
@@ -1912,6 +1912,12 @@ public partial class EditableItemHelper
             if (ai == null)
             {
                 actor.OutputHandler.Send("There is no such AI.");
+                return;
+            }
+
+            if (ArtificialIntelligenceBase.GetCreationBlockReason(ai.AIType) is { } reason)
+            {
+                actor.OutputHandler.Send(reason);
                 return;
             }
 

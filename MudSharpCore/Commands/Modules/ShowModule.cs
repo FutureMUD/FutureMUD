@@ -147,7 +147,7 @@ public class ShowModule : Module<ICharacter>
 	#3exittemplates#0 - shows all non-cardinal exit templates
 	#3hwmodels#0 - shows height/weight models for NPC building
 	#3itemquality#0 - shows all item qualities 
-	#3knowledges#0 - shows knowledges
+	#3knowledges [category] [subcategory] [+text|name <text>] [teacher] [chargen]#0 - searches knowledges by category, name or acquisition route
 	#3languages#0 - shows all languages
 	#3signedlanguages [<name filter>]#0 - shows all signed languages
 	#3materials#0 - shows all materials
@@ -3691,7 +3691,7 @@ Using #3show#0 on its own displays the topic list appropriate to your current pe
                 .ListToString(separator: "\n", conjunction: "", twoItemJoiner: "\n"));
     }
 
-    private static void Show_Knowledges(ICharacter actor, StringStack input)
+    internal static void Show_Knowledges(ICharacter actor, StringStack input)
     {
         if (!actor.IsAdministrator())
         {
@@ -3700,23 +3700,80 @@ Using #3show#0 on its own displays the topic list appropriate to your current pe
         }
 
         List<IKnowledge> knowledges = actor.Gameworld.Knowledges.ToList();
-        if (!input.IsFinished)
+        string nameFilter = string.Empty;
+        bool teacherOnly = false;
+        bool chargenOnly = false;
+        bool categorySelected = false;
+        bool subcategorySelected = false;
+        while (!input.IsFinished)
         {
-            string category = input.PopSpeech();
-            knowledges =
-                knowledges.Where(x => x.KnowledgeType.Equals(category, StringComparison.InvariantCultureIgnoreCase))
-                          .ToList();
-
-            if (!input.IsFinished)
+            string argument = input.PopSpeech();
+            if (argument.StartsWith('+'))
             {
-                string subcategory = input.PopSpeech();
-                knowledges =
-                    knowledges.Where(
-                                  x =>
-                                      x.KnowledgeSubtype.Equals(subcategory,
-                                          StringComparison.InvariantCultureIgnoreCase))
-                              .ToList();
+                nameFilter = argument[1..];
+                continue;
             }
+
+            if (argument.EqualTo("name"))
+            {
+                if (input.IsFinished)
+                {
+                    actor.Send("What knowledge name do you want to search for?");
+                    return;
+                }
+
+                nameFilter = input.PopSpeech();
+                continue;
+            }
+
+            if (argument.EqualTo("teacher"))
+            {
+                teacherOnly = true;
+                continue;
+            }
+
+            if (argument.EqualTo("chargen"))
+            {
+                chargenOnly = true;
+                continue;
+            }
+
+            if (!categorySelected)
+            {
+                knowledges = knowledges.Where(x =>
+                        x.KnowledgeType.Equals(argument, StringComparison.InvariantCultureIgnoreCase))
+                    .ToList();
+                categorySelected = true;
+                continue;
+            }
+
+            if (!subcategorySelected)
+            {
+                knowledges = knowledges.Where(x =>
+                        x.KnowledgeSubtype.Equals(argument, StringComparison.InvariantCultureIgnoreCase))
+                    .ToList();
+                subcategorySelected = true;
+                continue;
+            }
+
+            actor.Send("Use [category] [subcategory] followed by +name text, teacher, or chargen filters.");
+            return;
+        }
+
+        knowledges = knowledges
+            .Where(x => nameFilter.Length == 0 ||
+                        x.Name.Contains(nameFilter, StringComparison.InvariantCultureIgnoreCase))
+            .Where(x => !teacherOnly || x.Learnable.HasFlag(LearnableType.LearnableFromTeacher))
+            .Where(x => !chargenOnly || x.Learnable.HasFlag(LearnableType.LearnableAtChargen))
+            .OrderBy(x => x.KnowledgeType)
+            .ThenBy(x => x.KnowledgeSubtype)
+            .ThenBy(x => x.Name)
+            .ToList();
+
+        if (knowledges.Count == 0)
+        {
+            actor.Send("There are no knowledges matching those filters.");
+            return;
         }
 
         actor.Send(StringUtilities.GetTextTable(

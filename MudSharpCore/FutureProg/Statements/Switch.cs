@@ -320,6 +320,7 @@ A DEFAULT statement block is ended by a #Obreak#0 or #Oend#0 statement.", "break
         LocalVariableSpace localVariables = new(variables);
         foreach (IStatement statement in statements)
         {
+            WorldProgCallback.Checkpoint();
             StatementResult result = statement.Execute(localVariables);
             switch (result)
             {

@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
-	[Parameter(Mandatory = $true)][ValidateSet('win-x64')][string]$RuntimeIdentifier,
-	[Parameter(Mandatory = $true)][string]$Hostname,
+	[ValidateSet('win-x64')][string]$RuntimeIdentifier = 'win-x64',
+	# Accept the original arguments for existing update jobs. Only first installs configure Caddy.
+	[string]$Hostname,
 	[string]$InstallRoot = "$env:ProgramFiles\FutureMUD\TerrainPlanner",
 	[string]$CaddyExecutable,
 	[string]$Caddyfile
@@ -23,7 +24,7 @@ try {
 	& $verifier verify --manifest (Join-Path $work 'update-manifest.json') --signature (Join-Path $work 'update-manifest.sig') --archive $archive --runtime $RuntimeIdentifier
 	if ($LASTEXITCODE -ne 0) { throw 'Signed update verification failed.' }
 	Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $work 'package')
-	& (Join-Path $work "package\terrainplanner-$($manifest.version)-$RuntimeIdentifier\deploy\windows\Install-TerrainPlanner.ps1") -Hostname $Hostname -InstallRoot $InstallRoot -CaddyExecutable $CaddyExecutable -Caddyfile $Caddyfile
+	& (Join-Path $work "package\terrainplanner-$($manifest.version)-$RuntimeIdentifier\deploy\windows\Install-TerrainPlanner.ps1") -InstallRoot $InstallRoot
 } finally {
 	if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
 }

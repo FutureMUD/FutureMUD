@@ -162,7 +162,7 @@ public static class TerrainImmersionHelper
 		var orientation = part.Orientation;
 		if (orientation is Orientation.Appendage or Orientation.Irrelevant)
 		{
-			if (body.Prototype.Limbs.Any(x => x.LimbType == LimbType.Arm && x.Parts.Contains(part)))
+			if (body.GetLimbFor(part)?.LimbType == LimbType.Arm)
 				orientation = Orientation.Centre;
 			else
 			{
@@ -181,7 +181,7 @@ public static class TerrainImmersionHelper
 			return part.BodypartType is BodypartTypeEnum.Mouth or BodypartTypeEnum.Blowhole &&
 			       posture is PositionProne or PositionProstrate ? Orientation.Lowest : Orientation.Low;
 		if (posture is PositionSitting or PositionKneeling &&
-		    body.Prototype.Limbs.Any(x => x.LimbType == LimbType.Leg && x.Parts.Contains(part)))
+		    body.GetLimbFor(part)?.LimbType == LimbType.Leg)
 			return Orientation.Lowest;
 		return orientation;
 	}

@@ -80,7 +80,7 @@ public partial class EnvironmentalExposureSeeder
 		foreach (var profile in Profiles.Where(x => x.Fantasy == fantasy))
 		{
 			var liquid = profile.Gas ? null : Liquid(profile.Name, fantasy ? "fantasy" : "natural");
-			var gas = profile.Gas ? Gas(profile.Name, fantasy ? "fantasy" : "natural") : null;
+			var gas = profile.Gas ? Gas(profile.Name.ToLowerInvariant(), fantasy ? "fantasy" : "natural") : null;
 			if (liquid is null && gas is null) continue;
 			var rules = new List<XElement>();
 			foreach (var material in materials)

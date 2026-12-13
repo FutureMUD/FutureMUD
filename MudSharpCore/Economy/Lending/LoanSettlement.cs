@@ -150,7 +150,7 @@ internal static partial class LoanService
 			catch (Exception error) when (IsDatabaseFailure(error))
 			{
 				if (!logged)
-					ExceptionReporter.WriteFallback(null, ExceptionReporter.Format(error, "Waiting to verify lending commit", false));
+					ExceptionReporter.WriteFallback(null, ExceptionReporter.Format(error, "Waiting to verify database commit", false));
 				logged = true;
 				waitForDatabase();
 			}

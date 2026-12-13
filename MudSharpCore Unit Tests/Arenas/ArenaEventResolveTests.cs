@@ -2,6 +2,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Arenas;
+using MudSharp.Character;
 using MudSharp.Construction;
 using MudSharp.Economy;
 using MudSharp.Economy.Currency;
@@ -10,6 +11,7 @@ using MudSharp.Framework.Save;
 using MudSharp.FutureProg;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace MudSharp_Unit_Tests.Arenas;
 
@@ -17,12 +19,55 @@ namespace MudSharp_Unit_Tests.Arenas;
 public class ArenaEventResolveTests
 {
     [TestMethod]
-    public void Resolve_CallsBetSettlementAndAppearanceAccrualOnce()
+    public void Resolve_SettlesOnce()
     {
         Mock<IArenaBettingService> bettingService = new();
         Mock<IArenaFinanceService> financeService = new();
         Mock<IFuturemud> gameworld = BuildGameworld(bettingService.Object, financeService.Object);
 
+        var arenaEvent = LoadEvent(gameworld, ArenaEventState.Live);
+
+        arenaEvent.Resolve();
+        arenaEvent.Resolve();
+
+        bettingService.Verify(
+            x => x.Settle(arenaEvent, It.IsAny<ArenaOutcome>(), It.IsAny<IEnumerable<int>>()),
+            Times.Once);
+    }
+
+    [TestMethod]
+    [DataRow(ArenaEventState.RegistrationOpen, false)]
+    [DataRow(ArenaEventState.RegistrationOpen, true)]
+    [DataRow(ArenaEventState.Preparing, true)]
+    [DataRow(ArenaEventState.Staged, true)]
+    [DataRow(ArenaEventState.Live, true)]
+    [DataRow(ArenaEventState.Resolving, true)]
+    [DataRow(ArenaEventState.Cleanup, true)]
+    public void Abort_ManualOrRestart_RefundsOnlyUnsettledBouts(ArenaEventState state, bool restart)
+    {
+        var betting = new Mock<IArenaBettingService>();
+        var world = BuildGameworld(betting.Object, Mock.Of<IArenaFinanceService>());
+        var settled = state >= ArenaEventState.Resolving;
+        var arenaEvent = LoadEvent(world, state, settled, restart && state == ArenaEventState.RegistrationOpen);
+        Mock.Get(world.Object.ArenaScheduler).Verify(x => x.Schedule(arenaEvent), Times.Never);
+        var lifecycle = new ArenaLifecycleService(world.Object);
+        lifecycle.AttachScheduler(world.Object.ArenaScheduler);
+        if (restart)
+        {
+            lifecycle.RebootRecovery();
+        }
+        else
+        {
+            lifecycle.Transition(arenaEvent, ArenaEventState.Aborted);
+        }
+
+        Assert.AreEqual(ArenaEventState.Aborted, arenaEvent.State);
+        arenaEvent.Abort("Repeated cancellation");
+        betting.Verify(x => x.RefundAll(arenaEvent, It.IsAny<string>()), settled ? Times.Never() : Times.Once());
+    }
+
+    private static ArenaEvent LoadEvent(Mock<IFuturemud> gameworld, ArenaEventState state, bool settled = false, bool interruptedAbort = false)
+    {
         MudSharp.Models.Arena arenaModel = new()
         {
             Id = 100,
@@ -55,7 +100,9 @@ public class ArenaEventResolveTests
             Id = 300,
             ArenaId = 100,
             ArenaEventTypeId = 200,
-            State = (int)ArenaEventState.Live,
+            State = (int)state,
+            ResolvedAt = settled ? DateTime.UtcNow : null,
+            CompletedAt = interruptedAbort ? DateTime.UtcNow : null,
             BringYourOwn = false,
             RegistrationDurationSeconds = 0,
             PreparationDurationSeconds = 0,
@@ -67,17 +114,12 @@ public class ArenaEventResolveTests
             ScheduledAt = DateTime.UtcNow
         };
 
-        CombatArena arena = new(arenaModel, gameworld.Object);
-        ArenaEventType eventType = new(eventTypeModel, arena, _ => null);
-        ArenaEvent arenaEvent = new(eventModel, arena, eventType);
-
-        arenaEvent.Resolve();
-        arenaEvent.Resolve();
-
-        bettingService.Verify(
-            x => x.Settle(arenaEvent, It.IsAny<ArenaOutcome>(), It.IsAny<IEnumerable<int>>()),
-            Times.Once);
-        financeService.Verify(x => x.AccrueAppearancePayouts(arenaEvent), Times.Once);
+        arenaModel.ArenaEventTypes.Add(eventTypeModel);
+        arenaModel.ArenaEvents.Add(eventModel);
+        var arena = new CombatArena(arenaModel, gameworld.Object);
+        var arenas = new All<ICombatArena> { arena };
+        gameworld.SetupGet(x => x.CombatArenas).Returns(arenas);
+        return (ArenaEvent)arena.ActiveEvents.Single();
     }
 
     private static Mock<IFuturemud> BuildGameworld(IArenaBettingService bettingService,
@@ -108,6 +150,8 @@ public class ArenaEventResolveTests
         gameworld.SetupGet(x => x.BankAccounts).Returns(bankAccounts.Object);
         gameworld.SetupGet(x => x.FutureProgs).Returns(futureProgs.Object);
         gameworld.SetupGet(x => x.Rooms).Returns(rooms.Object);
+        gameworld.SetupGet(x => x.Actors).Returns(new All<ICharacter>());
+        gameworld.SetupGet(x => x.ArenaParticipationService).Returns(Mock.Of<IArenaParticipationService>());
         gameworld.SetupGet(x => x.ArenaScheduler).Returns(arenaScheduler.Object);
         gameworld.SetupGet(x => x.SaveManager).Returns(saveManager.Object);
         gameworld.SetupGet(x => x.ArenaBettingService).Returns(bettingService);

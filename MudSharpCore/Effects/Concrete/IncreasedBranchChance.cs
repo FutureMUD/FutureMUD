@@ -85,24 +85,25 @@ public class IncreasedBranchChance : Effect, IEffectSubtype
         XElement root = effect.Element("Effect");
         foreach (XElement item in root.Element("Skills")?.Elements("Skill") ?? Enumerable.Empty<XElement>())
         {
-            _dictionary[(ISkillDefinition)Gameworld.Traits.Get(long.Parse(item.Element("SkillId").Value))] =
-                int.Parse(item.Element("Attempts").Value);
+            if (Gameworld.Traits.Get((long)item.Element("SkillId")) is ISkillDefinition skill)
+            {
+                _dictionary[skill] = (int)item.Element("Attempts");
+            }
         }
 
         foreach (XElement item in root.Element("Knowledges")?.Elements("Knowledge") ?? Enumerable.Empty<XElement>())
         {
-            _knowledgeDictionary[Gameworld.Knowledges.Get(long.Parse(item.Element("KnowledgeId").Value))] =
-                double.Parse(item.Element("Lessons").Value);
+            if (Gameworld.Knowledges.Get((long)item.Element("KnowledgeId")) is { } knowledge)
+            {
+                _knowledgeDictionary[knowledge] = (double)item.Element("Lessons");
+            }
         }
 
         if (Owner is ICharacter ch)
         {
-            foreach (ISkill item in ch.TraitsOfType(TraitType.Skill).OfType<ISkill>())
+            foreach (var skill in ch.TraitsOfType(TraitType.Skill).Select(x => x.Definition).OfType<ISkillDefinition>())
             {
-                if (_dictionary.ContainsKey(item.SkillDefinition))
-                {
-                    _dictionary.Remove(item.SkillDefinition);
-                }
+                _dictionary.Remove(skill);
             }
 
             foreach (IKnowledge item in ch.Knowledges)
@@ -129,7 +130,7 @@ public class IncreasedBranchChance : Effect, IEffectSubtype
         if (_knowledgeDictionary.Any())
         {
             strings.Add(
-                $"Has had lessons with {_knowledgeDictionary.Select(x => $"{x.Key.Name.Colour(Telnet.Cyan)} {x.Value} {(x.Value == 1 ? "time" : "times")}")}");
+                $"Lesson credit for {_knowledgeDictionary.Select(x => $"{x.Key.Name.Colour(Telnet.Cyan)} {x.Value.ToString("0.##", voyeur)}/{x.Key.LearnerSessionsRequired.ToString("N0", voyeur)}").ListToString()}");
         }
 
         return strings.ListToString();

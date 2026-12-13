@@ -606,9 +606,10 @@ The syntax is one of the following:
             return;
         }
 
-        if (!actor.MeleeRange || actor.CombatTarget == null)
+        var leavingGrappleStance = ss.IsFinished && actor.CombatStrategyMode.IsGrappleMode();
+        if (!leavingGrappleStance && (!actor.MeleeRange || actor.CombatTarget is not ICharacter))
         {
-            actor.Send("You can only use this command when you are in melee range of a target.");
+            actor.Send("You need a character as your melee target to start grappling.");
             return;
         }
 
@@ -1539,7 +1540,7 @@ The syntax is #3rescue <target>#0 or #3rescue none#0 to stop trying to rescue th
                 return;
             }
 
-            actor.RemoveEffect(effect);
+            effect.Stop();
             actor.Send("You are no longer attempting to rescue {0}.", effect.RescueTarget.HowSeen(actor));
             return;
         }
@@ -1551,45 +1552,12 @@ The syntax is #3rescue <target>#0 or #3rescue none#0 to stop trying to rescue th
             return;
         }
 
-        if (target.Combat == null || !target.MeleeRange ||
-            target.Combat.Combatants.All(x => x.CombatTarget != target))
+        if (RescueCombat.TryBegin(actor, target, manual: true) is { } reason)
         {
-            actor.Send("{0} is not in need of any rescuing.", target.HowSeen(actor, true));
+            actor.Send(reason);
             return;
         }
 
-        if (effect != null)
-        {
-            if (effect.RescueTarget == target)
-            {
-                actor.Send("You are already attempting to rescue {0}.", target.HowSeen(actor));
-                return;
-            }
-
-            actor.RemoveEffect(effect);
-        }
-
-        if (actor.Combat != null && actor.Combat != target.Combat)
-        {
-            actor.Send("You must end your own combat first before you can join someone elses!");
-            return;
-        }
-
-        if (actor.Combat == null)
-        {
-            target.Combat.JoinCombat(actor);
-            List<IPerceiver> potentialTargets =
-                target.Combat.Combatants.Where(
-                    x =>
-                        x.CombatTarget == target && x.ColocatedWith(target) && x.MeleeRange &&
-                        actor.CanEngage(x)).ToList();
-            if (potentialTargets.Any())
-            {
-                actor.Engage(potentialTargets.GetRandomElement());
-            }
-        }
-
-        actor.AddEffect(new Rescue(actor, target));
         actor.OutputHandler.Handle(
             new EmoteOutput(new Emote("@ begin|begins to attempt to rescue $0 from combat!", actor, target)));
     }
@@ -1605,7 +1573,7 @@ When you guard a person, it means you will automatically use the #3rescue#0 comm
 
 The syntax for using this version is #6guard <target>#0 where the target is a character. If you target the same person again, it will remove them from the list of people you are guarding.
 
-You can also #3guard interpose <target>#0 as an alias for the #3interpose#0 command.
+Use #3guard interpose#0 to toggle automatic protection from ranged attacks for the people you are guarding. Use #3interpose <target>#0 to shield someone directly.
 
 #6Guarding Items#0
 
@@ -1724,6 +1692,11 @@ Similarly to reverse the above you can use the following:
             }
 
             guardCharacter.Interdicting = !guardCharacter.Interdicting;
+            if (!guardCharacter.Interdicting)
+            {
+                actor.RemoveAllEffects(x => x is PassiveInterdiction.PassivelyInterceding protection &&
+                                            ReferenceEquals(protection.GuardSource, guardCharacter), true);
+            }
             actor.OutputHandler.Send(
                 $"You will {(guardCharacter.Interdicting ? "now" : "no longer")} interpose yourself between your guard targets and their ranged attackers.");
             return;
@@ -1999,16 +1972,15 @@ The syntax is:
             return;
         }
 
-        if (!PassiveInterdiction.PassivelyInterceding.CanInterpose(actor, target))
+        if (PassiveInterdiction.PassivelyInterceding.WhyCannotInterpose(actor, target) is { } reason)
         {
-            actor.OutputHandler.Send(
-                $"You are already interposing with too many or too large targets to be able to effectively shield {target.HowSeen(actor)} from ranged attack.");
+            actor.Send(reason);
             return;
         }
 
-        actor.OutputHandler.Handle(new EmoteOutput(
-            new Emote("@ begin|begins interposing %0 between ranged attackers who fire at $1.", actor, actor, target)));
         actor.AddEffect(new PassiveInterdiction.PassivelyInterceding(actor, target));
+        actor.OutputHandler.Handle(new EmoteOutput(
+            new Emote("@ begin|begins shielding $0 from ranged attacks.", actor, target)));
     }
 
     [PlayerCommand("Spar", "spar")]
@@ -2383,6 +2355,7 @@ The syntax is simply #3flee#0 to toggle it on, and the same again to return to y
 			if (!MudSharp.NPC.AI.CommandExecutionScope.TryContinue(actor)) return;
 			MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted(actor);
             actor.CombatStrategyMode = mode;
+			actor.RemoveAllEffects<RecentFleeBlocker>();
             actor.Send("You are no longer attempting to flee.");
 			if (!MudSharp.NPC.AI.CommandExecutionScope.TryContinue(actor)) return;
             actor.AcquireTarget();
@@ -2400,9 +2373,10 @@ The syntax is simply #3flee#0 to toggle it on, and the same again to return to y
 		if (!MudSharp.NPC.AI.CommandExecutionScope.TryContinue(actor)) return;
 		MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted(actor);
         actor.CombatStrategyMode = CombatStrategyMode.Flee;
-        actor.Send("You resolve to flee combat by any means necessary!");
+		actor.RemoveAllEffects<RecentFleeBlocker>();
+        actor.Send("You look for a way to flee.");
         actor.OutputHandler.Handle(new EmoteOutput(
-            new Emote("@ begins looking for a way to escape combat!", actor), flags: OutputFlags.SuppressSource));
+            new Emote("@ look|looks for a way out.", actor), flags: OutputFlags.SuppressSource));
     }
 
 	// Ward, clinch and defend are native toggles. A model selects a desired state, so a retry must never toggle it off.
@@ -2484,27 +2458,73 @@ The syntax is simply #3ward#0 to toggle the setting on or off.", AutoHelp.HelpAr
     [RequiredCharacterState(CharacterState.Able)]
     [HelpInfo("clinch", @"The #3Clinch#0 command is used to begin to try to get very close to your melee target. Some weapons have special attacks at this close range that often are difficult or impossible to defend against. However, there are also special attacks others can use to break out of clinches, so it isn't without risk.
 
-The syntax is simply #3clinch#0 to toggle the setting on or off.", AutoHelp.HelpArg)]
+#3clinch#0 toggles the stance. Use #3clinch start#0 to try once against your current target or #3clinch break#0 to try to get free. If you succeed, you also enter or leave the clinch stance.", AutoHelp.HelpArg)]
     protected static void Clinch(ICharacter actor, string command)
     {
 		if (!HasCombatSettings(actor)) return;
         if (actor.Combat == null)
         {
-            actor.Send("You are not in combat, and so cannot begin to clinch.");
+            actor.Send("You can only clinch in combat.");
             return;
         }
 
-        if (!actor.MeleeRange)
+        var arguments = new StringStack(command.RemoveFirstWord());
+        if (!arguments.IsFinished)
+        {
+            var verb = arguments.PopSpeech().ToLowerInvariant();
+            if (!arguments.IsFinished || verb is not ("start" or "break"))
+            {
+                actor.Send($"Use {"clinch".ColourCommand()}, {"clinch start".ColourCommand()}, or {"clinch break".ColourCommand()}.");
+                return;
+            }
+
+            var breaking = verb == "break";
+            var target = actor.CombatTarget as ICharacter;
+            if (breaking && (target is null || !ClinchCombat.HasClinch(actor, target)))
+            {
+                target = actor.Combat.Combatants.OfType<ICharacter>().FirstOrDefault(x =>
+                    !ReferenceEquals(x, actor) && ClinchCombat.HasClinch(actor, x));
+            }
+
+            if (target is null)
+            {
+                actor.Send(breaking ? "You are not in a clinch." : "You need a character as your melee target to start a clinch.");
+                return;
+            }
+
+            var reason = breaking
+                ? ClinchCombat.WhyCannotBreak(actor, target)
+                : ClinchCombat.WhyCannotStart(actor, target);
+            if (reason is not null)
+            {
+                actor.Send(reason);
+                return;
+            }
+
+            if (actor.TakeOrQueueCombatAction(SelectedCombatAction.GetEffectClinch(actor, target, breaking)) &&
+                actor.Gameworld.GetStaticBool("EchoQueuedActions"))
+            {
+                actor.Send($"{"[Queued Action]: ".ColourBold(Telnet.Yellow)}{(breaking ? "Break the clinch." : "Start a clinch.")}");
+            }
+            return;
+        }
+
+        if (actor.CombatStrategyMode != CombatStrategyMode.Clinch && !actor.MeleeRange)
         {
             actor.OutputHandler.Send("You are not in melee range, so you cannot switch into clinching mode.");
             return;
         }
+		if (actor.CombatStrategyMode != CombatStrategyMode.Clinch && actor.CombatTarget is not ICharacter)
+		{
+			actor.Send("You need a character as your melee target to start a clinch.");
+			return;
+		}
 
         if (actor.CombatStrategyMode == CombatStrategyMode.Clinch)
         {
-            if (actor.CombatSettings.PreferredMeleeMode == CombatStrategyMode.FullDefense)
+            actor.CombatStrategyMode = ClinchCombat.StanceAfterClinch(actor);
+            if (actor.CombatStrategyMode == CombatStrategyMode.FullDefense)
             {
-                actor.CombatStrategyMode = CombatStrategyMode.FullDefense;
                 actor.OutputHandler.Handle(
                     new EmoteOutput(
                         new Emote(
@@ -2512,7 +2532,6 @@ The syntax is simply #3clinch#0 to toggle the setting on or off.", AutoHelp.Help
                             actor, actor), flags: OutputFlags.NoticeCheckRequired));
                 return;
             }
-            actor.CombatStrategyMode = CombatStrategyMode.StandardMelee;
             actor.OutputHandler.Handle(
                 new EmoteOutput(
                     new Emote(
@@ -2526,6 +2545,11 @@ The syntax is simply #3clinch#0 to toggle the setting on or off.", AutoHelp.Help
             new EmoteOutput(
                 new Emote("@ shift|shifts into an aggressive stance, attempting to get up close and personal.",
                     actor, actor), flags: OutputFlags.NoticeCheckRequired));
+		if (actor.CombatTarget is ICharacter opponent && !ClinchCombat.HasClinch(actor, opponent) &&
+		    ClinchCombat.WhyCannotStart(actor, opponent) is { } blocker)
+		{
+			actor.Send(blocker);
+		}
     }
 
     [PlayerCommand("Defend", "defend")]
@@ -3067,6 +3091,12 @@ The syntax is:
             return;
         }
 
+        if (aiming.Weapon.WhyCannotFireFromPosition(actor) is { } positionReason)
+        {
+            actor.Send(positionReason);
+            return;
+        }
+
         if (!aiming.Weapon.CanFire(actor, aiming.Target))
         {
             actor.Send(aiming.Weapon.WhyCannotFire(actor, aiming.Target));
@@ -3489,102 +3519,68 @@ The syntax is:
             return;
         }
 
-        if (!actor.CanMove(CanMoveFlags.IgnoreCancellableActionBlockers))
+        if (TakeCover.WhyCannotSeekCover(actor) is { } reason)
         {
-            actor.Send("You need to be able to move to be able to seek cover.");
+            actor.Send(reason);
             return;
         }
 
-        if (ss.IsFinished || ss.Peek().Equals("move", StringComparison.InvariantCultureIgnoreCase))
+        var requireMovingCover = ss.Peek().Equals("move", StringComparison.InvariantCultureIgnoreCase);
+        CombatantCover cover;
+        if (ss.IsFinished || requireMovingCover)
         {
-            CombatantCover cover = TakeCover.GetCoverFor(actor, !ss.IsFinished);
-            if (cover == null)
+            cover = TakeCover.GetCoverFor(actor, requireMovingCover);
+            if (cover is null)
             {
-                actor.Send(
-                    "Unfortunately there is no suitable cover nearby!");
+                actor.Send(requireMovingCover
+                    ? "There is no suitable cover nearby that you can move with."
+                    : "There is no suitable cover nearby.");
                 return;
             }
-
-            if (actor.Combat != null)
-            {
-                if (actor.TakeOrQueueCombatAction(SelectedCombatAction.GetEffectTakeCover(actor, cover)) &&
-                    actor.Gameworld.GetStaticBool("EchoQueuedActions"))
-                {
-                    actor.Send(
-                        $"{"[Queued Action]: ".ColourBold(Telnet.Yellow)}Seeking cover @ {cover.Cover.Describe(actor, cover.CoverItem?.Parent, actor)}");
-                }
-
-                return;
-            }
-
-            actor.Cover?.LeaveCover();
-            actor.OutputHandler.Handle(new EmoteOutput(cover.Cover.DescribeAction(actor, cover.CoverItem?.Parent)));
-            actor.SetPosition(
-                cover.Cover.HighestPositionState.CompareTo(actor.PositionState) == PositionHeightComparison.Lower
-                    ? actor.PositionState = cover.Cover.HighestPositionState
-                    : actor.PositionState, cover.CoverItem != null ? PositionModifier.Behind : PositionModifier.None,
-                cover.CoverItem?.Parent, null);
-            actor.Cover = cover;
-            cover.RegisterEvents();
-            return;
-        }
-
-		List<IKeywordedItem> targets = new();
-		targets.AddRange(actor.Location.GameItemsInImmediateVicinity(actor)
-		                              .Where(x => x.GetItemType<IProvideCover>()?.Cover != null));
-        targets.AddRange(actor.Location.GetCoverFor(actor));
-        IKeywordedItem target = targets.GetFromItemListByKeyword(ss.PopSpeech(), actor);
-        if (target == null)
-        {
-            actor.Send("You don't see any cover like that nearby.");
-            return;
-        }
-
-        CombatantCover newcover;
-        if (target is not IRangedCover targetCover)
-        {
-            newcover = new CombatantCover(actor, ((IGameItem)target).GetItemType<IProvideCover>().Cover,
-                ((IGameItem)target).GetItemType<IProvideCover>());
         }
         else
         {
-            newcover = new CombatantCover(actor, targetCover, null);
-        }
-
-        if (TakeCover.CoverFitness(actor, false, newcover.Cover, newcover.CoverItem) <= 0.0)
-        {
-            actor.Send(TakeCover.WhyZeroCoverFitness(actor, false, newcover.Cover, newcover.CoverItem));
-            return;
-        }
-
-        if (actor.Combat != null)
-        {
-            if (actor.TakeOrQueueCombatAction(SelectedCombatAction.GetEffectTakeCover(actor, newcover)) &&
-                actor.Gameworld.GetStaticBool("EchoQueuedActions"))
+            var candidates = TakeCover.NearbyCover(actor).ToList();
+            var keyword = ss.PopSpeech();
+            var target = candidates.Select(x => x.Provider is null ? (IKeywordedItem)x.Cover : x.Provider.Parent)
+                .GetFromItemListByKeyword(keyword, actor);
+            if (target is null)
             {
-                actor.Send(
-                    $"{"[Queued Action]: ".ColourBold(Telnet.Yellow)}Seeking cover @ {newcover.Cover.Describe(actor, newcover.CoverItem?.Parent, actor)}");
+                actor.Send("You don't see any cover like that nearby.");
+                return;
             }
 
+            var choice = candidates.First(x => ReferenceEquals(x.Provider is null ? (IKeywordedItem)x.Cover : x.Provider.Parent, target));
+            if (TakeCover.WhyCannotUseCover(actor, choice.Cover, choice.Provider, false) is { } unavailable)
+            {
+                actor.Send(unavailable);
+                return;
+            }
+
+            cover = new CombatantCover(actor, choice.Cover, choice.Provider);
+        }
+
+        var move = new TakeCover(actor, cover) { IsManual = true, RequireMovingCover = requireMovingCover };
+        if (actor.Combat is null)
+        {
+            move.TryTakePosition(inCombat: false);
             return;
         }
 
-        actor.Cover?.LeaveCover();
-        actor.OutputHandler.Handle(new EmoteOutput(newcover.Cover.DescribeAction(actor, newcover.CoverItem?.Parent)));
-        actor.SetPosition(
-            newcover.Cover.HighestPositionState.CompareTo(actor.PositionState) == PositionHeightComparison.Lower
-                ? actor.PositionState = newcover.Cover.HighestPositionState
-                : actor.PositionState, newcover.CoverItem != null ? PositionModifier.Behind : PositionModifier.None,
-            newcover.CoverItem?.Parent, null);
-        actor.Cover = newcover;
-        newcover.RegisterEvents();
+        if (actor.TakeOrQueueCombatAction(SelectedCombatAction.GetEffectTakeCover(actor, move)) &&
+            actor.Gameworld.GetStaticBool("EchoQueuedActions"))
+        {
+            actor.Send($"{"[Queued Action]: ".ColourBold(Telnet.Yellow)}Seeking cover @ {cover.Cover.Describe(actor, cover.CoverItem?.Parent, actor)}");
+        }
     }
 
     [PlayerCommand("Charge", "charge")]
     [NoMovementCommand]
     [RequiredCharacterState(CharacterState.Able)]
     [DelayBlock("general", "aim", "You must first stop {0} before you can do that.")]
-    [HelpInfo("charge", @"The #3charge#0 command closes the distance to enter melee with a combat target. It is available only while in combat but outside melee range. With no argument it charges your current target; name another valid opponent to choose them instead.
+    [HelpInfo("charge", @"The #3charge#0 command rushes a combat target from outside melee range. With no argument it uses your current target. You can name another valid opponent.
+
+A personal charge is better at catching a skirmisher and gives your first melee strike against that opponent an advantage. An evaded charge or a braced strike that stops you takes longer to recover from. Primary riders and vehicle controllers use their conveyance's impact when they charge. Use #3engage#0 for a more cautious approach.
 
 The syntax is:
 
@@ -3618,19 +3614,14 @@ The syntax is:
             return;
         }
 
-        if (!actor.CanMove(CanMoveFlags.IgnoreCancellableActionBlockers))
+        var approach = new MeleeApproachSelection(actor, target);
+        if (approach.WhyCannotBegin(actor, ChargeToMeleeMove.MoveStaminaCost(actor), true) is { } reason)
         {
-            actor.Send("You can't charge at anything because you can't move.");
+            actor.Send(reason);
             return;
         }
 
-        if (!actor.CanSpendStamina(ChargeToMeleeMove.MoveStaminaCost(actor)))
-        {
-            actor.Send("You lack the stamina to charge into melee right now.");
-            return;
-        }
-
-        if (actor.TakeOrQueueCombatAction(SelectedCombatAction.GetEffectCharge(actor, target)) &&
+        if (actor.TakeOrQueueCombatAction(SelectedCombatAction.GetEffectCharge(actor, approach)) &&
             actor.Gameworld.GetStaticBool("EchoQueuedActions"))
         {
             actor.Send(
@@ -3642,7 +3633,7 @@ The syntax is:
     [NoMovementCommand]
     [RequiredCharacterState(CharacterState.Able)]
     [DelayBlock("general", "aim", "You must first stop {0} before you can do that.")]
-    [HelpInfo("engage", @"The #3engage#0 command moves you into melee range with a combat target without using a charge. It is available only while in combat but outside melee range. With no argument it uses your current target; name another valid opponent to choose them instead.
+    [HelpInfo("engage", @"The #3engage#0 command is the controlled way to move into melee with a combat target. It keeps your normal defences and costs less stamina than #3charge#0 with standard settings. With no argument it uses your current target. You can name another valid opponent.
 
 The syntax is:
 
@@ -3676,19 +3667,14 @@ The syntax is:
             return;
         }
 
-        if (!actor.CanMove(CanMoveFlags.IgnoreCancellableActionBlockers))
+        var approach = new MeleeApproachSelection(actor, target);
+        if (approach.WhyCannotBegin(actor, MoveToMeleeMove.MoveStaminaCost(actor), false) is { } reason)
         {
-            actor.Send("You can't engage anything because you can't move.");
+            actor.Send(reason);
             return;
         }
 
-        if (!actor.CanSpendStamina(ChargeToMeleeMove.MoveStaminaCost(actor)))
-        {
-            actor.Send("You lack the stamina to engage in melee right now.");
-            return;
-        }
-
-        if (actor.TakeOrQueueCombatAction(SelectedCombatAction.GetEffectMoveToMelee(actor, target)) &&
+        if (actor.TakeOrQueueCombatAction(SelectedCombatAction.GetEffectMoveToMelee(actor, approach)) &&
             actor.Gameworld.GetStaticBool("EchoQueuedActions"))
         {
             actor.Send(
@@ -5036,92 +5022,46 @@ The following options refer to flags listed in the SHOW COMBATFLAGS list:
 			: StringUtilities.HMark + "You will now prefer to attack from a lower position before standing up.");
 	}
 
-    private static void CombatConfigMeleeStrategy(ICharacter actor, StringStack command)
+    private static void CombatConfigStrategy(ICharacter actor, StringStack command, bool ranged)
     {
-        List<CombatStrategyMode> meleeStrategies = Enum.GetValues(typeof(CombatStrategyMode)).OfType<CombatStrategyMode>()
-                                  .Where(x => x.IsMeleeStrategy())
-                                  .ToList();
-        string validStrategyText = StringUtilities.GetTextTable(
-            from item in meleeStrategies
-            select new List<string>
-            {
-                item.Describe(),
-                item.DescribeWordy()
-            },
-            new List<string>
-            {
-                "Name",
-                "Description"
-            },
-            actor,
-            Telnet.TextRed
-        );
+        var slot = ranged ? "ranged" : "melee";
+        var options = Enum.GetValues<CombatStrategyMode>()
+            .Where(x => ranged ? x.IsRangedStrategy() : x.IsMeleeStrategy())
+            .ToArray();
 
-        if (command.IsFinished)
+        if (!command.IsFinished)
         {
-            actor.OutputHandler.Send(
-                $"Which melee strategy do you want to set? The valid strategies are:\n{validStrategyText}",
-                false);
-            return;
+            var input = command.SafeRemainingArgument;
+            var choice = options.Where(x => x.Describe().EqualTo(input)).Select(x => (CombatStrategyMode?)x).FirstOrDefault();
+            if (choice is null && input.TryParseEnum<CombatStrategyMode>(out var parsed) && options.Contains(parsed))
+            {
+                choice = parsed;
+            }
+
+            if (choice is { } value)
+            {
+                if (ranged)
+                {
+                    actor.CombatSettings.PreferredRangedMode = value;
+                }
+                else
+                {
+                    actor.CombatSettings.PreferredMeleeMode = value;
+                }
+
+                actor.CombatSettings.Changed = true;
+                actor.OutputHandler.Send($"Changed the {slot} strategy to {value.Describe().ColourName()} ({value.DescribeWordy()})");
+                return;
+            }
         }
 
-        string stratName = command.SafeRemainingArgument;
-        if (!stratName.TryParseEnum<CombatStrategyMode>(out CombatStrategyMode value))
-        {
-            actor.OutputHandler.Send(
-                $"That is not a valid melee strategy. The valid strategies are:\n{validStrategyText}",
-                false);
-            return;
-        }
-
-        actor.CombatSettings.PreferredMeleeMode = value;
-        actor.CombatSettings.Changed = true;
-        actor.OutputHandler.Send(
-            $"Changed the melee strategy to {value.Describe().ColourName()} ({value.DescribeWordy()})");
-    }
-
-    private static void CombatConfigRangedStrategy(ICharacter actor, StringStack command)
-    {
-        List<CombatStrategyMode> rangeStrategies = Enum.GetValues(typeof(CombatStrategyMode)).OfType<CombatStrategyMode>()
-                                  .Where(x => x.IsRangedStrategy())
-                                  .ToList();
-        string validStrategyText = StringUtilities.GetTextTable(
-            from item in rangeStrategies
-            select new List<string>
-            {
-                item.Describe(),
-                item.DescribeWordy()
-            },
-            new List<string>
-            {
-                "Name",
-                "Description"
-            },
-            actor,
-            Telnet.TextRed
-        );
-
-        if (command.IsFinished)
-        {
-            actor.OutputHandler.Send(
-                $"Which ranged strategy do you want to set? The valid strategies are:\n{validStrategyText}",
-                false);
-            return;
-        }
-
-        string stratName = command.SafeRemainingArgument;
-        if (!stratName.TryParseEnum<CombatStrategyMode>(out CombatStrategyMode value))
-        {
-            actor.OutputHandler.Send(
-                $"That is not a valid ranged strategy. The valid strategies are:\n{validStrategyText}",
-                false);
-            return;
-        }
-
-        actor.CombatSettings.PreferredRangedMode = value;
-        actor.CombatSettings.Changed = true;
-        actor.OutputHandler.Send(
-            $"Changed the ranged strategy to {value.Describe().ColourName()} ({value.DescribeWordy()})");
+        var optionTable = StringUtilities.GetTextTable(
+            options.Select(x => new[] { x.Describe(), x.DescribeWordy() }),
+            new[] { "Name", "Description" }, actor, Telnet.TextRed);
+        var message = command.IsFinished
+            ? $"Which {slot} strategy do you want to set?"
+            : $"That is not a valid {slot} strategy.";
+        actor.OutputHandler.Send($"{message} The valid strategies are:\n{optionTable}", false);
     }
 
     private static void CombatConfigAutoMelee(ICharacter actor, StringStack command)
@@ -5322,11 +5262,11 @@ The following options refer to flags listed in the SHOW COMBATFLAGS list:
                 CombatConfigCharacter(actor, command);
                 break;
             case "melee":
-                CombatConfigMeleeStrategy(actor, command);
+                CombatConfigStrategy(actor, command, ranged: false);
                 break;
             case "range":
             case "ranged":
-                CombatConfigRangedStrategy(actor, command);
+                CombatConfigStrategy(actor, command, ranged: true);
                 break;
             case "weapon":
                 CombatConfigWeapon(actor, command);

@@ -50,16 +50,13 @@ Apiary adjunct state is also stored in the field definition XML, under `<Apiary>
 Profiles, operations, and crop definitions persist score references by stable enum slot name. This means a builder can rename `Custom1` from one local term to another without rewriting existing field profile, operation, crop, or field XML.
 
 ## Daily Tick
-Agriculture schedules a main agriculture tick through `FuturemudLoaders`. Each field's `DailyTick()` samples the current cell's weather-adjacent state:
+The main agriculture schedule starts once every 60 real minutes while the server is online. The term `DailyTick()` describes one simulation step. Each [scheduled pass](../Core/World_Callback_Execution.md#agriculture-and-ecology) visits a snapshot of the fields in order across multiple world loops. New fields wait until the next pass. Removed fields and replacements are skipped. Each remaining field uses its current state when visited, including operations completed since the start of the pass.
 
-- current season
-- current temperature
-- current weather
-- highest recent precipitation level
+The field samples current precipitation, then updates drainage effects, apiary, crop, herds and woodland in order. Applicable checks use current temperature and pollination support. Each field finishes before the next starts. Ordinary saves can commit part of a pass. After a restart fields resume from saved values at the next scheduled tick.
 
 The tick applies coarse pressure:
 
-- moisture rises with precipitation and falls with heat and drainage.
+- moisture responds to precipitation and drainage.
 - crops gain growth days when conditions are reasonable.
 - crop stress reduces health and yield potential.
 - crop definitions can include additional score ranges, including custom score ranges, and out-of-range values count as stress.
@@ -158,6 +155,10 @@ Agriculture operations are definition rows backed by normal project templates. S
 - initiating actor id
 
 `AgricultureOperationAction` is the completion action for those projects. On phase completion it reloads the context, revalidates the field and operation, applies score and state changes, emits local feedback, runs any completion FutureProg, and removes the context.
+
+Start the work with the field command or `StartFieldProject`. Both require the initiator to be in the field's room and check field access, operation eligibility and the project template's initiation policy. They save the operation context and active project together in one database transaction. The normal project catalogue directs players to `field start` for templates with an agriculture completion action, including actions in later phases.
+
+Property authorisation is checked at initiation. Completion rechecks field and target eligibility with the actor-access check disabled. If the field has changed and the operation fails, the action reports the reason and clears the context. The ordinary project lifecycle then advances.
 
 During each project tick, agriculture projects record a Farming-weighted labour summary into the context XML. The summary stores total contributing hours, weighted worker skill, supervision hours, and weighted supervisor skill. Completion converts that summary into a capped work outcome:
 

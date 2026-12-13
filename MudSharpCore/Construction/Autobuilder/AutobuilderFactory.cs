@@ -1,4 +1,5 @@
 ﻿using MudSharp.Models;
+using MudSharp.Database;
 using System.Reflection;
 using GameItemComponentProto = MudSharp.GameItems.GameItemComponentProto;
 
@@ -55,6 +56,20 @@ public class AutobuilderFactory
     public static IAutobuilderArea LoadArea(AutobuilderAreaTemplate area, IFuturemud gameworld)
     {
         return AreaLoaders[area.TemplateType.ToLowerInvariant()](area, gameworld);
+    }
+
+    internal static bool IsAreaNameInUse(IFuturemud gameworld, string name) =>
+        gameworld.AutobuilderAreas.Any(x => x.Name.EqualTo(name)) || IsUnavailableAreaNameReserved(gameworld, name);
+
+    internal static bool IsUnavailableAreaNameReserved(IFuturemud gameworld, string name)
+    {
+        using (new FMDB())
+        {
+            return FMDB.Context.AutobuilderAreaTemplates
+                .Select(x => new { x.Id, x.Name })
+                .AsEnumerable()
+                .Any(x => x.Name.EqualTo(name) && !gameworld.AutobuilderAreas.Has(x.Id));
+        }
     }
 
     public static IAutobuilderRoom LoadRoomFromBuilder(IFuturemud gameworld, string type, string name)

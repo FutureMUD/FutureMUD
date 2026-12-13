@@ -1,6 +1,7 @@
 #nullable enable
 
 using MudSharp.Communication.Language;
+using MudSharp.Community.Boards;
 using MudSharp.Effects.Concrete;
 using MudSharp.Economy;
 using MudSharp.Form.Material;
@@ -23,6 +24,7 @@ Most world definitions accept IDs or names. Characters and items use normal targ
 	#3personalname#0: #3(<nameculture> <complete name>)#0
 	#3effect#0: #3(<owner> <index>)#0, using a one-based index into the owner's effects
 	#3trap#0: #3(<owner> <index>)#0, using a one-based index into only the owner's traps
+	#3boardpost#0: #3(<board name or ID> <post ID>)#0, using the post's database ID
 	#3outfit#0: #3(<character> <outfit name>)#0
 	#3outfititem#0: #3(<character> <outfit name> <item ID>)#0
 	#3liquidmixture#0: #3(<liquid> <volume>)#0, for example #3(water 250ml)#0, or #3empty#0
@@ -121,7 +123,8 @@ Dictionary keys are case-sensitive and must be unique. Quote keys containing spa
 		var structured = !type.IsExactType || type == ProgVariableTypes.PersonalName ||
 		                 type == ProgVariableTypes.SignedVariety || type == ProgVariableTypes.Effect ||
 		                 type == ProgVariableTypes.Trap || type == ProgVariableTypes.Outfit ||
-		                 type == ProgVariableTypes.OutfitItem || type == ProgVariableTypes.LiquidMixture;
+		                 type == ProgVariableTypes.OutfitItem || type == ProgVariableTypes.LiquidMixture ||
+		                 type == ProgVariableTypes.BoardPost;
 		var text = input.RemainingArgument;
 		if (text.StartsWith('(') && structured || !structured && (text.StartsWith('"') || text.StartsWith('“')))
 		{
@@ -285,6 +288,22 @@ Dictionary keys are case-sensitive and must be unique. Quote keys containing spa
 		}
 		var effect = perceivable.Effects.ElementAtOrDefault(index - 1);
 		return effect is null ? ArgumentError(actor, "There is no effect at that index on the owner.") : (effect, true);
+	}
+
+	private static (object? result, bool success) ResolveBoardPostArgument(ICharacter actor, string text, string parameterArgument)
+	{
+		if (!TryReadScopedArguments(text, 2, actor, out var args))
+		{
+			return (null, false);
+		}
+
+		if (!long.TryParse(args[1], out var id) || id <= 0)
+		{
+			return ArgumentError(actor, $"Specify a positive board post ID{parameterArgument}.");
+		}
+
+		return ResolveFrameworkItemArgument(actor, Board.Find(actor.Gameworld, args[0])?.GetPost(id),
+			"post on that board", parameterArgument);
 	}
 
 	private static (object? result, bool success) ResolveOutfitArgument(ProgVariableTypes type, string text,

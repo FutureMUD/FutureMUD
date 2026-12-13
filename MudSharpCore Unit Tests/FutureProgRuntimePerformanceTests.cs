@@ -5,6 +5,7 @@ using Moq;
 using MudSharp.Character;
 using MudSharp.Discord;
 using MudSharp.Framework;
+using MudSharp.Framework.Diagnostics;
 using MudSharp.FutureProg;
 using System;
 using System.Collections.Concurrent;
@@ -207,6 +208,135 @@ public class FutureProgRuntimePerformanceTests
 		var result = prog.ExecuteCollectionDictionary<string>(input);
 
 		CollectionAssert.AreEqual(new[] { "alpha", "beta" }, result["first"].ToArray());
+	}
+
+	[TestMethod]
+	public void CallbackBudget_NestedCallsShareStepLimitAndUnwindOnExhaustion()
+	{
+		var world = new Mock<IFuturemud>();
+		var inner = new FutureProg(world.Object, "BudgetInner", ProgVariableTypes.Number, [],
+			"""
+			var total = 0
+			for (i : 1000)
+				total += 1
+			end for
+			return @total
+			""");
+		var progs = new List<IFutureProg> { inner };
+		var progRepository = new Mock<IUneditableAll<IFutureProg>>();
+		progRepository.Setup(x => x.GetEnumerator()).Returns(() => progs.GetEnumerator());
+		world.SetupGet(x => x.FutureProgs).Returns(progRepository.Object);
+		var outer = new FutureProg(world.Object, "BudgetOuter", ProgVariableTypes.Number, [],
+			"""
+			var total = 0
+			for (i : 40)
+				total += @BudgetInner()
+			end for
+			return @total
+			""");
+		Assert.IsTrue(inner.Compile(), inner.CompileError);
+		Assert.IsTrue(outer.Compile(), outer.CompileError);
+		var clock = new ManualCallbackClock();
+
+		Assert.IsFalse(WorldProgCallback.TryExecute(world.Object, RuntimeProgCallback.ScriptedEventAudience, outer,
+			clock, out var failed));
+		Assert.IsNull(failed);
+		Assert.IsTrue(WorldProgCallback.TryExecute(world.Object, RuntimeProgCallback.ScriptedEventAudience, inner,
+			clock, out var result));
+		Assert.AreEqual(1000M, result);
+		Assert.AreEqual(40_000M, outer.ExecuteDecimal());
+	}
+
+	[TestMethod]
+	[DataRow("""
+	         var total = 0
+	         foreach (value in @values)
+	             total += @value
+	         end foreach
+	         return @total > 0
+	         """)]
+	[DataRow("return @values.where(value, @value > 0).any(value, @value > 1)")]
+	[DataRow("""
+	         for (outer : 500)
+	             var inner = 0
+	             while (@inner < 100)
+	                 inner += 1
+	             end while
+	         end for
+	         return true
+	         """)]
+	public void CallbackBudget_LoopsAndCollectionExtensionsStopAtCountedBoundaries(string source)
+	{
+		var prog = Compile("BudgetLoopVariants", ProgVariableTypes.Boolean,
+			[Tuple.Create(ProgVariableTypes.Number | ProgVariableTypes.Collection, "values")], source);
+		var values = Enumerable.Repeat(1M, WorldProgCallback.MaximumSteps + 1).ToList();
+
+		Assert.IsFalse(WorldProgCallback.TryExecute(_gameworld, RuntimeProgCallback.ScriptedEventAnswerFilter, prog,
+			new ManualCallbackClock(), out var result, values));
+		Assert.IsNull(result);
+	}
+
+	[TestMethod]
+	public void GuardedCallback_NestedExecutionErrorCannotBecomeSuccessfulDefaultValue()
+	{
+		var world = new Mock<IFuturemud>();
+		world.SetupGet(x => x.DiscordConnection).Returns(Mock.Of<IDiscordConnection>());
+		var inner = new FutureProg(world.Object, "NestedLoopError", ProgVariableTypes.Number, [],
+			"""
+			var total = 0
+			while (true)
+				total += 1
+			end while
+			return @total
+			""");
+		var progs = new List<IFutureProg> { inner };
+		var repository = new Mock<IUneditableAll<IFutureProg>>();
+		repository.Setup(x => x.GetEnumerator()).Returns(() => progs.GetEnumerator());
+		world.SetupGet(x => x.FutureProgs).Returns(repository.Object);
+		var outer = new FutureProg(world.Object, "NestedErrorConsumer", ProgVariableTypes.Boolean, [],
+			"return @NestedLoopError() == 0");
+		Assert.IsTrue(inner.Compile(), inner.CompileError);
+		Assert.IsTrue(outer.Compile(), outer.CompileError);
+
+		Assert.IsFalse(WorldProgCallback.TryExecute(world.Object, RuntimeProgCallback.ScriptedEventConsequence, outer,
+			new ManualCallbackClock(), out var result));
+		Assert.IsNull(result);
+		Assert.IsTrue(outer.ExecuteBool());
+	}
+
+	[TestMethod]
+	public void CallbackBudget_NativeWorkThatReturnsLateReportsFailureAndKeepsExistingSideEffect()
+	{
+		var clock = new ManualCallbackClock();
+		var monitor = new RuntimePerformanceMonitor();
+		monitor.Enable();
+		var world = new Mock<IFuturemud>();
+		world.As<IRuntimePerformanceMonitorProvider>().SetupGet(x => x.RuntimePerformanceMonitor).Returns(monitor);
+		var callback = new Mock<IFutureProg>();
+		callback.SetupGet(x => x.Id).Returns(42);
+		var writes = 0;
+		object nativeResult = true;
+		callback.Setup(x => x.ExecuteWithStatus(out nativeResult, Array.Empty<object>())).Callback(() =>
+		{
+			writes++;
+			clock.Ticks += WorldProgCallback.MaximumElapsed.Ticks;
+		}).Returns(true);
+
+		Assert.IsFalse(WorldProgCallback.TryExecute(world.Object, RuntimeProgCallback.ScriptedEventConsequence,
+			callback.Object, clock, out var result));
+		Assert.IsNull(result);
+		Assert.AreEqual(1, writes);
+		var report = new System.Text.StringBuilder();
+		monitor.AppendReport(report, System.Globalization.CultureInfo.InvariantCulture);
+		StringAssert.Contains(report.ToString(), "prog #42");
+		StringAssert.Contains(report.ToString(), "failures 1, budget exceeded 1");
+	}
+
+	private sealed class ManualCallbackClock : TimeProvider
+	{
+		public long Ticks { get; set; }
+		public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+		public override long GetTimestamp() => Ticks;
 	}
 
 	private static FutureProg Compile(string name, ProgVariableTypes returnType,

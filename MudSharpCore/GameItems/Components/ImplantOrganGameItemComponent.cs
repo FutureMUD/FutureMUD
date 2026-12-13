@@ -54,10 +54,37 @@ public class ImplantOrganGameItemComponent : ImplantBaseGameItemComponent, IOrga
 
     public IOrganProto TargetOrgan => _prototype.TargetOrgan;
 
+    public override void OnPowerCutIn()
+    {
+        if (_powered)
+        {
+            return;
+        }
+
+        base.OnPowerCutIn();
+        RecheckOrganHealth();
+    }
+
     public override void OnPowerCutOut()
     {
+        if (!_powered)
+        {
+            return;
+        }
+
         base.OnPowerCutOut();
-        InstalledBody?.CheckHealthStatus();
+        RecheckOrganHealth();
+    }
+
+    private void RecheckOrganHealth()
+    {
+        if (InstalledBody is not { Location: not null } body)
+        {
+            return;
+        }
+
+        body.StartHealthTick();
+        body.CheckHealthStatus();
     }
 
     #region IImplantReportStatus

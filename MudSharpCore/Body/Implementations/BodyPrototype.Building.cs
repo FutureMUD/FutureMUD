@@ -29,7 +29,7 @@ public partial class BodyPrototype
 				.FirstOrDefault();
 			if (raceId != 0)
 			{
-				reason = $"Race #{raceId:N0} already uses this prototype or one of its descendants. Structural changes could alter its chargen and body anatomy.";
+				reason = $"Race #{raceId:N0} already uses this prototype or one of its descendants. Use bodypackage to prepare and review changes to occupied anatomy.";
 				return true;
 			}
 
@@ -39,7 +39,7 @@ public partial class BodyPrototype
 				.FirstOrDefault();
 			if (instantiated != 0)
 			{
-				reason = $"Body prototype #{instantiated:N0} already has instantiated bodies. Structural changes to this prototype could change their anatomy.";
+				reason = $"Body prototype #{instantiated:N0} already has instantiated bodies. Use bodypackage to prepare and review changes to their anatomy.";
 				return true;
 			}
 		}
@@ -236,49 +236,7 @@ public partial class BodyPrototype
 		{
 			var original = FMDB.Context.BodypartProtos.Find(template.Id);
 			if (original is null) { error = "The template bodypart no longer exists in the database."; return null; }
-			row = new Models.BodypartProto
-			{
-				BodyId = Id,
-				BodypartType = original.BodypartType,
-				Name = newName,
-				Description = original.Description,
-				CountAsId = null,
-				BodypartShapeId = original.BodypartShapeId,
-				DisplayOrder = original.DisplayOrder,
-				MaxLife = original.MaxLife,
-				SeveredThreshold = original.SeveredThreshold,
-				SeverFormula = original.SeverFormula,
-				PainModifier = original.PainModifier,
-				BleedModifier = original.BleedModifier,
-				RelativeHitChance = original.RelativeHitChance,
-				Location = original.Location,
-				Alignment = original.Alignment,
-				Unary = original.Unary,
-				MaxSingleSize = original.MaxSingleSize,
-				IsOrgan = original.IsOrgan,
-				WeightLimit = original.WeightLimit,
-				IsCore = original.IsCore && original.IsOrgan != 1 && !((BodypartTypeEnum)original.BodypartType).IsBone(),
-				StunModifier = original.StunModifier,
-				DamageModifier = original.DamageModifier,
-				DefaultMaterialId = original.DefaultMaterialId,
-				Significant = original.Significant,
-				UseLimbSeverDescription = original.UseLimbSeverDescription,
-				RelativeInfectability = original.RelativeInfectability,
-				HypoxiaDamagePerTick = original.HypoxiaDamagePerTick,
-				IsVital = original.IsVital,
-				ArmourTypeId = original.ArmourTypeId,
-				ImplantSpace = original.ImplantSpace,
-				ImplantSpaceOccupied = original.ImplantSpaceOccupied,
-				Size = original.Size
-			};
-			foreach (var hit in FMDB.Context.BodypartProtoAlignmentHits.Where(x => x.BodypartProtoId == template.Id))
-			{
-				row.BodypartProtoAlignmentHits.Add(new BodypartProtoAlignmentHits { Alignment = hit.Alignment, HitChance = hit.HitChance });
-			}
-			foreach (var hit in FMDB.Context.BodypartProtoOrientationHits.Where(x => x.BodypartProtoId == template.Id))
-			{
-				row.BodypartProtoOrientationHits.Add(new BodypartProtoOrientationHits { Orientation = hit.Orientation, HitChance = hit.HitChance });
-			}
+			row = CopyPartDefinition(FMDB.Context, original, Id, newName);
 			FMDB.Context.BodypartProtos.Add(row);
 			FMDB.Context.SaveChanges();
 		}
@@ -295,6 +253,54 @@ public partial class BodyPrototype
 		RefreshDescendantCaches();
 		error = string.Empty;
 		return part;
+	}
+
+	internal static Models.BodypartProto CopyPartDefinition(FuturemudDatabaseContext db, Models.BodypartProto original, long ownerId, string newName)
+	{
+		var row = new Models.BodypartProto
+		{
+			BodyId = ownerId,
+			BodypartType = original.BodypartType,
+			Name = newName,
+			Description = original.Description,
+			CountAsId = null,
+			BodypartShapeId = original.BodypartShapeId,
+			DisplayOrder = original.DisplayOrder,
+			MaxLife = original.MaxLife,
+			SeveredThreshold = original.SeveredThreshold,
+			SeverFormula = original.SeverFormula,
+			PainModifier = original.PainModifier,
+			BleedModifier = original.BleedModifier,
+			RelativeHitChance = original.RelativeHitChance,
+			Location = original.Location,
+			Alignment = original.Alignment,
+			Unary = original.Unary,
+			MaxSingleSize = original.MaxSingleSize,
+			IsOrgan = original.IsOrgan,
+			WeightLimit = original.WeightLimit,
+			IsCore = original.IsCore && original.IsOrgan != 1 && !((BodypartTypeEnum)original.BodypartType).IsBone(),
+			StunModifier = original.StunModifier,
+			DamageModifier = original.DamageModifier,
+			DefaultMaterialId = original.DefaultMaterialId,
+			Significant = original.Significant,
+			UseLimbSeverDescription = original.UseLimbSeverDescription,
+			RelativeInfectability = original.RelativeInfectability,
+			HypoxiaDamagePerTick = original.HypoxiaDamagePerTick,
+			IsVital = original.IsVital,
+			ArmourTypeId = original.ArmourTypeId,
+			ImplantSpace = original.ImplantSpace,
+			ImplantSpaceOccupied = original.ImplantSpaceOccupied,
+			Size = original.Size
+		};
+		foreach (var hit in db.BodypartProtoAlignmentHits.Where(x => x.BodypartProtoId == original.Id))
+		{
+			row.BodypartProtoAlignmentHits.Add(new BodypartProtoAlignmentHits { Alignment = hit.Alignment, HitChance = hit.HitChance });
+		}
+		foreach (var hit in db.BodypartProtoOrientationHits.Where(x => x.BodypartProtoId == original.Id))
+		{
+			row.BodypartProtoOrientationHits.Add(new BodypartProtoOrientationHits { Orientation = hit.Orientation, HitChance = hit.HitChance });
+		}
+		return row;
 	}
 
 	public bool SetPosition(IPositionState? position, bool valid, out string error)
@@ -355,6 +361,7 @@ public partial class BodyPrototype
 
 	public bool SetThreshold(string field, int value, out string error)
 	{
+		if (HasInstantiatedBodiesInAffectedTree(out error)) return false;
 		if (value < 0)
 		{
 			error = "Thresholds cannot be negative.";
@@ -374,6 +381,7 @@ public partial class BodyPrototype
 
 	public bool SetWearSize(long id, out string error)
 	{
+		if (HasInstantiatedBodiesInAffectedTree(out error)) return false;
 		using (new FMDB())
 		{
 			var rule = FMDB.Context.WearableSizeParameterRule.Find(id);
@@ -416,6 +424,18 @@ public partial class BodyPrototype
 			error = "Enter a limb name and positive damage and pain threshold multipliers.";
 			return null;
 		}
+		var affectedPrototypeIds = Gameworld.BodyPrototypes
+			.Where(x => ReferenceEquals(x, this) || CountsAs(x) || x.CountsAs(this))
+			.Select(x => x.Id)
+			.ToHashSet();
+		var existingMembership = Gameworld.Limbs.OfType<Limb>()
+			.FirstOrDefault(limb => affectedPrototypeIds.Contains(limb.Prototype.Id) &&
+			                        partList.Any(part => limb.Parts.Contains(part)));
+		if (existingMembership is not null)
+		{
+			error = $"A bodypart in this limb already belongs to the {existingMembership.Name} limb on {existingMembership.Prototype.Name}. Copy the part into this prototype before giving it a separate limb.";
+			return null;
+		}
 		if (HasInstantiatedBodiesInAffectedTree(out error)) return null;
 
 		Models.Limb dbLimb;
@@ -444,6 +464,7 @@ public partial class BodyPrototype
 		var limb = new Limb(dbLimb, Gameworld);
 		Gameworld.Add(limb);
 		RefreshDescendantCaches();
+		RefreshLimbMemberships();
 		error = string.Empty;
 		return limb;
 	}
@@ -496,6 +517,7 @@ public partial class BodyPrototype
 		}
 		using (new FMDB())
 		{
+			if (HasInstantiatedBodiesInAffectedTree(out error)) return false;
 			var row = FMDB.Context.MoveSpeeds.Find(speed.Id);
 			if (row is null || row.BodyProtoId != Id)
 			{
@@ -554,6 +576,16 @@ public partial class BodyPrototype
 				foreach (var speed in body.Parent.Speeds.Where(x => !localPositions.Contains(x.Position))) body._speeds.Add(speed);
 			body._defaultSpeeds.Clear();
 			foreach (var group in body._speeds.GroupBy(x => x.Position)) body._defaultSpeeds[group.Key] = group.First();
+		}
+	}
+
+	internal void RefreshLimbMemberships()
+	{
+		foreach (var body in Gameworld.BodyPrototypes.OfType<BodyPrototype>().Where(IsInAffectedTree))
+		{
+			body.InvalidateCachedBodyparts();
+			body._limbs.Clear();
+			body._limbsInitialised = false;
 		}
 	}
 

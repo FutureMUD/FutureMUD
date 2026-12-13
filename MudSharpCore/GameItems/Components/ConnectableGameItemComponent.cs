@@ -62,6 +62,12 @@ public class ConnectableGameItemComponent : GameItemComponent, IConnectable
         base.Delete();
     }
 
+    public override void Quit()
+    {
+        PreservePoweredConnectionsForReconnect();
+        base.Quit();
+    }
+
     public override bool AffectsLocationOnDestruction => true;
 
     public override bool PreventsMovement()
@@ -404,12 +410,64 @@ public class ConnectableGameItemComponent : GameItemComponent, IConnectable
         (independent ? _pendingLoadTimeConnections : _pendingDependentLoadTimeConnections)
         .Where(x => x.Item1 == peerId).Select(x => x.Item2);
 
+    internal override void RetainConnectionForReconnect(long peerId, ConnectorType port, bool independent)
+    {
+        var pending = independent ? _pendingLoadTimeConnections : _pendingDependentLoadTimeConnections;
+        if (!pending.Any(x => x.Item1 == peerId && x.Item2.Equals(port)))
+        {
+            pending.Add(Tuple.Create(peerId, port));
+            Changed = true;
+        }
+    }
+
+    private void PreservePoweredConnectionsForReconnect()
+    {
+        foreach (var peer in _connectedItems.Where(x => x.Item1.Powered).Select(x => x.Item2).Distinct().ToArray())
+        {
+            foreach (var ports in GetConnectedPortPairs(this, peer))
+            {
+                RetainConnectionForReconnect(peer.Parent.Id, ports.Local, peer.Independent);
+                if (peer is GameItemComponent peerComponent && ports.Peer is { } peerPort)
+                {
+                    peerComponent.RetainConnectionForReconnect(Parent.Id, peerPort, Independent);
+                }
+            }
+
+            RawDisconnect(peer, true);
+        }
+    }
+
     public override void Login() => FinaliseLoad();
 
     public override void FinaliseLoad()
     {
-        RestorePendingConnections(this, _pendingLoadTimeConnections, loadMissingItems: false);
-        RestorePendingConnections(this, _pendingDependentLoadTimeConnections, loadMissingItems: true);
+        RestorePendingConnections(this, _pendingLoadTimeConnections, loadMissingItems: false,
+            connectorFilter: x => !x.Powered);
+        RestorePendingConnections(this, _pendingDependentLoadTimeConnections, loadMissingItems: true,
+            connectorFilter: x => !x.Powered);
+        if (Parent is not GameItem { IsActive: true }) return;
+        RestoreActivePendingConnections(_pendingLoadTimeConnections, loadMissingItems: false);
+        RestoreActivePendingConnections(_pendingDependentLoadTimeConnections, loadMissingItems: true);
+    }
+
+    private void RestoreActivePendingConnections(List<Tuple<long, ConnectorType>> pending, bool loadMissingItems)
+    {
+        foreach (var saved in pending.ToArray())
+        {
+            if (!saved.Item2.Powered) continue;
+            var item = Gameworld.Items.Get(saved.Item1);
+            if (item is null && loadMissingItems)
+            {
+                item = Gameworld.TryGetItem(saved.Item1, true);
+                item?.FinaliseLoadTimeTasks();
+            }
+
+            if (!pending.Contains(saved) || item is not GameItem { IsActive: true } ||
+                (!loadMissingItems && !ArePhysicallyReachable(Parent, item))) continue;
+
+            RestoreExactConnection(this, saved.Item2, item.GetItemTypes<IConnectable>()
+                .Where(peer => peer is not null && !ReferenceEquals(peer, this) && peer.Independent != loadMissingItems));
+        }
     }
 
     #endregion

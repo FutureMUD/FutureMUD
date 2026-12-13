@@ -4,9 +4,9 @@
 	<OutputType>Exe</OutputType>
 	<TargetFramework>net11.0</TargetFramework>
 	<RootNamespace>Discord_Bot</RootNamespace>
-	<AssemblyVersion>1.6.0</AssemblyVersion>
-	<FileVersion>1.6.0</FileVersion>
-	<Version>1.6.0</Version>
+	<AssemblyVersion>1.9.0</AssemblyVersion>
+	<FileVersion>1.9.0</FileVersion>
+	<Version>1.9.0</Version>
   </PropertyGroup>
 
 	<PropertyGroup>
@@ -28,6 +28,11 @@
 
   <ItemGroup>
 	<ProjectReference Include="..\FutureMUDLibrary\FutureMUDLibrary.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<EmbeddedResource Include="Assets\spleen-8x16.hex" LogicalName="DiscordMapFont" />
+	<None Update="Assets\Spleen-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

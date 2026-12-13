@@ -118,6 +118,10 @@ public class CoreDataSeederMaterialTests
 		SeedMaterials(context);
 		var pith = context.Materials.Include(x => x.MaterialAliases).Single(x => x.Name == "pith");
 		var id = pith.Id;
+		var water = context.Liquids.Single(x => x.Name == "water");
+		var milk = context.Liquids.Single(x => x.Name == "milk");
+		water.Density = 1.0;
+		milk.Density = 1090.0;
 		pith.Density = 53;
 		pith.MaterialDescription = "Builder's pith stock";
 		context.MaterialAliases.Remove(pith.MaterialAliases.Single(x => x.Alias == "shola pith"));
@@ -127,6 +131,12 @@ public class CoreDataSeederMaterialTests
 		SeedMaterials(context);
 		Assert.AreEqual(counts, (context.Materials.Count(), context.Tags.Count(), context.MaterialsTags.Count()));
 		Assert.AreEqual(id, context.Materials.Single(x => x.Name == "pith").Id);
+		Assert.AreEqual(1000.0, water.Density);
+		var oil = context.Liquids.Single(x => x.Name == "olive oil");
+		Assert.AreEqual(0.0, oil.WaterLitresPerLitre);
+		Assert.AreEqual(0.0, oil.DrinkSatiatedHoursPerLitre);
+		Assert.AreEqual(1090.0, milk.Density);
+		Assert.AreEqual(0.0, context.Materials.Single(x => x.Name == "glass").Absorbency);
 		Assert.AreEqual(53.0, pith.Density);
 		Assert.AreEqual("Builder's pith stock", pith.MaterialDescription);
 		Assert.AreEqual(3, context.MaterialAliases.Count(x => x.MaterialId == id));
@@ -154,7 +164,7 @@ public class CoreDataSeederMaterialTests
         Assert.AreEqual(water.Id, context.Liquids.Single(x => x.Name == "vomit").SolventId);
         Assert.AreEqual(water.Id, context.Liquids.Single(x => x.Name == "lager").SolventId);
         Assert.AreEqual(water.Id, context.Materials.Single(x => x.Name == "dried blood").SolventId);
-        Assert.AreEqual(water.Id, context.Materials.Single(x => x.Name == "dried Sweat").SolventId);
+        Assert.AreEqual(water.Id, context.Materials.Single(x => x.Name == "dried sweat").SolventId);
         Assert.AreEqual(water.Id, context.Materials.Single(x => x.Name == "dried vomit").SolventId);
         Assert.AreEqual(soapyWater.Id, context.Liquids.Single(x => x.Name == "olive oil").SolventId);
         Assert.AreEqual(detergent.Id, context.Liquids.Single(x => x.Name == "kerosene").SolventId);

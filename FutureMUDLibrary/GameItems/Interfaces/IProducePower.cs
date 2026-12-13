@@ -4,6 +4,8 @@
     {
         bool PrimaryLoadTimePowerProducer { get; }
         bool PrimaryExternalConnectionPowerProducer { get; }
+        /// <summary>Whether this producer can supply a grid independently of another live grid connection.</summary>
+        bool CanFeedElectricalGrid => false;
         double FuelLevel { get; }
         bool ProducingPower { get; }
         double MaximumPowerInWatts { get; }

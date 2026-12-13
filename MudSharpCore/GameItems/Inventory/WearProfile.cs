@@ -1,4 +1,5 @@
 ﻿using MudSharp.Body;
+using MudSharp.Database;
 using MudSharp.Framework.Save;
 
 #nullable enable
@@ -57,7 +58,30 @@ public abstract class WearProfile : SaveableItem, IWearProfile
 
     public abstract bool CompatibleWith(IWearProfile otherProfile);
 
-    public abstract IWearProfile Clone(string newName);
+    protected abstract XElement SaveDefinition();
+
+    public IWearProfile Clone(string newName)
+    {
+        using (new FMDB())
+        {
+            var row = new Models.WearProfile
+            {
+                Name = newName,
+                Type = Type,
+                BodyPrototypeId = DesignedBody?.Id ?? 0,
+                Description = Description,
+                WearAction1st = WearAction1st,
+                WearAction3rd = WearAction3rd,
+                WearAffix = WearAffix,
+                WearStringInventory = WearStringInventory,
+                RequireContainerIsEmpty = RequireContainerIsEmpty,
+                WearlocProfiles = SaveDefinition().ToString()
+            };
+            FMDB.Context.WearProfiles.Add(row);
+            FMDB.Context.SaveChanges();
+            return LoadWearProfile(row, Gameworld);
+        }
+    }
 
     #region Building Commands
 

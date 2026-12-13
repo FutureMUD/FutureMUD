@@ -929,6 +929,7 @@ internal class HeritageBuilderModule : BaseBuilderModule
         @"This command allows you to create and edit knowledges. You can use the following options with this command:
 
 	#3knowledge show <which>#0 - shows you a knowledge
+	#3knowledge list [category] [subcategory] [+text|name <text>] [teacher] [chargen]#0 - alias for the searchable #3show knowledges#0 catalogue
 	#3knowledge edit new <name>#0 - creates a new knowledge with the specified name
 	#3knowledge edit <which>#0 - begins editing a language
 	#3knowledge close#0 - stops editing a knowledge
@@ -959,6 +960,9 @@ internal class HeritageBuilderModule : BaseBuilderModule
 
         switch (ss.PopSpeech().ToLowerInvariant())
         {
+            case "list":
+                ShowModule.Show_Knowledges(actor, ss);
+                return;
             case "edit":
                 KnowledgeEdit(actor, ss);
                 return;

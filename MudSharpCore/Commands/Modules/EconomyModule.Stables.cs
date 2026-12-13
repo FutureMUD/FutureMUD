@@ -34,7 +34,7 @@ internal partial class EconomyModule
 	#3stable#0 - shows information about the stable here
 	#3stable quote <mount>#0 - shows the price to lodge a mount
 	#3stable lodge <mount> [cash|account <account>|with <payment item>]#0 - stables a mount and gives you a ticket
-	#3stable redeem <ticket> [cash|account <account>|with <payment item>]#0 - redeems a stabled mount
+	#3stable redeem <ticket> [cash|account <account>|with <payment item>]#0 - collects a mount at the stable that issued the ticket
 	#3stable accounts#0 - show accounts that you have access to at this stable
 	#3stable accountstatus <account>#0 - shows your stable account
 	#3stable payaccount <account> <amount> [cash|with <payment item>]#0 - pays or prepays a stable account
@@ -47,7 +47,7 @@ Use #3stable tasks actions#0 and #3stable tasks conditions#0 for the full task a
 	#3stable#0 - shows information about the stable here
 	#3stable quote <mount>#0 - shows the price to lodge a mount
 	#3stable lodge <mount> [cash|account <account>|with <payment item>]#0 - stables a mount and gives you a ticket
-	#3stable redeem <ticket> [cash|account <account>|with <payment item>]#0 - redeems a stabled mount
+	#3stable redeem <ticket> [cash|account <account>|with <payment item>]#0 - collects a mount at the stable that issued the ticket
 	#3stable accounts#0 - show accounts that you have access to at this stable
 	#3stable accountstatus <account>#0 - shows your stable account
 	#3stable payaccount <account> <amount> [cash|with <payment item>]#0 - pays or prepays a stable account
@@ -346,7 +346,7 @@ Administrators can also use:
 			return;
 		}
 
-		var stay = stable.Lodge(actor, mount);
+		var stay = stable.Lodge(actor, mount, price);
 		TakeStablePayment(actor, stable, payment, price, $"Stabling {mount.HowSeen(actor, colour: false)}", stay);
 		var ticket = StableTicketGameItemComponentProto.CreateNewStableTicket(stay);
 		GiveStableTicket(actor, ticket);
@@ -669,13 +669,14 @@ Administrators can also use:
 
 		count = VirtualCashLedger.ClampLedgerEntryCount(count);
 		var entries = VirtualCashLedger.LedgerEntries(stable, count).ToList();
-		if (!entries.Any())
+		var summaries = VirtualCashLedger.StatementSummary(stable, actor);
+		if (!entries.Any() && string.IsNullOrEmpty(summaries))
 		{
 			actor.OutputHandler.Send($"{stable.Name.TitleCase().ColourName()} does not have any cash ledger entries.");
 			return;
 		}
 
-		actor.OutputHandler.Send(StringUtilities.GetTextTable(
+		var detailTable = entries.Any() ? StringUtilities.GetTextTable(
 			entries.Select(x => new List<string>
 			{
 				x.RealDateTime.ToString("g", actor),
@@ -688,7 +689,8 @@ Administrators can also use:
 			new List<string> { "When", "Actor", "Amount", "Balance", "Route", "Reason" },
 			actor.LineFormatLength,
 			colour: Telnet.Green,
-			unicodeTable: actor.Account.UseUnicode));
+			unicodeTable: actor.Account.UseUnicode) : string.Empty;
+		actor.OutputHandler.Send(string.Join("\n\n", new[] { detailTable, summaries }.Where(x => !string.IsNullOrEmpty(x))));
 	}
 
 	private static void StableFee(ICharacter actor, StringStack ss)

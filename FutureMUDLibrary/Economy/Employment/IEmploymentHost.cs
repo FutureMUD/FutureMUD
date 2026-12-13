@@ -15,6 +15,10 @@ public interface IEmploymentHost : IFrameworkItem
 	IMarket? Market { get; }
 	IEmploymentHostState Employment { get; }
 
+	/// <summary>True only while the persisted market can be read without initialising this host.
+	/// Hosts with custom or in-memory state use their live collections by default.</summary>
+	bool HasUnloadedEmployment => false;
+
 	IEmploymentLedger BusinessLedger => Employment.BusinessLedger;
 	IEmploymentRegister EmploymentRegister => Employment.EmploymentRegister;
 	IBoard Board => Employment.Board;

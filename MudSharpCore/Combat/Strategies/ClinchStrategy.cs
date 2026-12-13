@@ -59,6 +59,7 @@ public class ClinchStrategy : StandardMeleeStrategy
 
     protected virtual ICombatMove AttemptClinchAttack(ICharacter ch)
     {
+		if (ch.CombatTarget is not ICharacter target) return null;
         List<IWeaponAttack> attacks = new();
         IMeleeWeapon weapon = null;
         List<IMeleeWeapon> weapons = new();
@@ -216,13 +217,7 @@ public class ClinchStrategy : StandardMeleeStrategy
                 $"clinch-attack actor:{ch.Id} weapon:{weapon.Parent.Id} roll:{selectionRoll.ToString(System.Globalization.CultureInfo.InvariantCulture)} random:{lastRandom?.OperationIndex ?? 0}:{lastRandom?.Description ?? string.Empty} candidates:{candidates} selected:{attack.Id}:{attack.Orientation}:{attack.Alignment}");
         }
 
-        if (ch.CombatTarget is ICharacter charTarget)
-        {
-            return new ClinchAttackMove(ch, charTarget, attack, weapon);
-        }
-
-        throw new NotImplementedException("Unimplemented Combatant type in ClinchStrategy.AttemptClinchAttack - " +
-                                          ch.CombatTarget.GetType().FullName);
+		return ReferenceEquals(ch.CombatTarget, target) ? new ClinchAttackMove(ch, target, attack, weapon) : null;
     }
 
     private static IWeaponAttack SelectWeightedAttack(
@@ -276,14 +271,7 @@ public class ClinchStrategy : StandardMeleeStrategy
             return null;
         }
 
-        if (ch.CombatTarget is ICharacter charTarget)
-        {
-            return new ClinchNaturalAttackMove(ch, charTarget, attack, null);
-        }
-
-        throw new NotImplementedException(
-            "Unimplemented Combatant type in ClinchStrategy.AttemptUnarmedClinchAttack - " +
-            ch.CombatTarget.GetType().FullName);
+		return ch.CombatTarget is ICharacter target ? new ClinchNaturalAttackMove(ch, target, attack, null) : null;
     }
 
     public bool HasViableClinchAttack(ICharacter ch)

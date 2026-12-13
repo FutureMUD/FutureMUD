@@ -94,6 +94,7 @@ public class CashRegisterGameItemComponent : GameItemComponent, IContainer, ISel
     public string ContentsPreposition => "in";
     public bool Transparent => false;
 
+    public double RemainingContentsWeight => _prototype.WeightLimit - _contents.Sum(x => x.Weight);
     public bool CanPut(IGameItem item)
     {
         return

@@ -1,6 +1,8 @@
 #nullable enable
 #pragma warning disable OPENAI001
 using System;
+using System.ClientModel;
+using System.ClientModel.Primitives;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
@@ -154,6 +156,31 @@ public class AIStorytellerRuntimeTests
 	}
 
 	[TestMethod]
+	public void ProviderAuthenticationFailure_LogsSafeErrorAndContinuesWithNextRun()
+	{
+		var (s, a, _) = Create(0);
+		const string credential = "expired-test-key";
+		var response = new Mock<PipelineResponse>();
+		response.SetupGet(x => x.Status).Returns(401);
+		a.Responses.Enqueue(Task.FromException<BinaryData>(new ClientResultException($"Invalid key {credential}", response.Object)));
+		a.Responses.Enqueue(Task.FromResult(Response("completed", Noop)));
+
+		Assert.IsTrue(Enqueue(s, room: 1, classify: false));
+		Assert.IsTrue(Enqueue(s, room: 2, classify: false));
+		s.ProcessPendingWork();
+		s.ProcessPendingWork();
+		Assert.AreEqual(1, s.PendingStorytellerWorkCount);
+		s.ProcessPendingWork();
+		s.ProcessPendingWork();
+
+		Assert.AreEqual(2, a.Requests.Count);
+		Assert.AreEqual(0, s.PendingStorytellerWorkCount);
+		var world = Mock.Get(s.Gameworld);
+		world.Verify(x => x.DebugMessage(It.Is<string>(message => message.Contains("HTTP status 401"))), Times.Once);
+		world.Verify(x => x.DebugMessage(It.Is<string>(message => message.Contains(credential))), Times.Never);
+	}
+
+	[TestMethod]
 	public void Pause_CancelsInFlightAndDiscardsBatches_LateResponseCannotResume()
 	{
 		var (s, a, _) = Create(0);
@@ -288,6 +315,33 @@ public class AIStorytellerRuntimeTests
 		StringAssert.Contains(usage, "500");
 		StringAssert.Contains(usage, "300");
 		Assert.IsFalse(usage.Contains("PRIVATE NARRATIVE"));
+		Assert.AreEqual(new StorytellerOverview(0, null, 1, 1234, 200, 0), s.GetOverview());
+	}
+
+	[TestMethod]
+	public void Overview_ReportsQueuedAndActiveWorkAndFiveRedactedFailures()
+	{
+		var (s, adapter, clock) = Create(0);
+		for (var i = 0; i < 6; i++)
+		{
+			clock.Advance(TimeSpan.FromSeconds(1));
+			adapter.Responses.Enqueue(Task.FromResult(Response("failed", "[]", ",\"error\":{\"message\":\"PRIVATE ERROR\"}")));
+			Assert.IsTrue(Enqueue(s, classify: true, text: "PRIVATE EVENT"));
+			Assert.AreEqual(1, s.GetOverview().QueuedBatches);
+			s.ProcessPendingWork();
+			Assert.AreEqual("attention", s.GetOverview().ActiveRole);
+			s.ProcessPendingWork();
+		}
+		var overview = s.GetOverview();
+		Assert.AreEqual(6L, overview.Failures);
+		Assert.AreEqual(6L, overview.Requests);
+		Assert.IsNull(overview.ActiveRole);
+		var detail = s.DescribeUsage(System.Globalization.CultureInfo.InvariantCulture);
+		Assert.AreEqual(5, detail.Split("Unsuccessful provider response").Length - 1);
+		StringAssert.Contains(detail, "2026-10-28 00:00:06Z | attention");
+		Assert.IsFalse(detail.Contains("00:00:01Z"));
+		Assert.IsFalse(detail.Contains("PRIVATE"));
+		Assert.IsFalse(detail.Contains("not-a-real-key"));
 	}
 
 	[TestMethod]

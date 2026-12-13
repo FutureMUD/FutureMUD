@@ -131,7 +131,7 @@ public partial class Body
 
     public void CheckHealthStatus()
     {
-        if (_loading || !IsActiveCharacterBody)
+        if (_loading || _changingItemPresence || !IsActiveCharacterBody)
         {
             return;
         }
@@ -160,7 +160,7 @@ public partial class Body
     {
         return limb == null
             ? Enumerable.Empty<IWound>()
-            : Wounds.Where(x => limb.Parts.Any(y =>
+            : Wounds.Where(x => Prototype.PartsForLimb(limb).Any(y =>
                 x.Bodypart == y || (x.Bodypart is IBone b && y.Bones.Contains(b)) ||
                 (x.Bodypart is IOrganProto o && y.Organs.Contains(o)))).ToList();
     }
@@ -1485,6 +1485,11 @@ public partial class Body
 
     public void StartHealthTick(bool initial = false)
     {
+        if (_loading || _changingItemPresence)
+        {
+            return;
+        }
+
         if (!IsActiveCharacterBody)
         {
             EndHealthTickRegistration();

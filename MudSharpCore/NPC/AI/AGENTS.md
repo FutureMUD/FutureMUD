@@ -139,14 +139,7 @@ Because of that:
 - if truly per-NPC persisted state is needed, design that explicitly elsewhere
 
 ## `WildAnimalHerdAI` Special Case
-`WildAnimalHerdAI` is a legacy/advanced implementation and is not registered for normal builder creation.
-
-Do not copy it blindly as the default pattern for new AI work.
-Before extending it or using it as a template, decide whether the intended new behavior should instead be:
-
-- a normal builder-creatable AI
-- a group AI type
-- a modernization/refactor of the existing herd stack
+`WildAnimalHerdAI` is a deprecated individual AI. Preserve loading, editing and assignment of existing definitions, along with their herd effects and FutureProg contracts. Builders cannot create or clone definitions of this type. Use Animal AI with a Wildlife group policy for new herds.
 
 ## Group AI Template Guidance
 - Template changes are immediate and non-revisable.

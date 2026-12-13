@@ -144,7 +144,7 @@ public sealed partial class MonsterAI : CreatureAIBase
 	}
 	protected override bool IsSociallyTrusted(ICharacter actor, ICharacter target) => ReferenceEquals(actor, target) ||
 		SameRaceAllies && actor.Race.SameRace(target.Race) ||
-		AllyProgId != 0 && Gameworld.FutureProgs.Get(AllyProgId)?.ExecuteBool(false, actor, target) == true;
+		AllyProgId != 0 && Gameworld.FutureProgs.Get(AllyProgId)?.ExecuteDecision(false, actor, target) == true;
 	protected override bool TryGuardingAttack(ICharacter actor, ICharacter target) => BeginHunt(actor, target);
 	private bool InDefendedArea(ICharacter actor, ICharacter target)
 	{
@@ -336,7 +336,7 @@ public sealed partial class MonsterAI : CreatureAIBase
 		 actor.EffectsOfType<FollowingPath>().Any(x => ReferenceEquals(x.PathingOwner, this)) && ActivityWindow.InactiveReason(actor) is null ||
 		 Feeding == MonsterFeedingMode.Needs && NpcSurvivalAIHelpers.IsThirsty(actor) ||
 		 ReturnHome && !(State(actor)?.ReturnRetryUntil > RuntimeClock.UtcNow) && ResolveHomeBase(actor).HomeRoom is { } home && home != actor.Location ||
-		 MovementEnabledProg.ExecuteBool(false, actor) && RandomUtilities.DoubleRandom(0, 1) <= WanderChancePerMinute);
+		 MovementEnabledProg.ExecuteDecision(false, actor) && RandomUtilities.DoubleRandom(0, 1) <= WanderChancePerMinute);
 	protected override (IRoom? Target, IEnumerable<IRoomExit>) GetPath(ICharacter actor)
 	{
 		var hunt = actor.EffectsOfType<MonsterIntentEffect>().FirstOrDefault(x => x.AiId == Id);

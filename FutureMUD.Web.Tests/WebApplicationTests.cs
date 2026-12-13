@@ -61,6 +61,12 @@ public sealed class WebApplicationTests
 		var requirementsHtml = await gettingStarted.Content.ReadAsStringAsync();
 		StringAssert.Contains(requirementsHtml, "Minimum requirements");
 		StringAssert.Contains(requirementsHtml, "MySQL Server 8.0");
+		StringAssert.Contains(requirementsHtml, "href=\"/client-themes\"");
+		StringAssert.Contains(await client.GetStringAsync("/downloads"), "href=\"/client-themes\"");
+		var themes = await client.GetStringAsync("/client-themes");
+		StringAssert.Contains(themes, "Use site appearance");
+		StringAssert.Contains(themes, "ClientBranding");
+		StringAssert.Contains(themes, "FitBanner");
 
 		Assert.AreEqual(HttpStatusCode.OK, (await client.GetAsync("/patch-notes")).StatusCode);
 		Assert.AreEqual(HttpStatusCode.OK, (await client.GetAsync("/patch-notes/website-publishing-rollout")).StatusCode);
@@ -73,6 +79,7 @@ public sealed class WebApplicationTests
 		StringAssert.Contains(sitemapHtml, "https://futuremud.com/docs/futureprog/types");
 		StringAssert.Contains(sitemapHtml, "https://futuremud.com/docs/futureprog/collections");
 		StringAssert.Contains(sitemapHtml, "https://futuremud.com/docs/items/components");
+		StringAssert.Contains(sitemapHtml, "https://futuremud.com/client-themes");
 		Assert.AreEqual(HttpStatusCode.OK, (await client.GetAsync("/health/live")).StatusCode);
 		var legacy = await client.GetAsync("/ProgFunctionsAlphabetically.html");
 		Assert.AreEqual(HttpStatusCode.MovedPermanently, legacy.StatusCode);

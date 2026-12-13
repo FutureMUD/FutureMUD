@@ -65,6 +65,27 @@ public class RegionalGatheringTests
 		Assert.AreEqual(.2, world.Inspect(12)!.Stock, .000001);
 	}
 	[TestMethod]
+	public void RecoveryCandidates_RechecksDisabledBindingsAndUsesLiveBalanceAndRate()
+	{
+		var area = new RegionalGatheringOwner(RegionalGatheringOwnerKind.Area, 7);
+		var world = World(new RegionalGatheringPool(Zone, 1, 0, 4, 1, 3, true),
+			new RegionalGatheringPool(area, 1, 1, 5, 2, 8, true));
+		var due = world.RecoveryCandidates();
+		CollectionAssert.AreEquivalent(new[] { Zone, area }, due);
+		world.SetBinding(area, null, 1);
+		Assert.IsTrue(world.TryPlan(12, .5, out var debit));
+		Assert.IsTrue(world.TryApply(debit));
+		world.SetProfile(world.Profile(1)! with { Revision = 2, RecoveryPerHour = .25 });
+		var changed = new List<RegionalGatheringOwner>();
+		world.Changed += changed.Add;
+		foreach (var owner in due) Assert.AreEqual(owner == Zone, world.RecoverHour(owner));
+
+		CollectionAssert.AreEqual(new[] { Zone }, changed);
+		Assert.AreEqual(.75, world.Inspect(12)!.Stock);
+		Assert.AreEqual(2.0, world.Pool(area)!.Stock);
+	}
+
+	[TestMethod]
 	public void FractionalRecovery_TenStockHoursProduceOneUsableLife()
 	{
 		var world = World(new RegionalGatheringPool(Zone, 1, 0, 4, 0, 11, true));

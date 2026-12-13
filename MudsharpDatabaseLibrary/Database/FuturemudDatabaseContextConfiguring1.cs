@@ -367,6 +367,8 @@ namespace MudSharp.Database
 
 				entity.Property(e => e.RoutePosition).HasColumnType("decimal(18,3)");
 
+				entity.Property(e => e.CompletionCheckpoint).HasColumnType("longtext").IsRequired(false);
+
                 entity.Property(e => e.CurrentPhaseId).HasColumnType("bigint(20)");
 
                 entity.Property(e => e.ProjectId).HasColumnType("bigint(20)");

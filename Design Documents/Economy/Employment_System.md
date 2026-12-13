@@ -338,6 +338,14 @@ NPC employment-seeking AI should be able to:
 
 All wage payments should write through the appropriate existing financial systems. Bank payments should create account transaction records. Cash or virtual payments should use the existing host-specific money records, such as shop transaction records, stable ledgers, arena finance records, or `VirtualCashLedger` as appropriate. The new employment layer should add operational register correlation, not a parallel general-purpose wage ledger.
 
+### Recurring processing and task progress
+
+The automatic minute sweep queues work for loaded hosts with registered rules. Worker minute ticks request payroll and, when tasking is enabled, rule and assignment checks. Only eligible manager or proprietor workers with the management capability can request goal evaluation. Goals retain priority order. The dispatcher rechecks eligibility before continuing, including AI attachment, pause and performance claims. A worker can claim a task that is already ready while more host work is waiting.
+
+A worker starts at most eight local steps per task tick. After 20 ms it normally waits for the next tick. An adjacent collection and delivery can stay together if no travel is needed. A financial step, incomplete action, change of worker or need for movement ends that sequence. The next tick uses the task's saved progress and current eligibility. A purchase, its financial flush and completion checkpoint stay on the same world thread. Manager approval, the hourly claim gate, permanent contracts and the separate five-minute hiring pass retain their existing policies.
+
+See [automatic work limits](../Core/World_Callback_Execution.md#employment-and-management) and [payroll and scheduled task recovery](Employment_Restart_and_Recovery.md#scheduled-tasks-and-wage-accrual).
+
 ## 13. Host board
 
 Every `IEmploymentHost` should expose a reference to a real persisted `IBoard` directly through the host. Employees should be able to view and post to this board according to their employment contract and authority without requiring a separate item link to an in-world board object.

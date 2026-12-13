@@ -1,6 +1,6 @@
 [
     {
-        "Material Name":  "ABS plastic",
+        "Material Name":  "abs plastic",
         "Tags":  [
                      "Materials / Manufactured Materials / Plastic"
                  ]
@@ -39,12 +39,14 @@
     {
         "Material Name":  "adzuki bean",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
     {
         "Material Name":  "african rice",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -105,6 +107,7 @@
     {
         "Material Name":  "allspice",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Spice"
                  ]
     },
@@ -129,6 +132,7 @@
     {
         "Material Name":  "amaranth",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -201,7 +205,7 @@
     {
         "Material Name":  "antimony",
         "Tags":  [
-                     "Materials / Manufactured Materials / Manufactured Metal / Bronze Age"
+                     "Materials / Natural Materials"
                  ]
     },
     {
@@ -213,6 +217,7 @@
     {
         "Material Name":  "apple",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -225,6 +230,7 @@
     {
         "Material Name":  "apricot",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -255,6 +261,7 @@
     {
         "Material Name":  "arrowroot",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
@@ -262,7 +269,7 @@
     {
         "Material Name":  "arsenic",
         "Tags":  [
-                     "Materials / Manufactured Materials / Manufactured Metal / Bronze Age"
+                     "Materials / Natural Materials"
                  ]
     },
     {
@@ -280,6 +287,7 @@
     {
         "Material Name":  "artichoke",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -292,6 +300,7 @@
     {
         "Material Name":  "asparagus",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -304,6 +313,7 @@
     {
         "Material Name":  "aubergine",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -316,12 +326,15 @@
     {
         "Material Name":  "avocado",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
     {
         "Material Name":  "azurite",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Ore",
+                     "Functions / Material Functions / Primary Production / Primary Production Pigment",
                      "Materials / Natural Materials / Stone / Metal Ore / Copper Ore / Copper Oxide Ore"
                  ]
     },
@@ -334,18 +347,20 @@
     {
         "Material Name":  "bambara groundnut",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
     {
         "Material Name":  "bamboo",
         "Tags":  [
-                     "Materials / Natural Materials / Wood / Hardwood"
+                     "Materials / Natural Materials / Wood"
                  ]
     },
     {
         "Material Name":  "banana",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -358,18 +373,21 @@
     {
         "Material Name":  "barkcloth",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Manufactured Materials / Fabric / Natural Fiber Fabric"
                  ]
     },
     {
         "Material Name":  "barley",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
     {
         "Material Name":  "basalt",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Stone",
                      "Materials / Natural Materials / Stone"
                  ]
     },
@@ -406,6 +424,7 @@
     {
         "Material Name":  "bean",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -523,18 +542,21 @@
     {
         "Material Name":  "bitter vetch",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
     {
         "Material Name":  "black pepper",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Spice"
                  ]
     },
     {
         "Material Name":  "blackberry",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -559,6 +581,7 @@
     {
         "Material Name":  "blueberry",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -588,9 +611,7 @@
     },
     {
         "Material Name":  "bony flesh",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Animal Product"]
     },
     {
         "Material Name":  "borax",
@@ -607,7 +628,7 @@
     {
         "Material Name":  "boron",
         "Tags":  [
-                     "Materials / Manufactured Materials / Manufactured Metal / Industrial Age"
+                     "Materials / Natural Materials"
                  ]
     },
     {
@@ -620,6 +641,7 @@
     {
         "Material Name":  "bottle gourd",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
@@ -633,6 +655,7 @@
     {
         "Material Name":  "brass",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Metal Stock",
                      "Materials / Manufactured Materials / Manufactured Metal / Bronze Age"
                  ]
     },
@@ -651,6 +674,7 @@
     {
         "Material Name":  "breadfruit",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -663,12 +687,16 @@
     {
         "Material Name":  "brick",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Clay",
+                     "Functions / Material Functions / Primary Production / Primary Production Stone",
                      "Materials / Manufactured Materials / Ceramic"
                  ]
     },
     {
         "Material Name":  "brimstone",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Ore",
+                     "Functions / Material Functions / Primary Production / Primary Production Pigment",
                      "Materials / Natural Materials / Stone / Economically Useful Stone"
                  ]
     },
@@ -693,12 +721,13 @@
     {
         "Material Name":  "bromine",
         "Tags":  [
-                     "Materials / Manufactured Materials / Manufactured Metal / Industrial Age"
+                     "Materials / Natural Materials"
                  ]
     },
     {
         "Material Name":  "bronze",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Metal Stock",
                      "Materials / Manufactured Materials / Manufactured Metal / Bronze Age"
                  ]
     },
@@ -717,6 +746,7 @@
     {
         "Material Name":  "buckwheat",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -755,24 +785,28 @@
     {
         "Material Name":  "cabbage",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
     {
         "Material Name":  "cacao",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
     {
         "Material Name":  "cacao bean",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
     {
         "Material Name":  "cacao nibs",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Natural Materials / Food"
                  ]
     },
@@ -797,18 +831,21 @@
     {
         "Material Name":  "calcium hydroxide",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Binder",
                      "Materials / Manufactured Materials"
                  ]
     },
     {
         "Material Name":  "calcium oxide",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Binder",
                      "Materials / Manufactured Materials"
                  ]
     },
     {
         "Material Name":  "calico",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Manufactured Materials / Fabric / Natural Fiber Fabric"
                  ]
     },
@@ -827,7 +864,8 @@
     {
         "Material Name":  "camelid wool",
         "Tags":  [
-                     "Materials / Manufactured Materials / Fabric / Natural Fiber Fabric"
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
+                     "Materials / Manufactured Materials / Fabric / Animal Fiber Fabric"
                  ]
     },
     {
@@ -839,18 +877,21 @@
     {
         "Material Name":  "canihua",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
     {
         "Material Name":  "canola",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Oil Crop"
                  ]
     },
     {
         "Material Name":  "cantaloupe",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -875,6 +916,7 @@
     {
         "Material Name":  "cardamom",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Spice"
                  ]
     },
@@ -899,18 +941,21 @@
     {
         "Material Name":  "carob pod",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
     {
         "Material Name":  "carrot",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
     {
         "Material Name":  "cashew",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -923,12 +968,14 @@
     {
         "Material Name":  "cassava",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
     {
         "Material Name":  "cassiterite",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Ore",
                      "Materials / Natural Materials / Stone / Metal Ore / Tin Ore"
                  ]
     },
@@ -984,6 +1031,7 @@
     {
         "Material Name":  "celery",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -1063,18 +1111,22 @@
     {
         "Material Name":  "chamomile",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Herb"
                  ]
     },
     {
         "Material Name":  "charcoal",
         "Tags":  [
-                     "Materials / Natural Materials"
+                     "Functions / Material Functions / Hot Fire",
+                     "Functions / Material Functions / Primary Production / Primary Production Fuel",
+                     "Materials / Manufactured Materials"
                  ]
     },
     {
         "Material Name":  "chard",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -1106,12 +1158,14 @@
     {
         "Material Name":  "chestnut",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Wood / Hardwood"
                  ]
     },
     {
         "Material Name":  "chia",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Oil Crop"
                  ]
     },
@@ -1124,13 +1178,14 @@
     {
         "Material Name":  "chickpea",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
     {
         "Material Name":  "chiffon",
         "Tags":  [
-                     "Materials / Manufactured Materials / Fabric / Synthetic Fiber Fabric"
+                     "Materials / Manufactured Materials / Fabric"
                  ]
     },
     {
@@ -1142,6 +1197,7 @@
     {
         "Material Name":  "chintz",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Manufactured Materials / Fabric / Natural Fiber Fabric"
                  ]
     },
@@ -1160,6 +1216,7 @@
     {
         "Material Name":  "chocolate block",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Natural Materials / Food"
                  ]
     },
@@ -1196,6 +1253,8 @@
     {
         "Material Name":  "cinnabar",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Ore",
+                     "Functions / Material Functions / Primary Production / Primary Production Pigment",
                      "Materials / Natural Materials / Stone / Metal Ore / Mercury Ore"
                  ]
     },
@@ -1208,6 +1267,7 @@
     {
         "Material Name":  "cinnamon bark",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Spice"
                  ]
     },
@@ -1226,6 +1286,7 @@
     {
         "Material Name":  "clay",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Clay",
                      "Materials / Natural Materials / Soil"
                  ]
     },
@@ -1263,6 +1324,7 @@
     {
         "Material Name":  "cloves",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Spice"
                  ]
     },
@@ -1287,6 +1349,7 @@
     {
         "Material Name":  "cochineal",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Animal Product",
                      "Materials / Textile Dye"
                  ]
@@ -1294,12 +1357,14 @@
     {
         "Material Name":  "coconut",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
     {
         "Material Name":  "coffee bean",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -1317,13 +1382,13 @@
     },
     {
         "Material Name":  "compact bone",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Animal Product"]
     },
     {
         "Material Name":  "compost",
         "Tags":  [
+                     "Materials / Animal Product",
+                     "Materials / Animal Product / Pastoral Product",
                      "Materials / Animal Product / Pastoral Product / Manure Product",
                      "Materials / Natural Materials"
                  ]
@@ -1343,6 +1408,7 @@
     {
         "Material Name":  "copper",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Metal Stock",
                      "Materials / Manufactured Materials / Manufactured Metal / Bronze Age"
                  ]
     },
@@ -1355,18 +1421,20 @@
     {
         "Material Name":  "coriander",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Spice"
                  ]
     },
     {
         "Material Name":  "cork",
         "Tags":  [
-                     "Materials / Natural Materials / Wood / Hardwood"
+                     "Materials / Natural Materials / Wood"
                  ]
     },
     {
         "Material Name":  "corn",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -1386,12 +1454,14 @@
     {
         "Material Name":  "cotton crop",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Fiber Crop"
                  ]
     },
     {
         "Material Name":  "cotton fibre",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Natural Materials / Agricultural Crop / Fiber Crop"
                  ]
     },
@@ -1416,6 +1486,7 @@
     {
         "Material Name":  "cowpea",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -1434,6 +1505,7 @@
     {
         "Material Name":  "cranberry",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -1477,12 +1549,14 @@
     {
         "Material Name":  "cucumber",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
     {
         "Material Name":  "cumin",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Spice"
                  ]
     },
@@ -1502,13 +1576,14 @@
     {
         "Material Name":  "currant",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
     {
         "Material Name":  "cypress",
         "Tags":  [
-                     "Materials / Natural Materials / Wood / Hardwood"
+                     "Materials / Natural Materials / Wood / Softwood"
                  ]
     },
     {
@@ -1520,6 +1595,7 @@
     {
         "Material Name":  "date",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -1543,9 +1619,7 @@
     },
     {
         "Material Name":  "dense bony flesh",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Animal Product"]
     },
     {
         "Material Name":  "diamond",
@@ -1633,105 +1707,71 @@
     },
     {
         "Material Name":  "dried blood",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Animal Product / Dried Body Fluid"]
     },
     {
-        "Material Name":  "Dried Dwarf Blood",
-        "Tags":  [
-
-                 ]
+        "Material Name":  "dried dwarf blood",
+        "Tags":  ["Materials / Animal Product / Dried Body Fluid"]
     },
     {
-        "Material Name":  "Dried Dwarf Sweat",
-        "Tags":  [
-
-                 ]
+        "Material Name":  "dried dwarf sweat",
+        "Tags":  ["Materials / Animal Product / Dried Body Fluid"]
     },
     {
-        "Material Name":  "Dried Elven Blood",
-        "Tags":  [
-
-                 ]
+        "Material Name":  "dried elven blood",
+        "Tags":  ["Materials / Animal Product / Dried Body Fluid"]
     },
     {
-        "Material Name":  "Dried Elven Sweat",
-        "Tags":  [
-
-                 ]
+        "Material Name":  "dried elven sweat",
+        "Tags":  ["Materials / Animal Product / Dried Body Fluid"]
     },
     {
-        "Material Name":  "Dried Hobbit Blood",
-        "Tags":  [
-
-                 ]
+        "Material Name":  "dried hobbit blood",
+        "Tags":  ["Materials / Animal Product / Dried Body Fluid"]
     },
     {
-        "Material Name":  "Dried Hobbit Sweat",
-        "Tags":  [
-
-                 ]
+        "Material Name":  "dried hobbit sweat",
+        "Tags":  ["Materials / Animal Product / Dried Body Fluid"]
     },
     {
-        "Material Name":  "Dried Human Blood",
-        "Tags":  [
-
-                 ]
+        "Material Name":  "dried human blood",
+        "Tags":  ["Materials / Animal Product / Dried Body Fluid"]
     },
     {
-        "Material Name":  "Dried Human Sweat",
-        "Tags":  [
-
-                 ]
+        "Material Name":  "dried human sweat",
+        "Tags":  ["Materials / Animal Product / Dried Body Fluid"]
     },
     {
-        "Material Name":  "Dried Hydraulic Residue",
-        "Tags":  [
-
-                 ]
+        "Material Name":  "dried hydraulic residue",
+        "Tags":  ["Materials / Manufactured Materials"]
     },
     {
-        "Material Name":  "Dried Machine Oil Residue",
-        "Tags":  [
-
-                 ]
+        "Material Name":  "dried machine oil residue",
+        "Tags":  ["Materials / Manufactured Materials"]
     },
     {
-        "Material Name":  "Dried Orc Blood",
-        "Tags":  [
-
-                 ]
+        "Material Name":  "dried orc blood",
+        "Tags":  ["Materials / Animal Product / Dried Body Fluid"]
     },
     {
-        "Material Name":  "Dried Orc Sweat",
-        "Tags":  [
-
-                 ]
+        "Material Name":  "dried orc sweat",
+        "Tags":  ["Materials / Animal Product / Dried Body Fluid"]
     },
     {
-        "Material Name":  "dried Sweat",
-        "Tags":  [
-
-                 ]
+        "Material Name":  "dried sweat",
+        "Tags":  ["Materials / Animal Product / Dried Body Fluid"]
     },
     {
-        "Material Name":  "Dried Troll Blood",
-        "Tags":  [
-
-                 ]
+        "Material Name":  "dried troll blood",
+        "Tags":  ["Materials / Animal Product / Dried Body Fluid"]
     },
     {
-        "Material Name":  "Dried Troll Sweat",
-        "Tags":  [
-
-                 ]
+        "Material Name":  "dried troll sweat",
+        "Tags":  ["Materials / Animal Product / Dried Body Fluid"]
     },
     {
         "Material Name":  "dried vomit",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Animal Product / Dried Body Fluid"]
     },
     {
         "Material Name":  "duck",
@@ -1760,6 +1800,7 @@
     {
         "Material Name":  "einkorn wheat",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -1802,6 +1843,7 @@
     {
         "Material Name":  "emmer wheat",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -1826,6 +1868,7 @@
     {
         "Material Name":  "erect knotweed",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -1858,9 +1901,7 @@
     },
     {
         "Material Name":  "fatty flesh",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Animal Product"]
     },
     {
         "Material Name":  "feather",
@@ -1912,6 +1953,7 @@
     {
         "Material Name":  "fig",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -1924,6 +1966,7 @@
     {
         "Material Name":  "finger millet",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -1936,12 +1979,16 @@
     {
         "Material Name":  "fire clay",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Clay",
+                     "Functions / Material Functions / Primary Production / Primary Production Refractory",
                      "Materials / Natural Materials / Soil"
                  ]
     },
     {
         "Material Name":  "firebrick",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Refractory",
+                     "Functions / Material Functions / Primary Production / Primary Production Stone",
                      "Materials / Manufactured Materials / Ceramic"
                  ]
     },
@@ -1986,6 +2033,7 @@
     {
         "Material Name":  "flax",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Fiber Crop"
                  ]
     },
@@ -1997,9 +2045,7 @@
     },
     {
         "Material Name":  "flesh",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Animal Product"]
     },
     {
         "Material Name":  "flint",
@@ -2016,6 +2062,7 @@
     {
         "Material Name":  "fonio",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -2028,6 +2075,7 @@
     {
         "Material Name":  "foxglove",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Herb"
                  ]
     },
@@ -2052,6 +2100,7 @@
     {
         "Material Name":  "foxtail millet",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -2094,6 +2143,7 @@
     {
         "Material Name":  "galena",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Ore",
                      "Materials / Natural Materials / Stone / Metal Ore / Lead Ore"
                  ]
     },
@@ -2124,6 +2174,7 @@
     {
         "Material Name":  "garlic",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -2142,7 +2193,7 @@
     {
         "Material Name":  "germanium",
         "Tags":  [
-                     "Materials / Manufactured Materials / Manufactured Metal / Industrial Age"
+                     "Materials / Natural Materials"
                  ]
     },
     {
@@ -2161,6 +2212,7 @@
     {
         "Material Name":  "glass",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Glass Stock",
                      "Materials / Manufactured Materials / Glass",
                      "Materials / Simplified"
                  ]
@@ -2168,6 +2220,7 @@
     {
         "Material Name":  "glass blank",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Glass Stock",
                      "Materials / Manufactured Materials / Glass"
                  ]
     },
@@ -2223,18 +2276,21 @@
     {
         "Material Name":  "granite",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Stone",
                      "Materials / Natural Materials / Stone"
                  ]
     },
     {
         "Material Name":  "grape",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
     {
         "Material Name":  "grapefruit",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -2253,6 +2309,7 @@
     {
         "Material Name":  "grass pea",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -2290,6 +2347,7 @@
     {
         "Material Name":  "guava",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -2310,6 +2368,7 @@
     {
         "Material Name":  "gypsum",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Binder",
                      "Materials / Natural Materials / Stone / Economically Useful Stone / Gypsum"
                  ]
     },
@@ -2328,6 +2387,7 @@
     {
         "Material Name":  "halite",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Salt",
                      "Materials / Natural Materials / Stone / Metal Ore / Sodium Ore"
                  ]
     },
@@ -2340,6 +2400,7 @@
     {
         "Material Name":  "hematite",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Ore",
                      "Materials / Natural Materials / Stone / Metal Ore / Iron Ore"
                  ]
     },
@@ -2352,12 +2413,14 @@
     {
         "Material Name":  "henbane",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Herb"
                  ]
     },
     {
         "Material Name":  "hemp crop",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Fiber Crop"
                  ]
     },
@@ -2422,6 +2485,7 @@
     {
         "Material Name":  "hop",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -2471,6 +2535,7 @@
     {
         "Material Name":  "indigo crop",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Textile Dye"
                  ]
     },
@@ -2526,6 +2591,7 @@
     {
         "Material Name":  "jackfruit",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -2550,12 +2616,13 @@
     {
         "Material Name":  "jersey knit",
         "Tags":  [
-                     "Materials / Manufactured Materials / Fabric / Synthetic Fiber Fabric"
+                     "Materials / Manufactured Materials / Fabric"
                  ]
     },
     {
         "Material Name":  "jerusalem artichoke",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
@@ -2569,7 +2636,7 @@
     {
         "Material Name":  "juniper",
         "Tags":  [
-                     "Materials / Natural Materials / Wood / Hardwood"
+                     "Materials / Natural Materials / Wood / Softwood"
                  ]
     },
     {
@@ -2581,12 +2648,14 @@
     {
         "Material Name":  "jute crop",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Fiber Crop"
                  ]
     },
     {
         "Material Name":  "kale",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -2611,6 +2680,7 @@
     {
         "Material Name":  "kenaf",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Fiber Crop"
                  ]
     },
@@ -2629,12 +2699,14 @@
     {
         "Material Name":  "kiwi fruit",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
     {
         "Material Name":  "kola nut",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -2689,7 +2761,7 @@
     {
         "Material Name":  "larch",
         "Tags":  [
-                     "Materials / Natural Materials / Wood / Hardwood"
+                     "Materials / Natural Materials / Wood / Softwood"
                  ]
     },
     {
@@ -2713,18 +2785,21 @@
     {
         "Material Name":  "latex",
         "Tags":  [
-                     "Materials / Elastomer"
+                     "Materials / Elastomer",
+                     "Materials / Natural Materials"
                  ]
     },
     {
         "Material Name":  "lavender",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Herb"
                  ]
     },
     {
         "Material Name":  "lead",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Metal Stock",
                      "Materials / Manufactured Materials / Manufactured Metal / Bronze Age"
                  ]
     },
@@ -2751,6 +2826,8 @@
     {
         "Material Name":  "leek",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
+                     "Materials / Natural Materials / Agricultural Crop / Food Crop",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -2763,6 +2840,7 @@
     {
         "Material Name":  "lemon",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -2775,6 +2853,7 @@
     {
         "Material Name":  "lentil",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -2787,6 +2866,7 @@
     {
         "Material Name":  "lettuce",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -2799,12 +2879,15 @@
     {
         "Material Name":  "lime",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
     {
         "Material Name":  "limestone",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Flux",
+                     "Functions / Material Functions / Primary Production / Primary Production Stone",
                      "Materials / Natural Materials / Stone / Economically Useful Stone / Calcite"
                  ]
     },
@@ -2841,6 +2924,7 @@
     {
         "Material Name":  "little barley",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -2865,6 +2949,8 @@
     {
         "Material Name":  "logwood",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Wood / Hardwood",
                      "Materials / Textile Dye"
                  ]
@@ -2878,6 +2964,7 @@
     {
         "Material Name":  "lotus root",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
@@ -2891,24 +2978,28 @@
     {
         "Material Name":  "lupin",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
     {
         "Material Name":  "lychee",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
     {
         "Material Name":  "lye",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Alkali",
                      "Materials / Manufactured Materials"
                  ]
     },
     {
         "Material Name":  "macadamia",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -2933,6 +3024,7 @@
     {
         "Material Name":  "magnetite",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Ore",
                      "Materials / Natural Materials / Stone / Metal Ore / Iron Ore"
                  ]
     },
@@ -2945,6 +3037,8 @@
     {
         "Material Name":  "malachite",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Ore",
+                     "Functions / Material Functions / Primary Production / Primary Production Pigment",
                      "Materials / Natural Materials / Stone / Metal Ore / Copper Ore / Copper Oxide Ore"
                  ]
     },
@@ -2957,12 +3051,14 @@
     {
         "Material Name":  "mandrake",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Herb"
                  ]
     },
     {
         "Material Name":  "mandarin",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -2981,6 +3077,7 @@
     {
         "Material Name":  "mango",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -2993,6 +3090,7 @@
     {
         "Material Name":  "marble",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Stone",
                      "Materials / Natural Materials / Stone"
                  ]
     },
@@ -3011,12 +3109,14 @@
     {
         "Material Name":  "marshelder seed",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Oil Crop"
                  ]
     },
     {
         "Material Name":  "mashua",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
@@ -3024,6 +3124,7 @@
     {
         "Material Name":  "maygrass",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -3103,6 +3204,7 @@
     {
         "Material Name":  "millet",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -3121,6 +3223,7 @@
     {
         "Material Name":  "molasses",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Natural Materials / Food"
                  ]
     },
@@ -3169,6 +3272,7 @@
     {
         "Material Name":  "mortar",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Binder",
                      "Materials / Manufactured Materials / Ceramic"
                  ]
     },
@@ -3193,6 +3297,7 @@
     {
         "Material Name":  "mulberry",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -3205,6 +3310,7 @@
     {
         "Material Name":  "mung bean",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -3216,9 +3322,7 @@
     },
     {
         "Material Name":  "muscly flesh",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Animal Product"]
     },
     {
         "Material Name":  "muscovite",
@@ -3241,6 +3345,7 @@
     {
         "Material Name":  "mustard seed",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Spice"
                  ]
     },
@@ -3253,25 +3358,27 @@
     {
         "Material Name":  "naked barley",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
     {
         "Material Name":  "native copper",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Ore",
                      "Materials / Natural Materials / Stone / Metal Ore / Copper Ore / Native Copper Ore"
                  ]
     },
     {
         "Material Name":  "native gold",
         "Tags":  [
-                     "Materials / Natural Materials / Stone / Metal Ore / Nickel Ore / Native Nickel Ore"
+                     "Materials / Natural Materials / Stone / Metal Ore / Gold Ore / Native Gold Ore"
                  ]
     },
     {
         "Material Name":  "native nickel",
         "Tags":  [
-                     "Materials / Natural Materials / Stone / Metal Ore / Gold Ore / Native Gold Ore"
+                     "Materials / Natural Materials / Stone / Metal Ore / Nickel Ore / Native Nickel Ore"
                  ]
     },
     {
@@ -3307,7 +3414,7 @@
     {
         "Material Name":  "neoprene",
         "Tags":  [
-                     "Materials / Manufactured Materials / Plastic"
+                     "Materials / Elastomer"
                  ]
     },
     {
@@ -3325,6 +3432,7 @@
     {
         "Material Name":  "new glume wheat",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -3343,6 +3451,7 @@
     {
         "Material Name":  "niger seed",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Oil Crop"
                  ]
     },
@@ -3355,6 +3464,7 @@
     {
         "Material Name":  "nutmeg",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Spice"
                  ]
     },
@@ -3374,6 +3484,7 @@
     {
         "Material Name":  "oat",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -3386,6 +3497,7 @@
     {
         "Material Name":  "oca",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
@@ -3393,6 +3505,7 @@
     {
         "Material Name":  "okra",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -3411,6 +3524,7 @@
     {
         "Material Name":  "olive crop",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Oil Crop"
                  ]
     },
@@ -3429,6 +3543,7 @@
     {
         "Material Name":  "onion",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -3453,6 +3568,7 @@
     {
         "Material Name":  "orange",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -3465,7 +3581,7 @@
     {
         "Material Name":  "organza",
         "Tags":  [
-                     "Materials / Manufactured Materials / Fabric / Synthetic Fiber Fabric"
+                     "Materials / Manufactured Materials / Fabric"
                  ]
     },
     {
@@ -3509,6 +3625,7 @@
     {
         "Material Name":  "papaya",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -3554,6 +3671,7 @@
     {
         "Material Name":  "parsnip",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -3566,6 +3684,7 @@
     {
         "Material Name":  "passionfruit",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -3584,12 +3703,14 @@
     {
         "Material Name":  "pea",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
     {
         "Material Name":  "peach",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -3602,12 +3723,14 @@
     {
         "Material Name":  "peanut crop",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Oil Crop"
                  ]
     },
     {
         "Material Name":  "pear",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -3620,6 +3743,7 @@
     {
         "Material Name":  "pearl millet",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -3632,12 +3756,14 @@
     {
         "Material Name":  "peat",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Fuel",
                      "Materials / Natural Materials / Soil"
                  ]
     },
     {
         "Material Name":  "pecan",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -3662,6 +3788,7 @@
     {
         "Material Name":  "pepper",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -3686,6 +3813,7 @@
     {
         "Material Name":  "persimmon",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -3716,7 +3844,7 @@
     {
         "Material Name":  "phosphorus",
         "Tags":  [
-                     "Materials / Manufactured Materials / Manufactured Metal / Industrial Age"
+                     "Materials / Natural Materials"
                  ]
     },
     {
@@ -3758,6 +3886,7 @@
     {
         "Material Name":  "pigeon pea",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -3770,18 +3899,21 @@
     {
         "Material Name":  "pineapple",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
     {
         "Material Name":  "pistachio",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
     {
         "Material Name":  "pitch",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Tar And Pitch",
                      "Materials / Manufactured Materials"
                  ]
     },
@@ -3795,18 +3927,22 @@
     {
         "Material Name":  "pitseed goosefoot",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
     {
         "Material Name":  "plantain",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
     {
         "Material Name":  "plaster",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Binder",
+                     "Materials / Manufactured Materials",
                      "Materials / Manufactured Materials / Ceramic"
                  ]
     },
@@ -3820,6 +3956,7 @@
     {
         "Material Name":  "plum",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -3894,6 +4031,7 @@
     {
         "Material Name":  "pomegranate",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -3906,6 +4044,8 @@
     {
         "Material Name":  "poppy seed",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
+                     "Materials / Natural Materials / Agricultural Crop / Oil Crop",
                      "Materials / Natural Materials / Food / Spice"
                  ]
     },
@@ -3942,6 +4082,7 @@
     {
         "Material Name":  "potato",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -3954,7 +4095,8 @@
     {
         "Material Name":  "pozzolanic ash",
         "Tags":  [
-                     "Materials / Natural Materials"
+                     "Materials / Natural Materials",
+                     "Materials / Natural Materials / Stone / Economically Useful Stone"
                  ]
     },
     {
@@ -3966,6 +4108,7 @@
     {
         "Material Name":  "printing ink",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Manufactured Materials",
                      "Materials / Writing Product"
                  ]
@@ -3973,6 +4116,7 @@
     {
         "Material Name":  "proso millet",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -3983,7 +4127,7 @@
                  ]
     },
     {
-        "Material Name":  "PTFE",
+        "Material Name":  "ptfe",
         "Tags":  [
                      "Materials / Manufactured Materials / Plastic"
                  ]
@@ -3997,6 +4141,7 @@
     {
         "Material Name":  "pumpkin",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -4045,12 +4190,14 @@
     {
         "Material Name":  "quince",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
     {
         "Material Name":  "quinoa",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -4087,24 +4234,29 @@
     {
         "Material Name":  "radish",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
+                     "Materials / Natural Materials / Agricultural Crop / Food Crop",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
     {
         "Material Name":  "raffia cloth",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Manufactured Materials / Fabric / Natural Fiber Fabric"
                  ]
     },
     {
         "Material Name":  "ramie",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Fiber Crop"
                  ]
     },
     {
         "Material Name":  "ramie cloth",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Manufactured Materials / Fabric / Natural Fiber Fabric"
                  ]
     },
@@ -4123,6 +4275,7 @@
     {
         "Material Name":  "raspberry",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -4148,7 +4301,7 @@
     {
         "Material Name":  "redwood",
         "Tags":  [
-                     "Materials / Natural Materials / Wood / Hardwood"
+                     "Materials / Natural Materials / Wood / Softwood"
                  ]
     },
     {
@@ -4172,6 +4325,7 @@
     {
         "Material Name":  "resin",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Tar And Pitch",
                      "Materials / Natural Materials"
                  ]
     },
@@ -4221,32 +4375,31 @@
     {
         "Material Name":  "ribbon",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Manufactured Materials / Fabric / Natural Fiber Fabric"
                  ]
     },
     {
         "Material Name":  "rice",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
     {
         "Material Name":  "roasted coffee",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Natural Materials / Food"
                  ]
     },
     {
-        "Material Name":  "Robot Chassis Alloy",
-        "Tags":  [
-
-                 ]
+        "Material Name":  "robot chassis alloy",
+        "Tags":  ["Materials / Manufactured Materials"]
     },
     {
-        "Material Name":  "Robot Circuitry",
-        "Tags":  [
-
-                 ]
+        "Material Name":  "robot circuitry",
+        "Tags":  ["Materials / Manufactured Materials"]
     },
     {
         "Material Name":  "roman cement",
@@ -4293,6 +4446,7 @@
     {
         "Material Name":  "rutabaga",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -4312,6 +4466,7 @@
     {
         "Material Name":  "rye",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -4324,18 +4479,21 @@
     {
         "Material Name":  "safflower",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Oil Crop"
                  ]
     },
     {
         "Material Name":  "saffron",
         "Tags":  [
-                     "Materials / Natural Materials / Food / Spice"
+                     "Materials / Natural Materials / Food / Spice",
+                     "Materials / Textile Dye"
                  ]
     },
     {
         "Material Name":  "saffron crocus",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Herb",
                      "Materials / Textile Dye"
                  ]
@@ -4355,12 +4513,15 @@
     {
         "Material Name":  "saltpeter",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Alkali",
                      "Materials / Natural Materials / Stone / Economically Useful Stone"
                  ]
     },
     {
         "Material Name":  "sand",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Aggregate",
+                     "Functions / Material Functions / Primary Production / Primary Production Glass Stock",
                      "Materials / Natural Materials / Soil"
                  ]
     },
@@ -4373,6 +4534,7 @@
     {
         "Material Name":  "sandstone",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Stone",
                      "Materials / Natural Materials / Stone"
                  ]
     },
@@ -4463,7 +4625,7 @@
     {
         "Material Name":  "selenium",
         "Tags":  [
-                     "Materials / Manufactured Materials / Manufactured Metal / Industrial Age"
+                     "Materials / Natural Materials"
                  ]
     },
     {
@@ -4475,6 +4637,7 @@
     {
         "Material Name":  "sesame",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Oil Crop"
                  ]
     },
@@ -4548,19 +4711,19 @@
     {
         "Material Name":  "silicon",
         "Tags":  [
-                     "Materials / Manufactured Materials / Manufactured Metal / Industrial Age"
+                     "Materials / Natural Materials"
                  ]
     },
     {
         "Material Name":  "silicone rubber",
         "Tags":  [
-                     "Materials / Manufactured Materials / Plastic"
+                     "Materials / Elastomer"
                  ]
     },
     {
         "Material Name":  "silk",
         "Tags":  [
-                     "Materials / Manufactured Materials / Fabric / Natural Fiber Fabric"
+                     "Materials / Manufactured Materials / Fabric / Animal Fiber Fabric"
                  ]
     },
     {
@@ -4609,6 +4772,7 @@
     {
         "Material Name":  "sisal",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Fiber Crop"
                  ]
     },
@@ -4621,12 +4785,14 @@
     {
         "Material Name":  "slaked lime",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Binder",
                      "Materials / Manufactured Materials"
                  ]
     },
     {
         "Material Name":  "slate",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Stone",
                      "Materials / Natural Materials / Stone"
                  ]
     },
@@ -4681,6 +4847,7 @@
     {
         "Material Name":  "snuff",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Natural Materials / Food / Herb"
                  ]
     },
@@ -4699,6 +4866,10 @@
     {
         "Material Name":  "soda ash",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Alkali",
+                     "Functions / Material Functions / Primary Production / Primary Production Flux",
+                     "Functions / Material Functions / Primary Production / Primary Production Glass Stock",
+                     "Materials / Manufactured Materials",
                      "Materials / Natural Materials / Stone / Economically Useful Stone / Soda Ash"
                  ]
     },
@@ -4730,6 +4901,7 @@
     {
         "Material Name":  "sorghum",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -4748,6 +4920,7 @@
     {
         "Material Name":  "soybean",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -4761,6 +4934,7 @@
     {
         "Material Name":  "spelt wheat",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -4791,6 +4965,8 @@
     {
         "Material Name":  "spinach",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
+                     "Materials / Natural Materials / Agricultural Crop / Food Crop",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -4803,7 +4979,8 @@
     {
         "Material Name":  "spirit energy",
         "Tags":  [
-                     "Materials / Elemental Materials"
+                     "Materials / Elemental Materials",
+                     "Materials / Supernatural Material"
                  ]
     },
     {
@@ -4815,14 +4992,13 @@
     {
         "Material Name":  "sponge iron",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Metal Stock",
                      "Materials / Manufactured Materials / Manufactured Metal / Iron Age"
                  ]
     },
     {
         "Material Name":  "spongy bone",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Animal Product"]
     },
     {
         "Material Name":  "spring steel",
@@ -4877,7 +5053,7 @@
     {
         "Material Name":  "stone tile",
         "Tags":  [
-                     "Materials / Manufactured Materials / Ceramic"
+                     "Materials / Natural Materials / Stone"
                  ]
     },
     {
@@ -4889,6 +5065,7 @@
     {
         "Material Name":  "strawberry",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -4907,19 +5084,23 @@
     {
         "Material Name":  "sugar loaf",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Natural Materials / Food"
                  ]
     },
     {
         "Material Name":  "sugarcane",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
     {
         "Material Name":  "sulfur",
         "Tags":  [
-                     "Materials / Manufactured Materials / Manufactured Metal / Industrial Age"
+                     "Functions / Material Functions / Primary Production / Primary Production Ore",
+                     "Functions / Material Functions / Primary Production / Primary Production Pigment",
+                     "Materials / Natural Materials"
                  ]
     },
     {
@@ -4931,6 +5112,7 @@
     {
         "Material Name":  "sunflower",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Oil Crop"
                  ]
     },
@@ -4943,6 +5125,7 @@
     {
         "Material Name":  "sweet potato",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -4973,6 +5156,7 @@
     {
         "Material Name":  "taffeta",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Manufactured Materials / Fabric / Natural Fiber Fabric"
                  ]
     },
@@ -4985,6 +5169,7 @@
     {
         "Material Name":  "tamarind",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -5015,12 +5200,14 @@
     {
         "Material Name":  "tar",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Tar And Pitch",
                      "Materials / Manufactured Materials"
                  ]
     },
     {
         "Material Name":  "taro",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -5033,12 +5220,14 @@
     {
         "Material Name":  "tea brick",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Natural Materials / Food"
                  ]
     },
     {
         "Material Name":  "tea leaf",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -5051,13 +5240,14 @@
     {
         "Material Name":  "teff",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
     {
         "Material Name":  "tellurium",
         "Tags":  [
-                     "Materials / Manufactured Materials / Manufactured Metal / Industrial Age"
+                     "Materials / Natural Materials"
                  ]
     },
     {
@@ -5139,6 +5329,7 @@
     {
         "Material Name":  "tin",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Metal Stock",
                      "Materials / Manufactured Materials / Manufactured Metal / Bronze Age"
                  ]
     },
@@ -5151,6 +5342,7 @@
     {
         "Material Name":  "tobacco leaf",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Herb"
                  ]
@@ -5158,12 +5350,14 @@
     {
         "Material Name":  "tobacco twist",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Natural Materials / Food / Herb"
                  ]
     },
     {
         "Material Name":  "tomato",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -5248,6 +5442,7 @@
     {
         "Material Name":  "turnip",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
@@ -5284,6 +5479,8 @@
     {
         "Material Name":  "type metal",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
+                     "Functions / Material Functions / Primary Production / Primary Production Metal Stock",
                      "Materials / Manufactured Materials / Manufactured Metal / Renaissance Age"
                  ]
     },
@@ -5296,6 +5493,7 @@
     {
         "Material Name":  "ulluco",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
@@ -5327,6 +5525,7 @@
     {
         "Material Name":  "vanilla",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Spice"
                  ]
     },
@@ -5375,9 +5574,7 @@
     },
     {
         "Material Name":  "viscera",
-        "Tags":  [
-
-                 ]
+        "Tags":  ["Materials / Animal Product"]
     },
     {
         "Material Name":  "viscose",
@@ -5400,6 +5597,7 @@
     {
         "Material Name":  "walnut nut",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -5412,6 +5610,7 @@
     {
         "Material Name":  "water chestnut",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
@@ -5425,6 +5624,7 @@
     {
         "Material Name":  "watermelon",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Fruit"
                  ]
     },
@@ -5443,6 +5643,7 @@
     {
         "Material Name":  "wheat",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Agricultural Crop / Food Crop"
                  ]
     },
@@ -5480,6 +5681,7 @@
     {
         "Material Name":  "woad leaves",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Herb",
                      "Materials / Textile Dye"
                  ]
@@ -5518,6 +5720,8 @@
     {
         "Material Name":  "wood ash",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Alkali",
+                     "Functions / Material Functions / Primary Production / Primary Production Waste",
                      "Materials / Natural Materials"
                  ]
     },
@@ -5539,18 +5743,21 @@
     {
         "Material Name":  "wrought iron",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Metal Stock",
                      "Materials / Manufactured Materials / Manufactured Metal / Iron Age"
                  ]
     },
     {
         "Material Name":  "yam",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Vegetable"
                  ]
     },
     {
         "Material Name":  "yarrow",
         "Tags":  [
+                     "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable",
                      "Materials / Natural Materials / Food / Herb"
                  ]
     },
@@ -5576,7 +5783,8 @@
     {
         "Material Name":  "zircon",
         "Tags":  [
-                     "Materials / Natural Materials / Stone / Economically Useful Stone / Gemstone"
+                     "Materials / Natural Materials / Stone / Economically Useful Stone / Gemstone",
+                     "Materials / Natural Materials / Stone / Metal Ore / Hafnium Ore"
                  ]
     },
     {
@@ -5797,32 +6005,37 @@
     {
         "Material Name":  "beadwork",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Manufactured Materials"
                  ]
     },
     {
         "Material Name":  "birch bark",
         "Tags":  [
-                     "Materials / Manufactured Materials / Fabric / Natural Fiber Fabric"
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
+                     "Materials / Natural Materials / Wood"
                  ]
     },
     {
         "Material Name":  "brocade",
         "Tags":  [
-                     "Materials / Manufactured Materials / Fabric / Natural Fiber Fabric",
-                     "Materials / Manufactured Materials"
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
+                     "Materials / Manufactured Materials",
+                     "Materials / Manufactured Materials / Fabric / Natural Fiber Fabric"
                  ]
     },
     {
         "Material Name":  "damask",
         "Tags":  [
-                     "Materials / Manufactured Materials / Fabric / Natural Fiber Fabric",
-                     "Materials / Manufactured Materials"
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
+                     "Materials / Manufactured Materials",
+                     "Materials / Manufactured Materials / Fabric / Natural Fiber Fabric"
                  ]
     },
     {
         "Material Name":  "featherwork",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Animal Product",
                      "Materials / Manufactured Materials"
                  ]
@@ -5830,27 +6043,31 @@
     {
         "Material Name":  "gourd shell",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Natural Materials"
                  ]
     },
     {
         "Material Name":  "hemp cloth",
         "Tags":  [
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
                      "Materials / Manufactured Materials / Fabric / Natural Fiber Fabric"
                  ]
     },
     {
         "Material Name":  "papier-mache",
         "Tags":  [
-                     "Materials / Manufactured Materials / Paper Product",
-                     "Materials / Manufactured Materials"
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
+                     "Materials / Manufactured Materials",
+                     "Materials / Manufactured Materials / Paper Product"
                  ]
     },
     {
         "Material Name":  "silk gauze",
         "Tags":  [
-                     "Materials / Manufactured Materials / Fabric / Natural Fiber Fabric",
-                     "Materials / Manufactured Materials"
+                     "Functions / Material Functions / Primary Production / Primary Production Commodity",
+                     "Materials / Manufactured Materials",
+                     "Materials / Manufactured Materials / Fabric / Animal Fiber Fabric"
                  ]
     },
     {
@@ -5878,7 +6095,7 @@
         "Tags": ["Materials / Natural Materials / Food / Herb"]
     },
     {
-        "Material Name": "Peruvian balsam",
+        "Material Name": "peruvian balsam",
         "Tags": ["Materials / Natural Materials / Food / Herb"]
     },
     {
@@ -5902,7 +6119,7 @@
         "Tags": ["Materials / Natural Materials / Food / Herb"]
     },
     {
-        "Material Name": "Epsom salts",
+        "Material Name": "epsom salts",
         "Tags": ["Materials / Natural Materials / Stone"]
     },
     {
@@ -5915,11 +6132,11 @@
     },
     {
         "Material Name": "bezoar",
-        "Tags": ["Materials / Natural Materials / Animal Product"]
+        "Tags": ["Materials / Animal Product"]
     },
     {
         "Material Name": "myrrh resin",
-        "Tags": ["Materials / Natural Materials / Food / Herb"]
+        "Tags": ["Materials / Natural Materials"]
     },
     {
         "Material Name": "ergot",
@@ -5928,5 +6145,415 @@
     {
         "Material Name": "green vitriol",
         "Tags": ["Materials / Natural Materials / Stone"]
-    }
+    },
+    {"Material Name": "acorn", "Tags": ["Materials / Natural Materials / Vegetation"]},
+    {"Material Name": "african yam bean", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop"]},
+    {"Material Name": "agarwood", "Tags": ["Materials / Natural Materials / Wood / Hardwood"]},
+    {"Material Name": "agave fibre", "Tags": ["Materials / Natural Materials / Agricultural Crop / Fiber Crop"]},
+    {"Material Name": "agave leaf", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Vegetation"]},
+    {"Material Name": "ahipa root", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop", "Materials / Natural Materials / Food / Vegetable"]},
+    {"Material Name": "alkanet root", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Food / Herb", "Materials / Textile Dye"]},
+    {"Material Name": "almond", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop"]},
+    {"Material Name": "alum mordant", "Tags": ["Materials / Textile Mordant"]},
+    {"Material Name": "arracacha root", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop", "Materials / Natural Materials / Food / Vegetable"]},
+    {"Material Name": "azurite pigment", "Tags": ["Functions / Material Functions / Primary Production / Primary Production Pigment", "Materials / Textile Dye"]},
+    {"Material Name": "baobab fruit", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Food / Fruit"]},
+    {"Material Name": "baobab leaf", "Tags": ["Materials / Natural Materials / Vegetation"]},
+    {"Material Name": "barilla ash", "Tags": ["Materials / Manufactured Materials"]},
+    {"Material Name": "barilla plant", "Tags": ["Materials / Natural Materials"]},
+    {"Material Name": "beetroot", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop"]},
+    {"Material Name": "bitumen", "Tags": ["Functions / Material Functions / Primary Production / Primary Production Fuel", "Functions / Material Functions / Primary Production / Primary Production Tar And Pitch"]},
+    {"Material Name": "blubber", "Tags": ["Materials / Animal Product"]},
+    {"Material Name": "bog iron ore", "Tags": ["Functions / Material Functions / Primary Production / Primary Production Ore", "Materials / Natural Materials / Stone / Metal Ore / Iron Ore"]},
+    {"Material Name": "bone black pigment", "Tags": ["Materials / Textile Dye"]},
+    {"Material Name": "brazil nut", "Tags": ["Materials / Natural Materials / Agricultural Crop / Food Crop"]},
+    {"Material Name": "camas bulb", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop", "Materials / Natural Materials / Food / Vegetable"]},
+    {"Material Name": "celestial substance", "Tags": ["Materials / Supernatural Material"]},
+    {"Material Name": "chayote", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop", "Materials / Natural Materials / Food / Vegetable"]},
+    {"Material Name": "cherry fruit", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Food / Fruit"]},
+    {"Material Name": "chicory", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop", "Materials / Natural Materials / Food / Vegetable"]},
+    {"Material Name": "cinnabar pigment", "Tags": ["Functions / Material Functions / Primary Production / Primary Production Pigment", "Materials / Textile Dye"]},
+    {"Material Name": "clover hay", "Tags": ["Materials / Natural Materials / Agricultural Crop", "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Vegetation"]},
+    {"Material Name": "coal", "Tags": ["Functions / Material Functions / Hot Fire", "Functions / Material Functions / Primary Production / Primary Production Fuel"]},
+    {"Material Name": "coke", "Tags": ["Functions / Material Functions / Hot Fire", "Functions / Material Functions / Primary Production / Primary Production Fuel"]},
+    {"Material Name": "copperas", "Tags": ["Materials / Natural Materials / Stone / Economically Useful Stone"]},
+    {"Material Name": "coral lime", "Tags": ["Materials / Manufactured Materials"]},
+    {"Material Name": "cork bark", "Tags": ["Materials / Natural Materials / Vegetation"]},
+    {"Material Name": "draconic hide", "Tags": ["Materials / Natural Materials / Animal Skin / Thick Animal Skin"]},
+    {"Material Name": "draconic scale", "Tags": ["Materials / Animal Product"]},
+    {"Material Name": "dragon meat", "Tags": ["Materials / Natural Materials / Food / Meat"]},
+    {"Material Name": "dried adder blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried albatross blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried alligator blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried alpaca blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried alpaca sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried anaconda blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried anchovy blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried ant blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried anteater blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried anteater sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried armadillo blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried armadillo sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried badger blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried badger sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried baleen whale blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried basilisk lizard blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried bear blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried bear sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried bearded dragon blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried beaver blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried beaver sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried bee blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried beetle blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried bison blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried bison sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried blue-tongued skink blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried boa blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried boar blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried boar sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried buffalo blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried buffalo sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried butterfly blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried caiman blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried camel blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried camel sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried capybara blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried capybara sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried carp blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried cassowary blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried cat blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried cat sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried centipede blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried chameleon blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried cheetah blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried cheetah sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried chicken blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried cobra blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried cockatoo blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried cockroach blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried cod blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried condor blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried coral snake blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried cow blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried cow sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried coyote blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried coyote sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried crab blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried crane blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried crayfish blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried crocodile blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried crow blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried deer blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried deer sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried dingo blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried dingo sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried dog blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried dog sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried dolphin blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried donkey blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried donkey sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried dragonfly blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried duck blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried eagle blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried elephant blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried elephant sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried elk blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried elk sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried emu blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried falcon blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried ferret blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried ferret sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried finch blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried flamingo blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried fox blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried fox sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried frilled lizard blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried frog blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried gecko blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried giant crab blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried giant panda blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried giant panda sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried giant squid blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried gila monster blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried giraffe blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried giraffe sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried goat blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried goat sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried goose blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried grasshopper blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried grouse blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried guinea pig blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried guinea pig sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried haddock blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried hamster blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried hamster sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried hare blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried hare sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried hawk blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried heron blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried herring blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried hippopotamus blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried hippopotamus sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried hoatzin blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried hornet blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried horse blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried horse sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried hummingbird blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried hyena blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried hyena sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried ibis blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried iguana blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried jackal blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried jackal sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried jaguar blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried jaguar sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried jellyfish blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried kangaroo blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried kangaroo sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried kingfisher blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried kiwi blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried koala blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried koala sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried koi blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried komodo dragon blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried kookaburra blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried leopard blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried leopard sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried lion blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried lion sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried lizard blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried llama blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried llama sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried lobster blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried lyrebird blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried macaque blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried macaque sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried macaw blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried mackerel blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried mamba blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried mammoth blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried mammoth sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried mandarin duck blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried mantis blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried mink blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried mink sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried moa blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried moccasin blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried monitor lizard blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried moose blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried moose sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried moth blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried mouse blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried mouse sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried mule blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried mule sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried octopus blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried oliphant blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried oliphant sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried orca blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried ostrich blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried otter blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried otter sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried owl blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried ox blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried ox sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried panther blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried panther sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried parrot blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried peacock blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried peat", "Tags": ["Functions / Material Functions / Primary Production / Primary Production Fuel"]},
+    {"Material Name": "dried pelican blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried penguin blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried perch blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried pheasant blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried pig blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried pig sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried pigeon blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried pilchard blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried platypus blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried platypus sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried polecat blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried polecat sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried pollock blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried porpoise blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried prawn blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried python blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried quail blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried rabbit blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried rabbit sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried rat blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried rat sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried rattlesnake blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried raven blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried red panda blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried red panda sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried red-crowned crane blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried reindeer blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried reindeer sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried rhea blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried rhinocerous blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried rhinocerous sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried robin blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried sabretooth tiger blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried sabretooth tiger sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried salmon blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried sardine blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried scorpion blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried sea lion blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried seagull blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried seal blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried shark blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried sheep blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried sheep sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried shrew blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried shrew sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried shrimp blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried skink blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried sloth blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried sloth sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried small crab blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried sparrow blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried spider blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried squid blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried stoat blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried stoat sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried stork blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried swallow blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried swan blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried tapir blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried tapir sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried tarantula blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried tasmanian devil blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried tasmanian devil sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried tegu blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried thorny devil blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried tiger blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried tiger sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried toad blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried toothed whale blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried tortoise blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried toucan blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried tree python blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried tuna blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried turkey blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried turtle blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried viper blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried vulture blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried wallaby blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried wallaby sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried walrus blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried warthog blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried warthog sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried wasp blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried weasel blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried weasel sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried wolf blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried wolf sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried wolverine blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried wolverine sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried wombat blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried wombat sweat", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried woodpecker blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dried wren blood", "Tags": ["Materials / Animal Product / Dried Body Fluid"]},
+    {"Material Name": "dust", "Tags": ["Materials / Natural Materials / Soil"]},
+    {"Material Name": "egusi seed", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Oil Crop"]},
+    {"Material Name": "egyptian blue frit", "Tags": ["Materials / Natural Materials / Stone"]},
+    {"Material Name": "enset starch", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop", "Materials / Natural Materials / Food / Vegetable"]},
+    {"Material Name": "ethiopian oat", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop"]},
+    {"Material Name": "exposure accursed bone", "Tags": ["Exposure Accursed", "Materials / Animal Product"]},
+    {"Material Name": "exposure compatible storage polymer", "Tags": ["Materials / Manufactured Materials / Plastic"]},
+    {"Material Name": "exposure porous acid-resistant cloth", "Tags": ["Materials / Manufactured Materials / Fabric / Synthetic Fiber Fabric", "Materials / Manufactured Materials / Plastic"]},
+    {"Material Name": "exposure sealed susceptible rubber", "Tags": ["Materials / Elastomer"]},
+    {"Material Name": "firewood", "Tags": ["Materials / Natural Materials / Wood"]},
+    {"Material Name": "fluted pumpkin leaf", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop", "Materials / Natural Materials / Food / Vegetable"]},
+    {"Material Name": "frankincense resin", "Tags": ["Materials / Natural Materials"]},
+    {"Material Name": "garden egg", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop", "Materials / Natural Materials / Food / Vegetable"]},
+    {"Material Name": "giant arthropod chitin", "Tags": ["Materials / Animal Product"]},
+    {"Material Name": "glass batch", "Tags": ["Functions / Material Functions / Primary Production / Primary Production Glass Stock"]},
+    {"Material Name": "gravel", "Tags": ["Functions / Material Functions / Primary Production / Primary Production Aggregate"]},
+    {"Material Name": "green brick", "Tags": ["Functions / Material Functions / Primary Production / Primary Production Clay"]},
+    {"Material Name": "greenstone", "Tags": ["Materials / Natural Materials / Stone / Economically Useful Stone / Gemstone"]},
+    {"Material Name": "groundnut tuber", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop", "Materials / Natural Materials / Food / Vegetable"]},
+    {"Material Name": "guinea millet", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop"]},
+    {"Material Name": "gum arabic", "Tags": ["Materials / Natural Materials"]},
+    {"Material Name": "hay", "Tags": ["Materials / Natural Materials / Agricultural Crop", "Materials / Natural Materials / Vegetation"]},
+    {"Material Name": "hazel", "Tags": ["Materials / Natural Materials / Wood / Hardwood"]},
+    {"Material Name": "hazelnut", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop"]},
+    {"Material Name": "henequen fibre", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Fiber Crop"]},
+    {"Material Name": "henna leaf", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Food / Herb", "Materials / Textile Dye"]},
+    {"Material Name": "infernal hide", "Tags": ["Materials / Natural Materials / Animal Skin", "Materials / Supernatural Material"]},
+    {"Material Name": "iron bloom", "Tags": ["Functions / Material Functions / Primary Production / Primary Production Metal Stock", "Materials / Manufactured Materials / Manufactured Metal / Iron Age"]},
+    {"Material Name": "jicama", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop", "Materials / Natural Materials / Food / Vegetable"]},
+    {"Material Name": "jute mallow", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop", "Materials / Natural Materials / Food / Vegetable"]},
+    {"Material Name": "kelp ash", "Tags": ["Materials / Manufactured Materials"]},
+    {"Material Name": "kermes grain", "Tags": ["Materials / Natural Materials / Food / Herb", "Materials / Textile Dye"]},
+    {"Material Name": "kersting groundnut", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop"]},
+    {"Material Name": "lablab bean", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop"]},
+    {"Material Name": "lac dye cake", "Tags": ["Materials / Textile Dye"]},
+    {"Material Name": "lead white pigment", "Tags": ["Materials / Natural Materials / Stone"]},
+    {"Material Name": "lima bean", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop"]},
+    {"Material Name": "limonite ore", "Tags": ["Functions / Material Functions / Primary Production / Primary Production Ore", "Materials / Natural Materials / Stone / Metal Ore / Iron Ore"]},
+    {"Material Name": "maca root", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop", "Materials / Natural Materials / Food / Vegetable"]},
+    {"Material Name": "madder root", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Food / Herb", "Materials / Textile Dye"]},
+    {"Material Name": "magnetite sand", "Tags": ["Materials / Natural Materials / Stone / Metal Ore / Iron Ore"]},
+    {"Material Name": "malachite pigment", "Tags": ["Functions / Material Functions / Primary Production / Primary Production Pigment", "Materials / Textile Dye"]},
+    {"Material Name": "mangelwurzel", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop", "Materials / Natural Materials / Food / Vegetable"]},
+    {"Material Name": "mangrove wood", "Tags": ["Materials / Natural Materials / Wood / Hardwood"]},
+    {"Material Name": "maple sap", "Tags": ["Materials / Natural Materials / Vegetation"]},
+    {"Material Name": "mastic resin", "Tags": ["Materials / Natural Materials"]},
+    {"Material Name": "mesquite", "Tags": ["Materials / Natural Materials / Wood / Hardwood"]},
+    {"Material Name": "miombo wood", "Tags": ["Materials / Natural Materials / Wood / Hardwood"]},
+    {"Material Name": "mopane", "Tags": ["Materials / Natural Materials / Wood / Hardwood"]},
+    {"Material Name": "mulberry leaf", "Tags": ["Materials / Natural Materials / Vegetation"]},
+    {"Material Name": "mulberry wood", "Tags": ["Materials / Natural Materials / Wood / Hardwood"]},
+    {"Material Name": "murex purple dye", "Tags": ["Materials / Textile Dye"]},
+    {"Material Name": "mythic feather", "Tags": ["Materials / Animal Product"]},
+    {"Material Name": "natron", "Tags": ["Functions / Material Functions / Primary Production / Primary Production Alkali", "Functions / Material Functions / Primary Production / Primary Production Glass Stock"]},
+    {"Material Name": "nopal pad", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop", "Materials / Natural Materials / Food / Vegetable"]},
+    {"Material Name": "oak bark", "Tags": ["Materials / Natural Materials / Vegetation"]},
+    {"Material Name": "oak gall", "Tags": ["Materials / Natural Materials / Food / Herb", "Materials / Textile Dye"]},
+    {"Material Name": "ochre pigment", "Tags": ["Functions / Material Functions / Primary Production / Primary Production Pigment", "Materials / Natural Materials / Stone", "Materials / Textile Dye"]},
+    {"Material Name": "orchil lichen", "Tags": ["Materials / Natural Materials / Food / Herb", "Materials / Textile Dye"]},
+    {"Material Name": "orpiment", "Tags": ["Materials / Natural Materials / Stone"]},
+    {"Material Name": "palm frond", "Tags": ["Materials / Natural Materials / Vegetation"]},
+    {"Material Name": "palm fruit", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Food / Fruit"]},
+    {"Material Name": "palm leaf", "Tags": ["Materials / Natural Materials / Vegetation / Leaf", "Materials / Writing Product"]},
+    {"Material Name": "palm oil crop", "Tags": ["Materials / Natural Materials / Agricultural Crop / Oil Crop"]},
+    {"Material Name": "pine resin", "Tags": ["Materials / Natural Materials"]},
+    {"Material Name": "placer gold concentrate", "Tags": ["Materials / Natural Materials / Stone / Metal Ore / Gold Ore"]},
+    {"Material Name": "pomegranate rind", "Tags": ["Materials / Natural Materials / Food / Herb", "Materials / Textile Dye"]},
+    {"Material Name": "poppy latex", "Tags": ["Materials / Natural Materials / Food / Herb"]},
+    {"Material Name": "potash", "Tags": ["Functions / Material Functions / Primary Production / Primary Production Alkali", "Functions / Material Functions / Primary Production / Primary Production Flux", "Functions / Material Functions / Primary Production / Primary Production Glass Stock", "Materials / Manufactured Materials"]},
+    {"Material Name": "prairie turnip", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop", "Materials / Natural Materials / Food / Vegetable"]},
+    {"Material Name": "prickly pear fruit", "Tags": ["Materials / Natural Materials / Food / Fruit"]},
+    {"Material Name": "pumpkin seed", "Tags": ["Materials / Natural Materials / Agricultural Crop / Oil Crop"]},
+    {"Material Name": "raffia fibre", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Fiber Crop"]},
+    {"Material Name": "realgar", "Tags": ["Materials / Natural Materials / Stone"]},
+    {"Material Name": "red ochre pigment", "Tags": ["Functions / Material Functions / Primary Production / Primary Production Pigment", "Materials / Natural Materials / Stone", "Materials / Textile Dye"]},
+    {"Material Name": "rhubarb", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop", "Materials / Natural Materials / Food / Vegetable"]},
+    {"Material Name": "rock salt", "Tags": ["Materials / Natural Materials / Stone / Economically Useful Stone"]},
+    {"Material Name": "roof tile", "Tags": ["Functions / Material Functions / Primary Production / Primary Production Clay", "Functions / Material Functions / Primary Production / Primary Production Stone", "Materials / Manufactured Materials / Ceramic"]},
+    {"Material Name": "roselle", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Vegetation"]},
+    {"Material Name": "rubber", "Tags": ["Materials / Elastomer"]},
+    {"Material Name": "runner bean", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop"]},
+    {"Material Name": "sainfoin hay", "Tags": ["Materials / Natural Materials / Agricultural Crop", "Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Vegetation"]},
+    {"Material Name": "shea nut", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop"]},
+    {"Material Name": "shell lime", "Tags": ["Materials / Manufactured Materials"]},
+    {"Material Name": "slag", "Tags": ["Functions / Material Functions / Primary Production / Primary Production Waste"]},
+    {"Material Name": "squash", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop"]},
+    {"Material Name": "stone rubble", "Tags": ["Functions / Material Functions / Primary Production / Primary Production Aggregate", "Functions / Material Functions / Primary Production / Primary Production Waste"]},
+    {"Material Name": "sugar beet", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop"]},
+    {"Material Name": "tarwi bean", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop"]},
+    {"Material Name": "tepary bean", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop"]},
+    {"Material Name": "tomatillo", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop", "Materials / Natural Materials / Food / Vegetable"]},
+    {"Material Name": "undead tissue", "Tags": ["Materials / Animal Product", "Materials / Supernatural Material"]},
+    {"Material Name": "verdigris pigment", "Tags": ["Materials / Natural Materials / Stone"]},
+    {"Material Name": "volcanic ash", "Tags": ["Materials / Natural Materials", "Materials / Natural Materials / Stone / Economically Useful Stone"]},
+    {"Material Name": "walnut hull", "Tags": ["Materials / Natural Materials / Food / Herb", "Materials / Textile Dye"]},
+    {"Material Name": "weld", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Food / Herb", "Materials / Textile Dye"]},
+    {"Material Name": "wild rice", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop"]},
+    {"Material Name": "wrought iron billet", "Tags": ["Functions / Material Functions / Primary Production / Primary Production Metal Stock", "Materials / Manufactured Materials / Manufactured Metal / Iron Age"]},
+    {"Material Name": "yacon root", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Agricultural Crop / Food Crop", "Materials / Natural Materials / Food / Vegetable"]},
+    {"Material Name": "yellow ochre pigment", "Tags": ["Functions / Material Functions / Primary Production / Primary Production Pigment", "Materials / Natural Materials / Stone", "Materials / Textile Dye"]},
+    {"Material Name": "yerba mate leaf", "Tags": ["Materials / Natural Materials / Agricultural Crop / Agriculture Seedable", "Materials / Natural Materials / Food / Herb"]}
 ]

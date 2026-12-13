@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261119110210_AIControlledNpcTeachers";
+    public override string LastMigrationId => "20261213225022_NpcV1MergeComparison";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -536,6 +536,10 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasIndex("AuthorityGroupId")
                     .HasDatabaseName("FK_Accounts_AuthorityGroups");
 
+                b.HasIndex("Name")
+                    .HasDatabaseName("IX_Accounts_Name")
+                    .HasAnnotation("MySql:IndexPrefixLength", new[] { 191 });
+
                 b.ToTable("Accounts");
             });
 
@@ -698,6 +702,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.Property<long?>("CharacterId")
                     .HasColumnType("bigint(20)");
+
+                b.Property<string>("CompletionCheckpoint")
+                    .HasColumnType("longtext");
 
                 b.Property<long>("CurrentPhaseId")
                     .HasColumnType("bigint(20)");
@@ -1468,6 +1475,81 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("AmmunitionTypes");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.AnatomyChangePackage", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<string>("Baselines")
+                    .IsRequired()
+                    .HasColumnType("mediumtext");
+
+                b.Property<string>("Edits")
+                    .IsRequired()
+                    .HasColumnType("mediumtext");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("varchar(200)");
+
+                b.Property<long>("OwnerAccountId")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("Policy")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("varchar(32)");
+
+                b.Property<long?>("QueuedByAccountId")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("Report")
+                    .IsRequired()
+                    .HasColumnType("mediumtext");
+
+                b.Property<long?>("ReviewerAccountId")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("varchar(32)");
+
+                b.Property<DateTime>("UpdatedUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerAccountId", "Status");
+
+                b.HasIndex("Status", "Id");
+
+                b.ToTable("AnatomyChangePackages");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.AnatomyPackageSelection", b =>
+            {
+                b.Property<long>("AccountId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<long>("PackageId")
+                    .HasColumnType("bigint");
+
+                b.HasKey("AccountId");
+
+                b.HasIndex("PackageId");
+
+                b.ToTable("AnatomyPackageSelections");
             });
 
         modelBuilder.Entity("MudSharp.Models.Appointment", b =>
@@ -3025,6 +3107,21 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Property<long>("BankAccountId")
                     .HasColumnType("bigint(20)");
 
+                b.Property<long?>("CurrencyIdAtBooking")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<long?>("OwnerIdAtBooking")
+                    .HasColumnType("bigint(20)");
+
+                var ownerTypeAtBooking = b.Property<string>("OwnerTypeAtBooking")
+                    .HasColumnType("varchar(100)")
+                    .UseCollation("utf8_general_ci");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(ownerTypeAtBooking, "utf8");
+
+                b.Property<DateTime?>("RealDateTime")
+                    .HasColumnType("datetime");
+
                 var transactionDescription = b.Property<string>("TransactionDescription")
                     .IsRequired()
                     .HasColumnType("varchar(255)")
@@ -3046,6 +3143,12 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasName("PRIMARY");
 
                 b.HasIndex("BankAccountId");
+
+                b.HasIndex("RealDateTime", "Id")
+                    .HasDatabaseName("IX_BankAccountTransactions_RealDateTime_Id");
+
+                b.HasIndex("OwnerTypeAtBooking", "OwnerIdAtBooking", "RealDateTime", "Id")
+                    .HasDatabaseName("IX_BankAccountTransactions_OwnerAtBooking_Time");
 
                 b.ToTable("BankAccountTransactions");
             });
@@ -4875,6 +4978,10 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Location")
                     .HasDatabaseName("FK_Characters_Rooms");
 
+                b.HasIndex("Name")
+                    .HasDatabaseName("IX_Characters_Name")
+                    .HasAnnotation("MySql:IndexPrefixLength", new[] { 191 });
+
                 b.HasIndex("NativeLanguageId");
 
                 b.HasIndex("Location", "RoomLayer", "RoutePosition")
@@ -5877,6 +5984,60 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TraitDefinitionId");
 
                 b.ToTable("CharacterMagicSkillOpportunities");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.CharacterRoomPresence", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint(20)");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<long>("CharacterId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<long>("CharacterInstanceId")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTime>("EnteredUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<ulong>("ExitCertain")
+                    .HasColumnType("bit(1)");
+
+                b.Property<DateTime?>("ExitedUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<long>("RoomId")
+                    .HasColumnType("bigint(20)");
+
+                b.HasKey("Id")
+                    .HasName("PRIMARY");
+
+                b.HasIndex("ExitedUtc", "ExitCertain")
+                    .HasDatabaseName("IX_CharacterRoomPresences_Open");
+
+                b.HasIndex("RoomId", "EnteredUtc")
+                    .HasDatabaseName("IX_CharacterRoomPresences_RoomEntered");
+
+                b.HasIndex("CharacterId", "RoomId", "EnteredUtc")
+                    .HasDatabaseName("IX_CharacterRoomPresences_CharacterRoomEntered");
+
+                b.ToTable("CharacterRoomPresences");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.CharacterRoomPresenceCoverage", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("TrackingFromUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.HasKey("Id");
+
+                b.ToTable("CharacterRoomPresenceCoverage");
             });
 
         modelBuilder.Entity("MudSharp.Models.CharacterSignedLanguageVariety", b =>
@@ -6989,12 +7150,18 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("Alias")
+                    .HasDatabaseName("IX_Clans_Alias");
+
                 b.HasIndex("BankAccountId");
 
                 b.HasIndex("CalendarId")
                     .HasDatabaseName("FK_Clans_Calendars");
 
                 b.HasIndex("ClanId");
+
+                b.HasIndex("Name")
+                    .HasDatabaseName("IX_Clans_Name");
 
                 b.HasIndex("OnPayProgId")
                     .HasDatabaseName("FK_Clans_FutureProgs_idx");
@@ -8536,6 +8703,11 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Property<long?>("LocationId")
                     .HasColumnType("bigint(20)");
 
+                b.Property<int>("ManualSentenceMinimumOverride")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int(11)")
+                    .HasDefaultValue(0);
+
                 b.Property<DateTime>("RealTimeOfCrime")
                     .HasColumnType("datetime");
 
@@ -9010,6 +9182,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTime>("CreatedUtc")
                     .HasColumnType("datetime(6)");
+
+                b.Property<string>("EconomyRiskDigestState")
+                    .HasColumnType("mediumtext");
 
                 b.Property<bool>("NotificationsEnabled")
                     .HasColumnType("tinyint(1)");
@@ -9547,6 +9722,142 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.ToTable("Dubs");
             });
 
+        modelBuilder.Entity("MudSharp.Models.EconomicActivityDailyAggregate", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint(20)");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<int>("ActivityType")
+                    .HasColumnType("int(11)");
+
+                b.Property<decimal>("Amount")
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<long>("AttributionId")
+                    .HasColumnType("bigint(20)");
+
+                var attributionType = b.Property<string>("AttributionType")
+                    .IsRequired()
+                    .HasColumnType("varchar(100)")
+                    .UseCollation("utf8mb4_unicode_ci");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(attributionType, "utf8mb4");
+
+                b.Property<DateTime>("BucketUtc")
+                    .HasColumnType("datetime");
+
+                b.Property<long>("CurrencyId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<long>("EventCount")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<long>("FinancialPeriodKey")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<decimal>("GlobalBaseValue")
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<long>("MudCalendarKey")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<int>("MudDayKey")
+                    .HasColumnType("int(11)");
+
+                b.Property<int>("MudMonthKey")
+                    .HasColumnType("int(11)");
+
+                b.Property<int>("MudWeekKey")
+                    .HasColumnType("int(11)");
+
+                b.Property<int>("MudYearKey")
+                    .HasColumnType("int(11)");
+
+                b.Property<decimal>("PcIncomeAmount")
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<decimal>("PcIncomeGlobalBaseValue")
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<bool>("PcInvolved")
+                    .HasColumnType("tinyint(1)");
+
+                b.Property<int>("VolumeClassification")
+                    .HasColumnType("int(11)");
+
+                b.Property<long>("ZoneId")
+                    .HasColumnType("bigint(20)");
+
+                b.HasKey("Id")
+                    .HasName("PRIMARY");
+
+                b.HasIndex("AttributionType", "AttributionId", "BucketUtc")
+                    .HasDatabaseName("IX_EconomicActivityDaily_Attribution_Date");
+
+                b.HasIndex("BucketUtc", "ZoneId", "FinancialPeriodKey", "MudCalendarKey", "MudYearKey", "MudMonthKey", "MudWeekKey", "MudDayKey", "CurrencyId", "ActivityType", "VolumeClassification", "AttributionType", "AttributionId", "PcInvolved")
+                    .IsUnique()
+                    .HasDatabaseName("UX_EconomicActivityDailyAggregates_Dimension");
+
+                b.ToTable("EconomicActivityDailyAggregates");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.EconomicActivityMonthlyAggregate", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint(20)");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<int>("ActivityType")
+                    .HasColumnType("int(11)");
+
+                b.Property<decimal>("Amount")
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<DateTime>("BucketUtc")
+                    .HasColumnType("datetime");
+
+                b.Property<long>("CurrencyId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<long>("EventCount")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<decimal>("GlobalBaseValue")
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<decimal>("PcIncomeAmount")
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<decimal>("PcIncomeGlobalBaseValue")
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<bool>("PcInvolved")
+                    .HasColumnType("tinyint(1)");
+
+                b.Property<int>("VolumeClassification")
+                    .HasColumnType("int(11)");
+
+                b.Property<long>("ZoneId")
+                    .HasColumnType("bigint(20)");
+
+                b.HasKey("Id")
+                    .HasName("PRIMARY");
+
+                b.HasIndex("BucketUtc", "ZoneId")
+                    .HasDatabaseName("IX_EconomicActivityMonthlyAggregates_Bucket_Zone");
+
+                b.HasIndex("BucketUtc", "ZoneId", "CurrencyId", "ActivityType", "VolumeClassification", "PcInvolved")
+                    .IsUnique()
+                    .HasDatabaseName("UX_EconomicActivityMonthlyAggregates_Dimension");
+
+                b.ToTable("EconomicActivityMonthlyAggregates");
+            });
+
         modelBuilder.Entity("MudSharp.Models.EconomicActivityRecord", b =>
             {
                 var id = b.Property<long>("Id")
@@ -9656,10 +9967,93 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasIndex("EconomicZoneId", "RealDateTime")
                     .HasDatabaseName("IX_EconomicActivityRecords_Zone_RealDateTime");
 
+                b.HasIndex("DestinationType", "DestinationId", "RealDateTime", "Id")
+                    .HasDatabaseName("IX_EconomicActivityRecords_Destination_Time");
+
                 b.HasIndex("MudCalendarId", "MudYear", "MudMonth", "MudDay")
                     .HasDatabaseName("IX_EconomicActivityRecords_MudDate");
 
+                b.HasIndex("ReferenceType", "ReferenceId", "RealDateTime", "Id")
+                    .HasDatabaseName("IX_EconomicActivityRecords_Reference_Time");
+
+                b.HasIndex("SourceType", "SourceId", "RealDateTime", "Id")
+                    .HasDatabaseName("IX_EconomicActivityRecords_Source_Time");
+
                 b.ToTable("EconomicActivityRecords");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.EconomicStatementRetentionSummary", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint(20)");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                var categoryKey = b.Property<string>("CategoryKey")
+                    .IsRequired()
+                    .HasColumnType("varchar(100)")
+                    .UseCollation("utf8_general_ci");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(categoryKey, "utf8");
+
+                b.Property<decimal>("ClosingBalance")
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<long>("ClosingEventId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<decimal>("Credits")
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<long>("CurrencyId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<decimal>("Debits")
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<decimal>("OpeningBalance")
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<long>("OpeningEventId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<long>("OwnerId")
+                    .HasColumnType("bigint(20)");
+
+                var ownerType = b.Property<string>("OwnerType")
+                    .IsRequired()
+                    .HasColumnType("varchar(100)")
+                    .UseCollation("utf8_general_ci");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(ownerType, "utf8");
+
+                b.Property<DateTime>("PeriodStartUtc")
+                    .HasColumnType("datetime");
+
+                b.Property<int>("PeriodType")
+                    .HasColumnType("int(11)");
+
+                b.Property<int>("SourceType")
+                    .HasColumnType("int(11)");
+
+                b.Property<decimal>("Tax")
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<long>("TransactionCount")
+                    .HasColumnType("bigint(20)");
+
+                b.HasKey("Id")
+                    .HasName("PRIMARY");
+
+                b.HasIndex("SourceType", "PeriodType", "PeriodStartUtc", "Id")
+                    .HasDatabaseName("IX_EconomicStatementRetention_Tier_Date");
+
+                b.HasIndex("SourceType", "OwnerType", "OwnerId", "CurrencyId", "PeriodType", "PeriodStartUtc", "CategoryKey")
+                    .IsUnique()
+                    .HasDatabaseName("UX_EconomicStatementRetentionSummaries_PeriodCategory");
+
+                b.ToTable("EconomicStatementRetentionSummaries");
             });
 
         modelBuilder.Entity("MudSharp.Models.EconomicZone", b =>
@@ -9878,6 +10272,49 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.ToTable("EconomicZoneTaxes");
             });
 
+        modelBuilder.Entity("MudSharp.Models.EconomyRetentionRun", b =>
+            {
+                b.Property<int>("QueueId")
+                    .HasColumnType("int");
+
+                b.Property<bool>("FoundWork")
+                    .HasColumnType("tinyint(1)");
+
+                b.Property<DateTime?>("LastSuccessUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.HasKey("QueueId");
+
+                b.ToTable("EconomyRetentionRuns");
+
+                b.HasData(
+                    new
+                    {
+                        QueueId = 1,
+                        FoundWork = false
+                    },
+                    new
+                    {
+                        QueueId = 2,
+                        FoundWork = false
+                    },
+                    new
+                    {
+                        QueueId = 3,
+                        FoundWork = false
+                    },
+                    new
+                    {
+                        QueueId = 4,
+                        FoundWork = false
+                    },
+                    new
+                    {
+                        QueueId = 5,
+                        FoundWork = false
+                    });
+            });
+
         modelBuilder.Entity("MudSharp.Models.EconomySnapshot", b =>
             {
                 var id = b.Property<long>("Id")
@@ -9961,6 +10398,69 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("IX_EconomySnapshotEntries_Currency_Metric_Control");
 
                 b.ToTable("EconomySnapshotEntries");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.EconomySnapshotRetentionSample", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint(20)");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<DateTime>("BucketStartUtc")
+                    .HasColumnType("datetime");
+
+                b.Property<decimal>("ClosingGlobalBaseValue")
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<DateTime>("ClosingObservedAtUtc")
+                    .HasColumnType("datetime");
+
+                b.Property<long>("ClosingSnapshotId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<long>("CurrencyId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<long>("EconomicZoneId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<decimal>("HighGlobalBaseValue")
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<DateTime>("HighObservedAtUtc")
+                    .HasColumnType("datetime");
+
+                b.Property<long>("HighSnapshotId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<decimal>("LowGlobalBaseValue")
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<DateTime>("LowObservedAtUtc")
+                    .HasColumnType("datetime");
+
+                b.Property<long>("LowSnapshotId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<int>("Metric")
+                    .HasColumnType("int(11)");
+
+                b.Property<int>("Tier")
+                    .HasColumnType("int(11)");
+
+                b.HasKey("Id")
+                    .HasName("PRIMARY");
+
+                b.HasIndex("EconomicZoneId", "CurrencyId", "Metric", "ClosingObservedAtUtc", "ClosingSnapshotId")
+                    .HasDatabaseName("IX_RetainedSnapshots_Series_Closing");
+
+                b.HasIndex("Tier", "BucketStartUtc", "EconomicZoneId", "CurrencyId", "Metric")
+                    .IsUnique()
+                    .HasDatabaseName("UX_EconomySnapshotRetentionSamples_Series");
+
+                b.ToTable("EconomySnapshotRetentionSamples");
             });
 
         modelBuilder.Entity("MudSharp.Models.EditableItem", b =>
@@ -10994,6 +11494,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Property<long>("EmploymentHostStateId")
                     .HasColumnType("bigint(20)");
 
+                b.Property<decimal?>("NetAmount")
+                    .HasColumnType("decimal(58,29)");
+
                 b.Property<int>("PayCadence")
                     .HasColumnType("int(11)");
 
@@ -11041,6 +11544,11 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("Status")
                     .HasColumnType("int(11)");
+
+                b.Property<decimal>("TaxWithheld")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("decimal(58,29)")
+                    .HasDefaultValue(0m);
 
                 b.HasKey("Id")
                     .HasName("PRIMARY");
@@ -12379,6 +12887,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 MySqlPropertyBuilderExtensions.HasCharSet(subcategory, "utf8");
 
                 b.HasKey("Id");
+
+                b.HasIndex("FunctionName")
+                    .HasDatabaseName("IX_FutureProgs_FunctionName");
 
                 b.ToTable("FutureProgs");
             });
@@ -14078,6 +14589,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasColumnType("bigint(20)");
 
                 MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<string>("AccountingState")
+                    .HasColumnType("longtext");
 
                 b.Property<long?>("BankAccountId")
                     .HasColumnType("bigint(20)");
@@ -18965,6 +19479,12 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
 
+                var executionState = b.Property<string>("ExecutionState")
+                    .HasColumnType("varchar(32)")
+                    .UseCollation("utf8mb4_bin");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(executionState, "utf8mb4");
+
                 b.Property<long>("FutureProgId")
                     .HasColumnType("bigint(20)");
 
@@ -22448,11 +22968,31 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
 
+                b.Property<ulong>("AssignOnChargen")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit(1)")
+                    .HasDefaultValue(0ul);
+
+                b.Property<int>("AudienceAttendanceMode")
+                    .HasColumnType("int");
+
+                b.Property<DateTime?>("AudienceRoomEndUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<long?>("AudienceRoomId")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTime?>("AudienceRoomStartUtc")
+                    .HasColumnType("datetime(6)");
+
                 b.Property<long?>("CharacterFilterProgId")
                     .HasColumnType("bigint(20)");
 
                 b.Property<long?>("CharacterId")
                     .HasColumnType("bigint(20)");
+
+                b.Property<DateTime?>("ChargenAssignmentUntilUtc")
+                    .HasColumnType("datetime(6)");
 
                 b.Property<DateTime>("EarliestDate")
                     .HasColumnType("datetime");
@@ -22472,11 +23012,17 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 MySqlPropertyBuilderExtensions.HasCharSet(name, "utf8");
 
+                b.Property<long?>("SourceTemplateId")
+                    .HasColumnType("bigint");
+
                 b.HasKey("Id");
 
                 b.HasIndex("CharacterFilterProgId");
 
                 b.HasIndex("CharacterId");
+
+                b.HasIndex("SourceTemplateId", "CharacterId")
+                    .IsUnique();
 
                 b.ToTable("ScriptedEvents");
             });
@@ -22494,6 +23040,12 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .UseCollation("utf8_general_ci");
 
                 MySqlPropertyBuilderExtensions.HasCharSet(answer, "utf8");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("int");
+
+                b.Property<ulong>("IsAnswered")
+                    .HasColumnType("bit(1)");
 
                 var question = b.Property<string>("Question")
                     .HasColumnType("mediumtext")
@@ -22521,6 +23073,12 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.Property<long?>("ChosenAnswerId")
                     .HasColumnType("bigint(20)");
+
+                b.Property<int>("ConsequenceState")
+                    .HasColumnType("int");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("int");
 
                 var question = b.Property<string>("Question")
                     .HasColumnType("mediumtext")
@@ -22565,6 +23123,15 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .UseCollation("utf8_general_ci");
 
                 MySqlPropertyBuilderExtensions.HasCharSet(descriptionBeforeChoice, "utf8");
+
+                b.Property<ulong>("EndsEvent")
+                    .HasColumnType("bit(1)");
+
+                b.Property<long?>("NextFreeTextQuestionId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("NextMultipleChoiceQuestionId")
+                    .HasColumnType("bigint");
 
                 b.Property<long>("ScriptedEventMultipleChoiceQuestionId")
                     .HasColumnType("bigint(20)");
@@ -23101,6 +23668,12 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ShopId")
                     .HasDatabaseName("FK_ShopTransactionRecords_Shops_idx");
+
+                b.HasIndex("RealDateTime", "Id")
+                    .HasDatabaseName("IX_ShopTransactionRecords_RealDateTime_Id");
+
+                b.HasIndex("ThirdPartyId", "RealDateTime", "Id")
+                    .HasDatabaseName("IX_ShopTransactionRecords_ThirdParty_Time");
 
                 b.ToTable("ShopTransactionRecords");
             });
@@ -27001,14 +27574,26 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("PRIMARY");
 
+                b.HasIndex("ActorId")
+                    .HasDatabaseName("IX_VirtualCashLedgerEntries_Actor");
+
                 b.HasIndex("CurrencyId")
                     .HasDatabaseName("FK_VirtualCashLedgerEntries_Currencies_idx");
 
                 b.HasIndex("LinkedBankAccountId")
                     .HasDatabaseName("FK_VirtualCashLedgerEntries_BankAccounts_idx");
 
+                b.HasIndex("RealDateTime", "Id")
+                    .HasDatabaseName("IX_VirtualCashLedgerEntries_RealDateTime_Id");
+
                 b.HasIndex("OwnerType", "OwnerId", "RealDateTime")
                     .HasDatabaseName("IX_VirtualCashLedgerEntries_Owner_Date");
+
+                b.HasIndex("CounterpartyType", "CounterpartyId", "RealDateTime", "Id")
+                    .HasDatabaseName("IX_VirtualCashLedgerEntries_Counterparty_Time");
+
+                b.HasIndex("ReferenceType", "ReferenceId", "RealDateTime", "Id")
+                    .HasDatabaseName("IX_VirtualCashLedgerEntries_Reference_Time");
 
                 b.ToTable("VirtualCashLedgerEntries");
             });
@@ -28522,6 +29107,21 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Navigation("AllyCharacter");
 
                 b.Navigation("OwnerCharacter");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.AnatomyPackageSelection", b =>
+            {
+                b.HasOne("MudSharp.Models.Account", null)
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("MudSharp.Models.AnatomyChangePackage", null)
+                    .WithMany()
+                    .HasForeignKey("PackageId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("MudSharp.Models.Appointment", b =>

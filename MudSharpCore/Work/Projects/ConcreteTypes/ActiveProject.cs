@@ -1,4 +1,5 @@
-﻿using MudSharp.Construction;
+using MudSharp.GameItems;
+using MudSharp.Construction;
 using MudSharp.Database;
 using MudSharp.Economy;
 using MudSharp.Economy.Currency;
@@ -8,14 +9,18 @@ using MudSharp.FutureProg.Variables;
 using MudSharp.Models;
 using MudSharp.Work.Agriculture;
 using MudSharp.Work.Projects.Impacts;
+using MudSharp.Work.Projects.Actions;
 using Microsoft.EntityFrameworkCore;
 using System.Text.RegularExpressions;
 
 namespace MudSharp.Work.Projects.ConcreteTypes;
 
-public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILazyLoadDuringIdleTime
+public abstract partial class ActiveProject : LateInitialisingItem, IActiveProject, ILazyLoadDuringIdleTime
 {
     public sealed override string FrameworkItemType => "ActiveProject";
+
+	private bool _completionAwaitingRefund;
+	private bool _resumePaidMaterialPhaseCompletion;
 
     private sealed record CachedActiveProjectLabour(
         long CharacterId,
@@ -33,6 +38,7 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
         CurrentPhase = ProjectDefinition.Phases.First(x => x.Id == project.CurrentPhaseId);
         _name = ProjectDefinition.Name;
         _paymentCurrencyId = project.PaymentCurrencyId;
+		LoadCompletion(project.CompletionCheckpoint);
         _cachedActiveLabour = LoadCachedActiveLabour(project).ToList();
         foreach (ActiveProjectLabour labour in project.ActiveProjectLabours)
         {
@@ -57,6 +63,17 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
                 _materialPaymentRates[requirement] = material.PaymentPerUnit;
             }
         }
+
+		// Completed requirements are already saved with the project. Recover a pending final refund
+		// from that progress without advancing a newly created phase that has no mandatory work.
+		_completionAwaitingRefund = _completion is null && _paymentCurrencyId.HasValue &&
+			FinalPhaseRequirementsMet &&
+			(_labourProgress.Any(x => x.Value > 0 && x.Value >= x.Key.TotalProgressRequired) ||
+			 _materialProgress.Any(x => x.Value > 0 && x.Value >= x.Key.QuantityRequired));
+		// A committed contribution can survive a stop before the phase transition runs.
+		_resumePaidMaterialPhaseCompletion = _completion is null && !_completionAwaitingRefund &&
+			_materialProgress.Any(x => x.Value >= x.Key.QuantityRequired && MaterialPaymentRateFor(x.Key) > 0) &&
+			AreCurrentPhaseCompletionRequirementsMet();
     }
 
     protected ActiveProject(IProject project)
@@ -108,7 +125,6 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
 
     protected void Delete()
     {
-        RefundRemainingCashToOwner();
         _labourProgress.Clear();
         _materialProgress.Clear();
         _labourPaymentRates.Clear();
@@ -127,6 +143,7 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
             using (new FMDB())
             {
                 Gameworld.SaveManager.Flush();
+				if (_completion is not null) return; // CommitCompletedProject already removed this row.
                 Models.ActiveProject dbitem = FMDB.Context.ActiveProjects.Find(Id);
                 if (dbitem != null)
                 {
@@ -190,28 +207,36 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
         }
     }
 
-    private void RefundRemainingCashToOwner()
-    {
-        var currency = PaymentCurrency;
-        if (currency == null)
-        {
-            return;
-        }
+	protected bool TryRefundRemainingCash()
+	{
+		return PaymentCurrency is not { } currency || CharacterOwner is not { } owner ||
+		       ProjectPaymentService.TryRefundProjectReserve(this, owner, currency);
+	}
 
-        var balance = CashBalance;
-        if (balance <= 0.0M || CharacterOwner == null)
-        {
-            return;
-        }
+	protected bool TryRefundBeforeCompletion()
+	{
+		if (TryRefundRemainingCash())
+		{
+			_completionAwaitingRefund = false;
+			return true;
+		}
 
-        if (!VirtualCashLedger.Debit(this, currency, balance, CharacterOwner, CharacterOwner, "ProjectRefund",
-                $"Unspent funds returned from project {Name}", null, null, out _, this, $"Project #{Id:N0}"))
-        {
-            return;
-        }
+		if (!_completionAwaitingRefund)
+		{
+			CharacterOwner?.OutputHandler?.Send(
+				$"The work on {Name} is complete. The project will finish once its remaining funds can be refunded.");
+		}
 
-        ProjectPaymentService.CreateProjectRefundPayable(this, CharacterOwner, currency, balance);
-    }
+		_completionAwaitingRefund = true;
+		return false;
+	}
+
+	protected bool FinalPhaseRequirementsMet =>
+		ReferenceEquals(CurrentPhase, ProjectDefinition.Phases.LastOrDefault()) &&
+		AreCurrentPhaseCompletionRequirementsMet();
+
+	protected virtual bool CheckForProjectCompletion(IEnumerable<ICharacter> releasedWorkers, bool refundSettled = false)
+		=> false;
 
     public decimal CashBalance => PaymentCurrency == null ? 0.0M : VirtualCashLedger.Balance(this, PaymentCurrency);
 
@@ -293,6 +318,12 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
 
     public bool DepositFunds(ICharacter actor, decimal amount, out string error)
     {
+		if (CompletionInProgress)
+		{
+			error = "This project is already completing a phase.";
+			return false;
+		}
+
         error = string.Empty;
         if (amount <= 0.0M)
         {
@@ -317,7 +348,7 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
             return false;
         }
 
-        payment.TakePayment(amount);
+        if (!payment.TryTakePayment(amount)) { error = "The available coins cannot settle the deposit exactly."; return false; }
         VirtualCashLedger.Credit(this, currency, amount, actor, actor, "Cash",
             $"Cash deposit to project {Name}", null, this, $"Project #{Id:N0}");
         return true;
@@ -325,6 +356,12 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
 
     public bool WithdrawFunds(ICharacter actor, decimal amount, out string error)
     {
+		if (CompletionInProgress)
+		{
+			error = "This project is already completing a phase.";
+			return false;
+		}
+
         error = string.Empty;
         if (amount <= 0.0M)
         {
@@ -435,60 +472,34 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
             return 0.0M;
         }
 
-        if (CashBalance < amount)
-        {
-            return 0.0M;
-        }
-
-        if (!VirtualCashLedger.Debit(this, currency, amount, actor, actor, "ProjectPayable",
-                $"Labour payment for {actor.PersonalName.GetName(MudSharp.Character.Name.NameStyle.FullName)} on {labour.Name}",
-                null, null, out _, this, $"Project #{Id:N0}"))
-        {
-            return 0.0M;
-        }
-
-        ProjectPaymentService.CreateLabourPayable(this, actor, labour, currency, amount);
-        return amount;
+        return ProjectPaymentService.TryReserveLabourPayment(this, actor, labour, currency, amount)
+            ? amount
+            : 0.0M;
     }
 
-    public decimal PayMaterialContribution(ICharacter actor, IProjectMaterialRequirement material, double progress)
-    {
-        var amount = MaterialPaymentAmountFor(material, progress);
-        if (amount <= 0.0M)
-        {
-            return 0.0M;
-        }
+	public bool TrySupplyMaterial(ICharacter actor, IProjectMaterialRequirement material, IGameItem item, out string error)
+	{
+		if (CompletionInProgress)
+		{
+			error = "This project is already completing a phase.";
+			return false;
+		}
 
-        var currency = PaymentCurrency;
-        if (currency == null)
-        {
-            return 0.0M;
-        }
+		var progress = material.QuantitySuppliedByItem(item, this);
+		if (!CanPayMaterialContribution(material, progress, out error))
+		{
+			return false;
+		}
 
-        if (!CanPayMaterialContribution(material, progress, out var error))
-        {
-            actor.OutputHandler.Send(error.ColourError());
-            return 0.0M;
-        }
+		var amount = MaterialPaymentAmountFor(material, progress);
+		if (amount <= 0.0M)
+		{
+			FulfilMaterial(material, material.SupplyItem(actor, item, this));
+			return true;
+		}
 
-        if (!VirtualCashLedger.Debit(this, currency, amount, actor, actor, "MaterialContributor",
-                $"Material payment for {material.Name} on project {Name}", null, null, out error, this,
-                $"Project #{Id:N0}"))
-        {
-            actor.OutputHandler.Send(error.ColourError());
-            return 0.0M;
-        }
-
-        ProjectPaymentService.TryGiveCash(actor, currency, amount, out var message);
-        actor.OutputHandler.Send(
-            $"The project pays you {currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} for supplying {material.Name.ColourName()}.");
-        if (!string.IsNullOrWhiteSpace(message))
-        {
-            actor.OutputHandler.Send(message.ColourCommand());
-        }
-
-        return amount;
-    }
+		return ProjectMaterialDelivery.TryDeliver(this, actor, material, item, progress, PaymentCurrency, amount, out error);
+	}
 
     private readonly List<CachedActiveProjectLabour> _cachedActiveLabour;
 
@@ -541,13 +552,13 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
 
     public bool HasFreeLabourSlot(IProjectLabourRequirement labour)
     {
-        return CurrentPhase?.LabourRequirements.Contains(labour) == true &&
+        return !CompletionInProgress && CurrentPhase?.LabourRequirements.Contains(labour) == true &&
                ActiveLabour.Count(x => x.Labour == labour) < labour.MaximumSimultaneousWorkers;
     }
 
     public bool HasDisplaceableNpcWorker(ICharacter actor, IProjectLabourRequirement labour)
     {
-        return CurrentPhase?.LabourRequirements.Contains(labour) == true &&
+        return !CompletionInProgress && CurrentPhase?.LabourRequirements.Contains(labour) == true &&
                actor.IsPlayerCharacter &&
                !CharacterAlreadyWorkingOnLabour(actor, labour) &&
                labour.CharacterIsQualified(actor) &&
@@ -567,7 +578,8 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
         out ICharacter displacedWorker)
     {
         displacedWorker = null;
-        if (CurrentPhase?.LabourRequirements.Contains(labour) != true ||
+        if ((this is ILocalProject local && !local.IsAtProjectSite(actor)) ||
+            CurrentPhase?.LabourRequirements.Contains(labour) != true ||
             CharacterAlreadyWorkingOnLabour(actor, labour) ||
             !labour.CharacterIsQualified(actor))
         {
@@ -663,6 +675,22 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
 
     public abstract void Join(ICharacter actor, IProjectLabourRequirement labour);
 
+    protected void AssignLabour(ICharacter actor, IProjectLabourRequirement labour)
+    {
+        if (actor.CurrentProject.Project == this)
+        {
+            // Keep the project assignment continuous while replacing its role.
+            _activeLabour.RemoveAll(x => x.Character == actor);
+        }
+        else
+        {
+            actor.CurrentProject.Project?.Leave(actor);
+        }
+
+        _activeLabour.Add((actor, labour));
+        actor.CurrentProject = (this, labour);
+    }
+
     public abstract void Leave(ICharacter actor);
 
     protected bool AreMandatoryLabourRequirementsComplete()
@@ -685,12 +713,21 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
                AreMandatoryMaterialRequirementsComplete();
     }
 
-    protected IEnumerable<IProjectAction> OrderedCompletionActions()
-    {
-        return CurrentPhase.CompletionActions
-            .OrderBy(x => x.SortOrder)
-            .ThenBy(x => x.Id);
-    }
+	internal static void CompleteNativeAction(IActiveProject project, IProjectAction action, HashSet<long> markers)
+	{
+		switch (action)
+		{
+			case ResourceDiscoveryProjectAction discovery:
+				discovery.CompleteAction(project, markers);
+				break;
+			case CommodityOutputProjectAction output:
+				output.CompleteAction(project, markers);
+				break;
+			default:
+				action.CompleteAction(project);
+				break;
+		}
+	}
 
 	protected void TryJoinQueuedProjectLabourFor(IEnumerable<ICharacter> characters)
 	{
@@ -725,6 +762,12 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
     public sealed override void Save()
     {
         Models.ActiveProject dbitem = FMDB.Context.ActiveProjects.Find(Id);
+		if (dbitem.CurrentPhaseId != CurrentPhase.Id)
+		{
+			// Clear the previous phase's receipt in the same save as the phase change.
+			dbitem.CompletionCheckpoint = null;
+			FMDB.Context.Entry(dbitem).Property(x => x.CompletionCheckpoint).IsModified = true;
+		}
         dbitem.CurrentPhaseId = CurrentPhase.Id;
         dbitem.PaymentCurrencyId = _paymentCurrencyId ?? _paymentCurrency?.Id;
         FMDB.Context.ActiveProjectLabours.RemoveRange(dbitem.ActiveProjectLabours);
@@ -825,6 +868,26 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
 
 	public virtual void DoProjectsTick()
 	{
+		if (_completion is not null || _runningCompletion) return;
+		if (_resumePaidMaterialPhaseCompletion)
+		{
+			_resumePaidMaterialPhaseCompletion = false;
+			CheckCachedLabour();
+			if (CheckForProjectCompletion(_activeLabour.Select(x => x.Character).ToList()) || CompletionInProgress) return;
+		}
+
+		if (_completionAwaitingRefund)
+		{
+			CheckCachedLabour();
+			if (FinalPhaseRequirementsMet)
+			{
+				CheckForProjectCompletion(_activeLabour.Select(x => x.Character).ToList());
+				return;
+			}
+
+			_completionAwaitingRefund = false;
+		}
+
 		var multiplier = Gameworld.GetStaticDouble("ProjectProgressMultiplier");
 		var activeLabour = ActiveLabour.ToList();
 		foreach ((ICharacter Character, IProjectLabourRequirement Labour) labour in activeLabour)
@@ -870,10 +933,13 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
 			labour.Character.CurrentProjectProjectHours += labourHours;
 			foreach (ILabourImpactActionAtTick impact in labour.Labour.LabourImpacts.OfType<ILabourImpactActionAtTick>())
 			{
-				impact.DoAction(labour.Character, this, labour.Labour);
+				if (impact.Applies(labour.Character))
+				{
+					impact.DoAction(labour.Character, this, labour.Labour);
+				}
 			}
 
-			if (FulfilLabour(labour.Labour, progress))
+			if (FulfilLabour(labour.Labour, progress) || CompletionInProgress)
 			{
 				break;
 			}
@@ -894,6 +960,15 @@ public abstract class ActiveProject : LateInitialisingItem, IActiveProject, ILaz
         sb.AppendLine();
         sb.AppendLine($"About: {ProjectDefinition.Tagline.ColourCommand()}");
         sb.AppendLine($"Current Phase: {CurrentPhase.Description.ColourCommand()} ({CurrentPhase.PhaseNumber.ToStringN0(actor)}/{ProjectDefinition.Phases.Count().ToStringN0(actor)})");
+		if (_completion is not null)
+		{
+			sb.AppendLine("Phase completion is paused for staff review.".ColourError());
+		}
+		else if (_completionAwaitingRefund)
+		{
+			sb.AppendLine("Awaiting refund of the remaining project funds before completion.");
+		}
+
         if (PaymentCurrency != null)
         {
             sb.AppendLine($"Payment Reserve: {PaymentCurrency.Describe(CashBalance, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");

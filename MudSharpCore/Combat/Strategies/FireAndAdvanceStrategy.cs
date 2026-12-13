@@ -22,10 +22,10 @@ public class FireAndAdvanceStrategy : RangeBaseStrategy
     protected override ICombatMove ResponseToChargeToMelee(ChargeToMeleeMove move, ICharacter defender,
         IPerceiver assailant)
     {
-        List<IRangedWeapon> rangedWeapons = GetReadyRangedWeapons(defender).ToList();
-        if (!defender.IsEngagedInMelee && rangedWeapons.Any())
+        var weapon = GetReadyRangedWeapons(defender).FirstOrDefault(x => x.CanFireFromPosition(defender.PositionState));
+        if (!defender.IsEngagedInMelee && weapon is not null)
         {
-            return new StandAndFireMove(defender, assailant as ICharacter, rangedWeapons.First());
+            return new StandAndFireMove(defender, assailant as ICharacter, weapon);
         }
 
         return base.ResponseToChargeToMelee(move, defender, assailant);
@@ -124,12 +124,14 @@ public class FireAndAdvanceStrategy : RangeBaseStrategy
 						: new TooExhaustedMove { Assailant = ch };
 				}
 
-                if (rangedWeapons.Any() && ch.CanSpendStamina(FireAndAdvanceToMeleeMove.MoveStaminaCost(ch)))
+                if (ch.CombatTarget is ICharacter advanceTarget)
                 {
-                    move = new FireAndAdvanceToMeleeMove(ch, ch.CombatTarget as ICharacter, rangedWeapons.First());
-                    if (ch.CanSpendStamina(move.StaminaCost))
+                    var movementCost = FireAndAdvanceToMeleeMove.MoveStaminaCost(ch);
+                    var weapon = rangedWeapons.FirstOrDefault(x =>
+                        ch.CanSpendStamina(movementCost + RangedWeaponAttackBase.ShotStaminaCost(x)));
+                    if (weapon is not null)
                     {
-                        return move;
+                        return new FireAndAdvanceToMeleeMove(ch, advanceTarget, weapon);
                     }
                 }
 

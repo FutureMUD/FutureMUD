@@ -6,21 +6,31 @@ namespace MudSharp.RPG.ScriptedEvents
 {
     internal class ScriptedEventMultipleChoiceQuestionAnswer : SaveableItem, IScriptedEventMultipleChoiceQuestionAnswer
     {
-        public ScriptedEventMultipleChoiceQuestionAnswer(Models.ScriptedEventMultipleChoiceQuestionAnswer dbitem, IFuturemud gameworld)
+        private readonly Func<bool> _canEditStructure;
+
+        public ScriptedEventMultipleChoiceQuestionAnswer(Models.ScriptedEventMultipleChoiceQuestionAnswer dbitem, IFuturemud gameworld, Func<bool> canEditStructure)
         {
+            _canEditStructure = canEditStructure;
             Gameworld = gameworld;
             _id = dbitem.Id;
             AfterChoiceProg = Gameworld.FutureProgs.Get(dbitem.AfterChoiceProgId ?? 0L);
             AnswerFilterProg = Gameworld.FutureProgs.Get(dbitem.AnswerFilterProgId ?? 0L);
             DescriptionAfterChoice = dbitem.DescriptionAfterChoice;
             DescriptionBeforeChoice = dbitem.DescriptionBeforeChoice;
+            NextMultipleChoiceQuestionId = dbitem.NextMultipleChoiceQuestionId;
+            NextFreeTextQuestionId = dbitem.NextFreeTextQuestionId;
+            EndsEvent = dbitem.EndsEvent;
         }
 
         public ScriptedEventMultipleChoiceQuestionAnswer(string before, string after, IScriptedEventMultipleChoiceQuestion question)
         {
+            _canEditStructure = () => question.CanEditStructure;
             Gameworld = question.Gameworld;
             DescriptionAfterChoice = after;
             DescriptionBeforeChoice = before;
+            NextMultipleChoiceQuestionId = null;
+            NextFreeTextQuestionId = null;
+            EndsEvent = false;
             AnswerFilterProg = Gameworld.AlwaysTrueProg;
             using (new FMDB())
             {
@@ -44,11 +54,19 @@ namespace MudSharp.RPG.ScriptedEvents
             dbitem.DescriptionAfterChoice = DescriptionAfterChoice;
             dbitem.AnswerFilterProgId = AnswerFilterProg?.Id;
             dbitem.AfterChoiceProgId = AfterChoiceProg?.Id;
+            dbitem.NextMultipleChoiceQuestionId = NextMultipleChoiceQuestionId;
+            dbitem.NextFreeTextQuestionId = NextFreeTextQuestionId;
+            dbitem.EndsEvent = EndsEvent;
             Changed = false;
         }
 
         public void Delete()
         {
+            if (!_canEditStructure())
+            {
+                throw new InvalidOperationException("A scripted event answer cannot be deleted after the character has answered any part of it.");
+            }
+
             Gameworld.SaveManager.Abort(this);
             if (_id != 0)
             {
@@ -70,9 +88,31 @@ namespace MudSharp.RPG.ScriptedEvents
         public string DescriptionAfterChoice { get; private set; }
         public IFutureProg AnswerFilterProg { get; private set; }
         public IFutureProg AfterChoiceProg { get; private set; }
+        public long? NextMultipleChoiceQuestionId { get; private set; }
+        public long? NextFreeTextQuestionId { get; private set; }
+        public bool EndsEvent { get; private set; }
+
+        public void SetBranch(IScriptedEventQuestion? nextQuestion, bool endsEvent)
+        {
+            if (!_canEditStructure())
+            {
+                return;
+            }
+
+            NextMultipleChoiceQuestionId = nextQuestion is IScriptedEventMultipleChoiceQuestion ? nextQuestion.Id : null;
+            NextFreeTextQuestionId = nextQuestion is IScriptedEventFreeTextQuestion ? nextQuestion.Id : null;
+            EndsEvent = endsEvent;
+            Changed = true;
+        }
 
         public bool BuildingCommand(ICharacter actor, StringStack command)
         {
+            if (!_canEditStructure())
+            {
+                actor.OutputHandler.Send("This event's answers are locked while it is ready, finished, or already answered.");
+                return false;
+            }
+
             switch (command.PopForSwitch())
             {
                 case "filter":
@@ -87,6 +127,9 @@ namespace MudSharp.RPG.ScriptedEvents
                     return BuildingCommandBefore(actor);
                 case "after":
                     return BuildingCommandAfter(actor);
+                case "next":
+                    actor.OutputHandler.Send("Set answer branches with #3scriptedevent set branch#0.".SubstituteANSIColour());
+                    return false;
                 default:
                     actor.OutputHandler.Send(@"You can use the following options with this command:
 
@@ -112,6 +155,12 @@ namespace MudSharp.RPG.ScriptedEvents
 
         private void BeforePost(string text, IOutputHandler handler, object[] arg3)
         {
+            if (!_canEditStructure())
+            {
+                handler.Send("This event's answers became locked before the editor was submitted.");
+                return;
+            }
+
             DescriptionBeforeChoice = text;
             Changed = true;
             handler.Send("You change the before text.");
@@ -131,6 +180,12 @@ namespace MudSharp.RPG.ScriptedEvents
 
         private void AfterPost(string text, IOutputHandler handler, object[] arg3)
         {
+            if (!_canEditStructure())
+            {
+                handler.Send("This event's answers became locked before the editor was submitted.");
+                return;
+            }
+
             DescriptionAfterChoice = text;
             Changed = true;
             handler.Send("You change the after text.");
@@ -191,6 +246,7 @@ namespace MudSharp.RPG.ScriptedEvents
             sb.AppendLine();
             sb.AppendLine($"Filter Prog: {AnswerFilterProg?.MXPClickableFunctionName() ?? "None".ColourError()}");
             sb.AppendLine($"On Choice Prog: {AfterChoiceProg?.MXPClickableFunctionName() ?? "None".ColourError()}");
+                sb.AppendLine($"Next: {(EndsEvent ? "Ends the event" : NextMultipleChoiceQuestionId.HasValue ? $"multiple-choice question #{NextMultipleChoiceQuestionId.Value.ToString("N0", actor)}" : NextFreeTextQuestionId.HasValue ? $"free-text question #{NextFreeTextQuestionId.Value.ToString("N0", actor)}" : "the next question").ColourValue()}");
             sb.AppendLine();
             sb.AppendLine($"Description Before Choice:");
             sb.AppendLine();

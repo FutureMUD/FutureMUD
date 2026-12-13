@@ -150,6 +150,12 @@ This is the major exception to the otherwise simple "event type is enough" rule 
 
 It is not itself an event receiver. It is an installation rule that decides whether future perceivables should receive the referenced hook.
 
+### Reviewing existing character attachments
+
+Normal character creation evaluates the Toon filters on the template. Materialising a stored character can also install matching defaults alongside saved attachments. Neither operation removes a saved hook when its filter changes. `hook reapplydefault` reconciles one hook in both directions. It requires an existing character default and a Senior Admin’s time-limited ACCEPT proposal before enumerating the persistent population. PC and NPC scopes use the stored NPC and guest records. The broader character scope also includes guests.
+
+The review reuses active and cached identities and loads offline identities without logging them in. On a cold load it defers the selected default until the complete character, including NPC data, is available. Matching any character default for the hook qualifies the character. All filters must return false for removal. An error without an affirmative result leaves the attachment alone. Successful changes use the normal hook mutation and character save paths. The game loop processes the roster in batches. Re-running a review after interruption converges on the current rules.
+
 ### Other Hook Types
 The hook subsystem also includes additional concrete types such as:
 
@@ -280,8 +286,8 @@ Important editing commands include:
 ### Installing and Removing Hooks
 Builders attach hooks to targets with:
 
-- `hook install <hook> <target>`
-- `hook remove <hook> <target>`
+- `hook install <target> <hook>`
+- `hook remove <target> <hook>`
 - `npc set hook add <hook>` for hooks that should be installed on newly created NPCs from a template
 
 Targets are usually:
@@ -298,6 +304,7 @@ Builders manage installation rules with:
 - `hook defaults`
 - `hook adddefault <perceivable type> <hook> <filter prog>`
 - `hook remdefault <perceivable type> <hook> <filter prog>`
+- `hook reapplydefault characters|pcs|npcs <hook>`
 
 Supported default-hook perceivable types are currently:
 
@@ -509,6 +516,8 @@ Periodic tick events used by AI include:
 - `TenSecondTick`
 - `MinuteTick`
 - `HourTick`
+
+Automatic delivery to an AI-controlled character can run late. Only one pending event of each cadence is retained per instance, including its hooks and effects. Unsubscribing discards it. Avoid using tick counts for exact elapsed time. Manual delivery remains synchronous. See [periodic NPC and group decisions](../Core/World_Callback_Execution.md#periodic-npc-and-group-decisions).
 
 ### Load and initialization
 Important startup/load events include:

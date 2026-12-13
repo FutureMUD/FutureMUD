@@ -10,7 +10,10 @@ namespace Discord_Bot.Modules;
 public class Status : BaseCommandModule
 {
     [Command("status")]
-    public async Task StatusAsync(CommandContext context)
+    public Task StatusAsync(CommandContext context) =>
+        StatusAsync(new DiscordCommandInvocation(context));
+
+    internal static async Task StatusAsync(DiscordCommandInvocation context)
     {
         await context.RespondAsync(await DiscordBot.Instance.GetMudStatusAsync());
     }

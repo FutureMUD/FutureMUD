@@ -816,6 +816,8 @@ For chained RouteCells, create the second cell before linking it. Anchor the sha
 
 ## Scheduled RoomScale Train Test
 
+The November 2026 builder-guide pass exercised these commands in a disposable migrated LabMUD clone. A fresh two-stop train held when its 50 kW draw had no producer. After a clean shutdown the fixture's draw was set to zero to match the guide. The occupied train reloaded with its original carriage room and authored prose, completed the outward leg and returned on a separate service. From the open platform, both `vehiclestatus train` and `embark train passenger` resolved by exterior keyword. The crewed ferry also crossed between surface-water rooms with a helmsman, a separate NPC holding a functional oar in a propulsion slot and an NPC passenger. With the rower empty-handed the same ferry refused to depart.
+
 Create a train prototype using the existing exterior/slot/access patterns, then add persistent interior settings, a compartment link, and an automatic-capable Route profile:
 
 ```text
@@ -827,6 +829,7 @@ vehicleproto set compartment add carriage
 vehicleproto show <train-proto-id>
 vehicleproto set compartment interior <cab-id> <indoor-terrain> indoors
 vehicleproto set compartment interior <carriage-id> <indoor-terrain> indoors
+vehicleproto set compartment description <carriage-id> Reed-green slats frame the broad carriage windows.
 vehicleproto set compartment link add <cab-id> <carriage-id> forward backward "the passenger carriage" "the driver's cab"
 vehicleproto set slot add <cab-id> driver 1 controls
 vehicleproto show <train-proto-id>
@@ -836,13 +839,13 @@ vehicleproto set access add <carriage-id> door <train-door-proto> passenger door
 vehicleproto set movement route
 vehicleproto set movement route speed 20m/s
 vehicleproto set movement route propulsion powered
-vehicleproto set movement route power 50000
+vehicleproto set movement route power 0
 vehicleproto set movement route automatic
 vehicleproto submit fresh runbook scheduled train
 vehicleproto approve <train-proto-id> fresh runbook scheduled train
 ```
 
-Stand in the RouteCell at the west terminus and create the train. Record the vehicle id and verify `vehicle show` lists stable interior cell ids, a connected interior graph, exterior coordinate `0m`, and no docking faults.
+Stand in the RouteCell at the west terminus and create the train. Record the vehicle id and verify `vehicle show` lists stable interior cell ids, a connected interior graph, exterior coordinate `0m`, and no docking faults. This passenger fixture uses unmetered traction. A positive route power draw requires installing a compatible working power producer before the train can depart.
 
 Author the operational route and service:
 
@@ -876,20 +879,45 @@ transit departures east
 transit services east
 transit status "QA Intertown Service"
 look
+vehiclestatus train
 embark train passenger
+look
 vehiclestatus
 ```
 
 Expected result:
 
-- The platform shows one docked train supplied by the docking service, not a duplicate exterior item.
+- The platform shows one docked train supplied by the docking service. While boarding is open the exterior keyword resolves there, the occupied-places count increases by one when the passenger boards, and the carriage shows the authored room description.
 - `embark train passenger` resolves the open platform docking even though the train exterior item remains in the RouteCell. Embarking crosses that transient docking exit into the persistent carriage cell; `disembark` is available only while the matching compartment docking is open and returns the passenger to the authored platform cell.
-- The journey transitions Scheduled -> Boarding -> Departing -> EnRoute -> Dwelling/Arrived and reports scheduled time, expected time, next stop, platform, and delay.
+- The journey transitions Scheduled -> Boarding -> Departing -> EnRoute -> Dwelling/Arrived and reports scheduled time, expected time, next stop, platform, and delay. To repeat the trip with the same train, give it a return route and a service scheduled to leave the far platform after arrival. The [builder guide](../Builder%20Guides/Vehicles_Routes_and_Scheduled_Transit_Builder_Guide.md#give-the-train-an-outward-and-a-homeward-run) supplies both directions.
 - The exterior coordinate interpolates continuously while carriage and cab cell ids/occupants remain unchanged.
 - Disabling a required module before departure enters Held, retries every 30 seconds, and cancels after maximum hold; repairing it within the hold window permits departure.
 - A graceful reboot commits the exact coordinate. A crash-style restart resumes the last durable checkpoint without downtime travel and adds downtime to journey delay. Fuel/power for an already committed checkpoint is not charged twice.
 - Editing RouteCell topology invalidates later departures until a new route revision is compiled/submitted; an active journey never silently reroutes.
 - Submitting a newer route revision does not invalidate a service pinned to the older approved (`Revised`) revision. Disable the service and finish or cancel its active journey before deliberately assigning a different route revision or vehicle.
+
+### Abrupt restart with an occupied train
+
+1. Use a disposable MySQL world. Give the train a powered automatic movement profile with an installed fuel tank or power source, then put a player in the persistent carriage. Record the journey ID, carriage room ID, occupancy and initial resource balance. Allow enough travel time for at least two checkpoints.
+2. Terminate the test server process as soon as the departed train has an `ActiveRouteMotions` row with checkpoint sequence zero. Record its durable coordinate and confirm that the resource balance still equals the initial balance.
+3. Leave the server stopped for a measured interval, then start a new process. Assert that the same journey resumes from the durable coordinate, its delay increases by at least the stopped interval, and the same player and occupancy reload in the same carriage. Verify the carriage through Telnet.
+4. Wait for a nonzero checkpoint sequence. Record the checkpoint coordinate and the corresponding `RouteMotionResourceLedgers` charge, then terminate the process again. Compare the durable resource balance with the recorded charge. On restart, sample the new operation before its first checkpoint and confirm the train starts at the committed coordinate with the same remaining resource balance.
+5. Stop the resumed process while its new checkpoint sequence is still zero. In the stopped disposable world, increment the affected `RouteRooms.TopologyVersion` to simulate a revision mismatch. On startup, confirm that the pinned journey reports a fault, the train stays at the durable coordinate, no movement row remains, and the carriage occupancy and resource balance survive.
+6. Repeat the nonzero-checkpoint interruption with a manually driven road wagon towing a second wagon. After a cold boot, both vehicles and exteriors should be stationary at the same committed coordinate, with the same driver, hitch gear and enabled tow link.
+
+On 4 December 2026, the Release server recovered the same scheduled train journey at 0 m and then at 151.283 m after successive process kills. The original passenger and carriage room survived both restarts. The journey accumulated 34.335 seconds of delay on the first restart and 70.226 seconds by the second. The first nonzero checkpoint debited 0.075641 L from the 8 L tank. The measured balance was unchanged on the restart from that checkpoint. A subsequent start with a topology mismatch left the train at 151.283 m with the original passenger and fuel balance, and `transit status` reported the fault. The live resource check used liquid fuel.
+
+The manual wagon pair recovered at 151.271 m. Both exteriors and the original towbar shared that coordinate, and the original tow link remained enabled. The persistent secondary body kept the driver's seat and recovered at the same coordinate. Its primary body stayed in the train carriage with its own occupancy and compatibility position intact.
+
+### MySQL checkpoint regression
+
+Provision a disposable world named `vehicle_recovery_f10_live` with a RouteRoom, two persisted vehicles with exterior items, a separate persisted item and a character with both primary and persistent secondary bodies. Use the [staff instance workflow](../Builder%20Guides/Multiple_Body_Forms_and_Instances_Builder_Guide.md#worked-example-3-staff-creates-a-player-focusable-secondary) and specify `persistent` when spawning the secondary. Stop the engine and confirm that `ActiveRouteMotions` is empty. Set the local `FUTUREMUD_VEHICLE_RECOVERY_TEST_CONNECTION` environment variable to the fixture connection before running the test.
+
+```powershell
+dotnet test 'MudSharpCore Unit Tests/MudSharpCore Unit Tests.csproj' -m:1 -p:IncludeExtendedTests=true --filter 'FullyQualifiedName~VehicleRouteMotionRecoveryMySqlTests'
+```
+
+The test calls the production persistence adapter against MySQL. It reads saved data through fresh contexts and checks one debit on replay for each of the fuel and power ledger types. A persisted test item supplies the resource balance for those cases. The test injects a failed resource write to check transaction rollback, freezes the interrupted cohort twice and checks that an unrelated ordinary motion survives. The secondary body's coordinate changes independently of the primary and its compatibility coordinate. Run the test twice against the same fixture to verify that its cleanup permits a repeat run.
 
 ## Massive Mobile Platform Test
 

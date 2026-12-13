@@ -516,11 +516,6 @@ public class Party : PerceiverItem, IParty
         throw new NotImplementedException();
     }
 
-    public override bool CanSense(IPerceivable thing, bool ignoreFuzzy = false)
-    {
-        throw new NotImplementedException();
-    }
-
     public override bool CanSee(IPerceivable thing, PerceiveIgnoreFlags flags = PerceiveIgnoreFlags.None)
     {
         throw new NotImplementedException();

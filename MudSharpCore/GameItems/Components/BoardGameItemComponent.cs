@@ -93,7 +93,7 @@ public class BoardGameItemComponent : GameItemComponent, IBoardItem
                     .ColourIncludingReset(Telnet.Cyan));
             if (CanViewBoard.Execute<bool?>(ch) == false)
             {
-                sb.AppendLine("\nYou are not permitted to view posts on this board.".ColourCommand());
+                sb.AppendLine($"\n{CantViewBoardEcho.SubstituteANSIColour()}");
             }
             else if (!_prototype.Board.Posts.Any())
             {
@@ -102,11 +102,11 @@ public class BoardGameItemComponent : GameItemComponent, IBoardItem
             else
             {
                 sb.AppendLine();
-                int i = _prototype.Board.Posts.Count();
+                int i = 1;
                 foreach (IBoardPost post in _prototype.Board.Posts.OrderByDescending(x => x.PostTime)
                                                .ThenByDescending(x => x.Id))
                 {
-                    sb.AppendLine($"\t{i--.ToString("N0", voyeur)}) {post.Title.Colour(Telnet.BoldWhite)}");
+                    sb.AppendLine($"\t{i++.ToString("N0", voyeur)}) {post.Title.Colour(Telnet.BoldWhite)}");
                 }
             }
 

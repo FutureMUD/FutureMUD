@@ -63,7 +63,7 @@ This feature must remain **data-driven**, **extensible**, and **safe under failu
 - **Betting**: **custodied** wagers (stake moved immediately). Two selectable models: **Fixed-Odds** (snapshot at bet time) and **Pari-Mutuel** (pool). **Draw** outcome supported. If arena lacks payout funds, **payout is blocked** and can be collected later.
 - **Appearance Fees**: appearance payouts are persisted as owed liabilities on resolve and collected later; NPC recipients are controlled by event-type configuration.
 - **Ratings**: Elo-style per **Combatant Class** (not global), applied when events reach **Completed**. Event types choose style (`TeamAverage`, `PairwiseIndividual`, `PairwiseSide`) and K-factor.
-- **Crash/Reboot**: mid-match -> **cancel event** and **refund wagers** (no state restore).
+- **Restart recovery** cancels interrupted bouts before resuming the scheduler. Unsettled stakes are refunded once. Offline bettors and failed immediate payments receive a collectible payout. Events already settled keep their existing winnings and losses.
 - **Disconnects**: PCs cannot quit (effect); no linkdead auto-logout in an event. If disconnected, they **remain** in the match.
 - **Mercy Stoppage**: allowed when **all other sides** are incapacitated; managers can always stop a fight manually.
 

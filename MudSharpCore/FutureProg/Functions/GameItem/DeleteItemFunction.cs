@@ -1,5 +1,7 @@
 ﻿using MudSharp.FutureProg.Variables;
 using MudSharp.GameItems;
+using MudSharp.Economy;
+using MudSharp.Economy.Currency;
 
 namespace MudSharp.FutureProg.Functions.GameItem;
 
@@ -29,7 +31,12 @@ internal class DeleteItemFunction : BuiltInFunction
             return StatementResult.Normal;
         }
 
-        itemFunction.Delete();
+        using (EconomicActivityAttribution.ForDeletion(itemFunction.Gameworld,
+            EconomicActivityType.ProgItemDelete, EconomicActivityAttribution.ProgId, "FutureProg",
+            itemFunction))
+        {
+            itemFunction.Delete();
+        }
         Result = new BooleanVariable(true);
         return StatementResult.Normal;
     }

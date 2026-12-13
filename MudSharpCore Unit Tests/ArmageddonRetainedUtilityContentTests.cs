@@ -145,7 +145,9 @@ public class ArmageddonRetainedUtilityContentTests
 		SpellReciteProxyEffect.InitialiseEffectType();
 		var loaded = (SpellReciteProxyEffect)Effect.LoadEffect(child.SaveToXml(new()), proxy.Object);
 		Assert.AreEqual(child.LinkedInstanceId, loaded.LinkedInstanceId);
-		var language = new Mock<ILanguage> { DefaultValue = DefaultValue.Mock }; var accent = Mock.Of<IAccent>();
+		var language = new Mock<ILanguage> { DefaultValue = DefaultValue.Mock };
+		language.SetupGet(x => x.Name).Returns("Common");
+		var accent = Mock.Of<IAccent>();
 		LanguageOutput? output = null;
 		Mock.Get(proxy.Object.OutputHandler).Setup(x => x.Send(It.IsAny<IOutput>(), It.IsAny<bool>(), It.IsAny<bool>()))
 			.Callback<IOutput, bool, bool>((value, _, _) => output = value as LanguageOutput);
@@ -154,6 +156,8 @@ public class ArmageddonRetainedUtilityContentTests
 		Assert.IsNotNull(output); Assert.AreSame(language.Object, output.LanguageInfo.Language);
 		Assert.AreSame(f.Actor.Object, output.LanguageInfo.Origin); Assert.AreSame(proxy.Object, output.LanguageInfo.Proxy);
 		Assert.AreEqual("Authorised words", output.LanguageInfo.RawText);
+		Mock.Get(f.Actor.Object.Location).Verify(x => x.HandleRoomEcho(
+			It.Is<string>(echo => echo.Contains("\"Authorised words.\"")), It.IsAny<RoomLayer?>()), Times.Once);
 		output = null;
 		loaded.HandleEvent(EventType.CharacterSpeaksWitness, proxy.Object, null!, AudioVolume.Decent, language.Object, accent, "recursive words");
 		Assert.IsNull(output);

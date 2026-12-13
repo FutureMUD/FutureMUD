@@ -44,9 +44,8 @@ public static class EmploymentScheduledRuleEvaluationService
 
 	private static readonly ConditionalWeakTable<IFuturemud, ScheduledRuleHostRegistry> HostRegistries = new();
 
-	public static int EvaluateAll(IFuturemud gameworld)
+	internal static IEnumerable<IEmploymentHost> ScheduledHosts(IFuturemud gameworld)
 	{
-		var spawned = 0;
 		var registry = gameworld is Futuremud
 			? HostRegistries.GetValue(gameworld,
 				_ => new ScheduledRuleHostRegistry(EmploymentPersistenceStore.LoadScheduledRuleHostKeys()))
@@ -58,6 +57,15 @@ public static class EmploymentScheduledRuleEvaluationService
 				continue;
 			}
 
+			yield return host;
+		}
+	}
+
+	public static int EvaluateAll(IFuturemud gameworld)
+	{
+		var spawned = 0;
+		foreach (var host in ScheduledHosts(gameworld))
+		{
 			var taskBoard = host.TaskBoard;
 			if (taskBoard.ScheduledRules.Count == 0)
 			{

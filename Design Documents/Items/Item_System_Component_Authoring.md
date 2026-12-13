@@ -1,5 +1,9 @@
 # FutureMUD Item System Component Authoring
 
+## Automatically generated wearables
+
+Creating or cloning a wear profile selects the new profile and creates a Current Wearable component whose only profile and default are that new ID. A clone persists the source's current body, direct locations or shape counts, location flags, and presentation settings. Builders can edit either profile independently. The generated component uses the standard new-wearable settings. [Clothing, armour and wear profiles](../Builder%20Guides/Clothing_Armour_and_Wear_Profiles_Builder_Guide.md)
+
 ## Magical writing components
 
 Use `spellbook` and `spellscroll` with the normal component editor. Configure capacity, eligibility/usability progs, optional readable-writing requirements, duration, inventory plans and emotes; `check` reports invalid references/configuration. Instance formula/charge data cannot be authored as reusable prototype payloads. Scrolls cannot coexist with container, stackable or spellbook components; the shared prototype-exclusivity helper reports the conflict in either attachment order. The [Vancian builder guide](../Builder%20Guides/Vancian_Magic_Builder_Guide.md) supplies exact commands and signatures.
@@ -267,6 +271,8 @@ Books and paper sheets expose the exclusive `IConsumablePaperPrototype` marker a
 Use `PaperSheet` for paper-like loose sheets and scrolls, and `Book` for paged codex-style objects. Both expose the standard `IWriteable` and `IReadable` contracts.
 
 Use `ScribingImplement` when an implement should behave like a configurable writing tool instead of one of the modern fixed components such as `Biro`, `Pencil`, or `Crayon`. The prototype stores `ImplementType`, `Colour` or `ColourCharacteristic`, and `TotalUses`. Set `TotalUses` to `0` for non-consuming stylus-style tools.
+
+Handwriting on a sheet, book page or inscribable surface uses the passage's occupied document length multiplied by its script's ink-use percentage. Round fractional uses up once per passage. Page capacity uses document length alone. A 0% ink setting consumes no implement uses, and the usual compatibility and priming rules still apply. Drawings use their drawing size.
 
 Use `InscribableSurface` for wax, clay, wood, ostraca, or other non-paper surfaces. The prototype stores `MaximumCharacterLengthOfText` and an `AllowedImplementTypes` list. Builders should configure the accepted implement types narrowly: wax and clay generally use `Stylus`, wooden blocks may use `Stylus`, `Chisel`, or `Charcoal`, and ostraca may use ink or charcoal implements.
 

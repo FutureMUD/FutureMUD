@@ -37,6 +37,8 @@ Related variants exist for language handling:
 
 Backtick text is parsed into a perceiver-specific `EmoteSignedLanguageInfo` token. For example, ``emote @ waves and signs, `Come here.` `` uses the character's current signed language and variety. This channel is visual and remains available when vocal speech is muffled or unavailable; observers who cannot see the signer do not receive comprehensible content.
 
+Quoted speech requires hearing and backtick signing requires sight. A real perceiver without language support gets a description of what they can perceive. An explicit null observer renders the full words of an intelligibly produced utterance, including inline signs, for room echoes and other observer-independent output.
+
 ## Parsing Model
 
 The parser resolves tokens into a single shared raw format string, then renders that string separately for each perceiver. That is why the same emote can show `you`, `your`, `him`, `herself`, or a full sdesc depending on who is viewing it.

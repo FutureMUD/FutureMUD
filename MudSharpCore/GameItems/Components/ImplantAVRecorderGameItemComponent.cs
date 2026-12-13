@@ -123,7 +123,9 @@ public class ImplantAVRecorderGameItemComponent : DigitalMediaRecorderGameItemCo
 	public bool TryCapture(ILocation location, IOutput output, out MediaPacket packet)
 	{
 		packet = null!; var actor = InstalledBody?.Actor; if (!MediaAvailable || actor is null || !ReferenceEquals(actor.Location, location) || location is not IRoom room) return false;
-		var sensor = new MediaSensorPerceiver(actor, room, _implantPrototype.SensorSensitivity); if (!output.ShouldSee(sensor)) return false;
+		var sensor = new MediaSensorPerceiver(actor, room, _implantPrototype.SensorSensitivity,
+			recordInlineSpeech: MediaCapabilities.HasFlag(MediaCapabilities.Audio));
+		if (!output.ShouldSee(sensor)) return false;
 		if (output is IMediaPacketOutput mediaOutput)
 		{
 			var sourcePacket = mediaOutput.MediaPacket;

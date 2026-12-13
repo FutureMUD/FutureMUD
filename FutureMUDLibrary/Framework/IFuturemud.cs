@@ -619,6 +619,8 @@ namespace MudSharp.Framework
         /// <param name="useCachedValues"></param>
         /// <returns></returns>
         ICharacter TryGetCharacter(long id, bool useCachedValues = false);
+        /// <summary>Loads a character for an explicit default-hook review. The chosen hook's filters are deferred until after materialisation.</summary>
+        ICharacter TryGetCharacterForHookReview(long id, IHook hook);
         void ForgetArchivedCharacter(ICharacter character);
 
         /// <summary>

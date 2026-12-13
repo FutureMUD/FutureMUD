@@ -1,11 +1,17 @@
 ﻿#nullable enable annotations
 
 using MudSharp.Construction.Grids;
+using MudSharp.Construction.Boundary;
+using MudSharp.Form.Shape;
+using MudSharp.GameItems.Interfaces;
 using MudSharp.GameItems.Prototypes;
+using MudSharp.Body;
+using MudSharp.Movement;
 
 namespace MudSharp.GameItems.Components;
 
-public class GridPowerSupplyGameItemComponent : GameItemComponent, IProducePower, IConsumePower,
+public class GridPowerSupplyGameItemComponent : GameItemComponent, IProducePower, IConsumePower, IReportPowerDemand,
+    IRefreshPowerDemand,
     ICanConnectToElectricalGrid
 {
     protected GridPowerSupplyGameItemComponentProto _prototype;
@@ -18,6 +24,8 @@ public class GridPowerSupplyGameItemComponent : GameItemComponent, IProducePower
 
     private IElectricalGrid _grid;
     private bool _gridActive;
+    private IElectricalGrid _registeredGrid;
+    private ICharacter _carrier;
 
     public IElectricalGrid ElectricalGrid
     {
@@ -25,10 +33,10 @@ public class GridPowerSupplyGameItemComponent : GameItemComponent, IProducePower
         set
         {
             if (ReferenceEquals(_grid, value)) return;
-            if (_gridActive) _grid?.LeaveGrid((IConsumePower)this);
             _grid = value;
-            if (_gridActive) _grid?.JoinGrid((IConsumePower)this);
             Changed = true;
+            if (!_gridActive) return;
+            UpdateGridRegistration();
         }
     }
 
@@ -37,7 +45,10 @@ public class GridPowerSupplyGameItemComponent : GameItemComponent, IProducePower
         base.Login();
         if (_gridActive) return;
         _gridActive = true;
-        _grid?.JoinGrid((IConsumePower)this);
+        Parent.OnInventoryChange += Parent_OnInventoryChange;
+        Parent.OnLocationChanged += Parent_OnLocationChanged;
+        UpdateCarrierSubscription();
+        UpdateGridRegistration();
         _grid?.RecalculateGrid();
     }
 
@@ -45,8 +56,14 @@ public class GridPowerSupplyGameItemComponent : GameItemComponent, IProducePower
     {
         if (!_gridActive) return;
         _gridActive = false;
+        Parent.OnInventoryChange -= Parent_OnInventoryChange;
+        Parent.OnLocationChanged -= Parent_OnLocationChanged;
+        _carrier?.OnMoved -= Carrier_OnMoved;
+        _carrier?.OnLocationChanged -= Carrier_OnLocationChanged;
+        _carrier = null;
         if (_powered) OnPowerCutOut();
-        _grid?.LeaveGrid((IConsumePower)this);
+        _registeredGrid?.LeaveGrid((IConsumePower)this);
+        _registeredGrid = null;
         base.Quit();
     }
 
@@ -96,6 +113,63 @@ public class GridPowerSupplyGameItemComponent : GameItemComponent, IProducePower
 
     #endregion
 
+    private void Parent_OnInventoryChange(InventoryState oldState, InventoryState newState, IGameItem item)
+    {
+        UpdateCarrierSubscription();
+        UpdateGridRegistration();
+    }
+
+    private void Parent_OnLocationChanged(ILocateable locatable, IRoomExit exit) => UpdateGridRegistration();
+
+    private void Carrier_OnLocationChanged(ILocateable locatable, IRoomExit exit) => UpdateGridRegistration();
+
+    private void Carrier_OnMoved(object sender, MoveEventArgs e) => UpdateGridRegistration();
+
+    private void UpdateCarrierSubscription()
+    {
+        var carrier = Parent.InInventoryOf?.Actor;
+        if (ReferenceEquals(carrier, _carrier)) return;
+        if (_carrier is not null) _carrier.OnMoved -= Carrier_OnMoved;
+        if (_carrier is not null) _carrier.OnLocationChanged -= Carrier_OnLocationChanged;
+        _carrier = carrier;
+        if (_gridActive && _carrier is not null)
+        {
+            _carrier.OnMoved += Carrier_OnMoved;
+            _carrier.OnLocationChanged += Carrier_OnLocationChanged;
+        }
+    }
+
+    private void UpdateGridRegistration()
+    {
+        var target = _gridActive && _grid is not null &&
+                     GameItemComponent.PhysicalLocations(Parent).Any(location => _grid.Locations.Any(x => ReferenceEquals(x, location)))
+            ? _grid
+            : null;
+        if (ReferenceEquals(target, _registeredGrid)) return;
+        _registeredGrid?.LeaveGrid((IConsumePower)this);
+        _registeredGrid = target;
+        _registeredGrid?.JoinGrid((IConsumePower)this);
+    }
+
+    public void RefreshPowerDemand(Action afterAllocation)
+    {
+        ArgumentNullException.ThrowIfNull(afterAllocation);
+        var grid = _registeredGrid;
+        if (!_gridActive || grid is null)
+        {
+            afterAllocation();
+            return;
+        }
+
+        grid.RecalculateGrid(() =>
+        {
+            if (_gridActive && ReferenceEquals(grid, _registeredGrid) && ReferenceEquals(grid, _grid))
+            {
+                afterAllocation();
+            }
+        });
+    }
+
     #region Saving
 
     protected override string SaveToXml()
@@ -121,13 +195,12 @@ public class GridPowerSupplyGameItemComponent : GameItemComponent, IProducePower
             _connectedConsumers.Add(item);
         }
 
-        if (ProducingPower && !_powerUsers.Contains(item))
+        ElectricalGrid?.RecalculateGrid(() =>
         {
+            if (!ProducingPower || !_connectedConsumers.Contains(item) || _powerUsers.Contains(item)) return;
             _powerUsers.Add(item);
             item.OnPowerCutIn();
-        }
-
-        ElectricalGrid?.RecalculateGrid();
+        });
     }
 
     public void EndDrawdown(IConsumePower item)
@@ -142,19 +215,18 @@ public class GridPowerSupplyGameItemComponent : GameItemComponent, IProducePower
 
     public bool CanBeginDrawDown(double wattage)
     {
-        return RegisteredDrawdown + wattage <= MaximumPowerInWatts;
+        return RequestedPowerInWatts + wattage <= MaximumPowerInWatts;
     }
 
     public bool CanDrawdownSpike(double wattage)
     {
-        return ProducingPower && CurrentDrawdown + wattage <= MaximumPowerInWatts;
+        return ProducingPower && RequestedPowerInWatts + wattage <= MaximumPowerInWatts &&
+               ElectricalGrid.CanDrawdownSpike(wattage);
     }
 
     public bool DrawdownSpike(double wattage)
     {
-        return ProducingPower &&
-               CurrentDrawdown + wattage <= MaximumPowerInWatts &&
-               (ElectricalGrid?.DrawdownSpike(wattage) ?? false);
+        return CanDrawdownSpike(wattage) && ElectricalGrid.DrawdownSpike(wattage);
     }
 
     public double MaximumPowerInWatts => _prototype.Wattage *
@@ -167,22 +239,23 @@ public class GridPowerSupplyGameItemComponent : GameItemComponent, IProducePower
     public bool ProducingPower => ElectricalGrid != null && _powered;
 
     private double CurrentDrawdown => _powerUsers.Sum(x => x.PowerConsumptionInWatts);
-    private double RegisteredDrawdown => _connectedConsumers.Sum(x => x.PowerConsumptionInWatts);
 
     #endregion
 
     #region IConsumePower Implementation
 
     public double PowerConsumptionInWatts => CurrentDrawdown;
+    public double RequestedPowerInWatts => _connectedConsumers.Sum(x => x.GetRequestedPowerInWatts());
 
     public void OnPowerCutIn()
     {
         if (_powered) return;
         _powered = true;
-        var newPowerUsers = _connectedConsumers.Where(x => !_powerUsers.Contains(x)).ToList();
-        _powerUsers.AddRange(newPowerUsers);
-        foreach (IConsumePower item in newPowerUsers)
+        foreach (IConsumePower item in _connectedConsumers.ToArray())
         {
+            if (!_powered) break;
+            if (!_connectedConsumers.Contains(item) || _powerUsers.Contains(item)) continue;
+            _powerUsers.Add(item);
             item.OnPowerCutIn();
         }
     }

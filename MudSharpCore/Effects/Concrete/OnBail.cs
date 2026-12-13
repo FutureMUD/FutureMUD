@@ -16,16 +16,23 @@ public class OnBail : Effect, IEffect, IScoreAddendumEffect
 
     #region Constructors
 
-    public OnBail(ICharacter owner, ILegalAuthority legalAuthority, MudDateTime returnDueDate) : base(owner, null)
+    public OnBail(ICharacter owner, ILegalAuthority legalAuthority, MudDateTime returnDueDate, decimal? amountPosted = null,
+        IReadOnlyDictionary<ICrime, decimal> quote = null) : base(owner, null)
     {
         LegalAuthority = legalAuthority;
         ReturnDueDate = returnDueDate;
+        AmountPosted = amountPosted;
+        CaseAmounts = quote?.Where(x => x.Value > 0M).ToDictionary(x => x.Key.Id, x => x.Value);
+        CurrencyId = legalAuthority.Currency?.Id;
     }
 
     protected OnBail(XElement effect, IPerceivable owner) : base(effect, owner)
     {
         XElement root = effect.Element("Effect");
         LegalAuthority = Gameworld.LegalAuthorities.Get(long.Parse(root.Element("LegalAuthority").Value));
+        AmountPosted = (decimal?)root.Element("AmountPosted");
+        CaseAmounts = root.Element("Cases")?.Elements("Case").ToDictionary(x => (long)x.Attribute("id"), x => (decimal)x.Attribute("amount"));
+        CurrencyId = (long?)root.Element("Currency");
         XElement returnDueDate = root.Element("ReturnDueDate") ?? root.Element("ArrestTime");
         ReturnDueDate = MudDateTime.FromStoredStringOrFallback(returnDueDate?.Value, Gameworld,
             StoredMudDateTimeFallback.CurrentDateTime, "Effect:OnBail", Owner?.Id, Owner?.Name, "ReturnDueDate");
@@ -33,6 +40,8 @@ public class OnBail : Effect, IEffect, IScoreAddendumEffect
 
     #endregion
 
+    public decimal? AmountPosted { get; }
+    public long? CurrencyId { get; }
     public ILegalAuthority LegalAuthority { get; set; }
     public MudDateTime ReturnDueDate { get; set; }
 
@@ -40,10 +49,15 @@ public class OnBail : Effect, IEffect, IScoreAddendumEffect
 
     #region Saving and Loading
 
+    public IReadOnlyDictionary<long, decimal> CaseAmounts { get; }
+
     protected override XElement SaveDefinition()
     {
         return new XElement("Effect",
             new XElement("LegalAuthority", LegalAuthority.Id),
+            AmountPosted.HasValue ? new XElement("AmountPosted", AmountPosted.Value) : null,
+            CurrencyId.HasValue ? new XElement("Currency", CurrencyId.Value) : null,
+            CaseAmounts is null ? null : new XElement("Cases", CaseAmounts.Select(x => new XElement("Case", new XAttribute("id", x.Key), new XAttribute("amount", x.Value)))),
             new XElement("ReturnDueDate", new XCData(ReturnDueDate.GetDateTimeString()))
         );
     }

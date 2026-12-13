@@ -5,12 +5,22 @@ if [[ $EUID -ne 0 ]]; then echo 'Run this installer as root.' >&2; exit 1; fi
 PACKAGE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 VERSION="$(tr -d '\r\n' < "$PACKAGE_ROOT/version.txt")"
 HOSTNAME_VALUE="${1:-}"
-if [[ -z "$HOSTNAME_VALUE" ]]; then echo 'Usage: install-terrainplanner.sh planner.example.com' >&2; exit 2; fi
 INSTALL_ROOT=/opt/futuremud/terrainplanner
 CONFIG_ROOT=/etc/futuremud/terrainplanner
 DATA_ROOT=/var/lib/futuremud/terrainplanner
 RELEASE_ROOT="$INSTALL_ROOT/releases/$VERSION"
-PREVIOUS_TARGET="$(readlink -f "$INSTALL_ROOT/current" 2>/dev/null || true)"
+# Shared settings also exist on the second pass of a first install.
+PREVIOUS_TARGET=''
+if [[ -L "$INSTALL_ROOT/current" ]]; then
+	PREVIOUS_TARGET="$(readlink -e "$INSTALL_ROOT/current")"
+	if [[ ! -f "$CONFIG_ROOT/appsettings.Production.json" ]]; then
+		echo 'Restore the shared Terrain Planner configuration before upgrading.' >&2; exit 1
+	fi
+elif [[ -e "$INSTALL_ROOT/current" ]]; then
+	echo 'Refusing to replace current because it is not a release link.' >&2; exit 1
+elif [[ -z "$HOSTNAME_VALUE" ]]; then
+	echo 'Usage for first installation: install-terrainplanner.sh planner.example.com' >&2; exit 2
+fi
 
 id terrainplanner >/dev/null 2>&1 || useradd --system --home-dir "$DATA_ROOT" --shell /usr/sbin/nologin terrainplanner
 install -d -o root -g terrainplanner -m 0750 "$INSTALL_ROOT/releases" "$CONFIG_ROOT"
@@ -51,5 +61,7 @@ if [[ "$healthy" != true ]]; then
 fi
 
 find "$INSTALL_ROOT/releases" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' | sort -nr | tail -n +4 | cut -d' ' -f2- | xargs -r rm -rf --
-bash "$PACKAGE_ROOT/deploy/linux/install-caddy-site.sh" "$HOSTNAME_VALUE"
-echo "Terrain Planner $VERSION is healthy at https://$HOSTNAME_VALUE."
+if [[ -z "$PREVIOUS_TARGET" ]]; then
+	bash "$PACKAGE_ROOT/deploy/linux/install-caddy-site.sh" "$HOSTNAME_VALUE"
+fi
+echo "Terrain Planner $VERSION passed its local readiness check."

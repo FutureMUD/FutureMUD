@@ -1,12 +1,15 @@
 ﻿using MudSharp.Body;
 using MudSharp.Body.Position.PositionStates;
 using MudSharp.Combat;
+using MudSharp.Effects.Interfaces;
 using MudSharp.RPG.Checks;
 
 namespace MudSharp.Effects.Concrete;
 
-public class Grappling : Effect, IGrappling
+public class Grappling : Effect, IGrappling, IEffectRemovalNotification
 {
+	private readonly IBody _targetBody;
+	private bool _released;
     public override bool CanBeStoppedByPlayer => true;
 
     public override IEnumerable<string> Blocks => new[] { "general", "combat-engage" };
@@ -29,9 +32,10 @@ public class Grappling : Effect, IGrappling
     {
         CharacterOwner = owner;
         Target = target;
+		_targetBody = target.Body;
         RegisterEvents();
         TargetEffect = new BeingGrappled(target, this);
-        Target.Body.AddEffect(TargetEffect);
+		_targetBody.AddEffect(TargetEffect);
     }
 
     protected void RegisterEvents()
@@ -96,7 +100,7 @@ public class Grappling : Effect, IGrappling
 
     private void Target_OnLeaveCombat(IPerceivable owner)
     {
-        if (CharacterOwner.Combat == Target.Combat && CharacterOwner.Combat.Friendly)
+        if (CharacterOwner.Combat == Target.Combat && CharacterOwner.Combat?.Friendly == true)
         {
             CharacterOwner.OutputHandler.Handle(new EmoteOutput(
                 new Emote("@ release|releases $1 from &0's grapple as the combat ends.", CharacterOwner, CharacterOwner,
@@ -107,7 +111,7 @@ public class Grappling : Effect, IGrappling
 
     private void CharacterOwner_OnLeaveCombat(IPerceivable owner)
     {
-        if (CharacterOwner.Combat.Friendly)
+        if (CharacterOwner.Combat?.Friendly == true)
         {
             CharacterOwner.OutputHandler.Handle(new EmoteOutput(
                 new Emote("@ release|releases $1 from &0's grapple as the combat ends.", CharacterOwner, CharacterOwner,
@@ -168,16 +172,27 @@ public class Grappling : Effect, IGrappling
 
     private void RemoveAndCleanup()
     {
-        ReleaseEvents();
-        Target.Body.RemoveEffect(TargetEffect);
-        CharacterOwner.RemoveEffect(this);
+		CharacterOwner.RemoveEffect(this, true);
     }
 
-    public override void RemovalEffect()
-    {
-        ReleaseEvents();
-        Target.Body.RemoveEffect(TargetEffect, true);
-    }
+	public override void RemovalEffect() => ReleaseTarget();
+	public void OnRemovedFromOwner() => ReleaseTarget();
+
+	private void ReleaseTarget()
+	{
+		if (_released) return;
+		_released = true;
+		ReleaseEvents();
+		_targetBody.RemoveEffect(TargetEffect, true);
+	}
+
+	internal void TargetEffectRemoved(IBeingGrappled effect)
+	{
+		if (_released || !ReferenceEquals(effect, TargetEffect)) return;
+		_released = true;
+		ReleaseEvents();
+		CharacterOwner.RemoveEffect(this, true);
+	}
 
     protected override string SpecificEffectType => "Grappling";
 
@@ -199,7 +214,7 @@ public class Grappling : Effect, IGrappling
             return result;
         }
 
-        IEnumerable<ILimb> limbs = _limbsUnderControl.PickUpToRandom(limbsFree);
+        var limbs = _limbsUnderControl.PickUpToRandom(limbsFree).ToArray();
         _limbsUnderControl.RemoveAll(x => limbs.Contains(x));
         return (true, limbs);
     }

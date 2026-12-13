@@ -39,14 +39,14 @@ public abstract class ExternalBodypartProto : BodypartPrototype, IExternalBodypa
         string name = command.PopSpeech().ToLowerInvariant();
         if (name.EqualTo("none"))
         {
-            UpstreamConnection = null;
             using (new FMDB())
             {
-                BodypartProto dbitem = FMDB.Context.BodypartProtos.Find(Id);
-                FMDB.Context.BodypartProtoBodypartProtoUpstream.RemoveRange(dbitem
-                    .BodypartProtoBodypartProtoUpstreamParentNavigation);
+                FMDB.Context.BodypartProtoBodypartProtoUpstream.RemoveRange(
+                    FMDB.Context.BodypartProtoBodypartProtoUpstream.Where(x => x.Child == Id));
                 FMDB.Context.SaveChanges();
             }
+            UpstreamConnection = null;
+            if (Body is MudSharp.Body.Implementations.BodyPrototype owner) owner.RefreshLimbMemberships();
 
             builder.OutputHandler.Send(
                 "This bodypart no longer has any upstream connections. It will be treated as a root part.");
@@ -73,48 +73,29 @@ public abstract class ExternalBodypartProto : BodypartPrototype, IExternalBodypa
             return false;
         }
 
-        UpstreamConnection = part;
-        ILimb oldLimb = Body.Limbs.FirstOrDefault(x => x.Parts.Contains(this));
-        ILimb newLimb;
-        List<ILimb> newLimbs = Body.Limbs.Where(x => DownstreamOfPart(x.RootBodypart)).ToList();
-        if (newLimbs.Count > 1)
-        {
-            ILimb bodyRootLimb = newLimbs.FirstOrDefault(x => x.RootBodypart.UpstreamConnection == null);
-            if (bodyRootLimb == null)
-            {
-                newLimb = newLimbs.First(x => x.LimbType != LimbType.Torso);
-            }
-            else
-            {
-                newLimb = newLimbs.Except(bodyRootLimb).First();
-            }
-        }
-        else
-        {
-            newLimb = newLimbs.FirstOrDefault();
-        }
-
         using (new FMDB())
         {
-            BodypartProto dbitem = FMDB.Context.BodypartProtos.Find(Id);
-            FMDB.Context.BodypartProtoBodypartProtoUpstream.RemoveRange(dbitem
-                .BodypartProtoBodypartProtoUpstreamParentNavigation);
-            dbitem.BodypartProtoBodypartProtoUpstreamParentNavigation.Add(new BodypartProtoBodypartProtoUpstream
-            { ChildNavigation = dbitem, Parent = part.Id });
-
-            if (oldLimb != newLimb)
+            var existingConnections = FMDB.Context.BodypartProtoBodypartProtoUpstream
+                .Where(x => x.Child == Id)
+                .ToList();
+            if (existingConnections.Count == 1 && existingConnections[0].Parent == part.Id)
             {
-                oldLimb?.RemoveBodypart(this);
-                newLimb?.AddBodypart(this);
-                FMDB.Context.LimbsBodypartProto.RemoveRange(dbitem.LimbsBodypartProto);
-                if (newLimb != null)
-                {
-                    dbitem.Limbs.Add(FMDB.Context.Limbs.Find(newLimb.Id));
-                }
+                UpstreamConnection = part;
+                builder.OutputHandler.Send(
+                    $"The {FullDescription().Colour(Telnet.Yellow)} bodypart is already downstream of part {part.FullDescription().Colour(Telnet.Yellow)}.");
+                return true;
             }
 
+            FMDB.Context.BodypartProtoBodypartProtoUpstream.RemoveRange(existingConnections);
+            FMDB.Context.BodypartProtoBodypartProtoUpstream.Add(new BodypartProtoBodypartProtoUpstream
+            {
+                Child = Id,
+                Parent = part.Id
+            });
             FMDB.Context.SaveChanges();
         }
+        UpstreamConnection = part;
+        if (Body is MudSharp.Body.Implementations.BodyPrototype prototype) prototype.RefreshLimbMemberships();
 
         builder.OutputHandler.Send(
             $"The {FullDescription().Colour(Telnet.Yellow)} bodypart is now downstream of part {part.FullDescription().Colour(Telnet.Yellow)}.");

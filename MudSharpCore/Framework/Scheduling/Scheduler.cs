@@ -7,6 +7,7 @@ namespace MudSharp.Framework.Scheduling;
 public class Scheduler : IScheduler
 {
 	public const int MaximumSchedulesPerCheck = 1000;
+	internal static readonly TimeSpan MaximumWallTimePerCheck = TimeSpan.FromMilliseconds(25);
 
 	private readonly StableScheduleHeap<ISchedule> _schedules = new();
 	private readonly TimeProvider _timeProvider;
@@ -61,9 +62,11 @@ public class Scheduler : IScheduler
 	public void CheckSchedules()
 	{
 		var started = Stopwatch.GetTimestamp();
+		var workStarted = _timeProvider.GetTimestamp();
 		var fired = 0;
 		var overdue = 0;
-		while (fired < MaximumSchedulesPerCheck && _schedules.TryPeek(out var next) && UtcNow >= next.TriggerUtc)
+		while (fired < MaximumSchedulesPerCheck && _schedules.TryPeek(out var next) && UtcNow >= next.TriggerUtc &&
+		       (fired == 0 || _timeProvider.GetElapsedTime(workStarted) < MaximumWallTimePerCheck))
 		{
 			_schedules.TryDequeue(out var entry);
 			var schedule = entry.Schedule;
@@ -99,7 +102,7 @@ public class Scheduler : IScheduler
 		LastCheckFiredCount = fired;
 
 		_performanceMonitor?.RecordSchedulerCheck(RuntimeSchedulerKind.Main, _schedules.Count, fired, overdue,
-			Stopwatch.GetTimestamp() - started);
+			Stopwatch.GetTimestamp() - started, NextTriggerUtc <= UtcNow);
 	}
 
 	public void Destroy(IFrameworkItem item)

@@ -30,6 +30,7 @@ Launch MudSharp from the generated working directory. The engine applies support
 
 ## Continue with the reference
 
+- [Customise your Web MUD Client theme](/client-themes) with colours and artwork for your browser or your whole game.
 - Browse the command reference for player, builder, and administrator syntax.
 - Use the FutureProg function and type references while scripting.
 - Consult item-component help when authoring item prototypes.

@@ -2,36 +2,29 @@
 
 <main class="login-page">
 	<section class="login-hero">
-		<img class="brand-logo" src="images/fm-logo.png" alt="" />
-		<p class="eyebrow">FutureMUD builder tools</p>
-		<h1>Shape a world,<br />one cell at a time.</h1>
-		<p>Paint terrain and room-feature tags on a fast visual grid, then copy exact masks into the in-game autobuilder.</p>
-		<div class="hero-grid" aria-hidden="true">
-			@for (var index = 0; index < 48; index++)
-			{
-				<span class="tile-@((index * 7 + index / 8) % 5)"></span>
-			}
-		</div>
+		<p class="eyebrow">FutureMUD · Builder tools</p>
+		<h1>Terrain Planner</h1>
+		<p>Paint terrain, layer room features and export your map to the in-game autobuilder.</p>
 	</section>
 	<section class="login-card" aria-labelledby="login-heading">
-		<p class="eyebrow">Authorised builders</p>
-		<h2 id="login-heading">Sign in with your game account</h2>
-		<p class="muted">Admin permission or higher is required. Terrain Planner never creates or changes accounts.</p>
+		<img class="brand-logo" src="images/fm-logo.png" alt="FutureMUD" />
+		<h2 id="login-heading">Builder sign in</h2>
+		<p class="muted">Use your game account with Admin permission or higher.</p>
 		<EditForm Model="_model" OnValidSubmit="SubmitAsync" FormName="terrain-planner-login">
 			<DataAnnotationsValidator />
 			<label for="account">Account name</label>
-			<InputText id="account" @bind-Value="_model.AccountName" autocomplete="username" autofocus />
+			<InputText id="account" @bind-Value="_model.AccountName" autocomplete="username" required />
 			<label for="password">Password</label>
-			<InputText id="password" type="password" @bind-Value="_model.Password" autocomplete="current-password" />
+			<InputText id="password" type="password" @bind-Value="_model.Password" autocomplete="current-password" required />
 			@if (!string.IsNullOrWhiteSpace(_error))
 			{
 				<p class="form-error" role="alert">@_error</p>
 			}
 			<button class="primary-button" type="submit" disabled="@_submitting">
-				@(_submitting ? "Signing in…" : "Open Terrain Planner")
+				@(_submitting ? "Signing in…" : "Sign in")
 			</button>
 		</EditForm>
-		<p class="security-note">Credentials are sent only to this game server over HTTPS. Sessions expire automatically.</p>
+		<p class="security-note">Your plans are saved in this browser. Export a project to use it on another device.</p>
 	</section>
 </main>
 

@@ -307,7 +307,7 @@ internal class SimpleShopper : ShopperBase
             DoLogEntry("buy", $"Bought {quantity:N0}x {item.Item.HowSeen(null, colour: false, flags: PerceiveIgnoreFlags.IgnoreCanSee)} for {EconomicZone.Currency.Describe(item.Price, CurrencyDescriptionPatternType.ShortDecimal)}");
 
             // Buy the item
-            shop.BuyVirtualShopper(item.Merchandise, item.Item, quantity);
+            shop.BuyVirtualShopper(item.Merchandise, item.Item, quantity, this);
             allItems.RemoveAll(x => x.Item == item.Item);
             if (item.Price <= 0.0M)
             {

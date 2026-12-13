@@ -26,6 +26,7 @@ namespace MudSharp.Economy
         IEnumerable<IProfitTax> ProfitTaxes { get; }
         IEnumerable<IIncomeTax> IncomeTaxes { get; }
         IEnumerable<IHotelTax> HotelTaxes { get; }
+        IEnumerable<IHotelProfitTax> HotelProfitTaxes { get; }
 
         IFinancialPeriod CurrentFinancialPeriod { get; }
         RecurringInterval FinancialPeriodInterval { get; }
@@ -41,6 +42,9 @@ namespace MudSharp.Economy
         void ForgiveTaxesForShop(IShop shop, decimal amount = 0.0M);
         void ReportSalesTaxCollected(IShop shop, decimal amount);
         decimal CalculateHotelTax(IProperty property, ICharacter patron, decimal rentalCharge);
+        decimal CalculateIncomeTax(ICharacter earner, IncomeType type, decimal grossIncome);
+        bool TryReceiveTaxRevenue(ICurrency paidCurrency, decimal amount, ICharacter actor, IFrameworkItem source,
+            string sourceKind, string reason, string referenceText = null);
         IEnumerable<(IFinancialPeriod Period, decimal TotalTaxRevenue)> HistoricalRevenues { get; }
         FinancialPeriodResult FinancialPeriodResultForShop(IShop shop, IFinancialPeriod period);
         decimal TotalRevenueHeld { get; set; }

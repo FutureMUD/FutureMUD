@@ -1,8 +1,14 @@
 using DatabaseSeeder.Seeders;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using MudSharp.Database;
+using MudSharp.Form.Shape;
+using MudSharp.Framework;
 using MudSharp.Models;
+using MudSharp.PerceptionEngine;
+using MudSharp.PerceptionEngine.Outputs;
+using MudSharp.PerceptionEngine.Parsers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -55,8 +61,45 @@ public class CombatSeederMessageStyleHelperTests
             "hit on &1's {1}");
 
         Assert.AreEqual(
-            ".\n#1 %1|attempt|attempts to parry with $3\n#1 %1|get|gets hit on &1's {1}",
+            ".\n#1 %1|attempt|attempts to parry with $3.\n#1 %1|get|gets hit on &1's {1}",
             message);
+    }
+
+    [TestMethod]
+    [DataRow(Gender.Male, "He tries to slip clear but fails.", "He gets hit.")]
+    [DataRow(Gender.Female, "She tries to slip clear but fails.", "She gets hit.")]
+    [DataRow(Gender.NonBinary, "They try to slip clear but fail.", "They get hit.")]
+    public void SparseDefenseFailure_RendersSeparateSentencesWithDefenderAgreement(Gender gender,
+        string thirdPersonAttempt, string thirdPersonHit)
+    {
+        var attacker = CreateViewer("the attacker");
+        var defender = CreateViewer("the defender");
+        var observer = CreateViewer("the observer");
+        defender.Setup(x => x.ApparentGender(It.IsAny<IPerceiver>())).Returns(Gendering.Get(gender));
+
+        var attack = CombatSeederMessageStyleHelper.FormatAttackMessage("@ lunge|lunges at $1",
+            SeedCombatMessageStyle.Sparse);
+        var defense = CombatSeederMessageStyleHelper.BuildDefenseFailure(SeedCombatMessageStyle.Sparse,
+            "#1 %1|try|tries to slip clear but %1|fail|fails", "hit");
+        var emote = new Emote(attack + defense, attacker.Object, attacker.Object, defender.Object);
+        var output = new EmoteOutput(emote, style: OutputStyle.CombatMessage);
+
+        Assert.IsTrue(emote.Valid, emote.ErrorMessage);
+        Assert.AreEqual($"You lunge at the defender.\n{thirdPersonAttempt}\n{thirdPersonHit}", Render(attacker.Object));
+        Assert.AreEqual("The attacker lunges at you.\nYou try to slip clear but fail.\nYou get hit.", Render(defender.Object));
+        Assert.AreEqual($"The attacker lunges at the defender.\n{thirdPersonAttempt}\n{thirdPersonHit}", Render(observer.Object));
+
+        string Render(IPerceiver viewer) => output.ParseFor(viewer).RawText().Replace("\r", "").Trim();
+
+        static Mock<IPerceiver> CreateViewer(string description)
+        {
+            var viewer = new Mock<IPerceiver>();
+            viewer.Setup(x => x.IsSelf(viewer.Object)).Returns(true);
+            viewer.Setup(x => x.HowSeen(It.IsAny<IPerceiver>(), It.IsAny<bool>(), It.IsAny<DescriptionType>(),
+                It.IsAny<bool>(), It.IsAny<PerceiveIgnoreFlags>())).Returns(description);
+            viewer.SetupGet(x => x.InnerLineFormatLength).Returns(120);
+            return viewer;
+        }
     }
 
     [TestMethod]

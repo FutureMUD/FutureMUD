@@ -21,15 +21,15 @@ public class GrappleForControlStrategy : ClinchStrategy
 
     public ICombatMove AttemptGrappleForControlOnly(ICharacter ch)
     {
-		if (ch.EffectsOfType<IGrappling>().Any(x => x.Target == ch.CombatTarget)) return AttemptGrapple(ch);
+		if (ch.CombatTarget is not ICharacter target) return null;
+		if (GrappleCombat.GetHold(ch, target) is not null) return AttemptGrapple(ch);
         ICombatMove move;
         if ((move = AttemptStartClinch(ch, false)) != null)
         {
             return move;
         }
 
-        return ch.EffectsOfType<ClinchEffect>().Any(x => x.Target == ch.CombatTarget) ||
-               ch.EffectsOfType<IGrappling>().Any(x => x.Target == ch.CombatTarget)
+        return ch.EffectsOfType<ClinchEffect>().Any(x => x.Target == target)
             ? AttemptGrapple(ch)
             : null;
     }
@@ -92,7 +92,7 @@ public class GrappleForControlStrategy : ClinchStrategy
             return null;
         }
 
-        IGrappling grapple = ch.EffectsOfType<IGrappling>().FirstOrDefault();
+        IGrappling grapple = GrappleCombat.GetHold(ch, tch);
         if (grapple != null)
         {
             List<(ILimb Limb, bool Grappled)> potentialLimbs = grapple.Target.Body.Limbs
@@ -110,6 +110,8 @@ public class GrappleForControlStrategy : ClinchStrategy
             return null;
         }
 
+		if (ch.EffectsOfType<IGrappling>().Any()) return null;
+
         List<INaturalAttack> possibleAttacks = ch.Race.UsableNaturalWeaponAttacks(ch, tch, false, BuiltInCombatMoveType.InitiateGrapple)
                                 .ToList();
         List<INaturalAttack> attacks = possibleAttacks.Where(x => ch.CanSpendStamina(NaturalAttackMove.MoveStaminaCost(ch, x.Attack)))
@@ -124,7 +126,6 @@ public class GrappleForControlStrategy : ClinchStrategy
             return null;
         }
 
-        return new InitiateGrappleMove(ch, attacks.GetWeightedRandom(x => x.Attack.Weighting),
-            (ICharacter)ch.CombatTarget);
+        return new InitiateGrappleMove(ch, attacks.GetWeightedRandom(x => x.Attack.Weighting), tch);
     }
 }

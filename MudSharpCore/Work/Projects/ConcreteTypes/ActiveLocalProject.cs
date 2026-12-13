@@ -6,8 +6,11 @@ namespace MudSharp.Work.Projects.ConcreteTypes;
 
 public class ActiveLocalProject : ActiveProject, ILocalProject
 {
-    public ActiveLocalProject(IProject project, ICharacter owner) : base(project)
+    private readonly Models.AgricultureProjectContext _initialFieldContext;
+
+    public ActiveLocalProject(IProject project, ICharacter owner, Models.AgricultureProjectContext fieldContext = null) : base(project)
     {
+        _initialFieldContext = fieldContext;
         _characterOwner = owner.Identity as ICharacter ?? owner;
         _characterOwnerId = CharacterInstanceIdentityComparer.IdentityId(owner);
         Location = owner.Location;
@@ -55,6 +58,18 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 
 	public override void Cancel(ICharacter actor)
 	{
+		if (CompletionInProgress)
+		{
+			actor.OutputHandler.Send("This project is already completing a phase.");
+			return;
+		}
+
+		if (!TryRefundRemainingCash())
+		{
+			actor.OutputHandler.Send("The project could not refund its remaining funds. You can try cancelling again.");
+			return;
+		}
+
 		var locationCharacters = CharactersAtProjectSite();
 		var workers = _activeLabour.Select(x => x.Character).DistinctBy(x => x.InstanceId).ToList();
 		var queueParticipants = workers.Append(CharacterOwner).DistinctBy(x => x.InstanceId).ToList();
@@ -84,22 +99,25 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
         _activeLabour.Clear();
     }
 
-    private bool CheckForProjectCompletion()
+    protected override bool CheckForProjectCompletion(IEnumerable<ICharacter> releasedWorkers, bool refundSettled = false)
     {
         if (AreCurrentPhaseCompletionRequirementsMet())
         {
-            foreach (IProjectAction action in OrderedCompletionActions())
-            {
-                action.CompleteAction(this);
-            }
 
             IProjectPhase nextPhase =
                 ProjectDefinition.Phases.ElementAtOrDefault(ProjectDefinition.Phases.ToList().IndexOf(CurrentPhase) +
                                                             1);
+            if (nextPhase is null && !refundSettled && !TryRefundBeforeCompletion())
+            {
+                return false;
+            }
+
+			if (!TryCompleteActions(nextPhase is null)) return false;
             if (nextPhase != null)
             {
-				var phaseWorkers = _activeLabour.Select(x => x.Character).DistinctBy(x => x.InstanceId).ToList();
+				var phaseWorkers = _activeLabour.Select(x => x.Character).Concat(releasedWorkers).DistinctBy(x => x.InstanceId).ToList();
                 CurrentPhase = nextPhase;
+				ClearCompletion();
                 _labourProgress.Clear();
                 _materialProgress.Clear();
                 _labourPaymentRates.Clear();
@@ -112,16 +130,15 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
                 Changed = true;
 				HandleAtProjectSite(
                     $"The {ProjectDefinition.Name.Colour(Telnet.Cyan)} local project has entered the {CurrentPhase.Name.ColourBold(Telnet.White)} phase.");
-				TryJoinQueuedProjectLabourFor(CharactersAtProjectSite());
+				TryJoinQueuedProjectLabourFor(CharactersAtProjectSite().Concat(phaseWorkers));
                 return true;
             }
 
 			var locationCharacters = CharactersAtProjectSite();
 			var workers = _activeLabour.Select(x => x.Character).DistinctBy(x => x.InstanceId).ToList();
-			var queueParticipants = workers.Append(CharacterOwner).DistinctBy(x => x.InstanceId).ToList();
+			var queueParticipants = workers.Concat(releasedWorkers).Append(CharacterOwner).DistinctBy(x => x.InstanceId).ToList();
 			HandleAtProjectSite(
                 $"The {ProjectDefinition.Name.Colour(Telnet.Cyan)} local project has been completed.");
-            ProjectDefinition.OnFinishProg?.Execute(this);
             ClearWorkersFromProject();
 			foreach (var worker in queueParticipants)
 			{
@@ -138,14 +155,28 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 
     public override bool FulfilLabour(IProjectLabourRequirement labour, double progress)
     {
+		if (CompletionInProgress) return false;
         _labourProgress[labour] += progress;
         Changed = true;
         if (_labourProgress[labour] >= labour.TotalProgressRequired)
         {
             _labourProgress[labour] = labour.TotalProgressRequired;
+			if (AreCurrentPhaseCompletionRequirementsMet() && HasCompletionActions)
+			{
+				// Keep claims attached through a hold so recovery can release or resume each worker once.
+				return CheckForProjectCompletion(ActiveLabour.Select(x => x.Character).ToList());
+			}
+
+            var finishingProject = FinalPhaseRequirementsMet;
+            if (finishingProject && !TryRefundBeforeCompletion())
+            {
+                // Keep workers and their queue claims until the final close can actually proceed.
+                return false;
+            }
 			HandleAtProjectSite(
                 $"The {labour.Name.ColourValue()} labour requirement of the {ProjectDefinition.Name.Colour(Telnet.Cyan)} local project is now complete.");
-            foreach ((ICharacter ch, IProjectLabourRequirement _) in _activeLabour.Where(x => x.Labour == labour))
+            var releasedWorkers = _activeLabour.Where(x => x.Labour == labour).Select(x => x.Character).ToList();
+            foreach (var ch in releasedWorkers)
             {
                 ch.OutputHandler.Send(
                     $"You have finished your work on the {labour.Name.ColourValue()} task of the {ProjectDefinition.Name.Colour(Telnet.Cyan)} project in {Location.HowSeen(ch)}.");
@@ -153,10 +184,10 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
             }
 
             _activeLabour.RemoveAll(x => x.Labour == labour);
-            var changedProjectState = CheckForProjectCompletion();
+            var changedProjectState = CheckForProjectCompletion(releasedWorkers, refundSettled: finishingProject);
             if (!changedProjectState)
             {
-				TryJoinQueuedProjectLabourFor(CharactersAtProjectSite());
+				TryJoinQueuedProjectLabourFor(CharactersAtProjectSite().Concat(releasedWorkers));
             }
 
             return changedProjectState;
@@ -167,6 +198,7 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 
     public override void FulfilMaterial(IProjectMaterialRequirement material, double progress)
     {
+		if (CompletionInProgress) return;
         _materialProgress[material] += progress;
         Changed = true;
         if (_materialProgress[material] >= material.QuantityRequired)
@@ -174,25 +206,29 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
             _materialProgress[material] = material.QuantityRequired;
 			HandleAtProjectSite(
                 $"The requirement for {material.Name.ColourValue()} with the {ProjectDefinition.Name.Colour(Telnet.Cyan)} local project is now complete.");
-            CheckForProjectCompletion();
+            CheckForProjectCompletion([]);
         }
     }
 
     public override void Join(ICharacter actor, IProjectLabourRequirement labour)
     {
+		if (CompletionInProgress) return;
 		if (!IsAtProjectSite(actor))
 		{
 			actor.OutputHandler.Send("You are too far away from that local project to work on it.");
 			return;
 		}
 
-        actor.CurrentProject.Project?.Leave(actor);
-        _activeLabour.Add((actor, labour));
-        actor.CurrentProject = (this, labour);
+        var changingRole = actor.CurrentProject.Project == this;
+        AssignLabour(actor, labour);
         actor.OutputHandler.Handle(new EmoteOutput(
             new Emote(
                 $"@ begin|begins working on the {labour.Name.ColourValue()} task of the {ProjectDefinition.Name.Colour(Telnet.Cyan)} local project.",
                 actor, actor), flags: OutputFlags.SuppressObscured));
+        if (changingRole)
+        {
+            TryJoinQueuedProjectLabourFor(CharactersAtProjectSite());
+        }
     }
 
     public override void Leave(ICharacter actor)
@@ -205,31 +241,11 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 		TryJoinQueuedProjectLabourFor(CharactersAtProjectSite().Where(x => x != actor).ToList());
     }
 
-	public override void DoProjectsTick()
-	{
-		foreach (var worker in _activeLabour
-			         .Where(x => !IsAtProjectSite(x.Character))
-			         .ToList())
-		{
-			_activeLabour.Remove(worker);
-			worker.Character.ReleaseQueuedProjectLabourClaim(this);
-			if (worker.Character.CurrentProject.Project == this)
-			{
-				worker.Character.CurrentProject = (null, null);
-			}
-
-			worker.Character.OutputHandler.Send(
-				$"You stop working on the {worker.Labour.Name.ColourName()} task because you have moved away from the local project.");
-			worker.Character.TryJoinQueuedProjectLabour();
-		}
-
-		base.DoProjectsTick();
-	}
-
     protected override void DatabaseInsert(MudSharp.Models.ActiveProject project)
     {
         project.CharacterId = _characterOwnerId;
         project.RoomId = Location?.Id;
+        project.AgricultureProjectContext = _initialFieldContext;
 		project.RoomLayer = (int)RoomLayer;
 		project.RoutePosition = RoutePositionMetres.HasValue
 			? Math.Round((decimal)RoutePositionMetres.Value, 3, MidpointRounding.AwayFromZero)

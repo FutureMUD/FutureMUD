@@ -59,7 +59,7 @@ public sealed class LimbNumbnessEffect : Effect, ILimbIneffectiveEffect
 		var limb = Limb;
 		if (limb is null) return;
 		Body.Actor.OutputHandler.Send($"Your {limb.Name.ToLowerInvariant()} goes numb and will not respond.");
-		foreach (var item in limb.Parts.SelectMany(Body.HeldOrWieldedItemsFor)
+		foreach (var item in Body.Prototype.PartsForLimb(limb).SelectMany(Body.HeldOrWieldedItemsFor)
 			.Distinct<IGameItem>(ReferenceEqualityComparer.Instance).ToList())
 		{
 			Body.Actor.OutputHandler.Handle(new EmoteOutput(new Emote(

@@ -174,6 +174,8 @@ show exittemplates
 
 `room overlay` is a builder view/edit helper. It lets you view a specific overlay revision for your current room. `room overlay clear` returns you to the default current overlay. You will see the information associated with your current overlay when you look at the room, but others will still see the room's default current. This way, you can be working on changes to an area live without impacting on what others are seeing.
 
+While viewing that overlay, try `room preview time night rain dry recentrain heavyrain` to read its authored name and description after a shower. Combine any of `time`, `wind`, `rain`, `recentrain`, `season` and `light` in one command. Each preview is private and uses live values for factors you omit. See the [worked ferry landing example](Time_Skies_and_Weather_Builder_Guide.md#preview-the-ferry-landing-in-different-conditions).
+
 Agriculture note:
 
 - agriculture fields are live room state, not overlay text
@@ -438,6 +440,18 @@ room set type indoors
 
 From the street, the outbound keyword is `doorway`. From inside, the inbound keyword is `street`.
 
+### Staff Map
+
+JuniorAdmins can use `map` to centre a staff map on their current room. The grid follows horizontal compass exits from the builder's room overlay context. The `@` marker identifies the centre. A `+` points to the exit links below the grid, which list named and vertical exits with their destination room IDs and door states. To see where one of those exits leads, centre another map on its destination, for example with Discord `/map room:<id>`.
+
+Shared corner strokes (`╱`, `╲`, `╳` in Unicode, or `/`, `\`, `X` in ASCII) show reciprocal diagonal exits between the displayed rooms. An inset stroke marks an outgoing one-way diagonal. A door badge takes the inset position when the exit has an open (`O`), closed (`C`), or locked (`L`) door, or a doorway with no door installed (`.`). Read each badge from inside the room that has the exit, so crossed diagonals can show two independent door states. A diagonal leaving the map can show an inset mark at its origin.
+
+The conflict marker (`¢` in Unicode or `!` in ASCII) flags a compass exit that would put two rooms in one square or put an already mapped room in a different square. The details identify the source, direction and destination so builders can inspect the exits. Counts in the section headings show when additional links or conflicts exceed the display limit. Staff maps derive their positions from exits. Stored room XYZ coordinates continue to describe world geometry independently.
+
+Admins can add map space at a permanent compass exit with `room exit mapspan <exit id|direction> <extra columns> <extra rows>`. Use zero to two extra squares on each axis the exit follows. For example, `room exit mapspan east 1 0` leaves one empty column between the rooms and draws a single horizontal connector through it. Both directions of the exit use the same span. Use `room exit mapspan east` to inspect it, `room exit mapspan east suggest` to try one-square adjustments in the current map view, and `room exit mapspan east clear` to restore unit spacing. Suggestions leave existing rooms visible and reduce placement conflicts in that view. They are advisory, so check `map` after applying one.
+
+The command checks the selected overlays for another horizontal compass route between the exit's endpoints before saving a span. A single stretched exit in a loop would change the position implied by the other route. Changes are saved with the room that owns the map annotation and apply to that exit ID in any overlay that uses it. A replacement exit gets its own span. Span annotations affect the staff maps and keep movement and physical coordinates independent. A line spanning a gap is one exit, with a single door badge where applicable. The bridge continuations list identifies clipped exits or routes the text map cannot draw clearly.
+
 ### Editing Existing Exits
 
 List exits:
@@ -538,6 +552,8 @@ room set route landmark delete <landmark>
 ```
 
 Route landmarks are points inside one RouteRoom, distinct from the older whole-room `room landmark`/meeting-place system described later in this guide. Players can use RouteRoom landmarks with `travel to`, and vehicle routes can bind stops to their exact coordinates.
+
+For a worked railway with platforms at both ends and a recurring passenger service, see [Vehicles, routes and scheduled transit](Vehicles_Routes_and_Scheduled_Transit_Builder_Guide.md#the-two-stop-scheduled-train).
 
 Anchor each route-side exit:
 
@@ -746,10 +762,10 @@ Important room-template concepts:
 
 ### Post-Build Progs
 
-`room new <area template>` can run one or more progs on every generated room. Put `prog=<prog>` arguments before the area template name.
+`room new <area template>` can run one or more progs on every generated room. Put `prog=<prog>` arguments immediately after the area template name and before its parameters.
 
 ```text
-room new prog=DecorateRoad prog=AddDistrictRegisters "Terrain Rectangle" 2 3 Blank 12,12,12,12,12,12
+room new "Terrain Rectangle" prog=DecorateRoad prog=AddDistrictRegisters 2 3 Blank 12,12,12,12,12,12
 ```
 
 The prog must accept either a single location or a collection of locations. This is useful for adding variable register values, applying stock effects, placing signs, or doing post-generation cleanup.
@@ -802,6 +818,8 @@ Optional landmark progs must return boolean and accept either:
 Optional landmark text progs must return boolean and accept `Character`. These extra texts let a landmark display different details based on character knowledge, perception, allegiance, or story state.
 
 The optional sphere lets you segment landmarks. A city can have public landmarks, clan-specific landmarks, staff-only landmarks, or any other sphere convention your game uses.
+
+Discord users can browse these rooms with `/game landmarks` and inspect one with `/game landmark id:<id>`. For character-specific knowledge, set a visibility prog that returns false for a null character. Discord has no character sphere, so a sphere label alone leaves the room visible there. Extra-text progs also receive a null character. Verified JuniorAdmin and higher accounts can inspect all entries and extra texts. If an extra-text prog is missing, `room landmarktext` shows its saved ID. Players cannot see the text until you assign a working filter with `room landmarktext prog <number> <prog>`.
 
 Example:
 
@@ -1076,7 +1094,7 @@ room delete
 
 `room set suggestdesc [<optional extra context>]` uses configured AI description generation if the game has an OpenAI or Anthropic API key configured. The request runs in the background and does not change the room until you choose a returned option with `accept desc <n>`. OpenAI failures and timeouts are returned to the builder with a request reference; administrators can use that reference to find full details in the server console.
 
-`room delete` is restricted to high administrators, asks for confirmation, and permanently deletes the current room if the engine can find a fallback destination. Treat it as a repair tool, not a normal building command.
+`room delete` is restricted to high administrators, asks for confirmation, and permanently deletes the current room if the engine can find a fallback destination. At confirmation, the engine refuses deletion if a local project is active at the site. Complete or cancel the project before retrying.
 
 ### Exits
 

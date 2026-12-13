@@ -25,16 +25,17 @@ public abstract class StrategyBase : ICombatStrategy
                            (!x.IsLoaded && x.CanLoad(shooter, true)) || (!x.IsReadied && x.CanReady(shooter))));
     }
 
-    protected virtual IEnumerable<IRangedWeapon> GetReadyRangedWeapons(ICharacter shooter)
+    protected virtual IEnumerable<IRangedWeapon> GetReadyRangedWeapons(ICharacter shooter) =>
+        ReadyWieldedRangedWeapons(shooter, 0.0);
+
+    protected static IEnumerable<IRangedWeapon> ReadyWieldedRangedWeapons(ICharacter shooter, double additionalStaminaCost)
     {
         return
             shooter.Body.WieldedItems
                    .IncludingFirearmAttachments()
                    .SelectNotNull(x => x.GetItemType<IRangedWeapon>())
                    .Where(x => x.ReadyToFire &&
-                               shooter.CanSpendStamina(x is IFirearm firearm
-                                   ? firearm.EffectiveStaminaToFire
-                                   : x.WeaponType.StaminaToFire))
+                               shooter.CanSpendStamina(additionalStaminaCost + RangedWeaponAttackBase.ShotStaminaCost(x)))
                    .OrderBy(x => x.Parent.IsItemType<IMeleeWeapon>());
     }
 
@@ -43,7 +44,7 @@ public abstract class StrategyBase : ICombatStrategy
     /// </summary>
     /// <param name="combatant">The combatant being checked</param>
     /// <returns>true if the combatant should not choose a move</returns>
-    protected bool CheckCoreCombatStoppers(IPerceiver combatant)
+    protected internal static bool CheckCoreCombatStoppers(IPerceiver combatant)
     {
         if (combatant.Effects.Any(x => x.IsBlockingEffect("combat")))
         {
@@ -329,7 +330,7 @@ public abstract class StrategyBase : ICombatStrategy
             SelectedCombatAction manualAction = ch.EffectsOfType<SelectedCombatAction>().FirstOrDefault();
             if (manualAction != null)
             {
-                return manualAction.TakeQueuedMove(ch);
+                return manualAction.Consume(ch);
             }
 
             // Characters who are not manually managing their positions should see if they need to stand.
@@ -342,52 +343,30 @@ public abstract class StrategyBase : ICombatStrategy
                 }
             }
 
-            // Characters who are guarding someone should be set to rescue if their ward needs a rescue and they are not already rescuing
-            if (!ch.EffectsOfType<Rescue>().Any())
+            if (ch.EffectsOfType<Rescue>().FirstOrDefault() is { } attempt)
             {
-                IGuardCharacterEffect guardEffect = ch.EffectsOfType<IGuardCharacterEffect>().FirstOrDefault();
-                ICharacter targetNeedsRescuing =
-                    guardEffect?.Targets.FirstOrDefault(guardedCh =>
-						guardedCh.ColocatedWith(ch) &&
-                        ch.CombatTarget != guardedCh &&
-                        ch.Combat.Combatants.Any(
-                            combatCh => combatCh != ch &&
-                                        combatCh.CombatTarget == guardedCh &&
-										combatCh.ColocatedWith(guardedCh) &&
-                                        combatCh.MeleeRange));
-                if (targetNeedsRescuing != null)
+                var reason = RescueCombat.WhyCannotContinue(ch, attempt);
+                if (reason is null && RescueCombat.Attackers(ch, attempt.RescueTarget, attempt.Fight).Any())
                 {
-                    ch.AddEffect(new Rescue(ch, targetNeedsRescuing));
+                    return new RescueMove(ch, attempt);
+                }
+
+                attempt.Stop(reason ?? RescueCombat.NoAttacker);
+            }
+
+            if (RescueCombat.IsStanding(ch) &&
+                ch.EffectsOfType<IGuardCharacterEffect>().FirstOrDefault(x => x.Applies()) is { } guard)
+            {
+                var ally = guard.Targets.FirstOrDefault(x => RescueCombat.WhyCannotReachAlly(ch, x, ch.Combat) is null &&
+                    RescueCombat.Attackers(ch, x, ch.Combat).Any());
+                if (ally is not null)
+                {
+                    var guardedAttempt = new Rescue(ch, ally, guard: guard);
+                    ch.AddEffect(guardedAttempt);
+                    return new RescueMove(ch, guardedAttempt);
                 }
             }
 
-            // Characters who are trying to rescue someone should do that if they can (must be standing)
-            Rescue rescueEffect = ch.EffectsOfType<Rescue>().FirstOrDefault();
-            if (rescueEffect != null &&
-                ch.CombatTarget != rescueEffect.RescueTarget &&
-                ch.PositionState.CompareTo(PositionStanding.Instance) == PositionHeightComparison.Equivalent
-               )
-            {
-                // To rescue, we must find a combatant that isn't ourself or our rescue target, that is attacking
-                // our rescue target, and is in melee combat. 
-                if (ch.Combat.Combatants.Any(
-                        x => x != ch &&
-                             x.CombatTarget == rescueEffect.RescueTarget &&
-							 x.ColocatedWith(rescueEffect.RescueTarget) &&
-							 x.ColocatedWith(ch) &&
-                             x.MeleeRange))
-                {
-                    return new RescueMove { Assailant = ch, Target = rescueEffect.RescueTarget };
-                }
-
-                if (ch.Combat.Combatants.Any(x => x != ch &&
-                                                  x.CombatTarget == rescueEffect.RescueTarget))
-                // Explain why we're not attempting rescues
-                {
-                    ch.OutputHandler.Send(
-                        $"There are no nearby enemies engaged in melee combat with {rescueEffect.RescueTarget.HowSeen(ch)} to rescue {rescueEffect.RescueTarget.ApparentGender(ch).Objective()} from.");
-                }
-            }
         }
 
         return null;
@@ -764,7 +743,7 @@ public abstract class StrategyBase : ICombatStrategy
         if (combatant.Aim == null)
         {
             List<IRangedWeapon> readyRangedWeapons =
-                GetReadyRangedWeapons(combatant).ToList();
+                GetReadyRangedWeapons(combatant).Where(x => x.CanFireFromPosition(combatant.PositionState)).ToList();
             if (readyRangedWeapons.Any())
             {
                 if (combatant.CombatTarget.Location == combatant.Location)
@@ -796,7 +775,8 @@ public abstract class StrategyBase : ICombatStrategy
             }
         }
 
-		if (combatant.Aim?.Weapon is IRangedWeapon aimedWeapon && aimedWeapon.ReadyToFire)
+		if (combatant.Aim?.Weapon is IRangedWeapon aimedWeapon && aimedWeapon.ReadyToFire &&
+		    aimedWeapon.CanFireFromPosition(combatant.PositionState))
         {
 			if (combatant.CanSpendStamina(aimedWeapon.WeaponType.StaminaToFire) &&
                 combatant.Aim.AimPercentage >= combatant.CombatSettings.RequiredMinimumAim)

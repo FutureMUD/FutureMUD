@@ -12,7 +12,39 @@ function resizeCanvas(state) {
 		state.canvas.height = height;
 	}
 	state.ratio = ratio;
+	if (state.fitted && state.width) fitMap(state);
 	render(state);
+}
+
+function fitMap(state) {
+	const width = state.canvas.width / state.ratio - 30;
+	const height = state.canvas.height / state.ratio - 24;
+	const size = Math.max(.5, Math.min(84, (width - 28) / state.width, (height - 28) / state.height));
+	state.zoom = size / state.tileSize;
+	state.panX = 30 + (width - state.width * size) / 2;
+	state.panY = 24 + (height - state.height * size) / 2;
+	state.fitted = true;
+}
+
+function zoomAt(state, factor, x, y) {
+	const old = state.zoom;
+	state.zoom = Math.max(.015, Math.min(4, old * factor));
+	state.panX = x - (x - state.panX) * state.zoom / old;
+	state.panY = y - (y - state.panY) * state.zoom / old;
+	state.fitted = false;
+	render(state);
+}
+
+export function zoom(canvas, direction) {
+	const state = instances.get(canvas);
+	if (!state || !state.width) return;
+	if (!direction) {
+		fitMap(state);
+		render(state);
+		return;
+	}
+	zoomAt(state, direction > 0 ? 1.4 : 1 / 1.4,
+		(canvas.width / state.ratio + 30) / 2, (canvas.height / state.ratio + 24) / 2);
 }
 
 function screenPoint(state, event) {
@@ -21,6 +53,7 @@ function screenPoint(state, event) {
 }
 
 function mapPoint(state, point) {
+	if (point.x < 30 * state.ratio || point.y < 24 * state.ratio) return null;
 	const size = state.tileSize * state.zoom * state.ratio;
 	const x = Math.floor((point.x - state.panX * state.ratio) / size);
 	const displayY = Math.floor((point.y - state.panY * state.ratio) / size);
@@ -34,6 +67,7 @@ function hasVisibleContent(cell) {
 
 function resetInputState(state) {
 	state.strokeGeneration++;
+	state.pointerId = null;
 	state.stroke.clear();
 	state.framePending = false;
 	state.painting = false;
@@ -89,7 +123,7 @@ function queueStrokeLine(state, coordinate) {
 }
 
 function drawGrid(state, context, size, left, top, right, bottom) {
-	context.strokeStyle = 'rgba(168, 190, 207, .16)';
+	context.strokeStyle = 'rgba(168, 202, 207, .34)';
 	context.lineWidth = Math.max(1, state.ratio * .6);
 	context.beginPath();
 	for (let x = left; x <= right + 1; x++) {
@@ -119,6 +153,8 @@ function render(state) {
 	const top = Math.max(0, Math.floor((-state.panY * state.ratio) / size) - 1);
 	const bottom = Math.min(state.height - 1, Math.ceil((canvas.height - state.panY * state.ratio) / size) + 1);
 
+	context.fillStyle = '#142633';
+	context.fillRect(state.panX * state.ratio, state.panY * state.ratio, size * state.width, size * state.height);
 	for (let displayY = top; displayY <= bottom; displayY++) {
 		const y = state.height - 1 - displayY;
 		for (let x = left; x <= right; x++) {
@@ -144,8 +180,8 @@ function render(state) {
 				context.fillText(`${cell.up || ''}${cell.down || ''}`, screenX + 2 * state.ratio, screenY + 2 * state.ratio, size - 4 * state.ratio);
 			}
 			const visibleTags = cell.tagIds.slice(0, 4);
-			const marker = Math.max(3 * state.ratio, Math.min(size * .18, 8 * state.ratio));
-			visibleTags.forEach((id, index) => {
+			const marker = Math.min(size * .18, 8 * state.ratio);
+			if (size >= 8 * state.ratio) visibleTags.forEach((id, index) => {
 				context.fillStyle = state.tags.get(id)?.colour || '#f5a524';
 				context.fillRect(screenX + size - marker * (index + 1) - 2 * state.ratio, screenY + size - marker - 2 * state.ratio, marker, marker);
 			});
@@ -159,7 +195,7 @@ function render(state) {
 		}
 	}
 
-	drawGrid(state, context, size, left, top, right, bottom);
+	if (size >= 5 * state.ratio) drawGrid(state, context, size, left, top, right, bottom);
 	if (state.selected) {
 		const displayY = state.height - 1 - state.selected.y;
 		context.strokeStyle = '#ffffff';
@@ -171,16 +207,19 @@ function render(state) {
 	context.fillStyle = 'rgba(7, 17, 27, .88)';
 	context.fillRect(0, 0, canvas.width, 24 * state.ratio);
 	context.fillRect(0, 0, 30 * state.ratio, canvas.height);
-	context.fillStyle = '#91a8ba';
+	context.fillStyle = '#adc5d2';
+	const step = Math.max(1, Math.ceil(24 * state.ratio / size));
 	context.font = `${10 * state.ratio}px ui-monospace, monospace`;
 	context.textAlign = 'center';
 	context.textBaseline = 'middle';
 	for (let x = left; x <= right; x++) {
+		if (x % step) continue;
 		context.fillText(String(x), state.panX * state.ratio + (x + .5) * size, 12 * state.ratio);
 	}
 	context.textAlign = 'right';
 	for (let displayY = top; displayY <= bottom; displayY++) {
 		const y = state.height - 1 - displayY;
+		if (y % step) continue;
 		context.fillText(String(y), 25 * state.ratio, state.panY * state.ratio + (displayY + .5) * size);
 	}
 }
@@ -197,6 +236,8 @@ export function initialise(canvas, dotnet) {
 		tags: new Map(),
 		tileSize: 30,
 		zoom: 1,
+		fitted: true,
+		pointerId: null,
 		panX: 42,
 		panY: 34,
 		ratio: 1,
@@ -219,10 +260,13 @@ export function initialise(canvas, dotnet) {
 	};
 
 	state.handlers.pointerdown = event => {
+		if (state.pointerId !== null || event.button > 1) return;
+		state.pointerId = event.pointerId;
+		canvas.focus({ preventScroll: true });
 		canvas.setPointerCapture(event.pointerId);
 		const point = screenPoint(state, event);
 		state.lastPointer = point;
-		if (event.button === 1 || state.spaceDown) {
+		if (state.tool === 'pan' || event.button === 1 || state.spaceDown) {
 			state.panning = true;
 			return;
 		}
@@ -243,8 +287,10 @@ export function initialise(canvas, dotnet) {
 		render(state);
 	};
 	state.handlers.pointermove = event => {
+		if (event.pointerId !== state.pointerId) return;
 		const point = screenPoint(state, event);
 		if (state.panning && state.lastPointer) {
+			state.fitted = false;
 			state.panX += (point.x - state.lastPointer.x) / state.ratio;
 			state.panY += (point.y - state.lastPointer.y) / state.ratio;
 			state.lastPointer = point;
@@ -257,9 +303,11 @@ export function initialise(canvas, dotnet) {
 		}
 	};
 	state.handlers.pointerup = event => {
+		if (event.pointerId !== state.pointerId) return;
+		state.pointerId = null;
 		const point = screenPoint(state, event);
 		const completedPaintStroke = state.painting;
-		if (state.rectangleStart) {
+		if (state.rectangleStart && event.type === 'pointerup') {
 			const end = mapPoint(state, point);
 			if (end && state.rectangleStart.mapVersion === state.mapVersion) {
 				queueDotNet(state, 'HandleCanvasRectangle', state.rectangleStart.mapVersion,
@@ -277,17 +325,13 @@ export function initialise(canvas, dotnet) {
 		}
 		state.panning = false;
 	};
+	state.handlers.pointercancel = state.handlers.pointerup;
+	state.handlers.lostpointercapture = state.handlers.pointerup;
+	state.handlers.blur = () => { state.spaceDown = false; };
 	state.handlers.wheel = event => {
 		event.preventDefault();
 		const point = screenPoint(state, event);
-		const before = mapPoint(state, point);
-		state.zoom = Math.max(.35, Math.min(4, state.zoom * (event.deltaY < 0 ? 1.12 : .89)));
-		if (before) {
-			const size = state.tileSize * state.zoom;
-			state.panX = point.x / state.ratio - before.x * size - size / 2;
-			state.panY = point.y / state.ratio - (state.height - 1 - before.y) * size - size / 2;
-		}
-		render(state);
+		zoomAt(state, event.deltaY < 0 ? 1.12 : 1 / 1.12, point.x / state.ratio, point.y / state.ratio);
 	};
 	state.handlers.keydown = event => {
 		if (event.code === 'Space') { state.spaceDown = true; event.preventDefault(); }
@@ -329,8 +373,11 @@ export function setMap(canvas, model) {
 	if (model.version < state.mapVersion) return;
 	if (model.version !== state.mapVersion) resetInputState(state);
 	state.mapVersion = model.version;
+	state.selected = model.selected;
+	if (state.width !== model.width || state.height !== model.height) state.fitted = true;
 	state.width = model.width;
 	state.height = model.height;
+	if (state.fitted) fitMap(state);
 	state.cells = new Map(model.cells.map(cell => [key(cell.x, cell.y), cell]));
 	state.terrains = new Map(model.terrains.map(terrain => [terrain.id, terrain]));
 	state.tags = new Map(model.tags.map(tag => [tag.id, tag]));
@@ -352,13 +399,13 @@ export function setInteraction(canvas, layer, tool) {
 	if (!state) return;
 	state.layer = layer;
 	state.tool = tool;
-	state.canvas.style.cursor = tool === 'eyedropper' ? 'copy' : tool === 'erase' ? 'cell' : 'crosshair';
+	state.canvas.style.cursor = tool === 'pan' ? 'grab' : tool === 'eyedropper' ? 'copy' : tool === 'erase' ? 'cell' : 'crosshair';
 }
 
-export function clearSelection(canvas) {
+export function selectCell(canvas, coordinate) {
 	const state = instances.get(canvas);
 	if (!state) return;
-	state.selected = null;
+	state.selected = coordinate;
 	render(state);
 }
 

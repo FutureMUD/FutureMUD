@@ -222,6 +222,8 @@ public partial class FuturemudDatabaseContext
 			entity.Property(e => e.Role).HasColumnType("int(11)");
 			entity.Property(e => e.AmountCurrencyId).HasColumnType("bigint(20)");
 			entity.Property(e => e.Amount).HasColumnType("decimal(58,29)");
+			entity.Property(e => e.NetAmount).HasColumnType("decimal(58,29)");
+			entity.Property(e => e.TaxWithheld).HasColumnType("decimal(58,29)").HasDefaultValue(0M);
 			entity.Property(e => e.PayCadence).HasColumnType("int(11)");
 			ConfigurePaymentMethodColumns(entity);
 			entity.Property(e => e.PayPeriodStart).HasColumnType("datetime");
@@ -632,6 +634,7 @@ public partial class FuturemudDatabaseContext
 			entity.Property(e => e.CanRentProgId).HasColumnType("bigint(20)");
 			entity.Property(e => e.LostPropertyRetention).RequiredString("varchar(200)");
 			entity.Property(e => e.OutstandingTaxes).HasColumnType("decimal(58,29)");
+			entity.Property(e => e.AccountingState).HasColumnType("longtext");
 			entity.Property(e => e.CreatedAt).HasColumnType("datetime");
 			entity.Property(e => e.LastUpdatedAt).HasColumnType("datetime");
 

@@ -89,6 +89,14 @@ public static class VehicleJourneyStateRules
 		return maximumHold <= TimeSpan.Zero || now - holdStarted >= maximumHold;
 	}
 
+	// A hold can originate either at the platform door or later during departure preflight.
+	// Use durable events so a restart retries the same operation.
+	internal static bool NeedsInitialBoarding(VehicleJourneyState state, IEnumerable<IVehicleJourneyEvent> events)
+	{
+		return state == VehicleJourneyState.Held &&
+		       !events.Any(x => x.EventType is VehicleJourneyEventType.BoardingOpened or VehicleJourneyEventType.Departed);
+	}
+
 	/// <summary>
 	/// Resolves the start of the current continuous departure-hold episode from durable journey events.
 	/// A retry may briefly transition through Departing and then emit another Held event, so the latest

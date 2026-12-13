@@ -1,8 +1,10 @@
 ﻿using MudSharp.Construction;
+using MudSharp.Economy;
 using MudSharp.Economy.Currency;
 using MudSharp.FutureProg.Variables;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Prototypes;
+using MudSharp.PerceptionEngine;
 
 namespace MudSharp.FutureProg.Functions.Currency;
 
@@ -289,6 +291,7 @@ internal class TakeCurrencyFunction : BuiltInFunction
         }
 
         decimal changeAmount = value - amount;
+        decimal returnedChange = 0.0M;
 
         foreach (
             KeyValuePair<ICurrencyPile, Dictionary<ICoin, int>> item in
@@ -300,6 +303,7 @@ internal class TakeCurrencyFunction : BuiltInFunction
         if (changeAmount > 0 && giveChange)
         {
             Dictionary<ICoin, int> coins = currency.FindCoinsForAmount(changeAmount, out success);
+            returnedChange = coins.Sum(x => x.Value * x.Key.Value);
             IGameItem changeItem = CurrencyGameItemComponentProto.CreateNewCurrencyPile(currency,
                 coins.Select(x => Tuple.Create(x.Key, x.Value)));
 
@@ -334,6 +338,12 @@ internal class TakeCurrencyFunction : BuiltInFunction
             }
         }
 
+        EconomicActivityAttribution.RecordCurrencyTaken(currency.Gameworld, currency, value,
+            returnedChange,
+            parameter1 is IPerceivable source ? source.Id : null,
+            parameter1 is IPerceivable ? ((IPerceivable)parameter1).FrameworkItemType : null,
+            EconomicActivityAttribution.ProgId,
+            EconomicActivityAttribution.ResolveEconomicZoneId(currency.Gameworld, parameter1));
         Result = new BooleanVariable(true);
         return StatementResult.Normal;
     }

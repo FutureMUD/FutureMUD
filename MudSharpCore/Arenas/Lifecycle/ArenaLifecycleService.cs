@@ -73,7 +73,7 @@ public class ArenaLifecycleService : IArenaLifecycleService
     {
         List<IArenaEvent> interruptedEvents = _gameworld.CombatArenas
             .SelectMany(x => x.ActiveEvents)
-            .Where(x => x.State is ArenaEventState.Preparing
+            .Where(x => x.CompletedAt.HasValue || x.State is ArenaEventState.Preparing
                 or ArenaEventState.Staged
                 or ArenaEventState.Live
                 or ArenaEventState.Resolving

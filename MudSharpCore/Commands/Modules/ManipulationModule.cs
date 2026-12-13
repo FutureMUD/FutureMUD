@@ -8,6 +8,7 @@ using MudSharp.Combat.Moves;
 using MudSharp.Commands.Trees;
 using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
+using MudSharp.Economy;
 using MudSharp.Economy.Currency;
 using MudSharp.Effects.Concrete;
 using MudSharp.Effects.Interfaces;
@@ -23,6 +24,7 @@ using MudSharp.RPG.Checks;
 using MudSharp.RPG.Law;
 using MudSharp.Traps;
 using MudSharp.Vehicles;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using static MudSharp.Effects.Concrete.Dragging;
 
@@ -1439,7 +1441,7 @@ The syntax is simply #3struggle#0, which can be used on a short delay and costs 
     [RequiredCharacterState(CharacterState.Able)]
     [HelpInfo("breakout", @"The #3breakout#0 command is used, typically in combat, to manually direct your combat strategy to try to break free of a grapple when it might not otherwise want to (like if you yourself were grappling your opponent).
 
-The syntax is simply #3breakout#0.", AutoHelp.HelpArg)]
+The syntax is simply #3breakout#0. In combat it takes a turn. If the hold ends before your turn, the attempt is cancelled without spending stamina.", AutoHelp.HelpArg)]
     protected static void Breakout(ICharacter actor, string command)
     {
         if (!actor.CombinedEffectsOfType<IBeingGrappled>().Any())
@@ -1454,10 +1456,9 @@ The syntax is simply #3breakout#0.", AutoHelp.HelpArg)]
             return;
         }
 
-        BreakoutMove move = new(actor);
         if (actor.Combat == null)
         {
-            move.ResolveMove(null);
+            new BreakoutMove(actor).ResolveMove(null);
         }
         else
         {
@@ -3037,23 +3038,27 @@ The syntax is as follows:
         character.Swallow(targetAsSwallowable, container, table, emote);
     }
 
-    private static void EatYield(ICharacter character, Match match)
+    private static void EatYield(ICharacter character, StringStack input, double bites)
     {
-        double bites = match.Groups["bites"].Length > 0 ? double.Parse(match.Groups["bites"].Value) : 1;
-        PlayerEmote emote = new(match.Groups["emote"].Value, character);
+        var yield = input.PopSpeech().Trim().ToLowerInvariant();
+        var emoteText = input.PopParentheses();
+        if (string.IsNullOrWhiteSpace(yield) || !input.IsFinished)
+        {
+            character.Send($"Use {"eat [all|<bites>] yield <type> [(emote)]".ColourCommand()}. Quote a yield name that contains spaces.");
+            return;
+        }
+
+        PlayerEmote emote = new(emoteText, character);
         if (!emote.Valid)
         {
             character.Send(emote.ErrorMessage);
             return;
         }
 
-        string yield = match.Groups["food"].Value.ToLowerInvariant();
         if (!character.Location.ForagableTypes.Any(x => x.EqualTo(yield)))
         {
             character.OutputHandler.Send(
                 $"There is no foragable type {yield.Colour(Telnet.Green)} to eat at this location. You might need to look elsewhere.");
-            character.OutputHandler.Send("Type FORAGE on its own to see a list of foragable types at this location."
-                .ColourCommand());
             return;
         }
 
@@ -3077,7 +3082,9 @@ Additionally, if you can eat foragable yields, the syntax is as per below:
 
 	#3eat yield <which>#0 - eats a bite of a yield directly from a room (if permitted)
 	#3eat all yield <which>#0 - eats all bites of a yield directly from a room
-	#3eat <##bites> yield <which>#0 - eats a certain number of bites of yield from a room";
+	#3eat <##bites> yield <which>#0 - eats a certain number of bites of yield from a room
+
+Quote a yield name that contains spaces.";
 
     [PlayerCommand("Eat", "eat")]
     [RequiredCharacterState(CharacterState.Able)]
@@ -3092,16 +3099,29 @@ Additionally, if you can eat foragable yields, the syntax is as per below:
             return;
         }
 
-        Match match = EatRegex.Match(command.RemoveFirstWord());
-        if (!match.Success)
+        var prefix = ss.PeekSpeech();
+        var bitesOfYield = 1.0;
+        if (prefix.EqualTo("all"))
         {
-            character.OutputHandler.Send(EatHelpText.SubstituteANSIColour());
+            bitesOfYield = 0.0;
+            ss.PopSpeech();
+        }
+        else if (double.TryParse(prefix, NumberStyles.Float, character, out var requestedBites))
+        {
+            bitesOfYield = requestedBites;
+            ss.PopSpeech();
+        }
+
+        if (ss.PopSpeech().EqualTo("yield"))
+        {
+            EatYield(character, ss, bitesOfYield);
             return;
         }
 
-        if (match.Groups["yield"].Length > 0)
+        Match match = EatRegex.Match(command.RemoveFirstWord());
+        if (!match.Success || match.Groups["yield"].Length > 0)
         {
-            EatYield(character, match);
+            character.OutputHandler.Send(EatHelpText.SubstituteANSIColour());
             return;
         }
 
@@ -5437,16 +5457,20 @@ The syntax is:
                 flags: OutputFlags.SuppressObscured));
             item.HandleEvent(EventType.ItemAboutToBeJunked, character, item);
             if (item.Deleted) return;
+			var accountId = character.Account?.Id;
+			var hasAccount = accountId is > 0;
+			using var retirement = EconomicActivityAttribution.ForDeletion(character.Gameworld,
+				EconomicActivityType.ItemJunk, hasAccount ? accountId.Value : character.Id, hasAccount ? "Account" : "Character", item);
 			if (item.IsItemType<ISpellPocket>())
 			{
-				// The pocket adapter commits borrowed contents before removing its
-				// carrier. Retain the current hand if that retirement is held.
+				// Pocket deletion may be blocked by borrowed contents. Leave the carrier in the hand in that case.
 				item.Delete();
 				if (!item.Deleted) character.Send("The pocket's contents or dependencies prevent safe collapse; it remains in your custody.");
 				return;
 			}
-            character.Body.Take(item);
-            item.Delete();
+
+			character.Body.Take(item);
+			item.Delete();
         }
 
         if (item.GetItemType<IContainer>()?.Contents.Any() == true)
@@ -7299,8 +7323,9 @@ The syntax is:
             }
         }
 
-        actor.OutputHandler.Send(
-            $"{target1.HowSeen(actor, true)} and {target2.HowSeen(actor)} cannot be connected because they have no free, compatible connections.");
+        actor.OutputHandler.Send(target1Connectables.Count == 1 && target2Connectables.Count == 1
+            ? target1Connectables[0].WhyCannotConnect(actor, target2Connectables[0])
+            : $"{target1.HowSeen(actor, true)} and {target2.HowSeen(actor)} cannot be connected because they have no free, compatible connections.");
     }
 
     [PlayerCommand("Disconnect", "disconnect")]
@@ -7331,7 +7356,7 @@ The syntax is:
         IConnectable target1AsConnectable = target1.GetItemType<IConnectable>();
         if (target1AsConnectable == null)
         {
-            actor.Send($"{target1.HowSeen(actor, true)} is not something that can be disconnect from other things.");
+            actor.Send($"{target1.HowSeen(actor, true)} is not something that can be disconnected from other things.");
             return;
         }
 

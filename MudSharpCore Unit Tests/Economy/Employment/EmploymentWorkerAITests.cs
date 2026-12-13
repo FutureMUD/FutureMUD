@@ -22,6 +22,7 @@ using MudSharp.Economy.Employment;
 using MudSharp.Economy.Property;
 using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
+using MudSharp.Effects.Interfaces;
 using MudSharp.Events;
 using MudSharp.Form.Shape;
 using MudSharp.Framework;
@@ -176,6 +177,15 @@ public class EmploymentWorkerAITests
 		Assert.IsTrue(managerAi.CanEvaluateManagerGoals(manager, host.Shop.Object));
 		Assert.IsFalse(managerAi.CanEvaluateManagerGoals(employee, host.Shop.Object));
 		Assert.IsFalse(ordinaryAi.CanEvaluateManagerGoals(manager, host.Shop.Object));
+
+		RegisterWorkers(gameworld, (manager, managerAi));
+		Assert.IsTrue(managerAi.CanContinueManagerWork(manager, host.Shop.Object));
+		Mock.Get(manager).Setup(x => x.EffectsOfType<IPauseAIEffect>(null)).Returns([new Mock<IPauseAIEffect>().Object]);
+		Assert.IsFalse(managerAi.CanContinueManagerWork(manager, host.Shop.Object));
+		Mock.Get(manager).Setup(x => x.EffectsOfType<IPauseAIEffect>(null)).Returns([]);
+		Mock.Get(manager).Setup(x => x.EffectsOfType<PerformanceClaimEffect>(null))
+			.Returns([new PerformanceClaimEffect(manager, Guid.NewGuid())]);
+		Assert.IsFalse(managerAi.CanContinueManagerWork(manager, host.Shop.Object));
 	}
 
 	[TestMethod]
@@ -931,6 +941,33 @@ public class EmploymentWorkerAITests
 			x.EntryType == EmploymentRegisterEntryType.ActiveTaskBlocked));
 		gameworld.Verify(x => x.DebugMessage(It.Is<string>(text => text.Contains("missing"))),
 			Times.AtLeastOnce);
+	}
+
+	[TestMethod]
+	public void EmploymentWorkerAI_LongPlanYieldsAndContinuesWithoutReplayingEarlierSteps()
+	{
+		var currency = Currency();
+		var workplace = Room(37, "office");
+		var host = Shop(37, "priority shop", currency.Object, workplace.Object);
+		var world = Gameworld(shops: [host.Shop.Object], currencies: [currency.Object]);
+		var worker = Character(37, "Worker", world.Object, workplace.Object).Object;
+		host.State.Hire(worker, Offer(currency.Object, EmploymentRole.Employee, EmploymentAuthority.AssignTasks), null);
+		var task = host.State.TaskBoard.CreateActiveTask("reports", new EmploymentActionPlan(
+			Enumerable.Range(0, 12).Select(i => new CataloguedActionShellStep("report", $"report {i}"))), null);
+		var ai = LoadAI(world.Object);
+
+		Assert.IsTrue(ai.HandleTaskTick(worker));
+		var first = task.StepStates.Count(x => x == EmploymentActionStepStatus.Completed);
+		Assert.IsTrue(first is >= 1 and <= 8);
+		Assert.AreEqual(EmploymentTaskStatus.InProgress, task.Status);
+		for (var i = 0; i < 12 && task.Status != EmploymentTaskStatus.Completed; i++)
+		{
+			Assert.IsTrue(ai.HandleTaskTick(worker), task.BlockedReason);
+		}
+
+		Assert.AreEqual(EmploymentTaskStatus.Completed, task.Status);
+		Assert.AreEqual(12, host.State.EmploymentRegister.Entries.Count(x =>
+			x.EntryType == EmploymentRegisterEntryType.ActionStepCompleted && x.CorrelationId == task.CorrelationId));
 	}
 
 	[TestMethod]

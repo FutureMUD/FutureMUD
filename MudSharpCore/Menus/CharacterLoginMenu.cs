@@ -1,4 +1,5 @@
 ﻿using MudSharp.Accounts;
+using MudSharp.Character;
 using MudSharp.CharacterCreation;
 using MudSharp.CharacterCreation.Screens;
 using MudSharp.Database;
@@ -22,17 +23,17 @@ public abstract class CharacterLoginMenu : Menu
         Character = character;
     }
 
-    public void DoLogin(bool firstTime)
+    public void DoLogin(bool firstTime, bool initializeCharacter = true, HashSet<long>? deferredEventIds = null)
     {
-        Gameworld.Add(Character, false);
-        Character.Register(OutputHandler);
-        if (firstTime)
+        if (initializeCharacter)
         {
-            StartingLocation? startingLocation =
-                (Gameworld.ChargenStoryboard.StageScreenMap[ChargenStage.SelectStartingLocation] as
-                    StartingLocationPickerScreenStoryboard)?.Locations.FirstOrDefault(
-                    x => Character.Roles.Contains(x.Role));
-            startingLocation?.OnCommenceProg?.Execute(Character);
+            Gameworld.Add(Character, false);
+            Character.Register(OutputHandler);
+        }
+
+        if (firstTime && initializeCharacter)
+        {
+            CompleteFirstEntry(Character);
         }
 
         if (InvalidCharacteristicsMenu.IsRequired(Character))
@@ -41,10 +42,15 @@ public abstract class CharacterLoginMenu : Menu
             return;
         }
 
-        List<IScriptedEvent> scriptedEvents = Gameworld.ScriptedEvents.Where(x => x.IsReady && !x.IsFinished && x.Character == Character).ToList();
-        if (scriptedEvents.Any())
+        long characterIdentity = CharacterInstanceIdentityComparer.IdentityId(Character);
+        deferredEventIds ??= [];
+        IScriptedEvent? scriptedEvent = ScriptedEventAvailability
+            .DueForCharacter(Gameworld, characterIdentity, deferredEventIds)
+            .FirstOrDefault();
+        if (scriptedEvent is not null)
         {
-            _nextContext = new ScriptedEventMenu(Character, scriptedEvents.First(), firstTime);
+            _nextContext = new ScriptedEventMenu(Character, scriptedEvent, firstTime,
+                characterAlreadyInitialized: true, deferredEventIds: deferredEventIds);
             return;
         }
 
@@ -60,6 +66,26 @@ public abstract class CharacterLoginMenu : Menu
         _nextContext = Character;
         Character.Body.Look(false);
         Economy.Lending.LoanService.NotifyBorrower(Character);
+    }
+
+    internal static void CompleteFirstEntry(ICharacter character)
+    {
+        using (new FMDB())
+        {
+            var row = FMDB.Context.Characters.Find(character.Id)!;
+            if (!row.ShownIntroductionMessage)
+            {
+                row.ShownIntroductionMessage = true;
+                FMDB.Context.SaveChanges();
+                if (character.Gameworld.ChargenStoryboard.StageScreenMap.TryGetValue(ChargenStage.SelectStartingLocation, out var screen)
+                    && screen is StartingLocationPickerScreenStoryboard picker)
+                {
+                    picker.Locations.FirstOrDefault(x => character.Roles.Contains(x.Role))?.OnCommenceProg?.Execute(character);
+                }
+            }
+        }
+
+        PendingRoleCurrency.OnEntry(character);
     }
 
     public override int Timeout => 3600000;

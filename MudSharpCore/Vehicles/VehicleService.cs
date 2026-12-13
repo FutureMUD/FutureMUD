@@ -403,7 +403,7 @@ public sealed class VehicleService : SavableKeywordedItem, IVehicleService
 				var schedule = FMDB.Context.VehicleServiceSchedules.Find(Id) ??
 				               throw new InvalidOperationException($"Vehicle service #{Id:N0} has no durable schedule row.");
 				ApplyDatabaseSchedule(schedule);
-				if (_enabled && ActiveJourney is null)
+				if (CanDispatch(this))
 				{
 					journey = coordinator.CreateJourneyWithoutRegistration(this, departure);
 				}
@@ -425,6 +425,11 @@ public sealed class VehicleService : SavableKeywordedItem, IVehicleService
 		}
 
 		StartScheduling(coordinator);
+	}
+
+	internal static bool CanDispatch(IVehicleService service)
+	{
+		return service.Enabled && service.Vehicle.ActiveJourney is null;
 	}
 
 	private DB.VehicleServiceSchedule BuildDatabaseSchedule()

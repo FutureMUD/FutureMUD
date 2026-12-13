@@ -47,11 +47,40 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
     {
         public abstract ICombatMove GetCombatMove(ICharacter actor);
         public abstract string Describe(IPerceiver voyeur);
-        internal virtual void Cancelled() { }
+		internal virtual void Cancelled() { }
+		public virtual string CombatEndedMessage => null;
+		public virtual bool CanResolveWithoutTarget => false;
     }
 
-    internal class StruggleAction : CombatActionType
+	internal sealed class ClinchAction(ICharacter target, bool breaking) : CombatActionType
+	{
+		public override string CombatEndedMessage => ClinchCombat.TargetLost;
+
+		public override ICombatMove GetCombatMove(ICharacter actor)
+		{
+			var reason = breaking ? ClinchCombat.WhyCannotBreak(actor, target) : ClinchCombat.WhyCannotStart(actor, target);
+			if (reason is not null)
+			{
+				actor.Send(reason);
+				return null;
+			}
+
+			return breaking
+				? new BreakClinchMove(actor, target) { IsManual = true }
+				: new StartClinchMove(target) { Assailant = actor, IsManual = true };
+		}
+
+		public override string Describe(IPerceiver voyeur) => breaking ? "break the clinch" : $"clinch with {target.HowSeen(voyeur)}";
+	}
+
+	internal static SelectedCombatAction GetEffectClinch(ICharacter actor, ICharacter target, bool breaking) =>
+		new(actor, new ClinchAction(target, breaking));
+
+    internal class StruggleAction(IBeingGrappled hold) : CombatActionType
     {
+        public override string CombatEndedMessage => hold is null ? null : GrappleCombat.FightEndedMessage;
+		public override bool CanResolveWithoutTarget => hold is not null;
+
         public override string Describe(IPerceiver voyeur)
         {
             return $"struggle free from their impairment.";
@@ -59,55 +88,55 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
 
         public override ICombatMove GetCombatMove(ICharacter actor)
         {
-            return new StruggleMove { Assailant = actor };
+            return new StruggleMove { Assailant = actor, CapturedHold = hold };
         }
     }
 
-    internal class BreakoutAction : CombatActionType
+    internal class BreakoutAction(IBeingGrappled[] holds) : CombatActionType
     {
+        public override string CombatEndedMessage => GrappleCombat.FightEndedMessage;
+		public override bool CanResolveWithoutTarget => true;
+
         public override string Describe(IPerceiver voyeur)
         {
-            return "breaking out from their impairment";
+            return "break free of the grapple";
         }
 
         public override ICombatMove GetCombatMove(ICharacter actor)
         {
-            return new BreakoutMove(actor);
+            return new BreakoutMove(actor, holds);
         }
     }
 
-    internal class ChargeAction : CombatActionType
+    internal class ChargeAction(MeleeApproachSelection selection) : CombatActionType
     {
-        public ICharacter Target { get; init; }
+        public override string CombatEndedMessage => MeleeApproachSelection.FightEnded;
+		public override bool CanResolveWithoutTarget => true;
 
         public override string Describe(IPerceiver voyeur)
         {
-            return $"charge into melee with {Target.HowSeen(voyeur)}.";
+            return $"charge into melee with {selection.Target.HowSeen(voyeur)}.";
         }
 
         public override ICombatMove GetCombatMove(ICharacter actor)
         {
-            if (!CommandExecutionScope.TryContinue(actor)) return null;
-            actor.CombatTarget = Target;
-            // TODO - override default melee strategy when charging manually
-            return new ChargeToMeleeMove { Assailant = actor };
+            return new ChargeToMeleeMove { Assailant = actor, Selection = selection };
         }
     }
 
-    internal class MoveToMeleeAction : CombatActionType
+    internal class MoveToMeleeAction(MeleeApproachSelection selection) : CombatActionType
     {
-        public ICharacter Target { get; init; }
+        public override string CombatEndedMessage => MeleeApproachSelection.FightEnded;
+		public override bool CanResolveWithoutTarget => true;
 
         public override string Describe(IPerceiver voyeur)
         {
-            return $"move into melee with {Target.HowSeen(voyeur)}.";
+            return $"move into melee with {selection.Target.HowSeen(voyeur)}.";
         }
 
         public override ICombatMove GetCombatMove(ICharacter actor)
         {
-            if (!CommandExecutionScope.TryContinue(actor)) return null;
-            actor.CombatTarget = Target;
-            return new MoveToMeleeMove { Assailant = actor };
+            return new MoveToMeleeMove { Assailant = actor, Selection = selection };
         }
     }
 
@@ -196,29 +225,17 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
         }
     }
 
-    internal class TakeCoverAction : CombatActionType
+    internal sealed class TakeCoverAction(TakeCover move) : CombatActionType
     {
-        public CombatantCover Cover { get; init; }
+        public override string CombatEndedMessage => "You can no longer take cover in that fight.";
+        public override bool CanResolveWithoutTarget => true;
 
-        public override string Describe(IPerceiver voyeur)
-        {
-            return
-                $"take cover {(Cover.CoverItem != null ? $"behind {Cover.CoverItem.Parent.HowSeen(voyeur)}" : $"using {Cover.Cover.DescriptionString}")}.";
-        }
+        public override string Describe(IPerceiver voyeur) =>
+            move.Cover.CoverItem is { } item
+                ? $"take cover behind {item.Parent.HowSeen(voyeur)}."
+                : $"take cover using {move.Cover.Cover.DescriptionString}.";
 
-        public override ICombatMove GetCombatMove(ICharacter actor)
-        {
-            if (!actor.CanSpendStamina(TakeCover.MoveStaminaCost(actor)))
-            {
-                return new TooExhaustedMove { Assailant = actor };
-            }
-
-            return new TakeCover
-            {
-                Assailant = actor,
-                Cover = Cover
-            };
-        }
+        public override ICombatMove GetCombatMove(ICharacter actor) => move;
     }
 
     internal class RemoveItemAction : CombatActionType
@@ -412,6 +429,7 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
 
     internal class RepositionAction : CombatActionType
     {
+		public override string CombatEndedMessage => "The fight ended before you could change position.";
         public IPositionState TargetState { get; init; }
         public PositionModifier TargetModifier { get; init; }
         public IPerceivable TargetTarget { get; init; }
@@ -505,12 +523,12 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
 
     public static SelectedCombatAction GetEffectStruggle(ICharacter actor)
     {
-        return new SelectedCombatAction(actor, new StruggleAction());
+        return new SelectedCombatAction(actor, new StruggleAction(actor.CombinedEffectsOfType<IBeingGrappled>().FirstOrDefault()));
     }
 
     public static SelectedCombatAction GetEffectBreakout(ICharacter actor)
     {
-        return new SelectedCombatAction(actor, new BreakoutAction());
+        return new SelectedCombatAction(actor, new BreakoutAction(actor.CombinedEffectsOfType<IBeingGrappled>().ToArray()));
     }
 
     public static SelectedCombatAction GetEffectGetItem(ICharacter actor, IGameItem target, IEmote playerEmote)
@@ -546,13 +564,8 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
         });
     }
 
-    public static SelectedCombatAction GetEffectTakeCover(ICharacter actor, CombatantCover cover)
-    {
-        return new SelectedCombatAction(actor, new TakeCoverAction
-        {
-            Cover = cover
-        });
-    }
+    public static SelectedCombatAction GetEffectTakeCover(ICharacter actor, TakeCover move) =>
+        new(actor, new TakeCoverAction(move));
 
     public static SelectedCombatAction GetEffectRemoveItem(ICharacter actor, IGameItem item, IEmote playerEmote)
     {
@@ -634,19 +647,19 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
 
     public static SelectedCombatAction GetEffectCharge(ICharacter actor, ICharacter target)
     {
-        return new SelectedCombatAction(actor, new ChargeAction
-        {
-            Target = target
-        });
+        return GetEffectCharge(actor, new MeleeApproachSelection(actor, target));
     }
+
+	internal static SelectedCombatAction GetEffectCharge(ICharacter actor, MeleeApproachSelection selection) =>
+		new(actor, new ChargeAction(selection));
 
     public static SelectedCombatAction GetEffectMoveToMelee(ICharacter actor, ICharacter target)
     {
-        return new SelectedCombatAction(actor, new MoveToMeleeAction
-        {
-            Target = target
-        });
+        return GetEffectMoveToMelee(actor, new MeleeApproachSelection(actor, target));
     }
+
+	internal static SelectedCombatAction GetEffectMoveToMelee(ICharacter actor, MeleeApproachSelection selection) =>
+		new(actor, new MoveToMeleeAction(selection));
 
     public static SelectedCombatAction GetEffectBoardVehicle(ICharacter actor, IVehicle vehicle,
         IVehicleOccupantSlotPrototype slot, IVehicleAccessPoint accessPoint)
@@ -717,30 +730,34 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
 
     private readonly CombatActionType _action;
     private readonly CommandExecutionAuthority _commandAuthority;
+	private bool _removed;
+	private bool _takingMove;
+	internal bool CanResolveWithoutTarget => _action.CanResolveWithoutTarget;
 
     internal SelectedCombatAction(ICharacter owner, CombatActionType action, IFutureProg applicabilityProg = null) :
         base(owner, owner.Combat, applicabilityProg)
     {
         _action = action;
         _commandAuthority = CommandExecutionAuthority.CaptureSelected(owner);
+		if (_action.CombatEndedMessage is not null) owner.OnLeaveCombat += OwnerOnLeaveCombat;
     }
 
-    private bool _takingMove;
+	private void OwnerOnLeaveCombat(IPerceivable participant) => ExpireEffect();
 
-    // The strategy removes the effect before constructing the move. Other removals
-    // (including combat ending) discard the queued choice without ever executing it.
-    internal ICombatMove TakeQueuedMove(ICharacter actor)
-    {
-        _takingMove = true;
-        actor.RemoveEffect(this, true);
-        return GetMove(actor);
-    }
+	public override void ExpireEffect()
+	{
+		var message = _removed ? null : _action.CombatEndedMessage;
+		base.ExpireEffect();
+		if (message is not null) Owner.OutputHandler?.Send(message);
+	}
 
-    public override void RemovalEffect()
-    {
-        base.RemovalEffect();
-        if (!_takingMove) _action.Cancelled();
-    }
+	public override void RemovalEffect()
+	{
+		_removed = true;
+		if (_action.CombatEndedMessage is not null) ((ICharacter)Owner).OnLeaveCombat -= OwnerOnLeaveCombat;
+		base.RemovalEffect();
+		if (!_takingMove) _action.Cancelled();
+	}
 
     public ICombatMove GetMove(ICharacter actor)
     {
@@ -751,6 +768,13 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
         _commandAuthority?.Bind(move);
         return move;
     }
+
+	internal ICombatMove Consume(ICharacter actor)
+	{
+		_takingMove = true;
+		actor.RemoveEffect(this, true);
+		return GetMove(actor);
+	}
 
     public bool ShouldRemove(CharacterState state)
     {

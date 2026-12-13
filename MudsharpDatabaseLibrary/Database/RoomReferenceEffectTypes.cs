@@ -143,6 +143,7 @@ NpcBurrowFood
 NpcHomeBase
 NpcKnownThreatLocations
 NpcKnownWaterLocations
+BailRefundDue
 OnBail
 OnFire
 OnTrial
@@ -287,6 +288,7 @@ SpellWeatherFreeze
 SpellWeight
 SpellZeroGravityTether
 SpottingAwarenessStatus
+StaffMapSpan
 StabilisedOrganFunction
 StorytellerDescOverride
 SubstanceExposure

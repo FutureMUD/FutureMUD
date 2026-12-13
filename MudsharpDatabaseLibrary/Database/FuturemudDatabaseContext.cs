@@ -253,6 +253,7 @@ namespace MudSharp.Database
         public virtual DbSet<EconomicActivityRecord> EconomicActivityRecords { get; set; }
         public virtual DbSet<EconomySnapshot> EconomySnapshots { get; set; }
         public virtual DbSet<EconomySnapshotEntry> EconomySnapshotEntries { get; set; }
+        public virtual DbSet<EconomySnapshotRetentionSample> EconomySnapshotRetentionSamples { get; set; }
         public virtual DbSet<Estate> Estates { get; set; }
         public virtual DbSet<EstateAsset> EstateAssets { get; set; }
         public virtual DbSet<EstateClaim> EstateClaims { get; set; }
@@ -447,6 +448,8 @@ namespace MudSharp.Database
         public virtual DbSet<ScriptedEventFreeTextQuestion> ScriptedEventFreeTextQuestions { get; set; }
         public virtual DbSet<ScriptedEventMultipleChoiceQuestion> ScriptedEventMultipleChoiceQuestions { get; set; }
         public virtual DbSet<ScriptedEventMultipleChoiceQuestionAnswer> ScriptedEventMultipleChoiceQuestionAnswers { get; set; }
+        public virtual DbSet<CharacterRoomPresence> CharacterRoomPresences { get; set; }
+        public virtual DbSet<CharacterRoomPresenceCoverage> CharacterRoomPresenceCoverage { get; set; }
         public virtual DbSet<Season> Seasons { get; set; }
         public virtual DbSet<SeederChoice> SeederChoices { get; set; }
         public virtual DbSet<SeederManagedRecord> SeederManagedRecords { get; set; }

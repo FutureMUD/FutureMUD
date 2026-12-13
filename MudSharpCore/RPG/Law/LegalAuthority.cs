@@ -332,7 +332,7 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
 
             _ = CheckPossibleCrime(criminal, CrimeTypes.ViolateBail, null, null, "").Any();
 
-            EndBail(criminal);
+            EndBail(criminal, forfeited: true);
 
             // Notify Discord
             // Notify enforcers
@@ -628,7 +628,7 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
         }
     }
 
-    public void EndBail(ICharacter criminal)
+    public void EndBail(ICharacter criminal, bool forfeited = false)
     {
         criminal.RemoveAllEffects<OnBail>(x => x.LegalAuthority == this, true);
         // Surrender any bail payments
@@ -636,6 +636,14 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
         {
             if (crime.BailPosted)
             {
+				if (forfeited && crime.CalculatedBail > 0M)
+				{
+					Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+						EconomicActivityType.LegalPayment, EconomicVolumeClassification.None,
+						Currency.Id, crime.CalculatedBail, null, criminal.Id, criminal.FrameworkItemType,
+						Id, FrameworkItemType, crime.Id, "Crime",
+						$"Posted bail forfeited for {crime.Name}; liability released by {Name}"));
+				}
                 crime.BailPosted = false;
                 crime.CalculatedBail = 0.0M;
             }
@@ -682,8 +690,13 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
         }
 
         VirtualCashLedger.CreditBankOrVirtual(this, Currency, crime.FineRecorded, criminal, criminal, "Fine",
-            $"Fine paid by {criminal.PersonalName.GetName(NameStyle.FullName)}", BankAccount,
+            $"Fine paid for crime #{crime.Id} by {criminal.PersonalName.GetName(NameStyle.FullName)}", BankAccount,
             crime.TimeOfCrime);
+		Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+			EconomicActivityType.LegalPayment, EconomicVolumeClassification.GeneralTransfer,
+			Currency.Id, crime.FineRecorded, null,
+			criminal.Id, criminal.FrameworkItemType, Id, FrameworkItemType,
+			crime.Id, "Crime", $"Fine paid for {crime.Name} to {Name}"));
 
         crime.FineHasBeenPaid = true;
         var identity = CharacterInstanceIdentityComparer.IdentityId(criminal);
@@ -1308,6 +1321,33 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
     #endregion
 
     #region Discord Notifications
+	public void NotifyTrialRequested(ICharacter defendant)
+	{
+		if (DiscordChannelId is > 0)
+		{
+			Gameworld.DiscordConnection?.NotifyEnforcement("trialrequested", DiscordChannelId.Value,
+				$"{defendant.PersonalName.GetName(NameStyle.FullName)} has requested a trial in {Name}.");
+		}
+	}
+
+	public void NotifyTrialStarted(ICharacter defendant)
+	{
+		if (DiscordChannelId is > 0)
+		{
+			Gameworld.DiscordConnection?.NotifyEnforcement("trialstarted", DiscordChannelId.Value,
+				$"The trial of {defendant.PersonalName.GetName(NameStyle.FullName)} has begun in {Name}.");
+		}
+	}
+
+	public void NotifyExecutionPatrolStarted(IPatrolRoute route)
+	{
+		if (DiscordChannelId is > 0)
+		{
+			Gameworld.DiscordConnection?.NotifyEnforcement("executionpatrol", DiscordChannelId.Value,
+				$"The {route.Name} execution patrol has begun in {Name}.");
+		}
+	}
+
     public void HandleDiscordNotification(ICrime crime)
     {
         if (DiscordChannelId is null)

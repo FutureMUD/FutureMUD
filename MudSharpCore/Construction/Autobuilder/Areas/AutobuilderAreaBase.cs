@@ -93,6 +93,23 @@ public abstract class AutobuilderAreaBase : SaveableItem, IAutobuilderArea, IHav
 
     public abstract string SubtypeHelpText { get; }
 
+    internal override bool TryNormaliseNameForBulkRename(string proposedName, out string normalisedName,
+        out string error)
+    {
+        if (!base.TryNormaliseNameForBulkRename(proposedName, out normalisedName, out error))
+        {
+            return false;
+        }
+
+        if (AutobuilderFactory.IsUnavailableAreaNameReserved(Gameworld, normalisedName))
+        {
+            error = "That name is reserved by an unavailable saved area template. Names must be unique.";
+            return false;
+        }
+
+        return true;
+    }
+
     public virtual bool BuildingCommand(ICharacter actor, StringStack command)
     {
         switch (command.PopForSwitch())
@@ -120,7 +137,7 @@ public abstract class AutobuilderAreaBase : SaveableItem, IAutobuilderArea, IHav
         }
 
         string name = command.SafeRemainingArgument.TitleCase();
-        if (Gameworld.AutobuilderAreas.Any(x => x.Name.EqualTo(name)))
+        if (AutobuilderFactory.IsAreaNameInUse(Gameworld, name))
         {
             actor.OutputHandler.Send(
                 "There is already an autobuilder area template with that name. Names must be unique.");

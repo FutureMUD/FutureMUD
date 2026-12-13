@@ -76,7 +76,8 @@ public class ElectricalGrid : GridBase, IElectricalGrid
     }
 
     public double TotalSupply => _connectedProducers.Sum(x => x.MaximumPowerInWatts);
-    public double TotalDrawdown => _connectedConsumers.Except(_idleConsumers).Sum(x => x.PowerConsumptionInWatts);
+    public double TotalDrawdown => _connectedConsumers.Except(_idleConsumers)
+        .Sum(x => x.GetRequestedPowerInWatts());
 
     private readonly List<EndpointId> _connectedConsumerIds = new();
     private readonly List<IConsumePower> _connectedConsumers = new();
@@ -85,6 +86,10 @@ public class ElectricalGrid : GridBase, IElectricalGrid
     private readonly List<IProducePower> _connectedProducers = new();
 
     private readonly List<IConsumePower> _idleConsumers = new();
+    private readonly Queue<Action> _afterAllocation = new();
+    private bool _deleted;
+    private bool _recalculating;
+    private bool _recalculationRequested;
 
     private bool RestoreAffiliation(IGameItemComponent component)
     {
@@ -110,7 +115,7 @@ public class ElectricalGrid : GridBase, IElectricalGrid
 
     public void JoinGrid(IConsumePower consumer)
     {
-        if (_connectedConsumers.Contains(consumer)) return;
+        if (_deleted || _connectedConsumers.Contains(consumer)) return;
         _idleConsumers.Add(consumer);
         _connectedConsumers.Add(consumer);
         Changed = true;
@@ -121,14 +126,14 @@ public class ElectricalGrid : GridBase, IElectricalGrid
     {
         if (!_connectedConsumers.Remove(consumer)) return;
         var wasIdle = _idleConsumers.Remove(consumer);
+        if (!_deleted) Changed = true;
         if (!wasIdle) consumer.OnPowerCutOut();
-        Changed = true;
         RecalculateGrid();
     }
 
     public void JoinGrid(IProducePower producer)
     {
-        if (_connectedProducers.Contains(producer)) return;
+        if (_deleted || _connectedProducers.Contains(producer)) return;
         _connectedProducers.Add(producer);
         Changed = true;
         RecalculateGrid();
@@ -137,44 +142,54 @@ public class ElectricalGrid : GridBase, IElectricalGrid
     public void LeaveGrid(IProducePower producer)
     {
         if (!_connectedProducers.Remove(producer)) return;
-        Changed = true;
+        if (!_deleted) Changed = true;
         RecalculateGrid();
     }
 
-    public bool DrawdownSpike(double wattage)
+    public bool DrawdownSpike(double wattage) => ((IElectricalGrid)this).CanDrawdownSpike(wattage);
+
+    public override void Delete()
     {
-        if (!_gridPowered)
+        if (_deleted) return;
+        base.Delete();
+        _deleted = true;
+        _afterAllocation.Clear();
+        _connectedConsumerIds.Clear();
+        _connectedProducerIds.Clear();
+
+        List<Exception> failures = new();
+        foreach (IProducePower producer in _connectedProducers.ToArray())
         {
-            return false;
+            TryDetach(producer, () => LeaveGrid(producer));
         }
 
-        if (TotalSupply >= TotalDrawdown + wattage)
+        foreach (IConsumePower consumer in _connectedConsumers.ToArray())
         {
-            return true;
+            TryDetach(consumer, () => LeaveGrid(consumer));
         }
 
-        double peakDrawdown = TotalDrawdown + wattage;
-        foreach (IConsumePower consumer in _connectedConsumers.Except(_idleConsumers)
-                                                    .OrderByDescending(x => x.PowerConsumptionInWatts).ToList())
+        if (failures.Count > 0)
         {
-            _idleConsumers.Add(consumer);
-            consumer.OnPowerCutOut();
+            throw new AggregateException("A power callback failed during electrical grid deletion.", failures);
+        }
 
-            if (peakDrawdown <= TotalSupply)
+        void TryDetach(IGameItemComponent component, Action leave)
+        {
+            try
             {
-                break;
+                if (component is ICanConnectToElectricalGrid endpoint && ReferenceEquals(endpoint.ElectricalGrid, this))
+                {
+                    endpoint.ElectricalGrid = null;
+                }
+
+                leave();
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
             }
         }
-
-        if (TotalSupply <= 0.0)
-        {
-            _gridPowered = false;
-        }
-
-        return true;
     }
-
-    private bool _gridPowered;
 
     private readonly record struct EndpointId(long ItemId, long ComponentId, long LegacyId)
     {
@@ -202,52 +217,64 @@ public class ElectricalGrid : GridBase, IElectricalGrid
 
     public void RecalculateGrid()
     {
-        if (!_gridPowered)
-        {
-            if (TotalSupply > 0)
-            {
-                _gridPowered = true;
-            }
-            else
-            {
-                return;
-            }
-        }
+        if (_deleted) return;
+        _recalculationRequested = true;
+        if (_recalculating) return;
 
-        if (TotalDrawdown > TotalSupply)
+        _recalculating = true;
+        try
         {
-            foreach (IConsumePower consumer in _connectedConsumers.Except(_idleConsumers)
-                                                        .OrderByDescending(x => x.PowerConsumptionInWatts).ToList())
+            // Power callbacks can change demand or membership while the current pass is notifying a device.
+            while (!_deleted)
             {
-                _idleConsumers.Add(consumer);
-                consumer.OnPowerCutOut();
-
-                if (TotalDrawdown <= TotalSupply)
+                if (_recalculationRequested)
                 {
-                    break;
-                }
-            }
-        }
-        else
-        {
-            foreach (IConsumePower consumer in _idleConsumers.OrderBy(x => x.PowerConsumptionInWatts).ToList())
-            {
-                if (!_connectedConsumers.Contains(consumer)) continue;
-                if (TotalDrawdown + consumer.PowerConsumptionInWatts <= TotalSupply)
-                {
-                    _idleConsumers.Remove(consumer);
-                    consumer.OnPowerCutIn();
+                    _recalculationRequested = false;
+                    AllocatePower();
                     continue;
                 }
 
-                break;
+                if (!_afterAllocation.TryDequeue(out var callback)) break;
+                callback();
+            }
+        }
+        finally
+        {
+            _recalculating = false;
+        }
+    }
+
+    public void RecalculateGrid(Action afterAllocation)
+    {
+        if (_deleted) return;
+        _afterAllocation.Enqueue(afterAllocation);
+        RecalculateGrid();
+    }
+
+    private void AllocatePower()
+    {
+        if (TotalSupply <= 0.0 || TotalDrawdown > TotalSupply)
+        {
+            foreach (IConsumePower consumer in _connectedConsumers.Except(_idleConsumers)
+                         .OrderByDescending(x => x.GetRequestedPowerInWatts())
+                         .ThenByDescending(x => x.Id).ToList())
+            {
+                if (TotalSupply > 0.0 && TotalDrawdown <= TotalSupply) break;
+                if (!_connectedConsumers.Contains(consumer) || _idleConsumers.Contains(consumer)) continue;
+                _idleConsumers.Add(consumer);
+                consumer.OnPowerCutOut();
             }
         }
 
-        if (TotalSupply <= 0.0)
+        if (TotalSupply <= 0.0) return;
+
+        foreach (IConsumePower consumer in _idleConsumers.OrderBy(x => x.GetRequestedPowerInWatts())
+                     .ThenBy(x => x.Id).ToList())
         {
-            _gridPowered = false;
-            return;
+            if (!_idleConsumers.Contains(consumer)) continue;
+            if (TotalSupply <= 0.0 || TotalDrawdown + consumer.GetRequestedPowerInWatts() > TotalSupply) break;
+            _idleConsumers.Remove(consumer);
+            consumer.OnPowerCutIn();
         }
     }
 
@@ -257,10 +284,13 @@ public class ElectricalGrid : GridBase, IElectricalGrid
         sb.AppendLine($"Grid #{Id.ToString("N0", actor)}");
         sb.AppendLine($"Type: {"Electric".Colour(Telnet.BoldMagenta)}");
         sb.AppendLine($"Locations: {Locations.Count().ToString("N0", actor).ColourValue()}");
-        sb.AppendLine($"Powered: {_gridPowered.ToColouredString()}");
-        sb.AppendLine($"Total Supply: {TotalSupply.ToString("N2", actor).ColourValue()}");
-        sb.AppendLine($"Total Drawdown: {TotalDrawdown.ToString("N2", actor).ColourValue()}");
-        sb.AppendLine($"Consumers: {_connectedConsumers.Count.ToString("N0", actor).ColourValue()}");
+        sb.AppendLine($"Powered: {(TotalSupply > 0.0).ToColouredString()}");
+        sb.AppendLine($"Available supply: {TotalSupply.ToString("N2", actor).ColourValue()} W");
+        sb.AppendLine($"Active draw: {TotalDrawdown.ToString("N2", actor).ColourValue()} W");
+        var waiting = _idleConsumers.Where(x => x.GetRequestedPowerInWatts() > 0.0).ToList();
+        sb.AppendLine($"Waiting for power: {waiting.Count.ToString("N0", actor).ColourValue()} " +
+                      $"({waiting.Sum(x => x.GetRequestedPowerInWatts()).ToString("N2", actor).ColourValue()} W)");
+        sb.AppendLine($"Connected consumers: {_connectedConsumers.Count.ToString("N0", actor).ColourValue()}");
         sb.AppendLine($"Producers: {_connectedProducers.Count.ToString("N0", actor).ColourValue()}");
         return sb.ToString();
     }

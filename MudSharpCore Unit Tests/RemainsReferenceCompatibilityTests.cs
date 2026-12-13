@@ -176,6 +176,8 @@ public class RemainsReferenceCompatibilityTests
 		Assert.AreEqual(corpse ? "exact corpse" : "exact part",
 			component.Decorate(f.Owner.Object, "", "", DescriptionType.Full, false, PerceiveIgnoreFlags.None));
 		Assert.IsTrue(component.ComponentWeight > 0);
+		Assert.IsTrue(component.ComponentBuoyancy(1000.0) < 0);
+		Assert.IsTrue(component.ComponentBuoyancy(1025.0) > 0);
 		component.Delete();
 		f.Owner.Verify(x => x.TryCleanupRetiredBody(f.Old.Object, f.Parent.Object), Times.Once);
 		f.Inventory.Verify(x => x.Delete(), corpse && !movedInventory ? Times.Once() : Times.Never());

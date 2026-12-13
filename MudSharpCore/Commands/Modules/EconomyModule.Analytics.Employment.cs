@@ -65,6 +65,7 @@ internal partial class EconomyModule
 		var displayCurrency = actor.Gameworld.EconomyAnalytics.GlobalDisplayCurrency;
 		var sb = new StringBuilder();
 		sb.AppendLine("PC Employment Income".ColourName());
+		if (result.IncompleteBucketCoverage) sb.AppendLine("Totals include complete retained time buckets and available receipts. A partial archived bucket is outside the total.".ColourError());
 		sb.AppendLine($"Window: {window.DescribeEnum().ColourName()}; zone: {(zoneId.HasValue ? actor.Gameworld.EconomicZones.Get(zoneId.Value)?.Name ?? zoneId.Value.ToString("N0", actor) : "All").ColourName()}.");
 		if (result.WindowStartUtc != DateTime.MinValue)
 		{

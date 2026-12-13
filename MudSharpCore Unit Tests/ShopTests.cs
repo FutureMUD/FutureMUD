@@ -183,7 +183,7 @@ public partial class ShopTests
     }
 
     [TestMethod]
-    public void TransactionRecord_NonOperationalTransactions_HaveZeroNetValue()
+    public void TransactionRecord_TaxPaymentDoesNotChangeTaxableNetValue()
     {
         MudDateTime now = MudDateTime.Never;
         TransactionRecord deposit = new(ShopTransactionType.Deposit, _currency.Object, _shop, now, null, 10m, 0m, null);
@@ -194,6 +194,106 @@ public partial class ShopTests
         Assert.AreEqual(0m, withdrawal.NetValue);
         Assert.AreEqual(0m, taxPayment.NetValue);
     }
+
+	[TestMethod]
+	public void ShopFunding_MixedVirtualAndBankFunds_DebitsBothAndBackingOnce()
+	{
+		var reserves = new DecimalCounter<ICurrency> { [_currency.Object] = 15m };
+		var bank = Mock.Of<IBank>(x => x.CurrencyReserves == reserves);
+		var account = new Mock<IBankAccount>();
+		account.SetupGet(x => x.Bank).Returns(bank);
+		account.SetupGet(x => x.Currency).Returns(_currency.Object);
+		account.Setup(x => x.MaximumTransactionWithdrawal(false)).Returns(7m);
+		account.Setup(x => x.CanWithdraw(7m, false)).Returns((true, ""));
+		_shop.BankAccount = account.Object;
+		_shop.CashBalance = 3m;
+		_shop.ExpectedCashBalance = 3m;
+		Assert.AreEqual(10m, _shop.AvailableCashFromAllSources());
+		_shop.TakeCashFromAllSources(10m, "duty");
+		Assert.AreEqual(0m, _shop.CashBalance);
+		Assert.AreEqual(0m, _shop.ExpectedCashBalance);
+		Assert.AreEqual(8m, reserves[_currency.Object]);
+		account.Verify(x => x.WithdrawFromTransaction(7m, "duty"), Times.Once);
+	}
+
+	[TestMethod]
+	public void ShopCashPurchase_RejectsTenderWhenCustomerChangeCannotBeMade()
+	{
+		var coin = Mock.Of<ICoin>(x => x.Value == 12m);
+		var pile = new Mock<ICurrencyPile>();
+		_currency.Setup(x => x.FindCurrency(It.IsAny<IEnumerable<ICurrencyPile>>(), 10m))
+			.Returns(new Dictionary<ICurrencyPile, Dictionary<ICoin, int>> { [pile.Object] = new() { [coin] = 1 } });
+		var exact = false;
+		_currency.Setup(x => x.FindCoinsForAmount(2m, out exact)).Returns(new Dictionary<ICoin, int>());
+		var payment = new ShopCashPayment(_currency.Object, _shop, CreateBankPaymentActor().Actor.Object);
+
+		Assert.IsFalse(payment.TryTakePayment(10m));
+		pile.Verify(x => x.RemoveCoins(It.IsAny<IEnumerable<Tuple<ICoin, int>>>()), Times.Never);
+		Assert.AreEqual(0m, _shop.ExpectedCashBalance);
+	}
+
+	[TestMethod]
+	public void ShopFunding_UnmintableTillChangeStaysInTheShop()
+	{
+		var coin = Mock.Of<ICoin>(x => x.Value == 12m);
+		var parent = new Mock<IGameItem>();
+		var pile = Mock.Of<ICurrencyPile>(x => x.Currency == _currency.Object &&
+			x.TotalValue == 12m && x.Parent == parent.Object);
+		_shop.CashPiles = new[] { pile };
+		_currency.Setup(x => x.FindCurrency(It.IsAny<IEnumerable<ICurrencyPile>>(), 10m))
+			.Returns(new Dictionary<ICurrencyPile, Dictionary<ICoin, int>> { [pile] = new() { [coin] = 1 } });
+		var exact = false;
+		_currency.Setup(x => x.FindCoinsForAmount(2m, out exact)).Returns(new Dictionary<ICoin, int>());
+		_shop.ExpectedCashBalance = 12m;
+
+		_shop.TakeCashFromAllSources(10m, "duty");
+
+		parent.Verify(x => x.Delete(), Times.Once);
+		Assert.AreEqual(2m, _shop.CashBalance);
+		Assert.AreEqual(2m, _shop.ExpectedCashBalance);
+	}
+
+	[TestMethod]
+	public void ChangeZone_RemitsAgainstTheDepartingJurisdictionBeforeSwitching()
+	{
+		var destination = Mock.Of<IEconomicZone>(x => x.Id == 88 && x.Currency == _currency.Object);
+		_zone.Setup(x => x.OutstandingTaxesForShop(_shop)).Returns(2m);
+		_shop.CashBalance = 10m;
+		_zone.Setup(x => x.PayTaxesForShop(_shop, 2m)).Callback(() =>
+		{
+			Assert.AreSame(_zone.Object, _shop.EconomicZone);
+			Assert.AreEqual(8m, _shop.CashBalance);
+		});
+		_shop.EconomicZone = destination;
+		Assert.AreSame(destination, _shop.EconomicZone);
+		_zone.Verify(x => x.PayTaxesForShop(_shop, 2m), Times.Once);
+	}
+
+	[TestMethod]
+	public void AddTransaction_SaleAndTaxPaymentRecordGrossMovementWithoutChangingPretaxNet()
+	{
+		var analytics = new Mock<IEconomyAnalyticsService>();
+		var movements = new List<EconomicActivityEvent>();
+		analytics.Setup(x => x.RecordActivity(It.IsAny<EconomicActivityEvent>()))
+			.Callback<EconomicActivityEvent>(movements.Add);
+		_gameworld.SetupGet(x => x.EconomyAnalytics).Returns(analytics.Object);
+		var sale = new TransactionRecord(ShopTransactionType.Sale, _currency.Object, _shop,
+			MudDateTime.Never, null, 40m, 2m, null);
+		var taxPayment = new TransactionRecord(ShopTransactionType.TaxPayment, _currency.Object, _shop,
+			MudDateTime.Never, null, 2m, 0m, null);
+
+		_shop.AddTransaction(sale);
+		_shop.AddTransaction(taxPayment);
+		var refund = new TransactionRecord(ShopTransactionType.Refund, _currency.Object, _shop,
+			MudDateTime.Never, null, -40m, -2m, null);
+		_shop.AddTransaction(refund);
+
+		Assert.AreEqual(0m, _shop.TransactionRecords.Sum(x => x.NetValue));
+		analytics.Verify(x => x.RecordActivity(It.IsAny<EconomicActivityEvent>()), Times.Exactly(4));
+		CollectionAssert.AreEquivalent(new[] { 40m, 2m, 2m, -42m }, movements.Select(x => x.Amount).ToArray());
+		Assert.AreEqual(1, movements.Count(x => x.ActivityType == EconomicActivityType.RetailSale &&
+			x.Classification == EconomicVolumeClassification.Exchange));
+	}
 
     [TestMethod]
     public void BuyingItemUpdatesStockAndTransactions()
@@ -214,13 +314,17 @@ public partial class ShopTests
         _shop.AddToStock(null, item.Object, merch);
         Assert.AreEqual(1, _shop.StockedItems(merch).Count());
 
+        var bank = Mock.Of<IBank>();
         Mock<IBankAccount> shopAccount = new();
+        shopAccount.SetupGet(x => x.Bank).Returns(bank);
         shopAccount.SetupGet(x => x.Currency).Returns(_currency.Object);
         _shop.BankAccount = shopAccount.Object;
         Mock<IBankAccount> playerAccount = new();
+        playerAccount.SetupGet(x => x.Bank).Returns(bank);
+        playerAccount.Setup(x => x.CanWithdraw(It.IsAny<decimal>(), It.IsAny<bool>())).Returns((true, string.Empty));
         playerAccount.SetupGet(x => x.Currency).Returns(_currency.Object);
         playerAccount.Setup(x => x.IsAuthorisedPaymentItem(It.IsAny<IBankPaymentItem>())).Returns(true);
-        playerAccount.Setup(x => x.MaximumWithdrawal()).Returns(100.0M);
+        playerAccount.Setup(x => x.MaximumTransactionWithdrawal(It.IsAny<bool>())).Returns(100.0M);
         playerAccount.Setup(x => x.WithdrawFromTransaction(It.IsAny<decimal>(), It.IsAny<string>()));
         shopAccount.Setup(x => x.DepositFromTransaction(It.IsAny<decimal>(), It.IsAny<string>()));
 
@@ -313,7 +417,7 @@ public partial class ShopTests
 
         var bankActor = CreateBankPaymentActor();
         Assert.IsTrue(_shop.CanBuyExact(bankActor.Actor.Object, merch, 1, bankActor.Payment, new[] { selectedItem.Object }).Truth);
-        bankActor.PlayerAccount.Setup(x => x.MaximumWithdrawal()).Returns(0.0M);
+        bankActor.PlayerAccount.Setup(x => x.MaximumTransactionWithdrawal(It.IsAny<bool>())).Returns(0.0M);
 
         var bought = _shop.BuyExact(bankActor.Actor.Object, merch, 1, bankActor.Payment, new[] { selectedItem.Object }).ToList();
 
@@ -948,13 +1052,17 @@ public partial class ShopTests
         item.SetupGet(x => x.Location).Returns((IRoom)null);
         _shop.AddToStock(null, item.Object, merchandise);
 
+        var bank = Mock.Of<IBank>();
         Mock<IBankAccount> shopAccount = new();
+        shopAccount.SetupGet(x => x.Bank).Returns(bank);
         shopAccount.SetupGet(x => x.Currency).Returns(_currency.Object);
         _shop.BankAccount = shopAccount.Object;
         Mock<IBankAccount> playerAccount = new();
+        playerAccount.SetupGet(x => x.Bank).Returns(bank);
+        playerAccount.Setup(x => x.CanWithdraw(It.IsAny<decimal>(), It.IsAny<bool>())).Returns((true, string.Empty));
         playerAccount.SetupGet(x => x.Currency).Returns(_currency.Object);
         playerAccount.Setup(x => x.IsAuthorisedPaymentItem(It.IsAny<IBankPaymentItem>())).Returns(true);
-        playerAccount.Setup(x => x.MaximumWithdrawal()).Returns(100.0M);
+        playerAccount.Setup(x => x.MaximumTransactionWithdrawal(It.IsAny<bool>())).Returns(100.0M);
         playerAccount.Setup(x => x.WithdrawFromTransaction(It.IsAny<decimal>(), It.IsAny<string>()));
         shopAccount.Setup(x => x.DepositFromTransaction(It.IsAny<decimal>(), It.IsAny<string>()));
 
@@ -987,14 +1095,18 @@ public partial class ShopTests
 
     private (Mock<ICharacter> Actor, BankPayment Payment, Mock<IBody> Body, Mock<IBankAccount> PlayerAccount, Mock<IBankAccount> ShopAccount) CreateBankPaymentActor()
     {
+        var bank = Mock.Of<IBank>();
         Mock<IBankAccount> shopAccount = new();
+        shopAccount.SetupGet(x => x.Bank).Returns(bank);
         shopAccount.SetupGet(x => x.Currency).Returns(_currency.Object);
         shopAccount.Setup(x => x.DepositFromTransaction(It.IsAny<decimal>(), It.IsAny<string>()));
         _shop.BankAccount = shopAccount.Object;
         Mock<IBankAccount> playerAccount = new();
+        playerAccount.SetupGet(x => x.Bank).Returns(bank);
+        playerAccount.Setup(x => x.CanWithdraw(It.IsAny<decimal>(), It.IsAny<bool>())).Returns((true, string.Empty));
         playerAccount.SetupGet(x => x.Currency).Returns(_currency.Object);
         playerAccount.Setup(x => x.IsAuthorisedPaymentItem(It.IsAny<IBankPaymentItem>())).Returns(true);
-        playerAccount.Setup(x => x.MaximumWithdrawal()).Returns(100m);
+        playerAccount.Setup(x => x.MaximumTransactionWithdrawal(It.IsAny<bool>())).Returns(100m);
         playerAccount.Setup(x => x.WithdrawFromTransaction(It.IsAny<decimal>(), It.IsAny<string>()));
 
         Mock<IBankPaymentItem> paymentItem = new();
@@ -1024,6 +1136,8 @@ public partial class ShopTests
 
     private class TestShop : PermanentShop
     {
+        public IEnumerable<ICurrencyPile>? CashPiles { get; set; }
+        public override IEnumerable<ICurrencyPile> GetCurrencyPilesForShop() => CashPiles ?? base.GetCurrencyPilesForShop();
         public int RecordedStockCount(IMerchandise merchandise) => _stockedMerchandiseCounts[merchandise];
         public void ReconcileStock(IMerchandise merchandise) => RecalculateStockedItems(merchandise, 0);
         public IEnumerable<IRoom> CurrentLocationsOverride { get; set; } = Enumerable.Empty<IRoom>();

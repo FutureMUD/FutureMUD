@@ -767,9 +767,14 @@ public partial class Character
 
     public override bool TakeOrQueueCombatAction(ISelectedCombatAction action)
     {
-        if (!CommandExecutionScope.TryContinue(this)) return false;
+        if (!CommandExecutionScope.TryContinue(this))
+        {
+            action.RemovalEffect();
+            return false;
+        }
         if (AffectedBy<IdleCombatant>())
         {
+            action.RemovalEffect();
             Combat?.CombatAction(this, action.GetMove(this));
             return false;
         }
@@ -807,6 +812,7 @@ public partial class Character
             }
             else
             {
+				if (_meleeRange) RemoveAllEffects<ChargeOpening>();
                 HandleEvent(EventType.NoLongerEngagedInMelee, this);
             }
 

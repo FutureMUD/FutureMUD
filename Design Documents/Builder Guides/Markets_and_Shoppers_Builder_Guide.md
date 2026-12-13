@@ -6,6 +6,8 @@ summary: Connect tagged goods and shop prices to a regional market, stage a grai
 
 # Markets, impacts and shoppers
 
+If this is the region's first market, establish the currency and the shop's tax jurisdiction first. [Economic foundations](Economic_Foundations_Builder_Guide.md)
+
 A **market** sets price multipliers for categories of goods. A **market influence** changes the supply, demand or price inputs for a period of in-game time. A **shopper** is a scheduled virtual customer with a budget. It can remove stock and generate a sale at a trading shop. Set up pricing first so you can measure a shortage without a shopper buying your test stock in the meantime.
 
 ## Connect one product to a market

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using MudSharp.Accounts;
+using MudSharp.Commands.Modules;
 using MudSharp.Database;
 using MudSharp.Models;
 using CultureInfo = System.Globalization.CultureInfo;
@@ -16,11 +17,13 @@ internal sealed partial class DiscordRemoteService
 	private readonly IDiscordRemoteStore _store;
 	private readonly Func<DateTime> _utcNow;
 	private readonly Func<long, IAccount?> _resolveAccount;
+	private readonly Func<IFuturemud, long, string, Action<bool, string>, string?> _submitEconomicSearch;
 	private readonly Dictionary<ulong, (DateTime Window, int Count)> _rateLimits = [];
 	private bool _recovered;
 
 	internal DiscordRemoteService(IFuturemud world, IDiscordRemoteStore? store = null,
-		Func<DateTime>? utcNow = null, Func<long, IAccount?>? resolveAccount = null)
+		Func<DateTime>? utcNow = null, Func<long, IAccount?>? resolveAccount = null,
+		Func<IFuturemud, long, string, Action<bool, string>, string?>? submitEconomicSearch = null)
 	{
 		_world = world;
 		_store = store ?? new DiscordRemoteStore();
@@ -33,6 +36,7 @@ internal sealed partial class DiscordRemoteService
 				return row is null ? null : world.TryAccount(row);
 			}
 		});
+		_submitEconomicSearch = submitEconomicSearch ?? EconomyModule.SubmitRemoteEconomicSearch;
 	}
 
 	private string? GetPublishedSetting(string key) => _store.GetSetting(key);
@@ -89,7 +93,10 @@ internal sealed partial class DiscordRemoteService
 		});
 	}
 
-	internal DiscordRemoteResponse Process(DiscordRemoteRequest request)
+	internal DiscordRemoteResponse Process(DiscordRemoteRequest request) =>
+		Process(request, null) ?? throw new InvalidOperationException("A deferred response requires a recipient.");
+
+	internal DiscordRemoteResponse? Process(DiscordRemoteRequest request, Action<DiscordRemoteResponse>? completed)
 	{
 		if (request.RequestId == Guid.Empty || request.DiscordUserId == 0 || request.ChannelId == 0 ||
 		    request.Operation is null || request.Arguments is null || request.Arguments.Length > 8000)
@@ -106,8 +113,7 @@ internal sealed partial class DiscordRemoteService
 		{
 			return Response(request, "denied", "Too many requests. Please wait a minute.");
 		}
-		if (!Allowed(_store.GetSetting("security.guilds"), request.GuildId ?? 0) ||
-		    !Allowed(_store.GetSetting("security.channels"), request.ChannelId))
+		if (!AllowsContext(request))
 		{
 			return Response(request, "denied", "This Discord context is not permitted.");
 		}
@@ -150,15 +156,21 @@ internal sealed partial class DiscordRemoteService
 			// A duplicate completion is a result lookup, not another attempt to validate/execute its old target state.
 			if (existing is not null && existing.Status != "confirmation")
 			{
+				// Landmark visibility can change with the world, a prog edit or a staff demotion.
+				if (request.Operation is "game.landmark" or "game.landmarks")
+				{
+					return Response(request, "denied", "Request a fresh landmark view to check current visibility.");
+				}
 				return existing.Fingerprint == fingerprint && existing.AccountId == account?.Id
 					? FromInvocation(request, existing)
 					: Response(request, "denied", "Request ID belongs to a different operation or account.");
 			}
 			if (request.Operation == "hooks.run") { ValidateRunnableHook(hook!); }
+			string? confirmationPrompt = null;
 			var definitionFingerprint = hook is not null ? HookFingerprint(hook) :
 				DiscordRemotePolicy.RequiresConfirmation(request.Operation, request.Arguments) &&
 				request.Operation is not ("account.unlink" or "admin.deauthorise")
-					? Hash(ReportConfirmationFingerprint(request, account)) : "";
+					? Hash(ReportConfirmationFingerprint(request, account, out confirmationPrompt)) : "";
 			if (existing is not null)
 			{
 				if (existing.Fingerprint != fingerprint || existing.AccountId != account?.Id)
@@ -204,7 +216,7 @@ internal sealed partial class DiscordRemoteService
 				invocation.Status = "confirmation";
 				invocation.ConfirmationId = Guid.NewGuid().ToString("D");
 				invocation.ExpiresUtc = now.AddMinutes(2);
-				invocation.ResultText = $"Confirm {request.Operation}. Arguments: {request.Arguments}. " +
+				invocation.ResultText = confirmationPrompt ?? $"Confirm {request.Operation}. Arguments: {request.Arguments}. " +
 				                        "This may change persistent world state. Confirmation expires in two minutes.";
 				_store.SaveInvocation(invocation);
 				return FromInvocation(request, invocation);
@@ -221,6 +233,13 @@ internal sealed partial class DiscordRemoteService
 			_store.SaveInvocation(invocation);
 			try
 			{
+				if (request.Operation == "economy.search")
+				{
+					if (completed is null) throw new ArgumentException("A private response channel is required.");
+					var error = QueueEconomicSearch(request, TextArgument(args, "query"), account!.Id, invocation, completed);
+					if (error is null) return null;
+					throw new ArgumentException(error);
+				}
 				var text = ExecuteOperation(request, args, account, link, hook);
 				invocation.Status = "completed";
 				invocation.ResultText = text.Length > 12000 ? text[..12000] + "\n[Result truncated]" : text;
@@ -245,13 +264,53 @@ internal sealed partial class DiscordRemoteService
 		}
 	}
 
+	private bool AllowsContext(DiscordRemoteRequest request) =>
+		Allowed(_store.GetSetting("security.guilds"), request.GuildId ?? 0) &&
+		Allowed(_store.GetSetting("security.channels"), request.ChannelId);
+
+	private string? QueueEconomicSearch(DiscordRemoteRequest request, string query, long accountId,
+		DiscordRemoteInvocation invocation, Action<DiscordRemoteResponse> completed)
+	{
+		return _submitEconomicSearch(_world, accountId, query, (success, result) =>
+		{
+			var link = _store.FindLink(invocation.DiscordUserId);
+			var account = link?.AccountId == accountId ? _resolveAccount(accountId) : null;
+			var allowed = AllowsContext(request) && DiscordRemotePolicy.CanUse(request.Operation, account);
+			invocation.Status = allowed ? (success ? "completed" : "failed") : "denied";
+			invocation.ResultText = allowed
+				? "This search has finished. Submit a new search to view results."
+				: "The verified account link, permission or Discord context changed before delivery.";
+			invocation.UpdatedUtc = _utcNow();
+			_store.SaveInvocation(invocation);
+			var response = FromInvocation(request, invocation);
+			completed(allowed ? response with { Text = result } : response);
+		});
+	}
+
 	private string ExecuteOperation(DiscordRemoteRequest request, JsonElement args, IAccount? account,
 		DiscordAccountLink? link, DiscordHook? hook)
 	{
 		switch (request.Operation)
 		{
+			case "economy.digest":
+				if (args.TryGetProperty("enabled", out var digestEnabled))
+				{
+					if (digestEnabled.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+					{
+						throw new ArgumentException("Supply true or false for enabled.");
+					}
+					if (digestEnabled.GetBoolean() != (link!.EconomyRiskDigestState is not null))
+					{
+						link.EconomyRiskDigestState = digestEnabled.GetBoolean() ? "[]" : null;
+						_store.SaveLink(link);
+					}
+				}
+				return link!.EconomyRiskDigestState is not null
+					? "Your economy risk digest is on. Alerts go to your Discord DMs."
+					: "Your economy risk digest is off.";
 			case "account.linkstatus":
-				return $"Linked to {account!.Name} (#{account.Id}). Notifications: {link!.NotificationsEnabled}.";
+				return ReportField("Linked account", $"{account!.Name} (#{account.Id})") + "\n" +
+				       ReportField("Private notifications", link!.NotificationsEnabled ? "On" : "Off");
 			case "account.unlink":
 				_store.RemoveLink(link!.DiscordUserId);
 				return "Your Discord account link and pending confirmations have been revoked.";
@@ -261,10 +320,14 @@ internal sealed partial class DiscordRemoteService
 					link!.NotificationsEnabled = enabled.GetBoolean();
 					_store.SaveLink(link);
 				}
-				return $"Private account notifications: {link!.NotificationsEnabled}.";
+				return ReportField("Private account notifications", link!.NotificationsEnabled ? "On" : "Off");
 			case "admin.actionlog":
-				return string.Join("\n", _store.RecentInvocations().Take(50).Select(x =>
-					$"{x.Id} | {x.CreatedUtc:O} | account {x.AccountId} | Discord {x.DiscordUserId} | {x.Operation} | {x.Status}"));
+				var actions = _store.RecentInvocations().Take(50).ToList();
+				return actions.Count == 0 ? "No remote actions are recorded." : "**Recent remote actions**\n\n" +
+					string.Join("\n\n", actions.Select(x =>
+						$"{ReportHeading(x.Operation)} · {ReportText(x.Status)} · {x.CreatedUtc:u}\n" +
+						ReportField("Account / Discord user", $"{x.AccountId?.ToString() ?? "unlinked"} / {x.DiscordUserId}") +
+						$"\n**Action ID:** `{x.Id}`"));
 			case "admin.deauthorise":
 				var target = TextArgument(args, "user");
 				if (!ulong.TryParse(target, out var targetId) || targetId == 0 || targetId == request.DiscordUserId)
@@ -275,14 +338,24 @@ internal sealed partial class DiscordRemoteService
 				return $"Revoked engine link for Discord user {target}.";
 			case "hooks.list":
 				var category = OptionalText(args, "category");
-				return string.Join("\n", _store.Hooks().Where(x => CanSeeHook(x, account!, request) &&
+				var hooks = _store.Hooks().Where(x => CanSeeHook(x, account!, request) &&
 					(category.Length == 0 || x.Category.Equals(category, StringComparison.OrdinalIgnoreCase)))
-					.Take(100).Select(x => $"{x.Key} | {x.Category} | {(x.Enabled ? "enabled" : "disabled")} | {x.Description}"));
+					.Take(100).ToList();
+				return hooks.Count == 0 ? "No published hooks match." : "**Published hooks**\n\n" +
+					string.Join("\n", hooks.Select(x =>
+						$"- {ReportHeading(x.Key)} · {ReportText(x.Category)} · {(x.Enabled ? "enabled" : "disabled")} — {ReportText(x.Description)}"));
 			case "hooks.show":
-				return $"{hook!.Key} (#{hook.Id}, revision {hook.Revision})\n{hook.Description}\nUsage: {hook.Usage}\n" +
-				       $"Authority: {(PermissionLevel)hook.MinimumAuthority}; enabled: {hook.Enabled}; " +
-				       $"confirmation: {hook.RequireConfirmation}; cooldown: {hook.CooldownSeconds}s\n" +
-				       $"Prog: {hook.ProgId}; validation: {HookProblem(hook) ?? "ready"}.";
+				return string.Join('\n',
+					ReportHeading($"{hook!.Key} (#{hook.Id}, revision {hook.Revision})"),
+					ReportText(hook.Description),
+					"",
+					ReportField("Usage", hook.Usage),
+					ReportField("Minimum authority", ((PermissionLevel)hook.MinimumAuthority).DescribeEnum()),
+					ReportField("Enabled", hook.Enabled ? "Yes" : "No"),
+					ReportField("Requires confirmation", hook.RequireConfirmation ? "Yes" : "No"),
+					ReportField("Cooldown", $"{hook.CooldownSeconds}s"),
+					ReportField("Prog", $"{hook.ProgId}"),
+					ReportField("Validation", HookProblem(hook) ?? "Ready"));
 			case "hooks.run":
 				var prog = _world.FutureProgs.Get(hook!.ProgId)!;
 				if (!prog.ExecuteWithStatus(out var result, account!.Id,
@@ -310,9 +383,14 @@ internal sealed partial class DiscordRemoteService
 				var visible = _store.Hooks().Where(x => CanSeeHook(x, account!, request))
 					.Where(x => filter.Length == 0 || x.Key.Equals(filter, StringComparison.OrdinalIgnoreCase))
 					.Select(x => x.Id).ToHashSet();
-				return string.Join("\n", _store.RecentInvocations().Where(x => x.HookId is { } id && visible.Contains(id) &&
+				var history = _store.RecentInvocations().Where(x => x.HookId is { } id && visible.Contains(id) &&
 					(x.AccountId == account!.Id || account!.Authority.Level >= PermissionLevel.SeniorAdmin))
-					.Take(50).Select(x => $"{x.Id} | {x.CreatedUtc:O} | {x.Operation} | account {x.AccountId} | {x.Status}"));
+					.Take(50).ToList();
+				return history.Count == 0 ? "No permitted hook runs are recorded." :
+					"**Hook history**\nRetrieve a result with `/hooks result invocation:<ID>`.\n\n" +
+					string.Join("\n\n", history.Select(x =>
+						$"{ReportHeading(x.Operation)} · {ReportText(x.Status)} · {x.CreatedUtc:u}\n" +
+						ReportField("Account", $"{x.AccountId}") + $"\n**Result ID:** `{x.Id}`"));
 			case "hooks.result":
 				var idText = OptionalText(args, "invocation");
 				if (!Guid.TryParse(idText, out var resultId))
@@ -327,7 +405,7 @@ internal sealed partial class DiscordRemoteService
 				{
 					throw new ArgumentException("No permitted hook result exists by that ID.");
 				}
-				return $"{record.Status}: {record.ResultText}";
+				return $"{ReportField("Hook status", record.Status)}\n\n{record.ResultText}";
 			default:
 				return ExecuteReport(request, account);
 		}

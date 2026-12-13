@@ -2518,7 +2518,7 @@ public partial class Race
         }
 
         actor.OutputHandler.Send(
-            $"{"Warning: Changing the body type of a race that has any existing characters, especially PCs, is VERY dangerous. This could lead to character dying because of missing organs, dropping their inventory (including offline characters) etc. Be absolutely certain that you are aware of the consequences of what you are doing before you change this body.".ColourError()}\n{Accept.StandardAcceptPhrasing}");
+            $"New bodies created for this race will use {body.Name.ColourName()}. Existing bodies keep their saved prototype. {"Loaded characters of this race and its descendants will have their anatomy and characteristics recalculated.".ColourError()}\n{Accept.StandardAcceptPhrasing}");
         actor.AddEffect(new Accept(actor, new GenericProposal
         {
             AcceptAction = text =>

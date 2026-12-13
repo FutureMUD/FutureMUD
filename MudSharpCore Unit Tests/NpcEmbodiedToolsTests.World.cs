@@ -1011,7 +1011,9 @@ public sealed partial class NpcEmbodiedToolsTests
 		f.Npc.Setup(x => x.Move(exit.Object, It.IsAny<IEmote>(), false)).Returns(() =>
 		{
 			if (mode == "blocked") return false;
-			f.Npc.SetupGet(x => x.Movement).Returns(Mock.Of<IMovement>());
+			var active = Mock.Of<IMovement>(x => x.Exit == exit.Object);
+			f.Npc.SetupGet(x => x.Movement).Returns(active);
+			f.Npc.Raise(x => x.OnStartMove += null, f.Npc.Object, new MoveEventArgs(f.Npc.Object, active));
 			return true;
 		});
 		ISelectedCombatAction? selected = null;
@@ -1028,7 +1030,7 @@ public sealed partial class NpcEmbodiedToolsTests
 		Assert.IsNotNull(selected);
 		var effect = (SelectedCombatAction)selected;
 		f.Npc.Setup(x => x.RemoveEffect(effect, true)).Callback(effect.RemovalEffect);
-		var move = effect.TakeQueuedMove(f.Npc.Object);
+		var move = effect.Consume(f.Npc.Object);
 		Assert.AreEqual(queued.Message, intent.LastOutcome, "Taking a move must not prematurely cancel it.");
 		Assert.IsInstanceOfType<FleeMove>(move);
 		Assert.IsNull(selected.GetMove(f.Npc.Object), "One selection must not produce two moves.");
@@ -1052,7 +1054,7 @@ public sealed partial class NpcEmbodiedToolsTests
 	}
 
 	[TestMethod]
-	public void Withdrawal_CanLoseItsGrantDuringNativeOutputBeforeRangeChanges()
+	public void Withdrawal_CanLoseItsGrantDuringNativeChecksBeforeRangeChanges()
 	{
 		var f = new ActionWorld("withdraw");
 		f.Fight(true);
@@ -1064,11 +1066,12 @@ public sealed partial class NpcEmbodiedToolsTests
 		Assert.IsNotNull(selected);
 		var move = selected.GetMove(f.Npc.Object);
 		Assert.IsNotNull(move);
-		var output = f.Npc.Object.OutputHandler;
-		f.Npc.SetupGet(x => x.OutputHandler).Returns(() =>
+		// The native move reports success only after the change. Revoke while it
+		// evaluates the actor's posture, between initial admission and commitment.
+		f.Npc.SetupGet(x => x.PositionState).Returns(() =>
 		{
 			f.Tools.Remove("withdraw");
-			return output;
+			return PositionStanding.Instance;
 		});
 		move.ResolveMove(null!);
 		Assert.IsFalse(f.Tools.Contains("withdraw"));

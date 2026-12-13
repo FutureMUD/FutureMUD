@@ -86,6 +86,31 @@ public class VehicleCombatServiceTests
 	}
 
 	[TestMethod]
+	[DataRow(Difficulty.Normal, CoverType.Hard, true)]
+	[DataRow(Difficulty.Hard, CoverType.Soft, true)]
+	[DataRow(Difficulty.Hard, CoverType.Hard, false)]
+	[DataRow(Difficulty.VeryHard, CoverType.Soft, false)]
+	public void ResolveEffectiveRangedCover_UsesOneCoverAtItsOwnDifficulty(Difficulty personalDifficulty,
+		CoverType personalType, bool useVehicle)
+	{
+		var harness = CreateHarness();
+		var personal = new Mock<IRangedCover>();
+		personal.SetupGet(x => x.MinimumRangedDifficulty).Returns(personalDifficulty);
+		personal.SetupGet(x => x.CoverType).Returns(personalType);
+		var personalCover = new Mock<ICombatantCover>();
+		personalCover.SetupGet(x => x.Cover).Returns(personal.Object);
+		harness.Target.SetupGet(x => x.Cover).Returns(personalCover.Object);
+
+		var result = VehicleCombatService.Instance.ResolveEffectiveRangedCover(harness.Attacker.Object,
+			harness.Target.Object);
+
+		Assert.IsNotNull(result);
+		Assert.AreEqual(useVehicle, result.IsVehicleCover);
+		Assert.AreSame(useVehicle ? harness.BelowCover.Object : personal.Object, result.Cover);
+		Assert.AreEqual(useVehicle ? Difficulty.Hard : personalDifficulty, result.Cover.MinimumRangedDifficulty);
+	}
+
+	[TestMethod]
 	public void CrossBoundary_SurfaceSwimmerContactBlockedButRangedAndAquaticAllowed()
 	{
 		var harness = CreateHarness();

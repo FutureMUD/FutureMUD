@@ -6,6 +6,7 @@ using DSharpPlus;
 using DSharpPlus.Entities;
 using DSharpPlus.SlashCommands;
 using MudSharp.Discord;
+using MudSharp.Framework;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Concurrent;
@@ -148,6 +149,8 @@ public class DiscordBotProtocolTests
 	[DataRow("request 42 who")]
 	[DataRow("remote AQID")]
 	[DataRow("accountnotification 42 AQID")]
+	[DataRow("accountcreated Example")]
+	[DataRow("enforcement trialstarted 42 The trial has begun.")]
 	[DataRow("shutdown Admin false")]
 	[DataRow("broadcast hello")]
 	[DataRow("progerror 10 test error")]
@@ -155,6 +158,39 @@ public class DiscordBotProtocolTests
 	{
 		Assert.IsTrue(DiscordTcpCommandRouter.TryParse(input, out var command));
 		Assert.IsTrue(command.RequiresAuthentication);
+	}
+
+	[TestMethod]
+	[DataRow("trialrequested")]
+	[DataRow("trialstarted")]
+	[DataRow("executionpatrol")]
+	public async Task JusticeDelivery_FailedDestinationLeavesNextAlertDeliverable(string subtype)
+	{
+		var attempts = 0;
+		ulong destination = 0;
+		string delivered = "";
+		Task Send(ulong id, string text)
+		{
+			attempts++;
+			if (id == 41) { return Task.FromException(new InvalidOperationException("Unavailable channel")); }
+			destination = id;
+			delivered = text;
+			return Task.CompletedTask;
+		}
+		await TcpConnection.DeliverEnforcementAsync(new StringStack($"{subtype} 41 First event"), Send);
+		await TcpConnection.DeliverEnforcementAsync(new StringStack($"{subtype} 42 Second event @everyone"), Send);
+		Assert.AreEqual(2, attempts);
+		Assert.AreEqual(42UL, destination);
+		StringAssert.Contains(delivered, "Second event");
+		Assert.IsFalse(delivered.Contains("@everyone", StringComparison.Ordinal));
+	}
+
+	[TestMethod]
+	public void AccountCreatedMessage_UsesBoldNamesAndSuppressesMentions()
+	{
+		Assert.AreEqual("A new account called **Morgan** has been created on **Example MUD**",
+			DiscordBotProtocol.AccountCreatedMessage("Morgan", "Example MUD"));
+		Assert.IsFalse(DiscordBotProtocol.AccountCreatedMessage("Morgan", "@everyone").Contains("@everyone"));
 	}
 
 	[TestMethod]
@@ -454,5 +490,54 @@ public class DiscordBotProtocolTests
 		var chunks = DiscordResponseText.Split(new string('x', 4000));
 		Assert.AreEqual(3, chunks.Count);
 		Assert.IsTrue(chunks.All(x => x.Length <= 1850));
+	}
+
+	[TestMethod]
+	public void DiscordResponseText_FormatsResultWithoutRoutineStatusOrInvocationFooter()
+	{
+		var response = new DiscordRemoteResponse
+		{
+			Status = "completed",
+			Text = "**Active patrols (2)**",
+			InvocationId = Guid.NewGuid()
+		};
+
+		Assert.AreEqual(response.Text, DiscordResponseText.Format(response));
+		Assert.AreEqual("**Confirmation required**\n" + response.Text,
+			DiscordResponseText.Format(response with { Status = "confirmation" }));
+		Assert.AreEqual("**Outcome unknown**\nRestore example from history.",
+			DiscordResponseText.Format(response with { Status = "indeterminate", Text = "Restore example from history." }));
+	}
+
+	[TestMethod]
+	public void DiscordResponseText_ReopensCodeBlocksAcrossMessagesAndClosesATruncatedBlock()
+	{
+		const string heading = "**Recent activity**";
+		var rows = Enumerable.Range(1, 4).Select(x => $"{x}: " + new string('x', 32)).ToArray();
+		var message = $"{heading}\r\n```text\r\n" + string.Join("\r\n", rows) + "\r\n```\r\nFinished.";
+		var chunks = DiscordResponseText.Split(message, 70);
+
+		CollectionAssert.AreEqual(new[]
+		{
+			$"{heading}\n```text\n{rows[0]}\n```",
+			$"```text\n{rows[1]}\n```",
+			$"```text\n{rows[2]}\n```",
+			$"```text\n{rows[3]}\n```\nFinished."
+		}, chunks.ToArray());
+
+		var clipped = DiscordResponseText.Split("```\nrow\n[Result truncated]");
+		Assert.AreEqual("```\nrow\n[Result truncated]\n```", clipped.Single());
+	}
+
+	[TestMethod]
+	public void DiscordResponseText_OverlongCodeLineKeepsEveryCharacterAndSurrogatePair()
+	{
+		var row = string.Concat(Enumerable.Repeat("🙂", 50));
+		var chunks = DiscordResponseText.Split($"```\n{row}\n```", 39);
+
+		Assert.IsTrue(chunks.All(chunk => chunk.Length <= 39 && chunk.StartsWith("```\n", StringComparison.Ordinal) &&
+			chunk.EndsWith("\n```", StringComparison.Ordinal)));
+		Assert.AreEqual(row, string.Concat(chunks.Select(chunk => chunk[4..^4])));
+		Assert.IsTrue(chunks.All(chunk => char.IsHighSurrogate(chunk[4]) && char.IsLowSurrogate(chunk[^5])));
 	}
 }

@@ -53,6 +53,8 @@ public class PhaseTwoProgTypeTests
 		(ProgVariableTypes.PropertyLeaseOrder, "propertyleaseorder", ProgTypeKind.PropertyLeaseOrder),
 		(ProgVariableTypes.PropertySaleOrder, "propertysaleorder", ProgTypeKind.PropertySaleOrder),
 		(ProgVariableTypes.EconomicZone, "economiczone", ProgTypeKind.EconomicZone),
-		(ProgVariableTypes.Channel, "channel", ProgTypeKind.Channel)
+		(ProgVariableTypes.Channel, "channel", ProgTypeKind.Channel),
+		(ProgVariableTypes.Board, "board", ProgTypeKind.Board),
+		(ProgVariableTypes.BoardPost, "boardpost", ProgTypeKind.BoardPost)
 	];
 }

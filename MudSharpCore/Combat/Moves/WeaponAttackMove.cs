@@ -11,7 +11,7 @@ using MudSharp.RPG.Checks;
 
 namespace MudSharp.Combat.Moves;
 
-public abstract class WeaponAttackMove : CombatMoveBase, IWeaponAttackMove
+public abstract partial class WeaponAttackMove : CombatMoveBase, IWeaponAttackMove
 {
     protected WeaponAttackMove(IWeaponAttack attack)
     {
@@ -364,12 +364,16 @@ public abstract class WeaponAttackMove : CombatMoveBase, IWeaponAttackMove
     protected void SelectWardFreeAttack(ICharacter counterAttacker, ICharacter target, WardResult wardResult,
         ref IWeaponAttack weaponAttack, ref INaturalAttack naturalAttack)
     {
-        List<IWeaponAttack> weaponAttacks = wardResult.WardWeapon?.WeaponType.UsableAttacks(
-            counterAttacker, wardResult.WardWeapon?.Parent,
-            target, wardResult.WardWeapon.HandednessForWeapon(counterAttacker), false,
+        var wardWeapon = wardResult.WardWeapon;
+        if (!WardCounterIsCurrent(counterAttacker, wardWeapon?.Parent)) return;
+        List<IWeaponAttack> weaponAttacks = wardWeapon?.WeaponType.UsableAttacks(
+            counterAttacker, wardWeapon.Parent,
+            target, wardWeapon.HandednessForWeapon(counterAttacker), false,
             BuiltInCombatMoveType.WardFreeAttack).ToList();
+        if (!WardCounterIsCurrent(counterAttacker, wardWeapon?.Parent)) return;
         List<INaturalAttack> naturalAttacks = counterAttacker.Race.UsableNaturalWeaponAttacks(counterAttacker, target, false,
             BuiltInCombatMoveType.WardFreeUnarmedAttack).ToList();
+        if (!WardCounterIsCurrent(counterAttacker, wardWeapon?.Parent)) return;
 
         //Check attack preference flags
         List<IWeaponAttack> preferredWeapon = weaponAttacks
@@ -426,20 +430,25 @@ public abstract class WeaponAttackMove : CombatMoveBase, IWeaponAttackMove
     protected IEnumerable<IWound> AttemptWardFreeWeaponAttack(ICharacter aggressor, ICharacter defender,
         WardResult wardResult, IWeaponAttack weaponAttack)
     {
+        bool Current() => WardCounterIsCurrent(defender, wardResult.WardWeapon.Parent);
+        if (!Current()) return Enumerable.Empty<IWound>();
         IBodypart targetBodypart = aggressor.Body.RandomBodyPartGeometry(weaponAttack.Orientation,
             weaponAttack.Alignment, Facing.Front);
         UnseenCombatOpening.Consume(defender, aggressor);
         CheckOutcome attackRoll = CombatCheck.For(Gameworld, CheckType.MeleeWeaponCheck)
                                   .Check(defender, weaponAttack.Profile.BaseAttackerDifficulty,
                                       wardResult.WardWeapon.WeaponType.AttackTrait, aggressor);
+        if (!Current()) return Enumerable.Empty<IWound>();
         CheckOutcome defenseRoll = CombatCheck.For(Gameworld, CheckType.DodgeCheck)
                                    .Check(aggressor, weaponAttack.Profile.BaseDodgeDifficulty, defender);
+        if (!Current()) return Enumerable.Empty<IWound>();
         OpposedOutcome result = new(attackRoll, defenseRoll);
         string attackEmote = Gameworld.CombatMessageManager
                                    .GetMessageFor(defender, aggressor,
                                        wardResult.WardWeapon.Parent, weaponAttack,
                                        BuiltInCombatMoveType.WardFreeAttack,
                                        attackRoll, null);
+        if (!Current()) return Enumerable.Empty<IWound>();
 
         if (result.Outcome == OpposedOutcomeDirection.Opponent)
         {
@@ -447,6 +456,7 @@ public abstract class WeaponAttackMove : CombatMoveBase, IWeaponAttackMove
                 Gameworld.CombatMessageManager.GetMessageFor(
                     aggressor, defender, null, weaponAttack, BuiltInCombatMoveType.Dodge, defenseRoll,
                     null);
+            if (!Current()) return Enumerable.Empty<IWound>();
             Assailant.OutputHandler.Handle(
                 new EmoteOutput(
                     new Emote(
@@ -454,6 +464,7 @@ public abstract class WeaponAttackMove : CombatMoveBase, IWeaponAttackMove
                             .Fullstop(), defender,
                         defender, aggressor, wardResult.WardWeapon.Parent), style: OutputStyle.CombatMessage,
                     flags: OutputFlags.InnerWrap));
+            if (!Current()) return Enumerable.Empty<IWound>();
             (wardResult.WardWeapon as IConditionDegradingComponent)?.UseCondition(
                 new ItemConditionUseContext(ItemConditionUseKind.MeleeAttack, attackRoll, (int)result.Degree));
             return Enumerable.Empty<IWound>();
@@ -464,6 +475,7 @@ public abstract class WeaponAttackMove : CombatMoveBase, IWeaponAttackMove
                 Gameworld.CombatMessageManager.GetFailMessageFor(
                     aggressor, defender, null, weaponAttack, BuiltInCombatMoveType.Dodge, defenseRoll,
                     null);
+            if (!Current()) return Enumerable.Empty<IWound>();
             Assailant.OutputHandler.Handle(
                 new EmoteOutput(
                     new Emote(
@@ -527,8 +539,10 @@ public abstract class WeaponAttackMove : CombatMoveBase, IWeaponAttackMove
                     TraitBonusContext.ArmedDamageCalculation, finalDegree, quality) * 2 * finalAngle / Math.PI
         };
 
+        if (!Current()) return Enumerable.Empty<IWound>();
         (wardResult.WardWeapon as IConditionDegradingComponent)?.UseCondition(
             new ItemConditionUseContext(ItemConditionUseKind.MeleeAttack, attackRoll, (int)result.Degree));
+        if (!CanContinueWardExchange()) return Enumerable.Empty<IWound>();
         List<IWound> wounds = aggressor.CommandSufferDamage(finalDamage).ToList();
         defender.Body?.SetExertionToMinimumLevel(weaponAttack.ExertionLevel);
         return wounds;
@@ -541,13 +555,17 @@ public abstract class WeaponAttackMove : CombatMoveBase, IWeaponAttackMove
     protected IEnumerable<IWound> AttemptWardFreeNaturalAttack(ICharacter aggressor, ICharacter defender,
         WardResult wardResult, INaturalAttack naturalAttack)
     {
+        bool Current() => WardCounterIsCurrent(defender, wardResult.WardWeapon?.Parent, naturalAttack.Bodypart);
+        if (!Current()) return Enumerable.Empty<IWound>();
         IBodypart targetBodypart = aggressor.Body.RandomBodyPartGeometry(naturalAttack.Attack.Orientation,
             naturalAttack.Attack.Alignment, Facing.Front);
         UnseenCombatOpening.Consume(defender, aggressor);
         CheckOutcome attackRoll = CombatCheck.For(Gameworld, CheckType.NaturalWeaponAttack)
                                   .Check(defender, naturalAttack.Attack.Profile.BaseAttackerDifficulty, aggressor);
+        if (!Current()) return Enumerable.Empty<IWound>();
         CheckOutcome defenseRoll = CombatCheck.For(Gameworld, CheckType.DodgeCheck)
                                    .Check(aggressor, naturalAttack.Attack.Profile.BaseDodgeDifficulty, defender);
+        if (!Current()) return Enumerable.Empty<IWound>();
         OpposedOutcome result = new(attackRoll, defenseRoll);
 
         string attackEmote = string.Format(Gameworld.CombatMessageManager
@@ -558,6 +576,7 @@ public abstract class WeaponAttackMove : CombatMoveBase, IWeaponAttackMove
             naturalAttack.Bodypart.FullDescription(),
             targetBodypart.FullDescription()).Replace("@hand",
             naturalAttack.Bodypart.Alignment.LeftRightOnly().Describe().ToLowerInvariant());
+        if (!Current()) return Enumerable.Empty<IWound>();
 
         if (result.Outcome == OpposedOutcomeDirection.Opponent)
         {
@@ -678,8 +697,10 @@ public abstract class WeaponAttackMove : CombatMoveBase, IWeaponAttackMove
 
             //Apply self-inflicted natural weapon wounds here, since this whole exchange is happening instantly within
             //an entirely unrelated CombatMove and won't be applied elsewhere
+            if (!Current()) return Enumerable.Empty<IWound>();
             defender.CommandSufferDamage(selfDamage);
 
+            if (!CanContinueWardExchange()) return Enumerable.Empty<IWound>();
             List<IWound> wounds = aggressor.CommandSufferDamage(finalDamage).ToList();
             defender.Body?.SetExertionToMinimumLevel(naturalAttack.Attack.ExertionLevel);
             return wounds;
@@ -693,7 +714,7 @@ public abstract class WeaponAttackMove : CombatMoveBase, IWeaponAttackMove
         WardResult wardResult)
     {
 		using var independent = MudSharp.NPC.AI.CommandExecutionScope.EnterIndependent();
-        if (wardResult == null || wardResult.WardAttack == false)
+        if (wardResult == null || wardResult.WardAttack == false || !CanContinueWardExchange())
         {
             return Enumerable.Empty<IWound>();
         }
@@ -720,24 +741,34 @@ public abstract class WeaponAttackMove : CombatMoveBase, IWeaponAttackMove
 
     protected WardResult ResolveWard(WardDefenseMove ward)
     {
+        if (!WardIsReady(ward)) return null;
+        if (ward.TracksResolution)
+        {
+            ward.RecordResponse(ward);
+            MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted();
+        }
         Difficulty warderDifficulty = ward.GetWarderDifficulty(this);
         Dictionary<Difficulty, CheckOutcome> wardCheck = CombatCheck.For(Gameworld, CheckType.Ward)
                                  .CheckAgainstAllDifficulties(ward.Assailant, warderDifficulty, null, Assailant,
                                      ward.Assailant.DefensiveAdvantage -
                                      GetPositionPenalty(Assailant.GetFacingFor(ward.Assailant)));
+        if (!WardIsReady(ward)) return null;
         ward.Assailant.DefensiveAdvantage = 0;
         string wardEmote = Gameworld.CombatMessageManager.GetMessageFor(ward.Assailant, Assailant,
             ward.WardWeapon?.Parent, Attack, BuiltInCombatMoveType.WardDefense, wardCheck[warderDifficulty], null);
+        if (!WardIsReady(ward)) return null;
         Difficulty wardeeDifficulty = ward.GetWardeeDifficulty(this);
         Dictionary<Difficulty, CheckOutcome> wardOpponentCheck = CombatCheck.For(Gameworld, CheckType.WardDefense)
                                          .CheckAgainstAllDifficulties(Assailant, wardeeDifficulty, null,
                                              ward.Assailant);
+        if (!WardIsReady(ward)) return null;
         OpposedOutcome result = new(wardCheck, wardOpponentCheck, warderDifficulty, wardeeDifficulty);
         string wardDefenseEmote;
         if (result.Outcome == OpposedOutcomeDirection.Proponent || result.Outcome == OpposedOutcomeDirection.Stalemate)
         {
             CheckOutcome wardIgnoreCheck = Gameworld.GetCheck(CheckType.WardIgnore)
                                            .Check(Assailant, Difficulty.Normal, ward.Assailant);
+            if (!WardIsReady(ward)) return null;
             if (Assailant.CombatSettings.ForbiddenIntentions.HasFlag(CombatMoveIntentions.Aggressive) ||
                 Assailant.CombatSettings.ForbiddenIntentions.HasFlag(CombatMoveIntentions.Risky) ||
                 wardIgnoreCheck.IsFail())
@@ -745,8 +776,10 @@ public abstract class WeaponAttackMove : CombatMoveBase, IWeaponAttackMove
                 wardDefenseEmote = Gameworld.CombatMessageManager.GetFailMessageFor(ward.Assailant, Assailant,
                     ward.WardWeapon?.Parent, Attack, BuiltInCombatMoveType.WardCounter, wardCheck[warderDifficulty],
                     null);
+                if (!WardIsReady(ward)) return null;
                 (ward.WardWeapon as IConditionDegradingComponent)?.UseCondition(
                     new ItemConditionUseContext(ItemConditionUseKind.Parry, wardCheck[warderDifficulty], (int)result.Degree));
+                if (!WardIsReady(ward)) return null;
                 return new WardResult
                 {
                     WardAttack = false,
@@ -759,8 +792,10 @@ public abstract class WeaponAttackMove : CombatMoveBase, IWeaponAttackMove
             // If we get this far, they are ignoring the ward and the attacker gets a counter attack
             wardDefenseEmote = Gameworld.CombatMessageManager.GetMessageFor(ward.Assailant, Assailant,
                 ward.WardWeapon?.Parent, Attack, BuiltInCombatMoveType.WardCounter, wardCheck[warderDifficulty], null);
+            if (!WardIsReady(ward)) return null;
             (ward.WardWeapon as IConditionDegradingComponent)?.UseCondition(
                 new ItemConditionUseContext(ItemConditionUseKind.Parry, wardCheck[warderDifficulty], (int)result.Degree));
+            if (!WardIsReady(ward)) return null;
             return new WardResult
             {
                 WardAttack = true,
@@ -772,8 +807,10 @@ public abstract class WeaponAttackMove : CombatMoveBase, IWeaponAttackMove
 
         wardDefenseEmote = Gameworld.CombatMessageManager.GetMessageFor(ward.Assailant, Assailant,
             ward.WardWeapon?.Parent, Attack, BuiltInCombatMoveType.WardCounter, wardCheck[warderDifficulty], null);
+        if (!WardIsReady(ward)) return null;
         (ward.WardWeapon as IConditionDegradingComponent)?.UseCondition(
             new ItemConditionUseContext(ItemConditionUseKind.Parry, wardCheck[warderDifficulty], (int)result.Degree));
+        if (!WardIsReady(ward)) return null;
         return new WardResult
         {
             WardAttack = false,

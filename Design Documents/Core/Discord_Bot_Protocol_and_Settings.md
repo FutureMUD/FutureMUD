@@ -27,11 +27,29 @@ Every recognized command other than `login` is marked as requiring authenticatio
 
 Remote requests carry a unique operation ID and Discord invoker/context. The engine resolves a persisted account binding and rechecks current authority, suspension and context. Sensitive compatibility commands also require a verified account at the engine boundary. Public named help uses the public route; the unauthorised where path returns immediately.
 
-See [Discord Remote Operations](./Discord_Remote_Operations.md) for the added actions, public publication settings, identity migration, confirmations, durable outcomes and Discord Hook authoring.
+The following authenticated engine frames carry the account, court and economy alerts. Each frame has a single destination.
+
+| Frame | Destination |
+| --- | --- |
+| `accountcreated <account name>` | The bot’s configured admin announcement channel. The bot adds its configured game name. |
+| `enforcement <subtype> <channel ID> <message>` | The jurisdiction’s configured channel. The subtypes `trialrequested`, `trialstarted` and `executionpatrol` carry display text. |
+| `accountnotification <Discord user ID> <base64 UTF-8 text>` | A private message to that user. The engine checks digest eligibility and records the incident before using this frame. |
+
+Both slash and prefix commands submit the same expanded operations and preserve the invoking guild and channel. Expanded prefix command registration uses the slash groups and their option metadata. Both paths share argument serialization, bridge dispatch and confirmation handling. Compatibility commands share their handlers across the two Discord entry points. For required ranks, bot admin grants, account linking and delivery, see [Discord Remote Operations](./Discord_Remote_Operations.md).
 
 Discord `showaccount` and `showcharacter` requests carry the linked MUD account ID, but the engine remains the authorization boundary: the requester must currently resolve to at least `JuniorAdmin`. Malformed request, requester, or character identifiers are rejected without throwing through the game loop. Account-detail rendering occurs while its `FMDB` scope is alive because the formatter reads account navigation data and related character rows.
 
+`sendchannel` resolves the verified account and uses the first of its characters that passes the channel’s speaker prog. The engine checks live characters and cached characters first. If needed, it queries the account’s non-archived offline player character IDs and loads candidates one at a time until a speaker qualifies. Channel listener checks and the configured Discord echo then use that speaker.
+
+### Map images
+
+The bot requests `map <request ID> <account ID> <room ID> ansi`. An updated engine replies with `request <request ID> mapansi <ANSI map>` using the shared staff map layout. The map uses the account’s line width and ASCII or Unicode preference. The engine caps the map at 25 rooms per side and bounds the exit and conflict detail rows to fit the PNG. It reduces the width symmetrically if needed to fit a complete map within the 64 KiB UTF-8 frame. Older engines can reply with the existing plain `map` payload.
+
+The bot discards terminal control markers, decodes foreground SGR colours, and draws one PNG in memory. It uses the [bundled web client’s 16 ANSI system colours](../../MudClient/MudClientBlazor/Services/AnsiMxpParser.cs#L634) and [default text colour](../../MudClient/MudClientBlazor/wwwroot/css/mudclient.css#L9) on a black background. The fixed-width bitmap glyphs come from [Spleen 8×16 version 2.2.0](https://github.com/fcambus/spleen/releases/tag/2.2.0). The embedded glyph file stores the codepoint and 16 bitmap rows from each upstream BDF glyph, with its license shipped alongside the bot. The renderer writes RGB scanlines with .NET zlib compression and requires no installed fonts or graphics stack.
+
 ## Settings and account links
+
+The [in-place updater](FutureMUD_Website_and_Publishing.md#update-an-engine-or-discord-bot-installation-in-place) keeps both files below. For a standalone installation, run the bot from the directory containing its executable so a restart uses the same settings and account links.
 
 `settings.json` must deserialize to a non-null settings object with a positive port, non-empty token, server authentication secret, and game name, plus non-null prefix, administrator, and custom-reaction collections. Malformed or incomplete JSON is reported and is not partially applied.
 

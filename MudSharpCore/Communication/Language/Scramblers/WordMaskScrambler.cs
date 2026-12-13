@@ -1,20 +1,40 @@
 ﻿
+#nullable enable
+
 namespace MudSharp.Communication.Language.Scramblers;
 
 public class WordMaskScrambler : ILanguageScrambler
 {
+    private readonly Func<string?>? _getConfiguredMask;
+    private string _mask = DefaultStaticSettings.DefaultLanguageWordMask;
+
     protected WordMaskScrambler()
     {
-        Mask = "..."; // TODO - dynamically load
+    }
+
+    public WordMaskScrambler(Func<string?> getConfiguredMask)
+    {
+        _getConfiguredMask = getConfiguredMask;
     }
 
     public static WordMaskScrambler Instance { get; } = new();
 
-    public virtual string Mask { get; protected set; }
+    public virtual string Mask
+    {
+        get
+        {
+            var configuredMask = _getConfiguredMask?.Invoke()?.Trim();
+            return string.IsNullOrEmpty(configuredMask) ||
+                   configuredMask.Any(character => char.IsControl(character) || character is '\u2028' or '\u2029')
+                ? _mask
+                : configuredMask;
+        }
+        protected set => _mask = value;
+    }
 
     public string Name => "Word Mask";
 
-    public string Description => "All words that are not understood are masked by \"...\".";
+    public string Description => "Replaces words that the recipient cannot understand with a mask.";
 
     public bool Instanced => false;
 
@@ -61,7 +81,7 @@ public class WordMaskScrambler : ILanguageScrambler
         // Get a queue of truth values in the word ratio we've requested
         Queue<bool> shortmask = RandomUtilities.RandomBiasedTruthMask(shortobscuredwords,
             exploded.Words.Count - shortobscuredwords,
-            exploded.Words.SelectNotNull(x => 1.0 / Math.Pow(x.Length, 1.85)).ToArray());
+            exploded.Words.SelectNotNull(x => 1.0 / Math.Pow(x!.Length, 1.85)).ToArray());
 
         // Work out how many words will be obscured. Do a little bit of a randomisation so that short sentences may still be obscured.
         double rawlongobscuredwords = exploded.Words.Count * longbiasedobscuredratio;
@@ -74,7 +94,7 @@ public class WordMaskScrambler : ILanguageScrambler
         // Get a queue of truth values in the word ratio we've requested
         Queue<bool> longmask = RandomUtilities.RandomBiasedTruthMask(longobscuredwords,
             exploded.Words.Count - longobscuredwords,
-            exploded.Words.SelectNotNull(x => Math.Pow(x.Length, 1.85)).ToArray());
+            exploded.Words.SelectNotNull(x => Math.Pow(x!.Length, 1.85)).ToArray());
 
         Queue<bool> mask = new();
         for (int i = 0; i < exploded.Words.Count; i++)

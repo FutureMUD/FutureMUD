@@ -369,13 +369,20 @@ public static partial class DateUtilities
             return false;
         }
 
-        if (!TimeSpanParser.TryParse(text, TimeSpanParserUtil.Units.Seconds, TimeSpanParserUtil.Units.Weeks, out TimeSpan timespan))
+        try
+        {
+            if (!TimeSpanParser.TryParse(text, TimeSpanParserUtil.Units.Seconds, TimeSpanParserUtil.Units.Weeks, out TimeSpan timespan))
+            {
+                return false;
+            }
+
+            utcDateTime = DateTime.UtcNow + timespan;
+            return true;
+        }
+        catch (Exception ex) when (ex is OverflowException or ArgumentOutOfRangeException)
         {
             return false;
         }
-
-        utcDateTime = DateTime.UtcNow + timespan;
-        return true;
     }
 
     /// <summary>

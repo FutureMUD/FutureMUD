@@ -16,6 +16,7 @@ public sealed class MagicDefenseMove : CombatMoveBase, IDefenseMove
 	public bool Committed { get; private set; }
 	private ICombatMove? _fallback;
 	private bool _usingFallback;
+	internal WardDefenseMove? FallbackWard => _usingFallback ? _fallback as WardDefenseMove : null;
 	public int DifficultStageUps => 0;
 	public override double StaminaCost => _usingFallback ? _fallback?.StaminaCost ?? 0 : Power.ReactionStamina;
 	public override CheckType Check => CheckType.GenericSkillCheck;
@@ -36,12 +37,13 @@ public sealed class MagicDefenseMove : CombatMoveBase, IDefenseMove
 	public override CombatMoveResult ResolveMove(ICombatMove defenderMove) => throw new InvalidOperationException("A magical defense resolves against its incoming attack.");
 	public void ResolveDefenseUsed(OpposedOutcome outcome) { }
 
-	public bool TryDefend(ICombatMove attack, CheckOutcome roll, out CombatMoveResult result)
+	public bool TryDefend(ICombatMove attack, CheckOutcome roll, out CombatMoveResult result, Func<bool>? canReact = null)
 	{
 		result = new CombatMoveResult { AttackerOutcome = roll.Outcome, RecoveryDifficulty = attack.RecoveryDifficultyFailure };
 		if (Committed || !Effect.Available || !Assailant.Effects.Contains(Effect)) return false;
 		var permitted = Power.CanDefend(Assailant, attack);
-		if (!CommandExecutionScope.TryContinue() || !permitted || !Effect.Available || !Assailant.Effects.Contains(Effect)) return false;
+		if (!CommandExecutionScope.TryContinue() || !permitted || !Effect.Available || !Assailant.Effects.Contains(Effect) ||
+		    canReact?.Invoke() == false) return false;
 		if (roll.IsFail()) return true;
 		Committed = true;
 		MagicDefenseDamageScope.Bind(this);

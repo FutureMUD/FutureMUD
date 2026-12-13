@@ -11,6 +11,7 @@ using MudSharp.Body.Implementations;
 using MudSharp.Body.PartProtos;
 using MudSharp.Body.Position.PositionStates;
 using MudSharp.Commands.Modules;
+using MudSharp.Effects.Concrete;
 using MudSharp.Framework;
 using MudSharp.Form.Shape;
 using MudSharp.Models;
@@ -21,6 +22,36 @@ namespace MudSharp_Unit_Tests.Commands;
 [DoNotParallelize]
 public class BodyPrototypeEditorTests
 {
+	[TestMethod]
+	public void SpecialisedExternalParts_CloningAndReloadPreserveTheirFunction()
+	{
+		using var database = new InMemoryDatabaseTestScope();
+		var (world, _, _) = World();
+		var shapes = new All<IBodypartShape>();
+		shapes.Add(Mock.Of<IBodypartShape>(x => x.Id == 1));
+		world.SetupGet(x => x.BodypartShapes).Returns(shapes);
+		world.SetupGet(x => x.Materials).Returns(new All<MudSharp.Form.Material.ISolid>());
+		world.SetupGet(x => x.ArmourTypes).Returns(new All<MudSharp.Combat.IArmourType>());
+		var owner = Mock.Of<IBodyPrototype>(x => x.Id == 1);
+		foreach (var type in new[] { BodypartTypeEnum.Joint, BodypartTypeEnum.Wing, BodypartTypeEnum.Fin,
+		         BodypartTypeEnum.Gill, BodypartTypeEnum.Blowhole, BodypartTypeEnum.NonImmobilisingBonyDrapeable })
+		{
+			var source = BodypartPrototype.LoadFromDatabase(new BodypartProto
+			{
+				Name = type.ToString(), Description = type.ToString(), BodypartShapeId = 1, BodypartType = (int)type
+			}, world.Object);
+			source.SetBodyProto(owner);
+			var copy = (BodypartPrototype)source.Clone($"second{type}");
+			Assert.AreEqual(source.GetType(), copy.GetType());
+			var saved = (BodypartProto)copy.DatabaseInsert();
+			database.Context.SaveChanges();
+			database.Context.ChangeTracker.Clear();
+			var reloaded = BodypartPrototype.LoadFromDatabase(database.Context.BodypartProtos.Find(saved.Id)!, world.Object);
+			Assert.AreEqual(type, reloaded.BodypartType);
+			Assert.AreEqual(source.GetType(), reloaded.GetType());
+		}
+	}
+
 	[TestMethod]
 	public void OwnedPartCopyAndDerivedMovement_PreserveOwnershipAndRefreshInheritedState()
 	{
@@ -108,6 +139,17 @@ public class BodyPrototypeEditorTests
 			BreathingVolumeExpression = "1", CommunicationStrategyType = "Humanoid", DiceExpression = "1d6", EatCorpseEmoteText = "eat",
 			HandednessOptions = "1", HoldBreathLengthExpression = "1", MaximumDragWeightExpression = "1", MaximumLiftWeightExpression = "1" }); database.Context.SaveChanges();
 		Assert.IsTrue(original.HasInstantiatedBodiesInAffectedTree(out _));
+		var editing = new BuilderEditingEffect<IBodypart>(actor.Object) { EditingItem = part };
+		actor.Setup(x => x.EffectsOfType<BuilderEditingEffect<IBodypart>>()).Returns([editing]);
+		foreach (var alias in new[] { "count_as", "counts_as", "countas", "countsas", "\"count as\"", "\"counts as\"" })
+		{
+			BuilderWorkflowRegressionTests.Invoke(typeof(BuilderModule), "BodypartSet", actor.Object, new StringStack($"{alias} none"));
+		}
+		BuilderWorkflowRegressionTests.Invoke(typeof(BuilderModule), "BodypartSet", actor.Object, new StringStack("shape paw"));
+		BuilderWorkflowRegressionTests.Invoke(typeof(BuilderModule), "BodypartSet", actor.Object, new StringStack("name foreleg"));
+		Mock.Get(part).Verify(x => x.BuildingCommand(actor.Object, It.IsAny<StringStack>()), Times.Never);
+		BuilderWorkflowRegressionTests.Invoke(typeof(BuilderModule), "BodypartSet", actor.Object, new StringStack("desc a scarred arm"));
+		Mock.Get(part).Verify(x => x.BuildingCommand(actor.Object, It.IsAny<StringStack>()), Times.Once);
 		Assert.IsFalse(original.SetParent(null, out _));
 		Assert.IsFalse(derived.SetPartRemoved(part, true, out _));
 		Assert.IsFalse(derived.AddSpeed(PositionStanding.Instance, "walk", "walk", "walks", "walking", 1, 1, out _));
@@ -178,8 +220,9 @@ public class BodyPrototypeEditorTests
 		Assert.AreEqual(0, bodies.Count());
 	}
 
-	private static (Mock<IFuturemud>, All<IBodyPrototype>, All<IBodypart>) World()
+	internal static (Mock<IFuturemud>, All<IBodyPrototype>, All<IBodypart>) World()
 	{
+		MudSharp.Body.Position.PositionState.SetupPositions();
 		var world = BuilderWorkflowRegressionTests.World();
 		var bodies = new All<IBodyPrototype>(); var parts = new All<IBodypart>();
 		world.SetupGet(x => x.BodyPrototypes).Returns(bodies);
@@ -188,7 +231,7 @@ public class BodyPrototypeEditorTests
 		return (world, bodies, parts);
 	}
 
-	private static WearableSizeParameterRule WearRules() => new()
+	internal static WearableSizeParameterRule WearRules() => new()
 	{
 		Id = 1, IgnoreTrait = true, MinHeightFactor = 0.5, MaxHeightFactor = 2, MinWeightFactor = 0.5, MaxWeightFactor = 2,
 		WeightVolumeRatios = "<Ratios><Ratio Item=\"2\" Min=\"0\" Max=\"1000\" /></Ratios>",

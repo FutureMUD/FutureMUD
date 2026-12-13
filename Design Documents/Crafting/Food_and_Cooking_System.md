@@ -14,7 +14,7 @@ The legacy `Food` component still exists for old content. It is intentionally no
 
 Direct foods are complete as soon as their ordinary item prototype is loaded. They store base nutrition, bites, serving scope, taste/short/full templates, a default ingredient ledger, default drug doses, quality scaling, shelf life, stale/spoiled behaviour, and liquid absorption limits on the component prototype.
 
-Recipe-created foods still load an ordinary prepared-food item prototype. The craft product then appends ingredient ledger entries, drug doses, liquid contributions, freshness information, and approved transferable effects from the craft inputs. The product is an initializer, not a second food implementation.
+Recipe-created foods still load an ordinary prepared-food item prototype. The craft product then appends ingredient ledger entries, drug doses, liquid contributions, and approved transferable effects from the craft inputs. The product is an initializer, not a second food implementation.
 
 `CookedFoodProduct` can optionally remove input drugs and transferable food effects while still recording the consumed ingredients. This is intended for processes such as boiling, filtering, or otherwise purifying food and liquids before they become the final prepared food. The flag is off by default so ordinary recipes preserve ingredient doses and effects.
 
@@ -28,6 +28,8 @@ The eating path allows `PerStackUnit` prepared foods to be eaten from a stack wi
 
 ## Freshness
 Prepared food stores `CreatedAt`, optional stale and spoiled timers, stale/spoiled nutrition multipliers, and stale/spoiled drug doses. Freshness is evaluated lazily at consumption and display time.
+
+A cooked product starts at the age of its newly created output. Cooking a prepared ingredient carries its ingredient entries forward, including their existing non-empty roles. Its accumulated age and stale/spoiled timers do not transfer to the new dish.
 
 By default, stale food is less useful nutritionally and spoiled food can be made nutritionally worthless. Builders can make stale or spoiled food actively harmful by configuring stale drug doses or a stale-eat FutureProg.
 

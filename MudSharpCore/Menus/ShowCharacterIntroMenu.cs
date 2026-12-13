@@ -1,8 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
-using MudSharp.Character.Name;
+﻿using MudSharp.Character.Name;
 using MudSharp.CharacterCreation;
-using MudSharp.CharacterCreation.Screens;
-using MudSharp.Database;
 using MudSharp.Framework.Scheduling;
 using System.Text.RegularExpressions;
 
@@ -10,12 +7,6 @@ namespace MudSharp.Menus;
 
 public class ShowCharacterIntroMenu : CharacterLoginMenu
 {
-    public static bool IsRequired(Models.Character dbcharacter, ICharacter character, IFuturemud gameworld)
-    {
-        return !dbcharacter.ShownIntroductionMessage &&
-               gameworld.CharacterIntroTemplates.Any(x => x.AppliesToCharacter(character));
-    }
-
     public ICharacterIntro CharacterIntro { get; set; }
 
     public ShowCharacterIntroMenu(string text, IFuturemud gameworld, ICharacter actor, ICharacterIntro intro) : base(
@@ -105,13 +96,6 @@ public class ShowCharacterIntroMenu : CharacterLoginMenu
     {
         if (command.EqualToAny("begin", "skip", "commence", "start", "login", "continue", "go"))
         {
-            using (new FMDB())
-            {
-                Models.Character character = FMDB.Context.Characters.Find(Character.Id);
-                character.ShownIntroductionMessage = true;
-                FMDB.Context.SaveChanges();
-            }
-
             DoLogin(true);
             return true;
         }

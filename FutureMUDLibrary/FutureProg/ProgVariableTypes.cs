@@ -119,6 +119,8 @@ public readonly struct ProgVariableTypes : IEquatable<ProgVariableTypes>
 	public static readonly ProgVariableTypes PropertySaleOrder = FromLegacyBitIndex(93);
 	public static readonly ProgVariableTypes EconomicZone = FromLegacyBitIndex(94);
 	public static readonly ProgVariableTypes Channel = FromLegacyBitIndex(95);
+	public static readonly ProgVariableTypes Board = FromLegacyBitIndex(96);
+	public static readonly ProgVariableTypes BoardPost = FromLegacyBitIndex(97);
 
     public static readonly ProgVariableTypes CollectionItem =
         Number | Boolean | Gender | Text | DateTime | TimeSpan | Character | Item | Chargen | Location | Zone |
@@ -132,7 +134,7 @@ public readonly struct ProgVariableTypes : IEquatable<ProgVariableTypes>
 		NPCTemplate | OutfitTemplate | Vehicle | CelestialObject | Grid | CharacteristicDefinition |
 		CharacteristicValue | AgricultureFieldProfile | AgricultureCropDefinition | AgricultureHerdDefinition |
 		AgricultureWoodlandDefinition | AgricultureOperation | Property | PropertyKey | PropertyLease |
-		PropertyLeaseOrder | PropertySaleOrder | EconomicZone | Channel;
+		PropertyLeaseOrder | PropertySaleOrder | EconomicZone | Channel | Board | BoardPost;
 
     public static readonly ProgVariableTypes Perceivable = Item | Character | Location | Zone | Shard;
     public static readonly ProgVariableTypes Perceiver = Item | Character;

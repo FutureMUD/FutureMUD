@@ -113,7 +113,15 @@ public partial class CreateLiquidEffect : IMagicSpellEffectTemplate, IMagicSpell
         if (target is ICharacter tch)
         {
             // Liquid contamination
-            tch.Body.ExposeToLiquid(mixture, tch.Body.Limbs.GetRandomElement().Parts.OfType<IExternalBodypart>(), LiquidExposureDirection.Irrelevant);
+            var exposureLimb = tch.Body.Limbs
+                .Where(x => tch.Body.BodypartsForLimb(x).OfType<IExternalBodypart>().Any())
+                .GetRandomElement();
+            if (exposureLimb is not null)
+            {
+                tch.Body.ExposeToLiquid(mixture,
+                    tch.Body.BodypartsForLimb(exposureLimb).OfType<IExternalBodypart>(),
+                    LiquidExposureDirection.Irrelevant);
+            }
             return null;
         }
 

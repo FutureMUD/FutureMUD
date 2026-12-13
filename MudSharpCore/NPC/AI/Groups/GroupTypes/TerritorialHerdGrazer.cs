@@ -97,7 +97,7 @@ public class TerritorialHerdGrazer : NeutralHerdGrazers, IEditableGroupAIType
 
 	public override bool ConsidersThreat(ICharacter ch, IGroupAI group, GroupAlertness alertness)
 	{
-		return IsAggressiveProg.ExecuteBool(false, ch) || base.ConsidersThreat(ch, group, alertness);
+		return IsAggressiveProg.ExecuteDecision(false, ch) || base.ConsidersThreat(ch, group, alertness);
 	}
 
 	protected override void EvaluateAlertLevel(IGroupAI group)
@@ -106,7 +106,7 @@ public class TerritorialHerdGrazer : NeutralHerdGrazers, IEditableGroupAIType
 		if (group.GroupMembers
 			.SelectMany(x => x.Location.LayerCharacters(x.RoomLayer))
 			.OfType<ICharacter>()
-			.Any(x => !group.GroupMembers.ContainsPhysicalInstance(x) && IsAggressiveProg.ExecuteBool(false, x)))
+			.Any(x => !group.GroupMembers.ContainsPhysicalInstance(x) && IsAggressiveProg.ExecuteDecision(false, x)))
 		{
 			group.Alertness = GroupAlertness.Aggressive;
 			group.CurrentAction = GroupAction.AttackThreats;

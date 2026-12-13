@@ -11,6 +11,7 @@ using MudSharp.Body.Implementations;
 using MudSharp.Character;
 using MudSharp.Construction;
 using MudSharp.Framework;
+using MudSharp.Form.Material;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Components;
 using MudSharp.GameItems.Interfaces;
@@ -21,6 +22,110 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class PreparedGetStackMergeTests
 {
+	[TestMethod]
+	public void SurfaceLiquid_FiniteSpillPreviewSplitAndMergeConserveWetWeight()
+	{
+		var (stack, other, _) = Pair(10, 2);
+		var world = Mock.Get(stack.Gameworld);
+		world.SetupGet(x => x.UnitManager.BaseFluidToLitres).Returns(0.001);
+		world.SetupGet(x => x.UnitManager.BaseWeightToKilograms).Returns(0.001);
+		world.SetupGet(x => x.DefaultPlane).Returns(() => null!);
+		var exposure = EnvironmentalExposureService.For(stack.Gameworld);
+		var now = DateTime.UtcNow;
+		exposure.Clock = () => now;
+		world.Setup(x => x.GetStaticDouble("LiquidContaminationEffectDuration")).Returns(3600);
+		world.Setup(x => x.GetStaticDouble("SurfaceLiquidNormalItemAreaSquareMetres")).Returns(0.1);
+		world.Setup(x => x.GetStaticDouble("SurfaceLiquidFilmThicknessMillimetres")).Returns(0.1);
+		var proto = Mock.Get(stack.Prototype);
+		proto.SetupGet(x => x.BasePlanarPresence).Returns(MudSharp.Planes.PlanarPresenceDefinition.DefaultMaterial(1));
+		proto.SetupGet(x => x.Weight).Returns(200);
+		proto.SetupGet(x => x.Size).Returns(SizeCategory.Normal);
+		var cotton = Mock.Of<ISolid>(s => s.Absorbency == 1.5 && s.Id == 1L);
+		Mock.Get(cotton).SetupGet(x => x.ExposureProperties).Returns(new MaterialExposureProperties());
+		proto.SetupGet(x => x.Material).Returns(cotton);
+		var water = Mock.Of<ILiquid>(l => l.Density == 1000.0 && l.RelativeEnthalpy == 1.0 && l.Id == 1L);
+		var oil = Mock.Of<ILiquid>(l => l.Density == 800.0 && l.RelativeEnthalpy == 1.0 && l.Id == 2L);
+		stack.GetItemType<IHoldable>()!.HeldBy = null;
+		other.GetItemType<IHoldable>()!.HeldBy = null;
+
+		Assert.AreEqual(100.0, stack.LiquidAbsorbtionAmounts.Coating, 1e-9);
+		Assert.AreEqual(3000.0, stack.LiquidAbsorbtionAmounts.Absorb, 1e-9);
+		var spill = new LiquidMixture(water, 500, stack.Gameworld);
+		stack.ExposeToLiquid(spill, null, LiquidExposureDirection.Irrelevant);
+		Assert.AreEqual(0.0, spill.TotalVolume, 1e-9);
+		Assert.AreEqual(2500.0, stack.Weight, 1e-9);
+		stack.SurfaceLiquidState.DepositResidue(proto.Object.Material, 20);
+		var activeItems = exposure.ActiveCount;
+		var preview = stack.PeekSplit(3);
+		Assert.AreEqual(activeItems, exposure.ActiveCount);
+		Assert.AreEqual(756.0, preview.Weight, 1e-9);
+		Assert.AreEqual(2520.0, stack.Weight, 1e-9);
+		var split = stack.GetItemType<IStackable>()!.Split(3);
+		Assert.AreEqual(150.0, split.SurfaceLiquidState.LiquidVolume, 1e-9);
+		Assert.AreEqual(6.0, split.SurfaceLiquidState.ResidueWeight, 1e-9);
+		Assert.AreEqual(preview.Weight, split.Weight, 1e-9);
+		Assert.AreEqual(2520.0, stack.Weight + split.Weight, 1e-9);
+
+		other.SurfaceLiquidState.AddLiquid(new LiquidMixture(oil, 50, stack.Gameworld));
+		Assert.IsTrue(other.CanMerge(split));
+		other.Merge(split);
+		Assert.IsTrue(split.SurfaceLiquidState.IsEmpty);
+		Assert.AreEqual(0.0, split.Weight, 1e-9);
+		Assert.IsTrue(stack.CanMerge(other));
+		stack.Merge(other);
+		Assert.AreEqual(12, stack.Quantity);
+		Assert.AreEqual(2960.0, stack.Weight, 1e-9);
+		Assert.AreEqual(20.0, stack.SurfaceLiquidState.ResidueWeight, 1e-9);
+		var amounts = stack.SurfaceLiquidState.ContaminatingLiquid.Instances.ToDictionary(x => x.Liquid, x => x.Amount);
+		Assert.AreEqual(500.0, amounts[water], 1e-9);
+		Assert.AreEqual(50.0, amounts[oil], 1e-9);
+		Assert.IsTrue(other.SurfaceLiquidState.IsEmpty);
+
+		world.Setup(x => x.Liquids.Get(1L)).Returns(water);
+		world.Setup(x => x.Liquids.Get(2L)).Returns(oil);
+		world.Setup(x => x.Materials.Get(1L)).Returns(cotton);
+		var loaded = new SurfaceLiquidState(stack.Gameworld, stack.SurfaceLiquidState.SaveToXml());
+		Assert.AreEqual(550.0, loaded.LiquidVolume, 1e-9);
+		Assert.AreEqual(560.0, loaded.AddedWeight, 1e-9);
+
+		// A second spill exceeds the remaining space. Displaced liquid belongs to runoff.
+		var secondSpill = new LiquidMixture(water, 3500, stack.Gameworld);
+		var capacity = stack.LiquidAbsorbtionAmounts;
+		ExposureTransport.Retain(stack, stack.SurfaceLiquidState, secondSpill, capacity.Absorb + capacity.Coating,
+			LiquidExposureDirection.Irrelevant, null);
+		Assert.AreEqual(330.0, secondSpill.TotalVolume, 1e-9);
+		Assert.AreEqual(3720.0, stack.SurfaceLiquidState.LiquidVolume, 1e-9);
+		Assert.AreEqual(6460.0, stack.Weight + secondSpill.TotalWeight, 1e-7);
+	}
+
+	[TestMethod]
+	public void SurfaceLiquid_CommittedMergeMovesResidueBeforeItsObservers()
+	{
+		var (survivor, source, holder) = Pair(5, 3);
+		Mock.Get(survivor.Gameworld).SetupGet(x => x.SaveManager.MudBootingMode).Returns(true);
+		var grit = Mock.Of<ISolid>();
+		source.SurfaceLiquidState.DepositResidue(grit, 12);
+		survivor.SurfaceLiquidState.DepositResidue(grit, 4);
+		bool observedMerge = false;
+		survivor.GetItemType<StackableGameItemComponent>()!.DescriptionUpdate += (_, _) =>
+		{
+			if (observedMerge) return;
+			observedMerge = true;
+			Assert.AreEqual(16.0, survivor.SurfaceLiquidState.ResidueWeight);
+			Assert.IsTrue(source.SurfaceLiquidState.IsEmpty);
+			source.SurfaceLiquidState.DepositResidue(grit, 1);
+		};
+		survivor.MergeCommittedStackForGet(source, holder);
+		Assert.IsTrue(observedMerge);
+		Assert.IsFalse(source.Deleted);
+		Assert.AreEqual(1.0, source.SurfaceLiquidState.ResidueWeight);
+		Assert.AreEqual(16.0, survivor.SurfaceLiquidState.ResidueWeight);
+		survivor.GetItemType<IStackable>()!.Quantity = 6;
+		Assert.AreEqual(12.0, survivor.SurfaceLiquidState.ResidueWeight);
+		survivor.GetItemType<IStackable>()!.Quantity = 8;
+		Assert.AreEqual(12.0, survivor.SurfaceLiquidState.ResidueWeight);
+	}
+
 	[TestMethod]
 	[DataRow(0)]
 	[DataRow(-1)]
@@ -309,6 +414,8 @@ public class PreparedGetStackMergeTests
 	{
 		var (_, source, holder) = Pair(5, 3);
 		var world = Mock.Get(source.Gameworld);
+		world.SetupGet(x => x.SaveManager.MudBootingMode).Returns(true);
+		source.SurfaceLiquidState.DepositResidue(Mock.Of<ISolid>(), 9);
 		Mock.Get(source.Prototype).SetupGet(x => x.Morphs).Returns(true);
 		var morph = typeof(GameItem).GetProperty("CachedMorphTime", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!;
 		morph.SetValue(source, TimeSpan.FromMinutes(2));
@@ -318,6 +425,8 @@ public class PreparedGetStackMergeTests
 		world.Setup(x => x.Add(It.IsAny<IGameItem>())).Callback<IGameItem>(item =>
 		{
 			++adds; Assert.AreSame(captured, item); Assert.AreEqual(1, source.Quantity); Assert.AreEqual(2, item.Quantity);
+			Assert.AreEqual(3.0, source.SurfaceLiquidState.ResidueWeight);
+			Assert.AreEqual(6.0, item.SurfaceLiquidState.ResidueWeight);
 			if (scenario == "add-throw") throw expected;
 			if (scenario == "description-throw") item.GetItemType<StackableGameItemComponent>()!.DescriptionUpdate += (_, _) => throw expected;
 		});
@@ -330,6 +439,7 @@ public class PreparedGetStackMergeTests
 			if (scenario != "reject") Assert.AreSame(expected, error.InnerException);
 		}
 		Assert.AreEqual(scenario == "reject" ? 3 : 1, source.Quantity);
+		Assert.AreEqual(scenario == "reject" ? 9.0 : 3.0, source.SurfaceLiquidState.ResidueWeight);
 		Assert.AreEqual(scenario == "reject" ? 0 : 1, adds);
 		Assert.AreSame(holder, source.GetItemType<IHoldable>()!.HeldBy);
 		if (captured is not null)

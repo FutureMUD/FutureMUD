@@ -13,6 +13,7 @@ namespace MudSharp.Models
         public int IntervalOtherSecondary { get; set; }
         public int IntervalFallback { get; set; }
         public string ReferenceTime { get; set; }
+        public string ExecutionState { get; set; }
         public string ReferenceDate { get; set; }
         public long FutureProgId { get; set; }
 

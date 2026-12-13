@@ -8,7 +8,9 @@ using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Database;
 using MudSharp.Effects;
+using MudSharp.Economy;
 using MudSharp.Form.Material;
+using MudSharp.Framework.Diagnostics;
 using MudSharp.Framework.Save;
 using MudSharp.FutureProg.Compiler;
 using MudSharp.FutureProg.Functions;
@@ -585,6 +587,7 @@ public class FutureProg : SaveableItem, IFutureProg
 			try
 			{
 				Gameworld.DiscordConnection.NotifyProgError(Id, FunctionName, $"There was a termination due to excessive recursion in prog {Id} ({FunctionName}).\nParameters:\n{NamedParameters.Select(x => $"{x.Item2}: {variables.ElementAtOrDefault(NamedParameters.IndexOf(x))?.ToString() ?? "null"}").ArrangeStringsOntoLines(1, 120)}");
+				WorldProgCallback.FailActiveExecution();
 				return null;
 			}
 			finally
@@ -605,6 +608,9 @@ public class FutureProg : SaveableItem, IFutureProg
 
     public object Execute(params object[] variables)
     {
+		if (WorldProgCallback.IsActive && !string.IsNullOrEmpty(CompileError))
+			WorldProgCallback.FailActiveExecution();
+
 		if (StaticType != FutureProgStaticType.FullyStatic)
 		{
 			return ExecuteUncached(variables, out _);
@@ -625,6 +631,7 @@ public class FutureProg : SaveableItem, IFutureProg
 			var value = ExecuteUncached(variables, out var success);
 			if (success)
 			{
+				WorldProgCallback.BeforeCachePublication();
 				_staticReturnValue = value;
 				_staticValueSet = true;
 			}
@@ -642,6 +649,31 @@ public class FutureProg : SaveableItem, IFutureProg
 
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	private object ExecuteUncached(object[] variables, out bool success, bool failParameterErrors = false)
+	{
+		if (Gameworld is IRuntimePerformanceMonitorProvider { RuntimePerformanceMonitor: { Enabled: true } monitor }
+		    && !WorldProgCallback.IsActive)
+			return ExecuteMeasured(monitor, variables, out success, failParameterErrors);
+
+		return BindAndExecute(variables, out success, failParameterErrors);
+	}
+
+	private object ExecuteMeasured(IRuntimePerformanceMonitor monitor, object[] variables, out bool success,
+		bool failParameterErrors)
+	{
+		var started = Stopwatch.GetTimestamp();
+		success = false;
+		try
+		{
+			return BindAndExecute(variables, out success, failParameterErrors);
+		}
+		finally
+		{
+			monitor.RecordProgCallback(RuntimeProgCallback.General, Id, Stopwatch.GetTimestamp() - started,
+				success, false);
+		}
+	}
+
+	private object BindAndExecute(object[] variables, out bool success, bool failParameterErrors)
 	{
 		if (_executionParameters.Length == 0)
 		{
@@ -663,6 +695,7 @@ public class FutureProg : SaveableItem, IFutureProg
             }
             catch (Exception e)
             {
+				WorldProgCallback.FailActiveExecution();
 				if (failParameterErrors) { success = false; return null; }
 				Gameworld.DiscordConnection.NotifyProgError(Id, FunctionName, $"There was an exception while assigning parameter #{i} ({NamedParameters[i].Item2}) in prog {Id} ({FunctionName}).\nParameters:\n{NamedParameters.Select(x => $"{x.Item2}: {variables.ElementAtOrDefault(NamedParameters.IndexOf(x))?.ToString() ?? "null"}").ArrangeStringsOntoLines(1, 120)}\n\nException:\n\n{e}");
 				variableSpaceDict.Add(parameter.Name, new NullVariable(parameter.Type));
@@ -680,6 +713,7 @@ public class FutureProg : SaveableItem, IFutureProg
 
 	private object InternalExecute(object[] variables, VariableSpace variableSpace, out bool success)
     {
+		using var attribution = EconomicActivityAttribution.ForProg(Id);
 #if DEBUG
 #else
 		try
@@ -687,6 +721,7 @@ public class FutureProg : SaveableItem, IFutureProg
 #endif
 		for (var i = 0; i < _compiledStatements.Length; i++)
         {
+			WorldProgCallback.Checkpoint();
 			var statement = _compiledStatements[i];
             StatementResult result = statement.Execute(variableSpace);
             switch (result)
@@ -698,6 +733,7 @@ public class FutureProg : SaveableItem, IFutureProg
 						: null;
                 case StatementResult.Error:
                     Gameworld.DiscordConnection.NotifyProgError(Id, FunctionName, $"There was a prog error in prog {Id} ({FunctionName}).\nParameters:\n{NamedParameters.Select(x => $"{x.Item2}: {variables.ElementAtOrDefault(NamedParameters.IndexOf(x))?.ToString() ?? "null"}").ArrangeStringsOntoLines(1, 120)}\n\nError:\n\n{statement.ErrorMessage}");
+					WorldProgCallback.FailActiveExecution();
 					success = false;
 					return null;
             }
@@ -705,9 +741,10 @@ public class FutureProg : SaveableItem, IFutureProg
 #if DEBUG
 #else
 		}
-		catch (Exception e)
+		catch (Exception e) when (e is not WorldProgCallback.CallbackStoppedException)
 		{
 			Gameworld.DiscordConnection.NotifyProgError(Id, FunctionName, $"There was an unhandled exception in prog {Id} ({FunctionName}).\nParameters:\n{NamedParameters.Select(x => $"{x.Item2}: {variables.ElementAtOrDefault(NamedParameters.IndexOf(x))?.ToString() ?? "null"}").ArrangeStringsOntoLines(1, 120)}\n\nException:\n\n{e.ToString()}");
+			WorldProgCallback.FailActiveExecution();
 			success = false;
 			return null;
 		}

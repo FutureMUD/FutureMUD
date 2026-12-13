@@ -55,6 +55,7 @@ internal class FlyingWanderer : PathingAIBase
     {
         return new XElement("Definition",
             new XElement("FutureProg", WillWanderIntoRoomProg?.Id ?? 0),
+            new XElement("IsWanderingProg", IsWanderingProg?.Id ?? 0),
             new XElement("WanderTimeDiceExpression", new XCData(WanderTimeDiceExpression)),
             new XElement("EmoteText", new XCData(EmoteText)),
             new XElement("TargetRestingLayer", (int)TargetRestingLayer),
@@ -85,7 +86,7 @@ internal class FlyingWanderer : PathingAIBase
     {
         IEnumerable<(IRoom Room, int Distance)> vicinity = ch.RoomsAndDistancesInVicinity(10,
             GetSuitabilityFunction(ch, true),
-            room => WillWanderIntoRoomProg?.ExecuteBool(false, ch, room, ch.Location) == true);
+            room => WillWanderIntoRoomProg?.ExecuteDecision(false, ch, room, ch.Location) == true);
         IRoom target = vicinity.GetWeightedRandom(x => Math.Sqrt(x.Distance)).Room;
         if (target is null)
         {
@@ -117,7 +118,7 @@ internal class FlyingWanderer : PathingAIBase
             return;
         }
 
-        character.AddEffect(new WandererWaiting(character, actor => EvaluateWander(character)),
+        character.AddEffect(new WandererWaiting(character, _ => PeriodicAiDecision.Wander(this, character, EvaluateWander)),
             TimeSpan.FromSeconds(Dice.Roll(WanderTimeDiceExpression)));
     }
 
@@ -134,7 +135,7 @@ internal class FlyingWanderer : PathingAIBase
             return;
         }
 
-        if (!IsWanderingProg.ExecuteBool(false, character))
+        if (!IsWanderingProg.ExecuteDecision(false, character))
         {
             return;
         }

@@ -1,5 +1,5 @@
 {
-  "ProductVersion": "3.9.0.0",
-  "LatestMigrationId": "20261119110210_AIControlledNpcTeachers",
-  "GeneratedUtc": "2026-11-19T11:12:52.5018693Z"
+  "ProductVersion": "3.12.0.0",
+  "LatestMigrationId": "20261212110243_RecurringProgScheduleExecution",
+  "GeneratedUtc": "2026-12-13T22:55:21.748391Z"
 }

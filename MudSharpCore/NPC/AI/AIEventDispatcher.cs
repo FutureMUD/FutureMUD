@@ -19,7 +19,7 @@ internal static class AIEventDispatcher
 		{
 			if (observer.HandlesEvent(type))
 			{
-				observer.HandleEvent(type, arguments);
+				PeriodicAiDecision.HandleEvent(observer, type, arguments);
 			}
 		}
 
@@ -31,6 +31,6 @@ internal static class AIEventDispatcher
 		}
 
 		// Preserve priority and short-circuiting for ordinary behaviour AIs.
-		return ais.Any(x => x is not IEventObserverAI && x.HandleEvent(type, arguments));
+		return ais.Any(x => x is not IEventObserverAI && PeriodicAiDecision.HandleEvent(x, type, arguments));
 	}
 }

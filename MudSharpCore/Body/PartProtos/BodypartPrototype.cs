@@ -1,4 +1,4 @@
-﻿using MudSharp.Accounts;
+using MudSharp.Accounts;
 using MudSharp.Combat;
 using MudSharp.Database;
 using MudSharp.Effects;
@@ -86,7 +86,7 @@ public abstract partial class BodypartPrototype : LateKeywordedInitialisingItem,
         _countsAsId = rhs._countsAsId;
         Size = rhs.Size;
         UpstreamConnection = rhs.UpstreamConnection;
-        Body.Limbs.FirstOrDefault(x => x.Parts.Contains(rhs))?.AddBodypart(this);
+        Body.Limbs.FirstOrDefault(x => ReferenceEquals(x.Prototype, Body) && x.Parts.Contains(rhs))?.AddBodypart(this);
         Gameworld.SaveManager.AddInitialisation(this);
         Body.UpdateBodypartRole(this, BodypartRole.Extra);
     }
@@ -102,10 +102,10 @@ public abstract partial class BodypartPrototype : LateKeywordedInitialisingItem,
     {
         BodypartProto dbitem = new()
         {
-            BodyId = Gameworld.BodyPrototypes.First(x => x.AllBodypartsBonesAndOrgans.Contains(this)).Id,
+            BodyId = Body.Id,
             BodypartType = (int)BodypartType,
             IsOrgan = this is IOrganProto ? 1 : 0,
-            IsCore = IsCore,
+            IsCore = Body.CoreBodyparts.Contains(this),
             Name = Name,
             Description = Description,
             BodypartShapeId = Shape.Id,
@@ -129,17 +129,13 @@ public abstract partial class BodypartPrototype : LateKeywordedInitialisingItem,
             Size = (int)Size
         };
 
-        dbitem.IsCore = dbitem.IsOrgan != 1 && !(this is IBone) && Gameworld.BodyPrototypes
-                                                                            .First(x => x.AllBodypartsBonesAndOrgans
-                                                                                .Contains(this)).CoreBodyparts
-                                                                            .Contains(this);
         if (UpstreamConnection != null)
         {
-            dbitem.BodypartProtoBodypartProtoUpstreamParentNavigation.Add(new BodypartProtoBodypartProtoUpstream
+            dbitem.BodypartProtoBodypartProtoUpstreamChildNavigation.Add(new BodypartProtoBodypartProtoUpstream
             { ChildNavigation = dbitem, Parent = UpstreamConnection.Id });
         }
 
-        ILimb limb = Body.Limbs.FirstOrDefault(x => x.Parts.Contains(this));
+        ILimb limb = Body.Limbs.FirstOrDefault(x => ReferenceEquals(x.Prototype, Body) && x.Parts.Contains(this));
         if (limb != null)
         {
             dbitem.Limbs.Add(FMDB.Context.Limbs.Find(limb.Id));
@@ -243,9 +239,15 @@ public abstract partial class BodypartPrototype : LateKeywordedInitialisingItem,
         return sb.ToString();
     }
 
+    internal static string NormaliseBuildingCommand(string keyword)
+    {
+        var verb = keyword.ToLowerInvariant();
+        return verb is "countas" or "count as" or "count_as" or "counts_as" or "counts as" ? "countsas" : verb;
+    }
+
     public virtual bool BuildingCommand(ICharacter builder, StringStack command)
     {
-        switch (command.PopSpeech().ToLowerInvariant())
+        switch (NormaliseBuildingCommand(command.PopSpeech()))
         {
             case "name":
                 return BuildingCommandName(builder, command);
@@ -299,12 +301,7 @@ public abstract partial class BodypartPrototype : LateKeywordedInitialisingItem,
                 return BuildingCommandImplantSpace(builder, command);
             case "size":
                 return BuildingCommandSize(builder, command);
-            case "countas":
-            case "count as":
-            case "count_as":
             case "countsas":
-            case "counts_as":
-            case "counts as":
                 return BuildingCommandCountsAs(builder, command);
             case "core":
                 return BuildingCommandCore(builder, command);
@@ -409,6 +406,7 @@ public abstract partial class BodypartPrototype : LateKeywordedInitialisingItem,
         if (command.Peek().EqualToAny("none", "clear", "delete"))
         {
             _countsAsId = null;
+            if (Body is MudSharp.Body.Implementations.BodyPrototype clearOwner) clearOwner.RefreshLimbMemberships();
             Changed = true;
             builder.OutputHandler.Send("This bodypart will no longer count as any other.");
             return true;
@@ -441,6 +439,7 @@ public abstract partial class BodypartPrototype : LateKeywordedInitialisingItem,
         }
 
         _countsAsId = target.Id;
+        if (Body is MudSharp.Body.Implementations.BodyPrototype owner) owner.RefreshLimbMemberships();
         Changed = true;
         builder.OutputHandler.Send(
             $"This bodypart now counts as the {target.FullDescription().Colour(Telnet.Yellow)} bodypart.");
@@ -921,6 +920,7 @@ public abstract partial class BodypartPrototype : LateKeywordedInitialisingItem,
         }
 
         _name = name;
+        if (Body is MudSharp.Body.Implementations.BodyPrototype owner) owner.RefreshLimbMemberships();
         Changed = true;
         builder.OutputHandler.Send($"This bodypart is now named {name.Colour(Telnet.Cyan)}.");
         return true;
@@ -1075,8 +1075,6 @@ public abstract partial class BodypartPrototype : LateKeywordedInitialisingItem,
 
     protected readonly Dictionary<Alignment, int> HitChanceAlignment = new();
     protected readonly Dictionary<Orientation, int> HitChanceOrientation = new();
-    protected readonly List<IOrganProto> _organs = new();
-    protected readonly List<IBone> _bones = new();
     public int SeveredThreshold { get; protected set; }
     public string? SeverFormula { get; protected set; }
     public Alignment Alignment { get; protected set; }
@@ -1142,9 +1140,9 @@ public abstract partial class BodypartPrototype : LateKeywordedInitialisingItem,
 
     public IBodypart UpstreamConnection { get; protected set; }
 
-    public IEnumerable<IOrganProto> Organs => _organs;
+    public IEnumerable<IOrganProto> Organs => OrganInfo.Keys;
 
-    public IEnumerable<IBone> Bones => _bones;
+    public IEnumerable<IBone> Bones => BoneInfo.Keys;
     public Dictionary<IOrganProto, BodypartInternalInfo> OrganInfo { get; } = new();
     public Dictionary<IBone, BodypartInternalInfo> BoneInfo { get; } = new();
 
@@ -1157,13 +1155,11 @@ public abstract partial class BodypartPrototype : LateKeywordedInitialisingItem,
 
     public void LinkOrgan(IOrganProto part, BodypartInternalInfo info)
     {
-        _organs.Add(part);
         OrganInfo[part] = info;
     }
 
     public void LinkBone(IBone bone, BodypartInternalInfo info)
     {
-        _bones.Add(bone);
         BoneInfo[bone] = info;
     }
 

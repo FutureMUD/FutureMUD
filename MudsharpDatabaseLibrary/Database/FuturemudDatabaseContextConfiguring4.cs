@@ -2729,6 +2729,12 @@ namespace MudSharp.Database
 
                 entity.Property(e => e.Id).HasColumnType("bigint(20)");
                 entity.Property(e => e.BankAccountId).HasColumnType("bigint(20)");
+                entity.Property(e => e.OwnerTypeAtBooking)
+                    .IsRequired(false)
+                    .HasColumnType("varchar(100)")
+                    .HasCharSet("utf8")
+                    .UseCollation("utf8_general_ci");
+                entity.Property(e => e.OwnerIdAtBooking).HasColumnType("bigint(20)");
                 entity.Property(e => e.TransactionType).HasColumnType("int(11)");
                 entity.Property(e => e.Amount).HasColumnType("decimal(58,29)");
                 entity.Property(e => e.AccountBalanceAfter).HasColumnType("decimal(58,29)");

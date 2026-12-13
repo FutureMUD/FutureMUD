@@ -13,7 +13,7 @@ namespace Discord_Bot.Modules;
 
 public class Love : BaseCommandModule
 {
-    public string[] Responses = {
+    private static readonly string[] Responses = {
             "I love you too, {0}!",
             "I love you more, {0}!",
             "Awww, you're so sweet {0}!",
@@ -29,7 +29,7 @@ public class Love : BaseCommandModule
             "Let's run away together, {0}.",
         };
 
-    public string[] Reactions = {
+    private static readonly string[] Reactions = {
             "👌",
             "👌",
             "👌",
@@ -53,9 +53,12 @@ public class Love : BaseCommandModule
         };
 
     [Command("love")]
-    public async Task LoveAsync(CommandContext context)
+    public Task LoveAsync(CommandContext context) =>
+        LoveAsync(new DiscordCommandInvocation(context));
+
+    internal static async Task LoveAsync(DiscordCommandInvocation context)
     {
-        await context.Message.CreateReactionAsync(DiscordEmoji.FromUnicode(Reactions.GetRandomElement()));
+        await context.ReactAsync(DiscordEmoji.FromUnicode(Reactions.GetRandomElement()));
         await context.RespondAsync(string.Format(Responses.GetRandomElement(), context.User.Mention));
     }
 }

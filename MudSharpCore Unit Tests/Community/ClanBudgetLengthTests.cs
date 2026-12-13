@@ -37,6 +37,18 @@ namespace MudSharp_Unit_Tests.Community;
 public class ClanBudgetLengthTests
 {
 	[TestMethod]
+	public void BudgetDraw_AccountWithoutReservesCannotPayCash()
+	{
+		using var fixture = new BudgetFixture();
+		fixture.AddBudget("office budget", true, 0);
+		fixture.BankAccount.Bank.CurrencyReserves[fixture.Currency.Object] = 0M;
+		fixture.Draw("supplies");
+		Assert.AreEqual(1000M, fixture.BankAccount.CurrentBalance);
+		Assert.AreEqual(0, fixture.BankTransactions.Count);
+		fixture.AssertNoPayout();
+	}
+
+	[TestMethod]
 	[DataRow(200, true)]
 	[DataRow(201, false)]
 	public void BudgetCreate_NameBoundary_ValidatesBeforePersistence(int length, bool accepted)
@@ -377,11 +389,11 @@ public class ClanBudgetLengthTests
 			decimal amount = 10M;
 			Currency.Setup(x => x.TryGetBaseCurrency("10", out amount)).Returns(true);
 			bool exact = true;
-			Currency.Setup(x => x.FindCoinsForAmount(10M, out exact)).Returns(new Dictionary<ICoin, int>());
+			Currency.Setup(x => x.FindCoinsForAmount(10M, out exact)).Returns(new Dictionary<ICoin, int> { [Mock.Of<ICoin>(x => x.Value == 1M)] = 10 });
 			Actor.SetupGet(x => x.Currency).Returns(Currency.Object);
 			var bank = new Mock<IBank>();
 			bank.SetupGet(x => x.PrimaryCurrency).Returns(Currency.Object);
-			bank.SetupGet(x => x.CurrencyReserves).Returns(new DecimalCounter<ICurrency>());
+			bank.SetupGet(x => x.CurrencyReserves).Returns(new DecimalCounter<ICurrency> { [Currency.Object] = 1000M });
 			bank.Setup(x => x.EconomicZone.ZoneForTimePurposes.DateTime(It.IsAny<ICalendar>())).Returns(MudDateTime.Never);
 			BankAccount.Bank = bank.Object;
 			BankAccount.Id = 12L;

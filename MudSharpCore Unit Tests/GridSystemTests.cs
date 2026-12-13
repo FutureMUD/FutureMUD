@@ -481,6 +481,8 @@ public class GridSystemTests
         GridPowerSupplyGameItemComponent component = new(proto, parent.Object, true);
 
         Mock<IElectricalGrid> grid = new();
+        grid.Setup(x => x.RecalculateGrid(It.IsAny<Action>())).Callback<Action>(afterAllocation => afterAllocation());
+        grid.Setup(x => x.CanDrawdownSpike(10.0)).Returns(true);
         grid.Setup(x => x.DrawdownSpike(10.0)).Returns(true);
         component.ElectricalGrid = grid.Object;
         component.OnPowerCutIn();
@@ -1521,8 +1523,8 @@ public class GridSystemTests
 
         component.TelecommunicationsGrid = grid.Object;
         component.AssignPhoneNumber("5551200");
-        component.OnPowerCutIn();
 		var (actor, _) = InstallAudioNeuralLink(component);
+        component.OnPowerCutIn();
 
 		Assert.IsFalse(component.CanDial(actor.Object, "5551201", out string? error));
         StringAssert.Contains(error, "no signal");

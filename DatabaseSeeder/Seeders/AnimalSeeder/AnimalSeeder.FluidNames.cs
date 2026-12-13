@@ -21,8 +21,8 @@ public partial class AnimalSeeder
 
 	private static string GetRaceBloodMaterialName(string raceName) => $"dried {raceName.ToLowerInvariant()} blood";
 	private static string GetRaceSweatMaterialName(string raceName) => $"dried {raceName.ToLowerInvariant()} sweat";
-	private static string GetRaceBloodLiquidName(string raceName) => $"{raceName} Blood";
-	private static string GetRaceSweatLiquidName(string raceName) => $"{raceName} Sweat";
+	private static string GetRaceBloodLiquidName(string raceName) => $"{raceName.ToLowerInvariant()} blood";
+	private static string GetRaceSweatLiquidName(string raceName) => $"{raceName.ToLowerInvariant()} sweat";
 
 	private static string GetLegacyRaceBloodMaterialName(AnimalRaceTemplate template) =>
 		$"dried {template.Adjective.ToLowerInvariant()} blood";
@@ -65,19 +65,14 @@ public partial class AnimalSeeder
 			string expectedResidueName,
 			string legacyResidueName)
 		{
-			if (legacyLiquidName.Equals(expectedLiquidName, StringComparison.OrdinalIgnoreCase) &&
-			    legacyResidueName.Equals(expectedResidueName, StringComparison.OrdinalIgnoreCase))
-			{
-				return false;
-			}
-
 			if (liquidId is null || !liquidsById.TryGetValue(liquidId.Value, out var liquid))
 			{
 				return false;
 			}
 
-			if (!legacyLiquidName.Equals(expectedLiquidName, StringComparison.OrdinalIgnoreCase) &&
-			    liquid.Name.Equals(legacyLiquidName, StringComparison.OrdinalIgnoreCase))
+			if (liquid.Name != expectedLiquidName &&
+			    (liquid.Name.Equals(expectedLiquidName, StringComparison.OrdinalIgnoreCase) ||
+			     liquid.Name.Equals(legacyLiquidName, StringComparison.OrdinalIgnoreCase)))
 			{
 				return true;
 			}
@@ -143,8 +138,9 @@ public partial class AnimalSeeder
 				return;
 			}
 
-			if (!legacyLiquidName.Equals(expectedLiquidName, StringComparison.OrdinalIgnoreCase) &&
-			    liquid.Name.Equals(legacyLiquidName, StringComparison.OrdinalIgnoreCase) &&
+			if (liquid.Name != expectedLiquidName &&
+			    (liquid.Name.Equals(expectedLiquidName, StringComparison.OrdinalIgnoreCase) ||
+			     liquid.Name.Equals(legacyLiquidName, StringComparison.OrdinalIgnoreCase)) &&
 			    liquids.All(x => x.Id == liquid.Id ||
 			                     !x.Name.Equals(expectedLiquidName, StringComparison.OrdinalIgnoreCase)))
 			{

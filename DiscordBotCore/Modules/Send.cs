@@ -13,7 +13,10 @@ namespace Discord_Bot.Modules;
 public class Send : BaseCommandModule
 {
     [Command("send")]
-    public async Task SendAsync(CommandContext context, string to, [RemainingText] string message)
+    public Task SendAsync(CommandContext context, string to, [RemainingText] string message) =>
+        SendAsync(new DiscordCommandInvocation(context), to, message);
+
+    internal static async Task SendAsync(DiscordCommandInvocation context, string to, string message)
     {
         if (!DiscordBot.Instance.IsAuthorisedUser(context.User))
         {
@@ -34,7 +37,7 @@ public class Send : BaseCommandModule
             return;
         }
 
-        await context.Message.CreateReactionAsync(DiscordEmoji.FromUnicode("👌"));
+        await context.AcknowledgeAsync();
         CachedDiscordRequest request = new()
         {
             Context = context,
@@ -44,21 +47,20 @@ public class Send : BaseCommandModule
         await connection.SendTcpCommand($"send {request.RequestId} {registration.MudAccountId} {registration.MudAccountName} {to} {message}");
     }
 
-    private async Task HandleMudResponse(string text, CommandContext context)
+    private static async Task HandleMudResponse(string text, DiscordCommandInvocation context)
     {
         StringStack ss = new(text);
         switch (ss.Pop())
         {
             case "sendfailed":
                 string to = ss.Pop();
-                await DiscordBot.SendPrivateCommandResponseAsync(context, $"Failed to send your message, couldn't find a logged in account with the name **{to}**.");
+                await context.RespondPrivatelyAsync($"Failed to send your message, couldn't find a logged in account with the name **{to}**.");
                 return;
             case "sendacknowledge":
                 string from = ss.Pop();
                 to = ss.Pop();
                 string message = ss.RemainingArgument;
-                await DiscordBot.SendPrivateCommandResponseAsync(context,
-                    $"```**[Sent to {to} as {from}]** {message}```");
+                await context.RespondPrivatelyAsync($"```**[Sent to {to} as {from}]** {message}```");
                 return;
         }
     }

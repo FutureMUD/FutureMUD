@@ -140,6 +140,12 @@ An economic zone currently owns or exposes:
 
 Financial periods are not passive records. The zone actively closes the current period, computes shop financial results, rolls revenue forward, prunes retained history, and schedules the next closure.
 
+Checkout posts sales tax to the shop's outstanding balance. Closing reports that tax alongside gross sales and net revenue and assesses any profit tax. Remitting before close therefore leaves the sales tax paid. Historical totals include assessed tax, while held revenue and its ledger reflect actual receipts and withdrawals. Persisted shop summaries and zone totals use the successor period's key. Reports resolve that key to the trading period and retain the configured number of closed periods plus the active one.
+
+An early close ends the current period at the local in-game time and replaces its scheduled listener. On startup the calendar processes an overdue close after shops, transactions and tax rules have loaded.
+
+Shop reports use a half-open trading interval in whole UTC seconds. A transaction stamped at the closing second belongs to the successor period. The engine saves pending shop and zone activity before closing the period. The close itself commits the old period's end, the successor, tax balances, shop results and zone revenue in one database transaction. After an interruption the database holds either the previous open period or the completed close. The calendar loads that state on restart and can close a period that is still overdue.
+
 ### Taxes
 Taxes are zone-owned policy objects rather than global rules.
 
@@ -147,7 +153,8 @@ Current verified structure:
 
 - sales taxes derive from `SalesTaxBase`
 - profit taxes derive from `ProfitTaxBase`
-- hotel taxes implement `IHotelTax`
+- hotel rental taxes implement `IHotelTax`
+- wage withholding implements `IIncomeTax`, and hotel profit assessment implements `IHotelProfitTax`
 - registered stock types are loaded through `TaxFactory`
 - tax applicability can be filtered through FutureProgs
 
@@ -160,8 +167,12 @@ The stock runtime families are:
 - `NetProfitTax`
 - `HotelPercentageTax`
 - `HotelFlatTax`
+- `SalaryWithholdingTax`
+- `HotelNetProfitTax`
 
-The current implementation ties taxation most directly to shops, hotel-room rentals, financial periods, and economic zones. Legal or civic meaning sits outside the tax classes themselves.
+A zone can collect salary withholding when jobs or employment hosts pay wages. It can also assess hotel profit at period close. Creating each policy is a builder decision. See [money flows and settlement records](Economy_System_Workflows_and_Integration.md#money-flows-and-settlement-records) for the taxable amounts, effective dates and remittance rules.
+
+Tax reports sum positive liabilities per shop and show prepaid credit separately. Remittance posts the shop payment and credits the zone treasury once. The payment settles an existing assessment and contributes no further taxable earnings. A shop moving jurisdictions settles its departing zone before changing its accounting currency and zone.
 
 ### Banking
 Banking is implemented as a fully persisted runtime subsystem rather than a thin abstraction.
@@ -194,6 +205,14 @@ Banks and bank accounts also register FutureProg variable support, so the system
 
 Bank transaction history presentation is intentionally bounded at 100 most recently recorded entries. The first player-facing `bank transactions` request starts a demand-driven idle loader that hydrates older persisted records in 100-row database batches and requeues after each batch. The command always renders its bounded display cache rather than sorting the growing hydrated collection, so the command path remains bounded. This is a presentation/history window, not an accounting retention policy: all transaction records remain persisted.
 
+Cash withdrawals and external payments check available currency backing as well as the account limit and applicable fees. A card purchase or merchant payout between banks moves principal between both reserve pools. Within one bank the principal moves between account balances and the reserve pool stays constant. Legacy job payday also credits backing when it deposits earned wages at a bank. Cash settlement checks the selected tender, the payable amount where coins must be created, and any change before committing debits or clearing claims. Overdraft fees and daily overdraft interest debit the customer.
+
+Ordinary bail refunds draw on the authority’s funds. The bond is fixed at posting. Timely surrender retains a saved claim when a refund cannot settle, and the prison desk accepts a later claim to cash or a same-currency account.
+
+### Retention and settlement history
+
+The analytics service maintains the journal, snapshot series and establishment statements on a real-time schedule. Live financial balances and outstanding claims have independent persistence. The optional snapshot collector and automatic retention have separate schedules. [Retention rules and operations](Economy_System_Workflows_and_Integration.md#automated-retention)
+
 ### Virtual Establishment Balances and Ledgers
 Several economy systems can now operate without a live settlement bank account by using a persisted virtual cash reserve. Player-facing cash remains physical currency items at the character edge; establishment cash is stored as `VirtualCashBalance` rows keyed by owner type, owner id, and currency.
 
@@ -201,7 +220,7 @@ Every successful movement through the generic reserve helper writes a `VirtualCa
 
 Current users of this shared reserve/ledger path include auction houses, stables, hospitals, hotel rentals, property-owner revenues, clan virtual treasuries, legal-authority fine and bail revenue, economic-zone retained revenue, estate fallback liquidation, active-project payment reserves, and job coffer/audit movements. Arenas keep their existing `VirtualBalance` column but now write virtual-cash ledger rows for arena cash and bank settlement movements.
 
-Active-project payment reserves are funded and withdrawn through physical character cash, but stored as virtual reserve balances while the project is live. Labour payments create persisted project payables that a worker later claims as cash or deposits into an owned bank account. Material contribution payments draw immediately from the same active-project reserve. Paid project work is pay-before-progress: an unfunded paid labour tick is removed before progress is applied, and an unfunded paid material supply is rejected before the item is consumed. Lowering or removing a labour payment rate while workers are active requires an `Accept` confirmation and removes those workers before the new rate applies. Unspent reserve cash on project deletion is returned to the project owner as a claimable project payable rather than disappearing with the active project.
+Active-project payment reserves are funded and withdrawn through physical character cash, but stored as virtual reserve balances while the project is live. Labour payments commit the debit, ledger entry and payable in one project-owned database transaction. The worker later claims the payable as cash or deposits it into an owned bank account. Material contribution payments draw immediately from the same active-project reserve. Paid project work is pay-before-progress: an unfunded paid labour tick is removed before progress is applied, and an unfunded paid material supply is rejected before the item is consumed. Lowering or removing a labour payment rate while workers are active requires an `Accept` confirmation and removes those workers before the new rate applies. A project settles the owner's remaining reserve as a claimable refund before cancellation or final completion. A failed refund leaves the project and reserve available for retry.
 
 Ledger review is intentionally bounded. Command surfaces can request fewer rows, but large requested counts are clamped before database materialisation and text-table generation.
 
@@ -322,6 +341,8 @@ The current implementation ties property to:
 - agriculture field work permissions when a field cell belongs to a property
 - approved hotel-room rental workflows through the `roomrent` command
 
+A full divestment removes the surrendered owner from the active ownership list before lease and sale order consent is recalculated. At lease signing the rent portion of the payment is persisted as the opening lease balance. The bond is tracked separately. Renewal carries the existing balance forward. A landlord may terminate for arrears only while the active lease balance is strictly negative, including when accepting a pending termination.
+
 Verified load-time constraint:
 
 - property owner consent reconstruction for sale and lease orders matches owners by raw owner id plus owner type, not by dereferencing `PropertyOwner.Owner`
@@ -373,7 +394,7 @@ Lodging a mount creates a `StableStay`, charges the lodge fee immediately, creat
 
 System-generated ledger entries, including opening debt and daily charges without an actor, retain a null actor identity in memory and persistence. They do not use character ID zero. Entries with an actor retain that character's durable identity.
 
-Redeeming requires a valid stable ticket component whose stored stay id, ticket item id, and token still match an active stay. The redeemer may differ from the original lodger, but outstanding fees must be settled first by cash, bank-payment item, or an authorised stable account. Cash receipts are credited to the stable reserve if there is no linked bank account. Manager release closes the stay, invalidates existing tickets by changing the token, and logs the mount back into the stable location. Managers can waive outstanding fees or leave debt in the stay history.
+Player lodging requires an unridden, unhitched mount. The lodge transaction uses one fee for both the charge on the stay and the payment. Redeeming requires the holder to visit the issuing stable and present a valid ticket whose stay id, item id and token match an active stay. The holder may be a different character from the original lodger. They settle outstanding fees by cash, bank-payment item, or an authorised stable account. Cash receipts are credited to the stable reserve if there is no linked bank account. Manager release closes the stay, invalidates existing tickets by changing the token, and logs the mount back into the stable location. Managers can waive outstanding fees or leave debt in the stay history.
 
 Stable and hospital location ownership integrate with property. A stable inside a property is claimed alongside shops when a lease or sale produces a single character controller. A hospital whose waiting, theatre, supply, recovery, or staff-room cells belong to a property is also claimed by the leaseholder or sole character controller as proprietor; clinical staff contracts remain intact, while prior proprietor contracts are replaced. Clan and multi-owner cases remain manual in the same way as shops.
 
@@ -465,6 +486,8 @@ Job listings currently include:
 The system is integrated with job-finding cells on economic zones and with command workflows in `EconomyModule`. It remains separate from the newer unified employment-host model described below.
 
 ### Unified Employment Hosts and Task Dispatch
+
+Automatic rule, manager-goal and payroll work shares a world-thread queue that rotates between pending operations. The dispatcher checks the time between individual decisions and bounded accrual batches. Manual evaluation still returns a complete result synchronously. See [execution limits and measurements](../Core/World_Callback_Execution.md#employment-and-management).
 Unified employment is the newer host-facing employment and operations layer. It is intentionally independent from `IJobListing`, `IActiveJob`, job-finding cells, job coffers, and the `job` command.
 
 Verified runtime parts include:
@@ -744,7 +767,11 @@ That sequence is inferred from current implementation style rather than enforced
 
 ## Admin Economy Analytics Runtime
 
-`IEconomyAnalyticsService` is the canonical runtime entry point for economy-wide reporting. It deliberately keeps monetary layers separate: physical currency, positive customer bank deposits, overdraft debt, virtual host balances, bank backing reserves, and property equity are separate holding metrics. Bank reserves are backing assets and are never added to broad liquid supply. The legacy economic-zone revenue balance is excluded from the generic virtual-balance census because `TotalRevenueHeld` mirrors the zone's virtual-cash entry.
+[Snapshot profiling](../Core/World_Callback_Execution.md#synchronous-persistence-profile) distinguishes the Discord digest check from actual periodic, rollover, manual and baseline captures. It times the holdings census, grouping, rolling volume, employment market and final write separately. The physical cash census resolves each component's root once per scan and reuses it when attributing custody. It skips coin definitions when no currency components exist and skips secondary body lookup when primary bodies account for the whole batch. No custody result survives into the next scan.
+
+The service builds the header and entries outside EF tracking until collection is complete. A nested save through the ambient database context cannot publish the unfinished capture. The service attaches the complete graph at the write stage and updates its last-capture timestamps only after `SaveChanges` returns. A caller's surrounding transaction can still determine the final commit.
+
+`IEconomyAnalyticsService` is the canonical runtime entry point for economy-wide reporting. It deliberately keeps monetary layers separate: physical currency, positive customer bank deposits, overdraft debt, virtual host balances, bank backing reserves, and property equity are separate holding metrics. Bank reserves are backing assets and are never added to broad liquid supply. Starting role allowances enter the physical money supply on delivery, with a source posting for the receiving character. An outstanding allowance is an entitlement and does not increase physical cash. The census counts each zone's spendable `TotalRevenueHeld` once and excludes its mirrored virtual-cash row. Remittance moves value into the jurisdiction even in worlds whose older treasury balances predate the virtual ledger.
 
 Holding and ledger records retain native values and contemporaneous global-base values for calculation, filtering, and cross-currency comparison, but reports never expose those raw decimal base units. Native values are rendered through their own `ICurrency.Describe(..., ShortDecimal)` pattern. Cross-currency totals first convert the stored global-base value into the base units of `EconomyAnalyticsGlobalDisplayCurrencyId`, then use that currency's same description path. An unset value of `0`, a missing currency, or a currency with no usable global conversion falls back to the world's first currency; if that legacy currency has a zero conversion, the first usable currency is selected instead. This setting is available through static configuration and through `economy config currency <currency>`; changing it affects presentation only, not stored analytics values.
 
@@ -756,7 +783,9 @@ PC control means effective access by an ordinary account-backed, non-admin-avata
 
 Cash-gift ledger collection is independently controlled by `EconomyAnalyticsCashGiftsEnabled`, default `false`. Passing the same coin back and forth therefore cannot grow the activity ledger in a default installation. An operator may opt in through static configuration when individual gift history is useful and accept the storage cost of repeated gifts. With collection off, gross-movement reports omit cash gifts; other activity types and existing history remain available. A living-recipient currency gift is recorded only after denomination and custody changes commit, using the actual coin value rather than the requested amount. Failed transfers and corpse gifts do not record cash-gift activity.
 
-Snapshots are stored as an atomic `EconomySnapshots` header with aggregated `EconomySnapshotEntries`. The runtime takes an initial baseline, then checks the due time from the last successful baseline/periodic capture during the fuzzy-minute heartbeat. The default interval is 24 hours with financial-period rollover snapshots enabled. Manual and rollover snapshots do not move the periodic cadence. Snapshot collection can be disabled entirely without deleting history or disabling the live census and activity ledger.
+Snapshots are stored as an atomic `EconomySnapshots` header with aggregated `EconomySnapshotEntries`. The runtime takes an initial baseline, then checks the due time from the last successful baseline/periodic capture during the fuzzy-minute heartbeat. The default interval is 24 hours with financial-period rollover snapshots enabled. Manual and rollover snapshots do not move the periodic cadence. Snapshot collection can be disabled entirely without deleting history or disabling the live census and activity ledger. The risk report and Discord digest flag the next scheduled capture once it is more than ten minutes overdue. Disabling snapshots suppresses this alert. The digest checks reserve coverage and the schedule before the heartbeat attempts a catch-up capture.
+
+Staff can inspect durable postings with `economy journal`, follow one reference with `economy settlement`, and summarise native currency sources and sinks with `economy issuance`. An informational row carries no volume. Both foreign settlement legs can be inspected, while the world movement report counts the sending leg once. See [currency issuance, query performance and recovery](Economy_System_Workflows_and_Integration.md#currency-issuance-and-retirement).
 
 ### Employment analytics
 
@@ -766,7 +795,9 @@ Employment counts deduplicate character IDs. Active and suspended host contracts
 
 Volume aggregation additionally sums payments by currency and activity whose destination is a directly PC-controlled Character. Source-side PC involvement, shared organisational control, NPCs, staff and internal movement do not qualify as PC income. Unified payroll uses its existing settlement boundary (cash made claimable or a bank payment); legacy jobs record wage activity when collected, and clan payroll history records a clan payment on `PayCollected`. Accruals and administrative backpay adjustments are excluded. Project pay remains separately identifiable. Original currencies and contemporaneous global values are retained, including when legacy wages are converted during collection.
 
-Each new snapshot records PC-accessible posting count, total NPC employment/free labour, host vacant postings/positions, employed medical workers/managers and free medical/manager capabilities. It also records rolling real-day PC job, project and clan income separately for every convertible currency, including zero values. Count metrics use the existing snapshot entry scalar fields without currency conversion; the required currency foreign key is only a storage anchor. Income metrics retain native and global values. New global trends use global snapshot headers only, avoiding mixed global and zone-specific samples. Existing snapshots have no new metric rows and are not backfilled. Per-host and full role/capability breakdowns remain live reports. No EF schema change is required.
+The [employment census](../Core/World_Callback_Execution.md#employment-market-reads) uses the same market for live reports and snapshot counts. The eight native employer types expose `IEmploymentHost.HasUnloadedEmployment` while their lazy state is absent. For those hosts the census reads active and suspended contracts and open positions in batches. It skips missing, archived and pending-activation characters. A PC or NPC occupies one position per qualifying contract on its original opening. NPC headcounts count distinct workers. A contract in another zone still removes a jobseeker from the local free pool. Hosts with live state and custom hosts use their own collections. Each report reads again, so hires and changes to openings are visible on the next report.
+
+Each new snapshot records PC-accessible posting count, total NPC employment/free labour, host vacant postings/positions, employed medical workers/managers and free medical/manager capabilities. It also records rolling real-day PC job, project and clan income separately for every convertible currency, including zero values. Count metrics use the existing snapshot entry scalar fields without currency conversion; the required currency foreign key is only a storage anchor. Income metrics retain native and global values. Every world trend uses world snapshot headers only. Zone trends use only that zone's headers. Separate currency-specific supply, wealth, exchange and movement series start at the first capture with a currency breakdown. The legacy total displayed under a snapshot's primary currency continues to serve aggregate history. Filtered reports never attribute a mixed total to that currency. Existing snapshots have no new metric rows and are not backfilled. Per-host and full role/capability breakdowns remain live reports. No EF schema change is required.
 
 ## Hospital Security and Integrity
 
@@ -823,3 +854,5 @@ Players enable automatic repayment with `loan autopay <loan id> from <account>`,
 The game checks enabled mandates approximately once per real minute against the zone calendar. It attempts the full amount currently due, including arrears, through the same guarded settlement as a manual repayment. Failed attempts make no withdrawal and leave the loan due. Automatic retries occur on the next game day or when a new instalment becomes due. A borrower can pay manually, refill or replace the account, or use RETRY sooner. Account authority, currency, fees, balance and bank reserves are checked again on every attempt.
 
 An unresolved failure appears on the statement, when the failure reason changes for an online borrower, and on login while a payment remains due. Paying all arrears clears the failure. Death, probate and collateral recovery stop automatic withdrawals. An accepted refinance carries the mandate onto the replacement loan. Mandates, retry dates and failure reasons are stored with the loan's signed terms and survive restart.
+
+In-game and Discord administrators share two background search slots per game world and one slot per account. The game thread polls for completed work on its second heartbeat and checks the recipient before delivery. Name resolution, receipt queries and aggregation run on the worker's private database connection. Administrative cross-book transaction search uses dated journal, bank, shop and virtual cash receipts. New bank postings capture the owner ID and framework type alongside booking currency and UTC before deferred persistence. The lookup and aggregation contract is documented in [Administrator transaction investigations](Economy_System_Workflows_and_Integration.md#administrator-transaction-investigations).

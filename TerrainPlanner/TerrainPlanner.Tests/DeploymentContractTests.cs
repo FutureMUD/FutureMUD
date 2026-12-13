@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace TerrainPlanner.Tests;
 
 [TestClass]
@@ -56,6 +58,39 @@ public class DeploymentContractTests
 		Assert.IsTrue(windows.Contains("Caddy already contains a site block", StringComparison.Ordinal));
 		Assert.IsTrue(windows.Contains("$main -match \"(?m)^\\s*$escapedHostname\\s*\\{\"", StringComparison.Ordinal));
 		Assert.IsFalse(windows.Contains("$main -match \"(?m)^\\\\s*$escapedHostname\\\\s*\\\\{\"", StringComparison.Ordinal));
+	}
+
+	[TestMethod]
+	public void OnlyFirstActivationConfiguresCaddy()
+	{
+		var deploy = Path.Combine(RepositoryRoot, "TerrainPlanner", "deploy");
+		var windows = File.ReadAllText(Path.Combine(deploy, "windows", "Install-TerrainPlanner.ps1"));
+		var linux = File.ReadAllText(Path.Combine(deploy, "linux", "install-terrainplanner.sh"));
+
+		StringAssert.Contains(windows, "$previousTarget = Get-ReleaseJunctionTarget -Path $currentPath");
+		StringAssert.Contains(windows, "if (-not $previousTarget -and -not $Hostname)");
+		Assert.IsTrue(Regex.IsMatch(windows, @"if \(-not \$previousTarget\) \{\s*& .*Install-CaddySite\.ps1.*\s*\}"));
+		Assert.AreEqual(1, Regex.Count(windows, @"Install-CaddySite\.ps1"));
+
+		// readlink -f alone can return a path for a missing final component.
+		StringAssert.Contains(linux, "if [[ -L \"$INSTALL_ROOT/current\" ]]");
+		Assert.IsTrue(Regex.IsMatch(linux, """if \[\[ -z "\$PREVIOUS_TARGET" \]\]; then\s*bash .*install-caddy-site\.sh.*\s*fi"""));
+		Assert.AreEqual(1, Regex.Count(linux, @"install-caddy-site\.sh"));
+	}
+
+	[TestMethod]
+	public void UpdatersDoNotRequireOrForwardSiteConfiguration()
+	{
+		var deploy = Path.Combine(RepositoryRoot, "TerrainPlanner", "deploy");
+		var windows = File.ReadAllText(Path.Combine(deploy, "windows", "Update-TerrainPlanner.ps1"));
+		var linux = File.ReadAllText(Path.Combine(deploy, "linux", "update-terrainplanner.sh"));
+
+		Assert.IsFalse(windows.Contains("Mandatory = $true", StringComparison.Ordinal));
+		StringAssert.Contains(windows, "$RuntimeIdentifier = 'win-x64'");
+		Assert.IsFalse(windows.Contains("-Hostname", StringComparison.Ordinal));
+		Assert.IsFalse(windows.Contains("-Caddy", StringComparison.Ordinal));
+		Assert.IsFalse(linux.Contains("$HOSTNAME_VALUE", StringComparison.Ordinal));
+		StringAssert.Contains(linux, "$BASE/$VERSION/$ARCHIVE");
 	}
 
 	[TestMethod]

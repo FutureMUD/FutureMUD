@@ -98,5 +98,7 @@ public enum ProgTypeKind
 	PropertyLeaseOrder,
 	PropertySaleOrder,
 	EconomicZone,
-	Channel
+	Channel,
+	Board,
+	BoardPost
 }

@@ -6,7 +6,8 @@ public class ProgAction : BaseAction
     public ProgAction(Models.ProjectAction action, IFuturemud gameworld) : base(action, gameworld)
     {
         XElement root = XElement.Parse(action.Definition);
-        ProgToExecute = Gameworld.FutureProgs.Get(long.Parse(root.Value));
+		_configuredProgId = long.Parse(root.Value);
+		ProgToExecute = Gameworld.FutureProgs.Get(_configuredProgId);
     }
 
     public ProgAction(IProjectPhase phase, IFuturemud gameworld) : base(phase, gameworld, "prog")
@@ -15,15 +16,18 @@ public class ProgAction : BaseAction
 
     public ProgAction(ProgAction rhs, IProjectPhase newPhase) : base(rhs, newPhase, "prog")
     {
+		_configuredProgId = rhs.ProgId;
         ProgToExecute = rhs.ProgToExecute;
         Changed = true;
     }
 
+	private readonly long _configuredProgId;
+	internal long ProgId => ProgToExecute?.Id ?? _configuredProgId;
     public IFutureProg ProgToExecute { get; protected set; }
 
     protected override XElement SaveDefinition()
     {
-        return new XElement("Action", ProgToExecute?.Id ?? 0L);
+        return new XElement("Action", ProgId);
     }
 
     public override void CompleteAction(IActiveProject project)

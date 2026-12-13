@@ -150,6 +150,11 @@ public sealed class VehicleJourney : SaveableItem, IVehicleJourney
 		{
 			return;
 		}
+		if (VehicleJourneyStateRules.NeedsInitialBoarding(_state, _events))
+		{
+			BeginBoarding(coordinator, _currentStop?.DwellDuration ?? TimeSpan.Zero);
+			return;
+		}
 		if (_nextStop is null)
 		{
 			Transition(VehicleJourneyState.Arrived, VehicleJourneyEventType.Completed, "Journey completed.");

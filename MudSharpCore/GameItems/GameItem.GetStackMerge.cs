@@ -41,17 +41,19 @@ public partial class GameItem
 		SpellOwnedItemValuePolicy.RequireOrdinaryValue(absorbed, "merging");
 		ForeignCustodyTransferContext.EnsureItem(this, destructive: true);
 		ForeignCustodyTransferContext.EnsureItem(absorbed, destructive: true);
+		SettleStackSurface();
+		absorbed.SettleStackSurface();
 		if (!sourceCustody() || absorbed.Deleted || absorbed.Destroyed || Deleted || Destroyed ||
 			allowAmmo && (GetItemType<AmmunitionGameItemComponent>() is { IsQuiescentForStackMerge: false } ||
 				absorbed.GetItemType<AmmunitionGameItemComponent>() is { IsQuiescentForStackMerge: false }))
 			throw new InvalidOperationException("Committed stack merge participant changed before debit.");
-		var quantity = checked(survivorStack.Quantity + sourceStack.Quantity);
 		if (survivorStack.Quantity <= 0 || sourceStack.Quantity <= 0)
 			throw new InvalidOperationException("Committed Get merge requires positive native quantities.");
 		var owner = absorbed.OwnershipReference;
 		var description = (absorbed.Prototype, absorbed.OverrideSdesc, absorbed.OverrideDesc);
 		var components = absorbed.Components.Select(x => (Item: x, Prototype: x.Prototype)).ToArray();
 		bool UnchangedAndEmpty() => !absorbed.Deleted && !absorbed.Destroyed && sourceStack.Quantity == 0 &&
+			absorbed._surfaceLiquidState is not { IsEmpty: false } &&
 			// Unknown/structural components can acquire foreign dependants in callbacks.
 			// Only these exact native leaf components have qualified absorbed-source deletion.
 			absorbed.Components.Count() == components.Length && components.All(x =>
@@ -66,13 +68,10 @@ public partial class GameItem
 			absorbed.GetItemType<IBeltable>()?.ConnectedTo is null;
 
 		// No description, shop or deletion observer can see duplicated source units.
-		sourceStack.SetCommittedGetQuantity(0);
-		survivorStack.SetCommittedGetQuantity(quantity);
-		sourceStack.MarkCommittedGetQuantityChanged();
-		survivorStack.MarkCommittedGetQuantityChanged();
+		CombineStackContents(absorbed, survivorStack, sourceStack);
 		PsychometricRecorder.MergeHistory(this, absorbed);
-		survivorStack.NotifyCommittedGetQuantityChanged();
-		if (!absorbed.Deleted && !absorbed.Destroyed) sourceStack.NotifyCommittedGetQuantityChanged();
+		survivorStack.NotifyQuantityChanged();
+		if (!absorbed.Deleted && !absorbed.Destroyed) sourceStack.NotifyQuantityChanged();
 		if (!Deleted && !Destroyed && !absorbed.Deleted && !absorbed.Destroyed) NotifyStockItemMerge(absorbed);
 		absorbed.DeleteCore(() =>
 		{
@@ -112,8 +111,8 @@ public partial class GameItem
 				}
 				catch
 				{
-					sourceStack.MarkCommittedGetQuantityChanged();
-					survivorStack.MarkCommittedGetQuantityChanged();
+					sourceStack.MarkQuantityChanged();
+					survivorStack.MarkQuantityChanged();
 					throw;
 				}
 			}

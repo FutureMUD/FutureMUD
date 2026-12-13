@@ -249,6 +249,8 @@ namespace MudSharp.Database
 
             modelBuilder.Entity<Clan>(entity =>
             {
+                entity.HasIndex(e => e.Name).HasDatabaseName("IX_Clans_Name");
+                entity.HasIndex(e => e.Alias).HasDatabaseName("IX_Clans_Alias");
                 entity.HasIndex(e => e.CalendarId)
                     .HasDatabaseName("FK_Clans_Calendars");
 
@@ -1077,6 +1079,7 @@ namespace MudSharp.Database
                 entity.Property(e => e.CalculatedBail).HasColumnType("decimal(58,29)").HasDefaultValue(0.0M);
                 entity.Property(e => e.FineRecorded).HasColumnType("decimal(58,29)").HasDefaultValue(0.0M);
                 entity.Property(e => e.CustodialSentenceLength).HasColumnType("double").HasDefaultValue(0.0);
+                entity.Property(e => e.ManualSentenceMinimumOverride).HasColumnType("int(11)").HasDefaultValue(0);
 
                 entity.Property(e => e.TimeOfCrime)
                     .IsRequired()
@@ -2963,6 +2966,7 @@ namespace MudSharp.Database
 
             modelBuilder.Entity<Models.FutureProg>(entity =>
             {
+                entity.HasIndex(e => e.FunctionName).HasDatabaseName("IX_FutureProgs_FunctionName");
                 entity.Property(e => e.Id).HasColumnType("bigint(20)");
 
                 entity.Property(e => e.AcceptsAnyParameters)
@@ -3602,7 +3606,7 @@ namespace MudSharp.Database
                 entity.Property(e => e.DrugId).HasColumnType("bigint(20)");
 
                 entity.Property(e => e.DrugGramsPerUnitVolume).HasDefaultValueSql("'0.0'");
-                entity.Property(e => e.OxidationFactor).HasDefaultValueSql("'1.0'");
+                entity.Property(e => e.OxidationFactor).HasDefaultValueSql("'1.0'").HasSentinel(1.0d);
 
                 entity.Property(e => e.ElectricalConductivity).HasDefaultValueSql("'0.000005'");
 
@@ -4875,7 +4879,7 @@ namespace MudSharp.Database
 
                 entity.Property(e => e.DriedResidueId).HasColumnType("bigint(20)");
 
-                entity.Property(e => e.DrinkSatiatedHoursPerLitre).HasDefaultValueSql("'12'");
+                entity.Property(e => e.DrinkSatiatedHoursPerLitre).HasDefaultValueSql("'12'").HasSentinel(12d);
 
                 entity.Property(e => e.DrugId).HasColumnType("bigint(20)");
 
@@ -4901,7 +4905,7 @@ namespace MudSharp.Database
                     .HasColumnType("bit(1)")
                     .HasDefaultValueSql("b'0'");
 
-                entity.Property(e => e.ResidueVolumePercentage).HasDefaultValueSql("'0.05'");
+                entity.Property(e => e.ResidueVolumePercentage).HasDefaultValueSql("'0.05'").HasSentinel(0.05d);
                 entity.Property(e => e.RelativeEnthalpy).HasDefaultValueSql("'1.0'");
 
                 entity.Property(e => e.SmellIntensity).HasDefaultValueSql("'10'");
@@ -4947,7 +4951,7 @@ namespace MudSharp.Database
 
                 entity.Property(e => e.Viscosity).HasDefaultValueSql("'1'");
 
-                entity.Property(e => e.WaterLitresPerLitre).HasDefaultValueSql("'1'");
+                entity.Property(e => e.WaterLitresPerLitre).HasDefaultValueSql("'1'").HasSentinel(1d);
 
                 entity.Property(e => e.WetDescription)
                     .HasColumnType("text")

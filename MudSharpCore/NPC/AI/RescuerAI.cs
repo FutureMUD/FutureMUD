@@ -1,5 +1,6 @@
 ﻿using MudSharp.Effects.Concrete;
 using MudSharp.Events;
+using MudSharp.Combat;
 
 namespace MudSharp.NPC.AI;
 
@@ -77,47 +78,22 @@ public class RescuerAI : ArtificialIntelligenceBase
             return false;
         }
 
-        if (IsFriendProg is null)
+        if (IsFriendProg is not { } friend || character.Location is null)
         {
             return false;
         }
 
-        ICharacter friendlyCombatant;
-        if (IsFriendProg.MatchesParameters(new[] { ProgVariableTypes.Character, ProgVariableTypes.Character }))
+        var hasRescuerParameter = friend.MatchesParameters(new[] { ProgVariableTypes.Character, ProgVariableTypes.Character });
+        var ally = character.Location.LayerCharacters(character.RoomLayer).ToArray()
+            .Where(x => RescueCombat.WhyCannotReachAlly(character, x, x.Combat, allowHostileCombatMerge: true) is null &&
+                        RescueCombat.Attackers(character, x, x.Combat).Any())
+            .Where(x => (hasRescuerParameter ? friend.Execute<bool?>(character, x) : friend.Execute<bool?>(x)) == true)
+            .GetWeightedRandom(x => x.MeleeRange ? 100.0 : 1.0);
+        if (ally is not null)
         {
-            friendlyCombatant = character.Location
-                                         .LayerCharacters(character.RoomLayer)
-                                         .Where(x => x != character && x.Combat != null &&
-                                                     IsFriendProg.Execute<bool?>(character, x) == true)
-                                         .GetWeightedRandom(x => x.MeleeRange ? 100.0 : 1.0);
-        }
-        else
-        {
-            friendlyCombatant = character.Location
-                                         .LayerCharacters(character.RoomLayer)
-                                         .Where(x => x != character && x.Combat != null &&
-                                                     IsFriendProg.Execute<bool?>(x) == true)
-                                         .GetWeightedRandom(x => x.MeleeRange ? 100.0 : 1.0);
+            RescueCombat.TryBegin(character, ally, manual: false, allowHostileCombatMerge: true);
         }
 
-        if (friendlyCombatant == null)
-        {
-            return false;
-        }
-
-        if (character.Combat != friendlyCombatant.Combat)
-        {
-            IPerceiver opponent = friendlyCombatant.Combat.Combatants
-                                            .Where(x =>
-                                                x.CombatTarget == friendlyCombatant &&
-                                                x.ColocatedWith(character) &&
-                                                character.CanEngage(x)
-                                            )
-                                            .GetRandomElement();
-            character.Engage(opponent);
-        }
-
-        character.AddEffect(new Rescue(character, friendlyCombatant));
         return false;
     }
 

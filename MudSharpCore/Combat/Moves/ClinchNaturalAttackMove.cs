@@ -1,5 +1,6 @@
 using MudSharp.Body;
 using MudSharp.Health;
+using MudSharp.Effects.Concrete;
 using MudSharp.RPG.Checks;
 
 namespace MudSharp.Combat.Moves;
@@ -74,10 +75,12 @@ public class ClinchNaturalAttackMove : WeaponAttackMove
         }
 
         WorsenCombatPosition(defenderMove.Assailant, Assailant);
+		var chargeBonus = ChargeOpening.Consume(Assailant, defenderMove.Assailant);
         CheckOutcome attackRoll = CombatCheck.For(Gameworld, Check)
                                   .Check(Assailant, CheckDifficulty, Weapon?.WeaponType.AttackTrait,
                                       defenderMove.Assailant,
-                                      Assailant.OffensiveAdvantage);
+                                      Assailant.OffensiveAdvantage + chargeBonus);
+		ChargeOpening.ReportUse(Assailant, chargeBonus);
         Assailant.OffensiveAdvantage = 0;
         if (defenderMove.Assailant is not IHaveWounds defenderHaveWounds)
         {

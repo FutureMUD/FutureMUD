@@ -368,7 +368,7 @@ internal sealed partial class NpcEmbodiedTools
 		var nearby = d.Location.CharactersInImmediateVicinity(d).Where(x => x != d && x != _npc &&
 			x.State.IsAble() && x.Combat is null && x.ColocatedWith(_npc)).ToList();
 		var applicants = nearby.OfType<INPC>().Where(x => x.IsPrimaryInstance && !x.AffectedBy<IPauseAIEffect>() &&
-			x.AIs.OfType<LawyerAI>().Any(lawyer => lawyer.AvailableToHire(x, court, true))).ToList();
+			x.AIs.OfType<LawyerAI>().Any(lawyer => lawyer.AvailableForCourtAppointment(x, court))).ToList();
 		var hired = d.EffectsOfType<HasLegalCounsel>().FirstOrDefault()?.Lawyer;
 		if (trial.Phase == TrialPhase.AwaitingLawyers && hired is not null && !Present(hired, trial)) return false;
 		var prosecutor = Present(trial.Prosecutor, trial) ? trial.Prosecutor : nearby.FirstOrDefault(x => x != hired && x != trial.Defender && LeadsProsecutionPatrol(x, court)) ?? applicants.FirstOrDefault(x => x != hired && x != trial.Defender && !x.AffectedBy<PatrolMemberEffect>() &&

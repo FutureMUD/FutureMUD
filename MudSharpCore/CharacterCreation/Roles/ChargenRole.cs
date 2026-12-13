@@ -372,7 +372,7 @@ internal class ChargenRole : SaveableItem, IChargenRole
 	#3clan <clan> remove#0 - removes a clan membership given by this role
 	#3clan <clan> paygrade <paygrade>#0 - sets a paygrade in a clan membership given by this role
 	#3clan <clan> appointment <which>#0 - toggles an appointment in a clan membership given by this role
-	#3currency <which> <amount>#0 - sets currency to be given to the character at commencement
+	#3currency <which> <amount>#0 - grants starting coins after the commencement prog; use 0 to remove the grant from future approvals
 	#3currency <which> 0#0 - removes currency given by this role
 	#3trait <which> <boost>#0 - sets a boost or penalty to an attribute or trait at commencement
 	#3trait <which> 0#0 - removes a boost or penalty  to an attribute or trait at commencement

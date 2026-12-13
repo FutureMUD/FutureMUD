@@ -677,7 +677,7 @@ public class CrossbowGameItemComponent : GameItemComponent, IEmplaceableRangedWe
                 target ?? (IPerceivable)new DummyPerceivable("the sky"), Parent, LoadedAmmo.Parent),
             style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
         if (!MudSharp.NPC.AI.CommandExecutionScope.TryContinue(actor)) return;
-        MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted(actor);
+		MudSharp.NPC.AI.CommandExecutionScope.MarkRangedShotCommitted(actor);
 		MudSharp.Effects.Concrete.UnseenCombatOpening.Consume(actor, (originalTarget ?? target) as ICharacter);
         IAmmo ammo = LoadedAmmo;
         var shotCompletion = new ProjectileCustodyCompletion(actor, ammo.Parent, target);

@@ -27,6 +27,7 @@ internal sealed class SeederConsole(Assembly productAssembly, string connectionS
         }
 
         builder.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
+        builder.AddInterceptors(SeederAnatomyGuard.Interceptor);
         return new FuturemudDatabaseContext(builder.Options);
     }
 

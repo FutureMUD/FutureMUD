@@ -12,35 +12,108 @@ public class PassiveInterdiction : Effect, IRangedObstructionEffect, IRemoveOnMo
     public class PassivelyInterceding : Effect, IRemoveOnMeleeCombat, IRemoveOnStateChange, IRemoveOnMovementEffect,
         ILDescSuffixEffect, IScoreAddendumEffect
     {
+        public static string WhyCannotInterpose(ICharacter interposer, IPerceivable target)
+        {
+            if (interposer == null || target == null)
+            {
+                return "You cannot interpose for that target.";
+            }
+
+            if (interposer.State.HasFlag(CharacterState.Dead) || !CharacterState.Able.HasFlag(interposer.State))
+            {
+                return "You must be able to act to interpose.";
+            }
+
+            if (interposer.IsEngagedInMelee)
+            {
+                return "You cannot interpose while engaged in melee.";
+            }
+
+            if (CharacterInstanceIdentityComparer.SamePhysicalInstanceOrBody(interposer, target))
+            {
+                return "You cannot interpose for yourself.";
+            }
+
+            if (!interposer.ColocatedWith(target))
+            {
+                return "You must be beside the target to interpose for them.";
+            }
+
+            if (interposer.EffectsOfType<PassivelyInterceding>().Any(x => x.Target == target && x.ProtectionActive))
+            {
+                return "You are already interposing for that target.";
+            }
+
+            if (!CanInterpose(interposer, target))
+            {
+                return $"You are already interposing with too many or too large targets to effectively shield {target.HowSeen(interposer)}.";
+            }
+
+            return null;
+        }
+
         public static bool CanInterpose(ICharacter interposer, IPerceivable target)
         {
-            List<PassivelyInterceding> effects = interposer.EffectsOfType<PassivelyInterceding>().ToList();
+            List<PassivelyInterceding> effects = interposer.EffectsOfType<PassivelyInterceding>()
+                .Where(x => x.ProtectionActive)
+                .ToList();
             if (!effects.Any())
             // Can always interpose at least one target, even if it's bigger than you
             {
                 return true;
             }
 
-            decimal score = effects.Sum(x => 1.0M / (interposer.CurrentContextualSize(SizeContext.RangedTarget) -
-                ((x.Target as IHaveContextualSizeCategory)?.CurrentContextualSize(SizeContext.RangedTarget) ??
-                 interposer.CurrentContextualSize(SizeContext.RangedTarget)) + 1));
-            return score + 1.0M / (interposer.CurrentContextualSize(SizeContext.RangedTarget) -
-                ((target as IHaveContextualSizeCategory)?.CurrentContextualSize(SizeContext.RangedTarget) ??
-                 interposer.CurrentContextualSize(SizeContext.RangedTarget)) + 1) <= 1.0M;
+            int interposerSize = (int)interposer.CurrentContextualSize(SizeContext.RangedTarget);
+            decimal Weight(IPerceivable protectedTarget)
+            {
+                int targetSize = (int)((protectedTarget as IHaveContextualSizeCategory)?.CurrentContextualSize(SizeContext.RangedTarget) ??
+                                       interposer.CurrentContextualSize(SizeContext.RangedTarget));
+                return 1.0M / Math.Max(1, interposerSize - targetSize + 1);
+            }
+
+            decimal score = effects.Sum(x => Weight(x.Target));
+            return score + Weight(target) <= 1.0M;
         }
 
         public ICharacter CharacterOwner { get; }
         public PassiveInterdiction AssociatedEffect { get; }
+        public IGuardCharacterEffect GuardSource { get; }
+        private bool _removed;
 
-        public PassivelyInterceding(ICharacter owner, IPerceivable target) : base(owner, null)
+        public PassivelyInterceding(ICharacter owner, IPerceivable target, IGuardCharacterEffect guardSource = null) : base(owner, null)
         {
             Target = target;
+            GuardSource = guardSource;
             CharacterOwner = owner;
-            AssociatedEffect = new PassiveInterdiction(Target, owner);
+            AssociatedEffect = new PassiveInterdiction(Target, owner, this);
+        }
+
+        public override void InitialEffect()
+        {
+            CharacterOwner.OnQuit += ParticipantGone;
+            CharacterOwner.OnDeleted += ParticipantGone;
+            CharacterOwner.OnDeath += ParticipantGone;
+            Target.OnQuit += ParticipantGone;
+            Target.OnDeleted += ParticipantGone;
+            if (Target is ICharacter ally) ally.OnDeath += ParticipantGone;
             Target.AddEffect(AssociatedEffect);
         }
 
-        public IPerceivable Target { get; set; }
+        internal static bool HasValidGuard(ICharacter owner, IPerceivable target, IGuardCharacterEffect guard) =>
+            guard is null || (owner.EffectsOfType<IGuardCharacterEffect>().Contains(guard) &&
+                              guard.Interdicting && guard.Targets.Contains(target as ICharacter) && guard.Applies());
+
+        internal bool ProtectionActive =>
+            !_removed && !CharacterOwner.State.IsDead() && CharacterState.Able.HasFlag(CharacterOwner.State) &&
+            !CharacterOwner.IsEngagedInMelee && CharacterOwner.ColocatedWith(Target) &&
+            HasValidGuard(CharacterOwner, Target, GuardSource);
+
+        public IPerceivable Target { get; }
+
+        private void ParticipantGone(IPerceivable participant)
+        {
+            if (!_removed) CharacterOwner.RemoveEffect(this, true);
+        }
 
         public override string Describe(IPerceiver voyeur)
         {
@@ -57,7 +130,27 @@ public class PassiveInterdiction : Effect, IRangedObstructionEffect, IRemoveOnMo
         public override void RemovalEffect()
         {
             base.RemovalEffect();
-            Target.RemoveEffect(AssociatedEffect);
+            RemoveProtection(removeObstruction: true);
+        }
+
+        private void RemoveProtection(bool removeObstruction)
+        {
+            if (_removed) return;
+            _removed = true;
+            CharacterOwner.OnQuit -= ParticipantGone;
+            CharacterOwner.OnDeleted -= ParticipantGone;
+            CharacterOwner.OnDeath -= ParticipantGone;
+            Target.OnQuit -= ParticipantGone;
+            Target.OnDeleted -= ParticipantGone;
+            if (Target is ICharacter ally) ally.OnDeath -= ParticipantGone;
+            if (removeObstruction) Target.RemoveEffect(AssociatedEffect, true);
+        }
+
+        internal void RemoveAfterObstruction()
+        {
+            if (_removed) return;
+            RemoveProtection(removeObstruction: false);
+            CharacterOwner.RemoveEffect(this, true);
         }
 
         bool IRemoveOnMovementEffect.ShouldRemove()
@@ -85,14 +178,14 @@ public class PassiveInterdiction : Effect, IRangedObstructionEffect, IRemoveOnMo
 
         public bool SuffixApplies()
         {
-            return true;
+            return ProtectionActive;
         }
 
         #endregion
 
         #region Implementation of IScoreAddendumEffect
 
-        public bool ShowInScore => true;
+        public bool ShowInScore => ProtectionActive;
         public bool ShowInHealth => false;
 
         public string ScoreAddendum =>
@@ -103,9 +196,12 @@ public class PassiveInterdiction : Effect, IRangedObstructionEffect, IRemoveOnMo
 
     public ICharacter Intercessor { get; set; }
 
-    protected PassiveInterdiction(IPerceivable owner, ICharacter intercessor) : base(owner, null)
+    private readonly PassivelyInterceding _pairedIntercession;
+
+    protected PassiveInterdiction(IPerceivable owner, ICharacter intercessor, PassivelyInterceding pairedIntercession = null) : base(owner, null)
     {
         Intercessor = intercessor;
+        _pairedIntercession = pairedIntercession;
     }
 
     protected override string SpecificEffectType => "PassiveInterdiction";
@@ -124,7 +220,8 @@ public class PassiveInterdiction : Effect, IRangedObstructionEffect, IRemoveOnMo
 
     public bool IsObstructedFrom(IPerceivable target, IPerceivable intercessor, [CanBeNull] IPerceivable attackOrigin)
     {
-        if (intercessor != Intercessor || target != Owner || attackOrigin == Intercessor ||
+        if (_pairedIntercession?.ProtectionActive == false ||
+            intercessor != Intercessor || target != Owner || attackOrigin == Intercessor ||
             attackOrigin == target)
         {
             return false;
@@ -191,6 +288,6 @@ public class PassiveInterdiction : Effect, IRangedObstructionEffect, IRemoveOnMo
     public override void RemovalEffect()
     {
         base.RemovalEffect();
-        Intercessor.RemoveAllEffects(x => x.GetSubtype<PassivelyInterceding>()?.Target == Owner);
+        _pairedIntercession?.RemoveAfterObstruction();
     }
 }

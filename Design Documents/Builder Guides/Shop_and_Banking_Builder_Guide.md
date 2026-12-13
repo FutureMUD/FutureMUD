@@ -6,6 +6,8 @@ summary: Configure permanent shops and mobile stalls, apply zone taxes, and choo
 
 # Shops, currencies and banking
 
+To create the currency a shop accepts, set the jurisdiction’s tax rules or establish its bank, start with [Economic foundations](Economic_Foundations_Builder_Guide.md).
+
 An **economic zone** supplies the currency and tax rules for a shop. The zone determines which sales taxes apply to a purchase and at what rates. It also sets any profit taxes assessed on the shop over a financial period. A **merchandise profile** tells a shop what it sells and how to price it. **Stock** is the actual merchandise available for a customer to buy.
 
 Start with an existing zone and review its currency and taxes together. A new currency needs denomination, coin and amount-parsing rules before you can test checkout.
@@ -229,7 +231,7 @@ This configures one live test NPC. To add it to future copies, use `npc set ai a
 
 First, stock a scarf near the cabinet and observe whether the employed NPC can put it on display. Check that the NPC can reach, hold and place the item, and that the container has space. Hourly display placement uses the employee's current room.
 
-**Stockroom restocking has a current engine defect.** A sale can request a trip, but the shopkeeper reads a route queue the restocking effect never initialises. Treat AI-driven trips as unverified and keep this setup in a test shop. For day-to-day stocking, use the manual or automatic reorder workflows above. If a shopkeeper stops after a sale, check the restocking effect and server log as well as stock, access and the employee contract.
+After a sale the shopkeeper takes the sold quantity from stocked merchandise in the stockroom and brings it to a shopfront. It prefers the merchandise's display container, then another usable display container in that room, then the shopfront floor. Give it a route between those rooms that stays within the shop so it can carry the stock without leaving the premises. If the trip pauses, check the employee's hands, the stockroom's available stock and the doors on the route. A blocked trip can resume when access is restored. If the stockroom is empty, another sale can request a new trip after you replenish it.
 
 ## Run a shop with employment hosts
 

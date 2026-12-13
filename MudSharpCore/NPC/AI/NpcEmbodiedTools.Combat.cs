@@ -12,8 +12,8 @@ internal sealed partial class NpcEmbodiedTools
 {
 	private readonly ICombat? _fight;
 	private readonly IPerceiver? _opponent;
-	private readonly NpcAgentRuntime.Warning? _warning;
-	private readonly MudSharp.GameItems.IGameItem? _returned;
+	private NpcAgentRuntime.Warning? _warning;
+	private MudSharp.GameItems.IGameItem? _returned;
 	private bool CombatEnabled => _ai.ThinkingEnabled && _ai.Thinking.Route("combat") != "off" &&
 		_ai.EmbodiedTools.Any(tool => tool is "warn" or "engage" || IsFightReviewTool(tool));
 
@@ -26,10 +26,8 @@ internal sealed partial class NpcEmbodiedTools
 	};
 	internal static IEnumerable<string> StanceKeys => Stances.Keys;
 
-	internal static bool IsFightReviewTool(string tool) => tool is "truce" or "stand_down" or "combat_status" or
-		"list_strategies" or "set_strategy" or "switch_target";
-
-	private bool Grants(string tool) => _ai.EmbodiedTools.Contains(tool) && (!_routine || _ai.Thinking.RoutineTools.Contains(tool));
+	internal static bool IsFightReviewTool(string tool) =>
+		NpcCapabilityRegistry.Find(tool)?.Native?.Fight == NpcFightAccess.Review;
 
 	private bool CanManageFight() => CombatEnabled && _fight is not null && ReferenceEquals(_fight, _npc.Combat) &&
 		_fight.Combatants.Contains(_npc) && _npc.Movement is null && _npc.CombatSettings is not null;
@@ -111,21 +109,32 @@ internal sealed partial class NpcEmbodiedTools
 			_npc.CanEngage(_warning.Visitor);
 	}
 
+	private bool ShowWarningContext => Grants("warn") || Grants("engage");
 	private object CombatView() => new
 	{
 		in_combat = _fight is not null,
+		in_melee = _fight is not null && _npc.MeleeRange,
+		withdraw_targets = _fight is not null && Grants("withdraw") ? WithdrawTargets().ToArray() : null,
+		action_pending = _fight is not null && Grants("withdraw") && _npc.AffectedBy<ISelectedCombatAction>(),
 		current_strategy = _fight is not null && (Grants("combat_status") || Grants("list_strategies") || Grants("set_strategy"))
 			? _npc.CombatStrategyMode.DescribeEnum() : null,
 		available_stances = _fight is not null && Grants("set_strategy") ? AvailableStances().ToArray() : null,
 		switch_targets = _fight is not null && Grants("switch_target") ? _switchTargets.ToArray() : null,
-		warning_boundary = _ai.WarnToLeaveRoom ? "leave this room" : "put down protected items or leave",
+		warning_boundary = !ShowWarningContext ? null : _ai.WarnToLeaveRoom ? "leave this room" : "put down protected items or leave",
 		opponent = _opponent is ICharacter opponent && _npc.CanSee(opponent) ? Bound(opponent.HowSeen(_npc)) : null,
-		truce_offered = _ai.EmbodiedTools.Contains("truce") && _opponent is ICharacter foe && _npc.CanSee(foe) && foe.EffectsOfType<ICombatTruceEffect>().Any(),
+		truce_offered = Grants("truce") && _opponent is ICharacter foe && _npc.CanSee(foe) && foe.EffectsOfType<ICombatTruceEffect>().Any(),
 		returned_item = _returned is null ? null : Bound(_returned.HowSeen(_npc)),
-		visitors = _targets.Values.Where(entry => entry.Kind == "character" && entry.Entity is ICharacter { IsPlayerCharacter: true })
-			.Select(entry => new { target = entry.Handle, warned = ReferenceEquals(entry.Entity, _warning?.Visitor),
-				holding_protected_item = NpcAgentRuntime.HoldsProtectedItem(_npc, (ICharacter)entry.Entity, _ai),
-				can_engage = _ai.EmbodiedTools.Contains("engage") && (!_routine || _ai.Thinking.RoutineTools.Contains("engage")) && CanAttack(entry) }).ToArray()
+		visitors = !ShowWarningContext && !Grants("stand_down") ? null :
+			_targets.Values
+				.Where(entry => entry.Kind == "character" && entry.Entity is ICharacter { IsPlayerCharacter: true })
+				.Select(entry => new
+				{
+					target = entry.Handle,
+					warned = ReferenceEquals(entry.Entity, _warning?.Visitor),
+					holding_protected_item = NpcAgentRuntime.HoldsProtectedItem(_npc, (ICharacter)entry.Entity, _ai),
+					can_engage = Grants("engage") && CanAttack(entry)
+				})
+				.ToArray()
 	};
 
 	private NpcToolOutcome Warn(Target entry, string text)

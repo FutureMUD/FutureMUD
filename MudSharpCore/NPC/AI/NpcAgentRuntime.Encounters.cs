@@ -52,15 +52,28 @@ internal sealed partial class NpcAgentRuntime
 
 	internal static void ObserveHandoff(AIControlledAI ai, ICharacter npc, ICharacter visitor, IGameItem item, bool incoming)
 	{
-		var remember = RemembersHandoffs(ai);
-		var wake = incoming && ai.Thinking.Route("handoff") != "off";
-		if (!(remember || wake) || !visitor.IsPlayerCharacter || !ReferenceEquals(Definition(npc), ai) ||
+		var observed = incoming && ai.UsesPlanning;
+		var watched = visitor.IsPlayerCharacter && ai.WatchedItemPrototypeIds.Count > 0 &&
+		              ai.WatchedItemPrototypeIds.Contains(item.Prototype.Id);
+		var remember = watched && RemembersHandoffs(ai);
+		var wake = watched && incoming && ai.Thinking.Route("handoff") != "off";
+		if (!(observed || remember || wake) || !ReferenceEquals(Definition(npc), ai) ||
 		    !Present(npc, visitor, ai) || !npc.ColocatedWith(visitor) || !npc.CanSee(visitor) || !npc.CanSee(item) ||
-		    item.Id <= 0 || item.Deleted || item.Destroyed || !ai.WatchedItemPrototypeIds.Contains(item.Prototype.Id) ||
+		    item.Id <= 0 || item.Deleted || item.Destroyed ||
 		    !ReferenceEquals(item.InInventoryOf, incoming ? npc.Body : visitor.Body)) return;
 		var runtime = For(npc.Gameworld);
 		if (!runtime.Policy.IsActive) return;
 		var label = Short(item.HowSeen(npc, colour: false).RawText(), 80);
+		if (observed)
+		{
+			// Passive evidence only. Durable character memory and provider wakes retain their own grants.
+			var intent = Intent(npc, ai);
+			var receipt = $"You received {label} from {Short(visitor.HowSeen(npc, colour: false).RawText(), 90)}.";
+			intent.RecordExperience(runtime.Now, "receive", "succeeded", receipt);
+			intent.RefreshSavedEffect();
+			if (runtime._sessions.TryGetValue((Id(npc), Id(visitor)), out var session))
+				session.LastAction = new(runtime.Now, "", receipt);
+		}
 		if (remember && NpcAgentSpeech.RecognisedSubjectId(npc, visitor) is { } subject)
 		{
 			try

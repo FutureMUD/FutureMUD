@@ -31,16 +31,10 @@ internal sealed partial class NpcAgentRuntime
 			if (t.Submissions == 0 && t.Wake == "periodic")
 			{
 				var intent = Intent(t.Npc, ai);
-				if (intent.PendingReviewLevel is "routine" or "reasoning" &&
-				    ai.Thinking.Level(intent.PendingReviewLevel, policy, ai.Tier).Enabled)
-				{
-					t.Level = intent.PendingReviewLevel;
-					t.Handoff = intent.PendingReviewReason;
-				}
-				else if (t.Level == "routine" && ai.Thinking.Level("routine", policy, ai.Tier).Enabled &&
-				    intent.Instruction.Length == 0 && intent.NextStep.Length == 0 && intent.Agenda.Length == 0 &&
-				    ai.Thinking.Level("reasoning", policy, ai.Tier).Enabled)
-					t.Level = "reasoning";
+				if (ai.UsesPlanning) intent.ExpireSituations(Now);
+				(t.Level, t.Handoff) = PeriodicPlanRoute(ai, intent, t.Level,
+					ai.Thinking.Level("routine", policy, ai.Tier).Enabled,
+					ai.Thinking.Level("reasoning", policy, ai.Tier).Enabled, Now);
 			}
 			if (t.Submissions >= NpcEmbodiedProtocol.RoundLimit) { Fail(t, "Turn reached its call limit"); return; }
 			if (!ThinkingLevels.Contains(t.Level)) { Fail(t, "Wake route disabled"); return; }
@@ -79,22 +73,26 @@ internal sealed partial class NpcAgentRuntime
 			return;
 		}
 		var embodied = t.Protocol is not null && (t.Level != "legacy" || !t.Attention);
+		const int framing = 64;
 		var request = t.Sleep is not null ? PrepareDream(t, model, effort, outputLimit) : embodied
-			? PrepareEmbodied(t, model, effort, outputLimit, charMemory, generalMemory)
+			? PrepareEmbodied(t, model, effort, outputLimit, charMemory, generalMemory, inputLimit - framing)
 			: NpcAgentProtocol.Request(model, effort, outputLimit, instructions, context, t.Attention, charMemory, generalMemory, handles, ai.SpeakEnabled, ai.WaitEnabled);
+		if (t.Protocol is { CompactFinalChoice: true } protocol)
+			Trace(t, "Budget", protocol.ReplyOnly ? "Limited this last choice to speech or waiting." :
+				"Retained available physical actions that fit this last choice.");
 		// Byte-level BPE cannot produce more tokens than UTF-8 input bytes. Include an allowance for message framing.
-		var bound = request.ToMemory().Length + 64;
+		var bound = request.ToMemory().Length + framing;
 		while (bound > inputLimit && t.Sleep is not null && t.DreamMemories.Count > 1)
 		{
 			t.DreamMemories = t.DreamMemories.Take((t.DreamMemories.Count + 1) / 2).ToArray();
 			request = PrepareDream(t, model, effort, outputLimit);
-			bound = request.ToMemory().Length + 64;
+			bound = request.ToMemory().Length + framing;
 		}
 		if (bound > inputLimit && !t.Attention && !embodied && t.Sleep is null)
 		{
 			context = MakeContext(t, charMemory, generalMemory, true);
 			request = NpcAgentProtocol.Request(model, effort, outputLimit, instructions, context, false, charMemory, generalMemory, t.Passages.Select(x => x.Handle).ToArray(), ai.SpeakEnabled, ai.WaitEnabled);
-			bound = request.ToMemory().Length + 64;
+			bound = request.ToMemory().Length + framing;
 		}
 		if (bound > inputLimit) { Fail(t, $"Input exceeds limit ({bound}/{inputLimit})"); return; }
 		if (!_recovered) { NpcAgentStore.RecoverAbandonedReservations(); _recovered = true; }
@@ -146,7 +144,8 @@ internal sealed partial class NpcAgentRuntime
 			}
 			if (t.PendingRecallDiagnostic is { } diagnostic)
 			{
-				Journal(t.Npc, ai).RecordRecall(Now, t.Number, diagnostic);
+				Journal(t.Npc, ai).RecordRecall(Now, t.Number, t.ExchangeDiagnostic + (t.BeliefDiagnostic.Length == 0
+					? diagnostic : $"Beliefs {t.BeliefDiagnostic} {diagnostic}"));
 				t.PendingRecallDiagnostic = null;
 			}
 		}
@@ -181,8 +180,8 @@ internal sealed partial class NpcAgentRuntime
 		var ai = t.AI;
 		var session = t.Speaker is null ? null : _sessions.GetValueOrDefault((Id(t.Npc), Id(t.Speaker)));
 		var history = session?.Exchanges.TakeLast(compact ? 1 : 6)
-			.Select(x => new { student = x.Question, teacher = x.Answer }).ToList();
-		t.Passages = t.Protocol is null ? _references.Search(ai, t.Text, history is null ? "" : string.Join(" ", history.TakeLast(2).Select(x => x.student + " " + x.teacher))) : [];
+			.Select(x => new { heard = x.Question, said = x.Answer }).ToList();
+		t.Passages = t.Protocol is null ? _references.Search(ai, t.Text, history is null ? "" : string.Join(" ", history.TakeLast(2).Select(x => x.heard + " " + x.said))) : [];
 		var documents = _references.Fingerprints(ai);
 		if (ai.GroundedKnowledge && documents.Count == 0 && (t.Protocol is null || ai.EmbodiedTools.Contains("curriculum"))) throw new InvalidOperationException("No granted curriculum");
 		// A new note can derive from any material sent this turn or recalled through earlier exchanges.
@@ -193,7 +192,8 @@ internal sealed partial class NpcAgentRuntime
 		if (t.Level == "legacy" && generalMemory) Append(NpcAgentMemoryStore.General, null);
 		return JsonSerializer.Serialize(new
 		{
-			npc = t.Npc.CurrentName.GetName(NameStyle.FullWithNickname), speaker = t.Text, history, memories,
+			npc = t.Npc.CurrentName.GetName(NameStyle.FullWithNickname),
+			speaker = ai.UsesExchangeMemory && t.Speaker is null ? null : t.Text, history, memories,
 			speakerStatements = characterMemory ? NpcAgentProtocol.MemorySentences(t.Text, true) : null,
 			passages = t.Passages.Select(x => new { id = x.Handle, title = x.Title, text = x.Text })
 		});
@@ -323,7 +323,7 @@ internal sealed partial class NpcAgentRuntime
 		Speak(t, answer);
 	}
 
-	private bool Speak(Turn t, NpcAgentAnswer answer)
+	private bool Speak(Turn t, NpcAgentAnswer answer, NpcEmbodiedProtocol.Call? call = null)
 	{
 		var ai = t.AI;
 		var conversation = ai.EmbodiedEnabled && ai.AttendPeerSpeech ? t.PeerConversation ??= new NpcPeerConversation() : null;
@@ -331,6 +331,16 @@ internal sealed partial class NpcAgentRuntime
 		{
 			Outcome(t, "Native speech unavailable");
 			return false;
+		}
+		if (ai.UsesPlanning)
+		{
+			var intent = Intent(t.Npc, ai);
+			intent.RecordExperience(Now, "speak", "spoken_only", "You spoke. This performed no physical action.");
+			if (call is not null && t.PromiseSubject is { } subject && RecognisedSpeaker(t) == subject)
+			{
+				if (!intent.RecordPromise(subject, call.Args, Now))
+					Trace(t, "Commitment", "Spoke, but the optional commitment was outside its limits.");
+			}
 		}
 		Counts(ai.Id).Replies++;
 		Outcome(t, "Spoke");
@@ -343,6 +353,7 @@ internal sealed partial class NpcAgentRuntime
 			session.Exchanges.Enqueue((t.Text, answer.Text));
 			while (session.Exchanges.Count > 6) session.Exchanges.Dequeue();
 			session.LastExchangeAtUtc = Now;
+			session.LastAction = null;
 			session.Speaker = t.Speaker;
 			session.Subject = t.Subject;
 			session.Expires = Now + ai.SessionTimeout;
@@ -356,13 +367,23 @@ internal sealed partial class NpcAgentRuntime
 			else
 				_pendingQuestions.Remove(Id(t.Npc));
 		}
+		SaveSpeechMemory(t, answer);
+		if (call is not null) RememberExchange(t, call, answer.Text);
+		if (ai.UsesPlanning && call is not null && t.PromiseSubject is { } recognised && RecognisedSpeaker(t) == recognised)
+			RecordContact(t, Intent(t.Npc, ai), call, recognised);
+		return true;
+	}
+
+	private void SaveSpeechMemory(Turn t, NpcAgentAnswer answer)
+	{
+		var ai = t.AI;
 		var personal = answer.Memory == "character";
-		if (personal ? !t.CharacterNotesOffered : answer.Memory != "general" || !ai.GeneralMemoryEnabled) return true;
+		if (personal ? !t.CharacterNotesOffered : answer.Memory != "general" || !ai.GeneralMemoryEnabled) return;
 		var candidates = NpcAgentProtocol.MemorySentences(personal ? t.Text : answer.Text, personal);
 		if (answer.Sentence < 0 || answer.Sentence >= candidates.Length)
 		{
 			Outcome(t, "Spoke; selected memory sentence unavailable");
-			return true;
+			return;
 		}
 		var note = candidates[answer.Sentence];
 		var noteKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(note.ToLowerInvariant())));
@@ -370,6 +391,5 @@ internal sealed partial class NpcAgentRuntime
 			personal ? t.Subject : null, noteKey, personal ? "Speaker" : "Public", note, personal ? null : t.Dependencies,
 			ai.EffectiveMemoryLimits(Policy), Now);
 		Outcome(t, stored ? $"Spoke; saved {answer.Memory} memory" : "Spoke; memory exceeds configured limits");
-		return true;
 	}
 }

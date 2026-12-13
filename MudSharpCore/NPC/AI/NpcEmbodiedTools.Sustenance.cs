@@ -4,6 +4,7 @@ using MudSharp.Body.Needs;
 using MudSharp.Commands.Modules;
 using MudSharp.Construction;
 using MudSharp.Effects;
+using MudSharp.Effects.Concrete;
 using MudSharp.GameItems.Prototypes;
 using MudSharp.Movement;
 using MudSharp.Work.Foraging;
@@ -86,15 +87,21 @@ internal sealed partial class NpcEmbodiedTools
 		}
 		bool StillAllowed() => NpcAgentRuntime.MayUseEmbodiedTool(_npc, _ai, "forage", _routine) &&
 			CommandExecutionAuthority.IsCurrent(_npc, false) && CanUseYield("forage", yield);
+		CharacterAction? search = null;
 		void Completed(bool found)
 		{
+			if (search is not null) FinishActivity(search, found ? "Found something while foraging." : "Found nothing while foraging.");
 			if (found) LearnSource(source, true);
 			else if (source is not null && MudSharp.Effects.Concrete.NpcEmbodiedIntentEffect.For(_npc, _ai.Id) is { } intent &&
 			         intent.Resources.Miss(source.Room, source.Kind)) intent.RefreshSavedEffect();
 			_npc.RemoveAllEffects<ForageFinding>();
 			_npc.AddEffect(new ForageFinding(_npc, _ai, found), TimeSpan.FromMinutes(3));
 		}
-		return GameModule.BeginForage(_npc, yield.Type, null, null, StillAllowed, Completed)
+		return GameModule.BeginForage(_npc, yield.Type, null, null, StillAllowed, Completed, action =>
+		{
+			search = action;
+			TrackActivity("forage", action);
+		})
 			? NpcToolOutcome.Success("Started foraging. Check the result and your surroundings after the search finishes.")
 			: NpcToolOutcome.Refused("You could not begin foraging here.");
 	}

@@ -20,24 +20,14 @@ public class FleeStrategy : StandardMeleeStrategy
             return move;
         }
 
-        if (combatant is not ICharacter ch || combatant.EffectsOfType<IRageEffect>().Any(effect => effect.Applies(ch) && effect.IsRaging))
-        {
-            return null;
-        }
-
-        if (ch.CombinedEffectsOfType<IBeingGrappled>().Any() ||
-            ch.CombinedEffectsOfType<Dragging.DragTarget>().Any())
-        {
-            return null;
-        }
-
-        if (ch.CanMove(CanMoveFlags.IgnoreCancellableActionBlockers))
-        {
-            return new FleeMove { Assailant = ch };
-        }
-
-        return null;
+        return combatant is ICharacter ch && CanAttemptFlee(ch) ? new FleeMove { Assailant = ch } : null;
     }
+
+    internal static bool CanAttemptFlee(ICharacter actor) =>
+        !actor.EffectsOfType<IRageEffect>().Any(effect => effect.Applies(actor) && effect.IsRaging) &&
+        !actor.CombinedEffectsOfType<IBeingGrappled>().Any() &&
+        !actor.CombinedEffectsOfType<Dragging.DragTarget>().Any() &&
+        actor.CanMove(CanMoveFlags.IgnoreCancellableActionBlockers);
 
     protected override ICombatMove ResponseToChargeToMelee(ChargeToMeleeMove move, ICharacter defender,
         IPerceiver assailant)

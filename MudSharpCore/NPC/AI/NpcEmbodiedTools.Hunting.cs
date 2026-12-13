@@ -17,7 +17,7 @@ internal sealed partial class NpcEmbodiedTools
 			x.AiId == ai.Id && x.EmbodiedControllerId == _ai.Id);
 	}
 
-	private bool IsHuntTarget(Target target) => target.Kind == "character" && target.Entity is ICharacter prey &&
+	private bool IsHuntTarget(Target target) => _journey is null && target.Kind == "character" && target.Entity is ICharacter prey &&
 		EmbodiedHuntingAI() is { } ai && ActiveEmbodiedHunt() is null &&
 		StillPerceivable(target) && ai.CanEmbodiedHuntTarget(_npc, prey, _ai);
 

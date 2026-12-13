@@ -123,7 +123,7 @@ internal void ClearOverride(string level) => _overrides.Remove(level);
 		else if (!_moods.ContainsKey(Baseline)) Baseline = _moods.Keys.First();
 	}
 
-	internal static readonly IReadOnlyList<string> EventNames = ["ambient", "direct", "followup", "periodic", "pc-entry", "item", "handoff", "watch", "combat", "hunt", "court"];
+	internal static readonly IReadOnlyList<string> EventNames = ["ambient", "direct", "followup", "periodic", "pc-entry", "item", "handoff", "watch", "combat", "hunt", "court", "companion"];
 	internal static bool ValidEvent(string value) => EventNames.Contains(value);
 	internal static bool ValidRoute(string value) => value is "off" or "appraisal" or "routine" or "reasoning";
 	internal static bool ValidLevel(string value) => value is "appraisal" or "routine" or "reasoning";

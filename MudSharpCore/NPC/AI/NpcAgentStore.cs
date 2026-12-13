@@ -287,7 +287,7 @@ public static class NpcAgentStore
 		if (maximumNotes <= 0) return [];
 		var candidates = ReadMemory(aiId, npcCharacterId, store, subjectId, currentDocumentFingerprints);
 		var terms = MeaningfulTerms(query);
-		return candidates.Select(n => (Note: n, Score: RelevanceScore(n.Title, n.Text, terms)))
+		return candidates.Where(n => !NpcSocialMemory.IsRelationship(n) && !NpcBelief.IsBelief(n) && !NpcExchangeMemory.IsExchange(n)).Select(n => (Note: n, Score: RelevanceScore(n.Title, n.Text, terms)))
 			.OrderByDescending(x => x.Score).ThenByDescending(x => x.Note.UpdatedOn).ThenBy(x => x.Note.Id)
 			.Take(maximumNotes).Select(x => x.Note).ToArray();
 	}
@@ -308,6 +308,70 @@ public static class NpcAgentStore
 		}
 	}
 
+	internal static IReadOnlyList<NpcAgentMemoryNote> ReadContacts(long ai, long body, long[] subjects,
+		IReadOnlyDictionary<long, string> documents)
+	{
+		if (ai <= 0 || body <= 0 || subjects.Length == 0) return [];
+		using (new FMDB())
+		{
+			return FMDB.Context.NpcAgentMemories.AsNoTracking()
+				.Where(x => x.ArtificialIntelligenceId == ai && x.NpcCharacterId == body &&
+					x.StoreKind == (int)NpcAgentMemoryStore.Character && x.SubjectId.HasValue &&
+					subjects.Contains(x.SubjectId.Value))
+				.OrderByDescending(x => x.UpdatedOn).ThenBy(x => x.Id)
+				.Take(subjects.Length * MaxNotesPerPerson)
+				.AsEnumerable().Where(x => DependenciesAreCurrent(x.SourceMetadata, documents))
+				.Select(x => new NpcAgentMemoryNote(x.Id, NpcAgentMemoryStore.Character, x.SubjectId,
+					x.Title, x.Text, x.SourceMetadata, x.UpdatedOn, x.NoteKey)).ToArray();
+		}
+	}
+
+	internal static bool MatchesBelief(MudSharp.Models.NpcAgentMemory? row, NpcAgentMemoryNote? expected) =>
+		(expected is null || NpcBelief.IsBelief(expected)) && MatchesMemory(row, expected);
+
+	internal static bool MatchesMemory(MudSharp.Models.NpcAgentMemory? row, NpcAgentMemoryNote? expected) =>
+		expected is null ? row is null : row is not null &&
+		row.Id == expected.Id && row.NoteKey == expected.NoteKey && row.SubjectId == expected.SubjectId &&
+		row.StoreKind == (int)expected.Store && row.UpdatedOn == expected.UpdatedOn &&
+		row.Title == expected.Title && row.Text == expected.Text && row.SourceMetadata == expected.SourceMetadata;
+
+	// A revoked source hides the entire old note on read. Allow a fresh creation in
+	// that slot, but never merge hidden text or overwrite a newer visible revision.
+	internal static bool MayWriteScopedMemory(MudSharp.Models.NpcAgentMemory? row, NpcAgentMemoryNote? expected,
+		IReadOnlyDictionary<long, string>? documents) =>
+		expected is null
+			? row is null || !DependenciesAreCurrent(row.SourceMetadata, documents)
+			: MatchesMemory(row, expected) && DependenciesAreCurrent(expected.SourceMetadata, documents);
+
+	internal static bool ForgetBelief(long ai, long body, NpcAgentMemoryNote expected)
+	{
+		using (new FMDB())
+		{
+			var context = FMDB.Context;
+			var note = context.NpcAgentMemories.Find(expected.Id);
+			if (note is null || note.ArtificialIntelligenceId != ai || note.NpcCharacterId != body ||
+			    !MatchesBelief(note, expected)) return false;
+			context.NpcAgentMemories.Remove(note);
+			context.SaveChanges();
+			return true;
+		}
+	}
+
+	internal static bool ForgetRelationship(long ai, long body, long subject, string key)
+	{
+		using (new FMDB())
+		{
+			var context = FMDB.Context;
+			var note = context.NpcAgentMemories.FirstOrDefault(x => x.ArtificialIntelligenceId == ai &&
+				x.NpcCharacterId == body && x.StoreKind == (int)NpcAgentMemoryStore.Character &&
+				x.SubjectId == subject && x.NoteKey == key);
+			if (note is null) return false;
+			context.NpcAgentMemories.Remove(note);
+			context.SaveChanges();
+			return true;
+		}
+	}
+
 	internal static IReadOnlyList<NpcAgentMemoryNote> DreamNotes(long ai, long body, bool character, bool general,
 		IReadOnlyDictionary<long, string> documents)
 	{
@@ -315,7 +379,7 @@ public static class NpcAgentStore
 		using (new FMDB())
 		{
 			return FMDB.Context.NpcAgentMemories.AsNoTracking()
-				.Where(x => x.ArtificialIntelligenceId == ai && x.NpcCharacterId == body &&
+				.Where(x => x.ArtificialIntelligenceId == ai && x.NpcCharacterId == body && x.NoteKey != NpcExchangeMemory.Key &&
 					(character && x.StoreKind == (int)NpcAgentMemoryStore.Character ||
 					 general && x.StoreKind == (int)NpcAgentMemoryStore.General))
 				.OrderByDescending(x => x.UpdatedOn).ThenBy(x => x.Id).Take(32).AsEnumerable()
@@ -364,10 +428,17 @@ public static class NpcAgentStore
 			? "Saved your personal impression of this visitor." : "Impression exceeds the configured memory budget.";
 	}
 
+	// Keep one introduction while there is also room for conversational evidence.
+	// A one-note store still replaces its sole note. Whole-person eviction is unchanged.
+	internal static MudSharp.Models.NpcAgentMemory CharacterNoteToReplace(IEnumerable<MudSharp.Models.NpcAgentMemory> notes) =>
+		notes.OrderBy(x => x.NoteKey == "personal.introduction")
+			.ThenBy(x => x.NoteKey.StartsWith("relationship.", StringComparison.Ordinal))
+			.ThenBy(x => x.UpdatedOn).ThenBy(x => x.Id).First();
+
 	public static bool WriteMemory(long aiId, long npcCharacterId, NpcAgentMemoryStore store,
 		long? subjectId, string noteKey, string title, string text,
 		IReadOnlyDictionary<long, string>? sourceFingerprints, NpcAgentMemoryLimits limits,
-		DateTime utcNow)
+		DateTime utcNow, NpcAgentMemoryNote? expected = null)
 	{
 		if (aiId <= 0 || npcCharacterId <= 0 || store is not (NpcAgentMemoryStore.Character or NpcAgentMemoryStore.General) ||
 		    string.IsNullOrWhiteSpace(noteKey) ||
@@ -392,6 +463,9 @@ public static class NpcAgentStore
 				.ToList();
 			var target = rows.FirstOrDefault(x => x.NoteKey == noteKey && x.SubjectId == subjectId &&
 			                                     x.SubjectType == SubjectType(store));
+			if (noteKey == NpcExchangeMemory.Key && store != NpcAgentMemoryStore.Character) return false;
+			if ((noteKey == NpcExchangeMemory.Key || noteKey.StartsWith("belief.", StringComparison.Ordinal)) &&
+			    !MayWriteScopedMemory(target, expected, sourceFingerprints)) return false;
 			if (store == NpcAgentMemoryStore.Character)
 			{
 				var persons = rows.Select(x => x.SubjectId).Distinct().Count();
@@ -408,7 +482,7 @@ public static class NpcAgentStore
 				var subjectNotes = rows.Where(x => x.SubjectId == subjectId).ToArray();
 				if (target is null && subjectNotes.Length >= limits.MaxNotesPerPerson)
 				{
-					var oldest = subjectNotes.OrderBy(x => x.UpdatedOn).ThenBy(x => x.Id).First();
+					var oldest = CharacterNoteToReplace(subjectNotes);
 					context.NpcAgentMemories.Remove(oldest);
 					rows.Remove(oldest);
 				}
@@ -420,11 +494,11 @@ public static class NpcAgentStore
 				       totalBytes - (target is null ? 0 : Utf8Bytes(target.Title, target.Text)) + bytes > limits.MaxGeneralBytes)
 				{
 					if (rows.Count == 0) return false;
-					var oldest = rows.OrderBy(x => x.UpdatedOn).ThenBy(x => x.Id).First();
+					var oldest = rows.Where(x => !ReferenceEquals(x, target))
+						.OrderBy(x => x.UpdatedOn).ThenBy(x => x.Id).First();
 					context.NpcAgentMemories.Remove(oldest);
 					rows.Remove(oldest);
 					totalBytes -= Utf8Bytes(oldest.Title, oldest.Text);
-					if (ReferenceEquals(oldest, target)) target = null;
 				}
 			}
 
@@ -774,7 +848,7 @@ public static class NpcAgentStore
 	private static string SubjectType(NpcAgentMemoryStore store) =>
 		store == NpcAgentMemoryStore.Character ? "Character" : "None";
 
-	private static int Utf8Bytes(string title, string text) =>
+	internal static int Utf8Bytes(string title, string text) =>
 		Encoding.UTF8.GetByteCount(title) + Encoding.UTF8.GetByteCount(text);
 
 	private static bool DependenciesAreCurrent(string metadata,

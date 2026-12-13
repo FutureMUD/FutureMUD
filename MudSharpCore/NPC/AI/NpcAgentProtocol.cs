@@ -100,11 +100,17 @@ internal static class NpcAgentProtocol
 	}
 
 	/// <summary>Only quoted speech is eligible for character memory. Native narration includes accents and descriptions.</summary>
+	internal static IEnumerable<string> HeardSpeech(string source) => source.Split('"')
+		.Where((_, index) => index % 2 == 1);
+
+	internal static string UnwrapSpeech(string text) =>
+		string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
 	internal static string[] MemorySentences(string source, bool personal)
 	{
-		IEnumerable<string> utterances = personal ? source.Split('"').Where((_, i) => i % 2 == 1) : [source];
+		IEnumerable<string> utterances = personal ? HeardSpeech(source) : [source];
 		return utterances.SelectMany(x => System.Text.RegularExpressions.Regex.Split(x, @"(?<=[.!?])\s+"))
-			.Select(x => string.Join(' ', x.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)))
+			.Select(UnwrapSpeech)
 			.Where(x => x.Length > 0)
 			.ToArray();
 	}

@@ -52,7 +52,7 @@ internal static class AIControlledBuilderCommands
 			"recall" => ("AI NPC Recall", """
 				#3ai agent recall <npc>#0
 
-				Show the last eight submitted tier memory views or deliberate lookups for this loaded body. Each shows the turn, tier, eligible and relevant counts, selection reasons in order, and the evidence exactly as supplied. A search requires reasoning and the #3recall_memory#0 tool. Use #3ai agent mood <npc>#0 to inspect the active feeling, perceived cue and appraised cause.
+				Show the last eight submitted tier memory views or deliberate lookups for this loaded body. Each shows the turn, tier, eligible and relevant counts, selection reasons in order, and the evidence exactly as supplied. With #3ai set memory exchanges on#0 this also shows what the NPC remembers trying with a recognised person and how it read the response. A search requires reasoning and the #3recall_memory#0 tool. Use #3ai agent mood <npc>#0 to inspect the active feeling, perceived cue and appraised cause.
 				"""),
 			"mood" => ("AI NPC Mood", """
 				#3ai agent mood <npc>#0

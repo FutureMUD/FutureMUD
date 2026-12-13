@@ -13,8 +13,28 @@ internal sealed partial class NpcEmbodiedTools
 {
 	private bool IsWatching() => _npc.EffectsOfType<WatchMaster>().Any(x => x.WatchEffects.Count > 0);
 
-	private bool CanPositionNow() => CanControlHere() && _npc.Combat is null && _npc.Movement is null &&
-		!_npc.Effects.Any(effect => effect.IsBlockingEffect("general"));
+	private static readonly (string Name, IPositionState State)[] Postures =
+	[
+		("stand", PositionStanding.Instance), ("sit", PositionSitting.Instance),
+		("lie", PositionLyingDown.Instance), ("lounge", PositionLounging.Instance),
+		("kneel", PositionKneeling.Instance), ("squat", PositionSquatting.Instance),
+		("prone", PositionProne.Instance), ("prostrate", PositionProstrate.Instance),
+		("sprawl", PositionSprawled.Instance), ("slump", PositionSlumped.Instance)
+	];
+
+	private string[] _postures = [];
+
+	private bool CanPositionNow() => CanControlHere() && FreeToAct("position") && IndependentBody(_npc) &&
+		_travelPosition != PositionFlying.Instance && ReferenceEquals(_travelPosition, _npc.PositionState);
+
+	private void ObservePostures()
+	{
+		if (!Grants("position") || !CanPositionNow()) return;
+		var valid = _npc.ValidPositions.ToHashSet();
+		_postures = Postures.Where(x => valid.Contains(x.State) &&
+				_npc.CanMovePosition(x.State, PositionModifier.None, null!))
+			.Select(x => x.Name).ToArray();
+	}
 
 	private bool CanWatch(Target entry)
 	{
@@ -34,25 +54,8 @@ internal sealed partial class NpcEmbodiedTools
 
 	private object TerritoryView()
 	{
-		var validStates = _npc.ValidPositions.ToHashSet();
-		var postures = new (string Name, IPositionState State)[]
-		{
-			("stand", PositionStanding.Instance),
-			("sit", PositionSitting.Instance),
-			("lie", PositionLyingDown.Instance),
-			("lounge", PositionLounging.Instance)
-		};
-		var positionEnabled = _ai.EmbodiedTools.Contains("position") &&
-			(!_routine || _ai.Thinking.RoutineTools.Contains("position"));
-		var watchEnabled = _ai.EmbodiedTools.Contains("watch") &&
-			(!_routine || _ai.Thinking.RoutineTools.Contains("watch"));
-		var stopWatchingEnabled = _ai.EmbodiedTools.Contains("stop_watching") &&
-			(!_routine || _ai.Thinking.RoutineTools.Contains("stop_watching"));
-		var available = positionEnabled && CanPositionNow()
-			? postures.Where(x => validStates.Contains(x.State) &&
-				_npc.CanMovePosition(x.State, PositionModifier.None, null!))
-				.Select(x => x.Name).ToArray()
-			: Array.Empty<string>();
+		var watchEnabled = Grants("watch");
+		var stopWatchingEnabled = Grants("stop_watching");
 		var watched = watchEnabled || stopWatchingEnabled ? _npc.EffectsOfType<WatchMaster>()
 			.SelectMany(x => x.WatchEffects)
 			.Select(x => Bound(x.ExitDescription))
@@ -65,7 +68,7 @@ internal sealed partial class NpcEmbodiedTools
 		{
 			position = Bound(_npc.PositionState.DefaultDescription()),
 			position_target = _npc.PositionTarget is IGameItem item && _npc.CanSee(item) ? Bound(item.HowSeen(_npc, colour: false)) : null,
-			postures = available,
+			postures = _postures,
 			watching = watched,
 			can_watch = watchTargets,
 			can_stop_watching = stopWatchingEnabled && IsWatching()
@@ -75,14 +78,7 @@ internal sealed partial class NpcEmbodiedTools
 	private NpcToolOutcome Position(Target entry, string posture)
 	{
 		if (!CanPositionNow()) return NpcToolOutcome.Refused("Position changes are unavailable right now.");
-		IPositionState? desired = posture switch
-		{
-			"stand" => PositionStanding.Instance,
-			"sit" => PositionSitting.Instance,
-			"lie" => PositionLyingDown.Instance,
-			"lounge" => PositionLounging.Instance,
-			_ => null
-		};
+		var desired = Postures.FirstOrDefault(p => p.Name == posture).State;
 		if (desired is null || !_npc.ValidPositions.Contains(desired))
 			return NpcToolOutcome.Refused("Choose an offered posture that this body can use.");
 
@@ -102,6 +98,8 @@ internal sealed partial class NpcEmbodiedTools
 		if (!_npc.CanMovePosition(desired, modifier, landmark!))
 			return NpcToolOutcome.Refused(_npc.WhyCannotMovePosition(desired, modifier, landmark!) ?? "The native posture check refused that change.");
 
+		if (!CanPositionNow() || !Grants("position") || !StillPerceivable(entry))
+			return NpcToolOutcome.Refused("Your circumstances have changed.");
 		_npc.MovePosition(desired, modifier, landmark, null, null);
 		return _npc.PositionState == desired && ReferenceEquals(_npc.PositionTarget, landmark)
 			? NpcToolOutcome.Success($"Now {desired.DefaultDescription()}{(landmark is IGameItem target ? $" by {target.HowSeen(_npc, colour: false)}" : string.Empty)}.")

@@ -23,6 +23,9 @@ internal sealed partial class NpcAgentRuntime
 		internal IGameItem? Returned;
 	}
 	private readonly ConditionalWeakTable<ICharacter, CombatReviews> _combatReviews = new();
+	// Bound this self-originated wake to the actual fight, even if its
+	// participants change targets or their ordinary review cache is cleared.
+	private readonly ConditionalWeakTable<ICombat, HashSet<long>> _disengagementReviews = new();
 
 	internal Warning? CurrentWarning(ICharacter npc, AIControlledAI ai)
 	{
@@ -114,22 +117,42 @@ internal sealed partial class NpcAgentRuntime
 		ReferenceEquals(w, CurrentWarning(t.Npc, t.AI)) && (Now < w.MayEngage ||
 			t.Npc.CanSee(w.Visitor) && WarningUnheeded(t.Npc, w));
 
-	internal static void CombatReview(AIControlledAI ai, ICharacter npc, string cause, string message)
+	// A range or opponent change can be undone between ticks or during a provider call.
+	// Live characters increment this native version even when the original state is restored.
+	internal static long CombatVersion(ICharacter actor) => (actor as PerceiverItem)?.CombatMutationVersion ?? 0;
+
+	private static bool MayReviewDisengagement(AIControlledAI ai, ICharacter npc) =>
+		ai.EmbodiedWakeOnDisengage && ai.EmbodiedEnabled && ai.ThinkingEnabled && ai.Thinking.Route("combat") != "off" &&
+		ai.EmbodiedTools.Contains("withdraw") && npc.Combat is { Friendly: false } && !npc.MeleeRange && npc.Movement is null;
+
+	internal static bool ReviewDisengagement(AIControlledAI ai, ICharacter npc, ICombat fight) =>
+		ReferenceEquals(npc.Combat, fight) && MayReviewDisengagement(ai, npc) &&
+		CombatReview(ai, npc, "disengaged", "You broke away from melee. The fight continues at range.");
+
+	internal static bool CombatReview(AIControlledAI ai, ICharacter npc, string cause, string message)
 	{
 		if (npc.Combat is not { } fight || !ai.EmbodiedTools.Any(NpcEmbodiedTools.IsFightReviewTool) || !ai.ThinkingEnabled ||
-		    ai.Thinking.Route("combat") == "off" || !ReferenceEquals(Definition(npc), ai) || !Present(npc, null, ai, fight)) return;
+		    ai.Thinking.Route("combat") == "off" || !ReferenceEquals(Definition(npc), ai) || !Present(npc, null, ai, fight)) return false;
 		var r = For(npc.Gameworld);
-		if (!r.Policy.IsActive || r.Now < r._backoffUntil || r._queue.Count >= 128) return;
+		if (!r.Policy.IsActive || r.Now < r._backoffUntil || r._queue.Count >= 128) return false;
 		var reviews = r.FightState(npc, fight);
-		if (reviews.Next.GetValueOrDefault(cause) > r.Now) return;
+		if (reviews.Next.GetValueOrDefault(cause) > r.Now) return false;
+		var disengaged = cause == "disengaged";
+		if (disengaged && (!MayReviewDisengagement(ai, npc) || !r._disengagementReviews.GetOrCreateValue(fight).Add(Id(npc))))
+			return false;
 		reviews.Next[cause] = r.Now + (cause == "periodic" ? ai.WakeInterval : TimeSpan.FromSeconds(10));
-		// A concession supersedes an earlier impression. A heartbeat never interrupts a pending decision.
+		// A changed encounter supersedes an earlier impression. A heartbeat never interrupts a pending decision.
 		bool SameFight(Turn t) => ReferenceEquals(t.Npc, npc) && ReferenceEquals(t.Fight, fight);
-		if (cause == "periodic" && (r._queue.Any(SameFight) || r._running.Any(f => SameFight(f.Turn)))) return;
-		r.Discard(t => SameFight(t), "New combat observation");
+		if (cause == "periodic" && (r._queue.Any(SameFight) || r._running.Any(f => SameFight(f.Turn)))) return false;
+		r.Discard(SameFight, "New combat observation");
 		var turn = new Turn(ai, npc, null, false, message, r.Now + ai.DebounceWindow, r.Now + ai.DecisionDeadline,
-			null, "combat", ++r._nextTurn) { Fight = fight };
+			null, "combat", ++r._nextTurn)
+		{
+			Fight = fight,
+			DisengagementVersion = disengaged ? CombatVersion(npc) : null
+		};
 		r._queue.Add(turn);
 		r.Trace(turn, "Queued", message);
+		return true;
 	}
 }

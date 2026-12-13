@@ -43,6 +43,18 @@ public class Movement : IMovement
 	private readonly bool _ignoreSafeMovement;
 	private readonly HashSet<ICharacter> _barrierContacts = new(ReferenceEqualityComparer.Instance);
 	private readonly HostileGuardChallenge? _guardChallenge;
+	private Func<bool>? _continuedConsent;
+
+	// An explicitly shared walk can be revoked during the native movement delay.
+	// Keep this on the actual crossing so even detaching the agreement fails closed.
+	internal void RequireContinuedConsent(Func<bool> consent) => _continuedConsent = consent;
+
+	private bool StillConsenting()
+	{
+		if (_continuedConsent is null) return true;
+		try { return _continuedConsent(); }
+		catch (Exception) { return false; }
+	}
 
     #region Implementation of IMovement
 
@@ -891,6 +903,7 @@ public class Movement : IMovement
         {
             return;
         }
+		if (!StillConsenting()) { Cancel(); return; }
 		if (_guardChallenge is not null &&
 		    (!_guardChallenge.IsValid || !_guardChallenge.MatchesCohort(CharacterMovers)))
 		{
@@ -1118,7 +1131,7 @@ public class Movement : IMovement
 			Cancel();
 			return;
 		}
-		if (!CheckDraggedItemPermissions()) { Cancel(); return; }
+		if (!CheckDraggedItemPermissions() || !StillConsenting()) { Cancel(); return; }
 		_guardChallenge?.Dispose();
         foreach (ICharacter mover in CharacterMovers)
         {

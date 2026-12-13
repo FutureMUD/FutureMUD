@@ -2,6 +2,7 @@
 using System.Runtime.CompilerServices;
 using System.Threading;
 using MudSharp.Accounts;
+using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
 using MudSharp.NPC;
 using MudSharp.RPG.AIStorytellers;
@@ -50,11 +51,14 @@ internal sealed partial class NpcAgentRuntime
 		public TimeSpan Elapsed;
 	}
 
+	private sealed record InteractionAction(DateTime At, string Heard, string Outcome);
+
 	private sealed class Conversation(long definitionId, DateTime expiry)
 	{
 		public readonly long DefinitionId = definitionId;
 		public DateTime Expires = expiry;
 		public DateTime LastExchangeAtUtc;
+		public InteractionAction? LastAction;
 		public ICharacter? Speaker;
 		public long? Subject;
 		public bool UsedFallback;
@@ -82,6 +86,19 @@ internal sealed partial class NpcAgentRuntime
 		public ICharacter? ObservedInterlocutor;
 		public ICharacter? Entrant;
 		public ICharacter? MemoryVisitor;
+		public ICharacter? Addressee;
+		public bool AddressedElsewhere;
+		public bool RelationshipEdited;
+		public DateTime? HeardAt;
+		public NpcExchangeMemory? Exchanges;
+		public string ExchangeDiagnostic = "";
+		public bool BeliefEdited;
+		public IReadOnlyDictionary<string, string>? BeliefSources;
+		public string BeliefDiagnostic = "";
+		public Dictionary<string, NpcBelief?> BeliefTargets = [];
+		public SocialContact[] Contacts = [];
+		public IReadOnlyList<NpcAgentMemoryNote> SocialNotes = [];
+		public Dictionary<string, long> RelationshipTargets = [];
 		public long? MemorySubject;
 		public IReadOnlyList<NpcAgentMemoryNote>? RecallCandidates;
 		public IReadOnlyList<NpcRecallMatch> Recall = [];
@@ -97,22 +114,33 @@ internal sealed partial class NpcAgentRuntime
 		public AIControlledAI? PeerSource;
 		public string RouteTrace = wake;
 		public PlanSnapshot ObservedPlan;
+		public CompanionNotice? Companion;
+		public NpcCompanionJourney? ObservedJourney;
+		public long JourneyRevision;
 		public bool RoutinePlanEdited;
-		public bool RoutineInspected;
+		public bool PlanRetried;
+		public bool ReportRetried;
+		public bool SituationEdited;
+		public long? PromiseSubject;
+		public bool ReviewPromise => PromiseSubject is { } id &&
+			SituationCues.Any(x => x.Entry.Kind == "promise" && x.Entry.Subject == id);
+		public IReadOnlyList<SituationCue> SituationCues = [];
 		public int Submissions;
 		public NpcEmbodiedTools? Observed;
 		public MudSharp.Construction.IRoom? ObservedRoom;
 		public MudSharp.Construction.RoomLayer ObservedLayer;
 		public TerritoryStimulus? Territory;
 		public MudSharp.Combat.ICombat? Fight;
+		public long? DisengagementVersion;
 		public Warning? WarningReview;
 		public readonly HashSet<string> SourceHandles = [];
-		public readonly HashSet<string> ReadCombatTools = [];
+		public readonly HashSet<string> SpentTools = [];
 		public readonly long? Subject = subject;
 		public readonly DateTime Deadline = expires;
 		public bool Attention = attention;
 		public string Text = text;
 		public DateTime Due = due;
+		public IEffect? Recovery;
 		public List<NpcAgentPassage> Passages = [];
 		public Dictionary<long, string> Dependencies = [];
 		public bool CharacterNotesOffered;
@@ -159,6 +187,9 @@ internal sealed partial class NpcAgentRuntime
 
 	internal static bool MayUseEmbodiedTool(ICharacter npc, AIControlledAI ai, string tool, bool routine) =>
 		ReferenceEquals(Definition(npc), ai) && ai.EmbodiedEnabled && Present(npc, null, ai) &&
+		HasToolGrant(npc, ai, tool, routine);
+
+	internal static bool HasToolGrant(ICharacter npc, AIControlledAI ai, string tool, bool routine) =>
 		ai.EmbodiedTools.Contains(tool) && WorldPolicy(npc.Gameworld).IsActive &&
 		(!routine || ai.ThinkingEnabled && ai.Thinking.RoutineTools.Contains(tool) &&
 			ai.Thinking.Level("routine", WorldPolicy(npc.Gameworld), ai.Tier).Enabled);
@@ -212,7 +243,9 @@ internal sealed partial class NpcAgentRuntime
 	private string SpeechWake(AIControlledAI ai, ICharacter npc, ICharacter speaker, IPerceivable? target)
 	{
 		if (target is not null) return ReferenceEquals(target, npc) ? "direct" : "ambient";
-		return ai.AttendFollowupSpeech && IsFollowup(npc, speaker) ? "followup" : "ambient";
+		return ai.AttendFollowupSpeech && (IsFollowup(npc, speaker) ||
+		       _journeys.TryGetValue(npc, out var trip) && trip.WithPartner(speaker) && ai.Thinking.Route("followup") != "off")
+			? "followup" : "ambient";
 	}
 
 	public static void ObserveSpeech(ICharacter observer, ICharacter speaker, IPerceivable? target, string perceived, Guid utteranceId,
@@ -222,16 +255,18 @@ internal sealed partial class NpcAgentRuntime
 		var runtime = For(observer.Gameworld);
 		var ai = Definition(observer)!;
 		runtime.Enqueue(ai, observer, speaker, runtime.SpeechWake(ai, observer, speaker, target), perceived, utteranceId,
-			conversation, target is not null && !ReferenceEquals(target, observer), conversation is not null || target is null);
+			conversation, target as ICharacter, target is not null && !ReferenceEquals(target, observer), conversation is not null || target is null);
 	}
 
 	private void Enqueue(AIControlledAI ai, ICharacter npc, ICharacter speaker, string wake, string text, Guid utterance,
-		NpcPeerConversation? conversation, bool addressedElsewhere, bool roomRemark)
+		NpcPeerConversation? conversation, ICharacter? addressee, bool addressedElsewhere, bool roomRemark)
 	{
 		var attention = wake == "ambient";
 		var key = (Actor: Id(npc), Speaker: Id(speaker));
 		var pending = _queue.FirstOrDefault(x => ReferenceEquals(x.Npc, npc) && ReferenceEquals(x.Speaker, speaker) &&
 		                                        ReferenceEquals(x.PeerConversation, conversation) &&
+		                                        (!(ai.UsesSocialMemory || ai.UsesExchangeMemory) || ReferenceEquals(x.Addressee, addressee) &&
+		                                         x.AddressedElsewhere == addressedElsewhere) &&
 		                                        (!ai.ThinkingEnabled || x.Wake == wake) && x.Submissions == 0 && !(x.Protocol?.Rounds > 0));
 		if (pending is null && (_queue.Count >= 128 || _queue.Count(t => ReferenceEquals(t.Npc, npc)) >= 8))
 		{
@@ -293,6 +328,9 @@ internal sealed partial class NpcAgentRuntime
 		var turn = new Turn(ai, npc, speaker, attention, text, Now + ai.DebounceWindow, Now + ai.DecisionDeadline,
 			subject, wake, ++_nextTurn);
 		if (conversation is not null && !conversation.TryAdmit()) return;
+		turn.HeardAt = Now;
+		turn.Addressee = addressee;
+		turn.AddressedElsewhere = addressedElsewhere;
 		turn.PeerConversation = conversation;
 		turn.PeerSource = conversation is null ? null : Definition(speaker);
 		turn.InterruptedQuestion = interruptedQuestion;
@@ -308,9 +346,14 @@ internal sealed partial class NpcAgentRuntime
 		flight.Cancel.Cancel();
 	}
 
-	public static void Invalidate(ICharacter actor, bool preserveOutgoingWarning = false)
+	public static void Invalidate(ICharacter actor, bool preserveOutgoingWarning = false, bool moved = false)
 	{
 		if (actor.Gameworld is null || !Worlds.TryGetValue(actor.Gameworld, out var r)) return;
+		if (!moved)
+		{
+			JourneyFor(actor)?.Close("Travel interrupted.", notify: false);
+			r._companionNotices.Remove(actor);
+		}
 		r._roomConversations.Remove(actor);
 		r._territory.Remove(actor);
 		if (!preserveOutgoingWarning) r._warnings.Remove(actor);
@@ -333,6 +376,7 @@ internal sealed partial class NpcAgentRuntime
 			r._roomConversations.Remove(pair.Key);
 		foreach (var pair in r._territory.Where(x => x.Value.Definition == ai.Id).ToArray())
 			r._territory.Remove(pair.Key);
+		r.ReleaseJourneys(ai);
 		r.Discard(t => t.AI.Id == ai.Id);
 		foreach (var pair in r._warnings.Where(x => ReferenceEquals(x.Value.Definition, ai)).ToArray())
 			r._warnings.Remove(pair.Key);
@@ -349,6 +393,7 @@ internal sealed partial class NpcAgentRuntime
 	public static void Invalidate(IFuturemud world)
 	{
 		if (!Worlds.TryGetValue(world, out var r)) return;
+		r.ReleaseJourneys();
 		r.Discard(_ => true);
 		r._sessions.Clear();
 		r._roomConversations.Clear();
@@ -379,6 +424,9 @@ internal sealed partial class NpcAgentRuntime
 
 	private bool Eligible(Turn t) => !t.Cancelled && (t.Territory is null || t.Territory.Valid(t.Npc, t.AI)) && Now < t.Deadline && Policy.IsActive &&
 		ReferenceEquals(Definition(t.Npc), t.AI) && Present(t.Npc, t.Speaker, t.AI, t.Fight, t.Sleep is not null) && ValidDream(t) && ValidWarningReview(t) &&
+		(t.Companion is not { } notice || t.Submissions != 0 || notice.Journey.Revision == notice.Revision) &&
+		(t.DisengagementVersion is not { } version ||
+			version == CombatVersion(t.Npc) && MayReviewDisengagement(t.AI, t.Npc)) &&
 		(t.MemoryVisitor is null || t.MemoryVisitor.RoomLayer == t.Npc.RoomLayer &&
 			NpcAgentSpeech.RecognisedSubjectId(t.Npc, t.MemoryVisitor) == t.MemorySubject) &&
 		(t.Entrant is null || t.Entrant.Location == t.Npc.Location && t.Entrant.RoomLayer == t.Npc.RoomLayer && t.Npc.CanSee(t.Entrant)) &&
@@ -394,8 +442,14 @@ internal sealed partial class NpcAgentRuntime
 		r.Tick();
 	}
 
+	// A delay's estimated expiry can fall just before the game removes it.
+	// Wait for the specific effect, never for an unrelated later action.
+	internal static bool RecoveryComplete(ICharacter actor, IEffect? recovery) =>
+		recovery is null || !actor.Effects.Any(x => ReferenceEquals(x, recovery));
+
 	private void Tick()
 	{
+		CheckJourneys();
 		if (_running.Count == 0 && _queue.Count == 0 && _sessions.Count == 0 && _pendingQuestions.Count == 0) return;
 		foreach (var flight in _running.ToArray())
 		{
@@ -421,10 +475,13 @@ internal sealed partial class NpcAgentRuntime
 		});
 		while (_queue.Count > 0 && _running.Count < Policy.MaxConcurrentRequests)
 		{
-			var turn = _queue.Where(t => t.Due <= Now && !_running.Any(f => ReferenceEquals(f.Turn.Npc, t.Npc)))
+			var turn = _queue.Where(t => t.Due <= Now && RecoveryComplete(t.Npc, t.Recovery) &&
+			                            ReadyForConversation(t.Npc, t.Speaker) &&
+			                            !_running.Any(f => ReferenceEquals(f.Turn.Npc, t.Npc)))
 				.OrderBy(t => t.Speaker is null).ThenBy(t => t.Attention).FirstOrDefault();
 			if (turn is null) break;
 			_queue.Remove(turn);
+			turn.Recovery = null;
 			try { Dispatch(turn); }
 			catch (Exception ex) { Fail(turn, ex.GetType().Name); }
 		}

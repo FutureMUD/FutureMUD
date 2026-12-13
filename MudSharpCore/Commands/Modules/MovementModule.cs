@@ -567,8 +567,13 @@ The syntax is:
             return;
         }
 
-        actor.CurrentSpeeds[speed.Position] = speed;
+        SetPace(actor, speed);
         actor.OutputHandler.Send($"When you move while you are {speed.Position.DescribeLocationMovementParticiple.ColourValue()}, you will now {speed.FirstPersonVerb.ToLowerInvariant().ColourCommand()}");
-        actor.RemoveAllEffects(x => x.IsEffectType<PreFleeSpeed>(), false);
     }
+
+	internal static void SetPace(ICharacter actor, IMoveSpeed speed)
+	{
+		actor.CurrentSpeeds[speed.Position] = speed;
+		actor.RemoveAllEffects(x => x.IsEffectType<PreFleeSpeed>(), false);
+	}
 }

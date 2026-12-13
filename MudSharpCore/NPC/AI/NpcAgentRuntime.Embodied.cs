@@ -93,36 +93,47 @@ internal sealed partial class NpcAgentRuntime
 		r.Trace(turn, "Queued", $"{wake} → {turn.Level}");
 	}
 
-	private BinaryData PrepareEmbodied(Turn t, string model, string effort, int outputLimit, bool personal, bool general)
+	private BinaryData PrepareEmbodied(Turn t, string model, string effort, int outputLimit, bool personal, bool general,
+		int requestBudgetBytes)
 	{
 		var ai = t.AI;
 		t.ObservedRoom = t.Npc.Location;
 		t.ObservedLayer = t.Npc.RoomLayer;
+		if (t.Speaker is not null && t.Wake is ("direct" or "followup") &&
+		    IncludeCompanionInConversation(t.Npc, t.Speaker))
+			Trace(t, "Companion", "Included the pending travel update in conversation");
+		t.ObservedJourney = JourneyFor(t.Npc);
+		t.JourneyRevision = t.ObservedJourney?.Revision ?? 0;
 		var intent = Intent(t.Npc, ai);
-		t.ObservedPlan = PlanSnapshot.Capture(intent);
+		if (ai.UsesPlanning)
+		{
+			intent.ExpireSituations(Now);
+			intent.ReconcileActivity();
+			t.PromiseSubject = RecognisedSpeaker(t);
+			t.SituationCues = SituationCues(t, intent, Now, reconcile: true);
+		}
+		t.ObservedPlan = PlanSnapshot.Capture(intent, ai, Now);
 		if (t.Level != "legacy") PrepareRecall(t, intent);
 		if (t.Level == "appraisal") return PrepareAppraisal(t, model, effort, outputLimit, intent);
 		var routine = t.Level == "routine";
-		var observed = NpcEmbodiedTools.Observe(ai, t.Npc, t.Speaker, _references, routine);
+		var observed = NpcEmbodiedTools.Observe(ai, t.Npc, t.Speaker, _references, routine, t.SpentTools);
 		t.Observed = observed;
-		var tools = observed.Available.ToHashSet(StringComparer.Ordinal);
-		if (t.Fight is null && ai.SpeakEnabled && ai.EmbodiedTools.Contains("speak") && (!routine || ai.Thinking.RoutineTools.Contains("speak"))) tools.Add("speak");
-		tools.Add("wait"); // Declining to act is always possible.
-		if (routine) return PrepareRoutine(t, model, effort, outputLimit, intent, observed, tools);
-		if (t.Level == "reasoning") tools.Add("plan");
 		var memory = t.Level == "reasoning" ? RecallView(t, observed) : null;
-		if (CanRememberImpression(t)) tools.Add("remember_impression");
-		if (CanSearchMemory(t)) tools.Add("recall_memory");
+		var social = SocialView(t, intent, observed);
+		var beliefs = BeliefView(t, intent);
+		var tools = TurnTools(t, observed);
+		if (routine) return PrepareRoutine(t, model, effort, outputLimit, intent, observed, tools, social, beliefs);
 		using var context = t.Protocol!.Rounds == 0 ? JsonDocument.Parse(MakeContext(t, personal, general)) : null;
 		var observation = JsonSerializer.Serialize(new
 		{
 			wake = t.Speaker is null ? t.Text : "someone spoke",
 			intent = t.Level == "legacy" ? new { goal = intent.Agenda, next_step = intent.NextStep, last_outcome = intent.LastOutcome } : null,
-			plans = t.Level == "reasoning" ? PlanView(t.Level, intent) : null,
+			plans = t.Level == "reasoning" ? PlanView(t.Level, intent, ai, Now,
+				routineEnabled: ai.Thinking.Level("routine", Policy, ai.Tier).Enabled, situations: t.SituationCues) : null,
 			interaction = InteractionContext(t),
 			recent_room_remarks = RecentRoomRemarks(t),
 			recent_territory_observations = RecentTerritoryObservations(t),
-			memory,
+			social, beliefs, exchanges = ExchangeView(t), belief_sources = t.BeliefSources, memory,
 			thinking = t.Level == "reasoning" ? new { mood = CurrentMood(t, intent), instruction = intent.Instruction,
 				last_outcome = intent.LastOutcome, plan_outcome = intent.PlanOutcome, trigger = t.Wake, handoff = t.Handoff } : null,
 			scene = observed.View,
@@ -133,12 +144,43 @@ internal sealed partial class NpcAgentRuntime
 			personal || general, t.Level == "reasoning", stockCounsel: observed.HasStockCounsel, hearing: observed.HasHearing,
 			advocacy: observed.HasAdvocacy);
 		return t.Protocol!.Prepare(model, effort, outputLimit, instructions, observation, tools, personal, general, t.Level,
-			targetChoices: observed.TargetChoices);
+			targetChoices: name => name switch
+			{
+				"relationship" => t.RelationshipTargets.Keys,
+				"belief" => t.BeliefTargets.Keys,
+				_ => observed.TargetChoices(name)
+			}, argumentChoices: observed.ArgumentChoices, workingPlan: ai.UsesPlanning && t.Level == "reasoning",
+			situation: CanEditSituation(t), promise: t.PromiseSubject.HasValue, reviewPromise: t.ReviewPromise,
+			objectives: intent.Portfolio.Plans.Select(p => p.Id).ToArray(),
+			introductions: ai.UsesPlanning && ai.CharacterMemoryEnabled,
+			replyBudgetBytes: requestBudgetBytes,
+			exchanges: t.Exchanges, beliefSources: t.BeliefSources?.Keys, otherBusiness: ai.UsesSocialMemory && t.PromiseSubject is { } speaker
+				? OtherBusiness(t.SocialNotes, speaker, intent.Portfolio) : null);
+	}
+
+	private static HashSet<string> TurnTools(Turn t, NpcEmbodiedTools observed)
+	{
+		var tools = observed.Offered.ToHashSet(StringComparer.Ordinal);
+		// Turn-scoped tools have no physical target. A quiet end to the turn is always allowed.
+		tools.Add("wait");
+		if (t.Fight is null && t.AI.SpeakEnabled && t.AI.EmbodiedTools.Contains("speak") &&
+		    (t.Level != "routine" || t.AI.Thinking.RoutineTools.Contains("speak"))) tools.Add("speak");
+		if (t.BeliefTargets.Count > 0) tools.Add("belief");
+		if (CanEditRelationship(t) && t.Submissions + 1 < NpcEmbodiedProtocol.RoundLimit) tools.Add("relationship");
+		if (CanRememberImpression(t)) tools.Add("remember_impression");
+		if (CanSearchMemory(t)) tools.Add("recall_memory");
+		return tools;
 	}
 
 	private void FinishEmbodied(Turn t, JsonElement response)
 	{
 		var protocol = t.Protocol!;
+		if (!ReferenceEquals(t.ObservedJourney, JourneyFor(t.Npc)) ||
+		    t.JourneyRevision != (t.ObservedJourney?.Revision ?? 0))
+		{
+			Outcome(t, "Travel arrangement changed during decision");
+			return;
+		}
 		if (t.ObservedInterlocutor is { } participant && !ReferenceEquals(VisibleConversation(t)?.Speaker, participant))
 		{
 			Outcome(t, "Conversation changed during decision");
@@ -149,6 +191,11 @@ internal sealed partial class NpcAgentRuntime
 			Outcome(t, "Observation expired during movement");
 			return;
 		}
+		if (t.Contacts.Any(x => !x.Current(t.Npc)) || t.Exchanges is { } exchanges && !ExchangeFocus(t, exchanges.Subject))
+		{
+			Outcome(t, "Social context changed during decision");
+			return;
+		}
 		var call = protocol.Consume(response);
 		if (call is null) { Fail(t, "Invalid, duplicate or unavailable tool call"); return; }
 		Trace(t, "Selected tool", $"{t.Level} → {call.Name}");
@@ -156,40 +203,75 @@ internal sealed partial class NpcAgentRuntime
 		string Text(string key) => args.GetProperty(key).GetString()!;
 		var ai = t.AI;
 		var intent = Intent(t.Npc, ai);
-		if (t.Level != "legacy" && PlanSnapshot.Capture(intent) != t.ObservedPlan)
+		if (ai.UsesPlanning)
+		{
+			intent.ExpireSituations(Now);
+			intent.ReconcileActivity();
+		}
+		if (ai.UsesPlanning && (t.PromiseSubject != RecognisedSpeaker(t) ||
+		    !t.SituationCues.SequenceEqual(SituationCues(t, intent, Now, reconcile: false))))
+		{ Outcome(t, "Situation changed during decision"); return; }
+		if (t.Level != "legacy" && PlanSnapshot.Capture(intent, ai, Now) != t.ObservedPlan)
 		{ Fail(t, "Plan changed during decision"); return; }
 		if (t.Level != "legacy" && (!ai.ThinkingEnabled || !ai.Thinking.Level(t.Level, Policy, ai.Tier).Enabled))
 		{ Fail(t, "Thinking level disabled during decision"); return; }
-		if (intent.PendingReviewLevel == t.Level && call.Name is not ("inspect" or "discover" or "recall_memory" or "plan"))
+		if (call.Handler == NpcToolHandler.Situation)
+		{
+			EditSituation(t, intent, call);
+			return;
+		}
+		if (intent.PendingReviewLevel == t.Level && call.Capability.Effect != NpcToolEffect.Read &&
+		    call.Handler is not (NpcToolHandler.Discover or NpcToolHandler.Plan or NpcToolHandler.WorkingPlan or NpcToolHandler.Objective or NpcToolHandler.Progress))
 			intent.ResolvePlanReview();
 		if (t.Level == "appraisal") { FinishAppraisal(t, call, intent); return; }
 		if (t.Level == "routine") { FinishRoutine(t, call, intent); return; }
 		var observed = t.Observed!;
+		var endsTurn = false;
 		string result;
-		if (call.Name == "plan" && t.Level == "reasoning")
+		if (call.Handler is NpcToolHandler.WorkingPlan or NpcToolHandler.Objective)
 		{
-			if (!ApplyTierPlan(t, intent, call)) return;
-			result = "Plan saved. Routine can see your immediate and short-term plans.";
-			Outcome(t, $"Plan revision {intent.PlanRevision}. {result}");
-			if (t.Speaker is null) return;
+			var changed = ManageObjectives(t, intent, call, out result);
+			if (changed && t.Speaker is null && t.Wake != "companion") return;
 		}
-		else if (call.Name == "remember_impression")
+		else if (call.Handler == NpcToolHandler.Plan && t.Level == "reasoning")
+		{
+			var before = intent.PlanRevision;
+			if (!ApplyTierPlan(t, intent, call)) return;
+			result = PlanReceipt(before, intent.PlanRevision);
+			Outcome(t, result);
+			if (t.Speaker is null && t.Wake != "companion")
+			{
+				if (before != intent.PlanRevision || t.PlanRetried) return;
+				t.PlanRetried = true;
+			}
+		}
+		else if (call.Handler == NpcToolHandler.Belief)
+		{
+			result = EditBelief(t, Text("target"), Text("topic"), Text("confidence"), Text("view"), Text("basis"));
+			Outcome(t, result);
+		}
+		else if (call.Handler == NpcToolHandler.Relationship)
+		{
+			result = EditRelationship(t, Text("target"), Text("action"), Text("evidence"), Text("description"));
+			Outcome(t, result);
+		}
+		else if (call.Handler == NpcToolHandler.Impression)
 		{
 			result = RememberImpression(t, Text("reference"), Text("impression"));
 			Outcome(t, result);
 		}
-		else if (call.Name == "recall_memory")
+		else if (call.Handler == NpcToolHandler.Recall)
 		{
 			var query = Text("query").Trim();
 			if (!CanSearchMemory(t) || query.Length is 0 or > 120) { Fail(t, "Memory search unavailable"); return; }
 			t.SearchedMemory = true;
 			result = JsonSerializer.Serialize(RecallView(t, observed, query));
 		}
-		else if (call.Name == "discover")
+		else if (call.Handler == NpcToolHandler.Discover)
 		{
 			var group = Text("group");
-			var fresh = NpcEmbodiedTools.Observe(ai, t.Npc, t.Speaker, _references);
-			if (!(group == "memory" && (CanSearchMemory(t) || CanRememberImpression(t))) && !fresh.Available.Any(x => NpcEmbodiedProtocol.Group(x) == group))
+			var fresh = NpcEmbodiedTools.Observe(ai, t.Npc, t.Speaker, _references, spentTools: t.SpentTools);
+			if (!TurnTools(t, fresh).Select(NpcCapabilityRegistry.Get).Any(x => !x.Immediate && x.Group == group))
 			{
 				Fail(t, "Requested tool group is no longer available");
 				return;
@@ -199,7 +281,7 @@ internal sealed partial class NpcAgentRuntime
 		}
 		else
 		{
-			if (intent.LastOutcome.StartsWith("Unconfirmed ", StringComparison.Ordinal) && call.Name != "wait" &&
+			if (intent.LastOutcome.StartsWith("Unconfirmed ", StringComparison.Ordinal) && call.Handler != NpcToolHandler.Wait &&
 			    !CanReconcileAction(call.Name, intent.LastOutcome))
 			{
 				result = "Previous action is unconfirmed. Check the relevant world or fight state, or wait.";
@@ -208,18 +290,19 @@ internal sealed partial class NpcAgentRuntime
 				if (protocol.CanContinue && Eligible(t) && _queue.Count < 128) _queue.Add(t);
 				return;
 			}
-			var goal = Text("goal");
-			var next = Text("next_step");
+			var explicitPlans = t.Level == "reasoning" && ai.UsesPlanning;
+			var goal = explicitPlans ? "" : Text("goal");
+			var next = explicitPlans ? "" : Text("next_step");
 			var wake = intent.EarliestWakeUtc;
-			if (call.Name == "wait")
+			if (call.Handler == NpcToolHandler.Wait)
 			{
 				var seconds = args.GetProperty("seconds").GetInt32();
 				if (seconds is < 0 or > 86400) { Fail(t, "Invalid deferral"); return; }
 				if (seconds > 0 && Now.AddSeconds(seconds) > wake) wake = Now.AddSeconds(seconds);
 			}
-			// A social interruption cannot erase an established agenda. Its outcome and conversation are independent.
-			var mayPlan = t.Speaker is null || intent.Agenda.Length == 0;
-			var completed = mayPlan && call.Name == "wait" && args.GetProperty("completed").GetBoolean();
+			// Protect the agenda on interruption. A saved exchange may separately advance just the immediate step.
+			var mayPlan = !explicitPlans && (t.Speaker is null || intent.Agenda.Length == 0);
+			var completed = mayPlan && call.Handler == NpcToolHandler.Wait && args.GetProperty("completed").GetBoolean();
 			if (t.Level == "reasoning")
 			{
 				if (mayPlan && !ApplyTierPlan(t, intent, call, completed)) return;
@@ -227,15 +310,17 @@ internal sealed partial class NpcAgentRuntime
 			}
 			else intent.Change(completed ? "" : mayPlan && goal.Length > 0 ? goal : intent.Agenda,
 					completed ? "" : mayPlan && next.Length > 0 ? next : intent.NextStep, wake);
-			if (call.Name == "wait")
+			if (call.Handler == NpcToolHandler.Wait)
 			{
 				if (intent.LastOutcome.StartsWith("Unconfirmed ", StringComparison.Ordinal))
 					intent.UpdateOutcome("Observed the current world after an unconfirmed action and waited.");
+				RememberExchange(t, call, null);
 				Outcome(t, "Waiting");
 				return;
 			}
 			string receipt;
-			if (call.Name == "speak")
+			NpcToolOutcome? directed = null;
+			if (call.Handler == NpcToolHandler.Speak)
 			{
 				var speech = JsonSerializer.Serialize(new { action = "speak", kind = Text("kind"), text = Text("text"),
 					sources = args.GetProperty("sources"), memory = Text("memory"), sentence = args.GetProperty("sentence") });
@@ -245,33 +330,53 @@ internal sealed partial class NpcAgentRuntime
 				else
 				{
 					intent.UpdateOutcome("Unconfirmed speech. Inspect the current world before acting again.");
-					result = Speak(t, answer) ? "Spoke" : "Native speech refused";
+					result = Speak(t, answer, call) ? "Spoke" : "Native speech refused";
 				}
 				receipt = result;
 			}
 			else
 			{
 				var outcome = ExecuteObserved(t, observed, call, intent);
+				if (t.Speaker is null) t.Recovery = outcome.Recovery;
+				endsTurn = outcome.EndsTurn;
+				if (outcome.Recipient is not null && call.Capability.Native is { Directed: true }) directed = outcome;
 				result = JsonSerializer.Serialize(new { success = outcome.Succeeded, message = outcome.Message });
 				receipt = ReceiptAfterTool(call.Name, outcome, intent.LastOutcome);
 				t.SourceHandles.UnionWith(observed.OfferedSources);
 			}
 			intent.UpdateOutcome(receipt, t.Level == "reasoning" && t.Wake is ("periodic" or "hunt"), observed.StageCourtChanges);
 			Outcome(t, receipt);
+			if (directed.HasValue) RememberExchange(t, call, null, directed);
 		}
 		protocol.Complete(call, result);
-		if (call.Name == "speak" && result == "Spoke" || t.Npc.Movement is not null ||
-		    !protocol.CanContinue || !Eligible(t) || _queue.Count >= 128) return;
+		if (endsTurn || call.Handler == NpcToolHandler.Speak && result == "Spoke" || t.Npc.Movement is not null ||
+		    !protocol.CanContinue || t.Submissions >= NpcEmbodiedProtocol.RoundLimit || !Eligible(t) || _queue.Count >= 128) return;
+		// A short native recovery should not burn the remaining calls on a
+		// temporarily blocked scene. Reuse the interruptible queue and deadline.
 		t.Due = Now;
+		if (t.Recovery is { } recovery)
+		{
+			var remaining = t.Npc.ScheduledDuration(recovery);
+			if (remaining > TimeSpan.Zero) t.Due += remaining;
+			if (t.Due >= t.Deadline)
+			{
+				Trace(t, "Ended", "Recovery outlasts this turn");
+				return;
+			}
+			Trace(t, "Deferred continuation", $"Observing after recovery, no earlier than {t.Due:HH:mm:ss} UTC");
+		}
 		_queue.Add(t);
 	}
 
-	// A fresh fight observation can establish the current stance or opponent after a lost receipt.
-	internal static bool CanReconcileAction(string tool, string previous) =>
-		tool == "inspect" || (tool is "court_docket" or "court_case" && previous.StartsWith("Unconfirmed court_", StringComparison.Ordinal)) ||
-		(tool == "advocate_case" && previous.StartsWith("Unconfirmed advocate_argue.", StringComparison.Ordinal)) ||
-		(tool is "combat_status" or "list_strategies" && previous.StartsWith("Unconfirmed set_strategy.", StringComparison.Ordinal)) ||
-		(tool == "combat_status" && previous.StartsWith("Unconfirmed switch_target.", StringComparison.Ordinal));
+	// Keep the persisted receipt format compatible with existing bodies.
+	internal static bool CanReconcileAction(string tool, string previous)
+	{
+		const string prefix = "Unconfirmed ";
+		if (!previous.StartsWith(prefix, StringComparison.Ordinal) ||
+		    NpcCapabilityRegistry.Find(tool)?.Native?.Reconciles is not { } reconciles) return false;
+		var end = previous.IndexOf('.', prefix.Length);
+		return end > prefix.Length && reconciles(previous[prefix.Length..end]);
+	}
 
 	internal static string ReceiptAfterTool(string tool, NpcToolOutcome outcome, string previous)
 	{
@@ -280,7 +385,7 @@ internal sealed partial class NpcAgentRuntime
 		if (!outcome.Succeeded && previous.StartsWith("Unconfirmed ", StringComparison.Ordinal) && CanReconcileAction(tool, previous))
 			return previous;
 		// Descriptions and retrieved passages belong in the current turn, never in the persisted public agenda.
-		if (outcome.Succeeded && tool is ("advocate_case" or "court_case" or "court_docket" or "inspect" or "curriculum" or "combat_status" or "list_strategies")) return $"{tool} completed";
+		if (outcome.Succeeded && NpcCapabilityRegistry.Find(tool)?.Effect == NpcToolEffect.Read) return $"{tool} completed";
 		return outcome.Message.Length <= 200 ? outcome.Message : outcome.Message[..200];
 	}
 }

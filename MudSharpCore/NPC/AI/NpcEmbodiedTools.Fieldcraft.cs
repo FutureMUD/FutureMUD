@@ -11,9 +11,10 @@ namespace MudSharp.NPC.AI;
 
 internal sealed partial class NpcEmbodiedTools
 {
-	private readonly SpatialLocation? _fieldSite;
-	private static bool HasFieldcraft(AIControlledAI ai) =>
-		ai.EmbodiedTools.Any(x => x is "hide" or "unhide" or "sneak" or "stop_sneaking" or "search_tracks");
+	private SpatialLocation? _fieldSite;
+	private static bool HasFieldcraft(AIControlledAI ai, bool routine) =>
+		ai.EmbodiedTools.Any(x => (!routine || ai.Thinking.RoutineTools.Contains(x)) &&
+			(NpcCapabilityRegistry.Find(x)?.Group == "stealth" || x == "search_tracks"));
 
 	private sealed class Searching(ICharacter actor, Action<IPerceivable> finish)
 		: SimpleCharacterAction(actor, finish, "searching for tracks", new[] { "general", "movement" }, "searching for tracks") { }
@@ -31,11 +32,11 @@ internal sealed partial class NpcEmbodiedTools
 				: evidence;
 	}
 
-	internal static object? StealthView(AIControlledAI ai, ICharacter actor)
+	internal static object? StealthView(AIControlledAI ai, ICharacter actor, bool routine = false)
 	{
 		var grants = ai.EmbodiedTools;
-		if (!HasFieldcraft(ai)) return null;
-		bool tracking = grants.Contains("search_tracks");
+		if (!HasFieldcraft(ai, routine)) return null;
+		bool tracking = grants.Contains("search_tracks") && (!routine || ai.Thinking.RoutineTools.Contains("search_tracks"));
 		var sneak = actor.EffectsOfType<ISneakEffect>().FirstOrDefault();
 		return new
 		{
@@ -81,7 +82,10 @@ internal sealed partial class NpcEmbodiedTools
 		switch (tool)
 		{
 			case "hide":
-				StealthModule.BeginSelfHide(_npc, StillAllowed);
+				StealthModule.SeekingHidingPlace? cover = null;
+				cover = StealthModule.BeginSelfHide(_npc, StillAllowed,
+					() => FinishActivity(cover!, "You settled into cover. Witnesses may have seen you."));
+				TrackActivity("hide", cover);
 				return NpcToolOutcome.Success("Looking for cover. Hiding takes time and witnesses may see where you settle.");
 			case "unhide":
 				_npc.ExecuteCommand("unhide");
@@ -97,12 +101,14 @@ internal sealed partial class NpcEmbodiedTools
 				var duration = LookingForTracks.GetLookingForTracksTime(_npc);
 				_npc.RemoveAllEffects(x => x is Reading);
 				_npc.OutputHandler.Handle(new EmoteOutput(new Emote("@ begin|begins searching for tracks.", _npc), flags: OutputFlags.SuppressObscured));
-				_npc.AddEffect(new Searching(_npc, _ =>
+				Searching? search = null;
+				search = new Searching(_npc, _ =>
 				{
 					if (!StillAllowed()) return;
 					var sign = LookingForTracks.FindSign(_npc, [], [], CanTrackBySight(_npc), CanTrackByScent(_npc));
 					var track = sign?.Track;
 					var evidence = DescribeEvidence(sign);
+					FinishActivity(search!, sign is null ? "No sign detected." : "Found a sign. Check the local reading.");
 					if (track is not null)
 					{
 						var age = (_npc.Location.DateTime() - track.MudDateTime).Describe(_npc);
@@ -112,7 +118,9 @@ internal sealed partial class NpcEmbodiedTools
 					}
 					var exit = track is { TurnedAround: false } ? track.FromRoomExit ?? track.ToRoomExit : null;
 					_npc.AddEffect(new Reading(_npc, _ai, site, evidence, exit, track?.FromRoomExit is not null), TimeSpan.FromMinutes(3));
-				}), duration);
+				});
+				_npc.AddEffect(search, duration);
+				TrackActivity("search_tracks", search);
 				return NpcToolOutcome.Success("Searching nearby for one interval. Check last_search on a later wake.");
 			default:
 				return NpcToolOutcome.Refused("Unknown action.");

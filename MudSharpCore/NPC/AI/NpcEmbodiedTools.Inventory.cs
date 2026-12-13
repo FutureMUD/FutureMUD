@@ -14,6 +14,7 @@ internal sealed partial class NpcEmbodiedTools
 		[property: JsonPropertyName("destination")] string? Destination);
 
 	private readonly List<InventoryTransfer> _transfers = [];
+	private readonly List<object> _blockedGifts = [];
 	private SpatialLocation? _transferSite;
 
 	private void ObserveTransfers()
@@ -26,9 +27,20 @@ internal sealed partial class NpcEmbodiedTools
 			var options = from source in _targets.Values
 			              where source.Kind == "item" && source.Context == "held"
 			              from destination in TransferDestinations(tool)
-			              where TransferRefusal(tool, (IGameItem)source.Entity, destination) is null
-			              select new InventoryTransfer(tool, source.Handle, destination?.Handle);
-			_transfers.AddRange(options.Take(16));
+			              select (source, destination);
+			var offered = 0;
+			foreach (var (source, destination) in options)
+			{
+				if (TransferRefusal(tool, (IGameItem)source.Entity, destination) is { } reason)
+				{
+					if (tool == "give" && destination is not null && ReferenceEquals(destination.Entity, _speaker) &&
+					    _blockedGifts.Count < 4)
+						_blockedGifts.Add(new { held_by_you = source.Handle, recipient = destination.Handle, reason = Bound(reason) });
+					continue;
+				}
+				_transfers.Add(new InventoryTransfer(tool, source.Handle, destination?.Handle));
+				if (++offered == 16) break;
+			}
 		}
 	}
 
@@ -71,9 +83,17 @@ internal sealed partial class NpcEmbodiedTools
 	private NpcToolOutcome TransferItem(string tool, string sourceHandle, string destinationHandle)
 	{
 		var choice = new InventoryTransfer(tool, sourceHandle, tool == "drop" ? null : destinationHandle);
-		if (!_transfers.Contains(choice) || tool == "drop" && destinationHandle.Length != 0)
-			return NpcToolOutcome.Refused("That combination was not offered in this observation.");
 		var item = (IGameItem)_targets[sourceHandle].Entity;
+		if (!_transfers.Contains(choice) || tool == "drop" && destinationHandle.Length != 0)
+		{
+			if (tool != "give") return NpcToolOutcome.Refused("That combination was not offered in this observation.");
+			// A different bystander can make give available even when this recipient has
+			// full hands. Explain the native refusal without authorising an unlisted pair.
+			var refusal = _targets.TryGetValue(destinationHandle, out var candidate) && candidate.Kind == "character"
+				? TransferRefusal(tool, item, candidate)
+				: null;
+			return NpcToolOutcome.Refused($"No handover. {Bound(refusal ?? "This recipient was not offered for this item.")} Do not substitute a bystander or retry until something changes.");
+		}
 		var destination = choice.Destination is null ? null : _targets[choice.Destination];
 		var body = _npc.Body;
 		bool StillAuthorised() => ReferenceEquals(_npc.Body, body) && _npc.Movement is null &&
@@ -94,7 +114,7 @@ internal sealed partial class NpcEmbodiedTools
 			case "give":
 				var recipient = (ICharacter)destination!.Entity;
 				return _npc.Body.GiveWithoutMerge(item, recipient.Body) is not null
-					? NpcToolOutcome.Success($"You handed {name} to {Bound(destination.Name)}.")
+					? NpcToolOutcome.Delivered(recipient, $"You handed {name} to {Bound(destination.Name)}.")
 					: NpcToolOutcome.Refused("The native handoff did not complete.");
 			case "put":
 				var container = (IGameItem)destination!.Entity;

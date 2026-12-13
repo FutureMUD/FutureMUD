@@ -129,11 +129,12 @@ Note - anyone in the room at the time you hide yourself or an item will be able 
         }
     }
 
-    internal static void BeginSelfHide(ICharacter actor, Func<bool> stillAllowed = null)
+    internal static SeekingHidingPlace BeginSelfHide(ICharacter actor, Func<bool> stillAllowed = null,
+        Action completed = null)
     {
         actor.OutputHandler.Handle(new EmoteOutput(
             new Emote("@ begin|begins looking for a hiding spot.", actor), flags: OutputFlags.SuppressObscured));
-        actor.AddEffect(new SeekingHidingPlace(actor, character =>
+        var search = new SeekingHidingPlace(actor, character =>
             {
                 if (stillAllowed?.Invoke() == false) return;
                 actor.OutputHandler.Handle(
@@ -157,8 +158,10 @@ Note - anyone in the room at the time you hide yourself or an item will be able 
                 {
                     witness.HandleEvent(EventType.CharacterHidesWitness, actor, witness);
                 }
-            }),
-            TimeSpan.FromSeconds(15));
+                completed?.Invoke();
+            });
+        actor.AddEffect(search, TimeSpan.FromSeconds(15));
+        return search;
     }
 
     [PlayerCommand("Unhide", "unhide")]

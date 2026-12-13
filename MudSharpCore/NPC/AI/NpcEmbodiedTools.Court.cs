@@ -20,7 +20,6 @@ internal sealed partial class NpcEmbodiedTools
 	private bool _atBench;
 	internal bool HasHearing { get; private set; }
 	internal bool HasStockCounsel { get; private set; }
-	private static bool CourtTool(string tool) => tool.StartsWith("court_", StringComparison.Ordinal);
 
 	private bool AtBench(ILegalAuthority court) => !_routine && _npc is INPC && _npc.PermissionLevel == PermissionLevel.NPC &&
 		court.CourtLocation is not null && _npc.Location == court.CourtLocation && CanControlHere() &&
@@ -33,7 +32,7 @@ internal sealed partial class NpcEmbodiedTools
 
 	private void ObserveCourt()
 	{
-		if (_routine || !_ai.EmbodiedTools.Any(CourtTool)) return;
+		if (_routine || !HasGroup("court")) return;
 		foreach (var court in _npc.Gameworld.LegalAuthorities.Where(AtBench))
 		{
 			_atBench = true;

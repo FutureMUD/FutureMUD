@@ -93,7 +93,9 @@ See [embodied NPC hunting](Embodied_NPC_Hunting.md) to give a predator explicitl
 
 ### Handling belongings and remembering a handoff
 
-Grant `put`, `give` and `drop` individually with `ai set tools add <tool>`. To make them available to routine, include them alongside its existing tools in `ai set thinking routine tools <comma-separated list>`. Each moves a whole item held in a hand. `put` takes an item and an open local container, `give` takes an item and a visible recipient within reach, and `drop` puts the held item down at the NPC's own position. The scene lists usable combinations under `inventory_transfers`. The engine rechecks the pair before transfer, including native capacity, free hands, item restrictions and lawful behaviour when dropping. For example, a keeper with both hands occupied can put its own supplies away before accepting a lantern.
+See [world actions](Embodied_NPC_World_Actions.md) for a builder example, a comparison with player workflows and the limits on movement, doors, clothing, light, filling vessels, care and leaving combat. Grant each operation independently. An NPC that can put something in a cabinet may still need both `open` and `close` to finish putting it away.
+
+Grant `put`, `give` and `drop` individually with `ai set tools add <tool>`. To make them available to routine, include them alongside its existing tools in `ai set thinking routine tools <comma-separated list>`. Each moves a whole item held in a hand. `put` takes an item and an open local container, `give` takes an item and a visible recipient within reach, and `drop` puts the held item down at the NPC's own position. The scene lists usable combinations under `inventory_transfers`. These are possible actions. An item marked `held by you` is still in the NPC's hand. For up to four held items the optional `cannot_give_to_speaker` observation supplies a visible speaker's handle and the game's refusal reason, such as having no free hands. A refused pair never silently redirects a gift to another person. The engine rechecks the pair before transfer, including native capacity, free hands, item restrictions and lawful behaviour when dropping. For example, a keeper with both hands occupied can put its own supplies away before accepting a lantern.
 
 To remember exchanges with a visitor, grant `give`, enable character memory and watch the item's prototype with `ai set wake item add <prototype id>`. After a successful observed transfer, the character memory records the direction of the handoff. Giving the same physical item back can update that visitor's note to a return. Handing back a different item of the same prototype is a separate observation. A loan left outstanding records what the NPC last saw. The visitor's whereabouts and current inventory are unknown until perceived. These observations share the existing per-person note and byte limits.
 
@@ -142,6 +144,9 @@ Builders can grant any of these tools independently with `ai set tools add <tool
 | `list_strategies` | Read its current strategy and the stance changes available at that moment. |
 | `set_strategy` | Adopt `defend`, `ward`, `clinch` or return to `standard` using the native melee stance transitions. The list reflects range, current stance and the body's configured return behaviour. A fleeing body keeps its escape behaviour. |
 | `switch_target` | Turn to another visible, reachable non-ally in the same fight who is actively targeting the NPC. A bystander cannot be selected. The engine checks the offered handle, identity, scope, lawful-action setting and native engagement rules again during execution. |
+| `withdraw` | Request one normal attempt to leave, break away from melee or move through an offered exit. The exit case also requires `move` at the acting level and excludes party travel. A queued result can be opposed. Check the next outcome and current encounter before deciding what to do next. |
+
+A successful break from melee can leave a character in the fight at range. Builders can [opt into one more decision](Embodied_NPC_World_Actions.md#giving-a-character-a-chance-to-leave) with `ai set wake disengage on`. This uses the combat route at most once per NPC per encounter. The NPC still needs to choose its next action.
 
 These choices affect the current fight. The body's saved combat settings still determine its defaults, including when native combat reacquires a target. A routine decision can read status and strategies before it chooses an action. Each read uses a tool round under the existing deadline. If a restart leaves a stance change unconfirmed, either read can establish the current stance. An unconfirmed target switch requires a fresh combat status or inspection before another action.
 
@@ -165,9 +170,46 @@ A teacher needs the `lesson` tool and a granted teachable knowledge it personall
 
 During conversation the teacher can offer the current speaker a subject. On its own wake, a peer-enabled teacher can also choose a visible opted-in NPC pupil by the recipient shown on the lesson handle. It rechecks that same person and subject before making the offer. A pupil's observations include a bounded sample of teachable subjects they already know. [Reed Academy playtest](Academy_Classroom_Playtest.md)
 
-A teacher can also enable `tools add curriculum` and receive document grants, then enable `tools add lesson` and `lessons add <knowledge>`. A document supplies evidence for a spoken answer. A lesson needs a teachable knowledge the NPC personally knows. The student receives the normal expiring lesson proposal and can accept or decline.
+A teacher can also enable `tools add curriculum` and receive document grants, then enable `tools add lesson` and `lessons add <knowledge>`. A document supplies evidence for a spoken answer. A lesson needs a teachable knowledge the NPC personally knows. The student receives the normal expiring lesson proposal and can accept or decline. With working plans enabled the teacher gets a recent receipt for acceptance, refusal or expiry. Private learning progress remains with the student. The model can distinguish a request for practice from a request for another formal lesson.
 
 The optional `callback <prog>` binding and `tools add callback` expose a typed item assessment. The server supplies the acting character and resolves the selected item in the current scene. Give the FutureProg a Boolean return type, two parameters named `actor` (character) and `target` (item), and the normal non-static execution mode. For example, a builder can define a storage assessment with `return @target.iscontainer and @target.isopenable`. The supported single-line expression can combine up to four terms with `and` or `or`. Its terms can be true, false, or the target's `iscontainer`, `isopenable`, `iswearable` and `isholdable` properties. The model sees the bound assessment's name and predicate and receives its Boolean result or a refusal. Editing its source requires rebinding it. Integrations with world side effects should define their own argument, eligibility and result contracts.
+
+### Leading a reconnaissance patrol
+
+An embodied NPC can lead an ordinary movement party on a single builder-issued reconnaissance assignment. Set the objective and maximum time, add the actual NPC character IDs to the roster, and define one or more circuits through allowed rooms. Every circuit starts and ends at the same muster room. Give the routes the same opening legs up to the place where the leader can choose a detour. This example gives the leader two paths from room 1411.
+
+```text
+ai set patrol assignment 45 Check both approaches to the bridge and bring the recruits back to muster.
+ai set patrol roster add 4601
+ai set patrol roster add 4602
+ai set patrol route add main 1410 1411 1412 1411 1410
+ai set patrol route add ridge 1410 1411 1413 1411 1410
+ai set tools add patrol_status
+ai set tools add patrol_muster
+ai set tools add patrol_invite
+ai set tools add patrol_route
+ai set tools add patrol_step
+ai set tools add patrol_finish
+ai set wake interval 1 minute
+ai set embodied on
+ai set active on
+```
+
+Add each room with `ai set area add <room ID>` before authoring the routes. Attach the definition to the leader. A new `patrol assignment` issues a fresh assignment. A definition supports up to six recruits and four routes of three to twelve waypoints each. Recruits must be visible, able to travel and free to join at the muster point. Only the sergeant needs an embodied controller. The invitation tool offers one visible player a native, optional party proposal at muster, and that player can leave at any time.
+
+In a tiered definition, grant `patrol_status` and `patrol_step` to routine. Route periodic wakes to routine and give routine instructions to escalate when it needs to muster, invite, approve a detour, or close the assignment. Reasoning can do those actions and can also travel. A failed movement supplies the native refusal or the reason the party cannot make the crossing. The leader can change to a route that preserves every leg travelled, wait for a regroup, or abort with a reason. Completion requires returning the roster to muster via the selected circuit.
+
+The leader's saved intent carries the assignment, route, completed legs, and deadline across restart. The leader can reform the native party with the original recruits still present, available and unaffiliated. Players make their own party decisions after reload. A timer releases the runtime party when the assignment expires.
+
+In the disposable reconnaissance playtest, Mara mustered Nell and Ivo and invited Raven, who accepted through the native party proposal. Raven walked to the fork with the patrol and used `party leave`. The engine stopped the eastward crossing at a closed door. After the builder clarified when routine must escalate and when reasoning should treat a stopped crossing as sufficient confirmation, the model selected the approved west circuit and saved it after one leg. After restart, the three NPCs passed through the overlook and returned to muster. Raven stayed at the fork. The model formally closed the assignment after a final routine instruction distinguished returning to muster from dismissing the patrol.
+
+See [personality and lasting beliefs](Tiered_NPC_Thinking.md#personality-and-lasting-beliefs) for optional temperament, private opinions and their memory budgets. Enable `ai set memory exchanges on` with character memory to let a tiered NPC [learn from social exchanges](Tiered_NPC_Thinking.md#learning-from-social-exchanges). Reasoning can remember what it tried with a particular person and reconsider its immediate intention when that person answers. Lower tiers get smaller cues.
+
+## Standing responsibilities and working plans
+
+Tiered NPCs can opt into [working plans and delegation](Tiered_NPC_Thinking.md#standing-responsibilities-and-working-plans). Builders describe continuing responsibilities. Each physical NPC can maintain [up to four objectives](Tiered_NPC_Thinking.md#competing-objectives), choose which one to pursue, link it to promises, beliefs, obstacles or other work, and set steps, delegation and review time. Only Reasoning can switch objectives. A restart preserves unfinished work without replaying actions. See [personal intentions and social continuity](Tiered_NPC_Thinking.md#personal-intentions-and-social-continuity) for character plan ownership, remembered introductions and reporting delivery to a different visitor. Grant `ai set tools add relationship` with character memory to enable [group awareness and relationships](Tiered_NPC_Thinking.md#group-awareness-and-relationships). A plan has no authority over movement, parties, room access or another character. Existing patrol definitions and native patrol tools retain their own limits.
+
+For one visitor and one NPC, [walking together](Embodied_NPC_World_Actions.md#walking-together) supports either person leading and either ending the walk. Each step still requires a permitted exit. Shared travel ends on reload. An NPC with an earlier personal plan can [review it against the current scene](Tiered_NPC_Thinking.md#when-an-intention-may-be-obsolete), keep a longer goal and clear only the step it has finished.
 
 ## A decision
 
@@ -175,20 +217,40 @@ The optional `callback <prog>` binding and `tools add callback` expose a typed i
 2. The engine prepares a bounded observation from the NPC's current room, perception and inventory. The decision receives recent relevant dialogue or memory, its saved goal and next step, the wake reason, and the currently available groups. The builder controls the full embodied instruction template with `ai set prompt embodied`. The default incorporates any existing `ai set agenda` text through the optional `{{agenda}}` placeholder.
 3. The model selects one named Responses function. It can update its agenda, speak, use a native action, inspect or search, or defer. Grounded lore in a spoken answer requires handles from passages offered during that turn. Small talk and clarification can stand on their own.
 4. The game thread checks the returned schema, current ticket, offered tool, target and authority again. Objects stay bound to the original observation. Native rules determine access to a container, movement through an exit and ownership of an item. The controller records its attempted mutation before applying it. A completed action's outcome is available on the next decision. Incomplete or cancelled provider responses produce no game action.
-5. The provider receives local results through `function_call_output`. Each follow-up needs another budget reservation, uses the same overall deadline, and refreshes the observation. A successful spoken reply can end the turn. Native movement may outlast the turn and the next wake observes where the character actually ended up. There are at most six model rounds. A restart restores intent and wake time. Outstanding provider calls, input tickets and executable actions are never restored.
+5. The provider receives local results through `function_call_output`. Each follow-up needs another budget reservation, uses the same overall deadline, and refreshes the observation. A successful spoken reply can end the turn. Native movement may outlast the turn and the next wake observes where the character actually ended up. There are at most six model rounds across all thinking levels combined. The last choice omits discovery because there is no round left to use a newly loaded group. A restart restores intent and wake time. Outstanding provider calls, input tickets and executable actions are never restored.
 
 ## Growing the tool catalogue
 
-| Group | First capabilities | Later candidates |
-| --- | --- | --- |
-| Senses | Inspect a visible target or the room | Examine, listen, inspect a carried container |
-| Movement | Start movement through a scoped exit | Follow a consenting companion, travel to a known landmark |
-| Objects | Open, pick up | Put, give, use a known workstation |
-| Communication | Speak, emote | Sign, invite, offer a trade |
-| Knowledge | Search granted passages, offer a native lesson | Retrieve a narrower source or another authorised memory |
-| Integrations | Run a bound item assessment | Per-game typed actions with declared effects and native checks |
+### Choosing capabilities
 
-The small registry uses ordinary strict function tools. When only a few tools apply, their schemas are sent immediately. In larger sets, the model sees group names, immediate conversational choices and a `discover` function restricted to the remaining authorised groups. Loading a group rechecks availability. A group remembered during one turn cannot grant a function in a later turn. New tools should declare their group, typed schema, actor-visible candidates, executor and result. Sensitive domains such as justice would also need their own durable action owner.
+Run `ai set tools list` on the definition being edited. Use `ai set tools show <tool>` for the purpose, group, grants and combat routing requirement of one tool. The first line shows the grants on that definition. The catalogue underneath groups all builder-selectable tools by purpose. An asterisk means that Routine can use the tool if the builder grants it at both levels. For example, a caretaker can have `inspect`, `get` and `open` while Routine has only `inspect`. Use `ai set tools add <name>` or `ai set tools remove <name>` to change individual grants. Use `ai set thinking routine tools <names>` to replace the Routine subset. Existing names and XML grants carry over unchanged.
+
+The catalogue shows what builders can configure. A decision sees a smaller selection based on the current body, thinking level, grants, location and perceived targets. The controller always permits a quiet end to a turn. Internal controls such as appraisal, escalation, planning and discovery follow the thinking profile and turn budget. Builders cannot grant them as physical actions.
+
+| Group | Capabilities |
+| --- | --- |
+| Senses and stealth | Inspection, quick scans of other layers, watching, track searches, hiding and sneaking |
+| Movement | Exits, posture, pace, taking flight, landing, swimming, climbing and changes of layer |
+| Objects | Getting, putting, giving, dropping, opening, closing, knocking, securing a lock, releasing a lock and filling a vessel |
+| Equipment | Putting on and removing clothing, lighting and extinguishing lamps |
+| Care | Checking visible injuries and offering or starting timed binding |
+| Communication and knowledge | Speech, emotes, reference searches, lesson offers and responses |
+| Sustenance and memory | Eating, drinking, grazing, foraging, remembering sources, scoped recall and impressions |
+| Combat | Warnings, pursuit, reviewing a fight, choosing a stance or opponent, ending hostilities and attempting withdrawal |
+| Court and advocacy | Native hearings and counsel submissions |
+| Patrol | The existing assigned reconnaissance circuit and party |
+| Integrations | The bound item assessment |
+| Agency | Waiting and internal turn controls |
+
+### How observations and tools fit together
+
+The [capability registry](../../MudSharpCore/NPC/AI/NpcCapabilityRegistry.cs) holds immutable definitions shared by all bodies. [Tool registrations](../../MudSharpCore/NPC/AI/NpcEmbodiedTools.Capabilities.cs) declare group, descriptions, allowed levels, strict parameters, effects and handling. A native action supplies its current availability and candidate lookup, execution delegate and any rules for movement tracking, combat access or resolving an unconfirmed action. The per-turn runtime handles conversation, memory and thought controls. Registry entries hold no characters, grants, target handles or ongoing work.
+
+[Observation modules](../../MudSharpCore/NPC/AI/NpcEmbodiedTools.Observations.cs) assemble a fresh view for each decision. Personal observations such as needs can reach Appraisal without creating an actionable scene. Scene modules collect the local targets first, then any applicable specialist observations and choices. The controller checks availability after capture and checks the chosen action again at execution. A simple observer can skip the checks for hearings, lesson offers, party status and transfers. Optional fields without relevant information may be absent. Custom prompts should tolerate absent fields and use only handles offered in the latest scene.
+
+For a new native ability, register a tool with its game rules and add a module only if a new observation is needed. Use the existing bounded targets wherever possible. Classify world changes explicitly so the runtime records an attempt before acting. Supply an appropriate read tool for reconciliation if needed. Keep the choice of objective and sequence of actions with the model. Test the allowed and denied levels, stale handles, a native refusal, and result visibility on the next decision.
+
+When three or fewer tools apply, the full and untiered controllers send their schemas immediately. Larger sets expose immediate controls and a `discover` function restricted to the remaining authorised groups. Loading a group rechecks availability. A group loaded in one turn cannot grant a function in a later turn. Routine receives its small allowed set directly. Appraisal receives only `appraise`.
 
 The Responses integration uses `store: false`, disables parallel calls and sends encrypted reasoning items back unchanged alongside function calls and matching call results. Dynamic discovery is implemented on the game side. A future larger catalogue can use Responses namespaces and deferred loading on supported models. With provider-hosted discovery the engine must still filter the authorised definitions before submission, and with client-executed tool search the game must authorise the load before returning schemas. Either path retains the final native execution check. [Function calling](https://developers.openai.com/api/docs/guides/function-calling) · [Tool search](https://developers.openai.com/api/docs/guides/tools-tool-search)
 

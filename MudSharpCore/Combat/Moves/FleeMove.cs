@@ -20,6 +20,10 @@ public class FleeMove : CombatMoveBase
     /// <summary>Optional execution-time validation for a scoped flee destination.</summary>
     public Func<long, bool>? CanEnterRoom { get; init; }
 
+    // A single selected escape must never substitute a different way out, even to the same room.
+    internal IRoomExit? RequiredExit { get; init; }
+    internal Func<bool>? MayWithdraw { get; init; }
+
 	internal static bool CanPursuerFollowFleeingTarget(ICharacter pursuer, ICharacter fleeingTarget, long destinationRoomId)
 	{
 		var hunt = pursuer.EffectsOfType<CreaturePursuitEffect>()
@@ -61,7 +65,7 @@ public class FleeMove : CombatMoveBase
     public override CombatMoveResult ResolveMove(ICombatMove defenderMove)
     {
 		using var commandExecution = MudSharp.NPC.AI.CommandExecutionScope.EnterMove(this);
-		if (!CanContinueCommand()) return CombatMoveResult.Irrelevant;
+		if (!CanContinueCommand() || MayWithdraw?.Invoke() == false) return CombatMoveResult.Irrelevant;
         if (Assailant.PositionState.MoveRestrictions == MovementAbility.Restricted)
         {
             Assailant.MovePosition(Assailant.PositionState.TransitionOnMovement, PositionModifier.None, null, null,
@@ -73,6 +77,7 @@ public class FleeMove : CombatMoveBase
             Assailant.MovePosition(PositionStanding.Instance, PositionModifier.None, null, null, null);
         }
 
+        if (MayWithdraw?.Invoke() == false) return CombatMoveResult.Irrelevant;
         List<IGrouping<IParty, ICharacter>> possiblePursuers =
             Assailant.Combat.Combatants.Where(
                          x => x.CombatStrategyMode != CombatStrategyMode.Flee && x.CombatTarget == Assailant)
@@ -136,6 +141,7 @@ public class FleeMove : CombatMoveBase
 
     private CombatMoveResult ResolveFlee(IEnumerable<ICharacter> pursuers)
     {
+        if (MayWithdraw?.Invoke() == false) return CombatMoveResult.Irrelevant;
         if (Assailant.Combat.CanFreelyLeaveCombat(Assailant))
         {
             Assailant.Combat.LeaveCombat(Assailant);
@@ -258,6 +264,7 @@ public class FleeMove : CombatMoveBase
 
     private void DoFlee(IEnumerable<ICharacter> pursuers)
     {
+        if (MayWithdraw?.Invoke() == false) return;
         int i = 1;
         List<ICharacter> perceiverArgs = new()
         { Assailant };
@@ -271,9 +278,10 @@ public class FleeMove : CombatMoveBase
                         $"@ flee|flees from melee combat, though opposed by {pursuers.Select(x => $"${i++}").ListToString()}.",
                         Assailant, perceiverArgs.ToArray()), style: OutputStyle.CombatMessage,
                     flags: OutputFlags.InnerWrap)
-                : new EmoteOutput(new Emote($"@ flee|flees from melee combat unoppposed.", Assailant),
+                : new EmoteOutput(new Emote($"@ flee|flees from melee combat unopposed.", Assailant),
                     style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
 
+            if (MayWithdraw?.Invoke() == false) return;
             Assailant.MeleeRange = false;
             Assailant.RemoveAllEffects<ClinchEffect>(fireRemovalAction: true);
             foreach (IPerceiver opponent in Assailant.Combat.Combatants.Where(x => x.CombatTarget == Assailant && x.MeleeRange)
@@ -300,7 +308,7 @@ public class FleeMove : CombatMoveBase
 		}
 
         List<IRoomExit> directions = Assailant.Location.ExitsFor(Assailant)
-			.Where(x => Assailant.CanCross(x).Success &&
+			.Where(x => (RequiredExit is null || ReferenceEquals(RequiredExit, x)) && Assailant.CanCross(x).Success &&
 			            (AllowedRooms is null || AllowedRooms.Contains(x.Destination.Id)) &&
 			            (CanEnterRoom is null || CanEnterRoom(x.Destination.Id))).ToList();
         // TODO - try to crash through doors if stuck
@@ -318,10 +326,11 @@ public class FleeMove : CombatMoveBase
         IRoomExit exit = preferredDirections.Any()
             ? preferredDirections.GetRandomElement()
             : directions.GetRandomElement();
+        if (MayWithdraw?.Invoke() == false) return;
         Assailant.RemoveAllEffects(x => x.IsEffectType<ISneakEffect>());
 		var escape = new PendingCombatEscape(Assailant, exit);
 		Assailant.AddEffect(escape);
-        if (Assailant.Move(exit, new Emote($"fleeing from combat", Assailant)))
+        if (MayWithdraw?.Invoke() != false && Assailant.Move(exit, new Emote($"fleeing from combat", Assailant)))
         {
             foreach (ICharacter pursuer in pursuers)
             {

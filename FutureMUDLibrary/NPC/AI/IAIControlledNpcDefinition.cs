@@ -7,7 +7,8 @@ namespace MudSharp.NPC.AI;
 
 public enum NpcInstructionSection
 {
-	Appraisal, Routine, Embodied, Reasoning, Behaviour, Grounding, Memory, Dream, StockCounsel, CourtRecord, Advocacy
+	Appraisal, Routine, Embodied, Reasoning, Behaviour, Grounding, Memory, Dream, StockCounsel, CourtRecord, Advocacy,
+	DutyCue, DelegatedWork, WorkingPlan, Social, Personality, Beliefs, Exchanges
 }
 
 public sealed record NpcResourceLandmark(long RoomId, string Purpose, string Landmark);
@@ -33,6 +34,7 @@ public interface IAIControlledNpcDefinition : IEventObserverAI
 	bool WaitEnabled { get; }
 	bool GroundedKnowledge { get; }
 	bool CharacterMemoryEnabled { get; }
+	bool ExchangeMemoryEnabled { get; }
 	int CharacterMemoryPeopleLimit { get; }
 	int CharacterMemoryNotesPerPersonLimit { get; }
 	int CharacterMemoryBytesPerNoteLimit { get; }
@@ -51,6 +53,7 @@ public interface IAIControlledNpcDefinition : IEventObserverAI
 	bool EmbodiedEnabled { get; }
 	bool UseActiveNeeds { get; }
 	bool DreamingEnabled { get; }
+	bool PlanningEnabled { get; }
 	string AgendaBounds { get; }
 	TimeSpan WakeInterval { get; }
 	IReadOnlyCollection<string> EmbodiedTools { get; }
@@ -58,5 +61,6 @@ public interface IAIControlledNpcDefinition : IEventObserverAI
 	IFutureProg? EmbodiedCallback { get; }
 	bool EmbodiedCallbackBindingValid { get; }
 	bool EmbodiedWakeOnPcEntry { get; }
+	bool EmbodiedWakeOnDisengage { get; }
 	IReadOnlyCollection<long> WatchedItemPrototypeIds { get; }
 }

@@ -752,15 +752,22 @@ The syntax for this command is as follows:
 
 	[PlayerCommand("Stop", "stop")]
 	[RequiredCharacterState(CharacterState.Conscious)]
-	[HelpInfo("stop", @"The #3stop#0 command cancels an action that your character is currently performing, where that action allows cancellation. Use #3stop playing#0 specifically to stop playing an instrument.
+	[HelpInfo("stop", @"The #3stop#0 command cancels an action that your character is currently performing, where that action allows cancellation. Use #3stop playing#0 specifically to stop playing an instrument. Use #3stop travel#0 to end an agreed walk with a guide or companion.
 
 	The syntax is:
 
 	#3stop#0
-	#3stop playing#0", AutoHelp.HelpArg)]
+	#3stop playing#0
+	#3stop travel#0", AutoHelp.HelpArg)]
 	protected static void Stop(ICharacter actor, string input)
     {
         var ss = new StringStack(input.RemoveFirstWord());
+        if (ss.SafeRemainingArgument.EqualTo("travel"))
+        {
+            if (!MudSharp.NPC.AI.NpcAgentRuntime.StopTravel(actor))
+                actor.OutputHandler.Send("You have no shared walk to end.");
+            return;
+        }
         if (ss.SafeRemainingArgument.EqualTo("playing"))
         {
             var effect = actor.EffectsOfType<PlayingInstrument>().FirstOrDefault();
@@ -1360,7 +1367,7 @@ You can also type 'forage' on its own to see what kinds of yields you can search
 
     // Both the player command and a scoped NPC action resolve the same delayed check and create the same items.
     internal static bool BeginForage(ICharacter actor, string type, IForagable specificForagable, IGameItem targetContainer,
-        Func<bool> stillAllowed = null, Action<bool> completed = null)
+        Func<bool> stillAllowed = null, Action<bool> completed = null, Action<SimpleCharacterAction> started = null)
     {
         // Scoped NPC searches may collect locally or leave finds at the original site.
         if (stillAllowed != null && targetContainer != null) return false;
@@ -1372,12 +1379,14 @@ You can also type 'forage' on its own to see what kinds of yields you can search
         if (stillAllowed?.Invoke() == false) return false;
         var origin = stillAllowed == null ? default : RouteSpatialService.Instance.GetEffectiveLocation(actor);
         int time = Dice.Roll(Foragable.BaseForageTimeExpression);
-        actor.AddEffect(new SimpleCharacterAction(actor, _ =>
+        var search = new SimpleCharacterAction(actor, _ =>
         {
             if (stillAllowed?.Invoke() == false) return;
             var found = ResolveForage();
             if (stillAllowed?.Invoke() != false) completed?.Invoke(found);
-        }, "foraging for " + type, new[] { "general", "movement" }, "foraging about the area"), TimeSpan.FromSeconds(time));
+        }, "foraging for " + type, new[] { "general", "movement" }, "foraging about the area");
+        actor.AddEffect(search, TimeSpan.FromSeconds(time));
+        started?.Invoke(search);
         actor.OutputHandler.Handle(new EmoteOutput(new Emote($"@ begin|begins foraging for {type}.", actor)));
         return true;
 

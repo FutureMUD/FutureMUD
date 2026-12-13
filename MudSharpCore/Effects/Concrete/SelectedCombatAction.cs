@@ -47,6 +47,7 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
     {
         public abstract ICombatMove GetCombatMove(ICharacter actor);
         public abstract string Describe(IPerceiver voyeur);
+        internal virtual void Cancelled() { }
     }
 
     internal class StruggleAction : CombatActionType
@@ -717,11 +718,28 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
     private readonly CombatActionType _action;
     private readonly CommandExecutionAuthority _commandAuthority;
 
-    private SelectedCombatAction(ICharacter owner, CombatActionType action, IFutureProg applicabilityProg = null) :
+    internal SelectedCombatAction(ICharacter owner, CombatActionType action, IFutureProg applicabilityProg = null) :
         base(owner, owner.Combat, applicabilityProg)
     {
         _action = action;
         _commandAuthority = CommandExecutionAuthority.CaptureSelected(owner);
+    }
+
+    private bool _takingMove;
+
+    // The strategy removes the effect before constructing the move. Other removals
+    // (including combat ending) discard the queued choice without ever executing it.
+    internal ICombatMove TakeQueuedMove(ICharacter actor)
+    {
+        _takingMove = true;
+        actor.RemoveEffect(this, true);
+        return GetMove(actor);
+    }
+
+    public override void RemovalEffect()
+    {
+        base.RemovalEffect();
+        if (!_takingMove) _action.Cancelled();
     }
 
     public ICombatMove GetMove(ICharacter actor)

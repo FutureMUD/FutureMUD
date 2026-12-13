@@ -23,6 +23,7 @@ internal static class NpcMemorySelection
 		.ToArray();
 
 	internal static bool MayReview(NpcAgentMemoryNote note, bool warnings, bool handoffs) =>
+		!NpcBelief.IsBelief(note) && !NpcSocialMemory.IsRelationship(note) && !NpcExchangeMemory.IsExchange(note) &&
 		(!note.NoteKey.StartsWith("handoff.", StringComparison.Ordinal) || handoffs) &&
 		(note.NoteKey is not (NpcAgentRuntime.WarningMemoryKey or NpcAgentRuntime.FightMemoryKey) || warnings);
 
@@ -41,11 +42,14 @@ internal static class NpcMemorySelection
 			var direct = NpcAgentStore.RelevanceScore(n.Title, n.Text, terms);
 			var agenda = NpcAgentStore.RelevanceScore(n.Title, n.Text, goals);
 			var visible = NpcAgentStore.RelevanceScore(n.Title, n.Text, objects);
-			var recognisedCue = n.Store == NpcAgentMemoryStore.Character && (transfer || encounter || n.Title == "Impression");
+			var recognisedCue = n.Store == NpcAgentMemoryStore.Character && (transfer || encounter || n.Title is "Impression" or "Introduction" or "Discussion" or "Delivery");
 			if (direct == 0 && (querying || (agenda == 0 && visible == 0 && !recognisedCue))) continue;
 			var basis = transfer ? "witnessed exchange" :
 				encounter ? "witnessed encounter" : n.Title switch
 				{
+					"Introduction" => "name this person gave you",
+					"Discussion" => "work discussed with this person",
+					"Delivery" => "you reported delivering this to this person",
 					"Speaker" => "what this person said", "Public" => "what you said",
 					"Impression" => "your impression", _ => "personal recollection"
 				};
@@ -68,10 +72,13 @@ internal sealed partial class NpcAgentRuntime
 		}
 		var ai = t.AI;
 		var visitor = t.Entrant ?? t.Speaker ?? t.Territory?.Visitor ?? t.WarningReview?.Visitor ?? t.Npc.CombatTarget as ICharacter;
+		var includePeers = ai.UsesPlanning || ai.UsesBeliefs || ai.UsesExchangeMemory;
+		if (visitor is null && ai.CharacterMemoryEnabled && includePeers)
+			visitor = VisibleConversation(t)?.Speaker;
 		if (visitor is null && ai.CharacterMemoryEnabled)
 		{
 			var visitors = t.Npc.Location.LayerCharacters(t.Npc.RoomLayer)
-				.Where(x => x.IsPlayerCharacter && t.Npc.CanSee(x)).Take(2).ToArray();
+				.Where(x => x != t.Npc && (includePeers || x.IsPlayerCharacter) && t.Npc.CanSee(x)).Take(2).ToArray();
 			if (visitors.Length == 1) visitor = visitors[0];
 		}
 		if (visitor is not null && t.Npc.RoomLayer == visitor.RoomLayer &&
@@ -84,7 +91,14 @@ internal sealed partial class NpcAgentRuntime
 		if (ai.CharacterMemoryEnabled || ai.GeneralMemoryEnabled)
 		{
 			var docs = _references.Fingerprints(ai);
-			if (ai.CharacterMemoryEnabled && t.MemorySubject.HasValue)
+			if (ai.UsesSocialMemory)
+			{
+				t.Contacts = Contacts(t);
+				var subjects = t.Contacts.Select(x => x.Subject).ToArray();
+				t.SocialNotes = NpcAgentStore.ReadContacts(ai.Id, Id(t.Npc), subjects, docs);
+				notes.AddRange(t.SocialNotes.Where(n => n.SubjectId == t.MemorySubject && !NpcSocialMemory.IsRelationship(n)));
+			}
+			else if (ai.CharacterMemoryEnabled && t.MemorySubject.HasValue)
 				notes.AddRange(NpcAgentStore.ReadMemory(ai.Id, Id(t.Npc), NpcAgentMemoryStore.Character, t.MemorySubject, docs));
 			if (ai.GeneralMemoryEnabled)
 				notes.AddRange(NpcAgentStore.ReadMemory(ai.Id, Id(t.Npc), NpcAgentMemoryStore.General, null, docs));
@@ -93,7 +107,7 @@ internal sealed partial class NpcAgentRuntime
 		RankPlanRecall(t, intent);
 	}
 
-	private static void RankPlanRecall(Turn t, NpcEmbodiedIntentEffect intent)
+	private void RankPlanRecall(Turn t, NpcEmbodiedIntentEffect intent)
 	{
 		var notes = t.RecallCandidates!;
 		var visible = notes.Count == 0 ? "" : string.Join(" ", AppraisalItems(t.Npc)
@@ -104,6 +118,13 @@ internal sealed partial class NpcAgentRuntime
 			"routine" => $"{intent.NextStep} {intent.Agenda}",
 			_ => intent.NextStep
 		};
+		if (t.AI.UsesPlanning && intent.Work is { } work)
+		{
+			if (t.Level == "reasoning") context += $" {work.Objective} {work.Current?.Task}";
+			if (t.Level == "routine" && work.ReviewReason(t.AI, Now) is null &&
+			    t.AI.Thinking.Level("reasoning", Policy, t.AI.Tier).Enabled)
+				context += $" {work.Current?.Task}";
+		}
 		t.Recall = NpcMemorySelection.Rank(notes, t.Text, context,
 			RemembersEncounters(t.AI), RemembersHandoffs(t.AI), visibleItems: visible);
 	}
@@ -121,8 +142,20 @@ internal sealed partial class NpcAgentRuntime
 		{
 			person = personal && person is not null ? Short(person.HowSeen(t.Npc, colour: false).RawText(), 100) : null,
 			target = personal && person is not null ? observed?.CharacterHandle(person) : null,
+			work_with_this_person = search is null && t.Level == "reasoning" && t.AI.UsesPlanning &&
+				t.AI.CharacterMemoryEnabled && t.MemorySubject.HasValue
+				? KnownWork(t.RecallCandidates!, t.MemorySubject.Value, Intent(t.Npc, t.AI).Portfolio) : null,
+			introduced_as = search is null && t.AI.UsesPlanning && t.AI.CharacterMemoryEnabled &&
+				t.MemorySubject.HasValue && t.Level != "appraisal" ? Introduction(t.RecallCandidates!, t.MemorySubject.Value) : null,
 			evidence
 		};
+
+		if (search is null && t.AI.UsesPlanning && t.AI.CharacterMemoryEnabled && t.MemorySubject is { } subject &&
+		    t.Level != "appraisal" && Introduction(t.RecallCandidates!, subject) is not null)
+		{
+			hasPersonal = true;
+			matched = matched.Where(m => m.Note.NoteKey != "personal.introduction").ToArray();
+		}
 
 		foreach (var match in matched.Take(limit))
 		{
@@ -150,6 +183,55 @@ internal sealed partial class NpcAgentRuntime
 		if (search is null) t.PendingRecallDiagnostic = diagnostic;
 		else t.PendingSearchDiagnostic = diagnostic;
 		return view;
+	}
+
+	internal static string[] KnownWork(IEnumerable<NpcAgentMemoryNote> notes, long subject, NpcPortfolio book) =>
+		book.Plans.Where(p => notes.Any(n => n.Store == NpcAgentMemoryStore.Character &&
+			n.SubjectId == subject && n.NoteKey == "work." + p.Id)).Select(p => p.Id).ToArray();
+
+	internal static string? Introduction(IEnumerable<NpcAgentMemoryNote> notes, long subject) =>
+		notes.FirstOrDefault(n => n.Store == NpcAgentMemoryStore.Character && n.SubjectId == subject &&
+			n.NoteKey == "personal.introduction" && n.Title == "Introduction")?.Text;
+
+	internal static bool HeardName(string speech, string name)
+	{
+		if (name.Length is 0 or > 60 || !name.Any(char.IsLetter) || name.Any(char.IsControl)) return false;
+		for (var at = speech.IndexOf(name, StringComparison.OrdinalIgnoreCase); at >= 0;
+		     at = speech.IndexOf(name, at + 1, StringComparison.OrdinalIgnoreCase))
+		{
+			var end = at + name.Length;
+			if ((at == 0 || !char.IsLetterOrDigit(speech[at - 1])) &&
+			    (end == speech.Length || !char.IsLetterOrDigit(speech[end]))) return true;
+		}
+		return false;
+	}
+
+	// A successful utterance is evidence of a conversation, never proof of a physical outcome.
+	private void RecordContact(Turn t, NpcEmbodiedIntentEffect intent, NpcEmbodiedProtocol.Call call, long subject)
+	{
+		var ai = t.AI;
+		void Note(string key, string title, string text)
+		{
+			if (!ai.CharacterMemoryEnabled || t.MemorySubject != subject) return;
+			var saved = NpcAgentStore.WriteMemory(ai.Id, Id(t.Npc), NpcAgentMemoryStore.Character, subject,
+				key, title, text, null, ai.EffectiveMemoryLimits(Policy), Now);
+			Trace(t, "Contact", saved ? $"{title} remembered." : $"{title} outside memory limits.");
+		}
+
+		if (call.Args.TryGetProperty("introduced_as", out var value) && value.GetString()!.Trim() is { Length: > 0 } name)
+		{
+			if (NpcAgentProtocol.MemorySentences(t.Text, true).Any(sentence => HeardName(sentence, name)))
+				Note("personal.introduction", "Introduction", name);
+			else Trace(t, "Contact", "Name missing from this utterance or too long.");
+		}
+
+		if (t.Level != "reasoning" || !call.Args.TryGetProperty("discussion", out var field) ||
+		    field.GetString()!.Split(':') is not [var action, var id] || action is not ("discuss" or "share" or "deliver") ||
+		    intent.Portfolio.Find(id) is not { } plan) return;
+		if (action == "deliver" && !plan.Delivered) intent.SavePortfolio(intent.Portfolio.Delivered(id, Now));
+		if (ai.EffectiveMemoryLimits(Policy).MaxNotesPerPerson > 1 ||
+		    !call.Args.TryGetProperty("introduced_as", out var introduced) || string.IsNullOrWhiteSpace(introduced.GetString()))
+			Note("work." + id, action == "deliver" ? "Delivery" : "Discussion", Short(plan.Objective, 100));
 	}
 
 	private static bool CanRememberImpression(Turn t) => t.Level == "reasoning" && !t.WroteImpression &&

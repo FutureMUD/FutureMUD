@@ -12,8 +12,6 @@ internal sealed partial class NpcEmbodiedTools
 	private sealed record AdvocateTarget(OnTrial Trial, ICrime Charge, TrialPhase Phase, bool Defence);
 	private readonly Dictionary<string, AdvocateTarget> _advocateTargets = new(StringComparer.Ordinal);
 
-	private static bool AdvocateTool(string name) => name is "advocate_case" or "advocate_argue";
-
 	internal static bool? SeatedSide(ICharacter advocate, OnTrial trial)
 	{
 		if (!trial.ManualTrial || advocate is not INPC || advocate.PermissionLevel != PermissionLevel.NPC ||

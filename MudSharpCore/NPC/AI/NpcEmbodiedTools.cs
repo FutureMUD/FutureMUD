@@ -1,6 +1,7 @@
 #nullable enable
 using System.Text.RegularExpressions;
 using MudSharp.Character;
+using MudSharp.Body;
 using MudSharp.Framework;
 using MudSharp.PerceptionEngine.Outputs;
 using MudSharp.PerceptionEngine.Parsers;
@@ -19,6 +20,13 @@ namespace MudSharp.NPC.AI;
 
 internal readonly record struct NpcToolOutcome(bool Succeeded, string Message)
 {
+	internal IEffect? Recovery { get; init; }
+	internal bool EndsTurn { get; init; }
+	internal bool IsPending { get; private init; }
+	internal static NpcToolOutcome Pending(string message) => new(true, message) { IsPending = true };
+	internal NpcItemBarrier? Obstacle { get; init; }
+	internal ICharacter? Recipient { get; private init; }
+	internal static NpcToolOutcome Delivered(ICharacter recipient, string message) => new(true, message) { Recipient = recipient };
 	internal static NpcToolOutcome Success(string message) => new(true, message);
 	internal static NpcToolOutcome Refused(string message) => new(false, message);
 }
@@ -26,12 +34,16 @@ internal readonly record struct NpcToolOutcome(bool Succeeded, string Message)
 /// <summary>One decision's native, perception-bounded action surface. Handles expire when this view is replaced.</summary>
 internal sealed partial class NpcEmbodiedTools
 {
-	private sealed record Target(string Handle, string Kind, string Name, object Entity, string Context);
+	private sealed record Target(string Handle, string Kind, string Name, object Entity, string Context,
+		IGameItem? ObservedContainer = null, IRoom? ObservedDestination = null);
 	private sealed record LessonTarget(ICharacter Pupil, IKnowledge Subject);
 	private readonly AIControlledAI _ai;
 	private readonly NpcAgentReferences _references;
 	private readonly bool _routine;
+	private HashSet<string>? _spentTools;
 	private readonly ICharacter _npc;
+	private readonly IBody _observedBody;
+	private readonly SpatialLocation? _observedSite;
 	private readonly ICharacter? _speaker;
 	private readonly Dictionary<string, Target> _targets = new(StringComparer.Ordinal);
 	private readonly List<object> _viewTargets = [];
@@ -41,111 +53,73 @@ internal sealed partial class NpcEmbodiedTools
 	private readonly string _scope = Guid.NewGuid().ToString("N")[..10];
 	public (ICharacter Student, ICharacter Teacher, IKnowledge Knowledge)? SuccessfulLessonOffer { get; private set; }
 
-	private NpcEmbodiedTools(AIControlledAI ai, ICharacter npc, ICharacter? speaker, NpcAgentReferences references, bool routine)
+	private NpcEmbodiedTools(AIControlledAI ai, ICharacter npc, ICharacter? speaker, NpcAgentReferences references, bool routine,
+		HashSet<string>? spentTools)
 	{
 		_ai = ai;
 		_references = references;
 		_routine = routine;
+		_spentTools = spentTools;
 		_npc = npc;
+		_journey = NpcCompanionJourney.Enabled(ai) ? NpcAgentRuntime.JourneyFor(npc) : null;
+		_journeyRevision = _journey?.Revision ?? 0;
+		_observedBody = npc.Body;
+		_travelPosition = npc.PositionState;
+		_observedSite = npc.Location is null ? null : RouteSpatialService.Instance.GetEffectiveLocation(npc);
 		_speaker = speaker;
-		_fieldSite = npc.Location is not null && HasFieldcraft(ai) ? RouteSpatialService.Instance.GetEffectiveLocation(npc) : null;
 		_fight = npc.Combat;
 		_opponent = npc.CombatTarget;
 		_observedStrategy = npc.CombatStrategyMode;
-		if (CombatEnabled && ai.EmbodiedTools.Contains("stand_down") && _opponent is ICharacter opponent)
-			_returned = NpcAgentRuntime.For(npc.Gameworld).ReturnedToGuard(ai, npc, opponent);
-		if (CombatEnabled && ai.EmbodiedTools.Contains("warn")) _warning = NpcAgentRuntime.For(npc.Gameworld).CurrentWarning(npc, ai);
-		ObserveTargets();
-		ObserveLocalYields();
-		if (_fight is not null && Grants("switch_target") && CanManageFight())
-			_switchTargets.UnionWith(_targets.Values.Where(CanSwitchTo).Select(entry => entry.Handle));
-		ObserveTransfers();
-		ObserveCourt();
-		ObserveAdvocacy();
-		var available = Available;
-		var callback = available.Contains("callback") ? _ai.EmbodiedCallback : null;
-		View = new
-		{
-			room = Bound(_npc.Location?.HowSeen(_npc) ?? "unknown"),
-			needs = PerceivedNeeds(_npc),
-			known_resources = KnownResourceView(ai, npc),
-			learned_resources = LearnedResourceView(ai, npc),
-			exploration = ai.ResourceMemoryLimit > 0 && Grants("move") && npc.Location is { } location
-				? NpcEmbodiedIntentEffect.For(npc, ai.Id)?.Resources.ExplorationView(location.Id, ai.AllowedRoomIds) : null,
-			hunting = HuntView(),
-			movement_blocked_by_activity = Grants("move") && MovementBlockedByActivity(),
-			last_forage = Grants("forage") ? _npc.EffectsOfType<ForageFinding>().FirstOrDefault(x => x.Mind == ai)?.Result : null,
-			combat = CombatEnabled ? CombatView() : null,
-			stealth_and_tracking = StealthView(_ai, _npc),
-			position_and_watch = _ai.EmbodiedTools.Any(x => x is "position" or "watch" or "stop_watching") ? TerritoryView() : null,
-			court = _atBench || HasAdvocacy ? _courtView : null,
-			targets = _viewTargets, available,
-			inventory_transfers = _transfers.Count == 0 ? null : _transfers,
-			known_study_subjects_sample = _ai.EmbodiedTools.Contains("study")
-				? _npc.Knowledges.Where(k => k.Learnable.HasFlag(LearnableType.LearnableFromTeacher))
-					.Take(8).Select(k => Bound(k.Name)).ToArray()
-				: null,
-			item_assessment = callback is null ? null : new { name = Bound(callback.FunctionName), predicate = callback.FunctionText.Trim() }
-		};
+		View = ObserveScene();
 	}
 
-	public static NpcEmbodiedTools Observe(AIControlledAI ai, ICharacter npc, ICharacter? speaker, NpcAgentReferences references, bool routine = false) =>
-		new(ai, npc, speaker, references, routine);
+	public static NpcEmbodiedTools Observe(AIControlledAI ai, ICharacter npc, ICharacter? speaker, NpcAgentReferences references,
+		bool routine = false, HashSet<string>? spentTools = null) =>
+		new(ai, npc, speaker, references, routine, spentTools);
 
 	/// <summary>Compact JSON containing only visible targets, short handles and currently usable actions.</summary>
 	public object View { get; }
+	// Snapshot for request construction only. Execution and the live Available query recheck current state.
+	internal IReadOnlyList<string> Offered { get; private set; } = [];
 	internal string? CharacterHandle(ICharacter character) =>
 		_targets.Values.FirstOrDefault(x => x.Kind == "character" && ReferenceEquals(x.Entity, character))?.Handle;
-	public IReadOnlyList<string> Available => CanControlHere() && ReferenceEquals(_fight, _npc.Combat) ? new[] { "inspect", "emote", "move", "position", "watch", "stop_watching", "hide", "unhide", "sneak", "stop_sneaking", "search_tracks", "warn", "engage", "hunt", "abandon_hunt", "truce", "stand_down", "combat_status", "list_strategies", "set_strategy", "switch_target", "get", "put", "give", "drop", "open", "eat", "drink", "graze", "forage", "remember_source", "curriculum", "lesson", "study", "callback", "advocate_case", "advocate_argue", "court_docket", "court_summon", "court_case", "court_advance", "court_rule", "court_sentence" }
-		.Where(x => _fight is null || IsFightReviewTool(x) || x is "inspect" or "abandon_hunt")
-		.Where(x => _ai.EmbodiedTools.Contains(x))
-		.Where(x => !_routine || IsRoutineTool(x) && _ai.Thinking.RoutineTools.Contains(x))
-		.Where(ToolIsCurrentlyAvailable)
-		.ToArray() : Array.Empty<string>();
+
+	private bool Grants(string tool) => _ai.EmbodiedTools.Contains(tool) &&
+		(!_routine || IsRoutineTool(tool) && _ai.Thinking.RoutineTools.Contains(tool));
+
+	private bool HasGroup(string group) => _ai.EmbodiedTools.Any(tool =>
+		NpcCapabilityRegistry.Find(tool)?.Group == group && Grants(tool));
+
+	private bool AvailableNow(NpcCapability capability) =>
+		capability.Native is { } native && Grants(capability.Name) &&
+		(!native.OncePerTurn || _spentTools?.Contains(capability.Name) != true) &&
+		(_fight is null || native.Fight != NpcFightAccess.None) &&
+		CanControlHere() && ReferenceEquals(_fight, _npc.Combat) && native.Available(this);
+
+	public IReadOnlyList<string> Available => _ai.EmbodiedTools.Select(NpcCapabilityRegistry.Find)
+		.OfType<NpcCapability>().Where(AvailableNow).Select(x => x.Name).ToArray();
+
 	public IReadOnlyCollection<string> OfferedSources => _passages.Select(x => x.Handle).ToArray();
-	internal static bool IsRoutineTool(string name) => name is "inspect" or "get" or "put" or "give" or "drop" or "open" or "move" or "position" or "watch" or "hide" or "unhide" or "sneak" or "stop_sneaking" or "search_tracks" or "stop_watching" or "warn" or "engage" or "hunt" or "abandon_hunt" or "truce" or "stand_down" or "combat_status" or "list_strategies" or "set_strategy" or "switch_target" or "emote" or "speak" or "wait" or "study" or "eat" or "drink" or "graze" or "forage" or "remember_source";
+	internal static bool IsRoutineTool(string name) =>
+		NpcCapabilityRegistry.Find(name) is { Configurable: true } tool && tool.Supports("routine");
 
 	internal static string Appearance(ICharacter observer, ICharacter subject) =>
 		subject.HowSeen(observer, type: DescriptionType.Long, colour: false, flags: PerceiveIgnoreFlags.IgnoreInterfaceTags).RawText();
 
-	public NpcToolOutcome Execute(string tool, string target, string argument, string reason = "")
+	public NpcToolOutcome Execute(string tool, string target, string argument, string reason = "") =>
+		Execute(tool, new NpcActionInput(target, argument, reason));
+
+	internal NpcToolOutcome Execute(string tool, NpcActionInput input)
 	{
 		SuccessfulLessonOffer = null;
-		if (!Available.Contains(tool, StringComparer.Ordinal)) return NpcToolOutcome.Refused("That action is not currently available.");
-		if (CourtTool(tool)) return CourtAction(tool, target, argument, reason);
-		if (AdvocateTool(tool)) return AdvocateAction(tool, target, argument);
-		if (tool is "hunt" or "abandon_hunt") return ExecuteHunting(tool, target);
-		if (tool is "put" or "give" or "drop") return TransferItem(tool, target, argument);
-		if (tool == "curriculum") return SearchCurriculum(argument);
-		if (tool == "emote") return Emote(argument);
-		if (tool is "hide" or "unhide" or "sneak" or "stop_sneaking" or "search_tracks") return ExecuteFieldcraft(tool);
-		if (tool == "stop_watching") return StopWatching();
-		if (tool == "combat_status") return NpcToolOutcome.Success(FightStatus());
-		if (tool == "list_strategies") return NpcToolOutcome.Success(StrategyList());
-		if (tool == "set_strategy") return SetStrategy(argument);
-		if (tool == "switch_target") return SwitchTarget(target);
-		if (tool == "truce") return SeekTruce();
-		if (tool == "stand_down") return StandDown();
-		if (!_targets.TryGetValue(target, out var entry)) return NpcToolOutcome.Refused("That target handle has expired or is not visible.");
-		if (!StillPerceivable(entry)) return NpcToolOutcome.Refused("That target is no longer visible or reachable.");
-		return tool switch
-		{
-			"inspect" => InspectAndReviewSite(entry),
-			"remember_source" => RememberSeenSource(entry),
-			"move" => Move(entry),
-			"position" => Position(entry, argument),
-			"watch" => Watch(entry),
-			"warn" => Warn(entry, argument),
-			"engage" => Engage(entry),
-			"get" => Get(entry),
-			"open" => Open(entry),
-			"eat" or "drink" => ConsumePortion(tool, entry),
-			"graze" or "forage" => UseYield(tool, entry),
-			"lesson" => OfferLesson(entry),
-			"study" => RespondToLesson(entry, argument),
-			"callback" => RunCallback(entry),
-			_ => NpcToolOutcome.Refused("Unknown action.")
-		};
+		if (NpcCapabilityRegistry.Find(tool) is not { Native: { } action } capability || !AvailableNow(capability))
+			return NpcToolOutcome.Refused("That action is not currently available.");
+		if (action.Targets is not null && !action.Targets(this).Contains(input.Target, StringComparer.Ordinal))
+			return NpcToolOutcome.Refused("That target is no longer available.");
+		if (action.Arguments is not null && !action.Arguments(this).Contains(input.Argument, StringComparer.Ordinal))
+			return NpcToolOutcome.Refused("That option is no longer available.");
+		if (action.OncePerTurn) (_spentTools ??= []).Add(tool);
+		return action.Execute(this, input);
 	}
 
 	public static bool IsSafeCallback(IFutureProg? prog)
@@ -174,6 +148,8 @@ internal sealed partial class NpcEmbodiedTools
 		if (_fight is not null && (Grants("switch_target") || Grants("combat_status")))
 			characters = characters.OrderByDescending(x => ReferenceEquals(x.Combat, _fight) && ReferenceEquals(x.CombatTarget, _npc))
 				.ThenByDescending(x => ReferenceEquals(x, _opponent)).ThenByDescending(x => ReferenceEquals(x.Combat, _fight));
+		if (_journey is not null)
+			characters = characters.OrderByDescending(x => ReferenceEquals(x, _journey.Partner));
 		if (_routine && _speaker is not null)
 		{
 			if (_speaker.Location == room && _speaker.RoomLayer == _npc.RoomLayer && _npc.CanSee(_speaker))
@@ -181,29 +157,46 @@ internal sealed partial class NpcEmbodiedTools
 			characters = characters.Where(x => x != _speaker);
 		}
 		foreach (var character in characters.Take(_routine ? 4 : 12)) Add("character", character.HowSeen(_npc), character);
-		var visibleItems = room.GameItems.Where(x => x.RoomLayer == _npc.RoomLayer && _npc.CanSee(x)).Take(16).ToArray();
+		var visibleItems = room.GameItems
+			.Where(x => x.RoomLayer == _npc.RoomLayer && x.Permits(ItemInteractionRestriction.RoomListing) && _npc.CanSee(x))
+			.Take(16).ToArray();
 		foreach (var item in _npc.Body.ItemsInHands.Concat(_npc.Body.ExternalItems).Concat(_npc.Body.WornItems).Where(x => _npc.CanSee(x)).Distinct().Take(_routine ? 4 : 16)) Add("item", item.HowSeen(_npc), item, _npc.Body.ItemsInHands.Contains(item) ? "held" : _npc.Body.WornItems.Contains(item) ? "worn" : "carried");
 		foreach (var item in visibleItems) Add("item", item.HowSeen(_npc), item, "room");
 		var accessibleItems = visibleItems.Concat(_npc.Body.ItemsInHands).Concat(_npc.Body.ExternalItems).Concat(_npc.Body.WornItems).Where(x => _npc.CanSee(x)).Distinct().Take(48).ToArray();
-		foreach (var container in accessibleItems
-			         .Where(x => x.GetItemType<IContainer>() is not null &&
-		                     (x.GetItemType<IContainer>()!.Transparent || x.GetItemType<IOpenable>()?.IsOpen != false)))
+		foreach (var container in accessibleItems)
 		{
+			if (container.GetItemType<IContainer>() is not { } storage || !CanSeeInside(container, storage)) continue;
 			var parent = _targets.Values.FirstOrDefault(x => ReferenceEquals(x.Entity, container));
-			foreach (var item in container.GetItemType<IContainer>()!.Contents.Where(x => _npc.CanSee(x)).Take(12)) Add("item", item.HowSeen(_npc), item, $"inside {parent?.Handle ?? "visible container"}");
+			if (parent is null) continue;
+			foreach (var item in VisibleContents(container, storage).Take(12))
+				Add("item", item.HowSeen(_npc), item, $"inside {Bound(parent.Name)} ({parent.Handle})");
 		}
 		var intent = _ai.ResourceMemoryLimit > 0 && Grants("move") ? NpcEmbodiedIntentEffect.For(_npc, _ai.Id) : null;
-		var exits = VisibleExits(_ai, _npc, room).Take(_routine && intent is null ? 4 : 12).ToArray();
+		var visibleExits = VisibleExits(_ai, _npc, room);
+		if (_journey is { Leading: false })
+			visibleExits = visibleExits.OrderByDescending(_journey.Permits);
+		var exits = visibleExits.Take(_routine && intent is null ? 4 : 12).ToArray();
 		if (intent is not null && intent.Resources.Survey(room.Id, room.HowSeen(_npc, colour: false), exits.Select(x => PerceivedWay(_npc, x))))
 			intent.RefreshSavedEffect();
 		foreach (var exit in exits)
 		{
 			var context = intent?.Resources.PassageContext(room.Id, PerceivedWay(_npc, exit), DateTime.UtcNow) ?? "";
-			if (exit.Exit.Door is { IsOpen: false } door && _npc.CanSee(door.Parent))
-				context = ("The door is closed. " + context).TrimEnd();
+			if (exit.Exit.Door is { } door && _npc.CanSee(door.Parent))
+			{
+				var state = door.IsOpen ? "open" : ClosedState(door.Parent, door);
+				context = $"The door is {state}. {context}".TrimEnd();
+			}
+			if (_journey is { Leading: false } && _journey.Permits(exit))
+				context = $"You saw your guide go this way. {context}".TrimEnd();
+			if (_journey?.IsWayBack(exit) == true)
+				context = $"Back the way you just came. {context}".TrimEnd();
 			Add("exit", exit.DescribeFor(_npc), exit, context);
 		}
-		if (!_routine && _ai.EmbodiedTools.Contains("lesson") && _ai.EmbodiedLessons.Count > 0)
+	}
+
+	private void ObserveLessons()
+	{
+		if (Grants("lesson") && _ai.EmbodiedLessons.Count > 0)
 		{
 			IEnumerable<ICharacter> pupils = _speaker is not null ? [_speaker] :
 				_targets.Values.Where(x => x.Kind == "character").Select(x => (ICharacter)x.Entity);
@@ -215,7 +208,7 @@ internal sealed partial class NpcEmbodiedTools
 					Add("lesson", subject.Name, new LessonTarget(pupil, subject), $"offer to {pupil.HowSeen(_npc, colour: false)}");
 			}
 		}
-		if (_ai.EmbodiedTools.Contains("study"))
+		if (Grants("study"))
 		{
 			foreach (var offer in _npc.EffectsOfType<Accept>().Where(CanStudy).Take(4))
 			{
@@ -254,18 +247,25 @@ internal sealed partial class NpcEmbodiedTools
 		if (limit == 0 || _categoryCounts.GetValueOrDefault(kind) >= limit) return;
 		_categoryCounts[kind] = _categoryCounts.GetValueOrDefault(kind) + 1;
 		var handle = $"{_scope}-{++_nextHandle}";
-		_targets[handle] = new Target(handle, kind, name, entity, context);
+		_targets[handle] = new Target(handle, kind, name, entity, context, (entity as IGameItem)?.ContainedIn,
+			(entity as IRoomExit)?.Destination);
+		if (kind == "item" && context == "held") context = "held by you";
+		if ((_ai.UsesPlanning || NoticesLocks || Grants("close")) && entity is IGameItem visible &&
+		    visible.GetItemType<IOpenable>() is { } openable)
+			context += openable.IsOpen ? ", open" : $", {ClosedState(visible, null)}";
+		if ((Grants("light") || Grants("extinguish")) && entity is IGameItem lamp &&
+		    lamp.GetItemType<ILightable>() is { } light && light is IProduceLight)
+			context += light.Lit ? ", lit" : ", unlit";
 		var label = new { handle, type = kind, name = Bound(name), context = Bound(context) };
 		if (kind == "character" && entity is ICharacter character)
 		{
 			_viewTargets.Add(new { label.handle, label.type, label.name, label.context,
-				appearance = Bound(Appearance(_npc, character)), can_hunt = _ai.EmbodiedTools.Contains("hunt") && IsHuntTarget(_targets[handle]) });
+				appearance = Bound(Appearance(_npc, character)), can_hunt = Grants("hunt") && IsHuntTarget(_targets[handle]) });
 			return;
 		}
-		if (entity is IGameItem item && (_ai.EmbodiedTools.Contains("eat") || _ai.EmbodiedTools.Contains("drink")) && CanConsumeHere(item))
+		if (entity is IGameItem item && (Grants("eat") || Grants("drink")) && CanConsumeHere(item))
 		{
-			var uses = new[] { "eat", "drink" }.Where(tool => _ai.EmbodiedTools.Contains(tool) &&
-				(!_routine || _ai.Thinking.RoutineTools.Contains(tool)) && CanConsumePortion(tool, item)).ToArray();
+			var uses = new[] { "eat", "drink" }.Where(tool => Grants(tool) && CanConsumePortion(tool, item)).ToArray();
 			if (uses.Length > 0)
 			{
 				_viewTargets.Add(new { label.handle, label.type, label.name, label.context, uses });
@@ -277,52 +277,15 @@ internal sealed partial class NpcEmbodiedTools
 
 	private bool MovementBlockedByActivity() => _npc.CombinedEffectsOfType<IEffect>().Any(x => x.IsBlockingEffect("movement"));
 
-	// Constrain these physical choices in the provider schema as well as at execution.
-	internal IEnumerable<string>? TargetChoices(string tool) => tool switch
-	{
-		"court_summon" or "court_case" or "court_advance" or "court_rule" or "court_sentence" => CourtChoices(tool),
-		"advocate_case" or "advocate_argue" => AdvocateChoices(tool),
-		"remember_source" => _targets.Values.Where(x => SourceAt(x) is not null).Select(x => x.Handle),
-		"inspect" => _targets.Values.Where(StillPerceivable).Select(x => x.Handle),
-		"move" => MovementBlockedByActivity() ? [] : _targets.Values.Where(x => x.Kind == "exit").Select(x => x.Handle),
-		"hunt" => _targets.Values.Where(IsHuntTarget).Select(x => x.Handle),
-		"graze" or "forage" => _targets.Values.Where(x => x.Kind == tool && x.Entity is LocalYield y && CanUseYield(tool, y)).Select(x => x.Handle),
-		"eat" or "drink" => _targets.Values.Where(x => x.Entity is IGameItem item && CanConsumeHere(item) && CanConsumePortion(tool, item)).Select(x => x.Handle),
-		_ => null
-	};
+	internal IEnumerable<string>? ArgumentChoices(string name) =>
+		Grants(name) ? NpcCapabilityRegistry.Find(name)?.Native?.Arguments?.Invoke(this) : null;
 
-	private bool ToolIsCurrentlyAvailable(string tool) => tool switch
-	{
-		"court_docket" => _atBench,
-		"advocate_case" or "advocate_argue" => AdvocateChoices(tool).Any(),
-		"court_summon" or "court_case" or "court_advance" or "court_rule" or "court_sentence" => CourtChoices(tool).Any(),
-		// Memory is offered by the reasoning runtime after checking stores and the recognised subject.
-		"recall_memory" or "remember_impression" => false,
-		"move" or "graze" or "forage" or "remember_source" or "eat" or "drink" or "hunt" => TargetChoices(tool)!.Any(),
-		"abandon_hunt" => ActiveEmbodiedHunt() is not null,
-		"hide" or "unhide" or "sneak" or "stop_sneaking" or "search_tracks" => CanUseFieldcraft(tool),
-		"position" => CanPositionNow(),
-		"watch" => _targets.Values.Any(CanWatch),
-		"stop_watching" => IsWatching(),
-		"warn" => _targets.Values.Any(CanWarn),
-		"engage" => _targets.Values.Any(CanAttack),
-		"combat_status" or "list_strategies" => CanManageFight(),
-		"set_strategy" => CanManageFight() && CanChangeStance() && AvailableStances().Any(),
-		"switch_target" => CanManageFight() && _switchTargets.Any(handle => CanSwitchTo(_targets[handle])),
-		"truce" => CanSeekTruce(),
-		"stand_down" => CanStandDown(),
-		"put" or "give" or "drop" => _transfers.Any(x => x.Tool == tool),
-		"get" => _targets.Values.Any(x => x.Kind == "item" && CanGet((IGameItem)x.Entity)),
-		"open" => _targets.Values.Any(x => x.Kind == "item" && IsClosedOpenable((IGameItem)x.Entity)) || _targets.Values.Any(x => x.Kind == "exit" && IsClosedDoor((IRoomExit)x.Entity)),
-		"lesson" => _targets.Values.Any(x => x.Kind == "lesson" && StillPerceivable(x)),
-		"study" => _targets.Values.Any(x => x.Kind == "study" && StillPerceivable(x)),
-		"callback" => _ai.EmbodiedCallback is not null && IsSafeCallback(_ai.EmbodiedCallback) && _targets.Values.Any(x => x.Kind == "item"),
-		"curriculum" => _ai.GroundedKnowledge,
-		_ => true
-	};
+	internal IEnumerable<string>? TargetChoices(string name) =>
+		Grants(name) ? NpcCapabilityRegistry.Find(name)?.Native?.Targets?.Invoke(this) : null;
 
 	private bool CanControlHere() => _ai.IsActive && _npc.InstanceId > 0 && _npc.State.IsAble() &&
-		!_npc.State.HasFlag(CharacterState.Stasis) && _npc.Location is not null && _ai.AllowedRoomIds.Contains(_npc.Location.Id);
+		!_npc.State.HasFlag(CharacterState.Stasis) && _npc.Location is not null && _ai.AllowedRoomIds.Contains(_npc.Location.Id) &&
+		ReferenceEquals(_npc.Body, _observedBody) && _observedSite == RouteSpatialService.Instance.GetEffectiveLocation(_npc);
 
 	private bool StillPerceivable(Target target)
 	{
@@ -334,8 +297,9 @@ internal sealed partial class NpcEmbodiedTools
 			LessonTarget lesson => CanOfferLessonNow(lesson.Pupil) && _ai.EmbodiedLessons.Contains(lesson.Subject.Id) &&
 				_npc.Knowledges.Contains(lesson.Subject) && lesson.Subject.Learnable.HasFlag(LearnableType.LearnableFromTeacher) &&
 				CanOfferSubject(lesson.Pupil, lesson.Subject),
-			IGameItem item => _npc.CanSee(item) && NpcCanReachItem(item),
-			IRoomExit exit => exit.Origin == _npc.Location && _ai.AllowedRoomIds.Contains(exit.Destination.Id) &&
+			IGameItem item => !item.Deleted && !item.Destroyed && NpcCanReachItem(item),
+			IRoomExit exit => exit.Origin == _npc.Location && ReferenceEquals(target.ObservedDestination, exit.Destination) &&
+				_ai.AllowedRoomIds.Contains(exit.Destination.Id) &&
 				_npc.Location.ExitsFor(_npc).Contains(exit) && _npc.CanSee(exit.Origin, exit),
 			IRoom room => room == _npc.Location,
 			_ => true
@@ -343,16 +307,42 @@ internal sealed partial class NpcEmbodiedTools
 	}
 
 	private bool AtHand(IGameItem item) =>
-		item.Location == _npc.Location && item.RoomLayer == _npc.RoomLayer || _npc.Body.ExternalItems.Contains(item);
+		item.Location == _npc.Location && item.RoomLayer == _npc.RoomLayer && item.Permits(ItemInteractionRestriction.RoomListing) ||
+		_npc.Body.ExternalItems.Contains(item);
 
 	private bool NpcCanReachItem(IGameItem item) => _npc.CanSee(item) && (AtHand(item) ||
 		item.ContainedIn is { } container && AtHand(container) && container.GetItemType<IOpenable>()?.IsOpen != false);
 
+	private bool CanSeeInside(IGameItem item, IContainer storage) =>
+		_npc.CanSee(item) && (storage.Transparent || item.GetItemType<IOpenable>()?.IsOpen != false);
+
+	private IEnumerable<IGameItem> VisibleContents(IGameItem parent, IContainer storage) =>
+		storage.Contents.Where(x => ReferenceEquals(x.ContainedIn, parent) && _npc.CanSee(x));
+
+	private string InspectItem(IGameItem item)
+	{
+		// Re-read the relation now. A description may predate a transfer, and absence
+		// from a bounded perception sample does not establish that a container is empty.
+		var description = item.HowSeen(_npc, colour: false, type: DescriptionType.Full);
+		if (item.GetItemType<IContainer>() is { } storage)
+		{
+			if (!CanSeeInside(item, storage)) return $"Contents not visible. {description}";
+			var sample = VisibleContents(item, storage).Take(5).Select(x => Bound(x.HowSeen(_npc, colour: false))).ToArray();
+			var contents = sample.Length == 0 ? "none visible" : string.Join(", ", sample);
+			return $"Visible contents of {Bound(item.HowSeen(_npc, colour: false))} (sample): {contents}. {description}";
+		}
+
+		if (item.ContainedIn is { } parent && parent.GetItemType<IContainer>() is { } container &&
+		    CanSeeInside(parent, container))
+			return $"Inside {Bound(parent.HowSeen(_npc, colour: false))}. {description}";
+		return description;
+	}
+
 	private string Inspect(Target entry) => entry.Entity switch
 	{
 		ICharacter when entry.Kind == "inventory" => "Visible inventory: " +
-			string.Join(", ", _npc.Body.ExternalItems.Where(x => _npc.CanSee(x)).Take(16).Select(x => x.HowSeen(_npc, colour: false))),
-		IGameItem item => item.HowSeen(_npc, colour: false, type: DescriptionType.Full),
+			string.Join(", ", _npc.Body.ExternalItems.Where(x => _npc.CanSee(x)).Take(16).Select(x => x.HowSeen(_npc, colour: false)).DefaultIfEmpty("nothing visible")),
+		IGameItem item => InspectItem(item),
 		ICharacter character => character.HowSeen(_npc, true),
 		IRoomExit exit => exit.DescribeFor(_npc),
 		IRoom room => room.HowSeen(_npc, colour: false, type: DescriptionType.Full),
@@ -369,7 +359,7 @@ internal sealed partial class NpcEmbodiedTools
 		return NpcToolOutcome.Success("Emote delivered.");
 	}
 
-	private NpcToolOutcome Move(Target entry)
+	private NpcToolOutcome Move(Target entry, bool following)
 	{
 		if (entry.Entity is not IRoomExit exit || exit.Origin != _npc.Location) return NpcToolOutcome.Refused("That exit is no longer here.");
 		NpcToolOutcome Stopped(string message)
@@ -380,7 +370,10 @@ internal sealed partial class NpcEmbodiedTools
 		var permission = _npc.CanMove(exit);
 		if (!permission) return Stopped(string.IsNullOrWhiteSpace(permission.ErrorMessage)
 			? "You cannot pass through that exit." : Bound(permission.ErrorMessage));
-		if (!_npc.Move(exit)) return Stopped("Movement was attempted and blocked by the native movement rules.");
+		if (!CanControlHere() || !StillPerceivable(entry) ||
+		    !TravelExits(following).Contains(entry.Handle))
+			return NpcToolOutcome.Refused("You can no longer take that exit independently.");
+		if (!(_journey?.Step(exit, _routine) ?? _npc.Move(exit))) return Stopped("Movement was attempted and blocked by the native movement rules.");
 		if (_npc.Movement is not null) return NpcToolOutcome.Success(NpcEmbodiedIntentEffect.MovementStarted);
 		return _npc.Location == exit.Destination
 			? NpcToolOutcome.Success($"You crossed toward {exit.OutboundDirectionDescription}.")
@@ -398,29 +391,24 @@ internal sealed partial class NpcEmbodiedTools
 	{
 		if (entry.Entity is not IGameItem item || _npc.Body.ExternalItems.Contains(item) || !NpcCanReachItem(item) || !_npc.Location!.CanGet(item, _npc)) return NpcToolOutcome.Refused("The NPC cannot reach or get that item.");
 		var container = item.ContainedIn;
+		if (!ReferenceEquals(entry.ObservedContainer, container))
+			return NpcToolOutcome.Refused("The item changed location. Check where it is now before picking it up.");
 		if (container is not null && !_npc.Body.CanGet(item, container, 0)) return NpcToolOutcome.Refused(_npc.Body.WhyCannotGet(item, container, 0));
 		if (container is null && !_npc.Body.CanGet(item, 0)) return NpcToolOutcome.Refused(_npc.Body.WhyCannotGet(item, 0));
-		if (container is not null) _npc.Body.Get(item, container);
-		else _npc.Body.Get(item);
-		return _npc.Body.AllItems.Contains(item) ? NpcToolOutcome.Success("The NPC picked up the item.") : NpcToolOutcome.Refused("The native get action was attempted, but the item was not picked up.");
+		return PickUp(_npc, item, container);
 	}
 
-	private bool IsClosedOpenable(IGameItem item) => NpcCanReachItem(item) && item.GetItemType<IOpenable>() is { IsOpen: false };
-	private bool IsClosedDoor(IRoomExit exit) => exit.Origin == _npc.Location && exit.Exit.Door is { IsOpen: false };
-	private NpcToolOutcome Open(Target entry)
+	// Native pickup can consume the source and return the existing stack it merged into.
+	internal static NpcToolOutcome PickUp(ICharacter npc, IGameItem item, IGameItem? container)
 	{
-		var item = entry.Entity switch
-		{
-			IGameItem gameItem => gameItem,
-			IRoomExit exit when exit.Origin == _npc.Location => exit.Exit.Door?.Parent,
-			_ => null
-		};
-		var openable = entry.Entity is IRoomExit roomExit ? roomExit.Exit.Door : item?.GetItemType<IOpenable>();
-		if (item is null || openable is not { IsOpen: false } || !_npc.CanManipulateItem(item).Truth)
-			return NpcToolOutcome.Refused("The NPC cannot open that.");
-		if (!_npc.Body.CanOpen(openable)) return NpcToolOutcome.Refused(openable.WhyCannotOpen(_npc.Body).ToString());
-		_npc.Body.Open(openable, null, null);
-		return openable.IsOpen ? NpcToolOutcome.Success("The NPC opened it.") : NpcToolOutcome.Refused("The native open action was attempted, but it remains closed.");
+		var body = npc.Body;
+		var result = container is null
+			? body.Get(item, 0, null, false, ItemCanGetIgnore.None, null!)
+			: body.Get(item, container, 0, null, false, ItemCanGetIgnore.None, null!);
+		if (result is null || result.Deleted || result.Destroyed || !ReferenceEquals(npc.Body, body) ||
+		    !ReferenceEquals(result.InInventoryOf, body) || !body.AllItems.Any(x => ReferenceEquals(x, result)))
+			return NpcToolOutcome.Refused("Pickup did not leave the item in your possession.");
+		return NpcToolOutcome.Success($"You picked it up. You now hold {Bound(result.HowSeen(npc, colour: false))}.");
 	}
 
 	private bool CanOfferLessonNow(ICharacter pupil) => pupil.Location is not null && pupil.Location == _npc.Location &&
@@ -435,10 +423,37 @@ internal sealed partial class NpcEmbodiedTools
 	{
 		if (entry.Entity is not LessonTarget lesson) return NpcToolOutcome.Refused("That lesson is unavailable.");
 		var (pupil, subject) = lesson;
-		pupil.AddEffect(new Accept(pupil, new KnowledgeLessonProposal(_npc, pupil, subject)), TimeSpan.FromSeconds(90));
+		var proposal = _ai.UsesPlanning
+			? new ObservedLesson(_npc, pupil, subject, _ai.Id)
+			: new KnowledgeLessonProposal(_npc, pupil, subject);
+		pupil.AddEffect(new Accept(pupil, proposal), TimeSpan.FromSeconds(90));
 		SuccessfulLessonOffer = (pupil, _npc, subject);
 		_npc.OutputHandler.Handle(new EmoteOutput(new Emote($"@ offer|offers to teach {subject.Name.Colour(Telnet.Cyan)} to $1.", _npc, _npc, pupil)));
-		return NpcToolOutcome.Success($"Lesson offered to {pupil.HowSeen(_npc, colour: false)}; the recipient must accept it.");
+		return NpcToolOutcome.Delivered(pupil, $"Lesson offered to {pupil.HowSeen(_npc, colour: false)}; the recipient must accept it.");
+	}
+
+	// Observe only the response the teacher receives, never the student's private
+	// knowledge, skill checks or learning progress. Ordinary proposal rules still apply.
+	internal sealed class ObservedLesson(ICharacter teacher, ICharacter student, IKnowledge knowledge, long aiId)
+		: KnowledgeLessonProposal(teacher, student, knowledge)
+	{
+		public override void Accept(string message = "")
+		{
+			base.Accept(message);
+			NpcAgentRuntime.ObserveLessonResponse(Teacher, Student, Knowledge, aiId, "accepted");
+		}
+
+		public override void Reject(string message = "")
+		{
+			base.Reject(message);
+			NpcAgentRuntime.ObserveLessonResponse(Teacher, Student, Knowledge, aiId, "declined");
+		}
+
+		public override void Expire()
+		{
+			base.Expire();
+			NpcAgentRuntime.ObserveLessonResponse(Teacher, Student, Knowledge, aiId, "expired");
+		}
 	}
 
 	// NPC pupils opt into formal lessons to acquire knowledge. Conversational

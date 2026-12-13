@@ -965,7 +965,10 @@ public class ForagingRuntimeTests
 			}
 			if (revoke == "load") proto.Setup(x => x.CreateNew(character.Object)).Returns(() => { Revoke(); return output.Object; });
 			if (revoke == "hook") hook.Setup(x => x.Execute(It.IsAny<object[]>())).Callback(Revoke);
-			Assert.IsTrue(MudSharp.Commands.Modules.GameModule.BeginForage(character.Object, "food", null!, null!, () => allowed));
+			SimpleCharacterAction? started = null;
+			Assert.IsTrue(MudSharp.Commands.Modules.GameModule.BeginForage(character.Object, "food", null!, null!, () => allowed,
+				started: search => started = search));
+			Assert.AreSame(action, started);
 			if (revoke == "pending") Revoke();
 		}
 		else

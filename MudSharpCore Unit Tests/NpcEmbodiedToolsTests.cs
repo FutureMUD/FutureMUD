@@ -40,8 +40,122 @@ using MudSharp.RPG.Law;
 namespace MudSharp_Unit_Tests;
 
 [TestClass]
-public sealed class NpcEmbodiedToolsTests
+public sealed partial class NpcEmbodiedToolsTests
 {
+	[TestMethod]
+	public void LessonResponse_IsTeacherVisibleAndDoesNotReadPupilKnowledge()
+	{
+		var (ai, teacher, _) = ReadyFixture(true);
+		typeof(FrameworkItem).GetField("_id", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(ai, 29L);
+		teacher.As<INPC>().SetupGet(x => x.AIs).Returns([ai]);
+		teacher.SetupGet(x => x.Gameworld).Returns(Mock.Of<IFuturemud>());
+		var intent = new NpcEmbodiedIntentEffect(teacher.Object, ai.Id);
+		teacher.Setup(x => x.EffectsOfType<NpcEmbodiedIntentEffect>(null)).Returns([intent]);
+		var subject = new Mock<IKnowledge>();
+		subject.SetupGet(x => x.Id).Returns(14);
+		subject.SetupGet(x => x.Name).Returns("Archive law");
+		var pupil = new Mock<ICharacter>();
+		SetField(ai, "<EmbodiedEnabled>k__BackingField", true);
+		typeof(AIControlledAI).GetProperty(nameof(ai.PlanningEnabled))!.SetValue(ai, true);
+		ai.Thinking.Enabled = true;
+		ConfiguredToolSet(ai).Add("lesson");
+		((HashSet<long>)typeof(AIControlledAI).GetField("_embodiedLessons", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(ai)!).Add(14);
+		NpcAgentRuntime.ObserveLessonResponse(teacher.Object, pupil.Object, subject.Object, 29, "accepted");
+		SetField(ai, "_isActive", false);
+		NpcAgentRuntime.ObserveLessonResponse(teacher.Object, pupil.Object, subject.Object, 29, "expired");
+		var receipt = intent.RecentExperience(DateTime.UtcNow, TimeSpan.FromMinutes(1)).Single();
+		Assert.AreEqual("Lesson offer accepted: Archive law for the student.", receipt.Result);
+		pupil.VerifyGet(x => x.Knowledges, Times.Never);
+	}
+
+	[TestMethod]
+	[DataRow(true, false, true)]
+	[DataRow(false, true, true)]
+	[DataRow(false, false, false)]
+	public void InspectContainer_ReportsOnlyVisibleEvidenceAndNeverMovesContents(bool open, bool transparent, bool visible)
+	{
+		var (ai, npc, room) = ReadyFixture();
+		ConfiguredToolSet(ai).UnionWith(["inspect", "get"]);
+		ai.Thinking.SetRoutineTools(["inspect", "get"]);
+		var box = new Mock<IGameItem>();
+		var cargo = new Mock<IGameItem>();
+		var hidden = new Mock<IGameItem>();
+		var container = new Mock<IContainer>();
+		var lid = new Mock<IOpenable>();
+		var body = Mock.Get(npc.Object.Body);
+		void Describe(Mock<IGameItem> item, string name) =>
+			item.Setup(x => x.HowSeen(It.IsAny<IPerceiver>(), It.IsAny<bool>(), It.IsAny<DescriptionType>(),
+				It.IsAny<bool>(), It.IsAny<PerceiveIgnoreFlags>())).Returns(name);
+		Describe(box, "a cedar box");
+		Describe(cargo, "a spool of thread");
+		Describe(hidden, "a hidden token");
+		room.SetupGet(x => x.GameItems).Returns([box.Object]);
+		box.SetupGet(x => x.Location).Returns(room.Object);
+		box.Setup(x => x.GetItemType<IContainer>()).Returns(container.Object);
+		box.Setup(x => x.GetItemType<IOpenable>()).Returns(lid.Object);
+		box.Setup(x => x.GetItemType<ILiquidContainer>()).Returns((ILiquidContainer?)null);
+		lid.SetupGet(x => x.IsOpen).Returns(open);
+		container.SetupGet(x => x.Transparent).Returns(transparent);
+		container.SetupGet(x => x.Contents).Returns([cargo.Object, hidden.Object]);
+		cargo.SetupGet(x => x.ContainedIn).Returns(box.Object);
+		hidden.SetupGet(x => x.ContainedIn).Returns(box.Object);
+		npc.Setup(x => x.CanSee(hidden.Object, It.IsAny<PerceiveIgnoreFlags>())).Returns(false);
+		room.Setup(x => x.CanGet(cargo.Object, npc.Object)).Returns(true);
+		body.Setup(x => x.CanGet(cargo.Object, box.Object, 0, ItemCanGetIgnore.None)).Returns(true);
+		var tools = NpcEmbodiedTools.Observe(ai, npc.Object, null, new NpcAgentReferences(), true);
+		var scene = JsonSerializer.SerializeToElement(tools.View);
+		var targets = scene.GetProperty("targets").EnumerateArray().ToArray();
+		var boxHandle = targets.Single(x => x.GetProperty("name").GetString() == "a cedar box").GetProperty("handle").GetString()!;
+		var result = tools.Execute("inspect", boxHandle, "");
+		Assert.IsTrue(result.Succeeded);
+		Assert.AreEqual(visible, result.Message.Contains("spool"));
+		Assert.AreEqual(visible, scene.ToString().Contains("spool"));
+		Assert.IsFalse(result.Message.Contains("hidden token") || scene.ToString().Contains("hidden token"));
+		if (visible)
+		{
+			var spool = targets.Single(x => x.GetProperty("name").GetString() == "a spool of thread");
+			var context = spool.GetProperty("context").GetString()!;
+			StringAssert.Contains(context, "a cedar box");
+			StringAssert.Contains(context, boxHandle);
+			container.SetupGet(x => x.Transparent).Returns(false);
+			lid.SetupGet(x => x.IsOpen).Returns(false);
+			Assert.IsFalse(tools.Execute("inspect", boxHandle, "").Message.Contains("spool"));
+			// Moving to another accessible location invalidates an earlier pickup decision.
+			cargo.SetupGet(x => x.ContainedIn).Returns((IGameItem?)null);
+			cargo.SetupGet(x => x.Location).Returns(room.Object);
+			body.Setup(x => x.CanGet(cargo.Object, 0, ItemCanGetIgnore.None)).Returns(true);
+			var stale = tools.Execute("get", spool.GetProperty("handle").GetString()!, "");
+			Assert.IsFalse(stale.Succeeded);
+			StringAssert.Contains(stale.Message, "changed location");
+		}
+		Assert.IsFalse(body.Invocations.Any(x => x.Method.Name is "Get" or "Put" or "Drop" or "Give"));
+	}
+
+	[TestMethod]
+	[DataRow(false, true)]
+	[DataRow(true, true)]
+	[DataRow(false, false)]
+	[DataRow(true, false)]
+	public void Pickup_UsesNativeSurvivingStackAndVerifiesFinalCustody(bool fromContainer, bool retained)
+	{
+		var (_, actor, _) = ReadyFixture();
+		var body = Mock.Get(actor.Object.Body);
+		var item = Mock.Of<IGameItem>();
+		var box = Mock.Of<IGameItem>();
+		var stack = new Mock<IGameItem>();
+		stack.Setup(x => x.HowSeen(It.IsAny<IPerceiver>(), It.IsAny<bool>(), It.IsAny<DescriptionType>(),
+			It.IsAny<bool>(), It.IsAny<PerceiveIgnoreFlags>())).Returns("two sticks");
+		stack.SetupGet(x => x.InInventoryOf).Returns(retained ? body.Object : null);
+		body.SetupGet(x => x.AllItems).Returns([stack.Object]);
+		if (fromContainer)
+			body.Setup(x => x.Get(item, box, 0, null, false, ItemCanGetIgnore.None, null!)).Returns(stack.Object);
+		else
+			body.Setup(x => x.Get(item, 0, null, false, ItemCanGetIgnore.None, null!)).Returns(stack.Object);
+		var result = NpcEmbodiedTools.PickUp(actor.Object, item, fromContainer ? box : null);
+		Assert.AreEqual(retained, result.Succeeded, result.Message);
+		if (retained) StringAssert.Contains(result.Message, "two sticks");
+	}
+
 	[TestMethod]
 	public void CourtDocket_ObservesOnlyAtAnAuthorisedBenchAndKeepsOtherHearingsPrivate()
 	{
@@ -274,6 +388,43 @@ public sealed class NpcEmbodiedToolsTests
 	}
 
 	[TestMethod]
+	public void StopActivity_RevalidatesTheExactOwnedSearchAndItsGrants()
+	{
+		var (ai, npc, room) = ReadyFixture(embodiedNpc: true);
+		var world = new Mock<IFuturemud>();
+		npc.SetupGet(x => x.Gameworld).Returns(world.Object);
+		var (_, other, _) = ReadyFixture(embodiedNpc: true);
+		RegisterCombatBodies(ai, npc, other, room);
+		room.SetupGet(x => x.Characters).Returns([npc.Object]);
+		typeof(FrameworkItem).GetField("_id", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(ai, 29L);
+		SetField(ai, "<PlanningEnabled>k__BackingField", true);
+		ai.Thinking.Enabled = true;
+		ConfiguredToolSet(ai).UnionWith(["stop_activity", "forage"]);
+		var intent = new NpcEmbodiedIntentEffect(npc.Object, 29);
+		npc.Setup(x => x.EffectsOfType<NpcEmbodiedIntentEffect>(null)).Returns([intent]);
+		var search = new SimpleCharacterAction(npc.Object, _ => Assert.Fail(), "search", "general", "searching");
+		var replacement = new SimpleCharacterAction(npc.Object, _ => Assert.Fail(), "search", "general", "searching");
+		var effects = new List<IEffect> { search, replacement };
+		npc.SetupGet(x => x.Effects).Returns(effects);
+		npc.Setup(x => x.RemoveEffect(replacement, true)).Callback(() => effects.Remove(replacement));
+		NpcEmbodiedTools Observe() => NpcEmbodiedTools.Observe(ai, npc.Object, null, new NpcAgentReferences());
+		Assert.IsFalse(Observe().Offered.Contains("stop_activity"));
+		intent.BeginActivity("forage", DateTime.UtcNow, search);
+		var old = Observe();
+		Assert.IsTrue(old.Offered.Contains("stop_activity"));
+		intent.BeginActivity("forage", DateTime.UtcNow, replacement);
+		Assert.IsFalse(old.Execute("stop_activity", "", "").Succeeded);
+		var fresh = Observe();
+		ConfiguredToolSet(ai).Remove("forage");
+		Assert.IsFalse(fresh.Execute("stop_activity", "", "").Succeeded);
+		ConfiguredToolSet(ai).Add("forage");
+		Assert.IsTrue(Observe().Execute("stop_activity", "", "").Succeeded);
+		Assert.AreEqual("interrupted", intent.Activity!.State);
+		Assert.AreSame(search, effects.Single());
+		Assert.IsFalse(fresh.Execute("stop_activity", "", "").Succeeded);
+	}
+
+	[TestMethod]
 	public void NativeMovementBlock_LeavesExitVisibleAndWithholdsMoveUntilTheActivityFinishes()
 	{
 		var (ai, npc, room) = ReadyFixture();
@@ -407,6 +558,90 @@ public sealed class NpcEmbodiedToolsTests
 	}
 
 	[TestMethod]
+	public void ObservationModules_RespectLayerGrantsAndDoNotRunSpecialistsForSimpleActors()
+	{
+		var (ai, npc, _) = ReadyFixture();
+		ConfiguredToolSet(ai).UnionWith(["inspect", "study", "court_case", "hide", "move"]);
+		ai.Thinking.SetRoutineTools(["inspect"]);
+		var references = new NpcAgentReferences();
+		var routine = NpcEmbodiedTools.Observe(ai, npc.Object, null, references, routine: true);
+		var fields = JsonSerializer.SerializeToElement(routine.View).EnumerateObject().Select(x => x.Name).ToArray();
+		CollectionAssert.AreEquivalent(new[] { "room", "targets", "available" }, fields);
+		CollectionAssert.AreEqual(new[] { "inspect" }, routine.Available.ToArray());
+		npc.VerifyGet(x => x.Knowledges, Times.Never);
+		npc.VerifyGet(x => x.Gameworld, Times.Never);
+
+		var appraisal = NpcEmbodiedTools.AppraisalView(ai, npc.Object, new NpcResourceRecollections(), true);
+		Assert.IsTrue(appraisal.ContainsKey("stealth_and_tracking"));
+		foreach (var field in new[] { "targets", "available", "court", "patrol", "known_study_subjects_sample" })
+			Assert.IsFalse(appraisal.ContainsKey(field));
+
+		ConfiguredToolSet(ai).Clear();
+		ConfiguredToolSet(ai).Add("study");
+		var full = NpcEmbodiedTools.Observe(ai, npc.Object, null, references);
+		Assert.IsTrue(JsonSerializer.SerializeToElement(full.View).TryGetProperty("known_study_subjects_sample", out _));
+		Assert.IsFalse(routine.Execute("inspect", "old-handle", "").Succeeded);
+	}
+
+	[TestMethod]
+	public void Registry_ObservedTargetsSurviveASchemaRoundTripButCannotCrossBodiesOrOutliveRevocation()
+	{
+		var (ai, npc, _) = ReadyFixture();
+		ConfiguredToolSet(ai).Add("inspect");
+		var scene = NpcEmbodiedTools.Observe(ai, npc.Object, null, new NpcAgentReferences());
+		var handle = JsonSerializer.SerializeToElement(scene.View).GetProperty("targets")[0].GetProperty("handle").GetString()!;
+		var protocol = new NpcEmbodiedProtocol();
+		var request = JsonSerializer.Deserialize<JsonElement>(protocol.Prepare("fixture", "default", 128, "", "",
+			scene.Offered, false, false, "reasoning", targetChoices: scene.TargetChoices).ToMemory().Span);
+		var inspect = request.GetProperty("tools").EnumerateArray().Single(x => x.GetProperty("name").GetString() == "inspect");
+		var properties = inspect.GetProperty("parameters").GetProperty("properties");
+		var ticket = properties.GetProperty("ticket").GetProperty("enum")[0].GetString();
+		var arguments = JsonSerializer.Serialize(new { ticket, target = handle, goal = "", next_step = "" });
+		var call = protocol.Consume(JsonSerializer.SerializeToElement(new
+		{
+			status = "completed",
+			output = new[] { new { type = "function_call", name = "inspect", call_id = "read", arguments } }
+		}));
+		Assert.IsNotNull(call);
+		var input = NpcActionInput.Read(call.Capability.Native!, call.Args);
+		Assert.IsTrue(scene.Execute(call.Name, input).Succeeded);
+		var (otherAi, otherNpc, _) = ReadyFixture();
+		ConfiguredToolSet(otherAi).Add("inspect");
+		var other = NpcEmbodiedTools.Observe(otherAi, otherNpc.Object, null, new NpcAgentReferences());
+		Assert.IsFalse(other.Execute(call.Name, input).Succeeded);
+		ConfiguredToolSet(ai).Clear();
+		Assert.IsFalse(scene.Execute(call.Name, input).Succeeded);
+	}
+
+	[TestMethod]
+	public void RoutineMove_CannotBypassAnActivePatrolWhenTheStatusCardIsHidden()
+	{
+		var (ai, npc, room) = ReadyFixture(embodiedNpc: true);
+		ConfiguredToolSet(ai).UnionWith(["move", "patrol_status"]);
+		ai.Thinking.SetRoutineTools(["move"]);
+		var id = Guid.NewGuid();
+		typeof(AIControlledAI).GetProperty("PatrolAssignment", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(ai, id);
+		typeof(AIControlledAI).GetProperty("Id", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.SetValue(ai, 29L);
+		var intent = new NpcEmbodiedIntentEffect(npc.Object, ai.Id);
+		npc.Setup(x => x.EffectsOfType<NpcEmbodiedIntentEffect>(null)).Returns([intent]);
+		var exit = new Mock<IRoomExit> { DefaultValue = DefaultValue.Mock };
+		exit.SetupGet(x => x.Destination.Id).Returns(18);
+		exit.SetupGet(x => x.Origin).Returns(room.Object);
+		exit.Setup(x => x.DescribeFor(npc.Object, true)).Returns("east");
+		npc.Setup(x => x.CanSee(room.Object, exit.Object, PerceiveIgnoreFlags.None)).Returns(true);
+		room.Setup(x => x.ExitsFor(npc.Object, false)).Returns([exit.Object]);
+		AllowedRoomSet(ai).Add(18);
+		var scene = NpcEmbodiedTools.Observe(ai, npc.Object, null, new NpcAgentReferences(), true);
+		var handle = scene.TargetChoices("move")!.Single();
+		Assert.Contains("move", scene.Available);
+		Assert.IsFalse(JsonSerializer.SerializeToElement(scene.View).TryGetProperty("patrol", out _));
+		var patrol = new NpcPatrolProgress(id, DateTime.UtcNow.AddMinutes(10), "main", [17, 18, 17], 0, false, [9], false, "");
+		typeof(NpcEmbodiedIntentEffect).GetProperty("Patrol", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(intent, patrol);
+		Assert.DoesNotContain("move", scene.Available);
+		Assert.IsFalse(scene.Execute("move", handle, "").Succeeded);
+	}
+
+	[TestMethod]
 	public void AvailableActionsRespectTwoDifferentConfiguredNonTeacherCapabilitySets()
 	{
 		var (ai, npc, _) = ReadyFixture();
@@ -464,6 +699,16 @@ public sealed class NpcEmbodiedToolsTests
 		SetField(studentAI, "<AttendPeerSpeech>k__BackingField", false);
 		Assert.IsFalse(view.Execute("lesson", offer.GetProperty("handle").GetString()!, "").Succeeded);
 		Assert.IsNull(view.SuccessfulLessonOffer);
+
+		SetField(studentAI, "<AttendPeerSpeech>k__BackingField", true);
+		teacher.SetupGet(x => x.OutputHandler).Returns(Mock.Of<IOutputHandler>());
+		var offered = view.Execute("lesson", offer.GetProperty("handle").GetString()!, "");
+		Assert.IsTrue(offered.Succeeded, offered.Message);
+		Assert.AreSame(pupil.Object, offered.Recipient);
+		var attempt = JsonSerializer.SerializeToElement(new { approach = "Offer a lesson in archive law" });
+		var memory = new NpcExchangeMemory(512, [], null, "");
+		Assert.IsNotNull(memory.AfterAction(attempt, offered, pupil.Object, 240));
+		Assert.IsNull(memory.AfterAction(attempt, offered, visitor.Object, 240));
 	}
 
 	[TestMethod]
@@ -1099,6 +1344,18 @@ public sealed class NpcEmbodiedToolsTests
 	}
 
 	[TestMethod]
+	public void HideActivity_RegistersNativeActionAndWithholdsCompletionWhenAuthorityIsLost()
+	{
+		var (_, actor, _) = ReadyFixture();
+		actor.SetupGet(x => x.OutputHandler).Returns(Mock.Of<IOutputHandler>());
+		var finished = false;
+		var action = StealthModule.BeginSelfHide(actor.Object, () => false, () => finished = true);
+		actor.Verify(x => x.AddEffect(action, TimeSpan.FromSeconds(15)), Times.Once);
+		action.ExpireEffect();
+		Assert.IsFalse(finished);
+	}
+
+	[TestMethod]
 	public void StealthToolsObserveNativeStateAndCannotToggleTwiceOrFromAnOldScene()
 	{
 		var (ai, actor, room) = ReadyFixture();
@@ -1280,17 +1537,49 @@ public sealed class NpcEmbodiedToolsTests
 		body.Setup(x => x.GiveWithoutMerge(lamp.Object, visitor.Object.Body, null)).Returns(Transfer);
 		body.Setup(x => x.Put(lamp.Object, chest.Object, null, 0, null, false, false, null!)).Returns(Transfer);
 		body.Setup(x => x.Drop(lamp.Object, 0, true, null, false)).Callback(() => Transfer());
-		var scene = NpcEmbodiedTools.Observe(ai, npc.Object, null, new NpcAgentReferences());
+		ICharacter? speaker = null;
+		if (tool == "give")
+		{
+			var full = new Mock<ICharacter>();
+			speaker = full.Object;
+			full.SetupGet(x => x.Body).Returns(Mock.Of<IBody>());
+			full.SetupGet(x => x.State).Returns(CharacterState.Awake);
+			full.SetupGet(x => x.Location).Returns(room.Object);
+			full.Setup(x => x.HowSeen(It.IsAny<IPerceiver>(), It.IsAny<bool>(), It.IsAny<DescriptionType>(), It.IsAny<bool>(), It.IsAny<PerceiveIgnoreFlags>())).Returns("a laden visitor");
+			npc.Setup(x => x.ColocatedWith(full.Object)).Returns(true);
+			room.Setup(x => x.LayerCharacters(RoomLayer.GroundLevel)).Returns([npc.Object, visitor.Object, full.Object]);
+			body.Setup(x => x.CanGive(lamp.Object, full.Object.Body, 0)).Returns(false);
+			body.Setup(x => x.WhyCannotGive(lamp.Object, full.Object.Body, 0)).Returns("They have no free hands.");
+		}
+		var scene = NpcEmbodiedTools.Observe(ai, npc.Object, speaker, new NpcAgentReferences());
 		var data = JsonSerializer.SerializeToElement(scene.View);
 		Assert.AreEqual(JsonValueKind.Array, data.GetProperty("inventory_transfers").ValueKind,
 			$"Expected a {tool} choice in {data}. Instance {npc.Object.InstanceId}, active {ai.IsActive}, held {npc.Object.Body.ItemsInHands.Count()}, seen {npc.Object.CanSee(lamp.Object)}.");
 		var pair = data.GetProperty("inventory_transfers").EnumerateArray().Single();
 		var source = pair.GetProperty("target").GetString()!;
 		var dest = pair.GetProperty("destination").GetString() ?? "";
-		Assert.IsFalse(scene.Execute(tool, source, "unoffered").Succeeded);
+		var refusal = scene.Execute(tool, source, "unoffered");
+		Assert.IsFalse(refusal.Succeeded);
+		Assert.AreEqual(0, transferred);
+		if (tool == "give")
+		{
+			Assert.Contains("Do not substitute a bystander", refusal.Message);
+			var blocked = data.GetProperty("targets").EnumerateArray()
+				.Single(t => t.GetProperty("name").GetString() == "a laden visitor").GetProperty("handle").GetString()!;
+			var block = data.GetProperty("cannot_give_to_speaker").EnumerateArray().Single();
+			Assert.AreEqual(source, block.GetProperty("held_by_you").GetString());
+			Assert.AreEqual(blocked, block.GetProperty("recipient").GetString());
+			Assert.Contains("no free hands", block.GetProperty("reason").GetString()!);
+			var attempt = scene.Execute(tool, source, blocked);
+			Assert.IsFalse(attempt.Succeeded);
+			Assert.IsNull(attempt.Recipient);
+			Assert.Contains("no free hands", attempt.Message);
+			Assert.AreEqual(0, transferred);
+		}
 		revokeNow = revoke;
 		var outcome = scene.Execute(tool, source, dest);
 		Assert.AreEqual(!revoke, outcome.Succeeded, outcome.Message);
+		Assert.AreSame(!revoke && tool == "give" ? visitor.Object : null, outcome.Recipient);
 		Assert.AreEqual(revoke ? 0 : 1, transferred);
 		Assert.IsFalse(scene.Execute(tool, source, dest).Succeeded, "A stale view must not repeat a transfer.");
 	}

@@ -111,6 +111,48 @@ internal sealed partial class NpcAgentRuntime
 
 		if (!ai.EmbodiedEnabled) return sb.AppendLine("Embodied behaviour is disabled.").ToString();
 		Line("Optional agenda", ai.AgendaBounds);
+		if (ai.PlanningEnabled || intent?.Portfolio.Plans.Length > 0 || intent?.Activity is not null)
+		{
+			Line("Working plans", ai.UsesPlanning ? "Enabled" : "Suspended");
+			foreach (var duty in ai.Duties)
+				Line($"Duty {duty.Key} ({duty.Priority.ToString("N0", voyeur)})", duty.Description);
+			foreach (var work in intent?.Portfolio.Plans ?? [])
+			{
+				Line($"Objective {work.Id}", $"{work.State}, priority {work.Priority.ToString("N0", voyeur)}");
+				foreach (var link in work.Links)
+					Line($"  {link.Relation}", link.Source + (link.Change.Length > 0 ? $" ({link.Change})" : ""));
+				Line("Selected duty", work.Duty);
+				Line("Objective", work.Objective);
+				foreach (var note in work.Considerations) Line("Consideration", note);
+				foreach (var step in work.Steps)
+				{
+					Line($"Step ({step.State})", step.Task);
+					if (step.DoneWhen.Length > 0) Line("  Done when", step.DoneWhen);
+					if (step.Observation.Length > 0) Line("  Previous observation", step.Observation);
+				}
+				Line("Routine brief", work.Delegation);
+				Line("Return when", work.ReturnWhen);
+				Line("Review due (UTC)", work.ReviewUtc?.ToString("g", voyeur));
+				Line("Progress report", work.Report);
+				Line("Reported delivery", work.Delivered.ToColouredString());
+				if (work.ReviewReason(ai, runtime.Now) is { } reason && reason != work.Report) Line("Review needed", reason);
+			}
+			if (intent is not null)
+			{
+				foreach (var change in intent.Portfolio.Changes)
+					Line($"{change.At.ToString("T", voyeur)} UTC {change.Kind} {change.Source}", change.Event);
+				foreach (var item in intent.Situations(runtime.Now))
+					Line($"{(item.Kind == "promise" ? "Promise" : $"{item.Kind} {item.Topic}")} {item.Id} (#{item.Subject.ToString("N0", voyeur)}, {item.Confidence})",
+						$"{item.Summary} Reconsider: {item.Reconsider} Expires {item.Expires.ToString("g", voyeur)} UTC");
+				foreach (var item in intent.RecentExperience(runtime.Now, ai.SessionTimeout))
+					Line($"{item.At.ToString("T", voyeur)} UTC {item.Tool} ({item.Status})", item.Result);
+			}
+			if (intent?.Activity is { } activity)
+			{
+				Line("Native activity", $"{activity.Tool} ({activity.State}), started {activity.StartedUtc.ToString("g", voyeur)} UTC");
+				Line("Activity outcome", activity.Outcome);
+			}
+		}
 		if (ai.ThinkingEnabled)
 		{
 			Line("Long-term plan", npc.LongTermPlan);
@@ -119,7 +161,13 @@ internal sealed partial class NpcAgentRuntime
 		if (intent is null) return sb.AppendLine("This body has no saved embodied intent yet.").ToString();
 		if (!ai.ThinkingEnabled) Line("Goal", intent.Agenda);
 		Line("Immediate plan", intent.NextStep);
+		if (JourneyFor(npc) is { } trip)
+			Line("Shared travel", $"{trip.Tool} ({trip.Status}) with {trip.Partner.HowSeen(voyeur)}");
 		Line("Last plan writer", intent.LastPlanWriter);
+		if (ai.ThinkingEnabled && intent.ReconsiderPlan(true, runtime.Now, ai.SessionTimeout) is { } immediate)
+			Line("Reconsider immediate", immediate);
+		if (ai.ThinkingEnabled && intent.ReconsiderPlan(false, runtime.Now, ai.SessionTimeout) is { } upcoming)
+			Line("Reconsider short-term", upcoming);
 		if (intent.PendingReviewLevel.Length > 0)
 			Line("Pending plan review", $"{intent.PendingReviewLevel}: {intent.PendingReviewReason}");
 		Line("Standing instruction", intent.Instruction);

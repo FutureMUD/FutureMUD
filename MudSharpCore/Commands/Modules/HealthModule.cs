@@ -458,7 +458,7 @@ The syntax is:
 
         actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ begin|begins tending to $0's bleeding wounds.", actor,
             target)));
-        actor.AddEffect(new Binding(actor, target), Binding.EffectDuration);
+        actor.AddEffect(new Binding(actor, target), Binding.DurationFor(actor.Gameworld));
     }
 
     [PlayerCommand("CleanWounds", "cleanwounds")]

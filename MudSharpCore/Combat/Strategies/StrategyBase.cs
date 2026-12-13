@@ -329,8 +329,7 @@ public abstract class StrategyBase : ICombatStrategy
             SelectedCombatAction manualAction = ch.EffectsOfType<SelectedCombatAction>().FirstOrDefault();
             if (manualAction != null)
             {
-                ch.RemoveEffect(manualAction, true);
-                return manualAction.GetMove(ch);
+                return manualAction.TakeQueuedMove(ch);
             }
 
             // Characters who are not manually managing their positions should see if they need to stand.

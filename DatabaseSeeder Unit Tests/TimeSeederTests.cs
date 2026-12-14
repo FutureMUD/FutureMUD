@@ -141,6 +141,17 @@ public class TimeSeederTests
 
         TimeSeeder seeder = new();
         seeder.SeedData(context, Answers("latin-ancient"));
+        var clock = context.Clocks.Single();
+        var local = new Timezone { ClockId = clock.Id, Name = "LOCAL", Description = "Local time", OffsetHours = 3 };
+        context.Timezones.Add(local);
+        context.SaveChanges();
+        clock.PrimaryTimezoneId = local.Id;
+        context.ZonesTimezones.Remove(context.ZonesTimezones.Single());
+        context.SaveChanges();
+        context.ZonesTimezones.Add(new ZonesTimezones { ZoneId = 1, ClockId = clock.Id, TimezoneId = local.Id });
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+
         seeder.SeedData(context, Answers("old-persian"));
 
         Dictionary<long, string> calendarAliases = context.Calendars
@@ -151,9 +162,111 @@ public class TimeSeederTests
             .OrderBy(x => x)
             .ToList();
 
-        CollectionAssert.AreEquivalent(new[] { "julian", "old-persian" }, shardCalendarAliases);
+        CollectionAssert.AreEquivalent(new[] { "latin-ancient", "old-persian" }, shardCalendarAliases);
         Assert.AreEqual(1, context.ShardsClocks.Count(x => x.ShardId == 1));
-        Assert.AreEqual(1, context.ZonesTimezones.Count(x => x.ZoneId == 1));
+        Assert.AreEqual(local.Id, context.ZonesTimezones.Single(x => x.ZoneId == 1).TimezoneId);
+        Assert.AreEqual(local.Id, context.Clocks.Single().PrimaryTimezoneId);
+    }
+
+    [TestMethod]
+    [DataRow("julian", "latin-7day", "latin-8day", "latin-ancient")]
+    [DataRow("gregorian-us", "gregorian-uk", "gregorian-us-ce", "gregorian-uk-ce")]
+    public void SeedData_VariantsCoexistAndReselectionPreservesDates(params string[] modes)
+    {
+        using var context = BuildContext();
+        AddTestShardAndZone(context);
+        var seeder = new TimeSeeder();
+        var rate = seeder.SeederQuestions.Single(x => x.Id == "secondsmultiplier");
+        var installed = new Dictionary<long, (string Date, string Definition)>();
+        foreach (var mode in modes)
+        {
+            var answers = Answers(mode);
+            Assert.AreEqual(installed.Count == 0, rate.Filter(context, new Dictionary<string, string>()));
+            if (installed.Count > 0)
+            {
+                answers.Remove(rate.Id);
+            }
+
+            seeder.SeedData(context, answers);
+            context.ChangeTracker.Clear();
+            var added = context.Calendars.AsEnumerable().Single(x => !installed.ContainsKey(x.Id));
+            Assert.AreEqual(mode, CalendarAlias(added));
+            installed.Add(added.Id, (added.Date, added.Definition));
+        }
+
+        foreach (var mode in modes)
+        {
+            seeder.SeedData(context, new Dictionary<string, string> { ["mode"] = mode, ["startyear"] = "999" });
+            context.ChangeTracker.Clear();
+        }
+
+        Assert.AreEqual(installed.Count, context.Calendars.Count());
+        foreach (var calendar in context.Calendars)
+        {
+            Assert.AreEqual(installed[calendar.Id], (calendar.Date, calendar.Definition));
+        }
+
+        CollectionAssert.AreEquivalent(installed.Keys.ToList(), context.ShardsCalendars.Select(x => x.CalendarId).ToList());
+        Assert.AreEqual(1, context.Clocks.Count());
+        AssertRuntimeLoadable(context, modes[0]);
+    }
+
+    [TestMethod]
+    [DataRow("latin-7day", "julian", "julian")]
+    [DataRow("latin-8day", "julian", "latin-7day")]
+    [DataRow("latin-ancient", "julian", "latin-8day")]
+    [DataRow("gregorian-us-ce", "gregorian", "gregorian-us")]
+    [DataRow("gregorian-uk", "gregorian", "gregorian-us")]
+    public void SeedData_LegacySharedAliasPreservesOriginalVariant(string original, string alias, string additional)
+    {
+        using var context = BuildContext();
+        var seeder = new TimeSeeder();
+        seeder.SeedData(context, Answers(original));
+        var existing = context.Calendars.Single();
+        var xml = XElement.Parse(existing.Definition);
+        xml.SetElementValue("alias", alias);
+        xml.SetElementValue("shortname", "Builder's calendar");
+        existing.Definition = xml.ToString();
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+
+        seeder.SeedData(context, Answers(additional));
+        seeder.SeedData(context, Answers(original));
+        seeder.SeedData(context, Answers(additional));
+        context.ChangeTracker.Clear();
+
+        Assert.AreEqual(existing.Definition, context.Calendars.Single(x => x.Id == existing.Id).Definition);
+        Assert.AreNotEqual(alias, CalendarAlias(context.Calendars.Single(x => x.Id != existing.Id)));
+    }
+
+    [TestMethod]
+    [DataRow("armageddon", "republicain")]
+    [DataRow("julian", "armageddon")]
+    public void SeedData_AdditionalClocksInheritLiveRateWithoutAnAnswer(string first, string second)
+    {
+        using var context = BuildContext();
+        var seeder = new TimeSeeder();
+        seeder.SeedData(context, Answers(first));
+        var clock = context.Clocks.Single();
+        var xml = XElement.Parse(clock.Definition);
+        xml.SetElementValue("InGameSecondsPerRealSecond", "3.5");
+        xml.SetElementValue("Description", "Custom clock");
+        clock.Definition = xml.ToString();
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+
+        var answers = Answers(second);
+        answers.Remove("secondsmultiplier");
+        seeder.SeedData(context, answers);
+        seeder.SeedData(context, Answers(first));
+        context.ChangeTracker.Clear();
+
+        Assert.AreEqual(clock.Definition, context.Clocks.Single(x => x.Id == clock.Id).Definition);
+        Assert.IsTrue(context.Clocks.Any(x => x.Id != clock.Id));
+        foreach (var installed in context.Clocks)
+        {
+            Assert.AreEqual("3.5", XElement.Parse(installed.Definition).Element("InGameSecondsPerRealSecond")!.Value);
+        }
     }
 
     [TestMethod]

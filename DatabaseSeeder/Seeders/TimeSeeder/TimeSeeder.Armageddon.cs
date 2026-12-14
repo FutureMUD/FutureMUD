@@ -100,7 +100,7 @@ public partial class TimeSeeder
 		"early afternoon", "late afternoon", "dusk", "late at night"
 	];
 
-	private static string SeedArmageddonTime(FuturemudDatabaseContext context, IReadOnlyDictionary<string, string> answers)
+	private static string SeedArmageddonTime(FuturemudDatabaseContext context, IReadOnlyDictionary<string, string> answers, string rate)
 	{
 		context.Database.BeginTransaction();
 		try
@@ -116,7 +116,7 @@ public partial class TimeSeeder
 					new XElement("ShortDisplayString", "$h:$m:$s"), new XElement("SuperDisplayString", "$h:$m:$s $t"),
 					new XElement("LongDisplayString", "$i"), new XElement("SecondsPerMinute", 60),
 					new XElement("MinutesPerHour", 60), new XElement("HoursPerDay", 9),
-					new XElement("InGameSecondsPerRealSecond", int.Parse(answers["secondsmultiplier"], System.Globalization.CultureInfo.InvariantCulture)),
+					new XElement("InGameSecondsPerRealSecond", rate),
 					new XElement("SecondFixedDigits", 2), new XElement("MinuteFixedDigits", 2),
 					new XElement("HourFixedDigits", 1), new XElement("NoZeroHour", false),
 					new XElement("NumberOfHourIntervals", 9),

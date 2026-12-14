@@ -2737,17 +2737,17 @@ The Tranquility Calendar originally appeared in the July 1989 (Mendel 19 A.T.) i
         context.SaveChanges();
     }
 
-    private void SetupLatinAncient(FuturemudDatabaseContext context, Clock clock,
+    private void SetupLatinAncient(FuturemudDatabaseContext context, string alias, Clock clock,
         IReadOnlyDictionary<string, string> questionAnswers)
     {
         Calendar calendar = new()
         {
             FeedClockId = clock.Id,
             Date = $"01/ianuarius/{questionAnswers["startyear"]}",
-            Definition = @"<calendar>
-  <alias>julian</alias>
-  <shortname>Julian Calendar</shortname>
-  <fullname>The Julian Calendar, in Latin</fullname>
+            Definition = @$"<calendar>
+  <alias>{alias}</alias>
+  <shortname>Pre-reform Roman Calendar</shortname>
+  <fullname>The Pre-reform Roman Calendar, in Latin</fullname>
   <description><![CDATA[The calendar created by Julius Caesar with original Latin terminology.]]></description>
   <shortstring>$dd/$mo/$yy</shortstring>
   <longstring>$nz$ww the $dt of $mf, $yy AUC</longstring>
@@ -3029,7 +3029,7 @@ The Tranquility Calendar originally appeared in the July 1989 (Mendel 19 A.T.) i
         context.SaveChanges();
     }
 
-    private void SetupLatin(FuturemudDatabaseContext context, Clock clock,
+    private void SetupLatin(FuturemudDatabaseContext context, string alias, Clock clock,
         IReadOnlyDictionary<string, string> questionAnswers, bool useNundinae)
     {
         Calendar calendar = new()
@@ -3037,9 +3037,9 @@ The Tranquility Calendar originally appeared in the July 1989 (Mendel 19 A.T.) i
             FeedClockId = clock.Id,
             Date = $"01/ianuarius/{questionAnswers["startyear"]}",
             Definition = @$"<calendar>
-  <alias>julian</alias>
-  <shortname>Julian Calendar</shortname>
-  <fullname>The Julian Calendar, in Latin</fullname>
+  <alias>{alias}</alias>
+  <shortname>Latin Julian Calendar ({(useNundinae ? 8 : 7)}-day)</shortname>
+  <fullname>The Julian Calendar, in Latin with a {(useNundinae ? 8 : 7)}-day week</fullname>
   <description><![CDATA[The calendar created by Julius Caesar with original Latin terminology.]]></description>
   <shortstring>$dd/$mo/$yy</shortstring>
   <longstring>$nz$ww the $dt of $mf, $yy AUC</longstring>
@@ -3247,15 +3247,15 @@ The Tranquility Calendar originally appeared in the July 1989 (Mendel 19 A.T.) i
         context.SaveChanges();
     }
 
-    private void SetupJulian(FuturemudDatabaseContext context, Clock clock,
+    private void SetupJulian(FuturemudDatabaseContext context, string alias, Clock clock,
         IReadOnlyDictionary<string, string> questionAnswers)
     {
         Calendar calendar = new()
         {
             FeedClockId = clock.Id,
             Date = $"01/january/{questionAnswers["startyear"]}",
-            Definition = @"<calendar>
-  <alias>julian</alias>
+            Definition = @$"<calendar>
+  <alias>{alias}</alias>
   <shortname>Julian Calendar</shortname>
   <fullname>The Julian Calendar, in English</fullname>
   <description><![CDATA[The calendar created by Julius Caesar and in use until replaced by the Gregorian. English Names version.]]></description>
@@ -3427,7 +3427,7 @@ The Tranquility Calendar originally appeared in the July 1989 (Mendel 19 A.T.) i
         context.SaveChanges();
     }
 
-    private void SetupGregorian(FuturemudDatabaseContext context, bool useImperial, bool useCE, Clock clock,
+    private void SetupGregorian(FuturemudDatabaseContext context, string alias, bool useImperial, bool useCE, Clock clock,
         IReadOnlyDictionary<string, string> questionAnswers)
     {
         Calendar calendar = new()
@@ -3437,9 +3437,9 @@ The Tranquility Calendar originally appeared in the July 1989 (Mendel 19 A.T.) i
                 ? $"january/01/{questionAnswers["startyear"]}"
                 : $"01/january/{questionAnswers["startyear"]}",
             Definition = @$"<calendar>
-  <alias>gregorian</alias>
-  <shortname>Gregorian Calendar (EN-{(useImperial ? "US" : "UK")})</shortname>
-  <fullname>The Gregorian Calendar, in English with {(useImperial ? "American" : "British")} Date Display</fullname>
+  <alias>{alias}</alias>
+  <shortname>Gregorian Calendar (EN-{(useImperial ? "US" : "UK")}, {(useCE ? "CE" : "AD")})</shortname>
+  <fullname>The Gregorian Calendar, in English with {(useImperial ? "American" : "British")} Date Display ({(useCE ? "CE" : "AD")})</fullname>
   <description><![CDATA[The calendar created by pope Gregory to replace the Julian calendar. English edition.]]></description>
   <shortstring>{(useImperial ? "$mo/$dd/$yy" : "$dd/$mo/$yy")}</shortstring>
   <longstring>$nz$ww {(useImperial ? "$mf $dt" : "the $dt of $mf")}, $yy {(useCE ? "C.E" : "A.D")}</longstring>

@@ -55,33 +55,7 @@ Note - anyone in the room at the time you hide yourself or an item will be able 
                 return;
             }
 
-            actor.OutputHandler.Handle(new EmoteOutput(
-                new Emote("@ begin|begins looking for a hiding spot.", actor), flags: OutputFlags.SuppressObscured));
-            actor.AddEffect(new SimpleCharacterAction(actor, character =>
-                {
-                    actor.OutputHandler.Handle(
-                        new EmoteOutput(new Emote("@ settle|settles down into a hiding spot.", actor),
-                            flags: OutputFlags.SuppressObscured));
-                    CheckOutcome result = actor.Gameworld.GetCheck(CheckType.HideCheck)
-                                      .Check(actor, actor.Location.Terrain(actor).HideDifficulty);
-                    actor.AddEffect(new HideInvis(actor, result.TargetNumber));
-					foreach (ICharacter witness in actor.LocalThingsAndProximities()
-						         .Where(x => x.Proximity <= Proximity.VeryDistant)
-						         .Select(x => x.Thing)
-						         .OfType<ICharacter>()
-						         .Except(actor)
-						         .Distinct())
-                    {
-                        witness.AddEffect(new SawHider(witness, actor), TimeSpan.FromSeconds(300));
-                    }
-
-                    actor.HandleEvent(EventType.CharacterHidden, actor);
-                    foreach (IHandleEvents witness in actor.Location.EventHandlersFor(actor))
-                    {
-                        witness.HandleEvent(EventType.CharacterHidesWitness, actor, witness);
-                    }
-                }, "looking for a hiding spot", new[] { "general", "movement" }, "looking for a hiding spot"),
-                TimeSpan.FromSeconds(15));
+            BeginSelfHide(actor);
             return;
         }
 
@@ -142,6 +116,52 @@ Note - anyone in the room at the time you hide yourself or an item will be able 
             new string[] { "general", "movement" },
             "hiding an item"
         ), TimeSpan.FromSeconds(10));
+    }
+
+    internal sealed class SeekingHidingPlace(ICharacter actor, Action<IPerceivable> completion)
+        : SimpleCharacterAction(actor, completion, "looking for a hiding spot", new[] { "general", "movement" }, "looking for a hiding spot")
+    {
+        public override void ExpireEffect()
+        {
+            // CanMove raises OnWantsToMove. The completed search must no longer veto its own final check.
+            ReleaseEventHandlers();
+            base.ExpireEffect();
+        }
+    }
+
+    internal static SeekingHidingPlace BeginSelfHide(ICharacter actor, Func<bool> stillAllowed = null,
+        Action completed = null)
+    {
+        actor.OutputHandler.Handle(new EmoteOutput(
+            new Emote("@ begin|begins looking for a hiding spot.", actor), flags: OutputFlags.SuppressObscured));
+        var search = new SeekingHidingPlace(actor, character =>
+            {
+                if (stillAllowed?.Invoke() == false) return;
+                actor.OutputHandler.Handle(
+                    new EmoteOutput(new Emote("@ settle|settles down into a hiding spot.", actor),
+                        flags: OutputFlags.SuppressObscured));
+                CheckOutcome result = actor.Gameworld.GetCheck(CheckType.HideCheck)
+                                  .Check(actor, actor.Location.Terrain(actor).HideDifficulty);
+                actor.AddEffect(new HideInvis(actor, result.TargetNumber));
+					foreach (ICharacter witness in actor.LocalThingsAndProximities()
+						         .Where(x => x.Proximity <= Proximity.VeryDistant)
+						         .Select(x => x.Thing)
+						         .OfType<ICharacter>()
+						         .Except(actor)
+						         .Distinct())
+                {
+                    witness.AddEffect(new SawHider(witness, actor), TimeSpan.FromSeconds(300));
+                }
+
+                actor.HandleEvent(EventType.CharacterHidden, actor);
+                foreach (IHandleEvents witness in actor.Location.EventHandlersFor(actor))
+                {
+                    witness.HandleEvent(EventType.CharacterHidesWitness, actor, witness);
+                }
+                completed?.Invoke();
+            });
+        actor.AddEffect(search, TimeSpan.FromSeconds(15));
+        return search;
     }
 
     [PlayerCommand("Unhide", "unhide")]

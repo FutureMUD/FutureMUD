@@ -70,18 +70,16 @@ public sealed class FMDB : IDisposable
 				return;
 			}
 
-			lock (_lock)
+			// Isolated sessions are owned by one execution flow. Closing a
+			// background connection must not block users of the default session.
+			try
 			{
-				var session = _ambientSession.Value;
-				try
-				{
-					DisposeSession(session);
-				}
-				finally
-				{
-					_ambientSession.Value = previous;
-					_disposed = true;
-				}
+				DisposeSession(_ambientSession.Value);
+			}
+			finally
+			{
+				_ambientSession.Value = previous;
+				_disposed = true;
 			}
 		}
 	}
@@ -196,18 +194,19 @@ public sealed class FMDB : IDisposable
 	/// Owns a fresh session even within an isolated caller. On disposal the caller's session is restored;
 	/// failed immediate transactions cannot leave tracked rows in the caller's deferred save context.
 	/// </summary>
-	public static IDisposable BeginIndependentScope(bool requireWrites = false)
+	public static IDisposable BeginIndependentScope(bool requireWrites = false) =>
+		BeginIndependentScope(requireWrites, timeoutSeconds: 0);
+
+	internal static IDisposable BeginIndependentScope(bool requireWrites, uint timeoutSeconds)
 	{
-		lock (_lock)
-		{
-			if (requireWrites && WritesAreSuppressed)
-			{
-				throw new InvalidOperationException("The caller suppresses database writes; independent mutations are forbidden.");
-			}
-			var previous = _ambientSession.Value;
-			_ambientSession.Value = CreateSession(WritesAreSuppressed);
-			return new IsolatedScope(previous);
-		}
+		// This changes only the calling flow's AsyncLocal. In particular, do not
+		// hold the process-wide default-session lock over connection I/O.
+		var suppressed = WritesAreSuppressed;
+		if (requireWrites && suppressed)
+			throw new InvalidOperationException("The caller suppresses database writes; independent mutations are forbidden.");
+		var previous = _ambientSession.Value;
+		_ambientSession.Value = CreateSession(suppressed, timeoutSeconds);
+		return new IsolatedScope(previous);
 	}
 
 	public void Dispose()
@@ -250,9 +249,18 @@ public sealed class FMDB : IDisposable
 		return session;
 	}
 
-	private static DatabaseSession CreateSession(bool suppressEfWrites = false)
+	private static DatabaseSession CreateSession(bool suppressEfWrites = false, uint timeoutSeconds = 0)
 	{
 		var connectionString = ConnectionString;
+		if (timeoutSeconds > 0)
+		{
+			var options = new MySqlConnectionStringBuilder(connectionString);
+			if (options.ConnectionTimeout == 0 || options.ConnectionTimeout > timeoutSeconds)
+				options.ConnectionTimeout = timeoutSeconds;
+			if (options.DefaultCommandTimeout == 0 || options.DefaultCommandTimeout > timeoutSeconds)
+				options.DefaultCommandTimeout = timeoutSeconds;
+			connectionString = options.ConnectionString;
+		}
 		if (ConnectionValidator is { } validate)
 		{
 			using var candidate = new MySqlConnection(connectionString);

@@ -175,7 +175,7 @@ public abstract partial class CreatureAIBase
 	}
 
 	protected virtual string ShowHunting(IPerceiver voyeur) =>
-		$"Hunting: {Hunting.Enabled.ToColouredString()}; people: {Hunting.People.DescribeEnum().ColourName()}; selection: {Hunting.Selection.DescribeEnum().ColourName()}\n" +
+		$"Hunting: {Hunting.Enabled.ToColouredString()}; embodied choices: {Hunting.EmbodiedControl.ToColouredString()}; people: {Hunting.People.DescribeEnum().ColourName()}; selection: {Hunting.Selection.DescribeEnum().ColourName()}\n" +
 		$"Opening: {Hunting.Opening.DescribeEnum()}; followup: {Hunting.Followup.DescribeEnum()}; layer: {Hunting.PreferredLayer?.DescribeEnum() ?? "any"}; opportunity: {Hunting.Opportunistic.ToColouredString()}\n" +
 		$"Assessment start/abandon: {Hunting.EngageThreshold.ToString("N1", voyeur)}/{Hunting.AbandonThreshold.ToString("N1", voyeur)}; starving adjustment: {Hunting.StarvationAdjustment.ToString("N1", voyeur)}; confidence: {Hunting.ConfidenceBias.ToString("N1", voyeur)}\n" +
 		$"Pursuit: {Hunting.PursuitRange.ToString("N0", voyeur)} rooms, {Hunting.PursuitTimeout.Describe(voyeur)}; lost: {Hunting.LostTimeout.Describe(voyeur)}\n" +

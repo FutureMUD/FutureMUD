@@ -561,6 +561,7 @@ public partial class Character
     public void Moved(IMovement movement)
     {
 		MudSharp.Magic.Casting.PatronMagicService.Refill(this);
+		MudSharp.NPC.AI.NpcAgentRuntime.Invalidate(this, moved: true);
         OnMoved?.Invoke(this, new MoveEventArgs(this, movement));
         if (movement.IsConsensualMover(this))
         {
@@ -1725,7 +1726,10 @@ public partial class Character
 			return;
 		}
 
-        if (ColocatedWith(Following) && CanSee(Following) && Body.CanSee(Location, args.Movement.Exit))
+        // Another start handler may have released this subscription during event dispatch.
+        if (Following is not null && ColocatedWith(Following) && CanSee(Following) &&
+            Body.CanSee(Location, args.Movement.Exit) &&
+            MudSharp.NPC.AI.NpcAgentRuntime.PermitFollow(this, Following, args.Movement))
         {
             // TODO - check trespassing
             if (Movement != null && Movement.Exit == args.Movement.Exit)
@@ -1739,6 +1743,10 @@ public partial class Character
 
     protected void TargetStopped(object sender, MoveEventArgs args)
     {
+		// FinalStep also clears Movement and raises OnStopMove. A guide who
+		// crossed successfully must not cancel a slower companion's crossing.
+		if (args.Movement.Phase == MovementPhase.NewRoom &&
+		    MudSharp.NPC.AI.NpcAgentRuntime.IsGuidedFollower(this, args.Mover)) return;
         if (Movement?.IsMovementLeader(this) != true)
         {
             return;
@@ -1784,7 +1792,9 @@ public partial class Character
             Following.OnStartMove -= TargetMoved;
             Following.OnStopMove -= TargetStopped;
             Following.OnQuit -= FollowingThingDisappeared;
+            var previous = Following;
             Following = null;
+            MudSharp.NPC.AI.NpcAgentRuntime.StoppedFollowing(this, previous);
         }
     }
 

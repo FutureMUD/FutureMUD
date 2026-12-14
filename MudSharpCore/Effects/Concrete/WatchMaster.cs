@@ -18,11 +18,26 @@ public class WatchMaster : Effect, IEffectSubtype, ICheckBonusEffect
 
     public void RemoveSpiedRoom(IRoom room)
     {
-        SpiedRooms.Remove(room);
-        room.RemoveEffect(WatchEffects.First(x => x.Owner == room), true);
+        var effects = WatchEffects.Where(x => ReferenceEquals(x.Owner, room)).ToArray();
+        SpiedRooms.RemoveAll(x => ReferenceEquals(x, room));
+        foreach (var effect in effects)
+        {
+            room.RemoveEffect(effect, true);
+            DetachWatch(effect);
+        }
+
         if (!SpiedRooms.Any())
         {
-            CharacterOwner.RemoveEffect(this);
+            CharacterOwner.RemoveEffect(this, true);
+        }
+    }
+
+    internal void DetachWatch(Watch effect)
+    {
+        WatchEffects.Remove(effect);
+        if (!WatchEffects.Any(x => ReferenceEquals(x.Owner, effect.Owner)))
+        {
+            SpiedRooms.RemoveAll(x => ReferenceEquals(x, effect.Owner));
         }
     }
 
@@ -37,6 +52,21 @@ public class WatchMaster : Effect, IEffectSubtype, ICheckBonusEffect
         Watch effect = new(room, CharacterOwner);
         room.AddEffect(effect);
         WatchEffects.Add(effect);
+    }
+
+    public override void RemovalEffect()
+    {
+        foreach (var effect in WatchEffects.ToArray())
+        {
+            if (effect.Owner is IRoom room)
+            {
+                room.RemoveEffect(effect, true);
+            }
+
+            DetachWatch(effect);
+        }
+
+        SpiedRooms.Clear();
     }
 
     public override string Describe(IPerceiver voyeur)

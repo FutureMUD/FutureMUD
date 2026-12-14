@@ -79,6 +79,12 @@ public class EffectHandler : IEffectHandler
         }
 #endif
         effect.InitialEffect();
+        if (effect is IPauseAIEffect or IPossessedBodyEffect or ILiveBodyPossessionEffect or ICorpsePossessionEffect)
+        {
+            var character = Parent as MudSharp.Character.ICharacter ??
+                            (Parent as MudSharp.Body.IBody)?.Actor;
+            if (character is not null) MudSharp.NPC.AI.NpcAgentRuntime.Invalidate(character);
+        }
         if (effect.SavingEffect)
         {
             EffectsChanged = true;

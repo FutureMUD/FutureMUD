@@ -243,6 +243,17 @@ public class RoomReferenceCorrectionTests
 	}
 
 	[TestMethod]
+	[DataRow("NpcAgentPause", "")]
+	[DataRow("NpcScenePrivacy", "")]
+	[DataRow("NpcAnimalSleep", "<Ai>9000</Ai>")]
+	[DataRow("NpcEmbodiedIntent", "<Ai>9000</Ai><Resources><Site room='9000'/><Crossing from='9000' to='42' exit='9000'/></Resources><NextStep><![CDATA[Check room 9000.]]></NextStep>")]
+	public void NpcControllerEffects_KeepPlayableRoomsAndDefinitionIds(string factory, string payload)
+	{
+		var xml = $"<Effects>\r\n<!-- preserve --><Effect><Type>{factory}</Type><Effect>{payload}</Effect></Effect></Effects>";
+		Assert.AreSame(xml, RoomReferenceXml.Rewrite(xml, false, Map(), "Characters #1.EffectData"));
+	}
+
+	[TestMethod]
 	public void EffectFactories_CustomSerializer_RefusesAndBuiltInInventoryMatchesSource()
 	{
 		Assert.ThrowsExactly<InvalidOperationException>(() => RoomReferenceXml.Rewrite("<Effects><Effect><Type>CustomEffect</Type><Effect/></Effect></Effects>", false, Map(), "Bodies #8.EffectData"));

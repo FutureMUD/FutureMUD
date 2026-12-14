@@ -1457,6 +1457,13 @@ The syntax is:
         actor.OutputHandler.Send("You can only ascend when swimming or flying.");
     }
 
+	internal static bool DeepEnoughToSwim(ICharacter actor)
+	{
+		if (actor.Location.IsSwimmingLayer(actor.RoomLayer)) return true;
+		var profile = MudSharp.Construction.TerrainImmersionHelper.ProfileFor(actor.Location, actor.RoomLayer);
+		return profile?.Medium == MudSharp.Construction.TerrainMedium.Liquid && profile.ImmersionSize >= actor.SizeProne;
+	}
+
     [PlayerCommand("Swim", "swim")]
     [DelayBlock("movement", "You cannot move until you stop {0}.")]
     [RequiredCharacterState(CharacterState.Able)]
@@ -1475,10 +1482,7 @@ The syntax is:
             return;
         }
 
-        var shallowLiquid = MudSharp.Construction.TerrainImmersionHelper.ProfileFor(actor.Location, actor.RoomLayer);
-        if (!actor.Location.IsSwimmingLayer(actor.RoomLayer) &&
-            !(shallowLiquid?.Medium == MudSharp.Construction.TerrainMedium.Liquid &&
-              shallowLiquid.ImmersionSize >= actor.SizeProne))
+        if (!DeepEnoughToSwim(actor))
         {
             actor.OutputHandler.Send("You are not currently in water deep enough for you to swim.");
             return;

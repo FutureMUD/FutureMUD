@@ -10,6 +10,8 @@ internal class Return : Statement
 
     private readonly IFunction InnerFunction;
 
+	internal IProgVariable Constant => (InnerFunction as ConstantFunction)?.Result;
+
     private Return()
     {
     }

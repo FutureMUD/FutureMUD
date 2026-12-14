@@ -182,6 +182,8 @@ Judge-facing trial commands:
 
 While any `OnTrial` exists in the court for a legal authority, sheriff patrols will not fetch a new automatic trial for that authority. NPC judge AI also ignores manual trials, so a PC-held trial will not be taken over by the automated judge. Once the PC judge has finalised all known charges with `convict` or `acquit`, the manual trial state is removed and the defendant is released, sent to prison, or sent to holding for execution according to the recorded sentences.
 
+A builder can give an embodied NPC a native conviction rank and specific [manual court tools](../AI/Embodied_Court.md). Its summons records the physical presider on the manual trial. It invites actual pleas, seats ordinary lawyers and hears their separate legal checks. A guilty finding on a charge remains pending until its native sentence is recorded. A qualified human judge can still use the manual judgement commands if the presider is unavailable.
+
 ## Bail and Automatic Trials
 
 Bail follows an arrest-first policy. A defendant on bail is not eligible for automatic court pickup, no-judge automatic sentencing, defendant-initiated `requesttrial`, or PC judge `trial summon`. They must return to remand custody before any trial path can proceed.

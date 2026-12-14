@@ -201,6 +201,7 @@ public sealed class ScriptedAiCharacterInstance : Character, IArtificialIntellig
 
 	public void RemoveAI(IArtificialIntelligence ai)
 	{
+		MudSharp.NPC.AI.NpcAgentRuntime.Invalidate(this);
 		if (ai is null || !_AIs.Contains(ai))
 		{
 			return;
@@ -267,12 +268,14 @@ public sealed class ScriptedAiCharacterInstance : Character, IArtificialIntellig
 
 	public override bool Quit(bool silent = false)
 	{
+		MudSharp.NPC.AI.NpcAgentRuntime.Invalidate(this);
 		ReleaseEventSubscriptions();
 		return CharacterInstanceService.Retire(this, out _, deleteTemporaryRows: true);
 	}
 
 	public override IGameItem? Die()
 	{
+		MudSharp.NPC.AI.NpcAgentRuntime.Invalidate(this);
 		if (!IsEmbodied || State.HasFlag(CharacterState.Dead))
 		{
 			return null;

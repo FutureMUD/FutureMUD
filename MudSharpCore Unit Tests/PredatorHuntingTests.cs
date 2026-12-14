@@ -12,6 +12,7 @@ using MudSharp.Body;
 using MudSharp.Body.Needs;
 using MudSharp.Body.Traits;
 using MudSharp.Body.Position.PositionStates;
+using MudSharp.Accounts;
 using MudSharp.Character;
 using MudSharp.Character.Heritage;
 using MudSharp.Combat;
@@ -27,7 +28,9 @@ using MudSharp.GameItems;
 using MudSharp.GameItems.Interfaces;
 using MudSharp.Health;
 using MudSharp.NPC.AI;
+using MudSharp.NPC.AI.Groups;
 using MudSharp.Movement;
+using MudSharp.NPC;
 using MudSharp.PerceptionEngine;
 using MudSharp.Traps;
 using MudSharp.Work.Crafts;
@@ -372,7 +375,7 @@ public class PredatorHuntingTests
 	public void HuntingSettings_LegacyAndRoundtrip_PreserveOptInAndExactIds()
 	{
 		Assert.IsFalse(AnimalHuntingSettings.Load(null).Enabled);
-		var settings = new AnimalHuntingSettings { Enabled = true, ClassificationProgId = 9007199254740993,
+		var settings = new AnimalHuntingSettings { Enabled = true, EmbodiedControl = true, ClassificationProgId = 9007199254740993,
 			People = AnimalPeoplePreyPolicy.Desperate, Opening = AnimalHuntOpening.Ambush,
 			Followup = AnimalHuntFollowup.Extract, PreferredLayer = RoomLayer.InTrees, MinimumSizeDifference = -3 };
 		settings.IncludedRaces.UnionWith([9, 2]); settings.ExcludedRaces.Add(4); settings.PreferredRaces[2] = 12.5;
@@ -380,6 +383,30 @@ public class PredatorHuntingTests
 		var loaded = AnimalHuntingSettings.Load(XElement.Parse(settings.Save().ToString()));
 		Assert.AreEqual(settings.Save().ToString(), loaded.Save().ToString());
 		Assert.AreEqual(9007199254740993, loaded.ClassificationProgId);
+	}
+
+	[TestMethod]
+	[DataRow(EventType.LeaveCombat)]
+	[DataRow(EventType.TenSecondTick)]
+	[DataRow(EventType.MinuteTick)]
+	public void DelegatedAnimal_YieldsOrdinaryEcologyEventsAfterTheHunt(EventType type)
+	{
+		var f = new Fixture();
+		f.Ai.Hunting.EmbodiedControl = true;
+		Assert.IsFalse(f.Ai.HandleEvent(type, f.Actor.Object));
+		f.Actor.Verify(x => x.Eat(It.IsAny<ICorpse>(), It.IsAny<double>(), It.IsAny<MudSharp.PerceptionEngine.IEmote>()), Times.Never);
+	}
+
+	[TestMethod]
+	public void EmbodiedHunting_LeavesAcquisitionAndCorpseFeedingToTheController()
+	{
+		var f = new Fixture();
+		f.Ai.Hunting.EmbodiedControl = true;
+		var canSeek = typeof(AnimalAI).GetMethod("CanSeekHunt", BindingFlags.Instance | BindingFlags.NonPublic)!;
+		var completed = typeof(AnimalAI).GetMethod("HuntCompleted", BindingFlags.Instance | BindingFlags.NonPublic)!;
+		var hunt = new AnimalHuntEffect(f.Actor.Object, f.Ai, f.Target.Object);
+		Assert.IsFalse((bool)canSeek.Invoke(f.Ai, [f.Actor.Object])!);
+		Assert.IsFalse((bool)completed.Invoke(f.Ai, [f.Actor.Object, hunt])!);
 	}
 
 	[TestMethod]
@@ -540,17 +567,80 @@ public class PredatorHuntingTests
 	[TestMethod]
 	public void Hunt_SavingTwoOwners_RestoresIndependentIntentWithoutExecuting()
 	{
-		var f = new Fixture(); var first = new AnimalHuntEffect(f.Actor.Object, f.Ai, f.Target.Object);
+		var f = new Fixture(); var first = new AnimalHuntEffect(f.Actor.Object, f.Ai, f.Target.Object, 42, new HashSet<long> { 1, 2 });
 		var second = new AnimalHuntEffect(f.Target.Object, f.Ai, f.Actor.Object);
 		first.RecordVenomDelivery(); first.Phase = AnimalHuntPhase.Shadowing;
 		AnimalHuntEffect.InitialiseEffectType();
 		var xml = first.SaveToXml([]);
 		var restored = (AnimalHuntEffect)Effect.LoadEffect(xml, f.Actor.Object);
+		Assert.AreEqual(42, restored.EmbodiedControllerId);
+		CollectionAssert.AreEquivalent(new long[] { 1, 2 }, restored.EmbodiedAllowedRooms!.ToArray());
+		var lastKnownRoom = restored.LastRoomId;
+		var outside = new Mock<IRoom>(); outside.SetupGet(x => x.Id).Returns(99);
+		restored.FollowDetectedTrail(outside.Object);
+		Assert.AreEqual(lastKnownRoom, restored.LastRoomId);
 		Assert.AreEqual(first.Deadline, restored.Deadline); Assert.AreEqual(first.LastSeen, restored.LastSeen);
 		Assert.AreEqual(first.TargetId, restored.TargetId); Assert.AreEqual(AnimalHuntPhase.Shadowing, restored.Phase);
 		Assert.IsTrue(restored.VenomDelivered); Assert.IsFalse(second.VenomDelivered);
 		f.Actor.Verify(x => x.Engage(It.IsAny<IPerceiver>(), It.IsAny<bool>()), Times.Never);
 		f.World.Verify(x => x.TryGetCharacter(It.IsAny<long>(), It.IsAny<bool>()), Times.Never);
+	}
+
+	[TestMethod]
+	public void EmbodiedHunt_RestoredTargetMustBeTheSamePhysicalInstance()
+	{
+		var f = new Fixture();
+		f.Target.SetupGet(x => x.InstanceId).Returns(101);
+		var hunt = new AnimalHuntEffect(f.Actor.Object, f.Ai, f.Target.Object, 42, new HashSet<long> { 7 });
+		AnimalHuntEffect.InitialiseEffectType();
+		var saved = hunt.SaveToXml([]);
+		Assert.IsTrue(long.TryParse(saved.Element("Effect")!.Element("TargetInstanceKey")?.Value, out var savedInstance));
+		Assert.AreEqual(101, savedInstance);
+
+		f.Target.SetupGet(x => x.InstanceId).Returns(102);
+		f.World.Setup(x => x.TryGetCharacter(20, true)).Returns(f.Target.Object);
+		var restored = (AnimalHuntEffect)Effect.LoadEffect(saved, f.Actor.Object);
+		Assert.IsNull(restored.Target, "A recycled identity cannot be mistaken for the prey instance selected by the model.");
+	}
+
+	[TestMethod]
+	public void AlwaysPursueHunter_FollowsFleeingPreyOnlyWithinCurrentEmbodiedTerritory()
+	{
+		var f = new Fixture(embodiedActor: true);
+		f.Ai.Hunting.EmbodiedControl = true;
+		var controller = (AIControlledAI)Activator.CreateInstance(typeof(AIControlledAI), nonPublic: true)!;
+		controller.Id = 42;
+		typeof(AIControlledAI).GetField("_isActive", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(controller, true);
+		typeof(AIControlledAI).GetField("<EmbodiedEnabled>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(controller, true);
+		var tools = (HashSet<string>)typeof(AIControlledAI).GetField("_embodiedTools", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(controller)!;
+		tools.Add("hunt");
+		var rooms = (HashSet<long>)typeof(AIControlledAI).GetField("_allowedRoomIds", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(controller)!;
+		rooms.UnionWith([7, 8]);
+		var hunter = f.Actor.As<INPC>();
+		hunter.SetupGet(x => x.AIs).Returns([f.Ai, controller]);
+		hunter.SetupGet(x => x.GroupAI).Returns((IGroupAI)null!);
+		f.Actor.SetupGet(x => x.InstanceId).Returns(100);
+		f.Actor.SetupGet(x => x.PermissionLevel).Returns(PermissionLevel.NPC);
+		f.Actor.SetupGet(x => x.CombatSettings.PursuitMode).Returns(PursuitMode.AlwaysPursue);
+		IRoom targetRoom = f.Room.Object;
+		f.Target.SetupGet(x => x.Location).Returns(() => targetRoom);
+		f.Target.SetupGet(x => x.Race.BaseBody.Name).Returns("Quadruped Base");
+		f.World.SetupGet(x => x.BodyPrototypes).Returns(new All<IBodyPrototype>());
+		f.World.Setup(x => x.TryGetCharacter(20, true)).Returns(f.Target.Object);
+		NpcAgentRuntime.For(f.World.Object).GetType().GetField("_policy", BindingFlags.Instance | BindingFlags.NonPublic)!
+			.SetValue(NpcAgentRuntime.For(f.World.Object), new NpcAgentWorldPolicy { IsActive = true });
+		var hunt = new AnimalHuntEffect(f.Actor.Object, f.Ai, f.Target.Object, controller.Id, new HashSet<long> { 7, 8 });
+		f.Actor.Setup(x => x.EffectsOfType<CreaturePursuitEffect>()).Returns([hunt]);
+		targetRoom = Mock.Of<IRoom>(x => x.Id == 99);
+
+		Assert.IsTrue(FleeMove.CanPursuerFollowFleeingTarget(f.Actor.Object, f.Target.Object, 8),
+			"An AlwaysPursue hunter may follow the fleeing prey through a granted room even after losing sight of it.");
+		Assert.IsFalse(FleeMove.CanPursuerFollowFleeingTarget(f.Actor.Object, f.Target.Object, 99),
+			"The native pursuit hook must not carry the hunter beyond its currently granted rooms.");
+
+		hunter.SetupGet(x => x.GroupAI).Returns(Mock.Of<IGroupAI>());
+		Assert.IsFalse(FleeMove.CanPursuerFollowFleeingTarget(f.Actor.Object, f.Target.Object, 8),
+			"Joining a Group AI revokes the individual controller's pursuit even inside its territory.");
 	}
 
 	[TestMethod]
@@ -750,8 +840,9 @@ public class PredatorHuntingTests
 		public Mock<IRace> TargetRace { get; } = new() { DefaultValue = DefaultValue.Mock };
 		public Mock<IRoom> Room { get; } = new() { DefaultValue = DefaultValue.Mock };
 		public AnimalAI Ai { get; }
-		public Fixture(string configuration = "")
+		public Fixture(string configuration = "", bool embodiedActor = false)
 		{
+			if (embodiedActor) Actor.As<INPC>();
 			var always = new Mock<IFutureProg>(); always.SetupGet(x => x.Id).Returns(1);
 			always.Setup(x => x.ExecuteBool(It.IsAny<bool>(), It.IsAny<object[]>())).Returns(true);
 			always.Setup(x => x.ExecuteBool(It.IsAny<object[]>())).Returns(true);

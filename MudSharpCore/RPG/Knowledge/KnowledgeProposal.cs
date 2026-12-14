@@ -13,6 +13,7 @@ public class KnowledgeLessonProposal : LessonProposal, IProposal
     }
 
     public IKnowledge Knowledge { get; set; }
+    internal bool LessonHeld { get; private set; }
 
     #region IKeyworded Members
 
@@ -24,6 +25,8 @@ public class KnowledgeLessonProposal : LessonProposal, IProposal
 
     public override void Accept(string message = "")
     {
+        LessonHeld = false;
+        RefusalReason = string.Empty;
         if (!CanMeetForLesson())
         {
             return;
@@ -70,6 +73,7 @@ public class KnowledgeLessonProposal : LessonProposal, IProposal
 
         var credit = LessonCredit(teachOutcome.Outcome, learnOutcome.Outcome);
 
+        LessonHeld = true;
         Teacher.OutputHandler.Handle(
             new EmoteOutput(new Emote($"@ teach|teaches $1 about {Knowledge.Name}.", Teacher, Teacher, Student),
                 flags: OutputFlags.SuppressObscured));

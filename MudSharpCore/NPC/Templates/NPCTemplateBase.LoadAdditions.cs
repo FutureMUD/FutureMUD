@@ -1,5 +1,6 @@
 ﻿using MudSharp.Body;
 using MudSharp.Community;
+using MudSharp.Database;
 using MudSharp.Economy;
 using MudSharp.Events;
 using MudSharp.Events.Hooks;
@@ -365,7 +366,8 @@ public abstract partial class NPCTemplateBase
             }
 
             var membership = character.ClanMemberships.FirstOrDefault(x => x.Clan == clan);
-            if (membership is null)
+            var isNew = membership is null;
+            if (isNew)
             {
                 membership = new ClanMembership(Gameworld)
                 {
@@ -375,8 +377,6 @@ public abstract partial class NPCTemplateBase
                     PersonalName = character.CurrentName,
                     JoinDate = clan.Calendar.CurrentDate
                 };
-                clan.Memberships.Add(membership);
-                character.AddMembership(membership);
             }
             else
             {
@@ -417,9 +417,61 @@ public abstract partial class NPCTemplateBase
                 if (!membership.Appointments.Contains(appointment))
                 {
                     membership.Appointments.Add(appointment);
-                    membership.Changed = CharacterIdHasBeenRegistered(character);
+                    if (!isNew && CharacterIdHasBeenRegistered(character)) membership.Changed = true;
                 }
             }
+
+            if (isNew)
+            {
+                if (!RegisterTemplateMembership(character, membership))
+                {
+                    warnings.Add($"A saved membership in {clan.FullName} already exists. Its rank and appointments were left unchanged.");
+                    continue;
+                }
+
+                clan.Memberships.Add(membership);
+                character.AddMembership(membership);
+            }
+        }
+    }
+
+    internal static bool RegisterTemplateMembership(ICharacter character, IClanMembership membership)
+    {
+        // Unregistered characters save the whole graph in Character.DatabaseInsert. Native NPCs
+        // may already have an identity by the time template additions run. ClanMembership.Save
+        // updates existing rows only, so create this row before publishing the new authority.
+        if (character is not ILateInitialisingItem { IdHasBeenRegistered: true } item ||
+            item.GetNoSave() || character.Id <= 0)
+        {
+            return true;
+        }
+
+        using (new FMDB())
+        {
+            var db = FMDB.Context;
+            if (db.ClanMemberships.Find(membership.Clan.Id, character.Id) is not null) return false;
+            var row = new Models.ClanMembership
+            {
+                CharacterId = character.Id,
+                ClanId = membership.Clan.Id,
+                RankId = membership.Rank.Id,
+                PaygradeId = membership.Paygrade?.Id,
+                PersonalName = membership.PersonalName.SaveToXml().ToString(),
+                JoinDate = membership.JoinDate.GetDateString()
+            };
+            foreach (var appointment in membership.Appointments)
+            {
+                row.ClanMembershipsAppointments.Add(new Models.ClanMembershipsAppointments
+                {
+                    AppointmentId = appointment.Id,
+                    ClanMembership = row
+                });
+            }
+
+            db.ClanMemberships.Add(row);
+            db.SaveChanges();
+            membership.MemberId = character.Id;
+            return true;
         }
     }
 

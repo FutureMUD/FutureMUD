@@ -1,4 +1,5 @@
 ﻿using MudSharp.Communication.Language;
+using System;
 
 namespace MudSharp.PerceptionEngine.Outputs;
 
@@ -29,6 +30,8 @@ public class LanguageOutput : Output, IRecordableLanguageOutput
 	public LanguageInfo LanguageInfo => _languageText;
 	public IEmote PreLanguageEmote => _preLanguageEmote;
 	public IEmote OptionalEmote => _optionalEmote;
+	public bool IsNpcAgentEligibleSpeech { get; init; }
+	public Guid UtteranceId { get; } = Guid.NewGuid();
 
     public bool AllValid { get; protected set; }
 

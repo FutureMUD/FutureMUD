@@ -87,6 +87,10 @@ An **AI type** is a kind of behaviour offered by the engine. An **AI definition*
 
 Give future recruits a definition with `npc set ai add <definition>` on their template, then submit and approve it. Give just one character that behaviour with `ai add <definition> <nearby-npc>`. `ai remove <definition> <nearby-npc>` removes the live attachment. `ai npclist <definition>` answers “who runs this now?” A specialised behaviour such as a mount or shopkeeper can coexist with other actions. Give responsibility for choosing movement, starting a fight or spending a host's money to a clearly identified behaviour.
 
+### Give one character room to decide
+
+For a character that should decide how to carry out a duty, see [AI Controlled NPCs for builders](AI_Controlled_NPC_Builder_Guide.md). Start with `ai agent setup`. Check a nearby NPC with `ai agent check <npc>` and rehearse a situation with `ai agent simulate <npc>`. The external service and each definition have separate switches. Agree on privacy, a budget and a way to handle outages with an implementor before turning it on. Keep an embodied character outside Group AI and avoid giving two behaviours the same job.
+
 ### Events, decisions and custom actions
 
 - **Use an existing AI** when the engine already knows the sequence: hear a knock, admit a visitor, close the gate after passage. A policy prog can supply one decision inside it, such as whether this visitor belongs to the watch.

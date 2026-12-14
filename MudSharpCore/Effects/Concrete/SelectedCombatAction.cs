@@ -47,6 +47,7 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
     {
         public abstract ICombatMove GetCombatMove(ICharacter actor);
         public abstract string Describe(IPerceiver voyeur);
+		internal virtual void Cancelled() { }
 		public virtual string CombatEndedMessage => null;
 		public virtual bool CanResolveWithoutTarget => false;
     }
@@ -730,9 +731,10 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
     private readonly CombatActionType _action;
     private readonly CommandExecutionAuthority _commandAuthority;
 	private bool _removed;
+	private bool _takingMove;
 	internal bool CanResolveWithoutTarget => _action.CanResolveWithoutTarget;
 
-    private SelectedCombatAction(ICharacter owner, CombatActionType action, IFutureProg applicabilityProg = null) :
+    internal SelectedCombatAction(ICharacter owner, CombatActionType action, IFutureProg applicabilityProg = null) :
         base(owner, owner.Combat, applicabilityProg)
     {
         _action = action;
@@ -754,6 +756,7 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
 		_removed = true;
 		if (_action.CombatEndedMessage is not null) ((ICharacter)Owner).OnLeaveCombat -= OwnerOnLeaveCombat;
 		base.RemovalEffect();
+		if (!_takingMove) _action.Cancelled();
 	}
 
     public ICombatMove GetMove(ICharacter actor)
@@ -768,6 +771,7 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
 
 	internal ICombatMove Consume(ICharacter actor)
 	{
+		_takingMove = true;
 		actor.RemoveEffect(this, true);
 		return GetMove(actor);
 	}

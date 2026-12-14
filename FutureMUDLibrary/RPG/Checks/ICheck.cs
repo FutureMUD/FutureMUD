@@ -82,12 +82,15 @@ namespace MudSharp.RPG.Checks
 
     public class CheckOutcome
     {
-        public static CheckOutcome SimpleOutcome(CheckType type, Outcome outcome)
+        public static CheckOutcome SimpleOutcome(CheckType type, Outcome outcome) => SimpleOutcome(type, outcome, false);
+
+        public static CheckOutcome SimpleOutcome(CheckType type, Outcome outcome, bool abjectFailure)
         {
             return new CheckOutcome
             {
                 CheckType = type,
                 Outcome = outcome,
+                IsAbjectFailure = abjectFailure,
                 AcquiredTraits = Enumerable.Empty<ITraitDefinition>(),
                 ImprovedTraits = Enumerable.Empty<ITraitDefinition>(),
                 ActiveBonuses = Enumerable.Empty<Tuple<string, double>>(),

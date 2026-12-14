@@ -139,10 +139,14 @@ NoAccentGain
 NoDreamEffect
 NoTraitGain
 NoWake
+NpcAgentPause
+NpcAnimalSleep
 NpcBurrowFood
+NpcEmbodiedIntent
 NpcHomeBase
 NpcKnownThreatLocations
 NpcKnownWaterLocations
+NpcScenePrivacy
 BailRefundDue
 OnBail
 OnFire

@@ -181,12 +181,14 @@ public sealed class NpcCharacterInstance : Character, INPC
 
 	public override bool Quit(bool silent = false)
 	{
+		MudSharp.NPC.AI.NpcAgentRuntime.Invalidate(this);
 		ReleaseEventSubscriptions();
 		return CharacterInstanceService.Retire(this, out _, deleteTemporaryRows: true);
 	}
 
 	public override IGameItem? Die()
 	{
+		MudSharp.NPC.AI.NpcAgentRuntime.Invalidate(this);
 		if (!IsEmbodied || State.HasFlag(CharacterState.Dead))
 		{
 			return null;

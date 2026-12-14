@@ -225,6 +225,7 @@ public class NPC : Character.Character, INPC
 
     public override IGameItem Die()
     {
+        MudSharp.NPC.AI.NpcAgentRuntime.Invalidate(this);
         ReleaseEventSubscriptions();
         if (_bodyguardingCharacterId.HasValue)
         {
@@ -381,6 +382,10 @@ public class NPC : Character.Character, INPC
 
     public void AddAI(IArtificialIntelligence ai)
     {
+        if (AIControlledAI.AttachmentError(_AIs, ai) is not null)
+        {
+            return;
+        }
         ReleaseEventSubscriptions();
         _AIs.Add(ai);
         if (EnsureProductionWildlifeNeeds())
@@ -395,6 +400,7 @@ public class NPC : Character.Character, INPC
 
     public void RemoveAI(IArtificialIntelligence ai)
     {
+        MudSharp.NPC.AI.NpcAgentRuntime.Invalidate(this);
         ReleaseEventSubscriptions();
 		if (ai is MonsterAI monster) monster.Detach(this);
         _AIs.Remove(ai);
@@ -403,9 +409,15 @@ public class NPC : Character.Character, INPC
         SetupEventSubscriptions();
     }
 
-    private bool UsesProductionWildlifeNeeds => _AIs
-        .OfType<AnimalAI>()
-        .Any(x => x.UseActiveNeeds);
+    private bool UsesProductionWildlifeNeeds => _AIs.Any(ai =>
+        ai is AnimalAI { UseActiveNeeds: true } or AIControlledAI { UseActiveNeeds: true });
+
+    internal void RefreshActiveNeeds()
+    {
+        if (!EnsureProductionWildlifeNeeds()) return;
+        StartNeedsHeartbeat();
+        RefreshLoadedNpcSecondaryInstances();
+    }
 
     private string ProductionWildlifeNeedsModelName =>
         Gameworld.VariableRegister.GetValue(Race, "UseActiveNoThirstNeeds").GetObject is bool useActiveNoThirst && useActiveNoThirst

@@ -15,6 +15,24 @@ namespace MudSharp.Combat.Moves;
 
 public class FleeMove : CombatMoveBase
 {
+	/// <summary>Optional rooms this fleeing actor is permitted to enter.</summary>
+	public IReadOnlySet<long>? AllowedRooms { get; init; }
+
+	/// <summary>Optional execution-time validation for a scoped flee destination.</summary>
+	public Func<long, bool>? CanEnterRoom { get; init; }
+
+	// A single selected escape must never substitute a different way out, even to the same room.
+	internal IRoomExit? RequiredExit { get; init; }
+	internal Func<bool>? MayWithdraw { get; init; }
+
+	internal static bool CanPursuerFollowFleeingTarget(ICharacter pursuer, ICharacter fleeingTarget, long destinationRoomId)
+	{
+		var hunt = pursuer.EffectsOfType<CreaturePursuitEffect>()
+			.FirstOrDefault(x => x.EmbodiedControllerId != 0 && x.TargetId == fleeingTarget.Id);
+		return hunt is null || hunt.Ai is CreatureAIBase huntAi &&
+			   huntAi.CanEmbodiedHuntPursueInto(pursuer, hunt, fleeingTarget, destinationRoomId);
+	}
+
 	private ICombat? _combat;
 	private IRoom? _origin;
 	private IBody? _body;
@@ -30,6 +48,7 @@ public class FleeMove : CombatMoveBase
 	public override CombatMoveResult ResolveMove(ICombatMove defenderMove)
 	{
 		using var execution = CommandExecutionScope.EnterMove(this);
+		if (MayWithdraw?.Invoke() == false) return CombatMoveResult.Irrelevant;
 		_combat = Assailant.Combat;
 		_origin = Assailant.Location;
 		_body = Assailant.Body;
@@ -41,6 +60,7 @@ public class FleeMove : CombatMoveBase
 		if (!CanStillFlee()) return CombatMoveResult.Irrelevant;
 		if (canLeave)
 		{
+			if (MayWithdraw?.Invoke() == false) return CombatMoveResult.Irrelevant;
 			_combat.LeaveCombat(Assailant);
 			return OutcomeOf(!ReferenceEquals(Assailant.Combat, _combat), Difficulty.Automatic);
 		}
@@ -177,12 +197,18 @@ public class FleeMove : CombatMoveBase
 		mover.CurrentSpeeds[position] = fastest;
 	}
 
+	private bool PermittedExit(IRoomExit exit) =>
+		(RequiredExit is null || ReferenceEquals(RequiredExit, exit)) &&
+		(AllowedRooms is null || AllowedRooms.Contains(exit.Destination.Id)) &&
+		CanEnterRoom?.Invoke(exit.Destination.Id) != false;
+
 	private bool TryWithdraw(Pursuer[] pursuers)
 	{
-		if (!CanStillFlee()) return false;
+		if (!CanStillFlee() || MayWithdraw?.Invoke() == false) return false;
 		if (Assailant.MeleeRange)
 		{
 			var opponents = _combat!.Combatants.Where(x => ReferenceEquals(x.CombatTarget, Assailant) && x.MeleeRange).ToArray();
+			if (!CanStillFlee() || MayWithdraw?.Invoke() == false) return false;
 			Assailant.MeleeRange = false;
 			if (Assailant.MeleeRange || !CanStillFlee()) return false;
 			CommandExecutionScope.MarkCommitted();
@@ -197,13 +223,14 @@ public class FleeMove : CombatMoveBase
 			if (CanStillFlee())
 			{
 				Assailant.RemoveAllEffects<RecentFleeBlocker>();
-				RouteCombatMovementUtilities.TryRetreatAlongRoute(Assailant, pursuers.Where(CanPursue).Select(x => x.Character));
+				if (AllowedRooms is null && CanEnterRoom is null && RequiredExit is null)
+					RouteCombatMovementUtilities.TryRetreatAlongRoute(Assailant, pursuers.Where(CanPursue).Select(x => x.Character));
 				Report("@ break|breaks away from melee.");
 			}
 			return true;
 		}
 
-		if (_origin!.RouteDefinition is not null &&
+		if (_origin!.RouteDefinition is not null && AllowedRooms is null && CanEnterRoom is null && RequiredExit is null &&
 		    RouteCombatMovementUtilities.TryRetreatAlongRoute(Assailant, pursuers.Where(CanPursue).Select(x => x.Character)))
 		{
 			Assailant.RemoveAllEffects<RecentFleeBlocker>();
@@ -213,7 +240,7 @@ public class FleeMove : CombatMoveBase
 		}
 
 		var exits = _origin.ExitsFor(Assailant).ToArray()
-			.Where(x => CanStillFlee() && Assailant.CanCross(x).Success).ToList();
+			.Where(x => CanStillFlee() && PermittedExit(x) && Assailant.CanCross(x).Success).ToList();
 		if (!CanStillFlee()) return false;
 		if (exits.Count == 0)
 		{
@@ -230,14 +257,14 @@ public class FleeMove : CombatMoveBase
 		if (!CanStillFlee()) return false;
 		var escape = new PendingCombatEscape(Assailant, exit);
 		Assailant.AddEffect(escape);
-		if (!CanStillFlee() || !_origin.ExitsFor(Assailant).Any(x => ReferenceEquals(x.Exit, exit.Exit) &&
+		if (!CanStillFlee() || MayWithdraw?.Invoke() == false || !PermittedExit(exit) || !_origin.ExitsFor(Assailant).Any(x => ReferenceEquals(x.Exit, exit.Exit) &&
 		    ReferenceEquals(x.Destination, exit.Destination)))
 		{
 			escape.Cancel();
 			if (CanStillFlee() && RecentFleeBlocker.Record(Assailant)) Assailant.Send("Your escape route is blocked.");
 			return false;
 		}
-		if (!CanStillFlee() || !Assailant.Move(exit, new Emote("fleeing from combat", Assailant)) ||
+		if (!CanStillFlee() || MayWithdraw?.Invoke() == false || !PermittedExit(exit) || !Assailant.Move(exit, new Emote("fleeing from combat", Assailant)) ||
 		    !(escape.TraversalInProgress || escape.Completed))
 		{
 			escape.Cancel();
@@ -262,6 +289,7 @@ public class FleeMove : CombatMoveBase
 			if (character.CombatSettings.PursuitMode == PursuitMode.OnlyPursueIfWholeGroupPursue &&
 			    character.Party is { } party && (party.Leader != character || !party.CharacterMembers.All(WillPartyMemberPursue))) continue;
 
+			if (!CanPursuerFollowFleeingTarget(character, Assailant, exit.Destination.Id)) continue;
 			using var pursuit = CommandExecutionScope.EnterIndependent();
 			character.Move(exit, new Emote("in pursuit of $0", character, Assailant));
 		}

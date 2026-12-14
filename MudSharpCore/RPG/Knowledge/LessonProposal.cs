@@ -19,7 +19,7 @@ public abstract class LessonProposal : Proposal
     public ICharacter Teacher { get; init; }
     public ICharacter Student { get; init; }
 
-    protected bool CanMeetForLesson()
+    protected virtual bool CanMeetForLesson()
     {
         if (Teacher.Location == null || !Teacher.ColocatedWith(Student) ||
             Teacher.State.IsInStatis() || Student.State.IsInStatis())
@@ -60,8 +60,12 @@ public abstract class LessonProposal : Proposal
         return true;
     }
 
+    // Both participants receive this reason. Learning progress remains private.
+    internal string RefusalReason { get; private protected set; } = string.Empty;
+
     protected void RefuseLesson(string reason)
     {
+        RefusalReason = reason;
         Teacher.Send(reason);
         Student.Send(reason);
     }

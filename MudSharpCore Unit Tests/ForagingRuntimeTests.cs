@@ -953,9 +953,12 @@ public class ForagingRuntimeTests
 	[DataRow(false, 100.0, 1.0, true)]
 	[DataRow(false, 0.0, 0.0, false, true)]
 	[DataRow(false, 0.0, 0.0, false, false, true)]
+	[DataRow(false, 100.0, 1.0, false, false, false, "pending")]
+	[DataRow(false, 100.0, 1.0, true, false, false, "load")]
+	[DataRow(false, 100.0, 1.0, true, false, false, "hook")]
 	[DoNotParallelize]
 	public void Forage_OutputConsumesConfiguredPercentage(bool commodityOutput, double consumption, double stock, bool succeeds,
-		bool removeProfile = false, bool removeType = false)
+		bool removeProfile = false, bool removeType = false, string? revoke = null)
 	{
 		using var forageTime = new ForageTimeExpressionScope();
 		using var commodityPrototype = new CommodityPrototypeScope();
@@ -982,7 +985,7 @@ public class ForagingRuntimeTests
 		var hook = new Mock<IFutureProg>();
 		foragable.SetupGet(x => x.OnForageProg).Returns(hook.Object);
 		foragable.SetupGet(x => x.YieldConsumptionPercentage).Returns(consumption);
-		foragable.SetupGet(x => x.QuantityDiceExpression).Returns("1");
+		foragable.SetupGet(x => x.QuantityDiceExpression).Returns(revoke == "load" ? "3" : "1");
 		foragable.SetupGet(x => x.ForagableTypes).Returns(["food"]);
 		foragable.SetupGet(x => x.ForageDifficulty).Returns(Difficulty.Normal);
 		if (commodityOutput)
@@ -1016,10 +1019,33 @@ public class ForagingRuntimeTests
 			         action = (SimpleCharacterAction)effect;
 		         });
 
-		var forageMethod = typeof(Room).Assembly
-		                              .GetType("MudSharp.Commands.Modules.GameModule")!
-		                              .GetMethod("Forage", BindingFlags.Static | BindingFlags.NonPublic)!;
-		forageMethod.Invoke(null, [character.Object, "forage food"]);
+		var origin = new Mock<IRoom>();
+		var allowed = true;
+		if (revoke is not null)
+		{
+			origin.SetupGet(x => x.ForagableProfile).Returns(profile.Object);
+			origin.Setup(x => x.CanConsumeYield("food", 1)).Returns(() => room.CanConsumeYield("food", 1));
+			origin.Setup(x => x.TryConsumeYield("food", 1)).Returns(() => room.TryConsumeYield("food", 1));
+			character.SetupGet(x => x.Location).Returns(origin.Object);
+			character.SetupGet(x => x.SpatialLocation).Returns(new SpatialLocation(origin.Object, RoomLayer.GroundLevel));
+			void Revoke()
+			{
+				allowed = false;
+				character.SetupGet(x => x.Location).Returns(Mock.Of<IRoom>());
+			}
+			if (revoke == "load") proto.Setup(x => x.CreateNew(character.Object)).Returns(() => { Revoke(); return output.Object; });
+			if (revoke == "hook") hook.Setup(x => x.Execute(It.IsAny<object[]>())).Callback(Revoke);
+			SimpleCharacterAction? started = null;
+			Assert.IsTrue(MudSharp.Commands.Modules.GameModule.BeginForage(character.Object, "food", null!, null!, () => allowed,
+				started: search => started = search));
+			Assert.AreSame(action, started);
+			if (revoke == "pending") Revoke();
+		}
+		else
+		{
+			var forageMethod = typeof(MudSharp.Commands.Modules.GameModule).GetMethod("Forage", BindingFlags.Static | BindingFlags.NonPublic)!;
+			forageMethod.Invoke(null, [character.Object, "forage food"]);
+		}
 
 		Assert.IsNotNull(action);
 		if (removeProfile)
@@ -1036,7 +1062,13 @@ public class ForagingRuntimeTests
 			Assert.AreEqual(succeeds ? stock - consumption / 100.0 : stock, room.GetForagableYield("food"), 0.000001);
 		}
 		gameworld.Verify(x => x.Add(It.IsAny<IGameItem>()), succeeds ? Times.Once : Times.Never);
-		hook.Verify(x => x.Execute(It.IsAny<object[]>()), succeeds ? Times.Once : Times.Never);
+		hook.Verify(x => x.Execute(It.IsAny<object[]>()), succeeds && revoke != "load" ? Times.Once : Times.Never);
+		if (revoke is not null)
+		{
+			body.Verify(x => x.CanGet(output.Object, 0, ItemCanGetIgnore.None), Times.Never);
+			origin.Verify(x => x.Insert(output.Object, false), succeeds ? Times.Once : Times.Never);
+			proto.Verify(x => x.CreateNew(character.Object), succeeds ? Times.Once : Times.Never);
+		}
 	}
 
 	[TestMethod]

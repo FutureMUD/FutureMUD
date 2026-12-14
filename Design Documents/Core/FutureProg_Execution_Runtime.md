@@ -52,6 +52,12 @@ Reference-type `null()` values can be represented by a null `IProgVariable`. Ass
 
 A slot-backed root-frame prototype with compiled variable handles was measured after the local runtime fixes. It reduced trivial root-frame allocation, but failed the incremental landing gate: versus the local-fixes build it made `ForeachLoop` about 19% slower, `CollectionAny` about 8% slower, and `CollectionWhereSelect` about 5% slower. It was discarded. The runtime therefore remains on the simpler name-based frame architecture.
 
+### Inspection without running scripts
+
+[FutureProgInspection](../../MudSharpCore/FutureProg/FutureProgInspection.cs) lets a synchronous game-thread diagnostic read a compiled, single literal Boolean, number or text return. Other progs are deferred before argument binding, statement execution, attribution or cache publication. The guard covers ordinary and status-returning calls, records a deferred query even if an inner caller catches the exception, and restores the previous scope on exit. This is a conservative inspection facility. It does not claim to classify arbitrary predicates as free of side effects.
+
+[AI Controlled NPC rehearsal](../Builder%20Guides/AI_Controlled_NPC_Builder_Guide.md) uses this facility. A deferred native policy means the corresponding action is omitted and the sample size is partial. If the basic scene itself requires a script, the diagnostic withholds the observation. A live NPC still has to pass the real policy at decision and execution time. See the [scheduler regression](../../MudSharpCore%20Unit%20Tests/GeneralProgExecutionTests.cs).
+
 ## Static Execution Cache
 
 `FutureProgStaticType.FullyStatic` caches the first successful result, including a successful `null`. Normal `return` statements and fall-through completion use the same success-bearing path, so either can publish a cache value. Errors and exceptions are not cached.

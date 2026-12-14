@@ -1,6 +1,7 @@
 ﻿#nullable enable
 using MudSharp.Database;
 using MudSharp.Framework.Save;
+using MudSharp.NPC.AI;
 
 namespace MudSharp.RPG.AIStorytellers;
 
@@ -81,6 +82,7 @@ public class AIStorytellerReferenceDocument : SaveableItem, IAIStorytellerRefere
     public void Delete()
     {
         Changed = false;
+        NpcAgentRuntime.Invalidate(Gameworld);
         Gameworld.SaveManager.Abort(this);
         if (_id != 0)
         {
@@ -183,7 +185,10 @@ public class AIStorytellerReferenceDocument : SaveableItem, IAIStorytellerRefere
 	#3keywords <keywords>#0 - changes the search keywords
 	#3contents#0 - drops you into an editor for the body text of this document
 	#3storyteller <which>#0 - toggles storyteller-specific visibility restriction
-	#3storytellers clear#0 - removes all storyteller restrictions (global visibility)";
+	#3storytellers clear#0 - removes all storyteller restrictions (global visibility)
+	#3npc allow <ai>#0 - grants this document to an AI-controlled NPC definition
+	#3npc revoke <ai>#0 - removes that NPC definition's document grant
+	#3npc list#0 - lists AI-controlled definitions granted this document";
 
     public bool BuildingCommand(ICharacter actor, StringStack command)
     {
@@ -212,6 +217,8 @@ public class AIStorytellerReferenceDocument : SaveableItem, IAIStorytellerRefere
             case "storytellers":
             case "restrictions":
                 return BuildingCommandStorytellers(actor, command);
+            case "npc":
+                return BuildingCommandNpc(actor, command);
             default:
                 actor.OutputHandler.Send(BuildingCommandHelp.SubstituteANSIColour());
                 return false;
@@ -228,6 +235,7 @@ public class AIStorytellerReferenceDocument : SaveableItem, IAIStorytellerRefere
 
         _name = command.SafeRemainingArgument;
         Changed = true;
+        NpcAgentRuntime.Invalidate(Gameworld);
         actor.OutputHandler.Send($"This reference document is now called {Name.ColourName()}.");
         return true;
     }
@@ -242,6 +250,7 @@ public class AIStorytellerReferenceDocument : SaveableItem, IAIStorytellerRefere
 
         Description = command.SafeRemainingArgument;
         Changed = true;
+        NpcAgentRuntime.Invalidate(Gameworld);
         actor.OutputHandler.Send("You update the reference document description.");
         return true;
     }
@@ -256,6 +265,7 @@ public class AIStorytellerReferenceDocument : SaveableItem, IAIStorytellerRefere
 
         FolderName = command.SafeRemainingArgument;
         Changed = true;
+        NpcAgentRuntime.Invalidate(Gameworld);
         actor.OutputHandler.Send($"This reference document now has folder name {FolderName.ColourName()}.");
         return true;
     }
@@ -270,6 +280,7 @@ public class AIStorytellerReferenceDocument : SaveableItem, IAIStorytellerRefere
 
         DocumentType = command.SafeRemainingArgument;
         Changed = true;
+        NpcAgentRuntime.Invalidate(Gameworld);
         actor.OutputHandler.Send($"This reference document now has type {DocumentType.ColourValue()}.");
         return true;
     }
@@ -284,6 +295,7 @@ public class AIStorytellerReferenceDocument : SaveableItem, IAIStorytellerRefere
 
         Keywords = command.SafeRemainingArgument;
         Changed = true;
+        NpcAgentRuntime.Invalidate(Gameworld);
         actor.OutputHandler.Send($"This reference document now has keywords {Keywords.ColourCommand()}.");
         return true;
     }
@@ -314,6 +326,7 @@ public class AIStorytellerReferenceDocument : SaveableItem, IAIStorytellerRefere
     {
         DocumentContents = text;
         Changed = true;
+        NpcAgentRuntime.Invalidate(Gameworld);
         handler.Send("You update the reference document contents.");
     }
 
@@ -346,6 +359,53 @@ public class AIStorytellerReferenceDocument : SaveableItem, IAIStorytellerRefere
         }
 
         Changed = true;
+        NpcAgentRuntime.Invalidate(Gameworld);
+        return true;
+    }
+
+    private bool BuildingCommandNpc(ICharacter actor, StringStack command)
+    {
+        var operation = command.PopForSwitch();
+        if (operation == "list")
+        {
+            var granted = Gameworld.AIs.OfType<AIControlledAI>()
+                .Where(x => NpcAgentStore.IsDocumentGranted(Id, x.Id))
+                .Select(x => x.Name.ColourName())
+                .ToList();
+            actor.OutputHandler.Send(granted.Count == 0
+                ? "No AI-controlled NPC definitions can read this document."
+                : $"AI-controlled definitions granted this document:\n{granted.ListToLines(true)}");
+            return true;
+        }
+
+        if (operation is not ("allow" or "revoke"))
+        {
+            actor.OutputHandler.Send("Use npc allow <AI>, npc revoke <AI>, or npc list.");
+            return false;
+        }
+
+        var query = command.SafeRemainingArgument;
+        var ai = long.TryParse(query, out var id)
+            ? Gameworld.AIs.Get(id) as AIControlledAI
+            : Gameworld.AIs.OfType<AIControlledAI>().FirstOrDefault(x => x.Name.EqualTo(query));
+        if (ai is null)
+        {
+            actor.OutputHandler.Send("There is no AI-controlled NPC definition by that ID or name.");
+            return false;
+        }
+
+        bool allowed = operation == "allow";
+        if (NpcAgentStore.IsDocumentGranted(Id, ai.Id) == allowed)
+        {
+            actor.OutputHandler.Send(allowed
+                ? $"{ai.Name.ColourName()} already has access to this document."
+                : $"{ai.Name.ColourName()} did not have access to this document.");
+            return false;
+        }
+
+        NpcAgentStore.SetDocumentGrant(Id, ai.Id, allowed);
+        NpcAgentRuntime.Invalidate(ai);
+        actor.OutputHandler.Send($"This document is now {(allowed ? "available to" : "revoked from")} {ai.Name.ColourName()}.");
         return true;
     }
 

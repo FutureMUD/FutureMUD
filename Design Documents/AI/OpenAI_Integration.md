@@ -2,13 +2,19 @@
 
 ## Purpose
 
-FutureMUD uses OpenAI for builder description suggestions, configured GPT threads, FutureProg GPT requests, and AI Storytellers. The API key is read from the `GPT_Secret_Key` static configuration. Only implementors can explicitly view or edit this setting in game; other administrators see a red `Redacted for Security` placeholder. The key must never appear in ordinary request output, Discord alerts, or request logs. See [Static Configuration Security](../Core/Static_Configuration_Security.md).
+FutureMUD uses OpenAI for builder description suggestions, configured GPT threads, FutureProg GPT requests, AI Storytellers, and AI-controlled NPCs. The API key is read from the `GPT_Secret_Key` static configuration. Only implementors can explicitly view or edit this setting in game; other administrators see a red `Redacted for Security` placeholder. The key must never appear in ordinary request output, Discord alerts, or request logs. See [Static Configuration Security](../Core/Static_Configuration_Security.md).
 
 ## API and SDK
 
 The engine uses the official `OpenAI` .NET SDK and the Responses API for text generation. Builder description requests use low reasoning effort for a balance of latency and output quality. `GPT_DescSuggestion_Model` selects their model and defaults to `gpt-5.6-terra`; existing games can override that value. AI Storytellers also use Responses, with their own configured models and reasoning levels.
 
 The old `Microsoft.Extensions.AI` and `Microsoft.Extensions.AI.OpenAI` package references were unused and are intentionally absent. Keeping only the directly used official SDK avoids an unnecessary version constraint between the adapter and `OpenAI` packages.
+
+## AI-controlled NPCs
+
+An implementor selects decision models and budgets under `ai agent policy`. The optional conversational classifier screens ambient speech separately. An embodied character can instead route each event through configured Appraisal, Routine and Reasoning levels. Check the effective model and effort for a specific event with `ai agent check <npc>` and `ai agent simulate <npc> <event>` before enabling the service.
+
+[NpcRequestAdapter](../../MudSharpCore/NPC/AI/NpcRequestAdapter.cs) sends an immutable request through the Responses SDK with automatic retries disabled. Each submission needs its own reservation. A lost reply leaves uncertain usage charged conservatively. This path has its own turn deadline, cancellation, admission limits and recovery. Only a [dedicated test build](../../scripts/EmbodiedNpcSmoke/README.md) substitutes a loopback provider. A Debug implementor may briefly subscribe to a single NPC's payloads. Release excludes that diagnostic. See [operating the service](AI_Controlled_NPC_Operations.md) for privacy, spending and outage procedures.
 
 ## Request Lifecycle and Diagnostics
 

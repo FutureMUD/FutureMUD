@@ -109,9 +109,9 @@ public partial class Race
 	#3thirstlimit <hours>#0 - sets the maximum hours of thirst satiation this race can store
 	#3caneatcorpses#0 - toggles the race being able to eat corpses directly (without butchering)
 	#3biteweight <weight>#0 - sets the amount of corpse weight eaten per bite
-	#3material add <material>#0 - adds a material definition for corpse-eating
-	#3material remove <material>#0 - removes a material as eligible for corpse-eating
-	#3material alcohol|thirst|hunger|water <amount>#0 - sets the per-kg nutrition for this material
+	#3material <material> add#0 - adds a material definition for corpse-eating
+	#3material <material> remove#0 - removes a material as eligible for corpse-eating
+	#3material <material> alcohol|thirst|hunger|water <amount>#0 - sets the per-kg nutrition for this material
 	#3optinediblematerial#0 - toggles whether the race can only eat materials from the pre-defined list
 	#3emotecorpse <emote>#0 - sets the emote for eating corpses. $0 is eater, $1 is corpse.
 	#3yield add <type> <hunger> <thirst> <emote>#0 - adds an edible foragable yield profile
@@ -1178,7 +1178,7 @@ public partial class Race
             return false;
         }
 
-        ISolid material = Gameworld.Materials.GetByIdOrName(command.SafeRemainingArgument);
+        ISolid material = Gameworld.Materials.GetByIdOrName(command.PopSpeech());
         if (material is null)
         {
             actor.OutputHandler.Send("There is no such material.");

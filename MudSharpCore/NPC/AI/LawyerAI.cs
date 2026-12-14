@@ -1,4 +1,4 @@
-﻿using MudSharp.Construction;
+using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Effects.Concrete;
 using MudSharp.Events;
@@ -244,9 +244,13 @@ public class LawyerAI : PathingAIBase
             return false;
         }
 
-        if (trial.Phase.In(TrialPhase.Case, TrialPhase.ClosingArguments) && Dice.Roll(1, 3) == 1)
+        if (trial.Phase.In(TrialPhase.Case, TrialPhase.ClosingArguments) &&
+            NpcEmbodiedTools.AdvocateController(ch, trial) is null && Dice.Roll(1, 3) == 1)
         {
-            trial.HandleArgueCommand(ch, true);
+            if (trial.PresidingInstance == 0)
+                trial.HandleArgueCommand(ch, true);
+            else if (trial.Defender == ch || trial.Prosecutor == ch)
+                trial.HandleArgueCommand(ch, trial.Defender == ch);
         }
         return true;
     }

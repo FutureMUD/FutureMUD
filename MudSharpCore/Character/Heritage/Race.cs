@@ -2051,7 +2051,7 @@ public partial class Race : SaveableItem, IRace
     public INeedFulfiller GetCorpseNeedFulfill(IMaterial material, double bites)
     {
         EdibleMaterial em = EdibleMaterials.First(x => x.Material == material);
-        double totalKGs = BiteWeight * bites;
+        double totalKGs = BiteWeight * bites * Gameworld.UnitManager.BaseWeightToKilograms;
         return new NeedFulfiller
         {
             SatiationPoints = em.HungerPerKilogram * totalKGs,

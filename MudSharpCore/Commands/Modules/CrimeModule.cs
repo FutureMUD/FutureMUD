@@ -751,12 +751,12 @@ The syntax is #3plead guilty#0 or #3plead innocent#0.", AutoHelp.HelpArgOrNoArg)
         {
             case "guilty":
                 actor.OutputHandler.Handle(new MixedEmoteOutput(new Emote("@ plead|pleads guilty", actor)).Append(emote));
-                trialEffect.Pleas[pleaEffect.Crime] = true;
+                trialEffect.RecordPlea(pleaEffect.Crime, true);
                 break;
             case "notguilty":
             case "innocent":
                 actor.OutputHandler.Handle(new MixedEmoteOutput(new Emote("@ plead|pleads not guilty", actor)).Append(emote));
-                trialEffect.Pleas[pleaEffect.Crime] = false;
+                trialEffect.RecordPlea(pleaEffect.Crime, false);
                 break;
             default:
                 actor.OutputHandler.Send("You must either plead #1guilty#0 or #2not guilty#0.".SubstituteANSIColour());
@@ -817,7 +817,7 @@ The syntax for this command is simply #3argue defense#0 or #3argue prosecution#0
         trialEffect.HandleArgueCommand(actor, defense);
     }
 
-    private static bool CanManuallyJudge(ICharacter actor, ICharacter target, ILegalAuthority jurisdiction, out string error)
+    internal static bool CanManuallyJudge(ICharacter actor, ICharacter target, ILegalAuthority jurisdiction, out string error)
     {
         error = string.Empty;
         ILegalClass targetClass = jurisdiction.GetLegalClass(target);
@@ -875,6 +875,15 @@ The syntax for this command is simply #3argue defense#0 or #3argue prosecution#0
     {
         if (jurisdiction.KnownCrimesForIndividual(target).Any())
         {
+            // A later charge needs its own hearing and opportunity to answer.
+            var finished = target.EffectsOfType<OnTrial>(hearing => hearing.LegalAuthority == jurisdiction).FirstOrDefault(x =>
+                x.PresidingInstance > 0 && x.Crimes.All(c => c.HasBeenFinalised));
+            if (finished is not null)
+            {
+                target.RemoveEffect(finished, true);
+                if (!target.AffectedBy<AwaitingSentencing>(jurisdiction))
+                    target.AddEffect(new AwaitingSentencing(target, jurisdiction, target.Location.DateTime()));
+            }
             return;
         }
 
@@ -1251,6 +1260,11 @@ You can use the following options for punishments, can can include multiples in 
             }
         }
 
+        RecordConviction(actor, target, jurisdiction, targetCrime, punishment);
+    }
+
+    internal static void RecordConviction(ICharacter actor, ICharacter target, ILegalAuthority jurisdiction, ICrime targetCrime, PunishmentResult punishment)
+    {
         actor.OutputHandler.Handle(new EmoteOutput(new Emote($"@ convict|convicts $1 of the charge that #1 $2, and sentences &1 to $3", actor,
             actor,
             target,
@@ -1405,6 +1419,11 @@ There are the following syntaxes for this command:
             return;
         }
 
+        RecordAcquittal(actor, target, jurisdiction, targetCrime);
+    }
+
+    internal static void RecordAcquittal(ICharacter actor, ICharacter target, ILegalAuthority jurisdiction, ICrime targetCrime)
+    {
         actor.OutputHandler.Handle(new EmoteOutput(new Emote($"@ acquit|acquits $1 of the charge that #1 $2.", actor,
             actor,
             target,
@@ -2845,7 +2864,7 @@ The syntax is as follows:
         OnTrial trial = defendant.EffectsOfType<OnTrial>(x => x.LegalAuthority == authority).FirstOrDefault();
         if (trial is not null)
         {
-            return trial.ManualTrial ? "PC Trial".ColourName() : "NPC Trial".ColourName();
+            return trial.ManualTrial ? (trial.PresidingInstance > 0 ? "Manual Trial" : "PC Trial").ColourName() : "NPC Trial".ColourName();
         }
 
         if (defendant.AffectedBy<OnBail>(authority))
@@ -3049,22 +3068,30 @@ The syntax is as follows:
             return;
         }
 
+        TrySummonManualTrial(actor, target, jurisdiction, 0, out var refusal);
+        if (refusal.Length != 0) actor.OutputHandler.Send(refusal);
+    }
+
+    internal static bool TrySummonManualTrial(ICharacter actor, ICharacter target, ILegalAuthority jurisdiction,
+        long presidingInstance, out string refusal)
+    {
+        refusal = string.Empty;
+        if (actor.Location is null || jurisdiction.CourtLocation != actor.Location ||
+            !CanManuallyJudge(actor, target, jurisdiction, out refusal))
+        {
+            if (refusal.Length == 0) refusal = "You are not at the court that hears this case.";
+            return false;
+        }
         if (target == actor)
         {
-            actor.OutputHandler.Send("You cannot summon yourself to trial.");
-            return;
+            refusal = "You cannot summon yourself to trial.";
+            return false;
         }
 
         if (target.IdentityIsObscuredTo(actor))
         {
-            actor.OutputHandler.Send($"You aren't sure who {target.HowSeen(actor)} is, so you can't summon them to trial.");
-            return;
-        }
-
-        if (!CanManuallyJudge(actor, target, jurisdiction, out string judgementError))
-        {
-            actor.OutputHandler.Send(judgementError);
-            return;
+            refusal = $"You aren't sure who {target.HowSeen(actor)} is, so you can't summon them to trial.";
+            return false;
         }
 
         List<ICrime> crimes = jurisdiction.KnownCrimesForIndividual(target)
@@ -3072,32 +3099,32 @@ The syntax is as follows:
                                           .ToList();
         if (!crimes.Any())
         {
-            actor.OutputHandler.Send($"{target.HowSeen(actor, true, flags: PerceiveIgnoreFlags.IgnoreCanSee)} has no known unfinalised crimes in the {jurisdiction.Name.ColourName()} jurisdiction.");
-            return;
+            refusal = $"{target.HowSeen(actor, true, flags: PerceiveIgnoreFlags.IgnoreCanSee)} has no known unfinalised crimes in the {jurisdiction.Name.ColourName()} jurisdiction.";
+            return false;
         }
 
         if (target.AffectedBy<OnBail>(jurisdiction))
         {
-            actor.OutputHandler.Send($"{target.HowSeen(actor, true, flags: PerceiveIgnoreFlags.IgnoreCanSee)} is currently on bail and must return to custody before they can be summoned to trial.");
-            return;
+            refusal = $"{target.HowSeen(actor, true, flags: PerceiveIgnoreFlags.IgnoreCanSee)} is currently on bail and must return to custody before they can be summoned to trial.";
+            return false;
         }
 
-        if (!target.ColocatedWith(actor) && !remandPrisoners.Contains(target))
+        if (!target.ColocatedWith(actor) && !(jurisdiction.IsInRemandRoom(target) && target.AffectedBy<AwaitingSentencing>(jurisdiction)))
         {
-            actor.OutputHandler.Send($"{target.HowSeen(actor, true, flags: PerceiveIgnoreFlags.IgnoreCanSee)} is not present in court or held on remand in this jurisdiction.");
-            return;
+            refusal = $"{target.HowSeen(actor, true, flags: PerceiveIgnoreFlags.IgnoreCanSee)} is not present in court or held on remand in this jurisdiction.";
+            return false;
         }
 
         if (target.AffectedBy<OnTrial>())
         {
-            actor.OutputHandler.Send($"{target.HowSeen(actor, true, flags: PerceiveIgnoreFlags.IgnoreCanSee)} is already on trial.");
-            return;
+            refusal = $"{target.HowSeen(actor, true, flags: PerceiveIgnoreFlags.IgnoreCanSee)} is already on trial.";
+            return false;
         }
 
         if (jurisdiction.CourtLocation.Characters.Any(x => x.EffectsOfType<OnTrial>(y => y.LegalAuthority == jurisdiction).Any()))
         {
-            actor.OutputHandler.Send($"The {jurisdiction.Name.ColourName()} court is already hearing a trial.");
-            return;
+            refusal = $"The {jurisdiction.Name.ColourName()} court is already hearing a trial.";
+            return false;
         }
 
         target.RemoveAllEffects<AwaitingSentencing>(x => x.LegalAuthority == jurisdiction, true);
@@ -3105,10 +3132,10 @@ The syntax is as follows:
 
         if (target.Location == jurisdiction.CourtLocation)
         {
-            target.AddEffect(new OnTrial(target, jurisdiction, DateTime.UtcNow, crimes, manualTrial: true));
+            target.AddEffect(new OnTrial(target, jurisdiction, DateTime.UtcNow, crimes, manualTrial: true) { PresidingInstance = presidingInstance });
 			jurisdiction.NotifyTrialStarted(target);
             actor.OutputHandler.Handle(new QuickEmote("@ call|calls $1 before the court to answer the charges.", actor, actor, target));
-            return;
+            return true;
         }
 
         target.OutputHandler.Handle(new EmoteOutput(
@@ -3121,21 +3148,23 @@ The syntax is as follows:
         target.Location.Leave(target);
         target.RoomLayer = RoomLayer.GroundLevel;
         jurisdiction.CourtLocation.Enter(target);
-        target.AddEffect(new OnTrial(target, jurisdiction, DateTime.UtcNow, crimes, manualTrial: true));
+        target.AddEffect(new OnTrial(target, jurisdiction, DateTime.UtcNow, crimes, manualTrial: true) { PresidingInstance = presidingInstance });
 		jurisdiction.NotifyTrialStarted(target);
         target.Body.Look(true);
         target.OutputHandler.Handle(new EmoteOutput(
             new Emote(actor.Gameworld.GetStaticString("FetchCriminalForTrialEmoteCourt"), target, target),
             flags: OutputFlags.SuppressSource));
+        return true;
     }
 
     private static string DescribeTrialPlea(OnTrial trial, ICrime crime)
     {
-        if (trial.ManualTrial)
+        if (trial.ManualTrial && trial.PresidingInstance == 0)
         {
             return "N/A".Colour(Telnet.Yellow);
         }
 
+        if (trial.PresidingInstance > 0 && trial.Phase > TrialPhase.Plea && !trial.HasPleaBeenEntered(crime)) return "No plea";
         if (!trial.HasPleaBeenEntered(crime))
         {
             return trial.CurrentPleaCrime == crime ? "Awaiting Plea".ColourCommand() : "Pending".Colour(Telnet.Yellow);
@@ -3146,7 +3175,7 @@ The syntax is as follows:
 
     private static string DescribeTrialArgumentQuality(OnTrial trial, ICrime crime, bool defense)
     {
-        if (trial.ManualTrial)
+        if (trial.ManualTrial && trial.PresidingInstance == 0)
         {
             return "Roleplayed".ColourName();
         }
@@ -3170,7 +3199,7 @@ The syntax is as follows:
             return "Pending".Colour(Telnet.Yellow);
         }
 
-        return (trial.ManualTrial ? crime.HasBeenConvicted : trial.Punishments.ContainsKey(crime))
+        return (trial.ManualTrial ? crime.HasBeenConvicted || trial.HasGuiltyFinding(crime) : trial.Punishments.ContainsKey(crime))
             ? "Guilty".Colour(Telnet.Red)
             : "Not Guilty".Colour(Telnet.Green);
     }
@@ -3184,6 +3213,7 @@ The syntax is as follows:
 
         if (trial.ManualTrial)
         {
+            if (trial.HasGuiltyFinding(crime) && !crime.HasBeenFinalised) return "Awaiting sentence".ColourCommand();
             return crime.HasBeenConvicted ? crime.DescribePunishment(actor) : "None".Colour(Telnet.Green);
         }
 
@@ -3386,7 +3416,7 @@ The syntax is as follows:
                                   y.Patrol.PatrolStrategy.Name == "Judge"
                                   )
                               );
-        sb.AppendLine($"Judge: {(trial.ManualTrial ? "PC-held trial".ColourName() : judge?.HowSeen(actor) ?? "Unknown".ColourError())}");
+        sb.AppendLine($"Judge: {(trial.PresidingInstance > 0 ? localCharacters.FirstOrDefault(x => x.InstanceId == trial.PresidingInstance)?.HowSeen(actor) ?? "Manual hearing" : trial.ManualTrial ? "PC-held trial".ColourName() : judge?.HowSeen(actor) ?? "Unknown".ColourError())}");
         sb.AppendLine($"Prosecutor: {trial.Prosecutor?.HowSeen(actor) ?? "Unknown".ColourError()}");
         sb.AppendLine($"Defense Lawyer: {trial.Defender?.HowSeen(actor) ?? "Unknown".ColourError()}");
         sb.AppendLine($"Trial Phase: {trial.Phase.DescribeEnum(true).ColourValue()}");

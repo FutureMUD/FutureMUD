@@ -3566,6 +3566,15 @@ The syntax to use this command is as follows:
 			return;
 		}
 
+        FillVessel(character, targetAsContainer, containerAsContainer, amount, containerOwner, emote);
+    }
+
+    internal static void FillVessel(ICharacter character, ILiquidContainer targetAsContainer,
+        ILiquidContainer containerAsContainer, double amount, ICharacter? containerOwner = null, PlayerEmote? emote = null,
+        Func<bool>? stillAvailable = null)
+    {
+        var target = targetAsContainer.Parent;
+        var container = containerAsContainer.Parent;
         if (containerOwner == null)
         {
             character.OutputHandler.Handle(new MixedEmoteOutput(new Emote(
@@ -3586,6 +3595,7 @@ The syntax to use this command is as follows:
 		var freshnessNow = DateTime.UtcNow;
 		containerAsContainer.ResolveLiquidFreshness(freshnessNow);
 		targetAsContainer.ResolveLiquidFreshness(freshnessNow);
+        if (stillAvailable?.Invoke() == false) return;
         targetAsContainer.MergeLiquid(containerAsContainer.RemoveLiquidAmount(amount, character, "fill"), character,
                 "fill");
     }

@@ -1131,6 +1131,9 @@ The core syntax is as follows:
 	#3ai npclist <which>#0 - shows all NPCs who have the AI in question running
 	#3ai types#0 - shows a list of AI types
 	#3ai typehelp <type>#0 - shows type help for a specific AI type
+	#3ai agent help [topic]#0 - syntax, examples, and permission requirements for AI-controlled NPC commands
+	#3ai agent mood|messages|plan|trace|recall <npc>#0 - inspect a live NPC's thoughts, conversation and recent decisions
+	#3ai agent policy|thinking|check|preview|usage|status|memory ...#0 - configure world policy or inspect AI-controlled NPCs (Admin; policy changes require Implementor authority)
 
 The following options are available as filters with the #3list#0 subcommand:
 
@@ -1164,6 +1167,9 @@ The following options are available as filters with the #3list#0 subcommand:
                     return;
                 case "typehelp":
                     AITypeHelp(actor, ss);
+                    return;
+                case "agent":
+                    AIControlledBuilderCommands.Handle(actor, ss);
                     return;
             }
 
@@ -1332,7 +1338,9 @@ The following options are available as filters with the #3list#0 subcommand:
 
             if (!ai.IsReadyToBeUsed)
             {
-                actor.OutputHandler.Send("That AI has building issues and is not ready to be used.");
+                actor.OutputHandler.Send(ai is AIControlledAI
+                    ? $"Check {ai.Name.ColourName()} with {($"ai agent check {ai.Id}").ColourCommand()} before attaching it."
+                    : "That AI has building issues and is not ready to be used.");
                 return;
             }
 
@@ -1364,6 +1372,11 @@ The following options are available as filters with the #3list#0 subcommand:
 			if (MudSharp.NPC.AI.MonsterAI.AttachmentError(npc.AIs, ai) is { } conflict)
 			{
 				actor.OutputHandler.Send(conflict);
+				return;
+			}
+			if (AIControlledAI.AttachmentError(npc.AIs, ai, target is INPC { GroupAI: not null }) is { } agentConflict)
+			{
+				actor.OutputHandler.Send($"Cannot add {ai.Name.ColourName()} to {target.HowSeen(actor)}. {agentConflict.ColourError()}");
 				return;
 			}
 			if (ai is MudSharp.NPC.AI.MonsterAI && npc is INPC grouped &&

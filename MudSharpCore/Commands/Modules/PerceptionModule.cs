@@ -982,6 +982,49 @@ See also: HELP EVALUATE, HELP SEARCH, HELP SCAN",
         }
     }
 
+	// The roll belongs to an explicit scan. Building an ordinary scene must never
+	// perform a skill check. Only the player command scans beyond this location.
+	internal static (Dictionary<Difficulty, CheckOutcome> Outcomes, List<ICharacter> Characters, List<IGameItem> Items)
+		QuickScanHere(ICharacter actor, SizeCategory userSetSize = SizeCategory.Nanoscopic)
+	{
+		ICheck check = actor.Gameworld.GetCheck(CheckType.QuickscanPerceptionCheck);
+		Dictionary<Difficulty, CheckOutcome> allOutcomes = check.CheckAgainstAllDifficulties(actor, Difficulty.Normal, null);
+		Difficulty difficulty = actor.Location.SpotDifficulty(actor).StageDown(1);
+		CheckOutcome outcome = allOutcomes[difficulty];
+		SizeCategory minSize = actor.CurrentContextualSize(SizeContext.None);
+		switch (outcome.Outcome)
+		{
+			case Outcome.MinorPass:
+				minSize = minSize.ChangeSize(-1);
+				break;
+			case Outcome.Pass:
+				minSize = minSize.ChangeSize(-2);
+				break;
+			case Outcome.MajorPass:
+				minSize = minSize.ChangeSize(-3);
+				break;
+		}
+
+		if (minSize < userSetSize)
+		{
+			minSize = userSetSize;
+		}
+
+		var quickScanRange = RouteRange(actor, "RouteCellVeryDistantDistanceMetres",
+			RouteSpatialConfiguration.Default.VeryDistantDistanceMetres);
+		List<IGameItem> sameRoomItems = PerceivablesWithinRouteRange<IGameItem>(actor, quickScanRange, true).Where(x =>
+			x.RoomLayer != actor.RoomLayer &&
+			x.Size >= minSize &&
+			actor.CanSee(x, PerceiveIgnoreFlags.IgnoreObscured)
+		).ToList();
+		List<ICharacter> sameRoomCharacters = PerceivablesWithinRouteRange<ICharacter>(actor, quickScanRange, true).Where(x =>
+			x.RoomLayer != actor.RoomLayer &&
+			x.CurrentContextualSize(SizeContext.Scan) >= minSize &&
+			actor.CanSee(x, PerceiveIgnoreFlags.IgnoreObscured)
+		).ToList();
+		return (allOutcomes, sameRoomCharacters, sameRoomItems);
+	}
+
     [PlayerCommand("QuickScan", "quickscan", "qscan", "qs")]
     [RequiredCharacterState(CharacterState.Able)]
     [HelpInfo("quickscan", @"The #3quickscan#0 command is used to quickly scan your surroundings, seeing into adjacent rooms and other room layers and potentially acquiring ranged targets.
@@ -1056,43 +1099,8 @@ See also the #3scan#0, #3longscan#0 and #3search#0 commands.", AutoHelp.HelpArg)
             return;
         }
 
-        ICheck check = actor.Gameworld.GetCheck(CheckType.QuickscanPerceptionCheck);
-        Dictionary<Difficulty, CheckOutcome> allOutcomes = check.CheckAgainstAllDifficulties(actor, Difficulty.Normal, null);
-        Difficulty difficulty = actor.Location.SpotDifficulty(actor).StageDown(1);
-        CheckOutcome outcome = allOutcomes[difficulty];
-        SizeCategory minSize = actor.CurrentContextualSize(SizeContext.None);
-        switch (outcome.Outcome)
-        {
-            case Outcome.MinorPass:
-                minSize = minSize.ChangeSize(-1);
-                break;
-            case Outcome.Pass:
-                minSize = minSize.ChangeSize(-2);
-                break;
-            case Outcome.MajorPass:
-                minSize = minSize.ChangeSize(-3);
-                break;
-        }
-
-        if (minSize < userSetSize)
-        {
-            minSize = userSetSize;
-        }
-
+        var (allOutcomes, sameRoomCharacters, sameRoomItems) = QuickScanHere(actor, userSetSize);
         StringBuilder sb = new();
-        var quickScanRange = RouteRange(actor, "RouteCellVeryDistantDistanceMetres",
-            RouteSpatialConfiguration.Default.VeryDistantDistanceMetres);
-        List<IGameItem> sameRoomItems = PerceivablesWithinRouteRange<IGameItem>(actor, quickScanRange, true).Where(x =>
-            x.RoomLayer != actor.RoomLayer &&
-            x.Size >= minSize &&
-            actor.CanSee(x, PerceiveIgnoreFlags.IgnoreObscured)
-        ).ToList();
-        List<ICharacter> sameRoomCharacters = PerceivablesWithinRouteRange<ICharacter>(actor, quickScanRange, true).Where(x =>
-            x.RoomLayer != actor.RoomLayer &&
-            x.CurrentContextualSize(SizeContext.Scan) >= minSize &&
-            actor.CanSee(x, PerceiveIgnoreFlags.IgnoreObscured)
-        ).ToList();
-
         if (sameRoomCharacters.Any() || sameRoomItems.Any())
         {
             sb.AppendLine($"In the same location as you, you see:");
@@ -1137,9 +1145,9 @@ See also the #3scan#0, #3longscan#0 and #3search#0 commands.", AutoHelp.HelpArg)
             }
 
 
-            difficulty = exit.Destination.SpotDifficulty(actor);
-            outcome = allOutcomes[difficulty];
-            minSize = actor.CurrentContextualSize(SizeContext.None);
+            var difficulty = exit.Destination.SpotDifficulty(actor);
+            var outcome = allOutcomes[difficulty];
+            var minSize = actor.CurrentContextualSize(SizeContext.None);
             switch (outcome.Outcome)
             {
                 case Outcome.MinorPass:
@@ -1751,7 +1759,7 @@ The syntax is as follows:
         {
             if (actor.EffectsOfType<WatchMaster>().Any())
             {
-                actor.RemoveAllEffects(x => x.IsEffectType<WatchMaster>());
+                actor.RemoveAllEffects(x => x.IsEffectType<WatchMaster>(), true);
                 actor.OutputHandler.Send("You are no longer watching your surroundings.");
                 return;
             }
@@ -1796,7 +1804,7 @@ The syntax is as follows:
             return;
         }
 
-        actor.RemoveAllEffects(x => x.IsEffectType<WatchMaster>());
+        actor.RemoveAllEffects(x => x.IsEffectType<WatchMaster>(), true);
         WatchMaster effect = new(actor);
         actor.AddEffect(effect);
         foreach (IRoomExit exit in exits)

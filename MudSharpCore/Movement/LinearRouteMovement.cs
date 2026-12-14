@@ -757,7 +757,8 @@ public sealed class LinearRouteMovement : ILinearRouteMovement
 			var character = queue.Dequeue();
 			foreach (var follower in nearbyCharacters.Where(x =>
 				x.Following is ICharacter followed &&
-				CharacterInstanceIdentityComparer.SamePhysicalInstance(character, followed)))
+				CharacterInstanceIdentityComparer.SamePhysicalInstance(character, followed) &&
+				!MudSharp.NPC.AI.NpcAgentRuntime.IsGuidedFollower(x, followed)))
 			{
 				AddCharacter(follower);
 			}

@@ -112,6 +112,23 @@ public class SimpleMeleeCombat : CombatBase, ICombatSelectiveCessation
         return false;
     }
 
+	// A nonverbal withdrawal can complete an ordinary unopposed exit or a mutual ceasefire.
+	// An unresolved opponent retains their normal right to keep fighting.
+	internal bool CanStandDownAgainst(ICharacter actor, ICharacter opponent) =>
+		ReferenceEquals(actor.Combat, this) && ReferenceEquals(opponent.Combat, this) &&
+		ReferenceEquals(actor.CombatTarget, opponent) && Combatants.Count() == 2 && actor.CanTruce() &&
+		(CanFreelyLeaveCombat(actor) || opponent.EffectsOfType<ICombatTruceEffect>().Any());
+
+	internal bool StandDownAgainst(ICharacter actor, ICharacter opponent)
+	{
+		if (!CanStandDownAgainst(actor, opponent)) return false;
+		if (CanFreelyLeaveCombat(actor)) LeaveCombat(actor);
+		else TruceAccepted(actor, opponent);
+		if (ReferenceEquals(actor.Combat, this)) return false;
+		actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ ease|eases back from $0.", actor, opponent)));
+		return true;
+	}
+
     public override void TruceRequested(IPerceiver combatant)
     {
         // In a simple melee combat, we apply an effect to the requester, and if all of their opponents or the leader of their opponent's group accept, they are removed from the combat

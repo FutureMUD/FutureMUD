@@ -75,9 +75,12 @@ public class LessonProposalTests
 		teacher.SetupGet(x => x.Knowledges).Returns([knowledge]);
 		student.SetupGet(x => x.Knowledges).Returns([knowledge]);
 
-		new KnowledgeLessonProposal(teacher.Object, student.Object, knowledge).Accept();
+		var lesson = new KnowledgeLessonProposal(teacher.Object, student.Object, knowledge);
+		lesson.Accept();
 
-		output.Verify(x => x.Send("The student already knows that subject.", true, false), Times.Once);
+		Assert.IsFalse(lesson.LessonHeld);
+		Assert.AreEqual("The student already knows that subject.", lesson.RefusalReason);
+		output.Verify(x => x.Send(lesson.RefusalReason, true, false), Times.Once);
 		AssertNoRollOrFatigue(world, student);
 	}
 

@@ -9,6 +9,8 @@ namespace MudSharp.NPC.AI;
 public sealed class AnimalHuntingSettings
 {
 	public bool Enabled { get; set; }
+	/// <summary>Leaves acquisition and feeding choices to an explicitly configured embodied controller.</summary>
+	public bool EmbodiedControl { get; set; }
 	public AnimalPeoplePreyPolicy People { get; set; } = AnimalPeoplePreyPolicy.Never;
 	public AnimalPreySelection Selection { get; set; } = AnimalPreySelection.Safest;
 	public AnimalHuntOpening Opening { get; set; }
@@ -46,6 +48,7 @@ public sealed class AnimalHuntingSettings
 
 	public XElement Save() => new("Hunting",
 		new XAttribute("version", 1), new XAttribute("enabled", Enabled),
+		new XElement("EmbodiedControl", EmbodiedControl),
 		new XElement("People", People), new XElement("Selection", Selection),
 		new XElement("Opening", Opening), new XElement("Followup", Followup),
 		new XElement("PreferredLayer", PreferredLayer?.ToString() ?? ""),
@@ -70,6 +73,7 @@ public sealed class AnimalHuntingSettings
 		double Number(string name, double fallback) => double.TryParse(root.Element(name)?.Value,
 			NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && double.IsFinite(value) ? value : fallback;
 		result.Enabled = bool.TryParse(root.Attribute("enabled")?.Value, out var enabled) && enabled;
+		result.EmbodiedControl = bool.TryParse(root.Element("EmbodiedControl")?.Value, out var embodiedControl) && embodiedControl;
 		result.People = ReadEnum("People", result.People);
 		result.Selection = ReadEnum("Selection", result.Selection);
 		result.Opening = ReadEnum("Opening", result.Opening);

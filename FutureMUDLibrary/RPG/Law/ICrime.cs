@@ -28,6 +28,7 @@ namespace MudSharp.RPG.Law
         long? VictimId { get; }
         ICharacter? Victim { get; }
         long? ThirdPartyId { get; }
+        IPerceivable? ThirdParty { get; }
         string? ThirdPartyFrameworkItemType { get; }
         string? AdditionalInformation { get; }
         IEnumerable<long> WitnessIds { get; }

@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.Metadata.Conventions;
+using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 using MudSharp.Body.Disfigurements;
 using MudSharp.Database;
 using MudSharp.Framework.Save;
@@ -38,6 +38,10 @@ public class EnforcementAuthority : SaveableItem, IEnforcementAuthority
         CanConvict = dbitem.CanConvict;
         CanForgive = dbitem.CanForgive;
         FilteringProg = Gameworld.FutureProgs.Get(dbitem.FilterProgId ?? 0);
+        var accusableIds = dbitem.EnforcementAuthoritiesAccusableClasses.Select(x => x.LegalClassId).ToHashSet();
+        var arrestableIds = dbitem.EnforcementAuthoritiesArrestableLegalClasses.Select(x => x.LegalClassId).ToHashSet();
+        _accusableClasses.AddRange(authority.LegalClasses.Where(x => accusableIds.Contains(x.Id)));
+        _arrestableClasses.AddRange(authority.LegalClasses.Where(x => arrestableIds.Contains(x.Id)));
         foreach (EnforcementAuthorityParentAuthority included in dbitem.EnforcementAuthoritiesParentAuthoritiesChild)
         {
             _includedAuthoritiesIds.Add(included.ParentId);

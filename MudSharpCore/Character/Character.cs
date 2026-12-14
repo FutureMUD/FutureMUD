@@ -679,6 +679,11 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
         if (EffectsChanged)
         {
             dbchar.EffectData = SaveEffects().ToString();
+			if (_refreshInstanceEffects)
+			{
+				SetInstanceEffectData(dbchar.EffectData);
+				_refreshInstanceEffects = false;
+			}
             EffectsChanged = false;
         }
 
@@ -1695,7 +1700,6 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
         LoadPosition(primaryInstance.PositionId, primaryInstance.PositionModifier, primaryInstance.PositionEmote,
             primaryInstance.PositionTargetId, primaryInstance.PositionTargetType);
         NeedsModel = NeedsModelFactory.LoadNeedsModel(character, this);
-        LoadSecondaryInstances(character);
         if (character.CharactersChargenRoles.Any())
         {
             _roles.AddRange(character.CharactersChargenRoles.Select(x => Gameworld.Roles.Get(x.ChargenRoleId))
@@ -1809,6 +1813,10 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
 		if (_nativeLanguage is null || !_languages.Contains(_nativeLanguage)) ResolveNativeLanguage();
 		foreach (var language in _languages) EnsureAcquisitionAccent(language);
 		if (CurrentAccent is null) CurrentAccent = PreferredAccent(CurrentLanguage);
+
+		// Secondary bodies copy the identity's roles, knowledge, languages, accents
+		// and scripts before they enter the world and can receive events.
+		LoadSecondaryInstances(character);
 
         foreach (Ally ally in character.AlliesCharacter.ToList())
         {
@@ -2209,6 +2217,7 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
 
     public void SilentAssumeControl(IController controller)
     {
+        MudSharp.NPC.AI.NpcAgentRuntime.Invalidate(this);
         if (IsPrimaryInstance)
         {
             SetFocusedInstance(null);
@@ -2315,6 +2324,7 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
 
     public void LoseControl(IController controller)
     {
+        MudSharp.NPC.AI.NpcAgentRuntime.Invalidate(this);
         if (OutputHandler == Controller.OutputHandler)
         {
             NonPlayerOutputHandler newHandler = new();
@@ -2477,6 +2487,7 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
 
     public virtual bool Quit(bool silent = false)
     {
+        MudSharp.NPC.AI.NpcAgentRuntime.Invalidate(this);
         RemoveAllEffects<IPossessedBodyEffect>(x => x.SourceTargetInstanceId == InstanceId, true);
         PossessionControlService.RemoveLiveBodyPossessionEffectsForTarget(this);
         if (IsPrimaryInstance)
@@ -2683,8 +2694,9 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
     {
         if (type == DescriptionType.Long)
         {
-            var description = Body.HowSeen(voyeur, proper, DescriptionType.Long, colour, flags) +
-                              (Controller != null ? Controller.LDescAdditionalTags : _noControllerTags);
+            var description = Body.HowSeen(voyeur, proper, DescriptionType.Long, colour, flags);
+            if (!flags.HasFlag(PerceiveIgnoreFlags.IgnoreInterfaceTags))
+                description += Controller != null ? Controller.LDescAdditionalTags : _noControllerTags;
 			var hum = MudSharp.Effects.Concrete.ItemPresentation.DescribeCarriedHum(this, voyeur);
 			return string.IsNullOrEmpty(hum) ? description : description + "\n" + hum;
         }
@@ -3120,7 +3132,7 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
                     }
                 }
 
-                if (Account.PromptType.HasFlag(PromptType.SpeakInfo))
+                if (Account.PromptType.HasFlag(PromptType.SpeakInfo) && CurrentLanguage is not null)
                 {
                     classic = classic.Append($" / Speaking: {CurrentLanguage.Name.Colour(Telnet.Green)}");
                 }
@@ -3326,7 +3338,7 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
             }
 
             bool setSpeaking = false;
-            if (Account.PromptType.HasFlag(PromptType.SpeakInfo))
+            if (Account.PromptType.HasFlag(PromptType.SpeakInfo) && CurrentLanguage is not null)
             {
                 if (setStamina || setExertion)
                 {

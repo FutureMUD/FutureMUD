@@ -442,6 +442,11 @@ public abstract partial class NPCTemplateBase : EditableItem, INPCTemplate, IEdi
 				actor.OutputHandler.Send(conflict);
 				return false;
 			}
+			if (MudSharp.NPC.AI.AIControlledAI.AttachmentError(ArtificialIntelligences, ai) is { } agentConflict)
+			{
+				actor.OutputHandler.Send(agentConflict);
+				return false;
+			}
             ArtificialIntelligences.Add(ai);
         }
         else

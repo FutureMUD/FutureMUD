@@ -1,4 +1,4 @@
-﻿using MudSharp.FutureProg.Statements;
+using MudSharp.FutureProg.Statements;
 using MudSharp.RPG.Checks;
 using MudSharp.RPG.Law;
 using MudSharp.TimeAndDate;
@@ -69,6 +69,23 @@ public class OnTrial : Effect, IEffect, INoQuitEffect
 
     private bool _manualTrial;
 
+    internal long PresidingInstance { get; init; }
+    private readonly HashSet<long> _enteredPleas = [];
+    private readonly HashSet<long> _guiltyFindings = [];
+    internal bool HasGuiltyFinding(ICrime crime) => _guiltyFindings.Contains(crime.Id);
+    internal void RecordGuiltyFinding(ICrime crime)
+    {
+        _guiltyFindings.Add(crime.Id);
+        Changed = true;
+    }
+
+    internal void RecordPlea(ICrime crime, bool guilty)
+    {
+        _pleas[crime] = guilty;
+        if (PresidingInstance > 0) _enteredPleas.Add(crime.Id);
+        Changed = true;
+    }
+
     public bool ManualTrial
     {
         get => _manualTrial;
@@ -94,6 +111,28 @@ public class OnTrial : Effect, IEffect, INoQuitEffect
 
     private readonly Dictionary<ICrime, IReadOnlyDictionary<Difficulty, CheckOutcome>> _crimeDefenseCases = new();
     private readonly Dictionary<ICrime, IReadOnlyDictionary<Difficulty, CheckOutcome>> _crimeProsecutionCases = new();
+	private readonly Dictionary<(ICrime Charge, bool Defence), string> _submissions = [];
+
+	internal string? Submission(ICrime charge, bool defence) => _submissions.GetValueOrDefault((charge, defence));
+
+	internal CheckOutcome? SubmitAdvocacy(ICharacter actor, ICrime charge, bool defence, string statement)
+	{
+		if (!ManualTrial || !Phase.In(TrialPhase.Case, TrialPhase.ClosingArguments) ||
+		    !ReferenceEquals(defence ? Defender : Prosecutor, actor) || !_crimes.Contains(charge) ||
+		    charge.HasBeenFinalised || !charge.IsKnownCrime || !actor.State.IsAble() || !actor.ColocatedWith(CharacterOwner) ||
+		    statement.Length is 0 or > 600 || string.IsNullOrWhiteSpace(statement) ||
+		    statement.Any(char.IsControl) || (defence ? HasDefenseArgumentBeenPresented(charge) : HasProsecutionArgumentBeenPresented(charge)))
+			return null;
+		try { System.Xml.XmlConvert.VerifyXmlChars(statement); }
+		catch (System.Xml.XmlException) { return null; }
+		var result = defence ? ArgueCaseDefender(actor, charge) : ArgueCaseProsecution(actor, charge);
+		var primary = result[defence ? charge.DefenseDifficulty : charge.ProsecutionDifficulty];
+		_submissions[(charge, defence)] = statement;
+		actor.OutputHandler.Handle(new EmoteOutput(new Emote(
+			$"@ present|presents the {(defence ? "defence" : "prosecution")} submission on charge {ChargeNumber(charge)}: $1\n{DescribeArgument(primary)}",
+			actor, actor, new DummyPerceivable(_ => statement))));
+		return primary;
+	}
 
     private readonly Dictionary<ICrime, PunishmentResult> _punishments = new();
     public IDictionary<ICrime, PunishmentResult> Punishments => _punishments;
@@ -129,12 +168,14 @@ public class OnTrial : Effect, IEffect, INoQuitEffect
     public IReadOnlyDictionary<Difficulty, CheckOutcome> ArgueCaseDefender(ICharacter lawyer, ICrime crime)
     {
         _crimeDefenseCases[crime] = Gameworld.GetCheck(CheckType.DefendLegalCase).CheckAgainstAllDifficulties(lawyer, crime.DefenseDifficulty, null);
+        Changed = true;
         return _crimeDefenseCases[crime];
     }
 
     public IReadOnlyDictionary<Difficulty, CheckOutcome> ArgueCaseProsecution(ICharacter lawyer, ICrime crime)
     {
         _crimeProsecutionCases[crime] = Gameworld.GetCheck(CheckType.ProsecuteLegalCase).CheckAgainstAllDifficulties(lawyer, crime.ProsecutionDifficulty, null);
+        Changed = true;
         return _crimeProsecutionCases[crime];
     }
 
@@ -192,6 +233,7 @@ public class OnTrial : Effect, IEffect, INoQuitEffect
 
     public bool HasPleaBeenEntered(ICrime crime)
     {
+        if (PresidingInstance > 0) return _enteredPleas.Contains(crime.Id);
         if (ManualTrial || Phase < TrialPhase.Plea)
         {
             return false;
@@ -219,7 +261,7 @@ public class OnTrial : Effect, IEffect, INoQuitEffect
     {
         if (ManualTrial)
         {
-            return crime.HasBeenFinalised;
+            return crime.HasBeenFinalised || HasGuiltyFinding(crime);
         }
 
         if (Phase < TrialPhase.Verdict)
@@ -271,39 +313,26 @@ public class OnTrial : Effect, IEffect, INoQuitEffect
 
         IReadOnlyDictionary<Difficulty, CheckOutcome> result = defense ? ArgueCaseDefender(actor, crime) : ArgueCaseProsecution(actor, crime);
         CheckOutcome primary = result[defense ? crime.DefenseDifficulty : crime.ProsecutionDifficulty];
-        string effectiveness = "";
-        if (primary.IsAbjectFailure)
-        {
-            effectiveness = "The legal arguments are complete nonsense and utterly ineffective.".Colour(Telnet.BoldMagenta);
-        }
-        else
-        {
-            switch (primary.Outcome)
-            {
-                case Outcome.MajorFail:
-                    effectiveness = "The case put forward is fairly weak.".Colour(Telnet.Red);
-                    break;
-                case Outcome.Fail:
-                    effectiveness = "The case put forward is weak, but still plausible.".Colour(Telnet.Orange);
-                    break;
-                case Outcome.MinorFail:
-                    effectiveness = "The case put forward is convincing, but has some minor flaws.".Colour(Telnet.Yellow);
-                    break;
-                case Outcome.MinorPass:
-                    effectiveness = "The case put forward is convincing.".Colour(Telnet.Green);
-                    break;
-                case Outcome.Pass:
-                    effectiveness = "The case put forward is solid and well supported.".Colour(Telnet.BoldGreen);
-                    break;
-                case Outcome.MajorPass:
-                    effectiveness = "The case put forward is extremely robust and almost air-tight.".Colour(Telnet.BoldCyan);
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException();
-            }
-        }
+        actor.OutputHandler.Handle(new EmoteOutput(new Emote($"@ argue|argues the {(defense ? "defense" : "prosecution")} case for the {ChargeNumber(crime).ToOrdinal()} charge of {crime.Name}.\n{DescribeArgument(primary)}", actor, actor, Owner)));
+    }
 
-        actor.OutputHandler.Handle(new EmoteOutput(new Emote($"@ argue|argues the {(defense ? "defense" : "prosecution")} case for the {ChargeNumber(crime).ToOrdinal()} charge of {crime.Name}.\n{effectiveness}", actor, actor, Owner)));
+    private static CheckOutcome ReadArgumentResult(CheckType type, XElement result) =>
+        CheckOutcome.SimpleOutcome(type, (Outcome)(int)result.Attribute("outcome")!, (bool?)result.Attribute("abject") == true);
+
+    internal static string DescribeArgument(CheckOutcome result)
+    {
+        if (result.IsAbjectFailure) return "The legal arguments are complete nonsense and utterly ineffective.".Colour(Telnet.BoldMagenta);
+        return result.Outcome switch
+        {
+            Outcome.NotTested => "Not yet heard.",
+            Outcome.MajorFail => "The case put forward is fairly weak.".Colour(Telnet.Red),
+            Outcome.Fail => "The case put forward is weak, but still plausible.".Colour(Telnet.Orange),
+            Outcome.MinorFail => "The case put forward is convincing, but has some minor flaws.".Colour(Telnet.Yellow),
+            Outcome.MinorPass => "The case put forward is convincing.".Colour(Telnet.Green),
+            Outcome.Pass => "The case put forward is solid and well supported.".Colour(Telnet.BoldGreen),
+            Outcome.MajorPass => "The case put forward is extremely robust and almost air-tight.".Colour(Telnet.BoldCyan),
+            _ => throw new ArgumentOutOfRangeException(nameof(result))
+        };
     }
 
     #region Static Initialisation
@@ -350,17 +379,21 @@ public class OnTrial : Effect, IEffect, INoQuitEffect
                 continue;
             }
             _crimes.Add(crime);
+			if (item.Element("DefenseSubmission") is { } defence) _submissions[(crime, true)] = defence.Value;
+			if (item.Element("ProsecutionSubmission") is { } prosecution) _submissions[(crime, false)] = prosecution.Value;
+            if ((bool?)item.Attribute("enteredPlea") == true) _enteredPleas.Add(crime.Id);
+            if ((bool?)item.Attribute("guiltyFinding") == true) _guiltyFindings.Add(crime.Id);
             _pleas[crime] = bool.Parse(item.Attribute("plea")!.Value);
             Dictionary<Difficulty, CheckOutcome> defenseOutcome = new();
             foreach (XElement result in item.Element("Defense")!.Elements())
             {
-                defenseOutcome[(Difficulty)int.Parse(result.Attribute("difficulty")!.Value)] = CheckOutcome.SimpleOutcome(CheckType.DefendLegalCase, (Outcome)int.Parse(result.Attribute("outcome")!.Value));
+                defenseOutcome[(Difficulty)int.Parse(result.Attribute("difficulty")!.Value)] = ReadArgumentResult(CheckType.DefendLegalCase, result);
             }
             _crimeDefenseCases[crime] = defenseOutcome;
             Dictionary<Difficulty, CheckOutcome> prosecutionOutcome = new();
             foreach (XElement result in item.Element("Prosecution")!.Elements())
             {
-                prosecutionOutcome[(Difficulty)int.Parse(result.Attribute("difficulty")!.Value)] = CheckOutcome.SimpleOutcome(CheckType.ProsecuteLegalCase, (Outcome)int.Parse(result.Attribute("outcome")!.Value));
+                prosecutionOutcome[(Difficulty)int.Parse(result.Attribute("difficulty")!.Value)] = ReadArgumentResult(CheckType.ProsecuteLegalCase, result);
             }
             _crimeProsecutionCases[crime] = prosecutionOutcome;
             XElement? punishment = item.Element("Punishment");
@@ -369,6 +402,7 @@ public class OnTrial : Effect, IEffect, INoQuitEffect
                 _punishments[crime] = LoadPunishmentResult(punishment);
             }
         }
+        PresidingInstance = (long?)root.Element("PresidingInstance") ?? 0;
         LoadCrimeQueue(root.Element("CrimeQueue"));
         _phase = (TrialPhase)int.Parse(root.Element("Phase")?.Value ?? "0");
         _manualTrial = bool.Parse(root.Element("ManualTrial")?.Value ?? "false");
@@ -445,6 +479,7 @@ public class OnTrial : Effect, IEffect, INoQuitEffect
             new XElement("LastTrialAction", LastTrialAction.ToString("O")),
             new XElement("Phase", (int)Phase),
             new XElement("ManualTrial", ManualTrial),
+            PresidingInstance > 0 ? new XElement("PresidingInstance", PresidingInstance) : null,
 			new XElement("Prosecutor", _prosecutorId ?? _prosecutor?.Id ?? 0L),
 			new XElement("Defender", _defenderId ?? _defender?.Id ?? 0L),
             new XElement("CrimeQueue",
@@ -458,18 +493,24 @@ public class OnTrial : Effect, IEffect, INoQuitEffect
                 select new XElement("Crime",
                     new XAttribute("id", crime.Id),
                     new XAttribute("plea", _pleas[crime]),
+                    _enteredPleas.Contains(crime.Id) ? new XAttribute("enteredPlea", true) : null,
+                    HasGuiltyFinding(crime) ? new XAttribute("guiltyFinding", true) : null,
+					Submission(crime, true) is { } defence ? new XElement("DefenseSubmission", defence) : null,
+					Submission(crime, false) is { } prosecution ? new XElement("ProsecutionSubmission", prosecution) : null,
                     new XElement("Defense",
                         from item in _crimeDefenseCases[crime]
                         select new XElement("Result",
                             new XAttribute("difficulty", (int)item.Key),
-                            new XAttribute("outcome", (int)item.Value.Outcome)
+                            new XAttribute("outcome", (int)item.Value.Outcome),
+                            item.Value.IsAbjectFailure ? new XAttribute("abject", true) : null
                         )
                     ),
                     new XElement("Prosecution",
                         from item in _crimeProsecutionCases[crime]
                         select new XElement("Result",
                             new XAttribute("difficulty", (int)item.Key),
-                            new XAttribute("outcome", (int)item.Value.Outcome)
+                            new XAttribute("outcome", (int)item.Value.Outcome),
+                            item.Value.IsAbjectFailure ? new XAttribute("abject", true) : null
                         )
                     ),
                     _punishments.TryGetValue(crime, out PunishmentResult? punishment) ? SavePunishmentResult(punishment) : null
@@ -484,13 +525,14 @@ public class OnTrial : Effect, IEffect, INoQuitEffect
 
 	public override IEnumerable<PhysicalEntityReference> PhysicalReferences =>
 		[new PhysicalEntityReference(PhysicalEntityKind.Character, _prosecutorId ?? 0, "Prosecutor"),
-		new PhysicalEntityReference(PhysicalEntityKind.Character, _defenderId ?? 0, "Defender")];
+		new PhysicalEntityReference(PhysicalEntityKind.Character, _defenderId ?? 0, "Defender"),
+		new PhysicalEntityReference(PhysicalEntityKind.CharacterInstance, PresidingInstance, "Presiding judge")];
 
     protected override string SpecificEffectType => "OnTrial";
 
     public override string Describe(IPerceiver voyeur)
     {
-        return $"On Trial in the {LegalAuthority.Name.ColourName()} authority - {Phase.DescribeEnum().ColourValue()}{(ManualTrial ? " (PC judge)" : "")}.";
+        return $"On Trial in the {LegalAuthority.Name.ColourName()} authority - {Phase.DescribeEnum().ColourValue()}{(PresidingInstance > 0 ? " (manual hearing)" : ManualTrial ? " (PC judge)" : "")}.";
     }
 
     public override bool SavingEffect => true;
@@ -498,6 +540,17 @@ public class OnTrial : Effect, IEffect, INoQuitEffect
 	public override void RemovalEffect()
 	{
 		UnsubscribeEvents();
+		if (PresidingInstance > 0)
+		{
+			foreach (var counsel in new[] { Defender, Prosecutor }.OfType<ICharacter>().Distinct())
+			{
+				counsel.RemoveAllEffects<Lawyering>(x => x.LegalAuthority == LegalAuthority && x.EngagedByCharacter == CharacterOwner);
+				(counsel as MudSharp.Character.Character)?.RequestInstanceEffectRefresh();
+			}
+			(CharacterOwner as MudSharp.Character.Character)?.RequestInstanceEffectRefresh();
+			CharacterOwner.RemoveAllEffects<ConsideringPlea>(x => x.LegalAuthority == LegalAuthority);
+			CharacterOwner.RemoveAllEffects<HasLegalCounsel>(x => x.Lawyer == Defender);
+		}
 	}
 
     public override bool Applies(object target)

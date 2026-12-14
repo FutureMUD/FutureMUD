@@ -323,6 +323,13 @@ public class CorpseGameItemComponent : GameItemComponent, ICorpse, ILazyLoadDuri
 
     private void LoadOriginalReferences(bool viaSaveManager)
     {
+        // World items can be inspected before characters can be loaded. Keep the
+        // original IDs and the scheduled lazy load for the character-loading phase.
+        if (Gameworld is Futuremud { CharacterMaterialisationBootPhase: CharacterMaterialisationBootPhase.Disallowed })
+        {
+            return;
+        }
+
         _originalCharacter = Gameworld.TryGetCharacter(_originalCharacterId, true);
         if (RepresentsFinalCharacterDeath)
         {

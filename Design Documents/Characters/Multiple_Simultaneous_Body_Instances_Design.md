@@ -1098,6 +1098,12 @@ Each heartbeat registration should be audited and assigned to identity, instance
 
 ---
 
+### AI Controlled NPCs and room privacy
+
+The [instance effect merge](../../MudSharpCore/Character/Character.NpcInstanceEffects.cs) restores an explicit subset of body-local effects on a persistent secondary body. These are `NpcScenePrivacy`, `NpcAgentPause`, `NpcEmbodiedIntent` and `NpcAnimalSleep`. Saving those effects preserves unrelated instance metadata. The primary character keeps its ordinary effects. A manual trial ending also marks the primary instance snapshot for refresh on save so taking over a hearing does not leave stale participant state.
+
+Load secondary bodies after the identity's language setup so a player can focus a restored body and speak. `npcprivacy` follows the active player body. A hold placed with `ai agent pause` follows the selected NPC body. Neither setting silently applies to every instance of the same identity. See [operating the controller](../AI/AI_Controlled_NPC_Operations.md).
+
 ## 17. Planar and Astral Projection Semantics
 
 Astral projection is the recommended first production feature after passive multi-instance support because it avoids many physical inventory and action-economy issues.

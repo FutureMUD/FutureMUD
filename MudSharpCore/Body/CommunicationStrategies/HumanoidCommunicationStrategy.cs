@@ -546,7 +546,7 @@ public class HumanoidCommunicationStrategy : IBodyCommunicationStrategy
 
         var speechOrigin = body.Location;
         body.OutputHandler.Handle(new LanguageOutput(new Emote($"@ {actionText}", body.Actor, target), langinfo,
-            emote));
+            emote) { IsNpcAgentEligibleSpeech = true });
         HandleSpeechEvents(body, target, message, AudioVolume.Decent, body.CurrentLanguage, body.CurrentAccent, speechEmission);
 		PassiveSpeechRelay.Relay(body, langinfo, speechOrigin);
     }

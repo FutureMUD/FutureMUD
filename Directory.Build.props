@@ -8,4 +8,6 @@
 		<RunSettingsFilePath Condition="'$(RunSettingsFilePath)' == '' and '$(IncludeExtendedTests)' != 'true'">$(MSBuildThisFileDirectory)test-default.runsettings</RunSettingsFilePath>
 		<RunSettingsFilePath Condition="'$(RunSettingsFilePath)' == '' and '$(IncludeExtendedTests)' == 'true'">$(MSBuildThisFileDirectory)test-extended.runsettings</RunSettingsFilePath>
 	</PropertyGroup>
+	<Import Project="MigrationModels/MigrationModelReferences.targets"
+	        Condition="'$(MSBuildRuntimeType)' == 'Full' and '$(UsingMicrosoftNETSdk)' == 'true'" />
 </Project>

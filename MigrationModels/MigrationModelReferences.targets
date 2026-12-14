@@ -1,0 +1,48 @@
+<Project>
+	<!-- Full-framework MSBuild can trigger Smart App Control while reading assembly
+	     identities. Resolve the migration helpers against the SDK's metadata-only
+	     assemblies, then restore the runtime paths before any build or publish copies. -->
+	<Target Name="UseMigrationReferenceAssemblies" BeforeTargets="ResolveAssemblyReferences"
+	        Condition="'$(CompileUsingReferenceAssemblies)' != 'false'">
+		<ItemGroup>
+			<_MigrationBatch Include="@(_ResolvedProjectReferencePaths)"
+			                 Condition="$([System.String]::Copy('%(_ResolvedProjectReferencePaths.Filename)').StartsWith('MudSharp.MigrationModels.Batch'))
+			                            and Exists('%(_ResolvedProjectReferencePaths.ReferenceAssembly)')
+			                            and Exists('%(_ResolvedProjectReferencePaths.Identity)')">
+				<MigrationImplementation>%(FullPath)</MigrationImplementation>
+			</_MigrationBatch>
+			<_ResolvedProjectReferencePaths Remove="@(_MigrationBatch)" />
+			<_ResolvedProjectReferencePaths Include="@(_MigrationBatch->'%(ReferenceAssembly)')" />
+		</ItemGroup>
+	</Target>
+
+	<Target Name="RestoreMigrationImplementationAssemblies" AfterTargets="ResolveAssemblyReferences"
+	        Condition="'@(_MigrationBatch)' != ''">
+		<ItemGroup>
+			<_ResolvedProjectReferencePaths Remove="@(_MigrationBatch->'%(ReferenceAssembly)')" />
+			<_ResolvedProjectReferencePaths Include="@(_MigrationBatch)" />
+
+			<_MigrationResolved Include="@(ReferencePath)" Condition="'%(ReferencePath.MigrationImplementation)' != ''">
+				<OriginalItemSpec>%(ReferencePath.MigrationImplementation)</OriginalItemSpec>
+			</_MigrationResolved>
+			<ReferencePath Remove="@(_MigrationResolved)" />
+			<_ResolveAssemblyReferenceResolvedFiles Remove="@(_MigrationResolved)" />
+			<ReferencePath Include="@(_MigrationResolved->'%(MigrationImplementation)')" />
+			<_ResolveAssemblyReferenceResolvedFiles Include="@(_MigrationResolved->'%(MigrationImplementation)')" />
+
+			<!-- Honour the resolver's CopyLocal decision. Companion files live next to
+			     the implementation, not in the SDK's ref directory. -->
+			<_MigrationCopy Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.MigrationImplementation)' != ''">
+				<OriginalItemSpec>%(ReferenceCopyLocalPaths.MigrationImplementation)</OriginalItemSpec>
+			</_MigrationCopy>
+			<ReferenceCopyLocalPaths Remove="@(_MigrationCopy)" />
+			<_MigrationRuntime Include="@(_MigrationCopy->'%(MigrationImplementation)')" />
+			<ReferenceCopyLocalPaths Include="@(_MigrationRuntime)" />
+			<_MigrationRelated Include="@(_MigrationRuntime->'%(RootDir)%(Directory)%(Filename).pdb');@(_MigrationRuntime->'%(RootDir)%(Directory)%(Filename).xml')"
+			                   Condition="'$(ResolveAssemblyReferencesFindRelatedFiles)' == 'true'"
+			                   RemoveMetadata="FusionName;ReferenceAssembly;MigrationImplementation" />
+			<_ReferenceRelatedPaths Include="@(_MigrationRelated->Exists())" />
+			<ReferenceCopyLocalPaths Include="@(_MigrationRelated->Exists())" />
+		</ItemGroup>
+	</Target>
+</Project>

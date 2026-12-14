@@ -8,6 +8,8 @@ namespace MudSharp.Climate.ClimateModels;
 public class TerrestrialClimateModel : ClimateModelBase
 {
     private readonly DictionaryWithDefault<(ISeason Season, IWeatherEvent Event), double> _weatherEventChangeChance = new();
+	private readonly Dictionary<ISeason, IWeatherEvent> _initial = new();
+	private readonly Dictionary<ISeason, IWeatherEvent> _fallback = new();
 
     private readonly CollectionDictionary<(ISeason Season, IWeatherEvent OldEvent), (IWeatherEvent NewEvent, double Chance)>
             _newWeatherEventChances = new();
@@ -69,12 +71,20 @@ public class TerrestrialClimateModel : ClimateModelBase
     {
         return options.Length == 0 ? null : WeatherSelection.Choose(options, total, nextRandom);
     }
-    private IWeatherEvent RandomEventForSeason(ISeason season, TimeOfDay time, Func<double> nextRandom)
+    public override IWeatherEvent SampleWeather(ISeason season, TimeOfDay time, Func<double> nextRandom)
     {
         return _seasonEventCache.TryGetValue((season, time), out (IWeatherEvent Event, double Chance)[] options)
                 ? SelectRandom(options, _seasonEventTotals[(season, time)], nextRandom)
                 : null;
     }
+
+	private IWeatherEvent SelectStart(ISeason season, TimeOfDay time, Func<double> nextRandom, bool initial)
+	{
+		if (initial && _initial.TryGetValue(season, out var start) && start.PermittedTimesOfDay.Contains(time))
+			return start;
+		return _fallback.TryGetValue(season, out var fallback) && fallback.PermittedTimesOfDay.Contains(time)
+			? fallback : SampleWeather(season, time, nextRandom);
+	}
 
     #region Overrides of ClimateModelBase
 
@@ -87,7 +97,7 @@ public class TerrestrialClimateModel : ClimateModelBase
     {
         if (currentWeather is null)
         {
-            return RandomEventForSeason(currentSeason, currentTime, nextRandom);
+            return SelectStart(currentSeason, currentTime, nextRandom, true);
         }
 
         bool hasData = _weatherEventChangeChance.ContainsKey((currentSeason, currentWeather)) &&
@@ -108,7 +118,7 @@ public class TerrestrialClimateModel : ClimateModelBase
 
             if (forceChange)
             {
-                return RandomEventForSeason(currentSeason, currentTime, nextRandom) ?? currentWeather;
+                return SelectStart(currentSeason, currentTime, nextRandom, false) ?? currentWeather;
             }
         }
 
@@ -134,6 +144,7 @@ public class TerrestrialClimateModel : ClimateModelBase
 	#3cloneseason <clone> <season>#0 - adds a season to this climate model with all the data from another
 	#3removeseason <season>#0 - removes a season from the climate model
 	#3season <season> chance <event> <%>#0 - sets the base chance of changing per tick for an event/season combo
+	#3season <season> initial|fallback <event|none>#0 - prefers a permitted start or forced fallback
 	#3season <season> transition <from> <to> <weight>#0 - sets a transition from one weather event to another
 	#3season <season> transition <from> <to> 0#0 - removes a transition from one weather event to another";
 
@@ -227,11 +238,13 @@ public class TerrestrialClimateModel : ClimateModelBase
             return false;
         }
 
+		if (_initial.TryGetValue(clone, out var initial)) _initial[season] = initial;
+		if (_fallback.TryGetValue(clone, out var fallback)) _fallback[season] = fallback;
         _maximumAdditionalChangeChanceFromStableWeather[season] = _maximumAdditionalChangeChanceFromStableWeather[clone];
         _incrementalAdditionalChangeChanceFromStableWeather[season] = _incrementalAdditionalChangeChanceFromStableWeather[clone];
         foreach (IWeatherEvent weather in WeatherEvents)
         {
-            if (!_newWeatherEventChances.ContainsKey((clone, weather)))
+            if (!_weatherEventChangeChance.ContainsKey((clone, weather)))
             {
                 continue;
             }
@@ -245,6 +258,34 @@ public class TerrestrialClimateModel : ClimateModelBase
         actor.OutputHandler.Send($"You add the season {season.DisplayName.ColourValue()} as a clone of {clone.DisplayName.ColourValue()}, inheriting all its events and chances.");
         return true;
     }
+
+	private bool SetPreference(ICharacter actor, ISeason season, string setting, string argument)
+	{
+		var preferences = setting == "initial" ? _initial : _fallback;
+		if (argument.EqualTo("none"))
+		{
+			preferences.Remove(season);
+		}
+		else
+		{
+			var weather = Gameworld.WeatherEvents.GetByIdOrName(argument);
+			if (weather is null || !_weatherEventChangeChance.ContainsKey((season, weather)) ||
+				!weather.PermittedTimesOfDay.Any())
+			{
+				actor.OutputHandler.Send("Choose a weather event with a change chance in this season and a permitted time, or use 'none'.");
+				return false;
+			}
+			preferences[season] = weather;
+		}
+
+		Changed = true;
+		WeatherForecastInvalidation.Invalidate(Gameworld, this);
+		actor.OutputHandler.Send(DescribePreferences(season));
+		return true;
+	}
+
+	private string DescribePreferences(ISeason season) =>
+		$"Initial weather: {(_initial.GetValueOrDefault(season)?.Name ?? "Default").ColourName()}, fallback: {(_fallback.GetValueOrDefault(season)?.Name ?? "Weighted selection").ColourName()}";
 
     private bool BuildingCommandSeason(ICharacter actor, StringStack command)
     {
@@ -263,6 +304,9 @@ public class TerrestrialClimateModel : ClimateModelBase
 
         switch (command.PopForSwitch())
         {
+			case "initial":
+			case "fallback":
+				return SetPreference(actor, season, command.Last.ToLowerInvariant(), command.SafeRemainingArgument);
             case "chance":
                 return BuildingCommandSeasonChance(actor, command, season);
             case "trans":
@@ -276,6 +320,7 @@ public class TerrestrialClimateModel : ClimateModelBase
         sb.AppendLine($"Change Chance Increase Per Minute: {_incrementalAdditionalChangeChanceFromStableWeather[season].ToBonusPercentageString(actor)}");
         sb.AppendLine($"Maximum Stable Weather Chance Change: {_maximumAdditionalChangeChanceFromStableWeather[season].ToBonusPercentageString(actor)}");
         sb.AppendLine();
+		sb.AppendLine(DescribePreferences(season));
         sb.AppendLine("Events:");
 
         foreach (IWeatherEvent item in WeatherEvents)
@@ -412,6 +457,8 @@ public class TerrestrialClimateModel : ClimateModelBase
                 actor.OutputHandler.Send($"You delete the season {season.DisplayName.ColourValue()} from the climate model.");
                 _incrementalAdditionalChangeChanceFromStableWeather.Remove(season);
                 _maximumAdditionalChangeChanceFromStableWeather.Remove(season);
+				_initial.Remove(season);
+				_fallback.Remove(season);
                 _newWeatherEventChances.RemoveAllKeys(x => x.Season == season);
                 _weatherEventChangeChance.RemoveAllKeys<IDictionary<(ISeason, IWeatherEvent), double>, (ISeason, IWeatherEvent), double>(x => x.Item1 == season);
                 Changed = true;
@@ -562,6 +609,7 @@ public class TerrestrialClimateModel : ClimateModelBase
             sb.AppendLine($"Change Chance Increase Per Minute: {_incrementalAdditionalChangeChanceFromStableWeather[season].ToBonusPercentageString(actor)}");
             sb.AppendLine($"Maximum Stable Weather Chance Change: {_maximumAdditionalChangeChanceFromStableWeather[season].ToBonusPercentageString(actor)}");
             sb.AppendLine();
+			sb.AppendLine(DescribePreferences(season));
             sb.AppendLine("Events:");
 
             foreach (IWeatherEvent item in WeatherEvents)
@@ -590,6 +638,16 @@ public class TerrestrialClimateModel : ClimateModelBase
     }
 
     #endregion
+
+	private string SaveTransitions(ISeason season, IWeatherEvent weather)
+	{
+		return new XElement("Transitions",
+			_initial.GetValueOrDefault(season) == weather ? new XAttribute("initial", true) : null,
+			_fallback.GetValueOrDefault(season) == weather ? new XAttribute("fallback", true) : null,
+			from item in _newWeatherEventChances[(season, weather)]
+			select new XElement("Event", new XAttribute("id", item.NewEvent.Id), new XAttribute("chance", item.Chance))
+		).ToString();
+	}
 
     private void DoDatabaseInsert()
     {
@@ -628,18 +686,13 @@ public class TerrestrialClimateModel : ClimateModelBase
                         ClimateModelSeason = dbseason,
                         ChangeChance = _weatherEventChangeChance[(season, weather)],
                         WeatherEventId = weather.Id,
-                        Transitions = new XElement("Transitions",
-                            from item in _newWeatherEventChances[(season, weather)]
-                            select new XElement("Event",
-                                new XAttribute("id", item.NewEvent.Id),
-                                new XAttribute("chance", item.Chance)
-                            )
-                        ).ToString()
+                        Transitions = SaveTransitions(season, weather)
                     };
                     dbseason.SeasonEvents.Add(dbevent);
                 }
             }
 
+			FMDB.Context.ClimateModels.Add(dbitem);
             FMDB.Context.SaveChanges();
             _id = dbitem.Id;
         }
@@ -667,6 +720,8 @@ public class TerrestrialClimateModel : ClimateModelBase
         MinuteFlavourEchoChance = rhs.MinuteFlavourEchoChance;
         foreach (ISeason season in rhs.Seasons)
         {
+			if (rhs._initial.TryGetValue(season, out var initial)) _initial[season] = initial;
+			if (rhs._fallback.TryGetValue(season, out var fallback)) _fallback[season] = fallback;
             _incrementalAdditionalChangeChanceFromStableWeather[season] = rhs._incrementalAdditionalChangeChanceFromStableWeather[season];
             _maximumAdditionalChangeChanceFromStableWeather[season] = rhs._maximumAdditionalChangeChanceFromStableWeather[season];
             foreach (IWeatherEvent weather in rhs.WeatherEvents)
@@ -703,7 +758,10 @@ public class TerrestrialClimateModel : ClimateModelBase
                 IWeatherEvent we = gameworld.WeatherEvents.Get(dbevent.WeatherEventId);
                 _weatherEventChangeChance[(season, we)] = dbevent.ChangeChance;
                 List<(IWeatherEvent, double)> transitions = new();
-                foreach (XElement transition in XElement.Parse(dbevent.Transitions).Elements())
+				var definition = XElement.Parse(dbevent.Transitions);
+				if ((bool?)definition.Attribute("initial") == true) _initial[season] = we;
+				if ((bool?)definition.Attribute("fallback") == true) _fallback[season] = we;
+                foreach (XElement transition in definition.Elements())
                 {
                     IWeatherEvent other = gameworld.WeatherEvents.Get(long.Parse(transition.Attribute("id").Value));
                     if (other == we)
@@ -754,13 +812,7 @@ public class TerrestrialClimateModel : ClimateModelBase
                     ClimateModelSeason = dbseason,
                     ChangeChance = _weatherEventChangeChance[(season, weather)],
                     WeatherEventId = weather.Id,
-                    Transitions = new XElement("Transitions",
-                        from item in _newWeatherEventChances[(season, weather)]
-                        select new XElement("Event",
-                            new XAttribute("id", item.NewEvent.Id),
-                            new XAttribute("chance", item.Chance)
-                        )
-                    ).ToString()
+                    Transitions = SaveTransitions(season, weather)
                 };
                 dbseason.SeasonEvents.Add(dbevent);
             }

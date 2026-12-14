@@ -228,6 +228,7 @@ The syntax is as follows:
 	#3clm set removeseason <season>#0 - removes a season from the climate model
 	#3clm set season <season> chance <event> <%>#0 - sets the base chance of changing per tick for an event/season combo
 	#3clm set season <season> transition <from> <to> <weight>#0 - sets a transition from one weather event to another
+	#3clm set season <season> initial|fallback <event|none>#0 - prefers a permitted start or forced fallback
 	#3clm set season <season> transition <from> <to> 0#0 - removes a transition from one weather event to another";
     [HelpInfo("climatemodel", ClimateModelHelp, AutoHelp.HelpArgOrNoArg)]
     [CommandPermission(PermissionLevel.SeniorAdmin)]
@@ -268,6 +269,9 @@ The syntax is as follows:
 	#3weatherevent set echo remove <##>#0 - removes the certain numbered flavour echo
 	#3weatherevent set transition <from> <echo>#0 - sets a custom transition echo for another event
 	#3weatherevent set transition none <from>#0 - removes a custom transition echo
+
+Additional weather settings after #3weatherevent set#0:
+	" + Climate.WeatherEvents.WeatherEventBase.AdditionalHazardHelp + @"
 
 Rain events only:
 

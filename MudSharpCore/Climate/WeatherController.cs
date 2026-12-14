@@ -202,7 +202,10 @@ public partial class WeatherController : SaveableItem, IWeatherController
         bool weatherChanged = false;
         if (CurrentWeatherEvent is not null)
         {
-            WeatherRoomTick?.Invoke(this, CurrentWeatherEvent.OnMinuteEvent);
+			var weather = CurrentWeatherEvent;
+			WeatherRoomTick?.Invoke(this, weather.OnMinuteEvent);
+			if (WeatherHazardService.RegionalPulse(weather, Constants.Random.NextDouble) is { } pulse)
+				WeatherRoomTick?.Invoke(this, pulse);
         }
 
         if (++MinuteCounter >= RegionalClimate.ClimateModel.MinuteProcessingInterval)

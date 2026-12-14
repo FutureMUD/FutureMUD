@@ -287,6 +287,7 @@ public abstract partial class WeatherEventBase : SaveableItem, IWeatherEvent, IH
 	#3sky#0 - toggles the sky being visible with this event
 	#3morning|afternoon|dusk|dawn|night#0 - toggles a time of day applying
 	#3forecast <summary>#0 - sets the short forecast description
+	{AdditionalHazardHelp}
 	#3atmosphere <gas|none>#0 - replaces exposed atmosphere while this weather lasts
 	#3residue <solid> <mass-per-minute> <maximum-mass>#0 - deposits native residue, e.g. residue dust 0.1g 5g
 	#3residue none#0 - disables residue deposition
@@ -306,6 +307,10 @@ public abstract partial class WeatherEventBase : SaveableItem, IWeatherEvent, IH
         switch (command.PopForSwitch())
         {
             case "forecast":
+			case "warning":
+			case "impact":
+			case "tremor":
+			case "resonance":
             case "atmosphere":
             case "residue":
             case "lightning":

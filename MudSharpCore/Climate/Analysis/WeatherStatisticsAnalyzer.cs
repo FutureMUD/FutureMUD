@@ -74,6 +74,8 @@ internal sealed class WeatherEventInfo
 internal sealed class WeatherTransitionSnapshot
 {
     private readonly IReadOnlyDictionary<long, WeatherEventInfo> _events;
+	private readonly IReadOnlyDictionary<long, long> _initial;
+	private readonly IReadOnlyDictionary<long, long> _fallback;
     private readonly Dictionary<(long SeasonId, long EventId), double> _baseChangeChance = new();
     private readonly Dictionary<(long SeasonId, long EventId), List<(long EventId, double Chance)>> _transitions = new();
     private readonly Dictionary<(long SeasonId, long EventId, TimeOfDay Time), (long EventId, double Chance)[]> _cachedTransitions = new();
@@ -90,10 +92,13 @@ internal sealed class WeatherTransitionSnapshot
         IReadOnlyDictionary<long, double> maximumAdditionalChangeChanceFromStableWeather,
         IReadOnlyDictionary<long, double> incrementalAdditionalChangeChanceFromStableWeather,
         IReadOnlyDictionary<(long SeasonId, long EventId), double> baseChangeChance,
-        IReadOnlyDictionary<(long SeasonId, long EventId), IReadOnlyList<(long EventId, double Chance)>> transitions)
+        IReadOnlyDictionary<(long SeasonId, long EventId), IReadOnlyList<(long EventId, double Chance)>> transitions,
+		IReadOnlyDictionary<long, long>? initial = null, IReadOnlyDictionary<long, long>? fallback = null)
     {
         MinuteProcessingInterval = minuteProcessingInterval;
         _events = events;
+		_initial = initial ?? new Dictionary<long, long>();
+		_fallback = fallback ?? new Dictionary<long, long>();
 
         foreach (KeyValuePair<long, double> item in maximumAdditionalChangeChanceFromStableWeather)
         {
@@ -159,7 +164,7 @@ internal sealed class WeatherTransitionSnapshot
     {
         if (currentWeatherEventId is null)
         {
-            return RandomEventForSeason(currentSeasonId, currentTime, random);
+            return SelectStart(currentSeasonId, currentTime, random, true);
         }
 
         bool hasData = _baseChangeChance.ContainsKey((currentSeasonId, currentWeatherEventId.Value)) &&
@@ -188,19 +193,21 @@ internal sealed class WeatherTransitionSnapshot
 
         if (forceChange)
         {
-            return RandomEventForSeason(currentSeasonId, currentTime, random) ?? currentWeatherEventId;
+            return SelectStart(currentSeasonId, currentTime, random, false) ?? currentWeatherEventId;
         }
 
         return currentWeatherEventId;
     }
 
-    private long? RandomEventForSeason(long seasonId, TimeOfDay time, Random random)
+    private long? SelectStart(long seasonId, TimeOfDay time, Random random, bool initial)
     {
         if (!_seasonEventCache.TryGetValue((seasonId, time), out (long EventId, double Chance)[] options))
         {
             return null;
         }
 
+		if (initial && _initial.TryGetValue(seasonId, out var start) && options.Any(x => x.EventId == start)) return start;
+		if (_fallback.TryGetValue(seasonId, out var fallback) && options.Any(x => x.EventId == fallback)) return fallback;
         return SelectWeighted(options, _seasonEventTotals[(seasonId, time)], random);
     }
 
@@ -848,6 +855,8 @@ internal sealed class WeatherStatisticsAnalyzer
 
             Dictionary<long, double> maxAdditional = new();
             Dictionary<long, double> incremental = new();
+			Dictionary<long, long> initial = new();
+			Dictionary<long, long> fallback = new();
             Dictionary<(long SeasonId, long EventId), double> baseChangeChance = new();
             Dictionary<(long SeasonId, long EventId), IReadOnlyList<(long EventId, double Chance)>> transitions = new();
             HashSet<long> eventIds = new();
@@ -860,7 +869,10 @@ internal sealed class WeatherStatisticsAnalyzer
                 {
                     baseChangeChance[(season.SeasonId, seasonEvent.WeatherEventId)] = seasonEvent.ChangeChance;
                     eventIds.Add(seasonEvent.WeatherEventId);
-                    List<(long EventId, double Chance)> parsedTransitions = ParseTransitions(seasonEvent.Transitions)
+					var definition = ReadTransitions(seasonEvent.Transitions);
+					if ((bool?)definition?.Attribute("initial") == true) initial[season.SeasonId] = seasonEvent.WeatherEventId;
+					if ((bool?)definition?.Attribute("fallback") == true) fallback[season.SeasonId] = seasonEvent.WeatherEventId;
+                    List<(long EventId, double Chance)> parsedTransitions = ParseTransitionElements(definition)
                         .Where(x => x.EventId != seasonEvent.WeatherEventId)
                         .ToList();
                     foreach ((long EventId, double Chance) transition in parsedTransitions)
@@ -905,28 +917,24 @@ internal sealed class WeatherStatisticsAnalyzer
                 maxAdditional,
                 incremental,
                 baseChangeChance,
-                transitions);
+                transitions, initial, fallback);
         }
     }
 
     internal static List<(long EventId, double Chance)> ParseTransitions(string xml)
-    {
-        List<(long EventId, double Chance)> result = new();
-        if (string.IsNullOrWhiteSpace(xml))
-        {
-            return result;
-        }
+		=> ParseTransitionElements(ReadTransitions(xml));
 
-        XElement root;
-        try
-        {
-            root = XElement.Parse(xml);
-        }
-        catch
-        {
-            return result;
-        }
+	private static XElement? ReadTransitions(string xml)
+	{
+		if (string.IsNullOrWhiteSpace(xml)) return null;
+		try { return XElement.Parse(xml); }
+		catch (System.Xml.XmlException) { return null; }
+	}
 
+	private static List<(long EventId, double Chance)> ParseTransitionElements(XElement? root)
+	{
+		List<(long EventId, double Chance)> result = new();
+		if (root is null) return result;
         foreach (XElement element in root.Elements())
         {
             string idText = element.Attribute("id")?.Value;

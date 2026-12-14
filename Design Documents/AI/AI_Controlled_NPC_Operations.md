@@ -41,7 +41,7 @@ The static configuration key is `GPT_Secret_Key`. The world policy only reports 
 | Is the service accepting work? | `ai agent health` shows current and peak load, expiries, backoff, pending accounting, timings and today's allowance. |
 | Why is one NPC silent? | `ai agent health <npc>`, `ai agent status <npc>` and `ai agent check <npc>` distinguish the world, the definition and the particular body. Check controller conflicts, level routing, room, privacy and native authority. |
 | What could this body do? | `ai agent simulate <npc>` lists events. Try one with `as routine` or `as reasoning` to compare possible observations and tools without a call. |
-| Which route, tool and outcome were actually used? | Senior staff can use `ai agent trace <npc>`. Follow a turn number into its separate request numbers. Check the action receipt and the game before assuming a plan succeeded. |
+| Which route, tool and outcome were actually used? | Senior staff can use `ai agent trace <npc>`. Trace timestamps include milliseconds. Follow one turn number through Queued, Reserving, Submitted and Received. Subtract the configured debounce from the first interval to estimate the time spent waiting for a slot or the next scheduler visit. The Submitted to Received interval includes the provider and game polling. Check the action receipt and the game before assuming a plan succeeded. |
 | What does it think happened? | Senior staff can use `ai agent plan <npc>`, `mood`, `messages` and `recall` under `ai agent`. Private plans and saved memories can be wrong. See `ai agent help memory`. |
 
 Read the median, 95th percentile and maximum in milliseconds for up to 512 recent samples per row. The rows use different samples and some overlap. Avoid adding the percentiles. These counters and turn traces start afresh when the game restarts. Saved intent, operator holds, selected memories and today's request ledger survive restart.
@@ -125,6 +125,32 @@ ai agent recall keeper
 Use `health` and `status` for operational checks. Limit private views to staff who need them. Debug builds alone allow an implementor to use `ai agent debug keeper 1` for one minute, up to five minutes. Only one subscription is active per world. The selected implementor receives the request and response bodies directly. Stop with `ai agent debug off`. Key redaction leaves private role, plans, dialogue and observations visible. Keep this off except for controlled tests and protect client scrollback. Use Release builds for hosted games.
 
 ## Capacity measured during V1 development
+
+### Real OpenAI calls with competing turns
+
+In a disposable Debug MUD with MySQL we used `gpt-6-luna` for all three levels, with effort `none` for Appraisal and Routine and `medium` for Reasoning. Three clerks worked out separate duty rotas. Once all three calls were in flight, a player told a watchkeeper about a safe arrival (direct to Appraisal) or asked a greeter to welcome a courier (direct to Routine). For the quiet comparison the clerks had no work. We alternated conditions and checked each turn against its submitted request and actual usage.
+
+These medians start when the NPC heard the event. They include speech debounce. Appraisal ends at its first decision, which can be silent or lead to another call. Routine ends when the NPC spoke in the game. A player also experiences network and input processing time.
+
+| Speech debounce | Reasoning calls at event | World slots | Trials per level | Appraisal decision | Routine speech |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 s | 0 | 3 | 4 | 3.48 s | 3.35 s |
+| 2 s | 3 | 3 | 4 | 3.25 s | 3.12 s |
+| 2 s | 3 | 4 | 4 | 3.23 s | 3.15 s |
+| 250 ms | 0 | 3 | 3 | 1.29 s | 1.29 s |
+| 250 ms | 3 | 3 | 3 | 2.32 s | 2.35 s |
+| 250 ms | 3 | 4 | 3 | 1.57 s | 1.30 s |
+
+- With two seconds of debounce, all three slots were still busy when the quick turn became eligible in only two of eight trials at the three-slot limit. Small differences between the medians here are within the observed variation.
+- With 250 ms of debounce, all three clerks were still busy in every loaded trial. At the three-slot limit, median time from eligibility to dispatch was 806 ms for Appraisal and 1,061 ms for Routine. With a fourth slot it was 13 ms and 16 ms respectively. The fourth slot is shared. Another Reasoning turn could also take it.
+- Across these 42 turns, 18 of 21 Appraisals escalated to Routine and three ended immediately. When all three slots were occupied at the event, the entire turn starting at Appraisal took a median 4.33 s with two seconds of debounce and 2.95 s with 250 ms. All 21 direct Routine turns spoke.
+- In two additional trials we gave six clerks work and used three slots. Each quick turn took the next available slot ahead of three older Reasoning turns. Appraisal decided at 3.09 s and its Routine follow-up chose to wait at 3.87 s. Direct Routine spoke at 2.34 s. Priority cannot interrupt a running call.
+
+For a burst test, one player asked the room to answer a roll call. With three slots and a two-second debounce, ten Reasoning listeners replied between 3.41 s and 9.65 s (median 6.81 s). With 25 listeners the first, median and last replies came at 3.10 s, 9.39 s and 15.36 s. Each room size was tested once.
+
+The session including warm-up used 201 real calls and 377,332 tokens. All 201 settled with known usage. There were no expiries, provider failures or failed writes. Median admission through game thread pickup was 6.9 ms, with a 95th percentile of 15.0 ms. Provider and polling took a median 2.05 s across levels.
+
+For a quick conversational response, try `ai set debounce 250 milliseconds` on selected definitions. Allow spare capacity at typical load and watch `ai agent health`. Shorter debounce gives players less time to combine several lines into one turn and can increase usage. These small samples cover brief prompts and replies on one provider profile. They give no guaranteed response time for a larger scene or a slower model.
 
 ### With asynchronous request accounting
 

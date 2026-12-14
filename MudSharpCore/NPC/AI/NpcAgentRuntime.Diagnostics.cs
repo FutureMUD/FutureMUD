@@ -79,10 +79,11 @@ internal sealed partial class NpcAgentRuntime
 			if (runtime._journals.TryGetValue(npc, out var journal) && journal.Definition == ai.Id)
 				entries = view switch { "trace" => journal.Events, "recall" => journal.Recall, _ => journal.Messages };
 			if (!entries.Any()) sb.AppendLine("No entries recorded for this loaded NPC.");
+			var timeFormat = view == "trace" ? "HH:mm:ss.fff" : "HH:mm:ss";
 			foreach (var e in entries)
 			{
 				var turn = e.Turn == 0 ? "" : $" T{e.Turn}";
-				sb.AppendLine($"{e.Utc.ToString("HH:mm:ss", voyeur)} UTC{turn}  {e.Label.ColourName()}  {e.Text}");
+				sb.AppendLine($"{e.Utc.ToString(timeFormat, voyeur)} UTC{turn}  {e.Label.ColourName()}  {e.Text}");
 			}
 			return sb.ToString();
 		}

@@ -11,9 +11,11 @@ public class HospitalTreatmentPermissionEffect : Effect, IEffectSubtype
 	{
 		Medic = medic;
 		RequestId = request.Id;
+		Hospital = request.Hospital;
 	}
 
 	public ICharacter Medic { get; }
+	internal IHospital Hospital { get; }
 	public long RequestId { get; }
 
 	public override string Describe(IPerceiver voyeur)

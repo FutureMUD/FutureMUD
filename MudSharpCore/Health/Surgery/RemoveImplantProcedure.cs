@@ -28,24 +28,8 @@ public class RemoveImplantProcedure : BodypartSpecificSurgicalProcedure
     public override bool RequiresLivingPatient => false;
 
     protected override object[] GetProcessedAdditionalArguments(ICharacter surgeon, ICharacter patient,
-        params object[] additionalArguments)
-    {
-        if (additionalArguments.Length != 2)
-        {
-            return new object[] { default(IGameItem), default(IBodypart) };
-        }
-
-        IBodypart bodypart = patient.Body.GetTargetBodypart(additionalArguments[0].ToString());
-        return new object[]
-        {
-            patient.Body.Implants
-                   .Where(x => x.TargetBodypart == bodypart ||
-                               (x.TargetBodypart is IOrganProto op && bodypart.Organs.Contains(op)))
-                   .Select(x => x.Parent)
-                   .GetFromItemListByKeyword(additionalArguments[1].ToString(), surgeon),
-            bodypart
-        };
-    }
+        params object[] additionalArguments) =>
+        ResolveImplantArguments(surgeon, patient, additionalArguments, 2);
 
     public override string DescribeProcedureGerund(ICharacter surgeon, ICharacter patient,
         params object[] additionalArguments)
@@ -169,7 +153,7 @@ public class RemoveImplantProcedure : BodypartSpecificSurgicalProcedure
         IBodypart bodypart = (IBodypart)additionalArguments[1];
         CompletionProg?.Execute(surgeon, patient, result.Outcome, bodypart.Name, implantItem);
         CreateMedicalFinalisationRequiredEffect(surgeon, patient, result, bodypart,
-            Difficulty.Normal.StageUp(result.FailureDegrees()));
+            Difficulty.Normal.StageUp(result.FailureDegrees()), worsenExisting: true);
 
         if (!patient.Body.Implants.Contains(implant))
         {
@@ -200,6 +184,28 @@ public class RemoveImplantProcedure : BodypartSpecificSurgicalProcedure
             patient.Body.AddEffect(new InternalBleeding(patient.Body, null, result.FailureDegrees() * 0.005));
         }
 
+        // Resolve lazy component links while the device still belongs to
+        // this body. Extraction must not leave a working connection across
+        // bodies, or silently restore the old circuit on reinstallation.
+        foreach (var installed in patient.Body.Implants.ToList())
+        {
+            if (installed.Parent.GetItemType<IImplantPowerSupply>() is { PowerPlant: { } source } supply &&
+                (installed == implant || source == implant))
+            {
+                supply.PowerPlant = null;
+            }
+
+            if (installed is not IImplantNeuralLink hub) continue;
+            if (installed == implant)
+            {
+                foreach (var linked in hub.LinkedImplants.ToList()) hub.RemoveLink(linked);
+            }
+            else if (hub.IsLinkedTo(implant))
+            {
+                hub.RemoveLink(implant);
+            }
+        }
+
         patient.Body.RemoveImplant(implant);
         if (surgeon.Body.CanGet(implantItem, 0))
         {
@@ -222,7 +228,7 @@ public class RemoveImplantProcedure : BodypartSpecificSurgicalProcedure
                 new Emote($"@ stop|stops {DescribeProcedureGerund(surgeon, patient, additionalArguments)}.",
                     surgeon, surgeon, patient, implant)));
         CreateMedicalFinalisationRequiredEffect(surgeon, patient, result,
-            (IBodypart)additionalArguments[1], Difficulty.VeryHard);
+            (IBodypart)additionalArguments[1], Difficulty.VeryHard, worsenExisting: true);
         AbortProg?.Execute(surgeon, patient, result, bodypart.Name, implant);
     }
 
@@ -231,7 +237,7 @@ public class RemoveImplantProcedure : BodypartSpecificSurgicalProcedure
     {
         IBodypart bodypart = (IBodypart)additionalArguments[1];
         CreateMedicalFinalisationRequiredEffect(surgeon, patient, result, (IBodypart)additionalArguments[1],
-            Difficulty.VeryHard);
+            Difficulty.VeryHard, worsenExisting: true);
         AbortProg?.Execute(surgeon, patient, result, bodypart.Name, (IGameItem)additionalArguments[0]);
     }
 

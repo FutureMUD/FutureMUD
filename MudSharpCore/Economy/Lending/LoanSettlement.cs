@@ -14,10 +14,11 @@ namespace MudSharp.Economy.Lending;
 
 internal static partial class LoanService
 {
-	// Lending commands and the save queue both run synchronously on the game thread.
+	// Settlements and the save queue both run synchronously on the game thread.
 	private sealed class Settlement
 	{
 		internal Stack<Action> Undo { get; } = new();
+		internal List<Action> Publications { get; } = new();
 		internal List<Action> Committed { get; } = new();
 		internal (long ContractId, string OperationKey)? Receipt { get; set; }
 		internal string? ProceedsReceipt { get; set; }
@@ -26,6 +27,13 @@ internal static partial class LoanService
 	[ThreadStatic] private static Settlement? _settlement;
 	internal static bool GuardingSettlement => _settlement != null;
 	internal static void OnRollback(Action action) => _settlement?.Undo.Push(action);
+	// Publish durable entities before banking notifications, item cleanup or other observers can run game code.
+	internal static void PublishOnCommit(Action action)
+	{
+		if (_settlement == null) action();
+		else _settlement.Publications.Add(action);
+	}
+
 	internal static void AfterCommit(Action action)
 	{
 		if (_settlement == null) action();
@@ -41,8 +49,11 @@ internal static partial class LoanService
 		}
 	}
 
-	private static T GuardedTransaction<T>(IFuturemud world, Func<T> action)
+	internal static T GuardedTransaction<T>(IFuturemud world, Func<T> action, Func<T, bool>? readReceipt = null)
 	{
+		if (GuardingSettlement)
+			throw new InvalidOperationException("Finish the current settlement before starting a new one.");
+
 		using var caller = new FMDB();
 		var relational = FMDB.Context.Database.IsRelational();
 		if (relational && FMDB.Context.Database.CurrentTransaction != null)
@@ -78,10 +89,13 @@ internal static partial class LoanService
 		catch (Exception failure)
 		{
 			_settlement = null;
-			if (!commitSent || !SettlementCommitted(settlement))
+			var committed = commitSent && (readReceipt is null
+				? SettlementCommitted(settlement)
+				: VerifyCommit(() => readReceipt(result), () => System.Threading.Thread.Sleep(TimeSpan.FromSeconds(2))));
+			if (!committed)
 			{
 				foreach (var undo in settlement.Undo) undo();
-				ExceptionReporter.WriteFallback(null, ExceptionReporter.Format(failure, "Lending settlement rolled back", false));
+				ExceptionReporter.WriteFallback(null, ExceptionReporter.Format(failure, "Economic settlement rolled back", false));
 				throw;
 			}
 		}
@@ -89,12 +103,12 @@ internal static partial class LoanService
 
 		// Observers and removal of empty piles can run game code. The financial transaction
 		// is already durable, even if a notification or cosmetic cleanup fails.
-		foreach (var publish in settlement.Committed)
+		foreach (var publish in settlement.Publications.Concat(settlement.Committed))
 		{
 			try { publish(); }
 			catch (Exception error)
 			{
-				ExceptionReporter.WriteFallback(null, ExceptionReporter.Format(error, "Committed lending settlement notification", false));
+				ExceptionReporter.WriteFallback(null, ExceptionReporter.Format(error, "Committed settlement notification", false));
 			}
 		}
 		return result;
@@ -211,9 +225,14 @@ internal static partial class LoanService
 		if (selection.Count == 0 || tender < amount || tender > amount && !exact)
 			throw new InvalidOperationException("The borrower can no longer tender the quoted payment.");
 
-		// Prefer the borrower's own tendered pile. A borrowed purse may fund a payment,
-		// but the change belongs to the borrower.
-		var returnPile = tender == amount ? null : selection.Keys.Concat(available).FirstOrDefault(x =>
+		ApplyCashTender(actor, currency, available, selection, change);
+	}
+
+	internal static void ApplyCashTender(ICharacter actor, ICurrency currency, List<ICurrencyPile> available,
+		Dictionary<ICurrencyPile, Dictionary<ICoin, int>> selection, Dictionary<ICoin, int> change)
+	{
+		// A borrowed purse may fund a payment, but the change belongs to the payer.
+		var returnPile = change.Count == 0 ? null : selection.Keys.Concat(available).FirstOrDefault(x =>
 			x.Currency == currency && x.Parent.IsOwnedBy(actor) && !SpellOwnedItemValuePolicy.ContainsTemporaryValue(x.Parent));
 		if (returnPile != null) selection.TryAdd(returnPile, new Dictionary<ICoin, int>());
 		foreach (var (source, debit) in selection)
@@ -241,13 +260,17 @@ internal static partial class LoanService
 				else pile.NotifyCurrencyTransferDebit();
 			});
 		}
-		if (tender > amount && returnPile == null) PrepareBorrowerChange(actor, currency, change);
+		if (change.Count > 0 && returnPile == null) PrepareBorrowerChange(actor, currency, change);
 	}
 
-	private static void PrepareBorrowerChange(ICharacter actor, ICurrency currency, Dictionary<ICoin, int> change)
+	private static void PrepareBorrowerChange(ICharacter actor, ICurrency currency, Dictionary<ICoin, int> change) =>
+		PrepareCashPayment(actor, currency, change, "Your change is on the ground at the counter.");
+
+	internal static IGameItem PrepareCashPayment(ICharacter actor, ICurrency currency, Dictionary<ICoin, int> change,
+		string groundMessage)
 	{
 		// Give a new pile a durable place in the world before handing it over. A crash
-		// between commit and pickup then leaves the borrower's change at the counter.
+		// between commit and pickup then leaves the owned pile at the point of payment.
 		var point = RouteSpatialService.Instance.GetEffectiveLocation(actor);
 		var room = (Room)point.Room;
 		var pile = (GameItem)CurrencyGameItemComponentProto.CreateNewCurrencyPile(currency, change, temporary: true);
@@ -270,7 +293,8 @@ internal static partial class LoanService
 			if (pile.Deleted || pile.Destroyed || pile.DirectLocation != room) return;
 			if (actor.Location == room && actor.Body.CanGet(pile, 0) && actor.Body.GetWithoutMerge(pile) != null) return;
 			room.FinishPreparedCurrencyInsertion(pile, point);
-			actor.OutputHandler.Send("Your change is on the ground at the counter.");
+			actor.OutputHandler.Send(groundMessage);
 		});
+		return pile;
 	}
 }

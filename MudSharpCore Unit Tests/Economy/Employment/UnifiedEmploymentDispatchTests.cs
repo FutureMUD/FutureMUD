@@ -179,6 +179,7 @@ public partial class UnifiedEmploymentDispatchTests
 	{
 		var supplyRoom = Room(721, "supply room");
 		var treatment = new Mock<ITreatment>();
+		treatment.SetupGet(x => x.UsesRemaining).Returns(-1);
 		treatment.Setup(x => x.IsTreatmentType(It.IsAny<TreatmentType>())).Returns(true);
 		var treatmentItem = Item(722, "treatment kit");
 		treatmentItem.Setup(x => x.GetItemType<ITreatment>()).Returns(treatment.Object);
@@ -187,6 +188,7 @@ public partial class UnifiedEmploymentDispatchTests
 		hospital.SetupGet(x => x.SupplyRooms).Returns([supplyRoom.Object]);
 		var service = new Mock<IHospitalService>();
 		service.SetupGet(x => x.ServiceType).Returns(HospitalServiceType.FullTreatment);
+		ConfigureCombinedCare(hospital, service);
 		service.SetupGet(x => x.RequiredEquipment).Returns([]);
 		var request = new Mock<IHospitalServiceRequest>();
 		request.SetupGet(x => x.Service).Returns(service.Object);
@@ -252,8 +254,10 @@ public partial class UnifiedEmploymentDispatchTests
 	{
 		var supplyRoom = Room(746, "supply room");
 		var traumaTreatment = new Mock<ITreatment>();
+		traumaTreatment.SetupGet(x => x.UsesRemaining).Returns(-1);
 		traumaTreatment.Setup(x => x.IsTreatmentType(TreatmentType.Trauma)).Returns(true);
 		var closeTreatment = new Mock<ITreatment>();
+		closeTreatment.SetupGet(x => x.UsesRemaining).Returns(-1);
 		closeTreatment.Setup(x => x.IsTreatmentType(TreatmentType.Close)).Returns(true);
 		var bandage = Item(747, "bandage");
 		bandage.Setup(x => x.GetItemType<ITreatment>()).Returns(traumaTreatment.Object);
@@ -276,6 +280,7 @@ public partial class UnifiedEmploymentDispatchTests
 		service.SetupGet(x => x.Id).Returns(751);
 		service.SetupGet(x => x.Name).Returns("stabilisation");
 		service.SetupGet(x => x.ServiceType).Returns(HospitalServiceType.Stabilisation);
+		ConfigureCombinedCare(hospital, service);
 		service.SetupGet(x => x.RequiredEquipment).Returns([]);
 		var request = new Mock<IHospitalServiceRequest>();
 		request.SetupGet(x => x.Id).Returns(752);
@@ -311,8 +316,10 @@ public partial class UnifiedEmploymentDispatchTests
 	public void HospitalSupplyPreparation_AllowsDoctorToAcknowledgeStagedTheatreSupplies()
 	{
 		var traumaTreatment = new Mock<ITreatment>();
+		traumaTreatment.SetupGet(x => x.UsesRemaining).Returns(-1);
 		traumaTreatment.Setup(x => x.IsTreatmentType(TreatmentType.Trauma)).Returns(true);
 		var closeTreatment = new Mock<ITreatment>();
+		closeTreatment.SetupGet(x => x.UsesRemaining).Returns(-1);
 		closeTreatment.Setup(x => x.IsTreatmentType(TreatmentType.Close)).Returns(true);
 		var bandage = Item(801, "bandage");
 		bandage.Setup(x => x.GetItemType<ITreatment>()).Returns(traumaTreatment.Object);
@@ -335,6 +342,7 @@ public partial class UnifiedEmploymentDispatchTests
 		service.SetupGet(x => x.Id).Returns(805);
 		service.SetupGet(x => x.Name).Returns("stabilisation");
 		service.SetupGet(x => x.ServiceType).Returns(HospitalServiceType.Stabilisation);
+		ConfigureCombinedCare(hospital, service);
 		service.SetupGet(x => x.RequiredEquipment).Returns([]);
 		var request = new Mock<IHospitalServiceRequest>();
 		request.SetupGet(x => x.Id).Returns(806);
@@ -373,6 +381,7 @@ public partial class UnifiedEmploymentDispatchTests
 		var theatre = Room(742, "operating theatre");
 		theatre.SetupGet(x => x.Characters).Returns(Array.Empty<ICharacter>());
 		var treatment = new Mock<ITreatment>();
+		treatment.SetupGet(x => x.UsesRemaining).Returns(-1);
 		treatment.Setup(x => x.IsTreatmentType(It.IsAny<TreatmentType>())).Returns(true);
 		var treatmentItem = Item(743, "treatment kit");
 		treatmentItem.Setup(x => x.GetItemType<ITreatment>()).Returns(treatment.Object);
@@ -384,6 +393,7 @@ public partial class UnifiedEmploymentDispatchTests
 		hospital.SetupGet(x => x.OperatingTheatres).Returns([theatre.Object]);
 		var service = new Mock<IHospitalService>();
 		service.SetupGet(x => x.ServiceType).Returns(HospitalServiceType.Stabilisation);
+		ConfigureCombinedCare(hospital, service);
 		service.SetupGet(x => x.RequiredEquipment).Returns([]);
 		var request = new Mock<IHospitalServiceRequest>();
 		request.SetupGet(x => x.Id).Returns(745);
@@ -409,8 +419,10 @@ public partial class UnifiedEmploymentDispatchTests
 	public void HospitalRequestPlanner_SkipsSupplyPreparationWhenTheatreSuppliesAreAlreadyStaged()
 	{
 		var traumaTreatment = new Mock<ITreatment>();
+		traumaTreatment.SetupGet(x => x.UsesRemaining).Returns(-1);
 		traumaTreatment.Setup(x => x.IsTreatmentType(TreatmentType.Trauma)).Returns(true);
 		var closeTreatment = new Mock<ITreatment>();
+		closeTreatment.SetupGet(x => x.UsesRemaining).Returns(-1);
 		closeTreatment.Setup(x => x.IsTreatmentType(TreatmentType.Close)).Returns(true);
 		var bandage = Item(808, "bandage");
 		bandage.Setup(x => x.GetItemType<ITreatment>()).Returns(traumaTreatment.Object);
@@ -426,6 +438,7 @@ public partial class UnifiedEmploymentDispatchTests
 		hospital.SetupGet(x => x.OperatingTheatres).Returns([theatre.Object]);
 		var service = new Mock<IHospitalService>();
 		service.SetupGet(x => x.ServiceType).Returns(HospitalServiceType.Stabilisation);
+		ConfigureCombinedCare(hospital, service);
 		service.SetupGet(x => x.RequiredEquipment).Returns([]);
 		var request = new Mock<IHospitalServiceRequest>();
 		request.SetupGet(x => x.Id).Returns(812);
@@ -460,6 +473,7 @@ public partial class UnifiedEmploymentDispatchTests
 		hospital.SetupGet(x => x.OperatingTheatres).Returns([theatre.Object]);
 		var service = new Mock<IHospitalService>();
 		service.SetupGet(x => x.ServiceType).Returns(HospitalServiceType.Stabilisation);
+		ConfigureCombinedCare(hospital, service);
 		service.SetupGet(x => x.RequiredEquipment).Returns([]);
 		var request = new Mock<IHospitalServiceRequest>();
 		request.SetupGet(x => x.Id).Returns(815);
@@ -545,6 +559,7 @@ public partial class UnifiedEmploymentDispatchTests
 	public void HospitalServiceAvailability_AllowsServiceWhenCompleteRequirementBundleIsStocked()
 	{
 		var traumaTreatment = new Mock<ITreatment>();
+		traumaTreatment.SetupGet(x => x.UsesRemaining).Returns(-1);
 		traumaTreatment.Setup(x => x.IsTreatmentType(TreatmentType.Trauma)).Returns(true);
 		var bandage = Item(9000, "bandage roll", prototypeId: 500);
 		bandage.Setup(x => x.GetItemType<ITreatment>()).Returns(traumaTreatment.Object);
@@ -576,6 +591,7 @@ public partial class UnifiedEmploymentDispatchTests
 	{
 		var currency = Currency();
 		var treatment = new Mock<ITreatment>();
+		treatment.SetupGet(x => x.UsesRemaining).Returns(-1);
 		treatment.Setup(x => x.IsTreatmentType(It.IsAny<TreatmentType>())).Returns(true);
 		var treatmentItem = Item(9004, "trauma kit");
 		treatmentItem.Setup(x => x.GetItemType<ITreatment>()).Returns(treatment.Object);
@@ -591,6 +607,7 @@ public partial class UnifiedEmploymentDispatchTests
 		var service = new Mock<IHospitalService>();
 		service.SetupGet(x => x.IsActive).Returns(true);
 		service.SetupGet(x => x.ServiceType).Returns(HospitalServiceType.Stabilisation);
+		ConfigureCombinedCare(hospital, service);
 		service.SetupGet(x => x.RequiredEquipment).Returns([]);
 
 		var result = HospitalServiceAvailability.Evaluate(hospital.Object, service.Object);
@@ -604,6 +621,7 @@ public partial class UnifiedEmploymentDispatchTests
 	{
 		var currency = Currency();
 		var treatment = new Mock<ITreatment>();
+		treatment.SetupGet(x => x.UsesRemaining).Returns(-1);
 		treatment.Setup(x => x.IsTreatmentType(It.IsAny<TreatmentType>())).Returns(true);
 		var treatmentItem = Item(9009, "staged trauma kit");
 		treatmentItem.Setup(x => x.GetItemType<ITreatment>()).Returns(treatment.Object);
@@ -618,6 +636,7 @@ public partial class UnifiedEmploymentDispatchTests
 		var service = new Mock<IHospitalService>();
 		service.SetupGet(x => x.IsActive).Returns(true);
 		service.SetupGet(x => x.ServiceType).Returns(HospitalServiceType.Stabilisation);
+		ConfigureCombinedCare(hospital, service);
 		service.SetupGet(x => x.RequiredEquipment).Returns([]);
 
 		var result = HospitalServiceAvailability.Evaluate(hospital.Object, service.Object);
@@ -630,6 +649,7 @@ public partial class UnifiedEmploymentDispatchTests
 	{
 		var currency = Currency();
 		var treatment = new Mock<ITreatment>();
+		treatment.SetupGet(x => x.UsesRemaining).Returns(-1);
 		treatment.Setup(x => x.IsTreatmentType(It.IsAny<TreatmentType>())).Returns(true);
 		var treatmentItem = Item(9013, "trauma kit");
 		treatmentItem.Setup(x => x.GetItemType<ITreatment>()).Returns(treatment.Object);
@@ -650,6 +670,7 @@ public partial class UnifiedEmploymentDispatchTests
 		var service = new Mock<IHospitalService>();
 		service.SetupGet(x => x.IsActive).Returns(true);
 		service.SetupGet(x => x.ServiceType).Returns(HospitalServiceType.Stabilisation);
+		ConfigureCombinedCare(hospital, service);
 		service.SetupGet(x => x.RequiredEquipment).Returns([]);
 
 		var result = HospitalServiceAvailability.Evaluate(hospital.Object, service.Object);
@@ -662,6 +683,7 @@ public partial class UnifiedEmploymentDispatchTests
 	{
 		var currency = Currency();
 		var treatment = new Mock<ITreatment>();
+		treatment.SetupGet(x => x.UsesRemaining).Returns(-1);
 		treatment.Setup(x => x.IsTreatmentType(It.IsAny<TreatmentType>())).Returns(true);
 		var treatmentItem = Item(9019, "staged trauma kit");
 		treatmentItem.Setup(x => x.GetItemType<ITreatment>()).Returns(treatment.Object);
@@ -681,12 +703,13 @@ public partial class UnifiedEmploymentDispatchTests
 		var service = new Mock<IHospitalService>();
 		service.SetupGet(x => x.IsActive).Returns(true);
 		service.SetupGet(x => x.ServiceType).Returns(HospitalServiceType.Stabilisation);
+		ConfigureCombinedCare(hospital, service);
 		service.SetupGet(x => x.RequiredEquipment).Returns([]);
 
 		var result = HospitalServiceAvailability.Evaluate(hospital.Object, service.Object);
 
 		Assert.IsFalse(result.Available);
-		StringAssert.Contains(result.Reason, "supply employee");
+		StringAssert.Contains(result.Reason, "missing treatment supplies");
 	}
 
 	[TestMethod]
@@ -694,6 +717,7 @@ public partial class UnifiedEmploymentDispatchTests
 	{
 		var currency = Currency();
 		var treatment = new Mock<ITreatment>();
+		treatment.SetupGet(x => x.UsesRemaining).Returns(-1);
 		treatment.Setup(x => x.IsTreatmentType(It.IsAny<TreatmentType>())).Returns(true);
 		var treatmentItem = Item(9025, "trauma kit");
 		treatmentItem.Setup(x => x.GetItemType<ITreatment>()).Returns(treatment.Object);
@@ -706,6 +730,7 @@ public partial class UnifiedEmploymentDispatchTests
 		orderly.SetupGet(x => x.Location).Returns(supplyRoom.Object);
 		var service = new Mock<IHospitalService>();
 		service.SetupGet(x => x.ServiceType).Returns(HospitalServiceType.Stabilisation);
+		ConfigureCombinedCare(hospital, service);
 		service.SetupGet(x => x.RequiredEquipment).Returns([]);
 		var context = new EmploymentTaskContext(hospital.Object, usePhysicalItemMovement: true);
 		context.SetPathBlocked(theatre.Object);
@@ -959,6 +984,7 @@ public partial class UnifiedEmploymentDispatchTests
 		service.SetupGet(x => x.BloodVolumeLitres).Returns(0.5);
 		var body = new Mock<MudSharp.Body.IBody>();
 		body.SetupGet(x => x.Bloodtype).Returns(recipientBloodtype.Object);
+		body.SetupGet(x => x.BloodLiquid).Returns(bloodLiquid.Object);
 		body.SetupGet(x => x.TotalBloodVolumeLitres).Returns(5.0);
 		body.SetupGet(x => x.CurrentBloodVolumeLitres).Returns(4.5);
 		body.SetupGet(x => x.Prototype).Returns(bodyProto.Object);
@@ -1205,6 +1231,11 @@ public partial class UnifiedEmploymentDispatchTests
 		request.SetupGet(x => x.Service).Returns(service.Object);
 
 		Assert.IsTrue(HospitalMedicalServiceRunner.IsBloodWorkflowAccessProcedure(request.Object, procedure.Object));
+		service.SetupGet(x => x.ServiceType).Returns(HospitalServiceType.FullTreatment);
+		Assert.IsTrue(HospitalMedicalServiceRunner.IsBloodWorkflowAccessProcedure(request.Object, procedure.Object));
+		procedure.SetupGet(x => x.Procedure).Returns(SurgicalProcedureType.Decannulation);
+		service.SetupGet(x => x.ServiceType).Returns(HospitalServiceType.Stabilisation);
+		Assert.IsTrue(HospitalMedicalServiceRunner.IsBloodWorkflowAccessProcedure(request.Object, procedure.Object));
 		service.SetupGet(x => x.ServiceType).Returns(HospitalServiceType.SurgicalProcedure);
 		Assert.IsFalse(HospitalMedicalServiceRunner.IsBloodWorkflowAccessProcedure(request.Object, procedure.Object));
 	}
@@ -1224,13 +1255,15 @@ public partial class UnifiedEmploymentDispatchTests
 		var drip = new Mock<IDrip>();
 		drip.SetupGet(x => x.Parent).Returns(dripItem.Object);
 		drip.SetupGet(x => x.RatePerMinute).Returns(0.001);
-		var selectable = new Mock<ISelectable>();
+		var selectable = drip.As<ISelectable>();
 		selectable.Setup(x => x.Select(doctor.Object, It.IsAny<string>(), It.IsAny<IEmote>(), true)).Returns(false);
-		dripItem.Setup(x => x.GetItemType<ISelectable>()).Returns(selectable.Object);
 
 		var result = HospitalMedicalServiceRunner.SetDripRate(doctor.Object, drip.Object, 0.005, out var reason);
 
 		Assert.IsTrue(result, reason);
+		selectable.Verify(x => x.Select(doctor.Object, "1 mL", It.IsAny<IEmote>(), true), Times.Once);
+		drip.SetupGet(x => x.RatePerMinute).Returns(0.0);
+		Assert.IsFalse(HospitalMedicalServiceRunner.SetDripRate(doctor.Object, drip.Object, 0.005, out _));
 	}
 
 	[TestMethod]
@@ -1289,6 +1322,21 @@ public partial class UnifiedEmploymentDispatchTests
 		CollectionAssert.DoesNotContain(supplyItems, unusedBag.Object);
 		theatre.Verify(x => x.HandleRoomEcho(It.IsAny<IEmoteOutput>(), It.IsAny<RoomLayer?>()), Times.Once);
 
+		// The same tracked stock must also return from an in-place
+		// reception visit. Never remove an item from another character.
+		hospital.SetupGet(x => x.Locations).Returns([theatre.Object, supplyRoom.Object]);
+		hospital.SetupGet(x => x.OperatingTheatres).Returns([]);
+		request.SetupGet(x => x.UsedInPlaceFallback).Returns(true);
+		unusedBag.SetupGet(x => x.InInventoryOf).Returns(Mock.Of<MudSharp.Body.IBody>());
+		Assert.AreEqual(0, HospitalMedicalServiceRunner.ReturnBloodBagsToSupplyRoom(context, employee.Object,
+			request.Object, [unusedBag.Object.Id]));
+		unusedBag.SetupGet(x => x.InInventoryOf).Returns((MudSharp.Body.IBody)null!);
+		Assert.AreEqual(1, HospitalMedicalServiceRunner.ReturnBloodBagsToSupplyRoom(context, employee.Object,
+			request.Object, [unusedBag.Object.Id]));
+		CollectionAssert.Contains(supplyItems, unusedBag.Object);
+
+		hospital.SetupGet(x => x.OperatingTheatres).Returns([theatre.Object]);
+		request.SetupGet(x => x.UsedInPlaceFallback).Returns(false);
 		var combinedServiceBag = IvContainer(9191, "combined-service blood bag", gameworld.Object);
 		theatreItems.Add(combinedServiceBag.Object);
 		service.SetupGet(x => x.ServiceType).Returns(HospitalServiceType.FullTreatment);
@@ -1325,14 +1373,14 @@ public partial class UnifiedEmploymentDispatchTests
 		]);
 		body.SetupGet(x => x.DirectWornItems).Returns(() => wornItems);
 		body.SetupGet(x => x.ExposedBodyparts).Returns(() =>
-			wornItems.Contains(sleeve.Object) ? [] : [targetPart.Object]);
+			wornItems.Any(x => ReferenceEquals(x, sleeve.Object)) ? [] : [targetPart.Object]);
 		body.SetupGet(x => x.VisiblySeveredBodyparts).Returns(Array.Empty<MudSharp.Body.IBodypart>());
 		body.Setup(x => x.CanBeRemoved(sleeve.Object, It.IsAny<ICharacter>())).Returns(true);
 		body.Setup(x => x.RemoveItem(It.IsAny<IGameItem>(), It.IsAny<MudSharp.PerceptionEngine.IEmote>(),
 			    It.IsAny<ICharacter>()))
 		    .Callback<IGameItem, MudSharp.PerceptionEngine.IEmote, ICharacter>((item, _, _) =>
 		    {
-			    wornItems.Remove(item);
+			    Assert.AreEqual(1, wornItems.RemoveAll(worn => ReferenceEquals(worn, item)));
 		    });
 		var theatre = Room(9179, "operating theatre");
 		var patient = Character(9180, "Patient");
@@ -1372,14 +1420,14 @@ public partial class UnifiedEmploymentDispatchTests
 		]);
 		body.SetupGet(x => x.DirectWornItems).Returns(() => wornItems);
 		body.SetupGet(x => x.ExposedBodyparts).Returns(() =>
-			wornItems.Contains(gloves.Object) ? [] : [targetPart.Object]);
+			wornItems.Any(x => ReferenceEquals(x, gloves.Object)) ? [] : [targetPart.Object]);
 		body.SetupGet(x => x.VisiblySeveredBodyparts).Returns(Array.Empty<MudSharp.Body.IBodypart>());
 		body.Setup(x => x.CanBeRemoved(gloves.Object, It.IsAny<ICharacter>())).Returns(true);
 		body.Setup(x => x.RemoveItem(gloves.Object, It.IsAny<MudSharp.PerceptionEngine.IEmote>(),
 				It.IsAny<ICharacter>()))
 		    .Callback<IGameItem, MudSharp.PerceptionEngine.IEmote, ICharacter>((item, _, _) =>
 		    {
-			    wornItems.Remove(item);
+			    Assert.AreEqual(1, wornItems.RemoveAll(worn => ReferenceEquals(worn, item)));
 			    theatreItems.Add(item);
 		    });
 		var patient = Character(9184, "Patient");
@@ -1798,6 +1846,9 @@ public partial class UnifiedEmploymentDispatchTests
 
 		var hospital = new Mock<IHospital>();
 		hospital.SetupGet(x => x.Id).Returns(9122);
+		var billingWorld = Gameworld(currency.Object, new Dictionary<long, ICharacter>());
+		billingWorld.SetupGet(x => x.SaveManager).Returns(new Mock<MudSharp.Framework.Save.ISaveManager>().Object);
+		hospital.SetupGet(x => x.Gameworld).Returns(billingWorld.Object);
 		hospital.SetupGet(x => x.Name).Returns("central clinic");
 		hospital.SetupGet(x => x.Currency).Returns(currency.Object);
 		hospital.SetupGet(x => x.Services).Returns([bindingService.Object, fullTreatment.Object]);
@@ -1811,7 +1862,7 @@ public partial class UnifiedEmploymentDispatchTests
 			           reason = string.Empty;
 			           return true;
 		           }));
-		hospital.Setup(x => x.DebtAccountFor(It.IsAny<ICharacter>(), true)).Returns(debtAccount.Object);
+		hospital.Setup(x => x.DebtAccountFor(It.IsAny<ICharacter>(), It.IsAny<bool>())).Returns(debtAccount.Object);
 
 		var employee = Character(9123, "Doctor");
 		var patient = Character(9124, "Patient");
@@ -2019,6 +2070,7 @@ public partial class UnifiedEmploymentDispatchTests
 		doctor.Setup(x => x.ColocatedWith(patient.Object)).Returns(false);
 
 		var treatment = new Mock<ITreatment>();
+		treatment.SetupGet(x => x.UsesRemaining).Returns(-1);
 		treatment.Setup(x => x.IsTreatmentType(It.IsAny<TreatmentType>())).Returns(true);
 		var treatmentItem = Item(928, "universal treatment supply");
 		treatmentItem.Setup(x => x.GetItemType<ITreatment>()).Returns(treatment.Object);
@@ -2083,6 +2135,7 @@ public partial class UnifiedEmploymentDispatchTests
 		doctor.Setup(x => x.ColocatedWith(patient.Object)).Returns(false);
 
 		var treatment = new Mock<ITreatment>();
+		treatment.SetupGet(x => x.UsesRemaining).Returns(-1);
 		treatment.Setup(x => x.IsTreatmentType(It.IsAny<TreatmentType>())).Returns(true);
 		var treatmentItem = Item(938, "universal treatment supply");
 		treatmentItem.Setup(x => x.GetItemType<ITreatment>()).Returns(treatment.Object);
@@ -2264,7 +2317,9 @@ public partial class UnifiedEmploymentDispatchTests
 	}
 
 	[TestMethod]
-	public void HospitalPatientFlow_ReturnsStagedPatientBelongingsAfterAbandonedProcedure()
+	[DataRow(false)]
+	[DataRow(true)]
+	public void HospitalPatientFlow_ReturnsOnlyLoosePatientBelongingsAfterAbandonedProcedure(bool collected)
 	{
 		var service = new Mock<IHospitalService>();
 		service.SetupGet(x => x.RequiresRecovery).Returns(true);
@@ -2275,8 +2330,8 @@ public partial class UnifiedEmploymentDispatchTests
 		var recovery = PhysicalRoom(8112, "recovery room", recoveryItems);
 		belongings.SetupGet(x => x.Location).Returns(origin.Object);
 		var gameworld = new Mock<IFuturemud>();
-		gameworld.Setup(x => x.TryGetItem(belongings.Object.Id, true)).Returns(belongings.Object);
 		var patient = Character(8113, "Patient", gameworld: gameworld.Object);
+		belongings.Setup(x => x.IsOwnedBy(patient.Object)).Returns(true);
 		patient.SetupGet(x => x.IsHelpless).Returns(false);
 		patient.SetupGet(x => x.Location).Returns(origin.Object);
 		patient.SetupGet(x => x.RoomLayer).Returns(RoomLayer.GroundLevel);
@@ -2294,10 +2349,25 @@ public partial class UnifiedEmploymentDispatchTests
 
 		HospitalPatientFlow.StagePatientBelongings(request.Object, patient.Object, origin.Object,
 			[belongings.Object]);
+		if (collected)
+		{
+			originItems.Clear();
+			belongings.SetupGet(x => x.InInventoryOf).Returns(Mock.Of<MudSharp.Body.IBody>());
+		}
+
 		HospitalPatientFlow.TransferAfterFailedTreatment(hospital.Object, request.Object, null,
 			"Hospital failed-treatment recovery routing");
 
 		CollectionAssert.DoesNotContain(originItems, belongings.Object);
+		if (collected)
+		{
+			Assert.IsEmpty(recoveryItems);
+			request.Verify(x => x.MarkStatus(It.IsAny<HospitalServiceRequestStatus>(),
+				It.Is<string>(text => text.Contains("no longer loose"))), Times.Once);
+			Mock.Get(belongings.Object.InInventoryOf!).Verify(x => x.Take(belongings.Object), Times.Never);
+			return;
+		}
+
 		CollectionAssert.Contains(recoveryItems, belongings.Object);
 		StringAssert.Contains(request.Object.OperationalNotes, "Patient belongings returned after treatment");
 		Mock.Get(patient.Object.OutputHandler).Verify(x => x.Send(
@@ -2327,10 +2397,38 @@ public partial class UnifiedEmploymentDispatchTests
 		Assert.AreEqual(recovery.Object.Id, request.Object.RecoveryRoomId);
 		origin.Verify(x => x.Leave(patient.Object), Times.Once);
 		recovery.Verify(x => x.Enter(patient.Object, null, true, RoomLayer.GroundLevel), Times.Once);
+		patient.VerifySet(x => x.Changed = true, Times.Once);
 		Mock.Get(patient.Object.OutputHandler).Verify(x => x.Send(
 			It.Is<string>(text => text.Contains("could not be completed") && text.Contains("recovery room")),
 			true,
 			false), Times.Once);
+	}
+
+	[TestMethod]
+	[DataRow(CharacterState.Stasis, true)]
+	[DataRow(CharacterState.Dead, true)]
+	[DataRow(CharacterState.Awake, false)]
+	public void HospitalPatientFlow_AbandonedProcedureDoesNotMoveAnInactiveOrAbsentPatient(
+		CharacterState state, bool inTheatre)
+	{
+		var theatre = Room(820, "operating theatre");
+		var recovery = Room(821, "recovery room");
+		var origin = inTheatre ? theatre : Room(822, "outside");
+		var patient = Character(823, "Patient");
+		patient.SetupGet(x => x.State).Returns(state);
+		patient.SetupGet(x => x.Location).Returns(origin.Object);
+		var request = new Mock<IHospitalServiceRequest>();
+		request.SetupGet(x => x.Patient).Returns(patient.Object);
+		request.SetupGet(x => x.OperatingTheatreRoomId).Returns(theatre.Object.Id);
+		var hospital = new Mock<IHospital>();
+		hospital.SetupGet(x => x.RecoveryRooms).Returns([recovery.Object]);
+
+		HospitalPatientFlow.TransferAfterFailedTreatment(hospital.Object, request.Object, null,
+			"Hospital failed-treatment recovery routing");
+
+		origin.Verify(x => x.Leave(patient.Object), Times.Never);
+		patient.VerifySet(x => x.Changed = true, Times.Never);
+		request.VerifySet(x => x.RecoveryRoomId = It.IsAny<long?>(), Times.Never);
 	}
 
 	[TestMethod]
@@ -2364,6 +2462,8 @@ public partial class UnifiedEmploymentDispatchTests
 		origin.Verify(x => x.Leave(employee.Object), Times.Once);
 		recovery.Verify(x => x.Enter(patient.Object, null, true, RoomLayer.GroundLevel), Times.Once);
 		recovery.Verify(x => x.Enter(employee.Object, null, true, RoomLayer.GroundLevel), Times.Once);
+		patient.VerifySet(x => x.Changed = true, Times.Once);
+		employee.VerifySet(x => x.Changed = true, Times.Once);
 	}
 
 	[TestMethod]
@@ -2454,6 +2554,8 @@ public partial class UnifiedEmploymentDispatchTests
 		waitingRoom.Verify(x => x.Leave(doctor.Object), Times.Once);
 		theatre.Verify(x => x.Enter(patient.Object, null, true, RoomLayer.GroundLevel), Times.Once);
 		theatre.Verify(x => x.Enter(doctor.Object, null, true, RoomLayer.GroundLevel), Times.Once);
+		patient.VerifySet(x => x.Changed = true, Times.Once);
+		doctor.VerifySet(x => x.Changed = true, Times.Once);
 		request.Verify(x => x.MarkStatus(HospitalServiceRequestStatus.Assigned,
 			It.Is<string>(message => message.Contains("moved") && message.Contains("operating theatre"))), Times.Once);
 	}
@@ -4884,12 +4986,13 @@ public partial class UnifiedEmploymentDispatchTests
 	{
 		VirtualCashLedger.ClearInMemoryForTests();
 		var currency = Currency();
-		var (shop, state) = ShopHost(45, "Exact Stock Shop", currency.Object, null);
+		var (buyer, state) = ShopHost(604, "Buyer", currency.Object, null);
+		var (shop, _) = ShopHost(45, "Exact Stock Shop", currency.Object, null);
 		var actor = Character(2, "Purchaser");
 		var gameworld = new Mock<IFuturemud>();
-		var shops = new All<IShop> { shop.Object };
+		var shops = new All<IShop> { buyer.Object, shop.Object };
 		gameworld.SetupGet(x => x.Shops).Returns(shops);
-		shop.As<IHaveFuturemud>().SetupGet(x => x.Gameworld).Returns(gameworld.Object);
+		buyer.As<IHaveFuturemud>().SetupGet(x => x.Gameworld).Returns(gameworld.Object);
 		actor.SetupGet(x => x.Gameworld).Returns(gameworld.Object);
 		var room = new Mock<IRoom>();
 		room.SetupGet(x => x.Id).Returns(456);
@@ -4919,12 +5022,14 @@ public partial class UnifiedEmploymentDispatchTests
 			    1,
 			    It.IsAny<IPaymentMethod>(),
 			    It.Is<IEnumerable<IGameItem>>(items => items.Single().Id == selectedItem.Object.Id)))
-		    .Returns(() => interruptSale
+		    .Callback<ICharacter, IMerchandise, int, IPaymentMethod, IEnumerable<IGameItem>>(
+				(_, _, _, payment, _) => payment.TakePayment(7.0M))
+			.Returns(() => interruptSale
 			    ? throw new InvalidOperationException("Lost confirmation after native sale")
 			    : new[] { selectedItem.Object });
 		state.Hire(actor.Object, Offer(currency.Object, EmploymentRole.Manager,
 			EmploymentAuthority.AssignTasks | EmploymentAuthority.ApprovePurchases | EmploymentAuthority.ManageStockRules), null);
-		VirtualCashLedger.Credit(shop.Object, currency.Object, 20.0M, null, null, "Seed", "Seed balance");
+		VirtualCashLedger.Credit(buyer.Object, currency.Object, 7.0M, null, null, "Seed", "Seed balance");
 		var task = state.TaskBoard.CreateActiveTask("exact purchase",
 			new EmploymentActionPlan([
 				new CataloguedActionShellStep("authorise", "buy exact stock", new MoneyAmount(currency.Object, 10.0M)),
@@ -4933,7 +5038,7 @@ public partial class UnifiedEmploymentDispatchTests
 					new MoneyAmount(currency.Object, 10.0M))
 			]), actor.Object);
 		var dispatcher = new EmploymentTaskDispatcher();
-		var context = new EmploymentTaskContext(shop.Object);
+		var context = new EmploymentTaskContext(buyer.Object);
 		var profile = Profile(actor.Object, 1.0M, PaymentMethodKind.Cash,
 			Caps(EmploymentAICapability.CanPurchaseCommodities));
 
@@ -4946,7 +5051,7 @@ public partial class UnifiedEmploymentDispatchTests
 			Assert.IsFalse(purchase.Success);
 			Assert.AreEqual(EmploymentTaskStatus.Blocked, task.Status);
 			Assert.IsTrue(((EmploymentActiveTask)task).HasUncertainFinancialSteps);
-			Assert.IsFalse(dispatcher.AdvanceTask(task, new EmploymentTaskContext(shop.Object)).Success);
+			Assert.IsFalse(dispatcher.AdvanceTask(task, new EmploymentTaskContext(buyer.Object)).Success);
 		}
 		else
 		{
@@ -4954,6 +5059,8 @@ public partial class UnifiedEmploymentDispatchTests
 			Assert.AreEqual(EmploymentTaskStatus.Completed, task.Status);
 		}
 
+		Assert.AreEqual(0M, VirtualCashLedger.Balance(buyer.Object, currency.Object));
+		Assert.AreEqual(7M, VirtualCashLedger.Balance(shop.Object, currency.Object));
 		shop.Verify(x => x.BuyExact(
 			actor.Object,
 			merchandise.Object,
@@ -4969,12 +5076,13 @@ public partial class UnifiedEmploymentDispatchTests
 	{
 		VirtualCashLedger.ClearInMemoryForTests();
 		var currency = Currency();
-		var (shop, state) = ShopHost(47, "Weighted Commodity Shop", currency.Object, null);
+		var (buyer, state) = ShopHost(605, "Buyer", currency.Object, null);
+		var (shop, _) = ShopHost(47, "Weighted Commodity Shop", currency.Object, null);
 		var actor = Character(2, "Purchaser");
 		var gameworld = new Mock<IFuturemud>();
-		var shops = new All<IShop> { shop.Object };
+		var shops = new All<IShop> { buyer.Object, shop.Object };
 		gameworld.SetupGet(x => x.Shops).Returns(shops);
-		shop.As<IHaveFuturemud>().SetupGet(x => x.Gameworld).Returns(gameworld.Object);
+		buyer.As<IHaveFuturemud>().SetupGet(x => x.Gameworld).Returns(gameworld.Object);
 		actor.SetupGet(x => x.Gameworld).Returns(gameworld.Object);
 		var room = new Mock<IRoom>();
 		room.SetupGet(x => x.Id).Returns(457);
@@ -5018,10 +5126,12 @@ public partial class UnifiedEmploymentDispatchTests
 			    2.5,
 			    It.IsAny<IPaymentMethod>(),
 			    It.Is<IEnumerable<IGameItem>>(items => items.Single().Id == selectedItem.Object.Id)))
-		    .Returns(new[] { purchasedItem.Object });
+		    .Callback<ICharacter, IMerchandise, double, IPaymentMethod, IEnumerable<IGameItem>>(
+				(_, _, _, payment, _) => payment.TakePayment(6.0M))
+			.Returns(new[] { purchasedItem.Object });
 		state.Hire(actor.Object, Offer(currency.Object, EmploymentRole.Manager,
 			EmploymentAuthority.AssignTasks | EmploymentAuthority.ApprovePurchases | EmploymentAuthority.ManageStockRules), null);
-		VirtualCashLedger.Credit(shop.Object, currency.Object, 20.0M, null, null, "Seed", "Seed balance");
+		VirtualCashLedger.Credit(buyer.Object, currency.Object, 6.0M, null, null, "Seed", "Seed balance");
 		var task = state.TaskBoard.CreateActiveTask("weighted purchase",
 			new EmploymentActionPlan([
 				new CataloguedActionShellStep("authorise", "buy weighted stock", new MoneyAmount(currency.Object, 10.0M)),
@@ -5030,7 +5140,7 @@ public partial class UnifiedEmploymentDispatchTests
 					new MoneyAmount(currency.Object, 10.0M))
 			]), actor.Object);
 		var dispatcher = new EmploymentTaskDispatcher();
-		var context = new EmploymentTaskContext(shop.Object);
+		var context = new EmploymentTaskContext(buyer.Object);
 		var profile = Profile(actor.Object, 1.0M, PaymentMethodKind.Cash,
 			Caps(EmploymentAICapability.CanPurchaseCommodities));
 
@@ -5042,6 +5152,8 @@ public partial class UnifiedEmploymentDispatchTests
 		}
 
 		Assert.AreEqual(EmploymentTaskStatus.Completed, task.Status);
+		Assert.AreEqual(0M, VirtualCashLedger.Balance(buyer.Object, currency.Object));
+		Assert.AreEqual(6M, VirtualCashLedger.Balance(shop.Object, currency.Object));
 		shop.Verify(x => x.BuyCommodityWeight(
 			actor.Object,
 			merchandise.Object,
@@ -8514,6 +8626,7 @@ public partial class UnifiedEmploymentDispatchTests
 			component.SetupGet(x => x.HasFinished).Returns(false);
 			var effect = new Mock<IActiveCraftEffect>();
 			effect.SetupGet(x => x.Component).Returns(component.Object);
+			effect.SetupProperty(x => x.OnProductsReleased);
 			craft.Setup(x => x.BeginCraft(crafter.Object))
 			     .Callback(() => activeEffects.Add(effect.Object));
 			return craft;
@@ -8551,14 +8664,19 @@ public partial class UnifiedEmploymentDispatchTests
 			]),
 			crafter.Object);
 		var context = new EmploymentTaskContext(host);
+		task.Assign(crafter.Object);
 		context.HydrateTaskState(task, 0);
 		Assert.IsTrue(context.TryStartCraft(crafter.Object, "make blank", out var reason, out var firstStart), reason);
 		task.MarkStep(0, EmploymentActionStepStatus.InProgress, firstStart);
+		activeEffects.Single().OnProductsReleased!([intermediate.Object]);
 		activeEffects.Clear();
-		context.SetAvailableItems(room, [intermediate.Object]);
+		var dropped = Item(704, "unrelated parcel");
+		context.SetAvailableItems(room, [intermediate.Object, dropped.Object]);
 		context.HydrateTaskState(task, 0);
 
 		Assert.IsTrue(context.TryStartCraft(crafter.Object, "make blank", out reason, out var firstComplete), reason);
+		dropped.Verify(x => x.SetOwner(It.IsAny<IFrameworkItem>()), Times.Never);
+		CollectionAssert.AreEqual(new[] { dropped.Object.Id }, context.AvailableItems(room).Select(x => x.Id).ToArray());
 		task.MarkStep(0, EmploymentActionStepStatus.Completed, firstComplete);
 		context.HydrateTaskState(task, 1);
 
@@ -8608,6 +8726,7 @@ public partial class UnifiedEmploymentDispatchTests
 		component.SetupGet(x => x.HasFailed).Returns(() => failed);
 		var effect = new Mock<IActiveCraftEffect>();
 		effect.SetupGet(x => x.Component).Returns(component.Object);
+		effect.SetupProperty(x => x.OnProductsReleased);
 		craft.Setup(x => x.BeginCraft(crafter.Object))
 		     .Callback(() => activeEffects.Add(effect.Object));
 		var crafts = new RevisableAll<ICraft>();
@@ -8641,13 +8760,21 @@ public partial class UnifiedEmploymentDispatchTests
 		Assert.IsTrue(dispatcher.TryAssignTask(task, [profile], context, out var reason), reason);
 		Assert.IsTrue(dispatcher.AdvanceTask(task, context).Success);
 		failed = true;
-		context.SetAvailableItems(room, [salvage.Object]);
+		var stillWorking = dispatcher.AdvanceTask(task, context);
+		Assert.IsTrue(stillWorking.Success && !stillWorking.Completed, stillWorking.Message);
+		Assert.IsEmpty(context.CarriedTaskItems(crafter.Object));
+		activeEffects.Single().OnProductsReleased!([salvage.Object]);
+		activeEffects.Clear();
+		var dropped = Item(803, "unrelated parcel");
+		context.SetAvailableItems(room, [salvage.Object, dropped.Object]);
 
 		var recovered = dispatcher.AdvanceTask(task, context);
 
 		Assert.IsFalse(recovered.Success);
 		Assert.IsTrue(recovered.Completed);
 		Assert.AreEqual(EmploymentTaskStatus.Failed, task.Status);
+		dropped.Verify(x => x.SetOwner(It.IsAny<IFrameworkItem>()), Times.Never);
+		CollectionAssert.AreEqual(new[] { dropped.Object.Id }, context.AvailableItems(room).Select(x => x.Id).ToArray());
 		CollectionAssert.AreEquivalent(new[] { salvage.Object.Id }, context.CarriedTaskItems(crafter.Object).Select(x => x.Id).ToArray());
 		StringAssert.Contains(task.StepOperationalStates[0].OperationalPayload, "craft-status=failed");
 		StringAssert.Contains(task.StepOperationalStates[0].FailureDiagnostic, "salvage");
@@ -9001,6 +9128,11 @@ public partial class UnifiedEmploymentDispatchTests
 		request.SetupGet(x => x.Service).Returns(service.Object);
 		request.SetupGet(x => x.Status).Returns(HospitalServiceRequestStatus.Queued);
 		var patient = Character(904, "Patient");
+		ConfigureCombinedCare(hospital, service);
+		var wound = new Mock<IWound>();
+		wound.SetupGet(x => x.BleedStatus).Returns(BleedStatus.Bleeding);
+		wound.Setup(x => x.CanBeTreated(TreatmentType.Trauma)).Returns(Difficulty.Normal);
+		patient.SetupGet(x => x.Wounds).Returns([wound.Object]);
 		patient.SetupGet(x => x.Location).Returns(theatre.Object);
 		request.SetupGet(x => x.Patient).Returns(patient.Object);
 		request.SetupProperty(x => x.OperatingTheatreRoomId);
@@ -9024,6 +9156,7 @@ public partial class UnifiedEmploymentDispatchTests
 		}
 
 		var treatment = new Mock<ITreatment>();
+		treatment.SetupGet(x => x.UsesRemaining).Returns(-1);
 		treatment.Setup(x => x.IsTreatmentType(It.IsAny<TreatmentType>())).Returns(true);
 		var treatmentItem = Item(803, "treatment kit");
 		treatmentItem.Setup(x => x.GetItemType<ITreatment>()).Returns(treatment.Object);
@@ -9064,7 +9197,11 @@ public partial class UnifiedEmploymentDispatchTests
 			EmploymentAuthority.PrepareMedicalSupplies), null);
 	}
 
-	private static EmploymentWorkerAI EmploymentWorkerAi(params EmploymentAICapability[] capabilities)
+	private static EmploymentWorkerAI EmploymentWorkerAi(params EmploymentAICapability[] capabilities) =>
+		EmploymentWorkerAiFor(EmploymentHostType.Hospital, capabilities);
+
+	private static EmploymentWorkerAI EmploymentWorkerAiFor(EmploymentHostType hostType,
+		params EmploymentAICapability[] capabilities)
 	{
 		var gameworld = new Mock<IFuturemud>();
 		gameworld.SetupGet(x => x.Currencies).Returns(new All<ICurrency>());
@@ -9078,7 +9215,7 @@ public partial class UnifiedEmploymentDispatchTests
 			              <Definition>
 			                <ReservationWage>0</ReservationWage>
 			                <TaskingEnabled>true</TaskingEnabled>
-			                <HostTypeFilter>Hospital</HostTypeFilter>
+			                <HostTypeFilter>{hostType}</HostTypeFilter>
 			                <AcceptedPaymentMethods><Method>Cash</Method></AcceptedPaymentMethods>
 			                <Capabilities>{capabilityXml}</Capabilities>
 			              </Definition>
@@ -9679,6 +9816,7 @@ public partial class UnifiedEmploymentDispatchTests
 		var merchandise = new Mock<IMerchandise>();
 		merchandise.SetupGet(x => x.Id).Returns(id);
 		merchandise.SetupGet(x => x.Name).Returns(name);
+		merchandise.SetupGet(x => x.WillSell).Returns(true);
 		return merchandise;
 	}
 
@@ -9928,7 +10066,7 @@ public partial class UnifiedEmploymentDispatchTests
 		public IFuturemud Gameworld { get; }
 		public ICurrency Currency { get; set; }
 		public EmploymentHostType EmploymentHostType => MudSharp.Economy.Employment.EmploymentHostType.Shop;
-		public IMarket? Market => null;
+		public IMarket? Market { get; init; }
 		public IEmploymentHostState Employment => _employment ??= EmploymentPersistenceStore.LoadOrCreate(this);
 	}
 }

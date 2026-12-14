@@ -62,8 +62,7 @@ public class DripGameItemComponent : GameItemComponent, IDrip, ISelectable
             }
         }
 
-        element = root.Element("RatePerMinute");
-        RatePerMinute = double.Parse(element.Value);
+        RatePerMinute = (double)root.Element("RatePerMinute");
     }
 
     public override IGameItemComponent Copy(IGameItem newParent, bool temporary = false)
@@ -135,7 +134,7 @@ public class DripGameItemComponent : GameItemComponent, IDrip, ISelectable
                 sb.AppendLine(
                     $"It has a flow rate adjuster that can be set to a fluid volume of flow per minute using the {"select".ColourCommand()} command.");
                 sb.AppendLine(
-                    $"It is currently set to a rate of {$"{Gameworld.UnitManager.Describe(RatePerMinute, UnitType.FluidVolume, voyeur)} per minute".Colour(Telnet.Green)}");
+                    $"It is currently set to a rate of {$"{Gameworld.UnitManager.DescribeMostSignificantExact(RatePerMinute, UnitType.FluidVolume, voyeur)} per minute".Colour(Telnet.Green)}");
                 sb.AppendLine(
                     $"It connects to {(_prototype.Connections.Count == 1 ? "a connector" : "connectors")} of type {_prototype.Connections.Select(x => $"{x.ConnectionType.Colour(Telnet.Green)} ({Gendering.Get(x.Gender).GenderClass(true)})").ListToString()}.");
                 if (ConnectedItems.Any())
@@ -392,34 +391,48 @@ public class DripGameItemComponent : GameItemComponent, IDrip, ISelectable
         return true;
     }
 
-    public bool Select(ICharacter character, string argument, IEmote playerEmote, bool silent = false)
-    {
-		if (!ItemManipulationGuard.CanManipulate(character, out var manipulationReason, Parent))
+	internal bool TrySetRate(ICharacter character, double amount, out string reason)
+	{
+		if (!ItemManipulationGuard.CanManipulate(character, out reason, Parent))
 		{
 			return false;
 		}
 
-        double amount = Gameworld.UnitManager.GetBaseUnits(argument, UnitType.FluidVolume, out bool success);
-        if (!success || amount <= 0.0)
-        {
-            character.OutputHandler.Send(
-                "That is not a valid rate of fluid transfer per minute. Please enter a valid liquid quantity.");
-            return false;
-        }
+		if (!double.IsFinite(amount) || amount <= 0.0)
+		{
+			reason = "That is not a valid rate of fluid transfer per minute. Please enter a valid liquid quantity.";
+			return false;
+		}
 
-        if (!silent)
-        // TODO - localise this for viewers
-        {
-            character.OutputHandler.Handle(
-                new MixedEmoteOutput(new Emote(
-                    $"@ adjust|adjusts the flow rate on $0 to {$"{Gameworld.UnitManager.DescribeExact(amount, UnitType.FluidVolume, character)} per minute".Colour(Telnet.Green)}.",
-                    character, Parent)).Append(playerEmote));
-        }
+		RatePerMinute = amount;
+		Changed = true;
+		return true;
+	}
 
-        RatePerMinute = amount;
-        Changed = true;
-        return true;
-    }
+	public bool Select(ICharacter character, string argument, IEmote playerEmote, bool silent = false)
+	{
+		var amount = Gameworld.UnitManager.GetBaseUnits(argument, UnitType.FluidVolume, out var success);
+		if (!TrySetRate(character, success ? amount : 0.0, out var reason))
+		{
+			if (!silent && !string.IsNullOrEmpty(reason))
+			{
+				character.OutputHandler.Send(reason);
+			}
+
+			return false;
+		}
+
+		if (!silent)
+		// TODO - localise this for viewers
+		{
+			character.OutputHandler.Handle(
+				new MixedEmoteOutput(new Emote(
+					$"@ adjust|adjusts the flow rate on $0 to {$"{Gameworld.UnitManager.DescribeMostSignificantExact(amount, UnitType.FluidVolume, character)} per minute".Colour(Telnet.Green)}.",
+					character, Parent)).Append(playerEmote));
+		}
+
+		return true;
+	}
 
     #endregion
 }

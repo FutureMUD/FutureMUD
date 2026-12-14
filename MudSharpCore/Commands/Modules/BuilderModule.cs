@@ -2546,6 +2546,7 @@ The syntax for this command is as follows:
 	#3liquid set drug <which>#0 - sets the contained drug
 	#3liquid set drug none#0 - clears the drug
 	#3liquid set drugvolume <amount>#0 - sets the drug volume
+#3liquid set injection <consequence>#0 - sets the effect of injection in addition to any drug, or omit the consequence to list choices
 	#3liquid set viscosity <viscosity>#0 - sets the viscosity in cSt
 	#3liquid set smell <intensity> <smell> [<vague smell>]#0 - sets the smell
 	#3liquid set taste <intensity> <taste> [<vague taste>]#0 - sets the taste

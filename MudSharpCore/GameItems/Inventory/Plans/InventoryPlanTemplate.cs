@@ -449,6 +449,15 @@ public class InventoryPlanTemplate : IInventoryPlanTemplate
         executor.RemoveAllEffects(x => x.GetSubtype<IInventoryPlanItemEffect>()?.Plan == plan);
     }
 
+	private static List<IGameItem> ItemsToStow(ICharacter actor, IInventoryPlan plan,
+		List<(IInventoryPlanAction Action, IGameItem Primary, IGameItem Secondary)> targets)
+	{
+		var allowed = (plan as InventoryPlan)?.StowableItems;
+		return actor.Body.HeldOrWieldedItems
+			.Where(x => (allowed is null || allowed.Contains(x)) && targets.All(y => y.Primary != x))
+			.ToList();
+	}
+
     public IEnumerable<InventoryPlanActionResult> PeekPlanResults(ICharacter actor, IInventoryPlanPhase phase,
         IInventoryPlan plan)
     {
@@ -488,7 +497,7 @@ public class InventoryPlanTemplate : IInventoryPlanTemplate
         if (numItemsRequiringWieldLocs > numAvailHoldingWieldLocs + numAvailWieldingLocs)
         {
             int count = numAvailWieldingLocs + numAvailHoldingWieldLocs;
-            foreach (IGameItem item in actor.Body.HeldOrWieldedItems.Where(x => targets.All(y => y.Primary != x)).ToList())
+            foreach (IGameItem item in ItemsToStow(actor, plan, targets))
             {
                 IBodypart wieldLoc = actor.Body.HoldOrWieldLocFor(item);
                 if (wieldLoc == null || !actor.Body.WieldLocs.Contains(wieldLoc))
@@ -554,7 +563,7 @@ public class InventoryPlanTemplate : IInventoryPlanTemplate
         if (numItemsRequiringHoldLocs > numAvailHoldingWieldLocs + numAvailHoldingLocs)
         {
             int count = numAvailHoldingLocs + numAvailHoldingWieldLocs;
-            foreach (IGameItem item in actor.Body.HeldOrWieldedItems.Where(x => targets.All(y => y.Primary != x)).ToList())
+            foreach (IGameItem item in ItemsToStow(actor, plan, targets))
             {
                 IBodypart holdLoc = actor.Body.HoldOrWieldLocFor(item);
                 if (holdLoc == null || !actor.Body.HoldLocs.Contains(holdLoc))
@@ -747,7 +756,7 @@ public class InventoryPlanTemplate : IInventoryPlanTemplate
         if (numItemsRequiringWieldLocs > numAvailHoldingWieldLocs + numAvailWieldingLocs)
         {
             int count = numAvailWieldingLocs + numAvailHoldingWieldLocs;
-            foreach (IGameItem item in actor.Body.HeldOrWieldedItems.Where(x => targets.All(y => y.Primary != x)).ToList())
+            foreach (IGameItem item in ItemsToStow(actor, plan, targets))
             {
             if (!CommandExecutionScope.TryContinue(actor)) return results;
                 IBodypart wieldLoc = actor.Body.HoldOrWieldLocFor(item);
@@ -811,7 +820,7 @@ public class InventoryPlanTemplate : IInventoryPlanTemplate
         if (numItemsRequiringHoldLocs > numAvailHoldingWieldLocs + numAvailHoldingLocs)
         {
             int count = numAvailHoldingLocs + numAvailHoldingWieldLocs;
-            foreach (IGameItem item in actor.Body.HeldOrWieldedItems.Where(x => targets.All(y => y.Primary != x)).ToList())
+            foreach (IGameItem item in ItemsToStow(actor, plan, targets))
             {
             if (!CommandExecutionScope.TryContinue(actor)) return results;
                 IBodypart holdLoc = actor.Body.HoldOrWieldLocFor(item);

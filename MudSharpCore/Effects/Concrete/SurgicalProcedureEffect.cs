@@ -2,6 +2,7 @@
 using MudSharp.GameItems;
 using MudSharp.GameItems.Inventory.Plans;
 using MudSharp.Health;
+using MudSharp.Health.Surgery;
 using MudSharp.RPG.Checks;
 
 #nullable enable
@@ -37,14 +38,37 @@ public class SurgicalProcedureEffect : StagedCharacterActionWithTarget
     public ICharacter Surgeon { get; set; }
     public ICharacter Patient { get; set; }
     public object[] AdditionalArguments { get; set; }
+    private bool _resolved;
+    internal string? InterruptionReason { get; private set; }
+    internal Func<string?>? HospitalPhaseFailure { get; set; }
+    internal bool ContinueRemovalOnWaking { get; set; }
     public long? HospitalRequestId { get; set; }
     public Action<SurgicalProcedureEffect, bool, CheckOutcome>? OnProcedureResolved { get; set; }
     public override bool CanBeStoppedByPlayer => true;
 
     public List<(IGameItem Item, DesiredItemState State)> AdditionalInventory { get; }
 
+    protected override void TargetStateChanged(IPerceivable perceivable)
+    {
+        // The hospital has stopped the anaesthetic. Waking normally while
+        // the doctor removes this line does not invalidate the removal.
+        if (ContinueRemovalOnWaking && ReferenceEquals(perceivable, Patient) &&
+            Patient.State == CharacterState.Awake && !Procedure.RequiresUnconsciousPatient &&
+            Procedure.Procedure == SurgicalProcedureType.Decannulation)
+        {
+            return;
+        }
+
+        base.TargetStateChanged(perceivable);
+    }
+
     public override void ExpireEffect()
     {
+        if (_resolved)
+        {
+            return;
+        }
+
         if (!Surgeon.CanPerformManualAction(out var reason))
         {
             Surgeon.Send(reason);
@@ -165,8 +189,31 @@ public class SurgicalProcedureEffect : StagedCharacterActionWithTarget
         init { }
     }
 
+    // A phase that never ran has no final check to roll. Preserve the procedure's
+    // silent abort and publish the resulting patient state to the owner of this action.
+    internal void AbortPhase(string reason, Action? consequences)
+    {
+        if (_resolved)
+        {
+            return;
+        }
+
+        _resolved = true;
+        InterruptionReason = reason;
+        ReleaseEventHandlers();
+        Owner.RemoveEffect(this);
+        consequences?.Invoke();
+        OnProcedureResolved?.Invoke(this, false, CheckOutcome.NotTested(Procedure.Check));
+    }
+
     public override void RemovalEffect()
     {
+        if (_resolved)
+        {
+            return;
+        }
+
+        _resolved = true;
         ReleaseEventHandlers();
         CheckOutcome outcome = Gameworld.GetCheck(Procedure.Check)
                                .Check(Surgeon, Procedure.GetProcedureDifficulty(Surgeon, Patient, AdditionalArguments),
@@ -174,7 +221,14 @@ public class SurgicalProcedureEffect : StagedCharacterActionWithTarget
                                    Patient,
                                    Procedure.BaseCheckBonus);
         var completed = CurrentCount == FireOnCount;
-        if (completed)
+        if (completed && Procedure is InstallProstheticProcedure fitting && HospitalPhaseFailure is not null)
+        {
+            // The fitting has a final handoff after the builder's completion
+            // prog. Its approval belongs only to this invocation.
+            InterruptionReason = fitting.CompleteFitting(Surgeon, Patient, outcome, AdditionalArguments, HospitalPhaseFailure);
+            completed = InterruptionReason is null;
+        }
+        else if (completed)
         {
             Procedure.CompleteProcedure(Surgeon, Patient, outcome, AdditionalArguments);
         }

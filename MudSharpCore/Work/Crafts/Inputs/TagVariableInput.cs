@@ -107,7 +107,7 @@ public class TagVariableInput : TagInput, IVariableInput
         int foundQuantity = 0;
         List<IGameItem> foundItems = new();
         List<IPerceivable> returnItems = new();
-        foreach (IGameItem item in character.DeepContextualItems.Except(character.Body.WornItems)
+        foreach (IGameItem item in ConsumableItems(character)
                                       .Where(x => x.Tags.Any(y => y.IsA(TargetTag)) &&
                                                   Characteristics.All(y => x.CharacteristicDefinitions.Contains(y))))
         {

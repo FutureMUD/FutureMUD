@@ -76,8 +76,10 @@ public class InstallImplantProcedure : BodypartSpecificSurgicalProcedure
             ? new object[] { default(IGameItem), default(IBodypart) }
             : new object[]
             {
-                surgeon.TargetHeldItem(additionalArguments[0].ToString()),
-                patient.Body.GetTargetBodypart(additionalArguments[1].ToString())
+                additionalArguments[0] is IGameItem selected
+                    ? surgeon.Body.HeldItems.FirstOrDefault(x => ReferenceEquals(x, selected))
+                    : surgeon.TargetHeldItem(additionalArguments[0].ToString()),
+                ResolveSingleBodypart(patient, [additionalArguments[1]])
             };
     }
 
@@ -233,7 +235,7 @@ public class InstallImplantProcedure : BodypartSpecificSurgicalProcedure
         IBodypart bodypart = (IBodypart)additionalArguments[1];
         CompletionProg?.Execute(surgeon, patient, result.Outcome, bodypart.Name, implantItem);
         CreateMedicalFinalisationRequiredEffect(surgeon, patient, result, bodypart,
-            Difficulty.VeryHard.StageUp(result.FailureDegrees()));
+            Difficulty.VeryHard.StageUp(result.FailureDegrees()), worsenExisting: true);
 
         surgeon.Body.Take(implantItem);
         if (implant.TargetBodypart != bodypart)
@@ -274,7 +276,7 @@ public class InstallImplantProcedure : BodypartSpecificSurgicalProcedure
                 new Emote($"@ stop|stops {DescribeProcedureGerund(surgeon, patient, additionalArguments)}.",
                     surgeon, surgeon, patient, implant)));
         CreateMedicalFinalisationRequiredEffect(surgeon, patient, result,
-            (IBodypart)additionalArguments[1], Difficulty.VeryHard);
+            (IBodypart)additionalArguments[1], Difficulty.VeryHard, worsenExisting: true);
         AbortProg?.Execute(surgeon, patient, result, bodypart.Name, implant);
     }
 
@@ -283,7 +285,7 @@ public class InstallImplantProcedure : BodypartSpecificSurgicalProcedure
     {
         IBodypart bodypart = (IBodypart)additionalArguments[1];
         CreateMedicalFinalisationRequiredEffect(surgeon, patient, result, (IBodypart)additionalArguments[1],
-            Difficulty.VeryHard);
+            Difficulty.VeryHard, worsenExisting: true);
         AbortProg?.Execute(surgeon, patient, result, bodypart.Name, (IGameItem)additionalArguments[0]);
     }
 

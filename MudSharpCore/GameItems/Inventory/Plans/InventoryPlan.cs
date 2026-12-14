@@ -26,6 +26,10 @@ public class InventoryPlan : IInventoryPlan
     public int Phase { get; set; }
     public Dictionary<int, InventoryPlanPhase> Phases { get; } = new();
 
+	// Some ongoing actions need to keep their other held items throughout a
+	// tool change. This constraint belongs to this execution, never the template.
+	internal IReadOnlySet<IGameItem> StowableItems { get; set; }
+
     private void CheckScouting(int fromPhase, int toPhase)
     {
         using var commandExecution = CommandExecutionScope.EnterBodyOperation(Character);

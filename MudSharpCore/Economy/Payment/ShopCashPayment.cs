@@ -8,8 +8,10 @@ namespace MudSharp.Economy.Payment;
 /// <summary>
 /// A Cash payment type designed to be used with a shop
 /// </summary>
-public class ShopCashPayment : CashPayment
+public class ShopCashPayment : CashPayment, IShopCheckoutPayment
 {
+    public string PaymentFailureMessage => "Your coins cannot cover the price and produce exact change.";
+
     public ShopCashPayment(ICurrency currency, IShop shop, ICharacter actor) : base(currency, actor)
     {
         Shop = shop;

@@ -88,6 +88,7 @@ public interface IShop : IFrameworkItem, ISaveable, IProgVariable, IEmploymentHo
     void RegisterStockItemMerge(IGameItem target, IGameItem absorbed);
     void DisposeFromStock(ICharacter actor, IGameItem item);
     void LoseFromStock(ICharacter actor, IGameItem item);
+    /// <summary>Stock available to retail customers. Use StockedItems for internal inventory.</summary>
     IEnumerable<IMerchandise> StockedMerchandise { get; }
     IEnumerable<IGameItem> AllStockedItems { get; }
     IEnumerable<IGameItem> StockedItems(IMerchandise merchandise);
@@ -121,6 +122,8 @@ public interface IShop : IFrameworkItem, ISaveable, IProgVariable, IEmploymentHo
     void ShowDeals(ICharacter actor, ICharacter purchaser, IMerchandise merchandise = null);
     void ShowList(ICharacter actor, ICharacter purchaser, IMerchandise merchandise = null);
     void ShowList(ICharacter actor, ICharacter purchaser, string keyword);
+    /// <summary>Shows the shop's purchase offers and remaining demand to a prospective seller.</summary>
+    void ShowBuyingList(ICharacter actor, string keyword);
     void ShowInfo(ICharacter actor);
 
     bool BuildingCommand(ICharacter actor, StringStack command);

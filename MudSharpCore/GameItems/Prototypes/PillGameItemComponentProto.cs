@@ -33,7 +33,7 @@ public class PillGameItemComponentProto : GameItemComponentProto, ISwallowablePr
     protected override void LoadFromXml(XElement root)
     {
         Drug = Gameworld.Drugs.Get(long.Parse(root.Element("Drug").Value));
-        GramsPerPill = double.Parse(root.Element("GramsPerPill").Value);
+        GramsPerPill = (double)root.Element("GramsPerPill");
         OnSwallowProg = Gameworld.FutureProgs.Get(long.Parse(root.Element("OnSwallowProg")?.Value ?? "0"));
         ConsumptionEmote = (string?)root.Element("ConsumptionEmote");
     }

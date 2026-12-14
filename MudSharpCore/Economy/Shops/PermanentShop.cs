@@ -313,7 +313,12 @@ public class PermanentShop : Shop, IPermanentShop
     /// <inheritdoc />
     public override void SortItemToStorePhysicalLocation(IGameItem item, IMerchandise merchandise, IGameItem container)
     {
-        if (container is not null && container.GetItemType<IContainer>()?.CanPut(item) == true)
+        if (!merchandise.WillSell && StockroomRoom is not null)
+        {
+            // A player supply goes straight to the storeroom, even if this profile once used a display.
+            StockroomRoom.Insert(item);
+        }
+        else if (container is not null && container.GetItemType<IContainer>()?.CanPut(item) == true)
         {
             container.GetItemType<IContainer>().Put(null, item, false);
         }

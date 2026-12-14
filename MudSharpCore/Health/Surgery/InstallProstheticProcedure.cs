@@ -71,51 +71,75 @@ public class InstallProstheticProcedure : BodypartSpecificSurgicalProcedure
 	#3{1}#0 - the description of the bodypart for the prosthetic
 ".SubstituteANSIColour();
 
+	// The normal keyword path searches the surgeon's hands. A typed argument from
+	// a hospital and an argument captured before a phase must have the same custody.
+	internal static bool HeldForFitting(ICharacter surgeon, IGameItem item) =>
+		item is { Deleted: false, Destroyed: false, ContainedIn: null } &&
+		ComponentItemTransfer.DirectLocationOf(item) is null &&
+		ReferenceEquals(item.GetItemType<IHoldable>()?.HeldBy, surgeon.Body) &&
+		ReferenceEquals(item.InInventoryOf, surgeon.Body) &&
+		(surgeon.Body.HeldItems.Contains(item, ReferenceEqualityComparer.Instance) ||
+		 surgeon.Body.WieldedItems.Contains(item, ReferenceEqualityComparer.Instance)) &&
+		item.GetItemType<IWearable>()?.WornBy is null && item.GetItemType<IImplant>()?.InstalledBody is null &&
+		item.GetItemType<IBeltable>()?.ConnectedTo is null && (item.GetItemType<IStackable>()?.Quantity ?? 1) == 1;
+
+	internal bool CanFit(ICharacter surgeon, ICharacter patient, IGameItem item, IProsthetic prosthetic, IBodypart site) =>
+		HeldForFitting(surgeon, item) && ValidSite(surgeon, patient, item, prosthetic, site);
+
+	internal bool ValidSite(ICharacter surgeon, ICharacter patient, IGameItem item, IProsthetic prosthetic, IBodypart site) =>
+		ReferenceEquals(item.GetItemType<IProsthetic>(), prosthetic) &&
+		ReferenceEquals(prosthetic.Parent, item) && prosthetic.TargetBody != null &&
+		prosthetic.TargetBodypart == site && IsPermissibleBodypart(site) &&
+		CanInstallProstheticOnBody(patient.Body, prosthetic, site) &&
+		(surgeon.IsAdministrator() || !HasObstructingClothing(patient, site));
+
+	// Inventory plans can normally free a hand by putting down a held item.
+	// Fitting requires keeping the device in hand throughout the entire phase.
+	internal static bool ToolsFit(ICharacter surgeon, IGameItem device, IInventoryPlanPhase phase,
+		HashSet<IGameItem> tools)
+	{
+		var hands = 0;
+		foreach (var (action, primary, secondary) in phase.ScoutedItems)
+		{
+			if (primary is null || ReferenceEquals(primary, device) || ReferenceEquals(secondary, device))
+			{
+				return false;
+			}
+
+			if (!action.RequiresFreeHandsToExecute(surgeon, primary) ||
+			    surgeon.Body.HeldOrWieldedItems.Contains(primary))
+			{
+				continue;
+			}
+
+			hands += action.DesiredState == DesiredItemState.WieldedTwoHandedOnly ? 2 : 1;
+		}
+
+		// A tool used in an earlier phase may be set down to pick up the next
+		// one. Do not count an unrelated held item as a spare hand.
+		var available = surgeon.Body.FunctioningFreeHands.Count();
+		if (hands > available)
+		{
+			available += tools.Count(x => surgeon.Body.HeldItems.Contains(x) && surgeon.Body.CanDrop(x, 0) &&
+			                              phase.ScoutedItems.All(y => y.Primary != x && y.Secondary != x));
+			if (hands > available) return false;
+		}
+
+		foreach (var (action, primary, _) in phase.ScoutedItems)
+		{
+			if (action.DesiredState == DesiredItemState.Held) tools.Add(primary);
+		}
+
+		return true;
+	}
+
 	public override bool CanPerformProcedure(ICharacter surgeon, ICharacter patient,
 		params object[] additionalArguments)
 	{
-		if (additionalArguments.Length != 1)
-		{
-			return false;
-		}
-
-		object[] args = GetProcessedAdditionalArguments(surgeon, patient, additionalArguments);
-		if (args[0] is not IGameItem prostheticItem)
-		{
-			return false;
-		}
-
-		if (args[1] is not IProsthetic prosthetic || args[2] is not IBodypart bodypart)
-		{
-			return false;
-		}
-
-		if (prosthetic.InstalledBody != null)
-		{
-			return false;
-		}
-
-		if (!patient.Body.Prototype.CountsAs(prosthetic.TargetBody))
-		{
-			return false;
-		}
-
-		if (!IsPermissableBodypart(bodypart))
-		{
-			return false;
-		}
-
-		if (!CanInstallProstheticOnBody(patient.Body, prosthetic, bodypart))
-		{
-			return false;
-		}
-
-		if (!surgeon.IsAdministrator() && HasObstructingClothing(patient, bodypart))
-		{
-			return false;
-		}
-
-		return base.CanPerformProcedure(surgeon, patient, args);
+		var args = GetProcessedAdditionalArguments(surgeon, patient, additionalArguments);
+		return args is [IGameItem item, IProsthetic prosthetic, IBodypart site] &&
+		       CanFit(surgeon, patient, item, prosthetic, site) &&
+		       base.CanPerformProcedure(surgeon, patient, args);
 	}
 
 	public override string WhyCannotPerformProcedure(ICharacter surgeon, ICharacter patient,
@@ -127,7 +151,7 @@ public class InstallProstheticProcedure : BodypartSpecificSurgicalProcedure
 		}
 
 		object[] args = GetProcessedAdditionalArguments(surgeon, patient, additionalArguments);
-		if (args[0] is not IGameItem prostheticItem)
+		if (args[0] is not IGameItem prostheticItem || !HeldForFitting(surgeon, prostheticItem))
 		{
 			return "You are not holding any such prosthetic to fit.";
 		}
@@ -142,7 +166,7 @@ public class InstallProstheticProcedure : BodypartSpecificSurgicalProcedure
 			return $"{prostheticItem.HowSeen(surgeon, true)} is already installed on someone.";
 		}
 
-		if (!patient.Body.Prototype.CountsAs(prosthetic.TargetBody))
+		if (prosthetic.TargetBody == null || !patient.Body.Prototype.CountsAs(prosthetic.TargetBody))
 		{
 			return
 				$"{prostheticItem.HowSeen(surgeon, true)} is not designed for the same biology as {patient.HowSeen(surgeon)} possesses.";
@@ -177,12 +201,17 @@ public class InstallProstheticProcedure : BodypartSpecificSurgicalProcedure
 	private string WhyCannotCompleteProcedure(ICharacter surgeon, ICharacter patient, IGameItem prostheticItem,
 		IProsthetic prosthetic, IBodypart bodypart)
 	{
+		if (!HeldForFitting(surgeon, prostheticItem))
+		{
+			return "the original prosthetic is no longer in hand";
+		}
+
 		if (prosthetic.InstalledBody != null)
 		{
 			return "the prosthetic is already installed on someone";
 		}
 
-		if (!patient.Body.Prototype.CountsAs(prosthetic.TargetBody))
+		if (prosthetic.TargetBody == null || !patient.Body.Prototype.CountsAs(prosthetic.TargetBody))
 		{
 			return "the patient is no longer the right body type for that prosthetic";
 		}
@@ -211,24 +240,29 @@ public class InstallProstheticProcedure : BodypartSpecificSurgicalProcedure
 	}
 
 	public override void CompleteProcedure(ICharacter surgeon, ICharacter patient, CheckOutcome result,
-		params object[] additionalArguments)
+		params object[] additionalArguments) => CompleteFitting(surgeon, patient, result, additionalArguments, null);
+
+	internal string CompleteFitting(ICharacter surgeon, ICharacter patient, CheckOutcome result,
+		object[] additionalArguments, Func<string> checkOrder)
 	{
+		if (checkOrder?.Invoke() is { } changed) return changed;
+		var room = surgeon.Location;
+		var body = patient.Body;
 		IGameItem prostheticItem = (IGameItem)additionalArguments[0];
 		IProsthetic prosthetic = (IProsthetic)additionalArguments[1];
 		IBodypart bodypart = (IBodypart)additionalArguments[2];
 
-		if (!CanInstallProstheticOnBody(patient.Body, prosthetic, bodypart) ||
-		    (!surgeon.IsAdministrator() && HasObstructingClothing(patient, bodypart)))
+		if (!CanFit(surgeon, patient, prostheticItem, prosthetic, bodypart))
 		{
 			surgeon.OutputHandler.Handle(
 				new EmoteOutput(
 					new Emote(
 						$"@ stop|stops {DescribeProcedureGerund(surgeon, patient, additionalArguments)} because {WhyCannotCompleteProcedure(surgeon, patient, prostheticItem, prosthetic, bodypart)}.",
 						surgeon, surgeon, patient, prostheticItem)));
-			return;
+			return "The original device or fitting site is no longer available.";
 		}
 
-		if (result.IsFail())
+		if (!result.IsPass())
 		{
 			CompletionProg?.Execute(surgeon, patient, result.Outcome, bodypart.Name, prostheticItem);
 			surgeon.OutputHandler.Handle(
@@ -236,16 +270,46 @@ public class InstallProstheticProcedure : BodypartSpecificSurgicalProcedure
 					new Emote(
 						$"@ finish|finishes trying to fit $2 to $1's {bodypart.FullDescription()}, but the fit is not secure enough to attach.",
 						surgeon, surgeon, patient, prostheticItem)));
-			return;
+			return null;
 		}
 
 		CompletionProg?.Execute(surgeon, patient, result.Outcome, bodypart.Name, prostheticItem);
+		// Completion and inventory-change progs may have moved the device or
+		// changed the patient. Never take it from its new owner or duplicate it.
+		bool StillApproved() =>
+			checkOrder?.Invoke() is null && patient.Body == body && !patient.State.IsDead() &&
+			surgeon.Location == room && patient.Location == room &&
+			ValidSite(surgeon, patient, prostheticItem, prosthetic, bodypart);
+
+		if (!StillApproved() || !HeldForFitting(surgeon, prostheticItem))
+		{
+			return "The fitting changed before the device could be handed over.";
+		}
+
 		surgeon.Body.Take(prostheticItem);
+		if (!ComponentItemTransfer.IsDetached(prostheticItem) ||
+		    ComponentItemTransfer.HasDirectBodyCustody(prostheticItem))
+		{
+			return "The prosthetic could not be released by the fitter.";
+		}
+
+		if (!StillApproved())
+		{
+			room.Insert(prostheticItem, newStack: true);
+			return "The fitting changed during handover. The device was left in the treatment room.";
+		}
+
 		patient.Body.InstallProsthetic(prosthetic);
+		if (prosthetic.InstalledBody != patient.Body || !patient.Body.Prosthetics.Contains(prosthetic))
+		{
+			return "The prosthetic could not be confirmed on the patient.";
+		}
+
 		surgeon.OutputHandler.Handle(
 			new EmoteOutput(
 				new Emote($"@ finish|finishes fitting $2 to $1's {bodypart.FullDescription()}.",
 					surgeon, surgeon, patient, prostheticItem)));
+		return null;
 	}
 
     public override void AbortProcedure(ICharacter surgeon, ICharacter patient, Outcome result,

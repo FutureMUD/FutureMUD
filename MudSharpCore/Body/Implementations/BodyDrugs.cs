@@ -765,10 +765,11 @@ public partial class Body
         }
     }
 
-	private DoubleCounter<IDrug> ActiveDrugIntensities(bool includeInfections = true)
+	internal static DoubleCounter<IDrug> EffectiveDrugGrams(IEnumerable<DrugDosage> doses,
+		IUneditableAll<IDrug> drugsById)
 	{
         DoubleCounter<IDrug> drugIntensities = new();
-        foreach (DrugDosage drug in ActiveDrugDosages)
+        foreach (DrugDosage drug in doses)
         {
             drugIntensities[drug.Drug] += drug.Grams;
             if (drug.Drug.DrugTypes.Contains(DrugType.NeutraliseSpecificDrug))
@@ -776,7 +777,7 @@ public partial class Body
                 IEnumerable<IDrug> drugs = drug.Drug
                                 .AdditionalInfoFor<NeutraliseSpecificDrugAdditionalInfo>(DrugType.NeutraliseSpecificDrug)
                                 .NeutralisedIds
-                                .SelectNotNull(x => Gameworld.Drugs.Get(x));
+                                .SelectNotNull(x => drugsById.Get(x));
                 foreach (IDrug sdrug in drugs)
                 {
                     drugIntensities[sdrug] -= drug.Drug.IntensityForType(DrugType.NeutraliseSpecificDrug) * drug.Grams;
@@ -784,6 +785,12 @@ public partial class Body
             }
         }
 
+		return drugIntensities;
+	}
+
+	private DoubleCounter<IDrug> ActiveDrugIntensities(bool includeInfections = true)
+	{
+		var drugIntensities = EffectiveDrugGrams(ActiveDrugDosages, Gameworld.Drugs);
         foreach (var infection in includeInfections ? PartInfections.OfType<IDrugSymptomInfection>() : Enumerable.Empty<IDrugSymptomInfection>())
         {
             if (infection.SymptomDrug is not { } profile || profile.IntensityPerGram <= 0 || profile.DrugTypes.Contains(DrugType.Infection)) continue;

@@ -48,6 +48,8 @@ Ordinary manual actions require at least one current `IBody.HoldLocs` part for w
 
 `CanReachItem` follows containment and automation mount hosts, checking planar interaction, closed ancestor containers, inventory-owner proximity/permission, cell/layer or installed-door adjacency, and room guard access. External locks remain reachable on closed doors. `Character.CanManipulateItem` combines reach, manual capability and mounted restrictions. Eating, drinking, swallowing and bodypart-operated devices use reach with their own anatomy rules.
 
+A hospital can preview a surgical inventory plan before escort. Each action gets a private copy for scouting. Its candidates come from the doctor's inventory, the selected treatment room and the items due for delivery. For a prospective pickup, `CanReachItemOnArrival` checks access in the item's source room. Distance to that room can change during travel. The item must still be on the right layer and plane, with access through each container, mount and room guard. The body also checks whether it can retrieve or draw the item. The original action still sees the actor's actual vicinity. Starting treatment and executing each phase use the ordinary live plan, including reach checks. [Hospital inventory and handover](../Builder%20Guides/Hospital_Builder_Guide.md#follow-an-exploration-through-closure)
+
 Weight and currency retrieval validate actual sources before previews, splitting or debiting. Commodity previews are temporary. Splits preserve shop display identity for existing stock-loss hooks. `WearExternally`, `CanSheatheExternally` and `SheatheExternally` preserve fit checks for validated dressing of another body and system outfit placement; the recipient need not use its own hands.
 
 Accepting a strip request authorizes the scheduled removal of worn gear only. The removal callback creates item-specific consent just for each removal and clears it even if removal throws. Acceptance does not grant the general dressing/inventory consent effect, so held items, containers and unrelated inventory actions retain their ordinary permission checks during the stripping delay. Existing explicit dressing consent and trusted/helpless character rules still apply independently.
@@ -147,6 +149,10 @@ It owns the reusable definition of:
 - default `PlanarData` for corporeality and metaphysical visibility
 
 Prototype methods like `CreateNew(...)` instantiate a `GameItem`, create one runtime component per attached component prototype, apply variable initialisation, and execute on-load progs.
+
+For [hospital-supplied implants](../Builder%20Guides/Hospital_Builder_Guide.md#plan-several-implant-procedures-in-one-visit), the doctor takes the new item in hand and completes `ItemFinishedLoading` and `Login()` before the operation. This activates the producer and supply components during the same visit. The installed device can draw power when connected. Implant containers, including refrigerated and liquid containers, register and release power on login and quit alongside their contents. Extraction releases power assignments and neural connections involving that device. The hospital uses normal item pickup to clear the previous room before packing an extracted device with the patient's clothing. A packed item inherits the bundle's location immediately. If a pickup event transfers an item elsewhere, staff leave it there and stop for review.
+
+A [prosthetic fitting](../Builder%20Guides/Hospital_Builder_Guide.md#fit-a-carved-hand) starts with the existing held item. Passing the check transfers that exact component to the patient's `Body.Prosthetics` and sets `InstalledBody`. The saved `Bodies_Prosthetics` link restores the attachment on load alongside the original sever. The item leaves the fitter's held inventory. It can inherit the patient's room without being a loose item in it. A failed or interrupted fit leaves an unattached device in ordinary custody. If a callback has moved the item, its new custodian keeps it.
 
 Liquid density uses kg/m³. `LiquidMixture.TotalWeight` converts its native volume to litres, then to cubic metres, before applying density and converting kilograms to native weight units. With litre/gram base units, one litre of water at 1,000 kg/m³ contributes 1,000 grams; one litre of wine at 990 kg/m³ contributes 990 grams. Liquid containers and other fluid-bearing components consume this shared mass. The total is recomputed from stored constituents, so correcting the conversion needs no persisted-total migration.
 
@@ -318,7 +324,13 @@ Some item capabilities are best thought of as paired systems rather than isolate
 
 Those relationships are usually expressed through `IConnectable` plus a domain-specific grid interface such as `ICanConnectToElectricalGrid`, `ICanConnectToLiquidGrid`, or `ICanConnectToTelecommunicationsGrid`.
 
-IV bags are liquid-container and connectable components in this family. Their drip and drain heartbeat logic moves liquid mixture amounts in base fluid units while character blood-volume fields remain in litres, so integrations must convert through the unit manager rather than subtracting raw mixture volume from body blood volume.
+IV bags combine a liquid container, a switch and physical connectors. Their five-second heartbeat moves liquid in the world's base fluid units. Character blood volumes are in litres. The first loss from a full donor starts the body's ordinary healing checks.
+
+The drip stores its rate in base fluid units per minute. Manual `select` parses the player's units. The hospital passes the calculated number directly. Both require access to the drip and a finite, positive rate. The item description shows fractional rates in the viewer's units. Rate selection is independent of the display precision.
+
+For [hospital IV care](../Health/Health_Medical_Interactions.md), the bag measures one order against a specific patient, drip and cannula. The two outward ports used by the heartbeat must be male `cannula` connectors. Changing direction during the order is blocked. Neutral stops flow. Disconnecting either end invalidates the live transfer. The bag's optional `Transfer` XML element records only the order ID and quantity moved in base fluid units. Loading the item always leaves it neutral. The hospital checks the saved receipt against the contents and clears it when closing the order. Ordinary manual use needs no receipt and a new transfer cannot inherit a previous order.
+
+The full description of an IV bag shows its current flow setting (`Neutral`, `Drip` or `Drain`). [IV anaesthesia](../Builder%20Guides/Hospital_Builder_Guide.md#prepare-iv-anaesthesia-for-closure) uses the same receipt for the initial measured draw and subsequent drip ticks. The game measures concentration across the whole mixture, including any benign carrier. A zero drug shortfall pauses this order while keeping the line connected. A changed mixture, missing connection or changed patient invalidates delivery. Staff compare the recorded transfer with the starting and remaining bag volume. Disposable removal deletes the whole cannula item. Reusable removal gives it to the surgeon or places it nearby. If IV surgery is interrupted, staff apply the same setting to a cannula they installed for that visit. An unused item stays in stock. A line the patient already had stays installed.
 
 Zero-gravity items follow the same interface-first pattern:
 - `IZeroGravityAnchorItem` marks a component-backed object as a push-off anchor
@@ -597,6 +609,10 @@ When a live item is loaded:
 - effect and magic data
 
 Each component persists its own XML definition through `GameItemComponent.Save()` and `SaveToXml()`.
+
+### Hospital payment items
+
+The `BankPayment` component stores the account ID and remaining uses. The bank account separately stores the IDs of authorised items. An unlimited card starts with zero uses and the hospital leaves that counter alone. When a finite card spends its last use, the [booking transaction](../Economy/Economy_System_Runtime.md#hospital-security-and-integrity) saves the zero counter and removes the item's authorisation together. The game announces exhaustion and deletes the item after commit. A failed booking restores the counter and authorisation. If the server stops between commit and item removal, the remaining item cannot authorise another payment.
 
 ### Instance description overrides
 

@@ -6,7 +6,7 @@ using MudSharp.RPG.Checks;
 
 namespace MudSharp.Effects.Concrete;
 
-public class RelocatingBone : CharacterActionWithTarget, IAffectProximity
+public class RelocatingBone : WoundCareAction, IAffectProximity
 {
     private static string _effectDurationDiceExpression;
 
@@ -99,6 +99,6 @@ public class RelocatingBone : CharacterActionWithTarget, IAffectProximity
         ICheck check = Gameworld.GetCheck(RPG.Checks.CheckType.RelocateBoneCheck);
         CheckOutcome result = check.Check(CharacterOwner, difficulty, Target);
         wound.Treat(CharacterOwner, TreatmentType.Relocation, null, result.Outcome, false);
-        Owner.RemoveEffect(this, true);
+        FinishTreatment();
     }
 }

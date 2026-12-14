@@ -233,7 +233,7 @@ public class Merchandise : LateInitialisingItem, IMerchandise
 	#3shop merch set price default#0 - sets the merchandise price to the item default
 	#3shop merch set willsell#0 - toggles whether the merchandise is for sale
 	#3shop merch set willbuy#0 - toggles whether the merchandise will be bought
-	#3shop merch set markdown <%>#0 - sets a markdown on buying relative to sale price
+	#3shop merch set markdown <%>#0 - sets the percentage of the listed price paid to sellers
 	#3shop merch set mincond <%>#0 - sets the minimum condition for buying an item
 	#3shop merch set maxamount <##>#0 - sets the maximum amount to buy (use 0 for unlimited)
 	#3shop merch set desc clear#0 - clears a custom list description
@@ -262,7 +262,7 @@ public class Merchandise : LateInitialisingItem, IMerchandise
 	#3shop merch set price default#0 - sets the merchandise price to the item default
 	#3shop merch set willsell#0 - toggles whether the merchandise is for sale
 	#3shop merch set willbuy#0 - toggles whether the merchandise will be bought
-	#3shop merch set markdown <%>#0 - sets a markdown on buying relative to sale price
+	#3shop merch set markdown <%>#0 - sets the percentage of the listed price paid to sellers
 	#3shop merch set markup <%>#0 - sets a markup on selling relative to the base price
 	#3shop merch set mincond <%>#0 - sets the minimum condition for buying an item
 	#3shop merch set maxamount <##>#0 - sets the maximum amount to buy (use 0 for unlimited)
@@ -860,13 +860,13 @@ public class Merchandise : LateInitialisingItem, IMerchandise
     {
         if (command.IsFinished || !command.SafeRemainingArgument.TryParsePercentageDecimal(actor.Account.Culture, out decimal value) || value < 0.0M)
         {
-            actor.OutputHandler.Send("You must enter a valid markdown percentage for buying this merchandise (relative to the sale price).");
+            actor.OutputHandler.Send("Enter the percentage of the listed price to pay when buying this merchandise.");
             return false;
         }
 
         BaseBuyModifier = value;
         Changed = true;
-        actor.OutputHandler.Send($"This shop will now buy this merchandise at a {BaseBuyModifier.ToString("P2", actor).ColourValue()} markdown from the sale price.\nThis means it would buy for {Shop.Currency.Describe(value * EffectivePrice, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} and sell for {Shop.Currency.Describe(EffectivePrice, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
+        actor.OutputHandler.Send($"The shop now offers {BaseBuyModifier.ToString("P2", actor).ColourValue()} of the listed price when buying this merchandise, or {Shop.Currency.Describe(value * EffectivePrice, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} before adjustments.");
         return true;
     }
 
@@ -986,7 +986,7 @@ public class Merchandise : LateInitialisingItem, IMerchandise
         sb.AppendLine($"Will Sell: {WillSell.ToColouredString()}");
         sb.AppendLine($"Sales Markup: {(SalesMarkupMultiplier - 1.0M).ToStringP2Colour(actor)}");
         sb.AppendLine($"Will Buy: {WillBuy.ToColouredString()}");
-        sb.AppendLine($"Base Buy Markdown: {BaseBuyModifier.ToString("P2", actor).ColourValue()}");
+        sb.AppendLine($"Buy Percentage: {BaseBuyModifier.ToString("P2", actor).ColourValue()}");
         sb.AppendLine($"Minimum Buy Condition: {MinimumConditionToBuy.ToString("P2", actor).ColourValue()}");
         sb.AppendLine($"Maximum Buy Stock: {(MaximumStockLevelsToBuy == 0 ? "Unlimited".ColourValue() : MaximumStockLevelsToBuy.ToString("N0", actor).ColourValue())}");
         sb.AppendLine($"Ignore Market Pricing: {IgnoreMarketPricing.ToColouredString()}");

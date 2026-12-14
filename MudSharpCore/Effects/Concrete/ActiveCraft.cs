@@ -68,24 +68,33 @@ public class ActiveCraftEffect : Effect, IEffectSubtype, ILDescSuffixEffect, IRe
     }
 
     public TimeSpan NextPhaseDuration { get; set; }
+#nullable enable annotations
+    public Action<IReadOnlyCollection<IGameItem>>? OnProductsReleased { get; set; }
+    public Func<IGameItem, bool>? ItemInputFilter { get; set; }
+#nullable restore annotations
 
     public override void ExpireEffect()
     {
-        (bool success, bool finished) = Component.DoNextPhase(this);
-        if (finished)
+        var finished = false;
+        try
         {
-            base.ExpireEffect();
-            Component.ReleaseItems(CharacterOwner.Location, CharacterOwner.RoomLayer);
-            Component.Parent.Delete();
-            return;
+            var result = Component.DoNextPhase(this);
+            finished = result.Finished;
+            if (result.Success && !finished)
+            {
+                Owner.Reschedule(this, NextPhaseDuration);
+            }
         }
-
-        if (!success)
+        finally
         {
-            return;
+            // The phase releases products and returnable inputs exactly once. Even if a
+            // completion hook throws after release, the work item must not be resumed.
+            if (finished || Component.HasFinished)
+            {
+                base.ExpireEffect();
+                Component.Parent.Delete();
+            }
         }
-
-        Owner.Reschedule(this, NextPhaseDuration);
     }
 
     public override void Login()

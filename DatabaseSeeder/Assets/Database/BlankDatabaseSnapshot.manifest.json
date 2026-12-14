@@ -1,5 +1,5 @@
 {
   "ProductVersion": "3.12.0.0",
-  "LatestMigrationId": "20261212110243_RecurringProgScheduleExecution",
-  "GeneratedUtc": "2026-12-12T11:10:42.9889503Z"
+  "LatestMigrationId": "20261214041649_ManagerGoalEvaluationInstant",
+  "GeneratedUtc": "2026-12-14T04:32:27.8554413Z"
 }

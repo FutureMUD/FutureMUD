@@ -211,9 +211,7 @@ public class InvasiveProcedureFinalisation : BodypartSpecificSurgicalProcedure
     protected override object[] GetProcessedAdditionalArguments(ICharacter surgeon, ICharacter patient,
         params object[] additionalArguments)
     {
-        return !additionalArguments.Any()
-            ? new object[] { default(IBodypart) }
-            : new object[] { patient.Body.GetTargetBodypart(additionalArguments[0].ToString()) };
+        return new object[] { ResolveSingleBodypart(patient, additionalArguments) };
     }
 
     public override string DressPhaseEmote(string emote, ICharacter surgeon, ICharacter patient,
@@ -230,22 +228,15 @@ public class InvasiveProcedureFinalisation : BodypartSpecificSurgicalProcedure
 
     #region Overrides of SurgicalProcedure
 
+    internal bool CanClose(ICharacter patient, IBodypart bodypart) =>
+        IsPermissibleBodypart(bodypart) &&
+        patient.EffectsOfType<ISurgeryFinalisationRequiredEffect>().Any(x => x.Bodypart == bodypart);
+
     public override bool CanPerformProcedure(ICharacter surgeon, ICharacter patient,
         params object[] additionalArguments)
     {
-        object[] args = GetProcessedAdditionalArguments(surgeon, patient, additionalArguments);
-        if (args[0] is not IBodypart bodypart)
-        {
-            return false;
-        }
-
-        if (!IsPermissableBodypart(bodypart))
-        {
-            return false;
-        }
-
-        return patient.EffectsOfType<ISurgeryFinalisationRequiredEffect>().Any(x => x.Bodypart == bodypart) &&
-               base.CanPerformProcedure(surgeon, patient, additionalArguments);
+        return ResolveSingleBodypart(patient, additionalArguments) is { } bodypart &&
+               CanClose(patient, bodypart) && base.CanPerformProcedure(surgeon, patient, additionalArguments);
     }
 
     public override string WhyCannotPerformProcedure(ICharacter surgeon, ICharacter patient,

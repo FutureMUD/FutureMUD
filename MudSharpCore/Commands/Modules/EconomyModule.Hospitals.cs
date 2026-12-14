@@ -8,6 +8,7 @@ using MudSharp.Economy.Banking;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
 using MudSharp.Economy.Hospitals;
+using MudSharp.Economy.Lending;
 using MudSharp.Effects.Concrete;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Prototypes;
@@ -23,8 +24,11 @@ internal partial class EconomyModule
 
 	#3hospital#0 - shows the hospital at your current location
 	#3hospital services#0 - lists available medical services
-	#3hospital service <##|name>#0 - shows one medical service
-	#3hospital request <service> [target <bodypart>|params <procedure args>] [for <target>] [cash|debt|with <payment item>]#0 - requests treatment and creates hospital task work; blood services use target to select the IV site
+	#3hospital implants#0 - plan your own implant surgery, choose devices and review one price for the queue
+	#3hospital i <number>|undo|checkout|confirm|status#0 - select, revise, book or track your implant visit
+	#3hospital service <##|name>#0 - shows a service, your current blood service estimate or combined treatment rates
+	#3hospital request <service> [target <bodypart>|params <procedure args>] [for <target>] [cash|debt|with <payment item>]#0 - queues treatment and returns a request number. Quote multiword service names. Use target to select the IV site for blood services. Use params <keyword> for a prosthetic held by the fitter.
+	#3accept hospital#0 or #3decline hospital#0 - answer a treatment offer within two minutes. Use #3accept ?#0 to review the terms. Stay together here. Cash or a payment item comes from the requester. Debt and usage charges go to the patient.
 	#3hospital cancel [<##>]#0 - cancels one of your active hospital service requests without refunding completed or partially completed work
 	#3hospital debt [person]#0 - shows medical debt or prepaid credit for yourself or a patient you can see
 	#3hospital debt pay <amount> [for <target>] [cash|with <payment item>]#0 - pays down debt or creates prepaid credit
@@ -37,8 +41,11 @@ Hospital managers and proprietors standing in the hospital can use #3hospital he
 
 	#3hospital#0 - shows the hospital at your current location
 	#3hospital services#0 - lists available medical services
-	#3hospital service <##|name>#0 - shows one medical service
-	#3hospital request <service> [target <bodypart>|params <procedure args>] [for <target>] [cash|debt|with <payment item>]#0 - requests treatment and creates hospital task work; blood services use target to select the IV site
+	#3hospital implants#0 - plan your own implant surgery, choose devices and review one price for the queue
+	#3hospital i <number>|undo|checkout|confirm|status#0 - select, revise, book or track your implant visit
+	#3hospital service <##|name>#0 - shows a service, your current blood service estimate or combined treatment rates
+	#3hospital request <service> [target <bodypart>|params <procedure args>] [for <target>] [cash|debt|with <payment item>]#0 - queues treatment and returns a request number. Quote multiword service names. Use target to select the IV site for blood services. Use params <keyword> for a prosthetic held by the fitter.
+	#3accept hospital#0 or #3decline hospital#0 - answer a treatment offer within two minutes. Use #3accept ?#0 to review the terms. Stay together here. Cash or a payment item comes from the requester. Debt and usage charges go to the patient.
 	#3hospital cancel [<##>]#0 - cancels an active hospital service request without refunding completed or partially completed work
 	#3hospital debt [person]#0 - shows medical debt or prepaid credit for yourself or a patient you can see
 	#3hospital debt pay <amount> [for <target>] [cash|with <payment item>]#0 - pays down debt or creates prepaid credit
@@ -53,7 +60,11 @@ Hospital managers and proprietors standing in the hospital can use #3hospital he
 	#3hospital room add|remove <waiting|theatre|supply|recovery|staff> [here|<direction>|<#>]#0 - flags hospital rooms
 	#3hospital service add <type> <price> <name>#0 - creates a service
 	#3hospital service set <service> price|active|debt|theatre|recovery|offering|consent|blood|equipment|procedure|implant|implantpower|implantinterface|anesthesia|cannulation|parameters|name|desc <value>#0 - edits a service; equipment add accepts optional consumable|reusable after quantity
-	#3hospital bloodstock [show|set|clear] ...#0 - manages blood type target stock and donor prices
+	#3hospital service set <service> blood <litres>#0 - sets the maximum donation or transfusion volume
+	#3hospital service set <service> anesthesia <drug> [<intensity>]|clear|show#0 - configures surgical anaesthesia
+	#3hospital service set <service> anesthesiaintensity <intensity>#0 - changes the target only. The dose calculation limits it to 1.0 through 2.45
+	#3hospital service set <service> cannulation <procedure|clear>#0 - selects the IV access procedure
+	#3hospital bloodstock [show|set|clear] ...#0 - manages blood type target stock and donor prices per litre
 	#3hospital deposit <amount>#0 - deposits held cash into the hospital's virtual cash balance
 	#3hospital withdraw <amount>#0 - withdraws cash from the hospital's virtual cash balance
 	#3hospital ledger [count]#0 - reviews hospital cash ledger entries
@@ -78,7 +89,7 @@ Hospital employment tasks:
 	#3hospital tasks diagnose#0 - explains why active employees can or cannot auto-claim tasks
 	#3hospital tasks approval show|revoke|replace|reconcile ...#0 - inspects or explicitly recovers task approvals
 	#3hospital tasks retry|requeue <task> <reason>#0 - explicitly requeues eligible work after recovery holds are resolved
-	#3hospital tasks cancel <##|name> [reason]#0 - cancels a pending, assigned, in-progress, or blocked active task
+	#3hospital tasks cancel <##|name> [reason]#0 - cancels an active task and its linked visit if authorised
 	#3hospital tasks rule show <##|name>#0 - shows a scheduled rule
 	#3hospital tasks create <name> <action> [then <action> ...]#0 - creates and finalises a task
 	#3hospital tasks draft new|show|rename|remove|discard|finalise ...#0 - drafts and finalises active tasks
@@ -122,6 +133,11 @@ Administrators can also use:
 				return;
 			case "service":
 				HospitalServiceCommand(actor, ss);
+				return;
+			case "i":
+			case "implant":
+			case "implants":
+				HospitalImplants(actor, ss);
 				return;
 			case "request":
 			case "procure":
@@ -256,9 +272,12 @@ Administrators can also use:
 		return false;
 	}
 
+	private static bool HasHospitalManagementAccess(ICharacter actor, IHospital hospital) =>
+		actor.IsAdministrator() || hospital.IsManager(actor) || hospital.IsProprietor(actor);
+
 	private static bool RequireHospitalManager(ICharacter actor, IHospital hospital)
 	{
-		if (actor.IsAdministrator() || hospital.IsManager(actor) || hospital.IsProprietor(actor))
+		if (HasHospitalManagementAccess(actor, hospital))
 		{
 			return true;
 		}
@@ -305,7 +324,8 @@ Administrators can also use:
 			table.AppendLine(StringUtilities.GetTextTable(
 				services.Select(service =>
 				{
-					var availability = HospitalServiceAvailability.Evaluate(hospital, service, actor);
+					var availability = HospitalServiceAvailability.Evaluate(hospital, service, actor,
+						HospitalBloodSupplies.IsBloodService(service) ? actor : null);
 					return new List<string>
 					{
 						service.Id.ToString("N0", actor),
@@ -321,6 +341,16 @@ Administrators can also use:
 				actor,
 				Telnet.Cyan,
 				2));
+			if (services.Any(HospitalProstheticPlan.AppliesTo))
+			{
+				table.AppendLine($"For a fitting, add {"params <keyword>".ColourCommand()} to your request to choose the prosthetic in the fitter's hands.");
+			}
+
+			if (services.Any(HospitalImplantCatalogue.AppliesTo))
+			{
+				table.AppendLine($"Use {"hospital implants".ColourCommand()} to plan several implant procedures in one visit.");
+			}
+
 			actor.OutputHandler.Send(table.ToString());
 			return;
 		}
@@ -366,23 +396,23 @@ Administrators can also use:
 			return;
 		}
 
-		var action = ss.PopSpeech().CollapseString().ToLowerInvariant();
-		if (action.EqualTo("add"))
+		var selector = ss.PopSpeech();
+		if (selector.EqualTo("add"))
 		{
 			HospitalServiceAdd(actor, hospital, ss);
 			return;
 		}
 
-		if (action.EqualTo("set"))
+		if (selector.EqualTo("set"))
 		{
 			HospitalServiceSet(actor, hospital, ss);
 			return;
 		}
 
-		var service = hospital.ServiceByIdOrName(action);
+		var service = hospital.ServiceByIdOrName(selector);
 		if (service is null)
 		{
-			actor.OutputHandler.Send($"There is no hospital service matching {action.ColourCommand()}.");
+			actor.OutputHandler.Send($"There is no hospital service matching {selector.ColourCommand()}.");
 			return;
 		}
 
@@ -450,7 +480,7 @@ Administrators can also use:
 
 		if (ss.IsFinished)
 		{
-			actor.OutputHandler.Send("Which property do you want to set? Options are price, active, debt, theatre, recovery, offering, consent, blood, equipment, procedure, implant, implantpower, implantinterface, anesthesia, cannulation, parameters, name, and desc.");
+			actor.OutputHandler.Send("Which property do you want to set? Options are price, active, debt, theatre, recovery, offering, consent, blood, equipment, procedure, implant, implantpower, implantinterface, anesthesia, anesthesiaintensity, cannulation, parameters, name, and desc.");
 			return;
 		}
 
@@ -594,7 +624,7 @@ Administrators can also use:
 
 	private static void HospitalServiceSetBlood(ICharacter actor, IHospitalService service, StringStack ss)
 	{
-		if (ss.IsFinished || !double.TryParse(ss.PopSpeech(), System.Globalization.NumberStyles.Any, actor, out var amount) || amount <= 0.0)
+		if (ss.IsFinished || !double.TryParse(ss.PopSpeech(), System.Globalization.NumberStyles.Any, actor, out var amount) || !double.IsFinite(amount) || amount <= HospitalBloodSupplies.EpsilonLitres)
 		{
 			actor.OutputHandler.Send("What positive blood volume in litres should this service use?");
 			return;
@@ -602,7 +632,7 @@ Administrators can also use:
 
 		service.BloodVolumeLitres = amount;
 		service.Changed = true;
-		actor.OutputHandler.Send($"{service.Name.ColourName()} will use {amount.ToString("N2", actor).ColourValue()}L for blood donation/transfusion procedures.");
+		actor.OutputHandler.Send($"{service.Name.ColourName()} will transfer up to {amount.ToString("0.000######", actor).ColourValue()}L per request.");
 	}
 
 	private static void HospitalServiceSetConsentPolicy(ICharacter actor, IHospitalService service, StringStack ss)
@@ -859,6 +889,12 @@ Administrators can also use:
 			return;
 		}
 
+		if (HospitalSurgicalPlan.BindingError(service, procedure) is { } error)
+		{
+			actor.OutputHandler.Send(error.ColourError());
+			return;
+		}
+
 		service.SurgicalProcedure = procedure;
 		service.Changed = true;
 		actor.OutputHandler.Send($"{service.Name.ColourName()} now uses surgical procedure {procedure.ProcedureName.ColourName()}.");
@@ -878,6 +914,18 @@ Administrators can also use:
 		if (proto is null)
 		{
 			actor.OutputHandler.Send("There is no such item prototype.");
+			return;
+		}
+
+		if (!HospitalImplantCatalogue.CanSupplyImplant(service))
+		{
+			actor.Send("Choose an implant installation service before attaching a supplied item.");
+			return;
+		}
+
+		if (HospitalImplantCatalogue.Placement(proto) is null)
+		{
+			actor.Send("Choose a current, holdable implant prototype with a body and a single placement component. Cannulae use IV services.");
 			return;
 		}
 
@@ -922,6 +970,12 @@ Administrators can also use:
 			return;
 		}
 
+		if (!HospitalImplantCatalogue.CanSupplyImplant(service))
+		{
+			actor.Send("Choose an implant installation service before adding an included connection.");
+			return;
+		}
+
 		setter(procedure);
 		service.Changed = true;
 		actor.OutputHandler.Send($"{service.Name.ColourName()} now uses {procedure.ProcedureName.ColourName()} as its {description} follow-up procedure.");
@@ -959,11 +1013,17 @@ Administrators can also use:
 			return;
 		}
 
-		service.AnesthesiaDrug = drug;
+		if (!double.IsFinite(drug.IntensityForType(DrugType.Anesthesia)) ||
+		    drug.IntensityForType(DrugType.Anesthesia) <= 0.0)
+		{
+			actor.OutputHandler.Send("That drug has no usable anaesthesia intensity.");
+			return;
+		}
+
 		if (!ss.IsFinished)
 		{
 			if (!double.TryParse(ss.PopSpeech(), System.Globalization.NumberStyles.Any, actor, out var intensity) ||
-			    intensity <= 0.0 || intensity >= 2.5)
+			    !double.IsFinite(intensity) || intensity <= 0.0 || intensity >= 2.5 || !ss.IsFinished)
 			{
 				actor.OutputHandler.Send("What anesthesia intensity should be targeted? Use a value greater than 0 and less than 2.5.");
 				return;
@@ -972,6 +1032,7 @@ Administrators can also use:
 			service.AnesthesiaIntensity = intensity;
 		}
 
+		service.AnesthesiaDrug = drug;
 		service.Changed = true;
 		actor.OutputHandler.Send($"{service.Name.ColourName()} will use {drug.Name.ColourName()} for surgery anesthesia at intensity {service.AnesthesiaIntensity.ToString("N2", actor).ColourValue()}.");
 	}
@@ -982,7 +1043,9 @@ Administrators can also use:
 		{
 			service.AnesthesiaCannulationProcedure = null;
 			service.Changed = true;
-			actor.OutputHandler.Send($"{service.Name.ColourName()} will use direct injected anesthesia rather than a cannulation/drip setup.");
+			actor.OutputHandler.Send(HospitalBloodSupplies.IsBloodService(service)
+				? $"{service.Name.ColourName()} will select a suitable IV access procedure automatically."
+				: $"{service.Name.ColourName()} will use direct injected anesthesia.");
 			return;
 		}
 
@@ -1001,13 +1064,15 @@ Administrators can also use:
 
 		service.AnesthesiaCannulationProcedure = procedure;
 		service.Changed = true;
-		actor.OutputHandler.Send($"{service.Name.ColourName()} will cannulate patients with {procedure.ProcedureName.ColourName()} before starting IV anesthesia.");
+		actor.OutputHandler.Send(HospitalBloodSupplies.IsBloodService(service)
+			? $"{service.Name.ColourName()} will use {procedure.ProcedureName.ColourName()} when IV access is needed."
+			: $"{service.Name.ColourName()} will cannulate patients with {procedure.ProcedureName.ColourName()} before starting IV anesthesia.");
 	}
 
 	private static void HospitalServiceSetAnesthesiaIntensity(ICharacter actor, IHospitalService service, StringStack ss)
 	{
 		if (ss.IsFinished || !double.TryParse(ss.PopSpeech(), System.Globalization.NumberStyles.Any, actor, out var intensity) ||
-		    intensity <= 0.0 || intensity >= 2.5)
+		    !double.IsFinite(intensity) || intensity <= 0.0 || intensity >= 2.5 || !ss.IsFinished)
 		{
 			actor.OutputHandler.Send("What anesthesia intensity should be targeted? Use a value greater than 0 and less than 2.5.");
 			return;
@@ -1045,7 +1110,7 @@ Administrators can also use:
 
 			var policy = hospital.BloodStockPolicyFor(bloodtype, false);
 			actor.OutputHandler.Send(policy?.Show(actor) ??
-				$"{hospital.Name.ColourName()} has no blood stock policy for {bloodtype.Name.ColourName()}. Current stock is {HospitalMedicalServiceRunner.CurrentBloodStockLitres(hospital, bloodtype).ToString("N2", actor).ColourValue()}L.");
+				$"{hospital.Name.ColourName()} has no blood stock policy for {bloodtype.Name.ColourName()}. Current stock is {HospitalMedicalServiceRunner.CurrentBloodStockLitres(hospital, bloodtype).ToString("N3", actor).ColourValue()}L.");
 			return;
 		}
 
@@ -1074,9 +1139,9 @@ Administrators can also use:
 				return new List<string>
 				{
 					x.Name,
-					HospitalMedicalServiceRunner.CurrentBloodStockLitres(hospital, x).ToString("N2", actor) + "L",
-					(policy?.TargetLitres ?? 0.0).ToString("N2", actor) + "L",
-					hospital.Currency.Describe(policy?.PricePerLitre ?? 0.0M, CurrencyDescriptionPatternType.ShortDecimal)
+					HospitalMedicalServiceRunner.CurrentBloodStockLitres(hospital, x).ToString("N3", actor) + "L",
+					policy is null ? "-" : policy.TargetLitres.ToString("0.000######", actor) + "L",
+					policy is null ? "Default" : hospital.Currency.Describe(policy.PricePerLitre, CurrencyDescriptionPatternType.ShortDecimal)
 				};
 			}),
 			new List<string> { "Blood", "Stock", "Target", "Price/L" },
@@ -1125,7 +1190,7 @@ Administrators can also use:
 			case "target":
 			case "stock":
 			case "level":
-				if (ss.IsFinished || !double.TryParse(ss.PopSpeech(), System.Globalization.NumberStyles.Any, actor, out var litres) || litres < 0.0)
+				if (ss.IsFinished || !double.TryParse(ss.PopSpeech(), System.Globalization.NumberStyles.Any, actor, out var litres) || !double.IsFinite(litres) || litres < 0.0)
 				{
 					actor.OutputHandler.Send("What non-negative target stock in litres should this blood type have?");
 					return;
@@ -1137,8 +1202,8 @@ Administrators can also use:
 				}
 
 				actor.OutputHandler.Send(targetText.EqualTo("all")
-					? $"{hospital.Name.ColourName()} will target {litres.ToString("N2", actor).ColourValue()}L of every blood type."
-					: $"{hospital.Name.ColourName()} will target {litres.ToString("N2", actor).ColourValue()}L of {bloodtypes[0].Name.ColourName()} blood.");
+					? $"{hospital.Name.ColourName()} will target {litres.ToString("N3", actor).ColourValue()}L of every blood type."
+					: $"{hospital.Name.ColourName()} will target {litres.ToString("N3", actor).ColourValue()}L of {bloodtypes[0].Name.ColourName()} blood.");
 				return;
 			case "price":
 			case "pay":
@@ -1269,14 +1334,13 @@ Administrators can also use:
 			return;
 		}
 
-		if (AccessibleHospitalCash(actor, hospital.Currency) < amount)
+		if (!TryPrepareHospitalCash(actor, hospital, amount, "Hospital manager cash deposit", out var deposit, out var error))
 		{
-			actor.OutputHandler.Send(
-				$"You do not have {hospital.Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} in accessible cash.");
+			actor.OutputHandler.Send(error);
 			return;
 		}
 
-		TakeHospitalCash(actor, hospital, amount, "Hospital manager cash deposit");
+		deposit.Settle();
 		actor.OutputHandler.Send(
 			$"You deposit {hospital.Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} into {hospital.Name.ColourName()}'s virtual cash balance.");
 	}
@@ -1363,10 +1427,11 @@ Administrators can also use:
 		actor.OutputHandler.Send(sb.ToString());
 	}
 
-	private sealed class HospitalPaymentSelection
+	internal sealed class HospitalPaymentSelection
 	{
 		public HospitalPaymentMethod Method { get; set; }
 		public IBankPaymentItem? PaymentItem { get; init; }
+		public HospitalBankQuote? BankQuote { get; set; }
 	}
 
 	private static void HospitalRequest(ICharacter actor, StringStack ss)
@@ -1511,52 +1576,68 @@ Administrators can also use:
 			return;
 		}
 
-		void CreateRequest()
-		{
-			if (!TryCreateHospitalRequest(actor, hospital, service, patient, payment, procedureParameters, out var message))
-			{
-				actor.OutputHandler.Send(message);
-				return;
-			}
-
-			actor.OutputHandler.Send(message);
-		}
-
-		if (!CharacterInstanceIdentityComparer.SamePhysicalInstance(actor, patient) && patient.IsHelpless)
-		{
-			if (service.ConsentPolicy != HospitalServiceConsentPolicy.EmergencyPresumedConsent)
-			{
-				actor.OutputHandler.Send($"{service.Name.ColourName()} requires the patient's informed consent and cannot be requested for a helpless patient by another person.");
-				return;
-			}
-
-			CreateRequest();
-			return;
-		}
-
 		if (!CharacterInstanceIdentityComparer.SamePhysicalInstance(actor, patient))
 		{
-			patient.AddEffect(new Accept(patient, new GenericProposal(
-				text =>
+			if (!HospitalParticipantsPresent(actor, patient, actor.Location))
+			{
+				actor.OutputHandler.Send("You must be here with a visible patient to request treatment.");
+				return;
+			}
+
+			if (patient.IsHelpless || !patient.State.IsConscious())
+			{
+				if (service.ConsentPolicy != HospitalServiceConsentPolicy.EmergencyPresumedConsent)
 				{
-					patient.OutputHandler.Send($"You agree to receive treatment from {hospital.Name.ColourName()}.");
-					CreateRequest();
-				},
-				text =>
+					actor.OutputHandler.Send($"{service.Name.ColourName()} requires the patient's informed consent and cannot be requested for a helpless patient by another person.");
+					return;
+				}
+			}
+			else
+			{
+				if (patient.EffectsOfType<Accept>().Any(x => x.Proposal is HospitalConsentProposal))
 				{
-					patient.OutputHandler.Send($"You decline treatment from {hospital.Name.ColourName()}.");
-				},
-				() =>
+					actor.OutputHandler.Send("That patient already has a pending hospital offer. Wait for it to be resolved before making another.");
+					return;
+				}
+
+				if (HasActiveHospitalRequest(actor, hospital, patient, out var active))
 				{
-					patient.OutputHandler.Send($"You decline treatment from {hospital.Name.ColourName()}.");
-				},
-				$"requesting {service.Name}", "hospital", "treatment")), TimeSpan.FromSeconds(120));
-			actor.OutputHandler.Send($"You request hospital treatment for {patient.HowSeen(actor)}.");
-			patient.OutputHandler.Send(Accept.StandardAcceptPhrasing);
-			return;
+					actor.OutputHandler.Send(active);
+					return;
+				}
+
+				if (payment.Method == HospitalPaymentMethod.BankPaymentItem && service.Price > 0M &&
+				    !TryQuoteHospitalCard(actor, hospital, payment, service.Price, out var error))
+				{
+					actor.OutputHandler.Send(error);
+					return;
+				}
+
+				HospitalSurgicalPlan? surgery = null;
+				HospitalImplantPlan? implants = null;
+				HospitalProstheticPlan? fitting = null;
+				if (HospitalSurgicalPlan.AppliesTo(service) || HospitalImplantCatalogue.UsesPlanner(service) ||
+				    HospitalProstheticPlan.AppliesTo(service))
+				{
+					var availability = HospitalServiceAvailability.Evaluate(hospital, service, actor, patient, procedureParameters);
+					if (!availability.Available)
+					{
+						actor.OutputHandler.Send($"{service.Name.ColourName()} is currently unavailable: {availability.Reason.Fullstop()}");
+						return;
+					}
+
+					surgery = availability.Surgery;
+					implants = availability.Implants;
+					fitting = availability.Fitting;
+				}
+
+				new HospitalConsentProposal(actor, patient, hospital, service, payment, procedureParameters, surgery, implants, fitting).Offer();
+				return;
+			}
 		}
 
-		CreateRequest();
+		TryCreateHospitalRequest(actor, hospital, service, patient, payment, procedureParameters, out _, out var message);
+		actor.OutputHandler.Send(message);
 	}
 
 	private static bool IsHospitalRequestOption(string token)
@@ -1593,25 +1674,7 @@ Administrators can also use:
 			return;
 		}
 
-		if (!CanCancelHospitalRequest(actor, hospital, request))
-		{
-			actor.OutputHandler.Send("Only the requester, patient, hospital managers, proprietors, and administrators can cancel that hospital service request.");
-			return;
-		}
-
-		if (request.Status is HospitalServiceRequestStatus.Completed or HospitalServiceRequestStatus.Cancelled or
-		    HospitalServiceRequestStatus.Declined or HospitalServiceRequestStatus.Failed)
-		{
-			actor.OutputHandler.Send($"Hospital request #{request.Id.ToString("N0", actor).ColourValue()} is already {request.Status.DescribeEnum().ColourName()}.");
-			return;
-		}
-
-		if (!TryCancelHospitalRequest(actor, hospital, request, out var message))
-		{
-			actor.OutputHandler.Send(message);
-			return;
-		}
-
+		TryCancelHospitalRequest(actor, hospital, request, out var message);
 		actor.OutputHandler.Send(message);
 	}
 
@@ -1652,42 +1715,133 @@ Administrators can also use:
 		return request.RequesterId == actorId || request.PatientId == actorId;
 	}
 
-	private static bool TryCancelHospitalRequest(ICharacter actor, IHospital hospital, IHospitalServiceRequest request,
-		out string message)
+	internal static bool TryCancelHospitalRequest(ICharacter actor, IHospital hospital, IHospitalServiceRequest request,
+		out string message, string? taskReason = null)
 	{
+		if (!CanCancelHospitalRequest(actor, hospital, request))
+		{
+			message = "Only the requester, patient, hospital managers, proprietors, and administrators can cancel that hospital service request.";
+			return false;
+		}
+
+		if (request.Status is HospitalServiceRequestStatus.Completed or HospitalServiceRequestStatus.Cancelled or
+		    HospitalServiceRequestStatus.Declined or HospitalServiceRequestStatus.Failed)
+		{
+			message = $"Hospital request #{request.Id.ToString("N0", actor).ColourValue()} is already {request.Status.DescribeEnum().ColourName()}.";
+			return false;
+		}
+
 		var task = HospitalTaskForRequest(hospital, request);
-		var abortedProcedures = CancelHospitalSurgicalEffects(hospital, request, task);
-		var cleanedBloodWorkflow = HospitalMedicalServiceRunner.CleanupBloodWorkflowForTerminalRequest(hospital, request,
+		var doctor = task?.AssignedEmployee;
+		var inTreatment = request.Status is HospitalServiceRequestStatus.Assigned or HospitalServiceRequestStatus.InProgress;
+		if (!HospitalMedicalServiceRunner.TrySettleCollectedDonation(request, task, out message))
+		{
+			return false;
+		}
+
+		var (abortedProcedures, stoppedActions) = CancelHospitalMedicalEffects(hospital, request, task);
+		if (HospitalMedicalServiceRunner.TryFinishInterruptedIvRemoval(request, task, actor, out message))
+		{
+			return true;
+		}
+
+		if (!HospitalMedicalServiceRunner.TryReleasePendingUsage(hospital, request, task, out var released))
+		{
+			message = HospitalMedicalServiceRunner.AwaitingUsageRelease;
+			return false;
+		}
+
+		var cleanedIvWorkflow = HospitalMedicalServiceRunner.CleanupIvWorkflowForTerminalRequest(hospital, request,
 			task);
 		var reason = $"Cancelled by {actor.HowSeen(actor, colour: false)}.";
+		var siteStatus = HospitalSurgicalPlan.SiteStatus(request);
 		request.MarkStatus(HospitalServiceRequestStatus.Cancelled,
-			$"{reason} Amounts already paid or charged remain on the request; cancellation does not refund completed or partially completed work.");
+			$"{reason} Amounts already paid or charged remain on the request. Cancellation does not refund completed or partially completed work. {siteStatus}".TrimEnd());
+		if ((cleanedIvWorkflow || HospitalImplantPlan.For(request) is not null ||
+		     HospitalProstheticPlan.IsEncoded(request.ProcedureParameters) ||
+		     HospitalSurgicalPlan.AppliesTo(request.Service) || HospitalBloodSupplies.IsBloodService(request.Service) ||
+		     HospitalMedicalServiceRunner.UsesCommandRoutedWoundCare(request.Service)) &&
+		    (inTreatment || abortedProcedures > 0 || stoppedActions > 0))
+		{
+			if (siteStatus.Length > 0 && request.Patient is { } patient &&
+			    !CharacterInstanceIdentityComparer.SamePhysicalInstance(actor, patient))
+			{
+				patient.OutputHandler.Send(siteStatus);
+			}
+
+			if (!HospitalPatientFlow.DeferRecoveryIfOffline(request))
+			{
+				HospitalPatientFlow.TransferAfterFailedTreatment(hospital, request, doctor,
+					"Hospital cancellation recovery routing");
+			}
+		}
 
 		if (task is not null &&
 		    task.Status is not (EmploymentTaskStatus.Completed or EmploymentTaskStatus.Cancelled or EmploymentTaskStatus.Failed))
 		{
-			if (!hospital.TaskBoard.CancelActiveTask(task, null, reason))
+			if (!hospital.TaskBoard.CancelActiveTask(task, taskReason is null ? null : actor,
+			        string.IsNullOrWhiteSpace(taskReason) ? reason : taskReason))
 			{
 				message = $"Hospital request #{request.Id.ToString("N0", actor).ColourValue()} was cancelled, but its linked employment task could not be cancelled.";
 				return false;
 			}
 		}
 
-		message = $"You cancel hospital request #{request.Id.ToString("N0", actor).ColourValue()} ({request.Service.Name.ColourName()}). Any amounts already paid or charged remain owed; no refund is issued.";
+		message = $"You cancel hospital request #{request.Id.ToString("N0", actor).ColourValue()} ({request.Service.Name.ColourName()}).";
+		if (HospitalServiceBilling.IsUsageBilledServiceType(request.Service.ServiceType))
+		{
+			if (request.Patient is { } patient && CharacterInstanceIdentityComparer.SamePhysicalInstance(actor, patient))
+			{
+				message += $" {HospitalServiceBilling.DescribePatientReceipt(request, actor)}";
+			}
+			else
+			{
+				message += " Charges for treatment already started stay on the patient's account.";
+				if (request.Patient is { } recipient && !recipient.State.HasFlag(CharacterState.Stasis))
+				{
+					recipient.OutputHandler.Send($"Your hospital request was cancelled. {HospitalServiceBilling.DescribePatientReceipt(request, recipient)}");
+				}
+			}
+		}
+		else if (request.Service.ServiceType == HospitalServiceType.BloodDonation)
+		{
+			message += " No patient fee was charged. Incomplete donations earn no payout.";
+		}
+		else
+		{
+			message += " There is no refund for cancelling this service.";
+		}
+
+		if (released)
+		{
+			message += " The reservation for treatment that never started was released.";
+		}
+
+		if (stoppedActions > 0)
+		{
+			message += " The current wound care was stopped.";
+		}
+
 		if (abortedProcedures > 0)
 		{
 			message += $" {abortedProcedures.ToString("N0", actor).ColourValue()} staged surgical procedure{(abortedProcedures == 1 ? " was" : "s were")} aborted.";
 		}
 
-		if (cleanedBloodWorkflow)
+		if (siteStatus.Length > 0)
 		{
-			message += " Active IV blood gear was neutralised and disconnected where possible.";
+			message += $" {siteStatus}";
+		}
+
+		if (cleanedIvWorkflow)
+		{
+			message += " Active IV gear was neutralised and disconnected where possible.";
 		}
 
 		return true;
 	}
 
-	private static int CancelHospitalSurgicalEffects(IHospital hospital, IHospitalServiceRequest request,
+	private static (int Procedures, int WoundActions) CancelHospitalMedicalEffects(IHospital hospital,
+		IHospitalServiceRequest request,
 		IEmploymentActiveTask? task)
 	{
 		var employees = hospital.ActiveEmploymentContracts()
@@ -1697,8 +1851,10 @@ Administrators can also use:
 		                        .DistinctPhysicalInstances()
 		                        .ToList();
 		var count = 0;
+		var stopped = 0;
 		foreach (var employee in employees)
 		{
+			stopped += HospitalMedicalServiceRunner.StopWoundCare(employee, request);
 			var effects = (employee.CombinedEffectsOfType<SurgicalProcedureEffect>() ?? [])
 			              .Where(x => x.HospitalRequestId == request.Id)
 			              .ToList();
@@ -1710,11 +1866,11 @@ Administrators can also use:
 			}
 		}
 
-		return count;
+		return (count, stopped);
 	}
 
-	private static bool TryCreateHospitalRequest(ICharacter requester, IHospital hospital, IHospitalService service,
-		ICharacter patient, HospitalPaymentSelection payment, string procedureParameters, out string message)
+	private static bool HasActiveHospitalRequest(ICharacter requester, IHospital hospital, ICharacter patient,
+		out string message)
 	{
 		var patientId = CharacterInstanceIdentityComparer.IdentityId(patient);
 		var activeRequest = hospital.ActiveServiceRequests
@@ -1727,59 +1883,151 @@ Administrators can also use:
 			message = $"There is already an active {activeRequest.Service.Name.ColourName()} request " +
 			          $"(#{activeRequest.Id.ToString("N0", requester).ColourValue()}) for {activePatientDescription} at this hospital. " +
 			          "Cancel or complete it before requesting another service.";
+			return true;
+		}
+
+		message = string.Empty;
+		return false;
+	}
+
+	private static bool TryCreateHospitalRequest(ICharacter requester, IHospital hospital, IHospitalService service,
+		ICharacter patient, HospitalPaymentSelection payment, string procedureParameters,
+		out IHospitalServiceRequest? bookedRequest, out string message, HospitalSurgicalPlan? offer = null,
+		HospitalImplantPlan? implantOffer = null, HospitalProstheticPlan? fittingOffer = null)
+	{
+		bookedRequest = null;
+		if (HasActiveHospitalRequest(requester, hospital, patient, out message))
+		{
 			return false;
 		}
 
 		var availability = HospitalServiceAvailability.Evaluate(hospital, service, requester, patient, procedureParameters);
 		if (!availability.Available)
 		{
-			message = $"{service.Name.ColourName()} is currently unavailable: {availability.Reason}.";
+			message = $"{service.Name.ColourName()} is currently unavailable: {availability.Reason.Fullstop()}";
 			return false;
 		}
 
-		var amountPaid = 0.0M;
-		var debtCharged = 0.0M;
-		if (!TryTakeHospitalPayment(requester, hospital, service, payment, patient, out amountPaid, out debtCharged, out message))
+		if (offer is not null && availability.Surgery?.Parameters != offer.Parameters ||
+		    implantOffer is not null && availability.Implants?.Save() != implantOffer.Save() ||
+		    fittingOffer is not null && availability.Fitting != fittingOffer)
+		{
+			message = "The selected procedure or target has changed. Make a new request to review the current terms.";
+			return false;
+		}
+
+		if (availability.Implants is { } visit && service is not HospitalService { ImplantPlan: not null })
+		{
+			service = new HospitalService(hospital, visit);
+		}
+
+		if (!TryPrepareHospitalCharge(requester, hospital, service, payment, patient, out var charge, out message))
 		{
 			return false;
 		}
 
-		payment.Method = HospitalServiceBilling.NormalisePaymentMethod(service, payment.Method);
-		var request = new HospitalServiceRequest(hospital, service, requester, patient, payment.Method);
-		request.ProcedureParameters = procedureParameters;
-		request.MarkCharged(amountPaid, debtCharged,
-			HospitalServiceBilling.IsDonorPaidServiceType(service.ServiceType) ? 0.0M : null);
-		if (amountPaid + debtCharged > 0.0M)
+		HospitalServiceRequest request;
+		try
 		{
-			requester.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
-				EconomicActivityType.Service, EconomicVolumeClassification.Exchange, hospital.Currency.Id,
-				amountPaid + debtCharged, hospital.EconomicZone.Id, requester.Id, requester.FrameworkItemType,
-				hospital.Id, hospital.FrameworkItemType, service.Id, service.FrameworkItemType, service.Name));
+			request = LoanService.GuardedTransaction(hospital.Gameworld, () =>
+			{
+				var booking = new HospitalServiceRequest(hospital, service, requester, patient, payment.Method);
+				LoanService.OnRollback(() => hospital.Gameworld.SaveManager.Abort(booking));
+				booking.ProcedureParameters = HospitalImplantPlan.For(booking)?.Save() ??
+				                              availability.Fitting?.Save() ?? availability.Surgery?.Parameters ?? procedureParameters;
+				booking.OperatingTheatreRoomId = availability.TreatmentRoom?.Id;
+				if (availability.Surgery is { } surgery && HospitalMedicalServiceRunner.ShouldUseTreatmentTheatre(service))
+				{
+					booking.OperatingTheatreRoomId = surgery.Location.Id;
+				}
+
+				booking.MarkCharged(charge.AmountPaid, charge.DebtCharged,
+					HospitalServiceBilling.IsDonorPaidServiceType(service.ServiceType) ? 0M : null);
+				charge.Settle();
+				var task = hospital.TaskBoard.CreateActiveTask(
+					$"treat {booking.PatientName}: {service.Name}",
+					new EmploymentActionPlan(ServiceRequestActionSteps(hospital, booking)),
+					null,
+					idempotencyKey: $"hospital-request:{booking.Id.ToString("F0", requester)}",
+					priority: 10);
+				booking.EmploymentTaskId = task.Id;
+				booking.MarkStatus(HospitalServiceRequestStatus.Queued,
+					$"Queued as employment task {task.CorrelationId:D}.");
+				LoanService.PublishOnCommit(() => hospital.AddServiceRequest(booking));
+				if (charge.AmountPaid + charge.DebtCharged > 0M)
+				{
+					LoanService.AfterCommit(() => requester.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+						EconomicActivityType.Service, EconomicVolumeClassification.Exchange, hospital.Currency.Id,
+						charge.AmountPaid + charge.DebtCharged, hospital.EconomicZone.Id, requester.Id, requester.FrameworkItemType,
+						hospital.Id, hospital.FrameworkItemType, service.Id, service.FrameworkItemType, service.Name)));
+				}
+
+				return booking;
+			}, booking => booking.IsBookingCommitted());
+		}
+		catch (Exception failure) when (LoanService.IsDatabaseFailure(failure))
+		{
+			message = "The hospital could not save the booking. No payment was taken. Please try again.";
+			return false;
 		}
 
-		hospital.AddServiceRequest(request);
-		var task = hospital.TaskBoard.CreateActiveTask(
-			$"treat {request.PatientName}: {service.Name}",
-			new EmploymentActionPlan(ServiceRequestActionSteps(hospital, request)),
-			null,
-			idempotencyKey: $"hospital-request:{request.Id.ToString("F0", requester)}",
-			priority: 10);
-		request.EmploymentTaskId = task.Id;
-		request.MarkStatus(HospitalServiceRequestStatus.Queued,
-			$"Queued as employment task {task.CorrelationId.ToString("D")}.");
+		bookedRequest = request;
+		var amountPaid = charge.AmountPaid;
+		var debtCharged = charge.DebtCharged;
 		var patientDescription = CharacterInstanceIdentityComparer.SamePhysicalInstance(requester, patient)
-			? "yourself"
+			? "you"
 			: patient.HowSeen(requester);
-		message = $"You request the {service.Name.ColourName()} service for {patientDescription} at this hospital.";
+		message = $"Hospital request #{request.Id.ToString("F0", requester).ColourValue()} for {service.Name.ColourName()} is queued for {patientDescription}.";
+		if (HospitalImplantPlan.For(request) is { } implants)
+		{
+			if (implants.Steps.Length > 1)
+			{
+				message += $" All {implants.Steps.Length.ToString("N0", requester).ColourValue()} procedures are on this request.";
+			}
+
+			if (CharacterInstanceIdentityComparer.SamePhysicalInstance(requester, patient))
+			{
+				message += $" Use {$"hospital i status {request.Id.ToString("F0", requester)}".ColourCommand()} to check each line.";
+			}
+		}
+
+		if (availability.Fitting is { } fitting)
+		{
+			message += $" Booked a fitting for {fitting.Describe(requester)}.";
+			if (amountPaid + debtCharged > 0M) message += $" {HospitalProstheticPlan.FeeTerms}";
+		}
+
+		if (availability.Surgery is { } selected)
+		{
+			message += $" Booked {selected.Description.ColourName()}.";
+		}
+
+		if (amountPaid > 0.0M)
+		{
+			message += $" You paid {hospital.Currency.Describe(amountPaid, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}.{HospitalBankFee(hospital, payment)}";
+		}
+		else if (debtCharged > 0.0M)
+		{
+			message += $" The hospital charged {hospital.Currency.Describe(debtCharged, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} to the patient's account.";
+		}
+
 		if (HospitalServiceBilling.IsUsageBilledServiceType(service.ServiceType) && payment.Method != HospitalPaymentMethod.Waived)
 		{
 			message += CharacterInstanceIdentityComparer.SamePhysicalInstance(requester, patient)
-				? "\nYour debt account will be charged based on the treatments performed"
-				: "\nThe patient's debt account will be charged based on the treatments performed";
+				? "\nEach phase is charged to your hospital account when it starts."
+				: "\nEach phase is charged to the patient's hospital account when it starts.";
+			message += " Prepaid credit is used first. Cancelling keeps charges for work already started. " +
+			           HospitalServiceBilling.DescribeComponentRates(hospital, service.ServiceType);
 		}
 		else if (HospitalServiceBilling.IsDonorPaidServiceType(service.ServiceType))
 		{
-			message += "\nThere is no patient charge. The donor payout is issued only after blood is successfully collected";
+			message += "\nThere is no patient charge. Any donor payout is issued after a successful collection.";
+		}
+
+		if (availability.BloodEstimate is not null &&
+		    CharacterInstanceIdentityComparer.SamePhysicalInstance(requester, patient))
+		{
+			message += $"\n{availability.DescribeBloodEstimate(hospital, requester)}";
 		}
 
 		return true;
@@ -1798,227 +2046,6 @@ Administrators can also use:
 		}
 
 		yield return new HospitalServiceActionStep(hospital, request);
-	}
-	private static bool TryTakeHospitalPayment(ICharacter actor, IHospital hospital, IHospitalService service,
-		HospitalPaymentSelection payment, ICharacter patient, out decimal amountPaid, out decimal debtCharged, out string error)
-	{
-		amountPaid = 0.0M;
-		debtCharged = 0.0M;
-		error = string.Empty;
-		if (HospitalServiceBilling.IsDonorPaidServiceType(service.ServiceType))
-		{
-			return true;
-		}
-
-		var amount = service.Price;
-		if (HospitalServiceBilling.IsUsageBilledServiceType(service.ServiceType))
-		{
-			if (payment.Method == HospitalPaymentMethod.Waived)
-			{
-				return true;
-			}
-
-			if (!service.AllowDebt)
-			{
-				error = $"{service.Name.ColourName()} is usage-billed and must allow medical debt.";
-				return false;
-			}
-
-			var account = hospital.DebtAccountFor(patient, true)!;
-			if (account.IsSuspended)
-			{
-				error = $"The hospital debt account for {account.PatientName.ColourName()} is suspended.";
-				return false;
-			}
-
-			return true;
-		}
-
-		if (amount <= 0.0M || payment.Method == HospitalPaymentMethod.Waived)
-		{
-			return true;
-		}
-
-		switch (payment.Method)
-		{
-			case HospitalPaymentMethod.Debt:
-				if (!service.AllowDebt)
-				{
-					error = $"{service.Name.ColourName()} cannot be charged to medical debt.";
-					return false;
-				}
-
-				var account = hospital.DebtAccountFor(patient, true)!;
-				if (!account.CanCharge(amount, out error))
-				{
-					return false;
-				}
-
-				account.Charge(amount, $"Hospital service {service.Name}");
-				debtCharged = amount;
-				return true;
-			case HospitalPaymentMethod.Cash:
-				if (AccessibleHospitalCash(actor, hospital.Currency) < amount)
-				{
-					error = $"You do not have {hospital.Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} in accessible cash.";
-					return false;
-				}
-
-				TakeHospitalCash(actor, hospital, amount, $"Hospital service {service.Name}");
-				amountPaid = amount;
-				return true;
-			case HospitalPaymentMethod.BankPaymentItem:
-				if (payment.PaymentItem is null)
-				{
-					error = "Which payment item do you want to use?";
-					return false;
-				}
-
-				if (payment.PaymentItem.BankAccount.Currency != hospital.Currency)
-				{
-					error = "That payment item is for the wrong currency.";
-					return false;
-				}
-
-				if (!payment.PaymentItem.BankAccount.IsAuthorisedPaymentItem(payment.PaymentItem))
-				{
-					error = "That payment item is not authorised.";
-					return false;
-				}
-
-				if (payment.PaymentItem.BankAccount.MaximumWithdrawal() < amount)
-				{
-					error = "That bank account does not have enough available funds.";
-					return false;
-				}
-
-				payment.PaymentItem.BankAccount.WithdrawFromTransaction(amount, $"Hospital service {service.Name}");
-				payment.PaymentItem.BankAccount.Bank.CurrencyReserves[hospital.Currency] -= amount;
-				payment.PaymentItem.BankAccount.Bank.Changed = true;
-				VirtualCashLedger.CreditBankOrVirtual(hospital, hospital.Currency, amount, actor, actor, "BankPaymentItem",
-					$"Hospital service {service.Name}", hospital.BankAccount, hospital.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime);
-				if (payment.PaymentItem.CurrentUsesRemaining > 0)
-				{
-					payment.PaymentItem.CurrentUsesRemaining--;
-				}
-
-				amountPaid = amount;
-				return true;
-		}
-
-		error = "Unsupported hospital payment method.";
-		return false;
-	}
-
-	private static bool TryTakeHospitalPaymentAmount(ICharacter actor, IHospital hospital, decimal amount,
-		HospitalPaymentSelection payment, string reference, out string error)
-	{
-		error = string.Empty;
-		if (amount <= 0.0M)
-		{
-			return true;
-		}
-
-		switch (payment.Method)
-		{
-			case HospitalPaymentMethod.Cash:
-				if (AccessibleHospitalCash(actor, hospital.Currency) < amount)
-				{
-					error = $"You do not have {hospital.Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} in accessible cash.";
-					return false;
-				}
-
-				TakeHospitalCash(actor, hospital, amount, reference);
-				return true;
-			case HospitalPaymentMethod.BankPaymentItem:
-				if (payment.PaymentItem is null)
-				{
-					error = "Which payment item do you want to use?";
-					return false;
-				}
-
-				if (payment.PaymentItem.BankAccount.Currency != hospital.Currency)
-				{
-					error = "That payment item is for the wrong currency.";
-					return false;
-				}
-
-				if (!payment.PaymentItem.BankAccount.IsAuthorisedPaymentItem(payment.PaymentItem))
-				{
-					error = "That payment item is not authorised.";
-					return false;
-				}
-
-				if (payment.PaymentItem.BankAccount.MaximumWithdrawal() < amount)
-				{
-					error = "That bank account does not have enough available funds.";
-					return false;
-				}
-
-				payment.PaymentItem.BankAccount.WithdrawFromTransaction(amount, reference);
-				payment.PaymentItem.BankAccount.Bank.CurrencyReserves[hospital.Currency] -= amount;
-				payment.PaymentItem.BankAccount.Bank.Changed = true;
-				VirtualCashLedger.CreditBankOrVirtual(hospital, hospital.Currency, amount, actor, actor, "BankPaymentItem",
-					reference, hospital.BankAccount, hospital.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime);
-				if (payment.PaymentItem.CurrentUsesRemaining > 0)
-				{
-					payment.PaymentItem.CurrentUsesRemaining--;
-				}
-
-				return true;
-		}
-
-		error = "You must pay hospital account balances with cash or a bank payment item.";
-		return false;
-	}
-	private static decimal AccessibleHospitalCash(ICharacter actor, ICurrency currency)
-	{
-		return actor.Body.ExternalItems.RecursiveGetItems<ICurrencyPile>(true)
-		            .Where(x => x.Currency == currency)
-		            .Sum(x => x.TotalValue);
-	}
-
-	private static void TakeHospitalCash(ICharacter actor, IHospital hospital, decimal amount, string reference)
-	{
-		var targetCoins = hospital.Currency.FindCurrency(actor.Body.ExternalItems.RecursiveGetItems<ICurrencyPile>(true), amount);
-		var value = targetCoins.Sum(x => x.Value.Sum(y => y.Value * y.Key.Value));
-		var containers = targetCoins.SelectNotNull(x => x.Key.Parent.ContainedIn).Distinct().ToList();
-		foreach (var item in targetCoins.Where(item => !item.Key.RemoveCoins(item.Value.Select(x => Tuple.Create(x.Key, x.Value)))))
-		{
-			item.Key.Parent.Delete();
-		}
-
-		VirtualCashLedger.Credit(hospital, hospital.Currency, amount, actor, actor, "Cash", reference,
-			hospital.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime);
-		var change = value - amount;
-		if (change <= 0.0M)
-		{
-			return;
-		}
-
-		var changePile = CurrencyGameItemComponentProto.CreateNewCurrencyPile(hospital.Currency,
-			hospital.Currency.FindCoinsForAmount(change, out _));
-		foreach (var item in containers)
-		{
-			var container = item.GetItemType<IContainer>();
-			if (container.CanPut(changePile))
-			{
-				container.Put(null, changePile);
-				break;
-			}
-		}
-
-		if (!changePile.Deleted && changePile.ContainedIn is null)
-		{
-			if (actor.Body.CanGet(changePile, 0))
-			{
-				actor.Body.Get(changePile);
-			}
-			else
-			{
-				changePile.InsertAtSource(actor);
-			}
-		}
 	}
 
 	private static void HospitalDebt(ICharacter actor, StringStack ss)
@@ -2058,7 +2085,9 @@ Administrators can also use:
 
 		var account = hospital.DebtAccountFor(patient, false);
 		actor.OutputHandler.Send(account?.Show(actor) ??
-			$"{patient.HowSeen(actor, true)} has no debt account at {hospital.Name.ColourName()}.");
+			(CharacterInstanceIdentityComparer.SamePhysicalInstance(actor, patient)
+				? $"You have no debt account at {hospital.Name.ColourName()}."
+				: $"{patient.HowSeen(actor, true)} has no debt account at {hospital.Name.ColourName()}."));
 	}
 
 	private static void HospitalDebtPay(ICharacter actor, IHospital hospital, StringStack ss)
@@ -2122,21 +2151,23 @@ Administrators can also use:
 			return;
 		}
 
-		var account = hospital.DebtAccountFor(patient, true)!;
-		var reference = $"Hospital account payment for {account.PatientName}";
-		if (!TryTakeHospitalPaymentAmount(actor, hospital, amount, payment, reference, out var error))
+		var account = hospital.DebtAccountFor(patient, false);
+		var reference = $"Hospital account payment for {account?.PatientName ?? patient.PersonalName.GetName(NameStyle.FullName)}";
+		if (!TryPrepareHospitalTender(actor, hospital, amount, payment, reference, out var charge, out var error))
 		{
 			actor.OutputHandler.Send(error);
 			return;
 		}
 
+		account ??= hospital.DebtAccountFor(patient, true)!;
+		charge.Settle();
 		account.Pay(amount, reference);
 		var status = account.Balance > 0.0M
 			? $"remaining balance {hospital.Currency.Describe(account.Balance, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}"
 			: account.Balance < 0.0M
 				? $"prepaid credit {hospital.Currency.Describe(-account.Balance, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}"
 				: "the account settled".ColourValue();
-		actor.OutputHandler.Send($"You pay {hospital.Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} to {hospital.Name.ColourName()} for {account.PatientName.ColourName()}, leaving {status}.");
+		actor.OutputHandler.Send($"You pay {hospital.Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} to {hospital.Name.ColourName()} for {account.PatientName.ColourName()}, leaving {status}.{HospitalBankFee(hospital, payment)}");
 	}
 
 	private static void HospitalDebtList(ICharacter actor, IHospital hospital)
@@ -2454,6 +2485,11 @@ Administrators can also use:
 
 	private static string LatestHospitalFailureReason(IHospitalServiceRequest request, IEmploymentActiveTask? task)
 	{
+		if (HospitalMedicalServiceRunner.StagedFailureReason(request) is { } failure)
+		{
+			return failure;
+		}
+
 		var taskDiagnostic = task?.StepOperationalStates
 		                          .Reverse()
 		                          .Select(x => x.FailureDiagnostic)

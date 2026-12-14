@@ -38,7 +38,7 @@ public class SimpleItemInput : BaseInput, ICraftInputConsumesGameItemGroup
         int foundQuantity = 0;
         List<IGameItem> foundItems = new();
         List<IPerceivable> returnItems = new();
-        foreach (IGameItem item in character.DeepContextualItems.Except(character.Body.WornItems)
+        foreach (IGameItem item in ConsumableItems(character)
                                       .Where(IsInput))
         {
             foundItems.Add(item);

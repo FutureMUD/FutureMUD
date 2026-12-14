@@ -39,7 +39,8 @@ public enum EmploymentTaskConditionType
 	StaffingLevel,
 	HospitalSupplyStock,
 	HospitalTheatreStock,
-	RestaurantIngredientStock
+	RestaurantIngredientStock,
+	ShopStockPurchase
 }
 
 public enum EmploymentScheduledRuleStatus
@@ -788,7 +789,8 @@ public enum ManagerGoalType
 	MaintainHospitalReusableEquipmentStock,
 	MaintainHospitalTheatreConsumableStock,
 	MaintainHospitalTheatreReusableEquipmentStock,
-	MaintainRestaurantIngredientStock
+	MaintainRestaurantIngredientStock,
+	MaintainPurchasedMerchandiseStock
 }
 
 public enum ManagerGoalStatus

@@ -9,6 +9,10 @@ using System.Threading.Tasks;
 
 using Moq;
 using MudSharp.Form.Material;
+using MudSharp.Character;
+using MudSharp.Construction;
+using MudSharp.Framework.Save;
+using MudSharp.PerceptionEngine;
 using MudSharp.Framework;
 using MudSharp.GameItems;
 using MudSharp.Health;
@@ -86,6 +90,32 @@ public class MaterialTests
         Assert.AreEqual(ItemQuality.Terrible, gasA.CountAsQuality(gasC));
         Assert.AreEqual(0.0, gasA.CountsAsMultiplier(gasC), 0.0001);
     }
+
+	[TestMethod]
+	public void LiquidInjection_ChangesConsequenceByNameAndRejectsUnknownValues()
+	{
+		var world = new Mock<IFuturemud>();
+		world.SetupGet(x => x.Liquids).Returns(new All<ILiquid>());
+		world.SetupGet(x => x.Gases).Returns(new All<IGas>());
+		world.SetupGet(x => x.Tags).Returns(new All<ITag>());
+		world.SetupGet(x => x.Drugs).Returns(new All<IDrug>());
+		world.SetupGet(x => x.Actors).Returns(new All<ICharacter>());
+		world.SetupGet(x => x.Rooms).Returns(new All<IRoom>());
+		world.SetupGet(x => x.Items).Returns(new All<IGameItem>());
+		world.SetupGet(x => x.SaveManager).Returns(Mock.Of<ISaveManager>());
+		var liquid = new Liquid(LiquidModel(1, "test solution", null), world.Object);
+		var actor = Mock.Of<ICharacter>(x => x.OutputHandler == Mock.Of<IOutputHandler>());
+		Assert.AreEqual(LiquidInjectionConsequence.Harmful, liquid.InjectionConsequence);
+		Assert.IsTrue(liquid.BuildingCommand(actor, new StringStack("injection blood volume")));
+		Assert.AreEqual(LiquidInjectionConsequence.BloodVolume, liquid.InjectionConsequence);
+		Assert.IsTrue(liquid.BuildingCommand(actor, new StringStack("injection benign")));
+		Assert.IsTrue(liquid.Changed);
+		foreach (var input in new[] { "injection", "injection unknown", "injection 12345" })
+		{
+			Assert.IsFalse(liquid.BuildingCommand(actor, new StringStack(input)));
+			Assert.AreEqual(LiquidInjectionConsequence.Benign, liquid.InjectionConsequence);
+		}
+	}
 
     [TestMethod]
     public void LiquidCountsAs_CyclicChainForOutsideTarget_ReturnsFalse()

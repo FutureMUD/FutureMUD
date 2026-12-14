@@ -237,7 +237,7 @@ public class CharacterActionWithTarget : CharacterAction
         CharacterOwner.RemoveEffect(this, true);
     }
 
-    protected void TargetStateChanged(IPerceivable perceivable)
+    protected virtual void TargetStateChanged(IPerceivable perceivable)
     {
         CharacterOwner.OutputHandler.Handle(
             GetCancelEmote(

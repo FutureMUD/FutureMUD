@@ -121,7 +121,7 @@ public class ItemOnDisplayInShop : Effect, IDescriptionAdditionEffect, IHandleEv
     public string GetAdditionalText(IPerceiver voyeur, bool colour)
     {
         IMerchandise merch = Merchandise;
-        if (merch == null)
+        if (merch is not { WillSell: true })
         {
             return string.Empty;
         }

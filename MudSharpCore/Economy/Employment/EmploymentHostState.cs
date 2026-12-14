@@ -1392,7 +1392,7 @@ public sealed class EmploymentRegister : IEmploymentRegister
 			actor,
 			description,
 			EmploymentClock.CurrentInstant(_host));
-		_entries.Add(entry);
+		Lending.LoanService.PublishOnCommit(() => _entries.Add(entry));
 		_persistence?.SaveRegisterEntry(entry);
 		return entry;
 	}

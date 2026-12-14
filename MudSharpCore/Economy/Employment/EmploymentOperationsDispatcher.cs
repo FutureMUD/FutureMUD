@@ -15,7 +15,7 @@ internal sealed class EmploymentOperationsDispatcher(IFuturemud world, TimeProvi
 	private sealed class HostState
 	{
 		internal readonly HashSet<Operation> Pending = [];
-		internal readonly Dictionary<Operation, DateTimeOffset> LastWorkerRequest = [];
+		internal readonly Dictionary<Operation, ManagerGoalTime> LastWorkerRequest = [];
 	}
 
 	internal const int MaximumSteps = 32;
@@ -71,8 +71,13 @@ internal sealed class EmploymentOperationsDispatcher(IFuturemud world, TimeProvi
 	private void Enqueue(IEmploymentHost host, Operation kind, IEnumerable<int> steps, DateTimeOffset? workerTime = null)
 	{
 		var state = _states.GetOrCreateValue(host);
-		if (workerTime is { } now && state.LastWorkerRequest.TryGetValue(kind, out var last) &&
-		    now >= last && now - last < TimeSpan.FromMinutes(1))
+		// Only manager requests use native calendar time. Keep the original rule
+		// and payroll time basis.
+		var request = kind == Operation.Goals && workerTime is { } now
+			? ManagerGoalTime.Capture(host, now)
+			: new ManagerGoalTime(workerTime.GetValueOrDefault(), null);
+		if (workerTime.HasValue && state.LastWorkerRequest.TryGetValue(kind, out var last) &&
+		    !request.IsDue(last, TimeSpan.FromMinutes(1)))
 		{
 			return;
 		}
@@ -83,7 +88,7 @@ internal sealed class EmploymentOperationsDispatcher(IFuturemud world, TimeProvi
 			return;
 		}
 
-		if (workerTime.HasValue) state.LastWorkerRequest[kind] = workerTime.Value;
+		if (workerTime.HasValue) state.LastWorkerRequest[kind] = request;
 		_jobs.Enqueue(new Job(host, kind, steps.GetEnumerator()));
 	}
 
@@ -223,8 +228,9 @@ internal sealed class EmploymentOperationsDispatcher(IFuturemud world, TimeProvi
 		{
 			if (!eligible() || !ReferenceEquals(host.ManagerGoalBoard, board)) yield break;
 			var now = (currentInstant ?? EmploymentClock.CurrentInstant)(host);
+			var time = ManagerGoalTime.Capture(host, now);
 			if (goal.Status is ManagerGoalStatus.Active or ManagerGoalStatus.Satisfied && board.Goals.Contains(goal) &&
-			    (goal.LastEvaluatedAt is not { } last || now - last >= goal.EvaluationCadence) &&
+			    time.IsDue(goal) &&
 			    NeedsPayroll(goal.Configuration.ConditionExpression, goal.Configuration.Conditions, host.TaskBoard))
 			{
 				foreach (var step in PreparePayroll(context, now))
@@ -234,9 +240,15 @@ internal sealed class EmploymentOperationsDispatcher(IFuturemud world, TimeProvi
 				}
 			}
 
-			yield return board.Goals.Contains(goal)
-				? board.EvaluateGoal(goal, context, now).Count
-				: 0;
+			if (!board.Goals.Contains(goal))
+			{
+				yield return 0;
+				continue;
+			}
+
+			yield return board is ManagerGoalBoard concrete
+				? concrete.EvaluateGoal(goal, context, time).Count
+				: board.EvaluateGoal(goal, context, now).Count;
 		}
 	}
 }

@@ -8,12 +8,20 @@ using MudSharp.Body;
 using MudSharp.Body.Implementations;
 using MudSharp.Body.PartProtos;
 using MudSharp.Character;
+using MudSharp.Character.Heritage;
 using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
 using MudSharp.Effects.Interfaces;
+using MudSharp.Economy;
 using MudSharp.Economy.Currency;
+using MudSharp.Economy.Hospitals;
+using MudSharp.Form.Material;
+using MudSharp.Form.Shape;
+using MudSharp.Framework.Scheduling;
+using MudSharp.Framework.Units;
+using MudSharp.Health;
 using MudSharp.Framework;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Components;
@@ -163,6 +171,237 @@ public class PhysicalManipulationTests
 		Assert.IsFalse(actor.Object.CanReachItem(item.Object, requireInventoryPermission: false).Truth);
 	}
 
+	private sealed class MeasuredBag(IVBagGameItemComponentProto prototype, IGameItem parent)
+		: IVBagGameItemComponent(prototype, parent, true)
+	{
+		public string Definition => SaveToXml();
+	}
+
+	private sealed class MeasuredDrip(DripGameItemComponentProto prototype, IGameItem parent)
+		: DripGameItemComponent(prototype, parent, true)
+	{
+		public string Definition => SaveToXml();
+	}
+
+	[TestMethod]
+	public void HospitalBlood_NativeDripSetsFractionalRateAfterDonationAndStillRequiresAccess()
+	{
+		var (actor, _, room, world) = ActorWithHand();
+		var units = new Mock<IUnitManager>();
+		units.SetupGet(x => x.BaseFluidToLitres).Returns(0.001);
+		// This world displays whole millilitres. A half millilitre rounds to zero.
+		units.Setup(x => x.DescribeExact(0.5, UnitType.FluidVolume, actor.Object)).Returns("0 mL");
+		var parsed = true;
+		units.Setup(x => x.GetBaseUnits("0 mL", UnitType.FluidVolume, out parsed)).Returns(0.0);
+		units.Setup(x => x.GetBaseUnits("10 mL", UnitType.FluidVolume, out parsed)).Returns(10.0);
+		world.SetupGet(x => x.UnitManager).Returns(units.Object);
+		var parent = Item(world, room);
+		actor.Setup(x => x.CanManipulateItem(parent.Object)).Returns(() => actor.Object.CanReachItem(parent.Object));
+		var prototype = (DripGameItemComponentProto)new GameItemComponentManager().GetProto(
+			new MudSharp.Models.GameItemComponentProto
+			{
+				Type = "Drip", Name = "drip", EditableItem = new MudSharp.Models.EditableItem(),
+				Definition = "<Definition><Connectors /></Definition>"
+			}, world.Object)!;
+		var drip = new MeasuredDrip(prototype, parent.Object);
+		Assert.IsTrue(drip.Select(actor.Object, "10 mL", null!, true));
+		Assert.AreEqual(10.0, drip.RatePerMinute, 1e-12);
+
+		Assert.IsTrue(HospitalMedicalServiceRunner.SetDripRate(actor.Object, drip, 4.0, out var reason), reason);
+		Assert.AreEqual(0.5, drip.RatePerMinute, 1e-12);
+		var saved = new MudSharp.Models.GameItemComponent { Id = 1, Definition = drip.Definition };
+		var restored = new DripGameItemComponent(saved, prototype, parent.Object);
+		Assert.AreEqual(0.5, restored.RatePerMinute, 1e-12);
+		units.Setup(x => x.DescribeMostSignificantExact(0.5, UnitType.FluidVolume, actor.Object)).Returns("0.5 mL");
+		StringAssert.Contains(restored.Decorate(actor.Object, "", "", DescriptionType.Full, false, PerceiveIgnoreFlags.None),
+			"0.5 mL per minute");
+
+		Assert.IsTrue(HospitalMedicalServiceRunner.SetDripRate(actor.Object, drip, 101.0, out reason), reason);
+		Assert.AreEqual(101.0 / 30.0, drip.RatePerMinute, 1e-12);
+		Assert.IsTrue(HospitalMedicalServiceRunner.SetDripRate(actor.Object, drip, 500.0, out reason), reason);
+		Assert.AreEqual(10.0, drip.RatePerMinute, 1e-12);
+
+		parent.SetupGet(x => x.Location).Returns(Mock.Of<IRoom>());
+		Assert.IsFalse(HospitalMedicalServiceRunner.SetDripRate(actor.Object, drip, 4.0, out reason));
+		Assert.AreEqual(10.0, drip.RatePerMinute, 1e-12);
+	}
+
+	[TestMethod]
+	public void HospitalBlood_NativePortsMustCarryFlowAfterConnectingBothLegs()
+	{
+		var (_, _, room, world) = ActorWithHand();
+		world.SetupGet(x => x.UnitManager).Returns(Mock.Of<IUnitManager>(x => x.BaseFluidToLitres == 0.001));
+		var manager = new GameItemComponentManager();
+		var bagProto = (IVBagGameItemComponentProto)manager.GetProto(
+			new MudSharp.Models.GameItemComponentProto
+			{
+				Type = "IVBag", Name = "bag", EditableItem = new MudSharp.Models.EditableItem(),
+				Definition = "<Definition LiquidCapacity='50'><Connectors /></Definition>"
+			}, world.Object)!;
+		var dripProto = (DripGameItemComponentProto)manager.GetProto(
+			new MudSharp.Models.GameItemComponentProto
+			{
+				Type = "Drip", Name = "drip", EditableItem = new MudSharp.Models.EditableItem(),
+				Definition = "<Definition><Connectors /></Definition>"
+			}, world.Object)!;
+		bagProto.Connections.Add(new ConnectorType(Gender.Male, "cannula"));
+		var bag = new MeasuredBag(bagProto, Item(world, room).Object);
+		var drip = new DripGameItemComponent(dripProto, Item(world, room).Object, true);
+		var cannula = new Mock<ICannula>();
+		cannula.SetupGet(x => x.FreeConnections).Returns([new ConnectorType(Gender.Female, "cannula")]);
+		dripProto.Connections.Add(new ConnectorType(Gender.Female, "cannula"));
+		Assert.IsFalse(bag.SupportsFlowThrough(drip, cannula.Object));
+		dripProto.Connections.Add(new ConnectorType(Gender.Male, "cannula"));
+		Assert.IsTrue(bag.SupportsFlowThrough(drip, cannula.Object));
+		// Both cables can still connect, but the bag would use its wrong outlet.
+		bagProto.Connections.Insert(0, new ConnectorType(Gender.Male, "other"));
+		dripProto.Connections.Insert(0, new ConnectorType(Gender.Female, "other"));
+		Assert.IsTrue(bag.CanConnect(null, drip));
+		Assert.IsFalse(bag.SupportsFlowThrough(drip, cannula.Object));
+		Assert.IsEmpty(bag.ConnectedItems);
+		Assert.IsEmpty(drip.ConnectedItems);
+	}
+
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void HospitalBlood_NativeBagRecordsActualLastTickAndReleasesDisconnectedMeter(bool disconnectHere)
+	{
+		var (actor, body, room, world) = ActorWithHand();
+		actor.SetupGet(x => x.Id).Returns(75);
+		actor.SetupGet(x => x.Race).Returns(Mock.Of<IRace>(x => x.Id == 1));
+		var heartbeat = new Mock<IHeartbeatManager>();
+		world.SetupGet(x => x.HeartbeatManager).Returns(heartbeat.Object);
+		world.SetupGet(x => x.UnitManager).Returns(Mock.Of<IUnitManager>(x => x.BaseFluidToLitres == 0.001));
+		var blood = new Mock<ILiquid>();
+		blood.SetupGet(x => x.Id).Returns(2);
+		blood.SetupGet(x => x.Density).Returns(1.0);
+		blood.SetupGet(x => x.MaterialDescription).Returns("blood");
+		blood.SetupGet(x => x.DisplayColour).Returns(Telnet.Red);
+		var type = Mock.Of<IBloodtype>(x => x.Id == 3);
+		body.SetupGet(x => x.BloodLiquid).Returns(blood.Object);
+		body.SetupGet(x => x.Bloodtype).Returns(type);
+		body.SetupGet(x => x.TotalBloodVolumeLitres).Returns(5.0);
+		body.SetupProperty(x => x.CurrentBloodVolumeLitres, 5.0);
+		world.Setup(x => x.Races.Get(1)).Returns(actor.Object.Race);
+		world.Setup(x => x.Liquids.Get(2)).Returns(blood.Object);
+		world.Setup(x => x.Bloodtypes.Get(3)).Returns(type);
+		var device = Item(world).Object;
+		var cannula = Mock.Of<ICannula>(x => x.InstalledBody == body.Object && x.Parent == device);
+		var port = new ConnectorType(Gender.Male, "cannula");
+		var drip = new Mock<IDrip>();
+		drip.SetupGet(x => x.Parent).Returns(Item(world, room).Object);
+		drip.SetupGet(x => x.RatePerMinute).Returns(60.0);
+		drip.SetupGet(x => x.ConnectedItems).Returns([Tuple.Create(port, (IConnectable)cannula)]);
+		var item = Item(world, room);
+		actor.Setup(x => x.CanManipulateItem(item.Object)).Returns(() => actor.Object.CanReachItem(item.Object));
+		var prototype = (IVBagGameItemComponentProto)new GameItemComponentManager().GetProto(
+			new MudSharp.Models.GameItemComponentProto
+			{
+				Type = "IVBag", Name = "test bag", EditableItem = new MudSharp.Models.EditableItem(),
+				Definition = $"<Definition LiquidCapacity='50'><Connectors><Connection gender='{(short)Gender.Male}' type='cannula'/></Connectors></Definition>"
+			}, world.Object)!;
+		port = prototype.Connections.Single();
+		var bag = new MeasuredBag(prototype, item.Object);
+		bag.Login();
+		bag.RawConnect(drip.Object, port);
+		Assert.IsTrue(bag.Switch(actor.Object, "drain"));
+		string DescribeBag() => bag.Decorate(actor.Object, "", "", DescriptionType.Full, false, PerceiveIgnoreFlags.None);
+		StringAssert.Contains(DescribeBag(), "Drain");
+		var id = Guid.NewGuid();
+		Assert.IsTrue(bag.TryMeter(new IVTransferMeter(id, IVBagGameItemComponent.IVMode.Drain, actor.Object,
+			drip.Object, cannula, 0, 7.5, () => 20)));
+		void Tick() => heartbeat.Raise(x => x.FuzzyFiveSecondHeartbeat += null);
+		Tick();
+		Assert.AreEqual(5.0, bag.LiquidVolume, 1e-9);
+		Assert.IsFalse(bag.CanSwitch(actor.Object, "drip"));
+		if (disconnectHere)
+		{
+			Tick();
+			Tick();
+			Assert.AreEqual(7.5, bag.LiquidVolume, 1e-9);
+			Assert.AreEqual(IVBagGameItemComponent.IVMode.Neutral, bag.Mode);
+		}
+
+		bag.RawDisconnect(drip.Object, disconnectHere);
+		var expectedVolume = disconnectHere ? 7.5 : 5.0;
+		Tick();
+		Assert.AreEqual(5.0 - expectedVolume * 0.001, body.Object.CurrentBloodVolumeLitres, 1e-9);
+		body.Verify(x => x.StartHealthTick(false), Times.Once);
+		Assert.AreEqual((id, expectedVolume), bag.TransferReceipt);
+		var saved = new MudSharp.Models.GameItemComponent { Id = 1, Definition = bag.Definition };
+		var restored = new IVBagGameItemComponent(saved, prototype, item.Object);
+		Assert.AreEqual((id, expectedVolume), restored.TransferReceipt);
+		Assert.AreEqual(expectedVolume, restored.LiquidVolume, 1e-9);
+		Assert.AreEqual(75L, restored.LiquidMixture.Instances.OfType<BloodLiquidInstance>().Single().SourceId);
+		Assert.AreEqual(IVBagGameItemComponent.IVMode.Neutral, restored.Mode);
+		Assert.IsFalse(restored.IsMetering(id));
+
+		// The old doctor may no longer have access to this bag.
+		bag.RawConnect(drip.Object, port);
+		Assert.IsTrue(bag.Switch(actor.Object, "drip"));
+		Assert.IsNull(bag.TransferReceipt);
+		var next = Guid.NewGuid();
+		Assert.IsTrue(bag.TryMeter(new IVTransferMeter(next, IVBagGameItemComponent.IVMode.Drip, actor.Object,
+			drip.Object, cannula, expectedVolume, 2, () => 10)));
+		bag.EndMetering(id);
+		Assert.IsTrue(bag.IsMetering(next));
+		bag.EndMetering(next);
+		StringAssert.Contains(DescribeBag(), "Neutral");
+		bag.Quit();
+	}
+
+	[TestMethod]
+	public void HospitalBlood_DripConsentOnlyCoversInstalledPortDuringAssignedTreatment()
+	{
+		var (doctor, doctorBody, room, world) = ActorWithHand();
+		var (patient, body, _, _) = ActorWithHand();
+		doctor.SetupGet(x => x.Id).Returns(45);
+		patient.SetupGet(x => x.Location).Returns(room.Object);
+		var port = Item(world);
+		var other = Item(world);
+		port.SetupGet(x => x.InInventoryOf).Returns(body.Object);
+		other.SetupGet(x => x.InInventoryOf).Returns(body.Object);
+		var cannula = new Mock<ICannula>();
+		cannula.SetupGet(x => x.Parent).Returns(port.Object);
+		cannula.SetupGet(x => x.InstalledBody).Returns(body.Object);
+		var drip = new Mock<IDrip>();
+		var dripItem = Item(world, room);
+		drip.SetupGet(x => x.Parent).Returns(dripItem.Object);
+		doctor.Setup(x => x.CanManipulateItem(dripItem.Object)).Returns(() => doctor.Object.CanReachItem(dripItem.Object));
+		drip.Setup(x => x.CanConnect(null, cannula.Object)).Returns(true);
+		drip.Setup(x => x.Connect(null, cannula.Object)).Callback(() =>
+			drip.SetupGet(x => x.ConnectedItems).Returns([Tuple.Create(new ConnectorType(Gender.Male, "cannula"),
+				(IConnectable)cannula.Object)]));
+		var request = new Mock<IHospitalServiceRequest>();
+		request.SetupGet(x => x.Service).Returns(Mock.Of<IHospitalService>(x => x.ServiceType == HospitalServiceType.BloodDonation));
+		request.SetupGet(x => x.Patient).Returns(patient.Object);
+		request.SetupGet(x => x.AssignedEmployeeId).Returns(45);
+		request.SetupGet(x => x.Status).Returns(HospitalServiceRequestStatus.InProgress);
+		bool Connect() => HospitalMedicalServiceRunner.ConnectTreatmentDrip(doctor.Object, patient.Object, request.Object,
+			drip.Object, cannula.Object, out _);
+
+		Assert.IsFalse(Connect(), "A loose item in the patient's inventory is not an installed port.");
+		body.SetupGet(x => x.Implants).Returns([cannula.Object]);
+		request.SetupGet(x => x.Status).Returns(HospitalServiceRequestStatus.Cancelled);
+		Assert.IsFalse(Connect());
+		request.SetupGet(x => x.Status).Returns(HospitalServiceRequestStatus.InProgress);
+		request.SetupGet(x => x.AssignedEmployeeId).Returns(46);
+		Assert.IsFalse(Connect());
+		request.SetupGet(x => x.AssignedEmployeeId).Returns(45);
+		patient.SetupGet(x => x.Location).Returns(Mock.Of<IRoom>());
+		Assert.IsFalse(Connect());
+		patient.SetupGet(x => x.Location).Returns(room.Object);
+		doctorBody.SetupGet(x => x.HoldLocs).Returns([]);
+		Assert.IsFalse(Connect());
+		doctorBody.SetupGet(x => x.HoldLocs).Returns([Mock.Of<IGrab>()]);
+		Assert.IsTrue(Connect());
+		drip.Verify(x => x.Connect(null, cannula.Object), Times.Once);
+		Assert.IsFalse(doctor.Object.CanReachItem(port.Object).Truth);
+		Assert.IsFalse(doctor.Object.CanReachItem(other.Object).Truth);
+		Assert.IsFalse(patient.Object.WillingToPermitInventoryManipulation(doctor.Object));
+	}
+
 	[TestMethod]
 	[DataRow(false, true)]
 	[DataRow(true, false)]
@@ -236,6 +475,67 @@ public class PhysicalManipulationTests
 		implant.SetupGet(x => x.External).Returns(false);
 		implant.SetupGet(x => x.InstalledBody).Returns(Mock.Of<IBody>());
 		Assert.IsFalse(ItemManipulationGuard.CanManipulate(actor.Object, out _, item.Object));
+	}
+
+	[TestMethod]
+	public void Inventory_ArrivalPreviewKeepsOrdinaryReachAndAccessRestrictions()
+	{
+		var (actor, _, reception, world) = ActorWithHand();
+		var (body, theatre) = ArrivalPreviewBody(actor);
+		var tool = Item(world, theatre);
+		tool.Setup(x => x.CanGet(It.IsAny<int>(), It.IsAny<ItemCanGetIgnore>())).Returns(ItemGetResponse.CanGet);
+		const ItemCanGetIgnore flags = ItemCanGetIgnore.IgnoreWeight;
+		bool Preview() => body.CanGetAfterTravel(tool.Object, null!, 0, flags);
+
+		Assert.IsFalse(body.CanGet(tool.Object, 0, flags));
+		Assert.IsTrue(Preview());
+		Assert.AreSame(reception.Object, actor.Object.Location);
+		Assert.IsFalse(body.CanGet(tool.Object, 0, flags));
+
+		tool.SetupGet(x => x.BasePlanarPresence).Returns(PlanarPresenceDefinition.DefaultMaterial(2));
+		Assert.IsFalse(Preview());
+		tool.SetupGet(x => x.BasePlanarPresence).Returns(PlanarPresenceDefinition.DefaultMaterial(1));
+		var hostItem = Item(world, theatre);
+		var housing = new Mock<IAutomationMountHost>();
+		housing.SetupGet(x => x.Parent).Returns(hostItem.Object);
+		tool.Setup(x => x.GetItemType<IAutomationMountable>())
+			.Returns(Mock.Of<IAutomationMountable>(x => x.MountHost == housing.Object));
+		var error = "The housing is closed.";
+		housing.Setup(x => x.CanAccessMounts(actor.Object, out error)).Returns(false);
+		Assert.IsFalse(Preview());
+		housing.Setup(x => x.CanAccessMounts(actor.Object, out error)).Returns(true);
+		Assert.IsTrue(Preview());
+		theatre.Setup(x => x.CanGetAccess(hostItem.Object, actor.Object)).Returns(false);
+		Assert.IsFalse(Preview());
+		Assert.IsFalse(body.CanGet(tool.Object, 0, flags));
+	}
+
+	[TestMethod]
+	public void Inventory_ArrivalPreviewChecksAccessToStoredInstrumentsWithoutAllowingRemoteDraw()
+	{
+		var (actor, _, _, world) = ActorWithHand();
+		var (body, theatre) = ArrivalPreviewBody(actor);
+		var holder = Item(world, theatre);
+		var stored = Item(world);
+		stored.SetupGet(x => x.ContainedIn).Returns(holder.Object);
+		var instrument = new Mock<IWieldable>();
+		instrument.Setup(x => x.CanWield(actor.Object)).Returns(true);
+		instrument.SetupGet(x => x.Parent).Returns(stored.Object);
+		stored.Setup(x => x.GetItemType<IWieldable>()).Returns(instrument.Object);
+		stored.Setup(x => x.CanGet(0, ItemCanGetIgnore.None)).Returns(ItemGetResponse.CanGet);
+		holder.Setup(x => x.GetItemType<ISheath>()).Returns(Mock.Of<ISheath>(x => x.Content == instrument.Object));
+		var manipulator = new Mock<IWield>();
+		manipulator.Setup(x => x.CanWield(stored.Object, body)).Returns(IWieldItemWieldResult.Success);
+		manipulator.Setup(x => x.Hands(stored.Object)).Returns(1);
+		SetField(body, "_bodyparts", new HashSet<IBodypart>(body.HoldLocs) { manipulator.Object });
+		SetField(body, "_wieldLocs", new List<IWield> { manipulator.Object });
+		var worn = typeof(Body).GetField("_wornItems", BindingFlags.Instance | BindingFlags.NonPublic)!;
+		worn.SetValue(body, Activator.CreateInstance(worn.FieldType));
+		Assert.IsFalse(body.CanDraw(stored.Object, null!));
+		Assert.IsTrue(body.CanDraw(stored.Object, null!, ItemCanWieldFlags.IgnoreFreeHands, previewArrival: true));
+		Assert.IsFalse(body.CanDraw(stored.Object, null!));
+		theatre.Setup(x => x.CanGetAccess(holder.Object, actor.Object)).Returns(false);
+		Assert.IsFalse(body.CanDraw(stored.Object, null!, ItemCanWieldFlags.IgnoreFreeHands, previewArrival: true));
 	}
 
 	[TestMethod]
@@ -509,6 +809,25 @@ public class PhysicalManipulationTests
 		item.SetupGet(x => x.BasePlanarPresence).Returns(PlanarPresenceDefinition.DefaultMaterial(1));
 		item.SetupGet(x => x.Location).Returns(room?.Object!);
 		return item;
+	}
+
+	private static (Body Body, Mock<IRoom> Theatre) ArrivalPreviewBody(Mock<ICharacter> actor)
+	{
+		var theatre = new Mock<IRoom>();
+		theatre.Setup(x => x.CanGetAccess(It.IsAny<IGameItem>(), actor.Object)).Returns(true);
+		theatre.Setup(x => x.CanGet(It.IsAny<IGameItem>(), actor.Object)).Returns(true);
+		var body = EmptyBody();
+		body.Actor = actor.Object;
+		var hand = new Mock<IGrab>();
+		hand.Setup(x => x.CanGrab(It.IsAny<IGameItem>(), body)).Returns(WearlocGrabResult.Success);
+		SetField(body, "_holdlocs", new List<IGrab> { hand.Object });
+		SetField(body, "_bodyparts", new HashSet<IBodypart> { hand.Object });
+		SetField(body, "_heldItems", new List<Tuple<IGameItem, IGrab>>());
+		SetField(body, "_wieldedItems", new List<Tuple<IGameItem, IWield>>());
+		typeof(Body).GetProperty(nameof(Body.EffectHandler))!.SetValue(body, Mock.Of<IEffectHandler>());
+		SetField(body, "_carriedItems", new List<IGameItem>());
+		typeof(Body).GetProperty(nameof(Body.Race))!.SetValue(body, Mock.Of<IRace>());
+		return (body, theatre);
 	}
 
 	private static Body EmptyBody()

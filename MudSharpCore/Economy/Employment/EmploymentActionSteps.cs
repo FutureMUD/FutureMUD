@@ -2644,6 +2644,14 @@ public sealed class ShopStockTransferActionStep : EmploymentActionStepBase, IEmp
 
 	public override bool CanExecute(IEmploymentTaskContext context, ICharacter actor, out string reason)
 	{
+		return TryPrepareTransfer(context, actor, out _, out _, out reason);
+	}
+
+	private bool TryPrepareTransfer(IEmploymentTaskContext context, ICharacter actor,
+		out IReadOnlyList<IGameItem> transferItems, out IGameItem? container, out string reason)
+	{
+		transferItems = [];
+		container = null;
 		if (!base.CanExecute(context, actor, out reason))
 		{
 			return false;
@@ -2655,9 +2663,39 @@ public sealed class ShopStockTransferActionStep : EmploymentActionStepBase, IEmp
 			return false;
 		}
 
+		// Hydration can recover only the goods still in the worker's hands. Never
+		// silently stock that subset and let a goal order the missing paid goods again.
+		if (context is EmploymentTaskContext { UsesPhysicalItemMovement: true, CurrentTask: EmploymentActiveTask task } &&
+		    EmploymentTaskBoard.TryGetResourceCustodyAuditReason(task, out reason))
+		{
+			return false;
+		}
+
 		if (!TargetShop.Merchandises.Any(x => x.Id == TargetMerchandise.Id))
 		{
 			reason = $"{TargetMerchandise.Name} is not merchandise for {TargetShop.Name}.";
+			return false;
+		}
+
+		// A paid input order still belongs to the original workshop. A profile edit
+		// must not turn a delivery into retail stock or redirect it to a former store.
+		if (context is EmploymentTaskContext { CurrentTask.SourceGoalId: { } goalId } &&
+		    SourceShop.ManagerGoalBoard.Goals.FirstOrDefault(x => x.Id == goalId) is
+			    { GoalType: ManagerGoalType.MaintainPurchasedMerchandiseStock } goal &&
+		    (goal.Configuration.Conditions?.OfType<ShopStockPurchaseCondition>().ToArray() is not [var order] ||
+		     TargetShop.Id != SourceShop.Id || TargetMerchandise.Id != order.MerchandiseId ||
+		     TargetMerchandise.Item?.Id != order.PrototypeId ||
+		     (order.IngredientRoomId is { } room
+			     ? Destination.Id != room || TargetShop.StockroomRoom?.Id != room || TargetMerchandise.WillSell
+			     : !TargetMerchandise.WillSell)))
+		{
+			reason = "The paid order no longer matches the approved merchandise and destination. Check the goods before retrying delivery.";
+			return false;
+		}
+
+		if (!TargetShop.AllShopRooms.Any(x => x.Id == Destination.Id))
+		{
+			reason = "The stock destination no longer belongs to the receiving shop.";
 			return false;
 		}
 
@@ -2667,13 +2705,40 @@ public sealed class ShopStockTransferActionStep : EmploymentActionStepBase, IEmp
 			return false;
 		}
 
-		if (!context.CarriedTaskItems(actor).Any())
+		transferItems = context.CarriedTaskItems(actor)
+			.SelectMany(TransferItemsFor)
+			.DistinctBy(x => x.Id)
+			.ToList();
+		if (transferItems.Count == 0)
 		{
 			reason = "The assigned employee is not carrying any stock to transfer.";
 			return false;
 		}
 
-		var container = ResolveContainer(context, actor);
+		// Check the whole batch before moving anything or changing ownership and display effects.
+		foreach (var item in transferItems)
+		{
+			if (item.Deleted || item.Destroyed || !TargetMerchandise.IsMerchandiseFor(item, true))
+			{
+				reason = $"{item.Name} cannot be stocked as {TargetMerchandise.Name}.";
+				return false;
+			}
+
+			if (SpellOwnedItemValuePolicy.ContainsTemporaryValue(item))
+			{
+				reason = SpellOwnedItemValuePolicy.Refusal;
+				return false;
+			}
+
+			if (item.EffectsOfType<ItemOnDisplayInShop>().Any(x => x.Shop?.Id != SourceShop.Id) ||
+			    item.HasOwner && !item.IsOwnedBy(SourceShop) && !item.IsOwnedBy(actor))
+			{
+				reason = $"{item.Name} belongs to someone else.";
+				return false;
+			}
+		}
+
+		container = ResolveContainer(context, actor);
 		if (ContainerSelector is not null && container is null)
 		{
 			reason = $"There is no destination container matching {EmploymentItemSelectorResolver.Describe(ContainerSelector)}.";
@@ -2692,19 +2757,14 @@ public sealed class ShopStockTransferActionStep : EmploymentActionStepBase, IEmp
 
 	public override EmploymentActionStepResult Execute(IEmploymentTaskContext context, ICharacter actor)
 	{
-		var carried = context.CarriedTaskItems(actor).ToList();
-		var transferItems = carried
-		                    .SelectMany(TransferItemsFor)
-		                    .DistinctBy(x => x.Id)
-		                    .ToList();
-		var container = ResolveContainer(context, actor);
-		if (ContainerSelector is not null && container is null)
+		if (!TryPrepareTransfer(context, actor, out var transferItems, out var container, out var reason))
 		{
-			return EmploymentActionStepResult.Blocked(
-				$"There is no destination container matching {EmploymentItemSelectorResolver.Describe(ContainerSelector)}.");
+			return EmploymentActionStepResult.Blocked(reason);
 		}
 
-		if (!context.TryDeliverTaskItems(actor, Destination, container, null, out var reason))
+		var carried = context.CarriedTaskItems(actor).ToList();
+		using var separate = new EmploymentInventoryPlanLogistics.SeparateTaskItems(transferItems);
+		if (!context.TryDeliverTaskItems(actor, Destination, container, null, out reason))
 		{
 			return EmploymentActionStepResult.Blocked(reason);
 		}
@@ -2745,7 +2805,8 @@ public sealed class ShopStockTransferActionStep : EmploymentActionStepBase, IEmp
 
 		return new EmploymentActionStepResult(true, description, true,
 			new EmploymentActionStepOperationalState(
-				SelectedResources: $"stocktransfer:source={SourceShop.Id.ToString("F0", CultureInfo.InvariantCulture)};target={TargetShop.Id.ToString("F0", CultureInfo.InvariantCulture)};targetmerchandise={TargetMerchandise.Id.ToString("F0", CultureInfo.InvariantCulture)};destination={Destination.Id.ToString("F0", CultureInfo.InvariantCulture)};items={itemList}",
+				SelectedResources: EmploymentTaskContext.FormatTaskItemCustody("deliver",
+					CharacterInstanceIdentityComparer.PhysicalInstanceKey(actor), carried),
 				OperationalPayload: $"stocktransfer:source={SourceShop.Id.ToString("F0", CultureInfo.InvariantCulture)};target={TargetShop.Id.ToString("F0", CultureInfo.InvariantCulture)};targetmerchandise={TargetMerchandise.Id.ToString("F0", CultureInfo.InvariantCulture)};count={count.ToString("F0", CultureInfo.InvariantCulture)};items={itemList};container={(container?.Id.ToString("F0", CultureInfo.InvariantCulture) ?? string.Empty)}"));
 	}
 
@@ -4399,8 +4460,16 @@ internal static class HospitalActionStepPatientGuard
 			return true;
 		}
 
-		return HospitalPatientFlow.TryGetUnavailablePatientReason(hospital, request, actor,
-			requirePreparedTreatmentLocation, out reason);
+		return Unavailable(hospital, request, actor, requirePreparedTreatmentLocation, out reason);
+	}
+
+	private static bool Unavailable(IHospital hospital, IHospitalServiceRequest request, ICharacter actor,
+		bool requirePreparedTreatmentLocation, out string reason)
+	{
+		if (HospitalPatientFlow.TryGetUnavailablePatientReason(hospital, request, actor,
+			    requirePreparedTreatmentLocation, out reason)) return true;
+		reason = HospitalProstheticPlan.DispatchFailure(request) ?? string.Empty;
+		return reason.Length > 0;
 	}
 
 	public static bool TryFail(IHospital hospital, IHospitalServiceRequest request, ICharacter actor,
@@ -4413,15 +4482,55 @@ internal static class HospitalActionStepPatientGuard
 			return true;
 		}
 
-		if (HospitalPatientFlow.TryGetUnavailablePatientReason(hospital, request, actor,
-			    requirePreparedTreatmentLocation, out reason))
+		if (Unavailable(hospital, request, actor, requirePreparedTreatmentLocation, out reason))
 		{
 			if (context is not null)
 			{
-				HospitalMedicalServiceRunner.CleanupBloodWorkflowForTerminalRequest(context, actor, request);
+				if (HospitalMedicalServiceRunner.RecoverCompletedIvSurgery(context, actor, request) is { } recovered)
+				{
+					result = recovered;
+					return true;
+				}
+
+				if (!HospitalMedicalServiceRunner.TrySettleCollectedDonation(request,
+					    (context as EmploymentTaskContext)?.CurrentTask, out var issue))
+				{
+					result = new EmploymentActionStepResult(true, issue, false);
+					return true;
+				}
+
+				if (HospitalMedicalServiceRunner.InterruptedTreatmentPhase(context, request) is { } interrupted)
+				{
+					reason = $"{interrupted} {reason}";
+				}
+
+				HospitalMedicalServiceRunner.StopWoundCare(actor, request);
+				if (!HospitalMedicalServiceRunner.TryReleasePendingUsage(hospital, request,
+					    (context as EmploymentTaskContext)?.CurrentTask, out _))
+				{
+					result = new EmploymentActionStepResult(true, HospitalMedicalServiceRunner.AwaitingUsageRelease, false);
+					return true;
+				}
+
+				HospitalMedicalServiceRunner.CleanupIvWorkflowForTerminalRequest(context, actor, request);
 			}
 
-			request.MarkStatus(HospitalServiceRequestStatus.Failed, reason);
+			request.MarkStatus(HospitalServiceRequestStatus.Failed,
+				HospitalServiceBilling.IsUsageBilledServiceType(request.Service.ServiceType)
+					? HospitalMedicalServiceRunner.StagedFailurePrefix + reason
+					: reason);
+			if (!HospitalPatientFlow.DeferRecoveryIfOffline(request) &&
+			    HospitalProstheticPlan.IsEncoded(request.ProcedureParameters))
+			{
+				if (request.Patient is { } patient && !patient.State.IsDead() && !patient.State.IsInStatis())
+				{
+					patient.OutputHandler.Send($"Your prosthetic fitting stopped. {reason.ColourError()} " +
+					                           HospitalServiceBilling.DescribePatientReceipt(request, patient));
+				}
+
+				HospitalPatientFlow.TransferAfterFailedTreatment(hospital, request, actor, "Hospital fitting recovery");
+			}
+
 			result = EmploymentActionStepResult.Failed(reason);
 			return true;
 		}
@@ -4435,7 +4544,8 @@ internal static class HospitalActionStepPatientGuard
 		if (request.Status is HospitalServiceRequestStatus.Cancelled or HospitalServiceRequestStatus.Declined or
 		    HospitalServiceRequestStatus.Failed)
 		{
-			reason = $"Hospital service request #{request.Id.ToString("N0", CultureInfo.InvariantCulture)} is already {request.Status.DescribeEnum()}.";
+			reason = HospitalMedicalServiceRunner.StagedFailureReason(request) ??
+			         $"Hospital service request #{request.Id.ToString("N0", CultureInfo.InvariantCulture)} is already {request.Status.DescribeEnum()}.";
 			return true;
 		}
 
@@ -4509,7 +4619,8 @@ public sealed class HospitalPatientPreparationActionStep : EmploymentActionStepB
 			return false;
 		}
 
-		if (!HospitalPatientFlow.TryReserveTreatmentLocation(Hospital, Request, out var theatre, out reason))
+		if (!HospitalPatientFlow.TrySelectTreatmentLocation(Hospital, Request, out var theatre, out reason,
+			    reserve: context is not EmploymentTaskContext { IsDiagnosticPreview: true }))
 		{
 			return false;
 		}
@@ -4517,6 +4628,11 @@ public sealed class HospitalPatientPreparationActionStep : EmploymentActionStepB
 		if (theatre is null)
 		{
 			reason = "There is no treatment location for this hospital request.";
+			return false;
+		}
+
+		if (!HospitalServiceAvailability.CanAssignSurgicalDoctor(Hospital, Request, actor, theatre, out reason))
+		{
 			return false;
 		}
 
@@ -4621,7 +4737,7 @@ public sealed class HospitalPatientPreparationActionStep : EmploymentActionStepB
 	}
 }
 
-public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBase, IEmploymentActionStepLocationHint
+public sealed partial class HospitalSupplyPreparationActionStep : EmploymentActionStepBase, IEmploymentActionStepLocationHint
 {
 	private const string PhaseCollected = "collected";
 
@@ -4648,7 +4764,7 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 		}
 
 		return RequiresSupplyPreparation(hospital, request.Service, request.Patient,
-			TreatmentLocationCandidates(hospital, request));
+			TreatmentLocationCandidates(hospital, request), request.ProcedureParameters);
 	}
 
 	/// <summary>
@@ -4669,7 +4785,7 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 	public static bool RequiresSupplyPreparation(IHospital hospital, IHospitalService service, ICharacter? patient,
 		out IReadOnlyCollection<IRoom> treatmentLocations)
 	{
-		treatmentLocations = PreflightTreatmentLocationCandidates(hospital, service, patient).ToList();
+		treatmentLocations = PreflightTreatmentLocationCandidates(hospital, service, patient).Take(1).ToList();
 		return RequiresSupplyPreparation(hospital, service, patient, treatmentLocations);
 	}
 
@@ -4683,7 +4799,8 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 		out string reason)
 	{
 		var treatmentTypes = HospitalMedicalServiceRunner.ImplicitTreatmentSupplyTypes(service).ToList();
-		var requiresBloodSupplies = RequiresImplicitBloodSupply(service, patient);
+		var requiresIvSupplies = HospitalBloodSupplies.IsBloodService(service) ||
+		                         HospitalAnaesthesiaSupplies.Required(service, patient);
 		if (!treatmentLocations.Any())
 		{
 			reason = "there is no available treatment location for the required supplies";
@@ -4692,11 +4809,21 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 
 		foreach (var theatre in treatmentLocations)
 		{
+			if (HospitalServiceBilling.IsUsageBilledServiceType(service.ServiceType) || requiresIvSupplies)
+			{
+				if (TryFindStagedSupplyBundle(context, employee, hospital, service, patient, theatre, out _, out _, out reason))
+				{
+					return true;
+				}
+
+				continue;
+			}
+
 			foreach (var room in hospital.SupplyRooms ?? Enumerable.Empty<IRoom>())
 			{
 				if (!SuppliesSatisfyService(hospital, (room.GameItems ?? Enumerable.Empty<IGameItem>())
 					.Concat(theatre.GameItems ?? Enumerable.Empty<IGameItem>()), service, patient, treatmentTypes,
-					requiresBloodSupplies))
+					requiresIvSupplies))
 				{
 					continue;
 				}
@@ -4721,11 +4848,13 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 	/// absent altogether, allowing request preflight to reject the service before charging the patient.
 	/// </summary>
 	public static bool TreatmentLocationSuppliesAreReady(IHospital hospital, IHospitalService service,
-		ICharacter? patient, IReadOnlyCollection<IRoom> treatmentLocations)
+		ICharacter? patient, IReadOnlyCollection<IRoom> treatmentLocations, string? ivSite = null)
 	{
 		var treatmentTypes = HospitalMedicalServiceRunner.ImplicitTreatmentSupplyTypes(service).ToList();
-		var requiresBloodSupplies = RequiresImplicitBloodSupply(service, patient);
-		if (!service.RequiredEquipment.Any() && !treatmentTypes.Any() && !requiresBloodSupplies)
+		var requiresIvSupplies = HospitalBloodSupplies.IsBloodService(service) ||
+		                         HospitalAnaesthesiaSupplies.Required(service, patient);
+		if (!HospitalServiceBilling.IsUsageBilledServiceType(service.ServiceType) &&
+		    !service.RequiredEquipment.Any() && !treatmentTypes.Any() && !requiresIvSupplies)
 		{
 			return true;
 		}
@@ -4734,20 +4863,22 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 		{
 			return hospital.SupplyRooms.Any(room => SuppliesSatisfyService(hospital,
 				room.GameItems ?? Enumerable.Empty<IGameItem>(), service, patient, treatmentTypes,
-				requiresBloodSupplies));
+				requiresIvSupplies, ivSite));
 		}
 
 		return treatmentLocations.Any(theatre => SuppliesSatisfyService(hospital,
 			theatre.GameItems ?? Enumerable.Empty<IGameItem>(), service, patient, treatmentTypes,
-			requiresBloodSupplies));
+			requiresIvSupplies, ivSite));
 	}
 
 	private static bool RequiresSupplyPreparation(IHospital hospital, IHospitalService service, ICharacter? patient,
-		IEnumerable<IRoom> treatmentLocations)
+		IEnumerable<IRoom> treatmentLocations, string? ivSite = null)
 	{
 		var treatmentTypes = HospitalMedicalServiceRunner.ImplicitTreatmentSupplyTypes(service).ToList();
-		var requiresBloodSupplies = RequiresImplicitBloodSupply(service, patient);
-		if (!service.RequiredEquipment.Any() && !treatmentTypes.Any() && !requiresBloodSupplies)
+		var requiresIvSupplies = HospitalBloodSupplies.IsBloodService(service) ||
+		                         HospitalAnaesthesiaSupplies.Required(service, patient);
+		if (!HospitalServiceBilling.IsUsageBilledServiceType(service.ServiceType) &&
+		    !service.RequiredEquipment.Any() && !treatmentTypes.Any() && !requiresIvSupplies)
 		{
 			return false;
 		}
@@ -4756,10 +4887,10 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 		if (!treatmentLocationList.Any())
 		{
 			return hospital.SupplyRooms.Any(room => SuppliesSatisfyService(hospital,
-				room.GameItems ?? Enumerable.Empty<IGameItem>(), service, patient, treatmentTypes, requiresBloodSupplies));
+				room.GameItems ?? Enumerable.Empty<IGameItem>(), service, patient, treatmentTypes, requiresIvSupplies, ivSite));
 		}
 
-		if (TreatmentLocationSuppliesAreReady(hospital, service, patient, treatmentLocationList))
+		if (TreatmentLocationSuppliesAreReady(hospital, service, patient, treatmentLocationList, ivSite))
 		{
 			return false;
 		}
@@ -4767,21 +4898,33 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 		return hospital.SupplyRooms.Any(room => treatmentLocationList.Any(theatre =>
 			SuppliesSatisfyService(hospital, (room.GameItems ?? Enumerable.Empty<IGameItem>())
 				.Concat(theatre.GameItems ?? Enumerable.Empty<IGameItem>()), service, patient, treatmentTypes,
-				requiresBloodSupplies)));
+				requiresIvSupplies, ivSite)));
 	}
 
 	private static bool SuppliesSatisfyService(IHospital hospital, IEnumerable<IGameItem> items, IHospitalService service,
-		ICharacter? patient, IReadOnlyCollection<TreatmentType> treatmentTypes, bool requiresBloodSupplies)
+		ICharacter? patient, IReadOnlyCollection<TreatmentType> treatmentTypes, bool requiresIvSupplies,
+		string? ivSite = null)
 	{
 		var available = items
 			.SelectMany(DeepItemsOrSelf)
+			.Where(x => HospitalTreatmentSupplies.CanStage(hospital, x))
 			.DistinctBy(x => x.Id)
 			.ToList();
+		if (HospitalServiceBilling.IsUsageBilledServiceType(service.ServiceType))
+		{
+			return TrySelectCombinedSupplies(hospital, service, patient, available, out _, out _);
+		}
+
+		if (HospitalAnaesthesiaSupplies.Required(service, patient))
+		{
+			return TrySelectAnaesthesiaSupplies(service, patient, available, out _, out _);
+		}
+
 		return (!service.RequiredEquipment.Any() || RequirementsSatisfiedByItems(available, service.RequiredEquipment)) &&
 		       (!treatmentTypes.Any() || treatmentTypes.All(type => available.Any(item =>
 			       item.GetItemType<ITreatment>() is { } treatment && treatment.IsTreatmentType(type)))) &&
-		       (!requiresBloodSupplies || TryFindImplicitBloodSupplyItems(available, hospital, service, patient,
-			       out _));
+		       (!requiresIvSupplies || TryFindImplicitBloodSupplyItems(available, hospital, service, patient,
+			       out _, ivSite));
 	}
 	public override bool CanExecute(IEmploymentTaskContext context, ICharacter actor, out string reason)
 	{
@@ -4822,7 +4965,8 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 
 		if (!Request.Service.RequiredEquipment.Any() &&
 		    !HospitalMedicalServiceRunner.UsesCommandRoutedWoundCare(Request.Service) &&
-		    !RequiresImplicitBloodSupply(Request))
+		    !HospitalBloodSupplies.IsBloodService(Request.Service) &&
+		    !HospitalAnaesthesiaSupplies.Required(Request.Service, Request.Patient))
 		{
 			reason = "This hospital service has no configured equipment or implicit treatment-supply requirements.";
 			return false;
@@ -4842,7 +4986,8 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 			return true;
 		}
 
-		if (!HospitalPatientFlow.TryReserveTreatmentLocation(Hospital, Request, out var theatre, out reason))
+		if (!HospitalPatientFlow.TrySelectTreatmentLocation(Hospital, Request, out var theatre, out reason,
+			    reserve: context is not EmploymentTaskContext { IsDiagnosticPreview: true }))
 		{
 			return false;
 		}
@@ -4894,7 +5039,7 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 			return true;
 		}
 
-		if (!TryFindSupplyBundle(context, actor, out var source, out _, out reason))
+		if (!TryFindSupplyBundle(context, actor, theatre, out var source, out _, out reason))
 		{
 			return false;
 		}
@@ -4977,7 +5122,7 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 			return CompletePreparedSupplies(context, actor, theatre, null, "staged");
 		}
 
-		if (!TryFindSupplyBundle(context, actor, out var source, out var items, out reason))
+		if (!TryFindSupplyBundle(context, actor, theatre, out var source, out var items, out reason))
 		{
 			return EmploymentActionStepResult.Blocked(reason);
 		}
@@ -5020,7 +5165,7 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 			return actor.Location?.Id == theatre.Id ? [] : [theatre];
 		}
 
-		return TryFindSupplyBundle(context, actor, out var source, out _, out _)
+		return TryFindSupplyBundle(context, actor, theatre, out var source, out _, out _)
 			? [source]
 			: [theatre];
 	}
@@ -5044,9 +5189,19 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 	private bool TreatmentLocationAlreadyPrepared(IEmploymentTaskContext context, ICharacter actor, IRoom theatre)
 	{
 		var available = TreatmentLocationSupplyItems(context, theatre).ToList();
+		if (HospitalServiceBilling.IsUsageBilledServiceType(Request.Service.ServiceType))
+		{
+			return TrySelectCombinedSupplies(Hospital, Request.Service, Request.Patient, available, out _, out _);
+		}
+
+		if (HospitalAnaesthesiaSupplies.Required(Request.Service, Request.Patient))
+		{
+			return TrySelectAnaesthesiaSupplies(Request.Service, Request.Patient, available, out _, out _);
+		}
+
 		var configuredSuppliesReady = !Request.Service.RequiredEquipment.Any() ||
 		                              RequirementsSatisfiedByItems(available, Request.Service.RequiredEquipment);
-		var needsBloodSupply = RequiresImplicitBloodSupply(Request);
+		var needsBloodSupply = HospitalBloodSupplies.IsBloodService(Request.Service);
 		if (!HospitalMedicalServiceRunner.UsesCommandRoutedWoundCare(Request.Service) && !needsBloodSupply)
 		{
 			return configuredSuppliesReady;
@@ -5070,52 +5225,9 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 		}
 
 		var bloodSuppliesReady = !needsBloodSupply ||
-		                         TryFindImplicitBloodSupplyItems(available, Request, out _);
+		                         TryFindImplicitBloodSupplyItems(available, Hospital, Request.Service, Request.Patient, out _, Request.ProcedureParameters);
 		return configuredSuppliesReady && treatmentSuppliesReady && bloodSuppliesReady;
 	}
-	private static bool TreatmentLocationAlreadyHasConfiguredSupplies(IHospital hospital,
-		IHospitalServiceRequest request)
-	{
-		foreach (var theatre in TreatmentLocationCandidates(hospital, request))
-		{
-			var available = (theatre.GameItems ?? Enumerable.Empty<IGameItem>())
-			                .SelectMany(DeepItemsOrSelf)
-			                .DistinctBy(x => x.Id)
-			                .ToList();
-			if (RequirementsSatisfiedByItems(available, request.Service.RequiredEquipment))
-			{
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	private static bool TreatmentLocationAlreadyHasImplicitTreatmentSupplies(IHospital hospital,
-		IHospitalServiceRequest request, IReadOnlyCollection<TreatmentType> treatmentTypes)
-	{
-		var treatments = TreatmentLocationCandidates(hospital, request)
-		                 .SelectMany(theatre => theatre.GameItems ?? Enumerable.Empty<IGameItem>())
-		                 .SelectMany(DeepItemsOrSelf)
-		                 .DistinctBy(x => x.Id)
-		                 .Select(x => x.GetItemType<ITreatment>())
-		                 .Where(x => x is not null)
-		                 .Cast<ITreatment>()
-		                 .ToList();
-		return treatmentTypes.All(type => treatments.Any(treatment => treatment.IsTreatmentType(type)));
-	}
-
-	private static bool TreatmentLocationAlreadyHasImplicitBloodSupplies(IHospital hospital,
-		IHospitalServiceRequest request)
-	{
-		return TreatmentLocationCandidates(hospital, request)
-		       .Select(theatre => (theatre.GameItems ?? Enumerable.Empty<IGameItem>())
-		                          .SelectMany(DeepItemsOrSelf)
-		                          .DistinctBy(x => x.Id)
-		                          .ToList())
-		       .Any(items => TryFindImplicitBloodSupplyItems(items, request, out _));
-	}
-
 	private static bool RequirementsSatisfiedByItems(IReadOnlyCollection<IGameItem> available,
 		IEnumerable<HospitalServiceEquipmentRequirement> requirements)
 	{
@@ -5142,6 +5254,16 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 
 	private static IEnumerable<IRoom> TreatmentLocationCandidates(IHospital hospital, IHospitalServiceRequest request)
 	{
+		// In-place visits also record their selected room on the request.
+		// It may be an equipped patient room outside the list of operating theatres.
+		if ((HospitalBloodSupplies.IsBloodService(request.Service) ||
+		     HospitalAnaesthesiaSupplies.Required(request.Service, request.Patient) ||
+		     HospitalProstheticPlan.For(request) is not null || HospitalImplantPlan.For(request) is not null) &&
+		    !HospitalMedicalServiceRunner.ShouldUseTreatmentTheatre(request.Service))
+		{
+			return PreflightTreatmentLocationCandidates(hospital, request.Service, request.Patient);
+		}
+
 		if (request.OperatingTheatreRoomId is { } reservedTheatreId)
 		{
 			return (hospital.OperatingTheatres ?? Array.Empty<IRoom>()).Where(x => x.Id == reservedTheatreId);
@@ -5152,7 +5274,7 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 		               .Take(1);
 	}
 
-	private static IEnumerable<IRoom> PreflightTreatmentLocationCandidates(IHospital hospital, IHospitalService service,
+	internal static IEnumerable<IRoom> PreflightTreatmentLocationCandidates(IHospital hospital, IHospitalService service,
 		ICharacter? patient)
 	{
 		if (!HospitalMedicalServiceRunner.ShouldUseTreatmentTheatre(service))
@@ -5166,8 +5288,7 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 		}
 
 		return (hospital.OperatingTheatres ?? Enumerable.Empty<IRoom>())
-		       .Where(theatre => HospitalPatientFlow.IsTheatreAvailableForNewRequest(hospital, patient, theatre, out _))
-		       .Take(1);
+		       .Where(theatre => HospitalPatientFlow.IsTheatreAvailableForNewRequest(hospital, patient, theatre, out _));
 	}
 
 	private IEnumerable<IGameItem> TreatmentLocationSupplyItems(IEmploymentTaskContext context, IRoom theatre)
@@ -5175,36 +5296,47 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 		return context.AvailableItems(theatre)
 		              .Concat(theatre.GameItems ?? Enumerable.Empty<IGameItem>())
 		              .SelectMany(DeepItemsOrSelf)
+		              .Where(x => HospitalTreatmentSupplies.CanStage(Hospital, x))
 		              .DistinctBy(x => x.Id);
 	}
 
-	private bool TryFindSupplyBundle(IEmploymentTaskContext context, ICharacter actor, out IRoom source,
+	private bool TryFindSupplyBundle(IEmploymentTaskContext context, ICharacter actor, IRoom theatre, out IRoom source,
 		out IReadOnlyCollection<(IGameItem Item, IRoom Source)> items, out string reason)
 	{
-		if (!Request.Service.RequiredEquipment.Any() ||
-		    RequiresImplicitBloodSupply(Request) && TreatmentLocationAlreadyHasConfiguredSupplies(Hospital, Request))
+		if (HospitalServiceBilling.IsUsageBilledServiceType(Request.Service.ServiceType) ||
+		    HospitalBloodSupplies.IsBloodService(Request.Service) ||
+		    HospitalAnaesthesiaSupplies.Required(Request.Service, Request.Patient))
+		{
+			return TryFindStagedSupplyBundle(context, actor, Hospital, Request.Service, Request.Patient, theatre,
+				out source, out items, out reason, Request.ProcedureParameters);
+		}
+
+		if (!Request.Service.RequiredEquipment.Any())
 		{
 			return TryFindImplicitTreatmentSupplyBundle(context, out source, out items, out reason);
 		}
 
-		return TryFindConfiguredSupplyBundle(context, actor, out source, out items, out reason);
+		return TryFindConfiguredSupplyBundle(context, actor, Hospital, Request.Service, Request.Patient,
+			out source, out items, out reason);
 	}
 
-	private bool TryFindConfiguredSupplyBundle(IEmploymentTaskContext context, ICharacter actor, out IRoom source,
+	internal static bool TryFindConfiguredSupplyBundle(IEmploymentTaskContext context, ICharacter actor,
+		IHospital hospital, IHospitalService service, ICharacter? patient, out IRoom source,
 		out IReadOnlyCollection<(IGameItem Item, IRoom Source)> items, out string reason)
 	{
 		source = null!;
 		items = [];
-		foreach (var room in Hospital.SupplyRooms)
+		foreach (var room in hospital.SupplyRooms)
 		{
 			var available = context.AvailableItems(room)
 			                       .SelectMany(DeepItemsOrSelf)
+			                       .Where(x => HospitalTreatmentSupplies.CanStage(hospital, x))
 			                       .DistinctBy(x => x.Id)
 			                       .ToList();
 			var selected = new List<(IGameItem Item, IRoom Source)>();
 			var used = new HashSet<long>();
 			var failed = false;
-			foreach (var requirement in Request.Service.RequiredEquipment)
+			foreach (var requirement in service.RequiredEquipment)
 			{
 				var matched = available
 				              .Where(x => !used.Contains(x.Id) && MatchesSelector(context, actor, x, requirement.Selector))
@@ -5223,18 +5355,6 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 				}
 			}
 
-			if (!failed && RequiresImplicitBloodSupply(Request))
-			{
-				if (!TryFindImplicitBloodSupplyItems(available, Request, out var bloodItems))
-				{
-					failed = true;
-				}
-				else
-				{
-					selected.AddRange(bloodItems.Select(x => (x, room)));
-				}
-			}
-
 			if (failed)
 			{
 				continue;
@@ -5249,13 +5369,13 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 		reason = "No single hospital supply room contains all required equipment and IV blood supplies for this service.";
 		return false;
 	}
+
 	private bool TryFindImplicitTreatmentSupplyBundle(IEmploymentTaskContext context, out IRoom source,
 		out IReadOnlyCollection<(IGameItem Item, IRoom Source)> items, out string reason)
 	{
 		source = null!;
 		items = [];
 		var treatmentTypes = HospitalMedicalServiceRunner.ImplicitTreatmentSupplyTypes(Request.Service);
-		var needsBloodSupply = RequiresImplicitBloodSupply(Request);
 		var stagedItems = TreatmentLocationCandidates(Hospital, Request)
 			.SelectMany(theatre => TreatmentLocationSupplyItems(context, theatre))
 			.DistinctBy(x => x.Id)
@@ -5264,6 +5384,7 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 		{
 			var sourceItems = context.AvailableItems(room)
 			                       .SelectMany(DeepItemsOrSelf)
+			                       .Where(x => HospitalTreatmentSupplies.CanStage(Hospital, x))
 			                       .DistinctBy(x => x.Id)
 			                       .ToList();
 			var sourceItemIds = sourceItems.Select(x => x.Id).ToHashSet();
@@ -5291,23 +5412,6 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 				used.Add(item.Id);
 			}
 
-			if (needsBloodSupply)
-			{
-				if (TryFindImplicitBloodSupplyItems(available, Request, out var bloodItems))
-				{
-					selected.AddRange(bloodItems.Where(x => sourceItemIds.Contains(x.Id)).Select(x => (x, room)));
-					foreach (var item in bloodItems)
-					{
-						used.Add(item.Id);
-					}
-				}
-				else if (Request.Service.ServiceType is HospitalServiceType.BloodDonation or
-				         HospitalServiceType.BloodTransfusion)
-				{
-					continue;
-				}
-			}
-
 			if (!selected.Any())
 			{
 				continue;
@@ -5322,237 +5426,13 @@ public sealed class HospitalSupplyPreparationActionStep : EmploymentActionStepBa
 		reason = "No hospital supply room has treatment supplies useful for this service.";
 		return false;
 	}
-	private static bool RequiresImplicitBloodSupply(IHospitalServiceRequest request)
-	{
-		return RequiresImplicitBloodSupply(request.Service, request.Patient);
-	}
-
-	private static bool RequiresImplicitBloodSupply(IHospitalService service, ICharacter? patient)
-	{
-		return service.ServiceType switch
-		{
-			HospitalServiceType.BloodDonation or HospitalServiceType.BloodTransfusion => true,
-			HospitalServiceType.Stabilisation => patient?.Body is { TotalBloodVolumeLitres: > 0.0 } body &&
-			                                     body.CurrentBloodVolumeLitres < body.TotalBloodVolumeLitres * 0.75,
-			HospitalServiceType.FullTreatment => patient?.Body is { TotalBloodVolumeLitres: > 0.0 } body &&
-			                                    body.CurrentBloodVolumeLitres < body.TotalBloodVolumeLitres,
-			_ => false
-		};
-	}
-
 	private static bool TryFindImplicitBloodSupplyItems(IReadOnlyCollection<IGameItem> available,
-		IHospitalServiceRequest request, out IReadOnlyCollection<IGameItem> items)
+		IHospital hospital, IHospitalService service, ICharacter? patient, out IReadOnlyCollection<IGameItem> items,
+		string? ivSite = null)
 	{
-		return TryFindImplicitBloodSupplyItems(available, request.Hospital, request.Service, request.Patient,
-			out items);
-	}
-
-	private static bool TryFindImplicitBloodSupplyItems(IReadOnlyCollection<IGameItem> available,
-		IHospital hospital, IHospitalService service, ICharacter? patient, out IReadOnlyCollection<IGameItem> items)
-	{
-		items = [];
-		var selected = new List<IGameItem>();
-		var used = new HashSet<long>();
-		var switchMode = service.ServiceType == HospitalServiceType.BloodDonation ? "drain" : "drip";
-		if (!TryFindBloodAccessItems(available, patient, switchMode, selected, used))
-		{
-			return false;
-		}
-
-		var containers = available
-		                 .Where(x => !used.Contains(x.Id))
-		                 .Where(x => HospitalMedicalServiceRunner.IsIvCapableLiquidContainerItem(x, switchMode))
-		                 .Select(x => (Item: x, Container: x.GetItemType<ILiquidContainer>()))
-		                 .Where(x => x.Container is not null)
-		                 .Select(x => (x.Item, Container: x.Container!))
-		                 .ToList();
-		switch (service.ServiceType)
-		{
-			case HospitalServiceType.BloodDonation:
-				if (!TryFindDonationContainer(containers, patient, out var donationItems))
-				{
-					return false;
-				}
-
-				selected.AddRange(donationItems);
-				items = selected;
-				return true;
-			case HospitalServiceType.BloodTransfusion:
-				if (!TryFindTransfusionContainers(containers, hospital, service, patient, false, out var transfusionItems))
-				{
-					return false;
-				}
-
-				selected.AddRange(transfusionItems);
-				items = selected;
-				return true;
-			case HospitalServiceType.Stabilisation:
-			case HospitalServiceType.FullTreatment:
-				if (!TryFindTransfusionContainers(containers, hospital, service, patient, true, out var combinedItems))
-				{
-					return false;
-				}
-
-				selected.AddRange(combinedItems);
-				items = selected;
-				return true;
-			default:
-				return false;
-		}
-	}
-
-	private static bool TryFindBloodAccessItems(IReadOnlyCollection<IGameItem> available,
-		ICharacter? patient, string switchMode, List<IGameItem> selected, HashSet<long> used)
-	{
-		if (patient?.Body.Implants.Any(x => x.Parent?.GetItemType<ICannula>() is not null) != true)
-		{
-			var cannulaItem = available.FirstOrDefault(x =>
-				!used.Contains(x.Id) &&
-				x.GetItemType<ICannula>() is { } cannula &&
-				(patient is null || patient.Body.Prototype.CountsAs(cannula.TargetBody)));
-			if (cannulaItem is null)
-			{
-				return false;
-			}
-
-			selected.Add(cannulaItem);
-			used.Add(cannulaItem.Id);
-		}
-
-		var dripItem = available.FirstOrDefault(x => !used.Contains(x.Id) && x.GetItemType<IDrip>() is not null);
-		if (dripItem is null)
-		{
-			return false;
-		}
-
-		selected.Add(dripItem);
-		used.Add(dripItem.Id);
-		return available.Any(x =>
-			!used.Contains(x.Id) &&
-			HospitalMedicalServiceRunner.IsIvCapableLiquidContainerItem(x, switchMode));
-	}
-
-	private static bool TryFindDonationContainer(
-		IReadOnlyCollection<(IGameItem Item, ILiquidContainer Container)> containers,
-		ICharacter? patient, out IReadOnlyCollection<IGameItem> items)
-	{
-		items = [];
-		var donorBlood = patient?.Body.BloodLiquid;
-		var selected = containers.FirstOrDefault(x =>
-			x.Container.LiquidCapacity - x.Container.LiquidVolume > 0.0 &&
-			(donorBlood is null ||
-			 x.Container.LiquidMixture is null ||
-			 x.Container.LiquidMixture.IsEmpty ||
-			 x.Container.LiquidMixture.CanMerge(donorBlood)));
-		if (selected.Item is null)
-		{
-			return false;
-		}
-
-		items = [selected.Item];
-		return true;
-	}
-
-	private static bool TryFindTransfusionContainers(
-		IReadOnlyCollection<(IGameItem Item, ILiquidContainer Container)> containers,
-		IHospital hospital, IHospitalService service, ICharacter? patient, bool allowBloodVolumeSubstitute,
-		out IReadOnlyCollection<IGameItem> items)
-	{
-		items = [];
-		if (patient?.Body.Bloodtype is not { } bloodtype)
-		{
-			return false;
-		}
-
-		var amount = RequestedTransfusionLiquidAmount(hospital, service, patient);
-		if (amount <= 0.0)
-		{
-			return false;
-		}
-
-		var bloodProducts = containers
-		                    .Select(x => (x.Item, x.Container,
-			                    Blood: x.Container.LiquidMixture?.Instances.OfType<BloodLiquidInstance>().ToList() ?? []))
-		                    .Where(x => x.Blood.Any() &&
-		                                x.Blood.All(y => y.BloodType is not null &&
-		                                                 bloodtype.IsCompatibleWithDonorBlood(y.BloodType)))
-		                    .OrderByDescending(x => x.Blood.All(y => y.BloodType?.Id == bloodtype.Id))
-		                    .ThenByDescending(x => x.Blood.Sum(y => y.Amount))
-		                    .ToList();
-		var selected = new List<IGameItem>();
-		var remaining = amount;
-		foreach (var candidate in bloodProducts)
-		{
-			if (remaining <= 0.0)
-			{
-				break;
-			}
-
-			selected.Add(candidate.Item);
-			remaining -= candidate.Blood.Sum(x => x.Amount);
-		}
-
-		if (remaining <= 0.0)
-		{
-			items = selected;
-			return true;
-		}
-
-		if (!allowBloodVolumeSubstitute)
-		{
-			return false;
-		}
-
-		selected.Clear();
-		remaining = amount;
-		foreach (var candidate in containers
-			         .Select(x => (x.Item, SubstituteAmount: x.Container.LiquidMixture?.Instances
-			                                                        .Where(y => y.Liquid.InjectionConsequence ==
-			                                                                    LiquidInjectionConsequence.BloodVolume)
-			                                                        .Sum(y => y.Amount) ?? 0.0))
-			         .Where(x => x.SubstituteAmount > 0.0)
-			         .OrderByDescending(x => x.SubstituteAmount))
-		{
-			if (remaining <= 0.0)
-			{
-				break;
-			}
-
-			selected.Add(candidate.Item);
-			remaining -= candidate.SubstituteAmount;
-		}
-
-		if (remaining > 0.0)
-		{
-			return false;
-		}
-
-		items = selected;
-		return true;
-	}
-
-	private static double RequestedBloodLiquidAmount(IHospitalServiceRequest request)
-	{
-		return (request.Service.BloodVolumeLitres > 0.0 ? request.Service.BloodVolumeLitres : 0.5) /
-		       request.Hospital.Gameworld.UnitManager.BaseFluidToLitres;
-	}
-
-	private static double RequestedTransfusionLiquidAmount(IHospitalServiceRequest request)
-	{
-		return RequestedTransfusionLiquidAmount(request.Hospital, request.Service, request.Patient);
-	}
-
-	private static double RequestedTransfusionLiquidAmount(IHospital hospital, IHospitalService service,
-		ICharacter? patient)
-	{
-		if (patient?.Body is not { TotalBloodVolumeLitres: > 0.0 } body)
-		{
-			return 0.0;
-		}
-
-		var neededLitres = Math.Min(service.BloodVolumeLitres > 0.0 ? service.BloodVolumeLitres : 0.5,
-			body.TotalBloodVolumeLitres - body.CurrentBloodVolumeLitres);
-		return Math.Max(0.0, neededLitres) / hospital.Gameworld.UnitManager.BaseFluidToLitres;
+		var circuit = HospitalBloodSupplies.SelectCircuit(hospital, service, patient, available, ivSite);
+		items = circuit?.Stock().ToList() ?? [];
+		return circuit is not null;
 	}
 
 	private static IEnumerable<IGameItem> DeepItemsOrSelf(IGameItem item)
@@ -5691,15 +5571,23 @@ public sealed class HospitalServiceActionStep : EmploymentActionStepBase, IEmplo
 			return false;
 		}
 
-		if (!Hospital.IsTrading)
-		{
-			reason = $"{Hospital.Name} is not presently trading.";
-			return false;
-		}
-
 		if (Request.Hospital.Id != Hospital.Id)
 		{
 			reason = $"Hospital service request #{Request.Id.ToString("N0", CultureInfo.InvariantCulture)} does not belong to {Hospital.Name}.";
+			return false;
+		}
+
+		// The surgical callback can finish treatment and move the patient to recovery
+		// before the worker's next turn. Only the employment checkpoint remains.
+		if (Request.Status == HospitalServiceRequestStatus.Completed)
+		{
+			reason = string.Empty;
+			return true;
+		}
+
+		if (!Hospital.IsTrading)
+		{
+			reason = $"{Hospital.Name} is not presently trading.";
 			return false;
 		}
 
@@ -5714,26 +5602,28 @@ public sealed class HospitalServiceActionStep : EmploymentActionStepBase, IEmplo
 			return false;
 		}
 
-		if (Request.Status == HospitalServiceRequestStatus.Completed)
+		var location = patient.Location;
+		if (HospitalMedicalServiceRunner.ShouldUseTreatmentTheatre(Request.Service) &&
+		    !HospitalPatientFlow.TrySelectTreatmentLocation(Hospital, Request, out location, out reason,
+			    reserve: context is not EmploymentTaskContext { IsDiagnosticPreview: true }))
 		{
-			reason = $"Hospital service request #{Request.Id.ToString("N0", CultureInfo.InvariantCulture)} is already {Request.Status.DescribeEnum()}.";
 			return false;
 		}
 
-		if (Request.Status != HospitalServiceRequestStatus.Completed && Request.Service.RequiredEquipment.Any() &&
-		    !Request.SupplyPrepared)
+		if (location is not null &&
+		    !HospitalServiceAvailability.CanAssignSurgicalDoctor(Hospital, Request, actor, location, out reason))
+		{
+			return false;
+		}
+
+		// The plan can omit collection when the previous visit left equipment in theatre.
+		if (Request.Service.RequiredEquipment.Any() && !Request.SupplyPrepared &&
+		    (location is null || !HospitalSupplyPreparationActionStep.TreatmentLocationSuppliesAreReady(
+			    Hospital, Request.Service, patient, [location], Request.ProcedureParameters)))
 		{
 			reason = "The required hospital supplies have not yet been prepared.";
 			return false;
 		}
-
-		if (Request.Status != HospitalServiceRequestStatus.Completed &&
-		    HospitalMedicalServiceRunner.ShouldUseTreatmentTheatre(Request.Service) &&
-		    !HospitalPatientFlow.TryReserveTreatmentLocation(Hospital, Request, out _, out reason))
-		{
-			return false;
-		}
-
 
 		if (!actor.ColocatedWith(patient) && patient.Location is not null && !context.CanPath(actor, patient.Location))
 		{
@@ -5741,8 +5631,7 @@ public sealed class HospitalServiceActionStep : EmploymentActionStepBase, IEmplo
 			return false;
 		}
 
-		if (Request.Status != HospitalServiceRequestStatus.Completed &&
-		    ShouldCollectImplicitTreatmentSupplies(context, actor, out var source, out _, out reason))
+		if (ShouldCollectImplicitTreatmentSupplies(context, actor, out var source, out _, out reason))
 		{
 			if (!context.CanPath(actor, source))
 			{
@@ -5751,14 +5640,14 @@ public sealed class HospitalServiceActionStep : EmploymentActionStepBase, IEmplo
 			}
 		}
 
-
 		reason = string.Empty;
 		return true;
 	}
 
 	public override EmploymentActionStepResult Execute(IEmploymentTaskContext context, ICharacter actor)
 	{
-		if (HospitalActionStepPatientGuard.TryFail(Hospital, Request, actor, true, out var terminalResult, context))
+		if (Request.Status != HospitalServiceRequestStatus.Completed &&
+		    HospitalActionStepPatientGuard.TryFail(Hospital, Request, actor, true, out var terminalResult, context))
 		{
 			return terminalResult;
 		}
@@ -5807,8 +5696,12 @@ public sealed class HospitalServiceActionStep : EmploymentActionStepBase, IEmplo
 			}
 		}
 
-		if (Request.Status != HospitalServiceRequestStatus.Completed &&
-		    ShouldCollectImplicitTreatmentSupplies(context, actor, out var source, out var supplies, out reason))
+		if (Request.Service.RequiredEquipment.Any() && !Request.SupplyPrepared)
+		{
+			Request.MarkSuppliesPrepared(actor, "The medical worker verified equipment already staged in the treatment room.");
+		}
+
+		if (ShouldCollectImplicitTreatmentSupplies(context, actor, out var source, out var supplies, out reason))
 		{
 			if (actor.Location?.Id != source.Id)
 			{
@@ -5838,7 +5731,9 @@ public sealed class HospitalServiceActionStep : EmploymentActionStepBase, IEmplo
 
 	public IReadOnlyCollection<IRoom> ExecutionLocationHints(IEmploymentTaskContext context, ICharacter actor)
 	{
-		if (Request.Patient is not { } patient)
+		if (Request.Status is HospitalServiceRequestStatus.Completed or HospitalServiceRequestStatus.Failed or
+		    HospitalServiceRequestStatus.Cancelled or HospitalServiceRequestStatus.Declined ||
+		    Request.Patient is not { } patient)
 		{
 			return [];
 		}
@@ -5864,8 +5759,9 @@ public sealed class HospitalServiceActionStep : EmploymentActionStepBase, IEmplo
 		items = [];
 		reason = string.Empty;
 		if ((Request.Service.RequiredEquipment?.Any() ?? false) ||
+		    HospitalServiceBilling.IsUsageBilledServiceType(Request.Service.ServiceType) ||
 		    !HospitalMedicalServiceRunner.UsesCommandRoutedWoundCare(Request.Service) ||
-		    HospitalTreatmentCommandInProgress(context))
+		    HospitalTreatmentHasStarted(context))
 		{
 			return false;
 		}
@@ -5888,6 +5784,7 @@ public sealed class HospitalServiceActionStep : EmploymentActionStepBase, IEmplo
 		                      .Concat(TreatmentLocationItems(context))
 		                      .Concat(CurrentTreatmentRoomItems(actor))
 		                      .DistinctBy(x => x.Id)
+		                      .Where(x => HospitalTreatmentSupplies.CanStage(Hospital, x))
 		                      .Select(x => x.GetItemType<ITreatment>())
 		                      .Where(x => x is not null)
 		                      .Cast<ITreatment>()
@@ -5935,6 +5832,7 @@ public sealed class HospitalServiceActionStep : EmploymentActionStepBase, IEmplo
 		{
 			var available = context.AvailableItems(room)
 			                       .SelectMany(DeepItemsOrSelf)
+			                       .Where(x => HospitalTreatmentSupplies.CanStage(Hospital, x))
 			                       .DistinctBy(x => x.Id)
 			                       .ToList();
 			var selected = new List<(IGameItem Item, IRoom Source)>();
@@ -5975,12 +5873,12 @@ public sealed class HospitalServiceActionStep : EmploymentActionStepBase, IEmplo
 		return deepItems?.Any() == true ? deepItems : [item];
 	}
 
-	private static bool HospitalTreatmentCommandInProgress(IEmploymentTaskContext context)
+	private static bool HospitalTreatmentHasStarted(IEmploymentTaskContext context)
 	{
 		return context is EmploymentTaskContext concrete &&
 		       concrete.CurrentTask is not null &&
 		       (concrete.CurrentTask.StepOperationalStates.ElementAtOrDefault(concrete.CurrentStepIndex)
-		                ?.OperationalPayload?.Contains(";active=", StringComparison.InvariantCultureIgnoreCase) ?? false);
+		                ?.OperationalPayload?.StartsWith("hospitalservice;", StringComparison.OrdinalIgnoreCase) ?? false);
 	}
 
 	private bool IsHospitalHost(IEmploymentTaskContext context)

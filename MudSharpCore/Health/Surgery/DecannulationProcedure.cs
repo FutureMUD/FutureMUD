@@ -14,7 +14,7 @@ public class DecannulationProcedure : BodypartSpecificSurgicalProcedure
         if (!string.IsNullOrEmpty(procedure.Definition))
         {
             XElement root = XElement.Parse(procedure.Definition);
-            DestroyCannula = root.Element("DestroyCannula")?.Value != "false";
+            DestroyCannula = !bool.TryParse(root.Element("DestroyCannula")?.Value, out var destroy) || destroy;
             RequiresInvasiveProcedureFinalisation =
                 bool.Parse(root.Element("RequiresFinalisation")?.Value ?? "false");
         }
@@ -34,7 +34,46 @@ public class DecannulationProcedure : BodypartSpecificSurgicalProcedure
 
     public override bool RequiresLivingPatient => false;
 
-    public bool DestroyCannula { get; protected set; }
+    // Definitions from before this setting was exposed treated removal
+    // as disposable. Keep that default consistent before and after reload.
+    public bool DestroyCannula { get; protected set; } = true;
+
+    protected override string SaveDefinition()
+    {
+        var root = XElement.Parse(base.SaveDefinition());
+        root.Add(new XElement("DestroyCannula", DestroyCannula),
+            new XElement("RequiresFinalisation", RequiresInvasiveProcedureFinalisation));
+        return root.ToString();
+    }
+
+    protected override string AdditionalHelpText => $@"{base.AdditionalHelpText}
+	#3cannula disposable|reusable#0 - selects what happens to the removed cannula";
+
+    public override bool BuildingCommand(ICharacter actor, StringStack command)
+    {
+        if (!command.PeekSpeech().EqualTo("cannula"))
+        {
+            return base.BuildingCommand(actor, command);
+        }
+
+        command.PopSpeech();
+        var mode = command.PopSpeech();
+        if (!mode.EqualToAny("disposable", "reusable") || !command.IsFinished)
+        {
+            actor.OutputHandler.Send("Use #3cannula disposable#0 or #3cannula reusable#0.".SubstituteANSIColour());
+            return false;
+        }
+
+        DestroyCannula = mode.EqualTo("disposable");
+        Changed = true;
+        actor.OutputHandler.Send(DestroyCannula
+            ? "This procedure will discard the removed cannula."
+            : "This procedure will return the removed cannula for reuse.");
+        return true;
+    }
+
+    public override string Show(ICharacter actor) =>
+        $"{base.Show(actor)}\nRemoved cannula is {(DestroyCannula ? "disposable" : "reusable").ColourValue()}.";
 
     public override Difficulty GetProcedureDifficulty(ICharacter surgeon, ICharacter patient,
         params object[] additionalArguments)
@@ -109,10 +148,18 @@ public class DecannulationProcedure : BodypartSpecificSurgicalProcedure
                     $"@ finish|finishes {DescribeProcedureGerund(surgeon, patient, additionalArguments)}.",
                     surgeon, surgeon, patient)));
 
+        // A completion prog may already have moved this particular item.
+        if (cannula.InstalledBody != patient.Body || !patient.Body.Implants.Contains(cannula))
+        {
+            return;
+        }
+
         patient.Body.RemoveImplant(cannula);
         if (DestroyCannula)
         {
-            cannula.Delete();
+            // Deleting just the component leaves its item in the world with
+            // no room, container, holder or implant association.
+            cannulaItem.Delete();
         }
         else
         {

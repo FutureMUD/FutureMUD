@@ -1,8 +1,10 @@
 ﻿using MudSharp.Construction;
+using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
 using MudSharp.Form.Material;
 using MudSharp.GameItems;
 using MudSharp.Health;
+using MudSharp.Health.Surgery;
 using MudSharp.NPC;
 using MudSharp.NPC.AI;
 
@@ -12,6 +14,31 @@ namespace MudSharp.Economy.Hospitals;
 
 public sealed record HospitalServiceAvailabilityResult(bool Available, string Reason)
 {
+	internal HospitalSurgicalPlan? Surgery { get; init; }
+	internal HospitalImplantPlan? Implants { get; init; }
+	internal HospitalProstheticPlan? Fitting { get; init; }
+	internal IRoom? TreatmentRoom { get; init; }
+	internal (double Litres, decimal? DonorPayout)? BloodEstimate { get; init; }
+
+	internal string DescribeBloodEstimate(IHospital hospital, ICharacter voyeur)
+	{
+		if (BloodEstimate is not { } estimate)
+		{
+			return string.Empty;
+		}
+
+		var amount = $"{estimate.Litres.ToString("0.000######", voyeur)}L".ColourValue();
+		if (estimate.DonorPayout is not { } payout)
+		{
+			return $"The current transfusion order would give you up to {amount}.";
+		}
+
+		var payment = payout > 0M
+			? $"The estimated payout is {hospital.Currency.Describe(payout, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}."
+			: "There is currently no donor payout.";
+		return $"The hospital can collect {amount} from you. {payment} The final amount is set when collection starts.";
+	}
+
 	public string DescribeColoured()
 	{
 		return Available ? "Available".ColourValue() : $"Unavailable: {Reason}".ColourError();
@@ -33,12 +60,80 @@ public static class HospitalServiceAvailability
 			return Unavailable("closed");
 		}
 
-		if (!TryGetAvailableMedicalEmployee(hospital, out var employee, out var employeeReason))
+		if (HospitalSurgicalPlan.BindingError(service, service.SurgicalProcedure) is { } error)
 		{
-			return Unavailable(employeeReason);
+			return Unavailable(error);
 		}
 
-		if (!TryFindRequiredEquipmentBundle(hospital, service, actor, out var equipmentReason))
+		if (service.ImplantItemPrototype is null &&
+		    (service.ImplantPowerProcedure is not null || service.ImplantInterfaceProcedure is not null))
+		{
+			return Unavailable("included connections require a supplied implant");
+		}
+
+		if (HospitalProstheticPlan.IsEncoded(procedureParameters))
+		{
+			return Unavailable("choose a prosthetic by its keyword");
+		}
+
+		if (HospitalImplantPlan.IsEncoded(procedureParameters))
+		{
+			return Unavailable("use hospital implants to select devices");
+		}
+
+		if (service is HospitalService { ImplantPlan: { } implants })
+		{
+			return patient is null
+				? Unavailable("an implant visit requires a patient")
+				: EvaluateImplantVisit(hospital, service, patient, implants);
+		}
+
+		if (patient is not null && HospitalImplantCatalogue.UsesPlanner(service))
+		{
+			var catalogue = new HospitalImplantCatalogue(hospital, patient);
+			if (!catalogue.TrySingle(service, procedureParameters, out var single, out var reason))
+			{
+				return Unavailable(reason);
+			}
+
+			return EvaluateImplantVisit(hospital, new HospitalService(hospital, single!), patient, single!);
+		}
+
+		if (HospitalSurgicalPlan.IsBooked(procedureParameters))
+		{
+			return Unavailable("choose a bodypart by name");
+		}
+
+		if (HospitalProstheticPlan.AppliesTo(service))
+		{
+			return EvaluateFitting(hospital, service, patient, procedureParameters);
+		}
+
+		if (patient is not null && HospitalSurgicalPlan.AppliesTo(service))
+		{
+			return EvaluateSiteProcedure(hospital, service, patient, procedureParameters,
+				AvailableMedicalEmployees(hospital, patient.Location).ToList());
+		}
+
+		var destination = service.ServiceType == HospitalServiceType.DetailedExamination ? patient?.Location : null;
+		var employee = AvailableMedicalEmployees(hospital, destination).FirstOrDefault();
+		if (employee is null)
+		{
+			return Unavailable("no medical employee available");
+		}
+
+		if (HospitalServiceBilling.IsUsageBilledServiceType(service.ServiceType))
+		{
+			return EvaluateCombinedCare(hospital, service, patient);
+		}
+
+		if (HospitalBloodSupplies.IsBloodService(service))
+		{
+			return EvaluateBloodService(hospital, service, patient, procedureParameters);
+		}
+
+		if (!HospitalAnaesthesiaSupplies.Required(service, patient) &&
+		    !TryFindRequiredEquipmentBundle(hospital, service, actor, out var equipmentReason))
 		{
 			return Unavailable(equipmentReason);
 		}
@@ -51,28 +146,20 @@ public static class HospitalServiceAvailability
 			return Unavailable(surgeryReason);
 		}
 
-		if (surgicalProcedure?.RequiresUnconsciousPatient == true &&
-		    service.AnesthesiaCannulationProcedure is not null &&
-		    !HasAnesthesiaDripStock(hospital, service, patient, out var anesthesiaReason))
+		if (surgicalProcedure?.RequiresUnconsciousPatient == true && HospitalAnaesthesiaSupplies.Required(service, patient))
 		{
-			return Unavailable(anesthesiaReason);
-		}
+			var reason = "no available treatment location for IV anaesthesia";
+			foreach (var location in HospitalSupplyPreparationActionStep.PreflightTreatmentLocationCandidates(
+				         hospital, service, patient))
+			{
+				if (TryPrepareSurgicalSupplies(hospital, service, patient, location, out var delivery, out reason) &&
+				    (patient is null || CanPrepareAnaesthesia(employee, patient, service, surgicalProcedure, location, delivery, out reason)))
+				{
+					return new HospitalServiceAvailabilityResult(true, string.Empty);
+				}
+			}
 
-		if (service.ServiceType == HospitalServiceType.BloodDonation &&
-		    (!CanPatientDonateBlood(service, patient, out var donationReason) ||
-		     !HasDonationContainerStock(hospital, service, patient, out donationReason) ||
-		     !CanFundDonationPayout(hospital, service, patient, out donationReason) ||
-		     !HasBloodAccessProcedure(hospital, service, employee!, patient, procedureParameters, out donationReason)))
-		{
-			return Unavailable(donationReason);
-		}
-
-		if (service.ServiceType == HospitalServiceType.BloodTransfusion &&
-		    (!HasTransfusionStock(hospital, service, patient, out var transfusionReason) ||
-		     !HasBloodAccessProcedure(hospital, service, employee!, patient, procedureParameters,
-			     out transfusionReason)))
-		{
-			return Unavailable(transfusionReason);
+			return Unavailable(reason);
 		}
 
 		var requiresSupplyPreparation = HospitalSupplyPreparationActionStep.RequiresSupplyPreparation(hospital, service,
@@ -80,7 +167,7 @@ public static class HospitalServiceAvailability
 		var suppliesAlreadyStaged = HospitalSupplyPreparationActionStep.TreatmentLocationSuppliesAreReady(hospital,
 			service, patient, treatmentLocations);
 		if ((requiresSupplyPreparation || !suppliesAlreadyStaged) &&
-		    !TryGetAvailableSupplyEmployee(hospital, service, patient, treatmentLocations, out var supplyReason))
+		    !TryGetAvailableSupplyEmployee(hospital, service, patient, treatmentLocations, out _, out var supplyReason))
 		{
 			return Unavailable(supplyReason);
 		}
@@ -88,12 +175,325 @@ public static class HospitalServiceAvailability
 		return new HospitalServiceAvailabilityResult(true, string.Empty);
 	}
 
+	private static HospitalServiceAvailabilityResult EvaluateCombinedCare(IHospital hospital, IHospitalService service,
+		ICharacter? patient)
+	{
+		if (!HospitalServiceBilling.BedsideComponents(hospital, service.ServiceType).Any() &&
+		    HospitalServiceBilling.CombinedComponent(hospital, HospitalServiceType.BloodTransfusion) is null)
+		{
+			return Unavailable("no active services are configured for this combined treatment");
+		}
+
+		if (patient is not null &&
+		    HospitalMedicalServiceRunner.NeedsCombinedTransfusion(hospital, service.ServiceType, patient) &&
+		    !HasBloodDoctor(hospital, HospitalBloodSupplies.Definition(hospital, service), patient, null, out var ivReason))
+		{
+			return Unavailable(ivReason);
+		}
+
+		var reason = "no available treatment location for combined care";
+		var needsWorker = false;
+		foreach (var room in HospitalSupplyPreparationActionStep.PreflightTreatmentLocationCandidates(hospital,
+			         service, patient))
+		{
+			var staged = room.GameItems.SelectMany(x => (x.DeepItems ?? []).Append(x)).ToList();
+			if (HospitalSupplyPreparationActionStep.TrySelectCombinedSupplies(hospital, service, patient,
+				    staged, out _, out reason))
+			{
+				return new HospitalServiceAvailabilityResult(true, string.Empty) { TreatmentRoom = room };
+			}
+
+			if (!hospital.SupplyRooms.Any(store => HospitalSupplyPreparationActionStep.TrySelectCombinedSupplies(
+				    hospital, service, patient, staged.Concat(store.GameItems.SelectMany(x => (x.DeepItems ?? []).Append(x))),
+				    out _, out _)))
+			{
+				continue;
+			}
+
+			if (TryGetAvailableSupplyEmployee(hospital, service, patient, [room], out _, out _))
+			{
+				return new HospitalServiceAvailabilityResult(true, string.Empty) { TreatmentRoom = room };
+			}
+
+			needsWorker = true;
+		}
+
+		return Unavailable(needsWorker ? "no hospital supply employee available to prepare required supplies" : reason);
+	}
+
+	private static HospitalServiceAvailabilityResult EvaluateImplantVisit(IHospital hospital, IHospitalService service,
+		ICharacter patient, HospitalImplantPlan implants)
+	{
+		var catalogue = new HospitalImplantCatalogue(hospital, patient);
+		if (!catalogue.TryReplay(implants, false, out var reason)) return Unavailable(reason);
+		var doctors = AvailableMedicalEmployees(hospital, patient.Location).ToList();
+		if (doctors.Count == 0) return Unavailable("no medical employee available");
+
+		reason = "no available treatment location for implant surgery";
+		foreach (var room in HospitalSupplyPreparationActionStep.PreflightTreatmentLocationCandidates(hospital,
+			         service, patient))
+		{
+			if (!TryPrepareSurgicalSupplies(hospital, service, patient, room, out var delivery, out reason)) continue;
+			foreach (var doctor in doctors)
+			{
+				if (ImplantVisitReady(doctor, patient, service, catalogue.Procedures, room, delivery, false, out reason))
+				{
+					return new HospitalServiceAvailabilityResult(true, string.Empty) { TreatmentRoom = room, Implants = implants };
+				}
+			}
+		}
+
+		return Unavailable(reason);
+	}
+
+	internal static bool ImplantVisitReady(ICharacter doctor, ICharacter patient, IHospitalService service,
+		IReadOnlyList<ISurgicalProcedure> procedures, IRoom room, IReadOnlyCollection<IGameItem> delivery,
+		bool starting, out string reason)
+	{
+		foreach (var procedure in procedures)
+		{
+			if (procedure is not SurgicalProcedure surgery ||
+			    !surgery.MeetsClinicalRequirements(doctor, patient, requireSameRoom: starting))
+			{
+				reason = $"The doctor cannot perform {procedure.ProcedureName} on this patient.";
+				return false;
+			}
+		}
+
+		if (procedures.Any(x => x.Procedure == SurgicalProcedureType.InstallImplant) &&
+		    !doctor.Body.FunctioningFreeHands.Any())
+		{
+			reason = "The doctor needs a free hand to hold the implant.";
+			return false;
+		}
+
+		if (!patient.IsHelpless)
+		{
+			if (service.AnesthesiaDrug is not { } drug || !drug.DrugTypes.Contains(DrugType.Anesthesia) ||
+			    !drug.DrugVectors.HasFlag(DrugVector.Injected))
+			{
+				reason = "Choose an installation or service with anaesthesia for this visit.";
+				return false;
+			}
+
+			if (HospitalAnaesthesiaSupplies.Required(service, patient))
+			{
+				var stock = room.GameItems.SelectMany(x => x.DeepItems.Append(x)).Concat(delivery);
+				return HospitalAnaesthesiaSupplies.TrySelect(service, patient, stock, out var supplies, out reason) &&
+				       supplies!.TryPlanAccess(doctor, patient, service, procedures[0], room, delivery, out _, out reason,
+					       procedures);
+			}
+
+			if (!HospitalMedicalServiceRunner.TryCalculateAnesthesiaDose(doctor, patient, service, drug, out _, out reason))
+			{
+				return false;
+			}
+		}
+
+		return HospitalSurgicalSupplies.Ready(doctor, room, procedures, out reason, delivery);
+	}
+
+	private static HospitalServiceAvailabilityResult EvaluateFitting(IHospital hospital, IHospitalService service,
+		ICharacter? patient, string? parameters)
+	{
+		var selector = string.IsNullOrWhiteSpace(parameters) ? service.ProcedureParameters : parameters;
+		if (patient is not null && string.IsNullOrWhiteSpace(selector))
+		{
+			return Unavailable("use params <keyword> to choose a prosthetic held by the fitter");
+		}
+
+		var doctors = AvailableMedicalEmployees(hospital, patient?.Location).ToList();
+		if (doctors.Count == 0) return Unavailable("no medical employee available");
+		var procedures = HospitalProstheticPlan.Procedures(service).Where(x => x.Phases.Any()).ToList();
+		if (procedures.Count == 0) return Unavailable("no prosthetic fitting procedure with phases is configured");
+
+		// Listing a service checks the staff and equipment without inventing a
+		// patient or choosing a device on their behalf. Booking resolves the same
+		// held-item keyword as a manual fitting, before escort or payment.
+		var reserved = hospital.ActiveServiceRequests.Select(HospitalProstheticPlan.For)
+			.Where(x => x is not null).Select(x => x!.ItemId).ToHashSet();
+		var choices = new List<(ICharacter Doctor, IGameItem Item)>();
+		foreach (var doctor in doctors)
+		{
+			IEnumerable<IGameItem> items = string.IsNullOrWhiteSpace(selector)
+				? doctor.Body.HeldOrWieldedItems
+				: doctor.TargetHeldItem(new StringStack(selector).SafeRemainingArgument) is { } item ? [item] : [];
+			foreach (var held in items.Where(x => x.GetItemType<IProsthetic>() is { InstalledBody: null } &&
+			                                      InstallProstheticProcedure.HeldForFitting(doctor, x)))
+			{
+				if (!reserved.Contains(held.Id)) choices.Add((doctor, held));
+			}
+		}
+
+		if (choices.Count == 0) return Unavailable("no available fitter is holding that unreserved prosthetic");
+		var reason = "no available treatment location for this fitting";
+		HospitalServiceAvailabilityResult? selected = null;
+		foreach (var location in HospitalSupplyPreparationActionStep.PreflightTreatmentLocationCandidates(
+			         hospital, service, patient))
+		{
+			if (!TryPrepareSurgicalSupplies(hospital, service, patient, location, out var delivery, out reason)) continue;
+			foreach (var (doctor, item) in choices)
+			{
+				if (selected?.Fitting?.ItemId == item.Id) continue;
+				foreach (var procedure in procedures)
+				{
+					if (patient is null
+						    ? procedure.KnowledgeRequired is not null && !doctor.Knowledges.Contains(procedure.KnowledgeRequired)
+						    : !procedure.MeetsClinicalRequirements(doctor, patient, requireSameRoom: false))
+					{
+						reason = "the fitter cannot perform this procedure for this patient";
+						continue;
+					}
+
+					var plan = patient is null ? null :
+						HospitalProstheticPlan.Select(service, patient, doctor, item, procedure, location);
+					if (patient is not null && plan is null)
+					{
+						reason = "the prosthetic needs a matching visible, unobstructed sever with no prosthesis already fitted";
+						continue;
+					}
+
+					if (!HospitalSurgicalSupplies.Ready(doctor, location, [procedure], out reason, delivery,
+						    fittingDevice: item)) continue;
+					if (patient is null) return new HospitalServiceAvailabilityResult(true, string.Empty);
+					if (selected is not null)
+					{
+						return Unavailable("more than one fitter has a matching prosthetic. Use a more specific keyword");
+					}
+
+					selected = new HospitalServiceAvailabilityResult(true, string.Empty) { Fitting = plan, TreatmentRoom = location };
+					break;
+				}
+			}
+		}
+
+		return selected ?? Unavailable(reason);
+	}
+
+	internal static HospitalServiceAvailabilityResult EvaluateSiteProcedure(IHospital hospital, IHospitalService service,
+		ICharacter patient, string? parameters, IReadOnlyCollection<ICharacter> doctors)
+	{
+		if (doctors.Count == 0)
+		{
+			return Unavailable("no medical employee available");
+		}
+
+		// Each candidate must work on its own. The booking reserves the successful
+		// room, so preparation and handover cannot silently use another theatre.
+		var reason = "no available treatment location for this surgery";
+		foreach (var location in HospitalSupplyPreparationActionStep.PreflightTreatmentLocationCandidates(
+			         hospital, service, patient))
+		{
+			if (!TryPrepareSurgicalSupplies(hospital, service, patient, location, out var delivery, out reason))
+			{
+				continue;
+			}
+
+			foreach (var doctor in doctors)
+			{
+				if (!HospitalSurgicalPlan.TrySelect(doctor, patient, service, parameters, location,
+					    starting: false, out var plan, out reason, delivery))
+				{
+					continue;
+				}
+
+				if (!CanPrepareAnaesthesia(doctor, patient, service, plan!.Procedure, location, delivery, out reason))
+				{
+					continue;
+				}
+
+				return new HospitalServiceAvailabilityResult(true, string.Empty) { Surgery = plan };
+			}
+		}
+
+		return Unavailable(reason);
+	}
+
+	// A qualified colleague may be carrying the only instrument. Use the same
+	// preflight at both handovers, without letting an obsolete target or a lost
+	// supply block every worker from recording a terminal failure on site.
+	internal static bool CanAssignSurgicalDoctor(IHospital hospital, IHospitalServiceRequest request,
+		ICharacter actor, IRoom location, out string reason)
+	{
+		reason = string.Empty;
+		if (HospitalProstheticPlan.For(request) is { } fitting && !fitting.IsFitter(actor) &&
+		    !fitting.Started && HospitalProstheticPlan.DispatchFailure(request) is null)
+		{
+			reason = "The booked fitter must hold and fit the original prosthetic.";
+			return false;
+		}
+
+		if (request.Status == HospitalServiceRequestStatus.InProgress || request.Patient is not { } patient)
+		{
+			return true;
+		}
+
+		if (HospitalBloodSupplies.IsBloodService(request.Service) ||
+		    HospitalServiceBilling.IsUsageBilledServiceType(request.Service.ServiceType) &&
+		    HospitalMedicalServiceRunner.NeedsCombinedTransfusion(hospital, request.Service.ServiceType, patient))
+		{
+			var component = HospitalBloodSupplies.Definition(hospital, request.Service);
+			var parameters = HospitalBloodSupplies.IsBloodService(request.Service) ? request.ProcedureParameters : null;
+			if (!HasBloodAccessProcedure(hospital, component, actor, patient, parameters, out _) &&
+			    HasBloodDoctor(hospital, component, patient, parameters, out _))
+			{
+				reason = "Another available doctor can perform both IV access procedures for this patient.";
+				return false;
+			}
+
+			return true;
+		}
+
+		var implants = HospitalImplantPlan.For(request);
+		if (implants is null && !HospitalSurgicalPlan.IsBooked(request.ProcedureParameters))
+		{
+			return true;
+		}
+
+		if (implants is null && !HospitalSurgicalPlan.DoctorKnowsBookedProcedure(request, actor))
+		{
+			reason = "The assigned medical employee does not know the booked procedure.";
+			return false;
+		}
+
+		var alternatives = AvailableMedicalEmployees(hospital, patient.Location)
+			.Where(x => !CharacterInstanceIdentityComparer.SamePhysicalInstance(actor, x))
+			.ToList();
+		if (alternatives.Count == 0)
+		{
+			return true;
+		}
+
+		IReadOnlyCollection<IGameItem> delivery = [];
+		if (!request.SupplyPrepared &&
+		    !HospitalSupplyPreparationActionStep.TreatmentLocationSuppliesAreReady(hospital, request.Service, patient, [location]))
+		{
+			TryGetAvailableSupplyEmployee(hospital, request.Service, patient, [location], out delivery, out _);
+		}
+
+		var catalogue = implants is null ? null : new HospitalImplantCatalogue(hospital, patient);
+		if (catalogue is not null && !catalogue.TryReplay(implants!, true, out _)) return true;
+		bool Ready(ICharacter doctor) => catalogue is not null
+			? ImplantVisitReady(doctor, patient, request.Service, catalogue.Procedures, location, delivery, false, out _)
+			: HospitalSurgicalPlan.TrySelect(doctor, patient, request.Service,
+			request.ProcedureParameters, location, starting: false, out var plan, out _, delivery) &&
+			CanPrepareAnaesthesia(doctor, patient, request.Service, plan!.Procedure, location, delivery, out _);
+
+		if (Ready(actor) || !alternatives.Any(Ready))
+		{
+			return true;
+		}
+
+		reason = "Another available doctor can perform the booked procedure with the required equipment.";
+		return false;
+	}
+
 	private static HospitalServiceAvailabilityResult Unavailable(string reason)
 	{
 		return new HospitalServiceAvailabilityResult(false, reason);
 	}
 
-	private static bool TryGetAvailableMedicalEmployee(IHospital hospital, out ICharacter? employee, out string reason)
+	private static IEnumerable<ICharacter> AvailableMedicalEmployees(IHospital hospital, IRoom? destination)
 	{
 		var contracts = hospital.EmploymentContracts ?? Array.Empty<IEmploymentContract>();
 		var activeTasks = hospital.TaskBoard?.ActiveTasks ?? Array.Empty<IEmploymentActiveTask>();
@@ -107,7 +507,7 @@ public static class HospitalServiceAvailability
 				continue;
 			}
 
-			if (!CanPerformAutomatedMedicalService(hospital, candidate))
+			if (!CanPerformAutomatedMedicalService(hospital, candidate, destination))
 			{
 				continue;
 			}
@@ -121,19 +521,15 @@ public static class HospitalServiceAvailability
 				continue;
 			}
 
-			employee = candidate;
-			reason = string.Empty;
-			return true;
+			yield return candidate;
 		}
-
-		employee = null;
-		reason = "no medical employee available";
-		return false;
 	}
 
 	private static bool TryGetAvailableSupplyEmployee(IHospital hospital, IHospitalService service,
-		ICharacter? patient, IReadOnlyCollection<IRoom> treatmentLocations, out string reason)
+		ICharacter? patient, IReadOnlyCollection<IRoom> treatmentLocations, out IReadOnlyCollection<IGameItem> delivery,
+		out string reason, string? ivSite = null)
 	{
+		delivery = [];
 		var contracts = hospital.EmploymentContracts ?? Array.Empty<IEmploymentContract>();
 		var activeTasks = hospital.TaskBoard?.ActiveTasks ?? Array.Empty<IEmploymentActiveTask>();
 		var context = new EmploymentTaskContext(hospital, usePhysicalItemMovement: true);
@@ -157,7 +553,30 @@ public static class HospitalServiceAvailability
 				continue;
 			}
 
-			if (!HospitalSupplyPreparationActionStep.CanPrepareRequiredSupplies(hospital, service, patient,
+			if (HospitalBloodSupplies.IsBloodService(service) || HospitalAnaesthesiaSupplies.Required(service, patient))
+			{
+				if (!HospitalSupplyPreparationActionStep.TryFindStagedSupplyBundle(context, candidate, hospital,
+					    service, patient, treatmentLocations.Single(), out _, out var selected, out _, ivSite))
+				{
+					continue;
+				}
+
+				delivery = selected.Select(x => x.Item).ToList();
+			}
+			else if (HospitalSurgicalPlan.AppliesTo(service) || HospitalProstheticPlan.AppliesTo(service) ||
+			         service is HospitalService { ImplantPlan: not null })
+			{
+				// Use the worker's actual selector and source, not every item in stores.
+				if (!HospitalSupplyPreparationActionStep.TryFindConfiguredSupplyBundle(context, candidate, hospital,
+					    service, patient, out var source, out var items, out _) ||
+				    !context.CanPath(candidate, source) || !treatmentLocations.Any(x => context.CanPath(candidate, x)))
+				{
+					continue;
+				}
+
+				delivery = items.Select(x => x.Item).ToList();
+			}
+			else if (!HospitalSupplyPreparationActionStep.CanPrepareRequiredSupplies(hospital, service, patient,
 				candidate, treatmentLocations, context, out _))
 			{
 				continue;
@@ -171,28 +590,52 @@ public static class HospitalServiceAvailability
 		return false;
 	}
 
-	private static bool CanFundDonationPayout(IHospital hospital, IHospitalService service, ICharacter? donor,
-		out string reason)
+	internal static bool TryQuoteDonation(IHospital hospital, IHospitalService service, ICharacter donor,
+		ILiquidContainer bag, out double amountLitres, out double stockBefore, out decimal payout, out string reason)
 	{
+		amountLitres = Math.Min(HospitalBloodSupplies.TargetLitres(hospital, service),
+			(bag.LiquidCapacity - bag.LiquidVolume) * hospital.Gameworld.UnitManager.BaseFluidToLitres);
+		stockBefore = 0.0;
+		payout = 0.0M;
+		if (donor.Body.Bloodtype is not { } type || !double.IsFinite(amountLitres) ||
+		    amountLitres <= HospitalBloodSupplies.EpsilonLitres)
+		{
+			reason = "no usable donation volume";
+			return false;
+		}
+
+		var safeMinimum = donor.Body.TotalBloodVolumeLitres * HospitalMedicalServiceRunner.MinimumBloodFractionForDonation;
+		if (donor.Body.CurrentBloodVolumeLitres - amountLitres < safeMinimum)
+		{
+			reason = $"donating {amountLitres.ToString("N3", donor)}L would put the patient below the safe donation threshold";
+			return false;
+		}
+
+		stockBefore = HospitalMedicalServiceRunner.CurrentBloodStockLitres(hospital, type);
+		payout = HospitalServiceBilling.DonorPayout(hospital, service, donor, amountLitres, stockBefore);
 		reason = string.Empty;
-		if (donor?.Body.Bloodtype is null)
+		if (payout <= 0.0M)
 		{
 			return true;
 		}
 
-		var amountLitres = service.BloodVolumeLitres > 0.0 ? service.BloodVolumeLitres : 0.5;
-		var stockBefore = HospitalMedicalServiceRunner.CurrentBloodStockLitres(hospital, donor.Body.Bloodtype);
-		var payout = HospitalServiceBilling.DonorPayout(hospital, service, donor, amountLitres, stockBefore);
-		if (VirtualCashLedger.CanDebit(hospital, hospital.Currency, payout, hospital.BankAccount, out var error))
+		var coins = hospital.Currency.FindCoinsForAmount(payout, out var exact);
+		if (!exact || coins.Count == 0)
 		{
-			return true;
+			reason = "the hospital cannot pay the exact donor fee in this currency's coins";
+			return false;
 		}
 
-		reason = $"the hospital cannot fund the donor payout: {error}";
-		return false;
+		if (!VirtualCashLedger.CanDebit(hospital, hospital.Currency, payout, hospital.BankAccount, out var error))
+		{
+			reason = $"the hospital cannot fund the donor payout: {error}";
+			return false;
+		}
+
+		return true;
 	}
 
-	private static bool CanPerformAutomatedMedicalService(IHospital hospital, ICharacter employee)
+	private static bool CanPerformAutomatedMedicalService(IHospital hospital, ICharacter employee, IRoom? destination)
 	{
 		if (employee is not INPC npc)
 		{
@@ -204,7 +647,8 @@ public static class HospitalServiceAvailability
 		          .Any(x =>
 		          x.TaskingEnabled &&
 		          (x.HostTypeFilter is null || x.HostTypeFilter.Value == hospital.EmploymentHostType) &&
-		          x.Capabilities.Contains(EmploymentAICapability.CanPerformMedicalServices));
+		          x.Capabilities.Contains(EmploymentAICapability.CanPerformMedicalServices) &&
+		          (destination is null || x.CommuteDistance(employee, destination) != int.MaxValue));
 	}
 
 	private static bool CanPrepareHospitalSupplies(IHospital hospital, ICharacter employee)
@@ -335,204 +779,164 @@ public static class HospitalServiceAvailability
 			x.Contains(keyword, StringComparison.InvariantCultureIgnoreCase)));
 	}
 
-	private static bool HasAnesthesiaDripStock(IHospital hospital, IHospitalService service, ICharacter? patient,
-		out string reason)
+	private static bool TryPrepareSurgicalSupplies(IHospital hospital, IHospitalService service, ICharacter? patient,
+		IRoom location, out IReadOnlyCollection<IGameItem> delivery, out string reason)
 	{
-		if (service.AnesthesiaDrug is not { } drug)
-		{
-			reason = "no anesthetic configured";
-			return false;
-		}
-
-		if (!drug.DrugTypes.Contains(DrugType.Anesthesia) || !drug.DrugVectors.HasFlag(DrugVector.Injected))
-		{
-			reason = "invalid anesthetic";
-			return false;
-		}
-
-		var stock = HospitalStockItems(hospital).ToList();
-		var hasPatientCannula = patient?.Body.Implants.Any(x =>
-			x is ICannula || x.Parent?.GetItemType<ICannula>() is not null) == true;
-		var hasCannula = hasPatientCannula || stock.Any(x => x.GetItemType<ICannula>() is { } cannula &&
-			(patient is null || patient.Body.Prototype.CountsAs(cannula.TargetBody)));
-		if (!hasCannula)
-		{
-			reason = "missing cannula";
-			return false;
-		}
-
-		if (stock.All(x => x.GetItemType<IDrip>() is null))
-		{
-			reason = "missing IV drip";
-			return false;
-		}
-
-		if (stock.Select(x => x.GetItemType<ILiquidContainer>()).Where(x => x is not null).Select(x => x!)
-		         .All(x => AnestheticLiquidAmount(x, drug) <= 0.0))
-		{
-			reason = "missing IV anesthetic";
-			return false;
-		}
-
+		delivery = [];
 		reason = string.Empty;
-		return true;
-	}
-
-	private static bool HasDonationContainerStock(IHospital hospital, IHospitalService service, ICharacter? donor,
-		out string reason)
-	{
-		var stock = HospitalStockItems(hospital).ToList();
-		if (!HasBloodAccessStock(stock, donor, "drain", out reason))
+		if (HospitalSupplyPreparationActionStep.TreatmentLocationSuppliesAreReady(hospital, service, patient, [location]))
 		{
-			return false;
-		}
-
-		var containers = stock
-		                 .Where(x => HospitalMedicalServiceRunner.IsIvCapableLiquidContainerItem(x, "drain"))
-		                 .Select(x => x.GetItemType<ILiquidContainer>()).Where(x => x is not null).Select(x => x!)
-		                 .Where(HasAnySpareLiquidCapacity)
-		                 .ToList();
-		if (!containers.Any())
-		{
-			reason = "no empty IV blood container";
-			return false;
-		}
-
-		if (donor is null)
-		{
-			reason = string.Empty;
 			return true;
 		}
 
-		if (donor.Body.BloodLiquid is not { } bloodLiquid)
+		if (HospitalAnaesthesiaSupplies.Required(service, patient))
 		{
-			if (containers.Any(x => x.LiquidMixture is null || x.LiquidMixture.IsEmpty))
+			// Distinguish absent stock from a suitable bundle without a reachable orderly.
+			var staged = (location.GameItems ?? []).SelectMany(x => x.DeepItems.Append(x)).ToList();
+			var found = false;
+			foreach (var store in hospital.SupplyRooms)
 			{
-				reason = string.Empty;
-				return true;
+				var available = staged.Concat((store.GameItems ?? []).SelectMany(x => x.DeepItems.Append(x)))
+					.DistinctBy(x => x.Id).ToList();
+				if (HospitalSupplyPreparationActionStep.TrySelectAnaesthesiaSupplies(service, patient, available, out _, out reason))
+				{
+					found = true;
+					break;
+				}
 			}
 
-			reason = "no empty IV blood container";
-			return false;
+			if (!found)
+			{
+				if (string.IsNullOrEmpty(reason))
+				{
+					HospitalSupplyPreparationActionStep.TrySelectAnaesthesiaSupplies(service, patient, staged, out _, out reason);
+				}
+
+				return false;
+			}
 		}
 
-		if (containers.Any(x => x.LiquidMixture is null || x.LiquidMixture.IsEmpty || x.LiquidMixture.CanMerge(bloodLiquid)))
-		{
-			reason = string.Empty;
-			return true;
-		}
-
-		reason = "no empty or compatible IV blood container";
-		return false;
+		return TryGetAvailableSupplyEmployee(hospital, service, patient, [location], out delivery, out reason);
 	}
 
-	private static bool HasTransfusionStock(IHospital hospital, IHospitalService service, ICharacter? patient,
-		out string reason)
+	private static bool CanPrepareAnaesthesia(ICharacter doctor, ICharacter patient, IHospitalService service,
+		ISurgicalProcedure surgery, IRoom theatre, IReadOnlyCollection<IGameItem> delivery, out string reason)
 	{
-		var stock = HospitalStockItems(hospital).ToList();
-		if (!HasBloodAccessStock(stock, patient, "drip", out reason))
-		{
-			return false;
-		}
-
-		var containers = stock
-		                 .Where(x => HospitalMedicalServiceRunner.IsIvCapableLiquidContainerItem(x, "drip"))
-		                 .Select(x => x.GetItemType<ILiquidContainer>()).Where(x => x is not null).Select(x => x!)
-		                 .ToList();
-		if (!containers.Any(x => x.LiquidMixture?.Instances.OfType<BloodLiquidInstance>().Any() == true))
-		{
-			reason = "no IV blood stock";
-			return false;
-		}
-
-		if (patient?.Body.Bloodtype is not { } bloodtype)
-		{
-			reason = string.Empty;
-			return true;
-		}
-
-		var needed = Math.Min(service.BloodVolumeLitres > 0.0 ? service.BloodVolumeLitres : 0.5,
-			Math.Max(0.0, patient.Body.TotalBloodVolumeLitres - patient.Body.CurrentBloodVolumeLitres));
-		if (needed <= 0.0)
-		{
-			reason = string.Empty;
-			return true;
-		}
-
-		var neededAmount = needed / hospital.Gameworld.UnitManager.BaseFluidToLitres;
-		var compatibleAmount = containers
-		                       .Select(x => x.LiquidMixture?.Instances.OfType<BloodLiquidInstance>().ToList() ?? [])
-		                       .Where(x => x.Any())
-		                       .Where(x => x.All(y => y.BloodType is not null &&
-		                                           bloodtype.IsCompatibleWithDonorBlood(y.BloodType)))
-		                       .Sum(x => x.Sum(y => y.Amount));
-		if (compatibleAmount >= neededAmount)
-		{
-			reason = string.Empty;
-			return true;
-		}
-
-		reason = "insufficient compatible blood";
-		return false;
-	}
-
-	private static bool HasAnySpareLiquidCapacity(ILiquidContainer container)
-	{
-		return container.LiquidCapacity - container.LiquidVolume > 0.0;
-	}
-
-	private static bool HasBloodAccessStock(IReadOnlyCollection<IGameItem> stock, ICharacter? patient,
-		string switchMode, out string reason)
-	{
-		var hasPatientCannula = patient?.Body.Implants.Any(x =>
-			x is ICannula || x?.Parent?.GetItemType<ICannula>() is not null) == true;
-		var hasCannula = hasPatientCannula || stock.Any(x => x.GetItemType<ICannula>() is { } cannula &&
-			(patient is null || patient.Body.Prototype.CountsAs(cannula.TargetBody)));
-		if (!hasCannula)
-		{
-			reason = "missing cannula";
-			return false;
-		}
-
-		if (stock.All(x => x.GetItemType<IDrip>() is null))
-		{
-			reason = "missing IV drip";
-			return false;
-		}
-
-		if (stock.All(x => !HospitalMedicalServiceRunner.IsIvCapableLiquidContainerItem(x, switchMode)))
-		{
-			reason = $"missing IV container with {switchMode} mode";
-			return false;
-		}
-
 		reason = string.Empty;
-		return true;
+		if (!surgery.RequiresUnconsciousPatient || !HospitalAnaesthesiaSupplies.Required(service, patient))
+		{
+			return true;
+		}
+
+		var stock = (theatre.GameItems ?? []).SelectMany(x => x.DeepItems.Append(x)).Concat(delivery);
+		return HospitalAnaesthesiaSupplies.TrySelect(service, patient, stock, out var supplies, out reason) &&
+		       supplies!.TryPlanAccess(doctor, patient, service, surgery, theatre, delivery, out _, out reason);
 	}
 
-	private static IEnumerable<IGameItem> HospitalStockItems(IHospital hospital)
+	private static HospitalServiceAvailabilityResult EvaluateBloodService(IHospital hospital,
+		IHospitalService service, ICharacter? patient, string? parameters)
 	{
-		return HospitalStockRooms(hospital)
-		               .SelectMany(x => x.GameItems.SelectMany(y => y.DeepItems.Append(y)))
-		               .DistinctBy(x => x.Id);
+		var donation = service.ServiceType == HospitalServiceType.BloodDonation;
+		if (patient is not null)
+		{
+			if (patient.Body.Bloodtype is null || patient.Body.BloodLiquid is null ||
+			    patient.Body.TotalBloodVolumeLitres <= 0.0)
+			{
+				return Unavailable(donation ? "the patient cannot donate blood" : "the patient cannot receive blood");
+			}
+
+			if (!donation && HospitalBloodSupplies.NeededLitres(hospital, service, patient) <= HospitalBloodSupplies.EpsilonLitres)
+			{
+				return Unavailable("the patient does not need additional blood volume");
+			}
+		}
+
+		var reason = "no available treatment location for IV care";
+		foreach (var room in HospitalSupplyPreparationActionStep.PreflightTreatmentLocationCandidates(hospital,
+			         service, patient))
+		{
+			var stock = room.GameItems.SelectMany(x => (x.DeepItems ?? []).Append(x)).DistinctBy(x => x.Id).ToList();
+			if (!HospitalSupplyPreparationActionStep.TrySelectBloodSupplies(hospital, service, patient, stock, out var selected, parameters))
+			{
+				if (!hospital.SupplyRooms.Any(store => HospitalSupplyPreparationActionStep.TrySelectBloodSupplies(
+					    hospital, service, patient, stock.Concat(store.GameItems.SelectMany(x => (x.DeepItems ?? []).Append(x)))
+						    .DistinctBy(x => x.Id).ToList(), out _, parameters)))
+				{
+					reason = donation
+						? "missing an empty IV blood bag, drip, suitable access or required equipment"
+						: "insufficient compatible blood or missing IV equipment";
+					continue;
+				}
+
+				if (!TryGetAvailableSupplyEmployee(hospital, service, patient, [room], out var delivery, out reason, parameters) ||
+				    !HospitalSupplyPreparationActionStep.TrySelectBloodSupplies(hospital, service, patient,
+					    stock.Concat(delivery).DistinctBy(x => x.Id).ToList(), out selected, parameters))
+				{
+					continue;
+				}
+			}
+
+			(double Litres, decimal? DonorPayout)? estimate = null;
+			if (donation && patient is not null)
+			{
+				var bag = selected.First(x => HospitalMedicalServiceRunner.IsIvCapableLiquidContainerItem(x, "drain"))
+					.GetItemType<ILiquidContainer>()!;
+				if (!TryQuoteDonation(hospital, service, patient, bag, out var litres, out _, out var payout, out reason))
+				{
+					continue;
+				}
+
+				estimate = (litres, payout);
+			}
+			else if (patient is not null)
+			{
+				estimate = (HospitalBloodSupplies.NeededLitres(hospital, service, patient), null);
+			}
+
+			if (patient is not null && !HasBloodDoctor(hospital, service, patient, parameters, out reason))
+			{
+				continue;
+			}
+
+			return new HospitalServiceAvailabilityResult(true, string.Empty)
+			{
+				TreatmentRoom = HospitalMedicalServiceRunner.ShouldUseTreatmentTheatre(service) ? room : null,
+				BloodEstimate = estimate
+			};
+		}
+
+		return Unavailable(reason);
+	}
+
+	private static bool HasBloodDoctor(IHospital hospital, IHospitalService service, ICharacter patient,
+		string? parameters, out string reason)
+	{
+		reason = "no medical employee available to perform IV care";
+		foreach (var doctor in AvailableMedicalEmployees(hospital, null))
+		{
+			if (HasBloodAccessProcedure(hospital, service, doctor, patient, parameters, out reason))
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private static bool HasBloodAccessProcedure(IHospital hospital, IHospitalService service, ICharacter employee,
 		ICharacter? patient, string? procedureParameters, out string reason)
 	{
 		reason = string.Empty;
-		if (patient is null || patient.Body.Implants.OfType<ICannula>().Any())
+		var parameterText = HospitalBloodSupplies.AccessSite(hospital, service, procedureParameters);
+		if (patient is null || HospitalIvEquipment.AvailableCannula(patient, parameterText) is not null)
 		{
 			return true;
 		}
 
-		var parameterText = string.IsNullOrWhiteSpace(procedureParameters)
-			? service.ProcedureParameters
-			: procedureParameters;
 		IReadOnlyList<MudSharp.Body.IBodypart> bodyparts;
 		if (!string.IsNullOrWhiteSpace(parameterText))
 		{
-			var requestedBodypart = patient.Body.GetTargetBodypart(parameterText);
+			var requestedBodypart = HospitalSurgicalPlan.FindSite(patient, parameterText);
 			if (requestedBodypart is null)
 			{
 				reason = $"the patient has no bodypart matching {parameterText}";
@@ -553,55 +957,17 @@ public static class HospitalServiceAvailability
 			}
 		}
 
-		var configured = hospital.ActiveServices
-		                         .Where(x => x.ServiceType == HospitalServiceType.Cannulation)
-		                         .Where(HospitalMedicalServiceRunner.CanBeUsedByCombinedService)
-		                         .Select(x => x.SurgicalProcedure)
-		                         .Where(x => x is not null)
-		                         .Select(x => x!);
-		var procedures = configured
-		                 .Concat(employee.Gameworld.SurgicalProcedures.Where(x =>
-			                 x.Procedure == SurgicalProcedureType.Cannulation))
-		                 .DistinctBy(x => x.Id)
-		                 .Where(x => x.TargetBodyType is null || patient.Body.Prototype.CountsAs(x.TargetBodyType))
-		                 .Where(x => x.KnowledgeRequired is null || employee.Knowledges.Contains(x.KnowledgeRequired))
-		                 .Where(x => x.UsabilityProg is null || x.UsabilityProg.ExecuteBool(employee, patient))
-		                 .ToList();
-		if (procedures.Any(x => bodyparts.Any(x.IsPermissibleBodypart)))
+		var insertion = HospitalMedicalServiceRunner.ResolveBloodAccessProcedures(employee, patient, hospital, service,
+			SurgicalProcedureType.Cannulation).ToList();
+		var removal = HospitalMedicalServiceRunner.ResolveBloodAccessProcedures(employee, patient, hospital, service,
+			SurgicalProcedureType.Decannulation).ToList();
+		if (bodyparts.Any(part => insertion.Any(x => x.IsPermissibleBodypart(part)) &&
+		                          removal.Any(x => x.IsPermissibleBodypart(part))))
 		{
 			return true;
 		}
 
-		reason = !string.IsNullOrWhiteSpace(parameterText)
-			? $"no available medical employee knows a cannulation procedure that can target {bodyparts[0].FullDescription()}"
-			: "no available medical employee knows a peripheral cannulation procedure for this patient";
-		return false;
-	}
-
-	private static bool CanPatientDonateBlood(IHospitalService service, ICharacter? donor, out string reason)
-	{
-		reason = string.Empty;
-		if (donor is null)
-		{
-			return true;
-		}
-
-		if (donor.Body.BloodLiquid is null || donor.Body.Bloodtype is null ||
-		    donor.Body.TotalBloodVolumeLitres <= 0.0)
-		{
-			reason = "the patient cannot donate blood";
-			return false;
-		}
-
-		var amountLitres = service.BloodVolumeLitres > 0.0 ? service.BloodVolumeLitres : 0.5;
-		var safeMinimum = donor.Body.TotalBloodVolumeLitres *
-		                  HospitalMedicalServiceRunner.MinimumBloodFractionForDonation;
-		if (donor.Body.CurrentBloodVolumeLitres - amountLitres >= safeMinimum)
-		{
-			return true;
-		}
-
-		reason = $"donating {amountLitres.ToString("N2", donor)}L would put the patient below the safe donation threshold";
+		reason = "no available medical employee can perform both cannulation and decannulation at that IV site";
 		return false;
 	}
 
@@ -612,10 +978,4 @@ public static class HospitalServiceAvailability
 		       .DistinctBy(x => x.Id);
 	}
 
-	private static double AnestheticLiquidAmount(ILiquidContainer container, IDrug drug)
-	{
-		return container.LiquidMixture?.Instances
-		                .Where(x => x.Liquid.Drug?.Id == drug.Id && x.Liquid.DrugGramsPerUnitVolume > 0.0)
-		                .Sum(x => x.Amount) ?? 0.0;
-	}
 }

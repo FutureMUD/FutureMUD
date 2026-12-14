@@ -1,7 +1,11 @@
-﻿using MudSharp.Character.Name;
+﻿using System.Data;
+using Microsoft.EntityFrameworkCore;
+using MudSharp.Character.Name;
 using MudSharp.Database;
 using MudSharp.Economy.Currency;
 using MudSharp.Framework.Save;
+using MudSharp.GameItems;
+using MudSharp.Health;
 using DbHospitalServiceRequest = MudSharp.Models.HospitalServiceRequest;
 
 #nullable enable
@@ -44,7 +48,7 @@ public class HospitalServiceRequest : SaveableItem, IHospitalServiceRequest
 		_patient = patient;
 		_status = HospitalServiceRequestStatus.Queued;
 		_paymentMethod = paymentMethod;
-		Price = service.Price;
+		Price = HospitalServiceBilling.IsUsageBilledServiceType(service.ServiceType) ? 0M : service.Price;
 		_amountPaid = 0.0M;
 		_debtCharged = 0.0M;
 		_returnRoomId = patient.Location?.Id;
@@ -87,7 +91,11 @@ public class HospitalServiceRequest : SaveableItem, IHospitalServiceRequest
 		Gameworld = hospital.Gameworld;
 		Hospital = hospital;
 		_id = request.Id;
-		Service = hospital.Services.FirstOrDefault(x => x.Id == request.HospitalServiceId)!;
+		var plan = HospitalImplantPlan.Read(request.ProcedureParameters, hospital.Id, request.PatientId,
+			request.HospitalServiceId, request.Price);
+		Service = plan is null
+			? hospital.Services.FirstOrDefault(x => x.Id == request.HospitalServiceId)!
+			: new HospitalService(hospital, plan);
 		RequesterId = request.RequesterId;
 		RequesterName = request.RequesterName;
 		PatientId = request.PatientId;
@@ -119,7 +127,24 @@ public class HospitalServiceRequest : SaveableItem, IHospitalServiceRequest
 
 	public override string FrameworkItemType => "HospitalServiceRequest";
 	public IHospital Hospital { get; }
-	public IHospitalService Service { get; }
+	public IHospitalService Service { get; private set; }
+
+	// A request queued by an older build still has keyword arguments. Bind
+	// them once, before preparation, and never guess between multiple devices.
+	internal bool BindLegacyImplants(ICharacter patient, out string reason)
+	{
+		var catalogue = new HospitalImplantCatalogue(Hospital, patient);
+		if (!catalogue.TrySingle(Service, ProcedureParameters, out var plan, out reason)) return false;
+		if (plan!.Total != Price)
+		{
+			reason = "The recorded implant charge differs from the current service. Review the booking.";
+			return false;
+		}
+
+		Service = new HospitalService(Hospital, plan);
+		ProcedureParameters = plan.Save();
+		return true;
+	}
 	public long RequesterId { get; }
 	public string RequesterName { get; }
 	public long PatientId { get; }
@@ -249,7 +274,15 @@ public class HospitalServiceRequest : SaveableItem, IHospitalServiceRequest
 
 	public void MarkStatus(HospitalServiceRequestStatus status, string note)
 	{
+		var changedStatus = _status != status;
 		_status = status;
+		if (changedStatus && status is HospitalServiceRequestStatus.Failed or HospitalServiceRequestStatus.Cancelled &&
+		    HospitalImplantPlan.For(this) is { } plan)
+		{
+			note = $"{note} Completed {plan.Completed} of {plan.Steps.Length} implant procedures. " +
+			       $"The fixed booking charge stands. {RetirePendingImplant(plan)}".TrimEnd();
+		}
+
 		if (!string.IsNullOrWhiteSpace(note))
 		{
 			_operationalNotes = string.IsNullOrWhiteSpace(OperationalNotes)
@@ -257,13 +290,53 @@ public class HospitalServiceRequest : SaveableItem, IHospitalServiceRequest
 				: $"{OperationalNotes}\n{note}";
 		}
 
-		if (status is HospitalServiceRequestStatus.Completed or HospitalServiceRequestStatus.Failed or
-		    HospitalServiceRequestStatus.Cancelled or HospitalServiceRequestStatus.Declined)
+		if (changedStatus && status is (HospitalServiceRequestStatus.Completed or HospitalServiceRequestStatus.Failed or
+		    HospitalServiceRequestStatus.Cancelled or HospitalServiceRequestStatus.Declined))
 		{
 			_completedAt = DateTimeOffset.UtcNow;
 		}
 
 		Touch();
+	}
+
+	// An interrupted native effect is not re-created on restart. Reclaim only
+	// the uninstalled item still in the original doctor's hands. A transferred
+	// device, or an install saved before its receipt, needs human reconciliation.
+	private string RetirePendingImplant(HospitalImplantPlan plan)
+	{
+		if (plan.Issuing)
+		{
+			return $"Supply of implant line {plan.Started + 1} was interrupted before its ID was recorded. Check the original doctor's inventory.";
+		}
+
+		if (plan.Started <= plan.Completed || !plan.Supplied.TryGetValue(plan.Started, out var id) ||
+		    plan.Steps[plan.Started - 1] is not { Offer.Kind: SurgicalProcedureType.InstallImplant } step)
+		{
+			return string.Empty;
+		}
+
+		var doctor = AssignedEmployeeId is { } employee ? Gameworld.TryGetCharacter(employee, true) : null;
+		var item = doctor?.Body.HeldItems.FirstOrDefault(x => x.Id == id);
+		if (item is null || !step.Device.Matches(item) ||
+		    item.GetItemType<IImplant>() is not { InstalledBody: null } ||
+		    Patient?.Body.Implants.Any(x => x.Parent.Id == id) != false)
+		{
+			return $"Check the location of supplied implant #{id} before further treatment.";
+		}
+
+		item.Delete();
+		return $"Retired unused implant #{id}.";
+	}
+
+	internal void RestoreUsageOnRollback()
+	{
+		var original = (Price, _amountPaid, _debtCharged, _lastUpdatedAt, _operationalNotes);
+		Lending.LoanService.OnRollback(() =>
+		{
+			(Price, _amountPaid, _debtCharged, _lastUpdatedAt, _operationalNotes) = original;
+			Changed = false;
+			Gameworld.SaveManager.Abort(this);
+		});
 	}
 
 	public void MarkCharged(decimal amountPaid, decimal debtCharged, decimal? finalPrice = null)
@@ -284,6 +357,94 @@ public class HospitalServiceRequest : SaveableItem, IHospitalServiceRequest
 		_preparedByEmployeeId = CharacterInstanceIdentityComparer.IdentityId(employee);
 		_preparedAt = DateTimeOffset.UtcNow;
 		MarkStatus(HospitalServiceRequestStatus.Assigned, note);
+	}
+
+	// Read inside the serializable settlement. This protects an old unpaid
+	// task snapshot from issuing a second physical pile for the same visit.
+	internal bool HasDonorDebit()
+	{
+		using var handle = new FMDB();
+		var ownerType = Hospital.FrameworkItemType;
+		var hospitalId = Hospital.Id;
+		var reference = FrameworkItemType;
+		return FMDB.Context.VirtualCashLedgerEntries.AsNoTracking().Any(x =>
+			x.OwnerType == ownerType && x.OwnerId == hospitalId && x.DestinationKind == "BloodDonor" &&
+			x.ReferenceType == reference && x.ReferenceId == Id && x.Amount < 0M);
+	}
+
+	// Only used after losing the reply to COMMIT. The task GUID distinguishes this booking
+	// even if a later insert reuses the request number after a database restart.
+	internal bool IsBookingCommitted()
+	{
+		using var independent = FMDB.BeginIndependentScope(requireWrites: true);
+		using var handle = new FMDB();
+		var db = FMDB.Context;
+		using var tx = db.Database.BeginTransaction(IsolationLevel.Serializable);
+		var task = EmploymentTaskId!.Value.ToString("D");
+		return db.Database.SqlQuery<long>($"""
+			SELECT Id FROM HospitalServiceRequests
+			WHERE Id = {Id} AND EmploymentTaskId = {task}
+			FOR UPDATE
+			""").ToList().Count != 0;
+	}
+
+	// The settlement used a separate EF context. Saving an employment task
+	// replaces its step rows, so the worker must not reuse the caller's old
+	// row IDs on its very next MarkStep. Leave unrelated tracked work alone.
+	internal void ReleaseStaleUsageRows(Guid taskId, long? accountId)
+	{
+		using var handle = new FMDB();
+		var db = FMDB.Context;
+		if (!db.Database.IsRelational())
+		{
+			return;
+		}
+
+		void Release(object? row)
+		{
+			if (row is not null && db.Entry(row).State == EntityState.Unchanged)
+			{
+				db.Entry(row).State = EntityState.Detached;
+			}
+		}
+
+		var key = taskId.ToString("D");
+		if (db.EmploymentActiveTasks.Local.FirstOrDefault(x => x.PublicId == key) is { } task)
+		{
+			foreach (var step in db.EmploymentActiveTaskStepStates.Local.Where(x => x.EmploymentActiveTaskId == task.Id).ToList())
+			{
+				Release(step);
+			}
+
+			Release(task);
+		}
+
+		Release(db.HospitalServiceRequests.Local.FirstOrDefault(x => x.Id == Id));
+		Release(db.HospitalPatientDebtAccounts.Local.FirstOrDefault(x => x.Id == accountId));
+		if (PaymentMethod == HospitalPaymentMethod.DonorPayout)
+		{
+			Release(db.VirtualCashBalances.Local.FirstOrDefault(x => x.OwnerType == Hospital.FrameworkItemType &&
+				x.OwnerId == Hospital.Id && x.CurrencyId == Hospital.Currency.Id));
+		}
+	}
+
+	// A request can have several charges and a failed start can reverse one.
+	// After a lost commit reply, check the exact task step and receipt together.
+	internal bool IsUsageCommitted(Guid taskId, int step, string payload)
+	{
+		using var independent = FMDB.BeginIndependentScope(requireWrites: true);
+		using var handle = new FMDB();
+		var db = FMDB.Context;
+		using var tx = db.Database.BeginTransaction(IsolationLevel.Serializable);
+		var task = taskId.ToString("D");
+		return db.Database.SqlQuery<long>($"""
+			SELECT r.Id FROM HospitalServiceRequests r
+			JOIN EmploymentActiveTasks t ON t.PublicId = r.EmploymentTaskId
+			JOIN EmploymentActiveTaskStepStates s ON s.EmploymentActiveTaskId = t.Id
+			WHERE r.Id = {Id} AND r.EmploymentTaskId = {task} AND r.Price = {Price}
+			  AND r.DebtCharged = {DebtCharged} AND s.SortOrder = {step} AND s.OperationalPayload = {payload}
+			FOR UPDATE
+			""").ToList().Count != 0;
 	}
 
 	public override void Save()
@@ -333,7 +494,27 @@ public class HospitalServiceRequest : SaveableItem, IHospitalServiceRequest
 		sb.AppendLine($"Supplies: {(SupplyPrepared ? $"prepared by #{PreparedByEmployeeId?.ToString("N0", actor) ?? "?"} at {PreparedAt?.ToString("g", actor) ?? "?"}".ColourValue() : "Not prepared".ColourError())}");
 		sb.AppendLine($"Recovery Room: {(RecoveryRoomId?.ToString("N0", actor).ColourValue() ?? "None".ColourError())}");
 		sb.AppendLine($"Return/Lobby Room: {(ReturnRoomId?.ToString("N0", actor).ColourValue() ?? "None".ColourError())}");
-		sb.AppendLine($"Procedure Parameters: {(string.IsNullOrWhiteSpace(ProcedureParameters) ? "None".ColourError() : ProcedureParameters.ColourCommand())}");
+		if (HospitalProstheticPlan.For(this) is { } fitting)
+		{
+			sb.AppendLine($"Fitting: {fitting.Describe(actor)}");
+			sb.AppendLine($"Booked fitter #{fitting.FitterId.ToString("F0", actor).ColourValue()}, procedure #{fitting.ProcedureId.ToString("F0", actor).ColourValue()}.");
+		}
+		else if (HospitalProstheticPlan.IsEncoded(ProcedureParameters))
+		{
+			sb.AppendLine("The recorded prosthetic fitting is invalid.".ColourError());
+		}
+		else if (HospitalImplantPlan.For(this) is { } implants)
+		{
+			sb.AppendLine(implants.Describe(Hospital, actor, Status));
+		}
+		else if (HospitalImplantPlan.IsEncoded(ProcedureParameters))
+		{
+			sb.AppendLine("Invalid implant booking. Review the request before further treatment.".ColourError());
+		}
+		else
+		{
+			sb.AppendLine($"Procedure Parameters: {HospitalSurgicalPlan.DescribeParameters(this)}");
+		}
 		sb.AppendLine($"Created: {CreatedAt.ToString("g", actor).ColourValue()}");
 		sb.AppendLine($"Updated: {LastUpdatedAt.ToString("g", actor).ColourValue()}");
 		sb.AppendLine($"Completed: {(CompletedAt?.ToString("g", actor).ColourValue() ?? "No".ColourError())}");

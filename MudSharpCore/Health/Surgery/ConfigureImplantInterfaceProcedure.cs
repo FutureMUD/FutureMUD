@@ -26,31 +26,8 @@ public class ConfigureImplantInterfaceProcedure : BodypartSpecificSurgicalProced
     public override bool RequiresLivingPatient => false;
 
     protected override object[] GetProcessedAdditionalArguments(ICharacter surgeon, ICharacter patient,
-        params object[] additionalArguments)
-    {
-        if (additionalArguments.Length != 4)
-        {
-            return new object[] { default(IGameItem), default(IBodypart), default(IGameItem), default(IBodypart) };
-        }
-
-        IBodypart bodypart1 = patient.Body.GetTargetBodypart(additionalArguments[0].ToString());
-        IBodypart bodypart2 = patient.Body.GetTargetBodypart(additionalArguments[2].ToString());
-        return new object[]
-        {
-            patient.Body.Implants
-                   .Where(x => x.TargetBodypart == bodypart1 ||
-                               (x.TargetBodypart is IOrganProto op && bodypart1.Organs.Contains(op)))
-                   .Select(x => x.Parent)
-                   .GetFromItemListByKeyword(additionalArguments[1].ToString(), surgeon),
-            bodypart1,
-            patient.Body.Implants
-                   .Where(x => x.TargetBodypart == bodypart2 ||
-                               (x.TargetBodypart is IOrganProto op && bodypart2.Organs.Contains(op)))
-                   .Select(x => x.Parent)
-                   .GetFromItemListByKeyword(additionalArguments[3].ToString(), surgeon),
-            bodypart2
-        };
-    }
+        params object[] additionalArguments) =>
+        ResolveImplantArguments(surgeon, patient, additionalArguments, 4);
 
     public override string DescribeProcedureGerund(ICharacter surgeon, ICharacter patient,
         params object[] additionalArguments)

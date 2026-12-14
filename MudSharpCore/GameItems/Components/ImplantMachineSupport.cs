@@ -1,17 +1,21 @@
 #nullable enable
 
 using MudSharp.Body;
+using MudSharp.GameItems.Prototypes;
 using MudSharp.RPG.Checks;
 
 namespace MudSharp.GameItems.Components;
 
-public interface IImplantMachinePrototypeSettings
+public interface IImplantMachinePrototypeSettings : IImplantPlacement
 {
 	bool External { get; }
 	string ExternalDescription { get; }
-	IBodyPrototype TargetBody { get; }
-	IBodypart TargetBodypart { get; }
-	double ImplantSpaceOccupied { get; }
+	new IBodyPrototype TargetBody { get; }
+	new IBodypart TargetBodypart { get; }
+	new double ImplantSpaceOccupied { get; }
+	IBodyPrototype IImplantPlacement.TargetBody => TargetBody;
+	IBodypart IImplantPlacement.TargetBodypart => TargetBodypart;
+	double IImplantPlacement.ImplantSpaceOccupied => ImplantSpaceOccupied;
 	Difficulty InstallDifficulty { get; }
 	double ImplantDamageFunctionGrace { get; }
 }

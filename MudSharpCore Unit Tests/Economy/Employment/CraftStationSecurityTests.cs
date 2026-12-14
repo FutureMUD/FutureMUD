@@ -22,6 +22,21 @@ namespace MudSharp_Unit_Tests.Economy.Employment;
 public partial class UnifiedEmploymentDispatchTests
 {
 	[TestMethod]
+	public void EmploymentCraftReservations_UnconfiguredWorldCanUseARoomStation()
+	{
+		var (actor, _, _, context, _) = StationCraftFixture("station", 1);
+		var world = Mock.Get(actor.Object.Gameworld);
+		world.Setup(x => x.GetStaticDouble(It.IsAny<string>())).Returns((string key) =>
+			double.Parse(DefaultStaticSettings.DefaultStaticConfigurations[key], System.Globalization.CultureInfo.InvariantCulture));
+		var task = (EmploymentActiveTask)context.CurrentTask!;
+		context.HydrateTaskState(task, 0);
+
+		Assert.IsTrue(context.TryUseCraftStation(actor.Object, "10", out var reason, out var result), reason);
+		StringAssert.Contains(result.ReservationReference, "capacity=1;");
+		StringAssert.Contains(result.CraftJobReference, "\"CellId\":10");
+	}
+
+	[TestMethod]
 	[DataRow(false)]
 	[DataRow(true)]
 	public void EmploymentCraftReservations_SavedStationMovedOrReplaced_BlocksNativeStart(bool replaced)
@@ -78,6 +93,145 @@ public partial class UnifiedEmploymentDispatchTests
 		Assert.AreEqual(resource, next.PreventsItemFromMerging(morphed, item));
 	}
 
+	[TestMethod]
+	[DataRow("missing")]
+	[DataRow("moved")]
+	[DataRow("held")]
+	[DataRow("owned")]
+	[DataRow("destroyed")]
+	[DataRow("ok")]
+	[DataRow("blocked")]
+	public void EmploymentCraftRecovery_CollectsOnlyTheWholeRecordedBatchAfterRehydration(string state)
+	{
+		var (actor, station, _, context, _) = StationCraftFixture("station", 1);
+		var task = (EmploymentActiveTask)context.CurrentTask!;
+		var active = actor.Object.EffectsOfType<IActiveCraftEffect>().Single();
+		Mock.Get(active).SetupProperty(x => x.OnProductsReleased);
+		Assert.IsTrue(context.TryStartCraft(actor.Object, "test craft", out var reason, out var started), reason);
+		task.MarkStep(1, EmploymentActionStepStatus.InProgress, started);
+		var first = Item(502, "salve");
+		var second = Item(503, "salve");
+		var decoy = Item(504, "salve", prototypeId: 503);
+		if (state == "blocked")
+		{
+			actor.Setup(x => x.TargetLocalOrHeldItem("forge")).Returns((IGameItem?)null);
+			Assert.IsFalse(context.CanStartCraft("test craft", actor.Object, out reason));
+			task.MarkStep(1, EmploymentActionStepStatus.Blocked, started.WithFailure(reason));
+			task.Block(reason);
+		}
+
+		active.OnProductsReleased!([first.Object, second.Object]);
+		if (state == "blocked")
+		{
+			Assert.AreEqual(EmploymentTaskStatus.Blocked, task.Status);
+			Assert.AreEqual(EmploymentActionStepStatus.Blocked, task.StepStates[1]);
+			Assert.AreEqual(reason, task.BlockedReason);
+			Assert.AreEqual(reason, task.StepOperationalStates[1].FailureDiagnostic);
+			actor.Setup(x => x.TargetLocalOrHeldItem("forge")).Returns(station.Object);
+		}
+
+		active.OnProductsReleased!([decoy.Object]);
+		actor.Setup(x => x.EffectsOfType<IActiveCraftEffect>(It.IsAny<Predicate<IActiveCraftEffect>>())).Returns([]);
+		var resumed = new EmploymentTaskContext(context.Employer);
+		resumed.HydrateTaskState(task, 1);
+		var room = actor.Object.Location;
+		resumed.SetAvailableItems(room, state == "missing"
+			? [first.Object, decoy.Object]
+			: [first.Object, second.Object, decoy.Object]);
+		switch (state)
+		{
+			case "moved": actor.SetupGet(x => x.Location).Returns(Room(11, "other room").Object); break;
+			case "held": second.SetupGet(x => x.InInventoryOf).Returns(Mock.Of<MudSharp.Body.IBody>()); break;
+			case "owned": second.SetupGet(x => x.HasOwner).Returns(true); break;
+			case "destroyed": second.SetupGet(x => x.Destroyed).Returns(true); break;
+		}
+
+		var collected = resumed.TryStartCraft(actor.Object, "test craft", out reason, out var result);
+		decoy.Verify(x => x.SetOwner(It.IsAny<IFrameworkItem>()), Times.Never);
+		if (state is "ok" or "blocked")
+		{
+			Assert.IsTrue(collected, reason);
+			Assert.AreEqual("craft-status=complete", result.OperationalPayload);
+			CollectionAssert.AreEquivalent(new long[] { 502, 503 },
+				resumed.CarriedTaskItems(actor.Object).Select(x => x.Id).ToArray());
+			first.Verify(x => x.SetOwner(context.Employer), Times.Once);
+			second.Verify(x => x.SetOwner(context.Employer), Times.Once);
+			return;
+		}
+
+		Assert.IsFalse(collected, state);
+		Assert.IsEmpty(resumed.CarriedTaskItems(actor.Object));
+		first.Verify(x => x.SetOwner(It.IsAny<IFrameworkItem>()), Times.Never);
+		second.Verify(x => x.SetOwner(It.IsAny<IFrameworkItem>()), Times.Never);
+	}
+
+	[TestMethod]
+	[DataRow("cancelled")]
+	[DataRow("worker changed")]
+	public void EmploymentCraftRecovery_StaleReleaseCannotReopenAnOldAssignment(string change)
+	{
+		var (actor, _, _, context, _) = StationCraftFixture("station", 1);
+		var task = (EmploymentActiveTask)context.CurrentTask!;
+		var active = actor.Object.EffectsOfType<IActiveCraftEffect>().Single();
+		Mock.Get(active).SetupProperty(x => x.OnProductsReleased);
+		Assert.IsTrue(context.TryStartCraft(actor.Object, "test craft", out var reason, out var started), reason);
+		task.MarkStep(1, EmploymentActionStepStatus.InProgress, started);
+		if (change == "cancelled")
+		{
+			task.Cancel("test");
+		}
+		else
+		{
+			task.Assign(Character(42, "Other worker").Object);
+		}
+
+		var status = task.Status;
+		var before = task.StepOperationalStates[1];
+		active.OnProductsReleased!([Item(505, "later product").Object]);
+		Assert.AreEqual(status, task.Status);
+		Assert.AreEqual(before, task.StepOperationalStates[1]);
+	}
+
+	[TestMethod]
+	[DataRow("missing")]
+	[DataRow("wrong active item")]
+	[DataRow("wrong revision")]
+	[DataRow("invalid record")]
+	public void EmploymentCraftRecovery_NoReleaseCannotBeInferredFromNewRoomItems(string change)
+	{
+		var (actor, _, craft, context, _) = StationCraftFixture("station", 1);
+		var task = (EmploymentActiveTask)context.CurrentTask!;
+		var record = task.StepOperationalStates[1];
+		switch (change)
+		{
+			case "missing":
+				actor.Setup(x => x.EffectsOfType<IActiveCraftEffect>(It.IsAny<Predicate<IActiveCraftEffect>>())).Returns([]);
+				break;
+			case "wrong active item":
+				task.MarkStep(1, EmploymentActionStepStatus.InProgress, record with
+				{
+					CraftJobReference = record.CraftJobReference!.Replace("9001", "9002", StringComparison.Ordinal)
+				});
+				break;
+			case "wrong revision":
+				craft.SetupGet(x => x.RevisionNumber).Returns(4);
+				break;
+			case "invalid record":
+				task.MarkStep(1, EmploymentActionStepStatus.InProgress, record with
+				{
+					CraftJobReference = "prefix=craft-v1;craft=42;craft=42;revision=3;active=9001"
+				});
+				break;
+		}
+
+		var dropped = Item(506, "unrelated parcel");
+		context.SetAvailableItems(actor.Object.Location, [dropped.Object]);
+		Assert.IsFalse(context.TryStartCraft(actor.Object, "test craft", out var reason, out _), reason);
+		craft.Verify(x => x.BeginCraft(actor.Object), Times.Never);
+		dropped.Verify(x => x.SetOwner(It.IsAny<IFrameworkItem>()), Times.Never);
+		Assert.IsEmpty(context.CarriedTaskItems(actor.Object));
+	}
+
 	private static (Mock<ICharacter> Actor, Mock<IGameItem> Station, Mock<ICraft> Craft,
 		EmploymentTaskContext Context, List<EmploymentCraftReservationEffect> Effects) StationCraftFixture(string resourceKind, int phase)
 	{
@@ -121,9 +275,15 @@ public partial class UnifiedEmploymentDispatchTests
 		var task = (EmploymentActiveTask)host.TaskBoard.CreateActiveTask("station craft", new EmploymentActionPlan([new CraftStationActionStep("forge"), new CraftTriggerActionStep("test craft")]), actor.Object);
 		task.MarkStep(0, EmploymentActionStepStatus.Completed, new EmploymentActionStepOperationalState(CraftJobReference: JsonSerializer.Serialize(new
 		{
-			Version = "craft-station-v1", Selector = "forge", RoomId = 10L, ItemId = 301L, Description = "forge",
+			Version = "craft-station-v1", Selector = "forge", CellId = 10L, ItemId = 301L, Description = "forge",
 			ReservedAt = DateTimeOffset.UtcNow, ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(7)
 		})));
+		task.Assign(actor.Object);
+		task.MarkStep(1, EmploymentActionStepStatus.InProgress, new EmploymentActionStepOperationalState(
+			CraftJobReference: JsonSerializer.Serialize(new
+			{
+				Version = "craft-v2", CraftId = 42L, Revision = 3, CraftName = "test craft", ActiveItemId = 9001L
+			})));
 		var context = new EmploymentTaskContext(host);
 		context.HydrateTaskState(task, 1);
 		return (actor, station, craft, context, effects);

@@ -100,6 +100,14 @@ public class IVBagGameItemComponent : GameItemComponent, ILiquidContainer, ISwit
             }
         }
 
+        if (root.Element("Transfer") is { } transfer &&
+            Guid.TryParse(transfer.Attribute("id")?.Value, out var id) &&
+            double.TryParse(transfer.Attribute("volume")?.Value, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var volume) && double.IsFinite(volume) && volume >= 0.0)
+        {
+            TransferReceipt = (id, volume);
+        }
+
         XElement element = root.Element("ConnectedItems");
         if (element != null)
         {
@@ -132,6 +140,9 @@ public class IVBagGameItemComponent : GameItemComponent, ILiquidContainer, ISwit
     {
         return new XElement("Definition", new XAttribute("Open", IsOpen.ToString().ToLowerInvariant()),
                 LiquidMixture?.SaveToXml() ?? new XElement("NoLiquid"),
+                TransferReceipt is { } receipt
+                    ? new XElement("Transfer", new XAttribute("id", receipt.Id), new XAttribute("volume", receipt.Volume))
+                    : null,
                 new XElement(
                     "Locks", from thelock in Locks select new XElement("Lock", thelock.Parent.Id)),
                 SaveConnections(this, ConnectedItems, _pendingLoadTimeConnections, _pendingDependentLoadTimeConnections)
@@ -140,6 +151,85 @@ public class IVBagGameItemComponent : GameItemComponent, ILiquidContainer, ISwit
     }
 
     #endregion
+
+    private IVTransferMeter? _meter;
+    internal (Guid Id, double Volume)? TransferReceipt { get; private set; }
+    internal bool IsMetering(Guid id) => _active && _meter?.Id == id && Mode != IVMode.Neutral;
+
+    // A receipt survives disconnect or reload. Only a live, matching order
+    // authorises surgery, including when its last drop was used in priming.
+    internal TimeSpan? LiveDripTime(Guid id) =>
+        _active && _meter?.Id == id && (Mode == IVMode.Drip || LiquidVolume == 0)
+            ? _meter.Elapsed
+            : null;
+
+    internal bool TryPrimeDrip(Guid id, ICharacter patient, IDrip drip, ICannula cannula, double amount)
+    {
+        if (!IsMetering(id) || Mode != IVMode.Drip || _meter is null || _meter.Transferred != 0 ||
+            !double.IsFinite(amount) || amount <= 0 ||
+            _meter.Limit(Mode, patient, drip, cannula, LiquidVolume, amount) < amount)
+        {
+            return false;
+        }
+
+        var dose = RemoveLiquidAmount(amount, null, "hospitalanesthesia");
+        RecordTransfer(dose.TotalVolume);
+        patient.Body.HealthStrategy.InjectedLiquid(patient, dose);
+        return true;
+    }
+
+    internal bool TryMeter(IVTransferMeter meter)
+    {
+        if (!_active || Mode == IVMode.Neutral || _meter is not null)
+        {
+            return false;
+        }
+
+        _meter = meter;
+        TransferReceipt = (meter.Id, 0.0);
+        Changed = true;
+        return true;
+    }
+
+    internal void EndMetering(Guid id)
+    {
+        if (TransferReceipt?.Id != id)
+        {
+            return;
+        }
+
+        Mode = IVMode.Neutral;
+        TransferReceipt = null;
+        _meter = null;
+        Changed = true;
+    }
+
+    // Disconnect may originate on either side and the bag may leave the
+    // room before the worker runs. Keep the receipt, release the live order.
+    private void StopMeteredTransfer()
+    {
+        if (_meter is not null)
+        {
+            Mode = IVMode.Neutral;
+            _meter = null;
+        }
+    }
+
+    private void RecordTransfer(double volume)
+    {
+        if (_meter is null)
+        {
+            return;
+        }
+
+        if (_meter.Record(volume))
+        {
+            Mode = IVMode.Neutral;
+        }
+
+        TransferReceipt = (_meter.Id, _meter.Transferred);
+        Changed = true;
+    }
 
     private bool _active;
 
@@ -262,6 +352,7 @@ public class IVBagGameItemComponent : GameItemComponent, ILiquidContainer, ISwit
     public override void Delete()
     {
         _active = false;
+        StopMeteredTransfer();
         EndHeartbeat();
         foreach (var peer in _connectedItems.Select(x => x.Item2).Distinct().ToArray()) RawDisconnect(peer, true);
         base.Delete();
@@ -283,6 +374,7 @@ public class IVBagGameItemComponent : GameItemComponent, ILiquidContainer, ISwit
     public override void Quit()
     {
         _active = false;
+        StopMeteredTransfer();
         EndHeartbeat();
         foreach (ILock item in Locks.ToArray())
         {
@@ -321,6 +413,7 @@ public class IVBagGameItemComponent : GameItemComponent, ILiquidContainer, ISwit
             case DescriptionType.Full:
                 StringBuilder sb = new();
                 sb.AppendLine(description);
+                sb.AppendLine($"The flow setting is {Mode.DescribeEnum().ColourName()}.");
                 if (Locks.Any())
                 {
                     sb.AppendLine("It has the following locks:");
@@ -565,8 +658,31 @@ public class IVBagGameItemComponent : GameItemComponent, ILiquidContainer, ISwit
 
     public IEnumerable<string> SwitchSettings { get; } = new[] { "drip", "drain", "neutral" };
 
+    // Predict the two first-compatible port choices made by Connect. A
+    // generic connection on the wrong port cannot drive this bag's heartbeat.
+    internal bool SupportsFlowThrough(IDrip drip, ICannula cannula)
+    {
+        var ports = drip.FreeConnections.ToList();
+        var outlet = FreeConnections.FirstOrDefault(x => ports.Any(y => y.CompatibleWith(x)));
+        if (!IsFlowPort(outlet))
+        {
+            return false;
+        }
+
+        ports.RemoveAt(ports.FindIndex(x => x.CompatibleWith(outlet)));
+        return IsFlowPort(ports.FirstOrDefault(x => cannula.FreeConnections.Any(y => y.CompatibleWith(x))));
+    }
+
+    private static bool IsFlowPort(ConnectorType? port) =>
+        port is { Gender: Gender.Male } && port.ConnectionType.EqualTo("cannula");
+
     public bool CanSwitch(ICharacter actor, string setting)
     {
+        if (_meter is not null && !setting.EqualTo("neutral"))
+        {
+            return false;
+        }
+
 		if (!ItemManipulationGuard.CanManipulate(actor, out _, Parent))
 		{
 			return false;
@@ -574,18 +690,17 @@ public class IVBagGameItemComponent : GameItemComponent, ILiquidContainer, ISwit
 
         ICannula cannula;
         if (_connectedItems
-            .FirstOrDefault(x => x.Item1.Gender == Gender.Male && x.Item1.ConnectionType.EqualTo("cannula"))
+            .FirstOrDefault(x => IsFlowPort(x.Item1))
             ?.Item2 is IDrip drip)
         {
             cannula = drip.ConnectedItems
-                          .FirstOrDefault(x =>
-                              x.Item1.Gender == Gender.Male && x.Item1.ConnectionType.EqualTo("cannula"))
+                          .FirstOrDefault(x => IsFlowPort(x.Item1))
                           ?.Item2 as ICannula;
         }
         else
         {
             cannula = _connectedItems
-                      .FirstOrDefault(x => x.Item1.Gender == Gender.Male && x.Item1.ConnectionType.EqualTo("cannula"))
+                      .FirstOrDefault(x => IsFlowPort(x.Item1))
                       ?.Item2 as ICannula;
         }
 
@@ -605,6 +720,11 @@ public class IVBagGameItemComponent : GameItemComponent, ILiquidContainer, ISwit
 
     public string WhyCannotSwitch(ICharacter actor, string setting)
     {
+        if (_meter is not null && !setting.EqualTo("neutral"))
+        {
+            return "This IV bag is already being used for a measured transfer.";
+        }
+
 		if (!ItemManipulationGuard.CanManipulate(actor, out var manipulationReason, Parent))
 		{
 			return manipulationReason;
@@ -612,18 +732,17 @@ public class IVBagGameItemComponent : GameItemComponent, ILiquidContainer, ISwit
 
         ICannula cannula;
         if (_connectedItems
-            .FirstOrDefault(x => x.Item1.Gender == Gender.Male && x.Item1.ConnectionType.EqualTo("cannula"))
+            .FirstOrDefault(x => IsFlowPort(x.Item1))
             ?.Item2 is IDrip drip)
         {
             cannula = drip.ConnectedItems
-                          .FirstOrDefault(x =>
-                              x.Item1.Gender == Gender.Male && x.Item1.ConnectionType.EqualTo("cannula"))
+                          .FirstOrDefault(x => IsFlowPort(x.Item1))
                           ?.Item2 as ICannula;
         }
         else
         {
             cannula = _connectedItems
-                      .FirstOrDefault(x => x.Item1.Gender == Gender.Male && x.Item1.ConnectionType.EqualTo("cannula"))
+                      .FirstOrDefault(x => IsFlowPort(x.Item1))
                       ?.Item2 as ICannula;
         }
 
@@ -652,6 +771,11 @@ public class IVBagGameItemComponent : GameItemComponent, ILiquidContainer, ISwit
         {
             actor.Send(WhyCannotSwitch(actor, setting));
             return false;
+        }
+
+        if (_meter is null && !setting.EqualTo("neutral"))
+        {
+            TransferReceipt = null;
         }
 
         switch (setting.ToLowerInvariant())
@@ -718,24 +842,37 @@ public class IVBagGameItemComponent : GameItemComponent, ILiquidContainer, ISwit
         }
 
         IDrip drip = _connectedItems
-                   .FirstOrDefault(x => x.Item1.Gender == Gender.Male && x.Item1.ConnectionType.EqualTo("cannula"))
+                   .FirstOrDefault(x => IsFlowPort(x.Item1))
                    ?.Item2 as IDrip;
         ICannula cannula;
         if (drip != null)
         {
             cannula = drip.ConnectedItems
-                          .FirstOrDefault(x =>
-                              x.Item1.Gender == Gender.Male && x.Item1.ConnectionType.EqualTo("cannula"))
+                          .FirstOrDefault(x => IsFlowPort(x.Item1))
                           ?.Item2 as ICannula;
         }
         else
         {
             cannula = _connectedItems
-                      .FirstOrDefault(x => x.Item1.Gender == Gender.Male && x.Item1.ConnectionType.EqualTo("cannula"))
+                      .FirstOrDefault(x => IsFlowPort(x.Item1))
                       ?.Item2 as ICannula;
         }
 
         ICharacter tch = cannula?.InstalledBody?.Actor;
+        var limit = double.PositiveInfinity;
+        if (_meter is not null)
+        {
+            limit = _meter.Limit(Mode, tch, drip, cannula, LiquidVolume, (drip?.RatePerMinute ?? 0.0) / 12.0);
+            if (limit <= 0.0)
+            {
+                if (!_meter.Paused)
+                {
+                    Mode = IVMode.Neutral;
+                }
+                return;
+            }
+        }
+
         if (tch == null)
         {
             return;
@@ -773,6 +910,7 @@ public class IVBagGameItemComponent : GameItemComponent, ILiquidContainer, ISwit
         {
             double rate = drip?.RatePerMinute / 12 ??
                        tch.Body.CurrentBloodVolumeLitres / Gameworld.UnitManager.BaseFluidToLitres * 0.001;
+            rate = Math.Min(rate, limit);
             if (rate > LiquidCapacity - (LiquidMixture?.TotalVolume ?? 0))
             {
                 rate = LiquidCapacity - (LiquidMixture?.TotalVolume ?? 0);
@@ -783,8 +921,18 @@ public class IVBagGameItemComponent : GameItemComponent, ILiquidContainer, ISwit
                 return;
             }
 
+            // An unwounded character at full volume has no healing heartbeat.
+            // Start the normal health strategy on the first loss, just as login
+            // would, without doing a fresh organ evaluation on every drip.
+            var startHealing = tch.Body.CurrentBloodVolumeLitres >= tch.Body.TotalBloodVolumeLitres ||
+                               _meter is { Transferred: 0.0 };
             MergeLiquid(new LiquidMixture(new BloodLiquidInstance(tch, rate), Gameworld), null, "ivdrain");
             tch.Body.CurrentBloodVolumeLitres -= rate * Gameworld.UnitManager.BaseFluidToLitres;
+            RecordTransfer(rate);
+            if (startHealing)
+            {
+                tch.Body.StartHealthTick();
+            }
         }
         else
         {
@@ -794,7 +942,9 @@ public class IVBagGameItemComponent : GameItemComponent, ILiquidContainer, ISwit
                 return;
             }
 
-            if (tch.Body.CurrentBloodVolumeLitres >= tch.Body.TotalBloodVolumeLitres)
+            // A drug order is already limited by the current dose deficit.
+            // The full-blood-volume slowdown is for ordinary fluid delivery.
+            if (_meter?.ControlledDose != true && tch.Body.CurrentBloodVolumeLitres >= tch.Body.TotalBloodVolumeLitres)
             {
                 rate *= 0.1;
             }
@@ -804,7 +954,9 @@ public class IVBagGameItemComponent : GameItemComponent, ILiquidContainer, ISwit
                 rate = LiquidMixture.TotalVolume;
             }
 
-            tch.Body.HealthStrategy.InjectedLiquid(tch, RemoveLiquidAmount(rate, null, "ivdrip"));
+            var delivered = RemoveLiquidAmount(Math.Min(rate, limit), null, "ivdrip");
+            RecordTransfer(delivered.TotalVolume);
+            tch.Body.HealthStrategy.InjectedLiquid(tch, delivered);
         }
     }
 
@@ -1001,6 +1153,11 @@ public class IVBagGameItemComponent : GameItemComponent, ILiquidContainer, ISwit
 
     public void RawDisconnect(IConnectable other, bool handleEvents)
     {
+        if (other is IDrip or ICannula && _connectedItems.Any(x => x.Item2 == other))
+        {
+            StopMeteredTransfer();
+        }
+
         if (handleEvents)
         {
             other.RawDisconnect(this, false);

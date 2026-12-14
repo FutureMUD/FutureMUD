@@ -688,7 +688,8 @@ The syntax is:
             return;
         }
 
-        IInventoryPlan inventoryPlan = actor.Gameworld.SutureInventoryPlanTemplate.CreatePlan(actor);
+        IInventoryPlan inventoryPlan = WoundCareAction.CreateTreatmentPlan(actor.Gameworld.SutureInventoryPlanTemplate,
+            actor, WoundCareAction.HospitalFor(actor, target));
         switch (inventoryPlan.PlanIsFeasible())
         {
             case InventoryPlanFeasibility.NotFeasibleNotEnoughHands:
@@ -850,7 +851,8 @@ The syntax is:
             return;
         }
 
-        IInventoryPlan inventoryPlan = actor.Gameworld.TendInventoryPlanTemplate.CreatePlan(actor);
+        IInventoryPlan inventoryPlan = WoundCareAction.CreateTreatmentPlan(actor.Gameworld.TendInventoryPlanTemplate,
+            actor, WoundCareAction.HospitalFor(actor, target));
         switch (inventoryPlan.PlanIsFeasible())
         {
             case InventoryPlanFeasibility.NotFeasibleNotEnoughHands:

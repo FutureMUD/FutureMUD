@@ -905,6 +905,7 @@ public partial class ShopTests
         Mock<IPaymentMethod> payment = new();
         payment.Setup(x => x.GivePayment(It.IsAny<decimal>()));
 
+        EnableBuyback(merch, actor.Object, item);
         _shop.Sell(actor.Object, merch, payment.Object, item.Object);
 
         ITransactionRecord transaction = _shop.TransactionRecords.Last();

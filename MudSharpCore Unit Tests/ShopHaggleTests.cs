@@ -74,6 +74,7 @@ public partial class ShopTests
 		Assert.IsTrue(buyback.AdjustedUnitPrice <= 25.65M);
 		var item = CreateStackedItem(611, 1, proto.Object);
 		var payment = new Mock<IPaymentMethod>();
+		EnableBuyback(merch, bank.Actor.Object, item);
 		_shop.Sell(bank.Actor.Object, merch, payment.Object, item.Object);
 		payment.Verify(x => x.GivePayment(25M), Times.Once);
 		Assert.AreEqual(-25M, _shop.TransactionRecords.Last().PretaxValue);
@@ -108,6 +109,7 @@ public partial class ShopTests
 		var actor = CreateBankPaymentActor().Actor; Terms(actor);
 		var payment = new Mock<IPaymentMethod>();
 		var purchaseCost = _shop.PriceForMerchandiseWeight(actor.Object, merchandise, .01);
+		EnableBuyback(merchandise, actor.Object, item);
 		_shop.Sell(actor.Object, merchandise, payment.Object, item.Object);
 		var record = _shop.TransactionRecords.Last();
 		Assert.IsTrue(-record.PretaxValue < purchaseCost);
@@ -133,6 +135,7 @@ public partial class ShopTests
 		var item = CreateCommodityItem(662, proto.Object, material.Object, weight);
 		var actor = CreateBankPaymentActor().Actor; Terms(actor);
 		var payment = new ShopCashPayment(currency, _shop, actor.Object);
+		EnableBuyback(merchandise, actor.Object, item);
 		var result = _shop.CanSell(actor.Object, merchandise, payment, item.Object);
 		Assert.IsFalse(result.Truth);
 		StringAssert.Contains(result.Reason, "cash denominations");

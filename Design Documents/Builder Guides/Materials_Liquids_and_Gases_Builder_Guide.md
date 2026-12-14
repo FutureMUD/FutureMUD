@@ -72,6 +72,10 @@ A fluid's **counts-as** setting is directional. If a local spring water should s
 
 Use tags for deliberate families, counts-as for accepted substitutions, and an exact fluid when identity matters. A similar colour, the word “water” in a name, or a shared tag alone does not satisfy a recipe's liquid input. Keep counts-as chains short enough that builders can explain which supplies count and why.
 
+### Injection consequences
+
+Use `liquid set injection <consequence>` on the liquid being edited. Enter `liquid set injection` to list the choices and `liquid edit` to inspect the result. The consequence applies alongside any drug in that liquid. New liquids default to `Harmful`. For a dedicated [hospital IV anaesthetic](Hospital_Builder_Guide.md#prepare-iv-anaesthesia-for-closure), use `liquid set injection benign` and configure the drug and its concentration separately. Check carriers too, since the game applies each ingredient's consequence.
+
 ### Contact, drying and cleaning
 
 A surface can hold liquid and later acquire dried residue. The liquid controls the damp, wet and drenched description additions (`sdescadd` and `descadd`), relative evaporation setting (`relativeenthalpy`), residue solid and deposit fraction (`residueamount`). `liquid set residueroom` toggles deposits on room surfaces. `liquid set residue none` makes the liquid dry without depositing a solid.

@@ -1070,7 +1070,7 @@ public sealed class ArtilleryPieceGameItemComponent : GameItemComponent, IArtill
 	private static IGameItem? TakeOnePhysicalItem(ICharacter actor, IGameItem source) =>
 		ComponentItemTransfer.TakeOne(actor, source);
 
-	private bool ContainItem(IGameItem? item, ref IGameItem? field)
+	private bool ContainItem([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] IGameItem? item, ref IGameItem? field)
 	{
 		if (!ComponentItemTransfer.Contain(item, Parent)) return false;
 		field = item;

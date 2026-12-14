@@ -8,7 +8,9 @@ public class OtherCashPayment : CashPayment
 {
     private readonly IReadOnlyCollection<IGameItem> _paymentItems = Array.Empty<IGameItem>();
     private readonly bool _useCustomPaymentItems;
+#nullable enable annotations
     private readonly IContainer? _changeContainer;
+#nullable restore annotations
 
     public OtherCashPayment(ICurrency currency, ICharacter actor) : base(currency, actor)
     {

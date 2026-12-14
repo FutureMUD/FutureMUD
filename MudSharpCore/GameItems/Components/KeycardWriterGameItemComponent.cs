@@ -137,7 +137,7 @@ public class KeycardWriterGameItemComponent : PoweredMachineBaseGameItemComponen
 
 	public void Connect(ICharacter? actor, IConnectable other)
 	{
-		if (!ItemManipulationGuard.CanManipulate(actor, out var manipulationReason, Parent, other?.Parent))
+		if (!ItemManipulationGuard.CanManipulate(actor, out var manipulationReason, Parent, other.Parent))
 		{
 			actor?.OutputHandler.Send(manipulationReason);
 			return;
@@ -168,7 +168,7 @@ public class KeycardWriterGameItemComponent : PoweredMachineBaseGameItemComponen
 
 	public void Disconnect(ICharacter actor, IConnectable other)
 	{
-		if (!ItemManipulationGuard.CanManipulate(actor, out var manipulationReason, Parent, other?.Parent))
+		if (!ItemManipulationGuard.CanManipulate(actor, out var manipulationReason, Parent, other.Parent))
 		{
 			actor?.OutputHandler.Send(manipulationReason);
 			return;

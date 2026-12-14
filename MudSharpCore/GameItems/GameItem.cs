@@ -286,8 +286,8 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
     public int Quantity => GetItemType<IStackable>()?.Quantity ?? 1;
 
-    private FrameworkItemReference _ownerReference;
-    private IFrameworkItem _owner;
+    private FrameworkItemReference? _ownerReference;
+    private IFrameworkItem? _owner;
 
     public IFrameworkItem Owner
     {
@@ -1603,7 +1603,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
     public IGameItemGroup ItemGroup => Prototype.ItemGroup;
 
-    private IGameItem _containedIn;
+    private IGameItem? _containedIn;
 	private long _containmentMutationVersion;
 
     public IGameItem ContainedIn
@@ -1614,7 +1614,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
     // The callback is a raw owner-field commit only: no progs, output or public actions.
     // Public setters and completion retain ordinary behavior unless a caller supplies a checkpoint.
-    internal bool TrySetContainedIn(IGameItem value, Func<bool> mayCommit = null, Action ownerCommit = null)
+    internal bool TrySetContainedIn(IGameItem? value, Func<bool>? mayCommit = null, Action? ownerCommit = null)
     {
 			if (value is not null && SpellPocketContainment.AdmissionError(this, value) is not null) return false;
 			ForeignCustodyTransferContext.EnsureItem(this);

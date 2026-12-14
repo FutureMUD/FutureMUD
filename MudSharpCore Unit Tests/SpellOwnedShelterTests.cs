@@ -140,7 +140,7 @@ public class SpellOwnedShelterTests
 		Assert.IsTrue(SpellOwnedShelterService.HasDirectSupplyCustody(supply.Object, room.Object));
 		supply.SetupGet(x => x.ContainedIn).Returns(Mock.Of<IGameItem>());
 		Assert.IsFalse(SpellOwnedShelterService.HasDirectSupplyCustody(supply.Object, room.Object));
-		supply.SetupGet(x => x.ContainedIn).Returns((IGameItem?)null);
+		supply.SetupGet(x => x.ContainedIn).Returns((IGameItem)null!);
 		supply.SetupGet(x => x.InInventoryOf).Returns(Mock.Of<MudSharp.Body.IBody>());
 		Assert.IsFalse(SpellOwnedShelterService.HasDirectSupplyCustody(supply.Object, room.Object));
 	}

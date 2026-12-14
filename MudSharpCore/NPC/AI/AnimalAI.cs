@@ -1658,14 +1658,16 @@ public partial class AnimalAI : CreatureAIBase
 
 	protected override bool IsWithinPreferredHabitat(ICharacter character, IRoom room)
 	{
-		IFutureProg habitatProg = PreferredHabitatProg;
-		string? seasonGroup = character.Location?.CurrentSeason(character)?.SeasonGroup;
-		if (!string.IsNullOrWhiteSpace(seasonGroup) && _seasonalHabitatProgs.TryGetValue(seasonGroup, out IFutureProg? seasonalProg))
-		{
-			habitatProg = seasonalProg;
-		}
+		return HabitatProgFor(character).ExecuteDecision(false, character, room, character.Location);
+	}
 
-		return habitatProg.ExecuteDecision(false, character, room, character.Location);
+	private IFutureProg HabitatProgFor(ICharacter character)
+	{
+		var habitatProg = PreferredHabitatProg;
+		var seasonGroup = character.Location?.CurrentSeason(character)?.SeasonGroup;
+		return !string.IsNullOrWhiteSpace(seasonGroup) && _seasonalHabitatProgs.TryGetValue(seasonGroup, out var seasonalProg)
+			? seasonalProg
+			: habitatProg;
 	}
 
 	/// <summary>

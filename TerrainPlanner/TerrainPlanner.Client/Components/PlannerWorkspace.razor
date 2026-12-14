@@ -3,6 +3,7 @@
 @inject PlannerApiClient Api
 @inject BrowserStorage Storage
 @inject IJSRuntime JS
+@inject ILogger<PlannerWorkspace> Logger
 
 <div class="planner-shell" @onkeydown="ClosePanelsOnEscape">
 	<header class="planner-header">
@@ -344,11 +345,45 @@
 			return;
 		}
 
-		_canvasModule = await JS.InvokeAsync<IJSObjectReference>("import", "./plannerCanvas.js");
+		try
+		{
+			_canvasModule = await JS.InvokeAsync<IJSObjectReference>("import", "./plannerCanvas.js");
+		}
+		catch (JSException)
+		{
+			Logger.LogError("Unable to import the planner canvas module.");
+			throw;
+		}
 		_selfReference = DotNetObjectReference.Create(this);
-		await _canvasModule.InvokeVoidAsync("initialise", _canvas, _selfReference);
+		await InvokeCanvasAsync(_canvasModule, "initialise", _canvas, _selfReference);
 		await RenderFullMapAsync();
 		await UpdateInteractionAsync();
+	}
+
+	private async ValueTask InvokeCanvasAsync(IJSObjectReference module, string operation, params object?[] arguments)
+	{
+		try
+		{
+			await module.InvokeVoidAsync(operation, arguments);
+		}
+		catch (JSException)
+		{
+			Logger.LogError("Planner canvas operation {Operation} failed.", operation);
+			throw;
+		}
+	}
+
+	private async ValueTask<bool> ConfirmAsync(string message)
+	{
+		try
+		{
+			return await JS.InvokeAsync<bool>("confirm", message);
+		}
+		catch (JSException)
+		{
+			Logger.LogError("Unable to display the confirmation prompt.");
+			throw;
+		}
 	}
 
 	private async Task LoadAsync()
@@ -417,7 +452,6 @@
 		_loading = false;
 		_refreshTimer = new PeriodicTimer(TimeSpan.FromMinutes(5));
 		_ = RefreshLoopAsync();
-		StateHasChanged();
 	}
 
 	[JSInvokable]
@@ -616,7 +650,7 @@
 	private Task RenumberLevelAsync() => MutateStackAsync(() => { _stack.RenumberLevel(_z, _targetZ); _z = _targetZ; });
 	private async Task DeleteLevelAsync()
 	{
-		if (await JS.InvokeAsync<bool>("confirm", $"Delete all terrain, tags and vertical settings involving Z={_z}?"))
+		if (await ConfirmAsync($"Delete all terrain, tags and vertical settings involving Z={_z}?"))
 			await MutateStackAsync(() => _stack.DeleteLevel(_z));
 	}
 	private async Task EditLinkAsync(TerrainStackLink link)
@@ -628,7 +662,7 @@
 			_selectedCell = _map.RoomAt(selected.X, selected.Y);
 			if (_canvasModule is not null)
 			{
-				await _canvasModule.InvokeVoidAsync("selectCell", _canvas, new GridCoordinate(selected.X, selected.Y));
+				await InvokeCanvasAsync(_canvasModule, "selectCell", _canvas, new GridCoordinate(selected.X, selected.Y));
 			}
 		}
 		StateHasChanged();
@@ -640,7 +674,7 @@
 		try
 		{
 			if ((_requestedWidth < _map.Width || _requestedHeight < _map.Height) &&
-				!await JS.InvokeAsync<bool>("confirm", "Shrinking the grid permanently crops cells from the north or east. Continue?"))
+				!await ConfirmAsync("Shrinking the grid permanently crops cells from the north or east. Continue?"))
 			{
 				return;
 			}
@@ -655,7 +689,7 @@
 
 	private async Task ClearLayerAsync(PlannerLayer layer)
 	{
-		if (await JS.InvokeAsync<bool>("confirm", $"Clear all {layer.ToString().ToLowerInvariant()} data from this map?"))
+		if (await ConfirmAsync($"Clear all {layer.ToString().ToLowerInvariant()} data from this map?"))
 		{
 			_beforeEdit = PlannerStackHistory.Capture(_stack);
 			await ApplyChangeAsync(_map.Clear(layer));
@@ -664,7 +698,7 @@
 
 	private async Task ClearMapAsync()
 	{
-		if (await JS.InvokeAsync<bool>("confirm", "Clear every terrain and tag from this Z level?"))
+		if (await ConfirmAsync("Clear every terrain and tag from this Z level?"))
 		{
 			_beforeEdit = PlannerStackHistory.Capture(_stack);
 			await ApplyChangeAsync(_map.Clear());
@@ -676,9 +710,8 @@
 		_selectedCell = null;
 		if (_canvasModule is not null)
 		{
-			await _canvasModule.InvokeVoidAsync("selectCell", _canvas, null);
+			await InvokeCanvasAsync(_canvasModule, "selectCell", _canvas, null);
 		}
-		StateHasChanged();
 	}
 
 	private async Task SetLayerAsync(PlannerLayer layer)
@@ -1028,14 +1061,14 @@
 				.ToArray(),
 			_terrains.Select(item => new CanvasTerrain(item.Id, WebColour(item.EditorColour), item.EditorText)).ToArray(),
 			_tagColours.Select(item => new CanvasTag(item.Key, item.Value)).ToArray());
-		await _canvasModule.InvokeVoidAsync("setMap", _canvas, view);
+		await InvokeCanvasAsync(_canvasModule, "setMap", _canvas, view);
 	}
 
 	private async Task UpdateCanvasCellsAsync(IEnumerable<PlannerRoom> cells)
 	{
 		if (_canvasModule is not null)
 		{
-			await _canvasModule.InvokeVoidAsync("updateCells", _canvas, _canvasMapVersion,
+			await InvokeCanvasAsync(_canvasModule, "updateCells", _canvas, _canvasMapVersion,
 				cells.Select(ToCanvasCell).ToArray());
 		}
 	}
@@ -1044,7 +1077,7 @@
 	{
 		if (_canvasModule is not null)
 		{
-			await _canvasModule.InvokeVoidAsync("setInteraction", _canvas,
+			await InvokeCanvasAsync(_canvasModule, "setInteraction", _canvas,
 				_layer.ToString().ToLowerInvariant(), _pan ? "pan" : _tool.ToString().ToLowerInvariant());
 		}
 		StateHasChanged();
@@ -1142,7 +1175,7 @@
 	{
 		if (_canvasModule is not null)
 		{
-			await _canvasModule.InvokeVoidAsync("zoom", _canvas, direction);
+			await InvokeCanvasAsync(_canvasModule, "zoom", _canvas, direction);
 		}
 	}
 

@@ -387,7 +387,7 @@ public class PeekInspectionTests
 		Assert.AreEqual(0, f.Inspect().Items.Count); Assert.AreEqual(1, f.Reveals);
 		f.RevealOutcome = Outcome.Pass;
 		CollectionAssert.AreEqual(new[] { item.Object }, f.Inspect().Items.ToArray());
-		Assert.IsTrue(f.Reveal.Invocations.Where(x => x.Method.Name == "Check").All(x => (Difficulty)x.Arguments[1] == Difficulty.Normal));
+		Assert.IsTrue(f.Reveal.Invocations.Where(x => x.Method.Name == "Check").All(x => (Difficulty)x.Arguments[1]! == Difficulty.Normal));
 		var (bag, container, _) = f.Container(true);
 		f.Worn.Remove(bag.Object); f.Held.Add(bag.Object);
 		f.Body.Setup(x => x.HoldOrWieldLocFor(bag.Object)).Returns(grab.Object);

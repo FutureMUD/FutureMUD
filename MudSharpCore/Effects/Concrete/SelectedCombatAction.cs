@@ -501,7 +501,9 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
     {
         public IManualCombatCommand Command { get; init; }
         public ICharacter Target { get; init; }
+#nullable enable annotations
         public ManualCombatActionContext? Context { get; init; }
+#nullable restore annotations
 
         public override ICombatMove GetCombatMove(ICharacter actor)
         {
@@ -716,9 +718,11 @@ public class SelectedCombatAction : CombatEffectBase, ISelectedCombatAction
         });
     }
 
+#nullable enable annotations
     public static SelectedCombatAction GetEffectManualCombatCommand(
         ICharacter actor, IManualCombatCommand command, ICharacter target,
         ManualCombatActionContext? context = null)
+#nullable restore annotations
     {
         return new SelectedCombatAction(actor, new ManualCombatCommandAction
         {

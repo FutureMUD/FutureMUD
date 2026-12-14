@@ -329,8 +329,10 @@ public abstract class ChangingNeedsModelBase : INeedsModel
         return newStatus;
     }
 
+#nullable enable annotations
     internal static void DispatchNeedsTransitions(ICharacter actor, ILocation? location, NeedsResult oldStatus,
         NeedsResult newStatus)
+#nullable restore annotations
     {
         var hungerEvent = GetHungerEntryEvent(oldStatus, newStatus);
         var thirstEvent = GetThirstEntryEvent(oldStatus, newStatus);

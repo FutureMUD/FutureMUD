@@ -57,18 +57,18 @@ public class CheckTests
         };
 
         OpposedOutcome outcome = new(outcomes1, outcomes2, Difficulty.Normal, Difficulty.Normal);
-        Assert.AreEqual(outcome.Outcome, OpposedOutcomeDirection.Proponent, "Expected Major Pass @ Normal vs Pass @ Normal to be proponent.");
+        Assert.AreEqual(OpposedOutcomeDirection.Proponent, outcome.Outcome, "Expected Major Pass @ Normal vs Pass @ Normal to be proponent.");
 
         outcome = new OpposedOutcome(outcomes1, outcomes2, Difficulty.Automatic, Difficulty.Automatic);
-        Assert.AreEqual(outcome.Outcome, OpposedOutcomeDirection.Proponent, "Expected Major Pass @ Extremely Easy vs Pass @ Extremely Easy to be proponent.");
-        Assert.AreEqual(outcome.Degree, OpposedOutcomeDegree.Marginal, "Expected Major Pass @ Extremely Easy vs Pass @ Extremely Easy to be marginal.");
+        Assert.AreEqual(OpposedOutcomeDirection.Proponent, outcome.Outcome, "Expected Major Pass @ Extremely Easy vs Pass @ Extremely Easy to be proponent.");
+        Assert.AreEqual(OpposedOutcomeDegree.Marginal, outcome.Degree, "Expected Major Pass @ Extremely Easy vs Pass @ Extremely Easy to be marginal.");
 
         outcome = new OpposedOutcome(outcomes2, outcomes3, Difficulty.Impossible, Difficulty.Impossible);
-        Assert.AreEqual(outcome.Outcome, OpposedOutcomeDirection.Proponent, "Expected Major Pass @ Extremely Easy vs Pass @ Extremely Easy to be proponent.");
-        Assert.AreEqual(outcome.Degree, OpposedOutcomeDegree.Marginal, "Expected Major Pass @ Extremely Easy vs Pass @ Extremely Easy to be marginal.");
+        Assert.AreEqual(OpposedOutcomeDirection.Proponent, outcome.Outcome, "Expected Major Pass @ Extremely Easy vs Pass @ Extremely Easy to be proponent.");
+        Assert.AreEqual(OpposedOutcomeDegree.Marginal, outcome.Degree, "Expected Major Pass @ Extremely Easy vs Pass @ Extremely Easy to be marginal.");
 
         outcome = new OpposedOutcome(outcomes1, outcomes3, Difficulty.Hard, Difficulty.Easy);
-        Assert.AreEqual(outcome.Outcome, OpposedOutcomeDirection.Proponent, "Expected Major Pass @ Hard vs Major Fail @ Easy to be proponent.");
-        Assert.AreEqual(outcome.Degree, OpposedOutcomeDegree.Total, "Expected Major Pass @ Hard vs Major Fail @ Easy  to be total.");
+        Assert.AreEqual(OpposedOutcomeDirection.Proponent, outcome.Outcome, "Expected Major Pass @ Hard vs Major Fail @ Easy to be proponent.");
+        Assert.AreEqual(OpposedOutcomeDegree.Total, outcome.Degree, "Expected Major Pass @ Hard vs Major Fail @ Easy  to be total.");
     }
 }

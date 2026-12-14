@@ -9,6 +9,7 @@ internal class AuxiliaryMove : CombatMoveBase
 {
     private readonly ICharacter _target;
     private readonly IAuxiliaryCombatAction _action;
+#nullable enable annotations
     private readonly ManualCombatActionContext? _context;
     private readonly IPhysicalImpactProfile _impactProfile;
     private readonly Func<bool> _impactParticipants;
@@ -18,6 +19,7 @@ internal class AuxiliaryMove : CombatMoveBase
 
     public AuxiliaryMove(ICharacter assailant, ICharacter target, IAuxiliaryCombatAction action,
         ManualCombatActionContext? context = null)
+#nullable restore annotations
     {
         Assailant = assailant;
         _target = target;

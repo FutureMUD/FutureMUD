@@ -23,7 +23,7 @@ internal static partial class LoanService
 					loan.Status = "Withdrawn";
 					continue;
 				}
-				var zone = character.Gameworld.EconomicZones.Get(loan.EconomicZoneId);
+				var zone = RequiredLoanZone(character.Gameworld, loan);
 				if (eligibleForProbate && zone.EstatesEnabled) continue;
 				var terms = Terms(loan);
 				if (terms.BorrowerDiedOutsideProbate) continue;

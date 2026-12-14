@@ -56,10 +56,10 @@ public class ConditionalMagicItemPersistenceTests
 	}
 
 	private static ResourceRestorerGameItemComponentProto Prototype(IFuturemud world, int capacity) =>
-		(ResourceRestorerGameItemComponentProto)new GameItemComponentManager().GetProto(new MudSharp.Models.GameItemComponentProto
+		new GameItemComponentManager().GetProto(new MudSharp.Models.GameItemComponentProto
 		{
 			Id = 7001, Name = "Unrelated reserve", Type = "ResourceRestorer",
 			Definition = new ConditionalMagicItemPolicy { Kind = ConditionalMagicItemKind.ResourceRestorer, Capacity = capacity, ResourceId = 1, EligibilityProgId = 1 }.Save().ToString(),
 			EditableItem = new MudSharp.Models.EditableItem { BuilderDate = DateTime.UtcNow }
-		}, world);
+		}, world) as ResourceRestorerGameItemComponentProto ?? throw new AssertFailedException("Missing resource restorer prototype.");
 }

@@ -92,7 +92,9 @@ namespace MudSharp.RPG.ScriptedEvents
         public long? NextFreeTextQuestionId { get; private set; }
         public bool EndsEvent { get; private set; }
 
+#nullable enable annotations
         public void SetBranch(IScriptedEventQuestion? nextQuestion, bool endsEvent)
+#nullable restore annotations
         {
             if (!_canEditStructure())
             {

@@ -168,7 +168,7 @@ public partial class SpellOwnedNpcAdmissionTests
 			var template = Template(f.World.Object); SetField(template, "_id", 100L + grade); templates.Add(template.Id, template);
 		}
 		var registry = new Mock<IUneditableRevisableAll<INPCTemplate>>();
-		registry.Setup(x => x.Get(It.IsAny<long>())).Returns((long id) => templates.GetValueOrDefault(id));
+		registry.Setup(x => x.Get(It.IsAny<long>())).Returns((long id) => templates.GetValueOrDefault(id)!);
 		registry.Setup(x => x.GetByIdOrName(It.IsAny<string>(), It.IsAny<bool>()))
 			.Returns((string name, bool _) => long.TryParse(name, out var id) ? templates.GetValueOrDefault(id) : null);
 		f.World.SetupGet(x => x.NpcTemplates).Returns(registry.Object);

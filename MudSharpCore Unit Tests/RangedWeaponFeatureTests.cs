@@ -17,7 +17,7 @@ public class RangedWeaponFeatureTests
 		Assert.IsTrue(CheckType.FireBlowgun.IsTargettedHostileCheck());
 		Assert.IsTrue(CheckType.FireBlowgun.IsVisionInfluencedCheck());
 		Assert.IsFalse(CheckType.FireBlowgun.IsDefensiveCombatAction());
-		Assert.IsTrue((int)RangedWeaponType.Blowgun > (int)RangedWeaponType.Musket);
+		Assert.IsGreaterThan((int)RangedWeaponType.Musket, (int)RangedWeaponType.Blowgun);
 	}
 
 }

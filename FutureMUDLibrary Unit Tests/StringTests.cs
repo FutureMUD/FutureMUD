@@ -220,17 +220,17 @@ Item 6
         string[] list3 = new[] { "one", "two", "three" };
         string[] list4 = new[] { "one", "two", "three", "four", "two", "two", "three" };
 
-        Assert.AreEqual(list1.ListToString(), "one", "Expected simply first item in list for single item collection");
-        Assert.AreEqual(list1.ListToString(article: "the "), "the one", "Expected article to be applied correctly for single item collection");
+        Assert.AreEqual("one", list1.ListToString(), "Expected simply first item in list for single item collection");
+        Assert.AreEqual("the one", list1.ListToString(article: "the "), "Expected article to be applied correctly for single item collection");
 
-        Assert.AreEqual(list2.ListToString(), "one and two", "Expected simple two item list to be x and y");
-        Assert.AreEqual(list2.ListToString(conjunction: "or "), "one or two", "Expected article changed two item list to be x or y");
+        Assert.AreEqual("one and two", list2.ListToString(), "Expected simple two item list to be x and y");
+        Assert.AreEqual("one or two", list2.ListToString(conjunction: "or "), "Expected article changed two item list to be x or y");
 
-        Assert.AreEqual(list3.ListToString(), "one, two, and three", "Expected simple three item list to be in a particular format");
-        Assert.AreEqual(list3.ListToString(oxfordComma: false, conjunction: " and "), "one, two and three", "Expected oxford comma altered three item list to be in a particular format");
+        Assert.AreEqual("one, two, and three", list3.ListToString(), "Expected simple three item list to be in a particular format");
+        Assert.AreEqual("one, two and three", list3.ListToString(oxfordComma: false, conjunction: " and "), "Expected oxford comma altered three item list to be in a particular format");
 
-        Assert.AreEqual(list4.ListToString(), "one, two, three, four, two, two, and three", "Expected long list to be in particular format");
-        Assert.AreEqual(list4.ListToCompactString(), "one, two (x3), three (x2), and four", "Expected long list to be in particular format");
+        Assert.AreEqual("one, two, three, four, two, two, and three", list4.ListToString(), "Expected long list to be in particular format");
+        Assert.AreEqual("one, two (x3), three (x2), and four", list4.ListToCompactString(), "Expected long list to be in particular format");
     }
 
     [TestMethod]

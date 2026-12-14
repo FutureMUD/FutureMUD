@@ -33,7 +33,7 @@ public sealed class DelayedLocationHintEffect : IMagicSpellEffectTemplate
 			new XElement("BaseRange", 10), new XElement("RangePerGrade", 10)), spell), ""),
 			"Remember a location and later reveal a route back", "delay <base seconds> <seconds per grade> | range <base exits> <exits per grade>", false, true, ["self", "character"]);
 	}
-	public IMagicSpellEffect? GetOrApplyEffect(ICharacter caster, IPerceivable target, OpposedOutcomeDegree outcome, SpellPower power,
+	public IMagicSpellEffect? GetOrApplyEffect(ICharacter caster, IPerceivable? target, OpposedOutcomeDegree outcome, SpellPower power,
 		IMagicSpellEffectParent parent, SpellAdditionalParameter[] parameters)
 	{
 		if (DefinitionError is not null || target is not ICharacter actor || actor.Location is null) return null;

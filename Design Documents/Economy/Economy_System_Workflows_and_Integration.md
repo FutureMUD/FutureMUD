@@ -4,6 +4,8 @@
 
 ## Money flows and settlement records
 
+If a loan diagnostic names a missing zone, currency or lender, check the stored contract against that record before retrying the operation. A missing reference does not authorise a replacement lender or a currency conversion.
+
 The following traces identify which questions an operator can answer today. The accounting boundary is the completed payment. A quote, a reservation, an assessment, an escrow liability and a completed remittance can all refer to the same coins.
 
 | Payment | Custody and domain evidence | Economic reporting and tax treatment |

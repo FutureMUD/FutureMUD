@@ -2127,7 +2127,7 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
 
     IController IControllable.Controller => Controller;
 
-    public ICharacterController Controller { get; protected set; }
+    public ICharacterController? Controller { get; protected set; }
 
     public ICharacterController CharacterController => Controller;
 

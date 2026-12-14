@@ -34,7 +34,7 @@ internal partial class ManipulationModule
 			return;
 		}
 		else item = actor.Location.ExitsFor(actor).Where(x => actor.Body.CanSee(actor.Location, x))
-			.SelectNotNull(x => x.Exit.Door).SelectNotNull(x => x?.Parent).GetFromItemListByKeyword(target, actor) ?? actor.TargetLocalItem(target);
+			.SelectNotNull(x => x?.Exit.Door).SelectNotNull(x => x?.Parent).GetFromItemListByKeyword(target, actor) ?? actor.TargetLocalItem(target);
 		var openable = item?.GetItemType<IOpenable>();
 		if (openable is null) { actor.Send("You do not see that here to open."); return; }
 		using var attempt = HostileGuardChallenge.ForItem(actor, item!, null, GuardChallengeAction.Open);

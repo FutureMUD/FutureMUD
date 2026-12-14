@@ -49,8 +49,8 @@ public class OptionSolverTests
         );
 
         (bool Success, List<(int Problem, int Option)> Solution, List<int> UnsolvableChoices) solution1 = solver1.SolveOptions();
-        Assert.AreEqual(solution1.Success, true, "Expected the solver to find a solution to Problem Set 1");
-        Assert.AreEqual(solution1.Solution.SequenceEqual(expectedSolution1), true, $"Expected the solver to find the solution 7, 2, 3, and 5 but the actual solution was {solution1.Solution.Select(x => x.Option.ToString()).ListToString()}");
+        Assert.IsTrue(solution1.Success, "Expected the solver to find a solution to Problem Set 1");
+        Assert.IsTrue(solution1.Solution.SequenceEqual(expectedSolution1), $"Expected the solver to find the solution 7, 2, 3, and 5 but the actual solution was {solution1.Solution.Select(x => x.Option.ToString()).ListToString()}");
 
         OptionSolver<int, int> solver2 = new(
             from choice in problemSet2
@@ -64,6 +64,6 @@ public class OptionSolverTests
         );
 
         (bool Success, List<(int Problem, int Option)> Solution, List<int> UnsolvableChoices) solution2 = solver2.SolveOptions();
-        Assert.AreEqual(solution2.Success, false, "Expected the solver to not find a solution to Problem Set 2");
+        Assert.IsFalse(solution2.Success, "Expected the solver to not find a solution to Problem Set 2");
     }
 }

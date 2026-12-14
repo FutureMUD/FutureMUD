@@ -38,7 +38,7 @@ public class SpatialAreaPackageSerializerTests
 			["RoomName"]="CellName",["RoomDescription"]="CellDescription",["RouteRoom"]="RouteCell",
 			["Room1Key"]="Cell1Key",["Room2Key"]="Cell2Key",["FallRoomKey"]="FallCellKey"
 		};
-		void OldNames(JsonNode? value)
+		void OldNames(JsonNode value)
 		{
 			if(value is JsonObject obj) foreach(var property in obj.ToArray())
 			{

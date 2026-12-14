@@ -201,7 +201,7 @@ public class RemandCashPaymentSecurityTests
 	public void LawyerCashPayment_NoCustodyBundle_PreservesCarriedCashChange()
 	{
 		using var fixture = new PaymentFixture();
-		fixture.Source.SetupGet(x => x.ContainedIn).Returns((IGameItem?)null);
+		fixture.Source.SetupGet(x => x.ContainedIn).Returns((IGameItem)null!);
 		fixture.Body.SetupGet(x => x.ExternalItems).Returns([fixture.Source.Object]);
 		fixture.Body.Setup(x => x.CanGet(fixture.Change.Object, 0, ItemCanGetIgnore.None)).Returns(true);
 
@@ -242,7 +242,7 @@ public class RemandCashPaymentSecurityTests
 			Container.Setup(x => x.Put(null, Change.Object, true))
 				.Callback(() => Change.SetupGet(x => x.ContainedIn).Returns(Bundle.Object));
 			Source.SetupGet(x => x.ContainedIn).Returns(Bundle.Object);
-			Source.Setup(x => x.Delete()).Callback(() => Source.SetupGet(x => x.ContainedIn).Returns((IGameItem?)null));
+			Source.Setup(x => x.Delete()).Callback(() => Source.SetupGet(x => x.ContainedIn).Returns((IGameItem)null!));
 			var pile = new Mock<ICurrencyPile>();
 			pile.SetupGet(x => x.Parent).Returns(Source.Object);
 			Source.Setup(x => x.IsItemType<ICurrencyPile>()).Returns(true);

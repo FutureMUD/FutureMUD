@@ -113,7 +113,7 @@ public class StaminaDeltaSpellEffect : IMagicSpellEffectTemplate, IMagicSpellEff
 	public bool IsCompatibleWithTrigger(IMagicTrigger trigger) => IsCompatibleWithTrigger(trigger.TargetTypes);
 	public static bool IsCompatibleWithTrigger(string types) => types is "character" or "characters";
 
-	public IMagicSpellEffect? GetOrApplyEffect(ICharacter caster, IPerceivable target, OpposedOutcomeDegree outcome,
+	public IMagicSpellEffect? GetOrApplyEffect(ICharacter caster, IPerceivable? target, OpposedOutcomeDegree outcome,
 		SpellPower power, IMagicSpellEffectParent parent, SpellAdditionalParameter[] additionalParameters)
 	{
 		if (DefinitionError is { } error) throw new InvalidOperationException(error);

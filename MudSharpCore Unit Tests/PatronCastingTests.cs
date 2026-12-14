@@ -34,7 +34,7 @@ public class PatronCastingTests
 			Aliases = ["route-stone"], Deliveries = [new("Shout", MudSharp.Form.Audio.AudioVolume.ExtremelyLoud, 1, 0)] };
 		if (fallback) Assert.IsTrue(f.Spell.BuildingCommand(f.Actor.Object, new StringStack("grades incantation off")));
 		f.Store.Acquired.Clear();
-		var authority = Mock.Get(f.World.Object.FutureProgs.Get(1));
+		var authority = Mock.Get(f.World.Object.FutureProgs.Get(1) ?? throw new AssertFailedException("Missing fixture entry."));
 		authority.SetupGet(x => x.ReturnType).Returns(ProgVariableTypes.Boolean);
 		authority.Setup(x => x.MatchesParameters(It.IsAny<IEnumerable<ProgVariableTypes>>())).Returns(true);
 		f.Body.Setup(x => x.Shout(It.IsAny<IPerceivable>(), It.IsAny<string>(), It.IsAny<IEmote>()))
@@ -84,7 +84,7 @@ public class PatronCastingTests
 	public void Patron_RemovedAuthorityImmediatelyRefusesPermanentSpell()
 	{
 		var f = Fixture();
-		Mock.Get(f.World.Object.FutureProgs.Get(1)).Setup(x => x.Execute<bool?>(It.IsAny<object[]>())).Returns(false);
+		Mock.Get(f.World.Object.FutureProgs.Get(1) ?? throw new AssertFailedException("Missing fixture entry.")).Setup(x => x.Execute<bool?>(It.IsAny<object[]>())).Returns(false);
 		Assert.IsNotNull(f.Service.Preflight(f.Actor.Object, 3, 1, 7, false));
 		Assert.AreEqual(0, f.Rolls);
 	}

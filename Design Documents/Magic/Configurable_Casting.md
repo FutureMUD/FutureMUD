@@ -70,6 +70,7 @@ own resisted local target and weighted pool; the archived rune/no-save exception
 refuses because no native authority for waiving that save is bound. Urban/wilderness
 weights are 10/90, then uniform zone and room selection, with a separate explicit
 same-zone elemental pool. Pool tags do not automatically mark existing world rooms.
+If a mapped elemental plane disappears, the prepared selection becomes invalid and must be made again.
 All relocation routes retain permanent endpoint, plane, projection, ward, body and
 native membership checks, with exact compensation or NeedsReview after uncertainty.
 

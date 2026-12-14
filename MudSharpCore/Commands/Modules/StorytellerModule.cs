@@ -5263,7 +5263,7 @@ List Filters:
             return;
         }
 
-        if (!editing.EditingItem.TryAssign(character, out IScriptedEvent? se, out string? failure))
+        if (!editing.EditingItem.TryAssign(character, out var se, out var failure))
         {
             actor.OutputHandler.Send($"That character cannot receive this scripted event: {failure?.ColourError()}");
             return;

@@ -61,7 +61,7 @@ public partial class ClanElectionGovernanceTests
 		Assert.AreNotEqual(profession.FormsOfAddress[0].Id, copied.FormsOfAddress[0].Id);
 		Assert.AreNotEqual(profession.FormsOfAddress[0].FutureProgId, copied.FormsOfAddress[0].FutureProgId);
 		Assert.IsTrue(copied.FormsOfAddress.Where(x => x.FutureProgId is not null)
-			.All(x => setup.F.World.Object.FutureProgs.Get(x.FutureProgId!.Value).Compile()));
+			.All(x => setup.F.World.Object.FutureProgs.Get(x.FutureProgId!.Value)?.Compile() == true));
 	}
 
 	[TestMethod]

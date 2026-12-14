@@ -177,7 +177,7 @@ public class MovementTests
 		// Character.Movement detaches the actor from its old movement when it is cleared.
 		IMovement? active = movement;
 		leader.SetupGet(x => x.Movement).Returns(() => active);
-		leader.SetupSet(x => x.Movement = null).Callback(() =>
+		leader.SetupSet(x => x.Movement = null!).Callback(() =>
 		{
 			var previous = active;
 			active = null;

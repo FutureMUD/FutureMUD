@@ -10,7 +10,9 @@ public class ExitManager : IExitManager, IHaveFuturemud
     protected readonly CollectionDictionary<IRoom, IExit> TransientExitDictionary = new();
 
     protected readonly DictionaryWithDefault<long, IExit> MasterExitList = new();
+#nullable enable annotations
 	private Dictionary<long, Models.Exit>? _bootExitRows;
+#nullable restore annotations
 
 	internal void PrepareBootCache()
 	{

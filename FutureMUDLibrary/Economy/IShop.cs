@@ -94,7 +94,9 @@ public interface IShop : IFrameworkItem, ISaveable, IProgVariable, IEmploymentHo
     IEnumerable<IGameItem> StockedItems(IMerchandise merchandise);
 
     IEnumerable<(IGameItem Item, IMerchandise Merchandise, decimal Price)> AllMerchandiseForVirtualShoppers { get; }
+#nullable enable annotations
     void BuyVirtualShopper(IMerchandise merchandise, IGameItem item, int quantity, IShopper? shopper = null);
+#nullable restore annotations
 
     (bool Truth, string Reason) CanBuy(ICharacter actor, IMerchandise merchandise, int quantity, IPaymentMethod method, string extraArguments = null);
     (bool Truth, string Reason) CanBuyExact(ICharacter actor, IMerchandise merchandise, int quantity, IPaymentMethod method, IEnumerable<IGameItem> exactStockItems);

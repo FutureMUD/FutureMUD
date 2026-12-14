@@ -196,7 +196,9 @@ public class EffectHandler : IEffectHandler
 		if (capacityInput) Gameworld.MagicCasting?.NotifyCapacityChange(actor);
 	}
 
+#nullable enable annotations
 	private IDisposable? DeferAttributeCapacityChanges(IEnumerable<IEffect> effects)
+#nullable restore annotations
 	{
 		if (!effects.Any(x => x is ITraitBonusEffect or MudSharp.Health.IMaximumHitPointsBonusEffect or MudSharp.Health.IMagicResourceCapacityBonusEffect or MudSharp.Effects.Concrete.PsychicSuppressionEffect ||
 			x is IMagicSpellEffectParent parent && parent.SpellEffects.Any(child =>

@@ -151,6 +151,8 @@ The live vehicle is the source of truth for:
 
 ### Item Projection
 
+An inaccessible cargo projection refuses emptying before the backing container changes. It sends the refusal to the actor when one is present.
+
 The exterior item is a normal `IGameItem` instance whose item prototype includes `VehicleExteriorGameItemComponentProto`.
 
 The component exists only as a bridge:

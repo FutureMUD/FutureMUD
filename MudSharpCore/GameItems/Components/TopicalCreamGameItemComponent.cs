@@ -10,8 +10,10 @@ public class TopicalCreamGameItemComponent : GameItemComponent, IApply, IArmaged
     protected TopicalCreamGameItemComponentProto _prototype;
 
     public override IGameItemComponentProto Prototype => _prototype;
+#nullable enable annotations
     private ArmageddonTopicalDoseBinding? _doseBinding;
     public ArmageddonTopicalDoseBinding? DoseBinding
+#nullable restore annotations
     {
         get
         {
@@ -206,13 +208,13 @@ public class TopicalCreamGameItemComponent : GameItemComponent, IApply, IArmaged
     {
         // Loading a spent dose happens before native custody is restored. Do not delete during construction.
         _gramsRemaining = double.Parse(root.Attribute("Grams")?.Value ?? "0", System.Globalization.CultureInfo.InvariantCulture);
-        if (Guid.TryParse((string?)root.Attribute("LifecycleId"), out var lifecycle) && int.TryParse((string?)root.Attribute("Grade"), out var grade) &&
-            long.TryParse((string?)root.Attribute("CreatorId"), out var creator) && long.TryParse((string?)root.Attribute("CreatorInstanceId"), out var creatorInstance) &&
-            double.TryParse((string?)root.Attribute("ReferenceGrams"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var grams) &&
-            double.TryParse((string?)root.Attribute("BudgetPerGrade"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var budget) &&
-            bool.TryParse((string?)root.Attribute("Spent"), out var spent))
+        if (Guid.TryParse((string)root.Attribute("LifecycleId"), out var lifecycle) && int.TryParse((string)root.Attribute("Grade"), out var grade) &&
+            long.TryParse((string)root.Attribute("CreatorId"), out var creator) && long.TryParse((string)root.Attribute("CreatorInstanceId"), out var creatorInstance) &&
+            double.TryParse((string)root.Attribute("ReferenceGrams"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var grams) &&
+            double.TryParse((string)root.Attribute("BudgetPerGrade"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var budget) &&
+            bool.TryParse((string)root.Attribute("Spent"), out var spent))
         {
-            long.TryParse((string?)root.Attribute("SpellId"), out var spellId);
+            long.TryParse((string)root.Attribute("SpellId"), out var spellId);
             var binding = new ArmageddonTopicalDoseBinding("arm.item.restorative_mud", lifecycle, spellId, grade, creator, creatorInstance, grams, budget, spent);
             _doseBinding = binding.IsValid ? binding : null;
         }

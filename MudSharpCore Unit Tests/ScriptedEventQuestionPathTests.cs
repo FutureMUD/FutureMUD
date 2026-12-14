@@ -37,7 +37,7 @@ public class ScriptedEventQuestionPathTests
 		Mock<IScriptedEventMultipleChoiceQuestion> multipleChoice = new();
 		multipleChoice.SetupGet(x => x.Id).Returns(overlappingId);
 		multipleChoice.SetupGet(x => x.IsAnswered).Returns(true);
-		multipleChoice.SetupGet(x => x.ChosenAnswer).Returns((IScriptedEventMultipleChoiceQuestionAnswer?)null);
+		multipleChoice.SetupGet(x => x.ChosenAnswer).Returns((IScriptedEventMultipleChoiceQuestionAnswer)null);
 		multipleChoice.SetupGet(x => x.ConsequenceState).Returns(0);
 
 		Mock<IScriptedEventFreeTextQuestion> freeText = new();
@@ -80,7 +80,7 @@ public class ScriptedEventQuestionPathTests
 		Mock<IScriptedEventMultipleChoiceQuestion> question = new();
 		question.SetupGet(x => x.Id).Returns(1);
 		question.SetupGet(x => x.IsAnswered).Returns(true);
-		question.SetupGet(x => x.ChosenAnswer).Returns((IScriptedEventMultipleChoiceQuestionAnswer?)null);
+		question.SetupGet(x => x.ChosenAnswer).Returns((IScriptedEventMultipleChoiceQuestionAnswer)null);
 		question.SetupGet(x => x.ConsequenceState).Returns(0);
 
 		Mock<IScriptedEvent> scriptedEvent = new();

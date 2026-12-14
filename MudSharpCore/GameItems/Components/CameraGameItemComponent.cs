@@ -207,7 +207,7 @@ public class CameraGameItemComponent : MediaEndpointPoweredComponentBase, IMedia
 		}
 
 		var sensor = new MediaSensorPerceiver(Parent, crimeLocation, _prototype.SensorSensitivity);
-		if (!sensor.CanSee(crime.Criminal))
+		if (crime.Criminal is not { } criminal || !sensor.CanSee(criminal))
 		{
 			return false;
 		}

@@ -877,6 +877,7 @@ public class CombatStrategyRuntimeTests
 			ManualCombatCommandResolver.TryResolve(actor.Object, command.Object, target.Object);
 
 		Assert.IsTrue(result.Success, result.Error);
+		Assert.IsNotNull(result.Move);
 		Assert.AreEqual("AuxiliaryMove", result.Move.GetType().Name);
 		Assert.AreSame(target.Object, actor.Object.CombatTarget);
 		actor.Verify(x => x.CanSpendStamina(It.Is<double>(value => value > 0.0)), Times.Once);

@@ -344,7 +344,7 @@ public partial class QueuedCommandAuthorityTests
 	}
 	private sealed class LearningNativeCheck(MudSharp.Models.Check model, IFuturemud world) : StandardCheck(model, world)
 	{
-		internal MudSharp.Models.Check Model => model;
+		internal MudSharp.Models.Check Model { get; } = model;
 		internal CheckOutcome Resolve(IPerceivableHaveTraits user, ITraitDefinition? trait) =>
 			HandleStandardCheck(user, null, Outcome.Pass, Difficulty.Normal, trait);
 	}

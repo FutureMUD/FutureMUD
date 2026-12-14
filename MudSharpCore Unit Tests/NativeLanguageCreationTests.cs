@@ -53,7 +53,7 @@ public class NativeLanguageCreationTests
 		var native = Mock.Of<ILanguage>();
 		world.Setup(x => x.Languages.Get(0)).Returns((ILanguage)null!);
 		world.Setup(x => x.Languages.Get(99)).Returns(native);
-		world.Setup(x => x.Calendars.Get(1).GetDate("test")).Returns((MudSharp.TimeAndDate.Date.MudDate)null!);
+		world.Setup(x => x.Calendars.Get(1)!.GetDate("test")).Returns((MudSharp.TimeAndDate.Date.MudDate)null!);
 		var xml = XElement.Parse("""
 			<Character>
 			  <SelectedAccents/><SelectedAttributes/><SelectedBirthday>1_test</SelectedBirthday>

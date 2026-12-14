@@ -516,7 +516,9 @@ public class InternalMagazineGunGameItemComponent : FirearmBaseGameItemComponent
 				announced = true;
 			}
 			var detached = false;
+#nullable enable annotations
 			var acquired = ComponentUnloadCompletion.CompleteWithRecovery<IGameItem?>(() =>
+#nullable restore annotations
 			{
 				if (!Exact() || !ComponentUnloadCompletion.Detach(loader, item, Parent, () =>
 					{

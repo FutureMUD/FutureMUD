@@ -239,7 +239,7 @@ public class CharacterMeritPersistenceTests
 			Reload();
 		}
 
-		public CharacterMeritBase Merit(long id) => (CharacterMeritBase)_merits.Get(id);
+		public CharacterMeritBase Merit(long id) => _merits.Get(id) as CharacterMeritBase ?? throw new AssertFailedException($"Missing character merit #{id}.");
 
 		public bool TryEdit(long id, string command) => Merit(id).BuildingCommand(_actor.Object, new StringStack(command));
 

@@ -120,7 +120,7 @@ public abstract class WeightedTravelEffect : IMagicSpellEffectTemplate, IMagicSp
 		var planeRefs = config.ElementalPlanes.Select(x => Gameworld.Planes.Get(x)).ToArray();
 		bool Raw() => endpoints.AtCapturedPositions && definition == SaveToXml().ToString(SaveOptions.DisableFormatting) &&
 			policyTags.All(tag => ReferenceEquals(Gameworld.Tags.Get(tag.Id), tag)) &&
-			planeRefs.All(plane => ReferenceEquals(Gameworld.Planes.Get(plane.Id), plane)) &&
+			planeRefs.All(plane => plane is not null && ReferenceEquals(Gameworld.Planes.Get(plane.Id), plane)) &&
 			(rune is not null || SamePool(mapped, TaggedPool(caster, config, elemental)));
 		var candidates = mapped.Where(x => EndpointError(caster, mover, x.Room, layer, config, rune is not null) is null).ToArray();
 		if (candidates.Length == 0 || !Raw() || !physical.AtCapturedPositions || !runeRaw())

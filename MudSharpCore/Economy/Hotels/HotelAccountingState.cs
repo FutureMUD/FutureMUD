@@ -1,3 +1,5 @@
+#nullable enable
+
 using System.Globalization;
 using System.Xml.Linq;
 using MudSharp.TimeAndDate;

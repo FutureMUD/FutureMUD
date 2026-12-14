@@ -153,6 +153,7 @@ public class FuryCalmPreparedTemplateTests
 		var model = (MudSharp.Models.MagicSpell)typeof(MagicSpell).GetMethod("SnapshotModel", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(f.Spell, [])!;
 		var profile = kind == EmotionalSpellKind.Fury ? FuryCalmStockProfileTests.Fury() : FuryCalmStockProfileTests.Calm();
 		var known = f.World.Object.FutureProgs.Get(1);
+		Assert.IsNotNull(known);
 		var filter = new Mock<IFutureProg>(); filter.SetupGet(x => x.Id).Returns(20);
 		filter.SetupGet(x => x.ReturnType).Returns(ProgVariableTypes.Boolean);
 		filter.Setup(x => x.MatchesParameters(It.IsAny<IEnumerable<ProgVariableTypes>>())).Returns(true);

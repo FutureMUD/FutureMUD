@@ -96,6 +96,7 @@ public class ArmageddonWardBaneTests
 			result = eligible; return true;
 		}));
 		var known = f.World.Object.FutureProgs.Get(1);
+		Assert.IsNotNull(known);
 		f.World.SetupGet(x => x.FutureProgs).Returns(MagicCastingFixture.Collection(() => new[] { known, prog.Object }));
 		var content = ArmageddonBaneContent.Create(1, Difficulty.Normal, 8, 40, DamageType.Arcane);
 		var spell = f.NewSpell(2, "Apex Bane", content.BuildDefinition(11, 1, 72).Element("Effects")!.Elements().Single().ToString());

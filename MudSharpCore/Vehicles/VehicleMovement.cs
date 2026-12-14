@@ -202,10 +202,12 @@ public class VehicleMovement : IMovement
 	private VehiclePropulsionMovePlan _propulsionPlan;
 	private VehicleMotiveCohort _motiveCohort;
 	private readonly bool _misdirected;
+#nullable enable annotations
 	private readonly IRoomExit? _intendedExit;
 	public IRoomExit ExitFor(IPerceiver voyeur) => Phase == MovementPhase.OriginalRoom && ReferenceEquals(voyeur, _originalMover) ? _intendedExit ?? Exit : Exit;
 
 	public VehicleMovement(IVehicle vehicle, ICharacter originalMover, IRoomExit exit, bool misdirected = false, IRoomExit? intendedExit = null)
+#nullable restore annotations
 	{
 		_misdirected = misdirected;
 		_intendedExit = intendedExit;

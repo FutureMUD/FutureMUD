@@ -645,7 +645,7 @@ internal class LoggedInMenu : Menu
             }
 
             HashSet<long> deferredEventIds = [];
-            IScriptedEvent? scripted = ScriptedEventAvailability
+            IScriptedEvent scripted = ScriptedEventAvailability
                 .DueForCharacter(Gameworld, CharacterInstanceIdentityComparer.IdentityId(loginCharacter), deferredEventIds)
                 .FirstOrDefault();
             if (scripted is not null)
@@ -676,7 +676,7 @@ internal class LoggedInMenu : Menu
             loginCharacter.Register(OutputHandler);
             loginCharacter.OutputHandler.Handle(new EmoteOutput(new Emote("@ has reconnected.", loginCharacter),
                 flags: OutputFlags.SuppressSource | OutputFlags.SuppressObscured));
-            IScriptedEvent? due = ScriptedEventAvailability.DueForCharacter(Gameworld,
+            IScriptedEvent due = ScriptedEventAvailability.DueForCharacter(Gameworld,
                 CharacterInstanceIdentityComparer.IdentityId(loginCharacter)).FirstOrDefault();
             if (due is not null)
             {

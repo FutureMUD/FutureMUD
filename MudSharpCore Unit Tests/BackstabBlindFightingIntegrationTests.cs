@@ -62,8 +62,8 @@ public partial class BackstabAttackTests
 
 		var invocations = ordinary.Invocations.Where(x => x.Method.Name == nameof(ICheck.CheckAgainstAllDifficulties)).ToArray();
 		Assert.AreEqual(2, invocations.Length, "Only the original attack and defence combat checks are executed.");
-		var attackerContext = CheckEvaluationContext.Find(((string, object)[])invocations.Single(x => ReferenceEquals(x.Arguments[0], f.Actor.Object)).Arguments[6]);
-		var defenderContext = CheckEvaluationContext.Find(((string, object)[])invocations.Single(x => ReferenceEquals(x.Arguments[0], f.Target.Object)).Arguments[6]);
+		var attackerContext = CheckEvaluationContext.Find(((string, object)[])invocations.Single(x => ReferenceEquals(x.Arguments[0]!, f.Actor.Object)).Arguments[6]!);
+		var defenderContext = CheckEvaluationContext.Find(((string, object)[])invocations.Single(x => ReferenceEquals(x.Arguments[0]!, f.Target.Object)).Arguments[6]!);
 		var impaired = attackerUnseen ? attackerContext : defenderContext;
 		Assert.IsNotNull(impaired);
 		Assert.AreEqual(40.0, impaired!.MaximumBaseTargetNumber);
@@ -88,7 +88,7 @@ public partial class BackstabAttackTests
 
 		var calls = ordinary.Invocations.Where(x => x.Method.Name == nameof(ICheck.CheckAgainstAllDifficulties)).ToArray();
 		Assert.AreEqual(2, calls.Length);
-		Assert.IsTrue(calls.All(x => CheckEvaluationContext.Find(((string, object)[])x.Arguments[6]) is null));
+		Assert.IsTrue(calls.All(x => CheckEvaluationContext.Find(((string, object)[])x.Arguments[6]!) is null));
 		Assert.IsFalse(UnseenCombatOpening.HasOpening(f.Actor.Object, f.Target.Object));
 	}
 
@@ -127,7 +127,7 @@ public partial class BackstabAttackTests
 
 		var calls = ordinary.Invocations.Where(x => x.Method.Name == nameof(ICheck.CheckAgainstAllDifficulties)).ToArray();
 		Assert.AreEqual(2, calls.Length);
-		Assert.IsTrue(calls.All(x => CheckEvaluationContext.Find(((string, object)[])x.Arguments[6]) is
+		Assert.IsTrue(calls.All(x => CheckEvaluationContext.Find(((string, object)[])x.Arguments[6]!) is
 			{ MinimumDifficulty: Difficulty.ExtremelyHard, MaximumBaseTargetNumber: 40.0 }));
 	}
 

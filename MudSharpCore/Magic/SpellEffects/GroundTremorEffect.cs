@@ -124,7 +124,9 @@ public sealed partial class GroundTremorEffect : IMagicSpellEffectTemplate, IMag
 				template.DamageExpression = CastingNumerics.Bind(template.DamageExpression, native.CastingTrait, grade, selectedPower, "groundtremor/damage", Gameworld);
 				template.PainExpression = CastingNumerics.Bind(template.PainExpression!, native.CastingTrait, grade, selectedPower, "groundtremor/pain", Gameworld);
 				template.StunExpression = CastingNumerics.Bind(template.StunExpression!, native.CastingTrait, grade, selectedPower, "groundtremor/stun", Gameworld);
-				damage.Add(actor, template); damageTokens.Add(template.CapturePreparedSelection(caster, actor));
+				damage.Add(actor, template);
+				damageTokens.Add(template.CapturePreparedSelection(caster, actor) ??
+					throw new InvalidOperationException($"Missing prepared damage selection for character #{actor.Id}."));
 			}
 			if (step.Depth >= grade - 1) continue;
 			var exits = step.Room.ExitsFor(caster, true).Take(513).ToArray();

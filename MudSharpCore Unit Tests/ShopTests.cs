@@ -1137,7 +1137,9 @@ public partial class ShopTests
 
     private class TestShop : PermanentShop
     {
+#nullable enable annotations
         public IEnumerable<ICurrencyPile>? CashPiles { get; set; }
+#nullable restore annotations
         public override IEnumerable<ICurrencyPile> GetCurrencyPilesForShop() => CashPiles ?? base.GetCurrencyPilesForShop();
         public int RecordedStockCount(IMerchandise merchandise) => _stockedMerchandiseCounts[merchandise];
         public void ReconcileStock(IMerchandise merchandise) => RecalculateStockedItems(merchandise, 0);

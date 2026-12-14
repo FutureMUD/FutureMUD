@@ -416,7 +416,7 @@ public class AgricultureNativeOrganicAccountingTests
 			{
 				var native = Math.Clamp(Math.Clamp(opening + Math.Sign(nutrients - 50), 0, 100) +
 				                        pollinationBonus, 0, 100);
-				Assert.AreEqual(native, expected, "The neutral expectation must match the pre-feature tick.");
+				Assert.AreEqual(expected, native, "The neutral expectation must match the pre-feature tick.");
 			}
 			var fixture = BuildFixture((_, channel, _) =>
 				factor < 0 || channel != NativeOrganicPenaltyChannel.CropYieldRecovery

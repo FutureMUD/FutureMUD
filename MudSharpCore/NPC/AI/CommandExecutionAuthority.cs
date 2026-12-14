@@ -170,10 +170,10 @@ internal sealed class CommandExecutionAuthority
 
 	internal static void Inherit(ICombatMove parent, ICombatMove child)
 	{
-		var ordered = Moves.TryGetValue(parent, out var bound);
+		Moves.TryGetValue(parent, out var bound);
 		// Explicitly owned children must retain this parent's principal even if a factory reuses a move.
 		Moves.Remove(child);
-		if (!ordered) return;
+		if (bound is null) return;
 		Moves.Add(child, new BoundMove(bound.Authority, child.Assailant ?? bound.Executor));
 	}
 	internal static void ForgetIndependent(ICombatMove move) => Moves.Remove(move);

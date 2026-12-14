@@ -204,7 +204,7 @@ public class NeedDeltaEffect : IMagicSpellEffectTemplate, IMagicSpellEffectOpera
         }
     }
 
-    public IMagicSpellEffect? GetOrApplyEffect(ICharacter caster, IPerceivable target, OpposedOutcomeDegree outcome, SpellPower power, IMagicSpellEffectParent parent, SpellAdditionalParameter[] additionalParameters)
+    public IMagicSpellEffect? GetOrApplyEffect(ICharacter caster, IPerceivable? target, OpposedOutcomeDegree outcome, SpellPower power, IMagicSpellEffectParent parent, SpellAdditionalParameter[] additionalParameters)
     {
 		if (DefinitionError is { } error) throw new InvalidOperationException(error);
 		if (DirectAlcoholRemoval)

@@ -161,7 +161,23 @@ public class ImplantAVRecorderGameItemComponent : DigitalMediaRecorderGameItemCo
 		var kind = caps2 == (MediaCapabilities.Audio | MediaCapabilities.Video) ? MediaEventKind.AudioVideo : caps2 == MediaCapabilities.Audio ? MediaEventKind.Audio : MediaEventKind.Video;
 		packet = CreateCaptured(caps2, kind, new MediaTextPayload(output.ParseFor(sensor), caps2.HasFlag(MediaCapabilities.Audio), caps2.HasFlag(MediaCapabilities.Video), caps2.HasFlag(MediaCapabilities.Audio) ? (int)(MediaComponentUtilities.GetAudioVolume(output) ?? AudioVolume.Decent) : null)); return true;
 	}
-	public bool TryCaptureCrime(ICrime crime, out MediaPacket packet) { packet = null!; var actor = InstalledBody?.Actor; if (!MediaAvailable || actor is null || !MediaCapabilities.HasFlag(MediaCapabilities.Video) || !ReferenceEquals(actor.Location, crime.CrimeLocation)) return false; var sensor = new MediaSensorPerceiver(actor, actor.Location, _implantPrototype.SensorSensitivity); if (!sensor.CanSee(crime.Criminal)) return false; packet = CreateCaptured(MediaCapabilities.Video, MediaEventKind.CrimeWitness, new MediaCrimePayload(0L)) with { TimestampUtc = crime.RealTimeOfCrime }; return true; }
+	public bool TryCaptureCrime(ICrime crime, out MediaPacket packet)
+	{
+		packet = null!;
+		var actor = InstalledBody?.Actor;
+		if (!MediaAvailable || actor is null || !MediaCapabilities.HasFlag(MediaCapabilities.Video) ||
+		    !ReferenceEquals(actor.Location, crime.CrimeLocation) || crime.Criminal is not { } criminal)
+		{
+			return false;
+		}
+
+		var sensor = new MediaSensorPerceiver(actor, actor.Location, _implantPrototype.SensorSensitivity);
+		if (!sensor.CanSee(criminal)) return false;
+		packet = CreateCaptured(MediaCapabilities.Video, MediaEventKind.CrimeWitness, new MediaCrimePayload(0L))
+			with { TimestampUtc = crime.RealTimeOfCrime };
+		return true;
+	}
+
 	public string? CaptureCanonicalScene() { var actor = InstalledBody?.Actor; if (!MediaAvailable || actor is null || !MediaCapabilities.HasFlag(MediaCapabilities.Video)) return null; var sensor = new MediaSensorPerceiver(actor, actor.Location, _implantPrototype.SensorSensitivity); return actor.Location.HowSeen(sensor, type: DescriptionType.Full, colour: false, flags: PerceiveIgnoreFlags.IgnoreNamesSetting | PerceiveIgnoreFlags.IgnoreLiquidsAndFlags).NormaliseSpacing(); }
 	private MediaEndpointAddress CaptureEndpoint => new(Parent.Id, Id, $"{MediaEndpoint.EndpointKey}:capture", MediaEndpointDirection.Output);
 	private MediaPacket CreateCaptured(MediaCapabilities caps, MediaEventKind kind, MediaPayload payload) => new(_streamId, ++_captureSequence, DateTime.UtcNow, caps, kind, CaptureEndpoint, [CaptureEndpoint], payload);

@@ -312,7 +312,7 @@ public partial class QueuedCommandAuthorityTests
 		ICharacter? actor = origin == "instance" ? f.Actor.Object : origin == "primary" ? f.Commander.Object : null;
 		type.GetProperty(nameof(wound.ActorOrigin))!.SetValue(wound, actor);
 		Assert.AreEqual(expected, type.GetField("_actorOriginId", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(wound));
-		f.World.Setup(x => x.TryGetCharacter(expected, true)).Returns(expected == 30 ? f.Owner.Object : actor);
+		f.World.Setup(x => x.TryGetCharacter(expected, true)).Returns(expected == 30 ? f.Owner.Object : actor!);
 		Assert.AreSame(expected == 30 ? f.Owner.Object : actor, wound.ActorOrigin);
 		f.World.Verify(x => x.TryGetCharacter(expected, true), Times.Once);
 	}

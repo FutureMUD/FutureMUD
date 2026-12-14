@@ -78,7 +78,7 @@ public class PurchaseStoredItemFutureProgTests
 		var sellerBody = new Mock<IBody>();
 		buyer.SetupGet(x => x.Body).Returns(buyerBody.Object);
 		seller.SetupGet(x => x.Body).Returns(sellerBody.Object);
-		buyerBody.SetupGet(x => x.Actor).Returns((ICharacter?)null);
+		buyerBody.SetupGet(x => x.Actor).Returns((ICharacter)null!);
 		sellerBody.SetupGet(x => x.Actor).Returns(seller.Object);
 		var participant = new PreparedStoredItemDelivery(buyer.Object, seller.Object, item, wearable,
 			source, destination, buyerBody.Object, sellerBody.Object, holdable, 0m,

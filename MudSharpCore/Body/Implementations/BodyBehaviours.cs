@@ -47,7 +47,7 @@ public partial class Body
         communications.Emote(this, emote, permitSpeech, additionalConditions);
     }
 
-    public void Say(IPerceivable target, string message, IEmote? emote = null)
+    public void Say(IPerceivable? target, string message, IEmote? emote = null)
     {
         if (CurrentLanguage == null)
         {
@@ -71,7 +71,7 @@ public partial class Body
 		Communications.Sign(this, target, message, emote);
 	}
 
-    public void Talk(IPerceivable target, string message, IEmote? emote = null)
+    public void Talk(IPerceivable? target, string message, IEmote? emote = null)
     {
         if (CurrentLanguage == null)
         {
@@ -95,7 +95,7 @@ public partial class Body
         Communications.Transmit(this, target, message, emote);
     }
 
-    public void Whisper(IPerceivable target, string message, IEmote? emote = null)
+    public void Whisper(IPerceivable? target, string message, IEmote? emote = null)
     {
         if (CurrentLanguage == null)
         {
@@ -107,7 +107,7 @@ public partial class Body
         Communications.Whisper(this, target, message, emote);
     }
 
-    public void Shout(IPerceivable target, string message, IEmote? emote = null)
+    public void Shout(IPerceivable? target, string message, IEmote? emote = null)
     {
         if (CurrentLanguage == null)
         {
@@ -119,7 +119,7 @@ public partial class Body
         Communications.Shout(this, target, message, emote);
     }
 
-    public void LoudSay(IPerceivable target, string message, IEmote? emote = null)
+    public void LoudSay(IPerceivable? target, string message, IEmote? emote = null)
     {
         if (CurrentLanguage == null)
         {
@@ -131,7 +131,7 @@ public partial class Body
         Communications.LoudSay(this, target, message, emote);
     }
 
-    public void Yell(IPerceivable target, string message, IEmote? emote = null)
+    public void Yell(IPerceivable? target, string message, IEmote? emote = null)
     {
         if (CurrentLanguage == null)
         {
@@ -143,7 +143,7 @@ public partial class Body
         Communications.Yell(this, target, message, emote);
     }
 
-    public void Sing(IPerceivable target, string message, IEmote? emote = null)
+    public void Sing(IPerceivable? target, string message, IEmote? emote = null)
     {
         if (CurrentLanguage == null)
         {
@@ -407,7 +407,7 @@ public partial class Body
         return false;
     }
 
-    public void Close(IOpenable openable, ICharacter openableOwner, IEmote playerEmote)
+    public void Close(IOpenable openable, ICharacter? openableOwner, IEmote? playerEmote)
     {
         if (!CanClose(openable))
         {

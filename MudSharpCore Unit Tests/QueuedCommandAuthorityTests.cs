@@ -332,7 +332,7 @@ public partial class QueuedCommandAuthorityTests
 		f.Actor.SetupGet(x => x.CombatTarget).Returns(target.Object);
 		f.Actor.SetupProperty(x => x.PositionState, PositionKneeling.Instance);
 		f.Actor.SetupProperty(x => x.PositionModifier, PositionModifier.None);
-		f.Actor.Setup(x => x.CanMovePosition(PositionStanding.Instance, PositionModifier.None, null, true, false)).Returns(true);
+		f.Actor.Setup(x => x.CanMovePosition(PositionStanding.Instance, PositionModifier.None, null!, true, false)).Returns(true);
 		f.Actor.Setup(x => x.CanSpendStamina(It.IsAny<double>())).Returns(true);
 		f.Actor.Setup(x => x.MovePosition(PositionStanding.Instance, PositionModifier.None, null, null, null, true, false))
 			.Callback(() => f.Actor.Object.PositionState = PositionStanding.Instance);

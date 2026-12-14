@@ -146,14 +146,14 @@ namespace MudSharp.Character
     public interface ICommunicate
     {
         void Emote(string emote, bool permitSpeech = true, OutputFlags additionalConditions = OutputFlags.Normal);
-        void Say(IPerceivable target, string message, IEmote? emote = null);
+        void Say(IPerceivable? target, string message, IEmote? emote = null);
 		void Sign(IPerceivable target, string message, IEmote? emote = null);
-        void Talk(IPerceivable target, string message, IEmote? emote = null);
-        void Whisper(IPerceivable target, string message, IEmote? emote = null);
-        void Shout(IPerceivable target, string message, IEmote? emote = null);
-        void LoudSay(IPerceivable target, string message, IEmote? emote = null);
-        void Yell(IPerceivable target, string message, IEmote? emote = null);
-        void Sing(IPerceivable target, string message, IEmote? emote = null);
+        void Talk(IPerceivable? target, string message, IEmote? emote = null);
+        void Whisper(IPerceivable? target, string message, IEmote? emote = null);
+        void Shout(IPerceivable? target, string message, IEmote? emote = null);
+        void LoudSay(IPerceivable? target, string message, IEmote? emote = null);
+        void Yell(IPerceivable? target, string message, IEmote? emote = null);
+        void Sing(IPerceivable? target, string message, IEmote? emote = null);
         void Transmit(IGameItem target, string message, IEmote? emote = null);
     }
 

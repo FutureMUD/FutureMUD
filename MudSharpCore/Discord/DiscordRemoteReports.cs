@@ -325,7 +325,7 @@ internal sealed partial class DiscordRemoteService
 		const int pageSize = 20;
 		var staff = SeesAllLandmarks(account);
 		var rooms = _world.Rooms.Where(room => room.Id > after)
-			.SelectNotNull(room => room.EffectsOfType<LandmarkEffect>().FirstOrDefault())
+			.SelectNotNull(room => room?.EffectsOfType<LandmarkEffect>().FirstOrDefault())
 			.OrderBy(landmark => landmark.Owner.Id)
 			.Where(landmark => VisibleLandmark(landmark, staff))
 			.Take(pageSize + 1)

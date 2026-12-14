@@ -266,7 +266,7 @@ public sealed class FMDB : IDisposable
 			using var candidate = new MySqlConnection(connectionString);
 			validate("new-session-before-autodetect", candidate);
 		}
-		FuturemudDatabaseContext? context = null;
+		FuturemudDatabaseContext context = null;
 		var connection = new MySqlConnection(connectionString);
 		try
 		{

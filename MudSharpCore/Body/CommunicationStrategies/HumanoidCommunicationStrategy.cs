@@ -276,7 +276,7 @@ public class HumanoidCommunicationStrategy : IBodyCommunicationStrategy
         }
     }
 
-    public virtual void LoudSay(IBody body, IPerceivable target, string message, IEmote? emote = null)
+    public virtual void LoudSay(IBody body, IPerceivable? target, string message, IEmote? emote = null)
     {
         if (!CanVocalise(body, AudioVolume.Loud))
         {
@@ -321,7 +321,7 @@ public class HumanoidCommunicationStrategy : IBodyCommunicationStrategy
 		PassiveSpeechRelay.Relay(body, langinfo, speechOrigin);
     }
 
-    public virtual void Talk(IBody body, IPerceivable target, string message, IEmote? emote = null)
+    public virtual void Talk(IBody body, IPerceivable? target, string message, IEmote? emote = null)
     {
         if (!CanVocalise(body, AudioVolume.Quiet))
         {
@@ -412,7 +412,7 @@ public class HumanoidCommunicationStrategy : IBodyCommunicationStrategy
         item.Transmit(langinfo);
     }
 
-    public virtual void Yell(IBody body, IPerceivable target, string message, IEmote? emote = null)
+    public virtual void Yell(IBody body, IPerceivable? target, string message, IEmote? emote = null)
     {
         if (!CanVocalise(body, AudioVolume.VeryLoud))
         {
@@ -506,7 +506,7 @@ public class HumanoidCommunicationStrategy : IBodyCommunicationStrategy
         }
     }
 
-    public virtual void Say(IBody body, IPerceivable target, string message, IEmote? emote = null)
+    public virtual void Say(IBody body, IPerceivable? target, string message, IEmote? emote = null)
     {
         if (!CanVocalise(body, AudioVolume.Decent))
         {
@@ -551,7 +551,7 @@ public class HumanoidCommunicationStrategy : IBodyCommunicationStrategy
 		PassiveSpeechRelay.Relay(body, langinfo, speechOrigin);
     }
 
-    public virtual void Whisper(IBody body, IPerceivable target, string message, IEmote? emote = null)
+    public virtual void Whisper(IBody body, IPerceivable? target, string message, IEmote? emote = null)
     {
         if (!CanVocalise(body, AudioVolume.Quiet))
         {
@@ -596,7 +596,7 @@ public class HumanoidCommunicationStrategy : IBodyCommunicationStrategy
 		PassiveSpeechRelay.Relay(body, langinfo, speechOrigin);
     }
 
-    public virtual void Shout(IBody body, IPerceivable target, string message, IEmote? emote = null)
+    public virtual void Shout(IBody body, IPerceivable? target, string message, IEmote? emote = null)
     {
         if (!CanVocalise(body, AudioVolume.ExtremelyLoud))
         {
@@ -716,7 +716,7 @@ public class HumanoidCommunicationStrategy : IBodyCommunicationStrategy
         }
     }
 
-    public virtual void Sing(IBody body, IPerceivable target, string message, IEmote? emote = null)
+    public virtual void Sing(IBody body, IPerceivable? target, string message, IEmote? emote = null)
     {
         if (!CanVocalise(body, AudioVolume.Loud))
         {

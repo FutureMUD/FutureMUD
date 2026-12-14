@@ -1,3 +1,5 @@
+#nullable enable
+
 using MudSharp.Framework;
 
 namespace MudSharp.RPG.ScriptedEvents;

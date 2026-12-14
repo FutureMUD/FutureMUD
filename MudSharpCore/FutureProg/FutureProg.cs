@@ -125,7 +125,9 @@ public class FutureProg : SaveableItem, IFutureProg
 
     public TimeSpan CompileTime { get; protected set; }
 
+#nullable enable annotations
 	private string? _colourisedFunctionText;
+#nullable restore annotations
 	private bool _colourisedDarkMode;
 
 	public string ColourisedFunctionText

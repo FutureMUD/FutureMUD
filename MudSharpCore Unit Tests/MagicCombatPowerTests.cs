@@ -87,12 +87,12 @@ public class MagicCombatPowerTests
 		{
 			var model = new MudSharp.Models.GameItemComponentProto { Id = 1252, Name = name, Type = "Tape", Description = "Legacy tape",
 				EditableItem = new MudSharp.Models.EditableItem { BuilderDate = DateTime.UtcNow }, Definition = $"<Definition><CapacityMs>{milliseconds}</CapacityMs></Definition>" };
-			var proto = (MediaStorageMediumGameItemComponentProto)manager.GetProto(model, new Fixture().World.Object);
+			var proto = (MediaStorageMediumGameItemComponentProto)(manager.GetProto(model, new Fixture().World.Object) ?? throw new AssertFailedException("Expected a registered component prototype."));
 			Assert.AreEqual(TimeSpan.FromMilliseconds(milliseconds), proto.Capacity);
 			Assert.AreEqual(format, proto.FormatKey);
 			Assert.AreEqual("Media Storage Medium", proto.TypeDescription);
 			model.Definition = (string)typeof(MediaStorageMediumGameItemComponentProto).GetMethod("SaveToXml", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(proto, null)!;
-			var reloaded = (MediaStorageMediumGameItemComponentProto)manager.GetProto(model, new Fixture().World.Object);
+			var reloaded = (MediaStorageMediumGameItemComponentProto)(manager.GetProto(model, new Fixture().World.Object) ?? throw new AssertFailedException("Expected a registered component prototype."));
 			Assert.AreEqual(proto.Capacity, reloaded.Capacity);
 			Assert.AreEqual(proto.FormatKey, reloaded.FormatKey);
 		}
@@ -118,7 +118,7 @@ public class MagicCombatPowerTests
 		var model = Fixture.Model(PsionicStockContent.CombatPowers.First());
 		var spell = new Mock<IMagicSpell>(); spell.SetupGet(x => x.Id).Returns(9);
 		spell.SetupGet(x => x.ReadyForGame).Returns(true);
-		spell.SetupGet(x => x.School).Returns(f.World.Object.MagicSchools.Get(1));
+		spell.SetupGet(x => x.School).Returns(f.World.Object.MagicSchools.Get(1) ?? throw new AssertFailedException("Missing fixture entry."));
 		spell.SetupGet(x => x.Trigger).Returns(new AttackHitTrigger(false));
 		spell.SetupGet(x => x.CasterSpellEffects).Returns([]);
 		f.World.SetupGet(x => x.MagicSpells).Returns(Collection(spell.Object));

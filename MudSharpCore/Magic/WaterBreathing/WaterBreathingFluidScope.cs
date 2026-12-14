@@ -12,12 +12,13 @@ internal sealed class WaterBreathingFluidScope
 	private readonly long[] _ids;
 	private readonly ReadOnlyCollection<long> _readOnlyIds;
 
-	public WaterBreathingFluidScope(IEnumerable<ILiquid> selectedWaterLiquids)
+	public WaterBreathingFluidScope(IEnumerable<ILiquid?> selectedWaterLiquids)
 	{
 		ArgumentNullException.ThrowIfNull(selectedWaterLiquids);
-		_liquids = selectedWaterLiquids.ToArray();
-		if (_liquids.Length == 0 || _liquids.Any(x => x is null || x.Id <= 0))
+		var liquids = selectedWaterLiquids.ToArray();
+		if (liquids.Length == 0 || liquids.Any(x => x is null || x.Id <= 0))
 			throw new ArgumentException("Select at least one existing native water liquid.", nameof(selectedWaterLiquids));
+		_liquids = liquids!; // The preceding validation rejects every null entry.
 		_ids = _liquids.Select(x => x.Id).ToArray();
 		if (_ids.Distinct().Count() != _ids.Length)
 			throw new ArgumentException("Water liquid mappings must have distinct native identities.", nameof(selectedWaterLiquids));

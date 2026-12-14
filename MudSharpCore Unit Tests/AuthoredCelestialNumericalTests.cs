@@ -29,32 +29,33 @@ public class AuthoredCelestialNumericalTests
 		foreach (var expected in states.EnumerateArray())
 		{
 			var minute = expected.GetProperty("minute").GetInt64();
-			var actual = compiled.Evaluate(minute * seconds);
+			var startOfMinute = compiled.Evaluate(minute * seconds);
 			void Near(string property, double value, double tolerance)
 			{
 				if (expected.TryGetProperty(property, out var number) && number.ValueKind != JsonValueKind.Null)
 					Assert.AreEqual(number.GetDouble(), value, tolerance, $"{id} minute {minute}: {property}");
 			}
-			Near("azimuth_degrees", actual.Azimuth / AuthoredMath.Radians, 1e-8);
-			Near("elevation_degrees", actual.Elevation / AuthoredMath.Radians, 1e-8);
-			Near("intrinsic_lux", actual.SourceLux, 1e-9);
-			Near("phase_turns", actual.Phase?.Turns ?? -1, 1e-10);
-			Near("phase_fraction", actual.Phase?.IlluminationFraction ?? -1, 1e-10);
+			Near("azimuth_degrees", startOfMinute.Azimuth / AuthoredMath.Radians, 1e-8);
+			Near("elevation_degrees", startOfMinute.Elevation / AuthoredMath.Radians, 1e-8);
+			Near("intrinsic_lux", startOfMinute.SourceLux, 1e-9);
+			Near("phase_turns", startOfMinute.Phase?.Turns ?? -1, 1e-10);
+			Near("phase_fraction", startOfMinute.Phase?.IlluminationFraction ?? -1, 1e-10);
 			if (expected.TryGetProperty("unit_vector_enu", out var vector))
 			{
-				Assert.AreEqual(vector[0].GetDouble(), actual.DirectionVector.East, 1e-10);
-				Assert.AreEqual(vector[1].GetDouble(), actual.DirectionVector.North, 1e-10);
-				Assert.AreEqual(vector[2].GetDouble(), actual.DirectionVector.Up, 1e-10);
+				Assert.AreEqual(vector[0].GetDouble(), startOfMinute.DirectionVector.East, 1e-10);
+				Assert.AreEqual(vector[1].GetDouble(), startOfMinute.DirectionVector.North, 1e-10);
+				Assert.AreEqual(vector[2].GetDouble(), startOfMinute.DirectionVector.Up, 1e-10);
 			}
-			if (expected.TryGetProperty("compatibility_direction", out var direction)) Assert.AreEqual(direction.GetString(), actual.Direction.ToString(), $"{id}/{minute}");
-			if (expected.TryGetProperty("time_of_day", out var tod)) Assert.AreEqual(tod.GetString(), AuthoredMath.TimeOfDay(actual, compiled.Eligible).ToString(), $"{id}/{minute}");
-			if (expected.TryGetProperty("phase_name", out var phase)) Assert.AreEqual(phase.GetString(), actual.Phase?.Name.ToString());
+			if (expected.TryGetProperty("compatibility_direction", out var direction)) Assert.AreEqual(direction.GetString(), startOfMinute.Direction.ToString(), $"{id}/{minute}");
+			if (expected.TryGetProperty("time_of_day", out var tod)) Assert.AreEqual(tod.GetString(), AuthoredMath.TimeOfDay(startOfMinute, compiled.Eligible).ToString(), $"{id}/{minute}");
+			if (expected.TryGetProperty("phase_name", out var phase)) Assert.AreEqual(phase.GetString(), startOfMinute.Phase?.Name.ToString());
 			if (expected.TryGetProperty("motion", out var motion))
 			{
 				var mapped = motion.GetString() switch { "Ascending" => CelestialMotion.Rising, "Descending" => CelestialMotion.Falling, _ => CelestialMotion.Stationary };
-				Assert.AreEqual(mapped, actual.Motion, $"{id}/{minute}");
+				Assert.AreEqual(mapped, startOfMinute.Motion, $"{id}/{minute}");
 			}
-			Assert.AreEqual(actual, compiled.Evaluate(minute * seconds + seconds - 1), "State must hold for the entire feed minute.");
+			var endOfMinute = compiled.Evaluate(minute * seconds + seconds - 1);
+			Assert.AreEqual(startOfMinute, endOfMinute, "State must hold for the entire feed minute.");
 		}
 		if (fixture.TryGetProperty("expected_events", out var events))
 		foreach (var (property, kind) in new[] { ("rise_minutes", AstronomicalEventType.Sunrise), ("set_minutes", AstronomicalEventType.Sunset), ("new_moon_minutes", AstronomicalEventType.NewMoon), ("full_moon_minutes", AstronomicalEventType.FullMoon) })

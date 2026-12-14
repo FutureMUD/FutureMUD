@@ -84,7 +84,7 @@ internal class LoadItemFunction : BuiltInFunction
             return StatementResult.Normal;
         }
 
-        ICharacter? loader = _useCharacterContext ? ParameterFunctions[1].Result.GetObject as ICharacter : null;
+        ICharacter loader = _useCharacterContext ? ParameterFunctions[1].Result.GetObject as ICharacter : null;
         if (_useCharacterContext && loader is null)
         {
             ErrorMessage = "The loaditem character argument must be a character.";

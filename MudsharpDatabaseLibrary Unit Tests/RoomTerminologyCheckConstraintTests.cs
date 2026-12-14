@@ -378,7 +378,7 @@ public class RoomTerminologyCheckConstraintTests
 
 	private static Dictionary<(string Table, string Name), string> Checks(FuturemudDatabaseContext context, Migration migration) =>
 		context.GetService<IModelRuntimeInitializer>().Initialize(migration.TargetModel, designTime: true).GetRelationalModel()
-			.Tables.SelectMany(t => t.CheckConstraints.Select(c => (Key: (t.Name, c.Name), c.Sql))).ToDictionary(x => x.Key, x => x.Sql);
+			.Tables.SelectMany(t => t.CheckConstraints.Select(c => (Key: (t.Name, c.Name ?? throw new AssertFailedException("Expected named check constraint.")), c.Sql))).ToDictionary(x => x.Key, x => x.Sql);
 
 	private static string GenerateSql()
 	{

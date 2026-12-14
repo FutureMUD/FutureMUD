@@ -69,7 +69,8 @@ public sealed partial class SpellOwnedItemService : ISpellOwnedItemService
 			ember.Bind(origin, caster, ((MudSharp.GameItems.Prototypes.ArmageddonEmberSeedGameItemComponentProto)ember.Prototype).DamagePerGrade);
 		if (item.GetItemType<MudSharp.GameItems.Interfaces.IArmageddonTopicalDoseComponent>() is { } mud)
 		{
-			var profile = ((MudSharp.GameItems.Prototypes.TopicalCreamGameItemComponentProto)mud.Prototype).NativeDoseProfile;
+			var profile = ((MudSharp.GameItems.Prototypes.TopicalCreamGameItemComponentProto)mud.Prototype).NativeDoseProfile ??
+				throw new InvalidOperationException($"Missing topical dose profile on prototype #{prototype.Id}.");
 			mud.Bind(new MudSharp.GameItems.Interfaces.ArmageddonTopicalDoseBinding("arm.item.restorative_mud", origin.Id, origin.SpellId, origin.Grade, origin.CreatorId, caster.InstanceId, profile.ReferenceDoseGrams, profile.BudgetPerGrade, false));
 		}
 		if (pocket is not null) item.GetItemType<MudSharp.GameItems.Components.FoldedPocketGameItemComponent>()!.Bind(origin, pocket);

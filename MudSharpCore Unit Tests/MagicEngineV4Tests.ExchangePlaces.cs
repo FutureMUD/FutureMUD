@@ -346,16 +346,16 @@ public partial class MagicEngineV4Tests
 			F.Skills[1] = 100; F.Acquire(7);
 			void Move(bool target, IInvocation call)
 			{
-				Assert.IsFalse((bool)call.Arguments[2], "No followers may be carried by the pair exchange."); Moves++;
-				if (target && (bool)call.Arguments[3]) BeforeTargetMove?.Invoke();
+				Assert.IsFalse((bool)call.Arguments[2]!, "No followers may be carried by the pair exchange."); Moves++;
+				if (target && (bool)call.Arguments[3]!) BeforeTargetMove?.Invoke();
 				if (!CommandExecutionScope.TryContinue(target ? Target.Object : F.Actor.Object)) return;
 				if (target && RefuseTargetMove) return;
 				if (!target && Moves > 1 && RefuseCasterRollback) return;
 				var actor = target ? Target.Object : F.Actor.Object;
 				SourceMembers.RemoveAll(x => ReferenceEquals(x, actor)); DestinationMembers.RemoveAll(x => ReferenceEquals(x, actor)); ZoneMembers.RemoveAll(x => ReferenceEquals(x, actor));
 				if (!target && Moves == 1 && ThrowAfterFirstLeave) throw new InvalidOperationException("Native leave callback failed before publishing location.");
-				if (target) { TargetLocation = (IRoom)call.Arguments[0]; TargetLayer = (RoomLayer)call.Arguments[1]; }
-				else { CasterLocation = (IRoom)call.Arguments[0]; CasterLayer = (RoomLayer)call.Arguments[1]; }
+				if (target) { TargetLocation = (IRoom)call.Arguments[0]!; TargetLayer = (RoomLayer)call.Arguments[1]!; }
+				else { CasterLocation = (IRoom)call.Arguments[0]!; CasterLayer = (RoomLayer)call.Arguments[1]!; }
 				(ReferenceEquals(call.Arguments[0], Source.Object) ? SourceMembers : DestinationMembers).Add(actor);
 				ZoneMembers.Add(actor);
 				if (!target && Moves == 1 && ThrowAfterCasterArrival) throw new InvalidOperationException("Native arrival callback failed after publishing caster membership.");

@@ -19,6 +19,8 @@ This document is intentionally current-state focused. Where it includes forward-
 
 ### Institutional lending
 
+When loan servicing needs a missing economic zone or currency, the diagnostic identifies the missing record by ID. The engine does not substitute a different zone, calendar or currency.
+
 A bank or shop lends its own available funds through a published product. Each contract records borrower identity, creditor, currency, dated instalments, signed terms and collateral. An application keeps its number through acceptance, repayment and recovery. Refinancing records the replacement number. A unique security key prevents a second pledge. Postings retain each payment's principal and interest allocation.
 
 Loan advances, confirmed repayments, surplus and sale-proceeds withdrawals, purchase mortgage closings, recovery auction completion and loan-related probate servicing settle in a private database transaction. A rejected posting restores the live coin piles, balances, title, pledged-item custody, auction state and participating estate records before the game resumes. Bank history and item notifications become visible after commit. If MySQL loses the reply to COMMIT, the game thread waits for the database and checks the unique posting for that operation before it resumes commands and saves. A server restart loads the outcome recorded by MySQL.

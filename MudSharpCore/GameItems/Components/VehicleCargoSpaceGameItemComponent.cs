@@ -123,29 +123,37 @@ public class VehicleCargoSpaceGameItemComponent : GameItemComponent, IVehicleCar
 
 	public void Empty(ICharacter emptier, IContainer intoContainer, IEmote? playerEmote = null)
 	{
+		if (CanEmpty(emptier, intoContainer))
+		{
+			BackingContainer?.Empty(emptier, intoContainer, playerEmote);
+		}
+	}
+
+	private bool CanEmpty(ICharacter? emptier, IContainer? intoContainer)
+	{
 		if (emptier is not null)
 		{
 			var targets = intoContainer is null ? new[] { Parent } : new[] { Parent, intoContainer.Parent };
 			if (!ItemManipulationGuard.CanManipulate(emptier, out var reason, targets))
 			{
 				emptier.Send(reason);
-				return;
+				return false;
 			}
 
 			if (Contents.Any(x => !CanTake(emptier, x, 0)))
 			{
 				emptier.Send("You cannot empty that container while some of its contents cannot be taken.");
-				return;
+				return false;
 			}
 		}
 
 		if (CargoSpace?.CanAccess(emptier, out _) != true)
 		{
-			emptier.OutputHandler.Send("You cannot access that cargo space right now.");
-			return;
+			emptier?.OutputHandler.Send("You cannot access that cargo space right now.");
+			return false;
 		}
 
-		BackingContainer?.Empty(emptier, intoContainer, playerEmote);
+		return true;
 	}
 
 	public override IGameItemComponent Copy(IGameItem newParent, bool temporary = false)

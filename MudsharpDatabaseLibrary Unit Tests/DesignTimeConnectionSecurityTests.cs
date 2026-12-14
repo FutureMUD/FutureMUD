@@ -22,7 +22,7 @@ public class DesignTimeConnectionSecurityTests
 		WithConnection(configured, () =>
 		{
 			using var context = new FuturemudDatabaseContextFactory().CreateDbContext([]);
-			var connection = new MySqlConnectionStringBuilder(context.Database.GetConnectionString());
+			var connection = new MySqlConnectionStringBuilder(context.Database.GetConnectionString() ?? throw new AssertFailedException("Expected a database connection string."));
 			Assert.AreEqual(string.Empty, connection.Password);
 			Assert.AreEqual("futuremud_design_time", connection.UserID);
 			Assert.AreEqual("futuremud_design_time", connection.Database);
@@ -38,7 +38,7 @@ public class DesignTimeConnectionSecurityTests
 		WithConnection(testConnection, () =>
 		{
 			using var context = new FuturemudDatabaseContextFactory().CreateDbContext([]);
-			var connection = new MySqlConnectionStringBuilder(context.Database.GetConnectionString());
+			var connection = new MySqlConnectionStringBuilder(context.Database.GetConnectionString() ?? throw new AssertFailedException("Expected a database connection string."));
 			Assert.AreEqual("test_fixture", connection.UserID);
 			Assert.AreEqual("test_fixture", connection.Database);
 			Assert.AreEqual((uint)1, connection.Port);

@@ -959,8 +959,10 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 		return ReferenceEquals(actor.Location, this) && Characters.Any(x => ReferenceEquals(x, actor)) && receipt.Continue();
 	}
 
+#nullable enable annotations
 	private void EnterCore(ICharacter movingCharacter, IRoomExit exit, bool noSave, RoomLayer roomLayer,
 		NativeDisplacementReceipt? receipt, bool nativeLogin = false)
+#nullable restore annotations
 	{
 		if (MudSharp.Character.ProjectionSpatialPolicy.Error(movingCharacter,
 			new SpatialLocation(this, roomLayer, receipt?.RoutePosition), exit is not null) is { } projectionError)
@@ -1095,7 +1097,9 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 
     public override void Leave(ICharacter movingCharacter) => LeaveCore(movingCharacter, null);
 
+#nullable enable annotations
 	private void LeaveCore(ICharacter movingCharacter, NativeDisplacementReceipt? receipt)
+#nullable restore annotations
 	{
         ForceDisembarkVehicleOccupantLeavingWithoutVehicle(movingCharacter);
 		if (receipt is not null && !receipt.Continue()) return;

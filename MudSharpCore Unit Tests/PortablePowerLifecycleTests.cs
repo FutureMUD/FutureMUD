@@ -49,11 +49,11 @@ public class PortablePowerLifecycleTests
         grid.Verify(x => x.JoinGrid((IConsumePower)component), Times.Never);
 
         currentRoom = coveredRoom;
-        carrier.Raise(x => x.OnLocationChanged += null, carrier.Object, null);
+        carrier.Raise(x => x.OnLocationChanged += null, carrier.Object, null!);
         grid.Verify(x => x.JoinGrid((IConsumePower)component), Times.Once);
 
         currentRoom = uncoveredRoom;
-        carrier.Raise(x => x.OnLocationChanged += null, carrier.Object, null);
+        carrier.Raise(x => x.OnLocationChanged += null, carrier.Object, null!);
         grid.Verify(x => x.LeaveGrid((IConsumePower)component), Times.Once);
         Assert.AreSame(grid.Object, component.ElectricalGrid, "Leaving coverage must retain the builder's grid assignment.");
     }

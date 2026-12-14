@@ -37,7 +37,7 @@ public class AutobuilderTerrainStackTests
 		var results = fixture.Area.ExecuteTemplate(fixture.Actor.Object, [fixture.RoomTemplate.Object, payload]).ToList();
 		Assert.AreEqual(2, results.Count);
 		var exits = fixture.Created.SelectMany(room => Mock.Get(room.GetOrCreateOverlay(fixture.Package.Object)).Invocations
-			.Where(call => call.Method.Name == "AddExit").Select(call => (MudSharp.Construction.Boundary.IExit)call.Arguments[0])).ToList();
+			.Where(call => call.Method.Name == "AddExit").Select(call => (MudSharp.Construction.Boundary.IExit)call.Arguments[0]!)).ToList();
 		Assert.AreEqual(2, exits.Count);
 		Assert.AreSame(exits[0], exits[1]);
 		Assert.AreEqual(climb, exits[0].IsClimbExit);

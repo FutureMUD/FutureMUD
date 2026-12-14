@@ -169,7 +169,7 @@ public class SeeTheUnbodiedSourceSelectionTests
 				{
 					case "custody": f.Custodian = null; break;
 					case "quantity": f.Quantity++; break;
-					case "rank": Mock.Get(f.Ranks[4]).SetupGet(x => x.Parent).Returns((ITag?)null); break;
+					case "rank": Mock.Get(f.Ranks[4]).SetupGet(x => x.Parent).Returns((ITag)null!); break;
 					case "plan": f.Material.Quantity = 2; break;
 					case "environment": f.CurrentTerrain = f.Shadow; break;
 				}

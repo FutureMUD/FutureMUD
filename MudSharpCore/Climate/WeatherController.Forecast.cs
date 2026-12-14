@@ -162,6 +162,7 @@ public partial class WeatherController : IWeatherForecastSource
 				RegionalClimate.TemperatureFluctuationPeriod, interval, _forecastRandom.NextDouble);
 			var weather = WeatherFrozen ? previous : RegionalClimate.ClimateModel.HandleWeatherTick(previous, season, sky.Time, point.UnchangedPeriods, _forecastRandom.NextDouble) ?? previous;
 			var localHour = (int)(((LocalMinute + offset) % MinutesPerDay + MinutesPerDay) % MinutesPerDay) / FeedClock.MinutesPerHour;
+			if (weather is null) throw new InvalidOperationException($"Missing forecast weather event #{point.EventId}.");
 			point = new(nextMinute, weather.Id, season.Id, drift, weather == previous ? point.UnchangedPeriods + 1 : 0, localHour, sky.Time);
 			_forecast.Add(point);
 			nextMinute += interval;

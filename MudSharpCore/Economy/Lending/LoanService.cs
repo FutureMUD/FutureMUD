@@ -13,6 +13,10 @@ namespace MudSharp.Economy.Lending;
 
 internal static partial class LoanService
 {
+	private static IEconomicZone RequiredLoanZone(IFuturemud world, LendingContract loan) =>
+		world.EconomicZones.Get(loan.EconomicZoneId) ??
+		throw new InvalidOperationException($"Loan #{loan.Id} references missing economic zone #{loan.EconomicZoneId}.");
+
 	private static IEconomicZone ZoneOf(IFrameworkItem lender) => lender switch
 	{
 		IBank bank => bank.EconomicZone,
@@ -20,7 +24,7 @@ internal static partial class LoanService
 		_ => throw new ArgumentException("Only banks and shops can issue loans.", nameof(lender))
 	};
 
-	internal static IFrameworkItem Lender(IFuturemud world, LendingContract loan) => loan.LenderType == "Bank"
+	internal static IFrameworkItem? Lender(IFuturemud world, LendingContract loan) => loan.LenderType == "Bank"
 		? world.Banks.Get(loan.LenderId) : world.Shops.Get(loan.LenderId);
 
 	private static string Money(ICurrency currency, decimal amount) =>

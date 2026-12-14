@@ -285,12 +285,12 @@ public class RoomReferenceMigrationRunnerTests
 			if (sql.Contains("information_schema.COLUMNS"))
 				return Reader(new[] { "TABLE_NAME", "COLUMN_NAME", "ENGINE" }, Columns.SelectMany(x => x.Value.Select(c => new object?[] { x.Key, c, Engines[x.Key] })));
 			if (sql.Contains("information_schema.TRIGGERS"))
-				return Reader(new[] { "TRIGGER_NAME" }, Triggered.Contains((string)command.Parameters["@table"].Value) ? new[] { new object?[] { "custom_trigger" } } : Array.Empty<object?[]>());
+				return Reader(new[] { "TRIGGER_NAME" }, Triggered.Contains((string)command.Parameters["@table"].Value!) ? new[] { new object?[] { "custom_trigger" } } : Array.Empty<object?[]>());
 			if (sql.Contains("AS ParentId")) return DictionaryReader(MapRows);
 			var table = Regex.Match(sql, @"FROM `([^`]+)`").Groups[1].Value;
 			var rows = Rows[table].AsEnumerable();
 			if (sql.Contains("ORDER BY `Id`")) rows = rows.OrderBy(x => (long)x["Id"]!);
-			if (sql.Contains("@first") && (int)command.Parameters["@first"].Value == 0) rows = rows.Where(x => (long)x["Id"]! > (long)command.Parameters["@last"].Value);
+			if (sql.Contains("@first") && (int)command.Parameters["@first"].Value! == 0) rows = rows.Where(x => (long)x["Id"]! > (long)command.Parameters["@last"].Value!);
 			if (sql.Contains("LIMIT 256")) rows = rows.Take(256);
 			var columns = Regex.Matches(sql.Split(" FROM ")[0], "`([^`]+)`").Select(x => x.Groups[1].Value).ToArray();
 			return Reader(columns, rows.Select(x => columns.Select(c => x[c]).ToArray()));
@@ -300,7 +300,7 @@ public class RoomReferenceMigrationRunnerTests
 			Sql.Add(command.CommandText); Assert.IsNotNull(command.Transaction); Updates++;
 			if (FailUpdate == Updates) throw new InvalidOperationException("Injected update failure");
 			var table = Regex.Match(command.CommandText, @"UPDATE `([^`]+)`").Groups[1].Value;
-			var row = Rows[table].Single(x => (long)x["Id"]! == (long)command.Parameters["@id"].Value);
+			var row = Rows[table].Single(x => (long)x["Id"]! == (long)command.Parameters["@id"].Value!);
 			foreach (Match match in Regex.Matches(command.CommandText, @"`([^`]+)`=@new(\d+)"))
 			{
 				var column = match.Groups[1].Value; var index = match.Groups[2].Value;

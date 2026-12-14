@@ -173,7 +173,7 @@ public class CraftAnalysisTests
 		skin.SetupGet(x => x.Id).Returns(8);
 		item.SetupGet(x => x.Skin).Returns(skin.Object);
 		Assert.IsFalse(simple.MatchesForAnalysis(item.Object));
-		item.SetupGet(x => x.Skin).Returns((IGameItemSkin?)null);
+		item.SetupGet(x => x.Skin).Returns((IGameItemSkin)null!);
 		item.SetupGet(x => x.Material).Returns(new Mock<ISolid>().Object);
 		Assert.IsFalse(simple.MatchesForAnalysis(item.Object));
 		item.SetupGet(x => x.Material).Returns(material);

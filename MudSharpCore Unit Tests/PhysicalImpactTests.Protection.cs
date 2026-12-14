@@ -56,8 +56,8 @@ public partial class PhysicalImpactTests
 		guard.Setup(x => x.EffectsOfType<IGuardCharacterEffect>(It.IsAny<Predicate<IGuardCharacterEffect>>())).Returns([effect.Object]);
 		guard.Setup(x => x.ColocatedWith(f.Target.Object)).Returns(true);
 		guard.Setup(x => x.CanSee(f.Actor.Object)).Returns(true);
-		guard.SetupGet(x => x.Combat).Returns(alreadyEngaged ? f.Combat.Object : null);
-		guard.SetupGet(x => x.CombatTarget).Returns(alreadyEngaged ? f.Actor.Object : null);
+		guard.SetupGet(x => x.Combat).Returns(alreadyEngaged ? f.Combat.Object : null!);
+		guard.SetupGet(x => x.CombatTarget).Returns(alreadyEngaged ? f.Actor.Object : null!);
 		guard.Setup(x => x.CanEngage(f.Actor.Object)).Returns(true);
 		var reactionContinued = true;
 		guard.Setup(x => x.Engage(f.Actor.Object, false, false)).Returns(() =>

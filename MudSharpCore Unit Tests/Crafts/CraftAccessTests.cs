@@ -29,7 +29,7 @@ public class CraftAccessTests
 		}, world.Object);
 		craft.CanUseProg = Mock.Of<IFutureProg>(x => x.ExecuteBool(actor) == false);
 		var reason = new Mock<IFutureProg>();
-		reason.Setup(x => x.Execute(actor)).Returns(blankReason ? null : expectedReason);
+		reason.Setup(x => x.Execute(actor)).Returns(blankReason ? null! : expectedReason);
 		craft.WhyCannotUseProg = reason.Object;
 
 		Assert.AreEqual((false, expectedReason), craft.CanDoCraft(actor, null, true, false));

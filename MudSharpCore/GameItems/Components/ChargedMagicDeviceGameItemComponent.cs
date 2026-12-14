@@ -157,7 +157,7 @@ public sealed class ChargedMagicDeviceGameItemComponent : GameItemComponent, ICh
 		var revision = newPrototype?.RevisionNumber ?? _persistedPrototypeRevision;
 		using var isolated = FMDB.BeginIndependentScope();
 		using var db = new FMDB();
-		if (Id <= 0 || FMDB.Context.Database.ExecuteSqlInterpolated($"UPDATE GameItemComponents SET Definition={definition}, GameItemComponentProtoRevision={revision} WHERE Id={Id} AND GameItemComponentProtoId={_persistedPrototypeId} AND GameItemComponentProtoRevision={_persistedPrototypeRevision} AND BINARY Definition=BINARY {PersistedDefinition}") != 1)
+		if (Id <= 0 || FMDB.Context.Database.ExecuteSql($"UPDATE GameItemComponents SET Definition={definition}, GameItemComponentProtoRevision={revision} WHERE Id={Id} AND GameItemComponentProtoId={_persistedPrototypeId} AND GameItemComponentProtoRevision={_persistedPrototypeRevision} AND BINARY Definition=BINARY {PersistedDefinition}") != 1)
 		{
 			DataError = "The durable device bank or prototype changed concurrently; reload and staff review are required.";
 			throw new InvalidOperationException(DataError);

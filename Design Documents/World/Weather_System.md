@@ -18,6 +18,8 @@ Use `weatherevent set transition <from> <text>` on the arriving event. Quote a s
 
 ## Authoritative schedule
 
+If a scheduled event cannot be resolved and the forecast has no replacement event, forecast generation reports the missing event ID. This check leaves weather sampling and the random sequence unchanged.
+
 New weather controllers adopt the first climate season's celestial and its clock/primary timezone when that celestial exposes a time context. This supports nine-hour templates even when an unrelated 24-hour clock is first in the world. Loaded controllers keep their saved clock and celestial.
 
 Creating a weather controller requires an initial weather event permitted for its current season and local time of day. If the regional climate has no such event, creation returns a builder error without inserting the controller or subscribing it to clock/heartbeat updates. Add a permitted event to the climate before retrying; creation does not override event time restrictions.

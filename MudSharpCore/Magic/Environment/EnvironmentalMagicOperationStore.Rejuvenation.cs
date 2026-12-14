@@ -35,7 +35,7 @@ public sealed partial class DatabaseEnvironmentalMagicOperationStore
 		{
 			using var transaction = FMDB.Context.Database.BeginTransaction(IsolationLevel.ReadCommitted);
 			var row = FMDB.Context.LandRejuvenationTreatments
-				.FromSqlInterpolated($"SELECT * FROM `LandRejuvenationTreatments` WHERE `Id` = {id} FOR UPDATE")
+				.FromSql($"SELECT * FROM `LandRejuvenationTreatments` WHERE `Id` = {id} FOR UPDATE")
 				.AsNoTracking().AsEnumerable().SingleOrDefault();
 			var result = row is null ? null : ReadTreatment(row);
 			transaction.Commit();

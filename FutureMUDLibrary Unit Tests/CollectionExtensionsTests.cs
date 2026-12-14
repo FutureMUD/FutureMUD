@@ -131,7 +131,7 @@ public class CollectionExtensionsTests
             (4, 3)
         };
         (int id, int score) result = data.FirstMax(x => x.score);
-        Assert.IsNotNull(result);
+        Assert.AreEqual(3, result.score);
         Assert.AreEqual(3, result.id, "Incorrect element returned");
     }
 
@@ -161,7 +161,7 @@ public class CollectionExtensionsTests
             (4, 2)
         };
         (int id, int score) result = data.FirstMin(x => x.score);
-        Assert.IsNotNull(result);
+        Assert.AreEqual(-5, result.score);
         Assert.AreEqual(1, result.id, "Incorrect element returned");
     }
 

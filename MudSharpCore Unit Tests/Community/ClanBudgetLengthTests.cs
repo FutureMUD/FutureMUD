@@ -470,7 +470,7 @@ public class ClanBudgetLengthTests
 
 		public void Dispose()
 		{
-			CurrencyGameItemComponentProto.ItemPrototype = _oldCurrencyPrototype;
+			CurrencyGameItemComponentProto.ItemPrototype = _oldCurrencyPrototype!;
 			FMDB.ConnectionString = _previousConnectionString;
 			_ambientValue.SetValue(_ambient, _previousSession);
 			Context.Dispose();

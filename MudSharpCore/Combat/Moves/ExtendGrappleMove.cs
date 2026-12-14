@@ -11,9 +11,11 @@ public class ExtendGrappleMove : NaturalAttackMove
 {
 	private readonly IBody _targetBody;
 	private readonly IBody _assailantBody;
+#nullable enable annotations
 	private readonly IGrappling? _originalGrapple;
 	private readonly IBeingGrappled? _originalHold;
 	private ICombat? _combat;
+#nullable restore annotations
 	public LimbType TargetLimbType => ((ITargetLimbWeaponAttack)Attack).TargetLimbType;
 	public ICharacter CharacterTarget { get; }
 	public override CheckType Check => CheckType.ExtendGrappleCheck;

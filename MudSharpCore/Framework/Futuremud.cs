@@ -302,7 +302,9 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
         }
     }
 
+#nullable enable annotations
     private StartupDiagnostics? _startupDiagnostics;
+#nullable restore annotations
 
     public void StartGameLoop()
     {
@@ -1789,7 +1791,9 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
     /// <param name="id"></param>
     /// <param name="useCachedValues"></param>
     /// <returns></returns>
+#nullable enable annotations
 	private Dictionary<long, Models.Character>? _bootTimeCachedCharacters;
+#nullable restore annotations
 
     public ICharacter TryGetCharacter(long id, bool useCachedValues = false)
         => GetOrLoadCharacter(id, useCachedValues, null);
@@ -1802,7 +1806,9 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
         return character;
     }
 
+#nullable enable annotations
     private ICharacter GetOrLoadCharacter(long id, bool useCachedValues, IHook? deferredDefaultHook)
+#nullable restore annotations
     {
         if (id == 0)
         {

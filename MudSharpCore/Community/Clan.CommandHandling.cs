@@ -149,7 +149,7 @@ public partial class Clan
 		return ClanCommandUtilities.CanManageExternalControl(actor, control);
 	}
 
-	private bool TryResolveElection(string electionOrAppointmentText, out IElection? election, out string error)
+	private bool TryResolveElection(string electionOrAppointmentText, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out IElection? election, out string error)
 	{
 		if (IsTemplate)
 		{

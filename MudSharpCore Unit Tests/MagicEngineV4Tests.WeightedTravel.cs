@@ -138,7 +138,7 @@ public partial class MagicEngineV4Tests
 	}
 
 	[TestMethod]
-	[DataRow("unmapped")] [DataRow("overlap")] [DataRow("indoors")] [DataRow("lethal")] [DataRow("changed")]
+	[DataRow("unmapped")] [DataRow("overlap")] [DataRow("indoors")] [DataRow("lethal")] [DataRow("changed")] [DataRow("missing-plane")]
 	public void WeightedTravel_UnsafeEmptyAmbiguousOrChangedPoolsRefuseWithoutPayment(string reason)
 	{
 		var f = new WeightedFixture(false); f.UrbanTags.Clear();
@@ -147,6 +147,17 @@ public partial class MagicEngineV4Tests
 		if (reason == "indoors") f.Pair.Destination.Setup(x => x.OutdoorsType(It.IsAny<IPerceiver>())).Returns(RoomOutdoorsType.Indoors);
 		if (reason == "lethal") f.WildTags.Add(f.LethalTag);
 		if (reason == "changed") f.Pair.F.Checkpoint = stage => { if (stage == "BeforePayment") f.WildTags.Clear(); };
+		if (reason == "missing-plane")
+		{
+			f.Pair.F.Checkpoint = stage =>
+			{
+				if (stage == "BeforePayment")
+				{
+					var physical = f.Pair.F.World.Object.DefaultPlane;
+					f.Pair.F.World.SetupGet(x => x.Planes).Returns(MagicCastingFixture.Collection(() => new[] { physical }));
+				}
+			};
+		}
 		var result = f.Pair.F.Service.Cast(f.Intent(1));
 		Assert.AreEqual(MagicCastingStatus.Refused, result.Status, result.Message);
 		Assert.AreEqual(0, f.Moves); Assert.AreEqual(100.0, f.Pair.F.Balances[f.Pair.F.Resources[1]]);
@@ -239,10 +250,10 @@ public partial class MagicEngineV4Tests
 			void Move(bool target, IInvocation call)
 			{
 				var actor = target ? Pair.Target.Object : f.Actor.Object;
-				Assert.IsFalse((bool)call.Arguments[2]); if ((bool)call.Arguments[3]) BeforeMove?.Invoke();
+				Assert.IsFalse((bool)call.Arguments[2]!); if ((bool)call.Arguments[3]!) BeforeMove?.Invoke();
 				if (!CommandExecutionScope.TryContinue(actor)) return;
 				Moves++; Pair.SourceMembers.RemoveAll(x => ReferenceEquals(x, actor)); Pair.DestinationMembers.RemoveAll(x => ReferenceEquals(x, actor)); members.RemoveAll(x => ReferenceEquals(x, actor));
-				var destination = (IRoom)call.Arguments[0];
+				var destination = (IRoom)call.Arguments[0]!;
 				if (target) Pair.TargetLocation = destination; else Pair.CasterLocation = destination;
 				(ReferenceEquals(destination, Urban.Object) ? members : ReferenceEquals(destination, Pair.Source.Object) ? Pair.SourceMembers : Pair.DestinationMembers).Add(actor);
 			}

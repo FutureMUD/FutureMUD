@@ -48,7 +48,7 @@ public class VehicleComponentBuilderTests
 	{
 		var manager = new GameItemComponentManager();
 		var primaryTypes = manager.PrimaryTypes.ToList();
-		var help = manager.TypeHelpInfo.FirstOrDefault(x => x.Name.EqualTo("VehicleInstallable")).Help;
+		var help = manager.TypeHelpInfo.First(x => x.Name.EqualTo("VehicleInstallable")).Help;
 
 		Assert.IsTrue(primaryTypes.Any(x => x.EqualTo("vehicle installable")));
 		Assert.IsFalse(string.IsNullOrWhiteSpace(help));
@@ -61,13 +61,13 @@ public class VehicleComponentBuilderTests
 		Assert.IsTrue(primaryTypes.Any(x => x.EqualTo("combustion engine")));
 		Assert.IsTrue(primaryTypes.Any(x => x.EqualTo("electric engine")));
 		Assert.IsFalse(string.IsNullOrWhiteSpace(manager.TypeHelpInfo
-			.FirstOrDefault(x => x.Name.EqualTo("VehicleOar")).Help));
+			.First(x => x.Name.EqualTo("VehicleOar")).Help));
 		Assert.IsFalse(string.IsNullOrWhiteSpace(manager.TypeHelpInfo
-			.FirstOrDefault(x => x.Name.EqualTo("OutboardMotor")).Help));
+			.First(x => x.Name.EqualTo("OutboardMotor")).Help));
 		Assert.IsFalse(string.IsNullOrWhiteSpace(manager.TypeHelpInfo
-			.FirstOrDefault(x => x.Name.EqualTo("CombustionEngine")).Help));
+			.First(x => x.Name.EqualTo("CombustionEngine")).Help));
 		Assert.IsFalse(string.IsNullOrWhiteSpace(manager.TypeHelpInfo
-			.FirstOrDefault(x => x.Name.EqualTo("ElectricEngine")).Help));
+			.First(x => x.Name.EqualTo("ElectricEngine")).Help));
 	}
 
 	[TestMethod]

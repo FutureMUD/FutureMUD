@@ -148,7 +148,7 @@ Parts belong to exactly one body prototype. Create/edit owned parts with the exi
 			}
 		}
 
-		Models.WearableSizeParameterRule wearRule;
+		Models.WearableSizeParameterRule? wearRule;
 		using (new FMDB())
 		{
 			wearRule = wearRuleId.HasValue ? FMDB.Context.WearableSizeParameterRule.Find(wearRuleId.Value) : null;
@@ -192,7 +192,8 @@ Parts belong to exactly one body prototype. Create/edit owned parts with the exi
 		if (string.IsNullOrWhiteSpace(name) || actor.Gameworld.BodyPrototypes.Any(x => x.Name.EqualTo(name))) { actor.OutputHandler.Send("Enter a non-empty, unique body prototype name."); return; }
 		using (new FMDB())
 		{
-			var sourceRow = FMDB.Context.BodyProtos.Find(source.Id);
+			var sourceRow = FMDB.Context.BodyProtos.Find(source.Id) ??
+				throw new InvalidOperationException($"Body prototype #{source.Id} no longer exists.");
 			var row = new BodyProto
 			{
 				Name = name, CountsAsId = source.Id, WearSizeParameterId = sourceRow.WearSizeParameterId,
@@ -224,7 +225,8 @@ Parts belong to exactly one body prototype. Create/edit owned parts with the exi
 		var effect = EditingBodyPrototype(actor);
 		if (effect is null) { actor.OutputHandler.Send("Edit a body prototype first."); return; }
 		if (ss.IsFinished) { actor.OutputHandler.Send(BodyPrototypeHelp.SubstituteANSIColour()); return; }
-		var body = effect.EditingItem as BodyPrototype;
+		var body = effect.EditingItem as BodyPrototype ??
+			throw new InvalidOperationException("The body prototype being edited is unavailable.");
 		var property = ss.PopSpeech().ToLowerInvariant();
 		string error = string.Empty;
 		switch (property)
@@ -358,8 +360,8 @@ Parts belong to exactly one body prototype. Create/edit owned parts with the exi
 			else if (option == "pain") double.TryParse(ss.PopSpeech(), out pain);
 			else { actor.OutputHandler.Send("Expected spine, damage, or pain."); return; }
 		}
-		var parts = partIds.Select(id => actor.Gameworld.BodypartPrototypes.Get(id)).Where(x => x is not null).ToList();
-		var spinal = spinalIds.Select(id => actor.Gameworld.BodypartPrototypes.Get(id)).Where(x => x is not null).ToList();
+		var parts = partIds.Select(id => actor.Gameworld.BodypartPrototypes.Get(id)).OfType<IBodypart>().ToList();
+		var spinal = spinalIds.Select(id => actor.Gameworld.BodypartPrototypes.Get(id)).OfType<IBodypart>().ToList();
 		if (parts.Count != partIds.Count || spinal.Count != spinalIds.Count) { actor.OutputHandler.Send("Every limb part ID must identify an existing bodypart."); return; }
 		var limb = body.CreateLimb(name, type, root, parts, spinal, damage, pain, out var error);
 		if (limb is null) { actor.OutputHandler.Send(error.ColourError()); return; }

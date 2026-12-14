@@ -80,8 +80,8 @@ public class EtherealItemAdmissionTests
 			Item.SetupGet(x => x.BasePlanarPresence).Returns(PlanarPresenceDefinition.DefaultMaterial(1));
 			Item.SetupGet(x => x.TrueLocations).Returns([Room.Object]);
 			Item.SetupGet(x => x.Location).Returns(() => Container is null && Holder is null ? Room.Object : null!);
-			Item.SetupGet(x => x.ContainedIn).Returns(() => Container);
-			Item.SetupGet(x => x.InInventoryOf).Returns(() => Holder);
+			Item.SetupGet(x => x.ContainedIn).Returns(() => Container!);
+			Item.SetupGet(x => x.InInventoryOf).Returns(() => Holder!);
 			Item.SetupGet(x => x.Weight).Returns(2);
 			Item.SetupGet(x => x.Effects).Returns(Effects);
 			Item.Setup(x => x.EffectsOfType<EtherealItemAffinityEffect>(null)).Returns(() => Effects.OfType<EtherealItemAffinityEffect>());

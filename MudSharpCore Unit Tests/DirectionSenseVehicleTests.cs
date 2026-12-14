@@ -44,6 +44,7 @@ public class DirectionSenseVehicleTests
 		else
 		{
 			Assert.IsNotNull(f.Actor.Object.Movement);
+			Assert.IsNotNull(f.Actor.Object.Movement.Exit);
 			Assert.AreEqual(expected, f.Actor.Object.Movement.Exit.OutboundDirection);
 			Assert.AreEqual(CardinalDirection.North, f.Actor.Object.Movement.ExitFor(f.Actor.Object)!.OutboundDirection);
 			Assert.AreEqual(expected, f.Actor.Object.Movement.ExitFor(Mock.Of<IPerceiver>())!.OutboundDirection);

@@ -347,7 +347,7 @@ public class NetworkWorkflowTests
 		try
 		{
 			var expected = Enumerable.Range(0, 24).Select(x => $"command{x}").ToArray();
-			var context = Mock.Get((IFuturemudControlContext)fixture.Connection.ControlPuppet);
+			var context = Mock.Get(fixture.Connection.ControlPuppet as IFuturemudControlContext ?? throw new AssertFailedException("Expected a connection controller."));
 			context.SetupGet(x => x.AwaitingAccountSecurityWork).Returns(true);
 			var payload = Encoding.ASCII.GetBytes(string.Join("\r", expected) + "\r");
 			await fixture.Client.GetStream().WriteAsync(payload);

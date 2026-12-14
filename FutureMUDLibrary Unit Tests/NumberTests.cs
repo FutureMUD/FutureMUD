@@ -29,7 +29,6 @@ public class NumberTests
         Assert.AreEqual(12.0, 372.0.Wrap(0.0, 360.0), "372 wrap 12");
         Assert.AreEqual(348.0, (-12.0).Wrap(0.0, 360.0), "372 wrap 12");
         Assert.AreEqual(4, 40.Modulus(6), "40 mod 6");
-        Assert.AreEqual(-4, (-40) % 6, "-40 % 6");
         Assert.AreEqual(2, (-40).Modulus(6), "-40 mod 6");
         Assert.AreEqual(12.0, 372.0.Modulus(360.0), "372 mod 360");
         Assert.AreEqual(348.0, (-12.0).Modulus(360.0), "-12 mod 360");

@@ -134,7 +134,7 @@ public class EtherealItemMagicTests
 		var firstContainer = new Mock<IContainer>(); var secondContainer = new Mock<IContainer>();
 		IBody owner = body; IGameItem? childParent = first.Object; IRoom? childRoom = null;
 		first.SetupGet(x => x.InInventoryOf).Returns(() => owner); second.SetupGet(x => x.InInventoryOf).Returns(() => owner);
-		child.SetupGet(x => x.ContainedIn).Returns(() => childParent); child.SetupGet(x => x.Location).Returns(() => childRoom);
+		child.SetupGet(x => x.ContainedIn).Returns(() => childParent!); child.SetupGet(x => x.Location).Returns(() => childRoom!);
 		otherChild.SetupGet(x => x.ContainedIn).Returns(second.Object);
 		first.Setup(x => x.GetItemType<IContainer>()).Returns(firstContainer.Object);
 		second.Setup(x => x.GetItemType<IContainer>()).Returns(secondContainer.Object);

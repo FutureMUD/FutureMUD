@@ -96,7 +96,7 @@ namespace MudSharp.Movement
         string DisplayInGroup(IPerceiver voyeur, int indent = 0);
         double MoveSpeed(IRoomExit exit);
         string WhyCannotMove();
-        void Follow(IMove thing);
+        void Follow(IMove? thing);
         void CeaseFollowing();
         bool CanSee(IRoom thing, IRoomExit exit, PerceiveIgnoreFlags flags = PerceiveIgnoreFlags.None);
 

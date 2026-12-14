@@ -193,7 +193,7 @@ public class WeatherHazardTests
 		Assert.AreSame(normal, room.Atmosphere);
 		overlay.OutdoorsType = RoomOutdoorsType.IndoorsClimateExposed;
 		Assert.AreSame(dust, room.Atmosphere);
-		Mock.Get(room.Zone).SetupGet(x => x.WeatherController).Returns((IWeatherController?)null);
+		Mock.Get(room.Zone).SetupGet(x => x.WeatherController).Returns((IWeatherController)null!);
 		Assert.AreSame(normal, room.Atmosphere);
 		Assert.AreSame(normal, overlay.Atmosphere);
 	}

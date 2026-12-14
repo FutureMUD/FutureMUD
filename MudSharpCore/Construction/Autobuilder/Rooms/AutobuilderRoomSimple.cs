@@ -19,12 +19,12 @@ public class AutobuilderRoomSimple : AutobuilderRoomBase, IAutobuilderRoomPresen
             (gameworld, name) => new AutobuilderRoomSimple(gameworld, name));
     }
 
-    public string RoomName { get; protected set; }
-    public string RoomDescription { get; protected set; }
+    public string RoomName { get; protected set; } = null!; // Populated by LoadFromXml during base construction.
+    public string RoomDescription { get; protected set; } = null!; // Populated by LoadFromXml during base construction.
     public RoomOutdoorsType OutdoorsType { get; protected set; }
     public double AmbientLightFactor { get; protected set; }
     public ITerrain DefaultTerrain { get; protected set; }
-    public IForagableProfile ForagableProfile { get; protected set; }
+    public IForagableProfile? ForagableProfile { get; protected set; }
 
 	public AutobuilderRoomSimple(IFuturemud gameworld, string name) : base(gameworld, name)
 	{
@@ -233,7 +233,7 @@ public class AutobuilderRoomSimple : AutobuilderRoomBase, IAutobuilderRoomPresen
             return true;
         }
 
-        IForagableProfile fp = Gameworld.ForagableProfiles.GetByIdOrName(command.SafeRemainingArgument);
+        IForagableProfile? fp = Gameworld.ForagableProfiles.GetByIdOrName(command.SafeRemainingArgument);
         if (fp == null)
         {
             actor.OutputHandler.Send("There is no such foragable profile.");
@@ -271,7 +271,7 @@ public class AutobuilderRoomSimple : AutobuilderRoomBase, IAutobuilderRoomPresen
             return false;
         }
 
-        ITerrain terrain = Gameworld.Terrains.GetByIdOrName(command.SafeRemainingArgument);
+        ITerrain? terrain = Gameworld.Terrains.GetByIdOrName(command.SafeRemainingArgument);
         if (terrain == null)
         {
             actor.OutputHandler.Send("That is not a valid terrain.");

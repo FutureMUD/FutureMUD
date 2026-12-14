@@ -366,7 +366,7 @@ public partial class MagicEngineV4Tests
 		var trigger = new Mock<ICastMagicTrigger>();
 		var actor = CreateCharacter(1, world.Object);
 		spell.SetupGet(x => x.Id).Returns(12);
-		spell.SetupGet(x => x.School).Returns(world.Object.MagicSchools.Get(1));
+		spell.SetupGet(x => x.School).Returns(world.Object.MagicSchools.Get(1) ?? throw new AssertFailedException("Missing fixture entry."));
 		spell.SetupGet(x => x.ReadyForGame).Returns(true);
 		spell.SetupGet(x => x.Trigger).Returns(trigger.Object);
 		spell.Setup(x => x.CharacterKnowsSpell(actor.Object)).Returns(true);

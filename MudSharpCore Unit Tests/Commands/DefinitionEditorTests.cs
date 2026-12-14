@@ -170,7 +170,7 @@ public class DefinitionEditorTests
 		var actor = BuilderWorkflowRegressionTests.Actor(world.Object);
 		var editors = new Dictionary<Type, object?>();
 		actor.Setup(x => x.SetEditingItem(It.IsAny<It.IsAnyType>())).Callback(new InvocationAction(call => editors[call.Method.GetGenericArguments()[0]] = call.Arguments[0]));
-		actor.Setup(x => x.EditingItem<It.IsAnyType>()).Returns(new InvocationFunc(call => editors.GetValueOrDefault(call.Method.GetGenericArguments()[0])));
+		actor.Setup(x => x.EditingItem<It.IsAnyType>()).Returns(new InvocationFunc(call => editors.GetValueOrDefault(call.Method.GetGenericArguments()[0])!));
 		return actor;
 	}
 

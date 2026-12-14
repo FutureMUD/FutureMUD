@@ -22,7 +22,8 @@ public sealed partial class CreatePocketEffect
 		var inventory = source.InInventoryOf; var container = source.ContainedIn; var floor = (source as GameItem)?.DirectLocation;
 		var prototype = world.ItemProtos.Get(configuration.PrototypeId);
 		var prototypeCurrent = CapturePrototypeFrame(prototype);
-		var fallback = world.Rooms.Get(configuration.FallbackRoomId);
+		var fallback = world.Rooms.Get(configuration.FallbackRoomId) ??
+			throw new InvalidOperationException($"Missing pocket fallback room #{configuration.FallbackRoomId}.");
 		var overlay = fallback.CurrentOverlay; var terrain = fallback.Terrain(null);
 		var package = overlay?.Package; var packageStatus = package?.Status; var packageRevision = package?.RevisionNumber;
 		var route = fallback.RouteDefinition; var routeVersion = route?.TopologyVersion;

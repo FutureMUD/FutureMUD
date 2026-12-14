@@ -109,7 +109,8 @@ public sealed partial class MagicCastingService
 			if (!intent.Method.EqualTo("Say") || intent.Speech is not null) throw new InvalidOperationException("Formula and quiet casting are unavailable until this spell has an authored incantation policy.");
 			return null;
 		}
-		var methods = intent.Mode == MagicCastingMode.Area ? spell.GradeProfile.Area!.Deliveries : profile.Deliveries;
+		var methods = intent.Mode == MagicCastingMode.Area ? (spell.GradeProfile?.Area ??
+			throw new InvalidOperationException($"Spell #{spell.Id} requires an area profile.")).Deliveries : profile.Deliveries;
 		if (RouteDelivery(capability, intent.Mode, methods, intent.Method) is not { } policy)
 			throw new InvalidOperationException("That native speech method is not explicitly enabled for this spell.");
 		if (intent.Actor.CurrentLanguage?.Id != profile.LanguageId || !intent.Actor.Languages.Any(x => x.Id == profile.LanguageId))

@@ -13,10 +13,12 @@ public class MagicSpellParent : Effect, IMagicSpellEffectParent
 	public Guid Identity { get; private set; } = Guid.NewGuid();
 	public bool RemoveWhenLoadedChildrenExpire { get; set; }
 	public TimeSpan ResolvedDuration { get; init; }
+#nullable enable annotations
 	public MagicSpellLifetimeState? LifetimeState { get; init; }
 	public string? LifetimePolicyError { get; private set; }
 	private XElement? _invalidLifetimePolicy;
 	public string? LifetimeGroup => LifetimeState?.Policy.Group ?? (string?)_invalidLifetimePolicy?.Attribute("group");
+#nullable restore annotations
 
     public static void InitialiseEffectType()
     {
@@ -166,7 +168,9 @@ public class MagicSpellParent : Effect, IMagicSpellEffectParent
 		}
     }
 
+#nullable enable annotations
 	private XElement? SaveLifetimePolicy()
+#nullable restore annotations
 	{
 		if (_invalidLifetimePolicy is not null) return new XElement(_invalidLifetimePolicy);
 		if (LifetimeState is not { } state) return null;

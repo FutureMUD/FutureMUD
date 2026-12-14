@@ -31,7 +31,9 @@ public class AggressorAI : ArtificialIntelligenceBase
     public uint? AcquisitionRange { get; private set; }
     public string EngageDelayDiceExpression { get; set; }
     public string EngageEmote { get; set; }
+#nullable enable annotations
 	public IFutureProg? OpeningProg { get; private set; }
+#nullable restore annotations
 	public bool RespectDispositionMemory { get; private set; }
 	public bool AggressiveClassification { get; private set; } = true;
     public override bool CountsAsAggressive => AggressiveClassification;

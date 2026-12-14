@@ -74,7 +74,7 @@ public interface IBankAccount : IFrameworkItem, ISaveable, IProgVariable
     void DepositFromTransfer(decimal amount, string fromBankCode, int fromAccount, string transferReference);
     void DoAccountCredit(decimal amount, string reason);
     void ChargeFee(decimal amount, BankTransactionType transactionType, string feeDescription,
-        string transferReference = null);
+        string? transferReference = null);
     void DepositInterest(decimal amount);
     void DoDailyFee(decimal amount);
     (bool Truth, string Reason) CloseAccount(ICharacter actor);

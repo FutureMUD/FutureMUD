@@ -24,7 +24,7 @@ public abstract class SimpleSpellStatusEffectBase : MagicSpellEffectBase
 	{
 	}
 
-	protected XElement SimpleSaveDefinition(params object[] additionalElements)
+	protected XElement SimpleSaveDefinition(params object?[] additionalElements)
 	{
 		return new XElement("Effect",
 			new XElement("ApplicabilityProg", ApplicabilityProg?.Id ?? 0),

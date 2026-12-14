@@ -247,7 +247,7 @@ public partial class SpellOwnedNpcAdmissionTests
 		public IMagicSpellEffectTemplate Clone() => new LaterConfirmation(mutate);
 		public bool BuildingCommand(ICharacter actor, StringStack command) => false;
 		public string Show(ICharacter actor) => "A test confirmation.";
-		public IMagicSpellEffect GetOrApplyEffect(ICharacter caster, IPerceivable target, OpposedOutcomeDegree outcome,
+		public IMagicSpellEffect GetOrApplyEffect(ICharacter caster, IPerceivable? target, OpposedOutcomeDegree outcome,
 			SpellPower power, IMagicSpellEffectParent parent, SpellAdditionalParameter[] parameters) => throw new AssertFailedException();
 	}
 

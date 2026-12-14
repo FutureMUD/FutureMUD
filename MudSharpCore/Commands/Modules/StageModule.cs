@@ -7,7 +7,7 @@ using System.Globalization;
 
 namespace MudSharp.Commands.Modules;
 
-internal sealed class StageModule : Module<ICharacter>
+internal class StageModule : Module<ICharacter>
 {
 	private StageModule() : base("Stage") { IsNecessary = true; }
 	public static StageModule Instance { get; } = new();
@@ -85,7 +85,7 @@ internal sealed class StageModule : Module<ICharacter>
 						.Select(effect => (Source: x, Effect: effect)));
 				var lines = effects.SelectMany(x => x.Effect.Handles.Select(handle =>
 					$"{handle.Id.ToString("N0", actor).ColourValue()}: {x.Source.Name.ColourName()} -> {(actor.Gameworld.Rooms.Get(x.Effect.AudienceRoomId)?.Name ?? "<missing room>").ColourName()} [{handle.Label}] owner={handle.RunKey ?? "independent"}")).ToList();
-				actor.OutputHandler.Send(lines.Any() ? lines.ListToLines() : "There are no stage links matching that room.");
+				actor.OutputHandler.Send(lines.Count == 0 ? lines.ListToLines() : "There are no stage links matching that room.");
 				return;
 			}
 			default:

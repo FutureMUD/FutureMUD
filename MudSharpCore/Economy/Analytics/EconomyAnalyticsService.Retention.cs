@@ -14,7 +14,7 @@ public sealed partial class EconomyAnalyticsService
 	private const string JournalStartKey = "EconomyJournalOriginalCoverageUtc";
 	private static readonly string[] RetentionQueues = ["journal", "snapshots", "bank", "shop", "virtual cash"];
 	private static readonly TimeSpan IdleRetentionInterval = TimeSpan.FromHours(1);
-	private readonly string[] _retentionProgress = Enumerable.Repeat("awaiting first pass", 5).ToArray();
+	private readonly string[] _retentionProgress = [.. Enumerable.Repeat("awaiting first pass", 5)];
 	private Task<List<RetentionBatch>>? _retentionTask;
 	private DateTime _nextRetentionCheckUtc;
 
@@ -84,14 +84,14 @@ public sealed partial class EconomyAnalyticsService
 		// Capture mutable game calendars on their owning thread. The worker only touches its DB session.
 		policy = policy with
 		{
-			OpenWindows = _gameworld.EconomicZones.Select(zone =>
+			OpenWindows = [.. _gameworld.EconomicZones.Select(zone =>
 			{
 				var calendar = zone.FinancialPeriodReferenceCalendar;
 				var day = calendar?.CurrentDate;
 				var period = zone.CurrentFinancialPeriod;
 				return new EconomyRetentionWindow(zone.Id, period?.Id, calendar?.Id, day?.Year, day?.Month.NominalOrder,
 					day is null ? null : day.DayNumberInYear() / 7, period?.FinancialPeriodStart);
-			}).ToArray()
+			})]
 		};
 		_retentionTask = Task.Run(() => RunRetentionPass(policy, now));
 	}

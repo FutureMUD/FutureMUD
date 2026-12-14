@@ -6,7 +6,7 @@ using MudSharp.Effects.Concrete;
 
 namespace MudSharp.Commands.Modules;
 
-internal sealed class DiscordModule : Module<ICharacter>
+internal class DiscordModule : Module<ICharacter>
 {
 	private DiscordModule() : base("Discord")
 	{

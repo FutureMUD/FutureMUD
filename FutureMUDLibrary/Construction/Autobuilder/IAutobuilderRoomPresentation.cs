@@ -19,7 +19,6 @@ public sealed record AutobuilderRoomPresentationSnapshot(AutobuilderRoomPresenta
 /// <summary>Optional deterministic presentation support for callers that own private room persistence.</summary>
 public interface IAutobuilderRoomPresentation : IAutobuilderRoom
 {
-	IFuturemud Gameworld { get; }
 	string PresentationDefinition { get; }
 	AutobuilderRoomPresentation ResolvePresentation(ITerrain? specifiedTerrain = null);
 	AutobuilderRoomPresentationSnapshot CaptureDefaultPresentation();

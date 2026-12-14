@@ -388,7 +388,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
                 MudSharp.Server.ExceptionReporter.Operation = "Game loop: Scheduler";
                 Scheduler.CheckSchedules();
                 foreach (var storyteller in AIStorytellers.ToArray()) storyteller.ProcessPendingWork();
-                NpcAgentRuntime.Process(this);
+                if (!_needsToHalt) NpcAgentRuntime.Process(this);
 				RecordLoopPhase(RuntimeLoopPhase.Scheduler, sw, collectPerformance, phaseAllocatedBefore);
                 if (sw.ElapsedMilliseconds > 250)
                 {
@@ -498,18 +498,23 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
 					RecordLoopPhase(RuntimeLoopPhase.LazyLoad, sw, collectPerformance, phaseAllocatedBefore);
                 }
 
+				// Let a committed NPC reservation interrupt only spare sleep time.
+				// Leave a little headroom for revalidation before the next network poll.
+				var idleTicks = _needsToHalt ? 0L :
+					NpcAgentRuntime.ProcessIdle(this, 245 - (int)totalTime.ElapsedMilliseconds);
                 totalTime.Stop();
 				if (collectPerformance)
 				{
 					RuntimePerformanceMonitor.RecordLoopIteration(
-						Stopwatch.GetTimestamp() - loopStartedTimestamp,
+						Stopwatch.GetTimestamp() - loopStartedTimestamp - idleTicks,
 						GC.GetAllocatedBytesForCurrentThread() - loopAllocatedBefore,
-						totalTime.ElapsedMilliseconds >= 250);
+						totalTime.ElapsedTicks - idleTicks >= Stopwatch.Frequency / 4);
 				}
                 //#endif
                 Thread.Sleep(Math.Max(1, 250 - (int)totalTime.ElapsedMilliseconds));
 			}
 
+			NpcAgentRuntime.Stop(this);
 			ForceOutgoingMessages();
 			LinearRouteMovement.MaterialiseAllForShutdown(this);
 			RouteVehicleMovementStrategy.MaterialiseAllForShutdown(this);

@@ -127,7 +127,7 @@ internal sealed partial class NpcAgentRuntime
 			}
 
 			if (npc.Movement is not null || _queue.Count >= 128 ||
-			    _queue.Any(x => ReferenceEquals(x.Npc, npc)) || _running.Any(x => ReferenceEquals(x.Turn.Npc, npc)))
+			    _queue.Any(x => ReferenceEquals(x.Npc, npc)) || HasActiveTurn(x => ReferenceEquals(x.Npc, npc)))
 				continue;
 			_companionNotices.Remove(npc);
 			var turn = new Turn(ai, npc, null, false, notice.Text, now, now + ai.DecisionDeadline, null,

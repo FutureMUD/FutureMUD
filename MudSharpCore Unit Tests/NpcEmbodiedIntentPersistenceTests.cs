@@ -111,14 +111,34 @@ public sealed class NpcEmbodiedIntentPersistenceTests
 		Assert.AreEqual("Attend to a visitor", pending.Work!.Objective);
 		pending.DeferReviews(due.AddMinutes(2));
 		Assert.IsEmpty(pending.DueReviews(due.AddMinutes(1)));
-		Assert.IsFalse(pending.TryChargeLevel("reasoning", due, 0, due, () => Assert.Fail("An exhausted level cannot commit.")));
 		Assert.AreEqual(DateTime.MinValue, pending.LastReviewUtc);
-		data.Add(new XElement("LastReviewUtc", due), new XElement("ReviewQuietUntil", due.AddMinutes(2)));
-		var reload = Load(data);
+		pending.ConfirmReview(due);
+		pending.ConfirmReview(due.AddMinutes(-1));
+		Assert.AreEqual(due, pending.LastReviewUtc);
+		var reload = Load(pending.SaveToXml([]).Element("Effect")!);
 		Assert.IsEmpty(reload.DueReviews(due.AddMinutes(1)));
 		Assert.AreEqual(second.Id, reload.DueReviews(due.AddMinutes(2)).Single().Id);
 		Assert.AreEqual(due, reload.Situations(due).Single().ReviewUtc);
 		Assert.AreEqual("suspended", reload.Portfolio.Find(first.Id)!.State);
+	}
+
+	[TestMethod]
+	public void Upgrading_RetainsExistingLevelUsageWithoutIncrementingItOnReviewOrMoodChanges()
+	{
+		var hour = MoodUpdate.Date.AddHours(MoodUpdate.Hour);
+		var old = new XElement("LevelUsage", new XElement("Level", new XAttribute("name", "appraisal"),
+			new XAttribute("hour", hour), new XAttribute("count", 7)));
+		var loaded = Load(new XElement("Effect", new XElement("Ai", 29), old));
+		Assert.AreEqual((hour, 7), loaded.LegacyLevelUsage("appraisal"));
+		Assert.AreEqual((DateTime.MinValue, 0), loaded.LegacyLevelUsage("routine"));
+		loaded.ConfirmReview(MoodUpdate);
+		Assert.IsTrue(loaded.Appraise("alert", 1, "calm", MoodUpdate, "arrival",
+			new System.Collections.Generic.Dictionary<string, string> { ["calm"] = "Calm", ["alert"] = "Alert" },
+			"visitor", "footsteps", 25, false));
+		var reload = Load(loaded.SaveToXml([]).Element("Effect")!);
+		Assert.AreEqual((hour, 7), reload.LegacyLevelUsage("appraisal"));
+		Assert.AreEqual("alert", reload.MoodKey);
+		Assert.AreEqual(MoodUpdate, reload.LastReviewUtc);
 	}
 
 	[TestMethod]

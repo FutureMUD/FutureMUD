@@ -45,6 +45,26 @@ public sealed class NpcAgentSchedulingTests
 		Assert.IsTrue(due.CompareTo(order.Priority(3, 103, 12, now, false, now)) < 0);
 	}
 
+	[TestMethod]
+	public void Admission_QuickLevelsGoFirstUntilOlderWorkAgesIntoTheSameQueue()
+	{
+		var order = new NpcTurnOrder();
+		var now = DateTime.UtcNow;
+		var fresh = now.AddMilliseconds(-500);
+		order.Admit(1, 10, 5);
+		var appraisal = order.Priority(1, 10, 5, fresh, true, now, "appraisal");
+		var routine = order.Priority(2, 20, 6, fresh, false, now, "routine");
+		var reasoning = order.Priority(3, 30, 7, fresh, false, now, "reasoning");
+		Assert.IsTrue(appraisal.CompareTo(routine) < 0);
+		Assert.IsTrue(routine.CompareTo(reasoning) < 0);
+		var old = now.AddSeconds(-3);
+		Assert.IsTrue(appraisal.CompareTo(order.Priority(1, 10, null, old, false, now, "reasoning")) < 0);
+		order.Admit(1, 10, 5);
+		var aged = order.Priority(1, 10, null, old, false, now, "reasoning");
+		Assert.IsTrue(aged.CompareTo(order.Priority(1, 10, 5, fresh, true, now, "appraisal")) < 0);
+		Assert.IsTrue(order.Priority(2, 20, 6, now.AddSeconds(-3), false, now, "routine").CompareTo(aged) < 0);
+	}
+
 	private sealed class UncooperativeProvider : IStorytellerRequestAdapter
 	{
 		internal readonly TaskCompletionSource<bool> Started = new(TaskCreationOptions.RunContinuationsAsynchronously);

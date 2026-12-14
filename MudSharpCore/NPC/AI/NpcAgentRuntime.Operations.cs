@@ -98,14 +98,15 @@ internal sealed partial class NpcAgentRuntime
 		var sb = new StringBuilder();
 		sb.AppendLine("AI NPC Service".GetLineWithTitle(viewer, Telnet.Cyan, Telnet.BoldWhite));
 		sb.AppendLine($"Active: {policy.IsActive.ToColouredString()}    Queued: {runtime._queue.Count.ToStringN0Colour(viewer)}/{QueueLimit.ToStringN0Colour(viewer)}" +
-		              $"    Running: {runtime._running.Count.ToStringN0Colour(viewer)}/{policy.MaxConcurrentRequests.ToStringN0Colour(viewer)}");
-		sb.AppendLine($"Peak queued / running: {runtime._peakQueued.ToStringN0Colour(viewer)} / {runtime._peakActive.ToStringN0Colour(viewer)}");
+		              $"    Running: {runtime._running.Count.ToStringN0Colour(viewer)}    Reserving: {runtime._admitting.Count.ToStringN0Colour(viewer)}" +
+		              $"    Limit: {policy.MaxConcurrentRequests.ToStringN0Colour(viewer)}");
+		sb.AppendLine($"Peak queued / occupied: {runtime._peakQueued.ToStringN0Colour(viewer)} / {runtime._peakActive.ToStringN0Colour(viewer)}");
 		sb.AppendLine($"Expired: {runtime._expiries.ToStringN0Colour(viewer)}    Queue full: {runtime._overloadDrops.ToStringN0Colour(viewer)}    Provider failures: {runtime._providerFailures.ToStringN0Colour(viewer)}");
 		sb.AppendLine($"Late requests retired: {runtime._detached.ToStringN0Colour(viewer)}    Still pending: {runtime._retired.Count.ToStringN0Colour(viewer)}");
-		sb.AppendLine($"Processing faults: {runtime._tickFailures.ToStringN0Colour(viewer)}    Failed settlements: {runtime._settlementFailures.ToStringN0Colour(viewer)}    Pending: {runtime._unsettled.Count.ToStringN0Colour(viewer)}");
+		sb.AppendLine($"Processing faults: {runtime._tickFailures.ToStringN0Colour(viewer)}    Failed reservations: {runtime._admissionFailures.ToStringN0Colour(viewer)}    Failed settlements: {runtime._settlementFailures.ToStringN0Colour(viewer)}    Settling: {runtime._unsettled.Count.ToStringN0Colour(viewer)}");
 		if (runtime.Now < runtime._backoffUntil)
 			sb.AppendLine($"Provider backoff for {(runtime._backoffUntil - runtime.Now).Describe(viewer)}.".ColourError());
-		if (runtime._unsettled.Count > 0) sb.AppendLine("Admission suspended while the reservation ledger recovers.".ColourError());
+		if (runtime.SettlementPaused) sb.AppendLine("Admission suspended while the reservation ledger recovers.".ColourError());
 		if (runtime._retired.Count >= Math.Clamp(policy.MaxConcurrentRequests, 2, 16))
 			sb.AppendLine("Admission suspended while cancelled requests drain.".ColourError());
 		sb.AppendLine("Recent performance in milliseconds (median / 95th percentile / maximum)".ColourName());
@@ -115,8 +116,10 @@ internal sealed partial class NpcAgentRuntime
 			         ("Delay past 200 ms cadence", runtime._tickDelay),
 			         ("Queue after debounce", runtime._queueDelays),
 			         ("Admission and durable charge", runtime._admissionDurations),
+			         ("Admission through game thread pickup", runtime._approvalDelays),
+			         ("Idle handoff work", runtime._pickupDurations),
 			         ("Provider and polling", runtime._providerDurations),
-			         ("Handling reply incl. settlement", runtime._completionDurations),
+			         ("Handling reply", runtime._completionDurations),
 			         ("Settlement and retries", runtime._settlementDurations)
 		         })
 		{

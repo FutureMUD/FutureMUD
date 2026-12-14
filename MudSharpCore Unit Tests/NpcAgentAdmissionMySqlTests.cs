@@ -2,14 +2,12 @@
 
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
-using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using MudSharp.Character;
 using MudSharp.Database;
-using MudSharp.Effects.Concrete;
 using MudSharp.Models;
 using MudSharp.NPC.AI;
 using MySqlConnector;
@@ -92,7 +90,7 @@ public sealed class NpcAgentAdmissionMySqlTests
 				db.NpcAgentWorldPolicies.Where(x => x.Id == 1 && x.Model == "fixture").ExecuteDelete();
 				db.NpcAgentRequestReservations
 					.Where(x => x.Id == overnight.Id || (x.ArtificialIntelligenceId == 1 &&
-						x.NpcCharacterId == instanceId && x.DayWindowUtc == now.Date))
+						x.NpcCharacterId == instanceId && (x.DayWindowUtc == now.Date || x.DayWindowUtc == now.Date.AddDays(1))))
 					.ExecuteDelete();
 				db.Characters.Where(x => x.Id == characterId)
 					.ExecuteUpdate(update => update.SetProperty(x => x.EffectData, original.Character));
@@ -109,21 +107,18 @@ public sealed class NpcAgentAdmissionMySqlTests
 		var request = new NpcAgentStore.RequestAllowance(1, instanceId, false, 110, 20, 2, 1, 130);
 		var admissions = new NpcAgentStore.Admissions();
 		var deadline = now.AddMinutes(5);
-		Assert.IsFalse(admissions.TrySubmit(request, null, deadline, out _, out var reason, clock));
-		Assert.AreEqual("World concurrency limit reached", reason);
+		NpcAgentStore.Admission Submit(NpcAgentStore.RequestAllowance allowance, NpcAgentStore.LevelCharge? level = null,
+			DateTime? expires = null, NpcAgentStore.Admissions? writer = null) =>
+			(writer ?? admissions).Reserve(new(allowance, level, expires ?? deadline), clock, CancellationToken.None);
+
+		await VerifyWriterIsolation(new(request, null, deadline), clock);
+		Assert.AreEqual("World concurrency limit reached", Submit(request).Refusal);
 		Assert.IsTrue(NpcAgentStore.SettleReservation(overnightId, 17, 2, true));
 
-		// A failure after both effect copies have been updated must leave the old
-		// effects, pending review, previous day's settlement and no new reservation.
-		var owner = new Mock<ICharacter>();
-		owner.SetupGet(x => x.Id).Returns(characterId);
-		owner.SetupGet(x => x.InstanceId).Returns(instanceId);
-		owner.SetupGet(x => x.IsPrimaryInstance).Returns(true);
-		var intent = new NpcEmbodiedIntentEffect(owner.Object, 1);
-		owner.Setup(x => x.EffectsOfType<NpcEmbodiedIntentEffect>(null)).Returns([intent]);
-		owner.Setup(x => x.SaveEffects()).Returns(() =>
-			new XElement("Effects", new XElement("Message", "O'Brien {1}"), intent.SaveToXml([])));
-		var charge = new NpcAgentStore.LevelCharge(intent, "appraisal", 1, now.AddSeconds(-1));
+		// A failed insert rolls back the prune and the charge together. No worker
+		// writes either character snapshot, even after an acknowledged commit.
+		var due = now.AddSeconds(-1).AddTicks(7);
+		var charge = new NpcAgentStore.LevelCharge("appraisal", 1, default, due, due);
 		var old = Snapshots(characterId, instanceId);
 		using (FMDB.BeginIndependentScope(requireWrites: true))
 		using (new FMDB())
@@ -132,29 +127,26 @@ public sealed class NpcAgentAdmissionMySqlTests
 			db.Database.ExecuteSqlRaw("ALTER TABLE NpcAgentRequestReservations ADD CONSTRAINT CK_NpcAdmissionFixture CHECK (IsAttentionRequest = 0)");
 			try
 			{
-				Assert.ThrowsExactly<DbUpdateException>(() => admissions.TrySubmit(request with { Attention = true },
-					charge, deadline, out _, out _, clock));
+				var rejected = Submit(request with { Attention = true }, charge);
+				Assert.IsTrue(rejected.Faulted);
+				Assert.IsFalse(rejected.Approved);
+				StringAssert.Contains(rejected.Refusal, nameof(DbUpdateException));
 			}
 			finally
 			{
 				db.Database.ExecuteSqlRaw("ALTER TABLE NpcAgentRequestReservations DROP CHECK CK_NpcAdmissionFixture");
 			}
 		}
-		Assert.AreEqual(DateTime.MinValue, intent.LastReviewUtc);
-		Assert.IsEmpty(intent.SaveToXml([]).Descendants("LevelUsage").Elements("Level"));
 		Assert.AreEqual(old, Snapshots(characterId, instanceId));
 		Assert.AreEqual(overnightId, SingleRow().Id);
-		Assert.IsFalse(admissions.TrySubmit(request, null, now.AddSeconds(-1), out _, out _, clock));
+		Assert.IsFalse(Submit(request, expires: now.AddSeconds(-1)).Approved);
 		Assert.AreEqual(overnightId, SingleRow().Id);
 
 		// Two independent connections compete for the one slot at full daily allowance.
 		var results = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => Task.Run(() =>
-		{
-			var admitted = new NpcAgentStore.Admissions().TrySubmit(request, null, deadline, out var id, out var error, clock);
-			return (admitted, id, error);
-		})));
-		Assert.AreEqual("World concurrency limit reached", results.Single(x => !x.admitted).error);
-		var winner = results.Single(x => x.admitted).id;
+			Submit(request, writer: new NpcAgentStore.Admissions()))));
+		Assert.AreEqual("World concurrency limit reached", results.Single(x => !x.Approved).Refusal);
+		var winner = results.Single(x => x.Approved).Id;
 		var pending = SingleRow();
 		Assert.AreEqual(winner, pending.Id);
 		Assert.IsTrue(pending.IsInFlight && pending.WasSubmitted && !pending.IsSettled);
@@ -174,36 +166,113 @@ public sealed class NpcAgentAdmissionMySqlTests
 		Assert.AreEqual(new NpcAgentStore.DailyUsage(19, 19, 1, 0), ReadUsage());
 		Assert.AreEqual(17L, settled.ActualInputTokens);
 		Assert.AreEqual(2L, settled.ActualOutputTokens);
-		Assert.IsFalse(admissions.TrySubmit(request, null, deadline, out _, out reason, clock));
-		Assert.AreEqual("World daily token allowance cannot cover this request", reason);
+		Assert.AreEqual("World daily token allowance cannot cover this request", Submit(request).Refusal);
 
 		var remaining = request with { Input = 91, Attention = true };
-		Assert.IsFalse(admissions.TrySubmit(remaining with { Hourly = 1 }, null, deadline, out _, out reason, clock));
-		Assert.AreEqual("NPC hourly request limit reached", reason);
-		Assert.IsTrue(admissions.TrySubmit(remaining, charge, deadline, out var abandoned, out reason, clock), reason);
-		Assert.AreEqual(charge.ReviewThrough, intent.LastReviewUtc);
-		Assert.AreEqual(new NpcAgentStore.DailyUsage(130, 130, 2, 1), ReadUsage());
-		var current = Snapshots(characterId, instanceId);
-		Assert.AreEqual(current.Character, current.Instance);
-		StringAssert.Contains(current.Character, "O'Brien {1}");
-		var level = XElement.Parse(current.Character).Descendants("LevelUsage").Elements("Level").Single();
-		Assert.AreEqual("appraisal", level.Attribute("name")?.Value);
-		Assert.AreEqual("1", level.Attribute("count")?.Value);
+		Assert.AreEqual("NPC hourly request limit reached", Submit(remaining with { Hourly = 1 }).Refusal);
+		var released = Submit(remaining, charge);
+		Assert.IsTrue(released.Approved, released.Refusal);
+		Assert.IsTrue(NpcAgentStore.SettleReservation(released.Id, null, null, false));
+		Assert.AreEqual(new NpcAgentStore.DailyUsage(19, 19, 1, 0), ReadUsage());
+		// An unsent release must restore the level, review and budget together.
+		var abandoned = Submit(remaining, charge);
+		Assert.IsTrue(abandoned.Approved, abandoned.Refusal);
+		Assert.AreEqual(new NpcAgentStore.DailyUsage(130, 130, 2, 1, Appraisal: 1), ReadUsage());
+		Assert.AreEqual(old, Snapshots(characterId, instanceId));
 		Assert.AreEqual(1, NpcAgentStore.RecoverAbandonedReservations());
-		Assert.IsFalse(NpcAgentStore.SettleReservation(abandoned, 0, 0, false));
+		Assert.IsFalse(NpcAgentStore.SettleReservation(abandoned.Id, 0, 0, false));
 		Assert.AreEqual(new NpcAgentStore.BudgetSnapshot(130, 2, 0, 1, 2), NpcAgentStore.Budget(1, instanceId, clock));
-		Assert.AreEqual(new NpcAgentStore.DailyUsage(130, 130, 2, 1), ReadUsage());
+		Assert.AreEqual(new NpcAgentStore.DailyUsage(130, 130, 2, 1, Appraisal: 1), ReadUsage());
+		var restarted = new NpcAgentStore.Admissions();
+		var repeated = Submit(remaining, charge with { ReviewThrough = now }, writer: restarted);
+		Assert.IsFalse(repeated.Approved);
+		Assert.AreEqual(due, repeated.PreviousReview);
+		Assert.AreEqual("appraisal hourly limit reached", Submit(remaining with { Input = 0, Output = 0, Hourly = 3, AttentionHourly = 2 },
+			charge with { FirstReview = null, ReviewThrough = null }, writer: restarted).Refusal);
 
+		// The next day's first unrelated call can prune yesterday's ledger
+		// before a body with an unsaved review wakes again.
+		var nextDay = now.Date.AddDays(1);
+		var review = nextDay.AddSeconds(-21).AddTicks(7);
+		var nearMidnight = Mock.Of<TimeProvider>(x => x.GetUtcNow() == new DateTimeOffset(nextDay.AddSeconds(-20)));
+		var afterMidnight = Mock.Of<TimeProvider>(x => x.GetUtcNow() == new DateTimeOffset(nextDay.AddSeconds(5)));
+		var alarm = charge with { FirstReview = review, ReviewThrough = review };
+		var held = restarted.Reserve(new(remaining with { Input = 0, Output = 0 }, alarm, nextDay), nearMidnight, default);
+		Assert.IsTrue(held.Approved, held.Refusal);
+		Assert.IsTrue(NpcAgentStore.SettleReservation(held.Id, 0, 0, true));
+		var after = new NpcAgentStore.Admissions();
+		var prune = after.Reserve(new(request, null, nextDay.AddMinutes(1)), afterMidnight, default);
+		Assert.IsTrue(prune.Approved, prune.Refusal);
+		Assert.IsTrue(NpcAgentStore.SettleReservation(prune.Id, 1, 2, true));
+		var duplicate = after.Reserve(new(remaining, alarm, nextDay.AddMinutes(1)), afterMidnight, default);
+		Assert.IsFalse(duplicate.Approved);
+		Assert.AreEqual(review, duplicate.PreviousReview);
+
+		const string effects = "<Effects><Message>O'Brien {1}</Message></Effects>";
 		using (FMDB.BeginIndependentScope(requireWrites: true))
 		using (new FMDB())
 		{
+			NpcAgentStore.WritePrimaryEffects(characterId, instanceId, effects);
+			Assert.AreEqual((effects, effects), Snapshots(characterId, instanceId));
 			// Counting changed rows makes an identical retry report zero.
-			NpcAgentStore.WritePrimaryEffects(characterId, instanceId, current.Character);
+			NpcAgentStore.WritePrimaryEffects(characterId, instanceId, effects);
 			Assert.ThrowsExactly<InvalidOperationException>(() =>
 				NpcAgentStore.WritePrimaryEffects(-1, instanceId, "missing character"));
 			NpcAgentStore.WritePrimaryEffects(characterId, -1, "legacy primary");
 		}
-		Assert.AreEqual(("legacy primary", current.Instance), Snapshots(characterId, instanceId));
+		Assert.AreEqual(("legacy primary", effects), Snapshots(characterId, instanceId));
+	}
+
+	private static async Task VerifyWriterIsolation(NpcAgentStore.ReservationRequest request, TimeProvider clock)
+	{
+		// Leave the overnight flight in place so the worker must read the live
+		// policy and refuse this request, without admitting or recovering it.
+		var worker = new NpcAgentAccounting(new NpcAgentStore.Admissions().Reserve, _ => { }, () => { });
+		using (FMDB.BeginIsolatedScope(suppressEfWrites: true))
+		{
+			var denied = await worker.Reserve(request, clock, default);
+			Assert.AreEqual("Accounting writes suppressed", denied.Value?.Refusal);
+		}
+
+		using var scope = FMDB.BeginIndependentScope(requireWrites: true);
+		using var owner = new FMDB();
+		var original = FMDB.Context;
+		var validate = FMDB.ConnectionValidator;
+		var opening = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		using var release = new ManualResetEventSlim();
+		var timeout = TimeSpan.FromSeconds(10);
+		try
+		{
+			FMDB.ConnectionValidator = (stage, connection) =>
+			{
+				validate?.Invoke(stage, connection);
+				if (stage != "new-session-before-autodetect") return;
+				opening.TrySetResult();
+				if (!release.Wait(timeout)) throw new TimeoutException();
+			};
+			var pending = worker.Reserve(request, clock, default);
+			try
+			{
+				await opening.Task.WaitAsync(timeout);
+				// If opening the worker connection holds the shared FMDB lock,
+				// constructing this handle stalls until the worker times out.
+				using var nested = new FMDB();
+				Assert.AreSame(original, FMDB.Context);
+				Assert.IsFalse(pending.IsCompleted);
+			}
+			finally
+			{
+				release.Set();
+				await pending.WaitAsync(timeout);
+			}
+			var admission = (await pending).Value;
+			Assert.AreEqual("World concurrency limit reached", admission?.Refusal);
+			Assert.AreSame(original, FMDB.Context);
+		}
+		finally
+		{
+			FMDB.ConnectionValidator = validate;
+		}
 	}
 
 	private static (string Character, string Instance) Snapshots(long character, long instance)

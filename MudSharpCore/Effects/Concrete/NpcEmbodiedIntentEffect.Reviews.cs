@@ -6,11 +6,18 @@ internal sealed record NpcReview(string Id, string Kind, DateTime Due, DateTime 
 
 public sealed partial class NpcEmbodiedIntentEffect
 {
-	// The marker shares the tier charge commit. An interrupted queue entry is still due,
-	// while an uncertain provider result after submission cannot trigger the same alarm twice.
+	// The reservation owns the durable receipt. This copy suppresses redundant
+	// wakes without a database read, and can be rebuilt after an abrupt restart.
 	internal DateTime LastReviewUtc { get; private set; }
 	internal DateTime ReviewQuietUntil { get; private set; }
 	internal static readonly TimeSpan ReviewGrace = TimeSpan.FromMinutes(30);
+
+	internal void ConfirmReview(DateTime through)
+	{
+		if (through <= LastReviewUtc) return;
+		LastReviewUtc = through;
+		QueueEffectSave();
+	}
 
 	internal void DeferReviews(DateTime until)
 	{

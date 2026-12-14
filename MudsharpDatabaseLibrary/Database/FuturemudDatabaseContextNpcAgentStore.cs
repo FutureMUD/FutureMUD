@@ -76,6 +76,8 @@ public partial class FuturemudDatabaseContext
 			entity.Property(x => x.Id).ValueGeneratedOnAdd();
 			entity.Property(x => x.ArtificialIntelligenceId).HasColumnType("bigint(20)");
 			entity.Property(x => x.NpcCharacterId).HasColumnType("bigint(20)");
+			entity.Property(x => x.ThinkingLevel).HasMaxLength(16).IsRequired(false);
+			entity.Property(x => x.ReviewThroughUtcTicks).HasColumnType("bigint(20)").IsRequired(false);
 			entity.Property(x => x.HourWindowUtc).HasColumnType("datetime(6)");
 			entity.Property(x => x.DayWindowUtc).HasColumnType("datetime(6)");
 			entity.HasIndex(x => new { x.DayWindowUtc, x.IsSettled });

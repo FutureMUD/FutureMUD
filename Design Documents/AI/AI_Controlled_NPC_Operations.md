@@ -48,23 +48,29 @@ Read the median, 95th percentile and maximum in milliseconds for up to 512 recen
 
 | Timing in `ai agent health` | What it measures |
 | --- | --- |
-| NPC processing | Time spent on the game thread during a controller visit, including idle visits. Compare with the whole game loop in `debug performance`. |
+| NPC processing | Time spent on the game thread during a regular controller visit, including idle visits. See **Idle handoff work** for callbacks during spare time. Compare with the whole game loop in `debug performance`. |
 | Delay past 200 ms cadence | How late the game reached the controller. The ordinary game loop aims for a pass every 250 ms. |
 | Queue after debounce | Time from a queued request becoming due until it is selected. Check call slots, competing wakes and busy bodies. |
-| Admission and durable charge | Time to check the allowance and persist the reservation, level usage and any review receipt. Includes database round trips. |
+| Admission and durable charge | Time from queueing a reservation to the worker completing it, including earlier writes in the same queue. |
+| Admission through game thread pickup | Time from starting a reservation to the game thread collecting its result. Includes the row above, any deferred retry and the wait for a free handoff. |
+| Idle handoff work | Game-thread work collecting receipts and rechecking decisions during spare time between ticks. Excludes time asleep. |
 | Provider and polling | Time from dispatch to when the game processes the result. The provider may have finished earlier. |
-| Handling reply incl. settlement | Checking the reply, carrying out any action, saving its outcome and attempting settlement. |
-| Settlement and retries | Time for each ledger update, including retries. The first attempt also appears in reply handling for a completed call. |
+| Handling reply | Checking the reply, carrying out any action, saving its outcome and queueing the final usage. |
+| Settlement and retries | Worker queue and database time for each usage update. Each retry has its own sample. |
+
+Read **Reserving** and **Running** together against the request limit. A body waiting for its reservation still owns a slot. **Settling** counts completed or withdrawn calls whose accounting is being confirmed. A brief nonzero value is normal. A rising failure count with a suspension warning means the service is holding new admissions until the ledger catches up. Use `ai agent trace <npc>` to distinguish a turn waiting for a reservation from a request submitted to the provider.
 
 ## Spending and time
 
 - A request reserves the serialized UTF-8 byte length plus 64 for framing and the full output cap. This conservative local bound can be much larger than actual tokens. An input bound of 12,800 and an output cap of 1,024 require 13,824 tokens of headroom before submission. An exact provider usage report of 2,500 input and 200 output settles that reservation to 2,700. Limits govern tokens. Prices may vary by model.
 - The request ledger uses UTC hour and day windows. It records the definition and NPC body. Check both the world and body allowance. A level's own hourly allowance also applies. If the shared hourly allowance is greater than one, ambient traffic leaves an opportunity for other events. This cannot reserve daily tokens or guarantee a response.
 - Discovery, reading, planning, escalation and acting can each require a request. An embodied turn has at most six rounds and a single deadline. If a continuation is too large, a final choice may fit by dropping schemas while retaining history and the current target scope. Rehearse a busy scene. If the first request barely fits, try fewer grants, shorter prompts, a smaller context or a larger permitted limit.
-- Model calls run off the game thread. Admission, world actions and durable writes still run on the game thread. A scheduler visit can complete up to two calls and start up to two under a shared soft 20 ms budget. After processing the first reply it can refill the slot before processing the second. A new response waits for a subsequent visit. A single slow operation can exceed the budget. Each body has one active request at most. Up to 128 turns can queue across the world and eight per body. The scheduler favours older turns and rotates service across definitions, bodies and visitors.
+- Model calls and the [accounting worker](../../MudSharpCore/NPC/AI/NpcAgentAccounting.cs) run off the game thread. The game thread observes the world, builds prompts, rechecks authority and carries out actions. It still saves consequential action checkpoints synchronously. A scheduler visit can handle up to two replies and queue up to two reservations under a soft 20 ms budget. A single slow operation can exceed the budget.
+- A completed reservation can interrupt the normal inter-tick sleep. The game only uses spare time and keeps a small margin for revalidation. Up to two handoffs can run across a visit and that idle period. No database acknowledgement is required for the next network poll. A late confirmation still has to meet the original decision deadline.
+- The world queue holds 128 waiting turns with up to eight per body. Each body can have one reservation or provider call active. For fresh work, Appraisal goes first, then Routine, then Reasoning and legacy decisions. Every other selection gives first opportunity to work waiting at least three seconds. Within a priority the scheduler rotates across definitions, bodies and visitors. A busy Reasoning call keeps its existing slot until completion or retirement.
 - Admission locks the world policy row and counts in-flight requests across midnight. The game can reuse totals for a settled portion of today's ledger, ending before the oldest unfinished request of the day. It reads all subsequent charges and the live policy inside each admission transaction. A slow early request therefore keeps later replies in the live calculation even when they finish first.
 - The process rebuilds those totals on the first check of each UTC hour and after 512 checks. With more than 1,024 distinct definition and body pairs in the settled portion, it uses a full calculation. Restart also rebuilds from MySQL. The ledger is authoritative. Leave its rows to the engine and change limits with the policy commands.
-- One transaction records the maximum charge, submission marker, thinking-level counter and any due review before sending. The first successful admission of each UTC day or process prunes settled older entries. A request that spans midnight can remain until the next cleanup. Keep external accounting for longer histories.
+- One transaction records the maximum charge, submission marker, thinking level and any due review on the reservation. Older character effects contribute their pre-upgrade level counts for the rest of the same UTC hour. At the first successful admission of each UTC day or process, settled older rows are pruned except for review receipts still inside their 30-minute window. Keep external accounting for longer histories.
 - The transport makes a single submission attempt. A known failure before handoff releases the reservation. If the provider might have received it, missing usage is charged conservatively. Treat **uncertain** as potentially spent. A late answer cannot act. An accounting failure pauses new admissions during retries. A retry cannot overwrite a completed settlement. Startup settles abandoned reservations without resubmitting them.
 - The game saves an unconfirmed action before acting and a receipt afterwards. For an effects-only primary-body save, one parameterised MySQL statement updates the character and the matching instance together. Plans, sleep, secondary bodies and coupled court or memory changes keep their existing persistence paths.
 
@@ -72,7 +78,9 @@ Read the median, 95th percentile and maximum in milliseconds for up to 512 recen
 
 Normal effect changes already mark the character for the [ordinary save queue](../../MudSharpCore/Framework/Save/SaveManager.cs). The [game loop](../../MudSharpCore/Framework/Futuremud.cs) normally flushes it every ten seconds. A queued item's `Save()` stages changes. The manager writes the batch synchronously afterwards. The [failure hook](../../FutureMUDLibrary/Framework/Save/ISaveable.cs) lets an owner prepare to retry. An item leaving the queue gives no confirmation that its changes are durable.
 
-The [request ledger](../../MudSharpCore/NPC/AI/NpcAgentStore.cs) has stricter timing requirements. Sending before its transaction commits could hide a paid request on restart. Waiting for the routine flush could add almost ten seconds before sending. Deferring settlement would leave a finished request occupying a slot. There are also two separate action checkpoints. The first prevents repeating an action whose outcome is unknown, and the second records what happened. A batched save of only the latest character state could miss the first checkpoint entirely. Do not force a world-wide flush to speed up one NPC.
+The character save queue coalesces mood changes, the local copy of a review receipt and first-time binding when there are no old plans to migrate. A crash before the next flush can lose a recent mood change. Transferring an existing plan, deleting private material and saving action checkpoints still use immediate persistence. The first action checkpoint prevents a repeat if the outcome is unknown. The second records the actual result.
+
+The [request ledger](../../MudSharpCore/NPC/AI/NpcAgentStore.cs) runs through one serial writer per world. It uses independent database sessions and receives only accounting data. Character XML, live objects, prompts and provider credentials stay out of the writer. A reservation must commit before submission. Back on the game thread the controller rechecks the body, permissions, scene, plan, reviews and deadline. A known unsent request releases its charge, including the level allowance and review. Uncertain submissions keep their charge. Finished requests queue settlement immediately, ahead of later reservations. There is no need to force a world save.
 
 ## Stop and recover
 
@@ -82,8 +90,12 @@ The [request ledger](../../MudSharpCore/NPC/AI/NpcAgentStore.cs) has stricter ti
 | A definition has incorrect permissions | Open it with `ai edit <definition>` and use `ai set active off`. Correct the grants or rooms, rehearse, then re-enable. A definition may control several bodies. |
 | Provider outage, overload or unexpected spending | An implementor runs `ai agent policy active off`. Check `ai agent health`. Give players the alternate service. Check the provider, database and effective models. Reopen deliberately with one supervised character. |
 | An action is pending or unconfirmed | Inspect the relevant native record. An accepted proposal, an action starting and a completed result mean different things. Reconcile before retrying. Do not repeat a transfer or legal ruling just because the model did not receive a reply. |
+| Database delays or rejects admission | The NPC holds its slot while waiting. Connection and command timeouts for accounting are capped at five seconds each. A refused or expired admission sends nothing. Check the failure counters, database availability and the original deadline. |
+| Database rejects final usage | Admissions pause. The writer retries failed settlements after five seconds. The provider request is never repeated for an accounting error. |
 | Provider request ignores cancellation | Its result is retired. A bounded number may still drain while fresh work proceeds. Admission pauses at the retirement limit. Stop the service and investigate a persistent backlog. |
 | Repeated local refusal | Use `ai agent simulate <npc> <event> detail` as senior staff. Check hands, access, body capabilities, diet, visibility, allowed rooms, native role and the exact participant. Tool choices are rechecked at execution. |
+
+After the game loop exits, the server gives pending accounting up to five seconds to finish. It cancels unsent requests and ignores late provider actions. At startup, abandoned slots are released. A reservation that may have reached the provider counts at its reserved amount if no final usage was saved. This includes a crash between committing the reservation and releasing a cancelled call.
 
 A stop revokes pending decisions and controller-dependent delayed permissions. It cannot undo a completed game action. An animal still metabolises. A native offer, party, custody outcome or course of treatment may need human attention. Check consent and native status before taking over. Do not force another independent AI to take over the body's choices during a provider outage. For a manual trial, pause the judge, verify the docket, which findings are final, counsel, custody and the current phase. A qualified judge can continue under the game's own rules. Check release or detention after disposition. See [court operation](Embodied_Court.md).
 
@@ -113,6 +125,24 @@ ai agent recall keeper
 Use `health` and `status` for operational checks. Limit private views to staff who need them. Debug builds alone allow an implementor to use `ai agent debug keeper 1` for one minute, up to five minutes. Only one subscription is active per world. The selected implementor receives the request and response bodies directly. Stop with `ai agent debug off`. Key redaction leaves private role, plans, dialogue and observations visible. Keep this off except for controlled tests and protect client scrollback. Use Release builds for hosted games.
 
 ## Capacity measured during V1 development
+
+### With asynchronous request accounting
+
+We measured player input to visible speech on a disposable Debug MUD with real MySQL, three request slots and a two-second debounce. A loopback provider waited 450 ms per call and selected one short spoken reply. Each row gives the median of three warm bursts, with the same 25 bodies present and only the indicated number active.
+
+| Active listeners | First reply | Middle reply | Last reply |
+| ---: | ---: | ---: | ---: |
+| 1 | 2.99 s | 2.99 s | 2.99 s |
+| 10 | 2.98 s | 4.00 s | 4.70 s |
+| 25 | 2.98 s | 5.40 s | 7.86 s |
+
+The service-off control produced no calls. The cold burst of 25 and all nine warm bursts produced 133 calls, 133 replies and 133 settled charges. The rolling median time from queuing the write to picking up the decision on the game thread was **10.1 ms**, with a 95th percentile of **20.4 ms**. This includes the worker's median **7.8 ms** for admission. Settlement took a median **4.2 ms** in the background. The game can pick up an approval during spare time between ticks. If a write takes longer, the next tick can proceed with the NPC still waiting.
+
+After adding 12,000 earlier settled calls and restarting, all three groups of 25 replied. The last replies took 9.02 seconds cold and 7.86 and 8.21 seconds warm. In a separate queue of 20 Reasoning requests, a later interruption reached Appraisal on call 12 and Routine on call 14. All 22 calls settled. Queue order depends on when turns become eligible. An urgent turn still needs a free slot.
+
+These timings include client sampling, unrelated game work and ordinary tick variation. They do not predict provider latency or isolate a speedup over the earlier trials. Time spent saving the outcome of an action still contributes to game-loop work.
+
+### Earlier measurements
 
 These first measurements predate the [database and scheduling changes](#what-25-active-npcs-cost). They are local Debug results for sizing a trial. They used a loopback Responses fixture, a real MySQL database and native speech in one crowded room. The fixture waited 450 ms, chose one short speech per listener and returned a synthetic usage of 120 input and 30 output tokens. Three simultaneous calls were allowed. The table measures player input to visible speech, including the initial two-second debounce. Timings vary with the machine and other database work.
 
@@ -149,11 +179,12 @@ Each burst row summarises three warm runs per build. The client sent a room look
 
 We also ran an earlier comparison in reverse order before adding reuse of settled totals. The median last reply moved from 9.29 to 8.21 seconds on quiet MySQL and from 12.06 to 10.69 seconds during the import. The quiet result improved in both comparisons. A faster finish during database pressure was less consistent.
 
-The final comparison used private MySQL 8.0.45 with a 128 MiB InnoDB buffer pool, binary logging and durable commits. During each busy run a copy was imported into a **different schema on the same instance**. InnoDB recorded zero row-lock waits and zero log waits across the twelve warm bursts. In the 24-second burst windows, file syncs per sample increased from 926–1,714 to 16,712–18,791. There were 15 waits for free buffer pages during the imports and none in the quiet samples. Across the six windows in each condition, the median of the game's average explicit commit times rose from 3.37 to 4.44 ms. This points to shared storage and buffer pressure. It does not establish the cause of every delay.
+That comparison used private MySQL 8.0.45 with a 128 MiB InnoDB buffer pool, binary logging and durable commits. During each busy run a copy was imported into a **different schema on the same instance**. InnoDB recorded zero row-lock waits and zero log waits across the twelve warm bursts. In the 24-second burst windows, file syncs per sample increased from 926–1,714 to 16,712–18,791. There were 15 waits for free buffer pages during the imports and none in the quiet samples. Across the six windows in each condition, the median of the game's average explicit commit times rose from 3.37 to 4.44 ms. This points to shared storage and buffer pressure. It does not establish the cause of every delay.
 
 In the original 16.94-second run, the longest controller visit took 874.5 ms and the slowest game loop took 883.2 ms. The 95th percentile wait after the initial pause was 12.71 seconds in the queue and 0.74 seconds for the provider including polling. These are separate rolling samples. No database wait trace was captured for that incident. The later runs also showed some long ticks in room and item processing.
 
-For the same tiered speech, the controller reduced six commits to four. It saves admission once, records the action before and after speech, then settles usage. The common effects-only update avoids loading two full records.
+For the same tiered speech, that version reduced six commits to four. It saved admission once, recorded the action before and after speech, then settled usage. The common effects-only update avoided loading two full records.
+
 #### A busy day's budget checks
 
 On a second disposable world, we added 12,000 earlier settled requests for other NPCs. Every burst still made 25 calls and produced 25 replies. This table gives the median across three warm bursts per build. The server also processed other game work, player command probes and one full budget report during each sample.

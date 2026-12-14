@@ -9,7 +9,7 @@ using MudSharp.RPG.AIStorytellers;
 
 namespace MudSharp.NPC.AI;
 
-/// <summary>One bounded scheduler per game. Only the immutable provider request crosses the game-loop boundary.</summary>
+/// <summary>One bounded scheduler per game. Only immutable request and accounting data leave the game thread.</summary>
 internal sealed partial class NpcAgentRuntime
 {
 	private static readonly ConditionalWeakTable<IFuturemud, NpcAgentRuntime> Worlds = new();
@@ -25,7 +25,6 @@ internal sealed partial class NpcAgentRuntime
 	private NpcAgentWorldPolicy? _policy;
 	private DateTime _nextTick;
 	private DateTime _backoffUntil;
-	private bool _recovered;
 	internal IStorytellerRequestAdapter Transport { get; set; } = new NpcRequestAdapter();
 	internal TimeProvider Clock { get; set; } = TimeProvider.System;
 	private DateTime Now => Clock.GetUtcNow().UtcDateTime;
@@ -384,7 +383,7 @@ internal sealed partial class NpcAgentRuntime
 		if (!preserveOutgoingWarning) r._warnings.Remove(actor);
 		r._visits.Remove(actor);
 		r._combatReviews.Remove(actor);
-		if (r._running.Count == 0 && r._queue.Count == 0 && r._sessions.Count == 0 && r._pendingQuestions.Count == 0) return;
+		if (r.Occupied == 0 && r._queue.Count == 0 && r._sessions.Count == 0 && r._pendingQuestions.Count == 0) return;
 		r.Discard(t => ReferenceEquals(t.Npc, actor) || ReferenceEquals(t.Speaker, actor) || ReferenceEquals(t.ObservedInterlocutor, actor));
 		var id = Id(actor);
 		foreach (var key in r._sessions.Keys.Where(k => k.Actor == id || k.Speaker == id).ToArray()) r._sessions.Remove(key);
@@ -447,6 +446,11 @@ internal sealed partial class NpcAgentRuntime
 			Trace(t, "Cancelled", reason);
 			return true;
 		});
+		foreach (var pending in _admitting.Where(x => !x.Turn.Cancelled && predicate(x.Turn)))
+		{
+			Trace(pending.Turn, "Cancelled", reason);
+			pending.Invalidate();
+		}
 		foreach (var flight in _running.Where(x => !x.Turn.Cancelled && predicate(x.Turn)))
 		{
 			Trace(flight.Turn, "Cancelled", reason);
@@ -472,19 +476,12 @@ internal sealed partial class NpcAgentRuntime
 	internal static void Start(IFuturemud world)
 	{
 		var runtime = For(world);
-		try { runtime.RecoverReservations(); }
+		try { runtime._accounting.Recover(); }
 		catch (Exception ex)
 		{
 			runtime._tickFailures++;
 			world.DebugMessage($"AI NPC reservation recovery deferred ({ex.GetType().Name}). Admission will retry before sending.");
 		}
-	}
-
-	private void RecoverReservations()
-	{
-		if (_recovered) return;
-		NpcAgentStore.RecoverAbandonedReservations();
-		_recovered = true;
 	}
 
 	public static void Process(IFuturemud world)
@@ -495,14 +492,16 @@ internal sealed partial class NpcAgentRuntime
 		r._nextTick = now.AddMilliseconds(200);
 		var started = System.Diagnostics.Stopwatch.GetTimestamp();
 		try { r.Tick(); }
-		catch (Exception ex)
-		{
-			r._tickFailures++;
-			r._backoffUntil = r.Now.AddSeconds(5);
-			if (r._tickFailures == 1 || r._tickFailures % 100 == 0)
-				world.DebugMessage($"AI NPC processing deferred ({ex.GetType().Name}). See ai agent health.");
-		}
+		catch (Exception ex) { r.ProcessingFailure(world, ex); }
 		finally { Sample(r._tickDurations, System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds); }
+	}
+
+	private void ProcessingFailure(IFuturemud world, Exception ex)
+	{
+		_tickFailures++;
+		_backoffUntil = Now.AddSeconds(5);
+		if (_tickFailures == 1 || _tickFailures % 100 == 0)
+			world.DebugMessage($"AI NPC processing deferred ({ex.GetType().Name}). See ai agent health.");
 	}
 
 	// A delay's estimated expiry can fall just before the game removes it.
@@ -516,7 +515,7 @@ internal sealed partial class NpcAgentRuntime
 		if (_debug?.Expires <= Now) _debug = null;
 #endif
 		CheckJourneys();
-		if (_running.Count == 0 && _queue.Count == 0 && _sessions.Count == 0 && _pendingQuestions.Count == 0 &&
+		if (Occupied == 0 && _queue.Count == 0 && _sessions.Count == 0 && _pendingQuestions.Count == 0 &&
 		    _unsettled.Count == 0 && _retired.Count == 0) return;
 		ProcessCalls();
 	}
@@ -565,6 +564,7 @@ internal sealed partial class NpcAgentRuntime
 		sb.AppendLine("Runtime Work".GetLineWithTitleInner(voyeur, Telnet.Cyan, Telnet.BoldWhite));
 		sb.AppendLine();
 		sb.AppendLine($"Queued Turns: {r._queue.Count(x => x.Npc == npc).ToStringN0Colour(voyeur)}");
+		sb.AppendLine($"Awaiting Reservation: {r._admitting.Count(x => x.Turn.Npc == npc).ToStringN0Colour(voyeur)}");
 		sb.AppendLine($"Running Turns: {r._running.Count(x => x.Turn.Npc == npc).ToStringN0Colour(voyeur)}");
 		if (voyeur.Account.Authority.Level >= PermissionLevel.SeniorAdmin)
 			sb.AppendLine($"Last decision: {r._last.GetValueOrDefault(Id(npc), "No result recorded").ColourValue()}");

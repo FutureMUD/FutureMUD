@@ -69,7 +69,7 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 	private long? _movementPlanRevision;
 	private string _lastMoodAppraisalKey = string.Empty;
 	private DateTime _lastMoodAppraisalUtc = DateTime.MinValue;
-	private readonly Dictionary<string, (DateTime HourUtc, int Count)> _levelUsage = new(StringComparer.Ordinal);
+	private readonly Dictionary<string, (DateTime HourUtc, int Count)> _legacyLevelUsage = new(StringComparer.Ordinal);
 
 	public NpcEmbodiedIntentEffect(ICharacter owner, long aiId) : base(owner)
 	{
@@ -131,7 +131,7 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 				var count = int.TryParse(level.Attribute("count")?.Value, NumberStyles.Integer,
 					CultureInfo.InvariantCulture, out var parsedCount) ? parsedCount : 0;
 				if (IsThinkingLevel(name) && hour != DateTime.MinValue && count > 0)
-					_levelUsage[name!] = (hour, count);
+					_legacyLevelUsage[name!] = (hour, count);
 			}
 		}
 		LastOutcome = ReadBoundedString(data, "LastOutcome", 1_000);
@@ -238,6 +238,14 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 			_characterPlanFieldsBound = true;
 			_characterPlanFieldsInitialised = true;
 			Version++;
+			// A new controller normally has no legacy plans to migrate. Binding
+			// an empty effect is repeatable, even on a crash before autosave.
+			if (!_shortPlanDirty && !_longPlanDirty && !_persistencePending &&
+			    string.IsNullOrEmpty(_agenda) && string.IsNullOrEmpty(_mediumGoal))
+			{
+				QueueEffectSave();
+				return;
+			}
 			_persistencePending = true;
 			Changed = true;
 			PersistNow();
@@ -437,52 +445,17 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 		_lastMoodAppraisalKey = stimulus;
 		_lastMoodAppraisalUtc = utcNow;
 		Version++;
-		_persistencePending = true;
-		Changed = true;
-		PersistNow();
+		// A transient mood can share the normal character save. Never clear or defer
+		// an existing action, court or privacy checkpoint on its behalf.
+		if (_persistencePending) PersistNow();
+		else QueueEffectSave();
 		return true;
 	}
 
-	/// <summary>Charges one per-body per-level request in a fixed UTC hour and saves before provider submission.</summary>
-	internal bool TryChargeLevel(string level, DateTime now, int hourlyCap, DateTime? reviewThrough, Action commit)
-	{
-		if (!IsThinkingLevel(level) || hourlyCap < 1) return false;
-		var hour = UtcHour(now);
-		var hadUsage = _levelUsage.TryGetValue(level, out var usage);
-		var count = hadUsage && usage.HourUtc == hour ? usage.Count : 0;
-		if (count >= hourlyCap) return false;
-
-		var previous = (LastReviewUtc, Version, Pending: _persistencePending);
-		var committing = false;
-		try
-		{
-			_levelUsage[level] = (hour, count + 1);
-			if (reviewThrough is { } at && at <= now && at > LastReviewUtc) LastReviewUtc = at;
-			Version++;
-			_persistencePending = true;
-			Changed = true;
-			PersistInScope(OwnerForSave(), () =>
-			{
-				committing = true;
-				commit();
-			});
-			return true;
-		}
-		catch
-		{
-			LastReviewUtc = previous.LastReviewUtc;
-			// Before COMMIT the entire transaction will roll back. Autosave must
-			// not resurrect a rejected charge. Retain it if the commit is uncertain.
-			if (!committing)
-			{
-				if (hadUsage) _levelUsage[level] = usage;
-				else _levelUsage.Remove(level);
-				Version = previous.Version;
-				_persistencePending = previous.Pending;
-			}
-			throw;
-		}
-	}
+	// Pre-ledger definitions stored their hourly level count in the effect. It is
+	// an immutable carry-in for that UTC hour only. All new charges live in SQL.
+	internal (DateTime HourUtc, int Count) LegacyLevelUsage(string level) =>
+		_legacyLevelUsage.GetValueOrDefault(level);
 
 	/// <summary>Synchronously records an action boundary or the resulting outcome.</summary>
 	public void UpdateOutcome(string outcome, bool planRelated = false, Action? stageChanges = null)
@@ -613,7 +586,7 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 		new XElement("PendingReviewLevel", PendingReviewLevel),
 		new XElement("PendingReviewReason", new XCData(PendingReviewReason)),
 		new XElement("PendingReviewRevision", PendingReviewRevision),
-		new XElement("LevelUsage", _levelUsage.OrderBy(x => x.Key, StringComparer.Ordinal)
+		new XElement("LevelUsage", _legacyLevelUsage.OrderBy(x => x.Key, StringComparer.Ordinal)
 			.Select(x => new XElement("Level", new XAttribute("name", x.Key),
 				new XAttribute("hour", AsUtc(x.Value.HourUtc).ToString("O", CultureInfo.InvariantCulture)),
 				new XAttribute("count", x.Value.Count)))),
@@ -624,6 +597,14 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 		new XElement("LastOutcome", new XCData(LastOutcome)),
 		new XElement("PlanOutcome", new XCData(PlanOutcome)),
 		new XElement("Version", Version));
+
+	// Coalesce recoverable changes with the owning character's ISaveable work.
+	// Capture the current effects at flush time, including the physical instance.
+	private void QueueEffectSave()
+	{
+		if (Owner is MudSharp.Character.Character body) body.RequestInstanceEffectRefresh();
+		else Changed = true;
+	}
 
 	// Normal autosave writes the canonical body from InstanceEffectData. Keep it in step
 	// with the live effect without forcing a database transaction on every crossing.
@@ -735,11 +716,11 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 		using (FMDB.BeginIndependentScope(requireWrites: true))
 		using (new FMDB())
 		{
-			PersistInScope(npc, null, stageNotes, saveSleepState);
+			PersistInScope(npc, stageNotes, saveSleepState);
 		}
 	}
 
-	private void PersistInScope(ICharacter npc, Action? commit, Action? stageNotes = null, bool saveSleepState = false)
+	private void PersistInScope(ICharacter npc, Action? stageNotes, bool saveSleepState)
 	{
 		_pendingCourtChanges?.Invoke();
 		stageNotes?.Invoke();
@@ -756,10 +737,7 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 			StageCharacterChanges(npc, effectData, saveSleepState);
 		}
 
-		// Admission may also be writing the request ledger. Only acknowledge either
-		// change to the live character after the entire transaction has committed.
 		FMDB.Context.SaveChanges();
-		commit?.Invoke();
 		if (npc is MudSharp.Character.Character instanceOwner) instanceOwner.SetInstanceEffectData(effectData);
 		_pendingCourtChanges = null;
 		npc.EffectsChanged = false;
@@ -826,12 +804,6 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 
 	private static bool IsThinkingLevel(string? level) =>
 		level is "appraisal" or "routine" or "reasoning";
-
-	private static DateTime UtcHour(DateTime value)
-	{
-		var utc = AsUtc(value);
-		return new DateTime(utc.Ticks / TimeSpan.TicksPerHour * TimeSpan.TicksPerHour, DateTimeKind.Utc);
-	}
 
 	private static DateTime ReadUtc(string? value) =>
 		DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsed)

@@ -143,7 +143,7 @@ internal sealed partial class NpcAgentRuntime
 		reviews.Next[cause] = r.Now + (cause == "periodic" ? ai.WakeInterval : TimeSpan.FromSeconds(10));
 		// A changed encounter supersedes an earlier impression. A heartbeat never interrupts a pending decision.
 		bool SameFight(Turn t) => ReferenceEquals(t.Npc, npc) && ReferenceEquals(t.Fight, fight);
-		if (cause == "periodic" && (r._queue.Any(SameFight) || r._running.Any(f => SameFight(f.Turn)))) return false;
+		if (cause == "periodic" && (r._queue.Any(SameFight) || r.HasActiveTurn(SameFight))) return false;
 		r.Discard(SameFight, "New combat observation");
 		var turn = new Turn(ai, npc, null, false, message, r.Now + ai.DebounceWindow, r.Now + ai.DecisionDeadline,
 			null, "combat", ++r._nextTurn)

@@ -1,3 +1,9 @@
+---
+slug: ai-controlled-npcs
+category: NPCs and AI
+summary: Give an NPC a purpose, choose what it notices and which actions it can take, then rehearse its behaviour and diagnose slow or missing replies.
+---
+
 # Building an AI Controlled NPC
 
 Use an AI Controlled definition when you want an individual character to decide how to pursue a purpose. A builder chooses what the character knows, what can attract its attention, where it can act and which actions it may try. The model chooses its intentions, priorities, words and next action. The game checks the character's senses, authority and physical circumstances and reports what actually happened.
@@ -252,6 +258,7 @@ Use tiered thinking and planning for the full set. The character store is limite
 | Wrong action or no tool | `ai set tools show give` then `ai agent simulate Meri direct from Raven detail May I borrow it?` | Definition grant, Routine subset, permitted group, speaker, visible target, access and hands. `detail` needs senior staff. |
 | A step was repeated | `ai agent plan Meri` and `ai agent trace Meri` | Check the actual receipt, ongoing activity, objective, last revision and next wake. A description or promise alone proves no physical change. |
 | A visitor has been forgotten | `ai agent memory Meri status` and `ai agent recall Meri` | Recognition, available notes, selected memories, relevant grants and limits. Senior staff can inspect the actual recall. |
+| A turn is stuck on `Reserving` | `ai agent status Meri` and `ai agent health` | The NPC is waiting for its budget check to commit. A failed settlement pauses new submissions while the game retries. Watch `Settling` and the failure counts. |
 | A turn was late or too large | `ai agent health Meri` and `ai agent simulate Meri` | Queue time, world and body allowances, input bound, level ceiling and output reservation. A turn may require several requests. |
 | Staff need to intervene | `ai agent pause Meri` | Check the actual room, any agreed travel, party or hearing. Resume only once control is clear. |
 

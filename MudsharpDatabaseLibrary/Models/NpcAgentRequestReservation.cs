@@ -1,3 +1,5 @@
+#nullable enable
+
 using System;
 
 namespace MudSharp.Models;
@@ -8,6 +10,8 @@ public class NpcAgentRequestReservation
 	public long ArtificialIntelligenceId { get; set; }
 	public long NpcCharacterId { get; set; }
 	public bool IsAttentionRequest { get; set; }
+	public string? ThinkingLevel { get; set; }
+	public long? ReviewThroughUtcTicks { get; set; }
 	public DateTime HourWindowUtc { get; set; }
 	public DateTime DayWindowUtc { get; set; }
 	public long ReservedInputTokens { get; set; }

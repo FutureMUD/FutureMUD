@@ -73,7 +73,7 @@ internal sealed partial class NpcAgentRuntime
 		else if (ai.ThinkingEnabled && ai.Thinking.Route(wake) == "off") deferred = "Thinking route is off";
 		else if (!r.Policy.IsActive || r.Now < r._backoffUntil) deferred = "World service disabled or in provider backoff";
 		else if (r._queue.Count >= 128) deferred = "Queue is full";
-		else if (r._queue.Any(ConflictingTurn) || r._running.Any(f => ConflictingTurn(f.Turn)))
+		else if (r._queue.Any(ConflictingTurn) || r.HasActiveTurn(ConflictingTurn))
 			deferred = "Body already has a turn pending";
 		bool ConflictingTurn(Turn t) => ReferenceEquals(t.Npc, npc) &&
 			(wake == "court" ? t.Wake == wake && t.Text == cue : entrant is null || t.Wake == wake);
@@ -200,28 +200,30 @@ internal sealed partial class NpcAgentRuntime
 		return tools;
 	}
 
+	private string? ChangedObservation(Turn t)
+	{
+		if (!ReferenceEquals(t.ObservedJourney, JourneyFor(t.Npc)) ||
+		    t.JourneyRevision != (t.ObservedJourney?.Revision ?? 0))
+			return "Travel arrangement changed during decision";
+		if (t.ObservedInterlocutor is { } participant && !ReferenceEquals(VisibleConversation(t)?.Speaker, participant))
+			return "Conversation changed during decision";
+		if (!ReferenceEquals(t.ObservedRoom, t.Npc.Location) || t.ObservedLayer != t.Npc.RoomLayer || t.Npc.Movement is not null)
+			return "Observation expired during movement";
+		if (t.Contacts.Any(x => !x.Current(t.Npc)) || t.Exchanges is { } exchanges && !ExchangeFocus(t, exchanges.Subject))
+			return "Social context changed during decision";
+		return null;
+	}
+
+	private bool SituationChanged(Turn t, NpcEmbodiedIntentEffect intent) =>
+		t.AI.UsesPlanning && (t.PromiseSubject != RecognisedSpeaker(t) ||
+			!t.SituationCues.SequenceEqual(SituationCues(t, intent, Now, reconcile: false)));
+
 	private void FinishEmbodied(Turn t, JsonElement response)
 	{
 		var protocol = t.Protocol!;
-		if (!ReferenceEquals(t.ObservedJourney, JourneyFor(t.Npc)) ||
-		    t.JourneyRevision != (t.ObservedJourney?.Revision ?? 0))
+		if (ChangedObservation(t) is { } invalidation)
 		{
-			Outcome(t, "Travel arrangement changed during decision");
-			return;
-		}
-		if (t.ObservedInterlocutor is { } participant && !ReferenceEquals(VisibleConversation(t)?.Speaker, participant))
-		{
-			Outcome(t, "Conversation changed during decision");
-			return;
-		}
-		if (!ReferenceEquals(t.ObservedRoom, t.Npc.Location) || t.ObservedLayer != t.Npc.RoomLayer || t.Npc.Movement is not null)
-		{
-			Outcome(t, "Observation expired during movement");
-			return;
-		}
-		if (t.Contacts.Any(x => !x.Current(t.Npc)) || t.Exchanges is { } exchanges && !ExchangeFocus(t, exchanges.Subject))
-		{
-			Outcome(t, "Social context changed during decision");
+			Outcome(t, invalidation);
 			return;
 		}
 		var call = protocol.Consume(response);
@@ -236,8 +238,7 @@ internal sealed partial class NpcAgentRuntime
 			intent.ExpireSituations(Now);
 			intent.ReconcileActivity();
 		}
-		if (ai.UsesPlanning && (t.PromiseSubject != RecognisedSpeaker(t) ||
-		    !t.SituationCues.SequenceEqual(SituationCues(t, intent, Now, reconcile: false))))
+		if (SituationChanged(t, intent))
 		{ Outcome(t, "Situation changed during decision"); return; }
 		if (t.Level != "legacy" && PlanSnapshot.Capture(intent, ai, Now) != t.ObservedPlan)
 		{ Fail(t, "Plan changed during decision"); return; }

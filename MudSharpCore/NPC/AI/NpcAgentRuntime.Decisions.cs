@@ -99,7 +99,7 @@ internal sealed partial class NpcAgentRuntime
 		return new(request, bound, inputLimit, outputLimit, model, effort);
 	}
 
-	private void Dispatch(Turn t)
+	private void BeginAdmission(Turn t)
 	{
 		var ai = t.AI;
 		if (!ai.IsReadyToBeUsed) { Fail(t, "Configuration incomplete"); return; }
@@ -113,9 +113,8 @@ internal sealed partial class NpcAgentRuntime
 		var policy = Policy;
 		var tier = ai.Tier == "featured" ? policy.Featured : policy.Standard;
 		if (BuildRequest(t, out var error) is not { } draft) { Fail(t, error ?? "No decision available"); return; }
-		var (request, bound, inputLimit, outputLimit, model, effort) = draft;
+		var (_, bound, inputLimit, outputLimit, _, _) = draft;
 		if (bound > inputLimit) { Fail(t, $"Input exceeds limit ({bound}/{inputLimit})"); return; }
-		if (!_recovered) RecoverReservations();
 		var ambient = t.Level != "legacy" && t.Wake == "ambient" && ai.AttendDirectSpeech && ai.Thinking.Route("direct") != "off";
 		var hourly = HourlyAllowance(Math.Min(ai.HourlyRequestLimit, tier.HourlyRequests), ambient);
 		var daily = Math.Min(ai.DailyTokenLimit, tier.DailyTokens);
@@ -123,30 +122,88 @@ internal sealed partial class NpcAgentRuntime
 		var attentionCharge = t.Level == "legacy" ? t.Attention : t.Level == "appraisal";
 		var allowance = new NpcAgentStore.RequestAllowance(ai.Id, Id(t.Npc), attentionCharge, bound, outputLimit,
 			hourly, t.Level == "legacy" ? ai.AttentionRequestsPerHour : hourly, daily);
-		var charge = t.Level == "legacy" ? null : new NpcAgentStore.LevelCharge(Intent(t.Npc, ai), t.Level,
+		var charge = t.Level == "legacy" ? null : new NpcAgentStore.LevelCharge(t.Level,
 			HourlyAllowance(ai.Thinking.Level(t.Level, policy, ai.Tier).Hourly, ambient),
+			Intent(t.Npc, ai).LegacyLevelUsage(t.Level),
+			t.Submissions == 0 ? t.Reviews.FirstOrDefault()?.Due : null,
 			t.Submissions == 0 ? t.Reviews.LastOrDefault()?.Due : null);
-		var reservation = 0L;
+		var pending = new PendingAdmission(t, draft, new(allowance, charge, t.Deadline));
+		Trace(t, "Reserving", $"Awaiting durable {t.LevelName} allowance");
+		pending.Write = _accounting.Reserve(pending.Request, Clock, pending.Cancel.Token);
+		_admitting.Add(pending);
+	}
+
+	private string? StaleDraft(Turn t)
+	{
+		if (!Eligible(t) || !t.AI.IsReadyToBeUsed || !ReadyForConversation(t.Npc, t.Speaker))
+			return "Turn no longer eligible";
+		if (t.Reviews.Length > 0 && t.Submissions == 0 && !t.Reviews.SequenceEqual(ReadIntent(t).DueReviews(Now)))
+			return "Scheduled review changed or expired";
+		if (t.Protocol is null || t.Sleep is not null || t.Level == "legacy" && t.Attention)
+			return null;
+		if (ChangedObservation(t) is { } changed) return changed;
+		var intent = ReadIntent(t);
+		if (SituationChanged(t, intent)) return "Situation changed before submission";
+		if (t.Level != "legacy" && (PlanSnapshot.Capture(intent, t.AI, Now) != t.ObservedPlan ||
+		    !t.AI.ThinkingEnabled || !t.AI.Thinking.Level(t.Level, Policy, t.AI.Tier).Enabled))
+			return "Plan or thinking level changed before submission";
+		return null;
+	}
+
+	private void CompleteAdmission(PendingAdmission pending, NpcAgentStore.Admission receipt)
+	{
+		var t = pending.Turn;
+		Flight? sent = null;
 		try
 		{
-			using var timing = new Timing(_admissionDurations);
-			if (!_admissions.TrySubmit(allowance, charge, t.Deadline, out reservation, out var reason, Clock))
+			if (receipt.Faulted) _admissionFailures++;
+			var stale = t.Cancelled ? "Cancelled" : StaleDraft(t);
+			if (stale is not null)
 			{
-				Fail(t, reason);
+				Counts(t.AI.Id).Dropped++;
+				if (!t.Cancelled) Trace(t, "Dropped", stale);
 				return;
 			}
+			if (receipt.PreviousReview is { } previous)
+			{
+				ReadIntent(t).ConfirmReview(previous);
+				Trace(t, "Dropped", "Recovered an earlier review receipt");
+				return;
+			}
+			if (!receipt.Approved)
+			{
+				Fail(t, receipt.Refusal ?? "Reservation refused");
+				return;
+			}
+
+			var key = t.AI.Gameworld.GetStaticConfiguration("GPT_Secret_Key");
+			if (string.IsNullOrWhiteSpace(key) || Now < _backoffUntil)
+			{
+				Fail(t, "Provider unavailable");
+				return;
+			}
+			sent = StartProvider(pending, receipt.Id, key);
+			if (sent is null) return;
+			_running.Add(sent);
+			RecordSubmission(pending);
 		}
-		catch
+		finally
 		{
-			if (reservation > 0) Settle(reservation, null, null, false);
-			throw;
+			// A commit can race cancellation or lose its acknowledgement. No wire
+			// handoff means no spend, even if eligibility checks themselves failed.
+			if (sent is null && receipt.Id > 0) Settle(receipt.Id, null, null, false);
 		}
+	}
+
+	private Flight? StartProvider(PendingAdmission pending, long reservation, string key)
+	{
+		var t = pending.Turn;
+		var (request, _, _, _, model, effort) = pending.Draft;
 		var timeLeft = t.Deadline - Now;
 		if (timeLeft <= TimeSpan.Zero)
 		{
-			Settle(reservation, null, null, false);
 			Trace(t, "Expired", "Decision deadline passed before provider submission");
-			return;
+			return null;
 		}
 		var cancel = new CancellationTokenSource(timeLeft);
 		Task<BinaryData> response;
@@ -165,16 +222,21 @@ internal sealed partial class NpcAgentRuntime
 			DebugPayload(t, reservation, t.Level, "SUBMISSION FAILURE", ex.GetType().Name, key);
 #endif
 			// The transport hand-off did not return a task. No request was sent.
-			Settle(reservation, null, null, false);
 			cancel.Dispose();
 			throw;
 		}
-		_running.Add(new Flight(t, reservation, cancel, response)
+		return new Flight(t, reservation, cancel, response)
 		{
 #if DEBUG
 			DebugCredential = key
 #endif
-		});
+		};
+	}
+
+	private void RecordSubmission(PendingAdmission pending)
+	{
+		var t = pending.Turn;
+		var ai = t.AI;
 		if (t.Level != "legacy")
 		{
 			t.Submissions++;
@@ -182,11 +244,12 @@ internal sealed partial class NpcAgentRuntime
 			_thinkingStatus[Id(t.Npc)] = t.RouteTrace;
 			Counts(ai.Id).ForLevel(t.Level).Calls++;
 		}
-		if (attentionCharge) Counts(ai.Id).Attention++; else Counts(ai.Id).Decisions++;
+		if (pending.Request.Allowance.Attention) Counts(ai.Id).Attention++; else Counts(ai.Id).Decisions++;
 		// Always register the flight before touching journals. Even an observation
 		// failure after submission must leave exactly one completion to account for.
 		try
 		{
+			if (pending.Request.Charge?.ReviewThrough is { } through) ReadIntent(t).ConfirmReview(through);
 			ConsumeIncludedNotices(t);
 			if (t.PendingSearchDiagnostic is { } search)
 			{

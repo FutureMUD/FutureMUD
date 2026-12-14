@@ -126,6 +126,45 @@ public sealed class NpcAgentAdmissionTests
 	}
 
 	[TestMethod]
+	public void LevelCharges_IncludeOnlyCurrentBodyHourAndCommittedOrPendingRequests()
+	{
+		var rows = new List<NpcAgentRequestReservation>();
+		void Add(string level, NpcAgentRequestReservation row)
+		{
+			row.Id = rows.Count + 1;
+			row.ThinkingLevel = level;
+			rows.Add(row);
+		}
+
+		Add("appraisal", Row(attention: true));
+		Add("routine", Row());
+		Add("appraisal", Row(hoursAgo: 1));
+		Add("reasoning", Row(definition: 2));
+		Add("routine", Row(body: 3));
+		Add("routine", Row(submitted: false, input: 0, output: 0));
+		Add("reasoning", Row(input: null, output: null));
+		var pending = Row(settled: false, input: null, output: null);
+		Add("appraisal", pending);
+		var ledger = new NpcAgentStore.AdmissionLedger();
+		var usage = ledger.Read(rows.AsQueryable(), 1, 2, Hour);
+		Assert.AreEqual((2, 1, 1), (usage.Appraisal, usage.Routine, usage.Reasoning));
+		Assert.IsFalse(new NpcAgentStore.LevelCharge("appraisal", 2, default).Permits(usage, Hour));
+		Assert.IsFalse(new NpcAgentStore.LevelCharge("unknown", 2, default).Permits(usage, Hour));
+		pending.WasSubmitted = false;
+		pending.IsInFlight = false;
+		pending.IsSettled = true;
+		pending.ActualInputTokens = pending.ActualOutputTokens = 0;
+		Add("routine", Row());
+		usage = ledger.Read(rows.AsQueryable(), 1, 2, Hour);
+		Assert.AreEqual((1, 2, 1), (usage.Appraisal, usage.Routine, usage.Reasoning));
+		var carried = new NpcAgentStore.LevelCharge("routine", 3, (Hour, 1));
+		Assert.IsFalse(carried.Permits(usage, Hour));
+		Assert.IsTrue((carried with { LegacyUsage = default }).Permits(usage, Hour));
+		var next = Hour.AddHours(1);
+		Assert.IsTrue(carried.Permits(ledger.Read(rows.AsQueryable(), 1, 2, next), next));
+	}
+
+	[TestMethod]
 	public void SettledSummary_EmptyStartAndOversizeCastStillReadEveryCharge()
 	{
 		var ledger = new NpcAgentStore.AdmissionLedger();

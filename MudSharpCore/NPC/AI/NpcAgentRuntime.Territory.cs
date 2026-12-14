@@ -89,6 +89,8 @@ internal sealed partial class NpcAgentRuntime
 	{
 		if (!Policy.IsActive || Now < _backoffUntil || npc.Movement is not null) return;
 		// Keep the latest state of the scene. An older pending response cannot act on a cache already returned.
+		foreach (var pendingAdmission in _admitting.Where(x => ReferenceEquals(x.Turn.Npc, npc) && x.Turn.Wake == wake))
+			pendingAdmission.Invalidate();
 		foreach (var flight in _running.Where(f => ReferenceEquals(f.Turn.Npc, npc) && f.Turn.Wake == wake && !f.Turn.Cancelled))
 			Cancel(flight);
 		var pending = _queue.FirstOrDefault(t => ReferenceEquals(t.Npc, npc) && t.Wake == wake && t.Submissions == 0);

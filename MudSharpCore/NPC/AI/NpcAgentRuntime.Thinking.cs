@@ -106,9 +106,10 @@ internal sealed partial class NpcAgentRuntime
 		var needs = view.GetValueOrDefault("needs");
 		var exploration = view.GetValueOrDefault("exploration");
 		var territory = RecentTerritoryObservations(t);
+		var patrol = PatrolCue(t, intent);
 		// Exclude the mood itself, clocks and per-request handles. A quiet heartbeat isn't new evidence.
 		var stimulus = JsonSerializer.Serialize(new { t.Wake, t.Text, room = t.Npc.Location.Id, layer = t.Npc.RoomLayer,
-			t.MemorySubject, needs, territory, exploration, people = people.Select(Id).Order(), items = items.Select(x => x.Id).Order(),
+			t.MemorySubject, needs, territory, exploration, patrol, people = people.Select(Id).Order(), items = items.Select(x => x.Id).Order(),
 			memory = t.Recall.Take(1).Select(x => new { x.Note.Id, x.Note.UpdatedOn }) });
 		t.AppraisalStimulus = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(stimulus)));
 		var cue = t.Wake == "periodic" ? t.Recall.FirstOrDefault()?.Note.Text ??
@@ -121,6 +122,7 @@ internal sealed partial class NpcAgentRuntime
 		view.Add("plans", PlanView("appraisal", intent, t.AI, Now, routineEnabled, reasoningEnabled, t.SituationCues));
 		view.Add("last_plan_outcome", Short(intent.PlanOutcome, 160));
 		if (t.ObservedJourney is { } trip) view.Add("companion", new { role = trip.Leading ? "guide" : "follower", state = trip.Status });
+		if (patrol is not null) view.Add("patrol", patrol);
 		view.Add("wake", t.Wake);
 		view.Add("perceived", Short(t.Text, 800));
 		view.Add("directed", t.Wake == "direct");
@@ -149,7 +151,7 @@ internal sealed partial class NpcAgentRuntime
 			.Where(item => npc.CanSee(item)).Distinct().Take(4);
 
 	private BinaryData PrepareRoutine(Turn t, string model, string effort, int limit, NpcEmbodiedIntentEffect intent,
-		NpcEmbodiedTools observed, HashSet<string> tools, object? social, object[]? beliefs)
+		NpcEmbodiedTools observed, HashSet<string> tools, object? social, object[]? beliefs, int requestBudgetBytes)
 	{
 		var reasoningEnabled = t.AI.Thinking.Level("reasoning", Policy, t.AI.Tier).Enabled;
 		tools.ExceptWith(t.SpentTools);
@@ -158,7 +160,7 @@ internal sealed partial class NpcAgentRuntime
 		var session = t.Speaker is null ? null : _sessions.GetValueOrDefault((Id(t.Npc), Id(t.Speaker)));
 		var data = JsonSerializer.Serialize(new
 		{
-			wake = t.Wake, perceived = Short(t.Text, 1200), mood = CurrentMood(t, intent),
+			wake = t.Wake, perceived = Short(t.Text, 1200), travel_update = t.TravelUpdate, mood = CurrentMood(t, intent),
 			instruction = intent.Instruction, plans = PlanView("routine", intent, t.AI, Now,
 				reasoningEnabled: reasoningEnabled, situations: t.SituationCues), last_outcome = intent.LastOutcome,
 			plan_outcome = intent.PlanOutcome, interaction = InteractionContext(t), recent_room_remarks = RecentRoomRemarks(t),
@@ -171,8 +173,10 @@ internal sealed partial class NpcAgentRuntime
 		return t.Protocol!.Prepare(model, effort, limit, instructions, data, tools, false, false, "routine",
 			reasoningEnabled: reasoningEnabled, targetChoices: observed.TargetChoices, argumentChoices: observed.ArgumentChoices,
 			situation: CanEditSituation(t), promise: t.PromiseSubject.HasValue, reviewPromise: t.ReviewPromise,
+			timedPromises: t.AI.ReviewWakes && t.AI.LevelBlock(t.AI.Thinking.Route("review"), Policy) is null,
 			introductions: t.AI.UsesPlanning && t.AI.CharacterMemoryEnabled,
-			routinePlanEdited: t.RoutinePlanEdited, progressReport: t.AI.UsesPlanning &&
+			replyBudgetBytes: requestBudgetBytes, routinePlanEdited: t.RoutinePlanEdited,
+			progressReport: t.AI.UsesPlanning &&
 				intent.Work is { Delegated: true } work && work.ReviewReason(t.AI, Now) is null);
 	}
 
@@ -228,7 +232,7 @@ internal sealed partial class NpcAgentRuntime
 		t.Protocol = new NpcEmbodiedProtocol(t.Submissions);
 		t.Observed = null;
 		t.Due = Now;
-		_queue.Add(t);
+		EnqueueTurn(t);
 	}
 
 	private void FinishRoutine(Turn t, NpcEmbodiedProtocol.Call call, NpcEmbodiedIntentEffect intent)
@@ -258,7 +262,7 @@ internal sealed partial class NpcAgentRuntime
 			t.PlanRetried = true;
 			t.Protocol!.Complete(call, result);
 			t.Due = Now;
-			_queue.Add(t);
+			EnqueueTurn(t);
 			return;
 		}
 		if (call.Handler == NpcToolHandler.Reappraise && !t.Appraised) { Escalate(t, "appraisal", call.BriefReason); return; }
@@ -284,7 +288,7 @@ internal sealed partial class NpcAgentRuntime
 		else outcome = ExecuteObserved(t, t.Observed!, call, intent);
 		var receipt = ReceiptAfterTool(call.Name, outcome, intent.LastOutcome);
 		intent.UpdateOutcome(receipt, t.Wake is "periodic" or "hunt");
-		Outcome(t, $"Routine {call.Name}: {receipt}");
+		if (call.Handler != NpcToolHandler.Speak) Outcome(t, $"Routine {call.Name}: {receipt}");
 		if (!outcome.Succeeded && ai.Thinking.Level("reasoning", Policy, ai.Tier).Enabled &&
 		    intent.LastOutcome.StartsWith("Unconfirmed ", StringComparison.Ordinal))
 			Escalate(t, "reasoning", $"Routine {call.Name} remains unconfirmed: {Short(outcome.Message, 100)}");
@@ -294,12 +298,12 @@ internal sealed partial class NpcAgentRuntime
 			// Perceived text belongs to this turn. Only the short receipt survives an interruption or reload.
 			t.Protocol!.Complete(call, Short(outcome.Message, 800));
 			t.Due = Now;
-			_queue.Add(t);
+			EnqueueTurn(t);
 		}
 	}
 
 	internal static void ObserveLessonResponse(ICharacter teacher, ICharacter pupil, IKnowledge subject, long aiId,
-		string response)
+		string response, string? objective = null, bool refused = false)
 	{
 		if (Definition(teacher) is not { UsesPlanning: true, IsActive: true } ai || ai.Id != aiId ||
 		    !ai.EmbodiedLessons.Contains(subject.Id) || !ai.EmbodiedTools.Contains("lesson") ||
@@ -307,8 +311,9 @@ internal sealed partial class NpcAgentRuntime
 		var student = teacher.Location is not null && teacher.Location == pupil.Location &&
 		              teacher.RoomLayer == pupil.RoomLayer && teacher.CanSee(pupil)
 			? Short(pupil.HowSeen(teacher, colour: false).RawText(), 80) : "the student";
-		intent.RecordExperience(For(teacher.Gameworld).Now, "lesson", "completed",
-			$"Lesson offer {response}: {Short(subject.Name, 70)} for {student}.");
+		intent.RecordExperience(For(teacher.Gameworld).Now, "lesson", refused ? "refused" : "completed",
+			$"{Short(subject.Name, 50)} for {Short(student, 52)}. Offer {response.TrimEnd('.')}.", objective,
+			NpcAgentSpeech.RecognisedSubjectId(teacher, pupil));
 		intent.RefreshSavedEffect();
 	}
 
@@ -320,6 +325,9 @@ internal sealed partial class NpcAgentRuntime
 		var input = NpcActionInput.Read(native, call.Args);
 		if (capability.Effect == NpcToolEffect.World)
 			intent.UpdateOutcome($"Unconfirmed {call.Name}. Inspect the current world before acting again.");
+		var objective = intent.Work?.Id;
+		var participant = t.AI.UsesPlanning && capability.Effect == NpcToolEffect.World
+			? observed.RecognisedParticipant(input) : null;
 		var outcome = observed.Execute(call.Name, input);
 		if (outcome.Succeeded && t.AI.UsesPlanning && t.PromiseSubject is { } speaker && RecognisedSpeaker(t) == speaker &&
 		    call.Args.TryGetProperty("introduced_as", out _))
@@ -329,12 +337,19 @@ internal sealed partial class NpcAgentRuntime
 			if (t.AI.UsesPlanning) intent.BeginActivity(call.Name, DateTime.UtcNow);
 			intent.WatchMovement(movement, t.Level is ("routine" or "reasoning") && t.Wake is ("periodic" or "hunt"));
 		}
+		if (t.AI.UsesPlanning && t.AI.ResourceMemoryLimit > 0 && outcome.Succeeded &&
+		    capability.Effect == NpcToolEffect.Read && outcome.InspectionFact is { } fact)
+		{
+			// A look is evidence of what was in reach at that moment. It does
+			// not complete an objective or replace its last action receipt.
+			intent.RecordExperience(Now, call.Name, "completed", fact);
+		}
 		if (t.AI.UsesPlanning && capability.Effect == NpcToolEffect.World)
 		{
 			var receipt = ReceiptAfterTool(call.Name, outcome, intent.LastOutcome);
 			var status = !outcome.Succeeded ? "refused" :
 				outcome.IsPending || intent.Activity is { State: "running" } activity && activity.Tool == call.Name ? "started" : "succeeded";
-			intent.RecordExperience(Now, call.Name, status, receipt);
+			intent.RecordExperience(Now, call.Name, status, receipt, objective, participant);
 			if (outcome.Obstacle is { } barrier)
 				intent.ObserveBarrier(call.Name, barrier, Now);
 			if (t.Speaker is not null && _sessions.TryGetValue((Id(t.Npc), Id(t.Speaker)), out var session))

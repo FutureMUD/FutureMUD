@@ -195,11 +195,11 @@ internal sealed class NpcCompanionJourney
 		if (!Settled || !WithPartner(speaker) || _steps >= StepLimit || Now >= _expires) return false;
 		if (_checkAt < _expires)
 		{
-			_checkAt = _expires;
-			_together = true;
-			_followExit = null;
+			// Publish the same receipt as Check. A rejected admission must leave
+			// it available, and a submitted conversation consumes this revision.
+			PublishArrival();
 		}
-		return true;
+		return !_closed;
 	}
 
 	internal string Status => !_accepted ? "offered" : _together && Together(Actor, Partner) ? "together" :
@@ -384,6 +384,11 @@ internal sealed class NpcCompanionJourney
 			Close("The travel arrangement reached its limit or is no longer possible.");
 			return;
 		}
+		PublishArrival();
+	}
+
+	private void PublishArrival()
+	{
 		_checkAt = _expires;
 		_together = Together(Actor, Partner);
 		if (_together) _followExit = null;

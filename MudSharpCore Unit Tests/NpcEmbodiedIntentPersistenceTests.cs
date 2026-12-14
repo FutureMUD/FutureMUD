@@ -14,6 +14,7 @@ using MudSharp.FutureProg;
 using MudSharp.Movement;
 using MudSharp.NPC.AI;
 using MudSharp.PerceptionEngine;
+using CharacterClass = MudSharp.Character.Character;
 
 namespace MudSharp_Unit_Tests;
 
@@ -21,6 +22,122 @@ namespace MudSharp_Unit_Tests;
 public sealed class NpcEmbodiedIntentPersistenceTests
 {
 	private static readonly DateTime MoodUpdate = new(2026, 11, 21, 0, 0, 0, DateTimeKind.Utc);
+
+	[TestMethod]
+	public void SecondaryBody_RefreshesOnlyTheAgentEffectsWithoutLosingInstanceMetadata()
+	{
+		var owner = Mock.Of<ICharacter>();
+		var marker = new NpcAgentPause(owner).SaveToXml([]);
+		var privacy = new NpcScenePrivacy(owner).SaveToXml([]);
+		var intent = new NpcEmbodiedIntentEffect(owner, 6).SaveToXml([]);
+		var episode = new NpcAnimalSleepEffect(owner, 6);
+		var sleep = episode.SaveToXml(new() { [episode] = TimeSpan.FromSeconds(45) });
+		var metadata = new XElement("PhysicalClone", new XAttribute("source", 72));
+		var other = new XElement("Effect", new XElement("Type", "Other"));
+		var previous = new XElement("Effects", metadata, other, privacy).ToString();
+		var current = new XElement("Effects", marker, intent, sleep);
+		var first = CharacterClass.MergeNpcInstanceEffects(previous, current);
+		var reloaded = XElement.Parse(CharacterClass.MergeNpcInstanceEffects(first, current));
+		var active = reloaded.Elements().Where(CharacterClass.IsNpcInstanceEffect).ToArray();
+		Assert.HasCount(3, active);
+		Assert.AreEqual("NpcAgentPause", active[0].Element("Type")?.Value);
+		Assert.AreEqual("NpcEmbodiedIntent", active[1].Element("Type")?.Value);
+		Assert.AreEqual("45000", active[2].Element("Remaining")?.Value);
+		Assert.IsTrue(XNode.DeepEquals(metadata, reloaded.Element("PhysicalClone")));
+		Assert.IsTrue(XNode.DeepEquals(other, reloaded.Elements("Effect").First()));
+		var optedOut = CharacterClass.MergeNpcInstanceEffects(first, new XElement("Effects", privacy));
+		var restored = XElement.Parse(optedOut).Elements().Single(CharacterClass.IsNpcInstanceEffect);
+		Assert.AreEqual("NpcScenePrivacy", restored.Element("Type")?.Value);
+		var cleared = CharacterClass.MergeNpcInstanceEffects(optedOut, new XElement("Effects"));
+		Assert.AreEqual(new XElement("Effects", metadata, other).ToString(), cleared);
+	}
+
+	[TestMethod]
+	public void ObjectiveEvidence_StaysWithItsOriginalObjectiveAfterAnInterruptionAndReload()
+	{
+		var at = MoodUpdate;
+		var first = Assignment("Deliver the parcel");
+		var other = Assignment("Attend to the next customer");
+		var book = NpcPortfolio.Empty.Write(first, "new", "active", 5, [], [], at)!
+			.Write(other, "new", "active", 7, [], [], at)!;
+		var intent = Load(new XElement("Effect", new XElement("Ai", 29), book.Save()));
+		intent.RecordExperience(at, "give", "refused", "Their hands were full.", first.Id, 12345);
+		for (var i = 1; i <= 8; i++)
+			intent.RecordExperience(at.AddSeconds(i), "speak", "spoken_only", "You spoke.", other.Id, 27);
+		Assert.HasCount(6, intent.RecentExperience(at.AddSeconds(10), TimeSpan.FromMinutes(1)));
+		var evidence = intent.ObjectiveEvidence.Single();
+		Assert.AreEqual(first.Id, evidence.Objective);
+		Assert.AreEqual(12345L, evidence.Participant);
+		Assert.AreEqual(other.Id, intent.Work!.Id);
+		var definition = (XElement)typeof(NpcEmbodiedIntentEffect).GetMethod("SaveDefinition",
+			BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(intent, null)!;
+		var loaded = Load(definition);
+		Assert.AreEqual(evidence, loaded.ObjectiveEvidence.Single());
+		Assert.AreEqual("suspended", loaded.Portfolio.Find(first.Id)!.State);
+		var pending = new NpcExperience(at, "move", "started", "Crossing.") { Objective = first.Id };
+		definition.Element("ObjectiveEvidence")!.ReplaceNodes(pending.Save());
+		Assert.AreEqual("unconfirmed", Load(definition).ObjectiveEvidence.Single().Status);
+		definition.Element("Portfolio")!.Remove();
+		Assert.IsEmpty(Load(definition).ObjectiveEvidence);
+	}
+
+	[TestMethod]
+	public void PeriodicOpportunity_DoesNotPresentAPastThresholdAsAScheduledWake()
+	{
+		var at = MoodUpdate;
+		Assert.AreEqual("next eligible minute tick", NpcAgentRuntime.PeriodicOpportunity(at, at.AddHours(-1), _ => "past"));
+		Assert.AreEqual("eligible from later", NpcAgentRuntime.PeriodicOpportunity(at, at.AddMinutes(1), _ => "later"));
+	}
+
+	[TestMethod]
+	public void ScheduledReview_CoalescesInactiveWorkAndLivePromisesAndDoesNotRepeatAfterReload()
+	{
+		var at = MoodUpdate;
+		var due = at.AddMinutes(3);
+		var promise = new NpcSituation("promise", 11, "promise", "Review a lesson", "made", "Ready", at, at.AddMinutes(10))
+			{ ReviewUtc = due };
+		var first = Assignment("Tend the garden") with { ReviewUtc = due };
+		var second = Assignment("Prepare") with { ReviewUtc = due.AddMinutes(1) };
+		var book = NpcPortfolio.Empty.Write(first, "new", "active", 4, [], [], at)!
+			.Write(second, "new", "monitoring", 8, [], [], at)!
+			.Write(Assignment("Attend to a visitor"), "new", "active", 5, [], [], at)!;
+		var data = new XElement("Effect", new XElement("Ai", 29), book.Save(), new XElement("Situations", promise.Save()));
+		var pending = Load(data);
+		Assert.IsEmpty(pending.DueReviews(at));
+		Assert.HasCount(2, pending.DueReviews(due));
+		Assert.HasCount(3, pending.DueReviews(due.AddMinutes(1)));
+		Assert.HasCount(2, pending.DueReviews(at.AddMinutes(10)));
+		Assert.IsEmpty(pending.DueReviews(due.AddMinutes(31)));
+		Assert.AreEqual("Attend to a visitor", pending.Work!.Objective);
+		pending.DeferReviews(due.AddMinutes(2));
+		Assert.IsEmpty(pending.DueReviews(due.AddMinutes(1)));
+		Assert.IsFalse(pending.TryChargeLevel("reasoning", due, 0, due));
+		Assert.AreEqual(DateTime.MinValue, pending.LastReviewUtc);
+		data.Add(new XElement("LastReviewUtc", due), new XElement("ReviewQuietUntil", due.AddMinutes(2)));
+		var reload = Load(data);
+		Assert.IsEmpty(reload.DueReviews(due.AddMinutes(1)));
+		Assert.AreEqual(second.Id, reload.DueReviews(due.AddMinutes(2)).Single().Id);
+		Assert.AreEqual(due, reload.Situations(due).Single().ReviewUtc);
+		Assert.AreEqual("suspended", reload.Portfolio.Find(first.Id)!.State);
+	}
+
+	[TestMethod]
+	public void ScheduledReview_PromiseExpiryAndWakeAreIndependentAndRestrictedToOptedInSchemas()
+	{
+		var at = MoodUpdate;
+		var promise = new NpcSituation("promise", 11, "promise", "Talk later", "made", "Visitor returned", at, at.AddMinutes(10));
+		Assert.IsNull(NpcSituation.Load(promise.Save())!.ReviewUtc);
+		Assert.IsFalse((promise with { ReviewUtc = promise.Expires }).Valid);
+		Assert.IsFalse((promise with { ReviewUtc = at }).Valid);
+		foreach (var enabled in new[] { true, false })
+		{
+			var request = new NpcEmbodiedProtocol().Prepare("gpt-5-mini", "low", 1024, "Role", "{}", ["speak"],
+				false, false, "reasoning", promise: true, timedPromises: enabled);
+			using var doc = JsonDocument.Parse(request.ToMemory());
+			var speech = doc.RootElement.GetProperty("tools").EnumerateArray().Single(x => x.GetProperty("name").GetString() == "speak");
+			Assert.AreEqual(enabled, speech.GetProperty("parameters").GetProperty("properties").TryGetProperty("review_minutes", out _));
+		}
+	}
 
 	[TestMethod]
 	public void Reconsider_UsesTheCircumstancesOfEachHorizonWithoutCompletingItOrLeakingAcrossTiers()
@@ -288,6 +405,40 @@ public sealed class NpcEmbodiedIntentPersistenceTests
 	}
 
 	[TestMethod]
+	public void Privacy_ForgetOnlyParticipantReceiptsAndPromisesRetainsSameNumberedObjectsAfterReload()
+	{
+		var intent = Load(new XElement("Effect", new XElement("Ai", 27)));
+		var at = MoodUpdate;
+		var promise = JsonSerializer.SerializeToElement(new { promise_action = "make", commitment = "Carry a message.", reconsider = "Reply arrives", minutes = 90 });
+		Assert.IsTrue(intent.RecordPromise(14, promise, at));
+		Assert.IsTrue(intent.RecordPromise(15, promise, at));
+		intent.ObserveBarrier("open", new NpcItemBarrier(14, "Jammed", "Hinge repaired"), at);
+		intent.RecordExperience(at, "give", "succeeded", "Delivery", participant: 14);
+		intent.RecordExperience(at, "receive", "succeeded", "Second item", participant: 15);
+		intent.RedactParticipant(14, at);
+		intent = Load((XElement)typeof(NpcEmbodiedIntentEffect).GetMethod("SaveDefinition",
+			BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(intent, null)!);
+		Assert.AreEqual(2, intent.Situations(at).Count());
+		Assert.AreEqual(15L, intent.Situations(at).Single(x => x.Kind == "promise").Subject);
+		Assert.AreEqual(14L, intent.Situations(at).Single(x => x.Kind != "promise").Subject);
+		Assert.AreEqual(15L, intent.RecentExperience(at, TimeSpan.FromMinutes(3)).Single().Participant);
+	}
+
+	[TestMethod]
+	public void Privacy_UsesExplicitIdentityAndAttributionLinksWithoutGuessingFromTextOrDocumentNumbers()
+	{
+		var old = NpcAgentStore.SourceData(new System.Collections.Generic.Dictionary<long, string> { [14] = "abc" }, null);
+		var linked = NpcAgentStore.SourceData(null, 14);
+		Assert.IsTrue(old.StartsWith('['));
+		Assert.IsFalse(NpcAgentStore.AboutPerson(null, "person14", old, 14));
+		Assert.IsFalse(NpcAgentStore.AboutPerson(11, "", "broken", 14));
+		Assert.IsTrue(NpcAgentStore.AboutPerson(14, "", old, 14));
+		Assert.IsTrue(NpcAgentStore.AboutPerson(15, NpcSocialMemory.Key(14), old, 14));
+		Assert.IsTrue(NpcAgentStore.AboutPerson(null, "", linked, 14));
+		Assert.IsFalse(NpcAgentStore.AboutPerson(null, "", linked, 15));
+	}
+
+	[TestMethod]
 	public void Situations_IndependentLimitsReloadExpiryAndExplicitRelease()
 	{
 		var intent = Load(new XElement("Effect", new XElement("Ai", 27)));
@@ -359,6 +510,19 @@ public sealed class NpcEmbodiedIntentPersistenceTests
 		Assert.IsEmpty(intent.RecentExperience(MoodUpdate.AddMinutes(4), ai.SessionTimeout));
 		Assert.IsFalse(JsonSerializer.SerializeToElement(NpcAgentRuntime.PlanView("routine", intent))
 			.TryGetProperty("recent_events_oldest_first", out _));
+	}
+
+	[TestMethod]
+	public void IdlePeriodicWake_RespectsConfiguredTierUntilThereIsAnActualRequestForReview()
+	{
+		var ai = (AIControlledAI)Activator.CreateInstance(typeof(AIControlledAI), nonPublic: true)!;
+		typeof(AIControlledAI).GetProperty(nameof(ai.EmbodiedEnabled))!.SetValue(ai, true);
+		ai.Thinking.Enabled = true;
+		var intent = Load(new XElement("Effect", new XElement("Ai", 29)));
+		foreach (var configured in new[] { "off", "appraisal", "routine", "reasoning" })
+		{
+			Assert.AreEqual((configured, ""), NpcAgentRuntime.PeriodicPlanRoute(ai, intent, configured, true, true, MoodUpdate));
+		}
 	}
 
 	[TestMethod]
@@ -485,6 +649,33 @@ public sealed class NpcEmbodiedIntentPersistenceTests
 		StringAssert.Contains(memory.PassageContext(1, familiar, MoodUpdate), "exact opening");
 		Assert.IsTrue(memory.Untried(1, new(20, 2, "courtyard")));
 		Assert.IsTrue(memory.Untried(2, new(10, 1, "South")));
+	}
+
+	[TestMethod]
+	public void Exploration_EmptyLookFollowsTheVisitedPlaceButExpiresAndYieldsToANewSighting()
+	{
+		var memory = new NpcResourceRecollections();
+		var recent = MoodUpdate.AddMinutes(3);
+		var way = new NpcResourceRecollections.SeenExit(20, 2, "east");
+		Assert.IsFalse(memory.RecordLook(2, false, null, MoodUpdate));
+		memory.Survey(2, "Pond", []);
+		Assert.IsTrue(memory.RecordLook(2, false, null, MoodUpdate));
+		memory.Survey(2, "Pond", [new(20, 1, "west")]);
+		Assert.IsTrue(memory.RecordLook(2, null, false, recent));
+		var loaded = new NpcResourceRecollections();
+		loaded.Load(memory.Save());
+		Assert.IsNull(loaded.LastLook(1, "food", recent));
+		Assert.IsNull(loaded.LastLook(2, "food", MoodUpdate.AddSeconds(-1)));
+		Assert.IsNull(loaded.LastLook(2, "food", MoodUpdate.AddMinutes(31)));
+		Assert.IsFalse(loaded.PassageContext(1, way, recent).Contains("food"));
+		loaded.Cross(2, 1, "west", 20);
+		StringAssert.Contains(loaded.PassageContext(1, way, recent), "no ready food there 3 minutes ago");
+		StringAssert.Contains(loaded.LastLook(2, "water", recent)!, "just now");
+		loaded.Observe(2, "Pond", "food", "an apple", false, 2, recent);
+		Assert.IsNull(loaded.LastLook(2, "food", recent));
+		Assert.IsNotNull(loaded.LastLook(2, "water", recent));
+		loaded.RecordLook(2, null, true, recent);
+		Assert.IsNull(loaded.LastLook(2, "water", recent));
 	}
 
 	[TestMethod]

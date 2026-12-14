@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using System.Linq;
 using System.Xml.Linq;
@@ -29,6 +30,162 @@ public class NpcAgentInstructionTests
 
 	private static XElement Save(AIControlledAI ai) =>
 		XElement.Parse((string)typeof(AIControlledAI).GetMethod("SaveToXml", Private)!.Invoke(ai, null)!);
+
+	[TestMethod]
+	public void ProfileStarter_InheritsTheWorldModelAndLeavesEmptyProfileSemanticsAlone()
+	{
+		var starter = AIControlledBuilderCommands.NewProfile("village", true);
+		var plain = AIControlledBuilderCommands.NewProfile("blank", false);
+		Assert.HasCount(3, starter.Levels);
+		Assert.IsTrue(starter.Levels.Values.All(x => x.Enabled && x.Model.Length == 0 && x.Effort.Length == 0));
+		Assert.IsTrue(plain.Levels.Values.All(x => !x.Enabled));
+		Assert.IsTrue(starter.Levels["appraisal"].Input < starter.Levels["routine"].Input);
+		Assert.IsTrue(starter.Levels["routine"].Input < starter.Levels["reasoning"].Input);
+	}
+
+	[TestMethod]
+	[DataRow("quiet", false, false)]
+	[DataRow("conversational shared", true, false)]
+	[DataRow("worker shared", false, true)]
+	public void Starter_RequiresNewDefinitionAndPreservesExplicitOptIns(string mode, bool ambient, bool worker)
+	{
+		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock }.Object;
+		var actor = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock }.Object;
+		var ai = Definition(world);
+		var policy = NpcAgentRuntime.WorldPolicy(world);
+		policy.Model = "gpt-5-mini";
+		policy.ThinkingProfiles = new Dictionary<string, NpcThinkingProfile>
+		{
+			["shared"] = new()
+			{
+				Name = "shared",
+				Levels = new[] { "appraisal", "routine", "reasoning" }.ToDictionary(x => x, _ => new NpcThinkingLevelProfile { Enabled = true })
+			}
+		};
+		Assert.IsTrue(ai.BuildingCommand(actor, new StringStack($"starter {mode}")));
+		Assert.IsFalse(ai.IsActive);
+		Assert.IsFalse(policy.IsActive);
+		Assert.IsTrue(ai.EmbodiedEnabled);
+		Assert.IsTrue(ai.AttendDirectSpeech);
+		Assert.AreEqual(ambient, ai.AttendAmbientSpeech);
+		Assert.AreEqual(worker, ai.EmbodiedWakeOnPcEntry);
+		Assert.AreEqual(worker, ai.UsesPlanning);
+		Assert.IsFalse(ai.EmbodiedTools.Contains("move"));
+		Assert.IsFalse(ai.CharacterMemoryEnabled);
+		Assert.IsEmpty(ai.AllowedRoomIds);
+		Assert.IsNull(ai.WakeBlock("direct", policy));
+		Assert.AreEqual(ambient, ai.WakeBlock("ambient", policy) is null);
+		Assert.AreEqual(worker, ai.WakeBlock("pc-entry", policy) is null);
+		Assert.AreEqual(TimeSpan.Zero, ai.WakeInterval);
+		var saved = Save(ai);
+		Assert.IsFalse(ai.BuildingCommand(actor, new StringStack("starter quiet")));
+		Assert.IsTrue(XNode.DeepEquals(saved, Save(ai)));
+		var copy = Definition(world, saved);
+		Assert.AreEqual(ai.EffectiveRoute("direct"), copy.EffectiveRoute("direct"));
+		Assert.AreEqual(ai.PlanningEnabled, copy.PlanningEnabled);
+	}
+
+	[TestMethod]
+	public void Starter_CreatureIsSilentAndWorksWithOnlyTheTwoLowerLevels()
+	{
+		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock }.Object;
+		var actor = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock }.Object;
+		var ai = Definition(world);
+		var policy = NpcAgentRuntime.WorldPolicy(world);
+		policy.Model = "gpt-5-mini";
+		policy.ThinkingProfiles = new Dictionary<string, NpcThinkingProfile>
+		{
+			["watchful"] = new()
+			{
+				Name = "watchful",
+				Levels = new[] { "appraisal", "routine" }.ToDictionary(x => x, _ => new NpcThinkingLevelProfile { Enabled = true })
+			}
+		};
+		Assert.IsFalse(ai.BuildingCommand(actor, new StringStack("starter worker watchful")));
+		Assert.IsTrue(ai.BuildingCommand(actor, new StringStack("starter creature watchful")));
+		var copy = Definition(world, Save(ai));
+		Assert.IsFalse(copy.SpeakEnabled || copy.AttendDirectSpeech || copy.IsActive);
+		Assert.AreEqual(TimeSpan.Zero, copy.WakeInterval);
+		Assert.AreEqual("appraisal", copy.EffectiveRoute("pc-entry"));
+		Assert.IsNull(copy.WakeBlock("pc-entry", policy));
+		CollectionAssert.AreEquivalent(new[] { "inspect", "emote", "wait" }, copy.Thinking.RoutineTools.ToArray());
+		Assert.IsNotNull(copy.LevelBlock("reasoning", policy));
+	}
+
+	[TestMethod]
+	public void Check_ExplainsDependenciesThatHideAnOtherwiseGrantedTool()
+	{
+		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock }.Object;
+		var actor = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock }.Object;
+		var ai = Definition(world);
+		var policy = NpcAgentRuntime.WorldPolicy(world);
+		policy.Model = "gpt-5-mini";
+		var shared = new NpcThinkingProfile { Name = "shared" };
+		shared.Levels["reasoning"] = new() { Enabled = true };
+		policy.ThinkingProfiles = new Dictionary<string, NpcThinkingProfile> { ["shared"] = shared };
+		void Set(string command) => Assert.IsTrue(ai.BuildingCommand(actor, new StringStack(command)), command);
+		bool Warns(string text) => ai.GrantWarnings().Any(x => x.Contains(text));
+
+		Set("starter quiet shared");
+		Set("tools add warn");
+		Assert.IsTrue(Warns("route combat"));
+		Assert.IsTrue(Warns("boundary room"));
+		Set("thinking route combat reasoning");
+		Set("combat boundary room");
+		Assert.IsFalse(Warns("route combat"));
+		Assert.IsFalse(Warns("boundary room"));
+		Set("thinking route direct off");
+		Assert.IsTrue(ai.ConfigurationErrors(policy).Any(x => x.Contains("No enabled event")));
+		Set("tools add combat_status");
+		Assert.IsFalse(ai.ConfigurationErrors(policy).Any(x => x.Contains("No enabled event")));
+
+		Set("tools add join_as_follower");
+		Set("tools add move");
+		Set("tools add end_travel");
+		Set("thinking route companion reasoning");
+		Assert.IsTrue(Warns("join_as_follower and follow"));
+		Set("tools add follow");
+		Assert.IsFalse(Warns("Companion travel"));
+		Set("tools add remember_source");
+		Assert.IsTrue(Warns("resource memory"));
+		Set("resource memory 2");
+		Assert.IsFalse(Warns("resource memory"));
+	}
+
+	[TestMethod]
+	public void Readiness_RequiresAnEnabledTriggerAndAUsableDestinationOnTheSameRoute()
+	{
+		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock }.Object;
+		var actor = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock }.Object;
+		var ai = Definition(world);
+		var policy = NpcAgentRuntime.WorldPolicy(world);
+		policy.Model = "gpt-5-mini";
+		var shared = new NpcThinkingProfile { Name = "shared" };
+		shared.Levels["reasoning"] = new() { Enabled = true };
+		policy.ThinkingProfiles = new Dictionary<string, NpcThinkingProfile> { ["shared"] = shared };
+		Assert.IsTrue(ai.BuildingCommand(actor, new StringStack("starter quiet shared")));
+		Assert.IsTrue(ai.BuildingCommand(actor, new StringStack("thinking route periodic reasoning")));
+		Assert.IsTrue(ai.BuildingCommand(actor, new StringStack("thinking route direct routine")));
+		Assert.Contains("routine disabled", ai.WakeBlock("direct", policy)!);
+		Assert.IsTrue(ai.ConfigurationErrors(policy).Any(x => x.Contains("No enabled event")));
+		shared.Levels["routine"] = new() { Enabled = true };
+		Assert.IsFalse(ai.ConfigurationErrors(policy).Any(x => x.Contains("No enabled event")));
+		Assert.IsTrue(ai.BuildingCommand(actor, new StringStack("tools add move")));
+		Assert.IsNotNull(ai.ControllerConflict([], true));
+		Assert.IsNull(ai.ControllerConflict([], false));
+		using var db = new InMemoryDatabaseTestScope();
+		typeof(FrameworkItem).GetField("_id", Private)!.SetValue(ai, 29L);
+		Mock.Get(actor).SetupGet(x => x.Location.Id).Returns(71);
+		Mock.Get(world).Setup(x => x.Rooms.Get(71)).Returns(actor.Location);
+		Assert.IsTrue(ai.BuildingCommand(actor, new StringStack("area add here")));
+		Assert.IsTrue(ai.BuildingCommand(actor, new StringStack("role You greet passing visitors.")));
+		Assert.IsTrue(ai.BuildingCommand(actor, new StringStack("voice Friendly and concise.")));
+		Assert.IsEmpty(ai.ConfigurationErrors(policy).ToList());
+		Assert.IsTrue(ai.BuildingCommand(actor, new StringStack("active on")));
+		Assert.IsNotNull(AIControlledAI.AttachmentError([], ai, grouped: true));
+		Assert.IsNull(AIControlledAI.AttachmentError([], ai, grouped: false));
+		Assert.AreEqual(policy.Model, ai.DefaultModel(policy).Model);
+	}
 
 	[TestMethod]
 	public void DisengagementReview_DefaultsOffAndRequiresItsOwnWakeSetting()
@@ -180,7 +337,7 @@ public class NpcAgentInstructionTests
 			close lock unlock knock wear remove light extinguish fill check_health bind withdraw
 			pace fly land swim ascend descend climb_up climb_down
 			court_summon court_case court_advance court_rule court_sentence recall_memory remember_impression relationship belief
-			curriculum lesson study callback speak wait patrol_status patrol_muster patrol_invite patrol_route patrol_step patrol_finish
+			curriculum lesson study callback speak wait patrol_status patrol_begin patrol_enlist patrol_cross patrol_muster patrol_invite patrol_route patrol_step patrol_finish
 			""".Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 		foreach (var name in existing)
 			Assert.IsTrue(ai.BuildingCommand(actor, new StringStack($"tools add {name}")), name);
@@ -195,6 +352,35 @@ public class NpcAgentInstructionTests
 		var copy = Definition(world, Save(ai));
 		CollectionAssert.AreEquivalent(existing, copy.EmbodiedTools.ToArray());
 		CollectionAssert.AreEquivalent(new[] { "move", "inspect", "patrol_step" }, copy.Thinking.RoutineTools.ToArray());
+	}
+
+	[TestMethod]
+	public void Patrol_BuildersCanSwitchModesButCannotGrantARecruitCapOrAreaByEditingTheOrder()
+	{
+		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock }.Object;
+		var actor = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock }.Object;
+		var ai = Definition(world);
+		((System.Collections.Generic.HashSet<long>)ai.AllowedRoomIds).UnionWith([11, 12]);
+		((System.Collections.Generic.HashSet<long>)ai.PatrolRoster).UnionWith([100, 101, 102]);
+		bool Set(string text) => ai.BuildingCommand(actor, new StringStack("patrol " + text));
+		Assert.IsFalse(Set("discretionary 13 2 10 Check the coast."));
+		Assert.IsFalse(Set("discretionary 11 7 10 Check the coast."));
+		Assert.IsFalse(Set("discretionary 11 2 0 Check the coast."));
+		Assert.IsTrue(Set("discretionary 11 2 10 Check the coast."));
+		var copy = Definition(world, Save(ai));
+		Assert.IsTrue(copy.DiscretionaryPatrol);
+		Assert.AreEqual(2, copy.RecruitLimit);
+		Assert.AreEqual("Check the coast.", copy.PatrolObjective);
+		Assert.AreEqual(3, copy.PatrolRoster.Count);
+		Assert.AreEqual(11L, copy.PatrolMuster);
+		Assert.IsTrue(copy.PatrolConfigured);
+		Assert.IsFalse(Set("route add fallback 11 12 11"));
+		Assert.IsTrue(Set("assignment 10 Walk the lane."));
+		Assert.IsFalse(ai.PatrolConfigured);
+		Assert.AreNotEqual(copy.PatrolAssignment, ai.PatrolAssignment);
+		Assert.IsTrue(Set("route add circuit 11 12 11"));
+		Assert.IsTrue(ai.PatrolConfigured);
+		Assert.IsFalse(ai.DiscretionaryPatrol);
 	}
 
 	[TestMethod]

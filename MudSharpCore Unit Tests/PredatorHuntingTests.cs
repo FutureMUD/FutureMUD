@@ -28,6 +28,7 @@ using MudSharp.GameItems;
 using MudSharp.GameItems.Interfaces;
 using MudSharp.Health;
 using MudSharp.NPC.AI;
+using MudSharp.NPC.AI.Groups;
 using MudSharp.Movement;
 using MudSharp.NPC;
 using MudSharp.PerceptionEngine;
@@ -615,7 +616,9 @@ public class PredatorHuntingTests
 		tools.Add("hunt");
 		var rooms = (HashSet<long>)typeof(AIControlledAI).GetField("_allowedRoomIds", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(controller)!;
 		rooms.UnionWith([7, 8]);
-		f.Actor.As<INPC>().SetupGet(x => x.AIs).Returns([f.Ai, controller]);
+		var hunter = f.Actor.As<INPC>();
+		hunter.SetupGet(x => x.AIs).Returns([f.Ai, controller]);
+		hunter.SetupGet(x => x.GroupAI).Returns((IGroupAI)null!);
 		f.Actor.SetupGet(x => x.InstanceId).Returns(100);
 		f.Actor.SetupGet(x => x.PermissionLevel).Returns(PermissionLevel.NPC);
 		f.Actor.SetupGet(x => x.CombatSettings.PursuitMode).Returns(PursuitMode.AlwaysPursue);
@@ -634,6 +637,10 @@ public class PredatorHuntingTests
 			"An AlwaysPursue hunter may follow the fleeing prey through a granted room even after losing sight of it.");
 		Assert.IsFalse(FleeMove.CanPursuerFollowFleeingTarget(f.Actor.Object, f.Target.Object, 99),
 			"The native pursuit hook must not carry the hunter beyond its currently granted rooms.");
+
+		hunter.SetupGet(x => x.GroupAI).Returns(Mock.Of<IGroupAI>());
+		Assert.IsFalse(FleeMove.CanPursuerFollowFleeingTarget(f.Actor.Object, f.Target.Object, 8),
+			"Joining a Group AI revokes the individual controller's pursuit even inside its territory.");
 	}
 
 	[TestMethod]

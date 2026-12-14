@@ -215,17 +215,17 @@ internal sealed partial class NpcEmbodiedTools
 		yield return Native("put", "objects",
 			"Transfer a held item into a reachable container. An item already inside is stored. Use the target and destination handles from the same inventory_transfers entry.", NpcToolEffect.World,
 			(v, a) => v.TransferItem("put", a.Target, a.Argument),
-			targets: v => v._transfers.Where(x => x.Tool == "put").Select(x => x.Target),
+			targets: v => v.TransferTargets("put"),
 			argument: "destination");
 		yield return Native("give", "objects",
 			"Hand one held item to the intended recipient. inventory_transfers lists possible actions, never past events. Use a give pair there. If the intended recipient is missing for that item, keep it and ask if they can take it. Never substitute someone else.", NpcToolEffect.World,
 			(v, a) => v.TransferItem("give", a.Target, a.Argument),
-			targets: v => v._transfers.Where(x => x.Tool == "give").Select(x => x.Target),
+			targets: v => v.TransferTargets("give"),
 			argument: "destination", directed: true);
 		yield return Native("drop", "objects",
 			"Set one whole held item down here. Use its target handle from inventory_transfers.", NpcToolEffect.World,
 			(v, a) => v.TransferItem("drop", a.Target, a.Argument),
-			targets: v => v._transfers.Where(x => x.Tool == "drop").Select(x => x.Target));
+			targets: v => v.TransferTargets("drop"));
 		yield return Native("eat", "sustenance",
 			"Take one ordinary bite from the selected food or edible remains. Choose a target marked eat.", NpcToolEffect.World,
 			(v, a) => v.OnTarget(a.Target, x => v.ConsumePortion("eat", x)),
@@ -381,10 +381,26 @@ internal sealed partial class NpcEmbodiedTools
 			routine: false,
 			choices: ["lenient", "standard", "severe"]);
 		yield return Native("patrol_status", "patrol",
-			"Review your assigned reconnaissance objective, party readiness and progress along the approved circuit.", NpcToolEffect.Read,
+			"Check your orders, current outing, companions and actual progress. Your account of events is separate from confirmed movement.", NpcToolEffect.Read,
 			(v, a) => v.PatrolAction("patrol_status", a.Target, a.Argument, a.Reason),
 			when: v => v.PatrolAvailable("patrol_status"),
 			reconciles: name => name.StartsWith("patrol_", StringComparison.Ordinal));
+		yield return Native("patrol_begin", "patrol",
+			"Start a new outing under the standing order. Select your first recruit here. Give your purpose in reason and a condition for returning in return_when (each 1-140 characters).", NpcToolEffect.World,
+			(v, a) => v.PatrolAction("patrol_begin", a.Target, a.Argument, a.Reason),
+			when: v => v.PatrolAvailable("patrol_begin"),
+			targets: v => v.RecruitChoices().Select(x => x.Handle),
+			argument: "return_when", reason: true, routine: false, oncePerTurn: true);
+		yield return Native("patrol_enlist", "patrol",
+			"Choose another available recruit before departure. Your order sets a maximum, not a required head count.", NpcToolEffect.World,
+			(v, a) => v.PatrolAction("patrol_enlist", a.Target, a.Argument, a.Reason),
+			when: v => v.PatrolAvailable("patrol_enlist"),
+			targets: v => v.RecruitChoices().Select(x => x.Handle), routine: false);
+		yield return Native("patrol_cross", "patrol",
+			"Choose a visible permitted exit. Try to lead your own patrol through together. A crossing can be refused. Check progress again after moving.", NpcToolEffect.World,
+			(v, a) => v.PatrolAction("patrol_cross", a.Target, a.Argument, a.Reason),
+			when: v => v.PatrolAvailable("patrol_cross"),
+			targets: v => v.PatrolExits().Select(x => x.Handle), movement: true);
 		yield return Native("patrol_muster", "patrol",
 			"Muster your assigned recruits who are present and available here. Choose an approved initial route. The assignment runs once.", NpcToolEffect.World,
 			(v, a) => v.PatrolAction("patrol_muster", a.Target, a.Argument, a.Reason),
@@ -409,7 +425,7 @@ internal sealed partial class NpcEmbodiedTools
 			when: v => v.PatrolAvailable("patrol_step"),
 			movement: true);
 		yield return Native("patrol_finish", "patrol",
-			"Dismiss the party and close this assignment. Complete only after returning the required roster through the full authorised circuit, or abort with a short in-character reason.", NpcToolEffect.World,
+			"Dismiss your party and file a brief report in reason (1-140 characters). Complete after an outing back at muster with the recruits, following the full circuit if assigned. You may instead abort. Speak separately to give a public report.", NpcToolEffect.World,
 			(v, a) => v.PatrolAction("patrol_finish", a.Target, a.Argument, a.Reason),
 			when: v => v.PatrolAvailable("patrol_finish"),
 			argument: "outcome",

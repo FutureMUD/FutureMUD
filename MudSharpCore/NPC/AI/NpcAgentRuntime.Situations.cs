@@ -13,7 +13,7 @@ internal sealed partial class NpcAgentRuntime
 			? new { kind = Entry.Kind, about = About, topic = Entry.Topic, summary = Short(Entry.Summary, 80),
 				confidence = Entry.Confidence }
 			: new { id = Entry.Id, kind = Entry.Kind, about = About, topic = Entry.Topic, summary = Entry.Summary,
-				confidence = Entry.Confidence, reconsider = Entry.Reconsider,
+				confidence = Entry.Confidence, reconsider = Entry.Reconsider, review_utc = Entry.ReviewUtc,
 				age_seconds = (int)(now - Entry.Recorded).TotalSeconds,
 				expires_in_seconds = (int)Math.Ceiling((Entry.Expires - now).TotalSeconds) };
 	}
@@ -38,7 +38,7 @@ internal sealed partial class NpcAgentRuntime
 		t.Protocol!.Complete(call, message);
 		if (t.Submissions >= NpcEmbodiedProtocol.RoundLimit || !Eligible(t) || _queue.Count >= 128) return;
 		t.Due = Now;
-		_queue.Add(t);
+		EnqueueTurn(t);
 	}
 
 	// Match only visible subjects in the immediate scene. Do not look up hidden items or
@@ -67,6 +67,8 @@ internal sealed partial class NpcAgentRuntime
 						.Take(12).FirstOrDefault(x => NpcAgentSpeech.RecognisedSubjectId(npc, x) == entry.Subject);
 					if (visitor is not null)
 						result.Add(new(entry, Short(visitor.HowSeen(npc, colour: false).RawText(), 80)));
+					else if (t.Reviews.Any(x => x.Id == entry.Id))
+						result.Add(new(entry, "a person you cannot currently identify here"));
 					break;
 				case "obstacle" when t.AI.EmbodiedTools.Contains(entry.Topic):
 					var item = room.LayerGameItems(npc.RoomLayer).Concat(npc.Body.ExternalItems)

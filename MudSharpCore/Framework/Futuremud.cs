@@ -307,6 +307,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
     public void StartGameLoop()
     {
         _needsToHalt = false;
+        NpcAgentRuntime.Start(this);
 
         if (!Server.IsListeningAndResponding)
         {

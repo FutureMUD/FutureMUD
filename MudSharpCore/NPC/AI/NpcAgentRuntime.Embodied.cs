@@ -46,7 +46,25 @@ internal sealed partial class NpcAgentRuntime
 	}
 
 	/// <summary>Events are admitted by the definition. Multiple signals for one body coalesce before any API call.</summary>
-	internal static void Wake(AIControlledAI ai, ICharacter npc, string wake, ICharacter? entrant = null, string? cue = null)
+	internal static bool WakeReview(AIControlledAI ai, INPC npc)
+	{
+		if (!ai.ReviewWakes || NpcEmbodiedIntentEffect.For(npc, ai.Id) is not { } intent) return false;
+		var runtime = For(npc.Gameworld);
+		if (!runtime.Policy.IsActive || ai.WakeBlock("review", runtime.Policy) is not null ||
+		    intent.DueReviews(runtime.Now) is not { Length: > 0 } due) return false;
+		Wake(ai, npc, "review", cue: "A time you set to reconsider your business has arrived.", reviews: due);
+		return true;
+	}
+
+	// Heartbeats are not precise timers. If a periodic beat arrives just before the
+	// reserved time, queue it for that exact time instead of losing an entire minute.
+	internal static DateTime? WakeAdmission(string wake, DateTime observed, DateTime eligibleAfter)
+	{
+		if (wake is "court" or "review" || eligibleAfter <= observed) return observed;
+		return wake == "periodic" && eligibleAfter - observed <= TimeSpan.FromSeconds(2) ? eligibleAfter : null;
+	}
+
+	internal static void Wake(AIControlledAI ai, ICharacter npc, string wake, ICharacter? entrant = null, string? cue = null, NpcReview[]? reviews = null)
 	{
 		if (!ai.EmbodiedEnabled || !ReferenceEquals(Definition(npc), ai) || npc.InstanceId <= 0) return;
 		var r = For(npc.Gameworld);
@@ -68,7 +86,7 @@ internal sealed partial class NpcAgentRuntime
 		var eligibleAfter = entrant is null ? intent.EarliestWakeUtc : intent.EarliestEntryWakeUtc;
 		// Seating and receiving the floor are distinct court transitions. An ordinary idle
 		// wake just before either should not keep counsel from hearing it.
-		if (wake != "court" && r.Now < eligibleAfter)
+		if (WakeAdmission(wake, r.Now, eligibleAfter) is not { } due)
 		{
 			r.Journal(npc, ai).Add(r.Now, 0, $"Deferred {wake}", $"Next eligible wake {eligibleAfter:HH:mm:ss} UTC");
 			return;
@@ -77,8 +95,8 @@ internal sealed partial class NpcAgentRuntime
 		var interval = ai.WakeInterval > TimeSpan.Zero ? ai.WakeInterval : TimeSpan.FromMinutes(1);
 		try
 		{
-			if (entrant is null) intent.Change(intent.Agenda, intent.NextStep, r.Now + interval);
-			else intent.ReserveEntryWake(r.Now + interval);
+			if (entrant is not null) intent.ReserveEntryWake(due + interval);
+			else if (wake != "review") intent.Change(intent.Agenda, intent.NextStep, due + interval);
 		}
 		catch (Exception)
 		{
@@ -87,11 +105,15 @@ internal sealed partial class NpcAgentRuntime
 			return;
 		}
 		var perceived = entrant is null ? cue ?? wake : $"{Short(entrant.HowSeen(npc, colour: false).RawText(), 120)} entered your location.";
-		var turn = new Turn(ai, npc, null, false, perceived, r.Now, r.Now + ai.DecisionDeadline, null, wake, ++r._nextTurn)
-			{ Entrant = entrant };
-		r._queue.Add(turn);
-		r.Trace(turn, "Queued", $"{wake} → {turn.Level}");
+		var turn = new Turn(ai, npc, null, false, perceived, due, due + ai.DecisionDeadline, null, wake, ++r._nextTurn)
+			{ Entrant = entrant, Reviews = reviews ?? [] };
+		r.EnqueueTurn(turn);
+		r.Trace(turn, "Queued", $"{wake} -> {turn.LevelName}");
 	}
+
+	private static NpcEmbodiedIntentEffect ReadIntent(Turn turn) => turn.Preview
+		? NpcEmbodiedIntentEffect.For(turn.Npc, turn.AI.Id) ?? new NpcEmbodiedIntentEffect(turn.Npc, turn.AI.Id)
+		: Intent(turn.Npc, turn.AI);
 
 	private BinaryData PrepareEmbodied(Turn t, string model, string effort, int outputLimit, bool personal, bool general,
 		int requestBudgetBytes)
@@ -99,34 +121,39 @@ internal sealed partial class NpcAgentRuntime
 		var ai = t.AI;
 		t.ObservedRoom = t.Npc.Location;
 		t.ObservedLayer = t.Npc.RoomLayer;
-		if (t.Speaker is not null && t.Wake is ("direct" or "followup") &&
-		    IncludeCompanionInConversation(t.Npc, t.Speaker))
-			Trace(t, "Companion", "Included the pending travel update in conversation");
+		if (t.Speaker is not null && t.Wake is ("direct" or "followup") && t.Level != "appraisal")
+		{
+			if (!t.Preview && _journeys.TryGetValue(t.Npc, out var trip)) trip.ObserveTogether(t.Speaker);
+			t.TravelUpdate ??= CompanionUpdateFor(t.Npc, t.Speaker);
+		}
 		t.ObservedJourney = JourneyFor(t.Npc);
 		t.JourneyRevision = t.ObservedJourney?.Revision ?? 0;
-		var intent = Intent(t.Npc, ai);
+		var intent = ReadIntent(t);
 		if (ai.UsesPlanning)
 		{
-			intent.ExpireSituations(Now);
-			intent.ReconcileActivity();
+			if (!t.Preview)
+			{
+				intent.ExpireSituations(Now);
+				intent.ReconcileActivity();
+			}
 			t.PromiseSubject = RecognisedSpeaker(t);
-			t.SituationCues = SituationCues(t, intent, Now, reconcile: true);
+			t.SituationCues = SituationCues(t, intent, Now, reconcile: !t.Preview);
 		}
 		t.ObservedPlan = PlanSnapshot.Capture(intent, ai, Now);
 		if (t.Level != "legacy") PrepareRecall(t, intent);
 		if (t.Level == "appraisal") return PrepareAppraisal(t, model, effort, outputLimit, intent);
 		var routine = t.Level == "routine";
-		var observed = NpcEmbodiedTools.Observe(ai, t.Npc, t.Speaker, _references, routine, t.SpentTools);
+		var observed = NpcEmbodiedTools.Observe(ai, t.Npc, t.Speaker, _references, routine, t.SpentTools, t.Preview);
 		t.Observed = observed;
 		var memory = t.Level == "reasoning" ? RecallView(t, observed) : null;
 		var social = SocialView(t, intent, observed);
 		var beliefs = BeliefView(t, intent);
 		var tools = TurnTools(t, observed);
-		if (routine) return PrepareRoutine(t, model, effort, outputLimit, intent, observed, tools, social, beliefs);
+		if (routine) return PrepareRoutine(t, model, effort, outputLimit, intent, observed, tools, social, beliefs, requestBudgetBytes);
 		using var context = t.Protocol!.Rounds == 0 ? JsonDocument.Parse(MakeContext(t, personal, general)) : null;
 		var observation = JsonSerializer.Serialize(new
 		{
-			wake = t.Speaker is null ? t.Text : "someone spoke",
+			wake = t.Speaker is null ? t.Text : "someone spoke", travel_update = t.TravelUpdate,
 			intent = t.Level == "legacy" ? new { goal = intent.Agenda, next_step = intent.NextStep, last_outcome = intent.LastOutcome } : null,
 			plans = t.Level == "reasoning" ? PlanView(t.Level, intent, ai, Now,
 				routineEnabled: ai.Thinking.Level("routine", Policy, ai.Tier).Enabled, situations: t.SituationCues) : null,
@@ -151,6 +178,7 @@ internal sealed partial class NpcAgentRuntime
 				_ => observed.TargetChoices(name)
 			}, argumentChoices: observed.ArgumentChoices, workingPlan: ai.UsesPlanning && t.Level == "reasoning",
 			situation: CanEditSituation(t), promise: t.PromiseSubject.HasValue, reviewPromise: t.ReviewPromise,
+			timedPromises: t.AI.ReviewWakes && t.AI.LevelBlock(t.AI.Thinking.Route("review"), Policy) is null,
 			objectives: intent.Portfolio.Plans.Select(p => p.Id).ToArray(),
 			introductions: ai.UsesPlanning && ai.CharacterMemoryEnabled,
 			replyBudgetBytes: requestBudgetBytes,
@@ -198,7 +226,7 @@ internal sealed partial class NpcAgentRuntime
 		}
 		var call = protocol.Consume(response);
 		if (call is null) { Fail(t, "Invalid, duplicate or unavailable tool call"); return; }
-		Trace(t, "Selected tool", $"{t.Level} → {call.Name}");
+		Trace(t, "Selected tool", $"{t.LevelName} -> {call.Name}");
 		var args = call.Args;
 		string Text(string key) => args.GetProperty(key).GetString()!;
 		var ai = t.AI;
@@ -287,7 +315,7 @@ internal sealed partial class NpcAgentRuntime
 				result = "Previous action is unconfirmed. Check the relevant world or fight state, or wait.";
 				protocol.Complete(call, result);
 				Outcome(t, result);
-				if (protocol.CanContinue && Eligible(t) && _queue.Count < 128) _queue.Add(t);
+				if (protocol.CanContinue && Eligible(t) && _queue.Count < 128) EnqueueTurn(t);
 				return;
 			}
 			var explicitPlans = t.Level == "reasoning" && ai.UsesPlanning;
@@ -298,7 +326,12 @@ internal sealed partial class NpcAgentRuntime
 			{
 				var seconds = args.GetProperty("seconds").GetInt32();
 				if (seconds is < 0 or > 86400) { Fail(t, "Invalid deferral"); return; }
-				if (seconds > 0 && Now.AddSeconds(seconds) > wake) wake = Now.AddSeconds(seconds);
+				if (seconds > 0)
+				{
+					var until = Now.AddSeconds(seconds);
+					if (ai.ReviewWakes) intent.DeferReviews(until);
+					if (until > wake) wake = until;
+				}
 			}
 			// Protect the agenda on interruption. A saved exchange may separately advance just the immediate step.
 			var mayPlan = !explicitPlans && (t.Speaker is null || intent.Agenda.Length == 0);
@@ -326,7 +359,7 @@ internal sealed partial class NpcAgentRuntime
 					sources = args.GetProperty("sources"), memory = Text("memory"), sentence = args.GetProperty("sentence") });
 				var answer = NpcAgentProtocol.ReadAnswer(speech, true, ai.GroundedKnowledge, t.SourceHandles,
 					ai.Gameworld.GetStaticInt("MaximumSayLength"), out var error);
-				if (answer is null) result = error;
+				if (answer is null) { result = error; Outcome(t, result); }
 				else
 				{
 					intent.UpdateOutcome("Unconfirmed speech. Inspect the current world before acting again.");
@@ -345,7 +378,8 @@ internal sealed partial class NpcAgentRuntime
 				t.SourceHandles.UnionWith(observed.OfferedSources);
 			}
 			intent.UpdateOutcome(receipt, t.Level == "reasoning" && t.Wake is ("periodic" or "hunt"), observed.StageCourtChanges);
-			Outcome(t, receipt);
+			// Speak already recorded the result and any memory outcome.
+			if (call.Handler != NpcToolHandler.Speak) Outcome(t, receipt);
 			if (directed.HasValue) RememberExchange(t, call, null, directed);
 		}
 		protocol.Complete(call, result);
@@ -365,7 +399,7 @@ internal sealed partial class NpcAgentRuntime
 			}
 			Trace(t, "Deferred continuation", $"Observing after recovery, no earlier than {t.Due:HH:mm:ss} UTC");
 		}
-		_queue.Add(t);
+		EnqueueTurn(t);
 	}
 
 	// Keep the persisted receipt format compatible with existing bodies.
@@ -385,7 +419,8 @@ internal sealed partial class NpcAgentRuntime
 		if (!outcome.Succeeded && previous.StartsWith("Unconfirmed ", StringComparison.Ordinal) && CanReconcileAction(tool, previous))
 			return previous;
 		// Descriptions and retrieved passages belong in the current turn, never in the persisted public agenda.
-		if (outcome.Succeeded && NpcCapabilityRegistry.Find(tool)?.Effect == NpcToolEffect.Read) return $"{tool} completed";
+		if (outcome.Succeeded && NpcCapabilityRegistry.Find(tool)?.Effect == NpcToolEffect.Read)
+			return outcome.InspectionFact ?? $"{tool} completed";
 		return outcome.Message.Length <= 200 ? outcome.Message : outcome.Message[..200];
 	}
 }

@@ -76,7 +76,7 @@ public sealed record NpcAgentMemoryStatus(
 	long GeneralBytes);
 
 /// <summary>Durable, bounded data shared by AI-controlled NPC definitions and their live instances.</summary>
-public static class NpcAgentStore
+public static partial class NpcAgentStore
 {
 	public const int MaxCharacterPeople = 100;
 	public const int MaxNotesPerPerson = 4;
@@ -418,7 +418,7 @@ public static class NpcAgentStore
 		string impression, IReadOnlyDictionary<long, string> documents, NpcAgentMemoryLimits limits, DateTime now)
 	{
 		if (!subject.HasValue || basis.SubjectId != subject || basis.Store != NpcAgentMemoryStore.Character ||
-			basis.Title is not ("Given" or "Received" or "Returned" or "Encounter" or "Speaker") ||
+			basis.Title is not ("Given" or "Received" or "Returned" or "Recovered" or "Encounter" or "Speaker") ||
 			impression.Trim().Length is 0 or > 100) return "No suitable personal evidence.";
 		if (!ReadMemory(aiId, body, NpcAgentMemoryStore.Character, subject, documents).Contains(basis))
 			return "That recollection has changed.";
@@ -435,10 +435,52 @@ public static class NpcAgentStore
 			.ThenBy(x => x.NoteKey.StartsWith("relationship.", StringComparison.Ordinal))
 			.ThenBy(x => x.UpdatedOn).ThenBy(x => x.Id).First();
 
+	internal static bool RecordHandoff(long ai, long body, long person, long item, string label,
+		bool incoming, NpcAgentMemoryLimits limits, DateTime now, out string comparison)
+	{
+		comparison = "";
+		if (item <= 0 || person <= 0) return false;
+		var key = FormattableString.Invariant($"handoff.{item}");
+		if (incoming)
+		{
+			using (new FMDB())
+			{
+				// Compare only witnessed exchanges still in this body's bounded memory.
+				// Do not look through the visitor's possessions, infer a debt or name a third party.
+				var known = FMDB.Context.NpcAgentMemories.AsNoTracking()
+					.Where(x => x.ArtificialIntelligenceId == ai && x.NpcCharacterId == body &&
+					            x.StoreKind == (int)NpcAgentMemoryStore.Character && x.Title == "Given" &&
+					            x.NoteKey.StartsWith("handoff.") && (x.SubjectId == person || x.NoteKey == key))
+					.Select(x => new { x.SubjectId, x.NoteKey }).ToArray();
+				var returned = known.Any(x => x.SubjectId == person && x.NoteKey == key);
+				if (returned)
+					comparison = "This is the same object you handed this visitor.";
+				else if (known.Any(x => x.NoteKey == key))
+					comparison = "This is the same object you handed someone else.";
+				else if (known.Length > 0)
+					comparison = "This is a different object from what you remember handing this visitor.";
+				var note = NpcAgentRuntime.HandoffNote(true, label, returned ? "Given" : null);
+				var detail = returned || comparison.Length == 0 ? note.Text : $"{note.Text} {comparison}";
+				return SaveMemory(ai, body, NpcAgentMemoryStore.Character, person, key, note.Title,
+					Utf8Bytes(note.Title, detail) <= limits.MaxBytesPerCharacterNote ? detail : note.Text,
+					null, limits, now, null, null, true);
+			}
+		}
+		var given = NpcAgentRuntime.HandoffNote(false, label, null);
+		return WriteMemory(ai, body, NpcAgentMemoryStore.Character, person, key, given.Title, given.Text, null, limits, now);
+	}
+
 	public static bool WriteMemory(long aiId, long npcCharacterId, NpcAgentMemoryStore store,
 		long? subjectId, string noteKey, string title, string text,
 		IReadOnlyDictionary<long, string>? sourceFingerprints, NpcAgentMemoryLimits limits,
-		DateTime utcNow, NpcAgentMemoryNote? expected = null)
+		DateTime utcNow, NpcAgentMemoryNote? expected = null, long? sourcePerson = null) =>
+		SaveMemory(aiId, npcCharacterId, store, subjectId, noteKey, title, text, sourceFingerprints, limits,
+			utcNow, expected, sourcePerson, false);
+
+	private static bool SaveMemory(long aiId, long npcCharacterId, NpcAgentMemoryStore store,
+		long? subjectId, string noteKey, string title, string text,
+		IReadOnlyDictionary<long, string>? sourceFingerprints, NpcAgentMemoryLimits limits,
+		DateTime utcNow, NpcAgentMemoryNote? expected, long? sourcePerson, bool receivedItem)
 	{
 		if (aiId <= 0 || npcCharacterId <= 0 || store is not (NpcAgentMemoryStore.Character or NpcAgentMemoryStore.General) ||
 		    string.IsNullOrWhiteSpace(noteKey) ||
@@ -450,8 +492,7 @@ public static class NpcAgentStore
 		var bytes = Utf8Bytes(title, text);
 		if (store == NpcAgentMemoryStore.Character && bytes > limits.MaxBytesPerCharacterNote) return false;
 		if (store == NpcAgentMemoryStore.General && bytes > limits.MaxGeneralBytes) return false;
-		var metadata = JsonSerializer.Serialize((sourceFingerprints ?? new Dictionary<long, string>())
-			.Select(x => new DocumentFingerprint(x.Key, x.Value)).ToArray());
+		var metadata = SourceData(sourceFingerprints, sourcePerson);
 		if (metadata.Length > 4096) return false;
 
 		using (new FMDB())
@@ -502,6 +543,22 @@ public static class NpcAgentStore
 				}
 			}
 
+			// Preserve the distinction between the original recipient and the person
+			// who handed the same object back. Never infer responsibility or motives.
+			if (receivedItem)
+			{
+				foreach (var other in rows.Where(x => x.SubjectId != subjectId && x.NoteKey == noteKey && x.Title == "Given"))
+				{
+					var amended = $"{other.Text} The same item later came back through someone else.";
+					if (Utf8Bytes("Recovered", amended) > limits.MaxBytesPerCharacterNote)
+						amended = "What you gave this visitor came back through someone else.";
+					if (Utf8Bytes("Recovered", amended) > limits.MaxBytesPerCharacterNote) continue;
+					other.Title = "Recovered";
+					other.Text = amended;
+					other.UpdatedOn = DateTime.SpecifyKind(utcNow, DateTimeKind.Utc);
+				}
+			}
+
 			if (target is null)
 			{
 				target = new MudSharp.Models.NpcAgentMemory
@@ -522,6 +579,27 @@ public static class NpcAgentStore
 			target.UpdatedOn = DateTime.SpecifyKind(utcNow, DateTimeKind.Utc);
 			context.SaveChanges();
 			return true;
+		}
+	}
+
+	internal sealed record BudgetSnapshot(long Tokens, int Submitted, int InFlight, int Uncertain, int ThisHour);
+
+	internal static BudgetSnapshot Budget(long? definition = null, long? body = null)
+	{
+		var day = DateTime.UtcNow.Date;
+		var hour = day.AddHours(DateTime.UtcNow.Hour);
+		using (new FMDB())
+		{
+			var query = FMDB.Context.NpcAgentRequestReservations.AsNoTracking()
+				.Where(x => x.DayWindowUtc == day);
+			if (definition is { } aiId) query = query.Where(x => x.ArtificialIntelligenceId == aiId);
+			if (body is { } npcId) query = query.Where(x => x.NpcCharacterId == npcId);
+			return query.GroupBy(x => x.DayWindowUtc).Select(g => new BudgetSnapshot(
+				g.Sum(x => (x.ActualInputTokens ?? x.ReservedInputTokens) + (x.ActualOutputTokens ?? x.ReservedOutputTokens)),
+				g.Count(x => x.WasSubmitted), g.Count(x => x.IsInFlight),
+				g.Count(x => x.WasSubmitted && x.IsSettled && (x.ActualInputTokens == null || x.ActualOutputTokens == null)),
+				g.Count(x => x.HourWindowUtc == hour && (x.WasSubmitted || !x.IsSettled))))
+				.SingleOrDefault() ?? new BudgetSnapshot(0, 0, 0, 0, 0);
 		}
 	}
 
@@ -636,6 +714,7 @@ public static class NpcAgentStore
 			}
 			else
 			{
+				row.WasSubmitted = false;
 				row.ActualInputTokens = 0;
 				row.ActualOutputTokens = 0;
 			}
@@ -855,16 +934,9 @@ public static class NpcAgentStore
 		IReadOnlyDictionary<long, string>? currentDocumentFingerprints)
 	{
 		if (string.IsNullOrWhiteSpace(metadata) || metadata == "[]") return true;
-		if (currentDocumentFingerprints is null) return false;
-		try
-		{
-			var dependencies = JsonSerializer.Deserialize<DocumentFingerprint[]>(metadata);
-			return dependencies is not null && dependencies.All(x =>				currentDocumentFingerprints.TryGetValue(x.DocumentId, out var fingerprint) &&
-				string.Equals(fingerprint, x.Fingerprint, StringComparison.Ordinal));
-		}
-		catch (JsonException)
-		{
-			return false;
-		}
+		var dependencies = ReadSourceData(metadata)?.Documents;
+		return dependencies is not null && dependencies.All(x => x is not null && currentDocumentFingerprints is not null &&
+			currentDocumentFingerprints.TryGetValue(x.DocumentId, out var fingerprint) &&
+			string.Equals(fingerprint, x.Fingerprint, StringComparison.Ordinal));
 	}
 }

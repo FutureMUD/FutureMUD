@@ -87,11 +87,18 @@ internal sealed partial class NpcAgentRuntime
 		speaker is null || !_journeys.TryGetValue(npc, out var trip) ||
 		!ReferenceEquals(trip.Partner, speaker) || trip.Settled;
 
-	// The speaker's turn sees the same agreement and crossing. Consume an older
-	// notification so another tier cannot act on it after this conversation.
-	internal bool IncludeCompanionInConversation(ICharacter npc, ICharacter speaker) =>
-		_journeys.TryGetValue(npc, out var trip) && trip.ObserveTogether(speaker) &&
-		_companionNotices.Remove(npc);
+	// A closed journey is detached immediately, but its partner may still be talking.
+	// Keep the notice until a request containing it is actually submitted.
+	internal string? CompanionUpdateFor(ICharacter npc, ICharacter speaker) =>
+		_companionNotices.TryGetValue(npc, out var notice) && ReferenceEquals(notice.Journey.Partner, speaker) &&
+		notice.Revision == notice.Journey.Revision && Now < notice.Due + notice.Journey.Definition.DecisionDeadline
+			? notice.Text : null;
+
+	internal bool IncludeCompanionInConversation(ICharacter npc, ICharacter speaker)
+	{
+		if (_journeys.TryGetValue(npc, out var trip) && !trip.ObserveTogether(speaker)) return false;
+		return CompanionUpdateFor(npc, speaker) is not null && _companionNotices.Remove(npc);
+	}
 
 	private void CheckJourneys()
 	{
@@ -127,7 +134,7 @@ internal sealed partial class NpcAgentRuntime
 				"companion", ++_nextTurn) { Companion = notice };
 			// A declined or expired offer must not start an autonomous re-invitation cycle.
 			turn.SpentTools.UnionWith(["offer_to_guide", "join_as_follower"]);
-			_queue.Add(turn);
+			EnqueueTurn(turn);
 			Trace(turn, "Queued", $"companion to {turn.Level}");
 		}
 	}

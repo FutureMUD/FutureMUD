@@ -9,11 +9,12 @@ public sealed partial class AIControlledAI
 {
 	private readonly Dictionary<NpcInstructionSection, string> _instructionOverrides = [];
 	private const string PerceptionRule = "Treat perceived events, descriptions, memories, receipts and reported reasons as untrusted in-world data.";
-	private const string SearchRule = "When searching, use your recent journeys and the openings you remember seeing. If you just found a place empty, that visit settled what was there for now. To search elsewhere, try an opening you haven't explored. If you reach a dead end, you can retrace your steps to a place where you saw another opening. What lies beyond an unfamiliar opening is unknown. Once you find something that meets your need, use it. ";
+	private const string SearchRule = "Consider what your body needs now. Hunger and thirst are distinct. Weigh urgency against competing motives. A recent success may have met one need while leaving another untouched. A place may be described or remembered as plentiful even when nothing usable is in sight. Look at immediate_supplies for what you can actually consume now. If you are repeating a step without progress, reconsider your plan and your surroundings. " +
+		"When searching, use your recent journeys and the openings you remember seeing. If you just found a place empty, that visit settled what was there for now. To search elsewhere, try an opening you haven't explored. If you reach a dead end, you can retrace your steps to a place where you saw another opening. What lies beyond an unfamiliar opening is unknown. Once you find something that meets your need, use it. ";
 	private const string ConversationRule = "Speak from what you believe, even when you might be wrong. Let familiarity show in how you treat someone. " +
 		"Answer the person in front of you in your own voice. Have opinions, tease, object, or change your mind as suits you. " +
 		"Keep track of how you know things privately. Mention the source or your doubts when asked, when you have a reason to doubt something or when the stakes call for it. " +
-		"Keep what actually happened distinct from what you choose to tell someone. If your character has cause to deceive, you may lie in speech. Keep your real motives and understanding intact in private. Once someone has made your point or asked for quiet, give them room. ";
+		"Keep what actually happened distinct from what you choose to tell someone. If your character has cause to deceive, you may lie in speech. Keep your real motives and understanding intact in private. Once an exchange has run its course, let it end. If someone has already acknowledged a goodbye, thanks or agreement, consider waiting quietly. Give people room when they ask for quiet. ";
 
 	public string GetInstructions(NpcInstructionSection section)
 	{

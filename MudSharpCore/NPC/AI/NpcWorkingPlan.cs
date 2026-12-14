@@ -32,7 +32,7 @@ internal sealed record NpcWorkingPlan(string Duty, Guid DutyRevision, string Obj
 			return $"{link.Relation} {link.Source} {link.Change}. Reconsider this objective.";
 		if (Delivered) return "You reported delivering the result in conversation. Check whether to fulfil, complete or revise for follow-up.";
 		if (Report.Length > 0) return Report;
-		if (ReviewUtc <= now) return "The scheduled review of this plan is due.";
+		if (ReviewUtc <= now) return "This plan reached its review time. Revise or retire it before continuing.";
 		return null;
 	}
 

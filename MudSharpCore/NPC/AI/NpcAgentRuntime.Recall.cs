@@ -6,10 +6,17 @@ namespace MudSharp.NPC.AI;
 
 internal sealed record NpcRecallMatch(NpcAgentMemoryNote Note, string Basis, string Reason, int Score)
 {
-	public object Evidence(string? handle) => new
+	// A remembered description may fit several people in the room. Link the
+	// evidence to the perceived participant without exposing an identity number.
+	internal bool AppliesTo(long? subject) => Note.Store == NpcAgentMemoryStore.General ||
+		subject.HasValue && Note.SubjectId == subject;
+
+	public object Evidence(string? handle, bool entrant, bool speaker) => new
 	{
 		reference = handle,
-		scope = Note.Store == NpcAgentMemoryStore.Character ? "this person" : "general",
+		scope = Note.Store == NpcAgentMemoryStore.General ? "general" :
+			entrant ? "You recognise the person who just arrived. This memory is about that same visitor." :
+			speaker ? "You recognise the speaker. This memory is about that same person." : "this person",
 		basis = Basis,
 		when_utc = DateTime.SpecifyKind(Note.UpdatedOn, DateTimeKind.Utc).ToString("yyyy-MM-dd HH:mm"),
 		recollection = Note.Text.Length <= 200 ? Note.Text : Note.Text[..200]
@@ -144,7 +151,7 @@ internal sealed partial class NpcAgentRuntime
 			target = personal && person is not null ? observed?.CharacterHandle(person) : null,
 			work_with_this_person = search is null && t.Level == "reasoning" && t.AI.UsesPlanning &&
 				t.AI.CharacterMemoryEnabled && t.MemorySubject.HasValue
-				? KnownWork(t.RecallCandidates!, t.MemorySubject.Value, Intent(t.Npc, t.AI).Portfolio) : null,
+				? KnownWork(t.RecallCandidates!, t.MemorySubject.Value, ReadIntent(t).Portfolio) : null,
 			introduced_as = search is null && t.AI.UsesPlanning && t.AI.CharacterMemoryEnabled &&
 				t.MemorySubject.HasValue && t.Level != "appraisal" ? Introduction(t.RecallCandidates!, t.MemorySubject.Value) : null,
 			evidence
@@ -157,16 +164,18 @@ internal sealed partial class NpcAgentRuntime
 			matched = matched.Where(m => m.Note.NoteKey != "personal.introduction").ToArray();
 		}
 
-		foreach (var match in matched.Take(limit))
+		foreach (var match in matched.Where(x => x.AppliesTo(t.MemorySubject)).Take(limit))
 		{
 			var personal = hasPersonal || match.Note.Store == NpcAgentMemoryStore.Character;
 			var mayCite = t.Level == "reasoning" && t.AI.EmbodiedTools.Contains("remember_impression") &&
 				match.Note.Store == NpcAgentMemoryStore.Character &&
-				match.Note.Title is "Given" or "Received" or "Returned" or "Encounter" or "Speaker";
+				match.Note.Title is "Given" or "Received" or "Returned" or "Recovered" or "Encounter" or "Speaker";
 			string? handle = null;
 			if (mayCite)
 				handle = t.ImpressionEvidence.FirstOrDefault(x => x.Value.Id == match.Note.Id).Key ?? $"m{t.ImpressionEvidence.Count + 1}";
-			evidence.Add(match.Evidence(handle));
+			evidence.Add(match.Evidence(handle,
+				person is not null && ReferenceEquals(person, t.Entrant),
+				person is not null && ReferenceEquals(person, t.Speaker)));
 			if (search is not null && JsonSerializer.Serialize(View(personal)).Length > NpcEmbodiedProtocol.ResultLimit)
 			{
 				evidence.RemoveAt(evidence.Count - 1);

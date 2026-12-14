@@ -16,13 +16,21 @@ public sealed partial class AIControlledAI
 	internal string PatrolObjective { get; private set; } = "";
 	internal Guid PatrolAssignment { get; private set; }
 	internal int PatrolMinutes { get; private set; }
-	internal long PatrolMuster => _patrolRoutes.Values.FirstOrDefault()?[0] ?? 0;
+	internal long DiscretionaryMuster { get; private set; }
+	internal int RecruitLimit { get; private set; }
+	internal bool DiscretionaryPatrol => DiscretionaryMuster > 0;
+	internal long PatrolMuster => DiscretionaryPatrol ? DiscretionaryMuster : CircuitMuster;
+	private long CircuitMuster => _patrolRoutes.Values.FirstOrDefault()?[0] ?? 0;
 	internal bool PatrolConfigured => PatrolAssignment != Guid.Empty && PatrolRoster.Count > 0 &&
-		_patrolRoutes.Count > 0 && _patrolRoutes.Values.All(route => route.All(AllowedRoomIds.Contains));
+		(DiscretionaryPatrol
+			? AllowedRoomIds.Contains(DiscretionaryMuster) && RecruitLimit is >= 1 and <= PatrolRosterLimit
+			: _patrolRoutes.Count > 0 && _patrolRoutes.Values.All(route => route.All(AllowedRoomIds.Contains)));
 
 	private XElement SavePatrol() => new("Patrol",
 		new XAttribute("assignment", PatrolAssignment),
 		new XAttribute("minutes", PatrolMinutes),
+		DiscretionaryPatrol ? new XElement("Discretionary", new XAttribute("muster", DiscretionaryMuster),
+			new XAttribute("limit", RecruitLimit)) : null,
 		new XElement("Objective", PatrolObjective),
 		new XElement("Roster", PatrolRoster.Order().Select(x => new XElement("Npc", x))),
 		_patrolRoutes.Select(x => new XElement("Route", new XAttribute("name", x.Key),
@@ -36,6 +44,14 @@ public sealed partial class AIControlledAI
 			return;
 		var objective = data.Element("Objective")?.Value.Trim() ?? "";
 		if (objective.Length is 0 or > 240) return;
+		if (data.Element("Discretionary") is { } settings)
+		{
+			if (!long.TryParse((string?)settings.Attribute("muster"), out var muster) || muster <= 0 ||
+			    !int.TryParse((string?)settings.Attribute("limit"), out var limit) || limit is < 1 or > PatrolRosterLimit)
+				return;
+			DiscretionaryMuster = muster;
+			RecruitLimit = limit;
+		}
 		PatrolObjective = objective;
 		PatrolAssignment = assignment;
 		PatrolMinutes = minutes;
@@ -46,7 +62,7 @@ public sealed partial class AIControlledAI
 			var name = (string?)entry.Attribute("name") ?? "";
 			var rooms = entry.Elements("Room").Take(PatrolWaypointLimit + 1)
 				.Select(x => long.TryParse(x.Value, out var id) ? id : 0).ToArray();
-			if (PatrolRouteName(name) && ValidPatrolRoute(rooms, PatrolMuster)) _patrolRoutes.TryAdd(name, rooms);
+			if (PatrolRouteName(name) && ValidPatrolRoute(rooms, CircuitMuster)) _patrolRoutes.TryAdd(name, rooms);
 		}
 	}
 
@@ -62,6 +78,22 @@ public sealed partial class AIControlledAI
 	{
 		switch (command.PopSpeech().ToLowerInvariant())
 		{
+			case "discretionary":
+				var room = command.PopSpeech();
+				var muster = room.EqualTo("here") ? actor.Location?.Id ?? 0 :
+					long.TryParse(room, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : 0;
+				if (muster <= 0 || !AllowedRoomIds.Contains(muster))
+					return Error(actor, "Choose a rally point in the permitted area. Use ai set area add here first.");
+				if (!int.TryParse(command.PopSpeech(), out var limit) || limit is < 1 or > PatrolRosterLimit ||
+				    !int.TryParse(command.PopSpeech(), out var duration) || duration is < 5 or > 120 ||
+				    command.SafeRemainingArgument.Length is 0 or > 240)
+					return Error(actor, "Use patrol discretionary <here|room id> <1-6 recruits> <5-120 minutes per outing> <standing order up to 240 characters>.");
+				DiscretionaryMuster = muster;
+				RecruitLimit = limit;
+				PatrolObjective = command.SafeRemainingArgument;
+				PatrolMinutes = duration;
+				PatrolAssignment = Guid.NewGuid();
+				break;
 			case "assignment":
 				if (!int.TryParse(command.PopSpeech(), NumberStyles.None, CultureInfo.InvariantCulture, out var minutes) ||
 				    minutes is < 5 or > 120 || command.SafeRemainingArgument.Length is 0 or > 240)
@@ -69,6 +101,8 @@ public sealed partial class AIControlledAI
 				PatrolObjective = command.SafeRemainingArgument;
 				PatrolAssignment = Guid.NewGuid();
 				PatrolMinutes = minutes;
+				DiscretionaryMuster = 0;
+				RecruitLimit = 0;
 				break;
 			case "roster":
 				var rosterAction = command.PopSpeech().ToLowerInvariant();
@@ -85,6 +119,8 @@ public sealed partial class AIControlledAI
 					return Error(actor, "Choose a loaded, primary NPC not already on the roster. The roster holds six.");
 				break;
 			case "route":
+				if (DiscretionaryPatrol)
+					return Error(actor, "This leader chooses each passage. Switch to patrol assignment before editing prescribed routes.");
 				var routeAction = command.PopSpeech().ToLowerInvariant();
 				var name = command.PopSpeech().ToLowerInvariant();
 				if (!PatrolRouteName(name) || routeAction is not ("add" or "remove"))
@@ -96,26 +132,37 @@ public sealed partial class AIControlledAI
 				}
 				var rooms = command.SafeRemainingArgument.Split(' ', StringSplitOptions.RemoveEmptyEntries)
 					.Take(PatrolWaypointLimit + 1).Select(x => long.TryParse(x, out var id) ? id : 0).ToArray();
-				if (!ValidPatrolRoute(rooms, PatrolMuster) || rooms.Any(x => !AllowedRoomIds.Contains(x)))
+				if (!ValidPatrolRoute(rooms, CircuitMuster) || rooms.Any(x => !AllowedRoomIds.Contains(x)))
 					return Error(actor, "All routes must share a muster room, return to it, and use 3–12 allowed room IDs in travel order.");
 				if (_patrolRoutes.Count >= PatrolRouteLimit && !_patrolRoutes.ContainsKey(name))
 					return Error(actor, "A patrol supports up to four routes.");
 				_patrolRoutes[name] = rooms;
 				break;
 			default:
-				return Error(actor, "Use patrol assignment, patrol roster, or patrol route. See AI SHOW for the current assignment.");
+				return Error(actor, "Use patrol discretionary for repeatable orders, patrol assignment for one circuit or patrol roster to choose eligible NPCs. See ai agent help patrol.");
 		}
 
-		return ChangedSetting(actor, "Patrol configuration", "updated".ColourValue());
+		return ChangedSetting(actor, "Patrol configuration", (PatrolConfigured
+			? "ready. Review the grants with ai agent check" : "incomplete. See ai agent help patrol").ColourValue());
 	}
 
-	private void ShowPatrol(StringBuilder sb)
+	private void ShowPatrol(StringBuilder sb, IPerceiver viewer)
 	{
 		if (PatrolAssignment == Guid.Empty && _patrolRoutes.Count == 0 && _patrolRoster.Count == 0) return;
-		sb.AppendLine($"Patrol objective: {PatrolObjective.ColourValue()}");
-		sb.AppendLine($"Patrol time limit: {PatrolMinutes.ToString().ColourValue()} minutes");
-		sb.AppendLine($"Patrol NPC roster: {_patrolRoster.Order().Select(x => x.ToString()).ListToString()}");
-		foreach (var route in _patrolRoutes)
-			sb.AppendLine($"Patrol route {route.Key.ColourName()}: {string.Join(" → ", route.Value)}");
+		sb.AppendLine();
+		sb.AppendLine("Patrol".GetLineWithTitleInner(viewer, Telnet.Cyan, Telnet.BoldWhite));
+		sb.AppendLine($"Mode: {(DiscretionaryPatrol ? "Standing order" : "One assigned circuit").ColourName()}");
+		sb.AppendLine($"Ready: {PatrolConfigured.ToColouredString()}");
+		sb.AppendLine(PatrolObjective.Wrap(viewer.InnerLineFormatLength).ColourValue());
+		if (PatrolMuster > 0)
+			sb.AppendLine($"Muster: {Gameworld.Rooms.Get(PatrolMuster)?.HowSeen(viewer) ?? "missing room".ColourError()} [#{PatrolMuster.ToStringN0Colour(viewer)}]");
+		sb.AppendLine($"Time per outing: {TimeSpan.FromMinutes(PatrolMinutes).Describe(viewer).ColourValue()}");
+		sb.AppendLine($"Recruits: {(DiscretionaryPatrol ? $"choose up to {RecruitLimit.ToStringN0Colour(viewer)}" : "all listed NPCs")}");
+		foreach (var id in _patrolRoster.Order())
+			sb.AppendLine($"  {Gameworld.NPCs.Get(id)?.HowSeen(viewer) ?? "not loaded".ColourError()} [#{id.ToStringN0Colour(viewer)}]");
+		sb.AppendLine($"May invite one player: {_embodiedTools.Contains("patrol_invite").ToColouredString()}");
+		if (!DiscretionaryPatrol)
+			foreach (var route in _patrolRoutes)
+				sb.AppendLine($"Route {route.Key.ColourName()}: {string.Join(" \u2192 ", route.Value.Select(x => x.ToStringN0Colour(viewer)))}");
 	}
 }

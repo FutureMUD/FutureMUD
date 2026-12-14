@@ -95,6 +95,9 @@ internal sealed partial class NpcEmbodiedTools
 			return NpcToolOutcome.Refused("Choose the current room or a visible loose item as the landmark.");
 
 		var modifier = PositionModifier.None;
+		if (_npc.PositionState == desired && ReferenceEquals(_npc.PositionTarget, landmark) &&
+		    (landmark is null || _npc.PositionModifier == modifier))
+			return NpcToolOutcome.Refused($"You are already {desired.DefaultDescription()} in that spot. Nothing changed.");
 		if (!_npc.CanMovePosition(desired, modifier, landmark!))
 			return NpcToolOutcome.Refused(_npc.WhyCannotMovePosition(desired, modifier, landmark!) ?? "The native posture check refused that change.");
 

@@ -514,6 +514,37 @@ public class NpcEmbodiedProtocolTests
 	}
 
 	[TestMethod]
+	public void Budget_RoutineCanFinishAfterInspectionWithinItsCeilingUsingOnlyTheNewTargets()
+	{
+		(NpcEmbodiedProtocol Run, BinaryData Data) Next(int ceiling)
+		{
+			var run = new NpcEmbodiedProtocol();
+			var first = PrepareTier(run, "routine", ["inspect", "wait"]);
+			var inspected = run.Consume(Reply("first", "inspect",
+				new { ticket = Ticket(Function(first, "inspect")), target = "old" }));
+			Assert.IsNotNull(inspected);
+			run.Complete(inspected, "No fruit in reach.");
+			return (run, run.Prepare("fixture", "default", 512, "role", "current room", ["move", "wait"],
+				false, false, "routine", reasoningEnabled: false, targetChoices: name => name == "move" ? ["now"] : null,
+				replyBudgetBytes: ceiling));
+		}
+
+		var ceiling = Next(int.MaxValue).Data.ToMemory().Length - 1;
+		foreach (var target in new[] { "old", "now" })
+		{
+			var (run, data) = Next(ceiling);
+			Assert.IsTrue(run.CompactFinalChoice);
+			Assert.IsTrue(data.ToMemory().Length <= ceiling);
+			var request = JsonSerializer.Deserialize<JsonElement>(data.ToMemory().Span);
+			Assert.Contains("No fruit in reach.", request.GetProperty("input").ToString());
+			CollectionAssert.AreEquivalent(new[] { "move", "wait" }, request.GetProperty("tools").EnumerateArray()
+				.Select(x => x.GetProperty("name").GetString()).ToArray());
+			var reply = Reply("second", "move", new { ticket = Ticket(Function(request, "move")), target });
+			Assert.AreEqual(target == "now", run.Consume(reply) is not null);
+		}
+	}
+
+	[TestMethod]
 	[DataRow(true)]
 	[DataRow(false)]
 	public void Budget_CompactLastChoiceKeepsCurrentLoadedActionsWithoutAnotherCallOrAHiddenGrant(bool social)

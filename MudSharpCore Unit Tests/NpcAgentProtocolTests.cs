@@ -41,6 +41,24 @@ public class NpcAgentProtocolTests
 	}
 
 	[TestMethod]
+	public void Recall_LinksARecollectionToTheRecognisedParticipantWithoutDisclosingAnIdOrConflatingGeneralInformation()
+	{
+		var note = new NpcAgentMemoryNote(47, NpcAgentMemoryStore.Character, 914567, "Encounter",
+			"This visitor left.", "", DateTime.UtcNow, NpcAgentRuntime.WarningMemoryKey);
+		var match = new NpcRecallMatch(note, "witnessed encounter", "recognised person", 1);
+		Assert.IsFalse(match.AppliesTo(null));
+		Assert.IsFalse(match.AppliesTo(914568));
+		Assert.IsTrue(match.AppliesTo(914567));
+		var arriving = JsonSerializer.Serialize(match.Evidence(null, true, false));
+		Assert.Contains("same visitor", arriving);
+		Assert.DoesNotContain("914567", arriving);
+		Assert.Contains("speaker", JsonSerializer.Serialize(match.Evidence(null, false, true)));
+		var general = match with { Note = note with { Store = NpcAgentMemoryStore.General, SubjectId = null } };
+		Assert.IsTrue(general.AppliesTo(null));
+		Assert.AreEqual("general", JsonSerializer.SerializeToElement(general.Evidence(null, true, false)).GetProperty("scope").GetString());
+	}
+
+	[TestMethod]
 	public void Recall_RanksWitnessAndStatementsOnceAndAllowsEmptySearch()
 	{
 		var now = DateTime.UtcNow;
@@ -162,22 +180,24 @@ public class NpcAgentProtocolTests
 		using var database = new InMemoryDatabaseTestScope();
 		var limits = new NpcAgentMemoryLimits(4, 2, 240, 8, 1600);
 		var now = DateTime.UtcNow;
-		void Record(long visitor, string key, bool incoming)
+		string Record(long visitor, long item, bool incoming)
 		{
-			var previous = NpcAgentStore.PreviousHandoff(31, 10, visitor, key);
-			var note = NpcAgentRuntime.HandoffNote(incoming, "a brass lantern", previous);
-			Assert.IsTrue(NpcAgentStore.WriteMemory(31, 10, NpcAgentMemoryStore.Character, visitor,
-				key, note.Title, note.Text, null, limits, now));
+			Assert.IsTrue(NpcAgentStore.RecordHandoff(31, 10, visitor, item, "a brass lantern", incoming, limits, now, out var comparison));
 			now = now.AddSeconds(1);
+			return comparison;
 		}
-		Record(100, "handoff.45", false);
-		Record(100, "handoff.46", true);
+		Record(100, 45, false);
+		Assert.Contains("a different object", Record(100, 46, true));
+		Assert.IsTrue(EncounterText(31, 10, 100, warnings: false, handoffs: true).Any(x => x.Contains("different object")));
 		Assert.AreEqual("Given", NpcAgentStore.PreviousHandoff(31, 10, 100, "handoff.45"));
 		Assert.AreEqual("Received", NpcAgentStore.PreviousHandoff(31, 10, 100, "handoff.46"));
 		Assert.IsNull(NpcAgentStore.PreviousHandoff(31, 11, 100, "handoff.45"));
-		Record(101, "handoff.45", true);
+		Assert.Contains("the same object you handed someone else", Record(101, 45, true));
 		Assert.AreEqual("Received", NpcAgentStore.PreviousHandoff(31, 10, 101, "handoff.45"));
-		Record(100, "handoff.45", true);
+		Assert.AreEqual("Recovered", NpcAgentStore.PreviousHandoff(31, 10, 100, "handoff.45"));
+		Assert.IsTrue(EncounterText(31, 10, 100, warnings: false, handoffs: true).Any(x => x.Contains("through someone else")));
+		Record(100, 45, false);
+		Assert.Contains("the same object you handed this visitor", Record(100, 45, true));
 		Assert.AreEqual("Returned", NpcAgentStore.PreviousHandoff(31, 10, 100, "handoff.45"));
 		Assert.AreEqual(2, EncounterText(31, 10, 100, warnings: false, handoffs: true).Length);
 		Assert.AreEqual(0, EncounterText(31, 10, 100, warnings: true, handoffs: false).Length);

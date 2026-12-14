@@ -132,7 +132,9 @@ internal sealed partial class NpcAgentRuntime
 				}
 				Line("Routine brief", work.Delegation);
 				Line("Return when", work.ReturnWhen);
-				Line("Review due (UTC)", work.ReviewUtc?.ToString("g", voyeur));
+				if (work.ReviewUtc is { } due)
+					Line(due <= intent!.LastReviewUtc ? "Review time already processed (UTC)" : "Review time (UTC)",
+						due.ToString("g", voyeur));
 				Line("Progress report", work.Report);
 				Line("Reported delivery", work.Delivered.ToColouredString());
 				if (work.ReviewReason(ai, runtime.Now) is { } reason && reason != work.Report) Line("Review needed", reason);
@@ -144,6 +146,8 @@ internal sealed partial class NpcAgentRuntime
 				foreach (var item in intent.Situations(runtime.Now))
 					Line($"{(item.Kind == "promise" ? "Promise" : $"{item.Kind} {item.Topic}")} {item.Id} (#{item.Subject.ToString("N0", voyeur)}, {item.Confidence})",
 						$"{item.Summary} Reconsider: {item.Reconsider} Expires {item.Expires.ToString("g", voyeur)} UTC");
+				foreach (var item in intent.ObjectiveEvidence)
+					Line($"Last action during {item.Objective} ({item.Tool}, {item.Status})", item.Result);
 				foreach (var item in intent.RecentExperience(runtime.Now, ai.SessionTimeout))
 					Line($"{item.At.ToString("T", voyeur)} UTC {item.Tool} ({item.Status})", item.Result);
 			}
@@ -183,8 +187,44 @@ internal sealed partial class NpcAgentRuntime
 					$"{place.Uses.ToString("N0", voyeur)} successful uses, last seen {place.Seen.ToString("g", voyeur)} UTC" +
 					(place.Lasting ? ", lasting recollection" : "") + (place.Missing ? ", absent on recent check" : ""));
 		}
-		Line("Periodic wake interval", ai.WakeInterval > TimeSpan.Zero ? ai.WakeInterval.Describe(voyeur) : "Off");
-		if (intent.EarliestWakeUtc > DateTime.MinValue) Line("Earliest eligible wake (UTC)", intent.EarliestWakeUtc.ToString("g", voyeur));
+		sb.Append(runtime.WakeSummary(voyeur, ai, intent));
 		return sb.ToString();
 	}
+
+	// This is an opportunity on a heartbeat, not a timer or a promise of a provider call.
+	private string WakeSummary(ICharacter voyeur, AIControlledAI ai, NpcEmbodiedIntentEffect intent)
+	{
+		var now = Now;
+		var sb = new StringBuilder();
+		string Utc(DateTime at) => $"{at.ToString("g", voyeur)} UTC";
+		if (ai.WakeInterval <= TimeSpan.Zero) sb.AppendLine("Periodic wake: Off");
+		else if (ai.WakeBlock("periodic", Policy) is { } periodic)
+			sb.AppendLine($"Periodic wake: {periodic.ColourError()}");
+		else
+			sb.AppendLine($"Periodic wake: Every {ai.WakeInterval.Describe(voyeur).ColourValue()}, " +
+			              PeriodicOpportunity(now, intent.EarliestWakeUtc, Utc).ColourValue());
+		if (!ai.ReviewWakes)
+			return sb.AppendLine("Scheduled reviews: Off. A reminder needs another event to be seen.").ToString();
+		if (ai.WakeBlock("review", Policy) is { } block)
+			return sb.AppendLine($"Scheduled reviews: {block.ColourError()}").ToString();
+
+		sb.AppendLine($"Scheduled reviews: {ai.Thinking.Route("review").ColourName()} (one opportunity per reminder)");
+		if (intent.LastReviewUtc != DateTime.MinValue)
+			sb.AppendLine($"Reminders processed through: {Utc(intent.LastReviewUtc).ColourValue()}");
+		var pending = intent.Reviews(now).OrderBy(x => x.Due).ToArray();
+		if (pending.Length == 0) sb.AppendLine("Pending reminders: None");
+		foreach (var review in pending)
+		{
+			var next = review.Due > intent.ReviewQuietUntil ? review.Due : intent.ReviewQuietUntil;
+			var timing = next >= review.Expires ? "Waiting past expiry".ColourError() :
+				next <= now ? "Due on next eligible minute tick".ColourValue() :
+				$"Eligible from {Utc(next)}".ColourValue();
+			sb.AppendLine($"  {review.Kind} {review.Id}: {timing}, expires {Utc(review.Expires).ColourValue()}");
+		}
+		return sb.ToString();
+	}
+
+	internal static string PeriodicOpportunity(DateTime now, DateTime after, Func<DateTime, string> format) =>
+		after <= now ? "next eligible minute tick" : $"eligible from {format(after)}";
+
 }

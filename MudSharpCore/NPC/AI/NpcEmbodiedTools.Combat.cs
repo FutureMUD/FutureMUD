@@ -15,7 +15,9 @@ internal sealed partial class NpcEmbodiedTools
 	private NpcAgentRuntime.Warning? _warning;
 	private MudSharp.GameItems.IGameItem? _returned;
 	private bool CombatEnabled => _ai.ThinkingEnabled && _ai.Thinking.Route("combat") != "off" &&
-		_ai.EmbodiedTools.Any(tool => tool is "warn" or "engage" || IsFightReviewTool(tool));
+		_ai.EmbodiedTools.Any(RequiresCombatRoute);
+
+	internal static bool RequiresCombatRoute(string tool) => tool is "warn" or "engage" || IsFightReviewTool(tool);
 
 	private readonly CombatStrategyMode _observedStrategy;
 	private readonly HashSet<string> _switchTargets = [];

@@ -47,7 +47,7 @@ internal sealed partial class NpcAgentRuntime
 
 	internal static (string Title, string Text) HandoffNote(bool incoming, string item, string? previousTitle) =>
 		!incoming ? ("Given", $"You handed {item} to this visitor.") :
-		previousTitle is "Given" or "Returned" ? ("Returned", $"This visitor handed back {item}, the same item you gave them.") :
+		previousTitle is "Given" ? ("Returned", $"This visitor handed back {item}, the same item you gave them.") :
 		("Received", $"This visitor handed you {item}.");
 
 	internal static void ObserveHandoff(AIControlledAI ai, ICharacter npc, ICharacter visitor, IGameItem item, bool incoming)
@@ -64,34 +64,33 @@ internal sealed partial class NpcAgentRuntime
 		var runtime = For(npc.Gameworld);
 		if (!runtime.Policy.IsActive) return;
 		var label = Short(item.HowSeen(npc, colour: false).RawText(), 80);
-		if (observed)
-		{
-			// Passive evidence only. Durable character memory and provider wakes retain their own grants.
-			var intent = Intent(npc, ai);
-			var receipt = $"You received {label} from {Short(visitor.HowSeen(npc, colour: false).RawText(), 90)}.";
-			intent.RecordExperience(runtime.Now, "receive", "succeeded", receipt);
-			intent.RefreshSavedEffect();
-			if (runtime._sessions.TryGetValue((Id(npc), Id(visitor)), out var session))
-				session.LastAction = new(runtime.Now, "", receipt);
-		}
+		var comparison = "";
 		if (remember && NpcAgentSpeech.RecognisedSubjectId(npc, visitor) is { } subject)
 		{
 			try
 			{
-				var key = FormattableString.Invariant($"handoff.{item.Id}");
-				var previous = incoming ? NpcAgentStore.PreviousHandoff(ai.Id, Id(npc), subject, key) : null;
-				var note = HandoffNote(incoming, label, previous);
-				var saved = NpcAgentStore.WriteMemory(ai.Id, Id(npc), NpcAgentMemoryStore.Character, subject, key,
-					note.Title, note.Text, null, ai.EffectiveMemoryLimits(runtime.Policy), runtime.Now);
-				runtime.Journal(npc, ai).Add(runtime.Now, 0, "Handoff memory", saved ? note.Text : "Outside the configured memory limits.");
+				var saved = NpcAgentStore.RecordHandoff(ai.Id, Id(npc), subject, item.Id, label, incoming,
+					ai.EffectiveMemoryLimits(runtime.Policy), runtime.Now, out comparison);
+				runtime.Journal(npc, ai).Add(runtime.Now, 0, "Handoff memory", saved ? "Recorded the observed handover." : "Outside the configured memory limits.");
 			}
 			catch (Exception)
 			{
 				runtime.Journal(npc, ai).Add(runtime.Now, 0, "Handoff memory", "Could not save the observation.");
 			}
 		}
+		if (observed)
+		{
+			// Passive evidence only. Durable character memory and provider wakes retain their own grants.
+			var intent = Intent(npc, ai);
+			var receipt = $"You received {label} from {Short(visitor.HowSeen(npc, colour: false).RawText(), 90)}.";
+			if (comparison.Length > 0) receipt = $"{receipt} {comparison}";
+			intent.RecordExperience(runtime.Now, "receive", "succeeded", receipt, participant: NpcAgentSpeech.RecognisedSubjectId(npc, visitor));
+			intent.RefreshSavedEffect();
+			if (runtime._sessions.TryGetValue((Id(npc), Id(visitor)), out var session))
+				session.LastAction = new(runtime.Now, "", receipt);
+		}
 		if (wake)
-			runtime.NoticeTerritory(npc, ai, "handoff", $"{Short(visitor.HowSeen(npc, colour: false).RawText(), 100)} handed you {label}.",
+			runtime.NoticeTerritory(npc, ai, "handoff", $"{Short(visitor.HowSeen(npc, colour: false).RawText(), 100)} handed you {label}. {comparison}".TrimEnd(),
 				new TerritoryStimulus(npc.Location, npc.RoomLayer, item.Prototype.Id, null, visitor, Handoff: true));
 	}
 

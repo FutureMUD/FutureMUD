@@ -678,6 +678,11 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
         if (EffectsChanged)
         {
             dbchar.EffectData = SaveEffects().ToString();
+			if (_refreshInstanceEffects)
+			{
+				SetInstanceEffectData(dbchar.EffectData);
+				_refreshInstanceEffects = false;
+			}
             EffectsChanged = false;
         }
 
@@ -1694,7 +1699,6 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
         LoadPosition(primaryInstance.PositionId, primaryInstance.PositionModifier, primaryInstance.PositionEmote,
             primaryInstance.PositionTargetId, primaryInstance.PositionTargetType);
         NeedsModel = NeedsModelFactory.LoadNeedsModel(character, this);
-        LoadSecondaryInstances(character);
         if (character.CharactersChargenRoles.Any())
         {
             _roles.AddRange(character.CharactersChargenRoles.Select(x => Gameworld.Roles.Get(x.ChargenRoleId))
@@ -1808,6 +1812,10 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
 		if (_nativeLanguage is null || !_languages.Contains(_nativeLanguage)) ResolveNativeLanguage();
 		foreach (var language in _languages) EnsureAcquisitionAccent(language);
 		if (CurrentAccent is null) CurrentAccent = PreferredAccent(CurrentLanguage);
+
+		// Secondary bodies copy the identity's roles, knowledge, languages, accents
+		// and scripts before they enter the world and can receive events.
+		LoadSecondaryInstances(character);
 
         foreach (Ally ally in character.AlliesCharacter.ToList())
         {
@@ -3122,7 +3130,7 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
                     }
                 }
 
-                if (Account.PromptType.HasFlag(PromptType.SpeakInfo))
+                if (Account.PromptType.HasFlag(PromptType.SpeakInfo) && CurrentLanguage is not null)
                 {
                     classic = classic.Append($" / Speaking: {CurrentLanguage.Name.Colour(Telnet.Green)}");
                 }
@@ -3328,7 +3336,7 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
             }
 
             bool setSpeaking = false;
-            if (Account.PromptType.HasFlag(PromptType.SpeakInfo))
+            if (Account.PromptType.HasFlag(PromptType.SpeakInfo) && CurrentLanguage is not null)
             {
                 if (setStamina || setExertion)
                 {

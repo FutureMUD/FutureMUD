@@ -69,6 +69,8 @@ The custom-template boundary checks only `Id` and `TemplateType`: built-in rooms
 
 `SpellDelayedLocationHint` saves a playable room ID in `Room`, together with a body ID, range and absolute deadline. It has no historical parent-room discriminator. Both direct and nested spell-child payloads are audited and retained byte-for-byte, even when their numeric IDs collide with the old parent namespace.
 
+The four AI Controlled NPC effects also retain their original XML. `NpcAgentPause` and `NpcScenePrivacy` mark one body. `NpcAnimalSleep` identifies its AI. `NpcEmbodiedIntent` uses playable room IDs for travel, survey and resource memories, as well as independent definition, exit, character and object IDs. No field identifies a historical containing Room. Numeric collisions and numbers in the character's own prose must survive unchanged.
+
 The `DetectionVisibility`, `ItemPresentation` and `ItemMagicAura` serializers are also audited. Their detection masks, plane IDs, humming flags and intrinsic aura state contain no legacy containing-Room references. Direct and nested payloads remain byte-for-byte unchanged; plane IDs are never rewritten as room IDs.
 
 XML parsing prohibits DTDs/external entities. Changes replace only known scalar value spans in the original string, retaining unrelated whitespace, quotes, comments, CDATA, attributes and payload bytes. Large autobuilder definitions are never loaded by the correction. Diagnostics identify the table, row and supported XML path; they do not include definition contents or credentials.

@@ -121,6 +121,30 @@ public class GeneralProgExecutionTests
 	}
 
 	[TestMethod]
+	public void Inspection_DeclinesPredicatesThatScheduleWorkAndAlwaysRestoresExecution()
+	{
+		Compile("InspectionChild", "return", ProgVariableTypes.Void);
+		var predicate = Compile("InspectionFilter", """
+			delayprog InspectionChild 100
+			return true
+			""", ProgVariableTypes.Boolean);
+		var literal = Compile("ConstantPermission", "return false", ProgVariableTypes.Boolean);
+		Assert.IsTrue(FutureProgInspection.TryRead(() => literal.ExecuteBool(), out var allowed, out _));
+		Assert.IsFalse(allowed);
+		Assert.IsFalse(FutureProgInspection.TryRead(() => predicate.ExecuteBool(), out _, out _));
+		Assert.IsFalse(FutureProgInspection.TryRead(() => predicate.ExecuteWithStatus(out _), out _, out _));
+		Assert.IsFalse(FutureProgInspection.TryRead(() =>
+		{
+			try { predicate.ExecuteWithRecursionProtection(); }
+			catch (Exception) { return true; }
+			return false;
+		}, out _, out _), "A caught exception must not make the partial view usable.");
+		Assert.IsEmpty(_scheduled);
+		Assert.IsTrue(predicate.ExecuteBool());
+		Assert.HasCount(1, _scheduled);
+	}
+
+	[TestMethod]
 	public void DelayProg_StoppedOneShotRetainsEarlierWorkAndDoesNotRetry()
 	{
 		Compile("LaterChild", """

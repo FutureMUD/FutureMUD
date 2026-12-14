@@ -53,6 +53,8 @@ internal sealed partial class NpcResourceRecollections
 	internal void Observe(long room, string place, string kind, string source, bool used, int capacity, DateTime now, long sourceId = 0)
 	{
 		if (capacity is < 1 or > 16 || room <= 0 || !ValidKind(kind)) return;
+		if (Purpose(kind) == "water") RecordLook(room, null, true, now);
+		else if (kind != "forage" || used) RecordLook(room, true, null, now);
 		_sites.RemoveAll(x => !Recent(x, now));
 		var previous = _sites.Find(x => x.Room == room && x.Kind == kind);
 		if (previous is not null) _sites.Remove(previous);

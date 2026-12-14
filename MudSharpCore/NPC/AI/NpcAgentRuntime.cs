@@ -26,12 +26,7 @@ internal sealed partial class NpcAgentRuntime
 	private DateTime _nextTick;
 	private DateTime _backoffUntil;
 	private bool _recovered;
-	internal IStorytellerRequestAdapter Transport { get; set; } =
-#if NPC_AGENT_FIXTURE
-		new NpcFixtureRequestAdapter();
-#else
-		new StorytellerRequestAdapter();
-#endif
+	internal IStorytellerRequestAdapter Transport { get; set; } = new NpcRequestAdapter();
 	internal TimeProvider Clock { get; set; } = TimeProvider.System;
 	private DateTime Now => Clock.GetUtcNow().UtcDateTime;
 	private NpcAgentWorldPolicy Policy => _policy ??= NpcAgentStore.GetPolicy();
@@ -73,6 +68,11 @@ internal sealed partial class NpcAgentRuntime
 		string text, DateTime due, DateTime expires, long? subject, string wake, long number)
 	{
 		public readonly AIControlledAI AI = ai;
+		public bool Preview;
+		public bool ForcedPreviewLevel;
+		public NpcReview[] Reviews = [];
+		public long[] IncludedNotices = [];
+		public readonly NpcActionPermit Permit = new(npc, ai, false, speaker);
 		public readonly long Number = number;
 		public readonly ICharacter Npc = npc;
 		public readonly ICharacter? Speaker = speaker;
@@ -112,9 +112,11 @@ internal sealed partial class NpcAgentRuntime
 		public readonly Dictionary<string, NpcAgentMemoryNote> ImpressionEvidence = [];
 		public NpcPeerConversation? PeerConversation;
 		public AIControlledAI? PeerSource;
+		public string LevelName => Level == "legacy" && Attention ? "attention" : AIControlledAI.LevelName(Level);
 		public string RouteTrace = wake;
 		public PlanSnapshot ObservedPlan;
 		public CompanionNotice? Companion;
+		public string? TravelUpdate;
 		public NpcCompanionJourney? ObservedJourney;
 		public long JourneyRevision;
 		public bool RoutinePlanEdited;
@@ -153,6 +155,7 @@ internal sealed partial class NpcAgentRuntime
 		public long Reservation { get; } = reservation;
 		public CancellationTokenSource Cancel { get; } = cancel;
 		public Task<BinaryData> Response { get; } = response;
+		public DateTime RetireAfter { get; set; } = DateTime.MaxValue;
 #if DEBUG
 		public string DebugCredential { get; init; } = "";
 #endif
@@ -163,7 +166,7 @@ internal sealed partial class NpcAgentRuntime
 	private Counters Counts(long id) => _usage.TryGetValue(id, out var c) ? c : _usage[id] = new();
 	private static long Id(ICharacter actor) => CharacterInstanceIdentityComparer.PhysicalInstanceKey(actor);
 
-	private static AIControlledAI? Definition(ICharacter observer)
+	internal static AIControlledAI? Definition(ICharacter observer)
 	{
 		if (observer is not IArtificialIntelligenceControlledCharacter controlled) return null;
 		AIControlledAI? choice = null;
@@ -179,11 +182,13 @@ internal sealed partial class NpcAgentRuntime
 		npc.Location is not null && (speaker is null || ReferenceEquals(npc.Location, speaker.Location) &&
 		npc.RoomLayer == speaker.RoomLayer && !ReferenceEquals(npc, speaker) && !speaker.State.IsDead()) &&
 		(sleeping ? npc.State == CharacterState.Sleeping : npc.State.IsAble()) &&
-		ai.IsActive && ai.AllowedRoomIds.Contains(npc.Location.Id) &&
-		!npc.AffectedBy<IPauseAIEffect>() && !npc.AffectedBy<IPossessedBodyEffect>() &&
+		ai.IsActive && ai.AllowedRoomIds.Contains(npc.Location.Id) && !PrivateScene(npc) &&
+		(speaker is null || !speaker.AffectedBy<NpcScenePrivacy>()) &&
+		!npc.AffectedBy<IPauseAIEffect>() && !npc.AffectedBy<NpcAgentPause>() && !npc.AffectedBy<IPossessedBodyEffect>() &&
 		!npc.AffectedBy<ILiveBodyPossessionEffect>() && !npc.EffectsOfType<PerformanceClaimEffect>().Any() &&
 		ReferenceEquals(npc.Combat, fight) && !npc.IsPlayerCharacter &&
-		(!ai.EmbodiedEnabled || npc is INPC && npc.PermissionLevel == PermissionLevel.NPC && !npc.State.HasFlag(CharacterState.Stasis));
+		(!ai.EmbodiedEnabled || npc is INPC body && npc.PermissionLevel == PermissionLevel.NPC &&
+		 !npc.State.HasFlag(CharacterState.Stasis) && ai.ControllerConflict(body.AIs, body.GroupAI is not null) is null);
 
 	internal static bool MayUseEmbodiedTool(ICharacter npc, AIControlledAI ai, string tool, bool routine) =>
 		ReferenceEquals(Definition(npc), ai) && ai.EmbodiedEnabled && Present(npc, null, ai) &&
@@ -227,6 +232,7 @@ internal sealed partial class NpcAgentRuntime
 		{
 			_ when !ai.IsActive => "Definition is inactive",
 			_ when !ai.AllowedRoomIds.Contains(observer.Location?.Id ?? 0) => "Room is outside the definition's allowed area",
+			_ when PrivateScene(observer) => "External decisions suspended in this scene",
 			_ when !Present(observer, speaker, ai) => "Body or speaker is ineligible (state, layer, combat or another controller)",
 			_ when !runtime.Policy.IsActive => "World NPC service is disabled",
 			"ambient" when !ai.AttendAmbientSpeech => "Ambient speech attention is off",
@@ -287,7 +293,15 @@ internal sealed partial class NpcAgentRuntime
 			if (_lastSpeaker.GetValueOrDefault(key.Actor) == key.Speaker) _lastSpeaker.Remove(key.Actor);
 		}
 		if (!_sessions.TryGetValue(key, out var session))
+		{
+			if (_sessions.Count >= SessionLimit)
+			{
+				var stale = _sessions.MinBy(x => x.Value.Expires).Key;
+				_sessions.Remove(stale);
+				if (_lastSpeaker.GetValueOrDefault(stale.Actor) == stale.Speaker) _lastSpeaker.Remove(stale.Actor);
+			}
 			_sessions[key] = session = new(ai.Id, Now + ai.SessionTimeout);
+		}
 		if (session.Utterances.Contains(utterance))
 		{
 			Journal(npc, ai).Add(Now, 0, $"Filtered {wake}", "Duplicate utterance");
@@ -334,23 +348,34 @@ internal sealed partial class NpcAgentRuntime
 		turn.PeerConversation = conversation;
 		turn.PeerSource = conversation is null ? null : Definition(speaker);
 		turn.InterruptedQuestion = interruptedQuestion;
-		_queue.Add(turn);
+		EnqueueTurn(turn);
 		if (roomRemark) RecordRoomRemark(npc, ai, turn.Number, text);
 		Journal(npc, ai).Add(Now, turn.Number, $"Heard ({wake})", text, true);
-		Trace(turn, "Queued", $"{wake} → {turn.Level}");
+		Trace(turn, "Queued", $"{wake} -> {turn.LevelName}");
 	}
 
-	private static void Cancel(Flight flight)
+	private void Cancel(Flight flight)
 	{
 		flight.Turn.Cancelled = true;
-		flight.Cancel.Cancel();
+		flight.RetireAfter = Now.AddSeconds(1);
+		_ = flight.Cancel.CancelAsync().ContinueWith(t => _ = t.Exception,
+			CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
 	}
 
-	public static void Invalidate(ICharacter actor, bool preserveOutgoingWarning = false, bool moved = false)
+	public static void Invalidate(ICharacter actor, bool preserveOutgoingWarning = false, bool moved = false, bool combatChange = false, bool leftCombat = false)
 	{
+		NpcActionPermit.Revoke(actor, leftCombat);
 		if (actor.Gameworld is null || !Worlds.TryGetValue(actor.Gameworld, out var r)) return;
+		if (moved && actor.IsPlayerCharacter && actor.AffectedBy<NpcScenePrivacy>()) SuspendScene(actor);
 		if (!moved)
 		{
+			if (!combatChange && r._patrols.Count > 0)
+			{
+				if (r._patrols.TryGetValue(actor, out var intent)) ReleasePatrol(intent);
+				else if (actor.Party is { Leader: { } leader } party && r._patrols.TryGetValue(leader, out var owner) &&
+				         owner.Patrol?.Roster.Contains(actor.Id) == true)
+					ReleasePatrol(owner, party);
+			}
 			JourneyFor(actor)?.Close("Travel interrupted.", notify: false);
 			r._companionNotices.Remove(actor);
 		}
@@ -371,12 +396,14 @@ internal sealed partial class NpcAgentRuntime
 
 	public static void Invalidate(AIControlledAI ai)
 	{
+		NpcActionPermit.Revoke(ai);
 		if (!Worlds.TryGetValue(ai.Gameworld, out var r)) return;
 		foreach (var pair in r._roomConversations.Where(x => x.Value.Definition == ai.Id).ToArray())
 			r._roomConversations.Remove(pair.Key);
 		foreach (var pair in r._territory.Where(x => x.Value.Definition == ai.Id).ToArray())
 			r._territory.Remove(pair.Key);
 		r.ReleaseJourneys(ai);
+		r.ReleasePatrols(ai);
 		r.Discard(t => t.AI.Id == ai.Id);
 		foreach (var pair in r._warnings.Where(x => ReferenceEquals(x.Value.Definition, ai)).ToArray())
 			r._warnings.Remove(pair.Key);
@@ -392,8 +419,10 @@ internal sealed partial class NpcAgentRuntime
 
 	public static void Invalidate(IFuturemud world)
 	{
+		NpcActionPermit.Revoke(world);
 		if (!Worlds.TryGetValue(world, out var r)) return;
 		r.ReleaseJourneys();
+		r.ReleasePatrols();
 		r.Discard(_ => true);
 		r._sessions.Clear();
 		r._roomConversations.Clear();
@@ -404,6 +433,9 @@ internal sealed partial class NpcAgentRuntime
 		r._pendingQuestions.Clear();
 		r._lastSpeaker.Clear();
 		r._references.Clear();
+#if DEBUG
+		r._debug = null;
+#endif
 		r._policy = null;
 	}
 
@@ -422,7 +454,7 @@ internal sealed partial class NpcAgentRuntime
 		}
 	}
 
-	private bool Eligible(Turn t) => !t.Cancelled && (t.Territory is null || t.Territory.Valid(t.Npc, t.AI)) && Now < t.Deadline && Policy.IsActive &&
+	private bool Eligible(Turn t) => !t.Cancelled && t.Permit.Current && (t.Territory is null || t.Territory.Valid(t.Npc, t.AI)) && Now < t.Deadline && Policy.IsActive &&
 		ReferenceEquals(Definition(t.Npc), t.AI) && Present(t.Npc, t.Speaker, t.AI, t.Fight, t.Sleep is not null) && ValidDream(t) && ValidWarningReview(t) &&
 		(t.Companion is not { } notice || t.Submissions != 0 || notice.Journey.Revision == notice.Revision) &&
 		(t.DisengagementVersion is not { } version ||
@@ -435,11 +467,42 @@ internal sealed partial class NpcAgentRuntime
 			t.AI.AttendPeerSpeech && t.AI.EmbodiedEnabled)) &&
 		(t.Speaker is null ? t.AI.EmbodiedEnabled : NpcAgentSpeech.RecognisedSubjectId(t.Npc, t.Speaker) == t.Subject);
 
+	// A world has a single game-loop owner. Reclaim its abandoned slots before
+	// players can ask for usage or start new work, even with the service disabled.
+	internal static void Start(IFuturemud world)
+	{
+		var runtime = For(world);
+		try { runtime.RecoverReservations(); }
+		catch (Exception ex)
+		{
+			runtime._tickFailures++;
+			world.DebugMessage($"AI NPC reservation recovery deferred ({ex.GetType().Name}). Admission will retry before sending.");
+		}
+	}
+
+	private void RecoverReservations()
+	{
+		if (_recovered) return;
+		NpcAgentStore.RecoverAbandonedReservations();
+		_recovered = true;
+	}
+
 	public static void Process(IFuturemud world)
 	{
 		if (!Worlds.TryGetValue(world, out var r) || r.Now < r._nextTick) return;
-		r._nextTick = r.Now.AddMilliseconds(200);
-		r.Tick();
+		var now = r.Now;
+		if (r._nextTick != default) Sample(r._tickDelay, (now - r._nextTick).TotalMilliseconds);
+		r._nextTick = now.AddMilliseconds(200);
+		var started = System.Diagnostics.Stopwatch.GetTimestamp();
+		try { r.Tick(); }
+		catch (Exception ex)
+		{
+			r._tickFailures++;
+			r._backoffUntil = r.Now.AddSeconds(5);
+			if (r._tickFailures == 1 || r._tickFailures % 100 == 0)
+				world.DebugMessage($"AI NPC processing deferred ({ex.GetType().Name}). See ai agent health.");
+		}
+		finally { Sample(r._tickDurations, System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds); }
 	}
 
 	// A delay's estimated expiry can fall just before the game removes it.
@@ -449,42 +512,13 @@ internal sealed partial class NpcAgentRuntime
 
 	private void Tick()
 	{
+#if DEBUG
+		if (_debug?.Expires <= Now) _debug = null;
+#endif
 		CheckJourneys();
-		if (_running.Count == 0 && _queue.Count == 0 && _sessions.Count == 0 && _pendingQuestions.Count == 0) return;
-		foreach (var flight in _running.ToArray())
-		{
-			if (flight.Response.IsCompleted) Finish(flight);
-			else if (!flight.Turn.Cancelled && Now >= flight.Turn.Deadline)
-			{
-				Trace(flight.Turn, "Expired", "Provider still pending at deadline");
-				Cancel(flight);
-			}
-		}
-		foreach (var key in _pendingQuestions.Where(x => x.Value.Expires <= Now).Select(x => x.Key).ToArray())
-			_pendingQuestions.Remove(key);
-		foreach (var key in _sessions.Where(x => x.Value.Expires < Now).Select(x => x.Key).ToArray())
-		{
-			_sessions.Remove(key);
-			if (_lastSpeaker.GetValueOrDefault(key.Actor) == key.Speaker) _lastSpeaker.Remove(key.Actor);
-		}
-		_queue.RemoveAll(t =>
-		{
-			if (Eligible(t)) return false;
-			Trace(t, "Dropped", Now >= t.Deadline ? "Queued turn expired" : "Turn no longer eligible");
-			return true;
-		});
-		while (_queue.Count > 0 && _running.Count < Policy.MaxConcurrentRequests)
-		{
-			var turn = _queue.Where(t => t.Due <= Now && RecoveryComplete(t.Npc, t.Recovery) &&
-			                            ReadyForConversation(t.Npc, t.Speaker) &&
-			                            !_running.Any(f => ReferenceEquals(f.Turn.Npc, t.Npc)))
-				.OrderBy(t => t.Speaker is null).ThenBy(t => t.Attention).FirstOrDefault();
-			if (turn is null) break;
-			_queue.Remove(turn);
-			turn.Recovery = null;
-			try { Dispatch(turn); }
-			catch (Exception ex) { Fail(turn, ex.GetType().Name); }
-		}
+		if (_running.Count == 0 && _queue.Count == 0 && _sessions.Count == 0 && _pendingQuestions.Count == 0 &&
+		    _unsettled.Count == 0 && _retired.Count == 0) return;
+		ProcessCalls();
 	}
 
 	private void Fail(Turn t, string reason)
@@ -507,23 +541,40 @@ internal sealed partial class NpcAgentRuntime
 		sb.AppendLine($"AI NPC Runtime Status: {npc.HowSeen(voyeur)}".GetLineWithTitle(voyeur, Telnet.Cyan, Telnet.BoldWhite));
 		sb.AppendLine();
 		sb.AppendLine($"Definition: {ai.Name.ColourName()} (#{ai.Id.ToString("N0", voyeur).ColourValue()})");
-		sb.AppendLine($"Ready: {ai.IsReadyToBeUsed.ToColouredString()}");
+		sb.AppendLine($"Definition valid: {ai.IsReadyToBeUsed.ToColouredString()}");
+		if (npc is INPC body && ai.ControllerConflict(body.AIs, body.GroupAI is not null) is { } conflict)
+			sb.AppendLine(conflict.ColourError());
 		sb.AppendLine($"Definition Active: {ai.IsActive.ToColouredString()}");
 		sb.AppendLine($"World Service Active: {r.Policy.IsActive.ToColouredString()}");
+		sb.AppendLine($"Provider Key Configured: {(!string.IsNullOrWhiteSpace(npc.Gameworld.GetStaticConfiguration("GPT_Secret_Key"))).ToColouredString()}");
+		sb.AppendLine($"Paused on this body: {npc.AffectedBy<NpcAgentPause>().ToColouredString()}");
 		sb.AppendLine($"Area Eligible: {ai.AllowedRoomIds.Contains(npc.Location?.Id ?? 0).ToColouredString()}");
+		if (PrivateScene(npc)) sb.AppendLine("External decisions are suspended in this scene.".ColourError());
+		try
+		{
+			var bodyBudget = NpcAgentStore.Budget(ai.Id, Id(npc));
+			var remaining = Math.Max(0, ai.DailyTokenLimit - bodyBudget.Tokens);
+			var hourly = Math.Max(0, ai.HourlyRequestLimit - bodyBudget.ThisHour);
+			var world = Math.Max(0, r.Policy.WorldDailyTokenLimit - NpcAgentStore.Budget().Tokens);
+			sb.AppendLine($"Calls left this hour: {hourly.ToStringN0Colour(voyeur)}    Daily tokens left: {remaining.ToStringN0Colour(voyeur)} body / {world.ToStringN0Colour(voyeur)} world");
+			if (remaining == 0 || hourly == 0 || world == 0)
+				sb.AppendLine("An allowance is exhausted. Check ai agent health and the UTC reset window.".ColourError());
+		}
+		catch (Exception) { sb.AppendLine("Budget information unavailable.".ColourError()); }
 		sb.AppendLine();
 		sb.AppendLine("Runtime Work".GetLineWithTitleInner(voyeur, Telnet.Cyan, Telnet.BoldWhite));
 		sb.AppendLine();
 		sb.AppendLine($"Queued Turns: {r._queue.Count(x => x.Npc == npc).ToStringN0Colour(voyeur)}");
 		sb.AppendLine($"Running Turns: {r._running.Count(x => x.Turn.Npc == npc).ToStringN0Colour(voyeur)}");
-		sb.AppendLine($"Latest Result: {r._last.GetValueOrDefault(Id(npc), "No result recorded" ).ColourValue()}");
-		if (ai.EmbodiedEnabled && NpcEmbodiedIntentEffect.For(npc, ai.Id) is { } intent)
+		if (voyeur.Account.Authority.Level >= PermissionLevel.SeniorAdmin)
+			sb.AppendLine($"Last decision: {r._last.GetValueOrDefault(Id(npc), "No result recorded").ColourValue()}");
+		if (voyeur.Account.Authority.Level >= PermissionLevel.SeniorAdmin && ai.EmbodiedEnabled && NpcEmbodiedIntentEffect.For(npc, ai.Id) is { } intent)
 		{
 			sb.AppendLine();
 			sb.AppendLine("Current Agenda".GetLineWithTitleInner(voyeur, Telnet.Cyan, Telnet.BoldWhite));
 			sb.AppendLine($"{(ai.ThinkingEnabled ? "Short-Term Plan" : "Goal")}: {intent.Agenda.Wrap(voyeur.InnerLineFormatLength).ColourValue()}");
 			sb.AppendLine($"Immediate Plan: {intent.NextStep.Wrap(voyeur.InnerLineFormatLength).ColourValue()}");
-			sb.AppendLine($"Last Tool Outcome: {intent.LastOutcome.Wrap(voyeur.InnerLineFormatLength).ColourValue()}");
+			sb.AppendLine($"Latest action outcome: {intent.LastOutcome.Wrap(voyeur.InnerLineFormatLength).ColourValue()}");
 			if (ai.ThinkingEnabled)
 			{
 				var mood = intent.Mood(ai.Thinking.Baseline, r.Now, ai.Thinking.Moods);
@@ -536,8 +587,23 @@ internal sealed partial class NpcAgentRuntime
 				sb.AppendLine($"Last Plan Outcome: {intent.PlanOutcome.ColourValue()}");
 				sb.AppendLine($"Plan Revision: {intent.PlanRevision.ToStringN0Colour(voyeur)}");
 			}
-			if (ai.WakeInterval > TimeSpan.Zero)
-				sb.AppendLine($"Earliest Wake (UTC): {intent.EarliestWakeUtc.ToString("g", voyeur).ColourValue()}");
+			if (intent.Patrol is { } saved && saved.Assignment == ai.PatrolAssignment)
+			{
+				var state = saved.Reconcile(npc.Location?.Id, npc.Movement is not null);
+				sb.AppendLine("Patrol".GetLineWithTitleInner(voyeur, Telnet.Cyan, Telnet.BoldWhite));
+				sb.AppendLine($"Status: {(state.Running ? state.Deadline <= r.Now ? "expired" : "underway" : state.Result).ColourValue()}");
+				if (state.Discretionary)
+				{
+					sb.AppendLine($"Purpose: {state.Purpose.ColourValue()}");
+					sb.AppendLine($"Return when: {state.ReturnWhen.ColourValue()}");
+				}
+				sb.AppendLine($"Recruits: {state.Roster.Select(x => x.ToStringN0Colour(voyeur)).ListToString()}");
+				sb.AppendLine($"Confirmed crossings: {state.Legs.ToStringN0Colour(voyeur)}    Pending: {state.Crossing.ToColouredString()}");
+				sb.AppendLine($"Deadline: {state.Deadline.ToString("g", voyeur).ColourValue()} UTC");
+			}
+			else if (intent.Patrol is not null && ai.PatrolConfigured)
+				sb.AppendLine("The order has changed since the last outing. Earlier intentions may need review.".ColourError());
+			sb.Append(r.WakeSummary(voyeur, ai, intent));
 		}
 		return sb.ToString();
 	}

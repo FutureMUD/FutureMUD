@@ -7,7 +7,8 @@ namespace MudSharp.Effects.Concrete;
 /// <summary>Evidence about the most recent controller-owned native activity. No executable state survives a reload.</summary>
 internal sealed record NpcActivity(string Tool, string State, string Outcome, DateTime StartedUtc)
 {
-	internal XElement Save() => new("Activity", new XAttribute("tool", Tool), new XAttribute("state", State),
+	internal string? Objective { get; init; }
+	internal XElement Save() => new("Activity", Objective is null ? null : new XAttribute("objective", Objective), new XAttribute("tool", Tool), new XAttribute("state", State),
 		new XAttribute("started", StartedUtc.ToString("O", CultureInfo.InvariantCulture)), Outcome);
 
 	internal static NpcActivity? Load(XElement? data)
@@ -16,12 +17,14 @@ internal sealed record NpcActivity(string Tool, string State, string Outcome, Da
 		    NpcCapabilityRegistry.Find(tool)?.Native is null || data.Value.Length > 1000 ||
 		    !DateTime.TryParseExact((string?)data.Attribute("started"), "O", CultureInfo.InvariantCulture,
 			    DateTimeStyles.RoundtripKind, out var time) || time.Kind != DateTimeKind.Utc) return null;
-		return (string?)data.Attribute("state") switch
+		NpcActivity? result = (string?)data.Attribute("state") switch
 		{
 			"running" => new(tool, "unconfirmed", "Started before reload. Observe the world before deciding whether to try again.", time),
 			"completed" or "interrupted" or "unconfirmed" => new(tool, data.Attribute("state")!.Value, data.Value, time),
 			_ => null
 		};
+		return result is not null && (string?)data.Attribute("objective") is { } id && NpcPortfolio.ValidId(id, 'o')
+			? result with { Objective = id } : result;
 	}
 }
 
@@ -43,7 +46,7 @@ public sealed partial class NpcEmbodiedIntentEffect
 	internal void BeginActivity(string tool, DateTime now, CharacterAction? action = null)
 	{
 		_activeAction = action;
-		Activity = new NpcActivity(tool, "running", "", now);
+		Activity = new NpcActivity(tool, "running", "", now) { Objective = Work?.Id };
 		// The normal synchronous tool receipt persists this together with the start outcome.
 		Changed = true;
 	}
@@ -53,7 +56,7 @@ public sealed partial class NpcEmbodiedIntentEffect
 		if (!ReferenceEquals(action, _activeAction) || Activity is not { State: "running" } activity) return;
 		_activeAction = null;
 		Activity = activity with { State = interrupted ? "interrupted" : "completed", Outcome = outcome };
-		RecordExperience(DateTime.UtcNow, activity.Tool, Activity.State, outcome);
+		RecordExperience(DateTime.UtcNow, activity.Tool, Activity.State, outcome, activity.Objective);
 		Version++;
 		RefreshSavedEffect();
 	}

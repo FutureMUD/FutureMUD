@@ -118,11 +118,11 @@ internal sealed partial class NpcEmbodiedTools
 	private sealed record CareRequest(ICharacter Medic, IBody MedicBody, ICharacter Patient, IBody PatientBody,
 		SpatialLocation? Site, AIControlledAI Mind, bool Routine)
 	{
-		internal bool Current() => NpcAgentRuntime.MayUseEmbodiedTool(Medic, Mind, "bind", Routine) &&
+		private readonly NpcActionPermit _permit = new(Medic, Mind, Routine, Patient);
+
+		internal bool Current() => _permit.Allows("bind") &&
 			ReferenceEquals(Medic.Body, MedicBody) && ReferenceEquals(Patient.Body, PatientBody) &&
 			Medic.Movement is null && Patient.Movement is null && Patient.Combat is null &&
-			CommandExecutionAuthority.IsCurrent(Medic, false) &&
-			(ReferenceEquals(Medic, Patient) || CommandExecutionAuthority.IsCurrent(Patient, false)) &&
 			Site == RouteSpatialService.Instance.GetEffectiveLocation(Medic) && InReach(Medic, Patient) &&
 			Medic.CanInteractPlanar(Patient, PlanarInteractionKind.Medical);
 

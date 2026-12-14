@@ -333,6 +333,10 @@ public partial class Character
 					  instanceKind == CharacterInstanceKind.AnimatedCorpse
 						? new ScriptedAiCharacterInstance(this, instance, body)
 						: new PassiveCharacterInstance(this, instance, body);
+			if (materialised is NpcCharacterInstance or PassiveCharacterInstance { IsPlayerCharacter: true })
+			{
+				((Character)materialised).RestoreNpcInstanceEffects();
+			}
 		}
 		catch
 		{
@@ -567,6 +571,16 @@ public partial class Character
 		dbchar.PositionEmote = PositionEmote?.SaveToXml().ToString() ?? string.Empty;
 	}
 
+	// Native removals can run before the effect is detached. Refresh on the next
+	// character save even when there will be no further controller decision.
+	private bool _refreshInstanceEffects;
+
+	internal void RequestInstanceEffectRefresh()
+	{
+		_refreshInstanceEffects = true;
+		EffectsChanged = true;
+	}
+
 	// Persist custody transfers and native court effects with a manual AI judge's action receipt.
 	internal void StageCourtPresence()
 	{
@@ -611,6 +625,11 @@ public partial class Character
 		instance.IsPrimary = false;
 		instance.IsEmbodied = _isEmbodied;
 		instance.IsControllable = _isControllable;
+		if (_refreshInstanceEffects)
+		{
+			SetInstanceEffectData(CaptureNpcAgentEffects());
+			_refreshInstanceEffects = false;
+		}
 		instance.EffectData = _instanceEffectData.IfNullOrWhiteSpace("<Effects/>");
 		SaveInstanceProject(instance);
 		if (instance.CreatedDateTime == default)

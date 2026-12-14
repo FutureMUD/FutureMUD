@@ -22,6 +22,7 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 	internal NpcWorkingPlan? Work => Portfolio.Active;
 	internal NpcPatrolProgress? Patrol { get; private set; }
 	internal IParty? PatrolParty { get; set; }
+	internal ICharacter? PatrolVolunteer { get; set; }
 	private string _agenda = string.Empty;
 	private string _mediumGoal = string.Empty;
 	private bool _characterPlanFieldsBound;
@@ -83,8 +84,11 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 		Resources.Load(data?.Element("Resources"));
 		Activity = NpcActivity.Load(data?.Element("Activity"));
 		LoadExperience(data?.Element("Experience"));
+		LastReviewUtc = ReadUtc(data?.Element("LastReviewUtc")?.Value);
+		ReviewQuietUntil = ReadUtc(data?.Element("ReviewQuietUntil")?.Value);
 		LoadSituations(data?.Element("Situations"));
 		Portfolio = NpcPortfolio.Load(data?.Element("Portfolio"), data?.Element("WorkingPlan"));
+		LoadObjectiveEvidence(data?.Element("ObjectiveEvidence"));
 		_mirroredObjective = ReadBoundedString(data, "MirroredObjective", 13);
 		Patrol = NpcPatrolProgress.Load(data?.Element("Patrol"));
 		LastDream = ReadBoundedString(data, "LastDream", 200);
@@ -440,7 +444,7 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 	}
 
 	/// <summary>Charges one per-body per-level request in a fixed UTC hour and saves before provider submission.</summary>
-	public bool TryChargeLevel(string level, DateTime now, int hourlyCap)
+	public bool TryChargeLevel(string level, DateTime now, int hourlyCap, DateTime? reviewThrough = null)
 	{
 		if (!IsThinkingLevel(level) || hourlyCap < 1) return false;
 		var hour = UtcHour(now);
@@ -448,6 +452,8 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 			return false;
 		var count = _levelUsage.TryGetValue(level, out usage) && usage.HourUtc == hour ? usage.Count + 1 : 1;
 		_levelUsage[level] = (hour, count);
+		var previousReview = LastReviewUtc;
+		if (reviewThrough is { } at && at <= now && at > LastReviewUtc) LastReviewUtc = at;
 		Version++;
 		_persistencePending = true;
 		Changed = true;
@@ -458,6 +464,7 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 		}
 		catch
 		{
+			LastReviewUtc = previousReview;
 			// The local count remains charged after persistence failure, so retries cannot bypass the cap.
 			return false;
 		}
@@ -511,8 +518,16 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 		var updatePlan = _movementPlanRevision == PlanRevision && PlanOutcome == MovementStarted;
 		StopWatchingMovement();
 		var tracked = Activity is { State: "running" } running && NpcCapabilityRegistry.Find(running.Tool)?.Native?.StartsMovement == true;
-		if (LastOutcome != MovementStarted && !updatePlan && !tracked) return;
+		if (LastOutcome != MovementStarted && !updatePlan && !tracked && Patrol is not { Crossing: true }) return;
 		var exit = args.Movement.ExitFor(npc);
+		// A party can be allowed to start, then stop at the door. Confirm only this
+		// body's reserved leg, including when a later conversation has the spotlight.
+		if (exit is not null && Patrol is { Running: true, Crossing: true } pending &&
+		    pending.Waypoints[pending.Step] == exit.Origin.Id &&
+		    pending.Waypoints[pending.Step + 1] == exit.Destination.Id)
+			Patrol = pending.Reconcile(crossed ? exit.Destination.Id : exit.Origin.Id, false,
+				crossed && pending.Discretionary && npc.Location == exit.Destination
+					? npc.Location.HowSeen(npc, colour: false) : null);
 		if (!crossed && exit is not null && npc is MudSharp.NPC.INPC)
 			MudSharp.NPC.AI.NpcAgentRuntime.RememberStopped(npc, AiId, exit);
 		if (crossed && _immediateContext is not null)
@@ -524,7 +539,7 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 		if (tracked)
 		{
 			Activity = Activity! with { State = crossed ? "completed" : "interrupted", Outcome = result };
-			RecordExperience(DateTime.UtcNow, Activity.Tool, Activity.State, result);
+			RecordExperience(DateTime.UtcNow, Activity.Tool, Activity.State, result, Activity.Objective);
 		}
 		if (LastOutcome == MovementStarted) LastOutcome = result;
 		if (updatePlan) PlanOutcome = result;
@@ -532,7 +547,11 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 		RefreshSavedEffect();
 	}
 
-	public override void RemovalEffect() => StopWatchingMovement();
+	public override void RemovalEffect()
+	{
+		StopWatchingMovement();
+		NpcAgentRuntime.ReleasePatrol(this);
+	}
 
 	private void StopWatchingMovement()
 	{
@@ -544,7 +563,7 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 	}
 
 	public override string Describe(IPerceiver voyeur) =>
-		$"AI NPC #{AiId.ToString("N0", voyeur)} intent v{Version.ToString("N0", voyeur)}; next wake {EarliestWakeUtc:O}; {LastOutcome}";
+		$"AI Controlled NPC #{AiId.ToStringN0Colour(voyeur)} | Intent revision {Version.ToStringN0Colour(voyeur)}";
 
 	protected override XElement SaveDefinition() => new("Effect",
 		new XElement("Ai", AiId),
@@ -554,6 +573,7 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 		new XElement("MirroredObjective", MirrorsWork ? _mirroredObjective : ""),
 		Activity?.Save(),
 		_experience.Count == 0 ? null : new XElement("Experience", _experience.Select(x => x.Save())),
+		_objectiveEvidence.Count == 0 ? null : new XElement("ObjectiveEvidence", ObjectiveEvidence.Select(x => x.Save())),
 		_situations.Count == 0 ? null : new XElement("Situations", _situations.Select(x => x.Save())),
 		new XElement("LastDream", LastDream),
 		new XElement("Agenda", new XCData(Agenda)),
@@ -583,6 +603,8 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 			.Select(x => new XElement("Level", new XAttribute("name", x.Key),
 				new XAttribute("hour", AsUtc(x.Value.HourUtc).ToString("O", CultureInfo.InvariantCulture)),
 				new XAttribute("count", x.Value.Count)))),
+		LastReviewUtc == DateTime.MinValue ? null : new XElement("LastReviewUtc", LastReviewUtc),
+		ReviewQuietUntil == DateTime.MinValue ? null : new XElement("ReviewQuietUntil", ReviewQuietUntil),
 		new XElement("EarliestWakeUtc", AsUtc(EarliestWakeUtc).ToString("O", CultureInfo.InvariantCulture)),
 		new XElement("EarliestEntryWakeUtc", AsUtc(EarliestEntryWakeUtc).ToString("O", CultureInfo.InvariantCulture)),
 		new XElement("LastOutcome", new XCData(LastOutcome)),
@@ -595,7 +617,7 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 	{
 		Changed = true;
 		if (Owner is MudSharp.Character.Character body)
-			body.SetInstanceEffectData(body.SaveEffects().ToString());
+			body.SetInstanceEffectData(body.CaptureNpcAgentEffects());
 	}
 
 	// A progress report is durable even if the escalation runs out of time or the server stops.
@@ -696,7 +718,9 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 		{
 			_pendingCourtChanges?.Invoke();
 			stageNotes?.Invoke();
-			var effectData = npc.SaveEffects().ToString();
+			var effectData = npc is MudSharp.Character.Character body
+				? body.CaptureNpcAgentEffects()
+				: npc.SaveEffects().ToString();
 			// A dream receipt can precede the next normal character autosave. Commit its
 			// native sleep state and posture with the receipt so a crash reloads the same sleep.
 			var instance = FMDB.Context.CharacterInstances.Find(npc.InstanceId);

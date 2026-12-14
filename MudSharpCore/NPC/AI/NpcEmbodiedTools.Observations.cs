@@ -29,6 +29,8 @@ internal sealed partial class NpcEmbodiedTools
 	private static readonly SceneModule[] SceneModules =
 	[
 		new("targets", _ => true, v => v._viewTargets, v => v.ObserveTargets()),
+		new("immediate_supplies", v => v.Grants("eat") || v.Grants("graze") || v.Grants("drink"),
+			v => v.ImmediateSupplies()),
 		new("companion", v => v._journey is not null, v => v.JourneyView()),
 		new("can_stop_activity", v => v._ai.UsesPlanning && v.Grants("stop_activity"),
 			v => v.CanStopActivity(), v => v._observedActivity = v.ActivityOwner?.StoppableActivity),
@@ -89,9 +91,9 @@ internal sealed partial class NpcEmbodiedTools
 
 		var modules = SceneModules.Where(module => module.Relevant(this)).ToArray();
 		foreach (var module in modules) module.Capture?.Invoke(this);
+		Offered = Available;
 		foreach (var module in modules)
 			if (module.Describe(this) is { } value) view.Add(module.Key, value);
-		Offered = Available;
 		view.Add("available", Offered);
 		return view;
 	}

@@ -67,6 +67,24 @@ internal sealed partial class NpcEmbodiedTools
 
 	private NpcToolOutcome InspectAndReviewSite(Target target)
 	{
+		var result = InspectAndRefreshSources(target);
+		if (target.Kind != "room" || !CanGatherHere() || !_npc.CanSee(_npc.Location)) return result;
+		var facts = new List<string>(2);
+		bool Usable(string tool) => Grants(tool) && AvailableNow(NpcCapabilityRegistry.Get(tool));
+		bool? bite = Grants("eat") || Grants("graze") ? Usable("eat") || Usable("graze") : null;
+		bool? drink = Grants("drink") ? Usable("drink") : null;
+		if (bite is not null) facts.Add(bite.Value ? "a bite within reach" : "no ready food within reach");
+		if (drink is not null) facts.Add(drink.Value ? "a drink within reach" : "no ready drink within reach");
+		if (facts.Count == 0) return result;
+		if (_ai.ResourceMemoryLimit > 0 && NpcEmbodiedIntentEffect.For(_npc, _ai.Id) is { } intent &&
+		    intent.Resources.RecordLook(_npc.Location.Id, bite, drink, DateTime.UtcNow))
+			intent.RefreshSavedEffect();
+		var fact = $"You looked around and saw {facts.ListToString()}.";
+		return result with { InspectionFact = fact, Message = $"{fact} Description of the place: {result.Message}" };
+	}
+
+	private NpcToolOutcome InspectAndRefreshSources(Target target)
+	{
 		var description = Inspect(target);
 		if (target.Entity is IGameItem item && CheckVisibleWater(item) is { } water)
 			description += " " + water;

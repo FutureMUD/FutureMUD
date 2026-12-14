@@ -12,12 +12,15 @@ internal sealed record NpcSituation(string Kind, long Subject, string Topic, str
 	string Reconsider, DateTime Recorded, DateTime Expires)
 {
 	internal string Id { get; init; } = NpcPortfolio.NewId('s');
+	internal DateTime? ReviewUtc { get; init; }
 	internal bool Active(DateTime now) => Recorded <= now && now < Expires;
 
 	internal bool Valid =>
 		NpcPortfolio.ValidId(Id, 's') && Subject > 0 && Topic.Length is > 0 and <= 40 && Topic.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-') &&
 		Recorded.Kind == DateTimeKind.Utc && Expires.Kind == DateTimeKind.Utc &&
 		(Expires - Recorded).TotalMinutes is >= 1 and <= 120 &&
+		(ReviewUtc is null || Kind == "promise" && ReviewUtc.Value.Kind == DateTimeKind.Utc &&
+			ReviewUtc.Value > Recorded && ReviewUtc.Value < Expires) &&
 		Summary.Length is > 0 and <= 140 && Reconsider.Length is > 0 and <= 100 &&
 		!string.IsNullOrWhiteSpace(Summary) && !string.IsNullOrWhiteSpace(Reconsider) &&
 		!Summary.Any(char.IsControl) && !Reconsider.Any(char.IsControl) &&
@@ -31,7 +34,8 @@ internal sealed record NpcSituation(string Kind, long Subject, string Topic, str
 
 	internal XElement Save() => new("Situation", new XAttribute("id", Id), new XAttribute("kind", Kind), new XAttribute("subject", Subject),
 		new XAttribute("topic", Topic), new XAttribute("confidence", Confidence), new XAttribute("recorded", Recorded),
-		new XAttribute("expires", Expires), new XElement("Summary", Summary), new XElement("Reconsider", Reconsider));
+		new XAttribute("expires", Expires), ReviewUtc.HasValue ? new XAttribute("review", ReviewUtc.Value) : null,
+		new XElement("Summary", Summary), new XElement("Reconsider", Reconsider));
 
 	internal static NpcSituation? Load(XElement e)
 	{
@@ -43,6 +47,9 @@ internal sealed record NpcSituation(string Kind, long Subject, string Topic, str
 		var item = new NpcSituation(Field("kind"), subject, Field("topic"), (string?)e.Element("Summary") ?? "",
 			Field("confidence"), (string?)e.Element("Reconsider") ?? "", recorded, expires);
 		if (e.Attribute("id") is { } id) item = item with { Id = id.Value };
+		if (DateTime.TryParse(Field("review"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var due) &&
+		    due.Kind == DateTimeKind.Utc && item.Kind == "promise" && due > recorded && due < expires)
+			item = item with { ReviewUtc = due };
 		return item.Valid ? item : null;
 	}
 }
@@ -77,9 +84,11 @@ public sealed partial class NpcEmbodiedIntentEffect
 		}
 		var commitment = args.GetProperty("commitment").GetString()!.Trim();
 		var minutes = args.GetProperty("minutes").GetInt32();
-		return minutes is >= 1 and <= 120 &&
-			RememberSituation(new("promise", subject, "promise", commitment, "made",
-				args.GetProperty("reconsider").GetString()!.Trim(), now, now.AddMinutes(minutes)));
+		var review = args.TryGetProperty("review_minutes", out var value) ? value.GetInt32() : 0;
+		if (minutes is < 1 or > 120 || review < 0 || review >= minutes) return false;
+		return RememberSituation(new NpcSituation("promise", subject, "promise", commitment, "made",
+			args.GetProperty("reconsider").GetString()!.Trim(), now, now.AddMinutes(minutes))
+			{ ReviewUtc = review > 0 ? now.AddMinutes(review) : null });
 	}
 
 	internal bool EditBelief(long room, JsonElement args, DateTime now)

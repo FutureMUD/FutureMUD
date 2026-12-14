@@ -70,7 +70,7 @@ internal sealed partial class NpcEmbodiedTools
 
 	private IEnumerable<string> TravelExits(bool following)
 	{
-		if (!JourneyCurrent() || PatrolInProgress || !Grants("move") || !IndependentBody(_npc) ||
+		if (_npc.Party is not null || !JourneyCurrent() || PatrolInProgress || !Grants("move") || !IndependentBody(_npc) ||
 		    MovementBlockedByActivity()) return [];
 		if (_journey is null)
 			return following ? [] : Handles(t => t.Kind == "exit");

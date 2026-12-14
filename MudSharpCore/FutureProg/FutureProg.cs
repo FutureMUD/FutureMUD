@@ -608,6 +608,7 @@ public class FutureProg : SaveableItem, IFutureProg
 
     public object Execute(params object[] variables)
     {
+		if (FutureProgInspection.Current is { } inspection) return inspection.Read(this);
 		if (WorldProgCallback.IsActive && !string.IsNullOrEmpty(CompileError))
 			WorldProgCallback.FailActiveExecution();
 
@@ -642,6 +643,11 @@ public class FutureProg : SaveableItem, IFutureProg
 
 	public bool ExecuteWithStatus(out object result, params object[] variables)
 	{
+		if (FutureProgInspection.Current is { } inspection)
+		{
+			result = inspection.Read(this);
+			return true;
+		}
 		if (!string.IsNullOrEmpty(CompileError)) { result = null; return false; }
 		result = ExecuteUncached(variables, out var success, true);
 		return success;

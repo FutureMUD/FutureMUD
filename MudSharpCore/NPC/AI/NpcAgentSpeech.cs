@@ -70,7 +70,7 @@ internal static class NpcAgentSpeech
 		try
 		{
 			_speaking = conversation is null ? null : (actor, speechId, conversation);
-			actor.Body.Say(target, text);
+			actor.Body.Say(target!, text);
 			return generatedSpeech.Emitted;
 		}
 		finally

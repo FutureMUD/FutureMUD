@@ -51,7 +51,7 @@ internal sealed partial class NpcAgentRuntime
 		var text = ai.WarnToLeaveRoom ? "The visitor you warned to leave is still here." : "The visitor you warned is still holding a protected item.";
 		var turn = new Turn(ai, npc, null, false, text,
 			warning.MayEngage, warning.MayEngage + ai.DecisionDeadline, null, "combat", ++_nextTurn) { WarningReview = warning };
-		_queue.Add(turn);
+		EnqueueTurn(turn);
 		Trace(turn, "Queued", "Review the visitor's response after ten seconds.");
 	}
 
@@ -151,7 +151,7 @@ internal sealed partial class NpcAgentRuntime
 			Fight = fight,
 			DisengagementVersion = disengaged ? CombatVersion(npc) : null
 		};
-		r._queue.Add(turn);
+		r.EnqueueTurn(turn);
 		r.Trace(turn, "Queued", message);
 		return true;
 	}

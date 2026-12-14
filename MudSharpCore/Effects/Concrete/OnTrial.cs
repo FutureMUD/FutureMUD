@@ -543,7 +543,11 @@ public class OnTrial : Effect, IEffect, INoQuitEffect
 		if (PresidingInstance > 0)
 		{
 			foreach (var counsel in new[] { Defender, Prosecutor }.OfType<ICharacter>().Distinct())
+			{
 				counsel.RemoveAllEffects<Lawyering>(x => x.LegalAuthority == LegalAuthority && x.EngagedByCharacter == CharacterOwner);
+				(counsel as MudSharp.Character.Character)?.RequestInstanceEffectRefresh();
+			}
+			(CharacterOwner as MudSharp.Character.Character)?.RequestInstanceEffectRefresh();
 			CharacterOwner.RemoveAllEffects<ConsideringPlea>(x => x.LegalAuthority == LegalAuthority);
 			CharacterOwner.RemoveAllEffects<HasLegalCounsel>(x => x.Lawyer == Defender);
 		}

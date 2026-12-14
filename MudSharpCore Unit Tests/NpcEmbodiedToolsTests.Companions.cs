@@ -215,6 +215,24 @@ public sealed partial class NpcEmbodiedToolsTests
 	}
 
 	[TestMethod]
+	public void Journey_ClosedTripIsSeenByItsFormerPartnerOnlyAndDoesNotCauseADuplicateGoodbye()
+	{
+		var f = new Walk();
+		f.Invite().Proposal.Accept("");
+		var runtime = NpcAgentRuntime.For(f.Actor.Object.Gameworld);
+		Assert.IsTrue(NpcAgentRuntime.StopTravel(f.Visitor.Object));
+		Assert.IsNull(f.Journey);
+		var unrelated = Mock.Of<ICharacter>();
+		Assert.IsNull(runtime.CompanionUpdateFor(f.Actor.Object, unrelated));
+		Assert.IsFalse(runtime.IncludeCompanionInConversation(f.Actor.Object, unrelated));
+		StringAssert.Contains(runtime.CompanionUpdateFor(f.Actor.Object, f.Visitor.Object)!, "arrangement has ended");
+		Assert.IsTrue(runtime.IncludeCompanionInConversation(f.Actor.Object, f.Visitor.Object));
+		Assert.IsNull(runtime.CompanionUpdateFor(f.Actor.Object, f.Visitor.Object));
+		Assert.IsFalse(runtime.IncludeCompanionInConversation(f.Actor.Object, f.Visitor.Object));
+		Assert.IsNull(f.Following);
+	}
+
+	[TestMethod]
 	public void Journey_CannotRemoveAReplacementFollowOrProceedWithoutTheTraveller()
 	{
 		var f = new Walk();
@@ -357,8 +375,8 @@ public sealed partial class NpcEmbodiedToolsTests
 		player.IntermediateStep();
 		Assert.IsTrue(guide.Cancelled);
 		Assert.IsTrue(player.Cancelled);
-		f.Actor.Verify(x => x.ExecuteMove(It.IsAny<IMovement>(), null), Times.Never);
-		f.Visitor.Verify(x => x.ExecuteMove(It.IsAny<IMovement>(), null), Times.Never);
+		f.Actor.Verify(x => x.ExecuteMove(It.IsAny<IMovement>(), null!), Times.Never);
+		f.Visitor.Verify(x => x.ExecuteMove(It.IsAny<IMovement>(), null!), Times.Never);
 	}
 
 	[TestMethod]

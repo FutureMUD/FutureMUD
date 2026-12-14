@@ -143,6 +143,19 @@ public sealed partial class NpcEmbodiedToolsTests
 	}
 
 	[TestMethod]
+	public void Privacy_AnOptedOutPlayerSuspendsTheWholeSceneOnlyWhilePresent()
+	{
+		var world = new ActionWorld("inspect");
+		world.Room.SetupGet(x => x.Characters).Returns([world.Npc.Object, world.Other.Object]);
+		world.Other.SetupGet(x => x.IsPlayerCharacter).Returns(true);
+		Assert.IsFalse(NpcAgentRuntime.PrivateScene(world.Npc.Object));
+		world.Other.Setup(x => x.AffectedBy<NpcScenePrivacy>()).Returns(true);
+		Assert.IsTrue(NpcAgentRuntime.PrivateScene(world.Npc.Object));
+		world.Room.SetupGet(x => x.Characters).Returns([world.Npc.Object]);
+		Assert.IsFalse(NpcAgentRuntime.PrivateScene(world.Npc.Object));
+	}
+
+	[TestMethod]
 	public void CloseAndOpen_AreIndependentAndRejectStaleLocationAndAuthority()
 	{
 		var f = new ActionWorld("open");
@@ -1007,7 +1020,11 @@ public sealed partial class NpcEmbodiedToolsTests
 		var exit = f.Exit();
 		var intent = new NpcEmbodiedIntentEffect(f.Npc.Object, f.Mind.Id);
 		f.Npc.Setup(x => x.EffectsOfType<NpcEmbodiedIntentEffect>(null)).Returns([intent]);
-		fight.Setup(x => x.LeaveCombat(f.Npc.Object)).Callback(() => f.Npc.SetupGet(x => x.Combat).Returns((ICombat)null!));
+		fight.Setup(x => x.LeaveCombat(f.Npc.Object)).Callback(() =>
+		{
+			f.Npc.SetupGet(x => x.Combat).Returns((ICombat)null!);
+			f.Mind.HandleEvent(MudSharp.Events.EventType.LeaveCombat, f.Npc.Object, fight.Object);
+		});
 		f.Npc.Setup(x => x.Move(exit.Object, It.IsAny<IEmote>(), false)).Returns(() =>
 		{
 			if (mode == "blocked") return false;
@@ -1051,6 +1068,21 @@ public sealed partial class NpcEmbodiedToolsTests
 		Assert.IsFalse(f.Npc.Object.MeleeRange);
 		f.Npc.Verify(x => x.Move(exit.Object, It.IsAny<IEmote>(), false), mode is "escape" or "blocked" ? Times.Once() : Times.Never());
 		f.Npc.VerifySet(x => x.CombatStrategyMode = CombatStrategyMode.Flee, Times.Never);
+	}
+
+	[TestMethod]
+	public void NativeLeaveReceipt_CannotAuthoriseAnotherActionOrSurviveASecondRevocation()
+	{
+		var f = new ActionWorld("withdraw", "move");
+		var actor = f.Npc.Object;
+		var permit = new NpcActionPermit(actor, f.Mind, false);
+		Assert.IsTrue(permit.Current);
+		NpcAgentRuntime.Invalidate(actor, combatChange: true, leftCombat: true);
+		Assert.IsFalse(permit.Current);
+		Assert.IsTrue(permit.JustLeftCombat);
+		Assert.IsFalse(permit.Allows("move"));
+		NpcAgentRuntime.Invalidate(actor);
+		Assert.IsFalse(permit.JustLeftCombat);
 	}
 
 	[TestMethod]

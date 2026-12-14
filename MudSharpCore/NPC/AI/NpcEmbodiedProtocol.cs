@@ -23,6 +23,7 @@ internal sealed class NpcEmbodiedProtocol(int earlierSubmissions = 0)
 	private string _level = "legacy";
 	private bool _explicitPlans;
 	private bool _introductions;
+	private bool _timedPromises;
 	private NpcExchangeMemory? _exchanges;
 	private IReadOnlyList<string> _discussion = [];
 	private IReadOnlyList<string> _otherBusiness = [];
@@ -58,6 +59,7 @@ internal sealed class NpcEmbodiedProtocol(int earlierSubmissions = 0)
 			schema.Field("commitment");
 			schema.Field("reconsider");
 			schema.Field("minutes", "integer");
+			if (_timedPromises) schema.Field("review_minutes", "integer");
 			if (_discussion.Count != 0)
 				schema.Choice("discussion", _discussion.SelectMany(id => new[]
 				{
@@ -77,6 +79,7 @@ internal sealed class NpcEmbodiedProtocol(int earlierSubmissions = 0)
 						? " Review the promise to the current speaker. Choose release if fulfilled, cancelled or its end condition has happened, keep if still due, replace only for a new undertaking."
 						: " Choose make only if promising this speaker something, otherwise none.") +
 					  " For a new promise give commitment (<=140), reconsider condition (<=100) and minutes (1-120). Otherwise use empty strings and 0." +
+					  (_timedPromises ? " For an optional one-time reminder choose review_minutes from 1 to less than minutes. Otherwise 0." : "") +
 					  (_otherBusiness.Count > 0 ? " Choose share:id only to bring this speaker into the same work previously discussed with someone else. Choose none for separate business." : "") +
 					  (_discussion.Count == 0 ? "" : " Use discuss:id for work with this person, deliver:id when this reply provides the promised result. Otherwise none. Delivery requests review, leaving completion to you.")
 					: ""),
@@ -92,13 +95,14 @@ internal sealed class NpcEmbodiedProtocol(int earlierSubmissions = 0)
 		bool workingPlan = false, bool progressReport = false, bool situation = false, bool promise = false, bool reviewPromise = false,
 		IReadOnlyList<string>? objectives = null, bool introductions = false, IReadOnlyList<string>? otherBusiness = null,
 		IEnumerable<string>? beliefSources = null, NpcExchangeMemory? exchanges = null,
-		int replyBudgetBytes = int.MaxValue, Func<string, IEnumerable<string>?>? argumentChoices = null)
+		int replyBudgetBytes = int.MaxValue, Func<string, IEnumerable<string>?>? argumentChoices = null, bool timedPromises = false)
 	{
 		if (!CanContinue) throw new InvalidOperationException("Tool round limit");
 		if (level is not ("legacy" or "appraisal" or "routine" or "reasoning"))
 			throw new ArgumentOutOfRangeException(nameof(level));
 		_level = level;
 		_explicitPlans = workingPlan && level == "reasoning";
+		_timedPromises = timedPromises;
 		_introductions = introductions && level is "routine" or "reasoning";
 		_discussion = _explicitPlans && promise ? objectives ?? [] : [];
 		_otherBusiness = otherBusiness ?? [];

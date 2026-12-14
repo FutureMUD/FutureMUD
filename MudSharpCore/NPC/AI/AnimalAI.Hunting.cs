@@ -42,10 +42,10 @@ public partial class AnimalAI
 		NpcAgentRuntime.HuntEnded(actor, hunt.EmbodiedControllerId, "Your pursuit has ended. Take stock of your surroundings.");
 	}
 
-	internal bool CanEmbodiedHuntTarget(ICharacter actor, ICharacter target, AIControlledAI controller) =>
+	internal bool CanEmbodiedHuntTarget(ICharacter actor, ICharacter target, AIControlledAI controller, bool preview = false) =>
 		Hunting.Enabled && Hunting.EmbodiedControl && actor is INPC npc && npc.AIs.Contains(this) &&
 		Hunting.IncludedRaces.Count > 0 && controller.AllowedRoomIds.Count <= CreaturePursuitEffect.MaxEmbodiedAllowedRooms && controller.EmbodiedTools.Contains("hunt") &&
-		NpcAgentRuntime.MayUseEmbodiedTool(actor, controller, "hunt", false) && !target.IsPlayerCharacter &&
+		(preview || NpcAgentRuntime.MayUseEmbodiedTool(actor, controller, "hunt", false)) && !target.IsPlayerCharacter &&
 		AnimalLineageHelper.IsAnimal(target) && controller.AllowedRoomIds.Contains(actor.Location.Id) &&
 		controller.AllowedRoomIds.Contains(target.Location.Id) && CanHuntTarget(actor, target) &&
 		HuntPathStaysInArea(actor, target, controller.AllowedRoomIds.ToHashSet());

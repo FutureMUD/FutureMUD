@@ -8,14 +8,26 @@ import threading
 import time
 
 TRACE = None
+SUMMARY = None
 LOCK = threading.Lock()
 STATE = {"label": "idle", "plan": [], "index": 0, "requests": 0, "errors": []}
 GROUPS = {"inspect": "senses", "move": "movement", "get": "objects", "open": "objects",
           "emote": "communication", "speak": "communication", "curriculum": "knowledge",
-          "lesson": "knowledge", "callback": "integrations"}
+          "lesson": "knowledge", "callback": "integrations",
+          "put": "objects", "drop": "objects", "give": "objects", "study": "knowledge",
+          "offer_to_guide": "movement", "join_as_follower": "movement", "end_travel": "movement"}
 
 
 def log(value):
+    value["time"] = time.time()
+    if SUMMARY:
+        request = value.get("request", {})
+        safe = {key: value.get(key) for key in ("number", "label", "time", "plan_index", "http_status")}
+        safe.update(model=request.get("model"), selected=value.get("selected", {}).get("name"),
+                    offered=list(tools(request)), error="error" in value,
+                    request_bytes=len(json.dumps(request, ensure_ascii=False).encode("utf-8")))
+        with SUMMARY.open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps(safe) + "\n")
     if TRACE:
         with TRACE.open("a", encoding="utf-8") as stream:
             stream.write(json.dumps(value, ensure_ascii=False) + "\n")
@@ -30,16 +42,19 @@ def tools(body):
     return result
 
 
-def resolve(value, body):
+def resolve(value, body, schema=None):
     if isinstance(value, list):
         return [resolve(entry, body) for entry in value]
+    if isinstance(value, str) and value.startswith("@option:"):
+        return schema["enum"][int(value.split(":")[1])]
     if not isinstance(value, str) or not value.startswith("@find:"):
         return value
     needle = value[len("@find:"):].casefold()
     observations = [entry.get("content") for entry in body.get("input", []) if entry.get("role") == "user"]
     scene = json.loads(observations[-1])["scene"] if observations else {}
     candidates = [record for record in scene.get("targets", [])
-                  if needle in record["name"].casefold()]
+                  if needle in record["name"].casefold()
+                  and (not schema or "enum" not in schema or record["handle"] in schema["enum"])]
     if not candidates:
         raise ValueError("No current handle matches fixture selector " + value)
     if len(candidates) > 1:
@@ -65,8 +80,10 @@ def defaults(schema):
     return result
 
 
-def choose_step(entry, inputs):
+def choose_step(entry, inputs, offered=None):
     """Choose a scripted branch from the most recent matching *game* receipt."""
+    if "if_offered" in entry:
+        return entry["then"] if entry["if_offered"] in (offered or {}) else entry["else"]
     condition = entry.get("if_result")
     if condition is None:
         return entry
@@ -90,10 +107,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(encoded)))
-        self.end_headers()
         try:
+            self.end_headers()
             self.wfile.write(encoded)
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            # Cancellation tests can close the connection before even the headers are flushed.
             pass
 
     def do_GET(self):
@@ -113,7 +131,8 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(length))
             if self.path == "/fixture":
                 with LOCK:
-                    STATE.update(label=body["label"], plan=body["plan"], index=0, errors=[])
+                    STATE.update(label=body["label"], plan=body["plan"], index=0, errors=[],
+                                 fallback=body.get("fallback"), start=STATE["requests"])
                 self.reply(200, {"status": "configured"})
                 return
             if self.path != "/v1/responses":
@@ -126,22 +145,33 @@ class Handler(BaseHTTPRequestHandler):
                 STATE["requests"] += 1
                 number = STATE["requests"]
                 offered = tools(body)
-                entry = STATE["plan"][STATE["index"]] if STATE["index"] < len(STATE["plan"]) else {"name": "wait", "arguments": {"seconds": 0}}
-                entry = choose_step(entry, body.get("input", []))
+                current = STATE["index"] < len(STATE["plan"])
+                entry = STATE["plan"][STATE["index"]] if current else STATE.get("fallback") or {"name": "wait"}
+                entry = choose_step(entry, body.get("input", []), offered)
                 if "http_status" in entry:
-                    STATE["index"] += 1
+                    if current:
+                        STATE["index"] += 1
+                    log({"number": number, "label": STATE["label"], "plan_index": STATE["index"],
+                         "request": body, "http_status": int(entry["http_status"])})
                     self.reply(int(entry["http_status"]), {"error": {"message": "Scripted provider failure", "type": "fixture_error"}})
                     return
                 name = entry["name"]
-                discovery = name not in offered and "discover" in offered and name in GROUPS
+                group = entry.get("group") or ("patrol" if name.startswith("patrol_") else
+                                               "court" if name.startswith("court_") else
+                                               "advocacy" if name.startswith("advocate_") else GROUPS.get(name))
+                discovery = (name not in offered and "discover" in offered and group is not None
+                             and not entry.get("unavailable"))
                 if discovery:
                     name = "discover"
-                    arguments = defaults(offered[name]) | {"group": GROUPS[entry["name"]]}
+                    arguments = defaults(offered[name]) | {"group": group}
                 else:
-                    if name not in offered:
+                    if name not in offered and not entry.get("unavailable"):
                         raise ValueError("Planned tool unavailable: " + name + "; offered " + ",".join(offered))
-                    arguments = defaults(offered[name]) | {key: resolve(value, body) for key, value in entry.get("arguments", {}).items()}
-                    if STATE["index"] < len(STATE["plan"]):
+                    schema = offered.get(name, {})
+                    fields = schema.get("parameters", {}).get("properties", {})
+                    arguments = defaults(schema) | {key: resolve(value, body, fields.get(key))
+                                                    for key, value in entry.get("arguments", {}).items()}
+                    if current:
                         STATE["index"] += 1
                 delay = float(entry.get("delay_seconds", 0)) if not discovery else 0
                 log({"number": number, "label": STATE["label"], "plan_index": STATE["index"],
@@ -177,8 +207,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=4507)
     parser.add_argument("--trace", type=Path, help="Append synthetic requests and outcomes to this JSONL file")
+    parser.add_argument("--summary", type=Path, help="Write timings and tool names only, omitting private content")
+    parser.add_argument("--stop-file", type=Path, help="Stop when this local path exists")
     options = parser.parse_args()
+    SUMMARY = options.summary
     TRACE = options.trace
     server = FixtureServer(("127.0.0.1", options.port), Handler)
     print(f"READY mock 127.0.0.1:{options.port}", flush=True)
-    server.serve_forever()
+    server.timeout = 0.5
+    with server:
+        while not options.stop_file or not options.stop_file.exists():
+            server.handle_request()

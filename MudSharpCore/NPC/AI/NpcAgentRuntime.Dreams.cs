@@ -71,7 +71,7 @@ internal sealed partial class NpcAgentRuntime
 			intent.SaveDream($"Reserved one review of {memories.Count} experiences.");
 			var turn = new Turn(ai, npc, null, false, "", runtime.Now, runtime.Now + ai.DecisionDeadline,
 				null, "dream", ++runtime._nextTurn) { Level = level, Protocol = null, Sleep = sleep, DreamMemories = memories };
-			runtime._queue.Add(turn);
+			runtime.EnqueueTurn(turn);
 			runtime.Trace(turn, "Dream queued", $"{memories.Count} experiences");
 		}
 		catch (Exception ex)

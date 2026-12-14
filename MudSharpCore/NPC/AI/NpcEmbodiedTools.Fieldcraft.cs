@@ -77,8 +77,9 @@ internal sealed partial class NpcEmbodiedTools
 	private NpcToolOutcome ExecuteFieldcraft(string tool)
 	{
 		var site = RouteSpatialService.Instance.GetEffectiveLocation(_npc);
+		var permit = new NpcActionPermit(_npc, _ai, _routine);
 		bool StillAllowed() => site == RouteSpatialService.Instance.GetEffectiveLocation(_npc) &&
-			NpcAgentRuntime.MayUseEmbodiedTool(_npc, _ai, tool, _routine) && CanUseFieldcraft(tool);
+			permit.Allows(tool) && CanUseFieldcraft(tool);
 		switch (tool)
 		{
 			case "hide":

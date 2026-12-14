@@ -33,6 +33,8 @@ internal sealed partial class NpcEmbodiedTools
 			{
 				if (TransferRefusal(tool, (IGameItem)source.Entity, destination) is { } reason)
 				{
+					if (_preview && _transferExclusions.Count < 12)
+						_transferExclusions.Add($"{tool} {source.Name}{(destination is null ? "" : $" to {destination.Name}")}: {Bound(reason)}");
 					if (tool == "give" && destination is not null && ReferenceEquals(destination.Entity, _speaker) &&
 					    _blockedGifts.Count < 4)
 						_blockedGifts.Add(new { held_by_you = source.Handle, recipient = destination.Handle, reason = Bound(reason) });
@@ -44,12 +46,20 @@ internal sealed partial class NpcEmbodiedTools
 		}
 	}
 
-	private IEnumerable<Target?> TransferDestinations(string tool) => tool switch
+	internal IReadOnlyList<string> TransferExclusions => _transferExclusions;
+	private readonly List<string> _transferExclusions = [];
+
+	private IEnumerable<Target?> TransferDestinations(string tool)
 	{
-		"put" => _targets.Values.Where(x => x.Kind == "item" && ((IGameItem)x.Entity).GetItemType<IContainer>() is not null),
-		"give" => _targets.Values.Where(x => x.Kind == "character"),
-		_ => new Target?[] { null }
-	};
+		if (tool == "put") return _targets.Values.Where(x => x.Kind == "item" && ((IGameItem)x.Entity).GetItemType<IContainer>() is not null);
+		if (tool == "give") return _targets.Values.Where(x => x.Kind == "character");
+		return [null];
+	}
+
+	private IEnumerable<string> TransferTargets(string tool) => _transfers
+		.Where(x => x.Tool == tool && _ai.Transfers.AllowsItem((IGameItem)_targets[x.Target].Entity) &&
+			_ai.Transfers.AllowsDestination(_npc, _speaker, tool, x.Destination is null ? null : _targets[x.Destination].Entity))
+		.Select(x => x.Target).Distinct(StringComparer.Ordinal);
 
 	private string? TransferRefusal(string tool, IGameItem item, Target? destination)
 	{
@@ -57,6 +67,9 @@ internal sealed partial class NpcEmbodiedTools
 		    _npc.Combat is not null || item.Deleted || item.Destroyed || !_npc.CanSee(item) ||
 		    !ReferenceEquals(item.InInventoryOf, _npc.Body) || !_npc.Body.ItemsInHands.Contains(item))
 			return "You are no longer free to transfer that held item here.";
+		if (!_ai.Transfers.AllowsItem(item)) return "You must keep that possession.";
+		if (!_ai.Transfers.AllowsDestination(_npc, _speaker, tool, destination?.Entity))
+			return "You may not leave it there or hand it to this person.";
 		switch (tool)
 		{
 			case "drop":
@@ -99,7 +112,8 @@ internal sealed partial class NpcEmbodiedTools
 		bool StillAuthorised() => ReferenceEquals(_npc.Body, body) && _npc.Movement is null &&
 			_transferSite == RouteSpatialService.Instance.GetEffectiveLocation(_npc) &&
 			NpcAgentRuntime.MayUseEmbodiedTool(_npc, _ai, tool, _routine) &&
-			(CommandExecutionScope.HasCommitted || !item.Deleted && !item.Destroyed &&
+			(CommandExecutionScope.HasCommitted || !item.Deleted && !item.Destroyed && _ai.Transfers.AllowsItem(item) &&
+				_ai.Transfers.AllowsDestination(_npc, _speaker, tool, destination?.Entity) &&
 				ReferenceEquals(item.InInventoryOf, body) && body.ItemsInHands.Contains(item) && _npc.CanSee(item)) &&
 			(destination is null || StillPerceivable(destination) &&
 				(destination.Entity is not ICharacter other || _npc.ColocatedWith(other) && other.Movement is null &&

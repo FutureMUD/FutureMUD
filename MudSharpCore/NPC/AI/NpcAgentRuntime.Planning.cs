@@ -130,6 +130,7 @@ internal sealed partial class NpcAgentRuntime
 		}).Select(x => new
 		{
 			seconds_ago = (int)(now - x.At).TotalSeconds, tool = x.Tool, status = x.Status,
+			during_objective = level == "reasoning" ? x.Objective : null,
 			result = level == "appraisal" ? Short(x.Result, 90) : x.Result
 		}).ToArray();
 		if (experience.Length > 0) plans["recent_events_oldest_first"] = experience;
@@ -139,6 +140,14 @@ internal sealed partial class NpcAgentRuntime
 		if (level == "reasoning")
 		{
 			plans["periodic"] = ai.WakeInterval > TimeSpan.Zero && ai.Thinking.Route("periodic") != "off";
+			plans["timed_reviews"] = ai.ReviewWakes
+				? "One opportunity around each review time, subject to availability, waiting and quotas. Reassess before acting."
+				: "Review times are reminders on another turn only. They cannot wake you.";
+			var evidence = intent.ObjectiveEvidence.Select(x => new
+			{
+				during = x.Objective, tool = x.Tool, status = x.Status, result = x.Result, observed_utc = x.At
+			}).ToArray();
+			if (evidence.Length > 0) plans["last_actions_during_objectives"] = evidence;
 			plans["can_delegate"] = routineEnabled;
 			if (routineEnabled)
 				plans["routine_grants"] = ai.Thinking.RoutineTools.Intersect(ai.EmbodiedTools).Order(StringComparer.Ordinal);
@@ -205,8 +214,8 @@ internal sealed partial class NpcAgentRuntime
 		}
 		if (ai.UsesPlanning && reasoning && intent.Work is null && intent.Portfolio.Plans.Length > 0)
 			return ("reasoning", "Review remaining objectives and choose whether to resume one.");
-		if (configured == "routine" && routine && reasoning && intent.Instruction.Length == 0 &&
-		    intent.NextStep.Length == 0 && intent.Agenda.Length == 0) return ("reasoning", "");
+		// Being idle is not a request for more authority. Routine can ask to escalate
+		// if it needs a decision that exceeds its current instructions or tools.
 		return (configured, "");
 	}
 
@@ -227,7 +236,7 @@ internal sealed partial class NpcAgentRuntime
 				t.Protocol!.Complete(call, message);
 				Trace(t, "Report correction", message);
 				t.Due = Now;
-				_queue.Add(t);
+				EnqueueTurn(t);
 				return;
 			}
 			Fail(t, message);

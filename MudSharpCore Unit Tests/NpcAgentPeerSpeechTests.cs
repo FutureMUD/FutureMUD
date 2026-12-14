@@ -15,6 +15,19 @@ namespace MudSharp_Unit_Tests;
 public class NpcAgentPeerSpeechTests
 {
 	[TestMethod]
+	public void ObservedRoomsAndPeopleRemainIdentifiableForPrivacyUntilTheObservationAgesOut()
+	{
+		var scene = new NpcAgentRoomConversation(27, 1403, 0);
+		scene.Record(DateTime.UtcNow, 1, "You spotted someone.", 1404, 4501);
+		scene.Record(DateTime.UtcNow, 1, "You spotted a second visitor.", 1405, 4502);
+		Assert.IsTrue(scene.ObservedFrom(1404, 4503));
+		Assert.IsTrue(scene.ObservedFrom(1406, 4501));
+		Assert.IsFalse(scene.ObservedFrom(1406, 4503));
+		for (var i = 0; i < 5; i++) scene.Record(DateTime.UtcNow, 1, "An unrelated observation.");
+		Assert.IsFalse(scene.ObservedFrom(1404, 4501));
+	}
+
+	[TestMethod]
 	public void RoomConversation_OnlyOffersRecentPerceivedRemarksOutsideTheCurrentTurn()
 	{
 		var scene = new NpcAgentRoomConversation(27, 1403, 0);

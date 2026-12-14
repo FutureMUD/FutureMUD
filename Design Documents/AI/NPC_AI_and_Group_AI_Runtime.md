@@ -13,7 +13,7 @@ This is the primary AI reference. The companion document [Event_System_for_AI_an
 
 `AnimalAI` and `MonsterAI` are sibling controllers under `CreatureAIBase : PathingAIBase`. Shared mechanics cover observation, movement, home/refuge, threat assessment and bounded pursuit; Animal retains ecology and Wildlife group policy, while Monster owns configurable motives and schedules independent of needs. See [Monster AI](./Monster_AI.md) for commands, stock profiles and persistence. Monster definitions require one primary creature controller and cannot participate in Wildlife groups; auxiliary AIs remain supported.
 
-The `aicontrolled` type supports an NPC with a builder-authored role, a room whitelist, granted reference documents, optional persistent memory and a per-instance spending allowance. An ordinary pathing AI can keep the character at its post while the conversational AI listens and speaks. [Build an academy teacher](Academy_Teacher_Implementation_Plan.md)
+The `aicontrolled` type supports a builder-authored role, permitted rooms, reference documents, optional memories, independent thinking levels and a per-body spending allowance. A purely conversational character can have a separate pathing AI. An embodied character requires one owner for each behaviour. Resolve competing movement, pursuit or animal behaviour before enabling it. Group AI membership blocks embodied control. The Animal AI's embodied helper mode can supply its native schedules, checks and selected activities while leaving initiative to the model. See the [builder guide](../Builder%20Guides/AI_Controlled_NPC_Builder_Guide.md) and [controller](Embodied_NPC_Controller.md).
 
 ## Scope
 
@@ -279,6 +279,10 @@ For development and post-seed verification, Founder-level `impdebug` has a small
 - `impdebug flush` commits queued saves and outgoing messages before a local restart or a persistence check.
 
 These commands are diagnostics only; they do not alter a wildlife definition or bypass its normal AI logic.
+
+### Template memberships and lasting authority
+
+When loading a registered, persistent NPC, template additions apply its starting clan membership through the native membership records, including rank, paygrade and appointments. Existing memberships are left alone. Temporary examples do not gain persistent rows. Inspect the actual character after loading and after a restart, especially for an appointment such as a judicial office. An AI description, tool grant or saved intention cannot substitute for that membership.
 
 ## How AI Interacts with the Rest of the Engine
 ### NPC Templates and Spawned NPCs

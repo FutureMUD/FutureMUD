@@ -1338,7 +1338,9 @@ The following options are available as filters with the #3list#0 subcommand:
 
             if (!ai.IsReadyToBeUsed)
             {
-                actor.OutputHandler.Send("That AI has building issues and is not ready to be used.");
+                actor.OutputHandler.Send(ai is AIControlledAI
+                    ? $"Check {ai.Name.ColourName()} with {($"ai agent check {ai.Id}").ColourCommand()} before attaching it."
+                    : "That AI has building issues and is not ready to be used.");
                 return;
             }
 
@@ -1372,9 +1374,9 @@ The following options are available as filters with the #3list#0 subcommand:
 				actor.OutputHandler.Send(conflict);
 				return;
 			}
-			if (MudSharp.NPC.AI.AIControlledAI.AttachmentError(npc.AIs, ai) is { } agentConflict)
+			if (AIControlledAI.AttachmentError(npc.AIs, ai, target is INPC { GroupAI: not null }) is { } agentConflict)
 			{
-				actor.OutputHandler.Send(agentConflict);
+				actor.OutputHandler.Send($"Cannot add {ai.Name.ColourName()} to {target.HowSeen(actor)}. {agentConflict.ColourError()}");
 				return;
 			}
 			if (ai is MudSharp.NPC.AI.MonsterAI && npc is INPC grouped &&

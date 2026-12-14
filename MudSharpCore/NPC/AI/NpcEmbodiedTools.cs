@@ -20,6 +20,9 @@ namespace MudSharp.NPC.AI;
 
 internal readonly record struct NpcToolOutcome(bool Succeeded, string Message)
 {
+	// Only short, engine-generated facts may outlive a read. Never copy a
+	// description, player text or reference passage into this field.
+	internal string? InspectionFact { get; init; }
 	internal IEffect? Recovery { get; init; }
 	internal bool EndsTurn { get; init; }
 	internal bool IsPending { get; private init; }
@@ -40,6 +43,7 @@ internal sealed partial class NpcEmbodiedTools
 	private readonly AIControlledAI _ai;
 	private readonly NpcAgentReferences _references;
 	private readonly bool _routine;
+	private readonly bool _preview;
 	private HashSet<string>? _spentTools;
 	private readonly ICharacter _npc;
 	private readonly IBody _observedBody;
@@ -54,8 +58,9 @@ internal sealed partial class NpcEmbodiedTools
 	public (ICharacter Student, ICharacter Teacher, IKnowledge Knowledge)? SuccessfulLessonOffer { get; private set; }
 
 	private NpcEmbodiedTools(AIControlledAI ai, ICharacter npc, ICharacter? speaker, NpcAgentReferences references, bool routine,
-		HashSet<string>? spentTools)
+		HashSet<string>? spentTools, bool preview)
 	{
+		_preview = preview;
 		_ai = ai;
 		_references = references;
 		_routine = routine;
@@ -74,17 +79,42 @@ internal sealed partial class NpcEmbodiedTools
 	}
 
 	public static NpcEmbodiedTools Observe(AIControlledAI ai, ICharacter npc, ICharacter? speaker, NpcAgentReferences references,
-		bool routine = false, HashSet<string>? spentTools = null) =>
-		new(ai, npc, speaker, references, routine, spentTools);
+		bool routine = false, HashSet<string>? spentTools = null, bool preview = false) =>
+		new(ai, npc, speaker, references, routine, spentTools, preview);
 
 	/// <summary>Compact JSON containing only visible targets, short handles and currently usable actions.</summary>
 	public object View { get; }
 	// Snapshot for request construction only. Execution and the live Available query recheck current state.
 	internal IReadOnlyList<string> Offered { get; private set; } = [];
+
+	internal (string Check, long Script)? DeferredCheck { get; private set; }
+
+	// A policy check is all-or-nothing. An unknown result withholds this option
+	// in the local draft, while leaving unrelated capabilities available.
+	private bool EligibleFor(string check, Func<bool> evaluate)
+	{
+		if (!_preview) return evaluate();
+		if (FutureProgInspection.TryRead(evaluate, out var allowed, out var script)) return allowed;
+		DeferredCheck ??= (check, script);
+		return false;
+	}
+
+	internal long? RecognisedParticipant(NpcActionInput input)
+	{
+		var participant = _targets.GetValueOrDefault(input.Target)?.Entity switch
+		{
+			ICharacter target => target,
+			LessonTarget lesson => lesson.Pupil,
+			_ => _targets.GetValueOrDefault(input.Argument)?.Entity as ICharacter
+		};
+		return participant is not null && _npc.CanSee(participant)
+			? NpcAgentSpeech.RecognisedSubjectId(_npc, participant) : null;
+	}
+
 	internal string? CharacterHandle(ICharacter character) =>
 		_targets.Values.FirstOrDefault(x => x.Kind == "character" && ReferenceEquals(x.Entity, character))?.Handle;
 
-	private bool Grants(string tool) => _ai.EmbodiedTools.Contains(tool) &&
+	internal bool Grants(string tool) => _ai.EmbodiedTools.Contains(tool) &&
 		(!_routine || IsRoutineTool(tool) && _ai.Thinking.RoutineTools.Contains(tool));
 
 	private bool HasGroup(string group) => _ai.EmbodiedTools.Any(tool =>
@@ -111,6 +141,7 @@ internal sealed partial class NpcEmbodiedTools
 
 	internal NpcToolOutcome Execute(string tool, NpcActionInput input)
 	{
+		if (_preview) return NpcToolOutcome.Refused("A preview cannot take action.");
 		SuccessfulLessonOffer = null;
 		if (NpcCapabilityRegistry.Find(tool) is not { Native: { } action } capability || !AvailableNow(capability))
 			return NpcToolOutcome.Refused("That action is not currently available.");
@@ -148,6 +179,8 @@ internal sealed partial class NpcEmbodiedTools
 		if (_fight is not null && (Grants("switch_target") || Grants("combat_status")))
 			characters = characters.OrderByDescending(x => ReferenceEquals(x.Combat, _fight) && ReferenceEquals(x.CombatTarget, _npc))
 				.ThenByDescending(x => ReferenceEquals(x, _opponent)).ThenByDescending(x => ReferenceEquals(x.Combat, _fight));
+		if (PatrolGranted)
+			characters = characters.OrderByDescending(x => x is INPC && _ai.PatrolRoster.Contains(x.Id));
 		if (_journey is not null)
 			characters = characters.OrderByDescending(x => ReferenceEquals(x, _journey.Partner));
 		if (_routine && _speaker is not null)
@@ -176,7 +209,7 @@ internal sealed partial class NpcEmbodiedTools
 		if (_journey is { Leading: false })
 			visibleExits = visibleExits.OrderByDescending(_journey.Permits);
 		var exits = visibleExits.Take(_routine && intent is null ? 4 : 12).ToArray();
-		if (intent is not null && intent.Resources.Survey(room.Id, room.HowSeen(_npc, colour: false), exits.Select(x => PerceivedWay(_npc, x))))
+		if (!_preview && intent is not null && intent.Resources.Survey(room.Id, room.HowSeen(_npc, colour: false), exits.Select(x => PerceivedWay(_npc, x))))
 			intent.RefreshSavedEffect();
 		foreach (var exit in exits)
 		{
@@ -186,6 +219,10 @@ internal sealed partial class NpcEmbodiedTools
 				var state = door.IsOpen ? "open" : ClosedState(door.Parent, door);
 				context = $"The door is {state}. {context}".TrimEnd();
 			}
+			if (PatrolGranted && PatrolIntent?.Patrol is { Discretionary: true, Running: true, Step: > 0 } journey &&
+			    journey.Assignment == _ai.PatrolAssignment && journey.Waypoints[journey.Step] == room.Id &&
+			    journey.Waypoints[journey.Step - 1] == exit.Destination.Id)
+				context = $"This leads back the way you just came on patrol. {context}".TrimEnd();
 			if (_journey is { Leading: false } && _journey.Permits(exit))
 				context = $"You saw your guide go this way. {context}".TrimEnd();
 			if (_journey?.IsWayBack(exit) == true)
@@ -283,7 +320,7 @@ internal sealed partial class NpcEmbodiedTools
 	internal IEnumerable<string>? TargetChoices(string name) =>
 		Grants(name) ? NpcCapabilityRegistry.Find(name)?.Native?.Targets?.Invoke(this) : null;
 
-	private bool CanControlHere() => _ai.IsActive && _npc.InstanceId > 0 && _npc.State.IsAble() &&
+	private bool CanControlHere() => (_preview || _ai.IsActive) && _npc.InstanceId > 0 && _npc.State.IsAble() &&
 		!_npc.State.HasFlag(CharacterState.Stasis) && _npc.Location is not null && _ai.AllowedRoomIds.Contains(_npc.Location.Id) &&
 		ReferenceEquals(_npc.Body, _observedBody) && _observedSite == RouteSpatialService.Instance.GetEffectiveLocation(_npc);
 
@@ -373,7 +410,7 @@ internal sealed partial class NpcEmbodiedTools
 		if (!CanControlHere() || !StillPerceivable(entry) ||
 		    !TravelExits(following).Contains(entry.Handle))
 			return NpcToolOutcome.Refused("You can no longer take that exit independently.");
-		if (!(_journey?.Step(exit, _routine) ?? _npc.Move(exit))) return Stopped("Movement was attempted and blocked by the native movement rules.");
+		if (!(_journey?.Step(exit, _routine) ?? StartCrossing(_npc, _ai, _routine, exit))) return Stopped("Movement was attempted and blocked by the native movement rules.");
 		if (_npc.Movement is not null) return NpcToolOutcome.Success(NpcEmbodiedIntentEffect.MovementStarted);
 		return _npc.Location == exit.Destination
 			? NpcToolOutcome.Success($"You crossed toward {exit.OutboundDirectionDescription}.")
@@ -423,36 +460,64 @@ internal sealed partial class NpcEmbodiedTools
 	{
 		if (entry.Entity is not LessonTarget lesson) return NpcToolOutcome.Refused("That lesson is unavailable.");
 		var (pupil, subject) = lesson;
-		var proposal = _ai.UsesPlanning
-			? new ObservedLesson(_npc, pupil, subject, _ai.Id)
-			: new KnowledgeLessonProposal(_npc, pupil, subject);
+		var proposal = new ObservedLesson(_npc, pupil, subject, _ai, _routine);
 		pupil.AddEffect(new Accept(pupil, proposal), TimeSpan.FromSeconds(90));
 		SuccessfulLessonOffer = (pupil, _npc, subject);
 		_npc.OutputHandler.Handle(new EmoteOutput(new Emote($"@ offer|offers to teach {subject.Name.Colour(Telnet.Cyan)} to $1.", _npc, _npc, pupil)));
+		if (pupil.IsPlayerCharacter)
+			pupil.Send($"Use {"accept teach".ColourCommand()} or {"decline teach".ColourCommand()} to answer the offer.");
 		return NpcToolOutcome.Delivered(pupil, $"Lesson offered to {pupil.HowSeen(_npc, colour: false)}; the recipient must accept it.");
 	}
 
 	// Observe only the response the teacher receives, never the student's private
 	// knowledge, skill checks or learning progress. Ordinary proposal rules still apply.
-	internal sealed class ObservedLesson(ICharacter teacher, ICharacter student, IKnowledge knowledge, long aiId)
-		: KnowledgeLessonProposal(teacher, student, knowledge)
+	internal sealed class ObservedLesson(ICharacter teacher, ICharacter student, IKnowledge knowledge,
+		AIControlledAI mind, bool routine) : KnowledgeLessonProposal(teacher, student, knowledge)
 	{
+		private readonly NpcActionPermit _permit = new(teacher, mind, routine, student);
+		private readonly string? _objective = mind.UsesPlanning ? NpcEmbodiedIntentEffect.For(teacher, mind.Id)?.Work?.Id : null;
+		private bool _answered;
+		public override IEnumerable<string> Keywords => ["teach", "lesson"];
+		internal bool Current => _permit.Allows("lesson") && mind.EmbodiedLessons.Contains(Knowledge.Id) &&
+			Teacher.CanSee(Student);
+
+		protected override bool CanMeetForLesson()
+		{
+			if (Current) return base.CanMeetForLesson();
+			Student.Send("That lesson is no longer available.");
+			return false;
+		}
+
+		private void Observe(string response, bool refused = false)
+		{
+			if (mind.UsesPlanning && Current)
+				NpcAgentRuntime.ObserveLessonResponse(Teacher, Student, Knowledge, mind.Id, response, _objective, refused);
+		}
+
 		public override void Accept(string message = "")
 		{
+			if (_answered) return;
+			_answered = true;
 			base.Accept(message);
-			NpcAgentRuntime.ObserveLessonResponse(Teacher, Student, Knowledge, aiId, "accepted");
+			Observe(LessonHeld
+				? "accepted. Lesson held. Mastery unknown"
+				: $"accepted but blocked. {RefusalReason}", !LessonHeld);
 		}
 
 		public override void Reject(string message = "")
 		{
+			if (_answered) return;
+			_answered = true;
 			base.Reject(message);
-			NpcAgentRuntime.ObserveLessonResponse(Teacher, Student, Knowledge, aiId, "declined");
+			Observe("declined");
 		}
 
 		public override void Expire()
 		{
+			if (_answered) return;
+			_answered = true;
 			base.Expire();
-			NpcAgentRuntime.ObserveLessonResponse(Teacher, Student, Knowledge, aiId, "expired");
+			Observe("expired");
 		}
 	}
 
@@ -471,6 +536,7 @@ internal sealed partial class NpcEmbodiedTools
 
 	private bool CanStudy(Accept offer) =>
 		ReferenceEquals(offer.Owner, _npc) && offer.Proposal is KnowledgeLessonProposal lesson &&
+		(lesson is not ObservedLesson observed || observed.Current) &&
 		ReferenceEquals(lesson.Student, _npc) && CanSeeLessonTeacher(lesson.Teacher) &&
 		_ai.AllowedRoomIds.Contains(_npc.Location?.Id ?? 0) &&
 		lesson.Knowledge.Learnable.HasFlag(LearnableType.LearnableFromTeacher);
@@ -488,6 +554,8 @@ internal sealed partial class NpcEmbodiedTools
 		else offer.Proposal.Reject();
 		_npc.RemoveEffect(offer);
 		if (decision == "decline") return NpcToolOutcome.Success($"Declined the lesson in {lesson.Knowledge.Name}.");
+		if (!lesson.LessonHeld)
+			return NpcToolOutcome.Refused($"Accepted the offer but no lesson took place. {lesson.RefusalReason}".TrimEnd());
 		var learned = _npc.Knowledges.Contains(lesson.Knowledge) ? "You know this subject." : "You have yet to master this subject.";
 		return NpcToolOutcome.Success($"Accepted the lesson in {lesson.Knowledge.Name}. {learned}");
 	}

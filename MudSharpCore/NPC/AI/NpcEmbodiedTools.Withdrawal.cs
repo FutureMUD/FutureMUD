@@ -59,6 +59,7 @@ internal sealed partial class NpcEmbodiedTools
 		SpatialLocation? site, IPerceiver? opponent, CombatStrategyMode strategy, bool inMelee, bool free,
 		IRoomExit? exit, IRoom? destination, IDoor? door) : SelectedCombatAction.CombatActionType
 	{
+		private readonly NpcActionPermit _permit = new(npc, ai, routine);
 		private readonly DateTime _expires = DateTime.UtcNow + ai.DecisionDeadline;
 		private readonly long _version = NpcAgentRuntime.CombatVersion(npc);
 		private NpcEmbodiedIntentEffect? _pending;
@@ -79,7 +80,8 @@ internal sealed partial class NpcEmbodiedTools
 		{
 			var intent = _pending;
 			_pending = null;
-			if (intent is null || !ReferenceEquals(npc.Body, body) ||
+			var completedDeparture = free && _issued && result.Succeeded && _permit.JustLeftCombat;
+			if (intent is null || !(_permit.Current || completedDeparture) || !ReferenceEquals(npc.Body, body) ||
 			    !ReferenceEquals(intent, NpcEmbodiedIntentEffect.For(npc, ai.Id)) ||
 			    !NpcAgentRuntime.HasToolGrant(npc, ai, "withdraw", routine) ||
 			    !CommandExecutionAuthority.IsCurrent(npc, false) || !NpcAgentRuntime.HasCombatAuthority(npc, ai)) return;
@@ -97,7 +99,7 @@ internal sealed partial class NpcEmbodiedTools
 			intent.DeferredOutcome(result.Message);
 		}
 
-		internal bool SameSituation() =>
+		internal bool SameSituation() => _permit.Current &&
 			DateTime.UtcNow < _expires && _version == NpcAgentRuntime.CombatVersion(npc) &&
 			ReferenceEquals(npc.Combat, fight) && fight.Combatants.Contains(npc) &&
 			!fight.Friendly && ReferenceEquals(npc.Body, body) && npc.Movement is null &&

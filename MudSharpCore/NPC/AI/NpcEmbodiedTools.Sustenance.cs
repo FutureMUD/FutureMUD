@@ -16,9 +16,18 @@ namespace MudSharp.NPC.AI;
 internal sealed partial class NpcEmbodiedTools
 {
 	// These are builder-authored directions, never a live inventory of a distant room.
-	internal static object? KnownResourceView(AIControlledAI ai, ICharacter npc) =>
-		ai.KnownResources.Count == 0 ? null : ai.KnownResources.Where(x => ai.AllowedRoomIds.Contains(x.RoomId))
-			.Select(x => new { purpose = x.Purpose, landmark = x.Landmark, here = x.RoomId == npc.Location?.Id }).ToArray();
+	internal static object? KnownResourceView(AIControlledAI ai, ICharacter npc)
+	{
+		if (ai.KnownResources.Count == 0) return null;
+		var memory = ai.ResourceMemoryLimit > 0 ? NpcEmbodiedIntentEffect.For(npc, ai.Id)?.Resources : null;
+		var now = DateTime.UtcNow;
+		return ai.KnownResources.Where(x => ai.AllowedRoomIds.Contains(x.RoomId))
+			.Select(x => new
+			{
+				purpose = x.Purpose, landmark = x.Landmark, here = x.RoomId == npc.Location?.Id,
+				last_check = memory?.LastLook(x.RoomId, x.Purpose, now)
+			}).ToArray();
+	}
 
 	private sealed record LocalYield(SpatialLocation Site, IForagableProfile Profile, string Type);
 	private sealed class ForageFinding(ICharacter actor, AIControlledAI mind, bool found) : Effect(actor)
@@ -83,10 +92,10 @@ internal sealed partial class NpcEmbodiedTools
 		{
 			var (success, reason) = _npc.Eat(yield.Type, 1.0, null);
 			if (success) LearnSource(source, true);
-			return success ? NpcToolOutcome.Success("Grazed a portion.") : NpcToolOutcome.Refused(reason.RawText());
+			return success ? ConsumptionResult("Grazed a portion.") : NpcToolOutcome.Refused(reason.RawText());
 		}
-		bool StillAllowed() => NpcAgentRuntime.MayUseEmbodiedTool(_npc, _ai, "forage", _routine) &&
-			CommandExecutionAuthority.IsCurrent(_npc, false) && CanUseYield("forage", yield);
+		var permit = new NpcActionPermit(_npc, _ai, _routine);
+		bool StillAllowed() => permit.Allows("forage") && CanUseYield("forage", yield);
 		CharacterAction? search = null;
 		void Completed(bool found)
 		{
@@ -106,36 +115,86 @@ internal sealed partial class NpcEmbodiedTools
 			: NpcToolOutcome.Refused("You could not begin foraging here.");
 	}
 
-	internal static object? PerceivedNeeds(ICharacter npc)
+	private static (string Hunger, string? Thirst)? CurrentNeeds(ICharacter npc)
 	{
 		if (npc.NeedsModel is not { NeedsSave: true } needs) return null;
 		var status = needs.Status;
-		return new
-		{
-			hunger = (status & NeedsResult.HungerOnly).Describe(),
-			thirst = needs.ModelName == ActiveNoThirstNeedsModel.ModelNameValue ? null : (status & NeedsResult.ThirstOnly).Describe()
-		};
+		return ((status & NeedsResult.HungerOnly).Describe(),
+			needs.ModelName == ActiveNoThirstNeedsModel.ModelNameValue ? null : (status & NeedsResult.ThirstOnly).Describe());
+	}
+
+	internal static object? PerceivedNeeds(ICharacter npc) => CurrentNeeds(npc) is { } state
+		? new { hunger = state.Hunger, thirst = state.Thirst }
+		: null;
+
+	// A place can still be described or remembered as plentiful after its
+	// supplies have gone. Absence here refers only to this bounded observation.
+	private object ImmediateSupplies() => new
+	{
+		food = Grants("eat") || Grants("graze")
+			? Offered.Contains("eat") || Offered.Contains("graze")
+				? "You can take a bite now."
+				: "No bite you can take now among the things in view."
+			: null,
+		drink = Grants("drink")
+			? Offered.Contains("drink")
+				? "You can take a drink now."
+				: "No drink you can take now among the things in view."
+			: null
+	};
+
+	private NpcToolOutcome ConsumptionResult(string action)
+	{
+		if (CurrentNeeds(_npc) is not { } state) return NpcToolOutcome.Success(action);
+		var thirst = state.Thirst is null ? "" : $" Thirst: {state.Thirst}.";
+		return NpcToolOutcome.Success($"{action} Hunger: {state.Hunger}.{thirst}");
 	}
 
 	private bool CanConsumeHere(IGameItem item) => NpcCanReachItem(item) && _npc.Movement is null &&
 		!_npc.Effects.Any(x => x.IsBlockingEffect("general"));
 
-	private bool CanConsumePortion(string tool, IGameItem item)
+	private bool CanConsumePortion(string tool, IGameItem item) => PortionRefusal(tool, item) is null;
+
+	private string? PortionRefusal(string tool, IGameItem item)
 	{
 		if (tool == "drink")
 		{
-			if (item.GetItemType<ILiquidContainer>() is not { IsOpen: true } vessel) return false;
+			if (item.GetItemType<ILiquidContainer>() is not { IsOpen: true } vessel) return "No open drinking source.";
 			var sip = Sip(vessel);
-			return double.IsFinite(sip) && sip > 0 && _npc.CanDrink(vessel, null, sip);
+			if (!double.IsFinite(sip) || sip <= 0) return "No drinkable portion remaining.";
+			return _npc.CanDrink(vessel, null, sip) ? null : "The body cannot drink from this source now.";
 		}
 		if (item.GetItemType<IEdible>() is { } food)
 		{
 			var bites = Math.Min(1.0, food.BitesRemaining);
-			return double.IsFinite(bites) && bites > 0 &&
-				_npc.CanEat(food, item.ContainedIn?.GetItemType<IContainer>(), null, bites);
+			if (!double.IsFinite(bites) || bites <= 0) return "No edible portion remaining.";
+			return _npc.CanEat(food, item.ContainedIn?.GetItemType<IContainer>(), null, bites)
+				? null : "The body cannot eat this item now. Check diet, access and free hands.";
 		}
-		return item.GetItemType<ICorpse>() is { RemainingEdibleWeight: > 0 } corpse &&
-			_npc.Race.BiteWeight > 0 && _npc.CanEat(corpse, 1.0).Success;
+		if (item.GetItemType<ICorpse>() is not { RemainingEdibleWeight: > 0 } corpse) return "No edible portion remaining.";
+		if (!(_npc.Race.BiteWeight > 0)) return "This race has no bite weight.";
+		var (allowed, reason) = _npc.CanEat(corpse, 1.0);
+		return allowed ? null : string.IsNullOrWhiteSpace(reason) ? "The body cannot eat these remains now." : reason;
+	}
+
+	// Keep individual explanations in the senior builder's local preview.
+	// A character only sees the short list of portions actually offered.
+	internal IEnumerable<string> ConsumptionExclusions()
+	{
+		if (!_preview) yield break;
+		foreach (var entry in _targets.Values.Where(t => t.Kind == "item"))
+		{
+			var item = (IGameItem)entry.Entity;
+			if (Grants("eat") && (item.GetItemType<IEdible>() is not null || item.GetItemType<ICorpse>() is not null) &&
+			    Reason("eat", item) is { } food)
+				yield return $"eat {entry.Name}: {Bound(food)}";
+			if (Grants("drink") && item.GetItemType<ILiquidContainer>() is not null && Reason("drink", item) is { } drink)
+				yield return $"drink {entry.Name}: {Bound(drink)}";
+		}
+
+		string? Reason(string tool, IGameItem item) => CanConsumeHere(item)
+			? PortionRefusal(tool, item)
+			: "Out of reach, moving or occupied.";
 	}
 
 	private double Sip(ILiquidContainer vessel) =>
@@ -143,20 +202,21 @@ internal sealed partial class NpcEmbodiedTools
 
 	private NpcToolOutcome ConsumePortion(string tool, Target target)
 	{
-		if (target.Entity is not IGameItem item || !CanConsumeHere(item) || !CanConsumePortion(tool, item))
+		if (target.Entity is not IGameItem item || !CanConsumeHere(item))
 			return NpcToolOutcome.Refused("You cannot consume that target here.");
+		if (PortionRefusal(tool, item) is { } refusal) return NpcToolOutcome.Refused(Bound(refusal));
 		var source = SourceAt(target, tool);
 		if (tool == "drink")
 		{
 			var vessel = item.GetItemType<ILiquidContainer>()!;
 			if (!_npc.Drink(vessel, null, Sip(vessel), null)) return NpcToolOutcome.Refused("Unable to drink from that source.");
 			LearnSource(source, true);
-			return NpcToolOutcome.Success("Took a drink.");
+			return ConsumptionResult("Took a drink.");
 		}
 		var ate = item.GetItemType<IEdible>() is { } food
 			? _npc.Eat(food, item.ContainedIn?.GetItemType<IContainer>(), null, Math.Min(1.0, food.BitesRemaining), null)
 			: _npc.Eat(item.GetItemType<ICorpse>()!, 1.0, null).Success;
 		if (ate) LearnSource(source, true);
-		return ate ? NpcToolOutcome.Success("Ate one portion.") : NpcToolOutcome.Refused("Unable to take a bite.");
+		return ate ? ConsumptionResult("Ate one portion.") : NpcToolOutcome.Refused("Unable to take a bite.");
 	}
 }

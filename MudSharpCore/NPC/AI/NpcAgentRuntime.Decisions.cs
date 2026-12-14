@@ -12,12 +12,13 @@ internal sealed partial class NpcAgentRuntime
 
 	internal static int HourlyAllowance(int limit, bool ambient) => ambient && limit > 1 ? limit - 1 : limit;
 
-	private void Dispatch(Turn t)
+	private sealed record RequestDraft(BinaryData Body, int Bound, int InputLimit, int OutputLimit, string Model, string Effort);
+
+	// Preview takes this same path but owns no journal, quota reservation or provider transport.
+	private RequestDraft? BuildRequest(Turn t, out string? error)
 	{
+		error = null;
 		var ai = t.AI;
-		if (!ai.IsReadyToBeUsed) { Fail(t, "Configuration incomplete"); return; }
-		var key = ai.Gameworld.GetStaticConfiguration("GPT_Secret_Key");
-		if (string.IsNullOrWhiteSpace(key) || Now < _backoffUntil) { Fail(t, "Provider unavailable"); return; }
 		var policy = Policy;
 		var tier = ai.Tier.Equals("featured", StringComparison.OrdinalIgnoreCase) ? policy.Featured : policy.Standard;
 		var inputLimit = Math.Min(ai.InputTokenLimit, tier.MaxInputTokens);
@@ -28,18 +29,21 @@ internal sealed partial class NpcAgentRuntime
 		var generalMemory = !t.Attention && ai.GeneralMemoryEnabled;
 		if (t.Level != "legacy")
 		{
-			if (t.Submissions == 0 && t.Wake == "periodic")
+			if (!t.ForcedPreviewLevel && t.Submissions == 0 && t.Wake == "periodic")
 			{
-				var intent = Intent(t.Npc, ai);
-				if (ai.UsesPlanning) intent.ExpireSituations(Now);
+				var intent = ReadIntent(t);
+				if (!t.Preview && ai.UsesPlanning) intent.ExpireSituations(Now);
+				var entry = t.Level;
 				(t.Level, t.Handoff) = PeriodicPlanRoute(ai, intent, t.Level,
 					ai.Thinking.Level("routine", policy, ai.Tier).Enabled,
 					ai.Thinking.Level("reasoning", policy, ai.Tier).Enabled, Now);
+				if (!t.Preview && t.Level != entry)
+					Trace(t, "Routed", $"{entry} to {t.Level} for {(t.Handoff.Length > 0 ? t.Handoff : "undelegated work")}");
 			}
-			if (t.Submissions >= NpcEmbodiedProtocol.RoundLimit) { Fail(t, "Turn reached its call limit"); return; }
-			if (!ThinkingLevels.Contains(t.Level)) { Fail(t, "Wake route disabled"); return; }
+			if (t.Submissions >= NpcEmbodiedProtocol.RoundLimit) { error = "Turn reached its call limit"; return null; }
+			if (!ThinkingLevels.Contains(t.Level)) { error = "Wake route disabled"; return null; }
 			var settings = ai.Thinking.Level(t.Level, policy, ai.Tier);
-			if (!settings.Enabled) { Fail(t, $"{t.Level} disabled"); return; }
+			if (!settings.Enabled) { error = $"{t.Level} disabled"; return null; }
 			inputLimit = Math.Min(inputLimit, settings.Input);
 			outputLimit = Math.Min(outputLimit, settings.Output);
 			model = settings.Model;
@@ -59,25 +63,23 @@ internal sealed partial class NpcAgentRuntime
 		}
 		else
 		{
-			var featured = ai.Tier.Equals("featured", StringComparison.OrdinalIgnoreCase);
-			model = featured ? policy.FeaturedModel : policy.StandardModel;
-			effort = featured ? policy.FeaturedReasoningEffort : policy.StandardReasoningEffort;
+			(model, effort) = ai.DefaultModel(policy);
 			instructions = ai.RenderInstructions(NpcInstructionSection.Behaviour, ai.Gameworld.GetStaticInt("MaximumSayLength"), charMemory || generalMemory);
 			context = t.Protocol is null && t.Sleep is null ? MakeContext(t, charMemory, generalMemory) : "";
 			handles = t.Passages.Select(x => x.Handle).ToArray();
 		}
-		if (string.IsNullOrWhiteSpace(model)) { Fail(t, "No model configured"); return; }
+		if (string.IsNullOrWhiteSpace(model)) { error = "No model configured"; return null; }
 		if (!NpcAgentProtocol.SupportsEffort(model, effort))
 		{
-			Fail(t, $"Model {model} cannot use reasoning effort {effort}. See ai agent help policy.");
-			return;
+			error = $"Model {model} cannot use reasoning effort {effort}. See ai agent help policy.";
+			return null;
 		}
 		var embodied = t.Protocol is not null && (t.Level != "legacy" || !t.Attention);
 		const int framing = 64;
 		var request = t.Sleep is not null ? PrepareDream(t, model, effort, outputLimit) : embodied
 			? PrepareEmbodied(t, model, effort, outputLimit, charMemory, generalMemory, inputLimit - framing)
 			: NpcAgentProtocol.Request(model, effort, outputLimit, instructions, context, t.Attention, charMemory, generalMemory, handles, ai.SpeakEnabled, ai.WaitEnabled);
-		if (t.Protocol is { CompactFinalChoice: true } protocol)
+		if (!t.Preview && t.Protocol is { CompactFinalChoice: true } protocol)
 			Trace(t, "Budget", protocol.ReplyOnly ? "Limited this last choice to speech or waiting." :
 				"Retained available physical actions that fit this last choice.");
 		// Byte-level BPE cannot produce more tokens than UTF-8 input bytes. Include an allowance for message framing.
@@ -94,8 +96,26 @@ internal sealed partial class NpcAgentRuntime
 			request = NpcAgentProtocol.Request(model, effort, outputLimit, instructions, context, false, charMemory, generalMemory, t.Passages.Select(x => x.Handle).ToArray(), ai.SpeakEnabled, ai.WaitEnabled);
 			bound = request.ToMemory().Length + framing;
 		}
+		return new(request, bound, inputLimit, outputLimit, model, effort);
+	}
+
+	private void Dispatch(Turn t)
+	{
+		var ai = t.AI;
+		if (!ai.IsReadyToBeUsed) { Fail(t, "Configuration incomplete"); return; }
+		if (t.Reviews.Length > 0 && t.Submissions == 0 && !t.Reviews.SequenceEqual(ReadIntent(t).DueReviews(Now)))
+		{
+			Trace(t, "Dropped", "Scheduled review changed or expired before admission.");
+			return;
+		}
+		var key = ai.Gameworld.GetStaticConfiguration("GPT_Secret_Key");
+		if (string.IsNullOrWhiteSpace(key) || Now < _backoffUntil) { Fail(t, "Provider unavailable"); return; }
+		var policy = Policy;
+		var tier = ai.Tier == "featured" ? policy.Featured : policy.Standard;
+		if (BuildRequest(t, out var error) is not { } draft) { Fail(t, error ?? "No decision available"); return; }
+		var (request, bound, inputLimit, outputLimit, model, effort) = draft;
 		if (bound > inputLimit) { Fail(t, $"Input exceeds limit ({bound}/{inputLimit})"); return; }
-		if (!_recovered) { NpcAgentStore.RecoverAbandonedReservations(); _recovered = true; }
+		if (!_recovered) RecoverReservations();
 		var ambient = t.Level != "legacy" && t.Wake == "ambient" && ai.AttendDirectSpeech && ai.Thinking.Route("direct") != "off";
 		var hourly = HourlyAllowance(Math.Min(ai.HourlyRequestLimit, tier.HourlyRequests), ambient);
 		var daily = Math.Min(ai.DailyTokenLimit, tier.DailyTokens);
@@ -111,7 +131,7 @@ internal sealed partial class NpcAgentRuntime
 		var timeLeft = t.Deadline - Now;
 		if (timeLeft <= TimeSpan.Zero)
 		{
-			NpcAgentStore.SettleReservation(reservation, null, null, false);
+			Settle(reservation, null, null, false);
 			Trace(t, "Expired", "Decision deadline passed before provider submission");
 			return;
 		}
@@ -122,9 +142,10 @@ internal sealed partial class NpcAgentRuntime
 			if (t.Level != "legacy")
 			{
 				var limit = ai.Thinking.Level(t.Level, policy, ai.Tier).Hourly;
-				if (!Intent(t.Npc, ai).TryChargeLevel(t.Level, Now, HourlyAllowance(limit, ambient)))
+				if (!Intent(t.Npc, ai).TryChargeLevel(t.Level, Now, HourlyAllowance(limit, ambient),
+					t.Submissions == 0 ? t.Reviews.LastOrDefault()?.Due : null))
 				{
-					NpcAgentStore.SettleReservation(reservation, null, null, false);
+					Settle(reservation, null, null, false);
 					cancel.Dispose();
 					Fail(t, $"{t.Level} hourly limit reached");
 					return;
@@ -135,8 +156,39 @@ internal sealed partial class NpcAgentRuntime
 #if DEBUG
 			DebugPayload(t, reservation, t.Level, "OUTBOUND RESPONSES REQUEST", request.ToString(), key);
 #endif
-			Trace(t, "Submitted", $"Call #{reservation}, {t.Level}{(t.Level == "legacy" && t.Attention ? " attention" : "")}, {model} / {effort}");
-			response = Transport.SendAsync(key, request, cancel.Token);
+			Trace(t, "Submitted", $"Call #{reservation}, {t.LevelName}, {model} / {effort}");
+			response = SendOffThread(Transport, key, request, cancel.Token);
+		}
+		catch (Exception ex)
+		{
+			Trace(t, "Submission failed", $"Call #{reservation}: {ex.GetType().Name}");
+#if DEBUG
+			DebugPayload(t, reservation, t.Level, "SUBMISSION FAILURE", ex.GetType().Name, key);
+#endif
+			// The transport hand-off did not return a task. No request was sent.
+			Settle(reservation, null, null, false);
+			cancel.Dispose();
+			throw;
+		}
+		_running.Add(new Flight(t, reservation, cancel, response)
+		{
+#if DEBUG
+			DebugCredential = key
+#endif
+		});
+		if (t.Level != "legacy")
+		{
+			t.Submissions++;
+			if (t.Submissions == 1) t.RouteTrace += $" -> {t.LevelName}";
+			_thinkingStatus[Id(t.Npc)] = t.RouteTrace;
+			Counts(ai.Id).ForLevel(t.Level).Calls++;
+		}
+		if (attentionCharge) Counts(ai.Id).Attention++; else Counts(ai.Id).Decisions++;
+		// Always register the flight before touching journals. Even an observation
+		// failure after submission must leave exactly one completion to account for.
+		try
+		{
+			ConsumeIncludedNotices(t);
 			if (t.PendingSearchDiagnostic is { } search)
 			{
 				Journal(t.Npc, ai).RecordRecall(Now, t.Number, search);
@@ -151,28 +203,9 @@ internal sealed partial class NpcAgentRuntime
 		}
 		catch (Exception ex)
 		{
-			Trace(t, "Submission failed", $"Call #{reservation}: {ex.GetType().Name}");
-#if DEBUG
-			DebugPayload(t, reservation, t.Level, "SUBMISSION FAILURE", ex.GetType().Name, key);
-#endif
-			NpcAgentStore.SettleReservation(reservation, null, null, true);
-			cancel.Dispose();
-			throw;
+			_tickFailures++;
+			Trace(t, "Observation update failed", ex.GetType().Name);
 		}
-		_running.Add(new Flight(t, reservation, cancel, response)
-		{
-#if DEBUG
-			DebugCredential = key
-#endif
-		});
-		if (t.Level != "legacy")
-		{
-			t.Submissions++;
-			if (t.Submissions == 1) t.RouteTrace += $" → {t.Level}";
-			_thinkingStatus[Id(t.Npc)] = t.RouteTrace;
-			Counts(ai.Id).ForLevel(t.Level).Calls++;
-		}
-		if (attentionCharge) Counts(ai.Id).Attention++; else Counts(ai.Id).Decisions++;
 	}
 
 	private string MakeContext(Turn t, bool characterMemory, bool generalMemory, bool compact = false)
@@ -256,7 +289,7 @@ internal sealed partial class NpcAgentRuntime
 					Trace(t, "Attention", "Interested; queued a decision");
 					t.Attention = false;
 					t.Due = Now;
-					_queue.Add(t);
+					EnqueueTurn(t);
 				}
 				else
 				{
@@ -271,12 +304,13 @@ internal sealed partial class NpcAgentRuntime
 #if DEBUG
 			DebugPayload(t, flight.Reservation, flight.Level, $"INBOUND RESPONSES RESULT HTTP {ex.Status}", ProviderErrorBody(ex), flight.DebugCredential);
 #endif
-			_backoffUntil = Now.AddSeconds(ex.Status == 429 ? 30 : 5);
+			_providerFailures++;
+			if (ex.Status is not (400 or 404)) _backoffUntil = Now.AddSeconds(ex.Status == 429 ? 30 : 5);
 			var setting = flight.Level != "legacy" ? $"the {flight.Level} model and effort in ai agent thinking profile show {t.AI.Thinking.ProfileName}"
 				: $"ai agent policy {(flight.WasAttention ? "attention" : $"model {t.AI.Tier}")}";
 			var hint = ex.Status switch
 			{
-				400 => $"Check {setting} for model and reasoning effort support.",
+				400 => $"The provider rejected the request. Check the effective model, effort and tool support with ai agent check {t.AI.Id}.",
 				404 => $"Check the API project has access to the configured model. See {setting}.",
 				401 or 403 => "Check the world's OpenAI credential and its project permissions.",
 				429 => "Check the API project's quota and rate limits.",
@@ -295,7 +329,13 @@ internal sealed partial class NpcAgentRuntime
 			DebugPayload(t, flight.Reservation, flight.Level,
 				providerResponseReceived ? "LOCAL RESPONSE PROCESSING FAILURE" : "PROVIDER TRANSPORT FAILURE", ex.GetType().Name, flight.DebugCredential);
 #endif
-			Fail(t, ex.GetType().Name);
+			if (!providerResponseReceived && !t.Cancelled)
+			{
+				_providerFailures++;
+				_backoffUntil = Now.AddSeconds(5);
+			}
+			if (t.Cancelled) c.Dropped++;
+			else Fail(t, ex.GetType().Name);
 		}
 		finally
 		{
@@ -309,7 +349,7 @@ internal sealed partial class NpcAgentRuntime
 			if (flight.WasAttention) { c.AttentionInput += input ?? 0; c.AttentionOutput += output ?? 0; }
 			else { c.Input += input ?? 0; c.Output += output ?? 0; }
 			flight.Cancel.Dispose();
-			NpcAgentStore.SettleReservation(flight.Reservation, input, output, true);
+			Settle(flight.Reservation, input, output, true);
 		}
 	}
 
@@ -335,7 +375,7 @@ internal sealed partial class NpcAgentRuntime
 		if (ai.UsesPlanning)
 		{
 			var intent = Intent(t.Npc, ai);
-			intent.RecordExperience(Now, "speak", "spoken_only", "You spoke. This performed no physical action.");
+			intent.RecordExperience(Now, "speak", "spoken_only", "You spoke. This performed no physical action.", participant: t.Subject);
 			if (call is not null && t.PromiseSubject is { } subject && RecognisedSpeaker(t) == subject)
 			{
 				if (!intent.RecordPromise(subject, call.Args, Now))
@@ -389,7 +429,7 @@ internal sealed partial class NpcAgentRuntime
 		var noteKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(note.ToLowerInvariant())));
 		var stored = NpcAgentStore.WriteMemory(ai.Id, Id(t.Npc), personal ? NpcAgentMemoryStore.Character : NpcAgentMemoryStore.General,
 			personal ? t.Subject : null, noteKey, personal ? "Speaker" : "Public", note, personal ? null : t.Dependencies,
-			ai.EffectiveMemoryLimits(Policy), Now);
+			ai.EffectiveMemoryLimits(Policy), Now, sourcePerson: !personal && ai.CharacterMemoryEnabled ? t.Subject : null);
 		Outcome(t, stored ? $"Spoke; saved {answer.Memory} memory" : "Spoke; memory exceeds configured limits");
 	}
 }

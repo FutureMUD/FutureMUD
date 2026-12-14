@@ -2,7 +2,7 @@
 
 An AI Controlled definition can opt a physical NPC into choosing its own next step. The ordinary conversational definition remains available. An embodied NPC shares its model tier, attention classifier, reference grants and memory policy with the conversation system. Its agenda and wake time belong to its individual body. Two NPCs using a single definition can pursue different goals.
 
-For different levels of attention, authority and cost within one NPC, configure a [tiered thinking profile](Tiered_NPC_Thinking.md).
+Start with the [builder walkthrough](../Builder%20Guides/AI_Controlled_NPC_Builder_Guide.md) for first setup, including the difference between a definition, a thinking profile and a body. See [tiered thinking](Tiered_NPC_Thinking.md) for level ownership, [operations](AI_Controlled_NPC_Operations.md) for limits and recovery, and [verification](AI_Controlled_NPC_V1_Verification.md) for the tested cases.
 
 ## Building a controller
 
@@ -55,6 +55,12 @@ Dreaming defaults to off. It works with periodic decision wakes set to off. Use 
 The decision is a selection of experiences to retain or forget. An omitted experience keeps its current lifetime. A retained site lasts up to 90 real days from the last observation, within the same site limit. Its age, successful uses and last known condition still come from the animal's observations. Retaining repeated journeys combines them in a separate history of up to eight lasting journeys. Forgetting a journey clears its episode from recall. The animal's separately learned route and builder-taught landmarks keep their ordinary rules. Existing encounter and general notes are already durable. The review can keep or delete them within their original scope.
 
 Staff can see the most recent saved review with `ai agent plan <npc>` and inspect its decision in the agent trace. While the body sleeps it has no world-action tools. Waking ends the review opportunity immediately. If the provider fails or the server restarts after reserving the review, the same sleep will not submit again. When the rest period ends or the animal develops an urgent need, the body wakes through the native wake action once its initial sleep lock expires.
+
+### What a failed search tells the character
+
+A character with a consumption grant sees a short `immediate_supplies` observation for the relevant need. It reflects currently offered portions. Room prose, a remembered source and a builder's directions can all outlast an actual supply. A successful room inspection can leave a short result about what was within reach. That result carries no description or player text. For a body that remembers traversed places, an unsuccessful check can appear for up to 30 real minutes beside a known landmark or a familiar passage to the surveyed place. The two needs are independent. A newly observed usable source supersedes the earlier negative observation. An untried exit never reveals its destination through this mechanism.
+
+A result can report that the body is still hungry after a bite. The model decides whether to eat more, look elsewhere or turn its attention to a visitor. There is no automatic search target or route. Senior staff can rehearse a turn with `ai agent simulate <npc> periodic detail` to see why a visible food or drink was excluded. A periodic route and interval are required for this example.
 
 ### Travelling for food and water
 
@@ -176,7 +182,22 @@ The optional `callback <prog>` binding and `tools add callback` expose a typed i
 
 ### Leading a reconnaissance patrol
 
-An embodied NPC can lead an ordinary movement party on a single builder-issued reconnaissance assignment. Set the objective and maximum time, add the actual NPC character IDs to the roster, and define one or more circuits through allowed rooms. Every circuit starts and ends at the same muster room. Give the routes the same opening legs up to the place where the leader can choose a detour. This example gives the leader two paths from room 1411.
+There are two ways to lead an ordinary movement party. Give a **standing order** when the leader should choose the expedition, or an **assigned circuit** when the route itself is part of the job.
+
+#### Standing order
+
+Use `ai set patrol discretionary <here|room> <maximum recruits> <minutes> <order>`. Set the permitted rooms, up to six eligible ordinary NPCs and a limit of one to six simultaneous recruits. The time limit of five to 120 minutes applies to each outing. A definition holds one standing order at a time. Each body can run one outing at a time and can start another without resetting the order. The [complete builder example](../Builder%20Guides/AI_Controlled_NPC_Builder_Guide.md#give-a-leader-an-area-and-a-pool-of-recruits) includes the tools and an optional player invitation.
+
+- Appraisal can notice a change to the party or a perceived event without recruiting, moving or deciding the outcome.
+- Reasoning can use `patrol_status`, choose a purpose and return condition, `patrol_begin` with a first recruit and `patrol_enlist` for additional eligible recruits. The leader can invite a player if authorised. There is no compulsory player slot. A candidate being familiar or listed on the roster is insufficient if that person is busy, absent or otherwise ineligible.
+- Reasoning or a suitably authorised Routine can use `patrol_cross` for a visible passage. The model can change direction after an obstruction, wait, request a review or go home. The game checks the party, participants, room permissions and deadline again at the crossing. Each leg requires real movement. The bounded trail distinguishes arrival from a failed or unfinished attempt and preserves the rally point as older legs fall out of the recent history.
+- The actual outing records the chosen party, objective, return condition, progress, elapsed deadline and account. A working objective can give a reason for the patrol. The model decides when to report, finish or abandon the outing. After at least one completed leg the party must return to muster for completion. The model can abort with a reason. A completed outing is distinct from an order to keep watch.
+
+A restart preserves the outing and rechecks the world. The leader can only reform with its own available recruits. A player must choose to participate again. An old invitation cannot revive after a pause, replacement or reactivation. Revoking authority or reaching the deadline releases only the party that this controller actually created. Ordinary play and unrelated parties remain independent.
+
+#### Assigned circuit
+
+Set the objective and maximum time, add the actual NPC character IDs to the roster, and define one or more circuits through allowed rooms. Every circuit starts and ends at the same muster room. Give the routes the same opening legs up to the place where the leader can choose a detour. This example gives the leader two paths from room 1411.
 
 ```text
 ai set patrol assignment 45 Check both approaches to the bridge and bring the recruits back to muster.
@@ -211,9 +232,15 @@ Tiered NPCs can opt into [working plans and delegation](Tiered_NPC_Thinking.md#s
 
 For one visitor and one NPC, [walking together](Embodied_NPC_World_Actions.md#walking-together) supports either person leading and either ending the walk. Each step still requires a permitted exit. Shared travel ends on reload. An NPC with an earlier personal plan can [review it against the current scene](Tiered_NPC_Thinking.md#when-an-intention-may-be-obsolete), keep a longer goal and clear only the step it has finished.
 
+### When to look again
+
+With working plans enabled, use `ai set thinking route review reasoning` to allow a one-time reconsideration of an objective or a timed promise. This works independently of periodic wakes. A minute heartbeat collects due opportunities across the portfolio and current promises. See [tier ownership and review timing](Tiered_NPC_Thinking.md#reviewing-an-objective-or-promise). A new review is an opportunity to observe and decide. It cannot compel a reminder, grant a tool or declare success.
+
+For targeted gestures and departures, route `gesture` or `pc-exit` explicitly. Only eligible, perceived events can wake a character. An item handover also needs a watched prototype. Recording a transfer and authorising one are independent. Use `ai set transfer` to constrain the whole item's contents and attachments, the destination and the recipient, including alternate handover paths such as dropping. The [world action guide](Embodied_NPC_World_Actions.md) covers those limits.
+
 ## A decision
 
-1. A configured event is admitted on the game thread. Directed player speech takes priority over autonomous work. The persisted agenda remains available after the interruption. Ordinary NPC-generated speech does not initiate another conversation.
+1. A configured event is admitted on the game thread. Directed speech can interrupt autonomous work. The persisted agenda remains available. Peer conversation requires explicit participation by both controllers and a bounded shared exchange. A character's own output cannot start a new autonomous conversation with itself.
 2. The engine prepares a bounded observation from the NPC's current room, perception and inventory. The decision receives recent relevant dialogue or memory, its saved goal and next step, the wake reason, and the currently available groups. The builder controls the full embodied instruction template with `ai set prompt embodied`. The default incorporates any existing `ai set agenda` text through the optional `{{agenda}}` placeholder.
 3. The model selects one named Responses function. It can update its agenda, speak, use a native action, inspect or search, or defer. Grounded lore in a spoken answer requires handles from passages offered during that turn. Small talk and clarification can stand on their own.
 4. The game thread checks the returned schema, current ticket, offered tool, target and authority again. Objects stay bound to the original observation. Native rules determine access to a container, movement through an exit and ownership of an item. The controller records its attempted mutation before applying it. A completed action's outcome is available on the next decision. Incomplete or cancelled provider responses produce no game action.
@@ -256,7 +283,9 @@ The Responses integration uses `store: false`, disables parallel calls and sends
 
 ## Repeating the first autonomous turn
 
-The [scripted Responses provider](../../scripts/EmbodiedNpcSmoke/scripted_responses.py) works with any embodied definition. Run it with `python scripts/EmbodiedNpcSmoke/scripted_responses.py`. Use a disposable database and build the host with `dotnet build MudSharpCore/MudSharpCore.csproj -m:1 -c NpcAcceptance -p:NpcAgentFixture=true`. In that host's environment set `FUTUREMUD_NPC_TEST_RESPONSES_URL=http://127.0.0.1:4507/v1`. A dummy nonempty game credential is sufficient. The fixture adapter sends a fixed test credential. Normal builds use the ordinary OpenAI adapter.
+Start with the [fixture instructions](../../scripts/EmbodiedNpcSmoke/README.md) for setup, privacy, fault injection, timing and shutdown. Only run the following example on an isolated test world.
+
+The [scripted Responses provider](../../scripts/EmbodiedNpcSmoke/scripted_responses.py) works with any embodied definition. Run it with `python scripts/EmbodiedNpcSmoke/scripted_responses.py`. Use a disposable database and build the host with `dotnet build MudSharpCore/MudSharpCore.csproj -m:1 -c NpcAcceptance -p:NpcAgentFixture=true`. In that host's environment set `FUTUREMUD_NPC_TEST_RESPONSES_URL=http://127.0.0.1:4507/v1`. A dummy nonempty game credential is sufficient. The fixture adapter sends a fixed test credential. Normal builds use the NPC Responses transport with SDK retries disabled.
 
 For a stationary first test, grant the NPC inspect and emote, allow its room, set a one-minute wake and enable embodied mode. An agenda can give the NPC a starting direction. Before the next wake, submit the following plan to the fixture from PowerShell.
 

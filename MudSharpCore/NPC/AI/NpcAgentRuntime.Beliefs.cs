@@ -156,7 +156,8 @@ internal sealed partial class NpcAgentRuntime
 			var key = prior?.Note.NoteKey ?? NpcBelief.Key(scope, t.Npc.Location.Id, topic);
 			var store = personal ? NpcAgentMemoryStore.Character : NpcAgentMemoryStore.General;
 			if (!NpcAgentStore.WriteMemory(ai.Id, body, store, subject, key, topic, $"{confidence}\n{source}\n{quote}\n{view}",
-				    _references.Fingerprints(ai), ai.EffectiveMemoryLimits(Policy), Now, prior?.Note))
+				    _references.Fingerprints(ai), ai.EffectiveMemoryLimits(Policy), Now, prior?.Note,
+				    sourcePerson: !personal && quote.Length > 0 && ai.CharacterMemoryEnabled ? t.Subject : null))
 				return "No change. That topic already exists, changed, or exceeds memory limits.";
 		}
 		t.RecallCandidates = null;

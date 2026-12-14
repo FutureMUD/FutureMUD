@@ -12,7 +12,9 @@ The old `Microsoft.Extensions.AI` and `Microsoft.Extensions.AI.OpenAI` package r
 
 ## AI-controlled NPCs
 
-An implementor configures a decision model, effort and spending limits per NPC tier with `ai agent policy`. The optional attention model screens ambient speech using a separate input, output and hourly allowance. Directed speech and an active conversation bypass classification. The runtime reserves the request allowance before sending, records returned usage and keeps the reservation when a submitted request has unknown usage. `ai agent usage <definition>` shows decision and attention totals since boot. The world service and each AI definition have independent activation switches. [Academy teacher builder commands](Academy_Teacher_Implementation_Plan.md)
+An implementor selects decision models and budgets under `ai agent policy`. The optional conversational classifier screens ambient speech separately. An embodied character can instead route each event through configured Appraisal, Routine and Reasoning levels. Check the effective model and effort for a specific event with `ai agent check <npc>` and `ai agent simulate <npc> <event>` before enabling the service.
+
+[NpcRequestAdapter](../../MudSharpCore/NPC/AI/NpcRequestAdapter.cs) sends an immutable request through the Responses SDK with automatic retries disabled. Each submission needs its own reservation. A lost reply leaves uncertain usage charged conservatively. This path has its own turn deadline, cancellation, admission limits and recovery. Only a [dedicated test build](../../scripts/EmbodiedNpcSmoke/README.md) substitutes a loopback provider. A Debug implementor may briefly subscribe to a single NPC's payloads. Release excludes that diagnostic. See [operating the service](AI_Controlled_NPC_Operations.md) for privacy, spending and outage procedures.
 
 ## Request Lifecycle and Diagnostics
 

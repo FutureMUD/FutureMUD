@@ -6,6 +6,7 @@ using MudSharp.Commands.Modules;
 using MudSharp.Construction;
 using MudSharp.Database;
 using MudSharp.Effects.Concrete;
+using MudSharp.FutureProg;
 using MudSharp.RPG.Checks;
 using MudSharp.RPG.Law;
 
@@ -21,14 +22,62 @@ internal sealed partial class NpcEmbodiedTools
 	internal bool HasHearing { get; private set; }
 	internal bool HasStockCounsel { get; private set; }
 
+	internal static void DescribeLocalCourt(StringBuilder sb, ICharacter viewer, INPC npc, AIControlledAI ai)
+	{
+		if (!ai.EmbodiedEnabled || npc.Location is null) return;
+		var bench = ai.EmbodiedTools.Contains("court_docket") || ai.EmbodiedTools.Contains("court_case");
+		if (!bench && !ai.EmbodiedTools.Contains("advocate_case")) return;
+		sb.AppendLine(NpcAgentRuntime.InspectWithoutScripts(viewer, () =>
+		{
+			var report = new StringBuilder();
+			DescribeBench(report, viewer, npc, bench);
+			return report.ToString().TrimEnd();
+		}));
+	}
+
+	private static void DescribeBench(StringBuilder sb, ICharacter viewer, INPC npc, bool bench)
+	{
+		var courts = npc.Gameworld.LegalAuthorities.Where(x => x.CourtLocation == npc.Location).ToList();
+		if (courts.Count == 0)
+		{
+			sb.AppendLine("    Court tools require a courtroom. This room is not one.".ColourError());
+			return;
+		}
+
+		foreach (var court in courts)
+		{
+			var authority = false;
+			string status;
+			if (!bench) status = "counsel must have a seat in a manual hearing";
+			else if (!FutureProgInspection.TryRead(() => court.GetEnforcementAuthority(npc)?.CanConvict == true, out authority, out var script))
+				status = NpcAgentRuntime.DeferredNotice(viewer, "Judicial authority", script);
+			else status = authority ? "has judicial authority".ColourValue() :
+				"no native conviction authority here. Check the NPC's rank and legal filters.".ColourError();
+			sb.AppendLine($"    {court.Name.ColourName()}: {status}".Wrap(viewer.InnerLineFormatLength));
+			var hearing = court.CourtLocation.CharactersInImmediateVicinity(npc)
+				.Where(x => viewer.CanSee(x) && npc.CanSee(x))
+				.SelectMany(x => x.EffectsOfType<OnTrial>(h => h.LegalAuthority == court && h.ManualTrial))
+				.FirstOrDefault(h => h.PresidingInstance == npc.InstanceId || SeatedSide(npc, h) is not null);
+			if (hearing is null) continue;
+
+			var pending = hearing.Crimes.Count(x => !x.HasBeenFinalised);
+			sb.AppendLine($"    Manual hearing: {hearing.Phase.DescribeEnum(true).ColourValue()}, {pending.ToStringN0Colour(viewer)} outstanding. See {"trial".ColourCommand()}.");
+			if (WaitReason(hearing) is { Length: > 0 } waiting) sb.AppendLine($"    {waiting}");
+			if (hearing.PresidingInstance != npc.InstanceId) continue;
+			if (authority && !CrimeModule.CanManuallyJudge(npc, hearing.CharacterOwner, court, out var refusal))
+				sb.AppendLine($"    {refusal}".ColourError());
+			sb.AppendLine("    During an outage, pause this NPC. A qualified judge can finish the hearing in person.".Wrap(viewer.InnerLineFormatLength));
+		}
+	}
+
 	private bool AtBench(ILegalAuthority court) => !_routine && _npc is INPC && _npc.PermissionLevel == PermissionLevel.NPC &&
 		court.CourtLocation is not null && _npc.Location == court.CourtLocation && CanControlHere() &&
-		_npc.Combat is null && court.GetEnforcementAuthority(_npc)?.CanConvict == true;
+		_npc.Combat is null && EligibleFor("Judicial authority", () => court.GetEnforcementAuthority(_npc)?.CanConvict == true);
 
 	private bool InScope(ICharacter defendant, ILegalAuthority court) =>
 		defendant.IsPrimaryInstance && defendant.Identity != _npc.Identity && defendant.Location is { } room &&
 		_ai.AllowedRoomIds.Contains(room.Id) && !defendant.State.IsDead() && !defendant.State.IsInStatis() &&
-		CrimeModule.CanManuallyJudge(_npc, defendant, court, out _) && !defendant.IdentityIsObscuredTo(_npc);
+		EligibleFor("Hearing eligibility", () => CrimeModule.CanManuallyJudge(_npc, defendant, court, out _) && !defendant.IdentityIsObscuredTo(_npc));
 
 	private void ObserveCourt()
 	{

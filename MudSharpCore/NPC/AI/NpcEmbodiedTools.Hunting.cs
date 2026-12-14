@@ -19,7 +19,7 @@ internal sealed partial class NpcEmbodiedTools
 
 	private bool IsHuntTarget(Target target) => _journey is null && target.Kind == "character" && target.Entity is ICharacter prey &&
 		EmbodiedHuntingAI() is { } ai && ActiveEmbodiedHunt() is null &&
-		StillPerceivable(target) && ai.CanEmbodiedHuntTarget(_npc, prey, _ai);
+		StillPerceivable(target) && EligibleFor("Hunting eligibility", () => ai.CanEmbodiedHuntTarget(_npc, prey, _ai, _preview));
 
 	private object? HuntView()
 	{

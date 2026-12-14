@@ -82,6 +82,7 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 		EmbodiedTools.Contains("belief");
 	internal bool UsesSocialMemory => UsesPlanning && CharacterMemoryEnabled && EmbodiedTools.Contains("relationship");
 	public bool ThinkingEnabled => _thinking.Enabled;
+	internal bool ReviewWakes => UsesPlanning && Thinking.Route("review") != "off";
 	public AIControlledThinking Thinking => _thinking;
 
 	private NpcAgentBudgetTier TierBudget
@@ -119,67 +120,22 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 			new AIControlledAI().HelpText);
 	}
 
-	public static string? AttachmentError(IEnumerable<IArtificialIntelligence> existing, IArtificialIntelligence candidate)
+	public static string? AttachmentError(IEnumerable<IArtificialIntelligence> existing, IArtificialIntelligence candidate, bool grouped = false)
 	{
-		var hasControlled = existing.Any(x => x is IAIControlledNpcDefinition);
+		var attached = existing.ToList();
+		var hasControlled = attached.Any(x => x is IAIControlledNpcDefinition);
 		if (candidate is IAIControlledNpcDefinition && hasControlled)
 		{
-			return "An NPC can have only one AI-controlled conversational definition.";
+			return "An NPC can have only one AI-controlled definition.";
 		}
-		return null;
+		var controller = candidate as AIControlledAI ?? attached.OfType<AIControlledAI>().FirstOrDefault();
+		return controller is { IsActive: true, EmbodiedEnabled: true }
+			? controller.ControllerConflict(attached.Append(candidate), grouped) : null;
 	}
 
 	public override bool CountsAsAggressive => false;
 
-	public override bool IsReadyToBeUsed
-	{
-		get
-		{
-			var speechConfigured = AttendDirectSpeech || AttendFollowupSpeech || AttendAmbientSpeech;
-			var policy = NpcAgentRuntime.WorldPolicy(Gameworld);
-			var selectedModel = _tier == "featured"
-				? (string.IsNullOrWhiteSpace(policy.FeaturedModel) ? policy.Model : policy.FeaturedModel)
-				: (string.IsNullOrWhiteSpace(policy.StandardModel) ? policy.Model : policy.StandardModel);
-			var hasGroundedDocuments = !GroundedKnowledge || NpcAgentStore.GrantedDocumentIds(Id)
-				.Select(documentId => Gameworld.AIStorytellerReferenceDocuments.Get(documentId))
-				.Any(document => document is not null && !string.IsNullOrWhiteSpace(document.DocumentContents));
-			var routedLevels = _thinking.Enabled
-				? AIControlledThinking.EventNames
-					.Select(_thinking.Route).Where(x => x != "off").Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
-				: [];
-			var appraisalRoute = routedLevels.Contains("appraisal", StringComparer.OrdinalIgnoreCase) &&
-				_thinking.Level("appraisal", policy, _tier).Enabled;
-			var profileExists = !_thinking.Enabled || policy.ThinkingProfiles.ContainsKey(_thinking.ProfileName);
-			var appraisal = appraisalRoute ? _thinking.Level("appraisal", policy, _tier) : null;
-			var classifierNeeded = UseAttentionClassifier && !_thinking.Enabled;
-			var hasAdmittedThinkingRoute = !_thinking.Enabled || routedLevels.Any(level =>
-			{
-				var selected = _thinking.Level(level, policy, _tier);
-				return selected.Enabled && !string.IsNullOrWhiteSpace(selected.Model) &&
-				       NpcAgentProtocol.SupportsEffort(selected.Model, selected.Effort);
-			});
-			var speechReady = !string.IsNullOrWhiteSpace(RoleInstructions) &&
-			                  !string.IsNullOrWhiteSpace(VoiceInstructions) &&
-			                  (SpeakEnabled || WaitEnabled) &&
-			                  (!AttendFollowupSpeech || AttendDirectSpeech) &&
-			                  (!AttendAmbientSpeech || !UseAttentionClassifier || !string.IsNullOrWhiteSpace(AttentionCue)) &&
-			                  (!classifierNeeded || !string.IsNullOrWhiteSpace(policy.AttentionModel)) &&
-			                  hasGroundedDocuments;
-			var legacyReady = !EmbodiedEnabled && speechReady;
-			var courtWake = _embodiedTools.Contains("advocate_case") && _embodiedTools.Contains("advocate_argue") &&
-			                (!ThinkingEnabled || Thinking.Route("court") == "reasoning");
-			var embodiedReady = EmbodiedEnabled && _embodiedTools.Count > 0 &&
-			                    (speechConfigured || EmbodiedWakeOnPcEntry || WakeInterval > TimeSpan.Zero || courtWake ||
-			                     ThinkingEnabled && _watchedItemPrototypeIds.Count > 0 && (Thinking.Route("item") != "off" || Thinking.Route("handoff") != "off")) &&
-			                    (!speechConfigured || speechReady);
-			return profileExists && (!appraisalRoute || appraisal is { Enabled: true } &&
-				!string.IsNullOrWhiteSpace(appraisal.Model) && NpcAgentProtocol.SupportsEffort(appraisal.Model, appraisal.Effort)) &&
-			       (!string.IsNullOrWhiteSpace(selectedModel) || _thinking.Enabled) &&
-			       AllowedRoomIds.Count > 0 && AllowedRoomIds.All(id => Gameworld.Rooms.Get(id) is not null) &&
-			       DebounceWindow < DecisionDeadline && DecisionDeadline <= SessionTimeout &&
-			       (legacyReady || embodiedReady) && hasAdmittedThinkingRoute;
-		}
-	}
+	public override bool IsReadyToBeUsed => !ConfigurationErrors(NpcAgentRuntime.WorldPolicy(Gameworld)).Any();
 
 	protected override string SaveToXml()
 	{
@@ -202,6 +158,7 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 			new XElement("ResourceMemoryLimit", ResourceMemoryLimit),
 			new XElement("KnownResources", _knownResources.Select(x => new XElement("Site",
 				new XAttribute("room", x.RoomId), new XAttribute("purpose", x.Purpose), x.Landmark))),
+			Transfers.Save(),
 			SavePatrol(),
 			SavePlanning(),
 			new XElement("AllowedRooms", _allowedRoomIds.Order().Select(x => new XElement("Room", x))),
@@ -301,6 +258,7 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 		DecisionDeadline = ReadDuration(config, "DecisionDeadlineMilliseconds", TimeSpan.FromSeconds(20), 1, 300);
 		SessionTimeout = ReadDuration(config, "SessionTimeoutMilliseconds", TimeSpan.FromMinutes(3), 1, 1440);
 		FallbackText = config.Element("FallbackText")?.Value ?? string.Empty;
+		Transfers = NpcTransferPolicy.Load(config.Element("Transfers"));
 		LoadPatrol(config.Element("Patrol"));
 		LoadPlanning(config.Element("Planning"));
 		EmbodiedEnabled = ReadBool(config, "EmbodiedEnabled");
@@ -357,9 +315,18 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 			NpcAgentRuntime.ObserveHandoff(this, receiving ? receiver : giver, receiving ? giver : receiver, given, receiving);
 		}
 		if (ThinkingEnabled && EmbodiedEnabled && IsActive && type == EventType.CharacterLeaveRoomWitness &&
-		    CharacterMemoryEnabled && arguments.Length >= 4 && arguments[0] is ICharacter departing &&
+		    arguments.Length >= 4 && arguments[0] is ICharacter departing &&
 		    arguments[1] is IRoom origin && arguments[3] is INPC guardian)
-			NpcAgentRuntime.WarnedVisitorLeft(this, guardian, departing, origin);
+		{
+			if (CharacterMemoryEnabled) NpcAgentRuntime.WarnedVisitorLeft(this, guardian, departing, origin);
+			if (Thinking.Route("pc-exit") != "off" && arguments[2] is MudSharp.Construction.Boundary.IRoomExit exit &&
+			    exit.Origin == origin && guardian.Location == origin)
+				NpcAgentRuntime.ObservedGesture(this, guardian, departing, null);
+		}
+		if (ThinkingEnabled && EmbodiedEnabled && IsActive && type == EventType.CharacterSocialTarget &&
+		    Thinking.Route("gesture") != "off" && arguments.Length >= 3 && arguments[0] is ICharacter performer &&
+		    arguments[1] is MudSharp.Commands.Socials.ISocial social && arguments[2] is INPC audience)
+			NpcAgentRuntime.ObservedGesture(this, audience, performer, social);
 		if (ThinkingEnabled && EmbodiedEnabled && IsActive && type == EventType.TargettedInCombat &&
 		    (CharacterMemoryEnabled || EmbodiedTools.Contains("stand_down")) && arguments.Length == 2 &&
 		    arguments[0] is ICharacter aggressor && aggressor.IsPlayerCharacter && arguments[1] is INPC defender)
@@ -376,14 +343,16 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 			else if (type == EventType.MinuteTick && WakeInterval > TimeSpan.Zero)
 				NpcAgentRuntime.CombatReview(this, fighter, "periodic", "The fight is still in progress.");
 		}
-		if (EmbodiedEnabled && IsActive && NpcAgentRuntime.WorldPolicy(Gameworld).IsActive &&
-		    type == EventType.MinuteTick && WakeInterval > TimeSpan.Zero &&
+		if (type == EventType.MinuteTick && ReviewWakes && IsActive && arguments.Length > 0 &&
+		    arguments[0] is INPC reviewer && NpcAgentRuntime.WakeReview(this, reviewer)) return false;
+		if (type == EventType.MinuteTick && WakeInterval > TimeSpan.Zero &&
+		    EmbodiedEnabled && IsActive && NpcAgentRuntime.WorldPolicy(Gameworld).IsActive &&
 		    arguments.Length > 0 && arguments[0] is ICharacter periodicNpc && periodicNpc is INPC)
 		{
 			NpcAgentRuntime.Wake(this, periodicNpc, "periodic");
 		}
-		else if (EmbodiedEnabled && IsActive && NpcAgentRuntime.WorldPolicy(Gameworld).IsActive &&
-		         EmbodiedWakeOnPcEntry && type == EventType.CharacterEnterRoomWitness &&
+		else if (type == EventType.CharacterEnterRoomWitness && EmbodiedWakeOnPcEntry &&
+		         EmbodiedEnabled && IsActive && NpcAgentRuntime.WorldPolicy(Gameworld).IsActive &&
 		         arguments.Length > 3 && arguments[0] is ICharacter mover && mover.IsPlayerCharacter &&
 		         arguments[1] is IRoom destination && arguments[3] is ICharacter observer && observer is INPC &&
 		         ReferenceEquals(observer.Location, destination) && mover.RoomLayer == observer.RoomLayer &&
@@ -405,13 +374,17 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 			_ => -1
 		};
 		if (index >= 0 && index < arguments.Length && arguments[index] is ICharacter actor)
-			NpcAgentRuntime.Invalidate(actor, preserveOutgoingWarning: type == EventType.EngageInCombat);
+			NpcAgentRuntime.Invalidate(actor, preserveOutgoingWarning: type == EventType.EngageInCombat,
+				combatChange: type is EventType.EngageInCombat or EventType.EngagedInCombat or EventType.LeaveCombat,
+				leftCombat: type == EventType.LeaveCombat);
 		return false;
 	}
 
 	public override bool HandlesEvent(params EventType[] types) => types.Any(x => x is
 		EventType.EngageInCombat or EventType.EngagedInCombat or EventType.CharacterDies or EventType.CharacterIncapacitated) ||
-		(ThinkingEnabled && EmbodiedEnabled && CharacterMemoryEnabled && types.Contains(EventType.CharacterLeaveRoomWitness)) ||
+		(ThinkingEnabled && EmbodiedEnabled && (CharacterMemoryEnabled || Thinking.Route("pc-exit") != "off") &&
+		 types.Contains(EventType.CharacterLeaveRoomWitness)) ||
+		(ThinkingEnabled && EmbodiedEnabled && Thinking.Route("gesture") != "off" && types.Contains(EventType.CharacterSocialTarget)) ||
 		(UsesPlanning && types.Contains(EventType.CharacterGiveItemReceiver)) ||
 		(ThinkingEnabled && EmbodiedEnabled && _watchedItemPrototypeIds.Count > 0 &&
 		 (CharacterMemoryEnabled && _embodiedTools.Contains("give") && types.Any(x => x is EventType.CharacterGiveItemGiver or EventType.CharacterGiveItemReceiver) ||
@@ -421,76 +394,104 @@ public sealed partial class AIControlledAI : ArtificialIntelligenceBase, IAICont
 		(EmbodiedEnabled && ThinkingEnabled && Thinking.Route("combat") != "off" &&
 		 types.Any(x => x is EventType.JoinCombat or EventType.LeaveCombat or EventType.TruceOffered)) ||
 		(EmbodiedEnabled && ResourceMemoryLimit > 0 && types.Contains(EventType.CharacterEnterRoom)) ||
-		(EmbodiedEnabled && (WakeInterval > TimeSpan.Zero || DreamingEnabled) && types.Contains(EventType.MinuteTick)) ||
+		(EmbodiedEnabled && (WakeInterval > TimeSpan.Zero || DreamingEnabled || Thinking.Route("review") != "off") && types.Contains(EventType.MinuteTick)) ||
 		(EmbodiedEnabled && ThinkingEnabled && _watchedItemPrototypeIds.Count > 0 &&
 		 types.Any(x => x is EventType.CharacterGotItemWitness or EventType.CharacterDroppedItemWitness)) ||
 		(EmbodiedEnabled && EmbodiedWakeOnPcEntry && types.Contains(EventType.CharacterEnterRoomWitness));
 
-	protected override string TypeHelpText => @"	#3role <text>#0 - sets the NPC's remit and factual rules; without text, opens an editor
-	#3prompt [show|reset] [section] [text]#0 - list, read, edit or restore model instructions; omit text to open the editor
+	protected override string TypeHelpText => @"Use #3ai agent setup#0 for a first example. After #3ai edit <name>#0, use #3ai set#0 followed by one of the options below.
+Check with #3ai agent check#0. Rehearse with #3ai agent simulate <npc>#0 without contacting the provider.
+
+#6First setup#0
+	#3starter quiet|creature|conversational|worker [profile]#0 - initialise a new inactive definition. See ai agent help starter
+	#3role [text]#0 - set what the NPC does and knows. Omit the text for an editor
+	#3voice [text]#0 - set how the NPC sounds
 	#3prompt personality [text]#0 - set temperament, values and biases separately from role and voice
-	#3tools add belief#0 - let Reasoning form, revise and forget personal, local and general beliefs in enabled memory stores
-	#3voice <text>#0 - sets the NPC's speaking style; without text, opens an editor
+	#3area add|remove <room|here>#0 - limits responses to named rooms
+	#3active on|off#0 - enables or pauses this definition
+
+#6Speech and interaction#0
 	#3attention direct|followup|ambient speech|classifier <on|off>#0 - selects speech wake rules
 	#3attention cue <text>#0 - describes interesting ambient speech to the optional classifier
 	#3attention peers <on|off>#0 - participates in bounded conversations with other opted-in embodied NPCs
 	#3attention hourly <count>#0 - limits classifier calls per hour
-	#3resource memory <0-16>#0 - maximum discovered sites per body, 0 disables learning and recall
-	#3dreaming on|off#0 - follow an attached Animal AI's rest schedule and review personal experiences once per sleep
-	#3resource add <food|water> <room|here> <landmark and directions>#0 - teach a familiar site (up to eight)
-	#3resource remove <food|water> <room|here>#0 - forget a site
-	#3area add|remove <room|here>#0 - limits responses to named rooms
 	#3capability speak|wait <on|off>#0 - enables an offered response action
-	#3knowledge grounded|personal#0 - selects evidence-grounded or personal dialogue
-	#3memory character|general <on|off>#0 - independently enables durable memory stores
-	#3memory exchanges <on|off>#0 - remember attempts with speech, gifts or lesson offers and how one person responded (one character note per person, tiered embodied NPCs)
-	#3tools add relationship#0 - lets planning NPCs recognise groups and remember ties with character memory
-	#3memory character limits <people> <notes per person> <bytes per note>#0 - bounds character memory
-	#3memory general limits <notes> <total bytes>#0 - bounds general memory
-	#3tier standard|featured#0 - selects a world-defined decision budget tier
-	#3limit input|output|hourly|daily <value>#0 - lowers a per-character tier ceiling
-	#3debounce <duration>#0 - coalesces adjacent speech
-	#3deadline <duration>#0 - sets maximum response time
-	#3session <duration>#0 - sets conversation idle expiry
 	#3fallback <text|none>#0 - sets a local unavailable reply
-	#3active on|off#0 - enables or pauses this definition
-	#3embodied on|off#0 - enables bounded embodied actions; this alone does not require speech or grounded references
+
+#6Actions and access#0
+	#3embodied on|off#0 - enable the allowed actions in permitted rooms
+	#3tools list|show|add|remove <tool>#0 - list capabilities by group or change the allowed tools
+	#3transfer#0 - set allowed items, protect possessions and limit who can receive them
+	#3knowledge grounded|personal#0 - selects evidence-grounded or personal dialogue
+	#3lessons list|add|remove <knowledge>#0 - selects knowledge records available as lessons
+	#3callback <safe FutureProg|none>#0 - binds an approved pure item-assessment program
+
+#6Duties and planning#0
 	#3planning on|off#0 - enable optional working plans, delegation and activity feedback for tiered NPCs
 	#3duty set <key> <1-9> <responsibility>#0 - set a standing duty (9 is most important)
 	#3duty list#0 - show up to six standing responsibilities, highest priority first
 	#3duty remove <key>#0 - withdraw a responsibility and flag linked work for review
 	#3agenda <text>#0 - sets optional agenda text for instruction templates
+
+#6Wakes and events#0
 	#3wake interval <duration|off>#0 - schedules an optional periodic wake
 	#3wake pc-entry on|off#0 - wakes when a PC enters an allowed room
+	#3wake item add|remove <prototype id>#0 - watch up to 16 item prototypes for pickups, drops and direct handoffs with players
+	#3thinking route gesture <level|off>#0 - notice visible player socials directed at this NPC
+	#3thinking route pc-exit <level|off>#0 - notice a visible player leaving through an exit
+	#3thinking route review <level|off>#0 - allow one coalesced wake for due objectives and promises, even without a periodic wake
+	#3thinking route companion <level|off>#0 - opt into agreed travel. Grant move and end_travel plus offer_to_guide to lead, or join_as_follower and follow to go with a player.
 	#3wake disengage on|off#0 - allows one extra combat review per fight after a successful withdrawal from melee. Requires withdraw and the combat route. Moving through an exit also needs move on that tier.
 	#3combat boundary item|room#0 - after a warning, challenge continued possession of a watched item or continued presence in this room
-	#3wake item add|remove <prototype id>#0 - watch up to 16 item prototypes for pickups, drops and direct handoffs with players
+
+#6Thinking levels#0
+	#3thinking on|off#0 - enables the opt-in appraisal, routine and reasoning hierarchy
+	#3thinking profile <name|none>#0 - selects a world thinking profile
+	#3thinking route <ambient|direct|followup|periodic|pc-entry|item|handoff|watch|combat|hunt|court|companion|review|gesture|pc-exit> <appraisal|routine|reasoning|off>#0 - routes a wake
+	#3thinking mood add <key> <description>#0 - define a mood. Use remove <key> or baseline <key> to manage it
+	#3thinking routine tools <tool[,tool...]|none>#0 - restricts routine actions to already allowed tools
+	#3thinking override <level> off|clear#0 - defer a level locally or remove its overrides
+	#3thinking override <level> on|inherit <model|default> <effort|default> <input> <output> <hourly>#0 - apply tighter local settings
+	For shared models and limits see #3ai agent help thinking#0.
+
+#6Longer memories#0
+	#3memory character|general <on|off>#0 - independently enables durable memory stores
+	#3memory character limits <people> <notes per person> <bytes per note>#0 - bounds character memory
+	#3memory general limits <notes> <total bytes>#0 - bounds general memory
+	#3memory exchanges <on|off>#0 - remember attempts with speech, gifts or lesson offers and how one person responded (one character note per person, tiered embodied NPCs)
+	#3tools add belief#0 - let Reasoning form, revise and forget personal, local and general beliefs in enabled memory stores
+	#3tools add relationship#0 - lets planning NPCs recognise groups and remember ties with character memory
+
+#6Needs and surroundings#0
 	#3needs on|off#0 - give attached NPCs active native needs; existing metabolism continues when disabled
+	#3resource memory <0-16>#0 - maximum discovered sites per body, 0 disables learning and recall
+	#3resource add <food|water> <room|here> <landmark and directions>#0 - teach a familiar site (up to eight)
+	#3resource remove <food|water> <room|here>#0 - forget a site
+	#3dreaming on|off#0 - follow an attached Animal AI's rest schedule and review personal experiences once per sleep
+
+#6Patrols#0
+	#3patrol discretionary <here|room> <max recruits> <minutes> <order>#0 - let the leader organise each outing
 	#3patrol assignment <minutes> <objective>#0 - issue a bounded reconnaissance assignment
 	#3patrol roster add|remove <NPC id>#0 - choose the ordinary NPCs eligible to muster
 	#3patrol route add <name> <room IDs>#0 - author a circuit from and back to the shared muster point
 	#3patrol route remove <name>#0 - remove a circuit
-	#3tools list|show|add|remove <tool>#0 - list capabilities by group or change the allowed tools
-	#3thinking route companion <level|off>#0 - opt into agreed travel. Grant move and end_travel plus offer_to_guide to lead, or join_as_follower and follow to go with a player.
-	#3thinking on|off#0 - enables the opt-in appraisal, routine and reasoning hierarchy
-	#3thinking profile <name|none>#0 - selects a world thinking profile
-	#3thinking route <ambient|direct|followup|periodic|pc-entry|item|handoff|watch|combat|hunt|court|companion> <appraisal|routine|reasoning|off>#0 - routes a wake
-	#3thinking mood add <key> <description>#0 - defines a mood; remove <key>; baseline <key>
-	#3thinking routine tools <tool[,tool...]|none>#0 - restricts routine actions to already allowed tools
-	#3thinking override <level> off|clear#0 - defer a level locally or remove its overrides
-	#3thinking override <level> on|inherit <model|default> <effort|default> <input> <output> <hourly>#0 - apply tighter local settings
 
-Configure a world profile with #3ai agent thinking profile create <name>#0, then enable its levels using #3ai agent thinking profile level <name> <level> on <model|default> <effort|default> <input> <output> <hourly>#0. Zero limits inherit the standard or featured tier. Each AI must select the profile, define a mood baseline and at least one wake route, then opt in with #3thinking on#0.
+#6Cost and timing#0
+	#3tier standard|featured#0 - selects a world-defined decision budget tier
+	#3limit input|output|hourly|daily <value>#0 - lowers a per-character tier ceiling
+	#3debounce <duration>#0 - coalesces adjacent speech
+	#3deadline <duration>#0 - sets maximum response time
+	#3session <duration>#0 - sets conversation idle expiry
 
-Example: #3thinking profile academy#0, #3thinking mood add calm patient and attentive#0, #3thinking mood baseline calm#0, #3thinking route direct reasoning#0, #3thinking route periodic routine#0, #3thinking routine tools inspect,emote,speak#0.
-	#3lessons list|add|remove <knowledge>#0 - selects knowledge records available as lessons
-	#3callback <safe FutureProg|none>#0 - binds an approved pure item-assessment program";
+#6Custom instructions#0
+	#3prompt [show|reset] [section] [text]#0 - list, read, edit or restore the instructions for each level";
 
 	public override bool BuildingCommand(ICharacter actor, StringStack command)
 	{
 		var setting = command.PopForSwitch();
 		switch (setting)
 		{
+			case "starter": return SetStarter(actor, command);
 			case "prompt": return BuildingCommandInstructions(actor, command);
 			case "role": return SetPrompt(actor, command, true);
 			case "voice": return SetPrompt(actor, command, false);
@@ -506,6 +507,7 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 			case "deadline": return SetDuration(actor, command, "deadline");
 			case "session": return SetDuration(actor, command, "session");
 			case "fallback": return SetFallback(actor, command);
+			case "transfer": return SetTransfers(actor, command);
 			case "patrol": return SetPatrol(actor, command);
 			case "embodied": return SetEmbodied(actor, command);
 			case "needs":
@@ -523,7 +525,7 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 			case "planning":
 				if (!TryReadToggle(actor, command, out var planning)) return Error(actor, "Use planning on|off.");
 				PlanningEnabled = planning;
-				return ChangedSetting(actor, "Tiered working plans", planning.ToColouredString());
+				return ChangedSetting(actor, "Working plans", planning.ToColouredString(), summary: true);
 			case "duty": return SetDuty(actor, command);
 			case "agenda": return SetAgenda(actor, command);
 			case "wake": return SetEmbodiedWake(actor, command);
@@ -565,7 +567,7 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 			var eventName = command.PopSpeech().ToLowerInvariant();
 			var level = command.PopSpeech().ToLowerInvariant();
 			if (!AIControlledThinking.ValidEvent(eventName) || !AIControlledThinking.ValidRoute(level) || !command.IsFinished)
-				return Error(actor, "Use thinking route ambient|direct|followup|periodic|pc-entry|item|handoff|watch|combat|hunt|court|companion appraisal|routine|reasoning|off.");
+				return Error(actor, "Use thinking route ambient|direct|followup|periodic|pc-entry|item|handoff|watch|combat|hunt|court|companion|review|gesture|pc-exit appraisal|routine|reasoning|off.");
 			_thinking.SetRoute(eventName, level);
 		}
 		else if (operation == "mood")
@@ -636,6 +638,7 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 
 		Changed = true;
 		NpcAgentRuntime.Invalidate(this);
+		if (operation is "route" or "on" or "off") RefreshEmbodiedWakeSubscriptions();
 		actor.OutputHandler.Send($"Tiered thinking {operation} updated.");
 		return true;
 	}
@@ -958,7 +961,7 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 			EmbodiedWakeOnDisengage = enabled;
 			return ChangedSetting(actor, "Review after breaking away from melee", enabled.ToColouredString());
 		}
-		if (mode == "pcentry")
+		if (mode is "pcentry" or "pc-entry")
 		{
 			if (!TryReadToggle(actor, command, out var enabled)) return false;
 			EmbodiedWakeOnPcEntry = enabled;
@@ -1010,8 +1013,13 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 			sb.AppendLine(capability.Description.Wrap(actor.InnerLineFormatLength));
 			sb.AppendLine($"Granted: {granted.ToColouredString()}");
 			sb.AppendLine($"Routine grant: {(routine ? (granted && Thinking.RoutineTools.Contains(name)).ToColouredString() : "unavailable".ColourName())}");
-			if (capability.Native?.Fight == NpcFightAccess.Review)
-				sb.AppendLine("Requires an enabled combat wake route.");
+			if (NpcEmbodiedTools.RequiresCombatRoute(name))
+			{
+				sb.AppendLine($"Combat route: {Thinking.Route("combat").ColourValue()}");
+				sb.AppendLine($"Use tiered thinking and {"ai set thinking route combat <level>".ColourCommand()}.");
+				if (name is "warn" or "engage")
+					sb.AppendLine("Warnings require a watched item or a room boundary. Only an unheeded warning can lead to engage.".Wrap(actor.InnerLineFormatLength));
+			}
 			if (name is "join_as_follower" or "offer_to_guide" or "follow" or "end_travel")
 			{
 				sb.AppendLine($"Companion wake: {Thinking.Route("companion").ColourValue()}");
@@ -1019,6 +1027,13 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 				sb.AppendLine("Grant move and end_travel, plus offer_to_guide to lead or join_as_follower and follow to walk behind. Routine needs the same grants to use them.".Wrap(actor.InnerLineFormatLength));
 				sb.AppendLine($"Players choose {"accept travel".ColourCommand()}, {"decline travel".ColourCommand()} or {"stop travel".ColourCommand()}.");
 			}
+			if (capability.Group == "patrol")
+			{
+				sb.AppendLine($"Patrol mode: {(DiscretionaryPatrol ? "standing order" : "assigned circuit").ColourName()}");
+				sb.AppendLine($"See {"ai agent help patrol".ColourCommand()} for the roster, authority and grants.");
+			}
+			if (name is "put" or "give" or "drop")
+				sb.AppendLine($"Transfer limits: {DescribeTransfers(actor)}".Wrap(actor.InnerLineFormatLength));
 			if (name == "withdraw")
 			{
 				sb.AppendLine($"Review on breaking away: {EmbodiedWakeOnDisengage.ToColouredString()}");
@@ -1033,6 +1048,7 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 			return Error(actor, $"Valid tools are: {EmbodiedToolNames.Order(StringComparer.OrdinalIgnoreCase).ListToString()}.");
 		var changed = action == "add" ? _embodiedTools.Add(tool) : _embodiedTools.Remove(tool);
 		if (!changed) return Error(actor, action == "add" ? "That tool is already allowed." : "That tool is not allowed.");
+		if (action == "remove") _thinking.SetRoutineTools(_thinking.RoutineTools.Where(x => x != tool).ToArray());
 		return ChangedSetting(actor, $"Embodied tool {tool}", action == "add" ? "allowed".ColourValue() : "removed".ColourValue());
 	}
 
@@ -1041,7 +1057,7 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 		var action = command.PopForSwitch();
 		if (action == "list")
 		{
-			var lessons = _embodiedLessons.Select(id => Gameworld.Knowledges.Get(id)).Where(x => x is not null)
+			var lessons = _embodiedLessons.SelectNotNull(id => Gameworld.Knowledges.Get(id))
 				.Select(x => $"{x.Name} (#{x.Id.ToString("N0", actor)})");
 			actor.OutputHandler.Send($"Embodied lessons: {lessons.ListToString()}");
 			return true;
@@ -1089,7 +1105,8 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 	private bool SetActive(ICharacter actor, StringStack command)
 	{
 		if (!TryReadToggle(actor, command, out var enabled)) return false;
-		if (enabled && !IsReadyToBeUsed) return Error(actor, "This AI is not ready. Use ai show to inspect its missing configuration.");
+		if (enabled && ConfigurationErrors(NpcAgentRuntime.WorldPolicy(Gameworld)).FirstOrDefault() is { } missing)
+			return Error(actor, $"{missing} See {($"ai agent check {Id}").ColourCommand()}.");
 		NpcAgentStore.SetEnabled(Id, enabled);
 		_isActive = enabled;
 		NpcAgentRuntime.Invalidate(this);
@@ -1097,10 +1114,10 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 		return true;
 	}
 
-	private bool ChangedSetting(ICharacter actor, string name, string value)
+	private bool ChangedSetting(ICharacter actor, string name, string value, bool summary = false)
 	{
 		Changed = true; NpcAgentRuntime.Invalidate(this);
-		actor.OutputHandler.Send($"{name} is now {value}.");
+		actor.OutputHandler.Send(summary ? $"{name}: {value}".Fullstop() : $"{name} is now {value}".Fullstop());
 		return true;
 	}
 
@@ -1157,7 +1174,7 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 		sb.AppendLine($"Use Attention Classifier: {UseAttentionClassifier.ToColouredString()}");
 		if (UseAttentionClassifier)
 			sb.AppendLine($"Hourly Attention Limit: {AttentionRequestsPerHour.ToStringN0Colour(actor)}");
-		if (UseAttentionClassifier || ThinkingEnabled)
+		if ((UseAttentionClassifier || ThinkingEnabled) && !string.IsNullOrWhiteSpace(AttentionCue))
 		{
 			sb.AppendLine("Attention Cue:");
 			sb.AppendLine();
@@ -1171,7 +1188,8 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 		sb.AppendLine("Embodied Behaviour".GetLineWithTitleInner(actor, Telnet.Cyan, Telnet.BoldWhite));
 		sb.AppendLine();
 		sb.AppendLine($"Enabled: {EmbodiedEnabled.ToColouredString()}");
-		sb.AppendLine($"Learned Resource Limit: {ResourceMemoryLimit.ToString("N0", actor).ColourValue()} sites per body");
+		if (ResourceMemoryLimit > 0 || _knownResources.Count > 0 || UseActiveNeeds)
+			sb.AppendLine($"Learned Resource Limit: {ResourceMemoryLimit.ToString("N0", actor).ColourValue()} sites per body");
 		foreach (var site in _knownResources)
 			sb.AppendLine($"Known {site.Purpose} site [#{site.RoomId.ToString("N0", actor)}]: {site.Landmark.ColourValue()}");
 		sb.AppendLine($"Periodic Wake: {(WakeInterval > TimeSpan.Zero ? WakeInterval.Describe(actor).ColourValue() : "off".ColourValue())}");
@@ -1180,62 +1198,55 @@ Example: #3thinking profile academy#0, #3thinking mood add calm patient and atte
 		sb.AppendLine($"Watched Item Prototypes: {(_watchedItemPrototypeIds.Count == 0 ? "none" : _watchedItemPrototypeIds.Order().Select(id => $"#{id.ToString("N0", actor)}").ListToString()).ColourValue()}");
 		sb.AppendLine($"Give NPCs Active Needs: {UseActiveNeeds.ToColouredString()}");
 		sb.AppendLine($"Scheduled Sleep and Dreaming: {DreamingEnabled.ToColouredString()}");
-		sb.AppendLine($"Allowed Tools: {_embodiedTools.Order(StringComparer.OrdinalIgnoreCase).ListToString()}");
-		ShowPatrol(sb);
+		if (_embodiedTools.Count > 0)
+		{
+			sb.AppendLine("Allowed Tools".GetLineWithTitleInner(actor, Telnet.Cyan, Telnet.BoldWhite));
+			foreach (var group in _embodiedTools.GroupBy(name => NpcCapabilityRegistry.Find(name)?.Group ?? "unknown").OrderBy(x => x.Key))
+				sb.AppendLine($"  {group.Key.Proper().ColourName()}: {group.Order().ListToString().ColourValue()}".Wrap(actor.InnerLineFormatLength));
+		}
+		if (_embodiedTools.Overlaps(["give", "drop", "put"]) || Transfers is not { Items: null, Protected.Length: 0, Recipients: "any", Valid: true })
+			sb.AppendLine($"Transfers: {DescribeTransfers(actor)}");
 		ShowPlanning(sb, actor);
+		ShowPatrol(sb, actor);
 		if (_embodiedTools.Contains("warn")) sb.AppendLine($"Combat Warning Boundary: {(WarnToLeaveRoom ? "leave this room" : "put down protected items").ColourValue()} (10 seconds)");
 		sb.AppendLine();
 		sb.AppendLine("Tiered Thinking".GetLineWithTitleInner(actor, Telnet.Cyan, Telnet.BoldWhite));
 		sb.AppendLine($"Enabled: {_thinking.Enabled.ToColouredString()}");
-		sb.AppendLine($"World Profile: {(_thinking.ProfileName.Length == 0 ? "none" : _thinking.ProfileName).ColourName()}");
-		sb.AppendLine($"Mood Baseline: {(_thinking.Baseline.Length == 0 ? "none" : _thinking.Baseline).ColourValue()}");
-		sb.AppendLine($"Mood Vocabulary: {string.Join(", ", _thinking.Moods.Keys.Order(StringComparer.OrdinalIgnoreCase))}");
-		sb.AppendLine($"Routine Tools: {_thinking.RoutineTools.Order(StringComparer.OrdinalIgnoreCase).ListToString()}");
-		sb.AppendLine("Wake Routing:");
-		foreach (var eventName in AIControlledThinking.EventNames)
+		if (ThinkingEnabled)
 		{
-			var route = _thinking.Route(eventName);
-			var disabled = eventName switch
-			{
-				"ambient" when !AttendAmbientSpeech => "ambient speech attention is off",
-				"direct" when !AttendDirectSpeech => "direct speech attention is off",
-				"followup" when !AttendFollowupSpeech => "follow-up speech attention is off",
-				"periodic" when WakeInterval <= TimeSpan.Zero => "periodic wake is off",
-				"pc-entry" when !EmbodiedWakeOnPcEntry => "PC entry wake is off",
-				"item" or "handoff" when _watchedItemPrototypeIds.Count == 0 => "no watched item prototypes",
-				"watch" when !_embodiedTools.Contains("watch") => "watch tool is off",
-				_ => ""
-			};
-			var detail = route != "off" && disabled.Length > 0 ? $" ({disabled})".ColourError() : "";
-			sb.AppendLine($"	{eventName}: {route.ColourValue()}{detail}");
-		}
-		if (!string.IsNullOrWhiteSpace(_thinking.ProfileName))
-		{
-			var policy = NpcAgentRuntime.WorldPolicy(Gameworld);
-			foreach (var level in new[] { "appraisal", "routine", "reasoning" })
-			{
-				var selected = _thinking.Level(level, policy, _tier);
-				sb.AppendLine($"	{level}: {(selected.Enabled ? "on" : "off")}, {selected.Model.ColourName()} / {selected.Effort.ColourValue()}, {selected.Input:N0} input, {selected.Output:N0} output, {selected.Hourly:N0}/hour");
-			}
+			sb.AppendLine($"World Profile: {_thinking.ProfileName.ColourName()}");
+			sb.AppendLine($"Mood Baseline: {_thinking.Baseline.ColourValue()}");
+			sb.AppendLine($"Mood Vocabulary: {_thinking.Moods.Keys.Order().ListToString().ColourValue()}");
+			DescribeConfiguration(sb, actor, NpcAgentRuntime.WorldPolicy(Gameworld));
 		}
 		sb.AppendLine();
-		sb.AppendLine($"Lessons: {_embodiedLessons.Select(id => Gameworld.Knowledges.Get(id)?.Name).Where(x => x is not null).ListToString()}");
-		sb.AppendLine($"Callback: {(EmbodiedCallback?.Name ?? (_embodiedCallbackId.HasValue && !EmbodiedCallbackBindingValid ? "Changed; rebind required" : "none")).ColourValue()}");
-		sb.AppendLine("Optional Agenda:");
-		sb.AppendLine();
-		sb.AppendLine(string.IsNullOrWhiteSpace(AgendaBounds) ? "None".ColourValue() : AgendaBounds.Wrap(actor.InnerLineFormatLength).ColourCommand());
+		if (_embodiedLessons.Count > 0 || _embodiedTools.Contains("lesson"))
+			sb.AppendLine($"Lessons: {_embodiedLessons.Select(id => Gameworld.Knowledges.Get(id)?.Name ?? $"Missing #{id:N0}").ListToString().ColourName()}");
+		if (_embodiedCallbackId.HasValue || _embodiedTools.Contains("callback"))
+			sb.AppendLine($"Callback: {(EmbodiedCallback?.Name ?? (_embodiedCallbackId.HasValue && !EmbodiedCallbackBindingValid ? "Changed; rebind required" : "none")).ColourValue()}");
+		if (!string.IsNullOrWhiteSpace(AgendaBounds))
+		{
+			sb.AppendLine("Optional Agenda:");
+			sb.AppendLine(AgendaBounds.Wrap(actor.InnerLineFormatLength).ColourCommand());
+		}
 		sb.AppendLine();
 		sb.AppendLine("Memory".GetLineWithTitleInner(actor, Telnet.Cyan, Telnet.BoldWhite));
 		sb.AppendLine();
 		sb.AppendLine($"Character Memory: {CharacterMemoryEnabled.ToColouredString()}");
-		sb.AppendLine($"Exchange Memory: {ExchangeMemoryEnabled.ToColouredString()}" +
-			(ExchangeMemoryEnabled && !UsesExchangeMemory ? " (requires embodied, thinking and character memory)".ColourError() : ""));
-		sb.AppendLine($"Character Memory Limit: {CharacterMemoryPeopleLimit.ToStringN0Colour(actor)} {"person".Pluralise(CharacterMemoryPeopleLimit != 1)}");
-		sb.AppendLine($"Character Memory Notes Limit: {CharacterMemoryNotesPerPersonLimit.ToStringN0Colour(actor)} {"note".Pluralise(CharacterMemoryNotesPerPersonLimit != 1)} each");
-		sb.AppendLine($"Character Memory Bytes Limit: {CharacterMemoryBytesPerNoteLimit.ToStringN0Colour(actor)} bytes each");
+		if (CharacterMemoryEnabled || ExchangeMemoryEnabled)
+		{
+			sb.AppendLine($"Exchange Memory: {ExchangeMemoryEnabled.ToColouredString()}" +
+				(ExchangeMemoryEnabled && !UsesExchangeMemory ? " (requires embodied, thinking and character memory)".ColourError() : ""));
+			sb.AppendLine($"Character Memory Limit: {CharacterMemoryPeopleLimit.ToStringN0Colour(actor)} {"person".Pluralise(CharacterMemoryPeopleLimit != 1)}");
+			sb.AppendLine($"Character Memory Notes Limit: {CharacterMemoryNotesPerPersonLimit.ToStringN0Colour(actor)} {"note".Pluralise(CharacterMemoryNotesPerPersonLimit != 1)} each");
+			sb.AppendLine($"Character Memory Bytes Limit: {CharacterMemoryBytesPerNoteLimit.ToStringN0Colour(actor)} bytes each");
+		}
 		sb.AppendLine($"General Memory: {GeneralMemoryEnabled.ToColouredString()}");
-		sb.AppendLine($"General Memory Notes Limit: {GeneralMemoryNotesLimit.ToStringN0Colour(actor)} {"note".Pluralise(GeneralMemoryNotesLimit != 1)}");
-		sb.AppendLine($"General Memory Bytes Limit: {GeneralMemoryTotalBytesLimit.ToStringN0Colour(actor)} bytes total");
+		if (GeneralMemoryEnabled)
+		{
+			sb.AppendLine($"General Memory Notes Limit: {GeneralMemoryNotesLimit.ToStringN0Colour(actor)} {"note".Pluralise(GeneralMemoryNotesLimit != 1)}");
+			sb.AppendLine($"General Memory Bytes Limit: {GeneralMemoryTotalBytesLimit.ToStringN0Colour(actor)} bytes total");
+		}
 		sb.AppendLine();
 		sb.AppendLine("Token Budget:".GetLineWithTitleInner(actor, Telnet.Cyan, Telnet.BoldWhite));
 		sb.AppendLine();

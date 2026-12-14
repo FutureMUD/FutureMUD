@@ -32,7 +32,9 @@ public sealed partial class DiscordConnection : IDiscordConnection
     private DiscordBridgeFrameDecoder _frameDecoder = new((byte)'\n');
     private bool _authenticated;
     private bool _hasAuthenticated;
+#nullable enable annotations
     private DiscordRemoteService? _remote;
+#nullable restore annotations
     internal DiscordRemoteService Remote => _remote ??= new DiscordRemoteService(Gameworld);
 
     public IFuturemud Gameworld { get; private set; }

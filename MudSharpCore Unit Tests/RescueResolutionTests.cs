@@ -30,8 +30,8 @@ public class RescueResolutionTests
 		var move = new RescueMove(fixture.Rescuer.Object, fixture.Attempt);
 		fixture.AllyInReach = false;
 
-		Assert.AreSame(CombatMoveResult.Irrelevant, move.ResolveMove(null));
-		Assert.AreSame(CombatMoveResult.Irrelevant, move.ResolveMove(null));
+		Assert.AreSame(CombatMoveResult.Irrelevant, move.ResolveMove(null!));
+		Assert.AreSame(CombatMoveResult.Irrelevant, move.ResolveMove(null!));
 
 		Assert.AreSame(fixture.Ally.Object, fixture.Attacker.Object.CombatTarget);
 		Assert.IsEmpty(fixture.Rescuer.Object.EffectsOfType<Rescue>());
@@ -50,7 +50,7 @@ public class RescueResolutionTests
 			.Callback(() => fixture.Attacker.Object.CombatTarget = other.Object)
 			.Returns("@ rescue|rescues $0!");
 
-		var result = new RescueMove(fixture.Rescuer.Object, fixture.Attempt).ResolveMove(null);
+		var result = new RescueMove(fixture.Rescuer.Object, fixture.Attempt).ResolveMove(null!);
 
 		Assert.AreSame(CombatMoveResult.Irrelevant, result);
 		Assert.AreSame(other.Object, fixture.Attacker.Object.CombatTarget);
@@ -68,7 +68,7 @@ public class RescueResolutionTests
 				null, null, BuiltInCombatMoveType.Rescue, Outcome.MajorPass, null))
 			.Returns("@ rescue|rescues $0!");
 
-		var result = new RescueMove(fixture.Rescuer.Object, fixture.Attempt).ResolveMove(null);
+		var result = new RescueMove(fixture.Rescuer.Object, fixture.Attempt).ResolveMove(null!);
 
 		Assert.IsTrue(result.MoveWasSuccessful);
 		Assert.AreSame(fixture.Rescuer.Object, fixture.Attacker.Object.CombatTarget);
@@ -84,7 +84,7 @@ public class RescueResolutionTests
 		var fixture = new Fixture(manual: false);
 		fixture.Attempt.Stop();
 		var fight = Mock.Get(fixture.Ally.Object.Combat);
-		fixture.Rescuer.SetupGet(x => x.Combat).Returns((ICombat?)null);
+		fixture.Rescuer.SetupGet(x => x.Combat).Returns((ICombat)null!);
 		fixture.Rescuer.Setup(x => x.CanEngage(fixture.Attacker.Object)).Returns(false);
 
 		Assert.AreEqual(RescueCombat.NoAttacker, RescueCombat.TryBegin(fixture.Rescuer.Object, fixture.Ally.Object, true));

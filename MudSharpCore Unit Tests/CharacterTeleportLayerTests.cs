@@ -50,7 +50,7 @@ public class CharacterTeleportLayerTests
 		var actor = TeleportCharacter.Create(origin.Object, companion.Object);
 		var pending = new Mock<IMovement>();
 		var cancelled = false;
-		companion.SetupGet(x => x.Movement).Returns(() => cancelled ? null : pending.Object);
+		companion.SetupGet(x => x.Movement).Returns(() => cancelled ? null! : pending.Object);
 		pending.Setup(x => x.CancelForMoverOnly(companion.Object, false))
 			.Callback(() => cancelled = true).Returns(true);
 		origin.Setup(x => x.Leave(companion.Object)).Callback(() => Assert.IsTrue(cancelled));

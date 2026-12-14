@@ -72,7 +72,8 @@ public class RoomReferenceCorrectionTests
 			.Replace("OtherType=\"Room\" OtherId=\"8101\"", "OtherType=\"Cell\" OtherId=\"77\"");
 		var actual = RoomReferenceXml.Rewrite(xml, true, Map(), "Characters #2.PositionEmote");
 		Assert.AreEqual(expected, actual);
-		Assert.AreEqual(actual, RoomReferenceXml.Rewrite(actual, true, Map(), "rerun"));
+		var rerun = RoomReferenceXml.Rewrite(actual, true, Map(), "rerun");
+		Assert.AreEqual(expected, rerun);
 	}
 
 	[TestMethod]

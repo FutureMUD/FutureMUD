@@ -25,7 +25,7 @@ public class CastingTargetFilterTests
 	public void ConfiguredInvalidPolicies_RefuseBeforePaymentAndRetainReference(string type, string failure)
 	{
 		var f = new MagicCastingFixture(); var prog = Policy(72, failure);
-		var progs = new List<IFutureProg> { f.World.Object.FutureProgs.Get(1), prog.Object };
+		var progs = new List<IFutureProg> { f.World.Object.FutureProgs.Get(1) ?? throw new AssertFailedException("Missing fixture entry."), prog.Object };
 		f.World.SetupGet(x => x.FutureProgs).Returns(MagicCastingFixture.Collection(() => progs));
 		Assert.IsTrue(f.Spell.BuildingCommand(f.Actor.Object, new StringStack("trigger new " + type)));
 		Assert.IsTrue(f.Spell.BuildingCommand(f.Actor.Object,new StringStack("grades scalar remove target 0")));

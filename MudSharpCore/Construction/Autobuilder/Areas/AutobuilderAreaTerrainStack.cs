@@ -69,7 +69,8 @@ public sealed class AutobuilderAreaTerrainStack : AutobuilderAreaBase
 		var ordered = payload.Rooms.OrderBy(room => room.Z).ThenBy(room => room.Y).ThenBy(room => room.X).ToArray();
 		foreach (var entry in ordered)
 		{
-			var tags = entry.Tags.Select(id => Gameworld.Tags.Get(id)).ToArray();
+			var tags = entry.Tags.Select(id => Gameworld.Tags.Get(id) ??
+				throw new InvalidOperationException($"Missing terrain stack tag #{id}.")).ToArray();
 			rooms.Add((entry.X, entry.Y, entry.Z), template.CreateRoom(builder, Gameworld.Terrains.Get(entry.Terrain),
 				false, tags, tags.Select(tag => tag.Name).ToArray()));
 		}

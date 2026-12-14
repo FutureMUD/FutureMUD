@@ -10,9 +10,15 @@ using MudSharp.Vehicles;
 
 namespace MudSharp.Combat.Moves;
 
-public sealed class AmbushAttackMove(ICharacter owner, INaturalAttack attack, ICharacter target)
-	: NaturalAttackMove(owner, attack, target)
+public sealed class AmbushAttackMove : NaturalAttackMove
 {
+	private readonly ICharacter _target;
+
+	public AmbushAttackMove(ICharacter owner, INaturalAttack attack, ICharacter target) : base(owner, attack, target)
+	{
+		_target = target;
+	}
+
 	public override BuiltInCombatMoveType MoveType => BuiltInCombatMoveType.AmbushAttack;
 	public override string Description => "Ambushing and attempting to seize prey";
 
@@ -38,6 +44,7 @@ public sealed class AmbushAttackMove(ICharacter owner, INaturalAttack attack, IC
 	{
 		using var commandExecution = MudSharp.NPC.AI.CommandExecutionScope.EnterMove(this);
 		if (!CanContinueCommand()) return CombatMoveResult.Irrelevant;
+		var target = _target;
 		if (!CanAmbush(Assailant, target, Attack) || !Assailant.CanSpendStamina(StaminaCost)) return CombatMoveResult.Irrelevant;
 		if (Assailant.RoomLayer != target.RoomLayer)
 		{

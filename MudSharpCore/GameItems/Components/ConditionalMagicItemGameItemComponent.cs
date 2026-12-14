@@ -191,8 +191,12 @@ public abstract class ConditionalMagicItemGameItemComponent : GameItemComponent
 				Charges = Policy.Capacity; Changed = true; reason = Policy.RechargeMessage; return true;
 			}
 			var owner = MagicCastingService.Owner(actor);
-			if (!action.EqualTo("use") || Charges <= 0 || Gameworld.MagicResources.Get(Policy.ResourceId) is not { } resource ||
-				!MagicResourceCapacity.TryGetCap(resource, owner, out var cap, out reason)) return false;
+			if (!action.EqualTo("use") || Charges <= 0 || Gameworld.MagicResources.Get(Policy.ResourceId) is not { } resource) return false;
+			if (!MagicResourceCapacity.TryGetCap(resource, owner, out var cap, out var error))
+			{
+				if (!string.IsNullOrWhiteSpace(error)) reason = error;
+				return false;
+			}
 			var balance = owner.MagicResourceAmounts.GetValueOrDefault(resource);
 			if (!double.IsFinite(balance) || balance >= cap) { reason = "Your reserve is already full or unavailable."; return false; }
 			if (!StillAccessible() || !ReferenceEquals(owner, MagicCastingService.Owner(actor))) return false;

@@ -55,7 +55,7 @@ public class AuthoredCelestialValidationTests
 	}
 
 	[TestMethod]
-	[DynamicData(nameof(InvalidDefinitions), DynamicDataSourceType.Method)]
+	[DynamicData(nameof(InvalidDefinitions))]
 	public void InvalidSources_AreRejectedWithoutActivation(string category, AuthoredCelestialDefinition definition)
 	{
 		try { _ = new CompiledAuthoredCelestial(definition, 60, 60, 24); }

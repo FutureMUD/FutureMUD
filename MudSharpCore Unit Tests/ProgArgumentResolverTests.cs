@@ -63,7 +63,7 @@ public class ProgArgumentResolverTests
 		.Select(x => new object[] { x.Describe() });
 
 	[TestMethod]
-	[DynamicData(nameof(ConcreteTypes), DynamicDataSourceType.Property)]
+	[DynamicData(nameof(ConcreteTypes))]
 	public void GetArgument_EveryCurrentConcreteValueType_HasResolver(string name)
 	{
 		var type = FutureProg.GetTypeByName(name);
@@ -101,7 +101,7 @@ public class ProgArgumentResolverTests
 	}
 
 	[TestMethod]
-	[DynamicData(nameof(ConcreteTypes), DynamicDataSourceType.Property)]
+	[DynamicData(nameof(ConcreteTypes))]
 	public void GetArgument_ExplicitNull_HasDocumentedTypeSemantics(string name)
 	{
 		var type = FutureProg.GetTypeByName(name);

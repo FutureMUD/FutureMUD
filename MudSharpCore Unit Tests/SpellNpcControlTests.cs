@@ -31,6 +31,22 @@ namespace MudSharp_Unit_Tests;
 public class SpellNpcControlTests
 {
 	[TestMethod]
+	public void HasCommandAuthority_MissingControlledBody_RejectsBeforeLookingUpLifecycle()
+	{
+		var world = new Mock<IFuturemud>();
+		var controlled = new Mock<ICharacter>();
+		controlled.SetupGet(x => x.Gameworld).Returns(world.Object);
+		controlled.SetupGet(x => x.Id).Returns(17);
+		controlled.SetupGet(x => x.Body).Returns((IBody)null!);
+		var commander = new Mock<ICharacter>();
+		commander.SetupGet(x => x.Gameworld).Returns(world.Object);
+
+		Assert.IsFalse(new SpellOwnedNpcService(world.Object).HasCommandAuthority(
+			controlled.Object, commander.Object, Guid.NewGuid(), 18, 72, 2, 1));
+		commander.VerifyGet(x => x.InstanceId, Times.Never);
+	}
+
+	[TestMethod]
 	[DataRow(false)]
 	[DataRow(true)]
 	public void Haunt_RefusesFearWhenResistanceCallbackMakesExactTargetInvisible(bool configuredResistance)

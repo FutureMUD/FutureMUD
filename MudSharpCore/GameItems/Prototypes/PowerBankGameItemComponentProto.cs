@@ -69,10 +69,10 @@ public class PowerBankGameItemComponentProto : ConnectableGameItemComponentProto
 		return root.ToString();
 	}
 
-	private static XElement SaveConnections(string name, IEnumerable<ConnectorType> connections) =>
+	private XElement SaveConnections(string name, IEnumerable<ConnectorType> connections) =>
 		new(name, connections.Select(x => new XElement("Connection",
 			new XAttribute("gender", (short)x.Gender), new XAttribute("type", x.ConnectionType),
-			new XAttribute("powered", x.Powered), new XAttribute("id", x.PortId))));
+			new XAttribute("powered", x.Powered), new XAttribute("id", x.PortId ?? throw new InvalidOperationException($"Missing connector ID on prototype #{Id}.")))));
 
 	public override IGameItemComponent CreateNew(IGameItem parent, ICharacter? loader = null, bool temporary = false) =>
 		new PowerBankGameItemComponent(this, parent, temporary);

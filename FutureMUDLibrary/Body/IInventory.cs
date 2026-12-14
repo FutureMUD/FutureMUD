@@ -412,7 +412,7 @@ namespace MudSharp.Body
         void Get(IGameItem item, int quantity = 0, IEmote? playerEmote = null, bool silent = false, ItemCanGetIgnore ignoreFlags = ItemCanGetIgnore.None);
 
         IGameItem? Get(IGameItem item, int quantity, IEmote? playerEmote, bool silent, ItemCanGetIgnore ignoreFlags,
-            IEnumerable<IHandleEvents> witnessHandlers);
+            IEnumerable<IHandleEvents>? witnessHandlers);
 
 		/// <summary>
 		/// Places a complete item into held inventory without merging it into an existing stack.

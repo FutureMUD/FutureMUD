@@ -89,7 +89,7 @@ public partial class QueuedCommandAuthorityTests
 		var hold = new Mock<IHoldable>(); hold.SetupProperty(x => x.HeldBy, floor ? null : f.Body.Object);
 		round.Setup(x => x.GetItemType<IHoldable>()).Returns(hold.Object);
 		round.SetupGet(x => x.InInventoryOf).Returns(() => hold.Object.HeldBy);
-		round.SetupGet(x => x.Location).Returns(() => floor || rebound ? f.Actor.Object.Location : null);
+		round.SetupGet(x => x.Location).Returns(() => floor || rebound ? f.Actor.Object.Location : null!);
 		var held = new List<IGameItem>(); if (!floor) held.Add(round.Object);
 		var floorItems = floor ? new List<IGameItem> { round.Object } : new List<IGameItem>();
 		Mock.Get(f.Actor.Object.Location).SetupGet(x => x.GameItems).Returns(floorItems);

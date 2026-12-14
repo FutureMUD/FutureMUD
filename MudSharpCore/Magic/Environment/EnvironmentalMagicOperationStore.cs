@@ -43,7 +43,7 @@ public sealed partial class DatabaseEnvironmentalMagicOperationStore : IEnvironm
 			// A locking read waits for an uncertain transaction's receipt claim to commit or roll back.
 			// An ordinary snapshot read could report absence while that claim is still in flight.
 			var receipt = FMDB.Context.EnvironmentalMagicOperations
-				.FromSqlInterpolated($"SELECT * FROM `EnvironmentalMagicOperations` WHERE `Id` = {operationId} FOR UPDATE")
+				.FromSql($"SELECT * FROM `EnvironmentalMagicOperations` WHERE `Id` = {operationId} FOR UPDATE")
 				.AsNoTracking()
 				.AsEnumerable()
 				.SingleOrDefault();

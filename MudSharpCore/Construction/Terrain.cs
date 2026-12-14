@@ -24,7 +24,9 @@ public partial class Terrain : SaveableItem, ITerrain
     private long _foragableProfileId;
     private long _defaultAgricultureFieldProfileId;
     public string TerrainBehaviourString { get; private set; }
+#nullable enable annotations
 	public TerrainImmersionProfile? Immersion { get; private set; }
+#nullable restore annotations
 
     public Terrain(Models.Terrain terrain, IFuturemud gameworld)
     {
@@ -350,8 +352,10 @@ public partial class Terrain : SaveableItem, ITerrain
         TerrainBehaviourString = "cavetrees";
     }
 
+#nullable enable annotations
 	private bool TryReadImmersion(StringStack command, TerrainMedium medium,
 		out TerrainImmersionProfile? profile, out ILiquid? liquid, out string error)
+#nullable restore annotations
 	{
 		profile = null;
 		liquid = null;
@@ -391,7 +395,9 @@ public partial class Terrain : SaveableItem, ITerrain
 		return true;
 	}
 
+#nullable enable annotations
 	private void SetAsImmersiveTerrain(TerrainImmersionProfile profile, ILiquid? liquid)
+#nullable restore annotations
 	{
 		SetAsOutdoorsTerrain();
 		Immersion = profile;

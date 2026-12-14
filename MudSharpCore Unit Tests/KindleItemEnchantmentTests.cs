@@ -43,7 +43,7 @@ public class KindleItemEnchantmentTests
 	}
 
 	[TestMethod]
-	[DynamicData(nameof(SourceBonuses), DynamicDataSourceType.Method)]
+	[DynamicData(nameof(SourceBonuses))]
 	public void SelectedSourceBonus_AllGradesFreezeAndReloadExactly_ZeroBonusesRefuse(string choice, int grade, int expected)
 	{
 		var f = new MagicCastingFixture(); var spell = Load(f);

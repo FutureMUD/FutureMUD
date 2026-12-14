@@ -139,7 +139,7 @@ public class EnvironmentalExposureSeederTests
 		seeder.SeedData(context, Options());
 		var gas = context.Gases.Single(x => x.Name == "chlorine");
 		var materialId = context.Materials.Single(x => x.Name == "flesh").Id;
-		var root = XElement.Parse(gas.SurfaceReactionInfo);
+		var root = XElement.Parse(gas.SurfaceReactionInfo ?? throw new AssertFailedException("Expected gas reaction data."));
 		var external = root.Elements("Reaction").Single(x => (long?)x.Attribute("Material") == materialId && (int?)x.Attribute("Routes") == (int)ExposureRoute.GasContact);
 		var inhaled = root.Elements("Reaction").Single(x => (long?)x.Attribute("Material") == materialId && (int?)x.Attribute("Routes") == (int)ExposureRoute.Inhalation);
 		var externalId = (string)external.Attribute("Id")!;
@@ -182,7 +182,7 @@ public class EnvironmentalExposureSeederTests
 		seeder.SeedData(context, Options());
 		var gas = context.Gases.Single(x => x.Name == "chlorine");
 		var materialId = context.Materials.Single(x => x.Name == "flesh").Id;
-		var root = XElement.Parse(gas.SurfaceReactionInfo);
+		var root = XElement.Parse(gas.SurfaceReactionInfo ?? throw new AssertFailedException("Expected gas reaction data."));
 		var rules = root.Elements("Reaction").Where(x => (long?)x.Attribute("Material") == materialId).ToArray();
 		rules.Single(x => (int?)x.Attribute("Routes") == (int)ExposureRoute.GasContact).SetAttributeValue("Routes", (int)(ExposureRoute.GasContact | ExposureRoute.Inhalation));
 		rules.Single(x => (int?)x.Attribute("Routes") == (int)ExposureRoute.Inhalation).SetAttributeValue("DamageRate", 23);
@@ -203,7 +203,7 @@ public class EnvironmentalExposureSeederTests
 		using var context = Context();
 		new EnvironmentalExposureSeeder().SeedData(context, Options());
 		var materialId = context.Materials.Single(x => x.Name == "flesh").Id;
-		var rules = XElement.Parse(context.Gases.Single(x => x.Name == "chlorine").SurfaceReactionInfo).Elements("Reaction")
+		var rules = XElement.Parse(context.Gases.Single(x => x.Name == "chlorine").SurfaceReactionInfo ?? throw new AssertFailedException("Expected gas reaction data.")).Elements("Reaction")
 			.Where(x => (long?)x.Attribute("Material") == materialId).ToArray();
 		var inhaled = rules.Single(x => (int?)x.Attribute("Routes") == (int)ExposureRoute.Inhalation);
 		var rate = (double)inhaled.Attribute("DamageRate")!;

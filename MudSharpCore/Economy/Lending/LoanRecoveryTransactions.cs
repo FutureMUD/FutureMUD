@@ -43,6 +43,6 @@ internal static partial class LoanService
 		var loan = FMDB.Context.LendingContracts.Find(id);
 		if (loan == null) throw new InvalidOperationException("The settlement loan no longer exists.");
 		Post(loan, "Settlement", 0, 0, 0, detail,
-			world.EconomicZones.Get(loan.EconomicZoneId).FinancialPeriodReferenceCalendar.CurrentDateTime);
+			RequiredLoanZone(world, loan).FinancialPeriodReferenceCalendar.CurrentDateTime);
 	}
 }

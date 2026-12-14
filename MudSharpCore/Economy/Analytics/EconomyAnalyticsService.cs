@@ -488,7 +488,8 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 		var loans = Lending.LoanService.Balances(_gameworld, economicZoneId, currencyId);
 		foreach (var pawn in Lending.LoanService.RetainedPawns(_gameworld, economicZoneId, currencyId))
 		{
-			holdings.Add(CreateHolding(pawn.ZoneId, _gameworld.Currencies.Get(pawn.CurrencyId), EconomyHoldingMetric.RetainedGoods,
+			holdings.Add(CreateHolding(pawn.ZoneId, _gameworld.Currencies.Get(pawn.CurrencyId) ??
+				throw new InvalidOperationException($"Missing pawn currency #{pawn.CurrencyId}."), EconomyHoldingMetric.RetainedGoods,
 				ResolveControl(pawn.LenderType, pawn.LenderId, characterControlCache), pawn.Value, pawn.LenderId,
 				pawn.LenderType, $"Retained item #{pawn.ItemId}"));
 		}
@@ -498,6 +499,8 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 			var currency = _gameworld.Currencies.Get(loan.CurrencyId);
 			var borrower = ResolveControl("Character", loan.BorrowerId, characterControlCache);
 			var receivable = loan.Principal + loan.Interest;
+			if (receivable <= 0 && loan.Surplus <= 0) continue;
+			if (currency is null) throw new InvalidOperationException($"Loan #{loan.Id} references missing currency #{loan.CurrencyId}.");
 			if (receivable > 0)
 			{
 				holdings.Add(CreateHolding(loan.EconomicZoneId, currency, EconomyHoldingMetric.LoanDebt,
@@ -716,7 +719,7 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 				var ids = batch.ToList();
 				foreach (var character in FMDB.Context.Characters.AsNoTracking()
 					         .Where(x => !x.IsArchived && x.BodyId != null && ids.Contains(x.BodyId.Value))
-					         .Select(x => new { BodyId = x.BodyId.Value, x.Id, x.Location }))
+					         .Select(x => new { BodyId = x.BodyId!.Value, x.Id, x.Location }))
 				{
 					bodyCustodians.TryAdd(character.BodyId, (character.Id, character.Location));
 				}

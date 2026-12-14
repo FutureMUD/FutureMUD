@@ -65,7 +65,7 @@ public class CellSpatialRegexFailureInterceptorTests
 		Assert.AreEqual(1, connection.CommandsCreated);
 		Assert.AreEqual(0, connection.Opens);
 		Assert.AreEqual(0, connection.Closes);
-		Assert.IsTrue(connection.LastDiagnostic!.Disposed);
+		Assert.IsTrue(connection.LastDiagnostic!.WasDisposed);
 		Assert.AreSame(connection, connection.LastDiagnostic.Connection);
 		Assert.AreSame(transaction, connection.LastDiagnostic.Transaction);
 		Assert.AreEqual(2, connection.LastDiagnostic.CommandTimeout);
@@ -119,7 +119,7 @@ public class CellSpatialRegexFailureInterceptorTests
 		Assert.AreEqual("DiagnosticReadFailed", context.RootElement.GetProperty("Status").GetString());
 		Assert.AreEqual(nameof(InvalidOperationException), context.RootElement.GetProperty("DiagnosticFailureType").GetString());
 		Assert.IsFalse(CellSpatialRegexFailureInterceptor.FormatFailure(original)!.Contains("SECRET_SECONDARY_VALUE"));
-		Assert.IsTrue(connection.LastDiagnostic!.Disposed);
+		Assert.IsTrue(connection.LastDiagnostic!.WasDisposed);
 		Assert.IsNull(original.InnerException);
 		Assert.AreEqual("original", original.Message);
 	}
@@ -258,7 +258,7 @@ public class CellSpatialRegexFailureInterceptorTests
 
 	private sealed class FakeCommand(FakeConnection owner) : DbCommand
 	{
-		public bool Disposed { get; private set; }
+		public bool WasDisposed { get; private set; }
 		[AllowNull] public override string CommandText { get; set; } = "";
 		public override int CommandTimeout { get; set; }
 		public override CommandType CommandType { get; set; }
@@ -273,7 +273,7 @@ public class CellSpatialRegexFailureInterceptorTests
 		public override int ExecuteNonQuery() => throw new AssertFailedException("No database mutation");
 		public override object? ExecuteScalar() => throw new NotSupportedException();
 		protected override DbDataReader ExecuteDbDataReader(CommandBehavior behavior) => owner.Read(this);
-		protected override void Dispose(bool disposing) { Disposed = true; base.Dispose(disposing); }
+		protected override void Dispose(bool disposing) { WasDisposed = true; base.Dispose(disposing); }
 	}
 
 	private sealed class FakeTransaction(DbConnection connection) : DbTransaction

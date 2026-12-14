@@ -27,13 +27,13 @@ public class CurrentPlaneIdFutureProgTests
 			var plane = new Mock<IPlane>(); plane.SetupGet(x => x.Id).Returns(id); plane.SetupGet(x => x.Name).Returns("renamed " + id);
 			plane.SetupGet(x => x.DisplayOrder).Returns(id == 3 && differentOrder ? 0 : 10); planes.Add(plane.Object);
 		}
-		world.SetupGet(x => x.Planes).Returns(planes); world.SetupGet(x => x.DefaultPlane).Returns(planes.Get(1));
+		world.SetupGet(x => x.Planes).Returns(planes); world.SetupGet(x => x.DefaultPlane).Returns(planes.Get(1) ?? throw new AssertFailedException("Missing fixture entry."));
 		actor.SetupGet(x => x.Gameworld).Returns(world.Object); actor.SetupGet(x => x.Body).Returns(body.Object);
 		var presence = PlanarPresenceDefinition.DefaultMaterial(defaultPresent ? new[] { 3L, 2L, 1L } : new[] { 3L, 2L });
 		body.SetupGet(x => x.BasePlanarPresence).Returns(presence);
 		Assert.AreEqual(expected, Execute(world.Object, actor.Object));
 		Assert.AreSame(presence, body.Object.BasePlanarPresence);
-		Assert.AreEqual(actor.Object.CurrentPlane().Id, expected);
+		Assert.AreEqual(expected, actor.Object.CurrentPlane().Id);
 	}
 
 	[TestMethod]
@@ -60,7 +60,7 @@ public class CurrentPlaneIdFutureProgTests
 
 	private static long Execute(IFuturemud world, IPerceivable? subject)
 	{
-		FutureProgTestBootstrap.EnsureInitialised(); var variable = new Mock<IProgVariable>(); variable.SetupGet(x => x.GetObject).Returns(subject);
+		FutureProgTestBootstrap.EnsureInitialised(); var variable = new Mock<IProgVariable>(); variable.SetupGet(x => x.GetObject).Returns(subject!);
 		var parameter = new Mock<IFunction>(); parameter.SetupGet(x => x.ReturnType).Returns(ProgVariableTypes.Perceivable);
 		parameter.SetupGet(x => x.Result).Returns(variable.Object); parameter.Setup(x => x.Execute(It.IsAny<IVariableSpace>())).Returns(StatementResult.Normal);
 		var registration = FutureProg.GetFunctionCompilerInformations().Single(x => x.FunctionName == "currentplaneid");

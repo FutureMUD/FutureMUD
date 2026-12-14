@@ -1,3 +1,5 @@
+#nullable enable
+
 using MudSharp.Economy.Currency;
 using MudSharp.GameItems;
 using MudSharp.Framework;

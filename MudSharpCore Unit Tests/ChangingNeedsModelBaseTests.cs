@@ -171,9 +171,9 @@ public class ChangingNeedsModelBaseTests
 		var itemHook = new Mock<IHandleEvents>();
 		actor.SetupGet(x => x.Location).Returns(originalRoom.Object);
 		originalRoom.Setup(x => x.EventHandlersFor(actor.Object)).Returns([witness.Object, itemHook.Object]);
-		object[]? actorPayload = null;
-		object[]? witnessPayload = null;
-		object[]? itemPayload = null;
+		object[] actorPayload = null;
+		object[] witnessPayload = null;
+		object[] itemPayload = null;
 		actor.Setup(x => x.HandleEvent(EventType.CharacterHungry, It.IsAny<object[]>()))
 			.Callback<EventType, object[]>((_, arguments) =>
 			{

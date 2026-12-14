@@ -34,8 +34,8 @@ public partial class DamageEffect : IMagicSpellEffectTemplate, IMagicSpellEffect
     protected internal DamageEffect(XElement root, IMagicSpell spell)
     {
         Spell = spell;
-        DamageType = (DamageType)int.Parse(root.Element("DamageType").Value);
-        DamageExpression = new TraitExpression(root.Element("DamageExpression").Value, Gameworld);
+        DamageType = (DamageType)int.Parse((root.Element("DamageType") ?? throw new InvalidOperationException("Missing DamageType in damage effect.")).Value);
+        DamageExpression = new TraitExpression((root.Element("DamageExpression") ?? throw new InvalidOperationException("Missing DamageExpression in damage effect.")).Value, Gameworld);
 		PainExpression = root.Element("PainExpression") is { } pain ? new TraitExpression(pain.Value, Gameworld) : null;
 		StunExpression = root.Element("StunExpression") is { } stun ? new TraitExpression(stun.Value, Gameworld) : null;
 		if (root.Element("IdentitySafeDamage") is { } policy)
@@ -192,7 +192,7 @@ public partial class DamageEffect : IMagicSpellEffectTemplate, IMagicSpellEffect
             actor.OutputHandler.Send("Specify a bodypart.");
             return false;
         }
-        IBodypart part = Gameworld.BodypartPrototypes.GetByIdOrName(command.SafeRemainingArgument);
+        IBodypart? part = Gameworld.BodypartPrototypes.GetByIdOrName(command.SafeRemainingArgument);
         if (part == null)
         {
             actor.OutputHandler.Send("No such bodypart.");
@@ -254,12 +254,16 @@ public partial class DamageEffect : IMagicSpellEffectTemplate, IMagicSpellEffect
         }
     }
 
-    public IMagicSpellEffect GetOrApplyEffect(ICharacter caster, IPerceivable target, OpposedOutcomeDegree outcome, SpellPower power, IMagicSpellEffectParent parent, SpellAdditionalParameter[] additionalParameters)
+    public IMagicSpellEffect? GetOrApplyEffect(ICharacter caster, IPerceivable? target, OpposedOutcomeDegree outcome, SpellPower power, IMagicSpellEffectParent parent, SpellAdditionalParameter[] additionalParameters)
         => Apply(caster, target, outcome, power, parent, additionalParameters).Effect;
 
-    public MagicEffectOperation Apply(ICharacter caster, IPerceivable target, OpposedOutcomeDegree outcome, SpellPower power, IMagicSpellEffectParent parent, SpellAdditionalParameter[] additionalParameters)
+    public MagicEffectOperation Apply(ICharacter caster, IPerceivable? target, OpposedOutcomeDegree outcome, SpellPower power, IMagicSpellEffectParent parent, SpellAdditionalParameter[] additionalParameters)
     {
-		if (IdentitySafeDamage) return ApplyIdentitySafe(caster, target, outcome, power);
+		if (IdentitySafeDamage)
+		{
+			ArgumentNullException.ThrowIfNull(target);
+			return ApplyIdentitySafe(caster, target, outcome, power);
+		}
         if (target is not ICharacter tch)
         {
             return new(MagicEffectOperationStatus.Rejected, null);
@@ -273,10 +277,10 @@ public partial class DamageEffect : IMagicSpellEffectTemplate, IMagicSpellEffect
 			StunExpression.EvaluateWith(caster, values: new (string, object)[] { ("power", (int)power), ("outcome", (int)outcome) }));
 		if (!double.IsFinite(amount) || amount < 0 || !double.IsFinite(painAmount) || painAmount < 0 ||
 			!double.IsFinite(stunAmount) || stunAmount < 0) return new(MagicEffectOperationStatus.Rejected, null);
-        IBodypart part = BodypartId != 0 ? tch.Body.Bodyparts.FirstOrDefault(x => x.Id == BodypartId) : null;
+        IBodypart? part = BodypartId != 0 ? tch.Body.Bodyparts.FirstOrDefault(x => x.Id == BodypartId) : null;
         if (part == null && Limb != (LimbType)(-1))
         {
-            ILimb limb = tch.Body.Limbs.FirstOrDefault(x => x.LimbType == Limb);
+            ILimb? limb = tch.Body.Limbs.FirstOrDefault(x => x.LimbType == Limb);
             part = limb != null ? tch.Body.BodypartsForLimb(limb).GetWeightedRandom(x => x.RelativeHitChance) : null;
         }
         part ??= tch.Body.RandomBodypart;

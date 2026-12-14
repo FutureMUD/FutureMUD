@@ -22,10 +22,10 @@ public abstract class GameItemComponent : LateInitialisingItem, IGameItemCompone
         public List<Action> Notifications { get; } = [];
     }
 
+#nullable enable annotations
     private static readonly AsyncLocal<ConnectionNotificationBatch?> DeferredConnectionNotifications = new();
 	// A transfer rollback must restore native fields without repeating inventory callbacks.
 	// Structural components without a verified adapter hold before any transfer begins.
-	#nullable enable annotations
 	internal virtual Action? CaptureCustodyRollback()
 	{
 		if (this is IContainer or ILockable or IBelt or IFirearmAttachmentHost or ISeveredBodypart or IWearable or ILock) return null;
@@ -40,7 +40,7 @@ public abstract class GameItemComponent : LateInitialisingItem, IGameItemCompone
 		};
 	}
 
-	#nullable restore annotations
+#nullable restore annotations
     private MudSharp.Models.GameItem _parentDBItem;
 	private SpatialLocation? _activeDieOrMorphSource;
 	protected SpatialLocation? CapturedLifecycleSource => _activeDieOrMorphSource;
@@ -142,6 +142,7 @@ public abstract class GameItemComponent : LateInitialisingItem, IGameItemCompone
                (ReferenceEquals(firstHost, secondHost) || firstHost.ColocatedWith(secondHost));
     }
 
+#nullable enable annotations
     internal static IEnumerable<IRoom> PhysicalLocations(IGameItem item, HashSet<IGameItem>? visited = null)
     {
         visited ??= new HashSet<IGameItem>(ReferenceEqualityComparer.Instance);
@@ -451,6 +452,7 @@ public abstract class GameItemComponent : LateInitialisingItem, IGameItemCompone
             portId is null ? null : new XAttribute("portid", portId),
             peerPortId is null ? null : new XAttribute("peerportid", peerPortId));
 
+#nullable restore annotations
     protected static void ConsumeSavedConnection(IConnectable endpoint, List<Tuple<long, ConnectorType>> pending, long peerId,
         ConnectorType port)
     {

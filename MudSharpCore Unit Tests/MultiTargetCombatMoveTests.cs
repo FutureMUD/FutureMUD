@@ -22,10 +22,9 @@ public class MultiTargetCombatMoveTests
 	[TestMethod]
 	public void PullMoveTypes_AppendAfterPersistedMoveCatalogue()
 	{
-		Assert.AreEqual((int)BuiltInCombatMoveType.AquaticVehicleAttack + 1,
-			(int)BuiltInCombatMoveType.PullToMelee);
-		Assert.AreEqual((int)BuiltInCombatMoveType.PullToMelee + 1,
-			(int)BuiltInCombatMoveType.PullToMeleeUnarmed);
+		var previousId = (int)BuiltInCombatMoveType.AquaticVehicleAttack;
+		CollectionAssert.AreEqual(new[] { previousId + 1, previousId + 2 },
+			new[] { (int)BuiltInCombatMoveType.PullToMelee, (int)BuiltInCombatMoveType.PullToMeleeUnarmed });
 	}
 
 	[TestMethod]

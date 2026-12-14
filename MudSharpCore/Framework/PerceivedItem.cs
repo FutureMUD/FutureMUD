@@ -430,7 +430,9 @@ public abstract class PerceivedItem : LateKeywordedInitialisingItem, IPerceivabl
 
     #endregion
 
+#nullable enable annotations
     protected void LoadHooks(IEnumerable<HooksPerceivable> hooks, string perceiverType, IHook? deferredDefaultHook = null)
+#nullable restore annotations
     {
         foreach (HooksPerceivable hook in hooks)
         {

@@ -170,7 +170,7 @@ internal sealed class MarkupBenchmarkOwner : DummyPerceiver, IPerceivableHaveCha
 	private sealed class BenchmarkValue(ICharacteristicDefinition definition, string normal, string basic, string fancy)
 		: CharacteristicValue(normal, definition, basic, fancy, nonsaving: true)
 	{
-		public override string GetBasicValue => basic;
-		public override string GetFancyValue => fancy;
+		public override string GetBasicValue { get; } = basic;
+		public override string GetFancyValue { get; } = fancy;
 	}
 }

@@ -274,7 +274,7 @@ The syntax is:
             }
         }
 
-		ManualCombatActionContext? actionContext = null;
+		ManualCombatActionContext actionContext = null;
 		var contextualEffect = manualCommand.AuxiliaryAction?.AuxiliaryEffects
 			.OfType<IContextualAuxiliaryEffect>()
 			.FirstOrDefault();

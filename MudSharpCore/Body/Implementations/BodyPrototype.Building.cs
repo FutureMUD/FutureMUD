@@ -71,7 +71,7 @@ public partial class BodyPrototype
 
 		using (new FMDB())
 		{
-			var dbitem = FMDB.Context.BodyProtos.Find(Id);
+			var dbitem = RequiredBodyProto();
 			dbitem.CountsAsId = parent?.Id;
 			FMDB.Context.SaveChanges();
 		}
@@ -81,6 +81,9 @@ public partial class BodyPrototype
 		error = string.Empty;
 		return true;
 	}
+
+	private Models.BodyProto RequiredBodyProto() => FMDB.Context.BodyProtos.Find(Id) ??
+		throw new InvalidOperationException($"Body prototype #{Id} no longer exists.");
 
 	public bool SetPartRole(IBodypart? part, BodypartRole role, out string error)
 	{
@@ -96,7 +99,8 @@ public partial class BodyPrototype
 
 		using (new FMDB())
 		{
-			var dbpart = FMDB.Context.BodypartProtos.Find(part.Id);
+			var dbpart = FMDB.Context.BodypartProtos.Find(part.Id) ??
+				throw new InvalidOperationException($"Bodypart prototype #{part.Id} no longer exists.");
 			dbpart.IsCore = role == BodypartRole.Core;
 			var roleRow = FMDB.Context.BodyProtosAdditionalBodyparts
 				.FirstOrDefault(x => x.BodyProtoId == Id && x.BodypartId == part.Id);
@@ -207,7 +211,7 @@ public partial class BodyPrototype
 		if (HasInstantiatedBodiesInAffectedTree(out error)) return false;
 		using (new FMDB())
 		{
-			var dbitem = FMDB.Context.BodyProtos.Find(Id);
+			var dbitem = RequiredBodyProto();
 			dbitem.DefaultSmashingBodypartId = part.Id;
 			FMDB.Context.SaveChanges();
 		}
@@ -342,7 +346,7 @@ public partial class BodyPrototype
 	{
 		using (new FMDB())
 		{
-			var dbitem = FMDB.Context.BodyProtos.Find(Id);
+			var dbitem = RequiredBodyProto();
 			switch (field)
 			{
 				case "tracking": NameForTracking = dbitem.NameForTracking = value; break;
@@ -369,7 +373,7 @@ public partial class BodyPrototype
 		}
 		using (new FMDB())
 		{
-			var dbitem = FMDB.Context.BodyProtos.Find(Id);
+			var dbitem = RequiredBodyProto();
 			if (field == "legs") MinimumLegsToStand = dbitem.MinimumLegsToStand = value;
 			else if (field == "wings") MinimumWingsToFly = dbitem.MinimumWingsToFly = value;
 			else { error = "Use legs or wings."; return false; }
@@ -400,7 +404,7 @@ public partial class BodyPrototype
 				error = $"The wearable-size rule is invalid: {ex.Message}";
 				return false;
 			}
-			var dbitem = FMDB.Context.BodyProtos.Find(Id);
+			var dbitem = RequiredBodyProto();
 			dbitem.WearSizeParameterId = id;
 			FMDB.Context.SaveChanges();
 			WearRulesParameter = parsedRule;
@@ -450,7 +454,7 @@ public partial class BodyPrototype
 				LimbDamageThresholdMultiplier = damageMultiplier,
 				LimbPainThresholdMultiplier = painMultiplier
 			};
-			foreach (var part in partList)
+			foreach (var part in partList.Cast<IExternalBodypart>())
 			{
 				dbLimb.LimbsBodypartProto.Add(new LimbBodypartProto { Limb = dbLimb, BodypartProtoId = part.Id });
 			}
@@ -546,7 +550,7 @@ public partial class BodyPrototype
 	{
 		using (new FMDB())
 		{
-			var dbitem = FMDB.Context.BodyProtos.Find(Id);
+			var dbitem = RequiredBodyProto();
 			FMDB.Context.BodyProtosPositions.RemoveRange(dbitem.BodyProtosPositions);
 			dbitem.BodyProtosPositions.Clear();
 			foreach (var position in _validPositions)

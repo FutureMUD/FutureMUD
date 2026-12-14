@@ -1175,7 +1175,7 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
 			return false;
 		}
 		SetAudienceRoomWindow(roomId, startUtc, endUtc, attendanceMode);
-		actor.OutputHandler.Send($"This template will {mode} characters who were in {Gameworld.Rooms.Get(roomId).HowSeen(actor)} between {startUtc.ToString("u", CultureInfo.InvariantCulture)} and {endUtc.ToString("u", CultureInfo.InvariantCulture)} UTC.");
+		actor.OutputHandler.Send($"This template will {mode} characters who were in {(Gameworld.Rooms.Get(roomId) ?? throw new InvalidOperationException($"Missing room #{roomId}.")).HowSeen(actor)} between {startUtc.ToString("u", CultureInfo.InvariantCulture)} and {endUtc.ToString("u", CultureInfo.InvariantCulture)} UTC.");
 		return true;
     }
 

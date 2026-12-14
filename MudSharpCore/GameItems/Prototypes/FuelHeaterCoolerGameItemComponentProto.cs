@@ -65,7 +65,7 @@ public class FuelHeaterCoolerGameItemComponentProto : SwitchableThermalSourceGam
                 new XAttribute("gender", (short)Connector.Gender),
                 new XAttribute("type", Connector.ConnectionType),
                 new XAttribute("powered", Connector.Powered),
-                new XAttribute("id", Connector.PortId)))).ToString();
+                new XAttribute("id", Connector.PortId ?? throw new InvalidOperationException($"Missing connector ID on prototype #{Id}."))))).ToString();
     }
 
     public override IGameItemComponent CreateNew(IGameItem parent, ICharacter? loader = null, bool temporary = false)

@@ -1,3 +1,5 @@
+#nullable enable
+
 namespace MudSharp.RPG.ScriptedEvents;
 
 internal static class ScriptedEventQuestionFlow

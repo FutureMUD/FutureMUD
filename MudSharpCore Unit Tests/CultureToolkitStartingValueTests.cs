@@ -82,6 +82,7 @@ public class CultureToolkitStartingValueTests
 		ch.Setup(x => x.GetProperty("culture")).Returns(runtimeCulture.Object);
 		ch.Setup(x => x.GetProperty("ethnicity")).Returns(runtimeEthnicity.Object);
 		var wrapper = progs.Get(result.OriginalToWrapperProgIds[original.Id]);
+		Assert.IsNotNull(wrapper);
 		foreach (var expected in new Dictionary<string, double> { ["welsh"] = 200, ["english.middle"] = 180, ["french.anglonorman"] = 150, ["latin"] = 50 })
 		{
 			Assert.AreEqual(expected.Value, wrapper.ExecuteDouble(ch.Object, runtimeTraits[expected.Key], 0), expected.Key);
@@ -92,9 +93,10 @@ public class CultureToolkitStartingValueTests
 		unrelated.SetupGet(x => x.GetObject).Returns(unrelated.Object);
 		unrelated.Setup(x => x.GetProperty("id")).Returns(new NumberVariable(9999));
 		Assert.AreEqual(54.0, wrapper.ExecuteDouble(ch.Object, unrelated.Object, 2));
-		var awarded = progs.Get(result.FixedSkillsProgId).ExecuteCollection<ITraitDefinition>(ch.Object);
+		var awarded = (progs.Get(result.FixedSkillsProgId) ?? throw new AssertFailedException("Missing generated prog.")).ExecuteCollection<ITraitDefinition>(ch.Object);
 		CollectionAssert.AreEquivalent(runtimeTraits.Values.Select(x => x.Id).ToArray(), awarded.Select(x => x.Id).ToArray());
 		var editableBase = progs.Get(result.NativeBaseProgId);
+		Assert.IsNotNull(editableBase);
 		editableBase.FunctionText = "return 240";
 		Assert.IsTrue(editableBase.Compile());
 		Assert.AreEqual(240.0, wrapper.ExecuteDouble(ch.Object, runtimeTraits["welsh"], 0));
@@ -207,6 +209,7 @@ public class CultureToolkitStartingValueTests
 		{
 			runtimeCulture.Setup(x => x.GetProperty("id")).Returns(new NumberVariable(culture.Id));
 			var hook = progs.Get(culture.SkillStartingValueProgId);
+			Assert.IsNotNull(hook);
 			var value = hook.ExecuteDouble(ch.Object, runtimeTraits[nativeKey], 0);
 			Assert.AreEqual(200.0, value, $"{era}:{culture.Name}");
 			Assert.AreEqual(200.0, new MudSharp.Body.Traits.Subtypes.Skill(definition, value, Mock.Of<IHaveTraits>()).Value);
@@ -216,11 +219,11 @@ public class CultureToolkitStartingValueTests
 		foreach (var pair in ethnicities)
 		{
 			runtimeEthnicity.Setup(x => x.GetProperty("id")).Returns(new NumberVariable(pair.Value.Id));
-			var grants = progs.Get(result.FixedSkillsProgId).ExecuteCollection<ITraitDefinition>(ch.Object).Select(x => x.Id).ToArray();
+			var grants = (progs.Get(result.FixedSkillsProgId) ?? throw new AssertFailedException("Missing generated prog.")).ExecuteCollection<ITraitDefinition>(ch.Object).Select(x => x.Id).ToArray();
 			foreach (var key in nativeBindings[pair.Key])
 			{
 				CollectionAssert.Contains(grants, runtimeTraits[key].Id, pair.Key);
-				Assert.AreEqual(200.0, progs.Get(cultures.Values.First().SkillStartingValueProgId).ExecuteDouble(ch.Object, runtimeTraits[key], 0), pair.Key);
+				Assert.AreEqual(200.0, (progs.Get(cultures.Values.First().SkillStartingValueProgId) ?? throw new AssertFailedException("Missing generated prog.")).ExecuteDouble(ch.Object, runtimeTraits[key], 0), pair.Key);
 			}
 		}
 	}

@@ -26,7 +26,7 @@ public class CelestialTests
     }
 
     [TestMethod]
-    [DynamicData(nameof(CurrentPositionRegressionCases), DynamicDataSourceType.Method)]
+    [DynamicData(nameof(CurrentPositionRegressionCases))]
     public void CurrentPosition_RegressionMatchesExpectedValues(
         string date,
         int hour,

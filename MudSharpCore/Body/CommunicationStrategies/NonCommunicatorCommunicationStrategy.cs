@@ -68,7 +68,7 @@ public class NonCommunicatorCommunicationStrategy : IBodyCommunicationStrategy
         return PermitLanguageOptions.IgnoreLanguage;
     }
 
-    public void Say(IBody body, IPerceivable target, string message, IEmote? emote = null)
+    public void Say(IBody body, IPerceivable? target, string message, IEmote? emote = null)
     {
         body.OutputHandler.Send("You are unable to speak.");
     }
@@ -76,32 +76,32 @@ public class NonCommunicatorCommunicationStrategy : IBodyCommunicationStrategy
 	public void Sign(IBody body, IPerceivable target, string message, IEmote? emote = null) =>
 		SignedCommunicationService.Sign(body, target, message, emote);
 
-    public void LoudSay(IBody body, IPerceivable target, string message, IEmote? emote = null)
+    public void LoudSay(IBody body, IPerceivable? target, string message, IEmote? emote = null)
     {
         body.OutputHandler.Send("You are unable to speak.");
     }
 
-    public void Talk(IBody body, IPerceivable target, string message, IEmote? emote = null)
+    public void Talk(IBody body, IPerceivable? target, string message, IEmote? emote = null)
     {
         body.OutputHandler.Send("You are unable to speak.");
     }
 
-    public void Whisper(IBody body, IPerceivable target, string message, IEmote? emote = null)
+    public void Whisper(IBody body, IPerceivable? target, string message, IEmote? emote = null)
     {
         body.OutputHandler.Send("You are unable to speak.");
     }
 
-    public void Yell(IBody body, IPerceivable target, string message, IEmote? emote = null)
+    public void Yell(IBody body, IPerceivable? target, string message, IEmote? emote = null)
     {
         body.OutputHandler.Send("You are unable to speak.");
     }
 
-    public void Shout(IBody body, IPerceivable target, string message, IEmote? emote = null)
+    public void Shout(IBody body, IPerceivable? target, string message, IEmote? emote = null)
     {
         body.OutputHandler.Send("You are unable to speak.");
     }
 
-    public void Sing(IBody body, IPerceivable target, string message, IEmote? emote = null)
+    public void Sing(IBody body, IPerceivable? target, string message, IEmote? emote = null)
     {
         body.OutputHandler.Send("You are unable to speak.");
     }

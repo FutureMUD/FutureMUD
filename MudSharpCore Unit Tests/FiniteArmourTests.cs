@@ -339,7 +339,7 @@ public partial class FiniteArmourTests
 		internal Fixture(string key = "flame_mantle", bool sourceMaterial = false, int componentRank = 4)
 		{
 			F.Body.SetupGet(x => x.Actor).Returns(F.Actor.Object);
-			var allowed = Mock.Get(F.World.Object.FutureProgs.Get(1));
+			var allowed = Mock.Get(F.World.Object.FutureProgs.Get(1) ?? throw new AssertFailedException("Missing fixture entry."));
 			allowed.SetupGet(x => x.ReturnType).Returns(ProgVariableTypes.Boolean);
 			allowed.Setup(x => x.MatchesParameters(It.IsAny<IEnumerable<ProgVariableTypes>>())).Returns(true);
 			object permitted = true; allowed.Setup(x => x.ExecuteWithStatus(out permitted, It.IsAny<object[]>())).Returns(true);

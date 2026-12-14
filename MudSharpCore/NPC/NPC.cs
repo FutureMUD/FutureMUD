@@ -41,7 +41,9 @@ public class NPC : Character.Character, INPC
     public NPC(Models.Npc npc, Models.Character dbchar, IFuturemud gameworld)
         : this(npc, dbchar, gameworld, null) { }
 
+#nullable enable annotations
     internal NPC(Models.Npc npc, Models.Character dbchar, IFuturemud gameworld, IHook? deferredDefaultHook)
+#nullable restore annotations
         : base(dbchar, gameworld, false, deferredDefaultHook)
     {
         LoadNPCFromDB(npc);

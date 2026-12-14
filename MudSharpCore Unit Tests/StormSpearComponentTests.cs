@@ -60,7 +60,7 @@ public class StormSpearComponentTests
 		{
 			var item = new Mock<IGameItem>();
 			item.Setup(x => x.IsA(It.IsAny<ITag>())).Returns((ITag tag) => tag.Id <= rank + 1);
-			item.SetupGet(x => x.InInventoryOf).Returns(carried ? Body.Object : null);
+			item.SetupGet(x => x.InInventoryOf).Returns(carried ? Body.Object : null!);
 			item.SetupGet(x => x.DeepItems).Returns([item.Object]);
 			return item;
 		}
@@ -141,7 +141,7 @@ public class StormSpearComponentTests
 		Assert.AreSame(item.Object, action.ScoutTarget(f.Actor.Object));
 		switch (change)
 		{
-			case "scope": item.SetupGet(x => x.InInventoryOf).Returns((IBody?)null); break;
+			case "scope": item.SetupGet(x => x.InInventoryOf).Returns((IBody)null!); break;
 			case "rank": item.Setup(x => x.IsA(f.Ranks[4])).Returns(false); break;
 			case "contained": item.SetupGet(x => x.ContainedIn).Returns(Mock.Of<IGameItem>()); break;
 			case "deleted": item.SetupGet(x => x.Deleted).Returns(true); break;
@@ -209,7 +209,7 @@ public class StormSpearComponentTests
 		body.Setup(x => x.CanWield(It.IsAny<IGameItem>(), hand, ItemCanWieldFlags.None)).Returns(true);
 		var item = new Mock<IGameItem>(); IBody? custody = null;
 		item.Setup(x => x.Equals(It.IsAny<IGameItem>())).Returns((IGameItem other) => ReferenceEquals(other, item.Object));
-		item.SetupGet(x => x.InInventoryOf).Returns(() => custody);
+		item.SetupGet(x => x.InInventoryOf).Returns(() => custody!);
 		var held = new System.Collections.Generic.List<IGameItem>();
 		var wielded = new System.Collections.Generic.List<IGameItem>();
 		body.SetupGet(x => x.HeldItems).Returns(held); body.SetupGet(x => x.WieldedItems).Returns(wielded);

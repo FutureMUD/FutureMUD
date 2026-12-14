@@ -743,7 +743,8 @@ public partial class Character
     }
 
     /// <summary>Resolve an opt-in slowest native ground pace without relying on gait names.</summary>
-    public static IMoveSpeed ImmersionMovementSpeed(ICharacter character, IMoveSpeed selected,
+    [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(selected))]
+    public static IMoveSpeed? ImmersionMovementSpeed(ICharacter character, IMoveSpeed? selected,
         IPositionState posture, IRoom destination = null, RoomLayer? destinationLayer = null)
     {
         if (selected is null || posture.In(PositionSwimming.Instance, PositionFlying.Instance,
@@ -1769,7 +1770,7 @@ public partial class Character
 
     public IMove Following { get; protected set; }
 
-    public void Follow(IMove thing)
+    public void Follow(IMove? thing)
     {
 		using var execution = MudSharp.NPC.AI.CommandExecutionScope.EnterBodyOperation(this);
 		if (!MudSharp.NPC.AI.CommandExecutionScope.TryContinue(this)) return;

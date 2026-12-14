@@ -102,6 +102,8 @@ archival. The bounded builder-installed [N14 guardian checkpoint](../Armageddon/
 
 ## Native NPC creation and death recovery
 
+A controlled NPC must have a current body with a positive ID before the engine checks the persisted command grant. A missing body causes the order to be refused.
+
 The optional world `SpellOwnedNpcs` service and template `CreateSpellOwnedCharacter` overload
 create an accountless native NPC from an approved simple template. Legacy `createnpc` XML
 keeps its existing creation behavior. Builders opt in with `lifecycle permanent`,

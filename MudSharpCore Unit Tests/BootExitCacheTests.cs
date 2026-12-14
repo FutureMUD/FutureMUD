@@ -17,7 +17,7 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class BootExitCacheTests
 {
-	[DataTestMethod]
+	[TestMethod]
 	[DataRow(false)]
 	[DataRow(true)]
 	public void InitialiseRoom_CachedAndDirectRowsPreserveNativeExitProperties(bool prefetch)

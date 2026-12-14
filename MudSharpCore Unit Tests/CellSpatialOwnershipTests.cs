@@ -33,7 +33,7 @@ public class RoomSpatialOwnershipTests
 		first.SetHostedVehicle(9000, 9001);
 		var item = new Mock<IGameItem>(); IRoom? location = null;
 		item.SetupGet(x => x.Id).Returns(1);
-		item.SetupGet(x => x.Location).Returns(() => location);
+		item.SetupGet(x => x.Location).Returns(() => location!);
 		item.SetupGet(x => x.Components).Returns(Array.Empty<IGameItemComponent>());
 		item.Setup(x => x.Equals(It.IsAny<IGameItem>())).Returns<IGameItem>(x => ReferenceEquals(x, item.Object));
 		item.Setup(x => x.MoveTo(It.IsAny<SpatialLocation>(), It.IsAny<IRoomExit>(), It.IsAny<bool>()))
@@ -55,7 +55,7 @@ public class RoomSpatialOwnershipTests
 		AssertMembership(first, owner, shard, item.Object, false);
 		var actor = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock }; IRoom? actorLocation = null;
 		actor.SetupGet(x => x.Id).Returns(2);
-		actor.SetupGet(x => x.Location).Returns(() => actorLocation);
+		actor.SetupGet(x => x.Location).Returns(() => actorLocation!);
 		actor.SetupGet(x => x.Body.ExternalItems).Returns(Array.Empty<IGameItem>());
 		actor.Setup(x => x.Equals(It.IsAny<ICharacter>())).Returns<ICharacter>(x => ReferenceEquals(x, actor.Object));
 		actor.Setup(x => x.MoveTo(It.IsAny<IRoom>(), It.IsAny<RoomLayer>(), It.IsAny<IRoomExit>(), It.IsAny<bool>()))

@@ -132,6 +132,8 @@ It is an engine capability for RPI world management, not a player-facing chat fe
 4. Crime metadata (type, authority, criminal/victim context, witness count, timestamps) enters the attention classifier immediately, without routine-event batching.
 5. An interested classification enters the tool loop (non-echo tool set).
 
+When the criminal is unavailable, the recorded room still determines which storytellers receive the crime. The prompt identifies the criminal as unknown and omits their description. Without a recorded room or a current location for the criminal, there is no room event. Cameras and implant recorders require a visible criminal and skip records without one.
+
 ### Character State Path (Surveilled Room)
 
 1. Character state transitions occur in health processing:

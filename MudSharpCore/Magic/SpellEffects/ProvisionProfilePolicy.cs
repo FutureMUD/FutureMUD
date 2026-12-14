@@ -25,7 +25,7 @@ internal static class ProvisionProfilePolicy
 		if (id == 0) { matches = true; return true; }
 		try {
 			var prog = world.FutureProgs.Get(id);
-			if (prog.ExecuteWithStatus(out var result, actor) && result is bool value) { matches = value; return true; }
+			if (prog is not null && prog.ExecuteWithStatus(out var result, actor) && result is bool value) { matches = value; return true; }
 			error = $"Profile predicate #{id} failed or returned no boolean result.";
 		} catch (Exception exception) { error = $"Profile predicate #{id} failed: {exception.Message}"; }
 		return false;

@@ -10,7 +10,7 @@ public sealed class BackstabAttackMove(ICharacter owner, IMeleeWeapon weapon, IW
 	: MeleeWeaponAttack(owner, weapon, attack, target, physicalGuard: () =>
 		BackstabCombat.HasProficiency(owner, attack))
 {
-	protected override ITraitDefinition AttackCheckTrait => ((IBackstabAttack)Attack).ProficiencyTrait ?? base.AttackCheckTrait;
+	protected override ITraitDefinition? AttackCheckTrait => ((IBackstabAttack)Attack).ProficiencyTrait ?? base.AttackCheckTrait;
 	public override BuiltInCombatMoveType MoveType => BuiltInCombatMoveType.BackstabAttack;
 	public override string Description => "Backstabbing with a weapon";
 	public override bool UsesStaminaWithResult(CombatMoveResult result) =>
@@ -37,7 +37,7 @@ public sealed class BackstabAttackMove(ICharacter owner, IMeleeWeapon weapon, IW
 public sealed class BackstabAttackUnarmedMove(ICharacter owner, INaturalAttack attack, ICharacter target)
 	: NaturalAttackMove(owner, attack, target, () => BackstabCombat.HasProficiency(owner, attack.Attack))
 {
-	protected override ITraitDefinition AttackCheckTrait => ((IBackstabAttack)Attack).ProficiencyTrait;
+	protected override ITraitDefinition? AttackCheckTrait => ((IBackstabAttack)Attack).ProficiencyTrait;
 	public override CheckType Check => ((IBackstabAttack)Attack).ProficiencyTraitId.HasValue ? CheckType.CombatMoveCheck : base.Check;
 	public override BuiltInCombatMoveType MoveType => BuiltInCombatMoveType.BackstabAttackUnarmed;
 	public override string Description => "Backstabbing with a natural weapon";

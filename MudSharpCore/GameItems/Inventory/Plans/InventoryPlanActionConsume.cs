@@ -126,7 +126,7 @@ public class InventoryPlanActionConsume : InventoryPlanAction
 	private void LoadGradeRanks(XElement root)
 	{
 		var offset = int.Parse(root.Attribute("offset")?.Value ?? throw new FormatException("Missing rank offset."));
-		var explicitOptions = (string?)root.Attribute("selection") == "explicit";
+		var explicitOptions = (string)root.Attribute("selection") == "explicit";
 		if (root.Attribute("selection") is { } selection && selection.Value != "explicit") throw new FormatException("Unknown material rank selection.");
 		var ranks = root.Elements("Rank").Select(x => (Rank: int.Parse(x.Attribute("minimum")!.Value), Tag: long.Parse(x.Attribute("tag")!.Value))).ToArray();
 		if (offset is < -6 or > 0 || ranks.Length is < 1 or > 7 ||

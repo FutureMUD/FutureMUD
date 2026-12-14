@@ -125,7 +125,7 @@ public sealed partial class EconomyAnalyticsService
 	{
 		// Lock a preseeded row before selecting receipts. Two engine processes can never compact the same batch.
 		var state = db.Set<EconomyRetentionRun>()
-			.FromSqlInterpolated($"SELECT * FROM EconomyRetentionRuns WHERE QueueId = {queue + 1} FOR UPDATE")
+			.FromSql($"SELECT * FROM EconomyRetentionRuns WHERE QueueId = {queue + 1} FOR UPDATE")
 			.AsEnumerable().Single();
 		Action<IFuturemud>? afterCommit = null;
 		bool worked;

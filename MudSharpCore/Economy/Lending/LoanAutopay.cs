@@ -57,7 +57,7 @@ internal static partial class LoanService
 	{
 		Store(loan, terms);
 		Post(loan, "Autopay", 0, 0, 0, terms.AutopayAccountId is { } id ? $"Payment account #{id}" : "Disabled",
-			world.EconomicZones.Get(loan.EconomicZoneId).FinancialPeriodReferenceCalendar.CurrentDateTime, loan.BorrowerId);
+			RequiredLoanZone(world, loan).FinancialPeriodReferenceCalendar.CurrentDateTime, loan.BorrowerId);
 	}
 
 	internal static string RetryAutopay(ICharacter actor, long id)
@@ -86,7 +86,7 @@ internal static partial class LoanService
 		{
 			if (loan.Status != "Active" || loan.EstateId.HasValue) { portfolio.Loans.Remove(loan.Id); continue; }
 			var terms = Terms(loan);
-			var now = world.EconomicZones.Get(loan.EconomicZoneId).FinancialPeriodReferenceCalendar.CurrentDateTime;
+			var now = RequiredLoanZone(world, loan).FinancialPeriodReferenceCalendar.CurrentDateTime;
 			Accrue(loan, terms, now);
 			var due = DueNow(terms, now);
 			if (due > 0 && terms.AutopayLastAttempt != AutopayAttemptKey(terms, now)) AttemptAutopay(world, loan.Id);
@@ -109,7 +109,7 @@ internal static partial class LoanService
 					TrackAutopay(world, loan);
 					return "Automatic payments are unavailable for this loan.";
 				}
-				var now = world.EconomicZones.Get(loan.EconomicZoneId).FinancialPeriodReferenceCalendar.CurrentDateTime;
+				var now = RequiredLoanZone(world, loan).FinancialPeriodReferenceCalendar.CurrentDateTime;
 				Accrue(loan, terms, now);
 				var due = DueNow(terms, now);
 				if (due <= 0)
@@ -147,7 +147,7 @@ internal static partial class LoanService
 				{
 					var loan = FMDB.Context.LendingContracts.Find(id)!;
 					var terms = Terms(loan);
-					var now = world.EconomicZones.Get(loan.EconomicZoneId).FinancialPeriodReferenceCalendar.CurrentDateTime;
+					var now = RequiredLoanZone(world, loan).FinancialPeriodReferenceCalendar.CurrentDateTime;
 					Accrue(loan, terms, now);
 					var due = DueNow(terms, now);
 					if (due <= 0) return "No loan payment is due.";

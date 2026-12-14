@@ -29,7 +29,7 @@ public sealed partial class SpellOwnedNpcService
 	{
 		if (lifecycleId == Guid.Empty || creatorId <= 0 || creatorInstanceId <= 0 || spellId <= 0 || grade is < 1 or > 7 ||
 			!ReferenceEquals(controlled.Gameworld, world) || !ReferenceEquals(commander.Gameworld, world) ||
-			controlled.Id <= 0 || controlled.Body?.Id <= 0 || commander.InstanceId != creatorInstanceId ||
+			controlled.Id <= 0 || controlled.Body is not { Id: > 0 } || commander.InstanceId != creatorInstanceId ||
 			CharacterInstanceIdentityComparer.IdentityId(commander) != creatorId ||
 			controlled.State.HasFlag(CharacterState.Dead) || controlled.State.HasFlag(CharacterState.Stasis) ||
 			commander.State.HasFlag(CharacterState.Dead) || commander.State.HasFlag(CharacterState.Stasis) || !world.Actors.Any(x => ReferenceEquals(x, controlled)) ||

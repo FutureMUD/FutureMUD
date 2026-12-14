@@ -186,7 +186,9 @@ public partial class PhysicalImpactTests
 	}
 
 	[TestMethod]
-	public void ConfiguredImpact_OpensThroughNativeEngagementAndRevalidatesLiveAction()
+	[DataRow(true)]
+	[DataRow(false)]
+	public void ConfiguredImpact_OpensThroughNativeEngagementAndRevalidatesLiveAction(bool combatStarted)
 	{
 		using var f = new Fixture(true);
 		var command = new Mock<IManualCombatCommand>();
@@ -194,10 +196,12 @@ public partial class PhysicalImpactTests
 		command.SetupGet(x => x.AuxiliaryAction).Returns(f.Action.Object);
 		command.Setup(x => x.IsUsableBy(f.Actor.Object, f.Target.Object)).Returns(true);
 		ICombat? current = null;
-		f.Actor.SetupGet(x => x.Combat).Returns(() => current);
+		f.Actor.SetupGet(x => x.Combat).Returns(() => current!);
 		f.Actor.Setup(x => x.CanEngage(f.Target.Object)).Returns(true);
-		f.Actor.Setup(x => x.Engage(f.Target.Object, false, false)).Callback(() => current = f.Combat.Object).Returns(true);
-		Assert.IsTrue(ManualCombatCommandResolver.TryResolve(f.Actor.Object, command.Object, f.Target.Object).Success);
+		f.Actor.Setup(x => x.Engage(f.Target.Object, false, false)).Callback(() => current = combatStarted ? f.Combat.Object : null).Returns(true);
+		var resolution = ManualCombatCommandResolver.TryResolve(f.Actor.Object, command.Object, f.Target.Object);
+		Assert.AreEqual(combatStarted, resolution.Success);
+		if (!combatStarted) Assert.IsNull(resolution.Move);
 		f.Actor.Verify(x => x.Engage(f.Target.Object, false, false), Times.Once);
 		Assert.AreEqual(0, f.Damage.Count + f.ActorSeats + f.Check.Invocations.Count);
 	}

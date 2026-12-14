@@ -196,9 +196,9 @@ public class FuryCalmStockProfileTests
 	[TestMethod]
 	public void CanonicalMetadata_PreservesSourceTreeAndMendCap60()
 	{
-		Assert.AreEqual(ArmageddonUnravelEnchantmentStock.Key, ArmageddonRousedFuryStock.PrerequisiteKey);
-		Assert.AreEqual(ArmageddonRousedFuryStock.Key, ArmageddonStillAngerStock.PrerequisiteKey);
-		Assert.AreEqual(ArmageddonMendFleshStock.Key, ArmageddonStillAngerStock.NextKey);
+		CollectionAssert.AreEqual(
+			new[] { ArmageddonUnravelEnchantmentStock.Key, ArmageddonRousedFuryStock.Key, ArmageddonMendFleshStock.Key },
+			new[] { ArmageddonRousedFuryStock.PrerequisiteKey, ArmageddonStillAngerStock.PrerequisiteKey, ArmageddonStillAngerStock.NextKey });
 		Assert.AreEqual(80.0, ArmageddonRousedFuryStock.PrerequisiteRaw); Assert.AreEqual(80.0, ArmageddonStillAngerStock.PrerequisiteRaw);
 		Assert.AreEqual(30, ArmageddonRousedFuryStock.Opening); Assert.AreEqual(30, ArmageddonStillAngerStock.Opening);
 		Assert.AreEqual(90.0, ArmageddonRousedFuryStock.RawCap); Assert.AreEqual(90.0, ArmageddonStillAngerStock.RawCap);

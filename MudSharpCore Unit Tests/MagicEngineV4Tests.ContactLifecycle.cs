@@ -69,7 +69,7 @@ public partial class MagicEngineV4Tests
 			case "delete": f.Target.Raise(x => x.OnDeleted += null, f.Target.Object); break;
 			case "move":
 				f.Target.SetupGet(x => x.Location).Returns(CreateRoom(2, f.World.Object, CreateZone(1).Object).Object);
-				f.Target.Raise(x => x.OnLocationChanged += null, f.Target.Object, null);
+				f.Target.Raise(x => x.OnLocationChanged += null, f.Target.Object, null!);
 				break;
 			default: f.Target.Object.RemoveEffect(f.Contact.ChildEffect, true); break;
 		}

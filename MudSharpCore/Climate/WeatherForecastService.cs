@@ -111,6 +111,7 @@ internal static class WeatherForecastService
 				weather = controller.RegionalClimate.ClimateModel.SampleWeather(season, point.TimeOfDay, random.NextDouble) ?? weather;
 				shift = (random.NextDouble() - 0.5) * 10 * error;
 			}
+			if (weather is null) throw new InvalidOperationException($"Missing forecast weather event #{point.EventId}.");
 			var temperature = controller.RegionalClimate.HourlyBaseTemperaturesBySeason[(season, point.LocalHour)] + point.TemperatureFluctuation + weather.TemperatureEffect + shift;
 			interpreted.Add((day, point.TimeOfDay, weather, temperature));
 		}

@@ -1737,7 +1737,7 @@ public partial class Body
     }
 
     public IGameItem? Get(IGameItem item, int quantity, IEmote? playerEmote, bool silent,
-		ItemCanGetIgnore ignoreFlags, IEnumerable<IHandleEvents> witnessHandlers)
+		ItemCanGetIgnore ignoreFlags, IEnumerable<IHandleEvents>? witnessHandlers)
 	{
 		return GetInternal(item, quantity, playerEmote, silent, ignoreFlags, witnessHandlers, true);
 	}
@@ -1971,7 +1971,7 @@ public partial class Body
 	}
 
 	private IGameItem? GetInternal(IGameItem item, int quantity, IEmote? playerEmote, bool silent,
-		ItemCanGetIgnore ignoreFlags, IEnumerable<IHandleEvents> witnessHandlers, bool allowMerge,
+		ItemCanGetIgnore ignoreFlags, IEnumerable<IHandleEvents>? witnessHandlers, bool allowMerge,
 		bool triggerEvents = true)
 	{
 		var executor = Actor;

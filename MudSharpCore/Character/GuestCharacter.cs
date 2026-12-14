@@ -23,7 +23,9 @@ public class GuestCharacter : Character
     public GuestCharacter(MudSharp.Models.Character character, IFuturemud gameworld, bool temporary = false)
         : this(character, gameworld, temporary, null) { }
 
+#nullable enable annotations
     internal GuestCharacter(MudSharp.Models.Character character, IFuturemud gameworld, bool temporary, IHook? deferredDefaultHook)
+#nullable restore annotations
         : base(character, gameworld, temporary, deferredDefaultHook)
     {
         Register(new NonPlayerOutputHandler());

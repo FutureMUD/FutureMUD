@@ -113,7 +113,7 @@ public class RangedCoverResolutionTests
 		var selected = new CombatantCover(actor.Object, cover.Object, null);
 		var move = new TakeCover(actor.Object, selected) { IsManual = manual };
 
-		var result = move.ResolveMove(null);
+		var result = move.ResolveMove(null!);
 
 		Assert.AreSame(CombatMoveResult.Irrelevant, result);
 		Assert.IsFalse(move.UsesStaminaWithResult(result));
@@ -169,7 +169,7 @@ public class RangedCoverResolutionTests
 		actor.SetupGet(x => x.RoomLayer).Returns(RoomLayer.GroundLevel);
 		actor.SetupProperty(x => x.PositionState, PositionStanding.Instance);
 		actor.SetupGet(x => x.PositionModifier).Returns(PositionModifier.None);
-		actor.SetupGet(x => x.PositionTarget).Returns((IPerceivable?)null);
+		actor.SetupGet(x => x.PositionTarget).Returns((IPerceivable)null!);
 		actor.SetupGet(x => x.IsEngagedInMelee).Returns(false);
 		actor.Setup(x => x.CanMove(CanMoveFlags.IgnoreCancellableActionBlockers))
 			.Returns(CanMoveResponse.True);

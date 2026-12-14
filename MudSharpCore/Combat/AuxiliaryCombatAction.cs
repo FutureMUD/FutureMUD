@@ -18,7 +18,9 @@ namespace MudSharp.Combat;
 
 internal class AuxiliaryCombatAction : CombatAction, IAuxiliaryCombatAction, IPhysicalImpactAuxiliaryAction
 {
+#nullable enable annotations
     public IPhysicalImpactProfile? PhysicalImpact { get; private set; }
+#nullable restore annotations
 
     static AuxiliaryCombatAction()
     {

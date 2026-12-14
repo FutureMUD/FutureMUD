@@ -12,7 +12,7 @@ namespace MudSharp_Unit_Tests;
 public class SunFromPlanetaryMoonTests
 {
     [TestMethod]
-    [DynamicData(nameof(CurrentPositionRegressionCases), DynamicDataSourceType.Method)]
+    [DynamicData(nameof(CurrentPositionRegressionCases))]
     public void CurrentPosition_RegressionMatchesExpectedValues(
         string date,
         int hour,

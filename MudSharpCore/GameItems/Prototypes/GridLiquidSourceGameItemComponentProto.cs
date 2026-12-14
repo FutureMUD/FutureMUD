@@ -45,7 +45,7 @@ public class GridLiquidSourceGameItemComponentProto : GameItemComponentProto, IC
                     new XAttribute("gender", (short)connector.Gender),
                     new XAttribute("type", connector.ConnectionType),
                     new XAttribute("powered", connector.Powered),
-                    new XAttribute("id", connector.PortId)))
+                    new XAttribute("id", connector.PortId ?? throw new InvalidOperationException($"Missing connector ID on prototype #{Id}."))))
         ).ToString();
     }
 

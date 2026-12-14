@@ -88,7 +88,7 @@ public partial class SpellOwnedNpcAdmissionTests
 	public void NamedChoice_GradeSevenRetainsTokenAndAcceptsItsFixedGradeSixMaterialRequirement()
 	{
 		var (f, spell, _) = NamedFixture();
-		var tags = new All<ITag>(); var tokenTag = f.World.Object.Tags.Get(800); tags.Add(tokenTag);
+		var tags = new All<ITag>(); var tokenTag = f.World.Object.Tags.Get(800) ?? throw new AssertFailedException("Missing fixture entry."); tags.Add(tokenTag);
 		for (var rank = 0; rank <= 6; rank++) tags.Add(Mock.Of<ITag>(x => x.Id == 900 + rank));
 		f.World.SetupGet(x => x.Tags).Returns(tags);
 		var action = new XElement("Action", new XAttribute("state", "consumed"), new XAttribute("tag", 0), new XAttribute("quantity", 1),

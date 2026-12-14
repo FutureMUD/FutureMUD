@@ -1,6 +1,8 @@
 #nullable enable
 
 using System;
+using System.Text;
+using MudSharp.RPG.AIStorytellers;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Character;
@@ -17,6 +19,21 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class NpcArchiveCrimeTests
 {
+	[TestMethod]
+	public void CrimeNotification_MissingCriminal_UsesCrimeRoomAndUnknownIdentity()
+	{
+		var world = new Mock<IFuturemud>();
+		world.SetupGet(x => x.AIStorytellers).Returns(new All<IAIStoryteller>());
+		var room = Mock.Of<IRoom>(x => x.Gameworld == world.Object);
+		var crime = Mock.Of<ICrime>(x => x.CrimeLocation == room);
+		AIStoryteller.HandleCrimeCommittedInRoomEvent(crime);
+		world.VerifyGet(x => x.AIStorytellers, Times.Once);
+
+		var message = new StringBuilder();
+		AIStoryteller.AppendCriminalDetails(message, crime.Criminal);
+		Assert.AreEqual("Criminal: Unknown", message.ToString().Trim());
+	}
+
 	[TestMethod]
 	public void CrimeHistory_ArchivedVictim_UsesWorldAttributionWithoutMaterializingActor()
 	{

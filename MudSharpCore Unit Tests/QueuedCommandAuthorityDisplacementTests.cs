@@ -133,7 +133,7 @@ public partial class QueuedCommandAuthorityTests
 				replacementCombat.SetupGet(x => x.Combatants).Returns([d.F.Actor.Object]);
 				d.F.Actor.SetupGet(x => x.Combat).Returns(replacementCombat.Object);
 				break;
-			case "combat-null": d.F.Actor.SetupGet(x => x.Combat).Returns((ICombat?)null); break;
+			case "combat-null": d.F.Actor.SetupGet(x => x.Combat).Returns((ICombat)null!); break;
 			case "retirement": d.F.ActorInstances.Remove((ICharacterInstance)d.F.Actor.Object); break;
 			case "policy": d.F.Allowed = false; break;
 		}

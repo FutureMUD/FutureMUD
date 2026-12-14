@@ -31,7 +31,7 @@ internal static partial class LoanService
 			foreach (var loan in loans)
 			{
 				var terms = Terms(loan);
-				var zone = actor.Gameworld.EconomicZones.Get(loan.EconomicZoneId);
+				var zone = RequiredLoanZone(actor.Gameworld, loan);
 				var now = zone.FinancialPeriodReferenceCalendar.CurrentDateTime;
 				Accrue(loan, terms, now);
 				var due = DueNow(terms, now);
@@ -52,7 +52,8 @@ internal static partial class LoanService
 	private static string Summary(ICharacter actor, LendingContract loan, LoanTerms terms)
 	{
 		var world = actor.Gameworld;
-		var currency = world.Currencies.Get(loan.CurrencyId);
+		var currency = world.Currencies.Get(loan.CurrencyId) ??
+			throw new InvalidOperationException($"Loan #{loan.Id} references missing currency #{loan.CurrencyId}.");
 		string Amount(decimal d) => Money(currency, d);
 		string Date(string s) => new MudDateTime(s, world).ToString();
 		var sb = new StringBuilder();
@@ -86,7 +87,7 @@ internal static partial class LoanService
 			sb.AppendLine($"Principal {Amount(loan.Principal)}, interest {Amount(loan.Interest)}, payoff {Amount(loan.Principal + loan.Interest)}. Surplus {Amount(loan.Surplus)}.");
 			if (loan.Status == "Active")
 			{
-				var now = world.EconomicZones.Get(loan.EconomicZoneId).FinancialPeriodReferenceCalendar.CurrentDateTime;
+				var now = RequiredLoanZone(world, loan).FinancialPeriodReferenceCalendar.CurrentDateTime;
 				sb.AppendLine($"Due now {Amount(DueNow(terms, now))}. {(terms.PeriodsBilled >= terms.Periods ? "Maturity" : "Next payment date")} {Date(terms.NextDue)}.");
 				if (terms.Bills.FirstOrDefault() is { } oldest)
 					sb.AppendLine($"Oldest payment due {Date(oldest.Due)}. Cure by {new MudDateTime(oldest.Due, world) + MudTimeSpan.FromDays(terms.GraceDays)}.");
@@ -121,12 +122,12 @@ internal static partial class LoanService
 			if (loan.BorrowerId != CharacterInstanceIdentityComparer.IdentityId(actor) &&
 			    (lender is null || !LocalLenders(actor).Contains(lender) || !IsManager(actor, lender))) return "No such accessible loan.";
 			var terms = Terms(loan);
-			Accrue(loan, terms, actor.Gameworld.EconomicZones.Get(loan.EconomicZoneId).FinancialPeriodReferenceCalendar.CurrentDateTime);
+			Accrue(loan, terms, RequiredLoanZone(actor.Gameworld, loan).FinancialPeriodReferenceCalendar.CurrentDateTime);
 			var summary = Summary(actor, loan, terms);
 			if (!history) return summary;
 			var rows = FMDB.Context.LendingPostings.AsNoTracking().Where(x => x.ContractId == id).OrderByDescending(x => x.Id).Take(100).ToList();
 			var currency = actor.Gameworld.Currencies.Get(loan.CurrencyId);
-			return summary + "\n" + string.Join("\n", rows.Select(x => $"{new MudDateTime(x.MudDate, actor.Gameworld)} — {x.Kind} {Money(currency, x.Amount)}. {x.Detail}"));
+			return summary + "\n" + string.Join("\n", rows.Select(x => $"{new MudDateTime(x.MudDate, actor.Gameworld)} — {x.Kind} {Money(currency ?? throw new InvalidOperationException($"Missing currency #{loan.CurrencyId}."), x.Amount)}. {x.Detail}"));
 		}
 	}
 
@@ -202,7 +203,7 @@ internal static partial class LoanService
 		if (account != null)
 		{
 			account.WithdrawFromTransaction(amount, $"Loan #{id} repayment");
-			AdjustReserves(account.Bank, currency, -amount);
+			AdjustReserves(account.Bank, currency ?? throw new InvalidOperationException($"Missing currency #{loan.CurrencyId}."), -amount);
 		}
 		Credit(lender, amount, $"Loan #{id} repayment");
 		var paid = ApplyPayment(loan, terms, amount);

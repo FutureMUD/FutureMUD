@@ -287,6 +287,9 @@ Use the persistent `C:\MudClient\deploy\windows\Caddyfile` as the matching stati
 
 ## Troubleshooting
 
+- If clickable commands, keyboard shortcuts or automatic scrolling fail to initialise, the client warns you and continues connecting. Type commands or scroll manually until you can refresh the page. If command input registration fails, check that the deployed `js/mudclient.js` matches the client build before reconnecting.
+- A cursor positioning failure does not retry a sent command. If **Save log** reports a download error, check browser permissions and try again. A browser can also silently block a download.
+
 - If the page loads but connecting fails immediately, confirm the durable proxy `appsettings.json` public origin exactly matches the browser address.
 - If `/health` fails locally, check the proxy service logs first.
 - If `/health` works but the MUD connection fails, verify the MUD is listening on the configured `MudServer` address and port from the web server.

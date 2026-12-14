@@ -569,9 +569,8 @@
 		// Create the object reference
 		_objectReference = DotNetObjectReference.Create(this);
 
-		// Pass the object reference to JavaScript
-		await JSRuntime.InvokeVoidAsync("registerSendCommandHandler", _objectReference);
-		await JSRuntime.InvokeVoidAsync("mudClientHotkeys.register", _objectReference);
+		await RegisterOptionalHandlerAsync("registerSendCommandHandler", "Clickable commands are unavailable.", _objectReference);
+		await RegisterOptionalHandlerAsync("mudClientHotkeys.register", "Keyboard shortcuts are unavailable.", _objectReference);
 		await LoadClientSettingsAsync();
 		await LoadHotkeySettingsAsync();
 		await LoadQuickAliasSettingsAsync();
@@ -622,8 +621,37 @@
 			return;
 		}
 
-		await JSRuntime.InvokeVoidAsync("mudClientInput.register", "userInput", _objectReference);
-		await JSRuntime.InvokeVoidAsync("mudClientTranscript.register", MessageContainer);
+		try
+		{
+			await JSRuntime.InvokeVoidAsync("mudClientInput.register", "userInput", _objectReference);
+		}
+		catch (JSException)
+		{
+			// Enter must not both send a command and insert a newline.
+			Logger.LogError("Unable to register the command input handler.");
+			throw;
+		}
+
+		if (!await RegisterOptionalHandlerAsync("mudClientTranscript.register",
+			    "Automatic scrolling is unavailable. Scroll manually to see new messages.", MessageContainer))
+		{
+			StateHasChanged();
+		}
+	}
+
+	private async Task<bool> RegisterOptionalHandlerAsync(string operation, string warning, object argument)
+	{
+		try
+		{
+			await JSRuntime.InvokeVoidAsync(operation, argument);
+			return true;
+		}
+		catch (JSException)
+		{
+			Logger.LogWarning("Browser registration failed for {Operation}.", operation);
+			AddMessage(warning);
+			return false;
+		}
 	}
 
 	private IEnumerable<HotkeyBinding> DesktopHotkeyBindings => GetOrderedActiveHotkeyBindings(DesktopHotkeySortOrder);
@@ -1190,9 +1218,16 @@
 		}
 	}
 
-	private async Task FocusCommandInputAsync()
+	private async Task FocusCommandInputAsync(bool selectAll = false)
 	{
-		await JSRuntime.InvokeVoidAsync("setSelectionRange", "userInput", UserInput.Length);
+		try
+		{
+			await JSRuntime.InvokeVoidAsync("setSelectionRange", "userInput", selectAll ? 0 : UserInput.Length, UserInput.Length);
+		}
+		catch (JSException)
+		{
+			Logger.LogWarning("Unable to focus or select the command input.");
+		}
 	}
 
 	private static bool CanSendHotkeyBinding(HotkeyBinding binding)
@@ -1843,7 +1878,7 @@
 		}
 		else
 		{
-			await JSRuntime.InvokeVoidAsync("setSelectionRange", "userInput", 0, UserInput.Length);
+			await FocusCommandInputAsync(selectAll: true);
 		}
 
 		CommandHistoryIndex = CommandHistory.Count;
@@ -1885,7 +1920,7 @@
 		CommandHistoryIndex = navigation.Index;
 		UserInput = navigation.Input!;
 		await InvokeAsync(StateHasChanged);
-		await JSRuntime.InvokeVoidAsync("setSelectionRange", "userInput", UserInput.Length);
+		await FocusCommandInputAsync();
 	}
 
 	private void ToggleAbout()
@@ -1912,7 +1947,7 @@
 			var lineCount = UserInput.Count(character => character == '\n') + (UserInput.Length > 0 ? 1 : 0);
 			AddMessage($"Loaded {EscapeHtml(file.Name)} ({file.Size:N0} bytes, {lineCount:N0} lines) for review.");
 			await InvokeAsync(StateHasChanged);
-			await JSRuntime.InvokeVoidAsync("setSelectionRange", "userInput", UserInput.Length);
+			await FocusCommandInputAsync();
 		}
 		catch (Exception ex) when (ex is IOException or InvalidOperationException)
 		{
@@ -2085,6 +2120,14 @@
 
 		// Trigger download in the browser
 		var jsContent = $"data:text/html;base64,{logBlob}";
-		await JSRuntime.InvokeVoidAsync("triggerDownload", $"mud-log-{DateTime.UtcNow:yyyyMMdd-HHmmss}.html", jsContent);
+		try
+		{
+			await JSRuntime.InvokeVoidAsync("triggerDownload", $"mud-log-{DateTime.UtcNow:yyyyMMdd-HHmmss}.html", jsContent);
+		}
+		catch (JSException)
+		{
+			Logger.LogWarning("Unable to start the transcript download.");
+			AddMessage("Couldn’t start the download. Check your browser settings and try Save log again.");
+		}
 	}
 }

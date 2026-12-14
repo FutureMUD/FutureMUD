@@ -195,7 +195,7 @@ public class GridLiquidSourceGameItemComponent : GameItemComponent, ILiquidConta
 
     public bool CanConnect(ICharacter? actor, IConnectable other)
     {
-		if (!ItemManipulationGuard.CanManipulate(actor, out _, Parent, other?.Parent))
+		if (!ItemManipulationGuard.CanManipulate(actor, out _, Parent, other.Parent))
 		{
 			return false;
 		}
@@ -211,7 +211,7 @@ public class GridLiquidSourceGameItemComponent : GameItemComponent, ILiquidConta
 
     public void Connect(ICharacter? actor, IConnectable other)
     {
-		if (!ItemManipulationGuard.CanManipulate(actor, out var manipulationReason, Parent, other?.Parent))
+		if (!ItemManipulationGuard.CanManipulate(actor, out var manipulationReason, Parent, other.Parent))
 		{
 			actor?.OutputHandler.Send(manipulationReason);
 			return;
@@ -240,7 +240,7 @@ public class GridLiquidSourceGameItemComponent : GameItemComponent, ILiquidConta
 
     public string WhyCannotConnect(ICharacter? actor, IConnectable other)
     {
-		if (!ItemManipulationGuard.CanManipulate(actor, out var manipulationReason, Parent, other?.Parent))
+		if (!ItemManipulationGuard.CanManipulate(actor, out var manipulationReason, Parent, other.Parent))
 		{
 			return manipulationReason;
 		}
@@ -270,7 +270,7 @@ public class GridLiquidSourceGameItemComponent : GameItemComponent, ILiquidConta
 
     public bool CanDisconnect(ICharacter actor, IConnectable other)
     {
-		if (!ItemManipulationGuard.CanManipulate(actor, out _, Parent, other?.Parent))
+		if (!ItemManipulationGuard.CanManipulate(actor, out _, Parent, other.Parent))
 		{
 			return false;
 		}
@@ -280,7 +280,7 @@ public class GridLiquidSourceGameItemComponent : GameItemComponent, ILiquidConta
 
     public void Disconnect(ICharacter actor, IConnectable other)
     {
-		if (!ItemManipulationGuard.CanManipulate(actor, out var manipulationReason, Parent, other?.Parent))
+		if (!ItemManipulationGuard.CanManipulate(actor, out var manipulationReason, Parent, other.Parent))
 		{
 			actor?.OutputHandler.Send(manipulationReason);
 			return;
@@ -307,7 +307,7 @@ public class GridLiquidSourceGameItemComponent : GameItemComponent, ILiquidConta
 
     public string WhyCannotDisconnect(ICharacter actor, IConnectable other)
     {
-		if (!ItemManipulationGuard.CanManipulate(actor, out var manipulationReason, Parent, other?.Parent))
+		if (!ItemManipulationGuard.CanManipulate(actor, out var manipulationReason, Parent, other.Parent))
 		{
 			return manipulationReason;
 		}

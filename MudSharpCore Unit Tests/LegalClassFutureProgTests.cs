@@ -126,9 +126,9 @@ public class LegalClassFutureProgTests
 		var gameworld = CreateGameworld([authority.Object], [legalClass.Object]);
 		var actor = CreateActorForProgModule(gameworld.Object);
 
-		(object authorityResult, bool authoritySuccess) =
+		(object? authorityResult, bool authoritySuccess) =
 			ProgModule.GetArgument(ProgVariableTypes.LegalAuthority, "Test Authority", 1, actor.Object);
-		(object legalClassResult, bool legalClassSuccess) =
+		(object? legalClassResult, bool legalClassSuccess) =
 			ProgModule.GetArgument(ProgVariableTypes.LegalClass, "Citizen", 2, actor.Object);
 
 		Assert.IsTrue(authoritySuccess);

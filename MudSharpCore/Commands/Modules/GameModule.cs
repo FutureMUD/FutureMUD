@@ -2598,7 +2598,7 @@ Use #3back#0 to leave an event and return to your character. Your answers are sa
             return;
         }
 
-        IScriptedEvent? selected = null;
+        IScriptedEvent selected = null;
         if (argument.StartsWith("id ", StringComparison.OrdinalIgnoreCase) &&
             long.TryParse(argument[3..].Trim(), out long id))
         {

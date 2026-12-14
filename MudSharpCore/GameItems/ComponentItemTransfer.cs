@@ -72,7 +72,7 @@ internal static class ComponentItemTransfer
 		CommandExecutionScope.TryContinue(actor) && !source.Deleted && !source.Destroyed &&
 		ReferenceEquals(source.InInventoryOf, actor.Body) && source.ContainedIn is null && DirectLocationOf(source) is null;
 
-	internal static bool Contain(IGameItem? item, IGameItem destination)
+	internal static bool Contain([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] IGameItem? item, IGameItem destination)
 	{
 		if (!CommandExecutionScope.TryContinue() || !IsDetached(item) || destination.Deleted || destination.Destroyed) return false;
 		if (item is GameItem native)

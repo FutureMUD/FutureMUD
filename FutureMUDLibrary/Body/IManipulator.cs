@@ -22,7 +22,7 @@ namespace MudSharp.Body
         bool CouldOpen(IOpenable openable);
 
         bool CanClose(IOpenable openable);
-        void Close(IOpenable openable, ICharacter openableOwner, IEmote playerEmote);
+        void Close(IOpenable openable, ICharacter? openableOwner, IEmote? playerEmote);
 
         bool CanConnect(IConnectable connectable, IConnectable other);
         bool Connect(IConnectable connectable, IConnectable other, IPerceivable ownerConnectable = null, IPerceivable ownerOther = null, IEmote? playerEmote = null);

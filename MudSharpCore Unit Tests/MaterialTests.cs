@@ -68,7 +68,8 @@ public class MaterialTests
         secondsDictionary[150] = SecondsToEvaporate(150);
         secondsDictionary[1500] = SecondsToEvaporate(1500);
 
-        Assert.IsTrue(true);
+        Assert.IsTrue(secondsDictionary[0.011] < secondsDictionary[1500],
+            "The smallest puddle should evaporate before the largest one in the same conditions.");
     }
 
     [TestMethod]

@@ -199,7 +199,7 @@ public class MagicStockOperationReportingTests
 		public IMagicSpellEffectTemplate Clone() => new PreparedTemplate(spell,status,throws);
 		public bool BuildingCommand(ICharacter _, StringStack __) => false;
 		public string Show(ICharacter _) => "Prepared reporting fixture";
-		public IMagicSpellEffect GetOrApplyEffect(ICharacter _, IPerceivable __, OpposedOutcomeDegree ___, SpellPower ____, IMagicSpellEffectParent _____, SpellAdditionalParameter[] ______) => throw new AssertFailedException("Prepared path bypassed.");
+		public IMagicSpellEffect GetOrApplyEffect(ICharacter _, IPerceivable? __, OpposedOutcomeDegree ___, SpellPower ____, IMagicSpellEffectParent _____, SpellAdditionalParameter[] ______) => throw new AssertFailedException("Prepared path bypassed.");
 		public bool TryPrepareApplication(ICharacter _, IPerceivable __, OpposedOutcomeDegree ___, SpellPower ____, TimeSpan _____, out IMagicSpellEffectApplication? application, out string? error)
 		{ application = new PreparedApplication(status,throws); error=null; return true; }
 	}

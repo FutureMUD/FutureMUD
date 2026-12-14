@@ -42,6 +42,8 @@ A binding gem uses generic `ConditionalBinding` content. It applies to the eight
 
 Resource restoration and item issuance likewise use the generic `ResourceRestorer` and `ItemIssuer` component kinds. The Templar reserve has a cap of 100, starts at zero, and has no passive generator; a medallion holds six uses and refills only inside the configured territory. A robe carrying the configured regalia item-group identity issues binding gems while worn. Southern military authority and Allanak territory remain explicit false-by-default builder bindings; leaving them unset grants no control or recharge. Adding a class alone grants no authority.
 
+If a resource restorer cannot determine the reserve capacity, it refuses activation without spending a charge. The player sees the capacity check's explanation when available and the normal refusal message otherwise.
+
 ## Source and adaptation ledger
 
 - Jihaen and Lirathan tree values and parent ordering: supplied Fandom MHT archives. Lirathan page states it is current as of 2003. [Southern source](https://armageddonmud.fandom.com/wiki/Southern_Templar) supplies shrine/automatic shouting/reserve behavior; the supplied C amulet handler specifies six charges, which takes precedence over the article's four.

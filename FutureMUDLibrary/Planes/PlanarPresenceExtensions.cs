@@ -13,7 +13,9 @@ namespace MudSharp.Planes;
 
 public static class PlanarPresenceExtensions
 {
+#nullable enable annotations
 	public static PlanarPresence GetPlanarPresence(this IPerceivable perceivable, IEffect? excludingOverlayEffect = null)
+#nullable restore annotations
 	{
 		var baseDefinition = BaseDefinitionFor(perceivable);
 		var overlays = OverlayEffectsFor(perceivable).Where(x => !ReferenceEquals(x, excludingOverlayEffect))

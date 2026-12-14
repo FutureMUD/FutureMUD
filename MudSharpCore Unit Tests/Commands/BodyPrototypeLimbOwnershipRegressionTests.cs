@@ -190,7 +190,7 @@ public class BodyPrototypeLimbOwnershipRegressionTests
 		part.SetupGet(x => x.IdHasBeenRegistered).Returns(true);
 		part.SetupGet(x => x.Name).Returns(name);
 		part.SetupGet(x => x.Body).Returns(owner);
-		part.SetupGet(x => x.UpstreamConnection).Returns(() => upstream);
+		part.SetupGet(x => x.UpstreamConnection).Returns(() => upstream!);
 		part.Setup(x => x.DownstreamOfPart(It.IsAny<IBodypart>()))
 			.Returns((IBodypart ancestor) =>
 			{

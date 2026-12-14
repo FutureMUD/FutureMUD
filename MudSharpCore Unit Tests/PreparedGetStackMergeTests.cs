@@ -101,7 +101,7 @@ public class PreparedGetStackMergeTests
 		Assert.AreEqual(100.0, stack.LiquidAbsorbtionAmounts.Coating, 1e-9);
 		Assert.AreEqual(3000.0, stack.LiquidAbsorbtionAmounts.Absorb, 1e-9);
 		var spill = new LiquidMixture(water, 500, stack.Gameworld);
-		stack.ExposeToLiquid(spill, null, LiquidExposureDirection.Irrelevant);
+		stack.ExposeToLiquid(spill, null!, LiquidExposureDirection.Irrelevant);
 		Assert.AreEqual(0.0, spill.TotalVolume, 1e-9);
 		Assert.AreEqual(2500.0, stack.Weight, 1e-9);
 		stack.SurfaceLiquidState.DepositResidue(proto.Object.Material, 20);

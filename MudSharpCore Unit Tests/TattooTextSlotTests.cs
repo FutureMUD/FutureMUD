@@ -95,7 +95,7 @@ public class TattooTextSlotTests
 		var outputHandler = new Mock<IOutputHandler>();
 		outputHandler.SetupGet(x => x.Perceiver).Returns(owner.Object);
 		owner.SetupGet(x => x.OutputHandler).Returns(outputHandler.Object);
-		IOutput? completionOutput = null;
+		IOutput completionOutput = null;
 		outputHandler.Setup(x => x.Send(It.IsAny<IOutput>(), It.IsAny<bool>(), It.IsAny<bool>()))
 			.Callback<IOutput, bool, bool>((output, _, _) => completionOutput = output).Returns(true);
 		var tattoo = new Tattoo(context.Template.Object, context.Gameworld.Object, owner.Object, 75,

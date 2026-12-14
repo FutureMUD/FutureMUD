@@ -73,17 +73,17 @@ public class ProgTests
         ProgVariableTypes type6 = ProgVariableTypes.Character | ProgVariableTypes.Collection;
         ProgVariableTypes type7 = ProgVariableTypes.Toon | ProgVariableTypes.Collection;
 
-        Assert.AreEqual(type1.CompatibleWith(type2), false, "Accent and Text were considered equal to one another.");
-        Assert.AreEqual(type2.CompatibleWith(type3), true, "Text should be able to be assigned to a text literal.");
-        Assert.AreEqual(type3.CompatibleWith(type2), true, "Text literals should be able to be assigned to text variables.");
-        Assert.AreEqual(type4.CompatibleWith(type5), true, "Characters should be able to be assigned to toon variables.");
-        Assert.AreEqual(type5.CompatibleWith(type4), false, "Toons should not be able to be assigned to character variables.");
-        Assert.AreEqual(type6.CompatibleWith(type4), false, "Character collections should not be able to be assigned to character variables.");
-        Assert.AreEqual(type4.CompatibleWith(type6), false, "Characters should not be able to be assigned to character collections.");
-        Assert.AreEqual(type6.CompatibleWith(type7), true, "Character collections should be able to be assigned to toon collections.");
-        Assert.AreEqual(type6.CompatibleWith(type6), true, "Character collections should be able to be assigned to other character collections.");
-        Assert.AreEqual(type7.CompatibleWith(type6), false, "Toon collections should not be able to be assigned to character colletions.");
-        Assert.AreEqual(ProgVariableTypes.Gender.CompatibleWith(ProgVariableTypes.CollectionItem), true, "Gender was not compatible with collection item.");
+        Assert.IsFalse(type1.CompatibleWith(type2), "Accent and Text were considered equal to one another.");
+        Assert.IsTrue(type2.CompatibleWith(type3), "Text should be able to be assigned to a text literal.");
+        Assert.IsTrue(type3.CompatibleWith(type2), "Text literals should be able to be assigned to text variables.");
+        Assert.IsTrue(type4.CompatibleWith(type5), "Characters should be able to be assigned to toon variables.");
+        Assert.IsFalse(type5.CompatibleWith(type4), "Toons should not be able to be assigned to character variables.");
+        Assert.IsFalse(type6.CompatibleWith(type4), "Character collections should not be able to be assigned to character variables.");
+        Assert.IsFalse(type4.CompatibleWith(type6), "Characters should not be able to be assigned to character collections.");
+        Assert.IsTrue(type6.CompatibleWith(type7), "Character collections should be able to be assigned to toon collections.");
+        Assert.IsTrue(type6.CompatibleWith(type6), "Character collections should be able to be assigned to other character collections.");
+        Assert.IsFalse(type7.CompatibleWith(type6), "Toon collections should not be able to be assigned to character colletions.");
+        Assert.IsTrue(ProgVariableTypes.Gender.CompatibleWith(ProgVariableTypes.CollectionItem), "Gender was not compatible with collection item.");
     }
 
     [TestMethod]

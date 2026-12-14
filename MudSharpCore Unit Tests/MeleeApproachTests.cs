@@ -211,7 +211,7 @@ public class MeleeApproachTests
 			Assert.AreEqual(Outcome.Fail, move.ResolveMove(defense).AttackerOutcome);
 		}
 
-		CollectionAssert.AreEqual(new[] { 6.0, 0.0 }, check.Invocations.Select(x => (double)x.Arguments[4]).ToArray());
+		CollectionAssert.AreEqual(new[] { 6.0, 0.0 }, check.Invocations.Select(x => (double)x.Arguments[4]!).ToArray());
 	}
 
 	[TestMethod]

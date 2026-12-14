@@ -526,8 +526,10 @@ public partial class Body
         }
     }
 
+#nullable enable annotations
     private static DrugModifierStep? BestModifierStep(IEnumerable<DrugModifierStep> steps, double intensity,
         Func<DrugModifierStep, bool> hasTarget) => steps.Where(x => x.Threshold <= intensity && hasTarget(x))
+#nullable restore annotations
         .OrderByDescending(x => x.Threshold).FirstOrDefault();
 
     private void RefreshDrugModifierEffects()

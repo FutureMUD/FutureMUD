@@ -39,7 +39,7 @@ internal static partial class LoanService
 			if (paid > 0)
 			{
 				var allocation = ApplyPayment(loan, terms, paid);
-				Credit(lender, paid, $"Rent on repossessed {property.Name}");
+				Credit(lender ?? throw new InvalidOperationException($"Missing {loan.LenderType} lender #{loan.LenderId}."), paid, $"Rent on repossessed {property.Name}");
 				Post(loan, "RecoveryPayment", allocation.Principal, allocation.Interest, paid, $"Rent from {property.Name}", now);
 			}
 			if (paid == debt)

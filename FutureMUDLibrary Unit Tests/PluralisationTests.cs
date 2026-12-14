@@ -10,11 +10,11 @@ public class PluralisationTests
     [TestMethod]
     public void TestIsSingular()
     {
-        Assert.AreEqual("tent".ContainsPlural(), false, "Expected tent to not be a plural");
-        Assert.AreEqual("tents".ContainsPlural(), true, "Expected tents to be a plural");
-        Assert.AreEqual("big brown dog".ContainsPlural(), false, "Expected big brown dog to not be a plural");
-        Assert.AreEqual("chartreuse-eyed".ContainsPlural(), false, "Expected chartreuse-eyed to not be a plural");
-        Assert.AreEqual("black afro-haired".ContainsPlural(), false, "Expected black afro-haired to not be a plural");
+        Assert.IsFalse("tent".ContainsPlural(), "Expected tent to not be a plural");
+        Assert.IsTrue("tents".ContainsPlural(), "Expected tents to be a plural");
+        Assert.IsFalse("big brown dog".ContainsPlural(), "Expected big brown dog to not be a plural");
+        Assert.IsFalse("chartreuse-eyed".ContainsPlural(), "Expected chartreuse-eyed to not be a plural");
+        Assert.IsFalse("black afro-haired".ContainsPlural(), "Expected black afro-haired to not be a plural");
         Assert.AreEqual("denarii", "denarius".Pluralise());
     }
 }

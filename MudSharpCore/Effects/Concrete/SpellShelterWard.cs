@@ -33,7 +33,8 @@ public sealed class SpellShelterWard : Effect, IMagicInterdictionEffect, IMagicC
 	protected override string SpecificEffectType => EffectType;
 	public override bool SavingEffect => true;
 	public override bool Applies() => true;
-	public IMagicSchool School => Gameworld.MagicSpells.Get(SpellId).School;
+	public IMagicSchool School => Gameworld.MagicSpells.Get(SpellId)?.School ??
+		throw new InvalidOperationException($"Shelter ward requires spell #{SpellId} and its school.");
 	public MagicInterdictionCoverage Coverage => Configuration.Coverage;
 	public MagicInterdictionMode Mode => MagicInterdictionMode.Fail;
 	public bool IncludesSubschools => Configuration.IncludesSubschools;

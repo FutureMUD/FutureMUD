@@ -40,7 +40,7 @@ public partial class ClanElectionGovernanceTests
 		Assert.AreEqual(0, dean.NumberOfVotesProg.ExecuteInt(setup.F.Actor.Object));
 		Assert.IsFalse(string.IsNullOrWhiteSpace(dean.WhyCantNominateProg.ExecuteString(setup.F.Actor.Object)));
 		Assert.IsTrue(dean.CanNominateProg.FunctionText.Contains($", {clone.Id}, {dean.Id},", StringComparison.Ordinal));
-		Assert.IsTrue(profile.GeneratedProgs.Values.All(id => setup.F.World.Object.FutureProgs.Get(id).Compile()));
+		Assert.IsTrue(profile.GeneratedProgs.Values.All(id => setup.F.World.Object.FutureProgs.Get(id)?.Compile() == true));
 		var errors = ClanTemplateProvisioning.Activate(setup.F.World.Object, clone, profile);
 		Assert.IsNotEmpty(errors);
 		Assert.IsTrue(clone.IsTemplate);

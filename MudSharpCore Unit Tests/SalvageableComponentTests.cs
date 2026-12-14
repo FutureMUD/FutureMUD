@@ -37,8 +37,8 @@ public class SalvageableComponentTests
 	public void FullDescriptionDecoration_LifecycleAndMovementVariants_AddOneStableDisclosure(bool preventsMovement)
 	{
 		var fixture = CreateFixture();
-		var proto = (SalvageableGameItemComponentProto)new GameItemComponentManager()
-			.GetProto(CreateDatabaseProto(), fixture.Gameworld.Object);
+		var proto = (SalvageableGameItemComponentProto)(new GameItemComponentManager()
+			.GetProto(CreateDatabaseProto(), fixture.Gameworld.Object) ?? throw new AssertFailedException("Expected a registered component prototype."));
 		var parent = CreateParent(fixture.Gameworld.Object, 10.0);
 		parent.Setup(x => x.PreventsMovement()).Returns(preventsMovement);
 		var component = (SalvageableGameItemComponent)proto.CreateNew(
@@ -83,7 +83,7 @@ public class SalvageableComponentTests
 		var manager = new GameItemComponentManager();
 
 		Assert.IsTrue(manager.PrimaryTypes.Any(x => x.EqualTo("salvageable")));
-		var proto = (SalvageableGameItemComponentProto)manager.GetProto(CreateDatabaseProto(), fixture.Gameworld.Object);
+		var proto = (SalvageableGameItemComponentProto)(manager.GetProto(CreateDatabaseProto(), fixture.Gameworld.Object) ?? throw new AssertFailedException("Expected a registered component prototype."));
 
 		Assert.AreSame(fixture.Trait.Object, proto.Trait);
 		Assert.AreEqual(Difficulty.Normal, proto.Difficulty);
@@ -117,8 +117,8 @@ public class SalvageableComponentTests
 	public void ProductPlan_SupportsFixedFractionItemAndDistinctSuccessFailureBranches()
 	{
 		var fixture = CreateFixture();
-		var proto = (SalvageableGameItemComponentProto)new GameItemComponentManager()
-			.GetProto(CreateDatabaseProto(), fixture.Gameworld.Object);
+		var proto = (SalvageableGameItemComponentProto)(new GameItemComponentManager()
+			.GetProto(CreateDatabaseProto(), fixture.Gameworld.Object) ?? throw new AssertFailedException("Expected a registered component prototype."));
 
 		var success = proto.CreateProductPlan(10.0, true, () => 0.25);
 		var failure = proto.CreateProductPlan(10.0, false, () => 0.25);
@@ -136,8 +136,8 @@ public class SalvageableComponentTests
 	public void CleanLoad_ItemPrototypeProvisionedLater_RetainsExactReferenceForFirstConsumer()
 	{
 		var fixture = CreateFixture(addItemProto: false);
-		var proto = (SalvageableGameItemComponentProto)new GameItemComponentManager()
-			.GetProto(CreateDatabaseProto(), fixture.Gameworld.Object);
+		var proto = (SalvageableGameItemComponentProto)(new GameItemComponentManager()
+			.GetProto(CreateDatabaseProto(), fixture.Gameworld.Object) ?? throw new AssertFailedException("Expected a registered component prototype."));
 		var product = proto.ItemProducts.Single();
 
 		Assert.AreEqual(200L, product.ItemPrototypeId);
@@ -176,8 +176,8 @@ public class SalvageableComponentTests
 			var databaseProto = CreateDatabaseProto();
 			databaseProto.Definition = databaseProto.Definition.Replace(testCase.From, testCase.To,
 				StringComparison.Ordinal);
-			var proto = (SalvageableGameItemComponentProto)new GameItemComponentManager()
-				.GetProto(databaseProto, fixture.Gameworld.Object);
+			var proto = (SalvageableGameItemComponentProto)(new GameItemComponentManager()
+				.GetProto(databaseProto, fixture.Gameworld.Object) ?? throw new AssertFailedException("Expected a registered component prototype."));
 
 			Assert.IsFalse(proto.ConfigurationIsComplete(out var reason));
 			StringAssert.Contains(reason, testCase.Expected);
@@ -190,8 +190,8 @@ public class SalvageableComponentTests
 	public void Eligibility_DoesNotDependOnCarryability(bool preventsMovement)
 	{
 		var fixture = CreateFixture();
-		var proto = (SalvageableGameItemComponentProto)new GameItemComponentManager()
-			.GetProto(CreateDatabaseProto(), fixture.Gameworld.Object);
+		var proto = (SalvageableGameItemComponentProto)(new GameItemComponentManager()
+			.GetProto(CreateDatabaseProto(), fixture.Gameworld.Object) ?? throw new AssertFailedException("Expected a registered component prototype."));
 		var parent = CreateParent(fixture.Gameworld.Object, 10.0);
 		parent.Setup(x => x.PreventsMovement()).Returns(preventsMovement);
 		var component = (ISalvageable)proto.CreateNew(parent.Object, temporary: true);
@@ -205,8 +205,8 @@ public class SalvageableComponentTests
 	public void Eligibility_RejectsOverBudgetContentsAttachmentsAndLiquid()
 	{
 		var fixture = CreateFixture();
-		var proto = (SalvageableGameItemComponentProto)new GameItemComponentManager()
-			.GetProto(CreateDatabaseProto(), fixture.Gameworld.Object);
+		var proto = (SalvageableGameItemComponentProto)(new GameItemComponentManager()
+			.GetProto(CreateDatabaseProto(), fixture.Gameworld.Object) ?? throw new AssertFailedException("Expected a registered component prototype."));
 
 		var overBudget = (ISalvageable)proto.CreateNew(CreateParent(fixture.Gameworld.Object, 6.0).Object, temporary: true);
 		Assert.IsFalse(overBudget.CanSalvage(out var budgetReason));

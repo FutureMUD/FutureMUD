@@ -88,13 +88,15 @@ public partial class AIStoryteller
 
     internal static void HandleCrimeCommittedInRoomEvent(ICrime crime)
     {
-        IRoom location = crime.CrimeLocation ?? crime.Criminal.Location;
+        var criminal = crime.Criminal;
+        var location = crime.CrimeLocation ?? criminal?.Location;
         if (location is null)
         {
             return;
         }
 
-        foreach (AIStoryteller storyteller in crime.Criminal.Gameworld.AIStorytellers.OfType<AIStoryteller>())
+        var world = criminal?.Gameworld ?? location.Gameworld;
+        foreach (AIStoryteller storyteller in world.AIStorytellers.OfType<AIStoryteller>())
         {
             if (!storyteller.SubscribeToCrimeEvents || storyteller.IsPaused || !storyteller.IsRoomSurveilled(location))
             {
@@ -207,6 +209,19 @@ public partial class AIStoryteller
 			bypassAttention: bypassAttention, bypassReason: bypassReason, roomId: location.Id, sharedContext: BatchRoomContext(location));
 	}
 
+    internal static void AppendCriminalDetails(StringBuilder sb, ICharacter? criminal)
+    {
+        if (criminal is not null)
+        {
+            sb.AppendLine($"Criminal: {criminal.PersonalName.GetName(NameStyle.FullName)}");
+            sb.AppendLine($"Criminal Description: {criminal.HowSeen(null, colour: false, flags: PerceiveIgnoreFlags.TrueDescription)}");
+        }
+        else
+        {
+            sb.AppendLine("Criminal: Unknown");
+        }
+    }
+
     private void PassCrimeToAIStoryteller(IRoom location, ICrime crime)
     {
         string apiKey = Futuremud.Games.First().GetStaticConfiguration("GPT_Secret_Key");
@@ -222,9 +237,7 @@ public partial class AIStoryteller
         sb.AppendLine($"Crime Id: {crime.Id:N0}");
         sb.AppendLine($"Crime Type: {crime.Law.CrimeType.DescribeEnum(true)}");
         sb.AppendLine($"Legal Authority: {crime.LegalAuthority.Name}");
-        sb.AppendLine($"Criminal: {crime.Criminal.PersonalName.GetName(NameStyle.FullName)}");
-        sb.AppendLine(
-            $"Criminal Description: {crime.Criminal.HowSeen(null, colour: false, flags: PerceiveIgnoreFlags.TrueDescription)}");
+        AppendCriminalDetails(sb, crime.Criminal);
         if (crime.Victim is not null)
         {
             sb.AppendLine($"Victim: {crime.Victim.PersonalName.GetName(NameStyle.FullName)}");

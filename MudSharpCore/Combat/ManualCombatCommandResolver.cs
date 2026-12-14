@@ -1,9 +1,11 @@
+#nullable enable
+
 using MudSharp.Combat.Moves;
 using MudSharp.NPC.AI;
 
 namespace MudSharp.Combat;
 
-public sealed record ManualCombatMoveResolution(bool Success, ICombatMove Move, string Error,
+public sealed record ManualCombatMoveResolution(bool Success, ICombatMove? Move, string Error,
 	ManualCombatActionContext? Context = null)
 {
 	public static ManualCombatMoveResolution Failed(string error)
@@ -44,7 +46,7 @@ public static class ManualCombatCommandResolver
 				return ManualCombatMoveResolution.Failed("You cannot initiate that combat action against this target.");
 		}
 
-		if (!actor.Combat.Combatants.Contains(target))
+		if (actor.Combat is null || !actor.Combat.Combatants.Contains(target))
 		{
 			return ManualCombatMoveResolution.Failed($"{target.HowSeen(actor, true)} is not in your combat.");
 		}
@@ -264,7 +266,7 @@ public static class ManualCombatCommandResolver
 			IEnumerable<IMeleeWeapon> weapons = preference switch
 			{
 				MeleeAttackOrderPreference.Weapon => actor.Body.WieldedItems
-				                                           .SelectNotNull(x => x.GetItemType<IMeleeWeapon>()),
+				                                           .SelectNotNull(x => x?.GetItemType<IMeleeWeapon>()),
 				MeleeAttackOrderPreference.Implant => actor.Body.Implants
 				                                            .OfType<IImplantMeleeWeapon>()
 				                                            .Where(x => x.WeaponIsActive)

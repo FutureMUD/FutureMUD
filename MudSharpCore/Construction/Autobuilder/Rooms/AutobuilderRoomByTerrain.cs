@@ -21,7 +21,7 @@ public class AutobuilderRoomByTerrain : AutobuilderRoomBase, IAutobuilderRoomPre
             (gameworld, name) => new AutobuilderRoomByTerrain(gameworld, name));
     }
 
-    public AutobuilderRoomInfo DefaultInfo { get; set; }
+    public AutobuilderRoomInfo DefaultInfo { get; set; } = null!; // Populated by LoadFromXml during base construction.
     public Dictionary<ITerrain, AutobuilderRoomInfo> TerrainInfos { get; } = new();
 
     public AutobuilderRoomByTerrain(AutobuilderRoomByTerrain rhs, string newName) : base(rhs.Gameworld, newName)
@@ -242,7 +242,7 @@ public class AutobuilderRoomByTerrain : AutobuilderRoomBase, IAutobuilderRoomPre
             return true;
         }
 
-        IForagableProfile fp = Gameworld.ForagableProfiles.GetByIdOrName(command.SafeRemainingArgument);
+        IForagableProfile? fp = Gameworld.ForagableProfiles.GetByIdOrName(command.SafeRemainingArgument);
         if (fp == null)
         {
             actor.OutputHandler.Send("There is no such foragable profile.");
@@ -271,7 +271,7 @@ public class AutobuilderRoomByTerrain : AutobuilderRoomBase, IAutobuilderRoomPre
             return false;
         }
 
-        ITerrain terrain = Gameworld.Terrains.GetByIdOrName(command.PopSpeech());
+        ITerrain? terrain = Gameworld.Terrains.GetByIdOrName(command.PopSpeech());
         if (terrain == null)
         {
             actor.OutputHandler.Send("There is no such terrain type.");
@@ -378,7 +378,7 @@ public class AutobuilderRoomByTerrain : AutobuilderRoomBase, IAutobuilderRoomPre
             return true;
         }
 
-        IForagableProfile fp = Gameworld.ForagableProfiles.GetByIdOrName(command.SafeRemainingArgument);
+        IForagableProfile? fp = Gameworld.ForagableProfiles.GetByIdOrName(command.SafeRemainingArgument);
         if (fp == null)
         {
             actor.OutputHandler.Send("There is no such foragable profile.");
@@ -442,7 +442,7 @@ public class AutobuilderRoomByTerrain : AutobuilderRoomBase, IAutobuilderRoomPre
             return false;
         }
 
-        ITerrain terrain = Gameworld.Terrains.GetByIdOrName(command.SafeRemainingArgument);
+        ITerrain? terrain = Gameworld.Terrains.GetByIdOrName(command.SafeRemainingArgument);
         if (terrain == null)
         {
             actor.OutputHandler.Send("That is not a valid terrain.");

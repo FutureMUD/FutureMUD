@@ -165,8 +165,8 @@ public class InventoryPlanActionWear : InventoryPlanAction
                 x =>
                     x.IsA(DesiredTag) &&
                     (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)) &&
-                    executor.Body.CanGet(x, container.Parent, 0,
-                        ItemCanGetIgnore.IgnoreInventoryPlans | ItemCanGetIgnore.IgnoreFreeHands) &&
+                    CanRetrieve(executor, x, 0,
+                        ItemCanGetIgnore.IgnoreInventoryPlans | ItemCanGetIgnore.IgnoreFreeHands, container.Parent) &&
                     x.IsItemType<IWearable>() && executor.Body.CanWear(x)
             );
             foreach (IGameItem item in items)
@@ -181,7 +181,7 @@ public class InventoryPlanActionWear : InventoryPlanAction
 
         // In location
         items =
-            executor.Location.GameItemsInImmediateVicinity(executor).Where(
+            NearbyItems(executor).Where(
                 x =>
                     x.IsA(DesiredTag) &&
                     (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)) && x.IsItemType<IWearable>() &&
@@ -197,8 +197,8 @@ public class InventoryPlanActionWear : InventoryPlanAction
 
         // Attached to room items next
         items =
-            executor.Location.GameItemsInImmediateVicinity(executor).SelectNotNull(x => x.GetItemType<IBelt>())
-                    .Where(x => executor.Location.CanGetAccess(x.Parent, executor))
+            NearbyItems(executor).SelectNotNull(x => x.GetItemType<IBelt>())
+                    .Where(x => ScoutingRoom(executor).CanGetAccess(x.Parent, executor))
                     .SelectMany(
                         x =>
                             x.ConnectedItems.Where(
@@ -219,8 +219,8 @@ public class InventoryPlanActionWear : InventoryPlanAction
 
         // Sheathed in room item next
         items =
-            executor.Location.GameItemsInImmediateVicinity(executor).SelectNotNull(x => x.GetItemType<ISheath>())
-                    .Where(x => executor.Location.CanGetAccess(x.Parent, executor))
+            NearbyItems(executor).SelectNotNull(x => x.GetItemType<ISheath>())
+                    .Where(x => ScoutingRoom(executor).CanGetAccess(x.Parent, executor))
                     .SelectNotNull(x => x.Content?.Parent)
                     .Where(x => x.IsA(DesiredTag) &&
                                 (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)) && x.IsItemType<IWearable>() &&
@@ -235,16 +235,16 @@ public class InventoryPlanActionWear : InventoryPlanAction
         }
 
         // In containers in location
-        foreach (IContainer container in executor.Location.GameItemsInImmediateVicinity(executor)
+        foreach (IContainer container in NearbyItems(executor)
                                           .SelectNotNull(x => x.GetItemType<IContainer>())
-                                          .Where(x => executor.Location.CanGetAccess(x.Parent, executor)))
+                                          .Where(x => ScoutingRoom(executor).CanGetAccess(x.Parent, executor)))
         {
             items = container.Contents.Where(
                 x =>
                     x.IsA(DesiredTag) &&
                     (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)) &&
-                    executor.Body.CanGet(x, container.Parent, 0,
-                        ItemCanGetIgnore.IgnoreInventoryPlans | ItemCanGetIgnore.IgnoreFreeHands) &&
+                    CanRetrieve(executor, x, 0,
+                        ItemCanGetIgnore.IgnoreInventoryPlans | ItemCanGetIgnore.IgnoreFreeHands, container.Parent) &&
                     x.IsItemType<IWearable>() && executor.Body.CanWear(x)
             );
             foreach (IGameItem item in items)

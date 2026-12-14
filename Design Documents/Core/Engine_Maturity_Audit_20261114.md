@@ -6,7 +6,7 @@ Findings reviewed on 10 December 2026 against master at `ad2bcc580`, including t
 
 FutureMUD has established systems across most of the audited engine. The follow-up work resolved the specific credential, employment approval, dormant-contract, vehicle recovery, electrical and native combat findings. F09 now has measured execution and recovery contracts for scripted events, project completion, periodic AI decisions, employment, agriculture, ecology, effect expiry, heartbeat subscribers and manual and delayed FutureProg calls. The seventh F09 tranche addresses early execution on restart and a server crash after staff removed an overdue schedule. The eighth separates synchronous persistence costs and prevents an incomplete economy census from publishing a partial snapshot during collection. The ninth reads employment figures without initialising idle employers. F12 has verified several builder-to-player workflows, including the funded Wayfarer footbridge.
 
-The F12 payment recovery follow-up puts each project wage or refund in one transaction with its reserve debit and ledger entry. MySQL regression coverage confirms rollback and a clean retry for a rejected payable. The hospital playthrough remains deferred.
+The F12 payment recovery follow-up puts each project wage or refund in one transaction with its reserve debit and ledger entry. MySQL regression coverage confirms rollback and a clean retry for a rejected payable. The first hospital walkthrough follows a paid examination at [Harbour General](#harbour-general-13-december). The [two-player follow-up](#harbour-general-third-party-consent-and-payment-13-december) covers consent and booking recovery. The surgical walkthrough follows [exploration and closure](#harbour-general-exploration-and-closure-13-december) across a restart. The [combined care walkthrough](#harbour-general-stabilisation-and-full-treatment-13-december) compares usage charges, credit, physical supplies and interrupted treatment. The [blood services replay](#harbour-general-blood-donation-and-transfusion-13-december) traces a donation into a separate transfusion and reconciles donor coins, recipient credit and the remaining liquid. The [IV surgery replay](#harbour-general-iv-anaesthesia-and-surgical-preparation-13-and-14-december) follows the patient from preparation through a measured dose, surgical closure and recovery. The [implant visit](#harbour-general-implant-visits-14-december) traces a nine-line booking from its itemised quote to working, powered devices after restart. The [cottage fitting](#hedge-witch-prosthetic-fitting-14-december) follows one carved hand from the fitter's inventory through cancellation and interruption to a patient who can use it after a restart. At the [cottage apothecary](#hedge-witch-the-cottage-apothecary-14-december), one shop worker makes salve and buys a second line from a supplier. The healer uses a separate cupboard for paid care.
 
 ## Finding status
 
@@ -25,7 +25,7 @@ The F12 payment recovery follow-up puts each project wage or refund in one trans
 | F09 — Synchronous callbacks and progs | **Nine tranches. P1 calendar failures repaired. Broader qualification remains P2.** | [Results and recovery contracts](World_Callback_Execution.md#consolidated-review-12-december-2026) cover projects, AI, employment, ecology, timers, heartbeats, FutureProg, calendar scheduling and synchronous persistence. Scripted events were merged separately. | Measure slow writes and queue drain under sustained overlap. |
 | F10 — Vehicle recovery assurance | **Scoped work merged and qualified** | MySQL rollback/replay and live crash recovery of an occupied train and hitched wagons. [Vehicle evidence](#vehicle-and-power-recovery) | Power ledger replay has provider coverage. A live electrically powered route recovery is optional further qualification. |
 | F11 — Grid and equipment lifecycle | **Resolved, merged** | Placed loads, carried connections and health-related implants qualified across power loss, relog and cold restart. [Power evidence](#vehicle-and-power-recovery) | — |
-| F12 — Joined builder and player workflows | **In progress** | Scripted events, boards/helpfiles, foraging, stables, teaching and the footbridge walkthrough merged. The payment recovery follow-up covers wages, refunds and paid materials. [Builder workflow evidence](#builder-and-player-workflows) | Follow-up replays cover paid material delivery and the staff room-delete confirmation. The hospital playthrough is deferred. |
+| F12 — Joined builder and player workflows | **In progress** | Scripted events, boards/helpfiles, foraging, stables, teaching and the footbridge walkthrough merged. The payment recovery follow-up covers wages, refunds and paid materials. [Builder workflow evidence](#builder-and-player-workflows) | Follow-up replays cover paid material delivery and the staff room-delete confirmation. Harbour General covers the first paid examination, [third-party consent and payment](#harbour-general-third-party-consent-and-payment-13-december), [exploration and closure](#harbour-general-exploration-and-closure-13-december), [combined care](#harbour-general-stabilisation-and-full-treatment-13-december), [blood services](#harbour-general-blood-donation-and-transfusion-13-december), [IV surgery](#harbour-general-iv-anaesthesia-and-surgical-preparation-13-and-14-december) and [implant visits](#harbour-general-implant-visits-14-december). The [hedge witch](#hedge-witch-prosthetic-fitting-14-december) fits a prosthesis from her own inventory. The [apothecary](#hedge-witch-the-cottage-apothecary-14-december) combines craft production, capped supplier purchases and retail use at the same counter. |
 | F13 — Dynamic flooding | **Conditional extension** | Authored terrain layers define terrain states. Dynamic flood simulation is outside that contract. [Baseline finding](#f13-p3--flood-state-is-not-implemented-by-authored-terrain-layers) | Revisit only if dynamic flooding becomes a product requirement. |
 | F14 — Messenger application | **Reserved** | The application remains visibly unavailable. [Computer system guide](../Technology/Computer_System.md) | Revisit only if Messenger is commissioned. |
 | F15 — Combat response matrix | **Native work through ranged settings and cover merged. Rescue and ally protection delivered with this update.** | Live native NPC encounters cover melee and ranged interruption, saved settings, cover, rescue, projectile interception and RescuerAI. [Combat evidence](#combat-response-matrix) | Custom strategy combinations remain an optional follow-up. |
@@ -37,8 +37,8 @@ The F12 payment recovery follow-up puts each project wage or refund in one trans
 
 | Order | Work | Completion criteria |
 | --- | --- | --- |
-| **P2** | **F09 — Individual stalls and concurrent demand.** [Remaining qualification](World_Callback_Execution.md#remaining-qualification-p2) | Use [persistence timings](World_Callback_Execution.md#synchronous-persistence-profile) to isolate slow writes and the cost of large populated markets. Measure queue drain and durable results during overlapping workloads. Establish failure handling per caller before extending limits. |
-| **Deferred** | **F12 — Hospital playthrough.** The [worked hospital guide](../Builder%20Guides/Hospital_Builder_Guide.md) is available. | When resumed, exercise treatment, staffing, equipment custody and billing through interruption and restart in one disposable world. |
+| **Parked** | **F09 — Individual stalls and concurrent demand.** [Remaining qualification](World_Callback_Execution.md#remaining-qualification-p2) | Use [persistence timings](World_Callback_Execution.md#synchronous-persistence-profile) to isolate slow writes and the cost of large populated markets. Measure queue drain and durable results during overlapping workloads. Establish failure handling per caller before extending limits. |
+| **Verified locally** | **F12 — [The cottage apothecary](../Builder%20Guides/Hospital_Builder_Guide.md#open-the-apothecary-counter).** | [Counter sales and treatment](#hedge-witch-the-cottage-apothecary-14-december) cover the remedies and hospital cupboard. [Ingredient supply](#hedge-witch-player-and-supplier-ingredients-14-december) follows a player sale and a supplier order through crafting and restart. |
 
 The finding register lists the F08 policy decisions and optional F10/F15 extensions. F12 now has funded-project evidence for material delivery and staff room deletion. Dwelling and vehicle retirement use separate room lifecycle paths. SMTP, third-party sign-ins and browser or deployment campaigns can be scheduled independently when those environments are in scope.
 
@@ -95,6 +95,359 @@ The native completion replay started one paid tick from the end. A rejected refu
 **Paid material delivery and room deletion, 11 December.** On the baseline, a disposable MySQL ledger constraint rejected a payment after the player handed in 100 nails. The nails were consumed and the reserve was unchanged. The revised command left the nails, reserve and progress intact on rejection. A cold retry consumed the nails, credited the requirement and recorded one payout. A further cold boot refused a duplicate delivery with the ledger unchanged. In a second replay, MySQL rejected the update to a stack of 140 nails after the debit was staged. The failed write preserved the entire stack and rolled back the debit and ledger entry. The cold retry used 100 nails and paid once. The remaining 40 nails survived another boot.
 
 Staff opened a room-delete confirmation before a local project started at the site. Confirming deletion reported the active project and left the site intact. A cold restart preserved its worker, progress, reserve and earned wage. Cancelling paid the remaining reserve as a refund. The owner could collect the 1d wage and 29d refund once, then staff deleted the now-vacant site. Both claimed payables remained recorded after room deletion. The default Core Release suite passed 9,988 tests. [Paid material delivery](../../MudSharpCore/Work/Projects/ProjectMaterialDelivery.cs) · [Room builder guide](../Builder%20Guides/Room_Building_Builder_Guide.md#room-creation-and-editing)
+
+#### Harbour General (13 December)
+
+The [hospital walkthrough](../Builder%20Guides/Hospital_Builder_Guide.md#open-the-doors-and-follow-one-patient) used a disposable Wayfarer MySQL world with separate reception, theatre, stores, recovery and staff rooms. Staff set up a bankless hospital, an NPC doctor and an NPC orderly, with separate contracts and worker AIs. The local examination used `Crude Physical` and cost 12d (1/-).
+
+On the baseline, `hospital service "Medical examination"` lost the space in the name. Booking refused an idle doctor in the connected staff room. With the doctor in reception, the patient paid once and reached recovery. The procedure recorded `Completed`, then the next worker turn changed the request to `Failed` because the patient had left the theatre. The skill roll and the service completion are separate outcomes.
+
+After the booking fix, the doctor's arrival at reception triggered an immediate walk back to the staff room. The patient was still waiting at the next task tick. The worker now stays at the assigned location. The former whole-plan diagnostic also suggested that the doctor needed the orderly's permissions. `hospital tasks diagnose` now reports the current step's requirements. A regression test caught a theatre reservation during this preview and verifies the command now leaves the theatre and fallback fields unchanged.
+
+On replay, the patient could inspect both quoted names. Booking without the required reusable reflex hammer created no charge or request. After restocking, the patient received request #2 and a 1/- receipt. Repeating the command identified #2 without charging again. The doctor escorted the patient, the orderly staged the hammer from stores, and the doctor carried out the examination. The roll was a major failure. The request and task both remained complete over further worker ticks and through a cold restart. The patient was in recovery, both employees were back in the staff room and the same single hammer was in theatre. The ledger gained one 12d payment with no patient debt. The earlier baseline request and its payment were retained for comparison.
+
+The patient returned to reception with both employees in the staff room. Request #3 reached theatre but stalled. The planner had skipped collection because the hammer was already there, while the medical step still required a preparation record. The regression test removes the hammer after checking eligibility and confirms that execution refuses to start. Restoring it lets the doctor verify the tool and start one tracked procedure.
+
+Reloading the paid, pending request on the corrected build let the doctor verify the same hammer and start treatment. The server stopped normally with request #3 in progress and `completed=False` saved on the employment step. On restart, the worker found the patient unavailable. Both records failed with that reason, with no replay, automatic refund or second charge. Operations showed no active work. Request #2 remained complete, the hammer stayed in theatre and the three 12d ledger entries were unchanged. The separate case where the patient is present but the procedure effect is missing has automated coverage in [HospitalExaminationTests](../../MudSharpCore%20Unit%20Tests/Economy/Employment/HospitalExaminationTests.cs). A crash before the first saved step remains unverified.
+
+The first examination tranche passed 430 focused Release tests and 10,092 Core tests excluding integration and benchmark categories. The live checks used successive builds. The final build resumed the blocked second visit and exercised the controlled interruption. The first completed examination ran on the earlier build with the arrival fix.
+
+#### Harbour General, third-party consent and payment (13 December)
+
+The [two-player walkthrough](../Builder%20Guides/Hospital_Builder_Guide.md#arrange-an-examination-for-another-patient) used a separate disposable Wayfarer copy with a bankless hospital, one doctor and a 12d examination. The requester and patient were connected at the same time. One was an ordinary player and the other a visible administrator. They swapped roles.
+
+On the baseline the patient received a generic prompt. Staff raised the fee from 12d to 18d while the offer was pending. Acceptance charged the requester 18d. The [treatment offer](../../MudSharpCore/Commands/Modules/EconomyModule.HospitalConsent.cs) now shows both parties the original service, target or parameters and payment terms. `accept ?` lists the pending terms and `accept help` shows syntax. The replay rejected the edited price, a second pending offer, either participant leaving the room and hospital closure. Decline and natural expiry also left both balances unchanged. There were no requests, tasks, debt accounts or hospital ledger entries.
+
+On a later build, a temporary constraint in the disposable database rejected the task link during the final save. Staff and the two players saw no booking. The same check with a new debt account left no account. In each case a fresh offer succeeded on the same server after the constraint was removed. Both parties received the same request number. The ordinary requester paid 12d once for #2, going from 29d to 17d. An attempt while the doctor was busy created no debt. Requests #3 and #5 each charged 12d to the respective patient, without another cash payment. A second acceptance did nothing. Each of the three examinations started and completed once. A cold restart preserved requests, accounts, ledger, tasks, steps, register and coins.
+
+On the final live build, staff changed a pending fee from 12d to 18d and, on another offer, changed the default target from arm to leg. `accept ?` retained the original price and target and acceptance refused both edits. A third unanswered offer disappeared on shutdown and restart. No bookings or charges survived those attempts. A fresh request on the restarted server completed once with matching receipts and one 12d debit.
+
+A [one-use bank card](../Builder%20Guides/Hospital_Builder_Guide.md#check-the-last-use-of-a-bank-card) was built, approved and issued through the game. The ordinary requester deposited 24d and saw a 1d bank fee in addition to the 12d price. The patient saw only the treatment price. Dropping the card before acceptance blocked the booking. A forced task save failure on the next offer preserved the balance, reserves, card authorisation and last use. After the constraint was removed, the next offer succeeded. The hospital received 12d, the bank charged 1d and the account held 11d. The card and its authorisation were gone. After a cold restart the examination was still complete, the account held 11d and the hospital ledger showed one payment. The card did not return.
+
+[Automated consent checks](../../MudSharpCore%20Unit%20Tests/Economy/Employment/HospitalConsentTests.cs) cover current participants, treatment and implant revision, authority, payment access, limits, exact change, emergency policy and fee changes. [Settlement checks](../../MudSharpCore%20Unit%20Tests/Economy/Employment/HospitalBookingSettlementTests.cs) exercise native coin composition, account balances, fees, reserves and card exhaustion. The [MySQL test](../../MudSharpCore%20Unit%20Tests/Economy/Employment/HospitalBookingMySqlTests.cs) uses a last-use card. It interrupts request, task and creation register saves, then the commit itself. Each rollback left the original card usable and the account at 100. An exception immediately after the provider committed left one linked booking, 12 credited to the hospital, 2 in bank fees, a balance of 86 and the card revoked. The interruptions use EF diagnostic events around real MySQL operations. The test uses a simulated item parent and does not disconnect the database server.
+
+To repeat the provider check, set `FUTUREMUD_HOSPITAL_BOOKING_MYSQL` outside source control to a disposable local schema named with the prefix `f12_hospital_booking_`. Use a seeded copy with an economic zone, room, two characters and an item with a component. The donor test also needs a unit-value coin in the zone currency and the stock `Currency` prototype with its currency pile and holdable components. The test adds records and leaves them in that copy. Run `dotnet test "MudSharpCore Unit Tests/MudSharpCore Unit Tests.csproj" -c Release -m:1 -p:IncludeExtendedTests=true --filter FullyQualifiedName~HospitalBookingMySql`.
+
+The Release test run passed 593 focused tests and all 10,169 default Core tests with no skips. The 77 fast consent cases are included in both counts. The MySQL regression passed separately. These runs used the same source as the last live build. The suite rebuilt the binaries before running.
+
+#### Harbour General, exploration and closure (13 December)
+
+The [surgical walkthrough](../Builder%20Guides/Hospital_Builder_Guide.md#follow-an-exploration-through-closure) used separate disposable Wayfarer MySQL copies and Release servers. Builders made [Clinic Exploration and Clinic Closure](../Builder%20Guides/Health_System_Builder_Guide.md#build-an-exploratory-procedure-and-its-closure) for the same abdominal site. The test patient arrived with that site exposed. The hospital used direct game anaesthesia for closure. The doctor and orderly started in a connected staff room.
+
+The baseline rejected a valid request from reception despite the instrument and packs in theatre. The native procedures parsed the diagnostic description of an already resolved bodypart as another keyword. Stock checks also looked in the doctor's current room. After the changes, a forbidden part, premature closure, missing instrument and missing packs each produced a refusal with no booking or charge. The stock checks removed each category separately and verified the room contents before the patient asked for care.
+
+| Live scenario | Observed result |
+| --- | --- |
+| Two paid visits | The doctor escorted the patient from reception, picked up the reusable instrument and spent one pack. The open abdomen, 120d receipt and remaining pack survived a cold restart. Closure on the wrong site was refused. A separate 35d visit used the remaining pack and returned the patient to a recovery bed. The patient woke with a sutured wound and no outstanding closure. Two completed requests left 74d of the original 229d, no debt and no active work. Restarting again after closure left the site closed, with the same two receipts and no further consumption. |
+| Delivery from stores | Loose stock in stores did not satisfy a phase tag. The manager added the instrument's exact live item as a reusable service requirement. With the site omitted, the booking selected the abdomen. The doctor escorted the patient, the orderly collected and dropped the specified instrument, and the doctor took over, picked it up and completed exploration. One pack and one 120d payment were used. |
+| Manager cancellation | After the first exploration phase, the manager cancelled the active procedure. Both packs remained. The patient went to recovery needing closure at the booked site. The request and task remained cancelled after restart with the original charge. |
+| Loss of both packs after preparation | With each pack in an observer's hand, the next phase stopped. The request failed once, the patient returned to recovery with the site open, the original 120d stood and no work remained active. Both `hospital failures` and the task diagnostics reported the missing supplies and the abdomen still requiring closure. |
+| Normal shutdown between phases | The first preparation echo had run and the server saved an unfinished step. The next worker turn after login reported one interruption and returned the patient to recovery. The 120d charge stood, both packs remained and no phase replayed. This save had no open site. A missing procedure does not run the live abort callback or create a new site. |
+
+During the first restart test the patient could see recovery while the saved character still showed the theatre. A later shutdown saved the right room. Escorts now queue a character save on each transfer. On replay, the patient's own `look` and both saved location records agreed in theatre and recovery during normal play, without a forced save.
+
+The sutured wound and the outstanding closure are separate records. After a successful closure, the same small wound was present before shutdown, while stopped and after the next start before login. The wound cleared when the patient logged in 50 seconds after logout. That timing fits Wayfarer's offline healing. Its human strategy used `100+con:2` for both damage and pain recovery. Neither the closure nor the payment ran again.
+
+The [surgical regressions](../../MudSharpCore%20Unit%20Tests/Economy/Employment/HospitalSurgeryTests.cs) cover typed and keyword targets, changed consent, selecting a stocked theatre and a suitably equipped doctor, phase order and quantities, interrupted work, and a major closure failure followed by a retry after reloading the effect. The retry closes only the selected site. The live pair used ordinary rolls. In the delivery replay, a failed exploration roll still left a completed attempt and a site needing closure. When the patient requested closure during the doctor's walk back to the staff room, the hospital explained that the doctor was moving and asked the patient to try again. The ledger still held just the 120d receipt. Once the doctor had stopped, the same patient booked closure for 35d. The forced major closure failure is automated evidence.
+
+The default Release runs passed 10,199 Core tests and 911 shared-library tests. The separate MySQL booking rollback and retry test also passed. The [physical access checks](../../MudSharpCore%20Unit%20Tests/PhysicalManipulationTests.cs) cover an instrument in a holder, planar access, guarded items and ordinary reach during a remote preview.
+
+The direct-injection runs did not exercise an IV anaesthetic or removal of clothing. The restarts used normal shutdown. Loss of a process before its first saved step remains untested.
+
+#### Harbour General, stabilisation and full treatment (13 December)
+
+The [builder comparison](../Builder%20Guides/Hospital_Builder_Guide.md#compare-stabilisation-and-full-treatment) used independent copies of the Wayfarer patient and hospital in disposable MySQL worlds. Each patient paid 100d in advance, with a further 200d of debt allowed. Binding cost 7d, closing 13d, cleaning 11d and tending 17d per application. Supplies started with ten uses each. The cash remaining after prepayment was unchanged through treatment.
+
+On the baseline, stabilisation worked, but full treatment rejected the same four stocked kits. The original check required every possible treatment supply and IV equipment. The hospital now checks the active components, the patient's needs and remaining uses in a single theatre with at most one supply room. The doctor rechecks reachable stock before each start. The ordinary commands consume the items.
+
+| Separate live visit | Charges recorded | Credit left | Supplies used |
+| --- | ---: | ---: | --- |
+| Stabilisation | 20d | 80d | One dressing and one suture |
+| Full treatment | 48d | 52d | One dressing, suture, cleaning and tending use |
+| Full treatment with additional aftercare | 65d | 35d | One dressing, suture, antiseptic, tending and anti-inflammatory use. The ordinary cleaner stayed at ten. |
+| Closing increased to 300d | 7d | 93d | One dressing. The 293d available could not cover closing. |
+| Cancelled after binding started but before its first tick | 7d | 93d | None. The action stopped and the patient reached recovery. |
+
+The completed visits reached recovery and the active queue emptied. The extra aftercare case included a delay before booking while the tester corrected the command sequence and rechecked the patient. In another visit a minor wound disappeared after the cleaning action started. The 11d charge remained and the cleaner was unused. A patient without an eligible wound incurred no usage charge.
+
+For the delivery replay, all four items started in stores. The doctor escorted the patient to theatre. The orderly brought all four original items together. The doctor used one application from each and the patient reached recovery with 52d credit. The task and request both completed.
+
+A separate stabilisation replay used two single-use items. The multi-purpose kit could bind and close, while the dressing could only bind. The doctor used the dressing first, preserved the kit for closing and finished with both items spent. The charge was still 20d. The regular four kits had been moved out of the hospital and retained all ten uses.
+
+A normal shutdown after binding started exposed an ordering issue. The worker failed the request while the patient was offline and left the patient in theatre. On replay, the worker recorded the interruption about a second after startup. The patient logged in about 35 seconds after startup, saw the interruption notice and reached recovery. The failure kept its original time and reason. The single 7d charge remained, each supply still had ten uses, and there was no active task or repeat charge.
+
+The [usage billing tests](../../MudSharpCore%20Unit%20Tests/Economy/Employment/HospitalCombinedCareTests.cs) cover denied starts, partial visits, lost actions, conflicting charge records and limited stock. The [MySQL test](../../MudSharpCore%20Unit%20Tests/Economy/Employment/HospitalBookingMySqlTests.cs) injects failures before and after the commit of a reservation, a start acknowledgement and a refund. A release that rolls back can be retried. A committed release closes the visit even if its final status had not been saved. The MySQL instructions under [third-party payment](#harbour-general-third-party-consent-and-payment-13-december) run both provider tests.
+
+The Release runs passed 623 focused cases, 10,244 default Core tests, 911 shared-library tests and both opt-in MySQL tests. The focused selection overlaps the Core suite. The final cancellation replay reported 7d charged, left 93d credit and stopped the action before it spent a dressing.
+
+The live restart used normal shutdown. The transaction tests simulated lost replies and the reload tests used saved records. Abrupt process termination remains untested.
+
+#### Harbour General, blood donation and transfusion (13 December)
+
+The [builder walkthrough](../Builder%20Guides/Hospital_Builder_Guide.md#follow-one-bag-from-donor-to-recipient) used disposable Wayfarer MySQL worlds with two O+ characters, an NPC doctor, an orderly and a bankless hospital. The local fixture supplied cannulation and decannulation procedures with five-second phases, a drip, cannulas and 15 mL bags.
+
+The original service rejected `target "left forearm"`. Using the internal name reached insertion, where inventory permissions blocked the doctor from connecting the drip. No blood or money moved. Both names now work. A single doctor must qualify for insertion and removal at the same site. The doctor's additional permission covers only the assigned patient's installed port.
+
+**One bag across two players**
+
+Both players started at 5.6409608 L. For the controlled repeat, the test world's health strategy had blood regeneration set to zero. The drip and worker timers were unchanged. Each player donated to create a real deficit.
+
+| Visit | Physical result | Payment and custody |
+| --- | --- | --- |
+| First donation | Bag 42 filled to 15 mL against a 0.5 L service maximum. The donor finished at 5.6259608 L. | The donor received 10d. Hospital cash fell from 300d to 290d. The bag returned to stores with its donor and type. |
+| Second donation | The second player filled bag 43 to 15 mL and also finished at 5.6259608 L. | A second 10d payout left 280d. The player's 100d prepaid credit was unchanged. Staff moved bag 43 outside the hospital to isolate the first product. |
+| Separate transfusion | The second player gained 4 mL, ending at 5.6299608 L. Bag 42 fell to 11 mL and bag 43 retained 15 mL. | The 20d booking reduced credit to 80d. The player's coins and hospital cash were unchanged. All three requests completed with no active work, attached equipment or remaining implant. |
+
+**Refusal, cancellation and payment**
+
+- Removing the empty bags or withdrawing all hospital cash prevented booking. Neither refusal created a request, charge, payout or blood change.
+- A player cancelled after 2.5 mL. The partial bag returned to stores and earned nothing. The patient reached recovery. The next visit reused the cannula left in theatre, filled a second bag with 15 mL and paid 10d once. The two bags accounted for all 17.5 mL lost in that run.
+- A manager withdrew 300d after flow began. The completed collection waited unpaid through eight worker checks and refused cancellation. Restoring the reserve paid the donor 10d once and left 290d. Full Treatment then used 2 mL from the 15 mL bag and charged one 20d component against 100d of credit.
+- At 15 mL in stores, a 20 mL O+ target and 1000d per litre, the hospital quoted 5d for a further 15 mL collection. The price held as stock crossed the target. The hospital paid 5d once and the stock display showed 30 mL. The donor's hands were full. Staff initially left the five coins in theatre when escorting the donor to recovery.
+- With that payment still on the floor, a new quote above target showed zero. Raising the target to 35 mL made the next 15 mL donation worth 5d. The request recorded the new pile as `#56`. Staff brought it to recovery, leaving pile `#53` in theatre and both held piles untouched. Stores held 45 mL across the three bags.
+
+**Interruption and healing**
+
+One restart preserved a 2.5 mL loss through login. The next eligible minute heartbeat restored the donor to full volume. The Human Full Model in that world restores 0.0005 of 5.6409608 L per eligible tick, about 2.82 mL. The investigation also found that unwounded donors who stayed online missed normal recovery until login.
+
+The first draw now starts ordinary health checks. With normal healing enabled the bag reached 9.166667 mL while the online donor was down 6.346186 mL, a difference of one tick. At 15 mL collected, the net loss after two ticks was 9.35904 mL. Two more observations after login each showed another 2.82 mL of recovery.
+
+The controlled restart checks used the final saved state at shutdown as the baseline. A native drip can advance once more while the server is stopping. The worker saw the patient offline before login.
+
+| Interrupted visit | Preserved transfer | Recovery and accounts |
+| --- | --- | --- |
+| Donation in theatre | Bag 55 held 1.667 mL. The donor stayed at 5.6282941333 L from shutdown through login, 14 more observations and a second clean shutdown. | The visit failed without a payout. The patient returned to recovery with no implant or attached line. Credit stayed at 80d and hospital cash at 280d. |
+| Transfusion in theatre | Bag 42 went from 11 mL to 8.5 mL. The recipient gained 2.5 mL to reach 5.6307941333 L. Both figures held through delayed login and a second shutdown. | Credit fell once from 80d to 60d. The interruption notice showed the original 20d charge. Recovery left no implant or connected equipment. |
+| Transfusion in reception | With theatre use off, staff brought the circuit to the seated patient in reception. The saved room was reception and `UsedInPlaceFallback` was true. Bag 42 fell by 0.833 mL to 7.667 mL. The patient reached 5.6316274667 L. | A single 20d charge left 40d credit. The worker closed the interrupted visit before login. The patient reached recovery, the bag returned to stores and the disconnected drip and removed cannula stayed in reception. A second shutdown preserved all figures. |
+| Before the first drip | A test stopped the server after the step was saved but before the new item rate was visible in the database. The final shutdown record showed 0.5 mL per minute. No liquid moved. | The recipient returned to recovery with no implant or attached line. The booking reduced credit from 40d to 20d once. Bag 42 still held 7.667 mL. |
+
+**Flow rate**
+
+The first transfusion reused the previous donation's 10 mL per minute. The hospital sent a formatted rate back through the item command. In a system displaying whole millilitres, 0.5 mL rounded to zero and left the old rate in place. A native component test reproduced 10 in place of 0.5. The hospital now passes the number directly to the drip, with the same manipulation check as a player using `select`.
+
+On the next visit in reception, the administrator and the patient both saw 0.5 millilitres per minute on the drip. The saved component held 0.0005 L per minute. During flow, a 2.417 mL fall in bag 42 matched the recipient's gain. After about eight minutes bag 42 held 3.667 mL, down from 7.667 mL. The recipient gained the full 4 mL, reaching 5.6356274667 L. The 20d booking used the remaining credit. The patient reached recovery with no implant, connected equipment or active task.
+
+On the separate copy with normal healing, the recipient started 13.077 mL below full volume. The same 4 mL order stopped after delivering 1.25 mL. The patient reached 5.6409608 L. The 15 mL bag held 13.75 mL through six further worker checks and a clean shutdown. The patient reached recovery with no attached equipment. The single booking reduced credit from 100d to 80d and hospital cash stayed at 280d.
+
+**Automated coverage and limits**
+
+[Workflow regressions](../../MudSharpCore%20Unit%20Tests/Economy/Employment/HospitalBloodServiceTests.cs) cover stock shortages, site selection, mixed products, actual transfer across bags, component charges, saved claims and assignment release. [Native equipment checks](../../MudSharpCore%20Unit%20Tests/PhysicalManipulationTests.cs) exercise the connector permission, heartbeat limit, disconnect and bag reload. The [MySQL settlement test](../../MudSharpCore%20Unit%20Tests/Economy/Employment/HospitalBookingMySqlTests.cs) restores a collected bag, temporarily removes exact change and tests failures immediately before and after commit. The rolled-back attempt left no debit or coins. Replaying the saved paid and older unpaid records left one debit of five units and one owned pile of five coins in the payment room. The saved request identified the actual pile. The fixture prevents pickup to check the floor fallback.
+
+The split-payment case drew two units from hospital cash and three from a linked account. A two-unit withdrawal fee left the account at 95 from an opening 100. Only the withdrawal reduced the bank's in-memory reserves, to 97. A rejected commit restored cash, account, reserves and transactions. The lost-reply case and subsequent replays retained one withdrawal, one fee and one five-unit payout. This test used the engine's account and MySQL transaction records with a test bank and a controlled failure at commit.
+
+Local Release verification passed all 10,298 tests in the default Core run, including the 571 in the focused selection. All 911 shared library tests passed. Four separate MySQL hospital cases passed together on a fresh copy. The two donor settlement cases also passed on a previously used disposable copy. The in-game visits used the hospital's own cash reserve. In-game bank fallback, an unclean process kill and hosted CI remain unverified for this tranche.
+
+#### Harbour General, IV anaesthesia and surgical preparation (13 and 14 December)
+
+[Reproduce IV closure](../Builder%20Guides/Hospital_Builder_Guide.md#prepare-iv-anaesthesia-for-closure) in a disposable world. This replay used a fresh copy of the Wayfarer fixture, the same two players and the native doctor and orderly. The patient paid 120d for exploration and 35d for each accepted closure. The operating site was the abdomen. The access site was the left forearm.
+
+**What broke in the first visits**
+
+The first doctor installed a cannula but lacked permission to connect to the patient's port. The 250 mL bag stayed full and the line remained installed. The hospital now limits this permission to the treating employee, patient and current order. A dedicated liquid can be made benign through the builder. The original test world needed a fixture edit to set this field before the command existed. The subsequent builder check changed it in game. An unsuitable bag failed admission without creating a request or collecting a fee.
+
+After the connection fix the doctor drew 11.25 mL. The patient's game metabolism removed enough drug during absorption that the patient was still awake after a minute. Preparation stopped before spending the closure pack. The orderly returned 238.75 mL and the original fee stood. The drip now accounts for drug still being absorbed, replacing only a measured shortfall within its flow limit.
+
+**A line already in place**
+
+The next visit used the same solution and target after the earlier dose cleared. The orderly brought the bag from stores. The patient lost consciousness before the first closure phase. The doctor consumed one pack and closed the abdomen. The patient woke in recovery with the original cannula still installed. The 13.821429 mL delivered and 224.928571 mL returned accounted for the 238.75 mL. Cash fell from 39d to 4d once.
+
+A separate removal exposed a disposal bug. Deleting the component left a parent item without a location. A disposable removal now retires the whole item. Builders can choose reusable removal instead.
+
+**New access and clothing**
+
+The second exploration opened the abdomen again. A booking while the doctor was still moving took no fee. On the next visit the doctor correctly identified a covered abdomen but could not find the waist apron. The bag came back unused and the site stayed open. The apron covered the site even though its profile allowed items beneath it to be removed. Preparation now considers all layers at the site and checks which outer layers actually block removal elsewhere.
+
+The next attempt removed the apron but left the item without a room or holder. Wear removal clears the native worn list before the drop clears the holdable component. The doctor now finishes that handover only when the garment still points to the original patient and no callback has taken custody. Temporary permission covers one garment at a time.
+
+On the next visit the apron reached the theatre before the first draw. The patient kept the quiver, lost consciousness, had the abdomen closed and recovered the apron. Waking during removal interrupted the doctor's action, leaving a disposable cannula in the theatre. The doctor now accepts normal waking during this final step. The surgical phases that require unconsciousness keep their original interruption checks.
+
+The builder could add a phase but could not use the advertised length command. The runtime also waited a fixed ten seconds for the first phase and ignored the final duration. The [surgical scheduler](../Health/Health_Medical_Interactions.md) now uses the configured duration for each step. Builders can change one duration without rebuilding the phase. Existing worlds should check their procedure timings.
+
+**Completed visit with fresh access**
+
+On the repeat visit the doctor installed a fresh cannula and set aside the apron. The quiver stayed on the patient. The bag supplied 13.821429 mL and retained 197.285714 mL in stores. Closure used one pack and removed the abdominal finalisation. The patient woke six seconds before the doctor finished removing the line. Both procedures finished successfully. The whole disposable cannula and its components were gone. The apron reached recovery once and the 35d fee appeared once.
+
+**Cancellation during induction**
+
+A manager cancelled the next closure after the doctor drew 11.25 mL. The amount left in stores held at 186.035714 mL over eight worker intervals. The abdominal site stayed open, the pack was intact and the patient reached recovery with one apron and the quiver. The fee reduced the patient's cash from 204d to 169d. The doctor had detached the used disposable cannula and left it in theatre. Emergency removal now applies the selected disposal setting to a cannula installed for this visit.
+
+**Restart during induction**
+
+Staff moved the bag from stores to theatre before booking to use the same open site. The builder set the two removal phases to 7 and 35 seconds. Both lengths survived reload.
+
+A normal shutdown saved the next visit in `Preparing`. The patient was still awake when the shutdown was requested. The line was installed, the apron was in theatre and the pack was intact. The final saved draw was 12.964286 mL. Before the player logged back in, the worker reported the interrupted preparation, stopped the order, released the equipment and marked the patient for recovery on return. The bag held the same 173.071429 mL after restart, with no second draw or second 35d charge. The disposable item and its components were gone. The patient returned to the recovery bed with the quiver still worn and the apron in the room. The abdomen still needed closure.
+
+The saved timer on the open site ran down before the next visit. Looking at the patient still showed that the abdomen needed closure, even though `health` showed no ordinary wounds. The [site effect](../../MudSharpCore/Effects/Concrete/SurgeryFinalisationRequired.cs) attempts to add an in-game infection and schedules another check. Staff used the existing site for the next booking.
+
+**Cancellation after the disposal fix**
+
+On a new booking the manager issued `hospital cancel` after the first 11.25 mL draw. The disposable cannula and all its components were gone. The bag held 161.821429 mL in stores across six worker checks. Both available packs stayed in theatre. The patient kept the quiver and found the apron in recovery. Cash fell from 334d to 299d once. No active task or request remained.
+
+**Restart during removal**
+
+The next visit used a fresh cannula with the removal procedure set to `reusable`. The doctor closed the abdomen with a major pass. A normal shutdown saved the visit in `RemovingAccess` with one pack spent and the line still installed. The request display was sampled before the database check, so it did not yet show the operation's outcome. The stopped database contained both the result and the saved stage.
+
+After restart the worker completed the visit while the patient was offline. The patient reached recovery on login and found the apron there once. The quiver was still worn. The reusable item and its components remained in theatre with no connections. Stores held the disconnected bag with the same 148 mL. The second pack was untouched and the original 35d fee stood. The builder could still see the reusable setting and both phase durations.
+
+**Restart between surgical phases**
+
+A new paid exploration opened the abdomen and used one of three packs. The doctor started closure using the reusable line. The first phase took five seconds and used the second pack. The server stopped normally before the second phase ran. The saved `Operating` order matched the bag receipt. Of the 148 mL, the bag had delivered 13.797619 mL and retained 134.202381 mL.
+
+After restart the hospital reported an interruption during surgery. The site was open, the first phase's pack stayed spent and the last pack remained available. There was no additional draw or charge. The disconnected cannula was back in theatre. The patient woke in recovery and had 109d left after the two bookings.
+
+During the operation the last note on `hospital requestshow` still described the wait for anaesthesia. An earlier successful visit had printed the operation result twice. Request notes now record each transition and give the operation and removal separate outcomes. The employment register keeps the full result together.
+
+**Finishing the interrupted closure on a new visit**
+
+The player explicitly booked closure again for 35d. A read-only check in the test script used the wrong column name and triggered a normal shutdown after booking, before treatment. On restart the player logged in before the worker reached the queued request. Staff used that paid request. The orderly delivered the bag and the reusable line from stores.
+
+The doctor inserted the cannula, staged the apron and waited for the drug to take effect. The first five-second phase spent the last pack. About 35 seconds later, closure succeeded. The request showed one closure outcome and explained that removal remained. The longer operation used 17.2261905 mL and left 116.976190 mL in the bag.
+
+The patient woke about 14 seconds before the doctor finished the two removal phases. Removal succeeded and appeared once as a separate outcome. The intact, disconnected cannula was available in theatre. The bag was neutral in stores. The patient reached recovery with the apron returned once, the quiver still worn and 74d left.
+
+**Whole rehearsal**
+
+The stopped world contained 19 requests across the initial failures, fixes and replays. The 18 cash entries matched five explorations at 120d and thirteen closure bookings at 35d, for 1,055d with no debt. The separate removal was free. Ten draws from the same 250 mL bag totalled 133.023810 mL in the request receipts. The bag held 116.976190 mL at shutdown. These figures reconcile at the precision of the receipts. No interrupted visit created an extra fee or an extra draw on restart.
+
+**Automated coverage and limits**
+
+The [IV workflow tests](../../MudSharpCore%20Unit%20Tests/Economy/Employment/HospitalAnaesthesiaTests.cs) check stock, permission, custody, dose accounting, interruption, task cancellation, waking, disposal, saved orders and request history. Three malformed service targets originally passed admission even though their orders could not reload. The four regression cases now refuse invalid targets both before booking and before the first draw. The [surgery tests](../../MudSharpCore%20Unit%20Tests/Economy/Employment/HospitalSurgeryTests.cs) cover the phase scheduler and duration editor.
+
+The default Release Core suite passed all 10,348 tests, including 748 in the focused selection. All 911 shared-library tests passed. The live replays used one disposable MySQL copy, a fixed cash fee and ordinary shutdown commands. They did not test a forced process kill, hosted CI or every combination of game drug, health strategy and anatomy.
+
+#### Harbour General, implant visits (14 December)
+
+The [builder and patient walkthrough](../Builder%20Guides/Hospital_Builder_Guide.md#plan-several-implant-procedures-in-one-visit) uses four local prototypes, four procedure families and an existing IV setup. Replays used isolated copies of the same disposable MySQL world. Prices and item IDs below belong to that world.
+
+**What the first visit exposed**
+
+- Four surgical packs in stores did not make them available in theatre. The quote refused the visit without taking money. Adding one consumable delivery requirement to each installation let the orderly deliver all four.
+- The first visit charged once and finished all nine operations, but the first draw preceded removal of the apron. The doctor now prepares both ends of every connection before anaesthesia and checks them again during surgery.
+- A saved connection did not prove a working device. With the generator switched on, the neural interface stayed offline until restart. The refrigerated pocket remained unpowered even then. New items now receive their normal loading event and login. Implant containers also pass login and quit through to their base power handler. Repeated work on one open site keeps one closure requirement at the more difficult level.
+
+**Completed visit after those fixes**
+
+At reception the player chose four installations, three power connections and two neural connections. The initial 2,074d was unchanged at review. One confirmation created one request, one linked task and one 224d receipt. The player had 1,850d left. The four devices cost 170d, the three connections to the power plant cost 30d and two links to the neural hub cost 24d.
+
+The apron was set aside before the first draw and the quiver stayed worn. All nine procedures finished with a major pass. The visit used four packs and 18.964286 mL from one bag, which returned to stores neutral with 231.035714 mL remaining. The doctor removed the reusable cannula. The player reached recovery with one apron and one abdominal site requiring closure. The visit included no closure fee.
+
+The power plant, neural hub, radio and refrigerated pocket were items 107 through 110. The last three drew from the selected plant. The player switched the plant on, saw the radio and empty pocket through `implant status` and switched on the radio through its neural alias. After a normal shutdown and cold login, the controls still worked, the same links were present and the fee, supplies and item IDs were unchanged.
+
+**Included connections and cancellation**
+
+The player queued a power unit, a neural hub and an 80d radio with two included connections. Checkout refused the incomplete order without charging. Choosing both partners produced a five-line quote for 155d. A manager used `hospital cancel 20` during the second installation. After a cold login the receipt still showed one completed, one interrupted and three unstarted lines. Item 107 stayed installed. The unused hub, item 108, was still in the doctor's hands at cancellation and the hospital retired it. The radio was never issued. One pack was spent, the IV stopped, the patient and apron reached recovery and the player retained 1,919d. The site still needed closure.
+
+**Replacement at an open site**
+
+In a copy of the powered world, the player selected item 109 for removal and ordered the connected radio. The original abdominal site was still open. The quote charged 25d for removal and 80d for the replacement with both connections included. One payment on request 21 took the balance from 1,850d to 1,745d. All four lines completed. The hospital returned the disconnected radio and apron together in bundle 112. The new radio, item 113, used the original generator and hub. The hub dropped its link to the old radio and kept the one to the pocket.
+
+While the player saw the bundle in recovery, `locateitem !109` and `locateitem !58` still showed theatre. After restart both showed recovery. Removing the children from a room's list had left each item's direct location in memory. The hospital now uses ordinary pickup before packing them. If a pickup callback takes an item elsewhere, staff leave it there and return any still-detached items to the floor.
+
+The player retrieved the apron with `get apron bundle`, wore it again and booked a second replacement. On request 22 the doctor removed radio 113 and installed radio 116. Before shutdown, staff lookup placed bundle 115 and both its contents, radio 113 and apron 58, in recovery. The first returned radio, item 109, remained loose there. The player operated the new radio through the original hub and could still see the empty pocket. The 105d payment left 1,640d. After a cold login the same controls worked, all three returned items were still in recovery, and the balance and links were unchanged.
+
+**Shutdown during installation**
+
+A fresh copy used the same five-line 155d order. The second phase of the installation was extended to 35 seconds for this test. An ordinary shutdown saved one completed line and a second in progress. The power unit was installed, the doctor held the hub and the player still had IV access.
+
+After restart, the hospital recorded the interruption while the player was offline. It retired the pending hub, stopped the bag and removed the access. The power unit stayed installed. An early check looked for the apron in recovery before the patient had returned. The record correctly deferred the move. After another restart the player's first login delivered the interruption notice and moved the patient and apron to recovery once. The quiver stayed worn, one site still required closure, 19 packs remained and the neutral bag retained 232.77381 mL. No radio appeared. No worker repeated the procedure and the balance remained 1,919d.
+
+**Implant regression coverage and limits**
+
+The default Release runs passed 10,395 Core tests and 911 shared-library tests with no skips. The Core run includes [implant booking and treatment](../../MudSharpCore%20Unit%20Tests/Economy/Employment/HospitalImplantTests.cs) and [power lifecycle](../../MudSharpCore%20Unit%20Tests/ImplantPowerLifecycleTests.cs) checks. One case installs two radios of the same model at different sites and connects only the selected one. Another caught an extra orderly assignment when an in-place treatment room and stores both held an instrument. Dispatch now checks the selected room first.
+
+All five [MySQL booking checks](../../MudSharpCore%20Unit%20Tests/Economy/Employment/HospitalBookingMySqlTests.cs) passed separately. The five-line card order exercised a failed dispatch, a rejected commit and a lost reply. The successful booking consumed the final card use. Its 37-unit price and 2-unit bank fee left 61 of the original 100 units. There was one linked request and task, and the booking itself issued no devices. The local checks did not cover a forced process kill, hosted CI or every builder-defined procedure and body type.
+
+#### Hedge Witch, prosthetic fitting (14 December)
+
+The [cottage walkthrough](../Builder%20Guides/Hospital_Builder_Guide.md#fit-a-carved-hand) uses one worker and a room that doubles as recovery. In a disposable copy of the world, we set up a patient missing the left hand while the server was stopped. With 2,074d in the right hand, the player could not pick up another object. A builder configured the cottage and both phases of the fitting through game commands.
+
+**Refusals before payment**
+
+The fitter needed a visible keyword from the device's description. With `hospital request "Carved hand fitting" params carved cash` the patient selected the wooden left hand, item 106. The wrong side, a missing selector, a device outside the fitter's hands and an unavailable clamp each prevented booking. An initial attempt to test full hands left the clamp at the counter. Repeating it with the clamp in the treatment room isolated the hand requirement. The fitter had to release the extra object before the hospital would accept payment. None of the refusals created a task, charged the patient or attached a hand.
+
+**Two paid attempts that stopped**
+
+- On request 20 the fitter held both the hand and wooden clamp 107 during the first phase. A manager used `hospital cancel 20`. The patient had 2,062d left and stayed in the treatment room for recovery. The fitter still held item 106 after both phases would have finished and after a restart.
+- On request 21 an ordinary shutdown saved a fitting in progress, with the same two items in the fitter's hands. The hospital recorded an interruption while the player was offline. The pending recovery survived another restart. The first login delivered one notice of the interruption and retained fee. The patient stayed in the same room and position with 2,050d. No worker retried the fitting. A subsequent cold login confirmed the recovery notice had cleared.
+
+**Changing tools and using the hand**
+
+For request 22, the builder changed the second phase to require a separate measuring rule. The fitter put down clamp 107, picked up rule 110 and attached item 106. The patient held token 109 in the left hand while keeping the coins in the right. After a restart the player could drop and retrieve the token and still had 2,038d. The first lookup for the saved link used an incorrect column name. A corrected check of `Bodies_Prosthetics.ProstheticId` found item 106 linked once to the patient's body, alongside the original sever.
+
+The second phase incorrectly named the clamp the fitter had just put down. The inventory plan reported the drop first. Surgical emotes now number the selected items in the order shown to the builder. Regression tests reproduce both a tool change and a phase whose actions execute in a different order from the list.
+
+On the corrected build, the player detached the hand and gave item 106 back to the fitter. With the coins in the right hand, the player could no longer pick up the token. The balance stayed at 2,038d until the player booked request 23.
+
+The fitter checked the fit with the wooden clamp, set it down and picked up the measuring rule. The second phase named the rule. The patient regained use of the left hand and held the token and coins together again. One read across several tables during the handover saw the completed request without either custody link. The next check and a cold restart both showed exactly one attachment, the clamp on the treatment-room floor and the rule with the fitter. The patient could still drop and pick up the token. Four requests at 12d each left 2,026d, with no repeat charge, IV access or closure requirement.
+
+**Fitting regression coverage and limits**
+
+The final default Release runs passed 10,452 Core and 911 shared-library tests with no skips. The [fitting tests](../../MudSharpCore%20Unit%20Tests/Economy/Employment/HospitalProstheticTests.cs) cover consent, a lookalike substitute, a failed roll, cosmetic devices, changing tools and a completion prog that changes the patient or the order. The fitter rechecks approval after the prog and again after releasing the item. The initial charge remains if the fitting fails, is cancelled or is interrupted. Staff must review older paid requests that identify a device only by keyword.
+
+All six [MySQL booking checks](../../MudSharpCore%20Unit%20Tests/Economy/Employment/HospitalBookingMySqlTests.cs) passed separately. The fitting case used a bank payment item with one use left. A dispatch failure and a rejected commit each rolled back. After a committed booking lost its reply, there was one paid request and one task for the original device. The 12-unit charge and 2-unit bank fee left 86 of 100 units and spent the final use. The in-game visits used cash. The live checks used successive local builds on the same disposable world. The final replay covered detachment, another paid fitting and an ordinary shutdown and restart. Forced termination, hosted CI and other body shapes remain untested.
+
+#### Hedge Witch, the cottage apothecary (14 December)
+
+The [counter walkthrough](../Builder%20Guides/Hospital_Builder_Guide.md#open-the-apothecary-counter) adds a shop and a stockroom workshop to a copy of the cottage. The hospital keeps its own healer and supply cupboard. A single shop worker has two jobs. One goal makes Moonleaf salve from a preparation parcel. A second buys finished Mothberry remedies from another shop. The builder chooses the lines the shop may buy and the total price limit. Automatic merchandise reordering is off.
+
+**Following the goods**
+
+In the first run a player evaluated the goals for an ordinary employee. A 2d cap refused a 3d quote without creating an order. With a 3d cap, the employee bought one of the supplier's four remedies. The same employee used one of four parcels to make a salve. Both items went on sale and survived a restart. The stock figures below include the shop floor and stockroom.
+
+| Check | Salves | Remedies | Retail dressings | Customer | Physical shop cash | Buying shop ledger | Supplier ledger | Hospital balance |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| After contributing 3d, buying a remedy and a dressing, and settling the contribution | 2 | 2 | 2 | 2,015d | 28d | 3d | 0d | 48d |
+| After making and buying one unit each | 3 | 3 | 2 | 2,015d | 28d | 0d | 3d | 48d |
+| After buying all six jars and pills | 0 | 0 | 2 | 1,985d | 58d | 0d | 3d | 48d |
+| After a paid binding and restart | 0 | 0 | 2 | 1,982d | 58d | 0d | 3d | 51d |
+
+The customer bought the older units first. Applying 1g from the crafted jar left 9g after restart. Swallowing the bought-in pill consumed that item. In the initial shop sale, swallowing a remedy suppressed the fictional blight's nausea while the unrelated Moonleaf effect remained. The 58d in the shop comprised a 20d opening float and 38d in sales. The 3d supplier payment came from the separate contribution.
+
+**Failures found in the cottage**
+
+- The employee walked away on arrival before the next work step. After the movement fix the saved task settled the same pile of coins once.
+- The craft station had no default capacity and the server stopped. With the default set to one, the saved job used one parcel and produced one jar. A job now records which items the native craft actually released and which task inputs it used.
+- The first binding spent a use from a dressing the customer had bought and put down. Replaying from before the request on a separate copy, the healer brought a dressing from the cupboard and used one of its two charges. The customer's dressing, both retail dressings and the second hospital dressing retained both uses. After restart the delivery, binding and one 3d charge were still recorded.
+
+**Automatic goal checks**
+
+In a fresh copy the same NPC was an on-duty manager with the manager AI capability and a separate purchase grant. This time the player did not run `shop goals evaluate`. The worker settled the contribution, but the manager's first goal still showed no evaluation after five minutes. The game was in year 1300 and its calendar counted from 2010. The employment date field treated every time before that epoch as the same minimum date.
+
+The [manager clock change](../Economy/Employment_Restart_and_Recovery.md#manager-goal-timing) keeps the signed game instant for goal timing. After the normal startup upgrade, the manager picked up the original saved goal and declined the 3d quote under its 2d cap. A later check advanced the stored instant by 240 game seconds without placing an order. The in-game display showed the correct year. The change leaves wage, scheduled rule and contract dates on the existing time basis.
+
+With the cap raised to 3d, the same NPC made salve from one parcel and bought one remedy. The two goals reached their targets. The last check for both goals survived a cold restart. Both checked again, found three units of each product and created no further work. There was one supplier payment.
+
+The player cancelled the craft goal and bought one older remedy for 6d. The next automatic check saw the shortage, but the purchasing ledger was empty. The 34d in the physical till stayed there. No new task or supplier payment appeared. After cancelling the purchase goal, the customer bought the five remaining units, applied 1g from the employee's jar and swallowed the remedy the employee had collected. The purchases and remaining 9g survived a restart.
+
+During an interruption before booking, the unattended test character died. That copy had no new request or payment. The final visit ran on a separate copy saved after the sales and before the injury. The patient booked one 3d binding. The healer fetched dressing 128 from the hospital cupboard and spent one use. The customer's dressing, both sale items and the other hospital dressing still had two uses each. After restart the same request and task were complete, with one charge and no debt. The customer had 1,982d, the shop 58d in physical cash and the hospital 51d.
+
+**Verification and limits**
+
+The default Release run passed 12,487 tests with no failures. All 10,513 Core checks passed. The strict run reported inconclusive because three Unix launcher permission cases skipped on Windows. The [calendar tests](../../MudSharpCore%20Unit%20Tests/Economy/Employment/EmploymentManagerGoalTimeTests.cs) cover a manager checking before a goal exists, reloading a saved interval and crossing the calendar epoch. An isolated MySQL snapshot refresh and a clean import each yielded 609 tables and the same 312 migration history entries. All 16 installer snapshot checks passed.
+
+The [sourcing tests](../../MudSharpCore%20Unit%20Tests/Economy/Employment/ShopStockSourcingTests.cs) exercise order limits and stock handoff. The [care tests](../../MudSharpCore%20Unit%20Tests/Economy/Employment/HospitalCombinedCareTests.cs) check supply ownership. The [remedy tests](../../MudSharpCore%20Unit%20Tests/ApothecaryRemedyTests.cs) cover the fictional drug effects and dose persistence. The session used local disposable worlds and ordinary shutdowns. A forced stop during checkout and competing workers at multiple suppliers remain outside this replay.
+
+#### Hedge Witch, player and supplier ingredients (14 December)
+
+The [workshop test](../Builder%20Guides/Hospital_Builder_Guide.md#buy-ingredients-from-players-and-suppliers) started from a separate copy after the cottage's retail sales and before the injury. The stockroom doubled as a craft station. The three existing parcels went into a separate room, leaving no recipe inputs within reach. The worker already knew how to make salve. Only a separate `buystock` goal could order finished remedies.
+
+The cottage [offered to buy](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md#buy-workshop-supplies-from-players) one parcel at 2d, with an 80% minimum condition. The player paid the supplier 1d per parcel. These deliberately different prices make the two transactions easy to trace.
+
+| Check | Result in the cottage |
+| --- | --- |
+| `list buying` and `sell parcel` | The player received 2d for parcel 124. The same parcel reached the stockroom. Customers could neither see it on the sales list nor buy it. |
+| `sell parcel parcel` at capacity | The payout had filled the spare hand, so the second parcel initially landed on the supplier's floor. After pickup and a restart, the cottage refused the held parcel 125. It stayed with the player. No further payment was made. |
+| First automatic check and craft | The player-supplied parcel met the input target. There was no supplier order. Task 28 used 124 for jar 145 and put the jar on the counter. |
+| Missing ingredient | Task 29 bought parcel 126 for 1d and delivered it to the stockroom. The tester cancelled the input goal after this one delivery. Task 30 turned 126 into jar 147. |
+| Finished remedy | Task 31 bought remedy 121 for 3d. Together the two orders spent the 4d contribution. The supplier's purchasing balance rose from 3d to 7d. |
+| Sale after restart | No order repeated. The workshop was empty, so the cottage paid 2d for parcel 125 and the offer showed `Full` again. |
+| Replacement with an empty purchasing ledger | The player bought 145 for 4d and set it down. Task 32 turned 125 into 150. Jars 147 and 150 went on sale. Jar 145 remained the player's property. |
+
+The final restart preserved the same three jars, remedy 121 and all balances. The manager checked both active goals again without issuing more work. The customer, shop and hospital dressings all retained both uses. The first run showed a saved stock key in the manager's explanation. The final check with `shop goals show 5` named the salve line, showed the count of two and explained that work requires fewer than two. `shop goals show 6` showed one remedy against a target of one.
+
+The default Release run recorded 12,509 passes and no failures across ten projects, including all 10,535 Core tests. The strict result was inconclusive because three Unix launcher permission checks skipped on Windows. The [shop tests](../../MudSharpCore%20Unit%20Tests/ShopIngredientTests.cs) check payment refusals, matching offers, private stock and partial stack use. The [worker tests](../../MudSharpCore%20Unit%20Tests/Economy/Employment/ShopStockSourcingTests.cs) cover commitments in transit, changed orders and later phases of a resumed task.
+
+The live run used one staffed stockroom and one item recipe. Standalone employers still need a shop counter to buy from players. Automated tests with simulated workers cover blocked and cancelled crafts.
 
 ### Combat response matrix
 
@@ -250,7 +603,7 @@ These are logical ownership boundaries for planning and review. They are not a p
 | Weapons, ammunition, poison, natural attacks and traps — combat/items/`Traps` | **Established scoped features.** Native ranged attacks, generic ammunition damage and trap definitions/activation exist. | **Stronger** natural-ranged, poison and explosive-trap tests plus historical closeout evidence. | Good [natural ranged](../Combat/Natural_Ranged_Attacks_System.md), [trap system](Trap_System.md), firearms and balance docs. **P2:** authored combinations, activation/recovery/restart and NPC selection. |
 | Arenas and organised combat — `Arenas` | **Established bounded system.** Scheduling, lifecycle, preparation, observation, finance, betting, ratings and cleanup exist. | **Stronger** dedicated arena tests; no new full live event campaign. | The former Draft plan is consolidated into the [master guide](../Combat/Combat_Arenas_System.md), with current finance/provisioning limits qualified. **P2:** current support/operations guide and restart/refund/inventory campaign; F06. |
 | Wounds, damage, healing, infection, physiology and survival — `Health`, body integrations | **Established and deeply integrated.** Strategies, healing, infection, thermal exposure and survival consequences are implemented. | **Stronger** focused health/wound/body tests and damage reports; long elapsed-time/offline scenarios remain useful. | Good [health runtime](../Health/Health_Core_Runtime.md), [damage design](../Health/Damage_System_Design.md), medical and seeder docs. **P2:** balance and interruption/restart qualification; do not infer missing infection from one TODO (F16). |
-| Surgery, medicine, drugs, dependence and disfigurement | **Established scope; uneven end-to-end assurance.** Procedures, treatment items, metabolism/dependence and markings are substantial. The survey identified an unused examination proposal, retired in the F07 follow-up. | **Mixed/stronger** drug metadata/runtime/dependence and selected treatment tests; full medical campaigns are not established by those alone. | Good [medical interactions](../Health/Health_Medical_Interactions.md), [drugs](../Drugs/README.md), [disfigurement](../Health/Disfigurement_System_Design.md). The hospital playthrough remains deferred. |
+| Surgery, medicine, drugs, dependence and disfigurement | **Established scope; uneven end-to-end assurance.** Procedures, treatment items, metabolism/dependence and markings are substantial. The survey identified an unused examination proposal, retired in the F07 follow-up. | **Mixed/stronger** drug metadata/runtime/dependence and selected treatment tests; full medical campaigns are not established by those alone. | Good [medical interactions](../Health/Health_Medical_Interactions.md), [drugs](../Drugs/README.md), [disfigurement](../Health/Disfigurement_System_Design.md). The first hospital walkthrough follows a paid examination at [Harbour General](#harbour-general-13-december). The [two-player follow-up](#harbour-general-third-party-consent-and-payment-13-december) covers consent and booking recovery. The surgical walkthrough follows [exploration and closure](#harbour-general-exploration-and-closure-13-december) across a restart. The [combined care walkthrough](#harbour-general-stabilisation-and-full-treatment-13-december) compares usage charges, credit, physical supplies and interrupted treatment. [Blood services](#harbour-general-blood-donation-and-transfusion-13-december) exercise the native IV equipment. |
 
 ### 7. Society, law and economy
 
@@ -262,7 +615,7 @@ These are logical ownership boundaries for planning and review. They are not a p
 | Banking, loans, mortgages, pawn and autopay | **Established banking; newer lending extensions need qualification.** Native accounts and optional secured/unsecured lending are implemented at this head. | **Mixed/stronger** dedicated financial tests, with very recent changes; no full loan lifecycle/restart campaign in this audit. | Economy docs and [lending design](../Economy/Lending_System.md) require implementation-vs-proposal status to remain clear. **P2:** default, collateral ownership, interest, precision and restart/retry. |
 | Property, rentals/hotels, auctions, estates and probate | **Established, with broad persistence/ownership consequences.** The native features exist and have recent maintenance. | **Mixed/stronger** property/security, auction settlement and estate-focused tests; complete death-to-distribution workflows remain a high-value campaign. | Good economy set and [estate/ownership guide](../Economy/Estate_Probate_and_Item_Ownership.md). **P2:** insolvency, stale owners, duplicated settlement and interrupted transfers. |
 | Employment, manager goals, dispatch, worker AI and payroll | **Established runtime.** Host/action/payment matrix, consent, goals, hiring and payroll existed. The baseline kept active-task provenance and grants in memory. | **Mixed/stronger** large functional suite, including an explicit fail-closed grant reload test. It does not prove durable grant continuity. | F03 subsequently established a durable [restart contract](../Economy/Employment_Restart_and_Recovery.md). Autonomous management/QC extensions are separately deferred. |
-| Hospitals and institutional services — employment/native health hosts | **Established supported workflows.** Treatment dispatch, rooms, supplies, billing and native medical integration exist. | **Mixed/stronger** billing, room and dispatch tests. The joined live campaign is deferred. | The [hospital builder guide](../Builder%20Guides/Hospital_Builder_Guide.md) covers setup and operation. |
+| Hospitals and institutional services — employment/native health hosts | **Established supported workflows.** Treatment dispatch, rooms, supplies, billing and native medical integration exist. | **Mixed/stronger** billing, room and dispatch tests. The [Harbour General walkthrough](#harbour-general-13-december) covers the first paid examination. The [two-player checks](#harbour-general-third-party-consent-and-payment-13-december) cover booking and payment recovery. The [surgical replay](#harbour-general-exploration-and-closure-13-december) covers two visits, orderly delivery and interrupted care. The [combined visits](#harbour-general-stabilisation-and-full-treatment-13-december) trace individual charges and supply use. The [blood visits](#harbour-general-blood-donation-and-transfusion-13-december) reconcile a physical bag across patients, payouts and booking credit. The [IV surgery checks](#harbour-general-iv-anaesthesia-and-surgical-preparation-13-and-14-december) follow the line, bag, clothing and operation through recovery. The [implant visits](#harbour-general-implant-visits-14-december) follow a multi-device purchase, surgical handovers and powered controls. The [cottage](#hedge-witch-prosthetic-fitting-14-december) covers custody of a single physical prosthesis and its fitting tools. | The [hospital builder guide](../Builder%20Guides/Hospital_Builder_Guide.md) covers setup and operation. |
 
 ### 8. Work, production and ecology
 

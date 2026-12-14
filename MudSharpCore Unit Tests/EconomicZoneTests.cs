@@ -356,7 +356,7 @@ public class EconomicZoneTests
 		return actor;
 	}
 
-	private static Mock<IFuturemud> CreateGameworld(
+	internal static Mock<IFuturemud> CreateGameworld(
 		ISaveManager saveManager,
 		out ICalendar oldCalendar,
 		out ICalendar newCalendar,

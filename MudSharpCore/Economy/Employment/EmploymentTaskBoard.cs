@@ -5,6 +5,8 @@ using MudSharp.Construction;
 using MudSharp.Economy;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
+using MudSharp.Economy.Shops;
+using MudSharp.Effects.Concrete;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Components;
 using MudSharp.GameItems.Inventory;
@@ -58,7 +60,9 @@ public sealed partial class EmploymentTaskContext : IEmploymentTaskContext
 
 	public IEmploymentHost Employer { get; }
 	internal IEmploymentActiveTask? CurrentTask => _currentTask;
+	internal bool UsesPhysicalItemMovement => _usePhysicalItemMovement;
 	internal int CurrentStepIndex => _currentStepIndex;
+	internal bool IsDiagnosticPreview { get; init; }
 	internal DateTimeOffset? PayrollEvaluatedAt { get; set; }
 
 	public void SetManualOrder(string key, bool active)
@@ -362,6 +366,15 @@ public sealed partial class EmploymentTaskContext : IEmploymentTaskContext
 
 		foreach (var state in task.StepOperationalStates.Take(stateCount))
 		{
+			if (task.AssignedEmployee is { } crafter && !string.IsNullOrEmpty(state.CraftJobReference))
+			{
+				var consumed = EmploymentCraftService.ConsumedTaskInputs(crafter, state.CraftJobReference);
+				if (consumed.Count > 0)
+				{
+					RemoveCarriedTaskItems(crafter, CarriedTaskItems(crafter).Where(x => consumed.Contains(x.Id)));
+				}
+			}
+
 			if (TryParseTaskItemCustody(state.SelectedResources, out var custodyOperation, out _, out var custodyItemIds,
 				    out var custodyBundleIds, out var custodyContextManagedItemIds) &&
 			    task.AssignedEmployee is not null)
@@ -1680,24 +1693,50 @@ public sealed record StockThresholdCondition(string StockKey, int Threshold, boo
 
 	public bool IsSatisfied(IEmploymentTaskContext context, DateTimeOffset now, out string reason)
 	{
-		if (!TryGetStockLevel(context, StockKey, out var current, out reason))
+		if (!TryGetStockLevel(context, StockKey, out var current, out var name, out reason))
 		{
 			return false;
 		}
 
-		var satisfied = BelowThreshold ? current < Threshold : current >= Threshold;
-		reason = satisfied ? string.Empty : $"Stock {StockKey} is {current}, which does not satisfy threshold {Threshold}.";
-		return satisfied;
+		if (BelowThreshold ? current < Threshold : current >= Threshold)
+		{
+			return true;
+		}
+
+		var source = StockKey.StartsWith(ShopIngredientStock.InputPrefix, StringComparison.Ordinal)
+			? "Stockroom quantity"
+			: "Stock";
+		var comparison = BelowThreshold ? "fewer than" : "at least";
+		reason = FormattableString.Invariant($"{source} for {name} is {current}. This condition requires {comparison} {Threshold}.");
+		return false;
 	}
 
 	private static bool TryGetStockLevel(IEmploymentTaskContext context, string stockKey, out int current,
-		out string reason)
+		out string name, out string reason)
 	{
+		name = stockKey;
+		if (stockKey.StartsWith(ShopIngredientStock.InputPrefix, StringComparison.Ordinal))
+		{
+			if (context.Employer is not IPermanentShop workshop ||
+			    !ShopIngredientStock.TryResolve(workshop, stockKey, out var input))
+			{
+				current = 0;
+				reason = "Check the stockroom and non-sale input profile for this condition.";
+				return false;
+			}
+
+			name = input.Name;
+			current = (int)Math.Min(int.MaxValue, ShopIngredientStock.InStore(workshop, input).Sum(x => (long)x.Quantity));
+			reason = string.Empty;
+			return true;
+		}
+
 		if (!stockKey.StartsWith("merch:", StringComparison.InvariantCultureIgnoreCase))
 		{
-			current = context.StockLevel(stockKey.StartsWith("key:", StringComparison.InvariantCultureIgnoreCase)
+			name = stockKey.StartsWith("key:", StringComparison.InvariantCultureIgnoreCase)
 				? stockKey["key:".Length..]
-				: stockKey);
+				: stockKey;
+			current = context.StockLevel(name);
 			reason = string.Empty;
 			return true;
 		}
@@ -1720,6 +1759,7 @@ public sealed record StockThresholdCondition(string StockKey, int Threshold, boo
 			return false;
 		}
 
+		name = merchandise.Name;
 		var stocktake = shop.StocktakeMerchandise(merchandise);
 		current = stocktake.OnFloorCount + stocktake.InStockroomCount;
 		reason = string.Empty;
@@ -3562,11 +3602,12 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 		{
 			IdempotencyKey = string.IsNullOrWhiteSpace(idempotencyKey) ? string.Empty : idempotencyKey.Trim()
 		};
-		_activeTasks.Add(task);
+		Lending.LoanService.PublishOnCommit(() => _activeTasks.Add(task));
 		_persistence?.SaveActiveTask(task);
 		_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ActiveTaskCreated, authorisedBy,
 			$"Created active task {name}.", task.CorrelationId);
-		_host.DebugEmployment($"Created active task {name} ({task.CorrelationId}).", authorisedBy?.Gameworld);
+		Lending.LoanService.AfterCommit(() =>
+			_host.DebugEmployment($"Created active task {name} ({task.CorrelationId}).", authorisedBy?.Gameworld));
 		return task;
 	}
 
@@ -3588,7 +3629,9 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 		}
 
 		reason = string.IsNullOrWhiteSpace(reason) ? "Cancelled by a manager." : reason.Trim();
+		var assigned = concrete.AssignedEmployee;
 		concrete.Cancel(reason);
+		assigned?.RemoveAllEffects<EmploymentWorkerTaskContextEffect>(x => x.Matches(_host, concrete), true);
 		EmploymentCraftService.ReleaseCraftReservations(concrete, cancelledBy?.Gameworld);
 		_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ActiveTaskCancelled, cancelledBy,
 			$"Cancelled active task {task.Name}: {reason}", task.CorrelationId);
@@ -4278,7 +4321,7 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 		return values.TryGetValue(key, out var text) &&
 		       long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
 	}
-	private bool TryGetResourceCustodyAuditReason(EmploymentActiveTask task, out string reason)
+	internal static bool TryGetResourceCustodyAuditReason(EmploymentActiveTask task, out string reason)
 	{
 		reason = string.Empty;
 		if (!TryBuildCustodySnapshot(task, out var carriedIds, out var contextManagedCarriedIds,
@@ -4289,7 +4332,7 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 
 		var physicalCarriedIds = carriedIds.Except(contextManagedCarriedIds).ToHashSet();
 		var employee = task.AssignedEmployee;
-		var gameworld = employee?.Gameworld ?? (_host as IHaveFuturemud)?.Gameworld;
+		var gameworld = employee?.Gameworld ?? (task.Employer as IHaveFuturemud)?.Gameworld;
 		if (gameworld is null)
 		{
 			return false;
@@ -4374,16 +4417,17 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 		inferredCarried = false;
 		for (var i = 0; i < task.ActionPlan.Steps.Count && i < task.StepStates.Count; i++)
 		{
-			if (task.StepStates[i] != EmploymentActionStepStatus.Completed)
+			var state = task.StepOperationalStates.ElementAtOrDefault(i);
+			if (state is null) continue;
+
+			if (task.ActionPlan.Steps[i] is CraftTriggerActionStep && carriedIds.Count > 0)
 			{
-				continue;
+				var consumed = EmploymentCraftService.ConsumedTaskInputs(task.AssignedEmployee, state.CraftJobReference);
+				carriedIds.ExceptWith(consumed);
+				contextManagedCarriedIds.ExceptWith(consumed);
 			}
 
-			var state = task.StepOperationalStates.ElementAtOrDefault(i);
-			if (state is null)
-			{
-				continue;
-			}
+			if (task.StepStates[i] != EmploymentActionStepStatus.Completed) continue;
 
 			if (EmploymentTaskContext.TryParseTaskItemCustody(state.SelectedResources, out var custodyOperation, out _,
 				    out var custodyItemIds, out var custodyBundleIds, out var custodyContextManagedItemIds))
@@ -4817,6 +4861,14 @@ public sealed partial class EmploymentActiveTask : IEmploymentActiveTask
 		_persistence?.SaveActiveTaskState(this);
 	}
 
+	// MarkStep writes through to the employment store. If the enclosing
+	// settlement rolls back, restore the local state without another DB write.
+	internal Action CaptureStepRollback(int index)
+	{
+		var before = (_stepStates[index], _stepOperationalStates[index], Status, BlockedReason, Provenance);
+		return () => (_stepStates[index], _stepOperationalStates[index], Status, BlockedReason, Provenance) = before;
+	}
+
 	public void MarkStep(int index, EmploymentActionStepStatus status,
 		EmploymentActionStepOperationalState? operationalState = null)
 	{
@@ -5097,7 +5149,9 @@ public sealed class EmploymentTaskDispatcher
 			return false;
 		}
 
-		if (context.CarriedTaskItems(previousEmployee).Any())
+		if (context.CarriedTaskItems(previousEmployee).Any() ||
+		    nextStep is ShopStockTransferActionStep && context is EmploymentTaskContext { UsesPhysicalItemMovement: true } &&
+		    EmploymentTaskBoard.TryGetResourceCustodyAuditReason(task, out _))
 		{
 			return false;
 		}
@@ -5347,6 +5401,7 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 
 	public IReadOnlyCollection<IEmploymentActiveTask> EvaluateGoals(IEmploymentTaskContext context, DateTimeOffset now)
 	{
+		var time = ManagerGoalTime.Capture(_host, now);
 		var tasks = new List<IEmploymentActiveTask>();
 		foreach (var goal in _goals
 		                     .OfType<ManagerGoal>()
@@ -5354,14 +5409,17 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 		                     .OrderByDescending(x => x.Priority)
 		                     .ThenBy(x => x.Id))
 		{
-			tasks.AddRange(EvaluateGoal(goal, context, now));
+			tasks.AddRange(EvaluateGoal(goal, context, time));
 		}
 
 		return tasks;
 	}
 
 	public IReadOnlyCollection<IEmploymentActiveTask> EvaluateGoal(IManagerGoal goal, IEmploymentTaskContext context,
-		DateTimeOffset now)
+		DateTimeOffset now) => EvaluateGoal(goal, context, ManagerGoalTime.Capture(_host, now));
+
+	internal IReadOnlyCollection<IEmploymentActiveTask> EvaluateGoal(IManagerGoal goal, IEmploymentTaskContext context,
+		ManagerGoalTime time)
 	{
 		if (goal is not ManagerGoal concrete || !ReferenceEquals(concrete.Employer, _host))
 		{
@@ -5373,7 +5431,7 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 			return [];
 		}
 
-		if (concrete.LastEvaluatedAt.HasValue && now - concrete.LastEvaluatedAt.Value < concrete.EvaluationCadence)
+		if (!time.IsDue(concrete))
 		{
 			_host.DebugEmployment($"Skipped manager goal #{concrete.Id:N0}: evaluation cadence has not elapsed.");
 			return [];
@@ -5381,7 +5439,7 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 
 		if (TryGetFailedTaskForGoal(concrete, out var failedTask))
 		{
-			concrete.Fail(now,
+			concrete.RecordEvaluation(time, ManagerGoalStatus.Failed,
 				$"Spawned task {failedTask.Name} failed: {TerminalTaskDiagnostic(failedTask)}");
 			_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ManagerGoalEvaluated, null,
 				concrete.LastEvaluationResult!, concrete.CorrelationId);
@@ -5391,23 +5449,31 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 
 		if (HospitalSupplyStockGoalPlanner.IsHospitalStockGoal(concrete.GoalType))
 		{
-			return EvaluateNativeStockGoal(concrete, context, now,
+			return EvaluateNativeStockGoal(concrete, context, time,
 				HospitalSupplyStockGoalPlanner.IsConfigurationBlocker,
 				HospitalSupplyStockGoalPlanner.ShouldDeferWithoutTask,
 				HospitalSupplyStockGoalPlanner.TryBuildActionPlan);
 		}
 
+		if (concrete.GoalType == ManagerGoalType.MaintainPurchasedMerchandiseStock)
+		{
+			return EvaluateNativeStockGoal(concrete, context, time,
+				reason => reason == ShopStockPurchaseCondition.InvalidConfiguration,
+				(_, reason) => reason != ShopStockPurchaseCondition.InvalidConfiguration,
+				ShopStockPurchaseCondition.TryBuildActionPlan);
+		}
+
 		if (RestaurantIngredientStockGoalPlanner.IsRestaurantStockGoal(concrete.GoalType))
 		{
-			return EvaluateNativeStockGoal(concrete, context, now,
+			return EvaluateNativeStockGoal(concrete, context, time,
 				RestaurantIngredientStockGoalPlanner.IsConfigurationBlocker,
 				RestaurantIngredientStockGoalPlanner.ShouldDeferWithoutTask,
 				RestaurantIngredientStockGoalPlanner.TryBuildActionPlan);
 		}
 
-		if (!GoalConditionsSatisfied(concrete, context, now, out var conditionReason))
+		if (!GoalConditionsSatisfied(concrete, context, time.Timestamp, out var conditionReason))
 		{
-			concrete.MarkSatisfied(now, $"Goal is satisfied: {conditionReason}");
+			concrete.RecordEvaluation(time, ManagerGoalStatus.Satisfied, NoWorkMessage(concrete, conditionReason));
 			_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ManagerGoalEvaluated, null,
 				concrete.LastEvaluationResult!, concrete.CorrelationId);
 			_host.DebugEmployment($"Manager goal #{concrete.Id:N0} is satisfied: {concrete.LastEvaluationResult}");
@@ -5416,12 +5482,12 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 
 		if (concrete.Status == ManagerGoalStatus.Satisfied)
 		{
-			concrete.MarkActive(now, "Conditions now require work.");
+			concrete.RecordEvaluation(time, ManagerGoalStatus.Active, "Conditions now require work.");
 		}
 
 		if (concrete.Configuration.ActionPlan is null)
 		{
-			concrete.Fail(now, "Goal had no action plan to create.");
+			concrete.RecordEvaluation(time, ManagerGoalStatus.Failed, "Goal had no action plan to create.");
 			_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ManagerGoalEvaluated, null,
 				concrete.LastEvaluationResult!, concrete.CorrelationId);
 			_host.DebugEmployment($"Manager goal #{concrete.Id:N0} failed: {concrete.LastEvaluationResult}");
@@ -5430,7 +5496,7 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 
 		if (!TryValidateGoalPolicy(concrete.Configuration.ActionPlan, concrete.Policy, out var policyReason))
 		{
-			concrete.Block(policyReason);
+			concrete.RecordEvaluation(time, ManagerGoalStatus.Blocked, policyReason);
 			_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ManagerGoalEvaluated, null,
 				concrete.LastEvaluationResult!, concrete.CorrelationId);
 			_host.DebugEmployment($"Manager goal #{concrete.Id:N0} was blocked: {concrete.LastEvaluationResult}");
@@ -5440,7 +5506,7 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 		if (concrete.Policy.RiskLimits.MaximumActiveTasks is { } maximumActiveTasks &&
 		    ActiveTaskCountFor(concrete) >= maximumActiveTasks)
 		{
-			concrete.MarkEvaluated(now,
+			concrete.RecordEvaluation(time, concrete.Status,
 				$"Risk limit permits {maximumActiveTasks.ToString("N0", CultureInfo.InvariantCulture)} active task(s), and that limit is already reached.");
 			_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ManagerGoalEvaluated, null,
 				concrete.LastEvaluationResult!, concrete.CorrelationId);
@@ -5451,7 +5517,7 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 		var idempotencyKey = GoalIdempotencyKey(concrete);
 		if (_host.TaskBoard.HasBlockingActiveTask(idempotencyKey))
 		{
-			concrete.MarkEvaluated(now,
+			concrete.RecordEvaluation(time, concrete.Status,
 				$"An active task for manager goal #{concrete.Id:N0} already exists.");
 			_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ManagerGoalEvaluated, null,
 				concrete.LastEvaluationResult!, concrete.CorrelationId);
@@ -5469,11 +5535,11 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 				goalPrincipal,
 				goalPrincipal,
 				concrete.Priority,
-				now,
+				time.Timestamp,
 				sourceGoalId: concrete.Id,
 				authorityPrincipal: concrete.AuthorisingPrincipal,
 				issuanceAuthority: concrete.RequiredAuthority.Authorities | EmploymentAuthority.CreateManagerGoals));
-		concrete.MarkEvaluated(now, $"Created active task {task.Name}.");
+		concrete.RecordEvaluation(time, concrete.Status, $"Created active task {task.Name}.");
 		_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ManagerGoalEvaluated, null,
 			concrete.LastEvaluationResult!, concrete.CorrelationId);
 		_host.DebugEmployment($"Manager goal #{concrete.Id:N0} created active task {task.Name}.");
@@ -5484,21 +5550,21 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 		out EmploymentActionPlan? actionPlan, out string reason);
 
 	private IReadOnlyCollection<IEmploymentActiveTask> EvaluateNativeStockGoal(ManagerGoal concrete,
-		IEmploymentTaskContext context, DateTimeOffset now, Func<string, bool> isConfigurationBlocker,
+		IEmploymentTaskContext context, ManagerGoalTime time, Func<string, bool> isConfigurationBlocker,
 		Func<ManagerGoalType, string, bool> shouldDeferWithoutTask, NativeStockActionPlanBuilder tryBuildActionPlan)
 	{
-		if (!GoalConditionsSatisfied(concrete, context, now, out var conditionReason))
+		if (!GoalConditionsSatisfied(concrete, context, time.Timestamp, out var conditionReason))
 		{
 			if (isConfigurationBlocker(conditionReason))
 			{
-				concrete.Block(conditionReason);
+				concrete.RecordEvaluation(time, ManagerGoalStatus.Blocked, conditionReason);
 				_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ManagerGoalEvaluated, null,
 					concrete.LastEvaluationResult!, concrete.CorrelationId);
 				_host.DebugEmployment($"Manager goal #{concrete.Id:N0} was blocked: {concrete.LastEvaluationResult}");
 				return [];
 			}
 
-			concrete.MarkSatisfied(now, $"Goal is satisfied: {conditionReason}");
+			concrete.RecordEvaluation(time, ManagerGoalStatus.Satisfied, NoWorkMessage(concrete, conditionReason));
 			_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ManagerGoalEvaluated, null,
 				concrete.LastEvaluationResult!, concrete.CorrelationId);
 			_host.DebugEmployment($"Manager goal #{concrete.Id:N0} is satisfied: {concrete.LastEvaluationResult}");
@@ -5507,7 +5573,7 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 
 		if (concrete.Status == ManagerGoalStatus.Satisfied)
 		{
-			concrete.MarkActive(now, "Conditions now require work.");
+			concrete.RecordEvaluation(time, ManagerGoalStatus.Active, "Conditions now require work.");
 		}
 
 		if (!tryBuildActionPlan(concrete, context, out var actionPlan, out var planReason) ||
@@ -5515,14 +5581,14 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 		{
 			if (shouldDeferWithoutTask(concrete.GoalType, planReason))
 			{
-				concrete.MarkEvaluated(now, planReason);
+				concrete.RecordEvaluation(time, concrete.Status, planReason);
 				_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ManagerGoalEvaluated, null,
 					concrete.LastEvaluationResult!, concrete.CorrelationId);
 				_host.DebugEmployment($"Manager goal #{concrete.Id:N0} did not create work: {concrete.LastEvaluationResult}");
 				return [];
 			}
 
-			concrete.Block(planReason);
+			concrete.RecordEvaluation(time, ManagerGoalStatus.Blocked, planReason);
 			_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ManagerGoalEvaluated, null,
 				concrete.LastEvaluationResult!, concrete.CorrelationId);
 			_host.DebugEmployment($"Manager goal #{concrete.Id:N0} was blocked: {concrete.LastEvaluationResult}");
@@ -5531,7 +5597,7 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 
 		if (!TryValidateGoalPolicy(actionPlan, concrete.Policy, out var policyReason))
 		{
-			concrete.Block(policyReason);
+			concrete.RecordEvaluation(time, ManagerGoalStatus.Blocked, policyReason);
 			_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ManagerGoalEvaluated, null,
 				concrete.LastEvaluationResult!, concrete.CorrelationId);
 			_host.DebugEmployment($"Manager goal #{concrete.Id:N0} was blocked: {concrete.LastEvaluationResult}");
@@ -5541,7 +5607,7 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 		if (concrete.Policy.RiskLimits.MaximumActiveTasks is { } maximumActiveTasks &&
 		    ActiveTaskCountFor(concrete) >= maximumActiveTasks)
 		{
-			concrete.MarkEvaluated(now,
+			concrete.RecordEvaluation(time, concrete.Status,
 				$"Risk limit permits {maximumActiveTasks.ToString("N0", CultureInfo.InvariantCulture)} active task(s), and that limit is already reached.");
 			_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ManagerGoalEvaluated, null,
 				concrete.LastEvaluationResult!, concrete.CorrelationId);
@@ -5552,7 +5618,7 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 		var idempotencyKey = GoalIdempotencyKey(concrete);
 		if (_host.TaskBoard.HasBlockingActiveTask(idempotencyKey))
 		{
-			concrete.MarkEvaluated(now,
+			concrete.RecordEvaluation(time, concrete.Status,
 				$"An active task for manager goal #{concrete.Id:N0} already exists.");
 			_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ManagerGoalEvaluated, null,
 				concrete.LastEvaluationResult!, concrete.CorrelationId);
@@ -5570,11 +5636,11 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 				goalPrincipal,
 				goalPrincipal,
 				concrete.Priority,
-				now,
+				time.Timestamp,
 				sourceGoalId: concrete.Id,
 				authorityPrincipal: concrete.AuthorisingPrincipal,
 				issuanceAuthority: concrete.RequiredAuthority.Authorities | EmploymentAuthority.CreateManagerGoals));
-		concrete.MarkEvaluated(now, $"Created active task {task.Name}.");
+		concrete.RecordEvaluation(time, concrete.Status, $"Created active task {task.Name}.");
 		_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ManagerGoalEvaluated, null,
 			concrete.LastEvaluationResult!, concrete.CorrelationId);
 		_host.DebugEmployment($"Manager goal #{concrete.Id:N0} created active task {task.Name}.");
@@ -5610,6 +5676,13 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 			.LastOrDefault(x => !string.IsNullOrWhiteSpace(x)) ??
 			"No failure diagnostic was recorded.";
 	}
+
+	// A shop can be waiting for an ingredient as well as having enough stock.
+	// Keep the scheduling state distinct from the explanation shown to its manager.
+	private static string NoWorkMessage(IManagerGoal goal, string reason) =>
+		goal.GoalType is ManagerGoalType.MaintainCraftedMerchandiseStock or ManagerGoalType.MaintainPurchasedMerchandiseStock
+			? $"No task created. {reason}"
+			: $"Goal is satisfied: {reason}";
 
 	private static bool GoalConditionsSatisfied(IManagerGoal goal, IEmploymentTaskContext context, DateTimeOffset now,
 		out string reason)
@@ -5712,11 +5785,11 @@ public sealed class ManagerGoal : IManagerGoal
 
 	internal ManagerGoal(long id, IEmploymentHost employer, ManagerGoalType goalType,
 		EmploymentAuthoritySet requiredAuthority, ManagerGoalStatus status, ManagerGoalConfiguration configuration,
-		int priority, TimeSpan evaluationCadence, ManagerGoalPolicy? policy, DateTimeOffset? lastEvaluatedAt, string? lastEvaluationResult,
+		int priority, TimeSpan evaluationCadence, ManagerGoalPolicy? policy, ManagerGoalTime? lastEvaluation, string? lastEvaluationResult,
 		Guid correlationId, IEmploymentPersistenceStore persistence)
 		: this(id, employer, goalType, requiredAuthority, status, configuration, priority, evaluationCadence, policy, correlationId)
 	{
-		LastEvaluatedAt = lastEvaluatedAt;
+		LastEvaluation = lastEvaluation;
 		LastEvaluationResult = lastEvaluationResult;
 		_persistence = persistence;
 	}
@@ -5730,40 +5803,30 @@ public sealed class ManagerGoal : IManagerGoal
 	public int Priority { get; }
 	public TimeSpan EvaluationCadence { get; }
 	public ManagerGoalPolicy Policy { get; }
-	public DateTimeOffset? LastEvaluatedAt { get; private set; }
+	internal ManagerGoalTime? LastEvaluation { get; private set; }
+	public DateTimeOffset? LastEvaluatedAt => LastEvaluation?.Timestamp;
 	public string? LastEvaluationResult { get; private set; }
 	public Guid CorrelationId { get; }
 
-	public void MarkEvaluated(DateTimeOffset now, string result)
+	internal void RecordEvaluation(ManagerGoalTime time, ManagerGoalStatus status, string result)
 	{
-		LastEvaluatedAt = now;
+		Status = status;
+		LastEvaluation = time;
 		LastEvaluationResult = result;
 		_persistence?.SaveManagerGoalState(this);
 	}
 
-	public void MarkActive(DateTimeOffset now, string result)
-	{
-		Status = ManagerGoalStatus.Active;
-		LastEvaluatedAt = now;
-		LastEvaluationResult = result;
-		_persistence?.SaveManagerGoalState(this);
-	}
+	public void MarkEvaluated(DateTimeOffset now, string result) =>
+		RecordEvaluation(ManagerGoalTime.Capture(Employer, now), Status, result);
 
-	public void MarkSatisfied(DateTimeOffset now, string result)
-	{
-		Status = ManagerGoalStatus.Satisfied;
-		LastEvaluatedAt = now;
-		LastEvaluationResult = result;
-		_persistence?.SaveManagerGoalState(this);
-	}
+	public void MarkActive(DateTimeOffset now, string result) =>
+		RecordEvaluation(ManagerGoalTime.Capture(Employer, now), ManagerGoalStatus.Active, result);
 
-	public void Fail(DateTimeOffset now, string reason)
-	{
-		Status = ManagerGoalStatus.Failed;
-		LastEvaluatedAt = now;
-		LastEvaluationResult = reason;
-		_persistence?.SaveManagerGoalState(this);
-	}
+	public void MarkSatisfied(DateTimeOffset now, string result) =>
+		RecordEvaluation(ManagerGoalTime.Capture(Employer, now), ManagerGoalStatus.Satisfied, result);
+
+	public void Fail(DateTimeOffset now, string reason) =>
+		RecordEvaluation(ManagerGoalTime.Capture(Employer, now), ManagerGoalStatus.Failed, reason);
 
 	public void Cancel(string reason)
 	{
@@ -5772,18 +5835,14 @@ public sealed class ManagerGoal : IManagerGoal
 		_persistence?.SaveManagerGoalState(this);
 	}
 
-	public void Block(string reason)
-	{
-		Status = ManagerGoalStatus.Blocked;
-		LastEvaluatedAt = EmploymentClock.CurrentInstant(Employer);
-		LastEvaluationResult = reason;
-		_persistence?.SaveManagerGoalState(this);
-	}
+	public void Block(string reason) =>
+		RecordEvaluation(ManagerGoalTime.Capture(Employer, EmploymentClock.CurrentInstant(Employer)),
+			ManagerGoalStatus.Blocked, reason);
 
 	internal void BlockForCompatibilityLoad(DateTimeOffset now, string reason)
 	{
 		Status = ManagerGoalStatus.Blocked;
-		LastEvaluatedAt = now;
+		LastEvaluation = ManagerGoalTime.Capture(Employer, now);
 		LastEvaluationResult = reason;
 	}
 }

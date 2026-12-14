@@ -2,6 +2,7 @@
 using MudSharp.Commands.Trees;
 using MudSharp.Construction;
 using MudSharp.Economy;
+using MudSharp.Economy.Lending;
 using MudSharp.GameItems.Prototypes;
 
 namespace MudSharp.GameItems.Components;
@@ -24,13 +25,22 @@ public class BankPaymentGameItemComponent : GameItemComponent, IBankPaymentItem
         get => _currentUsesRemaining;
         set
         {
+            if (LoanService.GuardingSettlement)
+            {
+                var prior = _currentUsesRemaining;
+                LoanService.OnRollback(() => _currentUsesRemaining = prior);
+            }
+
             _currentUsesRemaining = value;
             Changed = true;
             if (CurrentUsesRemaining == 0)
             {
-                Parent.Handle(new EmoteOutput(new Emote("$0 is all used up.", Parent, Parent)), OutputRange.Local);
+                // Persist exhaustion and revocation together. An exhausted card must never
+                // become an authorised unlimited-use card if the server stops before cleanup.
                 BankAccount?.CancelExistingPaymentItem(this);
-                Parent.Delete();
+                LoanService.AfterCommit(() =>
+                    Parent.Handle(new EmoteOutput(new Emote("$0 is all used up.", Parent, Parent)), OutputRange.Local));
+                LoanService.AfterCommit(Parent.Delete);
             }
         }
     }

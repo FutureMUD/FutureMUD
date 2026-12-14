@@ -229,21 +229,14 @@ public class ExploratorySurgery : BodypartSpecificSurgicalProcedure
         return patient.State.HasFlag(CharacterState.Conscious) ? Difficulty.VeryHard : Difficulty.Normal;
     }
 
+    internal bool CanExplore(IBodypart bodypart) =>
+        IsPermissibleBodypart(bodypart) && bodypart.Organs.Any();
+
     public override bool CanPerformProcedure(ICharacter surgeon, ICharacter patient,
         params object[] additionalArguments)
     {
-        object[] args = GetProcessedAdditionalArguments(surgeon, patient, additionalArguments);
-        if (args[0] is not IBodypart bodypart)
-        {
-            return false;
-        }
-
-        if (!IsPermissableBodypart(bodypart))
-        {
-            return false;
-        }
-
-        return bodypart.Organs.Any() && base.CanPerformProcedure(surgeon, patient, additionalArguments);
+        return ResolveSingleBodypart(patient, additionalArguments) is { } bodypart &&
+               CanExplore(bodypart) && base.CanPerformProcedure(surgeon, patient, additionalArguments);
     }
 
     public override string WhyCannotPerformProcedure(ICharacter surgeon, ICharacter patient,
@@ -268,8 +261,6 @@ public class ExploratorySurgery : BodypartSpecificSurgicalProcedure
     protected override object[] GetProcessedAdditionalArguments(ICharacter surgeon, ICharacter patient,
         params object[] additionalArguments)
     {
-        return !additionalArguments.Any()
-            ? new object[] { default(IBodypart) }
-            : new object[] { patient.Body.GetTargetBodypart(additionalArguments[0].ToString()) };
+        return new object[] { ResolveSingleBodypart(patient, additionalArguments) };
     }
 }

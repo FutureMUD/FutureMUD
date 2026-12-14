@@ -24,6 +24,50 @@ public abstract class BodypartSpecificSurgicalProcedure : SurgicalProcedure
         return MatchesPermissableBodypart(_targetedParts, _targetPartsForbidden, bodypart);
     }
 
+    // Commands supply keywords. Clinical services can already have resolved a
+    // particular part. Its diagnostic ToString() is not a bodypart selector.
+    protected static IBodypart ResolveSingleBodypart(ICharacter patient, object[] arguments)
+    {
+        return arguments.FirstOrDefault() switch
+        {
+            IBodypart part => patient.Body.Bodyparts.Contains(part) ? part : null,
+            string keyword => patient.Body.GetTargetBodypart(keyword),
+            _ => null
+        };
+    }
+
+    // A hospital already knows the exact device. Never turn that reference back
+    // into an ordinal in a changing collection of similar implants.
+    protected static object[] ResolveImplantArguments(ICharacter surgeon, ICharacter patient, object[] arguments,
+        int count)
+    {
+        var result = new object[count];
+        if (arguments.Length != count)
+        {
+            return result;
+        }
+
+        for (var i = 0; i < count; i += 2)
+        {
+            var part = ResolveSingleBodypart(patient, [arguments[i]]);
+            if (part is null)
+            {
+                continue;
+            }
+
+            var candidates = patient.Body.Implants
+                .Where(x => x.TargetBodypart == part ||
+                            x.TargetBodypart is IOrganProto organ && part.Organs.Contains(organ))
+                .Select(x => x.Parent);
+            result[i] = arguments[i + 1] is IGameItem selected
+                ? candidates.FirstOrDefault(x => ReferenceEquals(x, selected))
+                : candidates.GetFromItemListByKeyword(arguments[i + 1].ToString(), surgeon);
+            result[i + 1] = part;
+        }
+
+        return result;
+    }
+
     protected bool IsPermissableBodypart(IBodypart bodypart)
     {
         return IsPermissibleBodypart(bodypart);

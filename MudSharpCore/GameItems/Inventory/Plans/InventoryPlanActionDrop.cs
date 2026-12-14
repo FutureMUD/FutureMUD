@@ -39,7 +39,7 @@ public class InventoryPlanActionDrop : InventoryPlanAction
     /// <inheritdoc />
     public override bool RequiresFreeHandsToExecute(ICharacter who, IGameItem item)
     {
-        if (who.Location.GameItems.Contains(item))
+        if (IsInScoutingRoom(who, item))
         {
             return false;
         }
@@ -58,7 +58,7 @@ public class InventoryPlanActionDrop : InventoryPlanAction
     {
         // In location
         IGameItem item =
-            executor.Location.GameItemsInImmediateVicinity(executor).FirstOrDefault(
+            NearbyItems(executor).FirstOrDefault(
                 x => x.IsA(DesiredTag) && (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)));
         if (item != null)
         {
@@ -129,7 +129,7 @@ public class InventoryPlanActionDrop : InventoryPlanAction
 
         // Attached to room items next
         item =
-            executor.Location.GameItemsInImmediateVicinity(executor).SelectNotNull(x => x.GetItemType<IBelt>())
+            NearbyItems(executor).SelectNotNull(x => x.GetItemType<IBelt>())
                     .Select(
                         x =>
                             x.ConnectedItems.FirstOrDefault(
@@ -143,7 +143,7 @@ public class InventoryPlanActionDrop : InventoryPlanAction
 
         // Sheathed in room item next
         item =
-            executor.Location.GameItemsInImmediateVicinity(executor).SelectNotNull(x => x.GetItemType<ISheath>())
+            NearbyItems(executor).SelectNotNull(x => x.GetItemType<ISheath>())
                     .SelectNotNull(x => x.Content?.Parent)
                     .FirstOrDefault(x => x.IsA(DesiredTag) && (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)));
         if (item != null)
@@ -153,7 +153,7 @@ public class InventoryPlanActionDrop : InventoryPlanAction
 
         // In containers in location
         item =
-            executor.Location.GameItemsInImmediateVicinity(executor).SelectNotNull(x => x.GetItemType<IContainer>())
+            NearbyItems(executor).SelectNotNull(x => x.GetItemType<IContainer>())
                     .Where(x => x.Parent.GetItemType<IOpenable>()?.IsOpen ?? true)
                     .SelectMany(x => x.Contents)
                     .FirstOrDefault(x => x.IsA(DesiredTag) && (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)));

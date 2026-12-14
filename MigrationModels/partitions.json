@@ -308,6 +308,7 @@
     "20261203025645_AddAnatomyChangePackages.Designer.cs": "Batch0022",
     "20261211204537_ProjectCompletionCheckpoint.Designer.cs": "Batch0022",
     "20261212110243_RecurringProgScheduleExecution.Designer.cs": "Batch0023",
-    "20261214093920_NpcAgentAdmissionReceipts.Designer.cs": "Batch0023"
+    "20261214041649_ManagerGoalEvaluationInstant.Designer.cs": "Batch0023",
+    "20261214111838_NpcAgentAdmissionReceipts.Designer.cs": "Batch0023"
   }
 }

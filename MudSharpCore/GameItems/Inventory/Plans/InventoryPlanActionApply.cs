@@ -126,7 +126,7 @@ public class InventoryPlanActionApply : InventoryPlanAction
             return item;
         }
 
-        item = executor.Location.GameItemsInImmediateVicinity(executor).FirstOrDefault(x =>
+        item = NearbyItems(executor).FirstOrDefault(x =>
             x.IsA(DesiredTag) && (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)) &&
             x.IsItemType<IHoldable>() &&
             x.GetItemType<IHoldable>().IsHoldable &&
@@ -136,7 +136,7 @@ public class InventoryPlanActionApply : InventoryPlanAction
             return item;
         }
 
-        item = executor.Location.GameItemsInImmediateVicinity(executor).SelectNotNull(x => x.GetItemType<IBelt>())
+        item = NearbyItems(executor).SelectNotNull(x => x.GetItemType<IBelt>())
             .Select(x =>
                 x.ConnectedItems.FirstOrDefault(y =>
                     y.Parent.IsA(DesiredTag) && (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(y.Parent) ?? true, false)) &&
@@ -147,7 +147,7 @@ public class InventoryPlanActionApply : InventoryPlanAction
             return item;
         }
 
-        item = executor.Location.GameItemsInImmediateVicinity(executor).SelectNotNull(x => x.GetItemType<ISheath>())
+        item = NearbyItems(executor).SelectNotNull(x => x.GetItemType<ISheath>())
             .SelectNotNull(x => x.Content?.Parent)
             .FirstOrDefault(x =>
                 x.IsA(DesiredTag) && (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)) &&
@@ -157,7 +157,7 @@ public class InventoryPlanActionApply : InventoryPlanAction
             return item;
         }
 
-        item = executor.Location.GameItemsInImmediateVicinity(executor).SelectNotNull(x => x.GetItemType<IContainer>())
+        item = NearbyItems(executor).SelectNotNull(x => x.GetItemType<IContainer>())
             .Where(x => x.Parent.GetItemType<IOpenable>()?.IsOpen ?? true)
             .SelectMany(x => x.Contents)
             .FirstOrDefault(x =>

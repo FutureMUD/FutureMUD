@@ -392,6 +392,7 @@ public class ImplantLiquidContainerGameItemComponent : ImplantBaseGameItemCompon
 
     public override void Quit()
     {
+        base.Quit();
         foreach (ILock item in Locks.ToArray())
         {
             item.Quit();
@@ -400,6 +401,7 @@ public class ImplantLiquidContainerGameItemComponent : ImplantBaseGameItemCompon
 
     public override void Login()
     {
+        base.Login();
         foreach (ILock item in Locks)
         {
             item.Login();

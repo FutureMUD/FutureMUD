@@ -503,6 +503,7 @@ public class ImplantContainerGameItemComponent : ImplantBaseGameItemComponent, I
 
     public override void Quit()
     {
+        base.Quit();
         foreach (IGameItem item in Contents.ToArray())
         {
             item.Quit();
@@ -516,6 +517,7 @@ public class ImplantContainerGameItemComponent : ImplantBaseGameItemComponent, I
 
     public override void Login()
     {
+        base.Login();
         foreach (IGameItem item in Contents)
         {
             item.Login();
@@ -662,7 +664,7 @@ public class ImplantContainerGameItemComponent : ImplantBaseGameItemComponent, I
         }
 
         return
-            $"Implant is a container, designed to hold {_prototype.MaximumContentsSize.Describe().ToLowerInvariant()} items.\n\t\t* {(Contents.Any() ? "It is currently empty" : $"It is currently filled to {(Contents.Sum(x => x.Weight) / _prototype.WeightLimit).ToString("P2", InstalledBody.Actor)} capacity.")}";
+            $"Implant is a container, designed to hold {_prototype.MaximumContentsSize.Describe().ToLowerInvariant()} items.\n\t\t* {(!Contents.Any() ? "It is currently empty" : $"It is currently filled to {(Contents.Sum(x => x.Weight) / _prototype.WeightLimit).ToString("P2", InstalledBody.Actor)} capacity.")}";
     }
 
     #endregion

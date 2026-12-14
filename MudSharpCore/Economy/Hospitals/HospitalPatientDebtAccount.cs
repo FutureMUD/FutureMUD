@@ -128,6 +128,7 @@ public class HospitalPatientDebtAccount : SaveableItem, IHospitalPatientDebtAcco
 			return;
 		}
 
+		RestoreBalanceOnRollback();
 		_balance += amount;
 		Touch();
 	}
@@ -139,8 +140,25 @@ public class HospitalPatientDebtAccount : SaveableItem, IHospitalPatientDebtAcco
 			return;
 		}
 
+		RestoreBalanceOnRollback();
 		_balance -= amount;
 		Touch();
+	}
+
+	private void RestoreBalanceOnRollback()
+	{
+		if (Lending.LoanService.GuardingSettlement)
+		{
+			var balance = _balance;
+			var updated = _lastUpdatedAt;
+			Lending.LoanService.OnRollback(() =>
+			{
+				_balance = balance;
+				_lastUpdatedAt = updated;
+				Changed = false;
+				Gameworld.SaveManager.Abort(this);
+			});
+		}
 	}
 
 	public void Forgive(decimal amount, string reason)

@@ -259,7 +259,7 @@ public class InventoryPlanActionConsume : InventoryPlanAction
 
         // In location
         item =
-            (executor.Location?.GameItemsInImmediateVicinity(executor) ?? []).FirstOrDefault(
+            NearbyItems(executor).FirstOrDefault(
                 x =>
                     !SpellOwnedItemValuePolicy.ContainsTemporaryValue(x) && x.IsA(DesiredTag) && (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)) && MeetsPersistedSelection(executor, x) &&
                     x.IsItemType<IHoldable>() &&
@@ -272,7 +272,7 @@ public class InventoryPlanActionConsume : InventoryPlanAction
 
         // Attached to room items next
         item =
-            (executor.Location?.GameItemsInImmediateVicinity(executor) ?? []).SelectNotNull(x => x.GetItemType<IBelt>())
+            NearbyItems(executor).SelectNotNull(x => x.GetItemType<IBelt>())
                     .Select(
                         x =>
                             x.ConnectedItems.FirstOrDefault(
@@ -287,7 +287,7 @@ public class InventoryPlanActionConsume : InventoryPlanAction
 
         // Sheathed in room item next
         item =
-            (executor.Location?.GameItemsInImmediateVicinity(executor) ?? []).SelectNotNull(x => x.GetItemType<ISheath>())
+            NearbyItems(executor).SelectNotNull(x => x.GetItemType<ISheath>())
                     .SelectNotNull(x => x.Content?.Parent)
                     .FirstOrDefault(
                         x =>
@@ -300,7 +300,7 @@ public class InventoryPlanActionConsume : InventoryPlanAction
 
         // In containers in location
         item =
-            (executor.Location?.GameItemsInImmediateVicinity(executor) ?? []).SelectNotNull(x => x.GetItemType<IContainer>())
+            NearbyItems(executor).SelectNotNull(x => x.GetItemType<IContainer>())
                     .Where(x => x.Parent.GetItemType<IOpenable>()?.IsOpen ?? true)
                     .SelectMany(x => x.Contents)
                     .FirstOrDefault(

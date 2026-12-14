@@ -1121,7 +1121,7 @@ public class EmploymentWorkerAI : PathingAIBase
 		worker.RemoveAllEffects<EmploymentWorkerTaskContextEffect>(x => x.Matches(host, task), true);
 	}
 
-	private IRoom? ResolvePathTarget(ICharacter worker)
+	internal IRoom? ResolvePathTarget(ICharacter worker)
 	{
 		var host = ActiveEmploymentHost(worker);
 		if (host is null)
@@ -1134,10 +1134,9 @@ public class EmploymentWorkerAI : PathingAIBase
 		{
 			var context = ContextFor(worker, host, task);
 			var target = NextStepLocation(task, context, worker);
-			if (target is not null && !SameRoom(target, worker.Location))
-			{
-				return target;
-			}
+			// Arrival can fire before the next task tick. Stay with the assigned work
+			// until it needs travel or is handed off, even for a step with no destination.
+			return target is not null && !SameRoom(target, worker.Location) ? target : null;
 		}
 
 		var workplace = PrimaryWorkRoom(host);

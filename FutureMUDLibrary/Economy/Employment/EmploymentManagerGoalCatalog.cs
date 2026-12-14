@@ -78,6 +78,17 @@ public static class EmploymentManagerGoalCatalog
 				"goals step authorise <amount> for store account payment",
 				"goals step storepay <shop id|name> account <account id|name> amount <amount>"),
 			Aliases("shopaccounts", "storeaccounts", "payaccounts", "owing")),
+		Definition("buystock", EmploymentManagerGoalCategory.Stock,
+			ManagerGoalType.MaintainPurchasedMerchandiseStock,
+			"goals draft new buystock <description>",
+			EmploymentAuthority.ManageStockRules | EmploymentAuthority.ApprovePurchases |
+			EmploymentAuthority.ManageDeliveryRoutes,
+			"Buy finished goods for sale or replenish a workshop input. The maximum covers the whole shortage from one supplier.",
+			Examples(
+				"goals condition buystock <merchandise> below <quantity> from <shop> max <amount>",
+				"goals condition buyinputs <non-sale merchandise> below <quantity> from <shop> max <amount>"),
+			Examples("The goal generates authorisation, reservation, purchase and stock transfer steps."),
+			Aliases("buyinputs")),
 		Definition("craftstock", EmploymentManagerGoalCategory.Stock,
 			ManagerGoalType.MaintainCraftedMerchandiseStock,
 			"goals draft new craftstock <description>",
@@ -85,11 +96,12 @@ public static class EmploymentManagerGoalCatalog
 			"Maintains shop stock levels for crafted merchandise by creating station and craft-trigger work when stock falls below target.",
 			Examples(
 				"goals condition stock merch <id|name> below <quantity>",
-				"goals condition item <prototype|*item|&tag|keyword> in <here|room id> below <quantity>"),
+				"goals condition stock inputs <non-sale merchandise> atleast <quantity>",
+				"goals condition item <prototype|*item|&tag|keyword> in <here|room id> atleast <quantity>"),
 			Examples(
 				"goals step station <craft station selector|here>",
 				"goals step craft <craft id|craft name>",
-				"goals step deliver to <here|room id> [container <selector>]"),
+				"goals step stocktransfer to self merch <id|name> destination <shopfront room id>"),
 			Aliases("craftedstock", "merchandisecraft", "stockcraft")),
 		Definition("craftmaterials", EmploymentManagerGoalCategory.Production,
 			ManagerGoalType.MaintainCraftMaterialSupply,

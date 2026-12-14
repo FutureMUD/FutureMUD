@@ -12,8 +12,8 @@ using MudSharp.Database;
 namespace MudSharp.Migrations;
 
 [DbContext(typeof(FuturemudDatabaseContext))]
-[Migration("20261214093920_NpcAgentAdmissionReceipts")]
-partial class _20261214093920_NpcAgentAdmissionReceipts
+[Migration("20261214041649_ManagerGoalEvaluationInstant")]
+partial class _20261214041649_ManagerGoalEvaluationInstant
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -11412,6 +11412,12 @@ partial class _20261214093920_NpcAgentAdmissionReceipts
                 b.Property<DateTime?>("LastEvaluatedAt")
                     .HasColumnType("datetime");
 
+                var lastEvaluationMudInstant = b.Property<string>("LastEvaluationMudInstant")
+                    .HasColumnType("varchar(128)")
+                    .UseCollation("utf8_general_ci");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(lastEvaluationMudInstant, "utf8");
+
                 var lastEvaluationResult = b.Property<string>("LastEvaluationResult")
                     .HasColumnType("mediumtext")
                     .UseCollation("utf8_general_ci");
@@ -18527,272 +18533,6 @@ partial class _20261214093920_NpcAgentAdmissionReceipts
                     .HasDatabaseName("FK_NPCs_NPCTemplates");
 
                 b.ToTable("NPCs");
-            });
-
-        modelBuilder.Entity("MudSharp.Models.NpcAgentActivation", b =>
-            {
-                b.Property<long>("ArtificialIntelligenceId")
-                    .HasColumnType("bigint(20)");
-
-                b.Property<bool>("IsEnabled")
-                    .HasColumnType("tinyint(1)");
-
-                b.HasKey("ArtificialIntelligenceId");
-
-                b.ToTable("NpcAgentActivations");
-            });
-
-        modelBuilder.Entity("MudSharp.Models.NpcAgentDocumentGrant", b =>
-            {
-                b.Property<long>("DocumentId")
-                    .HasColumnType("bigint(20)");
-
-                b.Property<long>("ArtificialIntelligenceId")
-                    .HasColumnType("bigint(20)");
-
-                b.HasKey("DocumentId", "ArtificialIntelligenceId");
-
-                b.HasIndex("ArtificialIntelligenceId");
-
-                b.ToTable("NpcAgentDocumentGrants");
-            });
-
-        modelBuilder.Entity("MudSharp.Models.NpcAgentMemory", b =>
-            {
-                var id = b.Property<long>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("bigint");
-
-                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
-
-                b.Property<long>("ArtificialIntelligenceId")
-                    .HasColumnType("bigint(20)");
-
-                b.Property<DateTime>("CreatedOn")
-                    .HasColumnType("datetime(6)");
-
-                b.Property<string>("NoteKey")
-                    .IsRequired()
-                    .HasMaxLength(96)
-                    .HasColumnType("varchar(96)");
-
-                b.Property<long>("NpcCharacterId")
-                    .HasColumnType("bigint(20)");
-
-                b.Property<string>("SourceMetadata")
-                    .IsRequired()
-                    .HasMaxLength(4096)
-                    .HasColumnType("varchar(4096)");
-
-                b.Property<int>("StoreKind")
-                    .HasColumnType("int");
-
-                b.Property<long?>("SubjectId")
-                    .HasColumnType("bigint(20)");
-
-                b.Property<string>("SubjectType")
-                    .IsRequired()
-                    .HasMaxLength(48)
-                    .HasColumnType("varchar(48)");
-
-                b.Property<string>("Text")
-                    .IsRequired()
-                    .HasMaxLength(4096)
-                    .HasColumnType("varchar(4096)");
-
-                b.Property<string>("Title")
-                    .IsRequired()
-                    .HasMaxLength(512)
-                    .HasColumnType("varchar(512)");
-
-                b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime(6)");
-
-                b.HasKey("Id");
-
-                b.HasIndex("NpcCharacterId");
-
-                b.HasIndex("ArtificialIntelligenceId", "NpcCharacterId", "StoreKind", "SubjectType", "SubjectId");
-
-                b.ToTable("NpcAgentMemories");
-            });
-
-        modelBuilder.Entity("MudSharp.Models.NpcAgentRequestReservation", b =>
-            {
-                var id = b.Property<long>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("bigint");
-
-                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
-
-                b.Property<long?>("ActualInputTokens")
-                    .HasColumnType("bigint");
-
-                b.Property<long?>("ActualOutputTokens")
-                    .HasColumnType("bigint");
-
-                b.Property<long>("ArtificialIntelligenceId")
-                    .HasColumnType("bigint(20)");
-
-                b.Property<DateTime>("DayWindowUtc")
-                    .HasColumnType("datetime(6)");
-
-                b.Property<DateTime>("HourWindowUtc")
-                    .HasColumnType("datetime(6)");
-
-                b.Property<bool>("IsAttentionRequest")
-                    .HasColumnType("tinyint(1)");
-
-                b.Property<bool>("IsInFlight")
-                    .HasColumnType("tinyint(1)");
-
-                b.Property<bool>("IsSettled")
-                    .HasColumnType("tinyint(1)");
-
-                b.Property<long>("NpcCharacterId")
-                    .HasColumnType("bigint(20)");
-
-                b.Property<long>("ReservedInputTokens")
-                    .HasColumnType("bigint");
-
-                b.Property<long>("ReservedOutputTokens")
-                    .HasColumnType("bigint");
-
-                b.Property<long?>("ReviewThroughUtcTicks")
-                    .HasColumnType("bigint(20)");
-
-                b.Property<string>("ThinkingLevel")
-                    .HasMaxLength(16)
-                    .HasColumnType("varchar(16)");
-
-                b.Property<bool>("WasSubmitted")
-                    .HasColumnType("tinyint(1)");
-
-                b.HasKey("Id");
-
-                b.HasIndex("IsInFlight");
-
-                b.HasIndex("DayWindowUtc", "IsSettled");
-
-                b.HasIndex("HourWindowUtc", "ArtificialIntelligenceId", "NpcCharacterId");
-
-                b.HasIndex("HourWindowUtc", "WasSubmitted", "IsAttentionRequest");
-
-                b.ToTable("NpcAgentRequestReservations");
-            });
-
-        modelBuilder.Entity("MudSharp.Models.NpcAgentWorldPolicy", b =>
-            {
-                b.Property<int>("Id")
-                    .HasColumnType("int");
-
-                b.Property<int>("AttentionMaxInputTokens")
-                    .HasColumnType("int");
-
-                b.Property<int>("AttentionMaxOutputTokens")
-                    .HasColumnType("int");
-
-                b.Property<string>("AttentionModel")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("varchar(100)");
-
-                b.Property<string>("AttentionReasoningEffort")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("varchar(16)");
-
-                b.Property<long>("FeaturedDailyTokens")
-                    .HasColumnType("bigint");
-
-                b.Property<int>("FeaturedHourlyRequests")
-                    .HasColumnType("int");
-
-                b.Property<int>("FeaturedMaxInputTokens")
-                    .HasColumnType("int");
-
-                b.Property<int>("FeaturedMaxOutputTokens")
-                    .HasColumnType("int");
-
-                b.Property<string>("FeaturedModel")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("varchar(100)");
-
-                b.Property<string>("FeaturedReasoningEffort")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("varchar(16)");
-
-                b.Property<bool>("IsActive")
-                    .HasColumnType("tinyint(1)");
-
-                b.Property<int>("MaxBytesPerNote")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int")
-                    .HasDefaultValue(512);
-
-                b.Property<int>("MaxCharacterPeople")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int")
-                    .HasDefaultValue(100);
-
-                b.Property<int>("MaxConcurrentRequests")
-                    .HasColumnType("int");
-
-                b.Property<int>("MaxGeneralBytes")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int")
-                    .HasDefaultValue(8192);
-
-                b.Property<int>("MaxGeneralNotes")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int")
-                    .HasDefaultValue(32);
-
-                b.Property<int>("MaxNotesPerPerson")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int")
-                    .HasDefaultValue(4);
-
-                b.Property<string>("Model")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("varchar(100)");
-
-                b.Property<string>("ReasoningEffort")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("varchar(16)");
-
-                b.Property<long>("StandardDailyTokens")
-                    .HasColumnType("bigint");
-
-                b.Property<int>("StandardHourlyRequests")
-                    .HasColumnType("int");
-
-                b.Property<int>("StandardMaxInputTokens")
-                    .HasColumnType("int");
-
-                b.Property<int>("StandardMaxOutputTokens")
-                    .HasColumnType("int");
-
-                b.Property<string>("StandardModel")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("varchar(100)");
-
-                b.Property<string>("StandardReasoningEffort")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("varchar(16)");
-
-                b.Property<long>("WorldDailyTokenLimit")
-                    .HasColumnType("bigint");
-
-                b.HasKey("Id");
-
-                b.ToTable("NpcAgentWorldPolicies");
             });
 
         modelBuilder.Entity("MudSharp.Models.NpcSkillPackage", b =>
@@ -35788,50 +35528,6 @@ partial class _20261214093920_NpcAgentAdmissionReceipts
                 b.Navigation("Character");
 
                 b.Navigation("Template");
-            });
-
-        modelBuilder.Entity("MudSharp.Models.NpcAgentActivation", b =>
-            {
-                b.HasOne("MudSharp.Models.ArtificialIntelligence", null)
-                    .WithMany()
-                    .HasForeignKey("ArtificialIntelligenceId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("FK_NpcAgentActivations_AI");
-            });
-
-        modelBuilder.Entity("MudSharp.Models.NpcAgentDocumentGrant", b =>
-            {
-                b.HasOne("MudSharp.Models.ArtificialIntelligence", null)
-                    .WithMany()
-                    .HasForeignKey("ArtificialIntelligenceId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("FK_NpcAgentDocumentGrants_AI");
-
-                b.HasOne("MudSharp.Models.AIStorytellerReferenceDocument", null)
-                    .WithMany()
-                    .HasForeignKey("DocumentId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("FK_NpcAgentDocumentGrants_Documents");
-            });
-
-        modelBuilder.Entity("MudSharp.Models.NpcAgentMemory", b =>
-            {
-                b.HasOne("MudSharp.Models.ArtificialIntelligence", null)
-                    .WithMany()
-                    .HasForeignKey("ArtificialIntelligenceId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("FK_NpcAgentMemories_AI");
-
-                b.HasOne("MudSharp.Models.CharacterInstance", null)
-                    .WithMany()
-                    .HasForeignKey("NpcCharacterId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("FK_NpcAgentMemories_CharacterInstances");
             });
 
         modelBuilder.Entity("MudSharp.Models.NpcSkillPackageSkill", b =>

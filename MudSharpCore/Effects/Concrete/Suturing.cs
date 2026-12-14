@@ -6,7 +6,7 @@ using MudSharp.RPG.Checks;
 
 namespace MudSharp.Effects.Concrete;
 
-public class Suturing : CharacterActionWithTarget, IAffectProximity
+public class Suturing : WoundCareAction, IAffectProximity
 {
     private static string _effectDurationDiceExpression;
 
@@ -26,8 +26,6 @@ public class Suturing : CharacterActionWithTarget, IAffectProximity
     }
 
     public static TimeSpan EffectDuration => TimeSpan.FromSeconds(Dice.Roll(EffectDurationDiceExpression));
-
-    public IInventoryPlan OriginalInventoryPlan { get; set; }
 
     #region Overrides of Effect
 
@@ -76,7 +74,7 @@ public class Suturing : CharacterActionWithTarget, IAffectProximity
 
     private void BeginInventoryPlan()
     {
-        OriginalInventoryPlan ??= Gameworld.SutureInventoryPlanTemplate.CreatePlan(CharacterOwner);
+        OriginalInventoryPlan ??= CreateTreatmentPlan(Gameworld.SutureInventoryPlanTemplate, CharacterOwner, TreatmentHospital);
         if (OriginalInventoryPlan.PlanIsFeasible() == InventoryPlanFeasibility.Feasible)
         {
             OriginalInventoryPlan.ExecuteWholePlan();
@@ -101,7 +99,7 @@ public class Suturing : CharacterActionWithTarget, IAffectProximity
             CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
                 "@ have|has finished suturing all of $1's visible wounds.", CharacterOwner, CharacterOwner,
                 TargetCharacter)));
-            Owner.RemoveEffect(this, true);
+            FinishTreatment();
             return;
         }
 
@@ -111,9 +109,10 @@ public class Suturing : CharacterActionWithTarget, IAffectProximity
                                   .DefaultIfEmpty()
                                   .Max();
         ITreatment treatmentItem =
-            CharacterOwner.Body.HeldOrWieldedItems.SelectNotNull(x => x.GetItemType<ITreatment>())
+            HeldSupplies.SelectNotNull(x => x.GetItemType<ITreatment>())
                           .Where(x => x.IsTreatmentType(TreatmentType.Close))
                           .FirstMin(x => x.GetTreatmentDifficulty(maxDifficulty));
+        treatmentItem = SelectPlannedSupply(TreatmentType.Close, treatmentItem);
 
         if (treatmentItem == null)
         {
@@ -130,6 +129,7 @@ public class Suturing : CharacterActionWithTarget, IAffectProximity
                   .FirstMax(x => x.Severity);
         worstWound.Treat(CharacterOwner, TreatmentType.Close, treatmentItem,
             sutureCheck.Check(CharacterOwner, worstWound.CanBeTreated(TreatmentType.Close)), false);
+        ReleaseDepletedSupply(treatmentItem);
 
         if (TargetCharacter.VisibleWounds(CharacterOwner, WoundExaminationType.Examination)
                            .Any(x => x.BleedStatus == BleedStatus.TraumaControlled))
@@ -144,6 +144,6 @@ public class Suturing : CharacterActionWithTarget, IAffectProximity
         CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
             "@ have|has finished suturing all of $1's visible wounds.", CharacterOwner, CharacterOwner,
             TargetCharacter)));
-        Owner.RemoveEffect(this, true);
+        FinishTreatment();
     }
 }

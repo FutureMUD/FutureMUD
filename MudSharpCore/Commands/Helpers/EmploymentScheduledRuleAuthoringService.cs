@@ -4,6 +4,7 @@ using MudSharp.Construction;
 using MudSharp.Economy;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
+using MudSharp.Economy.Shops;
 using MudSharp.Effects.Concrete;
 
 #nullable enable
@@ -1039,6 +1040,10 @@ internal sealed class EmploymentScheduledRuleAuthoringService
 				HospitalSupplyStockCondition.Describe(hospitalStock, actor).ColourName(),
 			HospitalTheatreStockCondition theatreStock =>
 				HospitalTheatreStockCondition.Describe(theatreStock, actor).ColourName(),
+			ShopStockPurchaseCondition { IngredientRoomId: { } roomId } order when host is IPermanentShop shop =>
+				$"buy {DescribeStockKey($"merch:{order.MerchandiseId}", host).ColourName()} for crafting in stockroom #{roomId.ToString("N0", actor).ColourValue()} below {order.Target.ToString("N0", actor).ColourValue()} from shop #{order.SupplierId.ToString("N0", actor).ColourValue()} up to {shop.Currency.Describe(order.Maximum, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} per order",
+			ShopStockPurchaseCondition order when host is IPermanentShop shop =>
+				$"buy {DescribeStockKey($"merch:{order.MerchandiseId}", host).ColourName()} below {order.Target.ToString("N0", actor).ColourValue()} from shop #{order.SupplierId.ToString("N0", actor).ColourValue()} up to {shop.Currency.Describe(order.Maximum, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} per order",
 			RestaurantIngredientStockCondition restaurantStock =>
 				RestaurantIngredientStockCondition.Describe(restaurantStock, actor).ColourName(),
 			AccountBalanceCondition account =>
@@ -1294,7 +1299,7 @@ internal sealed class EmploymentScheduledRuleAuthoringService
 		condition = null!;
 		if (input.IsFinished)
 		{
-			message = $"Stock conditions use the syntax: {"tasks rule condition stock merch <id|name> below|atleast <quantity>".ColourCommand()}";
+			message = $"Stock conditions use the syntax: {"tasks rule condition stock merch|inputs <id|name> below|atleast <quantity>".ColourCommand()}";
 			return false;
 		}
 
@@ -1311,6 +1316,7 @@ internal sealed class EmploymentScheduledRuleAuthoringService
 
 				key = $"key:{input.PopSpeech()}";
 				break;
+			case "inputs":
 			case "merch":
 			case "merchandise":
 				var selectorTokens = PopTokensUntilComparison(input).ToList();
@@ -1336,10 +1342,23 @@ internal sealed class EmploymentScheduledRuleAuthoringService
 					return false;
 				}
 
+				if (mode == "inputs")
+				{
+					if (shop is not IPermanentShop { StockroomRoom: not null } workshop ||
+					    merchandise is not { MerchandiseType: MerchandiseType.Item, WillSell: false, Item: not null })
+					{
+						message = "Select a non-sale item profile at a permanent shop with a stockroom.";
+						return false;
+					}
+
+					key = ShopIngredientStock.InputKey(workshop, merchandise);
+					break;
+				}
+
 				key = $"merch:{merchandise.Id}";
 				break;
 			default:
-				message = $"Stock conditions use {"stock merch <id|name>".ColourCommand()} or {"stock key <key>".ColourCommand()}.";
+				message = $"Stock conditions use {"stock merch|inputs <id|name>".ColourCommand()} or {"stock key <key>".ColourCommand()}.";
 				return false;
 		}
 
@@ -2804,6 +2823,13 @@ internal sealed class EmploymentScheduledRuleAuthoringService
 
 	private static string DescribeStockKey(string key, IEmploymentHost host)
 	{
+		if (key.StartsWith(ShopIngredientStock.InputPrefix, StringComparison.Ordinal))
+		{
+			return ShopIngredientStock.TryResolve(host, key, out var line)
+				? $"workshop input {line.Name} (#{line.Id:N0})"
+				: $"unavailable workshop input ({key})";
+		}
+
 		if (key.StartsWith("key:", StringComparison.InvariantCultureIgnoreCase))
 		{
 			return $"key {key["key:".Length..]}";

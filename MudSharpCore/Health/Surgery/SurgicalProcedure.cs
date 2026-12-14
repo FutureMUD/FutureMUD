@@ -82,7 +82,9 @@ public abstract class SurgicalProcedure : SaveableItem, ISurgicalProcedure
 
         object[] args = GetProcessedAdditionalArguments(surgeon, patient, additionalArguments);
         IPerceivable[] perceivableArgs = new[] { surgeon, patient }.Concat(args.OfType<IPerceivable>()).ToArray();
-        surgeon.AddEffect(GetActionEffect(surgeon, patient, args), TimeSpan.FromSeconds(10));
+        // Each phase takes its own configured time before it fires. The
+        // scheduler receives only the later delays from the staged effect.
+        surgeon.AddEffect(GetActionEffect(surgeon, patient, args), _phases[0].BaseLength);
         surgeon.OutputHandler.Handle(new EmoteOutput(new Emote(ProcedureBeginEmote, surgeon, perceivableArgs)));
     }
 
@@ -101,7 +103,22 @@ public abstract class SurgicalProcedure : SaveableItem, ISurgicalProcedure
     public virtual bool CanPerformProcedure(ICharacter surgeon, ICharacter patient,
         params object[] additionalArguments)
     {
-        if (!surgeon.CanPerformManualAction(out _))
+        return MeetsProcedureRequirements(surgeon, patient, requireSameRoom: true);
+    }
+
+    protected bool MeetsProcedureRequirements(ICharacter surgeon, ICharacter patient, bool requireSameRoom)
+    {
+        return MeetsClinicalRequirements(surgeon, patient, requireSameRoom) &&
+               Phases.Where(x => x.InventoryPlanTemplate != null)
+                     .Select(x => x.InventoryPlanTemplate.CreatePlan(surgeon))
+                     .All(x => x.PlanIsFeasible() == InventoryPlanFeasibility.Feasible);
+    }
+
+    // A hospital can check the practitioner's eligibility before escort and check the
+    // selected theatre's inventory separately. Starting work always uses the full check.
+    internal bool MeetsClinicalRequirements(ICharacter surgeon, ICharacter patient, bool requireSameRoom)
+    {
+        if (_phases.Count == 0 || !surgeon.CanPerformManualAction(out _))
         {
             return false;
         }
@@ -113,7 +130,7 @@ public abstract class SurgicalProcedure : SaveableItem, ISurgicalProcedure
 
         if (patient.Corpse == null)
         {
-            if (surgeon.Location != patient.Location)
+            if (requireSameRoom && surgeon.Location != patient.Location)
             {
                 return false;
             }
@@ -161,14 +178,17 @@ public abstract class SurgicalProcedure : SaveableItem, ISurgicalProcedure
             return false;
         }
 
-        return Phases.Where(x => x.InventoryPlanTemplate != null)
-                     .Select(x => x.InventoryPlanTemplate.CreatePlan(surgeon))
-                     .All(x => x.PlanIsFeasible() == InventoryPlanFeasibility.Feasible);
+        return true;
     }
 
     public virtual string WhyCannotPerformProcedure(ICharacter surgeon, ICharacter patient,
         params object[] additionalArguments)
     {
+        if (_phases.Count == 0)
+        {
+            return "This procedure has no phases configured.";
+        }
+
         if (!surgeon.CanPerformManualAction(out var manualReason))
         {
             return manualReason;
@@ -259,14 +279,20 @@ public abstract class SurgicalProcedure : SaveableItem, ISurgicalProcedure
 
     public IEffect GetActionEffect(ICharacter surgeon, ICharacter patient, params object[] additionalArguments)
     {
-        return new SurgicalProcedureEffect(surgeon, patient, this,
+        SurgicalProcedureEffect effect = null;
+        var fittingTools = this is InstallProstheticProcedure ? new HashSet<IGameItem>(ReferenceEqualityComparer.Instance) : null;
+        void AbortPhase(string reason)
+        {
+            effect.AbortPhase(reason, () => SilentAbortProcedure(surgeon, patient, Outcome.NotTested, additionalArguments));
+        }
+
+        effect = new SurgicalProcedureEffect(surgeon, patient, this,
                     from phase in Phases
                     select new Action<IPerceivable>(perceivable =>
                     {
                         if (surgeon.State == CharacterState.Dead)
                         {
-                            SilentAbortProcedure(surgeon, patient,
-                                Outcome.NotTested, additionalArguments);
+                            AbortPhase("The doctor died.");
                             return;
                         }
 
@@ -278,9 +304,7 @@ public abstract class SurgicalProcedure : SaveableItem, ISurgicalProcedure
                                     new Emote(
                                         $"@ cease|ceases {DescribeProcedureGerund(surgeon, patient, additionalArguments)} because &0's patient has died.",
                                         surgeon, surgeon, patient)));
-                            surgeon.RemoveAllEffects(x =>
-                                x.IsEffectType<
-                                    SurgicalProcedureEffect>());
+                            effect.AbortPhase("The patient died.", null);
                             return;
                         }
 
@@ -292,11 +316,7 @@ public abstract class SurgicalProcedure : SaveableItem, ISurgicalProcedure
                                     new Emote(
                                         $"@ cease|ceases {DescribeProcedureGerund(surgeon, patient, additionalArguments)} because &0's patient is no longer there.",
                                         surgeon, surgeon, patient)));
-                            surgeon.RemoveAllEffects(x =>
-                                x.IsEffectType<
-                                    SurgicalProcedureEffect>());
-                            SilentAbortProcedure(surgeon, patient,
-                                Outcome.NotTested, additionalArguments);
+                            AbortPhase("The patient left the operating site.");
                             return;
                         }
 
@@ -308,11 +328,7 @@ public abstract class SurgicalProcedure : SaveableItem, ISurgicalProcedure
                                     new Emote(
                                         $"@ cease|ceases {DescribeProcedureGerund(surgeon, patient, additionalArguments)} because #0 or &0's patient is moving about.",
                                         surgeon, surgeon, patient)));
-                            surgeon.RemoveAllEffects(x =>
-                                x.IsEffectType<
-                                    SurgicalProcedureEffect>());
-                            SilentAbortProcedure(surgeon, patient,
-                                Outcome.NotTested, additionalArguments);
+                            AbortPhase("The patient or doctor moved.");
                             return;
                         }
 
@@ -323,11 +339,7 @@ public abstract class SurgicalProcedure : SaveableItem, ISurgicalProcedure
                                     new Emote(
                                         $"@ cease|ceases {DescribeProcedureGerund(surgeon, patient, additionalArguments)} because &0 have|has been engaged in melee combat.",
                                         surgeon, surgeon, patient)));
-                            surgeon.RemoveAllEffects(x =>
-                                x.IsEffectType<
-                                    SurgicalProcedureEffect>());
-                            SilentAbortProcedure(surgeon, patient,
-                                Outcome.NotTested, additionalArguments);
+                            AbortPhase("The doctor entered melee combat.");
                             return;
                         }
 
@@ -338,11 +350,7 @@ public abstract class SurgicalProcedure : SaveableItem, ISurgicalProcedure
                                     new Emote(
                                         $"@ cease|ceases {DescribeProcedureGerund(surgeon, patient, additionalArguments)} because &0's patient $1|have|has been engaged in melee combat.",
                                         surgeon, surgeon, patient)));
-                            surgeon.RemoveAllEffects(x =>
-                                x.IsEffectType<
-                                    SurgicalProcedureEffect>());
-                            SilentAbortProcedure(surgeon, patient,
-                                Outcome.NotTested, additionalArguments);
+                            AbortPhase("The patient entered melee combat.");
                             return;
                         }
 
@@ -353,18 +361,19 @@ public abstract class SurgicalProcedure : SaveableItem, ISurgicalProcedure
                                     new Emote(
                                         $"@ cease|ceases {DescribeProcedureGerund(surgeon, patient, additionalArguments)} because &0 are|is {surgeon.State.Describe().ToLowerInvariant()}.",
                                         surgeon, surgeon, patient)));
-                            surgeon.RemoveAllEffects(x =>
-                                x.IsEffectType<
-                                    SurgicalProcedureEffect>());
-                            SilentAbortProcedure(surgeon, patient,
-                                Outcome.NotTested, additionalArguments);
+                            AbortPhase("The doctor could no longer act.");
+                            return;
+                        }
+
+                        if (effect.HospitalPhaseFailure?.Invoke() is { } interruption)
+                        {
+                            AbortPhase(interruption);
                             return;
                         }
 
                         IInventoryPlan plan = phase.InventoryPlanTemplate
                             ?.CreatePlan(surgeon);
-                        if (plan != null && plan.PlanIsFeasible() !=
-                            InventoryPlanFeasibility.Feasible)
+                        if (plan != null)
                         {
                             switch (plan.PlanIsFeasible())
                             {
@@ -376,12 +385,7 @@ public abstract class SurgicalProcedure : SaveableItem, ISurgicalProcedure
                                                 $"@ cease|ceases {DescribeProcedureGerund(surgeon, patient, additionalArguments)} because &0 do|does not have all the items &0 requires to perform that procedure.",
                                                 surgeon, surgeon,
                                                 patient)));
-                                    surgeon.RemoveAllEffects(x =>
-                                        x.IsEffectType<
-                                            SurgicalProcedureEffect>());
-                                    SilentAbortProcedure(surgeon,
-                                        patient, Outcome.NotTested,
-                                        additionalArguments);
+                                    AbortPhase("Required surgical supplies were missing.");
                                     return;
                                 case InventoryPlanFeasibility
                                     .NotFeasibleNotEnoughHands:
@@ -391,12 +395,7 @@ public abstract class SurgicalProcedure : SaveableItem, ISurgicalProcedure
                                                 $"@ cease|ceases {DescribeProcedureGerund(surgeon, patient, additionalArguments)} because &0 do|does not have enough free {surgeon.Body.WielderDescriptionPlural.ToLowerInvariant()} to hold all the items required to perform that procedure.",
                                                 surgeon, surgeon,
                                                 patient)));
-                                    surgeon.RemoveAllEffects(x =>
-                                        x.IsEffectType<
-                                            SurgicalProcedureEffect>());
-                                    SilentAbortProcedure(surgeon,
-                                        patient, Outcome.NotTested,
-                                        additionalArguments);
+                                    AbortPhase("The doctor lacked free hands.");
                                     return;
                                 case InventoryPlanFeasibility
                                     .NotFeasibleNotEnoughWielders:
@@ -406,14 +405,21 @@ public abstract class SurgicalProcedure : SaveableItem, ISurgicalProcedure
                                                 $"@ cease|ceases {DescribeProcedureGerund(surgeon, patient, additionalArguments)} because &0 do|does not have enough free {surgeon.Body.WielderDescriptionPlural.ToLowerInvariant()} to wield all the items required to perform that procedure.",
                                                 surgeon, surgeon,
                                                 patient)));
-                                    surgeon.RemoveAllEffects(x =>
-                                        x.IsEffectType<
-                                            SurgicalProcedureEffect>());
-                                    SilentAbortProcedure(surgeon,
-                                        patient, Outcome.NotTested,
-                                        additionalArguments);
+                                    AbortPhase("The doctor could not wield the required equipment.");
                                     return;
                             }
+                        }
+
+                        if (fittingTools is not null && plan is InventoryPlan fitting)
+                        {
+                            if (!fitting.Phases.Values.All(x => InstallProstheticProcedure.ToolsFit(surgeon,
+                                    (IGameItem)additionalArguments[0], x, fittingTools)))
+                            {
+                                AbortPhase("The fitter could no longer hold the prosthetic and use separate tools.");
+                                return;
+                            }
+
+                            fitting.StowableItems = fittingTools;
                         }
 
                         if (!phase.PhaseSuccessful(surgeon, patient,
@@ -424,19 +430,31 @@ public abstract class SurgicalProcedure : SaveableItem, ISurgicalProcedure
                                     new Emote(
                                         $"@ cease|ceases {DescribeProcedureGerund(surgeon, patient, additionalArguments)} because {phase.WhyPhaseNotSuccessful(surgeon, patient, additionalArguments)}",
                                         surgeon, surgeon, patient)));
-                            surgeon.RemoveAllEffects(x =>
-                                x.IsEffectType<
-                                    SurgicalProcedureEffect>());
-                            SilentAbortProcedure(surgeon, patient,
-                                Outcome.NotTested, additionalArguments);
+                            AbortPhase("A surgical phase requirement was no longer met.");
                             return;
                         }
 
                         List<InventoryPlanActionResult> planResults = plan?.ExecuteWholePlan().ToList() ??
                                                                       new List<InventoryPlanActionResult>();
                         plan?.FinalisePlanNoRestore();
+                        if (this is InstallProstheticProcedure &&
+                            (planResults.Any(x => x.ActionState == DesiredItemState.Unknown) ||
+                             !InstallProstheticProcedure.HeldForFitting(surgeon, (IGameItem)additionalArguments[0])))
+                        {
+                            AbortPhase("The fitter could not keep the prosthetic in hand and use the required tools.");
+                            return;
+                        }
+
+                        // $i1, $i2, ... refer to the actions in the builder's list. The plan
+                        // can put away a previous tool first and execute actions in a different
+                        // order. Use its existing selections without scouting the room again.
+                        var phaseItems = plan is InventoryPlan executed
+                            ? executed.Phases.OrderBy(x => x.Key)
+                                .SelectMany(x => x.Value.ScoutedItems)
+                                .Select(x => x.Primary)
+                            : planResults.Select(x => x.PrimaryTarget);
                         IPerceivable[] emoteArgs = new IPerceivable[] { surgeon, patient }
-                                                   .Concat(planResults.Select(x => x.PrimaryTarget))
+                                                   .Concat(phaseItems)
                                                    .ToArray();
                         surgeon.OutputHandler.Handle(new EmoteOutput(
                             new Emote(
@@ -452,8 +470,9 @@ public abstract class SurgicalProcedure : SaveableItem, ISurgicalProcedure
                     $"performing {ProcedureName} procedure",
             new[] { "general", "movement" },
             DescribeProcedureGerund(surgeon, patient, additionalArguments), _phases.Count,
-            from phase in Phases select phase.BaseLength, GetAdditionalInventory(surgeon, patient, additionalArguments),
+            Phases.Skip(1).Select(phase => phase.BaseLength), GetAdditionalInventory(surgeon, patient, additionalArguments),
             additionalArguments);
+        return effect;
     }
 
     protected virtual List<(IGameItem Item, DesiredItemState State)> GetAdditionalInventory(ICharacter surgeon,
@@ -795,7 +814,7 @@ public abstract class SurgicalProcedure : SaveableItem, ISurgicalProcedure
         ProcedureDescription = procedure.ProcedureDescriptionEmote;
         CheckTrait = Gameworld.Traits.Get(procedure.CheckTraitDefinitionId ?? 0);
         TargetBodyType = Gameworld.BodyPrototypes.Get(procedure.TargetBodyTypeId);
-        foreach (Models.SurgicalProcedurePhase phase in procedure.SurgicalProcedurePhases)
+        foreach (Models.SurgicalProcedurePhase phase in procedure.SurgicalProcedurePhases.OrderBy(x => x.PhaseNumber))
         {
             SurgicalProcedurePhase nPhase = new()
             {
@@ -878,7 +897,7 @@ These commands allow you to work with the phases:
 	#3phase add <length> <emote>#0 - adds a new phase
 	#3phase swap <##2> <##1>#0 - swaps the order of two phases
 	#3phase delete <##>#0 - deletes a phase
-	#3phase <##> length <length>#0 - changes the length of an existing phase
+	#3phase <##> length <seconds>#0 - changes how long this phase takes before it runs
 	#3phase <##> emote <emote>#0 - changes the emote of an existing phase
 	#3phase <##> prog <prog>#0 - changes the on-phase prog of an existing phase
 	#3phase <##> special <special>#0 - changes the special action of an existing phase
@@ -903,7 +922,7 @@ There are the following special phase actions available for this surgical proced
 	#3phase add <length> <emote>#0 - adds a new phase
 	#3phase swap <##2> <##1>#0 - swaps the order of two phases
 	#3phase delete <##>#0 - deletes a phase
-	#3phase <##> length <length>#0 - changes the length of an existing phase
+	#3phase <##> length <seconds>#0 - changes how long this phase takes before it runs
 	#3phase <##> emote <emote>#0 - changes the emote of an existing phase
 	#3phase <##> prog <prog>#0 - changes the on-phase prog of an existing phase
 	#3phase <##> special <special>#0 - changes the special action of an existing phase
@@ -1013,6 +1032,16 @@ There are the following special phase actions available for this surgical proced
 
         switch (command.PopForSwitch())
         {
+            case "length":
+                if (!TryPhaseLength(actor, command.SafeRemainingArgument, out var duration))
+                {
+                    return false;
+                }
+
+                phase.BaseLength = duration;
+                Changed = true;
+                actor.OutputHandler.Send($"This phase now lasts {duration.Describe(actor).ColourValue()}.");
+                return true;
             case "emote":
                 return BuildingCommandPhaseEmote(actor, command, phase);
             case "prog":
@@ -1286,6 +1315,20 @@ There are the following special phase actions available for this surgical proced
         return true;
     }
 
+    private static bool TryPhaseLength(ICharacter actor, string text, out TimeSpan duration)
+    {
+        if (!double.TryParse(text, NumberStyles.Float, actor, out var seconds) ||
+            !double.IsFinite(seconds) || seconds < 1 || seconds >= (DateTime.MaxValue - DateTime.UtcNow).TotalSeconds)
+        {
+            duration = default;
+            actor.OutputHandler.Send("Enter a valid phase duration in seconds, at least one second.");
+            return false;
+        }
+
+        duration = TimeSpan.FromSeconds(seconds);
+        return true;
+    }
+
     private bool BuildingCommandPhaseAdd(ICharacter actor, StringStack command)
     {
         if (command.IsFinished)
@@ -1294,13 +1337,10 @@ There are the following special phase actions available for this surgical proced
             return false;
         }
 
-        if (!double.TryParse(command.PopSpeech(), out double value) || value < 1)
+        if (!TryPhaseLength(actor, command.PopSpeech(), out var time))
         {
-            actor.OutputHandler.Send("You must enter a valid number of seconds.");
             return false;
         }
-
-        TimeSpan time = TimeSpan.FromSeconds(value);
 
         if (command.IsFinished)
         {

@@ -124,12 +124,12 @@ public class InventoryPlanActionWield : InventoryPlanAction
         switch (_attackHandednessEvaluator?.Invoke(ch, item) ?? AttackHandednessOptions.Any)
         {
             case AttackHandednessOptions.Any:
-                return ch.Body.CanDraw(item, null, ItemCanWieldFlags.IgnoreFreeHands);
+                return CanDrawForPlan(ch, item, ItemCanWieldFlags.IgnoreFreeHands);
             case AttackHandednessOptions.OneHandedOnly:
-                return ch.Body.CanDraw(item, null,
+                return CanDrawForPlan(ch, item,
                     ItemCanWieldFlags.IgnoreFreeHands | ItemCanWieldFlags.RequireOneHand);
             case AttackHandednessOptions.TwoHandedOnly:
-                return ch.Body.CanDraw(item, null,
+                return CanDrawForPlan(ch, item,
                     ItemCanWieldFlags.IgnoreFreeHands | ItemCanWieldFlags.RequireTwoHands);
         }
 
@@ -231,8 +231,8 @@ public class InventoryPlanActionWield : InventoryPlanAction
                 x =>
                     x.IsA(DesiredTag) &&
                     (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)) &&
-                    executor.Body.CanGet(x, container.Parent, 0,
-                        ItemCanGetIgnore.IgnoreInventoryPlans | ItemCanGetIgnore.IgnoreFreeHands) &&
+                    CanRetrieve(executor, x, 0,
+                        ItemCanGetIgnore.IgnoreInventoryPlans | ItemCanGetIgnore.IgnoreFreeHands, container.Parent) &&
                     CanWield(executor, x)
             );
             foreach (IGameItem item in items)
@@ -247,7 +247,7 @@ public class InventoryPlanActionWield : InventoryPlanAction
 
         // In location
         items =
-            executor.Location.GameItemsInImmediateVicinity(executor).Where(
+            NearbyItems(executor).Where(
                 x =>
                     x.IsA(DesiredTag) &&
                     (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)) &&
@@ -266,8 +266,8 @@ public class InventoryPlanActionWield : InventoryPlanAction
 
         // Attached to room items next
         items =
-            executor.Location.GameItemsInImmediateVicinity(executor).SelectNotNull(x => x.GetItemType<IBelt>())
-                    .Where(x => executor.Location.CanGetAccess(x.Parent, executor))
+            NearbyItems(executor).SelectNotNull(x => x.GetItemType<IBelt>())
+                    .Where(x => ScoutingRoom(executor).CanGetAccess(x.Parent, executor))
                     .SelectMany(
                         x =>
                             x.ConnectedItems.Where(
@@ -289,8 +289,8 @@ public class InventoryPlanActionWield : InventoryPlanAction
 
         // Sheathed in room item next
         items =
-            executor.Location.GameItemsInImmediateVicinity(executor).SelectNotNull(x => x.GetItemType<ISheath>())
-                    .Where(x => executor.Location.CanGetAccess(x.Parent, executor))
+            NearbyItems(executor).SelectNotNull(x => x.GetItemType<ISheath>())
+                    .Where(x => ScoutingRoom(executor).CanGetAccess(x.Parent, executor))
                     .SelectNotNull(x => x.Content?.Parent)
                     .Where(x => x.IsA(DesiredTag) &&
                                 (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)) &&
@@ -305,16 +305,16 @@ public class InventoryPlanActionWield : InventoryPlanAction
         }
 
         // In containers in location
-        foreach (IContainer container in executor.Location.GameItemsInImmediateVicinity(executor)
+        foreach (IContainer container in NearbyItems(executor)
                                           .SelectNotNull(x => x.GetItemType<IContainer>())
-                                          .Where(x => executor.Location.CanGetAccess(x.Parent, executor)))
+                                          .Where(x => ScoutingRoom(executor).CanGetAccess(x.Parent, executor)))
         {
             items = container.Contents.Where(
                 x =>
                     x.IsA(DesiredTag) &&
                     (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)) &&
-                    executor.Body.CanGet(x, container.Parent, 0,
-                        ItemCanGetIgnore.IgnoreInventoryPlans | ItemCanGetIgnore.IgnoreFreeHands) &&
+                    CanRetrieve(executor, x, 0,
+                        ItemCanGetIgnore.IgnoreInventoryPlans | ItemCanGetIgnore.IgnoreFreeHands, container.Parent) &&
                     CanWield(executor, x)
             );
             foreach (IGameItem item in items)

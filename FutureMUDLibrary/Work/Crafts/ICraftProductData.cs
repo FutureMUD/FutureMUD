@@ -24,4 +24,8 @@ public interface ICraftProductData
 public interface ICraftProductDataWithItems : ICraftProductData
 {
     IEnumerable<IGameItem> Products { get; }
+
+	// A job may need to collect its exact output even if a similar stack is nearby.
+	void ReleaseProducts(ILocateable source, IRoom location, RoomLayer layer, bool newStack) =>
+		ReleaseProducts(source, location, layer);
 }

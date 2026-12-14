@@ -731,6 +731,9 @@ public partial class Body
     }
 
     public bool CanDraw(IGameItem item, IWield specificHand, ItemCanWieldFlags flags = ItemCanWieldFlags.None)
+        => CanDraw(item, specificHand, flags, previewArrival: false);
+
+    internal bool CanDraw(IGameItem item, IWield specificHand, ItemCanWieldFlags flags, bool previewArrival)
     {
         if (item == null)
         {
@@ -774,7 +777,7 @@ public partial class Body
             return false;
         }
 
-        if (!CanGet(item, 0))
+        if (previewArrival ? !CanGetAfterTravel(item, null, 0, ItemCanGetIgnore.None) : !CanGet(item, 0))
         {
             return false;
         }
@@ -1445,9 +1448,26 @@ public partial class Body
 
     public bool CanGet(IGameItem item, IGameItem container, int quantity,
         ItemCanGetIgnore ignoreFlags = ItemCanGetIgnore.None)
+        => CanGet(item, container, quantity, ignoreFlags, true);
+
+    // Inventory-plan preview only. Still enforce permission, container, weight and
+    // hand checks. Ordinary pickup and plan execution always check actual reach.
+    internal bool CanGetAfterTravel(IGameItem item, IGameItem container, int quantity, ItemCanGetIgnore ignoreFlags)
     {
-        var manipulation = Actor.CanReachItem(container, requireInventoryPermission: false);
-        if (!manipulation.Truth)
+        if (!Actor.CanReachItemOnArrival(item) ||
+            container is not null && !Actor.CanReachItemOnArrival(container))
+        {
+            return false;
+        }
+
+        return container is null
+            ? CanGet(item, quantity, ignoreFlags, false)
+            : CanGet(item, container, quantity, ignoreFlags, false);
+    }
+
+    private bool CanGet(IGameItem item, IGameItem container, int quantity, ItemCanGetIgnore ignoreFlags, bool requireReach)
+    {
+        if (requireReach && !Actor.CanReachItem(container, requireInventoryPermission: false).Truth)
         {
             return false;
         }
@@ -1475,12 +1495,9 @@ public partial class Body
             }
         }
 
-        if (!CanGet(item, quantity, tcontainer?.Parent.InInventoryOf == this ? ignoreFlags | ItemCanGetIgnore.IgnoreWeight : ignoreFlags))
-        {
-            return false;
-        }
-
-        return true;
+        return CanGet(item, quantity, tcontainer?.Parent.InInventoryOf == this
+            ? ignoreFlags | ItemCanGetIgnore.IgnoreWeight
+            : ignoreFlags, requireReach);
     }
 
     public string WhyCannotGet(IGameItem item, int quantity, ItemCanGetIgnore ignoreFlags = ItemCanGetIgnore.None)

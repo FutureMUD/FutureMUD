@@ -10,6 +10,9 @@ using MudSharp.Body;
 using MudSharp.Body.Implementations;
 using MudSharp.Character;
 using MudSharp.Construction;
+using MudSharp.Economy;
+using MudSharp.Economy.Employment;
+using MudSharp.Economy.Shops;
 using MudSharp.Framework;
 using MudSharp.Form.Material;
 using MudSharp.GameItems;
@@ -22,6 +25,53 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class PreparedGetStackMergeTests
 {
+	[TestMethod]
+	public void EmploymentTransfer_OnlyPreventsMergingDuringTheTaskMove()
+	{
+		var (personal, product, _) = Pair(4, 2);
+		Assert.IsTrue(personal.CanMerge(product));
+		using (new EmploymentInventoryPlanLogistics.SeparateTaskItems([product]))
+		{
+			Assert.IsFalse(personal.CanMerge(product));
+			Assert.IsFalse(product.CanMerge(personal));
+		}
+
+		Assert.IsTrue(personal.CanMerge(product));
+		Assert.IsTrue(product.CanMerge(personal));
+	}
+
+	[TestMethod]
+	[DataRow(true, true)]
+	[DataRow(true, false)]
+	[DataRow(false, true)]
+	public void ShopDelivery_ReceiptedGoodsStaySeparateFromAnIdenticalPersonalStack(bool receipted, bool canHold)
+	{
+		var (personal, purchased, holder) = Pair(4, 2);
+		purchased.GetItemType<IHoldable>()!.HeldBy = null;
+		Assert.IsTrue(personal.CanMerge(purchased));
+		var actor = new Mock<ICharacter>();
+		var room = new Mock<IRoom>();
+		actor.SetupGet(x => x.Body).Returns(holder);
+		actor.SetupGet(x => x.Location).Returns(room.Object);
+		var payment = new Mock<IShopCheckoutPayment>();
+		payment.SetupGet(x => x.PreservePurchasedItemIdentity).Returns(receipted);
+		var body = Mock.Get(holder);
+		body.Setup(x => x.CanGet(purchased, 0, ItemCanGetIgnore.None)).Returns(canHold);
+		body.Setup(x => x.GetWithoutMerge(purchased, true, true)).Returns(() =>
+		{
+			if (!canHold) return null;
+			purchased.GetItemType<IHoldable>()!.HeldBy = holder;
+			return purchased;
+		});
+
+		Assert.AreEqual(canHold, Shop.DeliverPurchasedItems(actor.Object, [purchased], payment.Object));
+		body.Verify(x => x.GetWithoutMerge(purchased, true, true), receipted ? Times.Once : Times.Never);
+		body.Verify(x => x.Get(purchased, 0, null, true, ItemCanGetIgnore.None), receipted ? Times.Never : Times.Once);
+		room.Verify(x => x.Insert(purchased, true), canHold ? Times.Never : Times.Once);
+		Assert.AreEqual(4, personal.Quantity);
+		Assert.AreEqual(2, purchased.Quantity);
+	}
+
 	[TestMethod]
 	public void SurfaceLiquid_FiniteSpillPreviewSplitAndMergeConserveWetWeight()
 	{

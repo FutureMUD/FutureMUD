@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace MudSharp.Migrations;
 
 /// <inheritdoc />
-public partial class _20261214093920_NpcAgentAdmissionReceipts : Migration
+public partial class _20261214111838_NpcAgentAdmissionReceipts : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

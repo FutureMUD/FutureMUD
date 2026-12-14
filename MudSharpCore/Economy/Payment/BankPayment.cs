@@ -2,8 +2,10 @@
 
 namespace MudSharp.Economy.Payment;
 
-public class BankPayment : IPaymentMethod
+public class BankPayment : IShopCheckoutPayment
 {
+    public string PaymentFailureMessage => "The bank could not settle the purchase.";
+
     public ICharacter Actor { get; }
     public IBankPaymentItem Item { get; }
     public IShop Shop { get; }
@@ -63,7 +65,7 @@ public class BankPayment : IPaymentMethod
     {
         if (!TryTakePayment(price))
         {
-            throw new InvalidOperationException("The bank could not settle the purchase.");
+            throw new InvalidOperationException(PaymentFailureMessage);
         }
     }
 

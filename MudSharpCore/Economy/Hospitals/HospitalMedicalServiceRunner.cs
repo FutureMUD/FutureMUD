@@ -1,16 +1,19 @@
 using System.Globalization;
 using MudSharp.Body;
+using MudSharp.Commands.Modules;
 using MudSharp.Construction;
 using MudSharp.Database;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
+using MudSharp.Economy.Lending;
 using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
 using MudSharp.Form.Material;
 using MudSharp.Framework.Units;
 using MudSharp.GameItems;
-using MudSharp.GameItems.Prototypes;
+using MudSharp.GameItems.Components;
 using MudSharp.Health;
+using MudSharp.Health.Surgery;
 using MudSharp.Health.Wounds;
 using MudSharp.PerceptionEngine.Lists;
 using MudSharp.RPG.Checks;
@@ -19,7 +22,7 @@ using MudSharp.RPG.Checks;
 
 namespace MudSharp.Economy.Hospitals;
 
-public static class HospitalMedicalServiceRunner
+public static partial class HospitalMedicalServiceRunner
 {
 	private const string BloodDonationPhase = "blooddonation";
 	private const string BloodTransfusionPhase = "bloodtransfusion";
@@ -28,7 +31,7 @@ public static class HospitalMedicalServiceRunner
 	private const string BloodWorkflowStageDripping = "dripping";
 	private const string BloodWorkflowStageDecannulating = "decannulating";
 	private const string BloodWorkflowStagePayingDonor = "payingdonor";
-	private const double BloodWorkflowToleranceLitres = 0.01;
+	private const double BloodWorkflowToleranceLitres = HospitalBloodSupplies.EpsilonLitres;
 	internal const double MinimumBloodFractionForDonation = 0.8;
 
 	private sealed record UsageCharge(HospitalServiceType ServiceType, int Count);
@@ -37,6 +40,7 @@ public static class HospitalMedicalServiceRunner
 	{
 		NotDue,
 		Paid,
+		ClaimPending,
 		Failed
 	}
 
@@ -45,6 +49,7 @@ public static class HospitalMedicalServiceRunner
 		public string Kind { get; set; } = string.Empty;
 		public string Stage { get; set; } = string.Empty;
 		public long? ContainerId { get; set; }
+		public Guid? TransferId { get; set; }
 		public long? DripId { get; set; }
 		public long? CannulaId { get; set; }
 		public bool HospitalInsertedCannula { get; set; }
@@ -53,6 +58,8 @@ public static class HospitalMedicalServiceRunner
 		public double StartingPatientBloodLitres { get; set; }
 		public double StartingContainerVolume { get; set; }
 		public double StockBeforeLitres { get; set; }
+		public decimal? DonorPayout { get; set; }
+		public bool PayoutIssued { get; set; }
 		public double CompletedLitres { get; set; }
 		public HashSet<long> UsedContainerIds { get; } = new();
 
@@ -73,6 +80,21 @@ public static class HospitalMedicalServiceRunner
 			if (ContainerId is not null)
 			{
 				parts.Add($"container:{ContainerId.Value.ToString("F0", CultureInfo.InvariantCulture)}");
+			}
+
+			if (PayoutIssued)
+			{
+				parts.Add("paid:true");
+			}
+
+			if (DonorPayout is { } payout)
+			{
+				parts.Add($"payout:{payout.ToString(CultureInfo.InvariantCulture)}");
+			}
+
+			if (TransferId is { } transferId)
+			{
+				parts.Add($"meter:{transferId:N}");
 			}
 
 			if (DripId is not null)
@@ -99,12 +121,10 @@ public static class HospitalMedicalServiceRunner
 			foreach (var part in payload.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
 			{
 				var split = part.Split(':', 2, StringSplitOptions.TrimEntries);
-				if (split.Length != 2)
+				if (split.Length != 2 || !parts.TryAdd(split[0], split[1]))
 				{
-					continue;
+					return null;
 				}
-
-				parts[split[0]] = split[1];
 			}
 
 			if (!parts.TryGetValue("kind", out var kind) ||
@@ -119,74 +139,59 @@ public static class HospitalMedicalServiceRunner
 				Stage = stage
 			};
 
-			if (parts.TryGetValue("container", out var container) &&
-			    long.TryParse(container, NumberStyles.Any, CultureInfo.InvariantCulture, out var containerId))
+			if (parts.TryGetValue("paid", out var paid))
 			{
-				result.ContainerId = containerId;
+				if (paid != "true") return null;
+				result.PayoutIssued = true;
 			}
 
-			if (parts.TryGetValue("drip", out var drip) &&
-			    long.TryParse(drip, NumberStyles.Any, CultureInfo.InvariantCulture, out var dripId))
+			if (parts.TryGetValue("payout", out var payout))
 			{
-				result.DripId = dripId;
+				if (!decimal.TryParse(payout, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var quote) ||
+				    quote < 0M)
+				{
+					return null;
+				}
+
+				result.DonorPayout = quote;
 			}
 
-			if (parts.TryGetValue("cannula", out var cannula) &&
-			    long.TryParse(cannula, NumberStyles.Any, CultureInfo.InvariantCulture, out var cannulaId))
+			if (parts.TryGetValue("meter", out var meter))
 			{
-				result.CannulaId = cannulaId;
+				if (!Guid.TryParseExact(meter, "N", out var transferId)) return null;
+				result.TransferId = transferId;
 			}
 
-			if (parts.TryGetValue("target", out var target) &&
-			    double.TryParse(target, NumberStyles.Any, CultureInfo.InvariantCulture, out var targetLitres))
+			static long? Id(string? text) => long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture,
+				out var id) && id > 0L ? id : null;
+			result.ContainerId = Id(parts.GetValueOrDefault("container"));
+			result.DripId = Id(parts.GetValueOrDefault("drip"));
+			result.CannulaId = Id(parts.GetValueOrDefault("cannula"));
+			// Old active transfusions may lack initial volume and optional flags.
+			static double Volume(string? text) => text is null ? 0.0 :
+				double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) &&
+				double.IsFinite(value) && value >= 0.0 ? value : double.NaN;
+			result.TargetLitres = Volume(parts.GetValueOrDefault("target"));
+			result.StartingPatientBloodLitres = Volume(parts.GetValueOrDefault("startblood"));
+			result.StartingContainerVolume = Volume(parts.GetValueOrDefault("startcontainer"));
+			result.StockBeforeLitres = Volume(parts.GetValueOrDefault("stockbefore"));
+			result.CompletedLitres = Volume(parts.GetValueOrDefault("completed"));
+			if (!(result.TargetLitres > BloodWorkflowToleranceLitres) || !double.IsFinite(result.StartingPatientBloodLitres) ||
+			    !double.IsFinite(result.StartingContainerVolume) || !double.IsFinite(result.StockBeforeLitres) ||
+			    !double.IsFinite(result.CompletedLitres) || result.CompletedLitres > result.TargetLitres + BloodWorkflowToleranceLitres ||
+			    !bool.TryParse(parts.GetValueOrDefault("inserted", "false"), out var inserted) ||
+			    !bool.TryParse(parts.GetValueOrDefault("substitute", "false"), out var substitute))
 			{
-				result.TargetLitres = Math.Max(0.0, targetLitres);
+				return null;
 			}
 
-			if (parts.TryGetValue("startblood", out var startBlood) &&
-			    double.TryParse(startBlood, NumberStyles.Any, CultureInfo.InvariantCulture, out var startBloodLitres))
-			{
-				result.StartingPatientBloodLitres = Math.Max(0.0, startBloodLitres);
-			}
-
-			if (parts.TryGetValue("startcontainer", out var startContainer) &&
-			    double.TryParse(startContainer, NumberStyles.Any, CultureInfo.InvariantCulture, out var startContainerVolume))
-			{
-				result.StartingContainerVolume = Math.Max(0.0, startContainerVolume);
-			}
-
-			if (parts.TryGetValue("stockbefore", out var stockBefore) &&
-			    double.TryParse(stockBefore, NumberStyles.Any, CultureInfo.InvariantCulture, out var stockBeforeLitres))
-			{
-				result.StockBeforeLitres = Math.Max(0.0, stockBeforeLitres);
-			}
-
-			if (parts.TryGetValue("completed", out var completed) &&
-			    double.TryParse(completed, NumberStyles.Any, CultureInfo.InvariantCulture, out var completedLitres))
-			{
-				result.CompletedLitres = Math.Max(0.0, completedLitres);
-			}
-
-			if (parts.TryGetValue("inserted", out var inserted) &&
-			    bool.TryParse(inserted, out var hospitalInsertedCannula))
-			{
-				result.HospitalInsertedCannula = hospitalInsertedCannula;
-			}
-
-			if (parts.TryGetValue("substitute", out var substitute) &&
-			    bool.TryParse(substitute, out var useSubstitute))
-			{
-				result.UseSubstitute = useSubstitute;
-			}
-
+			result.HospitalInsertedCannula = inserted;
+			result.UseSubstitute = substitute;
 			if (parts.TryGetValue("used", out var used))
 			{
-				foreach (var idText in used.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+				foreach (var token in used.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
 				{
-					if (long.TryParse(idText, NumberStyles.Any, CultureInfo.InvariantCulture, out var usedId))
-					{
-						result.UsedContainerIds.Add(usedId);
-					}
+					if (Id(token) is not { } usedId || !result.UsedContainerIds.Add(usedId)) return null;
 				}
 			}
 
@@ -198,14 +203,129 @@ public static class HospitalMedicalServiceRunner
 	{
 		public string? ActivePhase { get; set; }
 		public int ActiveExpectedCount { get; set; }
+		public bool PendingStart { get; set; }
+		public bool ReleasedBeforeStart { get; set; }
+		public bool InvalidUsage { get; private set; }
 		public HashSet<string> CompletedPhases { get; } = new(StringComparer.InvariantCultureIgnoreCase);
 		public Dictionary<HospitalServiceType, int> Charges { get; } = new();
 		public Dictionary<string, UsageReservation> Reservations { get; } = new(StringComparer.InvariantCultureIgnoreCase);
 		public BloodWorkflowProgress? BloodWorkflow { get; set; }
+		public AnaesthesiaOrder? Anaesthesia { get; set; }
 		public HashSet<long> BloodBagIds { get; } = new();
 
 		public IReadOnlyList<UsageCharge> UsageCharges =>
 			Charges.Select(x => new UsageCharge(x.Key, x.Value)).ToList();
+
+		public bool HasConsistentBlood(IHospitalServiceRequest request)
+		{
+			var standalone = HospitalBloodSupplies.IsBloodService(request.Service);
+			if (standalone && (InvalidUsage || PendingStart || ReleasedBeforeStart || CompletedPhases.Count != 0 ||
+			                   Reservations.Count != 0 || Charges.Count != 0))
+			{
+				return false;
+			}
+
+			if (BloodWorkflow is not { } blood)
+			{
+				return ActivePhase is not (BloodDonationPhase or BloodTransfusionPhase);
+			}
+
+			if (InvalidUsage || blood.Kind != ActivePhase || blood.HospitalInsertedCannula && blood.CannulaId is null ||
+			    blood.Stage == BloodWorkflowStageCannulating && !blood.HospitalInsertedCannula)
+			{
+				return false;
+			}
+
+			if (blood.Kind == BloodDonationPhase)
+			{
+				if (request.Service.ServiceType != HospitalServiceType.BloodDonation || blood.UseSubstitute)
+				{
+					return false;
+				}
+
+				return blood.Stage switch
+				{
+					BloodWorkflowStageDraining or BloodWorkflowStageCannulating =>
+						!blood.PayoutIssued && blood.CompletedLitres == 0.0,
+					BloodWorkflowStagePayingDonor or BloodWorkflowStageDecannulating =>
+						blood.CompletedLitres > 0.0 && blood.ContainerId is { } id && blood.UsedContainerIds.Contains(id) &&
+						(blood.DonorPayout is null || Math.Abs(blood.CompletedLitres - blood.TargetLitres) <= BloodWorkflowToleranceLitres) &&
+						(!blood.PayoutIssued || blood.DonorPayout > 0M),
+					_ => false
+				};
+			}
+
+			var combined = HospitalServiceBilling.IsUsageBilledServiceType(request.Service.ServiceType);
+			return blood.Kind == BloodTransfusionPhase && (request.Service.ServiceType == HospitalServiceType.BloodTransfusion || combined) &&
+			       (combined || !blood.UseSubstitute) && !blood.PayoutIssued && blood.DonorPayout is null &&
+			       blood.Stage is "" or BloodWorkflowStageCannulating or BloodWorkflowStageDripping or BloodWorkflowStageDecannulating;
+		}
+
+		public bool HasConsistentUsage(IHospitalServiceRequest request)
+		{
+			if (InvalidUsage ||
+			    ReleasedBeforeStart && (ActivePhase is not null || BloodWorkflow is not null) ||
+			    PendingStart && (ActivePhase is null or BloodDonationPhase ||
+				                 ActivePhase == BloodTransfusionPhase && BloodWorkflow is not { Stage: "" } ||
+			                     !Reservations.ContainsKey(ActivePhase)) ||
+			    ActivePhase is not null && (CompletedPhases.Contains(ActivePhase) ||
+			                                UsageServiceTypeForPhase(ActivePhase) == HospitalServiceType.FullTreatment) ||
+			    ActivePhase is null && ActiveExpectedCount != 0)
+			{
+				return false;
+			}
+
+			// Old tasks may only have a "done" list, including waived care.
+			// Once money is reserved the completed phases must match the bill.
+			// An active reservation must never also claim to have finished.
+			var billed = Reservations.Count > 0 && request.PaymentMethod != HospitalPaymentMethod.Waived;
+			foreach (var phase in CompletedPhases)
+			{
+				var type = UsageServiceTypeForPhase(phase);
+				if (type == HospitalServiceType.FullTreatment ||
+				    billed && !Charges.ContainsKey(type))
+				{
+					return false;
+				}
+			}
+
+			foreach (var type in Charges.Keys)
+			{
+				var phase = PhaseForUsageServiceType(type);
+				if (type == HospitalServiceType.FullTreatment || UsageServiceTypeForPhase(phase) != type ||
+				    !CompletedPhases.Contains(phase) ||
+				    type == HospitalServiceType.BloodTransfusion && Charges[type] != 1)
+				{
+					return false;
+				}
+			}
+
+			decimal total = 0M;
+			foreach (var (phase, reservation) in Reservations)
+			{
+				var type = UsageServiceTypeForPhase(phase);
+				if (type == HospitalServiceType.FullTreatment || reservation.Amount > decimal.MaxValue - total)
+				{
+					return false;
+				}
+
+				var expected = type == HospitalServiceType.BloodTransfusion ? 1 : ActiveExpectedCount;
+				if (phase == ActivePhase
+					    ? reservation.Count != expected
+					    : !CompletedPhases.Contains(phase) || Charges.GetValueOrDefault(type) != reservation.Count)
+				{
+					return false;
+				}
+
+				total += reservation.Amount;
+			}
+
+			// Count-only checkpoints predate upfront reservations. Continue to
+			// reconcile those once, but never reprice a damaged paid checkpoint.
+			return request.DebtCharged == (request.PaymentMethod == HospitalPaymentMethod.Waived ? 0M : total) &&
+			       (Reservations.Count == 0 ||
+			        request.Price == total && Charges.All(x => Reservations.ContainsKey(PhaseForUsageServiceType(x.Key))));
+		}
 
 		public void CompleteActivePhase(HospitalServiceType serviceType)
 		{
@@ -276,6 +396,16 @@ public static class HospitalMedicalServiceRunner
 				parts.Add($"activecount={ActiveExpectedCount.ToString("F0", CultureInfo.InvariantCulture)}");
 			}
 
+			if (PendingStart)
+			{
+				parts.Add("pending=true");
+			}
+
+			if (ReleasedBeforeStart)
+			{
+				parts.Add("released=true");
+			}
+
 			if (CompletedPhases.Any())
 			{
 				parts.Add($"done={CompletedPhases.OrderBy(x => x).ListToCommaSeparatedValues()}");
@@ -285,6 +415,11 @@ public static class HospitalMedicalServiceRunner
 			{
 				parts.Add(
 					$"charges={Charges.Select(x => $"{x.Key}:{x.Value.ToString("F0", CultureInfo.InvariantCulture)}").ListToCommaSeparatedValues()}");
+			}
+
+			if (Anaesthesia is not null)
+			{
+				parts.Add($"anaesthesia={Anaesthesia.ToPayload()}");
 			}
 
 			if (BloodWorkflow is not null)
@@ -314,12 +449,46 @@ public static class HospitalMedicalServiceRunner
 				return progress;
 			}
 
-			var parts = ParsePayload(payload);
-			if (!parts.TryGetValue("request", out var requestText) ||
-			    !long.TryParse(requestText, NumberStyles.Any, CultureInfo.InvariantCulture, out var requestId) ||
-			    requestId != request.Id)
+			var parts = ParsePayload(payload, out var duplicateField);
+			if (duplicateField || !parts.TryGetValue("request", out var requestText) ||
+			    !long.TryParse(requestText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var requestId) ||
+			    requestId != request.Id ||
+			    parts.TryGetValue("hospital", out var host) && host != request.Hospital.Id.ToString(CultureInfo.InvariantCulture) ||
+			    parts.TryGetValue("type", out var type) && type != request.Service.ServiceType.ToString())
 			{
+				progress.InvalidUsage = payload.StartsWith("hospitalservice;", StringComparison.OrdinalIgnoreCase);
 				return progress;
+			}
+
+			if (parts.TryGetValue("anaesthesia", out var order))
+			{
+				// Do not let a corrupt or foreign checkpoint authorise another
+				// induction or the removal of a different patient's equipment.
+				var saved = AnaesthesiaOrder.Read(order);
+				if (saved is not null && saved.PatientId == request.PatientId && saved.ServiceId == request.Service.Id &&
+				    parts.Count == 5 && host is not null && parts.ContainsKey("type") &&
+				    parts.GetValueOrDefault("completed") == bool.FalseString)
+				{
+					progress.Anaesthesia = saved;
+				}
+				else
+				{
+					progress.InvalidUsage = true;
+				}
+
+				return progress;
+			}
+
+			if (parts.TryGetValue("pending", out var pending))
+			{
+				progress.PendingStart = pending == "true";
+				progress.InvalidUsage = !progress.PendingStart;
+			}
+
+			if (parts.TryGetValue("released", out var released))
+			{
+				progress.ReleasedBeforeStart = released == "true";
+				progress.InvalidUsage |= !progress.ReleasedBeforeStart;
 			}
 
 			if (parts.TryGetValue("active", out var active))
@@ -337,7 +506,13 @@ public static class HospitalMedicalServiceRunner
 			{
 				foreach (var phase in done.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
 				{
-					progress.CompletedPhases.Add(phase);
+					progress.InvalidUsage |= !progress.CompletedPhases.Add(phase);
+				}
+
+				// Earlier combined visits wrote both names for one IV phase.
+				if (progress.CompletedPhases.Remove("transfusion"))
+				{
+					progress.CompletedPhases.Add(BloodTransfusionPhase);
 				}
 			}
 
@@ -348,19 +523,18 @@ public static class HospitalMedicalServiceRunner
 					var pair = chargeText.Split(':', 2, StringSplitOptions.TrimEntries);
 					if (pair.Length != 2 ||
 					    !Enum.TryParse<HospitalServiceType>(pair[0], out var serviceType) ||
-					    !int.TryParse(pair[1], NumberStyles.Any, CultureInfo.InvariantCulture, out var chargeCount))
+					    !int.TryParse(pair[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var chargeCount) ||
+					    chargeCount <= 0 || !progress.Charges.TryAdd(serviceType, chargeCount))
 					{
-						continue;
+						progress.InvalidUsage = true;
 					}
-
-					progress.Charges[serviceType] = Math.Max(0, chargeCount);
 				}
 			}
 
-			if (parts.TryGetValue("blood", out var blood) &&
-			    BloodWorkflowProgress.FromPayload(blood) is { } bloodWorkflow)
+			if (parts.TryGetValue("blood", out var blood))
 			{
-				progress.BloodWorkflow = bloodWorkflow;
+				progress.BloodWorkflow = BloodWorkflowProgress.FromPayload(blood);
+				progress.InvalidUsage |= progress.BloodWorkflow is null;
 			}
 
 			if (parts.TryGetValue("reserved", out var reserved))
@@ -368,11 +542,12 @@ public static class HospitalMedicalServiceRunner
 				foreach (var entry in reserved.Split(',', StringSplitOptions.RemoveEmptyEntries))
 				{
 					var fields = entry.Split(':');
-					if (fields.Length == 3 &&
-					    int.TryParse(fields[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var units) && units > 0 &&
-					    decimal.TryParse(fields[2], NumberStyles.Number, CultureInfo.InvariantCulture, out var amount) && amount >= 0.0M)
+					if (fields.Length != 3 ||
+					    !int.TryParse(fields[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var units) || units < 1 ||
+					    !decimal.TryParse(fields[2], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount) ||
+					    !progress.Reservations.TryAdd(fields[0], new UsageReservation(units, amount)))
 					{
-						progress.Reservations[fields[0]] = new UsageReservation(units, amount);
+						progress.InvalidUsage = true;
 					}
 				}
 			}
@@ -399,13 +574,6 @@ public static class HospitalMedicalServiceRunner
 		bool Completed = true,
 		IReadOnlyList<UsageCharge>? UsageCharges = null,
 		HospitalTreatmentProgress? Progress = null);
-
-	private enum AnesthesiaPreparationResult
-	{
-		Ready,
-		StartedCannulation,
-		Failed
-	}
 
 	public static bool ShouldUseTreatmentTheatre(IHospitalService service)
 	{
@@ -435,11 +603,30 @@ public static class HospitalMedicalServiceRunner
 	public static bool TryResolveSurgicalProcedureForService(ICharacter employee, ICharacter patient,
 		IHospitalService service, string? procedureParameters, out ISurgicalProcedure? procedure)
 	{
-		procedure = service.SurgicalProcedure ??
-		            ResolveSurgicalProcedureForService(employee, patient, service, procedureParameters);
+		if (HospitalSurgicalPlan.AppliesTo(service))
+		{
+			procedure = HospitalServiceAvailability.EvaluateSiteProcedure(service.Hospital, service, patient,
+				procedureParameters, [employee]).Surgery?.Procedure;
+			return procedure is not null;
+		}
+
+		procedure = service.SurgicalProcedure;
 		if (procedure is null)
 		{
-			return false;
+			procedure = ResolveSurgicalProcedureForService(employee, patient, service, procedureParameters, booking: true);
+			return procedure is not null;
+		}
+
+		return CanUseProcedure(employee, patient, service, procedureParameters, procedure, booking: true);
+	}
+
+	private static bool CanUseProcedure(ICharacter employee, ICharacter patient, IHospitalService service,
+		string? procedureParameters, ISurgicalProcedure procedure, bool booking)
+	{
+		if (booking && service.ServiceType == HospitalServiceType.DetailedExamination &&
+		    procedure is MedicalExaminationProcedure examination)
+		{
+			return examination.CanScheduleExamination(employee, patient);
 		}
 
 		if (service.ImplantItemPrototype is not null)
@@ -447,8 +634,7 @@ public static class HospitalMedicalServiceRunner
 			return true;
 		}
 
-		var args = ServiceProcedureArguments(employee, patient, service, procedureParameters, procedure)
-			.ToArray();
+		var args = ServiceProcedureArguments(employee, patient, service, procedureParameters, procedure).ToArray();
 		return procedure.CanPerformProcedure(employee, patient, args);
 	}
 
@@ -486,16 +672,6 @@ public static class HospitalMedicalServiceRunner
 			HospitalServiceType.WoundCleaning => [TreatmentType.Clean, TreatmentType.Antiseptic],
 			HospitalServiceType.WoundClosing => [TreatmentType.Close],
 			HospitalServiceType.WoundTending => [TreatmentType.Tend, TreatmentType.AntiInflammatory],
-			HospitalServiceType.Stabilisation => [TreatmentType.Trauma, TreatmentType.Close],
-			HospitalServiceType.FullTreatment =>
-			[
-				TreatmentType.Trauma,
-				TreatmentType.Close,
-				TreatmentType.Clean,
-				TreatmentType.Antiseptic,
-				TreatmentType.Tend,
-				TreatmentType.AntiInflammatory
-			],
 			_ => []
 		};
 	}
@@ -511,6 +687,47 @@ public static class HospitalMedicalServiceRunner
 		if (request.Status is HospitalServiceRequestStatus.Cancelled or HospitalServiceRequestStatus.Declined or HospitalServiceRequestStatus.Failed)
 		{
 			return EmploymentActionStepResult.Failed($"Hospital request #{request.Id.ToString("N0", CultureInfo.InvariantCulture)} is already {request.Status.DescribeEnum()}.");
+		}
+
+		if (HospitalProstheticPlan.IsEncoded(request.ProcedureParameters) || HospitalProstheticPlan.AppliesTo(request.Service))
+		{
+			var problem = HospitalProstheticPlan.DispatchFailure(request);
+			if (problem is null && HospitalProstheticPlan.For(request) is { } fitting)
+			{
+				if (fitting.Started || request.Status == HospitalServiceRequestStatus.InProgress)
+				{
+					var fitter = fitting.IsFitter(employee) ? employee : hospital.Gameworld.TryGetCharacter(fitting.FitterId, true);
+					if (fitter?.CombinedEffectsOfType<SurgicalProcedureEffect>().Any(x => x.HospitalRequestId == request.Id &&
+					        x.Procedure.Id == fitting.ProcedureId) == true)
+					{
+						return new EmploymentActionStepResult(true, "The fitting is still in progress.", false);
+					}
+
+					problem = "The fitting was interrupted. No attempt was repeated. Check the original device and patient.";
+				}
+				else if (!fitting.IsFitter(employee))
+				{
+					return EmploymentActionStepResult.Blocked("Only the booked fitter can perform this fitting.");
+				}
+			}
+
+			if (problem is not null)
+			{
+				FailStagedRequest(context, employee, hospital, request, problem, $"Hospital request #{request.Id}. {problem}");
+				return EmploymentActionStepResult.Failed(problem);
+			}
+		}
+
+		if (HospitalImplantPlan.IsEncoded(request.ProcedureParameters) && HospitalImplantPlan.For(request) is null)
+		{
+			const string invalid = "The recorded implant booking is invalid. No procedure was started.";
+			FailStagedRequest(context, employee, hospital, request, invalid, $"Hospital request #{request.Id}. {invalid}");
+			return EmploymentActionStepResult.Failed(invalid);
+		}
+
+		if (RecoverCompletedIvSurgery(context, employee, request) is { } recovered)
+		{
+			return recovered;
 		}
 
 		if (request.Patient is not { } patient)
@@ -529,6 +746,29 @@ public static class HospitalMedicalServiceRunner
 			return EmploymentActionStepResult.Blocked("The required hospital supplies have not yet been prepared for this request.");
 		}
 
+		// The native effect owns completion. A worker can tick again before its first phase.
+		if (request.Status == HospitalServiceRequestStatus.InProgress &&
+		    employee.CombinedEffectsOfType<SurgicalProcedureEffect>().Any(x => x.HospitalRequestId == request.Id))
+		{
+			return new EmploymentActionStepResult(true, "The hospital procedure is still in progress.", false);
+		}
+
+		// Once an implant action has started, the original doctor's hands
+		// and the native action are authoritative. A replacement worker
+		// cannot inherit an item or replay a missing procedure.
+		if (HospitalImplantPlan.For(request) is { Started: > 0 } or { Issuing: true })
+		{
+			var original = request.AssignedEmployeeId is { } id ? hospital.Gameworld.TryGetCharacter(id, true) : null;
+			if (original?.CombinedEffectsOfType<SurgicalProcedureEffect>().Any(x => x.HospitalRequestId == request.Id) == true)
+			{
+				return new EmploymentActionStepResult(true, "The implant procedure is still in progress.", false);
+			}
+
+			var reason = $"The recorded implant procedure was interrupted. No procedure was repeated. {HospitalSurgicalPlan.SiteStatus(request)}".TrimEnd();
+			FailStagedRequest(context, employee, hospital, request, reason, $"Hospital request #{request.Id}. {reason}");
+			return EmploymentActionStepResult.Failed(reason);
+		}
+
 		request.AssignedEmployeeId = CharacterInstanceIdentityComparer.IdentityId(employee);
 		if (request.Status != HospitalServiceRequestStatus.InProgress)
 		{
@@ -537,6 +777,62 @@ public static class HospitalMedicalServiceRunner
 		}
 
 		var progress = HospitalTreatmentProgress.FromPayload(CurrentOperationalPayload(context), request);
+		if (!progress.HasConsistentBlood(request))
+		{
+			const string conflict = "The saved IV treatment record is inconsistent. No transfer or payment was retried.";
+			FailStagedRequest(context, employee, hospital, request, conflict,
+				$"Conflicting IV checkpoint on hospital request #{request.Id}.");
+			return EmploymentActionStepResult.Failed(conflict);
+		}
+
+		if (HospitalServiceBilling.IsUsageBilledServiceType(request.Service.ServiceType) &&
+		    !progress.HasConsistentUsage(request))
+		{
+			const string conflict = "The saved treatment record and hospital charges do not agree. Staff must review this request.";
+			StopWoundCare(employee, request);
+			FailStagedRequest(context, employee, hospital, request, conflict,
+				$"Conflicting usage checkpoint on hospital request #{request.Id}.");
+			return EmploymentActionStepResult.Failed(conflict);
+		}
+
+		// The refund can commit just before the worker records failure or
+		// cancellation. This visit is over even if the patient still needs care.
+		if (progress.ReleasedBeforeStart && HospitalServiceBilling.IsUsageBilledServiceType(request.Service.ServiceType))
+		{
+			const string stopped = "The hospital already released the reservation for unstarted care. No treatment was retried.";
+			FailStagedRequest(context, employee, hospital, request, stopped,
+				$"Closed hospital request #{request.Id} after an interrupted reservation release.");
+			return EmploymentActionStepResult.Failed(stopped);
+		}
+
+		if (progress.PendingStart && progress.ActivePhase is { } pending &&
+		    HospitalServiceBilling.IsUsageBilledServiceType(request.Service.ServiceType))
+		{
+			StopWoundCare(employee, request);
+			if (!TryReleaseBedsideReservation(context, hospital, request, progress, pending))
+			{
+				return new EmploymentActionStepResult(true, AwaitingUsageRelease, false);
+			}
+
+			var interrupted = $"Treatment was interrupted before {DescribePhase(pending)} started. Its reservation was released.";
+			FailStagedRequest(context, employee, hospital, request, interrupted,
+				$"Released unstarted {pending} reservation for hospital request #{request.Id}.");
+			return EmploymentActionStepResult.Failed(interrupted);
+		}
+
+		if (progress.ActivePhase is { } phase && phase is not (BloodTransfusionPhase or BloodDonationPhase))
+		{
+			if (ActivePhaseEffects(employee, patient, phase).Any(x => x.HospitalRequestId == request.Id))
+			{
+				return new EmploymentActionStepResult(true, $"Still {DescribePhase(phase)}.", false);
+			}
+
+			var reason = $"Hospital treatment was interrupted while {DescribePhase(phase)}. No further treatment was charged.";
+			FailStagedRequest(context, employee, hospital, request, reason,
+				$"Interrupted hospital treatment request #{request.Id}: {reason}");
+			return EmploymentActionStepResult.Failed(reason);
+		}
+
 		if (!TryReconcileUsageReservations(context, hospital, request, progress, out var creditError))
 		{
 			FailStagedRequest(context, employee, hospital, request, creditError,
@@ -552,33 +848,41 @@ public static class HospitalMedicalServiceRunner
 			HospitalServiceType.BoneSetting => TreatWorstBoneFracture(employee, patient, TreatmentType.SurgicalSet,
 				CheckType.SurgicalSetCheck, "surgically set a fracture"),
 			HospitalServiceType.SurgicalProcedure or HospitalServiceType.ImplantProcedure =>
-				BeginSurgicalProcedure(context, employee, patient, hospital, request),
+				BeginSurgicalProcedure(context, employee, patient, hospital, request, progress),
 			HospitalServiceType.BloodDonation => PerformBloodDonation(context, employee, patient, request, progress),
 			HospitalServiceType.BloodTransfusion => PerformBloodTransfusion(context, employee, patient, request, progress),
-			HospitalServiceType.Stabilisation => PerformStabilisation(context, employee, patient, hospital, request, progress),
-			HospitalServiceType.FullTreatment => PerformFullTreatment(context, employee, patient, hospital, request, progress),
+			HospitalServiceType.Stabilisation or HospitalServiceType.FullTreatment =>
+				PerformCombinedTreatment(context, employee, patient, hospital, request, progress),
 			_ when ServiceTypeToSurgicalProcedureType(request.Service.ServiceType) is not null =>
-				BeginSurgicalProcedure(context, employee, patient, hospital, request),
+				BeginSurgicalProcedure(context, employee, patient, hospital, request, progress),
 			_ => new ServiceExecutionResult(false, "Unsupported hospital service type.", string.Empty)
 		};
 
 		if (!result.Success)
 		{
-			CleanupBloodWorkflowForTerminalRequest(context, employee, request, result.Progress);
-			FailRequest(request, result.Message);
-			AnnounceRequestFailed(employee, request, result.Message);
+			CleanupIvWorkflowForTerminalRequest(context, employee, request, result.Progress);
+			var failure = $"{result.Message} {HospitalSurgicalPlan.SiteStatus(request)}".TrimEnd();
+			FailRequest(request, failure);
+			AnnounceRequestFailed(employee, request, failure);
 			HospitalPatientFlow.TransferAfterFailedTreatment(hospital, request, employee,
 				"Hospital failed-treatment recovery routing");
-			return EmploymentActionStepResult.Failed(result.Message);
+			return EmploymentActionStepResult.Failed(failure);
 		}
 
 		if (!result.Completed)
 		{
-			context.RecordRegister(EmploymentRegisterEntryType.AuditActionRecorded, employee,
-				$"Started staged hospital service request #{request.Id.ToString("N0", CultureInfo.InvariantCulture)}: {result.Message}",
-				CurrentCorrelationId(context));
-			return new EmploymentActionStepResult(true, result.Message, false,
-				OperationalState(hospital, request, result));
+			var state = OperationalState(hospital, request, result);
+			// A long transfusion can span hundreds of worker turns. Record
+			// transitions, not repeated observations of the same circuit.
+			if (result.Progress?.BloodWorkflow is null && result.Progress?.Anaesthesia is null ||
+			    state.OperationalPayload != CurrentOperationalPayload(context))
+			{
+				context.RecordRegister(EmploymentRegisterEntryType.AuditActionRecorded, employee,
+					$"Started staged hospital service request #{request.Id.ToString("N0", CultureInfo.InvariantCulture)}: {result.Message}",
+					CurrentCorrelationId(context));
+			}
+
+			return new EmploymentActionStepResult(true, result.Message, false, state);
 		}
 
 		if (!TryCompleteRequest(context, employee, hospital, request, result, out var completionMessage))
@@ -589,18 +893,24 @@ public static class HospitalMedicalServiceRunner
 		return new EmploymentActionStepResult(true, completionMessage, true, OperationalState(hospital, request, result));
 	}
 
-	public static bool CleanupBloodWorkflowForTerminalRequest(IEmploymentTaskContext context, ICharacter employee,
+	public static bool CleanupIvWorkflowForTerminalRequest(IEmploymentTaskContext context, ICharacter employee,
 		IHospitalServiceRequest request)
 	{
-		return CleanupBloodWorkflowForTerminalRequest(context, employee, request, null);
+		return CleanupIvWorkflowForTerminalRequest(context, employee, request, null);
 	}
 
-	private static bool CleanupBloodWorkflowForTerminalRequest(IEmploymentTaskContext context, ICharacter employee,
+	private static bool CleanupIvWorkflowForTerminalRequest(IEmploymentTaskContext context, ICharacter employee,
 		IHospitalServiceRequest request, HospitalTreatmentProgress? progress)
 	{
 		progress ??= HospitalTreatmentProgress.FromPayload(CurrentOperationalPayload(context), request);
+		if (progress.Anaesthesia is { } order)
+		{
+			EndAnaesthesia(context, employee, request, order, interrupted: true);
+			return true;
+		}
+
 		var bagIds = progress.TrackedBloodBagIds();
-		if (!bagIds.Any())
+		if (!bagIds.Any() && progress.BloodWorkflow is null)
 		{
 			return false;
 		}
@@ -618,7 +928,85 @@ public static class HospitalMedicalServiceRunner
 		return true;
 	}
 
-	public static bool CleanupBloodWorkflowForTerminalRequest(IHospital hospital, IHospitalServiceRequest request,
+	internal static string? InterruptedTreatmentPhase(IEmploymentTaskContext context, IHospitalServiceRequest request)
+	{
+		if (HospitalProstheticPlan.For(request) is { Started: true })
+		{
+			return "The prosthetic fitting was interrupted. No attempt was repeated.";
+		}
+
+		var progress = HospitalTreatmentProgress.FromPayload(CurrentOperationalPayload(context), request);
+		if (progress.Anaesthesia is { } order)
+		{
+			var stage = order.Stage == AnaesthesiaStage.Operating ? "during surgery" : "during IV preparation";
+			return $"Hospital treatment was interrupted {stage}. {HospitalSurgicalPlan.SiteStatus(request)}".TrimEnd();
+		}
+
+		if (progress.BloodWorkflow is { } blood)
+		{
+			return blood.Stage switch
+			{
+				BloodWorkflowStageCannulating => "Hospital IV care was interrupted while inserting the cannula.",
+				BloodWorkflowStageDraining => "The blood donation was interrupted during collection.",
+				BloodWorkflowStageDripping => "The transfusion was interrupted during delivery.",
+				BloodWorkflowStagePayingDonor => "The donation was interrupted after collection.",
+				BloodWorkflowStageDecannulating => "Hospital IV care was interrupted while removing the cannula.",
+				_ => "Hospital IV care was interrupted before the transfer began."
+			};
+		}
+
+		return progress.ActivePhase is { } phase && phase is not (BloodTransfusionPhase or BloodDonationPhase)
+			? $"Hospital treatment was interrupted {(progress.PendingStart ? "before" : "while")} {DescribePhase(phase)}."
+			: null;
+	}
+
+	internal const string AwaitingUsageRelease =
+		"The hospital could not release the reservation for unstarted care. The request remains open for another release attempt.";
+
+	// Cancellation or a missing patient can terminate a reloaded request before
+	// the doctor gets another turn. Only release a proven unstarted reservation.
+	internal static bool TryReleasePendingUsage(IHospital hospital, IHospitalServiceRequest request,
+		IEmploymentActiveTask? task, out bool released)
+	{
+		released = false;
+		if (!HospitalServiceBilling.IsUsageBilledServiceType(request.Service.ServiceType) ||
+		    task is not EmploymentActiveTask { NextStepIndex: >= 0 } active)
+		{
+			return true;
+		}
+
+		var context = new EmploymentTaskContext(hospital);
+		context.HydrateTaskState(active, active.NextStepIndex);
+		var progress = HospitalTreatmentProgress.FromPayload(CurrentOperationalPayload(context), request);
+		if (!progress.PendingStart || progress.ActivePhase is not { } phase ||
+		    !progress.HasConsistentBlood(request) || !progress.HasConsistentUsage(request))
+		{
+			return true;
+		}
+
+		released = TryReleaseBedsideReservation(context, hospital, request, progress, phase);
+		return released;
+	}
+
+	private static bool TryReleaseBedsideReservation(IEmploymentTaskContext context, IHospital hospital,
+		IHospitalServiceRequest request, HospitalTreatmentProgress progress, string phase)
+	{
+		var charge = request.PaymentMethod == HospitalPaymentMethod.Waived ? 0M : progress.Reservations[phase].Amount;
+		try
+		{
+			progress.ReleasedBeforeStart = true;
+			RefundUnstartedUsagePhase(context, hospital, request, progress, phase, charge);
+			return true;
+		}
+		catch (Exception error) when (LoanService.IsDatabaseFailure(error))
+		{
+			// The transaction restored the pending checkpoint. Retain the job so
+			// the next turn can release that amount without replaying the command.
+			return false;
+		}
+	}
+
+	public static bool CleanupIvWorkflowForTerminalRequest(IHospital hospital, IHospitalServiceRequest request,
 		IEmploymentActiveTask? task)
 	{
 		if (task is not EmploymentActiveTask concrete)
@@ -634,8 +1022,8 @@ public static class HospitalMedicalServiceRunner
 
 		var context = new EmploymentTaskContext(hospital);
 		context.HydrateTaskState(task, index);
-		return concrete.AssignedEmployee is not null &&
-		       CleanupBloodWorkflowForTerminalRequest(context, concrete.AssignedEmployee, request);
+		return BloodWorkflowDoctor(request, concrete) is { } employee &&
+		       CleanupIvWorkflowForTerminalRequest(context, employee, request);
 	}
 
 	private static EmploymentActionStepResult CompletedStep(IHospitalServiceRequest request, string message)
@@ -660,7 +1048,7 @@ public static class HospitalMedicalServiceRunner
 	{
 		if (!TryApplyUsageBilling(context, employee, hospital, request, result, out var billingMessage))
 		{
-			CleanupBloodWorkflowForTerminalRequest(context, employee, request);
+			CleanupIvWorkflowForTerminalRequest(context, employee, request);
 			FailRequest(request, billingMessage);
 			AnnounceRequestFailed(employee, request, billingMessage);
 			HospitalPatientFlow.TransferAfterFailedTreatment(hospital, request, employee,
@@ -681,12 +1069,17 @@ public static class HospitalMedicalServiceRunner
 			$"Completed hospital service request #{request.Id.ToString("N0", CultureInfo.InvariantCulture)}: {completionMessage}",
 			CurrentCorrelationId(context));
 		AnnounceRequestCompleted(employee, request, request.Service.Name);
+		if (HospitalServiceBilling.IsUsageBilledServiceType(request.Service.ServiceType) && request.Patient is { } patient)
+		{
+			patient.OutputHandler.Send(HospitalServiceBilling.DescribePatientReceipt(request, patient));
+		}
+
 		HospitalPatientFlow.TransferAfterTreatment(hospital, request, employee, "Hospital recovery routing");
 		return true;
 	}
 
 	private static void AnnounceRequestCompleted(ICharacter employee, IHospitalServiceRequest request,
-		string procedureName)
+		string procedureName, string siteStatus = "")
 	{
 		if (request.Patient is not { } patient)
 		{
@@ -695,8 +1088,9 @@ public static class HospitalMedicalServiceRunner
 
 		patient.Location?.HandleRoomEcho(new EmoteOutput(new Emote(
 			$"@ finish|finishes {procedureName.ColourName()} for $0.", employee, patient)));
-		patient.OutputHandler.Send(
-			$"Your {procedureName.ColourName()} hospital procedure is complete.");
+		patient.OutputHandler.Send(string.IsNullOrEmpty(siteStatus)
+			? $"Your {procedureName.ColourName()} hospital procedure is complete."
+			: $"Your {procedureName.ColourName()} hospital procedure has finished. {siteStatus}");
 	}
 
 	private static void AnnounceRequestFailed(ICharacter employee, IHospitalServiceRequest request, string reason)
@@ -710,18 +1104,36 @@ public static class HospitalMedicalServiceRunner
 			$"@ abandon|abandons {request.Service.Name.ColourName()} for $0 before completion.", employee, patient)));
 		patient.OutputHandler.Send(
 			$"Your {request.Service.Name.ColourName()} hospital procedure could not be completed: {reason.ColourError()}");
+		if (HospitalServiceBilling.IsUsageBilledServiceType(request.Service.ServiceType) ||
+		    HospitalProstheticPlan.IsEncoded(request.ProcedureParameters))
+		{
+			patient.OutputHandler.Send(HospitalServiceBilling.DescribePatientReceipt(request, patient));
+		}
 	}
+
+	// The procedure callback can run between worker turns. Preserve its diagnostic
+	// even if returning belongings or recovery routing appends another note.
+	internal const string StagedFailurePrefix = "Treatment stopped: ";
+
+	internal static string? StagedFailureReason(IHospitalServiceRequest request) =>
+		request.Status == HospitalServiceRequestStatus.Failed
+			? request.OperationalNotes?.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+				.LastOrDefault(x => x.StartsWith(StagedFailurePrefix, StringComparison.Ordinal))?[StagedFailurePrefix.Length..]
+			: null;
 
 	private static void FailStagedRequest(IEmploymentTaskContext context, ICharacter employee, IHospital hospital,
 		IHospitalServiceRequest request, string reason, string auditMessage)
 	{
-		CleanupBloodWorkflowForTerminalRequest(context, employee, request);
-		request.MarkStatus(HospitalServiceRequestStatus.Failed, reason);
+		CleanupIvWorkflowForTerminalRequest(context, employee, request);
+		request.MarkStatus(HospitalServiceRequestStatus.Failed, StagedFailurePrefix + reason);
 		context.RecordRegister(EmploymentRegisterEntryType.AuditActionRecorded, employee, auditMessage,
 			CurrentCorrelationId(context));
 		AnnounceRequestFailed(employee, request, reason);
-		HospitalPatientFlow.TransferAfterFailedTreatment(hospital, request, employee,
-			"Hospital failed-treatment recovery routing");
+		if (!HospitalPatientFlow.DeferRecoveryIfOffline(request))
+		{
+			HospitalPatientFlow.TransferAfterFailedTreatment(hospital, request, employee,
+				"Hospital failed-treatment recovery routing");
+		}
 	}
 
 	private static bool TryApplyUsageBilling(IEmploymentTaskContext context, ICharacter employee, IHospital hospital,
@@ -763,7 +1175,7 @@ public static class HospitalMedicalServiceRunner
 		ICharacter actor)
 	{
 		return progress.Reservations.Select(x =>
-			$"{x.Value.Count.ToString("N0", actor).ColourValue()}x {UsageServiceTypeForPhase(x.Key).DescribeEnum().ColourName()} = {hospital.Currency.Describe(x.Value.Amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
+			$"{x.Value.Count.ToString("N0", actor).ColourValue()}x {UsageServiceTypeForPhase(x.Key).DescribeEnum(true).ColourName()} = {hospital.Currency.Describe(x.Value.Amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
 	}
 
 	private static bool TryReconcileUsageReservations(IEmploymentTaskContext context, IHospital hospital,
@@ -837,53 +1249,100 @@ public static class HospitalMedicalServiceRunner
 				return false;
 			}
 
-			account = hospital.DebtAccountFor(patient, true);
-			if (account is null || !account.CanCharge(charge, out message))
+			account = hospital.DebtAccountFor(patient, false);
+			if (account is null && charge > hospital.DefaultMaximumDebt)
+			{
+				message = "The usage charge could not be secured. It exceeds the hospital's debt limit for a new patient.";
+				return false;
+			}
+
+			if (account is not null && !account.CanCharge(charge, out message))
 			{
 				message = $"The hospital treatment cannot start because its usage charge could not be secured: {message}";
 				return false;
 			}
 		}
 
-		using (new FMDB())
+		try
 		{
-			account?.Charge(charge, $"Usage-billed hospital service {request.Service.Name} for request #{request.Id}");
-			request.MarkCharged(request.AmountPaid, request.DebtCharged + charge, total);
-			CheckpointUsageReservations(context, hospital, request, progress, account);
+			CommitUsageReservations(context, hospital, request, progress, account, charge, total,
+				$"Usage-billed hospital service {request.Service.Name} for request #{request.Id}");
+			return true;
 		}
-
-		return true;
+		catch (Exception error) when (LoanService.IsDatabaseFailure(error))
+		{
+			message = "The hospital could not save the usage charge. No new treatment started.";
+			return false;
+		}
 	}
 
-	private static void CheckpointUsageReservations(IEmploymentTaskContext context, IHospital hospital,
-		IHospitalServiceRequest request, HospitalTreatmentProgress progress, IHospitalPatientDebtAccount? account)
+	private static void CommitUsageReservations(IEmploymentTaskContext context, IHospital hospital,
+		IHospitalServiceRequest request, HospitalTreatmentProgress progress, IHospitalPatientDebtAccount? account,
+		decimal change, decimal total, string reference)
 	{
-		// Task persistence shares this FMDB context: debit, receipt and replay checkpoint commit together.
-		account?.Save();
-		request.Save();
-		if (context is EmploymentTaskContext concrete && concrete.CurrentTask is EmploymentActiveTask task)
+		if (context is not EmploymentTaskContext { CurrentTask: EmploymentActiveTask task } concrete)
 		{
-			task.MarkStep(concrete.CurrentStepIndex, EmploymentActionStepStatus.InProgress,
-				new EmploymentActionStepOperationalState(OperationalPayload: progress.ToPayload(hospital, request, false)));
+			throw new InvalidOperationException("Usage billing requires an active hospital employment task.");
 		}
 
-		FMDB.Context.SaveChanges();
+		var step = concrete.CurrentStepIndex;
+		var payload = progress.ToPayload(hospital, request, false);
+		using var caller = new FMDB();
+		LoanService.GuardedTransaction(hospital.Gameworld, () =>
+		{
+			if (change > 0M)
+			{
+				account ??= hospital.DebtAccountFor(request.Patient!, true)
+					?? throw new InvalidOperationException("The patient's account could not be opened.");
+				account.Charge(change, reference);
+			}
+			else if (change < 0M)
+			{
+				if (account is null)
+				{
+					throw new InvalidOperationException("The charged hospital account is no longer available.");
+				}
+
+				account.Pay(-change, reference);
+			}
+
+			(request as HospitalServiceRequest)?.RestoreUsageOnRollback();
+			request.MarkCharged(request.AmountPaid, request.DebtCharged + change, total);
+			account?.Save();
+			request.Save();
+			LoanService.OnRollback(task.CaptureStepRollback(step));
+			task.MarkStep(step, EmploymentActionStepStatus.InProgress,
+				new EmploymentActionStepOperationalState(OperationalPayload: payload));
+			return payload;
+		}, saved => request is HospitalServiceRequest receipt && receipt.IsUsageCommitted(task.Id, step, saved));
+
+		if (request is HospitalServiceRequest committed)
+		{
+			committed.ReleaseStaleUsageRows(task.Id, account?.Id);
+		}
 	}
 
 	private static void RefundUnstartedUsagePhase(IEmploymentTaskContext context, IHospital hospital,
 		IHospitalServiceRequest request, HospitalTreatmentProgress progress, string phase, decimal charge)
 	{
 		progress.Reservations.Remove(phase);
+		if (phase == BloodTransfusionPhase)
+		{
+			if (progress.BloodWorkflow is { } workflow)
+			{
+				progress.RememberBloodBags(workflow);
+			}
+
+			progress.BloodWorkflow = null;
+		}
+
 		progress.ActivePhase = null;
 		progress.ActiveExpectedCount = 0;
-		using (new FMDB())
-		{
-			var account = charge > 0.0M ? hospital.DebtAccountFor(request.Patient!, true) : null;
-			account?.Pay(charge, $"Hospital treatment phase {phase} could not start for request #{request.Id}");
-			request.MarkCharged(request.AmountPaid, request.DebtCharged - charge,
-				progress.Reservations.Values.Sum(x => x.Amount));
-			CheckpointUsageReservations(context, hospital, request, progress, account);
-		}
+		progress.PendingStart = false;
+		var account = charge > 0.0M ? hospital.DebtAccountFor(request.PatientId) : null;
+		CommitUsageReservations(context, hospital, request, progress, account, -charge,
+			progress.Reservations.Values.Sum(x => x.Amount),
+			$"Hospital treatment phase {phase} could not start for request #{request.Id}");
 	}
 
 	private static ServiceExecutionResult TreatWorstWound(ICharacter employee,
@@ -999,174 +1458,82 @@ public static class HospitalMedicalServiceRunner
 	private static ServiceExecutionResult PerformCommandRoutedWoundService(IEmploymentTaskContext context, ICharacter employee, ICharacter patient,
 		IHospital hospital, IHospitalServiceRequest request, HospitalTreatmentProgress progress)
 	{
-		if (CompleteFinishedCommandPhase(employee, patient, progress))
-		{
-			return CompleteCommandRoutedService(employee, patient, hospital, request, progress);
-		}
-
-		return request.Service.ServiceType switch
-		{
-			HospitalServiceType.Binding => TryStartTreatmentPhase(context, employee, patient, hospital, request, progress,
-				"bind", HospitalServiceType.Binding),
-			HospitalServiceType.WoundCleaning => TryStartTreatmentPhase(context, employee, patient, hospital, request, progress,
-				"clean", HospitalServiceType.WoundCleaning),
-			HospitalServiceType.WoundClosing => TryStartTreatmentPhase(context, employee, patient, hospital, request, progress,
-				"suture", HospitalServiceType.WoundClosing),
-			HospitalServiceType.WoundTending => TryStartTreatmentPhase(context, employee, patient, hospital, request, progress,
-				"tend", HospitalServiceType.WoundTending),
-			HospitalServiceType.BoneRelocation => TryStartTreatmentPhase(context, employee, patient, hospital, request, progress,
-				"relocate", HospitalServiceType.BoneRelocation),
-			_ => new ServiceExecutionResult(false, "Unsupported command-routed hospital wound service.", string.Empty,
-				Progress: progress)
-		};
+		var type = request.Service.ServiceType;
+		var phase = PhaseForUsageServiceType(type);
+		return progress.CompletedPhases.Contains(phase)
+			? CompleteCommandRoutedService(employee, patient, hospital, request, progress)
+			: TryStartTreatmentPhase(context, employee, patient, hospital, request, progress, phase, type);
 	}
 
-	private static ServiceExecutionResult PerformStabilisation(IEmploymentTaskContext context, ICharacter employee,
+	private static ServiceExecutionResult PerformCombinedTreatment(IEmploymentTaskContext context, ICharacter employee,
 		ICharacter patient, IHospital hospital, IHospitalServiceRequest request, HospitalTreatmentProgress progress)
 	{
-		if (CompleteFinishedCommandPhase(employee, patient, progress))
+		var type = request.Service.ServiceType;
+		if (progress.BloodWorkflow is null)
 		{
-			return ContinueStabilisation(context, employee, patient, hospital, request, progress);
+			foreach (var component in HospitalServiceBilling.BedsideComponents(hospital, type))
+			{
+				var phase = PhaseForUsageServiceType(component.ServiceType);
+				if (progress.CompletedPhases.Contains(phase) || ExpectedTreatmentCount(employee, patient, phase) <= 0)
+				{
+					continue;
+				}
+
+				var stock = EmploymentWorkerItemLocator.HeldOrWieldedItems(employee)
+					.Concat(employee.Location.GameItems)
+					.SelectMany(DeepItemsOrSelf)
+					.Where(item => employee.CanReachItem(item).Truth)
+					.ToList();
+				var plan = new Dictionary<long, List<TreatmentType>>();
+				// Plan ahead when stock allows. A later shortage must not block
+				// starting a currently funded and fully stocked phase.
+				if (!HospitalSupplyPreparationActionStep.TrySelectCombinedSupplies(hospital, request.Service, patient,
+					    stock, out _, out _, doctor: employee, plannedUses: plan) &&
+				    !HospitalSupplyPreparationActionStep.TrySelectCombinedSupplies(hospital, request.Service, patient,
+					    stock, out _, out var missing, component, employee, plan))
+				{
+					return new ServiceExecutionResult(false, $"Treatment stopped before charging: {missing}.",
+						string.Empty, Progress: progress);
+				}
+
+				return TryStartTreatmentPhase(context, employee, patient, hospital, request, progress, phase,
+					component.ServiceType, plan);
+			}
 		}
 
-		return ContinueStabilisation(context, employee, patient, hospital, request, progress);
-	}
-
-	private static ServiceExecutionResult ContinueStabilisation(IEmploymentTaskContext context, ICharacter employee,
-		ICharacter patient, IHospital hospital, IHospitalServiceRequest request, HospitalTreatmentProgress progress)
-	{
-		if (!progress.CompletedPhases.Contains("bind") && HasBindableWounds(employee, patient))
-		{
-			return TryStartTreatmentPhase(context, employee, patient, hospital, request, progress, "bind",
-				HospitalServiceType.Binding);
-		}
-
-		if (!progress.CompletedPhases.Contains("suture") && HasSuturableWounds(employee, patient))
-		{
-			return TryStartTreatmentPhase(context, employee, patient, hospital, request, progress, "suture",
-				HospitalServiceType.WoundClosing);
-		}
-
-		if (!progress.CompletedPhases.Contains("transfusion") &&
-		    patient.Body.TotalBloodVolumeLitres > 0.0 &&
-		    patient.Body.CurrentBloodVolumeLitres < patient.Body.TotalBloodVolumeLitres * 0.75)
+		if (progress.BloodWorkflow is not null ||
+		    (!progress.CompletedPhases.Contains(BloodTransfusionPhase) && NeedsCombinedTransfusion(hospital, type, patient)))
 		{
 			var transfusion = PerformBloodTransfusion(context, employee, patient, request, progress, true);
-			if (!transfusion.Success)
-			{
-				return progress.CompletedPhases.Any()
-					? CompleteCommandRoutedService(employee, patient, hospital, request, progress)
-					: transfusion with { Progress = progress };
-			}
-
-			if (!transfusion.Completed)
+			if (!transfusion.Success || !transfusion.Completed)
 			{
 				return transfusion;
 			}
 
-			progress.CompletedPhases.Add("transfusion");
 			progress.AddCharge(HospitalServiceType.BloodTransfusion);
 		}
 
-		if (!progress.CompletedPhases.Any())
+		if (progress.CompletedPhases.Count == 0)
 		{
-			return new ServiceExecutionResult(false,
-				$"{patient.HowSeen(employee, true)} has no visible immediately life-threatening wounds or blood loss that this service can stabilise.",
-				string.Empty,
-				Progress: progress);
+			var reason = type == HospitalServiceType.Stabilisation
+				? $"{patient.HowSeen(employee, true)} has no visible immediately life-threatening wounds or blood loss that this service can stabilise."
+				: $"{patient.HowSeen(employee, true)} has no visible wounds, fractures or blood loss that this service can treat.";
+			return new ServiceExecutionResult(false, reason, string.Empty, Progress: progress);
 		}
 
 		return CompleteCommandRoutedService(employee, patient, hospital, request, progress);
 	}
 
-	private static ServiceExecutionResult PerformFullTreatment(IEmploymentTaskContext context, ICharacter employee,
-		ICharacter patient, IHospital hospital, IHospitalServiceRequest request, HospitalTreatmentProgress progress)
+	internal static bool NeedsCombinedTransfusion(IHospital hospital, HospitalServiceType type, ICharacter patient) =>
+		HospitalServiceBilling.CombinedComponent(hospital, HospitalServiceType.BloodTransfusion) is not null &&
+		patient.Body.TotalBloodVolumeLitres > 0.0 &&
+		patient.Body.CurrentBloodVolumeLitres < patient.Body.TotalBloodVolumeLitres *
+		(type == HospitalServiceType.Stabilisation ? 0.75 : 1.0);
+
+	private static ServiceExecutionResult TryStartTreatmentPhase(IEmploymentTaskContext context, ICharacter employee,
+		ICharacter patient, IHospital hospital, IHospitalServiceRequest request, HospitalTreatmentProgress progress,
+		string phase, HospitalServiceType usageServiceType, Dictionary<long, List<TreatmentType>>? plan = null)
 	{
-		if (CompleteFinishedCommandPhase(employee, patient, progress))
-		{
-			return ContinueFullTreatment(context, employee, patient, hospital, request, progress);
-		}
-
-		return ContinueFullTreatment(context, employee, patient, hospital, request, progress);
-	}
-
-	private static ServiceExecutionResult ContinueFullTreatment(IEmploymentTaskContext context, ICharacter employee,
-		ICharacter patient, IHospital hospital, IHospitalServiceRequest request, HospitalTreatmentProgress progress)
-	{
-		if (!progress.CompletedPhases.Contains("bind") && HasBindableWounds(employee, patient))
-		{
-			return TryStartTreatmentPhase(context, employee, patient, hospital, request, progress, "bind",
-				HospitalServiceType.Binding);
-		}
-
-		if (!progress.CompletedPhases.Contains("suture") && HasSuturableWounds(employee, patient))
-		{
-			return TryStartTreatmentPhase(context, employee, patient, hospital, request, progress, "suture",
-				HospitalServiceType.WoundClosing);
-		}
-
-		if (!progress.CompletedPhases.Contains("clean") && HasCleanableWounds(employee, patient))
-		{
-			return TryStartTreatmentPhase(context, employee, patient, hospital, request, progress, "clean",
-				HospitalServiceType.WoundCleaning);
-		}
-
-		if (!progress.CompletedPhases.Contains("tend") && HasTendableWounds(employee, patient))
-		{
-			return TryStartTreatmentPhase(context, employee, patient, hospital, request, progress, "tend",
-				HospitalServiceType.WoundTending);
-		}
-
-		if (!progress.CompletedPhases.Contains("relocate") && HasRelocatableFractures(patient))
-		{
-			return TryStartTreatmentPhase(context, employee, patient, hospital, request, progress, "relocate",
-				HospitalServiceType.BoneRelocation);
-		}
-
-		if (!progress.CompletedPhases.Contains("transfusion") &&
-		    patient.Body.TotalBloodVolumeLitres > 0.0 &&
-		    patient.Body.CurrentBloodVolumeLitres < patient.Body.TotalBloodVolumeLitres)
-		{
-			var transfusion = PerformBloodTransfusion(context, employee, patient, request, progress, true);
-			if (transfusion.Success)
-			{
-				if (!transfusion.Completed)
-				{
-					return transfusion;
-				}
-
-				progress.CompletedPhases.Add("transfusion");
-				progress.AddCharge(HospitalServiceType.BloodTransfusion);
-			}
-		}
-
-		if (!progress.CompletedPhases.Any())
-		{
-			return new ServiceExecutionResult(false,
-				$"{patient.HowSeen(employee, true)} has no visible wounds, fractures or blood loss that this service can treat.",
-				string.Empty,
-				Progress: progress);
-		}
-
-		return CompleteCommandRoutedService(employee, patient, hospital, request, progress);
-	}
-
-	private static ServiceExecutionResult TryStartTreatmentPhase(IEmploymentTaskContext context, ICharacter employee, ICharacter patient,
-		IHospital hospital, IHospitalServiceRequest request, HospitalTreatmentProgress progress, string phase,
-		HospitalServiceType usageServiceType)
-	{
-		if (!string.IsNullOrWhiteSpace(progress.ActivePhase))
-		{
-			if (HasActiveCommandPhase(employee, patient, progress.ActivePhase))
-			{
-				return new ServiceExecutionResult(true,
-					$"{employee.HowSeen(employee, true)} is still performing {DescribePhase(progress.ActivePhase)} for {patient.HowSeen(employee)}.",
-					progress.ActivePhase, false, Progress: progress);
-			}
-
-			progress.CompleteActivePhase(UsageServiceTypeForPhase(progress.ActivePhase));
-		}
-
 		var expectedCount = ExpectedTreatmentCount(employee, patient, phase);
 		if (expectedCount <= 0)
 		{
@@ -1181,14 +1548,16 @@ public static class HospitalMedicalServiceRunner
 
 		var usageBilled = HospitalServiceBilling.IsUsageBilledServiceType(request.Service.ServiceType);
 		var newlyReserved = usageBilled && !progress.Reservations.ContainsKey(phase);
-		var debtBefore = request.DebtCharged;
+		var awaitingRelease = false;
 		if (newlyReserved)
 		{
 			progress.ActivePhase = phase;
 			progress.ActiveExpectedCount = expectedCount;
+			progress.PendingStart = true;
 			AddUsageQuote(hospital, progress, phase, usageServiceType, expectedCount);
 			if (!TrySecureUsageReservations(context, hospital, request, progress, out var creditError))
 			{
+				progress.PendingStart = false;
 				progress.Reservations.Remove(phase);
 				progress.ActivePhase = null;
 				progress.ActiveExpectedCount = 0;
@@ -1196,37 +1565,85 @@ public static class HospitalMedicalServiceRunner
 			}
 		}
 
-		EnsureHospitalTreatmentPermission(patient, employee, request);
-		var existingEffects = ActivePhaseEffects(employee, patient, phase).ToHashSet();
-		if (!employee.CommandTree.Commands.Execute(employee, command, employee.State, employee.PermissionLevel,
-			    employee.OutputHandler))
+		// Permission is needed only while the native command checks consent. Do not
+		// leave a general grant for further medical commands after this invocation.
+		var existing = ActivePhaseEffects(employee, patient, phase).ToHashSet();
+		var permission = new HospitalTreatmentPermissionEffect(patient, employee, request);
+		WoundCareAction? started = null;
+		try
 		{
-			if (newlyReserved)
+			patient.AddEffect(permission);
+			if (employee.CommandTree.Commands.Execute(employee, command, employee.State, employee.PermissionLevel,
+				    employee.OutputHandler))
 			{
-				RefundUnstartedUsagePhase(context, hospital, request, progress, phase, request.DebtCharged - debtBefore);
+				started = ActivePhaseEffects(employee, patient, phase).FirstOrDefault(x => !existing.Contains(x));
 			}
 
-			return new ServiceExecutionResult(false,
-				$"{employee.HowSeen(employee, true)} could not start {DescribePhase(phase)} for {patient.HowSeen(employee)}.",
-				string.Empty,
-				Progress: progress);
+			if (started is not null && progress.PendingStart)
+			{
+				// The delayed action cannot run until this command returns. If its
+				// acknowledgement cannot commit, stop it and release the reservation.
+				progress.PendingStart = false;
+				try
+				{
+					CommitUsageReservations(context, hospital, request, progress, null, 0M, request.Price, string.Empty);
+				}
+				catch (Exception error) when (LoanService.IsDatabaseFailure(error))
+				{
+					started = null;
+				}
+			}
+		}
+		finally
+		{
+			patient.RemoveEffect(permission, true);
+			if (started is null)
+			{
+				foreach (var action in ActivePhaseEffects(employee, patient, phase).Except(existing).ToList())
+				{
+					employee.RemoveEffect(action, true);
+				}
+
+				if (newlyReserved)
+				{
+					awaitingRelease = !TryReleaseBedsideReservation(context, hospital, request, progress, phase);
+				}
+			}
 		}
 
-		if (!ActivePhaseEffects(employee, patient, phase).Any(x => !existingEffects.Contains(x)))
+		if (awaitingRelease)
 		{
-			if (newlyReserved)
-			{
-				RefundUnstartedUsagePhase(context, hospital, request, progress, phase, request.DebtCharged - debtBefore);
-			}
+			return new ServiceExecutionResult(true, AwaitingUsageRelease, phase, false,
+				Progress: HospitalTreatmentProgress.FromPayload(CurrentOperationalPayload(context), request));
+		}
 
+		if (started is null)
+		{
 			return new ServiceExecutionResult(false,
 				$"{employee.HowSeen(employee, true)} could not start {DescribePhase(phase)} for {patient.HowSeen(employee)}.",
-				string.Empty,
-				Progress: progress);
+				string.Empty, Progress: progress);
 		}
 
 		progress.ActivePhase = phase;
 		progress.ActiveExpectedCount = expectedCount;
+		started.HospitalRequestId = request.Id;
+		started.PlannedUses = plan;
+		if (context is EmploymentTaskContext { CurrentTask: EmploymentActiveTask task } concrete)
+		{
+			var stepIndex = concrete.CurrentStepIndex;
+			started.OnTreatmentFinished = () => RecordFinishedPhase(task, stepIndex, hospital, request, phase);
+		}
+
+		if (usageBilled)
+		{
+			var reservation = progress.Reservations[phase];
+			var total = hospital.Currency.Describe(reservation.Amount, CurrencyDescriptionPatternType.ShortDecimal);
+			var action = request.PaymentMethod == HospitalPaymentMethod.Waived ? "waived" : "charged";
+			var receipt = $"{reservation.Count.ToString("N0", patient)}x {usageServiceType.DescribeEnum(true)} started. {total} {action}.";
+			request.MarkStatus(HospitalServiceRequestStatus.InProgress, receipt.StripANSIColour());
+			patient.OutputHandler.Send($"Hospital request #{request.Id.ToString("N0", patient).ColourValue()} - {receipt}");
+		}
+
 		return new ServiceExecutionResult(true,
 			$"{employee.HowSeen(employee, true)} began {DescribePhase(phase)} for {patient.HowSeen(employee)}.",
 			phase,
@@ -1253,62 +1670,58 @@ public static class HospitalMedicalServiceRunner
 			Progress: progress);
 	}
 
-	private static bool CompleteFinishedCommandPhase(ICharacter employee, ICharacter patient,
-		HospitalTreatmentProgress progress)
+	// A missing action may mean cancellation, a lost tool, or a restart. Only a
+	// normal finish can advance to the next phase. Read the live task slot because
+	// the worker can move on to a different context before the timer fires.
+	private static void RecordFinishedPhase(EmploymentActiveTask task, int index, IHospital hospital,
+		IHospitalServiceRequest request, string phase)
 	{
-		if (string.IsNullOrWhiteSpace(progress.ActivePhase))
-		{
-			return false;
-		}
-
-		if (HasActiveCommandPhase(employee, patient, progress.ActivePhase))
-		{
-			return false;
-		}
-
-		progress.CompleteActivePhase(UsageServiceTypeForPhase(progress.ActivePhase));
-		return true;
-	}
-
-	private static bool HasActiveCommandPhase(ICharacter employee, ICharacter patient, string phase)
-	{
-		return ActivePhaseEffects(employee, patient, phase).Any();
-	}
-
-	private static IEnumerable<Effect> ActivePhaseEffects(ICharacter employee, ICharacter patient, string phase)
-	{
-		return phase.ToLowerInvariant() switch
-		{
-			"bind" => employee.EffectsOfType<Binding>()
-			                  .Where(x => SameHospitalPatient(x.TargetCharacter, patient))
-			                  .Cast<Effect>(),
-			"suture" => employee.EffectsOfType<Suturing>()
-			                    .Where(x => SameHospitalPatient(x.TargetCharacter, patient))
-			                    .Cast<Effect>(),
-			"clean" => employee.EffectsOfType<CleaningWounds>()
-			                  .Where(x => SameHospitalPatient(x.TargetCharacter, patient))
-			                  .Cast<Effect>(),
-			"tend" => employee.EffectsOfType<TendingWounds>()
-			                 .Where(x => SameHospitalPatient(x.TargetCharacter, patient))
-			                 .Cast<Effect>(),
-			"relocate" => employee.EffectsOfType<RelocatingBone>()
-			                     .Where(x => SameHospitalPatient(x.TargetCharacter, patient))
-			                     .Cast<Effect>(),
-			_ => []
-		};
-	}
-
-	private static void EnsureHospitalTreatmentPermission(ICharacter patient, ICharacter employee,
-		IHospitalServiceRequest request)
-	{
-		if (patient.EffectsOfType<HospitalTreatmentPermissionEffect>()
-		           .Any(x => CharacterInstanceIdentityComparer.SamePhysicalInstance(x.Medic, employee) &&
-		                     x.RequestId == request.Id))
+		if (request.Status != HospitalServiceRequestStatus.InProgress ||
+		    task.Status is EmploymentTaskStatus.Completed or EmploymentTaskStatus.Cancelled or EmploymentTaskStatus.Failed)
 		{
 			return;
 		}
 
-		patient.AddEffect(new HospitalTreatmentPermissionEffect(patient, employee, request), TimeSpan.FromMinutes(30));
+		var progress = HospitalTreatmentProgress.FromPayload(task.StepOperationalStates[index].OperationalPayload, request);
+		if (progress.ActivePhase != phase)
+		{
+			return;
+		}
+
+		// Native treatment queues wound and supply writes. Persist them before
+		// publishing a finished phase that a reloaded worker is allowed to skip.
+		hospital.Gameworld.SaveManager.Flush();
+		progress.CompleteActivePhase(UsageServiceTypeForPhase(phase));
+		task.MarkStep(index, EmploymentActionStepStatus.InProgress,
+			new EmploymentActionStepOperationalState(OperationalPayload: progress.ToPayload(hospital, request, false)));
+	}
+
+	private static IEnumerable<WoundCareAction> ActivePhaseEffects(ICharacter employee, ICharacter patient, string phase)
+	{
+		IEnumerable<WoundCareAction> effects = phase.ToLowerInvariant() switch
+		{
+			"bind" => employee.EffectsOfType<Binding>(),
+			"suture" => employee.EffectsOfType<Suturing>(),
+			"clean" => employee.EffectsOfType<CleaningWounds>(),
+			"tend" => employee.EffectsOfType<TendingWounds>(),
+			"relocate" => employee.EffectsOfType<RelocatingBone>(),
+			_ => []
+		};
+		return effects.Where(x => SameHospitalPatient(x.TargetCharacter, patient));
+	}
+
+	internal static int StopWoundCare(ICharacter employee, IHospitalServiceRequest request)
+	{
+		var actions = employee.CombinedEffectsOfType<WoundCareAction>()
+			.Where(x => x.HospitalRequestId == request.Id)
+			.ToList();
+		foreach (var action in actions)
+		{
+			action.OnTreatmentFinished = null;
+			employee.RemoveEffect(action, true);
+		}
+
+		return actions.Count;
 	}
 
 	private static bool TryBuildTreatmentCommand(ICharacter employee, ICharacter patient, string phase,
@@ -1368,9 +1781,7 @@ public static class HospitalMedicalServiceRunner
 
 	private static bool SameHospitalPatient(ICharacter? candidate, ICharacter patient)
 	{
-		return candidate is not null &&
-		       (CharacterInstanceIdentityComparer.SamePhysicalInstance(candidate, patient) ||
-		        CharacterInstanceIdentityComparer.SameIdentity(candidate, patient));
+		return candidate is not null && CharacterInstanceIdentityComparer.SamePhysicalInstance(candidate, patient);
 	}
 
 	private static string? RelocationBodypartToken(ICharacter patient)
@@ -1408,36 +1819,16 @@ public static class HospitalMedicalServiceRunner
 			"suture" => patient.VisibleWounds(employee, WoundExaminationType.Examination)
 			                   .Count(x => x.BleedStatus == BleedStatus.TraumaControlled &&
 			                               x.CanBeTreated(TreatmentType.Close) != Difficulty.Impossible),
+			// Regular and antiseptic cleaning are alternatives for the same wound.
 			"clean" => patient.VisibleWounds(employee, WoundExaminationType.Examination)
-			                 .Sum(x => (x.CanBeTreated(TreatmentType.Clean) != Difficulty.Impossible ? 1 : 0) +
-			                           (x.CanBeTreated(TreatmentType.Antiseptic) != Difficulty.Impossible ? 1 : 0)),
+			                  .Count(x => x.CanBeTreated(TreatmentType.Clean) != Difficulty.Impossible ||
+			                              x.CanBeTreated(TreatmentType.Antiseptic) != Difficulty.Impossible),
 			"tend" => patient.VisibleWounds(employee, WoundExaminationType.Examination)
 			                .Sum(x => (x.CanBeTreated(TreatmentType.Tend) != Difficulty.Impossible ? 1 : 0) +
 			                          (x.CanBeTreated(TreatmentType.AntiInflammatory) != Difficulty.Impossible ? 1 : 0)),
 			"relocate" => HasRelocatableFractures(patient) ? 1 : 0,
 			_ => 0
 		};
-	}
-
-	private static bool HasBindableWounds(ICharacter employee, ICharacter patient)
-	{
-		return ExpectedTreatmentCount(employee, patient, "bind") > 0;
-	}
-
-	private static bool HasSuturableWounds(ICharacter employee, ICharacter patient)
-	{
-		return ExpectedTreatmentCount(employee, patient, "suture") > 0;
-	}
-
-	private static bool HasCleanableWounds(ICharacter employee, ICharacter patient)
-	{
-		return CleaningWounds.PeekCanClean(employee, patient, WoundSeverity.None, true).Success ||
-		       CleaningWounds.PeekCanClean(employee, patient, WoundSeverity.None, false).Success;
-	}
-
-	private static bool HasTendableWounds(ICharacter employee, ICharacter patient)
-	{
-		return ExpectedTreatmentCount(employee, patient, "tend") > 0;
 	}
 
 	private static bool HasRelocatableFractures(ICharacter patient)
@@ -1456,7 +1847,7 @@ public static class HospitalMedicalServiceRunner
 			"clean" => "cleaning wounds",
 			"tend" => "tending wounds",
 			"relocate" => "relocating fractures",
-			"transfusion" => "blood transfusion",
+			"transfusion" or BloodTransfusionPhase => "blood transfusion",
 			_ => "hospital treatment"
 		};
 	}
@@ -1479,17 +1870,127 @@ public static class HospitalMedicalServiceRunner
 		};
 	}
 
+	private static ServiceExecutionResult BeginFitting(IEmploymentTaskContext context, ICharacter fitter,
+		ICharacter patient, IHospital hospital, IHospitalServiceRequest request, HospitalProstheticPlan fitting)
+	{
+		var procedure = HospitalProstheticPlan.Procedures(request.Service).FirstOrDefault(x => x.Id == fitting.ProcedureId);
+		if (procedure is null || fitting.HeldDevice(fitter) is not { } item ||
+		    !fitting.CanContinue(fitter, patient, procedure, item))
+		{
+			return new ServiceExecutionResult(false,
+				"The booked procedure, prosthetic or fitting site is no longer available.", string.Empty);
+		}
+
+		if (!HospitalSurgicalSupplies.Ready(fitter, patient.Location, [procedure], out var reason, [],
+			    fittingDevice: item))
+		{
+			return new ServiceExecutionResult(false, reason, string.Empty);
+		}
+
+		var started = (fitting with { Started = true }).Save();
+		string? CheckFitting() =>
+			request.Status == HospitalServiceRequestStatus.InProgress &&
+			request.ProcedureParameters == started && request.OperatingTheatreRoomId == fitting.RoomId &&
+			request.AssignedEmployeeId == fitting.FitterId && fitting.CanContinue(fitter, patient, procedure, item)
+				? null
+				: "The prosthetic, fitter or fitting site changed during treatment.";
+
+		if (!TryBeginTrackedProcedure(context, fitter, patient, hospital, request, procedure, [item],
+			    out reason, checkProcedure: CheckFitting))
+		{
+			return new ServiceExecutionResult(false, reason, string.Empty);
+		}
+
+		request.ProcedureParameters = started;
+		request.MarkStatus(request.Status, $"Started fitting item #{fitting.ItemId} at the {fitting.Site}.");
+		return new ServiceExecutionResult(true, $"Began fitting {fitting.Describe(fitter)}.",
+			procedure.Id.ToString(CultureInfo.InvariantCulture), false);
+	}
+
 	private static ServiceExecutionResult BeginSurgicalProcedure(IEmploymentTaskContext context, ICharacter employee,
-		ICharacter patient, IHospital hospital, IHospitalServiceRequest request)
+		ICharacter patient, IHospital hospital, IHospitalServiceRequest request, HospitalTreatmentProgress progress)
 	{
 		var service = request.Service;
+		// A live meter can span several worker turns during induction. Neither
+		// its receipt nor a saved procedure start is permission to replay it.
+		if (progress.Anaesthesia is { } order)
+		{
+			if (order.Stage != AnaesthesiaStage.Preparing)
+			{
+				return new ServiceExecutionResult(false, "The recorded IV surgery was interrupted. No procedure was repeated.", string.Empty);
+			}
+
+			if (CheckAnaesthesia(employee, patient, request, order, out var ready) is { } problem)
+			{
+				return new ServiceExecutionResult(false, problem, string.Empty);
+			}
+
+			if (!ready)
+			{
+				return AwaitAnaesthesia(progress, "Waiting for the IV anaesthetic to take effect.");
+			}
+		}
+		else if (CurrentOperationalPayload(context)?.StartsWith("hospitalservice;", StringComparison.OrdinalIgnoreCase) == true)
+		{
+			return new ServiceExecutionResult(false,
+				"The recorded hospital procedure was interrupted. Check the patient's condition and charges before requesting further treatment.",
+				string.Empty);
+		}
+
+		if (HospitalProstheticPlan.For(request) is { } fitting)
+		{
+			return BeginFitting(context, employee, patient, hospital, request, fitting);
+		}
+
+		// A dispatcher can hydrate its context for another task before a
+		// surgical callback fires. Keep the IV receipt and removal checkpoint
+		// bound to the task that started this particular procedure.
+		if (HospitalImplantPlan.For(request) is null && !HospitalImplantPlan.IsEncoded(request.ProcedureParameters) &&
+		    HospitalImplantCatalogue.UsesPlanner(service) && request is HospitalServiceRequest legacy)
+		{
+			if (!legacy.BindLegacyImplants(patient, out var error))
+			{
+				return new ServiceExecutionResult(false, error, string.Empty);
+			}
+
+			service = request.Service;
+		}
+
+		var implants = HospitalImplantPlan.For(request);
+		if ((service.AnesthesiaCannulationProcedure is not null || implants is not null) &&
+		    context is EmploymentTaskContext { CurrentTask: { } task } source)
+		{
+			context = new EmploymentTaskContext(hospital, usePhysicalItemMovement: true);
+			context.HydrateTaskState(task, source.CurrentStepIndex);
+		}
+
+		if (implants is not null)
+		{
+			var catalogue = new HospitalImplantCatalogue(hospital, patient);
+			if (!catalogue.TryReplay(implants, true, out var reason) ||
+			    !HospitalServiceAvailability.ImplantVisitReady(employee, patient, service, catalogue.Procedures,
+				    patient.Location, [], true, out reason) ||
+			    !TryPrepareImplantSites(employee, patient, request, implants, catalogue.Procedures, out reason))
+			{
+				return new ServiceExecutionResult(false, reason, string.Empty);
+			}
+
+			return BeginConfiguredSurgicalProcedure(context, employee, patient, hospital, request,
+				catalogue.Procedures[0], progress, surgeries: catalogue.Procedures);
+		}
+
+		if (HospitalSurgicalPlan.AppliesTo(service) || HospitalSurgicalPlan.IsBooked(request.ProcedureParameters))
+		{
+			return BeginSiteProcedure(context, employee, patient, hospital, request, progress);
+		}
+
 		var procedure = service.SurgicalProcedure ?? ResolveSurgicalProcedureForService(employee, patient, request);
 		if (procedure is null)
 		{
 			return new ServiceExecutionResult(false, SurgicalResolverFailureMessage(service), string.Empty);
 		}
 
-		return BeginConfiguredSurgicalProcedure(context, employee, patient, hospital, request, procedure);
+		return BeginConfiguredSurgicalProcedure(context, employee, patient, hospital, request, procedure, progress);
 	}
 
 	private static string SurgicalResolverFailureMessage(IHospitalService service)
@@ -1506,7 +2007,7 @@ public static class HospitalMedicalServiceRunner
 	}
 
 	private static ISurgicalProcedure? ResolveSurgicalProcedureForService(ICharacter employee, ICharacter patient,
-		IHospitalService service, string? procedureParameters)
+		IHospitalService service, string? procedureParameters, bool booking = false)
 	{
 		if (ServiceTypeToSurgicalProcedureType(service.ServiceType) is not { } procedureType)
 		{
@@ -1514,86 +2015,113 @@ public static class HospitalMedicalServiceRunner
 		}
 
 		return employee.Gameworld.SurgicalProcedures
-		               .Where(x => x.Procedure == procedureType)
-		               .Where(x => x.TargetBodyType is null || patient.Body.Prototype.CountsAs(x.TargetBodyType))
-		               .OrderBy(x => x.Name)
-		               .FirstOrDefault(x =>
-		               {
-			               if (service.ImplantItemPrototype is not null)
-			               {
-				               return true;
-			               }
+			.Where(x => x.Procedure == procedureType)
+			.Where(x => x.TargetBodyType is null || patient.Body.Prototype.CountsAs(x.TargetBodyType))
+			.OrderBy(x => x.Name)
+			.FirstOrDefault(x => CanUseProcedure(employee, patient, service, procedureParameters, x, booking));
+	}
 
-				               var args = ServiceProcedureArguments(employee, patient, service, procedureParameters, x)
-				               .ToArray();
-			               return x.CanPerformProcedure(employee, patient, args);
-		               });
+	private static ServiceExecutionResult BeginSiteProcedure(IEmploymentTaskContext context,
+		ICharacter employee, ICharacter patient, IHospital hospital, IHospitalServiceRequest request,
+		HospitalTreatmentProgress progress)
+	{
+		if (!HospitalSurgicalPlan.TrySelect(employee, patient, request.Service, request.ProcedureParameters,
+			    patient.Location, starting: true, out var plan, out var reason))
+		{
+			return new ServiceExecutionResult(false, reason, string.Empty);
+		}
+
+		return BeginConfiguredSurgicalProcedure(context, employee, patient, hospital, request, plan!.Procedure, progress, plan.Site);
 	}
 
 	private static ServiceExecutionResult BeginConfiguredSurgicalProcedure(IEmploymentTaskContext context,
 		ICharacter employee, ICharacter patient, IHospital hospital, IHospitalServiceRequest request,
-		ISurgicalProcedure procedure)
+		ISurgicalProcedure procedure, HospitalTreatmentProgress progress, IBodypart? selectedSite = null,
+		IReadOnlyList<ISurgicalProcedure>? surgeries = null)
 	{
 		var service = request.Service;
-		if (procedure.RequiresUnconsciousPatient && !patient.IsHelpless)
+		if (progress.Anaesthesia is { } active)
 		{
-			var anesthesia = PrepareSurgicalAnesthesia(context, employee, patient, hospital, service, request,
-				out var anesthesiaMessage);
-			switch (anesthesia)
+			if (active.ProcedureId != procedure.Id || !procedure.RequiresUnconsciousPatient)
 			{
-				case AnesthesiaPreparationResult.StartedCannulation:
-					return new ServiceExecutionResult(true, anesthesiaMessage,
-						service.AnesthesiaCannulationProcedure?.Id.ToString("F0", CultureInfo.InvariantCulture) ?? string.Empty,
-						false);
-				case AnesthesiaPreparationResult.Failed:
-					return new ServiceExecutionResult(false, anesthesiaMessage, string.Empty);
+				return new ServiceExecutionResult(false, "The planned procedure changed during IV preparation.", string.Empty);
+			}
+
+			progress.Anaesthesia = active with { Stage = AnaesthesiaStage.Operating };
+		}
+		else if (procedure.RequiresUnconsciousPatient && !patient.IsHelpless)
+		{
+			if (service.AnesthesiaCannulationProcedure is not null)
+			{
+				return BeginAnaesthesia(context, employee, patient, request, procedure, progress, surgeries);
+			}
+
+			if (service.AnesthesiaDrug is not { } drug || !drug.DrugTypes.Contains(DrugType.Anesthesia) ||
+			    !drug.DrugVectors.HasFlag(DrugVector.Injected))
+			{
+				return new ServiceExecutionResult(false, "This procedure requires a configured injectable anaesthetic.", string.Empty);
+			}
+
+			if (!PrepareDirectInjectedAnesthesia(employee, patient, service, request, drug, out var message))
+			{
+				return new ServiceExecutionResult(false, message, string.Empty);
 			}
 		}
 
-
-		var arguments = ServiceProcedureArguments(employee, patient, request, procedure).ToList();
-		IGameItem? suppliedImplant = null;
-		if (UsesServiceSuppliedImplant(service))
+		if (HospitalImplantPlan.For(request) is { } plan)
 		{
-			if (!TryCreateServiceSuppliedImplant(employee, service, out suppliedImplant, out var creationReason))
+			if (!TryStartImplantStep(context, employee, patient, request, plan, progress.Anaesthesia, out var reason))
 			{
-				return new ServiceExecutionResult(false, creationReason, string.Empty);
+				return new ServiceExecutionResult(false, reason, string.Empty, Progress: progress);
 			}
 
-			if (suppliedImplant is null)
-			{
-				return new ServiceExecutionResult(false, "The configured implant could not be prepared.", string.Empty);
-			}
-
-			arguments.Insert(0, HeldItemSelector(employee, suppliedImplant));
+			return new ServiceExecutionResult(true, $"Began implant surgery with {procedure.ProcedureName}.",
+				procedure.Id.ToString(CultureInfo.InvariantCulture), false, Progress: progress);
 		}
 
-		var args = arguments.ToArray();
-		try
+		object[] args = selectedSite is null
+			? ServiceProcedureArguments(employee, patient, request, procedure).ToArray()
+			: [selectedSite];
+		if (!TryBeginTrackedProcedure(context, employee, patient, hospital, request, procedure, args, out var failure,
+			    anaesthesia: progress.Anaesthesia))
 		{
-			if (!TryBeginTrackedProcedure(context, employee, patient, hospital, request, procedure, args, suppliedImplant,
-				    out var reason))
-			{
-				DeleteUnstartedServiceSuppliedImplant(suppliedImplant);
-				return new ServiceExecutionResult(false, reason, string.Empty);
-			}
+			return new ServiceExecutionResult(false, failure, string.Empty);
 		}
-		catch
+
+		if (progress.Anaesthesia is not null)
 		{
-			DeleteUnstartedServiceSuppliedImplant(suppliedImplant);
-			throw;
+			request.MarkStatus(request.Status, $"{procedure.ProcedureName} began under IV anaesthesia.");
 		}
 
 		return new ServiceExecutionResult(true,
 			$"{employee.HowSeen(employee, true)} began {procedure.ProcedureName.ColourName()} for {patient.HowSeen(employee)}.",
-			procedure.Id.ToString("F0", CultureInfo.InvariantCulture), false);
+			procedure.Id.ToString("F0", CultureInfo.InvariantCulture), false,
+			Progress: progress.Anaesthesia is null ? null : progress);
 	}
 
 	private static void ResolveStagedProcedure(IEmploymentTaskContext context, ICharacter employee, IHospital hospital,
-		IHospitalServiceRequest request, ISurgicalProcedure procedure, bool completed, CheckOutcome outcome,
-		IGameItem? suppliedImplant)
+		IHospitalServiceRequest request, SurgicalProcedureEffect effect, bool completed, CheckOutcome outcome,
+		AnaesthesiaOrder? anaesthesia)
 	{
-		var progress = HospitalTreatmentProgress.FromPayload(CurrentOperationalPayload(context), request);
+		var procedure = effect.Procedure;
+		if (procedure is InstallProstheticProcedure)
+		{
+			if (request.Status != HospitalServiceRequestStatus.InProgress) return;
+			// Reaching the last phase means the roll ran. A failed roll, an
+			// intervening prog or a lost item can all leave the patient unfitted.
+			if (completed && (!outcome.IsPass() || HospitalProstheticPlan.For(request) is not { Started: true } fitting ||
+			                  !fitting.IsFitter(employee) || procedure.Id != fitting.ProcedureId ||
+			                  effect.AdditionalArguments.FirstOrDefault() is not IGameItem item ||
+			                  !fitting.IsAttached(employee, effect.Patient, item)))
+			{
+				var failure = !outcome.IsPass()
+					? $"{procedure.ProcedureName} failed with {outcome.Outcome.DescribeEnum()} outcome. The fit was not secure."
+					: "The original prosthetic could not be confirmed on the patient after fitting.";
+				FailStagedRequest(context, employee, hospital, request, failure, $"Hospital request #{request.Id}. {failure}");
+				return;
+			}
+		}
+
 		if (IsBloodWorkflowAccessProcedure(request, procedure))
 		{
 			if (completed)
@@ -1602,11 +2130,6 @@ public static class HospitalMedicalServiceRunner
 					$"Continued staged hospital service request #{request.Id.ToString("N0", CultureInfo.InvariantCulture)}: {procedure.ProcedureName} completed with {outcome.Outcome.DescribeEnum()} outcome for the IV blood workflow.",
 					CurrentCorrelationId(context));
 				return;
-			}
-
-			if (request.Patient is { } patient && progress.BloodWorkflow is not null)
-			{
-				NeutralizeBloodWorkflowGear(context, employee, patient, request, progress.BloodWorkflow);
 			}
 
 			var failureReason =
@@ -1618,14 +2141,12 @@ public static class HospitalMedicalServiceRunner
 
 		if (completed)
 		{
-			if (request.Service.AnesthesiaCannulationProcedure?.Id == procedure.Id)
-			{
-				ContinueAfterAnesthesiaCannulation(context, employee, hospital, request, procedure, outcome);
-				return;
-			}
-
-			switch (TryBeginNextImplantPipelineStep(context, employee, hospital, request, procedure, suppliedImplant,
-				out var pipelineMessage))
+			var implants = HospitalImplantPlan.For(request);
+			var pipelineMessage = string.Empty;
+			var next = implants is null
+				? ImplantPipelineResolution.NoNextStep
+				: ContinueImplantVisit(context, employee, request, implants, effect, outcome, anaesthesia, out pipelineMessage);
+			switch (next)
 			{
 				case ImplantPipelineResolution.Started:
 					context.RecordRegister(EmploymentRegisterEntryType.AuditActionRecorded, employee,
@@ -1638,52 +2159,45 @@ public static class HospitalMedicalServiceRunner
 					return;
 			}
 
-			request.MarkStatus(HospitalServiceRequestStatus.Completed,
-				$"{procedure.ProcedureName} completed with {outcome.Outcome.DescribeEnum()} outcome.");
-			context.RecordRegister(EmploymentRegisterEntryType.AuditActionRecorded, employee,
-				$"Completed staged hospital service request #{request.Id.ToString("N0", CultureInfo.InvariantCulture)}: {procedure.ProcedureName} completed with {outcome.Outcome.DescribeEnum()} outcome.",
-				CurrentCorrelationId(context));
-			AnnounceRequestCompleted(employee, request, procedure.ProcedureName);
-			HospitalPatientFlow.TransferAfterTreatment(hospital, request, employee, "Hospital recovery routing");
+			var siteStatus = HospitalSurgicalPlan.SiteStatus(request, effect.AdditionalArguments.FirstOrDefault() as IBodypart,
+				reportClosed: procedure is InvasiveProcedureFinalisation);
+			var summary = $"{procedure.ProcedureName} completed with {outcome.Outcome.DescribeEnum()} outcome. {siteStatus}".TrimEnd();
+			void Complete(string? removalResult = null)
+			{
+				// The removal checkpoint already records the operation on the
+				// request. Keep the full outcome together in the work register.
+				request.MarkStatus(HospitalServiceRequestStatus.Completed, removalResult ?? summary);
+				var result = removalResult is null ? summary : $"{summary} {removalResult}";
+				context.RecordRegister(EmploymentRegisterEntryType.AuditActionRecorded, employee,
+					$"Completed staged hospital service request #{request.Id.ToString("N0", CultureInfo.InvariantCulture)}: {result}",
+					CurrentCorrelationId(context));
+				AnnounceRequestCompleted(employee, request, implants is null ? procedure.ProcedureName : request.Service.Name, siteStatus);
+				if (anaesthesia is not null)
+				{
+					RouteAfterIvSurgery(request, employee, anaesthesia);
+					return;
+				}
+
+				HospitalPatientFlow.TransferAfterTreatment(hospital, request, employee, "Hospital recovery routing");
+			}
+
+			if (anaesthesia is not null)
+			{
+				FinishAnaesthesia(context, employee, effect.Patient, request, anaesthesia, summary, Complete);
+				return;
+			}
+
+			Complete();
 			return;
 		}
 
-		var abortedReason = $"{procedure.ProcedureName} aborted with {outcome.Outcome.DescribeEnum()} outcome.";
+		var reason = effect.InterruptionReason is { } interruption
+			? $"{procedure.ProcedureName} stopped. {interruption}"
+			: $"{procedure.ProcedureName} aborted with {outcome.Outcome.DescribeEnum()} outcome.";
+		var status = HospitalSurgicalPlan.SiteStatus(request, effect.AdditionalArguments.FirstOrDefault() as IBodypart);
+		var abortedReason = $"{reason} {status}".TrimEnd();
 		FailStagedRequest(context, employee, hospital, request, abortedReason,
 			$"Failed staged hospital service request #{request.Id.ToString("N0", CultureInfo.InvariantCulture)}: {abortedReason}");
-	}
-
-	private static void ContinueAfterAnesthesiaCannulation(IEmploymentTaskContext context, ICharacter employee,
-		IHospital hospital, IHospitalServiceRequest request, ISurgicalProcedure completedProcedure, CheckOutcome outcome)
-	{
-		if (request.Patient is not { } patient)
-		{
-			const string message = "The anesthesia patient is no longer loaded or available for surgery.";
-			FailStagedRequest(context, employee, hospital, request, message,
-				$"Failed staged hospital service request #{request.Id.ToString("N0", CultureInfo.InvariantCulture)}: {message}");
-			return;
-		}
-
-		var mainProcedure = request.Service.SurgicalProcedure ?? ResolveSurgicalProcedureForService(employee, patient, request);
-		if (mainProcedure is null)
-		{
-			var message = $"{SurgicalResolverFailureMessage(request.Service)} after {completedProcedure.ProcedureName}.";
-			FailStagedRequest(context, employee, hospital, request, message,
-				$"Failed staged hospital service request #{request.Id.ToString("N0", CultureInfo.InvariantCulture)}: {message}");
-			return;
-		}
-
-		var result = BeginConfiguredSurgicalProcedure(context, employee, patient, hospital, request, mainProcedure);
-		if (!result.Success)
-		{
-			FailStagedRequest(context, employee, hospital, request, result.Message,
-				$"Failed staged hospital service request #{request.Id.ToString("N0", CultureInfo.InvariantCulture)} after {completedProcedure.ProcedureName}: {result.Message}");
-			return;
-		}
-
-		context.RecordRegister(EmploymentRegisterEntryType.AuditActionRecorded, employee,
-			$"Continued staged hospital service request #{request.Id.ToString("N0", CultureInfo.InvariantCulture)} after {completedProcedure.ProcedureName} completed with {outcome.Outcome.DescribeEnum()} outcome: {result.Message}",
-			CurrentCorrelationId(context));
 	}
 
 	private enum ImplantPipelineResolution
@@ -1691,49 +2205,6 @@ public static class HospitalMedicalServiceRunner
 		NoNextStep,
 		Started,
 		Failed
-	}
-
-	private static AnesthesiaPreparationResult PrepareSurgicalAnesthesia(IEmploymentTaskContext context,
-		ICharacter employee, ICharacter patient, IHospital hospital, IHospitalService service,
-		IHospitalServiceRequest request, out string message)
-	{
-		message = string.Empty;
-		if (service.AnesthesiaDrug is not { } drug)
-		{
-			message = $"{service.Name} requires the patient to be helpless or unconscious, but no anesthesia drug is configured.";
-			return AnesthesiaPreparationResult.Failed;
-		}
-
-		if (!drug.DrugTypes.Contains(DrugType.Anesthesia) || !drug.DrugVectors.HasFlag(DrugVector.Injected))
-		{
-			message = $"{drug.Name} is not an injectable anesthesia drug.";
-			return AnesthesiaPreparationResult.Failed;
-		}
-
-		if (service.AnesthesiaCannulationProcedure is { } cannulationProcedure)
-		{
-			if (cannulationProcedure.Procedure != SurgicalProcedureType.Cannulation)
-			{
-				message = $"{cannulationProcedure.ProcedureName} is not a cannulation procedure.";
-				return AnesthesiaPreparationResult.Failed;
-			}
-
-			if (PatientCannula(patient) is null)
-			{
-				return TryBeginAnesthesiaCannulation(context, employee, patient, hospital, request, cannulationProcedure,
-					out message)
-					? AnesthesiaPreparationResult.StartedCannulation
-					: AnesthesiaPreparationResult.Failed;
-			}
-
-			return PrepareAnesthesiaViaDrip(context, employee, patient, request, drug, out message)
-				? AnesthesiaPreparationResult.Ready
-				: AnesthesiaPreparationResult.Failed;
-		}
-
-		return PrepareDirectInjectedAnesthesia(employee, patient, service, request, drug, out message)
-			? AnesthesiaPreparationResult.Ready
-			: AnesthesiaPreparationResult.Failed;
 	}
 
 	private static bool PrepareDirectInjectedAnesthesia(ICharacter employee, ICharacter patient, IHospitalService service,
@@ -1754,142 +2225,7 @@ public static class HospitalMedicalServiceRunner
 		return ValidateAnesthesiaOutcome(employee, patient, out message);
 	}
 
-	private static bool TryBeginAnesthesiaCannulation(IEmploymentTaskContext context, ICharacter employee,
-		ICharacter patient, IHospital hospital, IHospitalServiceRequest request, ISurgicalProcedure cannulationProcedure,
-		out string message)
-	{
-		var cannulaItem = CandidateHospitalItems(context, employee, request)
-		                  .FirstOrDefault(x => x.GetItemType<ICannula>() is { } cannula &&
-		                                       patient.Body.Prototype.CountsAs(cannula.TargetBody));
-		if (cannulaItem is null)
-		{
-			message = "No prepared cannula suitable for the patient is available for anesthesia.";
-			return false;
-		}
-
-		if (!EnsureHeld(employee, cannulaItem, out message))
-		{
-			return false;
-		}
-
-		var bodyparts = patient.Body.Bodyparts
-		                       .Where(cannulationProcedure.IsPermissibleBodypart)
-		                       .OrderByDescending(x => IsBodypartExposed(patient.Body, x))
-		                       .ThenByDescending(x => x.RelativeHitChance)
-		                       .ToList();
-		var failures = new List<string>();
-		foreach (var bodypart in bodyparts)
-		{
-			var args = new object[] { HeldItemSelector(employee, cannulaItem), bodypart.Name };
-			if (!cannulationProcedure.CanPerformProcedure(employee, patient, args))
-			{
-				failures.Add(cannulationProcedure.WhyCannotPerformProcedure(employee, patient, args));
-				continue;
-			}
-
-			if (!TryBeginTrackedProcedure(context, employee, patient, hospital, request, cannulationProcedure, args, null,
-				out message))
-			{
-				return false;
-			}
-
-			message = $"{employee.HowSeen(employee, true)} began {cannulationProcedure.ProcedureName.ColourName()} for anesthesia access on {patient.HowSeen(employee)}.";
-			return true;
-		}
-
-		message = failures
-		          .Where(x => !string.IsNullOrWhiteSpace(x))
-		          .Distinct(StringComparer.InvariantCultureIgnoreCase)
-		          .FirstOrDefault() ??
-		          $"{cannulationProcedure.ProcedureName} has no valid bodypart target for anesthesia access; its restriction is {cannulationProcedure.BodypartTargetingDescription}.";
-		return false;
-	}
-
-	private static bool PrepareAnesthesiaViaDrip(IEmploymentTaskContext context, ICharacter employee, ICharacter patient,
-		IHospitalServiceRequest request, IDrug drug, out string message)
-	{
-		if (PatientCannula(patient) is not { } cannula)
-		{
-			message = $"{patient.HowSeen(employee, true)} does not have a cannula installed for IV anesthesia.";
-			return false;
-		}
-
-		if (!TryCalculateAnesthesiaDose(employee, patient, request.Service, drug, out var grams, out message))
-		{
-			return false;
-		}
-
-		var items = CandidateHospitalItems(context, employee, request).Append(cannula.Parent).DistinctBy(x => x.Id).ToList();
-		var drip = items.Select(x => x.GetItemType<IDrip>()).Where(x => x is not null).Select(x => x!).FirstOrDefault();
-		if (drip is null)
-		{
-			message = "No prepared IV drip is available for anesthesia.";
-			return false;
-		}
-
-		var container = items.Select(x => x.GetItemType<ILiquidContainer>()).Where(x => x is not null).Select(x => x!)
-		                     .Where(x => AnestheticConcentration(x, drug) > 0.0)
-		                     .FirstOrDefault(x => grams <= 0.0 ||
-		                                          x.LiquidVolume * AnestheticConcentration(x, drug) >= grams);
-		if (container is null)
-		{
-			message = $"No prepared IV liquid container has enough {drug.Name} for anesthesia.";
-			return false;
-		}
-
-		if (container is not IConnectable containerConnection)
-		{
-			message = $"{container.Parent.HowSeen(employee, true)} cannot be connected as an IV source.";
-			return false;
-		}
-
-		if (!ConnectIfNeeded(employee, containerConnection, drip, out message) ||
-		    !ConnectIfNeeded(employee, drip, cannula, out message))
-		{
-			DisconnectIfNeeded(employee, containerConnection, drip);
-			DisconnectIfNeeded(employee, drip, cannula);
-			return false;
-		}
-
-		var concentration = AnestheticConcentration(container, drug);
-		var primingVolume = grams <= 0.0 ? 0.0 : grams / concentration;
-		if (primingVolume > container.LiquidVolume)
-		{
-			message = $"{container.Parent.HowSeen(employee, true)} does not contain enough {drug.Name} for the calculated anesthetic dose.";
-			return false;
-		}
-
-		if (!SetDripRate(employee, drip, primingVolume, out message))
-		{
-			return false;
-		}
-
-		if (container.Parent.GetItemType<ISwitchable>() is not { } switchable)
-		{
-			message = $"{container.Parent.HowSeen(employee, true)} cannot be switched into drip mode.";
-			return false;
-		}
-
-		if (primingVolume > 0.0)
-		{
-			var primed = container.RemoveLiquidAmount(primingVolume, employee, "hospitalanesthesia");
-			patient.Body.HealthStrategy.InjectedLiquid(patient, primed);
-		}
-
-		if (!switchable.Switch(employee, "drip"))
-		{
-			message = switchable.WhyCannotSwitch(employee, "drip");
-			return false;
-		}
-
-		employee.OutputHandler.Send(new EmoteOutput(new Emote(
-			"@ connect|connects $1 through $2 to $0's cannula and start|starts the anesthetic drip.",
-			employee, patient, container.Parent, drip.Parent)));
-
-		return ValidateAnesthesiaOutcome(employee, patient, out message);
-	}
-
-	private static bool TryCalculateAnesthesiaDose(ICharacter employee, ICharacter patient, IHospitalService service,
+	internal static bool TryCalculateAnesthesiaDose(ICharacter employee, ICharacter patient, IHospitalService service,
 		IDrug drug, out double grams, out string message)
 	{
 		grams = 0.0;
@@ -1900,26 +2236,45 @@ public static class HospitalMedicalServiceRunner
 		                              .DefaultIfEmpty(0.0)
 		                              .Sum();
 		var deficit = targetIntensity - currentIntensity;
-		if (deficit <= 0.0)
-		{
-			return true;
-		}
-
 		var intensityPerGram = drug.IntensityForType(DrugType.Anesthesia);
-		if (intensityPerGram <= 0.0)
+		if (!double.IsFinite(deficit) || !double.IsFinite(intensityPerGram) || intensityPerGram <= 0.0)
 		{
 			message = $"{drug.Name} does not have a positive anesthesia intensity.";
 			return false;
 		}
 
 		var patientMassFactor = patient.Body.Weight * patient.Gameworld.UnitManager.BaseWeightToKilograms * 0.001;
-		if (patientMassFactor <= 0.0)
+		if (!double.IsFinite(patientMassFactor) || patientMassFactor <= 0.0)
 		{
 			message = $"{patient.HowSeen(employee, true)} has no valid body mass for anesthesia dosing.";
 			return false;
 		}
 
-		grams = deficit * patientMassFactor / intensityPerGram;
+		// IV injections are absorbed over several drug ticks. Never replace a
+		// dose that is still being absorbed, even when the patient is awake.
+		var pending = patient.Body.LatentDrugDosages
+			.Where(x => x.Drug.Id == drug.Id)
+			.Sum(x => x.Grams);
+		var missing = deficit * patientMassFactor / intensityPerGram;
+		if (service.AnesthesiaCannulationProcedure is not null)
+		{
+			// The active mass may precede its effect on load or between
+			// drug ticks. Cap the very first draw as well as the drip.
+			var active = patient.Body.ActiveDrugDosages
+				.Where(x => x.Drug.Id == drug.Id)
+				.Sum(x => x.Grams);
+			missing = double.IsFinite(active) && active >= 0
+				? Math.Min(missing, targetIntensity * patientMassFactor / intensityPerGram - active)
+				: double.NaN;
+		}
+
+		grams = Math.Max(0, missing - pending);
+		if (!double.IsFinite(grams) || !double.IsFinite(pending) || pending < 0)
+		{
+			message = "The anaesthetic requirement could not be calculated.";
+			return false;
+		}
+
 		return true;
 	}
 
@@ -1982,6 +2337,12 @@ public static class HospitalMedicalServiceRunner
 		}
 
 		source.Connect(employee, target);
+		if (!source.ConnectedItems.Any(x => x.Item2 == target))
+		{
+			reason = "The IV equipment could not be connected.";
+			return false;
+		}
+
 		reason = string.Empty;
 		return true;
 	}
@@ -2002,7 +2363,8 @@ public static class HospitalMedicalServiceRunner
 		source.RawDisconnect(target, true);
 	}
 
-	internal static bool SetDripRate(ICharacter employee, IDrip drip, double primingVolume, out string reason)
+	internal static bool SetDripRate(ICharacter employee, IDrip drip, double primingVolume, out string reason,
+		bool forAnaesthesia = false)
 	{
 		reason = string.Empty;
 		if (drip is not ISelectable selectable)
@@ -2012,7 +2374,17 @@ public static class HospitalMedicalServiceRunner
 
 		var minimum = 0.0005 / employee.Gameworld.UnitManager.BaseFluidToLitres;
 		var maximum = 0.01 / employee.Gameworld.UnitManager.BaseFluidToLitres;
-		var rate = primingVolume > 0.0 ? Math.Clamp(primingVolume / 30.0, minimum, maximum) : minimum;
+		// Blood orders spread their volume over thirty minutes. A controlled
+		// anaesthetic order may replace up to one target per minute, still
+		// subject to the measured shortfall on each individual heartbeat.
+		var rate = Math.Clamp(forAnaesthesia ? primingVolume : primingVolume / 30.0, minimum, maximum);
+		// The smallest display unit may round a fractional rate to zero.
+		// Never inherit the previous order's setting on a native drip.
+		if (drip is DripGameItemComponent native)
+		{
+			return native.TrySetRate(employee, rate, out reason);
+		}
+
 		var rateText = employee.Gameworld.UnitManager.DescribeExact(rate, UnitType.FluidVolume, employee);
 		if (selectable.Select(employee, rateText, new Emote(string.Empty, employee), true))
 		{
@@ -2060,10 +2432,17 @@ public static class HospitalMedicalServiceRunner
 	internal static int ReturnBloodBagsToSupplyRoom(IEmploymentTaskContext context, ICharacter employee,
 		IHospitalServiceRequest request, IReadOnlyCollection<long> bagIds)
 	{
-		if (request.Service.ServiceType is not (HospitalServiceType.BloodDonation or HospitalServiceType.BloodTransfusion or HospitalServiceType.Stabilisation or HospitalServiceType.FullTreatment) ||
-		    !bagIds.Any() ||
-		    request.OperatingTheatreRoomId is not { } theatreId ||
-		    request.Hospital.OperatingTheatres.FirstOrDefault(x => x.Id == theatreId) is not { } theatre ||
+		return request.Service.ServiceType is HospitalServiceType.BloodDonation or HospitalServiceType.BloodTransfusion
+			or HospitalServiceType.Stabilisation or HospitalServiceType.FullTreatment
+			? ReturnIvBagsToSupplyRoom(context, employee, request, bagIds)
+			: 0;
+	}
+
+	private static int ReturnIvBagsToSupplyRoom(IEmploymentTaskContext context, ICharacter employee,
+		IHospitalServiceRequest request, IReadOnlyCollection<long> bagIds)
+	{
+		if (!bagIds.Any() ||
+		    HospitalPatientFlow.PreparedTreatmentRoom(request) is not { } theatre ||
 		    request.Hospital.SupplyRooms.FirstOrDefault() is not { } supplyRoom ||
 		    supplyRoom.Id == theatre.Id)
 		{
@@ -2074,7 +2453,8 @@ public static class HospitalMedicalServiceRunner
 			.Where(x => bagIds.Contains(x.Id))
 			.Where(x => IsIvCapableLiquidContainerItem(x, "drain") &&
 			            IsIvCapableLiquidContainerItem(x, "drip"))
-			.Where(x => x.GetItemTypes<IConnectable>().All(y => !y.ConnectedItems.Any()))
+			.Where(HospitalIvEquipment.Free)
+			.Where(x => x.InInventoryOf is null || x.InInventoryOf == employee.Body)
 			.Where(x => x.InInventoryOf == employee.Body || x.TrueLocations.Any(y => y.Id == theatre.Id) ||
 			            theatre.GameItems.Any(y => y.Id == x.Id))
 			.DistinctBy(x => x.Id)
@@ -2102,30 +2482,15 @@ public static class HospitalMedicalServiceRunner
 		}
 
 		context.RecordRegister(EmploymentRegisterEntryType.AuditActionRecorded, employee,
-			$"Returned {bags.Count.ToString("N0", CultureInfo.InvariantCulture)} IV blood bag{(bags.Count == 1 ? "" : "s")} from theatre {theatre.Name} to supply room {supplyRoom.Name} after hospital request #{request.Id.ToString("N0", CultureInfo.InvariantCulture)}.",
+			$"Returned {bags.Count.ToString("N0", CultureInfo.InvariantCulture)} IV bag{(bags.Count == 1 ? "" : "s")} from {theatre.Name} to supply room {supplyRoom.Name} after hospital request #{request.Id.ToString("N0", CultureInfo.InvariantCulture)}.",
 			CurrentCorrelationId(context));
 		return bags.Count;
-	}
-
-	private static double AnestheticConcentration(ILiquidContainer container, IDrug drug)
-	{
-		if (container.LiquidMixture is null || container.LiquidMixture.TotalVolume <= 0.0)
-		{
-			return 0.0;
-		}
-
-		var drugGrams = container.LiquidMixture.Instances
-		                         .Where(x => x.Liquid.Drug?.Id == drug.Id && x.Liquid.DrugGramsPerUnitVolume > 0.0)
-		                         .Sum(x => x.Amount * x.Liquid.DrugGramsPerUnitVolume);
-		return drugGrams / container.LiquidMixture.TotalVolume;
 	}
 
 	private static IEnumerable<IGameItem> CandidateHospitalItems(IEmploymentTaskContext context,
 		ICharacter employee, IHospitalServiceRequest request)
 	{
-		var theatre = request.OperatingTheatreRoomId is { } theatreId
-			? request.Hospital.OperatingTheatres.FirstOrDefault(x => x.Id == theatreId)
-			: null;
+		var theatre = HospitalPatientFlow.PreparedTreatmentRoom(request);
 		var theatreItems = theatre is null
 			? Enumerable.Empty<IGameItem>()
 			: (context.AvailableItems(theatre) ?? Enumerable.Empty<IGameItem>())
@@ -2142,77 +2507,58 @@ public static class HospitalMedicalServiceRunner
 		return seed.Concat(connected).DistinctBy(x => x.Id);
 	}
 
-	private static IEnumerable<ISurgicalProcedure> ResolveBloodAccessProcedures(ICharacter employee, ICharacter patient,
-		IHospitalServiceRequest request, SurgicalProcedureType procedureType)
+	internal static IEnumerable<ISurgicalProcedure> ResolveBloodAccessProcedures(ICharacter employee, ICharacter patient,
+		IHospital hospital, IHospitalService service, SurgicalProcedureType procedureType)
 	{
-		var serviceType = procedureType switch
+		var definition = HospitalBloodSupplies.Definition(hospital, service);
+		IEnumerable<ISurgicalProcedure> candidates;
+		if (procedureType == SurgicalProcedureType.Cannulation &&
+		    definition.AnesthesiaCannulationProcedure is { } binding)
 		{
-			SurgicalProcedureType.Cannulation => HospitalServiceType.Cannulation,
-			SurgicalProcedureType.Decannulation => HospitalServiceType.Decannulation,
-			_ => (HospitalServiceType?)null
-		};
-
-		if (serviceType is not null)
+			candidates = [binding];
+		}
+		else
 		{
-			foreach (var service in request.Hospital.ActiveServices
-			                               .Where(x => x.ServiceType == serviceType.Value)
-			                               .Where(CanBeUsedByCombinedService))
-			{
-				var procedure = service.SurgicalProcedure ??
-				                ResolveSurgicalProcedureForService(employee, patient, service, service.ProcedureParameters);
-				if (procedure?.Procedure == procedureType)
-				{
-					yield return procedure;
-				}
-			}
+			var type = procedureType == SurgicalProcedureType.Cannulation
+				? HospitalServiceType.Cannulation
+				: HospitalServiceType.Decannulation;
+			var configured = hospital.ActiveServices
+				.Where(x => x.ServiceType == type && CanBeUsedByCombinedService(x))
+				.Select(x => x.SurgicalProcedure)
+				.OfType<ISurgicalProcedure>();
+			candidates = configured.Concat(employee.Gameworld.SurgicalProcedures
+				.Where(x => x.Procedure == procedureType)
+				.OrderByDescending(x => !string.IsNullOrWhiteSpace(employee.PreferredSurgicalSchool) &&
+				                        x.MedicalSchool.EqualTo(employee.PreferredSurgicalSchool))
+				.ThenBy(x => x.Name));
 		}
 
-		foreach (var procedure in employee.Gameworld.SurgicalProcedures
-		                                  .Where(x => x.Procedure == procedureType)
-		                                  .Where(x => x.TargetBodyType is null ||
-		                                              patient.Body.Prototype.CountsAs(x.TargetBodyType))
-		                                  .OrderByDescending(x => !string.IsNullOrWhiteSpace(employee.PreferredSurgicalSchool) &&
-		                                                          x.MedicalSchool.EqualTo(employee.PreferredSurgicalSchool))
-		                                  .ThenBy(x => x.Name))
-		{
-			yield return procedure;
-		}
+		return candidates.Where(x => x.Procedure == procedureType)
+			.DistinctBy(x => x.Id)
+			.Where(x => x.TargetBodyType is null || patient.Body.Prototype.CountsAs(x.TargetBodyType))
+			.Where(x => x.KnowledgeRequired is null || employee.Knowledges.Contains(x.KnowledgeRequired))
+			.Where(x => x.UsabilityProg is null || x.UsabilityProg.ExecuteBool(employee, patient));
 	}
 
 	internal static bool IsBloodWorkflowAccessProcedure(IHospitalServiceRequest request,
 		ISurgicalProcedure procedure)
 	{
-		return request.Service.ServiceType is HospitalServiceType.BloodDonation or HospitalServiceType.BloodTransfusion &&
+		return (HospitalBloodSupplies.IsBloodService(request.Service) ||
+		        HospitalServiceBilling.IsUsageBilledServiceType(request.Service.ServiceType)) &&
 		       procedure.Procedure is SurgicalProcedureType.Cannulation or SurgicalProcedureType.Decannulation;
-	}
-
-	private static ISurgicalProcedure? ResolveBloodAccessProcedure(ICharacter employee, ICharacter patient,
-		IHospitalServiceRequest request, SurgicalProcedureType procedureType)
-	{
-		return ResolveBloodAccessProcedures(employee, patient, request, procedureType)
-		       .DistinctBy(x => x.Id)
-		       .FirstOrDefault();
 	}
 
 	private static bool TryBeginBloodCannulation(IEmploymentTaskContext context, ICharacter employee,
 		ICharacter patient, IHospitalServiceRequest request, HospitalTreatmentProgress progress,
-		BloodWorkflowProgress workflow, out string message)
+		BloodWorkflowProgress workflow, IGameItem cannulaItem, out string message)
 	{
-		var procedures = ResolveBloodAccessProcedures(employee, patient, request, SurgicalProcedureType.Cannulation)
-		                 .DistinctBy(x => x.Id)
-		                 .ToList();
+		var procedures = ResolveBloodAccessProcedures(employee, patient, request.Hospital, request.Service,
+			SurgicalProcedureType.Cannulation).ToList();
+		var removal = ResolveBloodAccessProcedures(employee, patient, request.Hospital, request.Service,
+			SurgicalProcedureType.Decannulation).ToList();
 		if (!procedures.Any())
 		{
 			message = "No hospital cannulation procedure is available for IV blood access.";
-			return false;
-		}
-
-		var cannulaItem = CandidateHospitalItems(context, employee, request)
-		                  .FirstOrDefault(x => x.GetItemType<ICannula>() is { } cannula &&
-		                                       patient.Body.Prototype.CountsAs(cannula.TargetBody));
-		if (cannulaItem is null)
-		{
-			message = "No prepared cannula suitable for the patient is available for IV blood access.";
 			return false;
 		}
 
@@ -2230,7 +2576,7 @@ public static class HospitalMedicalServiceRunner
 				continue;
 			}
 
-			foreach (var bodypart in bodyparts)
+			foreach (var bodypart in bodyparts.Where(part => removal.Any(x => x.IsPermissibleBodypart(part))))
 			{
 				var args = new object[] { HeldItemSelector(employee, cannulaItem), bodypart.Name };
 				if (!procedure.CanPerformProcedure(employee, patient, args))
@@ -2243,7 +2589,7 @@ public static class HospitalMedicalServiceRunner
 				workflow.CannulaId = cannulaItem.Id;
 				workflow.HospitalInsertedCannula = true;
 				progress.BloodWorkflow = workflow;
-				if (!TryBeginTrackedProcedure(context, employee, patient, request.Hospital, request, procedure, args, null,
+				if (!TryBeginTrackedProcedure(context, employee, patient, request.Hospital, request, procedure, args,
 					out message))
 				{
 					progress.RememberBloodBags(workflow);
@@ -2257,6 +2603,7 @@ public static class HospitalMedicalServiceRunner
 			}
 		}
 
+		StageUnusedCannula(employee, cannulaItem.Id);
 		message = failures
 		          .Where(x => !string.IsNullOrWhiteSpace(x))
 		          .Distinct(StringComparer.InvariantCultureIgnoreCase)
@@ -2268,12 +2615,10 @@ public static class HospitalMedicalServiceRunner
 	internal static bool TryGetBloodAccessBodyparts(ICharacter patient, IHospitalServiceRequest request,
 		ISurgicalProcedure procedure, out IReadOnlyList<IBodypart> bodyparts, out string reason)
 	{
-		var parameterText = string.IsNullOrWhiteSpace(request.ProcedureParameters)
-			? request.Service.ProcedureParameters
-			: request.ProcedureParameters;
+		var parameterText = HospitalBloodSupplies.AccessSite(request.Hospital, request.Service, request.ProcedureParameters);
 		if (!string.IsNullOrWhiteSpace(parameterText))
 		{
-			var requestedBodypart = patient.Body.GetTargetBodypart(parameterText);
+			var requestedBodypart = HospitalSurgicalPlan.FindSite(patient, parameterText);
 			if (requestedBodypart is null)
 			{
 				bodyparts = [];
@@ -2314,33 +2659,57 @@ public static class HospitalMedicalServiceRunner
 		return body.GetLimbFor(bodypart)?.LimbType is LimbType.Arm or LimbType.Leg or LimbType.Appendage or LimbType.Wing;
 	}
 
-	private static bool TryBeginBloodDecannulation(IEmploymentTaskContext context, ICharacter employee,
-		ICharacter patient, IHospitalServiceRequest request, HospitalTreatmentProgress progress,
-		BloodWorkflowProgress workflow, out string message)
+	private static bool TryDecannulationArguments(ICharacter employee, ICharacter patient, ISurgicalProcedure procedure,
+		ICannula cannula, out object[] args, out string message)
 	{
-		if (PatientCannula(patient) is not { } cannula)
+		args = [];
+		// Match the same list and ordinal used by DecannulationProcedure.
+		// Several installed cannulas can share the same keyword.
+		var position = patient.Body.Implants.Where(x => x.Parent.IsItemType<ICannula>())
+			.ToList().FindIndex(x => x.Parent.Id == cannula.Parent.Id);
+		if (position < 0)
 		{
-			message = string.Empty;
+			message = "The hospital cannula is no longer installed.";
 			return false;
 		}
 
-		if (ResolveBloodAccessProcedure(employee, patient, request, SurgicalProcedureType.Decannulation) is not { } procedure)
-		{
-			message = "No hospital decannulation procedure is available to remove the IV cannula.";
-			return false;
-		}
-
-		var args = new object[] { cannula.Parent.Keywords.FirstOrDefault() ?? cannula.Parent.Name };
+		args = new object[] { $"#{(position + 1).ToString(CultureInfo.InvariantCulture)}" };
 		if (!procedure.CanPerformProcedure(employee, patient, args))
 		{
 			message = procedure.WhyCannotPerformProcedure(employee, patient, args);
 			return false;
 		}
 
+		message = string.Empty;
+		return true;
+	}
+
+	private static bool TryBeginBloodDecannulation(IEmploymentTaskContext context, ICharacter employee,
+		ICharacter patient, IHospitalServiceRequest request, HospitalTreatmentProgress progress,
+		BloodWorkflowProgress workflow, out string message)
+	{
+		if (WorkflowCannula(patient, workflow) is not { } cannula)
+		{
+			message = string.Empty;
+			return false;
+		}
+
+		if (ResolveBloodAccessProcedures(employee, patient, request.Hospital, request.Service, SurgicalProcedureType.Decannulation)
+			    .FirstOrDefault(x => x.IsPermissibleBodypart(cannula.TargetBodypart)) is not { } procedure)
+		{
+			message = "No hospital decannulation procedure is available to remove the IV cannula.";
+			return false;
+		}
+
+		if (!TryDecannulationArguments(employee, patient, procedure, cannula, out var args, out message))
+		{
+			return false;
+		}
+
 		workflow.Stage = BloodWorkflowStageDecannulating;
 		workflow.CannulaId = cannula.Parent.Id;
 		progress.BloodWorkflow = workflow;
-		if (!TryBeginTrackedProcedure(context, employee, patient, request.Hospital, request, procedure, args, null,
+		if (!TryBeginTrackedProcedure(context, employee, patient, request.Hospital, request, procedure, args,
 			out message))
 		{
 			return false;
@@ -2352,46 +2721,33 @@ public static class HospitalMedicalServiceRunner
 
 	private static bool TryPrepareBloodIvCircuit(IEmploymentTaskContext context, ICharacter employee,
 		ICharacter patient, IHospitalServiceRequest request, HospitalTreatmentProgress progress,
-		BloodWorkflowProgress workflow, ILiquidContainer container, string switchMode, out string message)
+		BloodWorkflowProgress workflow, HospitalBloodSupplies.Circuit circuit, string switchMode, out string message)
 	{
-		if (PatientCannula(patient) is not { } cannula)
+		var container = circuit.Bags[0];
+		var drip = circuit.Drip;
+		var cannula = circuit.Access;
+		if (!circuit.Installed || !HospitalIvEquipment.Free(container.Parent) ||
+		    !HospitalIvEquipment.Free(cannula.Parent) || !HospitalIvEquipment.Free(drip.Parent) ||
+		    container is not IConnectable containerConnection)
 		{
-			message = $"{patient.HowSeen(employee, true)} does not have a cannula installed for IV blood access.";
+			message = "The selected IV circuit is no longer available.";
 			return false;
 		}
 
-		if (container is not IConnectable containerConnection)
-		{
-			message = $"{container.Parent.HowSeen(employee, true)} cannot be connected as an IV container.";
-			return false;
-		}
-
-		var items = CandidateHospitalItems(context, employee, request)
-		            .Append(container.Parent)
-		            .Append(cannula.Parent)
-		            .DistinctBy(x => x.Id)
-		            .ToList();
-		var drip = workflow.DripId is { } dripId
-			? items.FirstOrDefault(x => x.Id == dripId)?.GetItemType<IDrip>()
-			: null;
-		drip ??= items.Select(x => x.GetItemType<IDrip>()).Where(x => x is not null).Select(x => x!).FirstOrDefault();
-		if (drip is null)
-		{
-			message = "No prepared IV drip is available for IV blood access.";
-			return false;
-		}
-
+		workflow.TransferId = null;
 		workflow.ContainerId = container.Parent.Id;
 		workflow.DripId = drip.Parent.Id;
 		workflow.CannulaId = cannula.Parent.Id;
 		if (!ConnectIfNeeded(employee, containerConnection, drip, out message) ||
-		    !ConnectIfNeeded(employee, drip, cannula, out message))
+		    !ConnectTreatmentDrip(employee, patient, request, drip, cannula, out message))
 		{
 			NeutralizeBloodWorkflowGear(context, employee, patient, request, workflow);
 			return false;
 		}
 
-		var targetAmount = workflow.TargetLitres / employee.Gameworld.UnitManager.BaseFluidToLitres;
+		var targetAmount = (switchMode.EqualTo("drain")
+			? HospitalBloodSupplies.TargetLitres(request.Hospital, request.Service)
+			: workflow.TargetLitres) / employee.Gameworld.UnitManager.BaseFluidToLitres;
 		if (!SetDripRate(employee, drip, targetAmount, out message))
 		{
 			NeutralizeBloodWorkflowGear(context, employee, patient, request, workflow);
@@ -2412,6 +2768,13 @@ public static class HospitalMedicalServiceRunner
 			return false;
 		}
 
+		if (!BeginMeteredTransfer(request, patient, container, drip, cannula, workflow))
+		{
+			message = "The prepared IV bag could not begin a measured transfer for this patient.";
+			NeutralizeBloodWorkflowGear(context, employee, patient, request, workflow);
+			return false;
+		}
+
 		workflow.StartingPatientBloodLitres = patient.Body.CurrentBloodVolumeLitres;
 		workflow.StartingContainerVolume = container.LiquidVolume;
 		workflow.Stage = switchMode.EqualTo("drain") ? BloodWorkflowStageDraining : BloodWorkflowStageDripping;
@@ -2428,6 +2791,13 @@ public static class HospitalMedicalServiceRunner
 	private static void NeutralizeBloodWorkflowGear(IEmploymentTaskContext context, ICharacter employee,
 		ICharacter patient, IHospitalServiceRequest request, BloodWorkflowProgress workflow)
 	{
+		// Nothing to disconnect before access is installed or after the first
+		// cleanup. A released bag may already be back in use for someone else.
+		if (workflow.DripId is null || workflow.ContainerId is null)
+		{
+			return;
+		}
+
 		var items = CandidateHospitalItems(context, employee, request)
 		            .Concat(patient.Body.Implants.Select(x => x.Parent))
 		            .DistinctBy(x => x.Id)
@@ -2440,7 +2810,19 @@ public static class HospitalMedicalServiceRunner
 			: null;
 		var cannulaItem = workflow.CannulaId is { } cannulaId
 			? items.FirstOrDefault(x => x.Id == cannulaId)
-			: PatientCannula(patient)?.Parent;
+			: WorkflowCannula(patient, workflow)?.Parent;
+
+		if (containerItem?.GetItemType<ILiquidContainer>() is IVBagGameItemComponent bag &&
+		    workflow.TransferId is { } id)
+		{
+			if (bag.TransferReceipt?.Id != id)
+			{
+				return;
+			}
+
+			bag.EndMetering(id);
+			workflow.TransferId = null;
+		}
 
 		if (containerItem?.GetItemType<ISwitchable>() is { } switchable &&
 		    switchable.SwitchSettings.Any(x => x.EqualTo("neutral")) &&
@@ -2461,33 +2843,66 @@ public static class HospitalMedicalServiceRunner
 		{
 			DisconnectIfNeeded(employee, drip, cannula);
 		}
+
+		workflow.DripId = null;
 	}
 
 	private static void RemoveHospitalInsertedCannula(ICharacter employee, ICharacter patient,
 		BloodWorkflowProgress workflow)
 	{
-		if (!workflow.HospitalInsertedCannula ||
-		    PatientCannula(patient) is not { } cannula ||
-		    workflow.CannulaId is { } cannulaId && cannula.Parent.Id != cannulaId)
+		if (!workflow.HospitalInsertedCannula || workflow.CannulaId is null)
+		{
+			return;
+		}
+
+		RemoveHospitalInsertedCannula(employee, patient, workflow.CannulaId.Value);
+	}
+
+	private static void RemoveHospitalInsertedCannula(ICharacter employee, ICharacter patient, long itemId,
+		long removalProcedureId = 0)
+	{
+		if (InstalledCannula(patient, itemId) is not { } cannula)
+		{
+			StageUnusedCannula(employee, itemId);
+			return;
+		}
+
+		if (cannula.ConnectedItems.Any() || (patient.Location ?? employee.Location) is not { } location)
 		{
 			return;
 		}
 
 		var cannulaItem = cannula.Parent;
 		patient.Body.RemoveImplant(cannula);
-		if (employee.Body.CanGet(cannulaItem, 0))
+		// Emergency release skips the native procedure, but the configured
+		// disposition still applies once this hospital line has been used.
+		if (removalProcedureId > 0 && patient.Gameworld.SurgicalProcedures?.Get(removalProcedureId)
+		    is DecannulationProcedure { DestroyCannula: true })
 		{
-			employee.Body.Get(cannulaItem);
+			cannulaItem.Delete();
 		}
-		else if (employee.Location is { } location)
+		else
 		{
-			cannulaItem.RoomLayer = employee.RoomLayer;
+			cannulaItem.RoomLayer = patient.Location is null ? employee.RoomLayer : patient.RoomLayer;
 			location.Insert(cannulaItem);
 		}
 
 		patient.Location?.HandleRoomEcho(new EmoteOutput(new Emote(
-			"@ remove|removes the hospital-installed cannula from $0 while ending the IV blood workflow.",
+			"@ remove|removes the hospital-installed cannula from $0 at the end of IV treatment.",
 			employee, patient)));
+	}
+
+	// Native decannulation can leave a reusable item in the doctor's hand.
+	// Keep only that tracked item available to the next supply check.
+	private static void StageUnusedCannula(ICharacter employee, long itemId)
+	{
+		if (employee.Location is not null &&
+		    EmploymentWorkerItemLocator.HeldOrWieldedItems(employee).FirstOrDefault(x => x.Id == itemId) is { } item &&
+		    item.GetItemType<ICannula>() is { InstalledBody: null } && HospitalIvEquipment.Free(item) &&
+		    employee.Body.CanDrop(item, 0))
+		{
+			employee.Body.Drop(item, silent: true);
+		}
 	}
 
 	private static IEnumerable<IGameItem> DeepItemsOrSelf(IGameItem item)
@@ -2498,7 +2913,9 @@ public static class HospitalMedicalServiceRunner
 
 	private static bool TryBeginTrackedProcedure(IEmploymentTaskContext context, ICharacter employee, ICharacter patient,
 		IHospital hospital, IHospitalServiceRequest request, ISurgicalProcedure procedure, object[] args,
-		IGameItem? suppliedImplant, out string reason)
+		out string reason,
+		Action<SurgicalProcedureEffect, bool, CheckOutcome>? onResolved = null, AnaesthesiaOrder? anaesthesia = null,
+		Func<string?>? checkProcedure = null)
 	{
 		if (procedure.RequiresUnconsciousPatient && !patient.IsHelpless)
 		{
@@ -2522,13 +2939,36 @@ public static class HospitalMedicalServiceRunner
 		var effect = employee.CombinedEffectsOfType<SurgicalProcedureEffect>()
 		                     .FirstOrDefault(x => !existing.Contains(x) &&
 		                                          CharacterInstanceIdentityComparer.SamePhysicalInstance(x.Patient, patient));
-		if (effect is not null)
+		if (effect is null)
 		{
-			effect.HospitalRequestId = request.Id;
-			effect.OnProcedureResolved = (_, completed, outcome) => ResolveStagedProcedure(context, employee, hospital,
-				request, procedure, completed, outcome, suppliedImplant);
+			reason = $"{procedure.ProcedureName} did not start a trackable procedure for this patient.";
+			return false;
 		}
 
+		effect.HospitalRequestId = request.Id;
+		if (anaesthesia is { Stage: AnaesthesiaStage.RemovingAccess })
+		{
+			effect.ContinueRemovalOnWaking = true;
+			effect.HospitalPhaseFailure = () =>
+				request.Status == HospitalServiceRequestStatus.InProgress &&
+				InstalledCannula(patient, anaesthesia.CannulaId) is { } line && !line.ConnectedItems.Any() &&
+				line.InstalledBody == patient.Body && !line.Parent.Deleted
+					? null
+					: "The IV access changed before it could be removed.";
+		}
+		else if (anaesthesia is not null)
+		{
+			effect.HospitalPhaseFailure = () => CheckAnaesthesia(employee, patient, request, anaesthesia, out _);
+		}
+
+		if (checkProcedure is not null)
+		{
+			var checkAccess = effect.HospitalPhaseFailure;
+			effect.HospitalPhaseFailure = () => checkAccess?.Invoke() ?? checkProcedure();
+		}
+
+		effect.OnProcedureResolved = onResolved ?? ((resolved, completed, outcome) =>
+			ResolveStagedProcedure(context, employee, hospital, request, resolved, completed, outcome, anaesthesia));
 		reason = string.Empty;
 		return true;
 	}
@@ -2589,10 +3029,11 @@ public static class HospitalMedicalServiceRunner
 			return false;
 		}
 
+		// Every worn layer at the site affects Body.ExposedBodyparts. A
+		// profile's PreventsRemoval only blocks taking off layers below it.
 		var coveringItems = patient.Body.WornItemsFullInfo
 		                           .Where(x => x.Wearloc == bodypart || x.Wearloc.CountsAs(bodypart) ||
 		                                       bodypart.CountsAs(x.Wearloc))
-		                           .Where(x => x.Profile.PreventsRemoval)
 		                           .Select(x => x.Item)
 		                           .DistinctBy(x => x.Id)
 		                           .ToList();
@@ -2602,77 +3043,109 @@ public static class HospitalMedicalServiceRunner
 			return false;
 		}
 
-		var consent = new BeDressedEffect(patient, employee);
-		patient.AddEffect(consent, TimeSpan.FromMinutes(1));
-		try
+		bool RemoveItemAndCoverings(IGameItem item, out IGameItem? problemItem)
 		{
-			bool RemoveItemAndCoverings(IGameItem item, out IGameItem? problemItem)
+			if (!patient.Body.DirectWornItems.Any(x => x.Id == item.Id))
 			{
-				if (!patient.Body.DirectWornItems.Any(x => x.Id == item.Id))
-				{
-					problemItem = null;
-					return true;
-				}
-
-				if (!patient.Body.CanBeRemoved(item, employee))
-				{
-					var outerItems = patient.Body.CoverInformation(item)
-					                        .Where(x => x.Item1 != WearableItemCoverStatus.Uncovered)
-					                        .Select(x => x.Item2)
-					                        .DistinctBy(x => x.Id)
-					                        .ToList();
-					if (!outerItems.Any())
-					{
-						problemItem = item;
-						return false;
-					}
-
-					foreach (var outerItem in outerItems)
-					{
-						if (!RemoveItemAndCoverings(outerItem, out problemItem))
-						{
-							return false;
-						}
-					}
-
-					if (!patient.Body.CanBeRemoved(item, employee))
-					{
-						problemItem = item;
-						return false;
-					}
-				}
-
-				patient.Body.RemoveItem(item, null!, employee);
-				item.RoomLayer = patient.RoomLayer;
-				if (destination.GameItems.All(x => x.Id != item.Id))
-				{
-					destination.Insert(item, true);
-				}
-				if (request is not null)
-				{
-					HospitalPatientFlow.StagePatientBelongings(request, patient, destination, [item]);
-				}
 				problemItem = null;
 				return true;
 			}
 
-			employee.OutputHandler.Send(new EmoteOutput(new Emote(
-				$"@ prepare|prepares $0's {bodypart.FullDescription()} for surgery, removing only the clothing needed to expose it.",
-				employee, patient)));
-			foreach (var item in coveringItems.AsEnumerable().Reverse())
+			// Grant consent only for this garment and only while running
+			// its native removal. Removal events can execute arbitrary progs.
+			bool TryRemove() => InventoryModule.WithStripItemConsent(employee, patient, item, true, () =>
 			{
-				if (RemoveItemAndCoverings(item, out var problemItem))
+				if (!patient.Body.CanBeRemoved(item, employee))
 				{
-					continue;
+					return false;
 				}
 
-				reason = $"{patient.HowSeen(employee, true)}'s {bodypart.FullDescription()} could not be exposed because {problemItem?.HowSeen(employee) ?? "an item"} could not be removed.";
+				patient.Body.RemoveItem(item, null!, employee);
+				return true;
+			});
+
+			var originalHolder = item.GetItemType<IHoldable>()?.HeldBy;
+			if (!TryRemove())
+			{
+				// Match Body.CanBeRemoved. A garment may span several
+				// parts. Leave non-blocking accessories on other parts alone.
+				var outerItems = patient.Body.WornItemsFullInfo
+					.GroupBy(x => x.Wearloc)
+					.Select(group => group.SkipWhile(x => x.Item.Id != item.Id)
+						.Skip(1)
+						.LastOrDefault(x => x.Profile.PreventsRemoval).Item)
+					.OfType<IGameItem>()
+					.DistinctBy(x => x.Id)
+					.ToList();
+				if (!outerItems.Any())
+				{
+					problemItem = item;
+					return false;
+				}
+
+				foreach (var outerItem in outerItems)
+				{
+					if (!RemoveItemAndCoverings(outerItem, out problemItem))
+					{
+						return false;
+					}
+				}
+
+				if (!TryRemove())
+				{
+					problemItem = item;
+					return false;
+				}
+			}
+
+			// Removing a worn item clears WornBy and the body's worn list
+			// before the ordinary drop clears HeldBy. Finish that handoff
+			// only if no removal callback actually took custody of the item.
+			if (originalHolder == patient.Body && item.GetItemType<IHoldable>()?.HeldBy == originalHolder &&
+			    !item.Deleted && !item.Destroyed && item.ContainedIn is null &&
+			    ComponentItemTransfer.DirectLocationOf(item) is null &&
+			    item.GetItemType<IBeltable>()?.ConnectedTo is null &&
+			    item.GetItemType<IWearable>()?.WornBy is null &&
+			    !patient.Body.DirectItems.Any(x => x.Id == item.Id))
+			{
+				item.Drop(null!);
+			}
+
+			if (item.Deleted || item.Destroyed || item.InInventoryOf is not null || item.ContainedIn is not null ||
+			    item.GetItemType<IBeltable>()?.ConnectedTo is not null ||
+			    ComponentItemTransfer.DirectLocationOf(item) is { } room && room != destination ||
+			    patient.Body.DirectWornItems.Any(x => x.Id == item.Id))
+			{
+				problemItem = item;
 				return false;
 			}
+
+			item.RoomLayer = patient.RoomLayer;
+			if (destination.GameItems.All(x => x.Id != item.Id))
+			{
+				destination.Insert(item, true);
+			}
+			if (request is not null && !HospitalPatientFlow.StagePatientBelongings(request, patient, destination, [item]))
+			{
+				problemItem = item;
+				return false;
+			}
+			problemItem = null;
+			return true;
 		}
-		finally
+
+		employee.OutputHandler.Send(new EmoteOutput(new Emote(
+			$"@ prepare|prepares $0's {bodypart.FullDescription()} for surgery, removing only the clothing needed to expose it.",
+			employee, patient)));
+		foreach (var item in coveringItems.AsEnumerable().Reverse())
 		{
-			patient.RemoveEffect(consent);
+			if (RemoveItemAndCoverings(item, out var problemItem))
+			{
+				continue;
+			}
+
+			reason = $"{patient.HowSeen(employee, true)}'s {bodypart.FullDescription()} could not be exposed because {problemItem?.HowSeen(employee) ?? "an item"} could not be removed.";
+			return false;
 		}
 
 		if (!IsBodypartExposed(patient.Body, bodypart))
@@ -2685,289 +3158,22 @@ public static class HospitalMedicalServiceRunner
 		return true;
 	}
 
-	private static bool UsesServiceSuppliedImplant(IHospitalService service)
-	{
-		return (service.ServiceType is HospitalServiceType.ImplantProcedure or HospitalServiceType.InstallImplant) &&
-		       service.ImplantItemPrototype is not null;
-	}
-
-	private static bool TryCreateServiceSuppliedImplant(ICharacter employee, IHospitalService service,
-		out IGameItem? implant, out string reason)
-	{
-		implant = null;
-		reason = string.Empty;
-		if (!UsesServiceSuppliedImplant(service))
-		{
-			return true;
-		}
-
-		var created = service.ImplantItemPrototype!.CreateNew(employee);
-		employee.Gameworld.Add(created);
-		if (!employee.Body.CanGet(created, 0, ItemCanGetIgnore.IgnoreWeight))
-		{
-			created.Delete();
-			reason = $"{employee.HowSeen(employee, true)} cannot safely hold the service-supplied implant.";
-			return false;
-		}
-
-		employee.Body.Get(created, silent: true, ignoreFlags: ItemCanGetIgnore.IgnoreWeight);
-		implant = created;
-		return true;
-	}
-
-	private static void DeleteUnstartedServiceSuppliedImplant(IGameItem? implant)
-	{
-		implant?.Delete();
-	}
-
-	private static ImplantPipelineResolution TryBeginNextImplantPipelineStep(IEmploymentTaskContext context,
-		ICharacter employee, IHospital hospital, IHospitalServiceRequest request, ISurgicalProcedure completedProcedure,
-		IGameItem? suppliedImplant, out string message)
-	{
-		message = string.Empty;
-		if (request.Service.ServiceType is not (HospitalServiceType.ImplantProcedure or HospitalServiceType.InstallImplant) ||
-		    suppliedImplant is null)
-		{
-			return ImplantPipelineResolution.NoNextStep;
-		}
-
-		var nextProcedure = NextImplantPipelineProcedure(request.Service, completedProcedure);
-		if (nextProcedure is null)
-		{
-			return ImplantPipelineResolution.NoNextStep;
-		}
-
-		if (request.Patient is not { } patient)
-		{
-			message = "The implant patient is no longer loaded or available for follow-up configuration.";
-			return ImplantPipelineResolution.Failed;
-		}
-
-		if (!TryBuildImplantPipelineArguments(patient, suppliedImplant, nextProcedure, out var args, out message))
-		{
-			return ImplantPipelineResolution.Failed;
-		}
-
-		EnsurePipelineSurgicalAccess(patient, args);
-		if (!TryBeginTrackedProcedure(context, employee, patient, hospital, request, nextProcedure, args, suppliedImplant,
-			out message))
-		{
-			return ImplantPipelineResolution.Failed;
-		}
-
-		employee.OutputHandler.Send(new EmoteOutput(new Emote(
-			$"@ continue|continues with {nextProcedure.ProcedureName.ColourName()} for $0.", employee, patient)));
-		message = $"{nextProcedure.ProcedureName} began after implant installation.";
-		return ImplantPipelineResolution.Started;
-	}
-
-	private static ISurgicalProcedure? NextImplantPipelineProcedure(IHospitalService service,
-		ISurgicalProcedure completedProcedure)
-	{
-		if (service.SurgicalProcedure?.Id == completedProcedure.Id)
-		{
-			return service.ImplantPowerProcedure ?? service.ImplantInterfaceProcedure;
-		}
-
-		if (service.ImplantPowerProcedure?.Id == completedProcedure.Id)
-		{
-			return service.ImplantInterfaceProcedure;
-		}
-
-		return null;
-	}
-
-	private static bool TryBuildImplantPipelineArguments(ICharacter patient, IGameItem suppliedImplant,
-		ISurgicalProcedure procedure, out object[] args, out string reason)
-	{
-		return procedure.Procedure switch
-		{
-			SurgicalProcedureType.ConfigureImplantPower => TryBuildImplantPowerArguments(patient, suppliedImplant,
-				out args, out reason),
-			SurgicalProcedureType.ConfigureImplantInterface => TryBuildImplantInterfaceArguments(patient, suppliedImplant,
-				out args, out reason),
-			_ => UnsupportedPipelineProcedure(procedure, out args, out reason)
-		};
-	}
-
-	private static bool UnsupportedPipelineProcedure(ISurgicalProcedure procedure, out object[] args, out string reason)
-	{
-		args = [];
-		reason = $"{procedure.ProcedureName} is not a supported hospital implant follow-up procedure.";
-		return false;
-	}
-
-	private static bool TryBuildImplantPowerArguments(ICharacter patient, IGameItem suppliedImplant, out object[] args,
-		out string reason)
-	{
-		args = [];
-		IGameItem? supplyItem;
-		IGameItem? plantItem;
-		if (suppliedImplant.GetItemType<IImplantPowerSupply>() is not null)
-		{
-			supplyItem = suppliedImplant;
-			plantItem = patient.Body.Implants
-			                   .Select(x => x.Parent)
-			                   .FirstOrDefault(x => x.Id != suppliedImplant.Id &&
-			                                        x.GetItemType<IImplantPowerPlant>() is not null);
-		}
-		else if (suppliedImplant.GetItemType<IImplantPowerPlant>() is not null)
-		{
-			plantItem = suppliedImplant;
-			supplyItem = patient.Body.Implants
-			                    .Select(x => x.Parent)
-			                    .FirstOrDefault(x => x.Id != suppliedImplant.Id &&
-			                                         x.GetItemType<IImplantPowerSupply>() is not null);
-		}
-		else
-		{
-			reason = $"{suppliedImplant.Name} is not an implant power supply or power plant.";
-			return false;
-		}
-
-		if (supplyItem is null || plantItem is null)
-		{
-			reason = "No compatible installed implant power pair was found for configuration.";
-			return false;
-		}
-
-		if (!TryInstalledImplantSelector(patient, supplyItem, out var supplySelector, out reason) ||
-		    !TryInstalledImplantSelector(patient, plantItem, out var plantSelector, out reason))
-		{
-			return false;
-		}
-
-		args = [supplySelector.BodypartToken, supplySelector.Selector, plantSelector.BodypartToken, plantSelector.Selector];
-		reason = string.Empty;
-		return true;
-	}
-
-	private static bool TryBuildImplantInterfaceArguments(ICharacter patient, IGameItem suppliedImplant, out object[] args,
-		out string reason)
-	{
-		args = [];
-		IGameItem? targetItem;
-		IGameItem? neuralItem;
-		if (suppliedImplant.GetItemType<IImplantNeuralLink>() is null)
-		{
-			targetItem = suppliedImplant;
-			neuralItem = patient.Body.Implants
-			                    .Select(x => x.Parent)
-			                    .FirstOrDefault(x => x.Id != suppliedImplant.Id &&
-			                                         x.GetItemType<IImplantNeuralLink>() is not null);
-		}
-		else
-		{
-			neuralItem = suppliedImplant;
-			targetItem = patient.Body.Implants
-			                    .Select(x => x.Parent)
-			                    .Where(x => x.Id != suppliedImplant.Id && x.GetItemType<IImplantNeuralLink>() is null)
-			                    .FirstOrDefault(x => x.GetItemType<IImplantRespondToCommands>() is not null) ??
-			             patient.Body.Implants
-			                    .Select(x => x.Parent)
-			                    .FirstOrDefault(x => x.Id != suppliedImplant.Id &&
-			                                         x.GetItemType<IImplantNeuralLink>() is null);
-		}
-
-		if (targetItem is null || neuralItem is null)
-		{
-			reason = "No compatible installed neural interface pair was found for configuration.";
-			return false;
-		}
-
-		if (!TryInstalledImplantSelector(patient, targetItem, out var targetSelector, out reason) ||
-		    !TryInstalledImplantSelector(patient, neuralItem, out var neuralSelector, out reason))
-		{
-			return false;
-		}
-
-		args = [targetSelector.BodypartToken, targetSelector.Selector, neuralSelector.BodypartToken, neuralSelector.Selector];
-		reason = string.Empty;
-		return true;
-	}
-
-	private static bool TryInstalledImplantSelector(ICharacter patient, IGameItem implantItem,
-		out (string BodypartToken, string Selector) selector, out string reason)
-	{
-		selector = default;
-		var implant = implantItem.GetItemType<IImplant>();
-		if (implant is null)
-		{
-			reason = $"{implantItem.Name} is not an installed implant.";
-			return false;
-		}
-
-		var bodypart = implant.TargetBodypart is IOrganProto organ
-			? patient.Body.Bodyparts.FirstOrDefault(x => x.Organs.Contains(organ))
-			: implant.TargetBodypart;
-		if (bodypart is null)
-		{
-			reason = $"The bodypart for {implantItem.Name} could not be resolved.";
-			return false;
-		}
-
-		var candidates = patient.Body.Implants
-		                        .Where(x => x.TargetBodypart == bodypart ||
-		                                    x.TargetBodypart is IOrganProto op && bodypart.Organs.Contains(op))
-		                        .Select(x => x.Parent)
-		                        .ToList();
-		var index = candidates.FindIndex(x => x.Id == implantItem.Id) + 1;
-		if (index <= 0)
-		{
-			reason = $"{implantItem.Name} is not installed in {patient.HowSeen(patient)}.";
-			return false;
-		}
-
-		selector = (bodypart.Name, $"#{index.ToString("N0", CultureInfo.InvariantCulture)}");
-		reason = string.Empty;
-		return true;
-	}
-
-	private static void EnsurePipelineSurgicalAccess(ICharacter patient, object[] args)
-	{
-		foreach (var index in new[] { 0, 2 })
-		{
-			if (args.ElementAtOrDefault(index) is not { } token)
-			{
-				continue;
-			}
-
-			var bodypart = patient.Body.GetTargetBodypart(token.ToString());
-			if (bodypart is null || patient.EffectsOfType<SurgeryFinalisationRequired>().Any(x => x.Bodypart == bodypart))
-			{
-				continue;
-			}
-
-			patient.AddEffect(new SurgeryFinalisationRequired(patient, bodypart, Difficulty.Normal), TimeSpan.FromSeconds(600));
-		}
-	}
 	private static ServiceExecutionResult PerformBloodDonation(IEmploymentTaskContext context, ICharacter employee,
 		ICharacter donor, IHospitalServiceRequest request, HospitalTreatmentProgress progress)
 	{
-		if (donor.Body.BloodLiquid is null || donor.Body.Bloodtype is null || donor.Body.TotalBloodVolumeLitres <= 0.0)
-		{
-			return new ServiceExecutionResult(false, $"{donor.HowSeen(employee, true)} cannot donate blood.", string.Empty);
-		}
-
-		var amountLitres = request.Service.BloodVolumeLitres > 0.0 ? request.Service.BloodVolumeLitres : 0.5;
-		var safeMinimum = donor.Body.TotalBloodVolumeLitres * MinimumBloodFractionForDonation;
+		// A donor can change after collection. A saved claim is payable
+		// without requiring them to qualify for another draw.
 		var workflow = progress.BloodWorkflow;
-		var hasActiveWorkflow = workflow is not null && workflow.Kind.EqualTo(BloodDonationPhase);
-		if (!hasActiveWorkflow && donor.Body.CurrentBloodVolumeLitres - amountLitres < safeMinimum)
+		if (workflow?.Stage is not (BloodWorkflowStagePayingDonor or BloodWorkflowStageDecannulating) &&
+		    (donor.Body.BloodLiquid is null || donor.Body.Bloodtype is null || donor.Body.TotalBloodVolumeLitres <= 0.0))
 		{
-			return new ServiceExecutionResult(false,
-				$"Removing {amountLitres.ToString("N2", employee)}L of blood would put {donor.HowSeen(employee)} below the safe donation threshold.", string.Empty);
+			return new ServiceExecutionResult(false, $"{donor.HowSeen(employee, true)} cannot donate blood.",
+				string.Empty, Progress: progress);
 		}
 
-		if (workflow is null || !workflow.Kind.EqualTo(BloodDonationPhase))
+		if (workflow is null)
 		{
-			workflow = new BloodWorkflowProgress
-			{
-				Kind = BloodDonationPhase,
-				TargetLitres = amountLitres,
-				StartingPatientBloodLitres = donor.Body.CurrentBloodVolumeLitres,
-				StockBeforeLitres = CurrentBloodStockLitres(request.Hospital, donor.Body.Bloodtype)
-			};
+			workflow = new BloodWorkflowProgress { Kind = BloodDonationPhase };
 			progress.ActivePhase = BloodDonationPhase;
 			progress.ActiveExpectedCount = 0;
 			progress.BloodWorkflow = workflow;
@@ -2980,12 +3186,10 @@ public static class HospitalMedicalServiceRunner
 
 		if (workflow.Stage.EqualTo(BloodWorkflowStageCannulating))
 		{
-			if (PatientCannula(donor) is null)
+			if (WorkflowCannula(donor, workflow) is null)
 			{
-				return new ServiceExecutionResult(true,
-					$"{employee.HowSeen(employee, true)} is waiting for IV cannulation before blood donation from {donor.HowSeen(employee)}.",
-					workflow.CannulaId?.ToString("F0", CultureInfo.InvariantCulture) ?? string.Empty, false,
-					Progress: progress);
+				return new ServiceExecutionResult(false, "IV cannulation was interrupted. The expected cannula is missing.",
+					string.Empty, Progress: progress);
 			}
 
 			return StartDonationWorkflow(context, employee, donor, request, progress, workflow);
@@ -2993,12 +3197,15 @@ public static class HospitalMedicalServiceRunner
 
 		if (workflow.Stage.EqualTo(BloodWorkflowStageDecannulating))
 		{
-			if (PatientCannula(donor) is not null)
+			if (WorkflowCannula(donor, workflow) is not null)
 			{
-				return new ServiceExecutionResult(true,
-					$"{employee.HowSeen(employee, true)} is waiting to remove the hospital-inserted cannula from {donor.HowSeen(employee)}.",
-					workflow.CannulaId?.ToString("F0", CultureInfo.InvariantCulture) ?? string.Empty, false,
-					Progress: progress);
+				return new ServiceExecutionResult(false, "IV decannulation was interrupted. The hospital cannula is still installed.",
+					string.Empty, Progress: progress);
+			}
+
+			if (workflow.HospitalInsertedCannula && workflow.CannulaId is { } removed)
+			{
+				StageUnusedCannula(employee, removed);
 			}
 
 			return CompleteDonationWorkflow(context, employee, donor, request, progress, workflow);
@@ -3023,45 +3230,30 @@ public static class HospitalMedicalServiceRunner
 				string.Empty, Progress: progress);
 		}
 
-		var collectedLitres = Math.Max(0.0,
-			(container.LiquidVolume - workflow.StartingContainerVolume) *
-			donor.Gameworld.UnitManager.BaseFluidToLitres);
-		var remainingCapacity = container.LiquidCapacity - container.LiquidVolume;
-		if (collectedLitres + BloodWorkflowToleranceLitres < workflow.TargetLitres &&
-		    remainingCapacity > 0.0 &&
-		    donor.Body.CurrentBloodVolumeLitres > safeMinimum + BloodWorkflowToleranceLitres)
+		if (!TryMeasureTransfer(container, workflow, donor, out var collectedLitres, out var active))
 		{
+			return new ServiceExecutionResult(false, "The donation bag no longer matches the recorded transfer.",
+				string.Empty, Progress: progress);
+		}
+
+		if (collectedLitres + BloodWorkflowToleranceLitres < workflow.TargetLitres)
+		{
+			if (!active || donor.Body.CurrentBloodVolumeLitres <=
+			    donor.Body.TotalBloodVolumeLitres * MinimumBloodFractionForDonation + BloodWorkflowToleranceLitres)
+			{
+				return new ServiceExecutionResult(false,
+					$"The donation stopped after {collectedLitres.ToString("N3", employee)}L. No full donation was collected.",
+					string.Empty, Progress: progress);
+			}
+
 			return new ServiceExecutionResult(true,
 				$"{employee.HowSeen(employee, true)} is drawing blood from {donor.HowSeen(employee)} into {container.Parent.HowSeen(employee)}.",
 				container.Parent.Id.ToString("F0", CultureInfo.InvariantCulture), false, Progress: progress);
 		}
 
-		NeutralizeBloodWorkflowGear(context, employee, donor, request, workflow);
-		workflow.CompletedLitres = Math.Min(workflow.TargetLitres, collectedLitres);
+		workflow.CompletedLitres = workflow.TargetLitres;
 		workflow.UsedContainerIds.Add(container.Parent.Id);
-		if (workflow.CompletedLitres <= BloodWorkflowToleranceLitres)
-		{
-			progress.RememberBloodBags(workflow);
-			progress.BloodWorkflow = null;
-			progress.ActivePhase = null;
-			return new ServiceExecutionResult(false, "No blood was collected before the donation workflow stopped.",
-				string.Empty, Progress: progress);
-		}
-
-		if (workflow.HospitalInsertedCannula && PatientCannula(donor) is not null)
-		{
-			if (!TryBeginBloodDecannulation(context, employee, donor, request, progress, workflow, out var decannulationMessage))
-			{
-				progress.RememberBloodBags(workflow);
-				progress.BloodWorkflow = null;
-				progress.ActivePhase = null;
-				return new ServiceExecutionResult(false, decannulationMessage, string.Empty, Progress: progress);
-			}
-
-			return new ServiceExecutionResult(true, decannulationMessage,
-				container.Parent.Id.ToString("F0", CultureInfo.InvariantCulture), false, Progress: progress);
-		}
-
+		workflow.Stage = BloodWorkflowStagePayingDonor;
 		return CompleteDonationWorkflow(context, employee, donor, request, progress, workflow);
 	}
 
@@ -3069,13 +3261,40 @@ public static class HospitalMedicalServiceRunner
 		ICharacter donor, IHospitalServiceRequest request, HospitalTreatmentProgress progress,
 		BloodWorkflowProgress workflow)
 	{
-		if (PatientCannula(donor) is not { } cannula)
+		var hospital = request.Hospital;
+		var stockItems = CandidateHospitalItems(context, employee, request)
+			.Where(x => workflow.ContainerId is null || x.Id == workflow.ContainerId ||
+			            !IsIvCapableLiquidContainerItem(x, "drain"));
+		var circuit = HospitalBloodSupplies.SelectCircuit(hospital, request.Service, donor, stockItems,
+			request.ProcedureParameters, workflow.CannulaId);
+		if (circuit is null)
 		{
-			if (!TryBeginBloodCannulation(context, employee, donor, request, progress, workflow, out var cannulationMessage))
+			// The staged empty bag still goes back to stores if access or
+			// the drip became unusable between delivery and bedside checks.
+			workflow.ContainerId ??= HospitalBloodSupplies.DonationBag(
+				CandidateIvLiquidContainers(context, employee, request, "drain"),
+				hospital.Gameworld.UnitManager.BaseFluidToLitres)?.Parent.Id;
+			return new ServiceExecutionResult(false, "There is no prepared empty IV blood bag with compatible equipment.",
+				string.Empty, Progress: progress);
+		}
+
+		var container = circuit.Bags[0];
+		workflow.ContainerId = container.Parent.Id;
+		if (!HospitalServiceAvailability.TryQuoteDonation(hospital, request.Service, donor, container,
+			    out var litres, out var stock, out var payout, out var reason))
+		{
+			return new ServiceExecutionResult(false, reason, string.Empty, Progress: progress);
+		}
+
+		workflow.TargetLitres = litres;
+		workflow.StockBeforeLitres = stock;
+		workflow.DonorPayout = payout;
+		var cannula = circuit.Access;
+		if (!circuit.Installed)
+		{
+			if (!TryBeginBloodCannulation(context, employee, donor, request, progress, workflow,
+				    cannula.Parent, out var cannulationMessage))
 			{
-				progress.RememberBloodBags(workflow);
-				progress.BloodWorkflow = null;
-				progress.ActivePhase = null;
 				return new ServiceExecutionResult(false, cannulationMessage, string.Empty, Progress: progress);
 			}
 
@@ -3086,27 +3305,9 @@ public static class HospitalMedicalServiceRunner
 
 		workflow.HospitalInsertedCannula = workflow.HospitalInsertedCannula && workflow.CannulaId == cannula.Parent.Id;
 		workflow.CannulaId = cannula.Parent.Id;
-		var minimumSpareVolume = BloodWorkflowToleranceLitres / employee.Gameworld.UnitManager.BaseFluidToLitres;
-		var container = CandidateIvLiquidContainers(context, employee, request, "drain")
-		                .FirstOrDefault(x => IsAvailableBloodDonationContainer(x, minimumSpareVolume));
-		if (container is null)
-		{
-			RemoveHospitalInsertedCannula(employee, donor, workflow);
-			progress.RememberBloodBags(workflow);
-			progress.BloodWorkflow = null;
-			progress.ActivePhase = null;
-			return new ServiceExecutionResult(false,
-				"There is no prepared IV blood container with spare capacity for blood.",
-				string.Empty, Progress: progress);
-		}
-
-		if (!TryPrepareBloodIvCircuit(context, employee, donor, request, progress, workflow, container, "drain",
+		if (!TryPrepareBloodIvCircuit(context, employee, donor, request, progress, workflow, circuit, "drain",
 			out var message))
 		{
-			RemoveHospitalInsertedCannula(employee, donor, workflow);
-			progress.RememberBloodBags(workflow);
-			progress.BloodWorkflow = null;
-			progress.ActivePhase = null;
 			return new ServiceExecutionResult(false, message, string.Empty, Progress: progress);
 		}
 
@@ -3121,16 +3322,28 @@ public static class HospitalMedicalServiceRunner
 	{
 		var amountLitres = workflow.CompletedLitres;
 		var containerId = workflow.UsedContainerIds.OrderBy(x => x).LastOrDefault();
-		workflow.Stage = BloodWorkflowStagePayingDonor;
-		progress.ActivePhase = BloodDonationPhase;
-		progress.BloodWorkflow = workflow;
-		var payout = TryPayBloodDonor(context, employee, donor, request, amountLitres, workflow.StockBeforeLitres,
-			out var payoutMessage);
-		if (payout == BloodDonorPayoutResult.Failed)
+		var payout = TryPayBloodDonor(context, employee, donor, request, progress, workflow, out var payoutMessage);
+		if (payout != BloodDonorPayoutResult.ClaimPending)
+		{
+			NeutralizeBloodWorkflowGear(context, employee, donor, request, workflow);
+		}
+
+		if (payout is BloodDonorPayoutResult.ClaimPending or BloodDonorPayoutResult.Failed)
 		{
 			return new ServiceExecutionResult(true,
-				$"{employee.HowSeen(employee, true)} collected {amountLitres.ToString("N2", employee)}L of blood from {donor.HowSeen(employee)}, but completion is waiting for the donor payout: {payoutMessage}",
+				$"{employee.HowSeen(employee, true)} collected {amountLitres.ToString("N3", employee)}L of blood from {donor.HowSeen(employee)}, but completion is waiting for the donor payout: {payoutMessage}",
 				containerId.ToString("F0", CultureInfo.InvariantCulture), false, Progress: progress);
+		}
+
+		if (workflow.HospitalInsertedCannula && WorkflowCannula(donor, workflow) is not null)
+		{
+			if (!TryBeginBloodDecannulation(context, employee, donor, request, progress, workflow, out var removal))
+			{
+				return new ServiceExecutionResult(false, removal, string.Empty, Progress: progress);
+			}
+
+			return new ServiceExecutionResult(true, removal, containerId.ToString("F0", CultureInfo.InvariantCulture),
+				false, Progress: progress);
 		}
 
 		progress.ActivePhase = null;
@@ -3141,7 +3354,7 @@ public static class HospitalMedicalServiceRunner
 		employee.OutputHandler.Send(new EmoteOutput(new Emote(
 			"@ finish|finishes drawing blood from $0 and secure|secures the IV collection gear.", employee, donor)));
 		return new ServiceExecutionResult(true,
-			$"{employee.HowSeen(employee, true)} collected {amountLitres.ToString("N2", employee)}L of blood from {donor.HowSeen(employee)}{payoutMessage}",
+			$"{employee.HowSeen(employee, true)} collected {amountLitres.ToString("N3", employee)}L of blood from {donor.HowSeen(employee)}{payoutMessage}",
 			payout == BloodDonorPayoutResult.Paid
 				? $"{containerId.ToString("F0", CultureInfo.InvariantCulture)};payout=true"
 				: containerId.ToString("F0", CultureInfo.InvariantCulture),
@@ -3161,70 +3374,6 @@ public static class HospitalMedicalServiceRunner
 		                         .Sum(y => y.Amount) ?? 0.0) * hospital.Gameworld.UnitManager.BaseFluidToLitres);
 	}
 
-	private static BloodDonorPayoutResult TryPayBloodDonor(IEmploymentTaskContext context, ICharacter employee, ICharacter donor,
-		IHospitalServiceRequest request, double amountLitres, double stockBefore, out string message)
-	{
-		message = string.Empty;
-		if (donor.Body.Bloodtype is not { } bloodtype)
-		{
-			return BloodDonorPayoutResult.NotDue;
-		}
-
-		var policy = request.Hospital.BloodStockPolicyFor(bloodtype, false);
-		var eligibleLitres = policy is null
-			? amountLitres
-			: Math.Min(amountLitres, Math.Max(0.0, policy.TargetLitres - stockBefore));
-		var payout = HospitalServiceBilling.DonorPayout(request.Hospital, request.Service, donor, amountLitres,
-			stockBefore);
-		if (payout <= 0.0M)
-		{
-			return BloodDonorPayoutResult.NotDue;
-		}
-
-		var coins = request.Hospital.Currency.FindCoinsForAmount(payout, out var exact);
-		if (!exact)
-		{
-			message = "The hospital cannot pay the exact donor fee in this currency's coins.";
-			return BloodDonorPayoutResult.Failed;
-		}
-		if (!VirtualCashLedger.Debit(request.Hospital, request.Hospital.Currency, payout, employee, donor,
-			"BloodDonor", $"Blood donation from {donor.PersonalName.GetName(MudSharp.Character.Name.NameStyle.FullName)}",
-			request.Hospital.BankAccount, request.Hospital.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime,
-			out var error, request, $"Hospital request #{request.Id.ToString("N0", CultureInfo.InvariantCulture)}"))
-		{
-			var failureNote = $"Blood donor payout failed: {error}";
-			if (!request.OperationalNotes.Contains(failureNote, StringComparison.InvariantCultureIgnoreCase))
-			{
-				request.OperationalNotes = string.Concat(request.OperationalNotes, $"\n{failureNote}").Trim();
-				request.Changed = true;
-				context.RecordRegister(EmploymentRegisterEntryType.AuditActionRecorded, employee,
-					$"Blood donor payout for hospital request #{request.Id.ToString("N0", CultureInfo.InvariantCulture)} failed: {error}",
-					CurrentCorrelationId(context));
-			}
-			message = error;
-			return BloodDonorPayoutResult.Failed;
-		}
-
-		var cash = CurrencyGameItemComponentProto.CreateNewCurrencyPile(request.Hospital.Currency,
-			coins);
-		cash.SetOwner(donor);
-		if (donor.Body.CanGet(cash, 0, ItemCanGetIgnore.IgnoreWeight))
-		{
-			donor.Body.Get(cash, silent: true, ignoreFlags: ItemCanGetIgnore.IgnoreWeight);
-		}
-		else if (donor.Location is not null)
-		{
-			cash.RoomLayer = donor.RoomLayer;
-			cash.InsertAtSource(donor, true);
-		}
-
-		donor.OutputHandler.Send($"{request.Hospital.Name.ColourName()} pays you {request.Hospital.Currency.Describe(payout, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} for your blood donation.");
-		context.RecordRegister(EmploymentRegisterEntryType.AuditActionRecorded, employee,
-			$"Paid {request.Hospital.Currency.Describe(payout, CurrencyDescriptionPatternType.ShortDecimal)} to {donor.PersonalName.GetName(MudSharp.Character.Name.NameStyle.FullName)} for {eligibleLitres.ToString("N2", CultureInfo.InvariantCulture)}L of {bloodtype.Name} blood.",
-			CurrentCorrelationId(context));
-		message = $", and paid {request.Hospital.Currency.Describe(payout, CurrencyDescriptionPatternType.ShortDecimal)} to the donor";
-		return BloodDonorPayoutResult.Paid;
-	}
 	private static ServiceExecutionResult PerformBloodTransfusion(IEmploymentTaskContext context, ICharacter employee,
 		ICharacter recipient, IHospitalServiceRequest request, HospitalTreatmentProgress progress,
 		bool allowBloodVolumeSubstitute = false)
@@ -3236,25 +3385,19 @@ public static class HospitalMedicalServiceRunner
 
 		var workflow = progress.BloodWorkflow;
 		var hasActiveWorkflow = workflow is not null && workflow.Kind.EqualTo(BloodTransfusionPhase);
-		var neededLitres = Math.Min(request.Service.BloodVolumeLitres > 0.0 ? request.Service.BloodVolumeLitres : 0.5,
-			recipient.Body.TotalBloodVolumeLitres - recipient.Body.CurrentBloodVolumeLitres);
-		if (neededLitres <= 0.0 && !hasActiveWorkflow)
+		var neededLitres = HospitalBloodSupplies.NeededLitres(request.Hospital, request.Service, recipient);
+		if (neededLitres <= BloodWorkflowToleranceLitres && !hasActiveWorkflow)
 		{
 			return new ServiceExecutionResult(false, $"{recipient.HowSeen(employee, true)} does not need additional blood volume.", string.Empty);
 		}
 
+		HospitalBloodSupplies.Circuit? circuit = null;
 		if (workflow is null || !workflow.Kind.EqualTo(BloodTransfusionPhase))
 		{
-			var liquidAmount = neededLitres / recipient.Gameworld.UnitManager.BaseFluidToLitres;
-			var candidates = CompatibleBloodProductCandidates(context, employee, request, recipient)
-			                 .OrderByDescending(x => x.ExactMatch)
-			                 .ThenByDescending(x => x.Amount)
-			                 .ToList();
-			var totalCompatible = candidates.Sum(x => x.Amount);
-			var canUseSubstitute = allowBloodVolumeSubstitute &&
-			                       totalCompatible < liquidAmount &&
-			                       BloodVolumeSubstituteAmount(context, employee, request) >= liquidAmount;
-			if (totalCompatible < liquidAmount && !canUseSubstitute)
+			circuit = HospitalBloodSupplies.SelectCircuit(request.Hospital, request.Service, recipient,
+				CandidateHospitalItems(context, employee, request), request.ProcedureParameters,
+				useSubstitute: allowBloodVolumeSubstitute ? null : false);
+			if (circuit is null)
 			{
 				var sawIncompatible = CandidateIvLiquidContainers(context, employee, request, "drip")
 				                      .Any(x => (x.LiquidMixture?.Instances.OfType<BloodLiquidInstance>().Any(y =>
@@ -3262,7 +3405,7 @@ public static class HospitalMedicalServiceRunner
 					                      !recipient.Body.Bloodtype.IsCompatibleWithDonorBlood(y.BloodType)) ?? false));
 				return new ServiceExecutionResult(false, sawIncompatible
 					? "The prepared IV blood product is not compatible with the recipient."
-					: $"No prepared IV blood product contains {neededLitres.ToString("N2", employee)}L of compatible blood.", string.Empty,
+					: $"The prepared IV equipment and compatible blood cannot supply {neededLitres.ToString("N3", employee)}L.", string.Empty,
 					Progress: progress);
 			}
 
@@ -3271,8 +3414,10 @@ public static class HospitalMedicalServiceRunner
 				Kind = BloodTransfusionPhase,
 				TargetLitres = neededLitres,
 				StartingPatientBloodLitres = recipient.Body.CurrentBloodVolumeLitres,
-				UseSubstitute = canUseSubstitute
+				UseSubstitute = circuit.UseSubstitute
 			};
+			progress.BloodBagIds.UnionWith(circuit.Bags.Select(x => x.Parent.Id));
+
 			progress.ActivePhase = BloodTransfusionPhase;
 			progress.ActiveExpectedCount = 0;
 			progress.BloodWorkflow = workflow;
@@ -3282,12 +3427,13 @@ public static class HospitalMedicalServiceRunner
 		{
 			var newlyReserved = HospitalServiceBilling.IsUsageBilledServiceType(request.Service.ServiceType) &&
 			                    !progress.Reservations.ContainsKey(BloodTransfusionPhase);
-			var debtBefore = request.DebtCharged;
 			if (newlyReserved)
 			{
+				progress.PendingStart = true;
 				AddUsageQuote(request.Hospital, progress, BloodTransfusionPhase, HospitalServiceType.BloodTransfusion, 1);
 				if (!TrySecureUsageReservations(context, request.Hospital, request, progress, out var creditError))
 				{
+					progress.PendingStart = false;
 					progress.Reservations.Remove(BloodTransfusionPhase);
 					progress.BloodWorkflow = null;
 					progress.ActivePhase = null;
@@ -3295,11 +3441,40 @@ public static class HospitalMedicalServiceRunner
 				}
 			}
 
-			var result = StartTransfusionWorkflow(context, employee, recipient, request, progress, workflow);
-			if (!result.Success && newlyReserved)
+			var result = StartTransfusionWorkflow(context, employee, recipient, request, progress, workflow, circuit);
+			if (!newlyReserved)
 			{
-				RefundUnstartedUsagePhase(context, request.Hospital, request, progress, BloodTransfusionPhase,
-					request.DebtCharged - debtBefore);
+				return result;
+			}
+
+			if (result.Success)
+			{
+				// Neither the procedure nor the IV can tick before this turn returns.
+				progress.PendingStart = false;
+				try
+				{
+					CommitUsageReservations(context, request.Hospital, request, progress, null, 0M, request.Price, string.Empty);
+					return result;
+				}
+				catch (Exception error) when (LoanService.IsDatabaseFailure(error))
+				{
+					foreach (var effect in employee.CombinedEffectsOfType<SurgicalProcedureEffect>()
+						         .Where(x => x.HospitalRequestId == request.Id).ToList())
+					{
+						effect.OnProcedureResolved = null;
+						employee.RemoveEffect(effect, true);
+					}
+
+					NeutralizeBloodWorkflowGear(context, employee, recipient, request, workflow);
+					result = new ServiceExecutionResult(false, "The hospital could not record the start of the transfusion.",
+						string.Empty, Progress: progress);
+				}
+			}
+
+			if (!TryReleaseBedsideReservation(context, request.Hospital, request, progress, BloodTransfusionPhase))
+			{
+				return new ServiceExecutionResult(true, AwaitingUsageRelease, BloodTransfusionPhase, false,
+					Progress: HospitalTreatmentProgress.FromPayload(CurrentOperationalPayload(context), request));
 			}
 
 			return result;
@@ -3307,12 +3482,16 @@ public static class HospitalMedicalServiceRunner
 
 		if (workflow.Stage.EqualTo(BloodWorkflowStageCannulating))
 		{
-			if (PatientCannula(recipient) is null)
+			if (WorkflowCannula(recipient, workflow) is null)
 			{
-				return new ServiceExecutionResult(true,
-					$"{employee.HowSeen(employee, true)} is waiting for IV cannulation before transfusion into {recipient.HowSeen(employee)}.",
-					workflow.CannulaId?.ToString("F0", CultureInfo.InvariantCulture) ?? string.Empty, false,
-					Progress: progress);
+				return new ServiceExecutionResult(false, "IV cannulation was interrupted. The expected cannula is missing.",
+					string.Empty, Progress: progress);
+			}
+
+			if (HospitalBloodSupplies.NeededLitres(request.Hospital, request.Service, recipient) <= BloodWorkflowToleranceLitres)
+			{
+				return new ServiceExecutionResult(false, "The patient's volume recovered before transfusion. No liquid was given.",
+					string.Empty, Progress: progress);
 			}
 
 			return StartTransfusionWorkflow(context, employee, recipient, request, progress, workflow);
@@ -3320,12 +3499,15 @@ public static class HospitalMedicalServiceRunner
 
 		if (workflow.Stage.EqualTo(BloodWorkflowStageDecannulating))
 		{
-			if (PatientCannula(recipient) is not null)
+			if (WorkflowCannula(recipient, workflow) is not null)
 			{
-				return new ServiceExecutionResult(true,
-					$"{employee.HowSeen(employee, true)} is waiting to remove the hospital-inserted cannula from {recipient.HowSeen(employee)}.",
-					workflow.CannulaId?.ToString("F0", CultureInfo.InvariantCulture) ?? string.Empty, false,
-					Progress: progress);
+				return new ServiceExecutionResult(false, "IV decannulation was interrupted. The hospital cannula is still installed.",
+					string.Empty, Progress: progress);
+			}
+
+			if (workflow.HospitalInsertedCannula && workflow.CannulaId is { } removed)
+			{
+				StageUnusedCannula(employee, removed);
 			}
 
 			return CompleteTransfusionWorkflow(employee, recipient, progress, workflow);
@@ -3345,8 +3527,12 @@ public static class HospitalMedicalServiceRunner
 				string.Empty, Progress: progress);
 		}
 
-		var deliveredThisContainer = Math.Max(0.0,
-			recipient.Body.CurrentBloodVolumeLitres - workflow.StartingPatientBloodLitres);
+		if (!TryMeasureTransfer(container, workflow, recipient, out var deliveredThisContainer, out var active))
+		{
+			return new ServiceExecutionResult(false, "The transfusion bag no longer matches the recorded transfer.",
+				string.Empty, Progress: progress);
+		}
+
 		var deliveredTotal = Math.Min(workflow.TargetLitres, workflow.CompletedLitres + deliveredThisContainer);
 		if (deliveredTotal + BloodWorkflowToleranceLitres >= workflow.TargetLitres ||
 		    recipient.Body.CurrentBloodVolumeLitres >= recipient.Body.TotalBloodVolumeLitres - BloodWorkflowToleranceLitres)
@@ -3354,14 +3540,11 @@ public static class HospitalMedicalServiceRunner
 			workflow.CompletedLitres = deliveredTotal;
 			workflow.UsedContainerIds.Add(container.Parent.Id);
 			NeutralizeBloodWorkflowGear(context, employee, recipient, request, workflow);
-			if (workflow.HospitalInsertedCannula && PatientCannula(recipient) is not null)
+			if (workflow.HospitalInsertedCannula && WorkflowCannula(recipient, workflow) is not null)
 			{
 				if (!TryBeginBloodDecannulation(context, employee, recipient, request, progress, workflow,
 					out var decannulationMessage))
 				{
-					progress.RememberBloodBags(workflow);
-					progress.BloodWorkflow = null;
-					progress.ActivePhase = null;
 					return new ServiceExecutionResult(false, decannulationMessage, string.Empty, Progress: progress);
 				}
 
@@ -3372,8 +3555,15 @@ public static class HospitalMedicalServiceRunner
 			return CompleteTransfusionWorkflow(employee, recipient, progress, workflow);
 		}
 
-		if (TransfusionLiquidAmount(container, recipient, workflow.UseSubstitute) > 0.0)
+		if (container.LiquidVolume * recipient.Gameworld.UnitManager.BaseFluidToLitres > BloodWorkflowToleranceLitres)
 		{
+			if (!active || HospitalBloodSupplies.ProductAmount(container, recipient.Body.Bloodtype, workflow.UseSubstitute) <= 0.0)
+			{
+				return new ServiceExecutionResult(false,
+					$"The IV transfusion was interrupted after {deliveredTotal.ToString("N3", employee)}L.",
+					string.Empty, Progress: progress);
+			}
+
 			return new ServiceExecutionResult(true,
 				$"{employee.HowSeen(employee, true)} is administering {(workflow.UseSubstitute ? "blood-volume substitute" : "compatible blood")} to {recipient.HowSeen(employee)} through {container.Parent.HowSeen(employee)}.",
 				container.Parent.Id.ToString("F0", CultureInfo.InvariantCulture), false, Progress: progress);
@@ -3382,26 +3572,21 @@ public static class HospitalMedicalServiceRunner
 		workflow.CompletedLitres = deliveredTotal;
 		workflow.UsedContainerIds.Add(container.Parent.Id);
 		NeutralizeBloodWorkflowGear(context, employee, recipient, request, workflow);
-		var nextContainer = NextTransfusionContainer(context, employee, request, recipient, workflow);
-		if (nextContainer is null)
+		var next = NextTransfusionCircuit(context, employee, request, recipient, workflow);
+		if (next is null)
 		{
-			progress.RememberBloodBags(workflow);
-			progress.BloodWorkflow = null;
-			progress.ActivePhase = null;
 			return new ServiceExecutionResult(false,
-				$"The transfusion stopped after {workflow.CompletedLitres.ToString("N2", employee)}L because no further compatible IV blood product was available.",
+				$"The transfusion stopped after {workflow.CompletedLitres.ToString("N3", employee)}L because no further compatible IV blood product was available.",
 				string.Empty, Progress: progress);
 		}
 
-		if (!TryPrepareBloodIvCircuit(context, employee, recipient, request, progress, workflow, nextContainer, "drip",
+		if (!TryPrepareBloodIvCircuit(context, employee, recipient, request, progress, workflow, next, "drip",
 			out var nextMessage))
 		{
-			progress.RememberBloodBags(workflow);
-			progress.BloodWorkflow = null;
-			progress.ActivePhase = null;
 			return new ServiceExecutionResult(false, nextMessage, string.Empty, Progress: progress);
 		}
 
+		var nextContainer = next.Bags[0];
 		return new ServiceExecutionResult(true,
 			$"{employee.HowSeen(employee, true)} continued the transfusion for {recipient.HowSeen(employee)} with {nextContainer.Parent.HowSeen(employee)}.",
 			nextContainer.Parent.Id.ToString("F0", CultureInfo.InvariantCulture), false, Progress: progress);
@@ -3409,15 +3594,21 @@ public static class HospitalMedicalServiceRunner
 
 	private static ServiceExecutionResult StartTransfusionWorkflow(IEmploymentTaskContext context, ICharacter employee,
 		ICharacter recipient, IHospitalServiceRequest request, HospitalTreatmentProgress progress,
-		BloodWorkflowProgress workflow)
+		BloodWorkflowProgress workflow, HospitalBloodSupplies.Circuit? circuit = null)
 	{
-		if (PatientCannula(recipient) is not { } cannula)
+		circuit ??= NextTransfusionCircuit(context, employee, request, recipient, workflow);
+		if (circuit is null)
 		{
-			if (!TryBeginBloodCannulation(context, employee, recipient, request, progress, workflow, out var cannulationMessage))
+			return new ServiceExecutionResult(false, "The prepared transfusion supplies are no longer suitable.",
+				string.Empty, Progress: progress);
+		}
+
+		var cannula = circuit.Access;
+		if (!circuit.Installed)
+		{
+			if (!TryBeginBloodCannulation(context, employee, recipient, request, progress, workflow,
+				    cannula.Parent, out var cannulationMessage))
 			{
-				progress.RememberBloodBags(workflow);
-				progress.BloodWorkflow = null;
-				progress.ActivePhase = null;
 				return new ServiceExecutionResult(false, cannulationMessage, string.Empty, Progress: progress);
 			}
 
@@ -3428,26 +3619,10 @@ public static class HospitalMedicalServiceRunner
 
 		workflow.HospitalInsertedCannula = workflow.HospitalInsertedCannula && workflow.CannulaId == cannula.Parent.Id;
 		workflow.CannulaId = cannula.Parent.Id;
-		var container = NextTransfusionContainer(context, employee, request, recipient, workflow);
-		if (container is null)
-		{
-			RemoveHospitalInsertedCannula(employee, recipient, workflow);
-			progress.RememberBloodBags(workflow);
-			progress.BloodWorkflow = null;
-			progress.ActivePhase = null;
-			return new ServiceExecutionResult(false,
-				workflow.UseSubstitute
-					? $"No prepared IV blood-volume substitute contains {workflow.TargetLitres.ToString("N2", employee)}L of injectable volume."
-					: $"No prepared IV blood product contains {workflow.TargetLitres.ToString("N2", employee)}L of compatible blood.",
-				string.Empty, Progress: progress);
-		}
-
-		if (!TryPrepareBloodIvCircuit(context, employee, recipient, request, progress, workflow, container, "drip",
+		var container = circuit.Bags[0];
+		if (!TryPrepareBloodIvCircuit(context, employee, recipient, request, progress, workflow, circuit, "drip",
 			out var message))
 		{
-			progress.RememberBloodBags(workflow);
-			progress.BloodWorkflow = null;
-			progress.ActivePhase = null;
 			return new ServiceExecutionResult(false, message, string.Empty, Progress: progress);
 		}
 
@@ -3474,14 +3649,11 @@ public static class HospitalMedicalServiceRunner
 			employee, recipient)));
 		return new ServiceExecutionResult(true,
 			workflow.UseSubstitute
-				? $"{employee.HowSeen(employee, true)} administered {amountLitres.ToString("N2", employee)}L of blood-volume substitute to {recipient.HowSeen(employee)} because compatible blood was insufficient."
-				: $"{employee.HowSeen(employee, true)} transfused {amountLitres.ToString("N2", employee)}L of compatible blood into {recipient.HowSeen(employee)} from {workflow.UsedContainerIds.Count.ToString("N0", employee)} container{(workflow.UsedContainerIds.Count == 1 ? "" : "s")}.",
+				? $"{employee.HowSeen(employee, true)} administered {amountLitres.ToString("N3", employee)}L of blood-volume substitute to {recipient.HowSeen(employee)} because compatible blood was insufficient."
+				: $"{employee.HowSeen(employee, true)} transfused {amountLitres.ToString("N3", employee)}L of compatible blood into {recipient.HowSeen(employee)} from {workflow.UsedContainerIds.Count.ToString("N0", employee)} container{(workflow.UsedContainerIds.Count == 1 ? "" : "s")}.",
 			workflow.UsedContainerIds.Select(x => x.ToString("F0", CultureInfo.InvariantCulture)).ListToCommaSeparatedValues(),
 			Progress: progress);
 	}
-
-	private sealed record BloodProductCandidate(ILiquidContainer Container, List<BloodLiquidInstance> Blood,
-		double Amount, bool ExactMatch);
 
 	private static ILiquidContainer? BloodWorkflowContainer(IEmploymentTaskContext context, ICharacter employee,
 		IHospitalServiceRequest request, BloodWorkflowProgress workflow, string switchMode)
@@ -3495,75 +3667,14 @@ public static class HospitalMedicalServiceRunner
 		       .FirstOrDefault(x => x.Parent.Id == containerId);
 	}
 
-	private static ILiquidContainer? NextTransfusionContainer(IEmploymentTaskContext context, ICharacter employee,
-		IHospitalServiceRequest request, ICharacter recipient, BloodWorkflowProgress workflow)
+	private static HospitalBloodSupplies.Circuit? NextTransfusionCircuit(IEmploymentTaskContext context,
+		ICharacter employee, IHospitalServiceRequest request, ICharacter recipient, BloodWorkflowProgress workflow)
 	{
-		if (workflow.UseSubstitute)
-		{
-			return CandidateIvLiquidContainers(context, employee, request, "drip")
-			       .Where(x => !workflow.UsedContainerIds.Contains(x.Parent.Id))
-			       .Where(x => TransfusionLiquidAmount(x, recipient, true) > 0.0)
-			       .OrderByDescending(x => TransfusionLiquidAmount(x, recipient, true))
-			       .FirstOrDefault();
-		}
-
-		return CompatibleBloodProductCandidates(context, employee, request, recipient)
-		       .Where(x => !workflow.UsedContainerIds.Contains(x.Container.Parent.Id))
-		       .OrderByDescending(x => x.ExactMatch)
-		       .ThenByDescending(x => x.Amount)
-		       .Select(x => x.Container)
-		       .FirstOrDefault();
-	}
-
-	private static double TransfusionLiquidAmount(ILiquidContainer container, ICharacter recipient, bool useSubstitute)
-	{
-		if (useSubstitute)
-		{
-			return container.LiquidMixture?.Instances
-			                .Where(x => x.Liquid.InjectionConsequence == LiquidInjectionConsequence.BloodVolume)
-			                .Sum(x => x.Amount) ?? 0.0;
-		}
-
-		if (recipient.Body.Bloodtype is not { } bloodtype)
-		{
-			return 0.0;
-		}
-
-		var blood = container.LiquidMixture?.Instances.OfType<BloodLiquidInstance>().ToList() ?? [];
-		if (!blood.Any() ||
-		    blood.Any(x => x.BloodType is null || !bloodtype.IsCompatibleWithDonorBlood(x.BloodType)))
-		{
-			return 0.0;
-		}
-
-		return blood.Sum(x => x.Amount);
-	}
-
-	private static IEnumerable<BloodProductCandidate> CompatibleBloodProductCandidates(IEmploymentTaskContext context,
-		ICharacter employee, IHospitalServiceRequest request, ICharacter recipient)
-	{
-		foreach (var container in CandidateIvLiquidContainers(context, employee, request, "drip"))
-		{
-			var blood = container.LiquidMixture?.Instances.OfType<BloodLiquidInstance>().ToList() ?? [];
-			if (!blood.Any() ||
-			    blood.Any(x => x.BloodType is null ||
-			                   !recipient.Body.Bloodtype!.IsCompatibleWithDonorBlood(x.BloodType)))
-			{
-				continue;
-			}
-
-			yield return new BloodProductCandidate(container, blood, blood.Sum(x => x.Amount),
-				blood.All(x => x.BloodType?.Id == recipient.Body.Bloodtype!.Id));
-		}
-	}
-
-	private static double BloodVolumeSubstituteAmount(IEmploymentTaskContext context, ICharacter employee,
-		IHospitalServiceRequest request)
-	{
-		return CandidateIvLiquidContainers(context, employee, request, "drip")
-		       .Sum(x => x.LiquidMixture?.Instances
-		                 .Where(y => y.Liquid.InjectionConsequence == LiquidInjectionConsequence.BloodVolume)
-		                 .Sum(y => y.Amount) ?? 0.0);
+		var available = CandidateHospitalItems(context, employee, request)
+			.Where(x => !workflow.UsedContainerIds.Contains(x.Id));
+		return HospitalBloodSupplies.SelectCircuit(request.Hospital, request.Service, recipient, available,
+			request.ProcedureParameters, workflow.CannulaId, workflow.TargetLitres - workflow.CompletedLitres,
+			workflow.UseSubstitute);
 	}
 
 	private static IEnumerable<ILiquidContainer> CandidateLiquidContainers(IEmploymentTaskContext context,
@@ -3669,23 +3780,23 @@ public static class HospitalMedicalServiceRunner
 		}
 	}
 
-	private static IBodypart? BestSurgicalBodypartTarget(ICharacter patient, ISurgicalProcedure procedure)
+	internal static IBodypart? BestSurgicalBodypartTarget(ICharacter patient, ISurgicalProcedure procedure)
 	{
 		if (procedure.Procedure == SurgicalProcedureType.InvasiveProcedureFinalisation)
 		{
-			if (patient.EffectsOfType<SurgeryFinalisationRequired>()
-			           .Select(x => x.Bodypart)
-			           .Where(procedure.IsPermissibleBodypart)
-			           .FirstOrDefault() is { } finalisationBodypart)
-			{
-				return finalisationBodypart;
-			}
+			return patient.EffectsOfType<ISurgeryFinalisationRequiredEffect>()
+			              .Select(x => x.Bodypart)
+			              .FirstOrDefault(x => patient.Body.Bodyparts.Contains(x) && procedure.IsPermissibleBodypart(x));
 		}
+
+		bool IsCandidate(IBodypart part) => procedure is ExploratorySurgery exploration
+			? patient.Body.Bodyparts.Contains(part) && exploration.CanExplore(part)
+			: procedure.IsPermissibleBodypart(part);
 
 		if (patient.Wounds
 		           .Where(x => x.Bodypart is IBodypart)
 		           .Select(x => (IBodypart)x.Bodypart)
-		           .Where(procedure.IsPermissibleBodypart)
+		           .Where(IsCandidate)
 		           .OrderByDescending(x => IsBodypartExposed(patient.Body, x))
 		           .ThenByDescending(x => x.RelativeHitChance)
 		           .FirstOrDefault() is { } woundBodypart)
@@ -3694,7 +3805,7 @@ public static class HospitalMedicalServiceRunner
 		}
 
 		return patient.Body.Bodyparts
-		              .Where(procedure.IsPermissibleBodypart)
+		              .Where(IsCandidate)
 		              .OrderByDescending(x => IsBodypartExposed(patient.Body, x))
 		              .ThenByDescending(x => x.RelativeHitChance)
 		              .FirstOrDefault();
@@ -3748,8 +3859,9 @@ public static class HospitalMedicalServiceRunner
 			: null;
 	}
 
-	private static Dictionary<string, string> ParsePayload(string payload)
+	private static Dictionary<string, string> ParsePayload(string payload, out bool duplicateField)
 	{
+		duplicateField = false;
 		var result = new Dictionary<string, string>(StringComparer.InvariantCultureIgnoreCase);
 		foreach (var part in payload.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
 		{
@@ -3759,7 +3871,7 @@ public static class HospitalMedicalServiceRunner
 				continue;
 			}
 
-			result[split[0]] = split[1];
+			duplicateField |= !result.TryAdd(split[0], split[1]);
 		}
 
 		return result;

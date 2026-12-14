@@ -25,6 +25,7 @@ using MudSharp.Construction.Boundary;
 using MudSharp.Database;
 using MudSharp.Economy;
 using MudSharp.Economy.Currency;
+using MudSharp.Economy.Hospitals;
 using MudSharp.Editor;
 using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
@@ -2642,6 +2643,7 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
 
         if (IsPlayerCharacter)
         {
+            HospitalPatientFlow.RecoverOnLogin(this);
             List<IElection> elections = ClanMemberships
                             .Where(x => !x.Clan.IsTemplate && x.NetPrivileges.HasFlag(ClanPrivilegeType.CanViewClanOfficeHolders))
                             .SelectMany(x => x.Clan.Appointments.Where(y => y.IsAppointedByElection)

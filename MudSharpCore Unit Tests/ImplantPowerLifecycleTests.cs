@@ -232,6 +232,37 @@ public class ImplantPowerLifecycleTests
         other.Verify(x => x.EndDrawdown(It.IsAny<IConsumePower>()), Times.Never);
     }
 
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void ImplantContainers_EnableTheirPowerSourceOnInstallationAndRejoinItOnLogin(bool liquid)
+    {
+        var parent = new Mock<IGameItem>();
+        parent.SetupGet(x => x.Gameworld).Returns(Mock.Of<IFuturemud>());
+        var producer = new Mock<IProducePower>();
+        parent.Setup(x => x.GetItemType<IProducePower>()).Returns(producer.Object);
+        producer.Setup(x => x.BeginDrawdown(It.IsAny<IConsumePower>()))
+            .Callback<IConsumePower>(x => x.OnPowerCutIn());
+        ImplantBaseGameItemComponent device = liquid
+            ? new ImplantLiquidContainerGameItemComponent(
+                TestObjectFactory.CreateUninitialized<ImplantLiquidContainerGameItemComponentProto>(), parent.Object, temporary: true)
+            : new ImplantContainerGameItemComponent(
+                TestObjectFactory.CreateUninitialized<ImplantContainerGameItemComponentProto>(), parent.Object, temporary: true);
+        var report = (IImplantReportStatus)device;
+        device.Login();
+        producer.Verify(x => x.BeginDrawdown(device), Times.Never);
+        device.InstallImplant(Mock.Of<IBody>());
+        StringAssert.Contains(report.ReportStatus(), "currently empty");
+        device.Quit();
+        StringAssert.Contains(report.ReportStatus(), "unpowered");
+        device.Login();
+        StringAssert.Contains(report.ReportStatus(), "currently empty");
+        device.RemoveImplant();
+        StringAssert.Contains(report.ReportStatus(), "unpowered");
+        producer.Verify(x => x.BeginDrawdown(device), Times.Exactly(2));
+        producer.Verify(x => x.EndDrawdown(device), Times.Exactly(2));
+    }
+
     private static ImplantPowerPlantGameItemComponent CreatePlant(out List<IGameItemComponent> components)
     {
         var componentList = new List<IGameItemComponent>();

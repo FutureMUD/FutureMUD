@@ -1,12 +1,13 @@
 ﻿using MudSharp.Body;
 using MudSharp.Construction;
 using MudSharp.GameItems.Inventory;
+using MudSharp.GameItems.Inventory.Plans;
 using MudSharp.Health;
 using MudSharp.RPG.Checks;
 
 namespace MudSharp.Effects.Concrete;
 
-public class TendingWounds : CharacterActionWithTarget, IAffectProximity
+public class TendingWounds : WoundCareAction, IAffectProximity
 {
     private static string _effectDurationDiceExpression;
 
@@ -25,8 +26,6 @@ public class TendingWounds : CharacterActionWithTarget, IAffectProximity
     }
 
     public static TimeSpan EffectDuration => TimeSpan.FromSeconds(Dice.Roll(EffectDurationDiceExpression));
-
-    public IInventoryPlan OriginalInventoryPlan { get; set; }
 
     private readonly HashSet<(IWound Wound, TreatmentType Type)> _treatedWounds = new();
 
@@ -77,7 +76,7 @@ public class TendingWounds : CharacterActionWithTarget, IAffectProximity
 
     private void BeginInventoryPlan()
     {
-        OriginalInventoryPlan ??= Gameworld.TendInventoryPlanTemplate.CreatePlan(CharacterOwner);
+        OriginalInventoryPlan ??= CreateTreatmentPlan(Gameworld.TendInventoryPlanTemplate, CharacterOwner, TreatmentHospital);
         if (OriginalInventoryPlan.PlanIsFeasible() == InventoryPlanFeasibility.Feasible)
         {
             OriginalInventoryPlan.ExecuteWholePlan();
@@ -101,13 +100,26 @@ public class TendingWounds : CharacterActionWithTarget, IAffectProximity
                 new Emote(
                     "@ have|has finished providing all of the wound care that $1's visible wounds currently need.",
                     CharacterOwner, CharacterOwner, TargetCharacter)));
-            Owner.RemoveEffect(this, true);
+            FinishTreatment();
             return;
         }
 
         BeginInventoryPlan();
         ITreatment treatmentItem = GetTreatmentItem(treatment.Type, treatment.Difficulty);
+        if (treatmentItem == null)
+        {
+            // The general plan prefers tending supplies. Switch to the specific
+            // item needed for the next application, returning the previous one.
+            OriginalInventoryPlan?.FinalisePlan();
+            OriginalInventoryPlan = new InventoryPlanTemplate(Gameworld,
+                new InventoryPlanActionHold(Gameworld, 0, 0,
+                    item => CanUseSupply(item) && item.GetItemType<ITreatment>()?.IsTreatmentType(treatment.Type) == true, null))
+                .CreatePlan(CharacterOwner);
+            BeginInventoryPlan();
+            treatmentItem = GetTreatmentItem(treatment.Type, treatment.Difficulty);
+        }
 
+        treatmentItem = SelectPlannedSupply(treatment.Type, treatmentItem);
         if (treatmentItem == null)
         {
             CharacterOwner.OutputHandler.Handle(new EmoteOutput(
@@ -123,6 +135,7 @@ public class TendingWounds : CharacterActionWithTarget, IAffectProximity
             : CheckType.TendWoundCheck);
         treatment.Wound.Treat(CharacterOwner, treatment.Type, treatmentItem,
             check.Check(CharacterOwner, treatment.Difficulty), false);
+        ReleaseDepletedSupply(treatmentItem);
         _treatedWounds.Add((treatment.Wound, treatment.Type));
 
         if (GetPendingTreatment(TargetCharacter.VisibleWounds(CharacterOwner, WoundExaminationType.Examination).ToList())
@@ -140,7 +153,7 @@ public class TendingWounds : CharacterActionWithTarget, IAffectProximity
             new Emote(
                 "@ have|has finished providing all of the wound care that $1's visible wounds currently need.",
                 CharacterOwner, CharacterOwner, TargetCharacter)));
-        Owner.RemoveEffect(this, true);
+        FinishTreatment();
     }
 
     private (IWound Wound, TreatmentType Type, Difficulty Difficulty) GetPendingTreatment(List<IWound> wounds)
@@ -169,7 +182,7 @@ public class TendingWounds : CharacterActionWithTarget, IAffectProximity
 
     private ITreatment GetTreatmentItem(TreatmentType type, Difficulty difficulty)
     {
-        return CharacterOwner.Body.HeldOrWieldedItems
+        return HeldSupplies
                              .SelectNotNull(x => x.GetItemType<ITreatment>())
                              .Where(x => x.IsTreatmentType(type))
                              .FirstMin(x => x.GetTreatmentDifficulty(difficulty));

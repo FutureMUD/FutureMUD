@@ -1943,16 +1943,18 @@ The syntax is:
         CleanTarget(actor, target);
     }
 
-	[PlayerCommand("Accept", "accept", "decline", "abort")]
-	[DisplayOptions(CommandDisplayOptions.DisplayCommandWords)]
-	[RequiredCharacterState(CharacterState.Conscious)]
-	[HelpInfo("accept", @"The #3accept#0, #3decline#0 and #3abort#0 commands resolve pending proposals such as transactions, offers and other consent-based actions. With no argument, they act on the first pending proposal; #3?#0 lists pending proposals, and #3all#0 affects each one. You may add a comment when choosing a specific proposal.
+	private const string AcceptHelpText = @"The #3accept#0, #3decline#0 and #3abort#0 commands resolve pending proposals such as transactions, offers and other consent-based actions. With no argument, they act on the first pending proposal; #3?#0 lists pending proposals, and #3all#0 affects each one. You may add a comment when choosing a specific proposal.
 
 	The syntax is:
 
 	#3accept|decline|abort [<proposal>] [<comment>]#0
 	#3accept|decline|abort all#0
-	#3accept|decline|abort ?#0", AutoHelp.HelpArg)]
+	#3accept|decline|abort ?#0";
+
+	[PlayerCommand("Accept", "accept", "decline", "abort")]
+	[DisplayOptions(CommandDisplayOptions.DisplayCommandWords)]
+	[RequiredCharacterState(CharacterState.Conscious)]
+	[HelpInfo("accept", AcceptHelpText, AutoHelp.Never)]
 	protected static void Accept(ICharacter actor, string input)
     {
         StringStack ss = new(input);
@@ -1972,6 +1974,13 @@ The syntax is:
         else
         {
             throw new NotSupportedException("Invalid command word in Accept command");
+        }
+
+        // These commands use ? to inspect the pending offers before deciding.
+        if (ss.SafeRemainingArgument.EqualTo("help"))
+        {
+            actor.OutputHandler.Send(AcceptHelpText.SubstituteANSIColour());
+            return;
         }
 
         switch (ss.Peek())

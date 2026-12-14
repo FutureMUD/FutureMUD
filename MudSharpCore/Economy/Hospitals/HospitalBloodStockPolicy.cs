@@ -91,7 +91,9 @@ public class HospitalBloodStockPolicy : SaveableItem, IHospitalBloodStockPolicy
 		var sb = new StringBuilder();
 		sb.AppendLine($"Blood Stock Policy #{Id.ToString("N0", actor)} - {Bloodtype.Name.ColourName()}".GetLineWithTitle(actor, Telnet.Cyan, Telnet.BoldWhite));
 		sb.AppendLine($"Hospital: {Hospital.Name.ColourName()}");
-		sb.AppendLine($"Target Stock: {TargetLitres.ToString("N2", actor).ColourValue()}L");
+		var current = HospitalMedicalServiceRunner.CurrentBloodStockLitres(Hospital, Bloodtype);
+		sb.AppendLine($"Current Stock: {current.ToString("0.000######", actor).ColourValue()}L");
+		sb.AppendLine($"Target Stock: {TargetLitres.ToString("0.000######", actor).ColourValue()}L");
 		sb.AppendLine($"Donation Price: {Hospital.Currency.Describe(PricePerLitre, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} per litre");
 		return sb.ToString();
 	}

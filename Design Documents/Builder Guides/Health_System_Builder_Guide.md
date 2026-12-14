@@ -40,6 +40,8 @@ Start with distinct items so a tester can see exactly which supply the game chos
 | Workshop repair kit | `RepairKit` with repair points, skill and limits | `repair <target> why <kit>` explains which damage it can address. Use a damaged prop or a compatible mechanical patient. |
 | Replacement hand or limb | `Prosthetic` with a body, sever location and functional setting | Fit it to a test patient with that part missing. Check appearance and what actions the patient can perform after fitting. |
 
+If a hospital shares a shop counter, keep dedicated treatment stock in the hospital cupboard. Automatic wound care ignores treatment items on sale and items owned by a customer or another business. The same check applies to their containers. A shopper can still use a purchased dressing in ordinary player treatment. See [the independent stock check](Hospital_Builder_Guide.md#check-sales-and-hospital-supplies-together).
+
 ### Build a dressing and matching supplies
 
 Create a dedicated component for a two-use dressing. These commands operate on a fresh component. The `treatment` command toggles the named type, so inspect an existing component before reissuing it.
@@ -75,6 +77,8 @@ On a test patient with a displaced fracture, try `relocate <patient> <bodypart>`
 
 For a replacement limb, `comp edit new Prosthetic`, then `comp set body <body-id>` and `comp set bodypart <sever-location>`. The location is the attachment point on the body's sever tree. `race` and `gender` refine the parts the prosthesis represents. Inspect its current settings before toggling `obvious` (appearance) or `functional` (restored use). Submit both component and item. Hold the resulting item and try `attach <prosthetic> <patient>` on a compatible patient. If your clinic offers skilled fitting, configure an `InstallProsthetic` procedure and run `surgery perform "<procedure>" <patient> <held-prosthetic>`. It checks the actual missing part and device. Test a cosmetic and a functional version on a hand that would normally hold an item.
 
+The [cottage fitting walkthrough](Hospital_Builder_Guide.md#fit-a-carved-hand) uses one existing item, a second tool and a single fee. Choose a word in the description the fitter sees. Compare a successful fit with a failed check by locating that same item, then try using the restored hand after a restart.
+
 ### Calibrate a mechanical repair kit
 
 On a fresh `RepairKit` component, use `comp set check <repair-skill>`, `comp set severity Moderate` and `comp set points 20` for a small workshop kit. At least one valid action echo is required for submission. For example, `comp set echo add $0 check|checks $1 with $2.` identifies the repairer, the target and the kit. Review `comp edit` before changing `type <damage-type>`, `material <material>` or `tag <tag>`. These toggle entries. The kit already accepts several damage types on creation. A material restriction checks the material of the damaged item or mechanical bodypart. Tags filter item targets.
@@ -88,7 +92,7 @@ A drug definition specifies the effects, delivery vectors, potency and metabolis
 **Moonleaf salve.** Create the analgesic below. Fresh drugs start with `Injected` enabled. These two vector commands add touch and remove the default injected route. On an existing record, inspect `drug show` before toggling either one.
 
 ```text
-drug edit new Moonleaf Relief
+drug edit new "Moonleaf Relief"
 drug set touch
 drug set injected
 drug set intensity 100%
@@ -104,20 +108,22 @@ comp edit submit
 
 The last two numbers are game drug grams per gram of cream and the absorbed fraction from zero to one. After component review, build a holdable item with the unique name `moonleaf_salve` and the noun `salve`. Hold the loaded salve and `apply salve <patient> <bodypart>`. Compare its remaining quantity and the test patient's pain response over time. The underlying wound should still be there. A salve described as a poultice uses the topical drug route. A poultice intended to do bedside tending also needs an appropriate treatment item design.
 
-**A story poison and a matching cure.** Create two more definitions. On each fresh one add `Ingested` and toggle off the default `Injected`. The poison uses a symptom with an observable effect. The antidote names the exact drug it neutralises. Add its effect type before setting that type's payload.
+**A story poison and a matching cure.** Create two more definitions. On each fresh one add `Ingested` and toggle off the default `Injected`. The poison uses a symptom with an observable effect. Quote each multiword name when creating a definition. Record the ID shown by `drug show` for the blight. Use that ID for the remedy after adding its effect type.
 
 ```text
-drug edit new Mothberry Blight
+drug edit new "Mothberry Blight"
 drug set ingested
 drug set injected
+drug set intensity 100%
 drug set type intensity Nausea 100%
 drug show
 drug close
-drug edit new Mothberry Remedy
+drug edit new "Mothberry Remedy"
 drug set ingested
 drug set injected
+drug set intensity 100%
 drug set type intensity NeutraliseSpecificDrug 100%
-drug set type neutralisespecific Mothberry Blight
+drug set type neutralisespecific <mothberry-blight-id>
 drug show
 drug close
 ```
@@ -160,11 +166,41 @@ Fresh bodypart-specific procedures use a permitted-parts list. An empty list can
 
 **Phase tools.** `held <tag>` and `wield <tag>` require an appropriate implement and a usable hand or wielder. `inroom <tag>` is useful for a fixed theatre fixture. `used <tag> 1` consumes one item at that phase. Use a disposable pack for this action, since it can consume a whole multi-use kit. Bring **two** packs for the example. The procedure checks phase inventory feasibility at the start and again as work advances. Players can lose access to a tool between phases.
 
-**Phase narration and effects.** Use `surgery set phase 1 emote` without more text to see the supported substitutions. `$0` denotes the surgeon, `$1` the patient and `$i1` the first inventory-plan result in that phase. `special exposed` requires the target site to be uncovered. Test the same site clothed and exposed. For a design where the phase itself causes simulated blood loss, `surgery set phase <n> special bleeding <major-fail> <fail> <minor-fail> <minor-pass> <pass> <major-pass>` accepts six fluid volumes, each as one argument in your game's units. This changes the patient's blood state. Writing an emote about bleeding only changes what the room sees. Inspect `surgery set ?` for specials supported by the particular procedure. `special remove <n>` removes one and `special none` clears the phase's specials.
+**Phase timing.** Use `surgery set phase 1 length 20` to give the first phase 20 seconds without replacing its tools, emote, prog or special requirements. New and edited phases take at least one second. The doctor starts work immediately. Each phase performs its checks and actions after its own delay. A 5-second phase followed by a 20-second phase acts about 5 and 25 seconds after the start. Changing the lengths affects future procedures.
+
+**Phase narration and effects.** Use `surgery set phase 1 emote` without more text to see the supported substitutions. `$0` denotes the surgeon, `$1` the patient and `$i1` the item selected for the first inventory action listed for that phase. The numbering follows the list even if a worker must set down an earlier tool or performs the actions in a different order. For example, if a fitter puts down a clamp to pick up a measuring rule, `$i1` in the new phase names the rule. `special exposed` requires the target site to be uncovered. Test the same site clothed and exposed. For a design where the phase itself causes simulated blood loss, `surgery set phase <n> special bleeding <major-fail> <fail> <minor-fail> <minor-pass> <pass> <major-pass>` accepts six fluid volumes, each as one argument in your game's units. This changes the patient's blood state. Writing an emote about bleeding only changes what the room sees. Inspect `surgery set ?` for specials supported by the particular procedure. `special remove <n>` removes one and `special none` clears the phase's specials.
 
 To add a scripted notification, define a Void FutureProg with two Character parameters, surgeon then patient. For example, `send(@surgeon, "The examination phase is complete.")` can confirm timing. Bind it with `surgery set phase 1 prog <prog>`. It runs after the phase's inventory actions and emote. A `useprog` with a corresponding `whyprog` belongs on a start permission check. Completion and abort progs have procedure-specific signatures. [FutureProg authoring](FutureProg_Builder_Guide.md)
 
-**Commission the pair.** Grant the test practitioner the knowledge with `giveknowledge <practitioner> <knowledge-id>`. Log in as the practitioner and check `surgery list` and `surgery show "Clinic Exploration"`. Try it with the instrument absent first. Restore the instrument, provide a consenting, eligible test patient, and run `surgery perform "Clinic Exploration" <patient> <part>`. Observe the phase echoes, consumption of one pack and the result of the examination. Then use `surgery perform "Clinic Closure" <patient> <same-part>` on a patient who meets the game's helplessness requirement for closure. Confirm the finalisation state, recovery wound and remaining supplies. An interrupted invasive operation can also leave a site needing closure. Test interruption and keep a second practitioner with closure knowledge available before offering the operation as a hospital service.
+**Commission the pair.** Grant the test practitioner the knowledge with `giveknowledge <practitioner> <knowledge-id>`. Log in as the practitioner and check `surgery list` and `surgery show "Clinic Exploration"`. Try it with the instrument absent first. Restore the instrument, provide a consenting, eligible test patient, and run `surgery perform "Clinic Exploration" <patient> <part>`. Observe the phase echoes, consumption of one pack and the result of the examination. Then use `surgery perform "Clinic Closure" <patient> <same-part>` on a patient who meets the game's helplessness requirement for closure. Confirm the finalisation state, recovery wound and remaining supplies. An interrupted invasive operation can also leave a site needing closure. A major failure on closure leaves the requirement in place and can make the next attempt harder. Check that the affected part still needs closure after saving and loading. Keep a practitioner with closure knowledge available, then [try the pair as paid hospital services](Hospital_Builder_Guide.md#follow-an-exploration-through-closure).
+
+### Hospital IV access
+
+For [IV closure](Hospital_Builder_Guide.md#prepare-iv-anaesthesia-for-closure), give the doctor a `Cannulation` and a `Decannulation` procedure for the same peripheral bodypart. Use `surgery set phase 1 special exposed` where the doctor needs the site uncovered. The main procedure can address another bodypart.
+
+On a `Decannulation` procedure, choose how removal handles the item. `surgery set cannula disposable` destroys the removed item. `surgery set cannula reusable` returns it to the surgeon or leaves it nearby if their hands are full. Inspect the current setting with `surgery edit`. Existing definitions without this setting default to disposable. During interrupted IV surgery, staff also apply the selected removal policy to a line they installed. An unused cannula stays in stock. A hospital that reuses an already installed line leaves it with the patient.
+
+To create the two procedures in a test world, reuse the doctor's knowledge and surgical skill from the [clinic example](#build-an-exploratory-procedure-and-its-closure). Substitute an eligible peripheral part if the test body has different anatomy.
+
+```text
+surgery edit new Cannulation <body-id> <knowledge-id> "Harbour Medicine" "Harbour Cannulation" "placing access"
+surgery set trait <surgical-skill-id>
+surgery set part "left forearm"
+surgery set phase add 5 @ attend|attends to the IV site on $1.
+surgery set phase 1 special exposed
+surgery edit
+surgery close
+surgery edit new Decannulation <body-id> <knowledge-id> "Harbour Medicine" "Harbour Decannulation" "removing access"
+surgery set trait <surgical-skill-id>
+surgery set part "left forearm"
+surgery set phase add 5 @ attend|attends to the IV site on $1.
+surgery set phase 1 special exposed
+surgery set cannula disposable
+surgery edit
+surgery close
+```
+
+Record both IDs. Bind the insertion procedure to the hospital service. The doctor selects an eligible removal procedure. Check the selected procedure's disposition with `surgery show <removal-procedure-id>`.
 
 ## Diagnose a failed build
 

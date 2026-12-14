@@ -93,6 +93,60 @@ public class HospitalService : SavableKeywordedItem, IHospitalService
 		}
 	}
 
+	// A visit has one dispatch, supply run and recovery policy. Its first
+	// catalogue row remains the request's FK. Never edit or save that row
+	// through this request-local view.
+	internal HospitalImplantPlan? ImplantPlan { get; }
+
+	internal HospitalService(IHospital hospital, HospitalImplantPlan plan)
+	{
+		ImplantPlan = plan;
+		Hospital = hospital;
+		Gameworld = hospital.Gameworld;
+		var offers = plan.Steps.Where(x => !x.Offer.Included).Select(x => x.Offer).ToList();
+		_id = offers[0].ServiceId;
+		_name = offers.Count == 1 ? offers[0].ServiceName : "Implant surgery";
+		SetKeywordsFromSDesc(_name);
+		_serviceType = offers.Count == 1 ? offers[0].ServiceType : HospitalServiceType.ImplantProcedure;
+		_description = "A booked series of implant procedures.";
+		_price = plan.Total;
+		_isActive = true;
+		_allowDebt = offers.All(x => x.AllowDebt);
+		_preferOperatingTheatre = offers.Any(x => x.Theatre);
+		_requiresRecovery = offers.Any(x => x.Recovery);
+		_surgicalProcedureId = offers[0].ProcedureId;
+		var preparation = offers.FirstOrDefault(x => x.DrugId is not null);
+		_anesthesiaDrugId = preparation?.DrugId;
+		_anesthesiaIntensity = preparation?.Intensity ?? 0.0;
+		_anesthesiaCannulationProcedureId = preparation?.CannulationId;
+		_procedureParameters = string.Empty;
+
+		_requiredEquipment.AddRange(plan.Equipment ?? []);
+	}
+
+	// Each tool can be reused on subsequent services. Add consumables
+	// across the visit. A quantity that cannot fit the stock selector
+	// must make the visit unavailable before the patient can pay.
+	internal static IReadOnlyList<HospitalServiceEquipmentRequirement>? ImplantEquipment(
+		IEnumerable<HospitalImplantOffer> offers)
+	{
+		var requirements = new List<HospitalServiceEquipmentRequirement>();
+		var services = offers.Where(x => !x.Included)
+			.SelectMany(x => DeserializeEquipment(x.Equipment)
+				.GroupBy(y => (y.Selector, y.ItemType))
+				.Select(y => (Requirement: y.First(), Count: y.Sum(z => (long)z.Quantity))));
+		foreach (var group in services.GroupBy(x => (x.Requirement.Selector, x.Requirement.ItemType)))
+		{
+			var count = group.Key.ItemType == HospitalServiceSupplyItemType.Consumable
+				? group.Sum(x => x.Count)
+				: group.Max(x => x.Count);
+			if (count > int.MaxValue) return null;
+			requirements.Add(group.First().Requirement with { Quantity = (int)count });
+		}
+
+		return requirements;
+	}
+
 	public HospitalService(DbHospitalService service, IHospital hospital)
 	{
 		Gameworld = hospital.Gameworld;
@@ -122,7 +176,9 @@ public class HospitalService : SavableKeywordedItem, IHospitalService
 		_anesthesiaDrugId = service.AnesthesiaDrugId;
 		_procedureParameters = service.ProcedureParameters;
 		_requiredEquipment.AddRange(DeserializeEquipment(service.RequiredEquipmentJson));
-		_bloodVolumeLitres = service.BloodVolumeLitres > 0.0 ? service.BloodVolumeLitres : 0.5;
+		_bloodVolumeLitres = double.IsFinite(service.BloodVolumeLitres) && service.BloodVolumeLitres > 0.0
+			? service.BloodVolumeLitres
+			: 0.5;
 		_requiresRecovery = service.RequiresRecovery;
 		_anesthesiaIntensity = service.AnesthesiaIntensity > 0.0 ? service.AnesthesiaIntensity : 1.25;
 	}
@@ -413,6 +469,11 @@ public class HospitalService : SavableKeywordedItem, IHospitalService
 
 	public override void Save()
 	{
+		if (ImplantPlan is not null)
+		{
+			throw new InvalidOperationException("A booked implant visit cannot change the hospital catalogue.");
+		}
+
 		var dbitem = FMDB.Context.HospitalServices.Find(Id);
 		if (dbitem is null)
 		{
@@ -453,21 +514,51 @@ public class HospitalService : SavableKeywordedItem, IHospitalService
 		sb.AppendLine($"Hospital: {Hospital.Name.ColourName()}");
 		sb.AppendLine($"Type: {ServiceType.DescribeEnum().ColourName()}");
 		sb.AppendLine($"Price: {HospitalServiceBilling.DescribePrice(Hospital, this, actor).ColourValue()}");
+		if (HospitalServiceBilling.IsUsageBilledServiceType(ServiceType))
+		{
+			sb.AppendLine(HospitalServiceBilling.DescribeComponentRates(Hospital, ServiceType));
+			sb.AppendLine("Each phase uses the rate in effect when it starts. Prepaid credit is used first. Cancelling keeps charges for work already started.");
+			sb.AppendLine($"Use {"hospital debt".ColourCommand()} to check your balance or {"hospital debt pay <amount> cash".ColourCommand()} to prepay.");
+		}
+
 		sb.AppendLine($"Active: {IsActive.ToColouredString()}");
-		var availability = HospitalServiceAvailability.Evaluate(Hospital, this, actor);
-		sb.AppendLine($"Current Availability: {availability.DescribeColoured()}");
+		var blood = HospitalBloodSupplies.IsBloodService(this);
+		var availability = HospitalServiceAvailability.Evaluate(Hospital, this, actor, blood ? actor : null);
+		sb.AppendLine($"{(blood ? "Availability for you" : "Current Availability")}: {availability.DescribeColoured()}");
+		if (blood)
+		{
+			if (availability.BloodEstimate is not null)
+			{
+				sb.AppendLine(availability.DescribeBloodEstimate(Hospital, actor));
+			}
+
+			sb.AppendLine($"Use {"target <bodypart>".ColourCommand()} in your request to choose an IV site.");
+		}
+
+		if (HospitalProstheticPlan.AppliesTo(this))
+		{
+			sb.AppendLine($"Choose the fitter's held prosthetic with {"params <keyword>".ColourCommand()}. The matching sever must be visible and accessible.");
+			if (Price > 0M) sb.AppendLine(HospitalProstheticPlan.FeeTerms);
+		}
+
 		sb.AppendLine($"Allow Debt: {(HospitalServiceBilling.IsDonorPaidServiceType(ServiceType) ? "not applicable".ColourValue() : AllowDebt.ToColouredString())}");
 		sb.AppendLine($"Prefer Theatre: {PreferOperatingTheatre.ToColouredString()}");
 		sb.AppendLine($"Offering Mode: {OfferingMode.DescribeEnum().ColourName()}");
 		sb.AppendLine($"Consent Policy: {ConsentPolicy.DescribeEnum().ColourName()}");
 		sb.AppendLine($"Requires Recovery: {RequiresRecovery.ToColouredString()}");
-		sb.AppendLine($"Blood Volume: {BloodVolumeLitres.ToString("N2", actor).ColourValue()}L");
+		if (blood)
+		{
+			sb.AppendLine($"Maximum Blood Volume: {BloodVolumeLitres.ToString("0.000######", actor).ColourValue()}L");
+		}
 		sb.AppendLine($"Sort Order: {SortOrder.ToString("N0", actor).ColourValue()}");
 		sb.AppendLine($"Surgical Procedure: {(SurgicalProcedure is null ? "None".ColourError() : $"#{SurgicalProcedure.Id.ToString("N0", actor)} {SurgicalProcedure.Name}".ColourName())}");
 		sb.AppendLine($"Implant Prototype: {(ImplantItemPrototype is null ? "None".ColourError() : $"#{ImplantItemPrototype.Id.ToString("N0", actor)}r{ImplantItemPrototype.RevisionNumber.ToString("N0", actor)} {ImplantItemPrototype.Name}".ColourName())}");
 		sb.AppendLine($"Implant Power Procedure: {(ImplantPowerProcedure is null ? "None".ColourError() : $"#{ImplantPowerProcedure.Id.ToString("N0", actor)} {ImplantPowerProcedure.Name}".ColourName())}");
 		sb.AppendLine($"Implant Interface Procedure: {(ImplantInterfaceProcedure is null ? "None".ColourError() : $"#{ImplantInterfaceProcedure.Id.ToString("N0", actor)} {ImplantInterfaceProcedure.Name}".ColourName())}");
-		sb.AppendLine($"Anesthesia Cannulation: {(AnesthesiaCannulationProcedure is null ? "None".ColourError() : $"#{AnesthesiaCannulationProcedure.Id.ToString("N0", actor)} {AnesthesiaCannulationProcedure.Name}".ColourName())}");
+		var access = AnesthesiaCannulationProcedure is { } procedure
+			? $"#{procedure.Id.ToString("N0", actor)} {procedure.Name}".ColourName()
+			: blood ? "Automatic".ColourName() : "None".ColourError();
+		sb.AppendLine($"{(blood ? "IV Access" : "Anesthesia Cannulation")}: {access}");
 		sb.AppendLine($"Anesthesia Drug: {(AnesthesiaDrug is null ? "None".ColourError() : $"#{AnesthesiaDrug.Id.ToString("N0", actor)} {AnesthesiaDrug.Name}".ColourName())}");
 		sb.AppendLine($"Anesthesia Intensity: {AnesthesiaIntensity.ToString("N2", actor).ColourValue()}");
 		sb.AppendLine($"Parameters: {(string.IsNullOrWhiteSpace(ProcedureParameters) ? "None".ColourError() : ProcedureParameters.ColourCommand())}");
@@ -493,6 +584,11 @@ public class HospitalService : SavableKeywordedItem, IHospitalService
 
 	public void Delete()
 	{
+		if (ImplantPlan is not null)
+		{
+			throw new InvalidOperationException("A booked implant visit cannot change the hospital catalogue.");
+		}
+
 		using (new FMDB())
 		{
 			var dbitem = FMDB.Context.HospitalServices.Find(Id);
@@ -527,7 +623,7 @@ public class HospitalService : SavableKeywordedItem, IHospitalService
 			HospitalMedicalServiceRunner.ServiceTypeToSurgicalProcedureType(serviceType) is not null;
 	}
 
-	private static string SerializeEquipment(IEnumerable<HospitalServiceEquipmentRequirement> requirements)
+	internal static string SerializeEquipment(IEnumerable<HospitalServiceEquipmentRequirement> requirements)
 	{
 		var payload = requirements.Select(x => new EquipmentRequirementPayload(
 			x.Selector.Kind.ToString(),

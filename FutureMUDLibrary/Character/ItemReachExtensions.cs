@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using MudSharp.Construction;
 using MudSharp.Framework;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Interfaces;
@@ -13,7 +14,18 @@ public static class ItemReachExtensions
 {
 	/// <summary>Checks physical access, including every containing item, without requiring a hand or recording a crime.</summary>
 	public static (bool Truth, string Message) CanReachItem(this ICharacter actor, IGameItem item,
-		bool requireInventoryPermission = true)
+		bool requireInventoryPermission = true) =>
+		CheckItemReach(actor, item, requireInventoryPermission, previewArrival: false);
+
+	/// <summary>
+	/// Preview access at the item's source room. The caller selects the room and
+	/// plans travel separately. This never authorises a pickup or another transfer.
+	/// </summary>
+	public static bool CanReachItemOnArrival(this ICharacter actor, IGameItem item) =>
+		CheckItemReach(actor, item, requireInventoryPermission: true, previewArrival: true).Truth;
+
+	private static (bool Truth, string Message) CheckItemReach(ICharacter actor, IGameItem item,
+		bool requireInventoryPermission, bool previewArrival)
 	{
 		var ancestors = new HashSet<IGameItem>(ReferenceEqualityComparer.Instance);
 		var current = item;
@@ -77,19 +89,20 @@ public static class ItemReachExtensions
 		else
 		{
 			var installedExit = current.GetItemType<IDoor>()?.InstalledExit;
-			if (actor.Location is null ||
+			IRoom? room = previewArrival ? current.Location : actor.Location;
+			if (room is null ||
 			    (installedExit is not null
-				    ? !installedExit.Rooms.Contains(actor.Location)
-				    : current.Location != actor.Location || current.RoomLayer != actor.RoomLayer))
+				    ? !installedExit.Rooms.Contains(room)
+				    : current.Location != room || current.RoomLayer != actor.RoomLayer))
 			{
 				return (false, $"{item.HowSeen(actor, true)} is too far away for you to reach.");
 			}
 
 			foreach (var ancestor in ancestors)
 			{
-				if (!actor.Location.CanGetAccess(ancestor, actor))
+				if (!room.CanGetAccess(ancestor, actor))
 				{
-					return (false, actor.Location.WhyCannotGetAccess(ancestor, actor));
+					return (false, room.WhyCannotGetAccess(ancestor, actor));
 				}
 			}
 		}

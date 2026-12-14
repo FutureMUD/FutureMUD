@@ -55,7 +55,7 @@ public class InventoryPlanActionPut : InventoryPlanAction
 
         return
             executor.Inventory.SelectNotNull(x => x.GetItemType<IContainer>())
-                    .Concat(executor.Location.GameItemsInImmediateVicinity(executor)
+                    .Concat(NearbyItems(executor)
                                     .SelectNotNull(x => x.GetItemType<IContainer>()))
                     .FirstOrDefault(
                         x =>
@@ -67,7 +67,7 @@ public class InventoryPlanActionPut : InventoryPlanAction
     {
         List<IContainer> containers =
             executor.Inventory.SelectNotNull(x => x.GetItemType<IContainer>())
-                    .Concat(executor.Location.GameItemsInImmediateVicinity(executor)
+                    .Concat(NearbyItems(executor)
                                     .SelectNotNull(x => x.GetItemType<IContainer>()))
                     .Where(x => x.Parent.IsA(DesiredSecondaryTag) &&
                                 (x.Parent.GetItemType<IOpenable>()?.IsOpen ?? true))
@@ -145,7 +145,7 @@ public class InventoryPlanActionPut : InventoryPlanAction
 
         // In location
         item =
-            executor.Location.GameItemsInImmediateVicinity(executor).FirstOrDefault(
+            NearbyItems(executor).FirstOrDefault(
                 x =>
                     x.IsA(DesiredTag) && (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)) &&
                     containers.Any(y => y.CanPut(x)));
@@ -156,7 +156,7 @@ public class InventoryPlanActionPut : InventoryPlanAction
 
         // Attached to room items next
         item =
-            executor.Location.GameItemsInImmediateVicinity(executor).SelectNotNull(x => x.GetItemType<IBelt>())
+            NearbyItems(executor).SelectNotNull(x => x.GetItemType<IBelt>())
                     .Select(
                         x =>
                             x.ConnectedItems.FirstOrDefault(
@@ -171,7 +171,7 @@ public class InventoryPlanActionPut : InventoryPlanAction
 
         // Sheathed in room item next
         item =
-            executor.Location.GameItemsInImmediateVicinity(executor).SelectNotNull(x => x.GetItemType<ISheath>())
+            NearbyItems(executor).SelectNotNull(x => x.GetItemType<ISheath>())
                     .SelectNotNull(x => x.Content?.Parent)
                     .FirstOrDefault(
                         x =>

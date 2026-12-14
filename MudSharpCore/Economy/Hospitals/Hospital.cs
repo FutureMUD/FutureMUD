@@ -19,6 +19,7 @@ public partial class Hospital : SavableKeywordedItem, IHospital
 	private readonly List<HospitalLocationAssignment> _locations = new();
 	private readonly List<IHospitalService> _services = new();
 	private readonly List<IHospitalServiceRequest> _serviceRequests = new();
+	private readonly Dictionary<long, IHospitalServiceRequest> _pendingRecoveries = new();
 	private readonly List<IHospitalPatientDebtAccount> _patientDebtAccounts = new();
 	private readonly List<IHospitalBloodStockPolicy> _bloodStockPolicies = new();
 	private IEconomicZone _economicZone;
@@ -104,6 +105,7 @@ public partial class Hospital : SavableKeywordedItem, IHospital
 			if (loaded.Service is not null)
 			{
 				_serviceRequests.Add(loaded);
+				IndexPendingRecovery(loaded);
 			}
 		}
 
@@ -335,7 +337,8 @@ public partial class Hospital : SavableKeywordedItem, IHospital
 		}
 
 		var account = new HospitalPatientDebtAccount(this, patient, DefaultMaximumDebt);
-		_patientDebtAccounts.Add(account);
+		Lending.LoanService.OnRollback(() => Gameworld.SaveManager.Abort(account));
+		Lending.LoanService.PublishOnCommit(() => _patientDebtAccounts.Add(account));
 		return account;
 	}
 
@@ -383,6 +386,29 @@ public partial class Hospital : SavableKeywordedItem, IHospital
 		}
 
 		_serviceRequests.Add(request);
+		IndexPendingRecovery(request);
+	}
+
+	// Requests load in increasing ID order. A newer visit supersedes any
+	// old handover, without scanning the hospital's history on player login.
+	internal void IndexPendingRecovery(IHospitalServiceRequest request)
+	{
+		if (HospitalPatientFlow.HasPendingRecovery(request))
+		{
+			_pendingRecoveries[request.PatientId] = request;
+		}
+		else
+		{
+			_pendingRecoveries.Remove(request.PatientId);
+		}
+	}
+
+	internal void RecoverReturningPatient(ICharacter patient)
+	{
+		if (_pendingRecoveries.Remove(CharacterInstanceIdentityComparer.IdentityId(patient), out var request))
+		{
+			HospitalPatientFlow.RecoverReturningPatient(patient, request);
+		}
 	}
 
 	public IHospitalServiceRequest? RequestById(string text)

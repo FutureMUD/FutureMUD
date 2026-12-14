@@ -1,4 +1,5 @@
 using System.Data.SqlTypes;
+using MudSharp.Construction;
 
 namespace MudSharp.GameItems.Inventory.Plans;
 
@@ -59,12 +60,57 @@ public abstract class InventoryPlanAction : IInventoryPlanAction, IHaveFuturemud
 
     public abstract IGameItem ScoutTarget(ICharacter executor);
 
-	/// <summary>Scouts with an invocation-local allocation filter without changing the shared template's selectors.</summary>
-	internal IGameItem ScoutTarget(ICharacter executor, Func<IGameItem, bool> allocationFilter)
+	// Only an invocation-local preview may see a future work room and the items
+	// scheduled for delivery. The shared template and the executing plan stay live.
+	private IRoom _previewRoom;
+	private IReadOnlyCollection<IGameItem> _previewItems;
+
+	internal InventoryPlanAction ForPreview(IRoom room, IReadOnlyCollection<IGameItem> items,
+		Func<IGameItem, bool> allocationFilter)
+	{
+		var copy = WithAllocationFilter(allocationFilter);
+		copy._previewRoom = room;
+		copy._previewItems = items;
+		return copy;
+	}
+
+	internal InventoryPlanAction WithAllocationFilter(Func<IGameItem, bool> allocationFilter)
 	{
 		var copy = (InventoryPlanAction)MemberwiseClone();
-		copy.PrimaryItemSelector = item => (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(item) ?? true, false)) && allocationFilter(item);
-		return copy.ScoutTarget(executor);
+		copy.PrimaryItemSelector = item => MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(
+			() => PrimaryItemSelector?.Invoke(item) ?? true, false) && allocationFilter(item);
+		return copy;
+	}
+
+	internal IGameItem ScoutTarget(ICharacter executor, Func<IGameItem, bool> allocationFilter) =>
+		WithAllocationFilter(allocationFilter).ScoutTarget(executor);
+
+	protected IRoom ScoutingRoom(ICharacter executor) => _previewRoom ?? executor.Location;
+
+	protected IEnumerable<IGameItem> NearbyItems(ICharacter executor) =>
+		_previewItems ?? executor.Location?.GameItemsInImmediateVicinity(executor) ?? [];
+
+	protected bool IsInScoutingRoom(ICharacter executor, IGameItem item) =>
+		_previewItems?.Any(x => ReferenceEquals(x, item)) ?? executor.Location.GameItems.Contains(item);
+
+	protected bool CanDrawForPlan(ICharacter executor, IGameItem item, ItemCanWieldFlags flags) =>
+		_previewRoom is not null && executor.Body is MudSharp.Body.Implementations.Body body &&
+		!item.IsInInventory(executor.Body)
+			? body.CanDraw(item, null, flags, previewArrival: true)
+			: executor.Body.CanDraw(item, null, flags);
+
+	protected bool CanRetrieve(ICharacter executor, IGameItem item, int quantity, ItemCanGetIgnore flags,
+		IGameItem container = null)
+	{
+		if (_previewRoom is not null && executor.Body is MudSharp.Body.Implementations.Body body &&
+		    !item.IsInInventory(executor.Body))
+		{
+			return body.CanGetAfterTravel(item, container, quantity, flags);
+		}
+
+		return container is null
+			? executor.Body.CanGet(item, quantity, flags)
+			: executor.Body.CanGet(item, container, quantity, flags);
 	}
 
     public abstract string Describe(ICharacter voyeur);

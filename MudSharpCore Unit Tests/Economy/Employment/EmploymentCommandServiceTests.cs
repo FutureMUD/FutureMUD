@@ -555,6 +555,46 @@ public class EmploymentCommandServiceTests
 	}
 
 	[TestMethod]
+	public void HospitalCommand_DebtWithNoAccountDoesNotOpenOne()
+	{
+		var gameworld = Gameworld();
+		var reception = Room(440, "Reception").Object;
+		var patient = Character(441, "Patient", gameworld: gameworld.Object, location: reception).Object;
+		var hospital = HospitalHost(443, "Harbour General", [reception]);
+		gameworld.SetupGet(x => x.Hospitals).Returns(new All<IHospital> { hospital.Object });
+
+		InvokeHospitalCommand(patient, "hospital debt");
+
+		Mock.Get(patient.OutputHandler).Verify(x => x.Send(
+			It.Is<string>(text => text.StripANSIColour().Contains("You have no debt account at Harbour General.")),
+			It.IsAny<bool>(), It.IsAny<bool>()), Times.Once);
+		hospital.Verify(x => x.DebtAccountFor(patient, true), Times.Never);
+	}
+
+	[TestMethod]
+	[DataRow("Medical examination")]
+	[DataRow("Surgical closure")]
+	[DataRow("Post-op check")]
+	[DataRow("#442")]
+	public void HospitalCommand_ShowServicePreservesQuotedSelector(string selector)
+	{
+		var gameworld = Gameworld();
+		var reception = Room(440, "Reception").Object;
+		var patient = Character(441, "Patient", gameworld: gameworld.Object, location: reception).Object;
+		var hospital = HospitalHost(443, "Harbour General", [reception]);
+		var hospitals = new All<IHospital>();
+		hospitals.Add(hospital.Object);
+		gameworld.SetupGet(x => x.Hospitals).Returns(hospitals);
+		var service = new Mock<IHospitalService>();
+		service.Setup(x => x.Show(patient)).Returns("Service details");
+		hospital.Setup(x => x.ServiceByIdOrName(selector)).Returns(service.Object);
+
+		InvokeHospitalCommand(patient, $"hospital service \"{selector}\"");
+
+		service.Verify(x => x.Show(patient), Times.Once);
+	}
+
+	[TestMethod]
 	public void HospitalCommand_RequestRejectsSecondActiveRequestForSamePatient()
 	{
 		var gameworld = Gameworld();
@@ -3412,6 +3452,90 @@ public class EmploymentCommandServiceTests
 	}
 
 	[TestMethod]
+	public void ShopStockOrder_DraftRequiresOneNamedExternalSupplierAndABoundedOrder()
+	{
+		var currency = Currency();
+		var gameworld = Gameworld();
+		var shop = EmploymentHostMock<IPermanentShop>(1, "Cottage", EmploymentHostType.Shop, out var state);
+		var (supplier, _) = ShopHost(2, "Supplier", currency.Object);
+		var proto = new Mock<IGameItemProto>();
+		proto.SetupGet(x => x.Id).Returns(81);
+		var line = new Mock<IMerchandise>();
+		line.SetupGet(x => x.Id).Returns(25);
+		line.SetupGet(x => x.Item).Returns(proto.Object);
+		line.SetupGet(x => x.Name).Returns("remedy");
+		line.SetupGet(x => x.WillSell).Returns(true);
+		line.SetupGet(x => x.MerchandiseType).Returns(MerchandiseType.Item);
+		SetupPermanentShop(shop, currency.Object, Room(8, "Store").Object, [Room(3, "Counter").Object], [line.Object]);
+		shop.SetupGet(x => x.EmploymentContracts).Returns(() => state.EmploymentContracts);
+		shop.SetupGet(x => x.ManagerGoalBoard).Returns(state.ManagerGoalBoard);
+		shop.SetupGet(x => x.TaskBoard).Returns(state.TaskBoard);
+		shop.SetupGet(x => x.EmploymentRegister).Returns(state.EmploymentRegister);
+		shop.Setup(x => x.HasAuthority(It.IsAny<ICharacter>(), It.IsAny<EmploymentAuthority>()))
+			.Returns((ICharacter actor, EmploymentAuthority authority) => state.HasAuthority(actor, authority));
+		gameworld.SetupGet(x => x.Shops).Returns(new All<IShop> { shop.Object, supplier.Object });
+		var manager = Character(7, "Owner", gameworld: gameworld.Object).Object;
+		state.Hire(manager, Offer(currency.Object, EmploymentRole.Manager, EmploymentAuthority.CreateManagerGoals |
+			EmploymentAuthority.ManageStockRules | EmploymentAuthority.ManageDeliveryRoutes |
+			EmploymentAuthority.ApprovePurchases), null);
+		var author = new EmploymentManagerGoalAuthoringService();
+		Assert.IsFalse(author.TryStartDraft(manager, supplier.Object, "buystock", "Order", out _));
+		Assert.IsTrue(author.TryStartDraft(manager, shop.Object, "buystock", "Order", out var reason), reason);
+		Assert.IsFalse(author.TryFinaliseDraft(manager, shop.Object, out _, out _));
+		Assert.IsFalse(author.TryAddStep(manager, shop.Object, new StringStack("craft 1"), out _));
+		foreach (var invalid in new[]
+		         {
+			         "remedy below 1 from 1 max 3", "remedy below 0 from 2 max 3", "missing below 1 from 2 max 3",
+			         "remedy below 1 from 2", "remedy below 1 from 2 max 0", "remedy below 1 from 99 max 3",
+			         "remedy", "remedy below 1 from"
+		         })
+		{
+			Assert.IsFalse(author.TryAddCondition(manager, shop.Object, new StringStack($"buystock {invalid}"), out _),
+				invalid);
+		}
+
+		const string text = "buystock remedy below 2 from Supplier max 3";
+		Assert.IsTrue(author.TryAddCondition(manager, shop.Object, new StringStack(text), out reason), reason);
+		Assert.IsFalse(author.TryAddCondition(manager, shop.Object, new StringStack(text), out _));
+		Assert.IsTrue(author.TryFinaliseDraft(manager, shop.Object, out var goal, out reason), reason);
+		Assert.IsNull(goal!.Configuration.ActionPlan);
+		var order = (ShopStockPurchaseCondition)goal.Configuration.Conditions!.Single();
+		Assert.AreEqual(new ShopStockPurchaseCondition(25, 81, 2, 1, 2, 3M), order);
+		Assert.AreEqual(order, ShopStockPurchaseCondition.FromRecord(order.Key, order.Target, order.Maximum));
+		var damaged = ShopStockPurchaseCondition.FromRecord("bad data", order.Target, order.Maximum);
+		Assert.IsFalse(damaged.IsSatisfied(new EmploymentTaskContext(shop.Object), DateTimeOffset.UtcNow, out reason));
+		Assert.AreEqual(ShopStockPurchaseCondition.InvalidConfiguration, reason);
+
+		Assert.IsTrue(author.TryStartDraft(manager, shop.Object, "buyinputs", "Working materials", out reason), reason);
+		const string inputs = "buyinputs remedy below 3 from Supplier max 4";
+		Assert.IsFalse(author.TryAddCondition(manager, shop.Object, new StringStack(inputs), out _),
+			"An ingredient order cannot go onto the sale shelf.");
+		line.SetupGet(x => x.WillSell).Returns(false);
+		Assert.IsFalse(author.TryAddCondition(manager, shop.Object, new StringStack(text), out _));
+		Assert.IsTrue(author.TryAddCondition(manager, shop.Object, new StringStack(inputs), out reason), reason);
+		StringAssert.Contains(reason, "stockroom");
+		Assert.IsTrue(author.TryFinaliseDraft(manager, shop.Object, out var supplyGoal, out reason), reason);
+		var inputOrder = supplyGoal!.Configuration.Conditions!.OfType<ShopStockPurchaseCondition>().Single();
+		Assert.AreEqual(8L, inputOrder.IngredientRoomId);
+		Assert.AreEqual("buyinputs:v1:25:81:2:1:8", inputOrder.Key);
+		Assert.AreEqual(inputOrder, ShopStockPurchaseCondition.FromRecord(inputOrder.Key, 3, 4M));
+		foreach (var malformed in new[] { "buyinputs:v1:25:81:2:1", "buyinputs:v1:25:81:2:1:0", "buystock:v1:25:81:2:1:8" })
+		{
+			Assert.IsFalse(ShopStockPurchaseCondition.FromRecord(malformed, 3, 4M)
+				.IsSatisfied(new EmploymentTaskContext(shop.Object), default, out reason));
+			Assert.AreEqual(ShopStockPurchaseCondition.InvalidConfiguration, reason);
+		}
+
+		var conditions = new EmploymentScheduledRuleAuthoringService();
+		Assert.IsTrue(conditions.TryParseCondition(manager, shop.Object, new StringStack("stock inputs remedy atleast 1"),
+			out var stock, out reason), reason);
+		Assert.AreEqual("inputs:v1:25:81:8", ((StockThresholdCondition)stock).StockKey);
+		shop.SetupGet(x => x.StockroomRoom).Returns(Room(22, "New store").Object);
+		Assert.IsFalse(stock.IsSatisfied(new EmploymentTaskContext(shop.Object), default, out reason));
+		StringAssert.Contains(reason, "stockroom");
+	}
+
+	[TestMethod]
 	public void EmploymentCommandService_ManagerGoalTypesDescribeInitialArchitecture()
 	{
 		var actor = Character(280, "Manager").Object;
@@ -3424,6 +3548,9 @@ public class EmploymentCommandServiceTests
 		StringAssert.Contains(allTypes, "taxes");
 		StringAssert.Contains(allTypes, "accounts");
 		StringAssert.Contains(allTypes, "craftstock");
+		StringAssert.Contains(allTypes, "buystock");
+		StringAssert.Contains(authoring.RenderGoalTypes(actor, "craftstock"), "stocktransfer to self");
+		StringAssert.Contains(authoring.RenderGoalTypes(actor, "buystock"), "from <shop> max <amount>");
 		StringAssert.Contains(allTypes, "craftmaterials");
 		StringAssert.Contains(allTypes, "payroll");
 		StringAssert.Contains(allTypes, "bankbalancelow");

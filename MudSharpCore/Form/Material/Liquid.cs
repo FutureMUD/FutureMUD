@@ -661,7 +661,7 @@ public class Liquid : Fluid, ILiquid
         });
         sb.AppendLineColumns((uint)actor.LineFormatLength, 3, new[]
         {
-            $"Injection Consequence: {InjectionConsequence.DescribeEnum(true).ColourCommand()}",
+            $"Injection Consequence: {InjectionConsequence.DescribeEnum(true).ColourName()}",
             $"Solvent: {Solvent?.Name.Colour(Solvent.DisplayColour) ?? "None".Colour(Telnet.Red)}",
             $"Solvent Ratio: {SolventVolumeRatio.ToString("P3", actor).ColourValue()}"
         });
@@ -741,6 +741,7 @@ public class Liquid : Fluid, ILiquid
 
     /// <inheritdoc />
     protected override string HelpText => $@"{base.HelpText}{ExposureReactionBuilder.Help}
+	#3injection <consequence>#0 - sets the liquid's effect when injected, in addition to its drug
 	#3taste <intensity> <taste> [<vague taste>]#0 - sets the taste
 	#3ldesc <desc>#0 - sets the more detailed description when looked at
 	#3alcohol <litres per litre>#0 - how many litres of pure alcohol per litre of liquid
@@ -783,6 +784,9 @@ public class Liquid : Fluid, ILiquid
 		using var exposureChange = ExposureReactionBuilder.IsDiagnostic(command) ? null : EnvironmentalExposureService.For(Gameworld).DefinitionsChanging();
         switch (command.PopForSwitch())
         {
+			case "injection":
+			case "injectionconsequence":
+				return BuildingCommandInjection(actor, command);
             case "taste":
                 return BuildingCommandTaste(actor, command);
             case "longdescription":
@@ -1356,6 +1360,23 @@ public class Liquid : Fluid, ILiquid
             $"This liquid will now require {value.ToString("P2", actor).ColourValue()} of the volume of the contaminant to ");
         return true;
     }
+
+	private bool BuildingCommandInjection(ICharacter actor, StringStack command)
+	{
+		if (command.IsFinished ||
+		    !command.SafeRemainingArgument.TryParseEnum<LiquidInjectionConsequence>(out var consequence) ||
+		    !Enum.IsDefined(consequence))
+		{
+			var options = Enum.GetValues<LiquidInjectionConsequence>().Select(x => x.DescribeEnum().ColourName());
+			actor.OutputHandler.Send($"Which injection consequence should this liquid have? Choose {options.ListToString(conjunction: "or")}.");
+			return false;
+		}
+
+		InjectionConsequence = consequence;
+		Changed = true;
+		actor.OutputHandler.Send($"This liquid's injection consequence is now {consequence.DescribeEnum().ColourName()}. Any drug it contains still applies.");
+		return true;
+	}
 
     private bool BuildingCommandDraughtProg(ICharacter actor, StringStack command)
     {

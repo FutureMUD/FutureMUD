@@ -238,6 +238,12 @@ When the last phase completes:
 - `OnUseProgComplete` is executed
 - the active craft item is deleted
 
+### Employment craft results
+
+An employment task subscribes to the active effect for its own run. At completion the native component releases item products as separate stacks and reports their identities to the step. That report includes failed products such as scrap and recovered material. Tools and inputs returned by the craft retain their ordinary handling. The worker checks the full batch before collecting it, and a failed craft stops with its recorded salvage for review.
+
+A pause or cancellation produces no completion report. An untracked player craft retains normal stack merging. See [employment recovery](../Economy/Employment_Restart_and_Recovery.md#shop-production-and-purchasing) for the restart rules.
+
 ## Skill and Quality Model
 Crafting has two separate but related check concepts.
 
@@ -316,6 +322,9 @@ At runtime:
 ## Implemented Type Catalogue
 
 ### Inputs
+
+The `simple`, `simplematerial`, `tag` and `tagvariable` item inputs filter shop inventory before grouping candidate stacks. Shop retail goods and the contents of stocked containers are excluded. An authorised crafter with `ManageCraftRules` can use shop-owned internal stock in that shop's stockroom. An employee working for a shop also skips another owner's property. The task attaches an item filter to its running craft effect, including when resuming a saved work item. A later phase keeps the original employer's ownership rules during a hold. A cancelled or reassigned run cannot take new grouped item inputs. The native reservation withdraws only the selected units after splitting the stack. Stock removal and the later consumption of the reserved input are separate events. See [shop ingredient supply](../Economy/Employment_System.md#replenish-shop-ingredients).
+
 | Builder alias | Runtime type | Purpose | Key builder options | Important notes |
 | --- | --- | --- | --- | --- |
 | `simple` | `SimpleItemInput` | Consume an exact item prototype | `item`, `quantity`, `quality`, `emptyliquid` | Valid only after a target item is set. Optional `emptyliquid` requires a liquid-container component with no remaining liquid during scouting and explicit input validation. Saved as `RequireEmptyLiquidContainer`; absent/false preserves legacy selection. |

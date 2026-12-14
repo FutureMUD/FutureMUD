@@ -241,7 +241,7 @@ Use `EmploymentWorker` for planned shop work such as buying ingredients, craftin
 
 1. Use a reachable workshop room with the required tools. Add it to the premises with `shop extend <direction> workshop` if it adjoins the shop. Decide where raw inputs are delivered and where sale stock is displayed. A separate input shelf or container makes counts easier to check.
 2. Prepare a Current craft that consumes one identifiable input, such as a bundle of wool, and produces one scarf that matches the `scarf` merchandise profile. Use that recipe's actual prototype and craft IDs in the following commands. Check the craft with a character at the workshop before delegating it. Enable stock generation by crafting only after checking any existing merchandise auto-reorder settings. Two separate replenishment systems can both act on the same shortage. [Crafting workflows](Crafting_System_Builder_Workflows.md)
-3. Stock an ordinary supplier shop with multiple copies of the exact input in the same currency. Check its trading status, price including tax, stock and path from your shop. Use the exact supplier ID for the first run. Check that your own shop has enough accessible funds.
+3. Stock an ordinary supplier shop with the exact input in the same currency. The example orders five units in one stack. With separate items, reduce the quantity to fit the worker's free hands and adjust the cap. Check its trading status, price including tax, stock and path from your shop. Use the exact supplier ID for the first run. Check that your own shop has enough accessible funds.
 4. Give the NPC an active `crafter` contract and `EmploymentWorker` AI with tasking enabled. Check for `CanCraft`, `CanDeliverItems` and `CanPurchaseCommodities`. The purchase capability also covers discrete items. The NPC needs the craft's normal skills, hands and equipment. Use `shop contracts delegate <contract-id> show` to review its grants. The worker needs `ManageCraftRules` and `ManageDeliveryRoutes` for production and delivery, and `ApprovePurchases` and `ManageStockRules` to buy goods and manage the task's funds reservation. Grant spending access only to the employees who need it.
 
 For a disposable fixture, an administrator can attach and configure the AI, then assign the NPC directly with `shop contracts assign #<npc-id> crafter`. Confirm the actual worker's role, capability and employment authority before finalising a task. If nothing claims it, `shop tasks diagnose` shows why.
@@ -265,7 +265,7 @@ The worker uses the native shop purchase and takes the purchased items into the 
 
 ### Test one craft and register the output for sale
 
-Use a separate task so the only carried item at the final step is the intended sale output. The craft runs once and uses the usual input, tool, position and permission checks. The craft step adopts completed outputs into task custody. `stocktransfer to self` delivers them to your own shop and registers them under the specified merchandise profile. A plain `deliver` is useful for inputs and other goods that should simply be placed in the room.
+Use a separate task so the only carried item at the final step is the intended sale output. The craft runs once and uses the usual input, tool, position and permission checks. The craft step records the items that this run produced. A similar item on the workshop floor cannot replace a missing output. `stocktransfer to self` delivers them to your own shop and registers them under the specified merchandise profile. A plain `deliver` is useful for inputs and other goods that should simply be placed in the room.
 
 ```text
 shop tasks draft new "Make a scarf for stock"
@@ -315,6 +315,88 @@ If you switched to a specific input bin or display cabinet in the one-off test, 
 Use `shop goals show` with the goal's ID or name to inspect both goals. `shop goals evaluate` evaluates the host's goals, so check what else is active before using it. Verify a low-material evaluation produces a capped order and that delivery makes the craft condition eligible. Verify the finished-stock goal stops producing work once the shelf threshold is met. Inspect `shop tasks`, `shop register` and `shop employmentledger` alongside the native merchandise and supplier records. The budget limits the generated work. Review repeated orders over time when deciding which cadence and quantities the business can afford.
 
 When a supplier cannot satisfy the order, inspect the blocked task before replacing it. Change to `from any` only if the goal is meant to shop across eligible reachable suppliers. Keep the maximum price and material selector. Use `shop tasks actions supplier` or the action catalogue to find the supplier-selection preview your build exposes. If a payment was interrupted, reconcile it from the real ledger and custody evidence before retrying. [Employment task approvals and recovery](Employment_Hosts_Builder_Guide.md#approve-spending-and-handle-interruptions)
+
+### Buy workshop supplies from players
+
+Use an **item** profile on a permanent shop with a stockroom. Set the stockroom up as the worker's craft station. For example, a cottage can pay 2d per preparation parcel up to a limit of three. Replace the prototype and currency for your world. Start with a new profile. If you already have one, inspect it first because `willsell` and `willbuy` toggle their settings.
+
+```text
+shop merch new parcel <parcel-prototype-id> 4d
+shop merch set reorder off
+shop merch set willsell
+shop merch set willbuy
+shop merch set markdown 50%
+shop merch set mincond 80%
+shop merch set maxamount 3
+shop merch show parcel
+shop merch close
+```
+
+Check that the shop buys the parcel and has sales disabled for it. `markdown` is the fraction of the effective price paid to the seller. Half of 4d is 2d before any further adjustments. The item must meet the minimum condition. `maxamount` limits the quantity the shop will take from players. Zero means unlimited. Use prices you can pay in the local coinage. Check the shop's available funds and minimum float before opening.
+
+At the counter, a player can check demand and sell a held item.
+
+```text
+list buying
+list buying parcel
+sell parcel
+```
+
+The list shows a one-unit offer, the minimum condition and the quantity still wanted. Deals and quantity can change the final price. If more than one offer matches, use `sell <held-item> <profile>`, for example `sell parcel parcel`. Quote names containing spaces. If a profile name also appears in the description of another offer, the exact name takes priority. An ineligible named profile is refused. Split a stack first if it exceeds the remaining demand. The shop accepts the whole held stack or declines it. Cash is the default. Append `credit <account>` or `with <card>` where supported.
+
+Check the seller's funds, the shop's purchase record and the actual goods in the stockroom. A purchase for internal use goes straight there. It should be absent from the sales list and unavailable through `preview` and `buy`. If the shop is full, a second seller keeps the goods. The offer opens again as the workshop uses stock.
+
+### Order only the missing workshop inputs
+
+The same shop can order the shortfall from a named supplier. Follow the [purchase authority and funding checks](#buy-finished-stock-from-a-supplier) first. Keep `willbuy` off if the supplier is the sole source. Keep `willsell` off in either case. For a stockroom target of three parcels and a supplier price of 1d each, try the following.
+
+```text
+shop goals draft new buyinputs "Keep preparation parcels in store"
+shop goals draft cadence 1h
+shop goals condition buyinputs parcel below 3 from <supplier-shop-id> max 3d
+shop goals draft show
+shop goals draft finalise
+```
+
+The cap covers the **whole order**. With two eligible parcels in store the worker buys just one. If the full shortage is unavailable or unaffordable, the manager waits. The delivery goes to the stockroom. Keep the supplier target at or below the walk-in limit if both sources should share a ceiling. An order reserves room for its batch. Before payment, a player sale also cannot displace the approved quantity. The player offer and supplier cap set separate prices.
+
+For the associated `craftstock` goal, use `shop goals condition stock inputs parcel atleast 1` and `shop goals step station <stockroom-id>`. Count loose matching units there, including player purchases and supplier deliveries. Keep ingredients out of containers. Goods on sale, in a worker's hands or owned by another character do not meet this condition. Choose a recipe that consumes the intended item. Use the [hand-authored materials goal](#maintain-materials-and-finished-stock-automatically) for a different workshop, a bin or a fixed batch. Avoid running both procurement plans for the same supply.
+
+### Buy finished stock from a supplier
+
+Use `buystock` on a permanent shop when you sell something the workshop does not make. Choose one **item** merchandise line offered for sale. Give the worker `CanPurchaseCommodities` and `CanDeliverItems` and check the contract for `ManageStockRules`, `ManageDeliveryRoutes` and `ApprovePurchases`. Check the issuer's authority as well. Choose a different trading shop in the same currency and verify that it really stocks the right prototype and variant.
+
+Suppose you have two remedies across the counter and the stockroom. The supplier charges 3d for one. Replace the ID and price with local values.
+
+```text
+shop goals types buystock
+shop goals draft new buystock "Keep remedies for sale"
+shop goals draft cadence 1h
+shop goals condition buystock remedy below 3 from <supplier-shop-id> max 3d
+shop goals draft show
+shop goals draft finalise
+```
+
+The target is three **in total**. The 3d limit covers the **whole order**, including tax. With one missing, the worker can buy one. If two are missing at 3d each, the same cap refuses the 6d order. A single supplier offer must cover the shortage, and the worker needs enough usable hands for the separate items or stacks. A closed supplier, missing stock, an excessive quote or insufficient business funds leaves the goal waiting for the next evaluation. The worker stays available for other tasks. Read `shop goals show <id>` after the next evaluation.
+
+The shop generates an authorisation, a reservation for the quote, a native purchase and a stock transfer to the first shopfront. Leave the steps to the goal. A price increase or a smaller shortfall while the worker is travelling needs another check before payment. If an item goes missing after payment, inspect the existing task and recover the goods before ordering again.
+
+Use a separate `craftstock` goal for goods you make. A missing ingredient or failed craft leaves that recipe waiting for attention. The shop buys only the lines you explicitly approve. Turn off automatic merchandise reordering on those profiles while testing.
+
+### Fund a worker from a separate coin pile
+
+Check `shop info`. The **Virtual Cash Ledger**, shop cash balance and physical register contents are separate. Verify funds for the order in the business ledger or linked bank account. If the shop has neither, a worker with `CanHandleCash`, `CanDeliverItems`, `ManageDeliveryRoutes` and `WithdrawBusinessCash` can settle a designated contribution into the ledger. Use an exact, separate business-owned pile in a shop room. Keep customer purses and the register float separate.
+
+```text
+shop tasks draft new "Fund opening capital"
+shop tasks step authorise 3d for opening capital
+shop tasks step getid 1 *<live-coin-pile-id> from <stockroom-id>
+shop tasks step physicalfloat settle 3d
+shop tasks draft show
+shop tasks draft finalise
+```
+
+The asterisk selects that live pile. The settlement itself provides the funds, so omit a prior `reserve`. Check that the physical amount fell once and the virtual balance rose by the same amount. Revoke temporary cash-handling authority when commissioning is over. Use [the cottage example](Hospital_Builder_Guide.md#make-salve-and-buy-finished-remedies) to test both ways of filling the shelves.
 
 ### Delegate store management
 

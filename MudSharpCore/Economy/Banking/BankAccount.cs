@@ -225,7 +225,12 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
 
     public void CancelExistingPaymentItem(IBankPaymentItem item)
     {
-        _authorisedPaymentItems.Remove(item.Parent.Id);
+        var id = item.Parent.Id;
+        if (_authorisedPaymentItems.Remove(id) && LoanService.GuardingSettlement)
+        {
+            LoanService.OnRollback(() => _authorisedPaymentItems.Add(id));
+        }
+
         Changed = true;
     }
 

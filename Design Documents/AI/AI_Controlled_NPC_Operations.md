@@ -4,7 +4,7 @@ Use this guide with [the builder walkthrough](../Builder%20Guides/AI_Controlled_
 
 ## Support boundary
 
-Start with a small cast of individually supervised NPCs in a single running game process per database. Plan for up to **ten simultaneously responding bodies** with three concurrent requests for a first trial, then measure your own world. A single conversation may use several requests. A large crowd of listeners or several NPCs calling to one another can use that allowance very quickly.
+Size a trial by **how often NPCs wake and how many requests each turn needs**. A world can have 25 active NPCs and only one deciding what to do. One public remark can also wake all 25 at once. Ten simultaneous replies were an initial test case. There is no ten-body population cap. Use one running game process per database and measure the busiest scenes before expanding the cast.
 
 The model chooses the character's purposes, beliefs, plans, tactics, words and silences. Treat its claims about what happened as fallible. Check native objects, membership, knowledge and hearing state for real changes. No text grants a right. A supplied profile, valid configuration and available key cannot guarantee a particular model is offered to your project, meets a deadline or makes a good decision.
 
@@ -44,15 +44,35 @@ The static configuration key is `GPT_Secret_Key`. The world policy only reports 
 | Which route, tool and outcome were actually used? | Senior staff can use `ai agent trace <npc>`. Follow a turn number into its separate request numbers. Check the action receipt and the game before assuming a plan succeeded. |
 | What does it think happened? | Senior staff can use `ai agent plan <npc>`, `mood`, `messages` and `recall` under `ai agent`. Private plans and saved memories can be wrong. See `ai agent help memory`. |
 
-Recent timings are in milliseconds, for up to 512 samples. **NPC processing** includes local work. **Delay past 200 ms cadence** shows a late visit to the scheduler. **Queue after debounce** excludes the initial wait for more input. **Provider and polling** includes the delay before the engine noticed a reply. These values and turn traces are process-local. Saved intent, operator holds, selected memories and today's request ledger survive restart.
+Read the median, 95th percentile and maximum in milliseconds for up to 512 recent samples per row. The rows use different samples and some overlap. Avoid adding the percentiles. These counters and turn traces start afresh when the game restarts. Saved intent, operator holds, selected memories and today's request ledger survive restart.
+
+| Timing in `ai agent health` | What it measures |
+| --- | --- |
+| NPC processing | Time spent on the game thread during a controller visit, including idle visits. Compare with the whole game loop in `debug performance`. |
+| Delay past 200 ms cadence | How late the game reached the controller. The ordinary game loop aims for a pass every 250 ms. |
+| Queue after debounce | Time from a queued request becoming due until it is selected. Check call slots, competing wakes and busy bodies. |
+| Admission and durable charge | Time to check the allowance and persist the reservation, level usage and any review receipt. Includes database round trips. |
+| Provider and polling | Time from dispatch to when the game processes the result. The provider may have finished earlier. |
+| Handling reply incl. settlement | Checking the reply, carrying out any action, saving its outcome and attempting settlement. |
+| Settlement and retries | Time for each ledger update, including retries. The first attempt also appears in reply handling for a completed call. |
 
 ## Spending and time
 
 - A request reserves the serialized UTF-8 byte length plus 64 for framing and the full output cap. This conservative local bound can be much larger than actual tokens. An input bound of 12,800 and an output cap of 1,024 require 13,824 tokens of headroom before submission. An exact provider usage report of 2,500 input and 200 output settles that reservation to 2,700. Limits govern tokens. Prices may vary by model.
 - The request ledger uses UTC hour and day windows. It records the definition and NPC body. Check both the world and body allowance. A level's own hourly allowance also applies. If the shared hourly allowance is greater than one, ambient traffic leaves an opportunity for other events. This cannot reserve daily tokens or guarantee a response.
 - Discovery, reading, planning, escalation and acting can each require a request. An embodied turn has at most six rounds and a single deadline. If a continuation is too large, a final choice may fit by dropping schemas while retaining history and the current target scope. Rehearse a busy scene. If the first request barely fits, try fewer grants, shorter prompts, a smaller context or a larger permitted limit.
-- Calls run off the game thread. Admission, game actions and some database work still run on the game thread. The scheduler visits at a nominal 200 ms cadence with a soft 20 ms processing budget and at most two starts per visit. One database operation can exceed that budget. Each body has one active request. At most 128 turns queue across the world and eight per body. The scheduler favours older turns and rotates service across definitions, bodies and visitors.
-- The transport makes a single submission attempt. A confirmed pre-submission failure releases the reservation. If a submission might have reached the provider, missing usage is charged conservatively. Treat **uncertain** as potentially spent. A late answer cannot act. Failed settlements suspend new admissions while the game retries the ledger write. On startup the game settles abandoned reservations without submitting them again. Settled previous-day rows are pruned during admission. Use external accounting for longer histories.
+- Model calls run off the game thread. Admission, world actions and durable writes still run on the game thread. A scheduler visit can complete up to two calls and start up to two under a shared soft 20 ms budget. After processing the first reply it can refill the slot before processing the second. A new response waits for a subsequent visit. A single slow operation can exceed the budget. Each body has one active request at most. Up to 128 turns can queue across the world and eight per body. The scheduler favours older turns and rotates service across definitions, bodies and visitors.
+- Admission locks the world policy row and counts in-flight requests across midnight. The game can reuse totals for a settled portion of today's ledger, ending before the oldest unfinished request of the day. It reads all subsequent charges and the live policy inside each admission transaction. A slow early request therefore keeps later replies in the live calculation even when they finish first.
+- The process rebuilds those totals on the first check of each UTC hour and after 512 checks. With more than 1,024 distinct definition and body pairs in the settled portion, it uses a full calculation. Restart also rebuilds from MySQL. The ledger is authoritative. Leave its rows to the engine and change limits with the policy commands.
+- One transaction records the maximum charge, submission marker, thinking-level counter and any due review before sending. The first successful admission of each UTC day or process prunes settled older entries. A request that spans midnight can remain until the next cleanup. Keep external accounting for longer histories.
+- The transport makes a single submission attempt. A known failure before handoff releases the reservation. If the provider might have received it, missing usage is charged conservatively. Treat **uncertain** as potentially spent. A late answer cannot act. An accounting failure pauses new admissions during retries. A retry cannot overwrite a completed settlement. Startup settles abandoned reservations without resubmitting them.
+- The game saves an unconfirmed action before acting and a receipt afterwards. For an effects-only primary-body save, one parameterised MySQL statement updates the character and the matching instance together. Plans, sleep, secondary bodies and coupled court or memory changes keep their existing persistence paths.
+
+### What must be saved before a call
+
+Normal effect changes already mark the character for the [ordinary save queue](../../MudSharpCore/Framework/Save/SaveManager.cs). The [game loop](../../MudSharpCore/Framework/Futuremud.cs) normally flushes it every ten seconds. A queued item's `Save()` stages changes. The manager writes the batch synchronously afterwards. The [failure hook](../../FutureMUDLibrary/Framework/Save/ISaveable.cs) lets an owner prepare to retry. An item leaving the queue gives no confirmation that its changes are durable.
+
+The [request ledger](../../MudSharpCore/NPC/AI/NpcAgentStore.cs) has stricter timing requirements. Sending before its transaction commits could hide a paid request on restart. Waiting for the routine flush could add almost ten seconds before sending. Deferring settlement would leave a finished request occupying a slot. There are also two separate action checkpoints. The first prevents repeating an action whose outcome is unknown, and the second records what happened. A batched save of only the latest character state could miss the first checkpoint entirely. Do not force a world-wide flush to speed up one NPC.
 
 ## Stop and recover
 
@@ -94,7 +114,7 @@ Use `health` and `status` for operational checks. Limit private views to staff w
 
 ## Capacity measured during V1 development
 
-These local, isolated Debug MUD measurements are sizing guidance. They used a loopback Responses fixture, a real MySQL database and native speech in one crowded room. The fixture waited 450 ms, chose one short speech per listener and returned a synthetic usage of 120 input and 30 output tokens. Three simultaneous calls were allowed. The table measures player input to visible speech, including the initial two-second debounce. Timings vary with the machine and other database work.
+These first measurements predate the [database and scheduling changes](#what-25-active-npcs-cost). They are local Debug results for sizing a trial. They used a loopback Responses fixture, a real MySQL database and native speech in one crowded room. The fixture waited 450 ms, chose one short speech per listener and returned a synthetic usage of 120 input and 30 output tokens. Three simultaneous calls were allowed. The table measures player input to visible speech, including the initial two-second debounce. Timings vary with the machine and other database work.
 
 | Trial | First audible reply | Last audible reply | What happened |
 | --- | ---: | ---: | --- |
@@ -109,6 +129,53 @@ These local, isolated Debug MUD measurements are sizing guidance. They used a lo
 The client command probe's 95th percentile for the warm ten-listener run was 215 ms, compared with 251 ms with ten disabled. These are sampled command round trips. They include command polling and scheduling. They do not establish a speedup or measure real provider performance. Twenty-five simultaneous listeners belong in a stress test. An unattended interaction with exploration, plans and multiple tool rounds can cost many times a single spoken reply.
 
 A later check on the integrated controller repeated the 25-listener, two-model sample. One remark produced 25 submissions and 25 replies in 3.36 to 10.72 seconds. Four rapid remarks by the same visitor were combined into a single turn per body and produced 25 replies in 3.24 to 10.05 seconds. Three slots filled. No turns expired and the game reported no loop overruns in those two samples. The 95th percentile delay in the queue after debounce was still 7.31 seconds for the single remark. All these calls were to the scripted provider. Turning the world off produced zero requests under the same single remark.
+
+### What 25 active NPCs cost
+
+The population count alone is a poor guide to latency. With three free request slots, 25 simultaneous one-request turns need at least nine waves. Even with perfect scheduling that takes at least 2 + 9 × 0.45 = **6.05 seconds** from the remark to the last response in this fixture. Real slots remain occupied until the game processes replies. If several replies finish together, durable writes and the shared time budget can defer the next admission by another game-loop pass. Idle bodies use no request slots.
+
+A follow-up local test used two fresh copies of the same room and 25 active NPCs, with 20 using one definition and five using another. The Responses fixture, two-second debounce, three slots and 30-second deadline were identical. Each scripted turn used one Reasoning call and one native speech action. The baseline was the V1 controller at `e2218a414`. The revised controller combines admission writes and can refill a freed slot between replies. Model choice, wake policy and spending limits were unchanged.
+
+| Workload | V1 baseline | Revised controller |
+| --- | ---: | ---: |
+| Address a different NPC every second, median wait for its reply | 3.06 s | 3.14 s |
+| Same 25 directed questions, 95th percentile | 3.44 s | 3.47 s |
+| One remark heard by 25, quiet database, median first reply | 2.98 s | 3.07 s |
+| Same remark, quiet database, median last reply | 10.32 s | 8.61 s |
+| Same remark during a separate database import, median last reply | 11.38 s | 11.38 s |
+| Request ledger statements per warm burst, including one health check | 301 | 126 |
+
+Each burst row summarises three warm runs per build. The client sent a room look roughly every 350 ms. The directed trial used 25 questions per build and sampled replies about every 60 ms. Across the two builds, all 300 burst requests and all 50 directed questions received one reply each. The small differences in individual waits are hard to distinguish from ordinary game-loop variation. The last request reached the fixture about 1.7 seconds earlier on quiet MySQL and 0.4 seconds earlier during the import. Under load, time to the last visible reply was effectively unchanged.
+
+We also ran an earlier comparison in reverse order before adding reuse of settled totals. The median last reply moved from 9.29 to 8.21 seconds on quiet MySQL and from 12.06 to 10.69 seconds during the import. The quiet result improved in both comparisons. A faster finish during database pressure was less consistent.
+
+The final comparison used private MySQL 8.0.45 with a 128 MiB InnoDB buffer pool, binary logging and durable commits. During each busy run a copy was imported into a **different schema on the same instance**. InnoDB recorded zero row-lock waits and zero log waits across the twelve warm bursts. In the 24-second burst windows, file syncs per sample increased from 926–1,714 to 16,712–18,791. There were 15 waits for free buffer pages during the imports and none in the quiet samples. Across the six windows in each condition, the median of the game's average explicit commit times rose from 3.37 to 4.44 ms. This points to shared storage and buffer pressure. It does not establish the cause of every delay.
+
+In the original 16.94-second run, the longest controller visit took 874.5 ms and the slowest game loop took 883.2 ms. The 95th percentile wait after the initial pause was 12.71 seconds in the queue and 0.74 seconds for the provider including polling. These are separate rolling samples. No database wait trace was captured for that incident. The later runs also showed some long ticks in room and item processing.
+
+For the same tiered speech, the controller reduced six commits to four. It saves admission once, records the action before and after speech, then settles usage. The common effects-only update avoids loading two full records.
+#### A busy day's budget checks
+
+On a second disposable world, we added 12,000 earlier settled requests for other NPCs. Every burst still made 25 calls and produced 25 replies. This table gives the median across three warm bursts per build. The server also processed other game work, player command probes and one full budget report during each sample.
+
+| Measurement | V1 baseline | Combined writes and queries | With settled totals reused |
+| --- | ---: | ---: | ---: |
+| Ledger row fetches reported by MySQL | 640,082 | 334,301 | 26,596 |
+| Time to the last visible reply | 9.97 s | 9.27 s | 8.56 s |
+
+The new timing counters showed a median of 14.7 ms per admission with the combined query alone and 5.4 ms after reusing settled totals. These are rolling medians for the two runs. The first admission in a new process or UTC hour can still be slower. A large wave of overdue work can fill the queue even when the ledger is fast.
+
+#### When extra slots help
+
+A separate run kept the 25 listeners, larger ledger and two-second debounce. With the scripted provider taking 450 ms per call, the last reply took 8.24 seconds with three slots and 8.58 seconds with eight. The extra slots made little difference in that pair. With **two seconds per call**, three slots took **21.17 and 21.53 seconds**, while eight took **11.01 and 11.07 seconds**. We reversed the order for the second pair. Each run returned all 25 replies.
+
+Choose concurrency from the time spent waiting on calls and the provider's rate limits. The slow three-slot runs took longer than a 20-second speech deadline would allow. The fixture used 30 seconds. Turns with several model calls need more headroom. Keep the initial delay short for direct conversation where appropriate. Reducing the number of ambient listeners helps the whole queue.
+
+### Diagnosing a slow scene
+
+- Check `ai agent health` while the scene is busy. If queue time grows while slots are full, inspect the number of simultaneous wakes and tool rounds. Increasing slots can help when most time is spent waiting for the provider. Recheck model quotas and the game loop after changing them.
+- If admission, reply handling or settlement gets slow, compare MySQL commit latency, `Innodb_row_lock_waits`, `Innodb_row_lock_time`, `Innodb_buffer_pool_wait_free` and `Innodb_data_fsyncs` over the same interval. These are instance-wide counters. Use differences, account for other schemas and keep large imports away from play hours when practical. Keep durable writes enabled.
+- If the game loop is slow while NPC processing stays short, check the other phases and heartbeat callbacks in `debug performance`. Use matching sample windows. The health view is a rolling history and can still show an earlier maximum.
 
 Before scaling up, repeat this measurement on your own hardware and representative models. Measure a busy scene both with and without the service. Include an idle interval, ordinary player commands, one noisy participant, a delayed answer and an interrupted action. Compare the server's normal game loop timings, `ai agent health`, the provider ledger and the actual time players wait. Reduce ambient attention or timer frequency before increasing concurrency. Keep the service off if ordinary play suffers or a consequential activity lacks a human fallback.
 

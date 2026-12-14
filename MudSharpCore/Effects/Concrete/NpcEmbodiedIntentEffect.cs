@@ -444,29 +444,43 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 	}
 
 	/// <summary>Charges one per-body per-level request in a fixed UTC hour and saves before provider submission.</summary>
-	public bool TryChargeLevel(string level, DateTime now, int hourlyCap, DateTime? reviewThrough = null)
+	internal bool TryChargeLevel(string level, DateTime now, int hourlyCap, DateTime? reviewThrough, Action commit)
 	{
 		if (!IsThinkingLevel(level) || hourlyCap < 1) return false;
 		var hour = UtcHour(now);
-		if (_levelUsage.TryGetValue(level, out var usage) && usage.HourUtc == hour && usage.Count >= hourlyCap)
-			return false;
-		var count = _levelUsage.TryGetValue(level, out usage) && usage.HourUtc == hour ? usage.Count + 1 : 1;
-		_levelUsage[level] = (hour, count);
-		var previousReview = LastReviewUtc;
-		if (reviewThrough is { } at && at <= now && at > LastReviewUtc) LastReviewUtc = at;
-		Version++;
-		_persistencePending = true;
-		Changed = true;
+		var hadUsage = _levelUsage.TryGetValue(level, out var usage);
+		var count = hadUsage && usage.HourUtc == hour ? usage.Count : 0;
+		if (count >= hourlyCap) return false;
+
+		var previous = (LastReviewUtc, Version, Pending: _persistencePending);
+		var committing = false;
 		try
 		{
-			PersistNow();
+			_levelUsage[level] = (hour, count + 1);
+			if (reviewThrough is { } at && at <= now && at > LastReviewUtc) LastReviewUtc = at;
+			Version++;
+			_persistencePending = true;
+			Changed = true;
+			PersistInScope(OwnerForSave(), () =>
+			{
+				committing = true;
+				commit();
+			});
 			return true;
 		}
 		catch
 		{
-			LastReviewUtc = previousReview;
-			// The local count remains charged after persistence failure, so retries cannot bypass the cap.
-			return false;
+			LastReviewUtc = previous.LastReviewUtc;
+			// Before COMMIT the entire transaction will roll back. Autosave must
+			// not resurrect a rejected charge. Retain it if the commit is uncertain.
+			if (!committing)
+			{
+				if (hadUsage) _levelUsage[level] = usage;
+				else _levelUsage.Remove(level);
+				Version = previous.Version;
+				_persistencePending = previous.Pending;
+			}
+			throw;
 		}
 	}
 
@@ -706,56 +720,83 @@ public sealed partial class NpcEmbodiedIntentEffect : Effect
 		catch { LastDream = previous; throw; }
 	}
 
-	private void PersistNow(Action? stageNotes = null, bool saveSleepState = false)
+	private ICharacter OwnerForSave()
 	{
 		if (Owner is not ICharacter npc || npc.InstanceId <= 0)
 			throw new InvalidOperationException("AI NPC intent requires a persisted physical character instance.");
 		if (!npc.EffectsOfType<NpcEmbodiedIntentEffect>().Contains(this))
 			throw new InvalidOperationException("AI NPC intent must be attached to its physical character before it can be persisted.");
+		return npc;
+	}
 
+	private void PersistNow(Action? stageNotes = null, bool saveSleepState = false)
+	{
+		var npc = OwnerForSave();
 		using (FMDB.BeginIndependentScope(requireWrites: true))
 		using (new FMDB())
 		{
-			_pendingCourtChanges?.Invoke();
-			stageNotes?.Invoke();
-			var effectData = npc is MudSharp.Character.Character body
-				? body.CaptureNpcAgentEffects()
-				: npc.SaveEffects().ToString();
-			// A dream receipt can precede the next normal character autosave. Commit its
-			// native sleep state and posture with the receipt so a crash reloads the same sleep.
-			var instance = FMDB.Context.CharacterInstances.Find(npc.InstanceId);
-			if (npc.IsPrimaryInstance)
-			{
-				var character = FMDB.Context.Characters.Find(npc.Id)
-					?? throw new InvalidOperationException($"Cannot persist AI NPC intent: character #{npc.Id} no longer exists.");
-				if (_shortPlanDirty) character.ShortTermPlan = npc.ShortTermPlan;
-				if (_longPlanDirty) character.LongTermPlan = npc.LongTermPlan;
-				character.EffectData = effectData;
-				if (saveSleepState)
-				{
-					character.State = (int)npc.State;
-					character.PositionId = checked((int)npc.PositionState.Id);
-				}
-			}
-			if (instance is not null)
-			{
-				instance.EffectData = effectData;
-				if (saveSleepState)
-				{
-					instance.State = (int)npc.State;
-					instance.PositionId = checked((int)npc.PositionState.Id);
-				}
-			}
-			else if (!npc.IsPrimaryInstance)
-				throw new InvalidOperationException($"Cannot persist AI NPC intent: physical instance #{npc.InstanceId} no longer exists.");
-			FMDB.Context.SaveChanges();
-			if (npc is MudSharp.Character.Character instanceOwner) instanceOwner.SetInstanceEffectData(effectData);
-			_pendingCourtChanges = null;
-			npc.EffectsChanged = false;
-			_persistencePending = false;
-			_shortPlanDirty = false;
-			_longPlanDirty = false;
+			PersistInScope(npc, null, stageNotes, saveSleepState);
 		}
+	}
+
+	private void PersistInScope(ICharacter npc, Action? commit, Action? stageNotes = null, bool saveSleepState = false)
+	{
+		_pendingCourtChanges?.Invoke();
+		stageNotes?.Invoke();
+		var effectData = npc is MudSharp.Character.Character body
+			? body.CaptureNpcAgentEffects()
+			: npc.SaveEffects().ToString();
+		if (npc.IsPrimaryInstance && !_shortPlanDirty && !_longPlanDirty && !saveSleepState &&
+		    stageNotes is null && _pendingCourtChanges is null)
+		{
+			NpcAgentStore.WritePrimaryEffects(npc.Id, npc.InstanceId, effectData);
+		}
+		else
+		{
+			StageCharacterChanges(npc, effectData, saveSleepState);
+		}
+
+		// Admission may also be writing the request ledger. Only acknowledge either
+		// change to the live character after the entire transaction has committed.
+		FMDB.Context.SaveChanges();
+		commit?.Invoke();
+		if (npc is MudSharp.Character.Character instanceOwner) instanceOwner.SetInstanceEffectData(effectData);
+		_pendingCourtChanges = null;
+		npc.EffectsChanged = false;
+		_persistencePending = false;
+		_shortPlanDirty = false;
+		_longPlanDirty = false;
+	}
+
+	private void StageCharacterChanges(ICharacter npc, string effectData, bool saveSleepState)
+	{
+		// A dream receipt can precede the next normal character autosave. Commit its
+		// native sleep state and posture with the receipt so a crash reloads the same sleep.
+		var instance = FMDB.Context.CharacterInstances.Find(npc.InstanceId);
+		if (npc.IsPrimaryInstance)
+		{
+			var character = FMDB.Context.Characters.Find(npc.Id)
+				?? throw new InvalidOperationException($"Cannot persist AI NPC intent: character #{npc.Id} no longer exists.");
+			if (_shortPlanDirty) character.ShortTermPlan = npc.ShortTermPlan;
+			if (_longPlanDirty) character.LongTermPlan = npc.LongTermPlan;
+			character.EffectData = effectData;
+			if (saveSleepState)
+			{
+				character.State = (int)npc.State;
+				character.PositionId = checked((int)npc.PositionState.Id);
+			}
+		}
+		if (instance is not null)
+		{
+			instance.EffectData = effectData;
+			if (saveSleepState)
+			{
+				instance.State = (int)npc.State;
+				instance.PositionId = checked((int)npc.PositionState.Id);
+			}
+		}
+		else if (!npc.IsPrimaryInstance)
+			throw new InvalidOperationException($"Cannot persist AI NPC intent: physical instance #{npc.InstanceId} no longer exists.");
 	}
 
 	private static string Bound(string value, int maximumLength, string parameterName)

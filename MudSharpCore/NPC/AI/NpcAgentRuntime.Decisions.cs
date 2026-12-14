@@ -121,12 +121,25 @@ internal sealed partial class NpcAgentRuntime
 		var daily = Math.Min(ai.DailyTokenLimit, tier.DailyTokens);
 		if (ambient) daily -= daily / 10;
 		var attentionCharge = t.Level == "legacy" ? t.Attention : t.Level == "appraisal";
-		if (!NpcAgentStore.TryReserve(ai.Id, Id(t.Npc), attentionCharge, bound, outputLimit,
-			    hourly, t.Level == "legacy" ? ai.AttentionRequestsPerHour : hourly,
-			    daily, out var reservation, out var reason))
+		var allowance = new NpcAgentStore.RequestAllowance(ai.Id, Id(t.Npc), attentionCharge, bound, outputLimit,
+			hourly, t.Level == "legacy" ? ai.AttentionRequestsPerHour : hourly, daily);
+		var charge = t.Level == "legacy" ? null : new NpcAgentStore.LevelCharge(Intent(t.Npc, ai), t.Level,
+			HourlyAllowance(ai.Thinking.Level(t.Level, policy, ai.Tier).Hourly, ambient),
+			t.Submissions == 0 ? t.Reviews.LastOrDefault()?.Due : null);
+		var reservation = 0L;
+		try
 		{
-			Fail(t, reason);
-			return;
+			using var timing = new Timing(_admissionDurations);
+			if (!_admissions.TrySubmit(allowance, charge, t.Deadline, out reservation, out var reason, Clock))
+			{
+				Fail(t, reason);
+				return;
+			}
+		}
+		catch
+		{
+			if (reservation > 0) Settle(reservation, null, null, false);
+			throw;
 		}
 		var timeLeft = t.Deadline - Now;
 		if (timeLeft <= TimeSpan.Zero)
@@ -139,20 +152,6 @@ internal sealed partial class NpcAgentRuntime
 		Task<BinaryData> response;
 		try
 		{
-			if (t.Level != "legacy")
-			{
-				var limit = ai.Thinking.Level(t.Level, policy, ai.Tier).Hourly;
-				if (!Intent(t.Npc, ai).TryChargeLevel(t.Level, Now, HourlyAllowance(limit, ambient),
-					t.Submissions == 0 ? t.Reviews.LastOrDefault()?.Due : null))
-				{
-					Settle(reservation, null, null, false);
-					cancel.Dispose();
-					Fail(t, $"{t.Level} hourly limit reached");
-					return;
-				}
-			}
-			if (!NpcAgentStore.MarkReservationSubmitted(reservation))
-				throw new InvalidOperationException("Request reservation unavailable");
 #if DEBUG
 			DebugPayload(t, reservation, t.Level, "OUTBOUND RESPONSES REQUEST", request.ToString(), key);
 #endif
@@ -239,6 +238,11 @@ internal sealed partial class NpcAgentRuntime
 		}
 	}
 
+	// Missing or invalid provider accounting keeps the reserved cost for that
+	// component. Never pass negative usage to settlement and strand a slot.
+	internal static long? ReportedTokens(JsonElement value) =>
+		value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var count) && count >= 0 ? count : null;
+
 	private void Finish(Flight flight)
 	{
 		_running.Remove(flight);
@@ -257,8 +261,8 @@ internal sealed partial class NpcAgentRuntime
 			using var response = JsonDocument.Parse(responseBody);
 			if (response.RootElement.TryGetProperty("usage", out var usage) && usage.ValueKind == JsonValueKind.Object)
 			{
-				if (usage.TryGetProperty("input_tokens", out var i)) input = i.GetInt64();
-				if (usage.TryGetProperty("output_tokens", out var o)) output = o.GetInt64();
+				if (usage.TryGetProperty("input_tokens", out var i)) input = ReportedTokens(i);
+				if (usage.TryGetProperty("output_tokens", out var o)) output = ReportedTokens(o);
 			}
 			Trace(t, "Received", $"Call #{flight.Reservation}, tokens {input?.ToString() ?? "?"} in / {output?.ToString() ?? "?"} out");
 			if (!Eligible(t)) { c.Dropped++; Trace(t, "Dropped", "Response arrived after expiry, cancellation or a change of eligibility"); return; }

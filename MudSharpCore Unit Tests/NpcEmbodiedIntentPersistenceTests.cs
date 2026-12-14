@@ -111,7 +111,7 @@ public sealed class NpcEmbodiedIntentPersistenceTests
 		Assert.AreEqual("Attend to a visitor", pending.Work!.Objective);
 		pending.DeferReviews(due.AddMinutes(2));
 		Assert.IsEmpty(pending.DueReviews(due.AddMinutes(1)));
-		Assert.IsFalse(pending.TryChargeLevel("reasoning", due, 0, due));
+		Assert.IsFalse(pending.TryChargeLevel("reasoning", due, 0, due, () => Assert.Fail("An exhausted level cannot commit.")));
 		Assert.AreEqual(DateTime.MinValue, pending.LastReviewUtc);
 		data.Add(new XElement("LastReviewUtc", due), new XElement("ReviewQuietUntil", due.AddMinutes(2)));
 		var reload = Load(data);

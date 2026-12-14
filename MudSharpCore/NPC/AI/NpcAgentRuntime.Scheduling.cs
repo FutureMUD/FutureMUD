@@ -46,6 +46,16 @@ internal sealed partial class NpcAgentRuntime
 	private readonly Queue<double> _tickDurations = [];
 	private readonly Queue<double> _tickDelay = [];
 	private readonly Queue<double> _providerDurations = [];
+	private readonly Queue<double> _admissionDurations = [];
+	private readonly Queue<double> _completionDurations = [];
+	private readonly Queue<double> _settlementDurations = [];
+	private readonly NpcAgentStore.Admissions _admissions = new();
+
+	private readonly struct Timing(Queue<double> samples) : IDisposable
+	{
+		private readonly long _started = Stopwatch.GetTimestamp();
+		public void Dispose() => Sample(samples, Stopwatch.GetElapsedTime(_started).TotalMilliseconds);
+	}
 
 	private sealed record Settlement(long Reservation, long? Input, long? Output, bool Submitted);
 
@@ -80,6 +90,7 @@ internal sealed partial class NpcAgentRuntime
 		try
 		{
 			// A lost acknowledgement may leave an already settled record. Settlement is idempotent.
+			using var timing = new Timing(_settlementDurations);
 			NpcAgentStore.SettleReservation(record.Reservation, record.Input, record.Output, record.Submitted);
 			return true;
 		}
@@ -123,6 +134,15 @@ internal sealed partial class NpcAgentRuntime
 		if (_unsettled.TryPeek(out var record) && Now >= _retrySettlementUtc && TrySettle(record))
 			_unsettled.Dequeue();
 
+		foreach (var key in _pendingQuestions.Where(x => x.Value.Expires <= Now).Select(x => x.Key).ToArray())
+			_pendingQuestions.Remove(key);
+		foreach (var key in _sessions.Where(x => x.Value.Expires < Now).Select(x => x.Key).ToArray())
+		{
+			_sessions.Remove(key);
+			if (_lastSpeaker.GetValueOrDefault(key.Actor) == key.Speaker) _lastSpeaker.Remove(key.Actor);
+		}
+
+		var started = 0;
 		var count = 0;
 		foreach (var flight in _running.ToArray())
 		{
@@ -136,23 +156,22 @@ internal sealed partial class NpcAgentRuntime
 			if (flight.Response.IsCompleted)
 			{
 				Sample(_providerDurations, Stopwatch.GetElapsedTime(flight.Started).TotalMilliseconds);
-				Finish(flight);
-				count++;
+				using (new Timing(_completionDurations)) Finish(flight);
 			}
 			else if (flight.Turn.Cancelled && Now >= flight.RetireAfter)
 			{
 				Retire(flight);
-				count++;
 			}
+			else continue;
+
+			// Give the freed slot to a waiting turn before handling a second reply.
+			// Both operations share the same soft budget. The snapshot above never
+			// processes a newly started response in this visit.
+			count++;
+			if (count == 1 && Stopwatch.GetElapsedTime(clock) < TickBudget && TryStartNext())
+				started++;
 		}
 
-		foreach (var key in _pendingQuestions.Where(x => x.Value.Expires <= Now).Select(x => x.Key).ToArray())
-			_pendingQuestions.Remove(key);
-		foreach (var key in _sessions.Where(x => x.Value.Expires < Now).Select(x => x.Key).ToArray())
-		{
-			_sessions.Remove(key);
-			if (_lastSpeaker.GetValueOrDefault(key.Actor) == key.Speaker) _lastSpeaker.Remove(key.Actor);
-		}
 		_queue.RemoveAll(t =>
 		{
 			if (Eligible(t)) return false;
@@ -162,26 +181,36 @@ internal sealed partial class NpcAgentRuntime
 			return true;
 		});
 
-		// Never accumulate abandoned transports or unsettled writes during an outage. The
-		// configured ceiling controls active requests. Late, non-cooperative I/O is quarantined.
-		for (var started = 0; started < CallsPerTick && _queue.Count > 0 && _unsettled.Count == 0 &&
-		     _running.Count < Policy.MaxConcurrentRequests && _retired.Count < Math.Clamp(Policy.MaxConcurrentRequests, 2, 16); started++)
+		while (started < CallsPerTick && (started + count == 0 || Stopwatch.GetElapsedTime(clock) < TickBudget) &&
+		       TryStartNext())
 		{
-			if ((started > 0 || count > 0) && Stopwatch.GetElapsedTime(clock) >= TickBudget) break;
-			var now = Now;
-			var turn = _queue.Where(t => t.Due <= now && RecoveryComplete(t.Npc, t.Recovery) &&
-			                           ReadyForConversation(t.Npc, t.Speaker) &&
-			                           !_running.Any(f => ReferenceEquals(f.Turn.Npc, t.Npc)))
-				.MinBy(t => _order.Priority(t.AI.Id, Id(t.Npc), t.Speaker is null ? null : Id(t.Speaker),
-					t.Due, t.Attention || t.Wake == "ambient", now));
-			if (turn is null) break;
-			_queue.Remove(turn);
-			turn.Recovery = null;
-			_order.Admit(turn.AI.Id, Id(turn.Npc), turn.Speaker is null ? null : Id(turn.Speaker));
-			Sample(_queueDelays, (now - turn.Due).TotalMilliseconds);
-			try { Dispatch(turn); }
-			catch (Exception ex) { Fail(turn, ex.GetType().Name); }
-			_peakActive = Math.Max(_peakActive, _running.Count);
+			started++;
 		}
+	}
+
+	private bool TryStartNext()
+	{
+		// Do not accumulate abandoned transports or unsettled writes during an outage.
+		if (_queue.Count == 0 || _unsettled.Count != 0 || _running.Count >= Policy.MaxConcurrentRequests ||
+		    _retired.Count >= Math.Clamp(Policy.MaxConcurrentRequests, 2, 16))
+			return false;
+
+		var now = Now;
+		var turn = _queue.Where(t => t.Due <= now && RecoveryComplete(t.Npc, t.Recovery) &&
+		                           ReadyForConversation(t.Npc, t.Speaker) &&
+		                           !_running.Any(f => ReferenceEquals(f.Turn.Npc, t.Npc)))
+			.MinBy(t => _order.Priority(t.AI.Id, Id(t.Npc), t.Speaker is null ? null : Id(t.Speaker),
+				t.Due, t.Attention || t.Wake == "ambient", now));
+		// The first admission can precede the queue sweep. A completed action
+		// can also invalidate another turn between admissions.
+		if (turn is null || !Eligible(turn)) return false;
+		_queue.Remove(turn);
+		turn.Recovery = null;
+		_order.Admit(turn.AI.Id, Id(turn.Npc), turn.Speaker is null ? null : Id(turn.Speaker));
+		Sample(_queueDelays, (now - turn.Due).TotalMilliseconds);
+		try { Dispatch(turn); }
+		catch (Exception ex) { Fail(turn, ex.GetType().Name); }
+		_peakActive = Math.Max(_peakActive, _running.Count);
+		return true;
 	}
 }

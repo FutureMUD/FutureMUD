@@ -109,7 +109,16 @@ internal sealed partial class NpcAgentRuntime
 		if (runtime._retired.Count >= Math.Clamp(policy.MaxConcurrentRequests, 2, 16))
 			sb.AppendLine("Admission suspended while cancelled requests drain.".ColourError());
 		sb.AppendLine("Recent performance in milliseconds (median / 95th percentile / maximum)".ColourName());
-		foreach (var (name, series) in new[] { ("NPC processing", runtime._tickDurations), ("Delay past 200 ms cadence", runtime._tickDelay), ("Queue after debounce", runtime._queueDelays), ("Provider and polling", runtime._providerDurations) })
+		foreach (var (name, series) in new[]
+		         {
+			         ("NPC processing", runtime._tickDurations),
+			         ("Delay past 200 ms cadence", runtime._tickDelay),
+			         ("Queue after debounce", runtime._queueDelays),
+			         ("Admission and durable charge", runtime._admissionDurations),
+			         ("Provider and polling", runtime._providerDurations),
+			         ("Handling reply incl. settlement", runtime._completionDurations),
+			         ("Settlement and retries", runtime._settlementDurations)
+		         })
 		{
 			var ordered = series.Order().ToArray();
 			string At(double pct) => ordered[(int)Math.Ceiling(pct * ordered.Length) - 1].ToString("N1", viewer).ColourValue();

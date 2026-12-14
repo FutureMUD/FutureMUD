@@ -1,6 +1,7 @@
 #nullable enable
 using Microsoft.EntityFrameworkCore;
 using MudSharp.Database;
+using MudSharp.Effects.Concrete;
 using MudSharp.Models;
 using System;
 using System.Collections.Generic;
@@ -584,10 +585,11 @@ public static partial class NpcAgentStore
 
 	internal sealed record BudgetSnapshot(long Tokens, int Submitted, int InFlight, int Uncertain, int ThisHour);
 
-	internal static BudgetSnapshot Budget(long? definition = null, long? body = null)
+	internal static BudgetSnapshot Budget(long? definition = null, long? body = null, TimeProvider? clock = null)
 	{
-		var day = DateTime.UtcNow.Date;
-		var hour = day.AddHours(DateTime.UtcNow.Hour);
+		var now = (clock ?? TimeProvider.System).GetUtcNow().UtcDateTime;
+		var day = now.Date;
+		var hour = day.AddHours(now.Hour);
 		using (new FMDB())
 		{
 			var query = FMDB.Context.NpcAgentRequestReservations.AsNoTracking()
@@ -603,95 +605,217 @@ public static partial class NpcAgentStore
 		}
 	}
 
-	public static bool TryReserve(long aiId, long npcCharacterId, bool attentionRequest,
-		long requestedInputTokens, long requestedOutputTokens, long npcHourlyRequestLimit,
-		long attentionHourlyRequestLimit, long npcDailyTokenLimit, out long reservationId, out string reason)
+	// Only for a primary body's effect-only checkpoint in an independent write scope.
+	// On MySQL the joined update is one atomic statement, including legacy characters
+	// without an instance row. It also participates in the admission transaction.
+	internal static void WritePrimaryEffects(long characterId, long instanceId, string data)
 	{
-		reservationId = 0;
-		reason = "Invalid request allowance";
-		if (aiId <= 0 || npcCharacterId <= 0 || requestedInputTokens < 0 || requestedOutputTokens < 0 ||
-		    npcHourlyRequestLimit <= 0 || attentionHourlyRequestLimit < 0 || npcDailyTokenLimit <= 0) return false;
+		var context = FMDB.Context;
+		var rows = context.Database.ExecuteSql($"""
+			UPDATE Characters AS c
+			LEFT JOIN CharacterInstances AS i ON i.Id = {instanceId} AND i.CharacterId = c.Id
+			SET c.EffectData = {data}, i.EffectData = {data}
+			WHERE c.Id = {characterId}
+			""");
+		// A connection configured to count changed rows reports zero on an identical retry.
+		if (rows == 0 && !context.Characters.Any(x => x.Id == characterId))
+			throw new InvalidOperationException($"Cannot persist AI NPC intent: character #{characterId} no longer exists.");
+	}
 
-		using (new FMDB())
+	internal sealed record LevelCharge(NpcEmbodiedIntentEffect Intent, string Level, int HourlyLimit, DateTime? ReviewThrough);
+
+	internal sealed record DailyUsage(long WorldTokens, long BodyTokens, int Requests, int Attention);
+
+	// A single pass over today's ledger. Count the indexed in-flight rows separately
+	// because a request sent just before midnight still occupies a slot.
+	internal static DailyUsage UsageForAdmission(IQueryable<NpcAgentRequestReservation> reservations,
+		long aiId, long npcCharacterId, DateTime day, DateTime hour)
+	{
+		return reservations.Where(x => x.DayWindowUtc == day)
+			.Select(x => new
+			{
+				x.DayWindowUtc,
+				Tokens = (x.ActualInputTokens ?? x.ReservedInputTokens) + (x.ActualOutputTokens ?? x.ReservedOutputTokens),
+				Body = x.ArtificialIntelligenceId == aiId && x.NpcCharacterId == npcCharacterId,
+				ThisHour = x.HourWindowUtc == hour && (x.WasSubmitted || !x.IsSettled),
+				x.IsAttentionRequest
+			})
+			.GroupBy(x => x.DayWindowUtc)
+			.Select(g => new DailyUsage(
+				g.Sum(x => x.Tokens),
+				g.Sum(x => x.Body ? x.Tokens : 0),
+				g.Count(x => x.Body && x.ThisHour),
+				g.Count(x => x.Body && x.ThisHour && x.IsAttentionRequest)))
+			.SingleOrDefault() ?? new DailyUsage(0, 0, 0, 0);
+	}
+
+	internal sealed record RequestAllowance(long Definition, long Body, bool Attention, long Input, long Output,
+		long Hourly, long AttentionHourly, long Daily)
+	{
+		internal bool Valid => Definition > 0 && Body > 0 && Input >= 0 && Output >= 0 &&
+		                       Hourly > 0 && AttentionHourly >= 0 && Daily > 0;
+
+		internal string Refusal(DailyUsage usage, long worldDaily)
 		{
-			var context = FMDB.Context;
-			using var transaction = context.Database.BeginTransaction();
-			var policy = context.NpcAgentWorldPolicies
-				.FromSqlRaw("SELECT * FROM NpcAgentWorldPolicies WHERE Id = 1 FOR UPDATE")
-				.SingleOrDefault();
-			if (policy is null || !policy.IsActive || policy.MaxConcurrentRequests <= 0 ||
-			    policy.WorldDailyTokenLimit <= 0)
-			{
-				reason = "World service or world allowance disabled";
-				transaction.Rollback();
-				return false;
-			}
-
-			var now = DateTime.UtcNow;
-			var hour = new DateTime(now.Year, now.Month, now.Day, now.Hour, 0, 0, DateTimeKind.Utc);
-			var day = new DateTime(now.Year, now.Month, now.Day, 0, 0, 0, DateTimeKind.Utc);
-			context.NpcAgentRequestReservations
-				.Where(x => x.DayWindowUtc < day && !x.IsInFlight)
-				.ExecuteDelete();
-			var reservations = context.NpcAgentRequestReservations.Where(x => x.DayWindowUtc == day);
-			var worldUsed = reservations.Sum(x =>
-				(x.ActualInputTokens ?? x.ReservedInputTokens) +
-				(x.ActualOutputTokens ?? x.ReservedOutputTokens));
-			var npcUsed = reservations.Where(x => x.ArtificialIntelligenceId == aiId && x.NpcCharacterId == npcCharacterId)
-				.Sum(x => (x.ActualInputTokens ?? x.ReservedInputTokens) +
-				          (x.ActualOutputTokens ?? x.ReservedOutputTokens));
-			var worldInFlight = context.NpcAgentRequestReservations.Count(x => x.IsInFlight);
-			var npcInHour = reservations.Where(x => x.ArtificialIntelligenceId == aiId &&
-			                                        x.NpcCharacterId == npcCharacterId && x.HourWindowUtc == hour &&
-			                                        (x.WasSubmitted || !x.IsSettled));
-			var commonRequests = npcInHour.Count();
-			var attentionRequests = npcInHour.Count(x => x.IsAttentionRequest);
-			var requestedTokens = requestedInputTokens + requestedOutputTokens;
-			reason = string.Empty;
-			if (worldInFlight >= policy.MaxConcurrentRequests) reason = "World concurrency limit reached";
-			else if (worldUsed + requestedTokens > policy.WorldDailyTokenLimit) reason = "World daily token allowance cannot cover this request";
-			else if (npcUsed + requestedTokens > npcDailyTokenLimit) reason = "NPC daily token allowance cannot cover this request";
-			else if (commonRequests >= npcHourlyRequestLimit) reason = "NPC hourly request limit reached";
-			else if (attentionRequest && attentionRequests >= attentionHourlyRequestLimit) reason = "NPC hourly attention limit reached";
-			if (reason.Length > 0)
-			{
-				transaction.Rollback();
-				return false;
-			}
-
-			var reservation = new MudSharp.Models.NpcAgentRequestReservation
-			{
-				ArtificialIntelligenceId = aiId,
-				NpcCharacterId = npcCharacterId,
-				IsAttentionRequest = attentionRequest,
-				HourWindowUtc = hour,
-				DayWindowUtc = day,
-				ReservedInputTokens = requestedInputTokens,
-				ReservedOutputTokens = requestedOutputTokens,
-				IsInFlight = true,
-				WasSubmitted = false,
-				IsSettled = false
-			};
-			context.NpcAgentRequestReservations.Add(reservation);
-			context.SaveChanges();
-			transaction.Commit();
-			reservationId = reservation.Id;
-			return true;
+			if (Input > worldDaily - usage.WorldTokens || Output > worldDaily - usage.WorldTokens - Input)
+				return "World daily token allowance cannot cover this request";
+			if (Input > Daily - usage.BodyTokens || Output > Daily - usage.BodyTokens - Input)
+				return "NPC daily token allowance cannot cover this request";
+			if (usage.Requests >= Hourly) return "NPC hourly request limit reached";
+			return Attention && usage.Attention >= AttentionHourly ? "NPC hourly attention limit reached" : string.Empty;
 		}
 	}
 
-	/// <summary>Persist the attempt before sending bytes so crashes cannot hide a billable request.</summary>
-	public static bool MarkReservationSubmitted(long reservationId)
+	// Settled rows are immutable until the following day's prune. Inserts take
+	// the policy lock before allocating an ID. Only summarise a contiguous range
+	// ending before the oldest unsettled row, including when replies arrive out
+	// of order. Recheck the remaining rows and all limits on every admission.
+	internal sealed class AdmissionLedger
 	{
-		if (reservationId <= 0) return false;
-		using (new FMDB())
+		private const int RefreshInterval = 512;
+		private const int MaximumBodies = 1024;
+		private sealed record BodyUsage(long Definition, long Body, long LastId, long Tokens, int Requests, int Attention);
+		private sealed record Summary(DateTime Hour, long Through, long WorldTokens,
+			Dictionary<(long Definition, long Body), BodyUsage> Bodies);
+
+		private Summary? _summary;
+		private int _remaining;
+
+		private static Summary ReadSettled(IQueryable<NpcAgentRequestReservation> reservations, DateTime hour)
 		{
-			var context = FMDB.Context;
-			var row = context.NpcAgentRequestReservations.Find(reservationId);
-			if (row is null || row.IsSettled || !row.IsInFlight) return false;
-			row.WasSubmitted = true;
-			context.SaveChanges();
-			return true;
+			var day = hour.Date;
+			var today = reservations.Where(x => x.DayWindowUtc == day);
+			var firstOpen = today.Where(x => !x.IsSettled).Min(x => (long?)x.Id) ?? long.MaxValue;
+			var totals = today.Where(x => x.Id < firstOpen)
+				.GroupBy(x => new { x.ArtificialIntelligenceId, x.NpcCharacterId })
+				.Select(g => new BodyUsage(g.Key.ArtificialIntelligenceId, g.Key.NpcCharacterId, g.Max(x => x.Id),
+					g.Sum(x => (x.ActualInputTokens ?? x.ReservedInputTokens) + (x.ActualOutputTokens ?? x.ReservedOutputTokens)),
+					g.Count(x => x.HourWindowUtc == hour && x.WasSubmitted),
+					g.Count(x => x.HourWindowUtc == hour && x.WasSubmitted && x.IsAttentionRequest)))
+				.Take(MaximumBodies + 1)
+				.ToArray();
+
+			// An unusually large cast falls back to the live aggregate. Never keep
+			// a partial summary or a boundary beyond the highest actual ID read.
+			if (totals.Length is 0 or > MaximumBodies) return new Summary(hour, 0, 0, []);
+			return new Summary(hour, totals.Max(x => x.LastId), totals.Sum(x => x.Tokens),
+				totals.ToDictionary(x => (x.Definition, x.Body)));
+		}
+
+		internal DailyUsage Read(IQueryable<NpcAgentRequestReservation> reservations, long definition, long body,
+			DateTime hour)
+		{
+			if (_summary?.Hour != hour || _remaining == 0)
+			{
+				_summary = ReadSettled(reservations, hour);
+				_remaining = RefreshInterval;
+			}
+
+			_remaining--;
+			var through = _summary.Through;
+			var recent = UsageForAdmission(reservations.Where(x => x.Id > through), definition, body, hour.Date, hour);
+			var previous = _summary.Bodies.GetValueOrDefault((definition, body));
+			return new DailyUsage(checked(_summary.WorldTokens + recent.WorldTokens),
+				checked((previous?.Tokens ?? 0) + recent.BodyTokens),
+				checked((previous?.Requests ?? 0) + recent.Requests),
+				checked((previous?.Attention ?? 0) + recent.Attention));
+		}
+	}
+
+	/// <summary>One per world, owned by the game thread.</summary>
+	internal sealed class Admissions
+	{
+		private readonly AdmissionLedger _ledger = new();
+		private DateTime _prunedDay;
+
+		internal bool TrySubmit(RequestAllowance request, LevelCharge? charge, DateTime deadline,
+			out long reservationId, out string reason, TimeProvider? clock = null)
+		{
+			clock ??= TimeProvider.System;
+			reservationId = 0;
+			reason = "Invalid request allowance";
+			if (!request.Valid) return false;
+
+			using (FMDB.BeginIndependentScope(requireWrites: true))
+			using (new FMDB())
+			{
+				var context = FMDB.Context;
+				using var transaction = context.Database.BeginTransaction();
+				var policy = context.NpcAgentWorldPolicies
+					.FromSqlRaw("SELECT * FROM NpcAgentWorldPolicies WHERE Id = 1 FOR UPDATE")
+					.AsNoTracking()
+					.SingleOrDefault();
+				if (policy is null || !policy.IsActive || policy.MaxConcurrentRequests <= 0 ||
+				    policy.WorldDailyTokenLimit <= 0)
+				{
+					reason = "World service or world allowance disabled";
+					return false;
+				}
+
+				var reservations = context.NpcAgentRequestReservations;
+				if (reservations.Count(x => x.IsInFlight) >= policy.MaxConcurrentRequests)
+				{
+					reason = "World concurrency limit reached";
+					return false;
+				}
+
+				var now = clock.GetUtcNow().UtcDateTime;
+				var day = now.Date;
+				var hour = day.AddHours(now.Hour);
+				var usage = _ledger.Read(reservations, request.Definition, request.Body, hour);
+				reason = request.Refusal(usage, policy.WorldDailyTokenLimit);
+				if (reason.Length > 0) return false;
+
+				if (_prunedDay != day)
+				{
+					reservations.Where(x => x.DayWindowUtc < day && !x.IsInFlight).ExecuteDelete();
+				}
+
+				if (clock.GetUtcNow().UtcDateTime >= deadline)
+				{
+					reason = "Decision deadline passed before provider submission";
+					return false;
+				}
+
+				// Persist the maximum charge, submitted marker, tier counter and any due
+				// review together before the transport can send even one byte.
+				var reservation = new NpcAgentRequestReservation
+				{
+					ArtificialIntelligenceId = request.Definition,
+					NpcCharacterId = request.Body,
+					IsAttentionRequest = request.Attention,
+					HourWindowUtc = hour,
+					DayWindowUtc = day,
+					ReservedInputTokens = request.Input,
+					ReservedOutputTokens = request.Output,
+					IsInFlight = true,
+					WasSubmitted = true
+				};
+				reservations.Add(reservation);
+				try
+				{
+					if (charge is null)
+					{
+						context.SaveChanges();
+						transaction.Commit();
+					}
+					else if (!charge.Intent.TryChargeLevel(charge.Level, now, charge.HourlyLimit,
+					             charge.ReviewThrough, transaction.Commit))
+					{
+						reason = $"{charge.Level} hourly limit reached";
+						return false;
+					}
+
+					_prunedDay = day;
+					return true;
+				}
+				finally
+				{
+					// A lost commit acknowledgement may leave a valid ID even on failure.
+					// Dispatch can then release it, since transport has not started.
+					reservationId = reservation.Id;
+				}
+			}
 		}
 	}
 
@@ -699,27 +823,21 @@ public static partial class NpcAgentStore
 		long? actualOutputTokens, bool requestMayHaveBeenSubmitted)
 	{
 		if (reservationId <= 0 || actualInputTokens < 0 || actualOutputTokens < 0) return false;
+		using (FMDB.BeginIndependentScope(requireWrites: true))
 		using (new FMDB())
 		{
-			var context = FMDB.Context;
-			var row = context.NpcAgentRequestReservations.Find(reservationId);
-			if (row is null || row.IsSettled) return false;
-			row.IsInFlight = false;
-			row.IsSettled = true;
-			if (requestMayHaveBeenSubmitted)
-			{
-				row.WasSubmitted = true;
-				row.ActualInputTokens = actualInputTokens;
-				row.ActualOutputTokens = actualOutputTokens;
-			}
-			else
-			{
-				row.WasSubmitted = false;
-				row.ActualInputTokens = 0;
-				row.ActualOutputTokens = 0;
-			}
-			context.SaveChanges();
-			return true;
+			// The guard is part of the write. A retry after a lost acknowledgement
+			// cannot replace an earlier settlement, including an uncertain charge.
+			var input = requestMayHaveBeenSubmitted ? actualInputTokens : 0L;
+			var output = requestMayHaveBeenSubmitted ? actualOutputTokens : 0L;
+			return FMDB.Context.NpcAgentRequestReservations
+				.Where(x => x.Id == reservationId && !x.IsSettled)
+				.ExecuteUpdate(setters => setters
+					.SetProperty(x => x.IsInFlight, false)
+					.SetProperty(x => x.IsSettled, true)
+					.SetProperty(x => x.WasSubmitted, requestMayHaveBeenSubmitted)
+					.SetProperty(x => x.ActualInputTokens, input)
+					.SetProperty(x => x.ActualOutputTokens, output)) == 1;
 		}
 	}
 
@@ -734,7 +852,7 @@ public static partial class NpcAgentStore
 			{
 				row.IsInFlight = false;
 				row.IsSettled = true;
-				// MarkReservationSubmitted completes before the transport can send bytes.
+				// Older versions could persist an unsubmitted reservation separately.
 				row.ActualInputTokens = row.WasSubmitted ? null : 0;
 				row.ActualOutputTokens = row.WasSubmitted ? null : 0;
 			}

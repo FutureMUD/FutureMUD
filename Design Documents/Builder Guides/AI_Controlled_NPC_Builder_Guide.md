@@ -118,7 +118,7 @@ Each fragment below extends an appropriate starter. Replace names, room IDs, kno
 
 ### Teach a subject and help visitors
 
-Start with `conversational village`. Set a role, voice, allowed classroom and an attention cue such as `ai set attention cue Notice your name, a raised hand and questions from the class.` A source document and a teachable game knowledge are different things. A senior administrator must edit the `aisr` reference document and grant read access to this definition. An administrator can then configure the teacher.
+Start with `conversational village`. Set a role, voice, allowed classroom and an attention cue such as `ai set attention cue Notice your name, a raised hand and questions from the class.` A source document and a teachable game knowledge are different things. In this example the curriculum has the keywords `contracts` and `evidence`, and the actual knowledge is called `Academy Civil Law`. Substitute a term and a subject from your game. A senior administrator opens the reference document with `aisr edit <id>` and grants read access to this definition. An administrator can then configure the teacher.
 
 ```text
 aisr set npc allow AcademyTutor
@@ -128,9 +128,13 @@ ai edit AcademyTutor
 ai set tools add curriculum
 ai set knowledge grounded
 ai set tools add lesson
-ai set lessons add Civil Law
-ai agent preview AcademyTutor Where can I register an appeal?
+ai set lessons add Academy Civil Law
+ai agent preview AcademyTutor What evidence establishes a contract?
 ```
+
+Look for the curriculum under **Matching Granted References**. If nothing matches, check `aisr set npc list` on the edited document, its keywords and the question. In the example, asking about registering an appeal matched nothing. An empty search says nothing about whether the teacher can offer a game lesson.
+
+With the definition attached, try `ai agent simulate <teacher> direct Can you teach me?`. If the lesson is unavailable, the **Teaching** line distinguishes missing subject grants, a teacher who lacks a teachable subject and an unavailable offer.
 
 Grounding is useful for syllabus facts. The NPC can still greet a visitor or give a personal opinion. A lesson needs the teacher's actual teachable knowledge and a suitable pupil. The player accepts or declines the normal proposal. A held lesson and a pupil actually acquiring knowledge are separate outcomes. For NPC students, use `ai set attention peers on` on both sides and grant the student `study`. See the [academy example](../AI/Academy_Teacher_Implementation_Plan.md).
 
@@ -182,6 +186,8 @@ ai set thinking route periodic reasoning
 ai set wake interval 2 minutes
 ai agent check
 ```
+
+An order can be fully configured while no outing can start. Put the leader and at least one free, ordinary recruit together at the rally point. Run `ai agent simulate <leader> periodic`. Look for `patrol_begin` under the available patrol tools. If it is missing, read the **Muster** line and check the roster, room and other controllers. An assigned circuit needs everyone on its roster. A standing order only needs one eligible recruit to start.
 
 The leader chooses the objective, a return condition, a first recruit, whether to take a second and which visible exit to try. A player can decline or leave. Omit `patrol_invite` for NPCs only. An expedition has 30 minutes here. Allow enough opportunities for mustering, travel, delays and returning. The order persists after an outing. A changed order or an expired outing requires fresh choices.
 

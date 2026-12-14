@@ -613,15 +613,8 @@ public sealed partial class NpcEmbodiedToolsTests
 		Assert.IsFalse(scene.Execute(call.Name, input).Succeeded);
 	}
 
-	[TestMethod]
-	[DataRow("pause")]
-	[DataRow("pause-and-resume")]
-	[DataRow("replaced body")]
-	[DataRow("lost grant")]
-	[DataRow("left party")]
-	public void PatrolMovement_TheSameCompanyMustStillBeAuthorisedAtTheNativeCrossing(string interruption)
+	private static Mock<ICharacter> SetUpRecruit(ActionWorld world)
 	{
-		var world = new ActionWorld("patrol_cross", "patrol_status", "move");
 		var (ai, leader, room) = (world.Mind, world.Npc, world.Room);
 		var recruit = new Mock<ICharacter>();
 		recruit.As<INPC>().SetupGet(x => x.IsPrimaryInstance).Returns(true);
@@ -637,6 +630,84 @@ public sealed partial class NpcEmbodiedToolsTests
 		recruit.Setup(x => x.ColocatedWith(leader.Object)).Returns(true);
 		RegisterCombatBodies(ai, leader, recruit, room);
 		Assert.IsTrue(NpcAgentRuntime.OrdinaryRecruit(recruit.Object));
+		return recruit;
+	}
+
+	[TestMethod]
+	public void Rehearsal_ExplainsMusterWithoutExposingHiddenRecruitsOrGivingRoutineAuthority()
+	{
+		var world = new ActionWorld("patrol_status", "patrol_begin", "patrol_cross", "patrol_finish");
+		var (ai, leader, room) = (world.Mind, world.Npc, world.Room);
+		var recruit = SetUpRecruit(world);
+		leader.As<INPC>().SetupGet(x => x.IsPrimaryInstance).Returns(true);
+		SetField(ai, "<PatrolAssignment>k__BackingField", Guid.NewGuid());
+		SetField(ai, "<DiscretionaryMuster>k__BackingField", room.Object.Id);
+		SetField(ai, "<RecruitLimit>k__BackingField", 2);
+		Assert.Contains("roster add", ai.PatrolSetupProblem!);
+		((HashSet<long>)ai.PatrolRoster).Add(recruit.Object.Id);
+		Assert.IsNull(ai.PatrolSetupProblem);
+		ai.Thinking.SetRoutineTools(["patrol_status", "patrol_cross"]);
+		NpcEmbodiedTools Observe(bool routine = false) =>
+			NpcEmbodiedTools.Observe(ai, leader.Object, null, new NpcAgentReferences(), routine, preview: true);
+		static bool MayStart(NpcEmbodiedTools scene) =>
+			JsonSerializer.SerializeToElement(scene.View).GetProperty("patrol").GetProperty("may_start_another").GetBoolean();
+
+		room.Setup(x => x.LayerCharacters(leader.Object.RoomLayer)).Returns([leader.Object, recruit.Object]);
+		leader.Setup(x => x.CanSee(recruit.Object, It.IsAny<PerceiveIgnoreFlags>())).Returns(false);
+		var hidden = Observe();
+		Assert.IsFalse(MayStart(hidden));
+		Assert.Contains("visible, available recruit", hidden.MusterAdvice()!);
+		room.Setup(x => x.LayerCharacters(leader.Object.RoomLayer)).Returns([leader.Object]);
+		Assert.AreEqual(hidden.MusterAdvice(), Observe().MusterAdvice());
+
+		room.Setup(x => x.LayerCharacters(leader.Object.RoomLayer)).Returns([leader.Object, recruit.Object]);
+		recruit.Setup(x => x.HowSeen(It.IsAny<IPerceiver>(), It.IsAny<bool>(), It.IsAny<DescriptionType>(),
+			It.IsAny<bool>(), It.IsAny<PerceiveIgnoreFlags>())).Returns("a volunteer");
+		leader.Setup(x => x.CanSee(recruit.Object, It.IsAny<PerceiveIgnoreFlags>())).Returns(true);
+		var present = Observe();
+		Assert.IsTrue(present.Offered.Contains("patrol_begin"));
+		Assert.IsTrue(MayStart(present));
+		Assert.IsNull(present.MusterAdvice());
+		Assert.IsFalse(MayStart(Observe(true)));
+		world.Tools.Remove("patrol_finish");
+		var noDismissal = Observe();
+		Assert.IsFalse(MayStart(noDismissal));
+		Assert.Contains("patrol_finish", noDismissal.MusterAdvice()!);
+		Assert.IsNull(leader.Object.Party);
+	}
+
+	[TestMethod]
+	public void Rehearsal_ExplainsLessonPreparationWithoutCheckingAPlayersPrivateLearning()
+	{
+		var world = new ActionWorld("lesson");
+		var (ai, teacher, pupil) = (world.Mind, world.Npc, world.Other);
+		pupil.SetupGet(x => x.IsPlayerCharacter).Returns(true);
+		NpcEmbodiedTools Preview(ICharacter? speaker) =>
+			NpcEmbodiedTools.Observe(ai, teacher.Object, speaker, new NpcAgentReferences(), preview: true);
+		Assert.Contains("lessons add", Preview(pupil.Object).LessonAdvice!);
+		((HashSet<long>)ai.EmbodiedLessons).Add(14);
+		Assert.Contains("teachable", Preview(pupil.Object).LessonAdvice!);
+		var knowledge = Mock.Of<IKnowledge>(x => x.Id == 14 && x.Name == "A subject" &&
+			x.Learnable == LearnableType.LearnableFromTeacher);
+		teacher.SetupGet(x => x.Knowledges).Returns([knowledge]);
+		Assert.Contains("visible, idle pupil", Preview(null).LessonAdvice!);
+		var eligible = Preview(pupil.Object);
+		Assert.IsNull(eligible.LessonAdvice);
+		Assert.IsTrue(eligible.Offered.Contains("lesson"));
+		pupil.VerifyGet(x => x.Knowledges, Times.Never);
+	}
+
+	[TestMethod]
+	[DataRow("pause")]
+	[DataRow("pause-and-resume")]
+	[DataRow("replaced body")]
+	[DataRow("lost grant")]
+	[DataRow("left party")]
+	public void PatrolMovement_TheSameCompanyMustStillBeAuthorisedAtTheNativeCrossing(string interruption)
+	{
+		var world = new ActionWorld("patrol_cross", "patrol_status", "move");
+		var (ai, leader, room) = (world.Mind, world.Npc, world.Room);
+		var recruit = SetUpRecruit(world);
 		var party = new Mock<IParty>();
 		party.SetupGet(x => x.Leader).Returns(leader.Object);
 		party.SetupGet(x => x.CharacterMembers).Returns([leader.Object, recruit.Object]);

@@ -198,6 +198,10 @@ internal sealed partial class NpcAgentRuntime
 					sb.AppendLine($"Outside this level's grants: {denied.ListToString().ColourCommand()}".Wrap(viewer.InnerLineFormatLength));
 				if (unavailable.Length > 0)
 					sb.AppendLine($"Granted but unavailable here: {unavailable.ListToString().ColourCommand()}".Wrap(viewer.InnerLineFormatLength));
+				if (scene.MusterAdvice() is { } muster)
+					sb.AppendLine($"Muster: {muster}".ColourError().Wrap(viewer.InnerLineFormatLength));
+				if (scene.LessonAdvice is { } lesson)
+					sb.AppendLine($"Teaching: {lesson}".ColourError().Wrap(viewer.InnerLineFormatLength));
 				if (detail)
 				{
 					foreach (var exclusion in scene.TransferExclusions.Concat(scene.ConsumptionExclusions().Take(8)))

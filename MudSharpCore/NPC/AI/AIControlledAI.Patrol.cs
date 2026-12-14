@@ -21,10 +21,27 @@ public sealed partial class AIControlledAI
 	internal bool DiscretionaryPatrol => DiscretionaryMuster > 0;
 	internal long PatrolMuster => DiscretionaryPatrol ? DiscretionaryMuster : CircuitMuster;
 	private long CircuitMuster => _patrolRoutes.Values.FirstOrDefault()?[0] ?? 0;
-	internal bool PatrolConfigured => PatrolAssignment != Guid.Empty && PatrolRoster.Count > 0 &&
-		(DiscretionaryPatrol
-			? AllowedRoomIds.Contains(DiscretionaryMuster) && RecruitLimit is >= 1 and <= PatrolRosterLimit
-			: _patrolRoutes.Count > 0 && _patrolRoutes.Values.All(route => route.All(AllowedRoomIds.Contains)));
+	internal bool PatrolConfigured => PatrolSetupProblem is null;
+	internal string? PatrolSetupProblem
+	{
+		get
+		{
+			if (PatrolAssignment == Guid.Empty) return "Choose a standing order or a single assignment with ai set patrol.";
+			if (PatrolRoster.Count == 0) return "Add a recruit with ai set patrol roster add <NPC character ID>.";
+			if (DiscretionaryPatrol)
+			{
+				if (!AllowedRoomIds.Contains(DiscretionaryMuster))
+					return "Include the rally point in the permitted area or choose another with ai set patrol discretionary.";
+				if (RecruitLimit is < 1 or > PatrolRosterLimit)
+					return $"Choose a maximum of 1 to {PatrolRosterLimit} recruits with ai set patrol discretionary.";
+				return null;
+			}
+
+			if (_patrolRoutes.Count == 0) return "Add a circuit with ai set patrol route add <name> <room IDs>.";
+			return _patrolRoutes.Values.All(route => route.All(AllowedRoomIds.Contains))
+				? null : "Every room on the circuit must be in the permitted area.";
+		}
+	}
 
 	private XElement SavePatrol() => new("Patrol",
 		new XAttribute("assignment", PatrolAssignment),
@@ -142,8 +159,9 @@ public sealed partial class AIControlledAI
 				return Error(actor, "Use patrol discretionary for repeatable orders, patrol assignment for one circuit or patrol roster to choose eligible NPCs. See ai agent help patrol.");
 		}
 
-		return ChangedSetting(actor, "Patrol configuration", (PatrolConfigured
-			? "ready. Review the grants with ai agent check" : "incomplete. See ai agent help patrol").ColourValue());
+		return ChangedSetting(actor, "Patrol order", PatrolSetupProblem is { } problem
+			? $"{"saved".ColourValue()}. {problem.ColourCommand()}"
+			: $"{"configured".ColourValue()}. Check the grants with {"ai agent check".ColourCommand()} and muster with {"ai agent simulate <leader> <event>".ColourCommand()}", true);
 	}
 
 	private void ShowPatrol(StringBuilder sb, IPerceiver viewer)
@@ -152,7 +170,8 @@ public sealed partial class AIControlledAI
 		sb.AppendLine();
 		sb.AppendLine("Patrol".GetLineWithTitleInner(viewer, Telnet.Cyan, Telnet.BoldWhite));
 		sb.AppendLine($"Mode: {(DiscretionaryPatrol ? "Standing order" : "One assigned circuit").ColourName()}");
-		sb.AppendLine($"Ready: {PatrolConfigured.ToColouredString()}");
+		sb.AppendLine($"Order configured: {PatrolConfigured.ToColouredString()}");
+		if (PatrolSetupProblem is { } problem) sb.AppendLine(problem.ColourError().Wrap(viewer.InnerLineFormatLength));
 		sb.AppendLine(PatrolObjective.Wrap(viewer.InnerLineFormatLength).ColourValue());
 		if (PatrolMuster > 0)
 			sb.AppendLine($"Muster: {Gameworld.Rooms.Get(PatrolMuster)?.HowSeen(viewer) ?? "missing room".ColourError()} [#{PatrolMuster.ToStringN0Colour(viewer)}]");

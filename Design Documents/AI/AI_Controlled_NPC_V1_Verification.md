@@ -16,6 +16,10 @@ A new database loaded the bundled schema with 312 recorded migrations, five NPC 
 
 **Scripted in game.** In each world an administrator created a clerk, attached a quiet definition, rehearsed directed speech and spoke to it. Each active conversation took one request and produced native English speech. Rehearsal itself made no request. With an empty key the revised activation check refused to enable the service. The test build used the explicit loopback transport. Both worlds were stopped with external decisions off.
 
+**Builder walkthrough in game.** On a separate upgraded copy, staff entered the [guide's command sequences](../Builder%20Guides/AI_Controlled_NPC_Builder_Guide.md), substituting local names and IDs. With the service off they created a shared profile and attached quiet, conversational, worker and creature definitions. A worker's direct speech, entry and gesture examples used Reasoning, Routine and Appraisal respectively. The creature ran with Reasoning disabled. The ledger stayed at one pre-existing reservation through setup, rehearsal, directed speech and restart.
+
+The tutor definition matched the Civil Law curriculum for a question about evidence. Staff tried this definition on two bodies. The clerk lacked teachable knowledge. On the teacher both curriculum search and the lesson offer were available. In the patrol walkthrough, the order initially prompted for a roster. Rehearsal distinguished an absent leader from a leader without available recruits. With two recruits together at the rally point, Reasoning could begin an outing. Routine could inspect progress but could not start one.
+
 ## Working examples
 
 ### A teacher with several visitors

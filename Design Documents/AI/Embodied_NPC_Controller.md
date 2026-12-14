@@ -190,6 +190,7 @@ Use `ai set patrol discretionary <here|room> <maximum recruits> <minutes> <order
 
 - Appraisal can notice a change to the party or a perceived event without recruiting, moving or deciding the outcome.
 - Reasoning can use `patrol_status`, choose a purpose and return condition, `patrol_begin` with a first recruit and `patrol_enlist` for additional eligible recruits. The leader can invite a player if authorised. There is no compulsory player slot. A candidate being familiar or listed on the roster is insufficient if that person is busy, absent or otherwise ineligible.
+- The local rehearsal explains a blocked muster without identifying unavailable candidates. The ability to begin a new outing in the patrol observation follows the offered action for this level. Routine can pass the question up even when the leader and the recruits are together.
 - Reasoning or a suitably authorised Routine can use `patrol_cross` for a visible passage. The model can change direction after an obstruction, wait, request a review or go home. The game checks the party, participants, room permissions and deadline again at the crossing. Each leg requires real movement. The bounded trail distinguishes arrival from a failed or unfinished attempt and preserves the rally point as older legs fall out of the recent history.
 - The actual outing records the chosen party, objective, return condition, progress, elapsed deadline and account. A working objective can give a reason for the patrol. The model decides when to report, finish or abandon the outing. After at least one completed leg the party must return to muster for completion. The model can abort with a reason. A completed outing is distinct from an order to keep watch.
 
@@ -257,7 +258,7 @@ The catalogue shows what builders can configure. A decision sees a smaller selec
 | Group | Capabilities |
 | --- | --- |
 | Senses and stealth | Inspection, quick scans of other layers, watching, track searches, hiding and sneaking |
-| Movement | Exits, posture, pace, taking flight, landing, swimming, climbing and changes of layer |
+| Movement | Exits, posture, pace, taking flight, landing, swimming, climbing, changes of layer and agreed travel together |
 | Objects | Getting, putting, giving, dropping, opening, closing, knocking, securing a lock, releasing a lock and filling a vessel |
 | Equipment | Putting on and removing clothing, lighting and extinguishing lamps |
 | Care | Checking visible injuries and offering or starting timed binding |
@@ -265,7 +266,7 @@ The catalogue shows what builders can configure. A decision sees a smaller selec
 | Sustenance and memory | Eating, drinking, grazing, foraging, remembering sources, scoped recall and impressions |
 | Combat | Warnings, pursuit, reviewing a fight, choosing a stance or opponent, ending hostilities and attempting withdrawal |
 | Court and advocacy | Native hearings and counsel submissions |
-| Patrol | The existing assigned reconnaissance circuit and party |
+| Patrol | Standing orders, assigned circuits, recruitment, party travel, progress and reports |
 | Integrations | The bound item assessment |
 | Agency | Waiting and internal turn controls |
 

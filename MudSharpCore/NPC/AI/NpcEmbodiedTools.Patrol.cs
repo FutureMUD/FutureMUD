@@ -67,11 +67,34 @@ internal sealed partial class NpcEmbodiedTools
 	private IEnumerable<Target> PatrolExits() =>
 		_targets.Values.Where(x => x.Kind == "exit" && StillPerceivable(x));
 
-	private bool FreeAtMuster() => _npc.Location?.Id == _ai.PatrolMuster && _npc.Party is null &&
-		_npc.Movement is null && IndependentBody(_npc) && ActiveEmbodiedHunt() is null;
+	private string? MusterBlock()
+	{
+		if (_npc.Location?.Id != _ai.PatrolMuster) return "The leader is away from the rally point.";
+		if (_npc.Party is not null) return "The leader already belongs to a party.";
+		if (_npc.Movement is not null || !IndependentBody(_npc)) return "The leader must be free to move independently.";
+		if (ActiveEmbodiedHunt() is not null) return "The leader already has a hunt underway.";
+		return null;
+	}
 
-	private bool CanMuster() => !_ai.DiscretionaryPatrol && _seenPatrol is null && FreeAtMuster() &&
+	private bool CanMuster() => !_ai.DiscretionaryPatrol && _seenPatrol is null && MusterBlock() is null &&
 		NearbyRecruits().Count(x => x.Party is null) == _ai.PatrolRoster.Count;
+
+	// Explain the observed offer without listing absent, hidden or ineligible people.
+	internal string? MusterAdvice()
+	{
+		var start = _ai.DiscretionaryPatrol ? "patrol_begin" : "patrol_muster";
+		if (!Grants(start) || Offered.Contains(start) || _seenPatrol is { Running: true }) return null;
+		if (_ai.PatrolSetupProblem is { } problem) return problem;
+		if (!Grants("patrol_status")) return "Grant patrol_status to let this leader review the order.";
+		if (_npc is not INPC { IsPrimaryInstance: true }) return "Only a primary NPC body can lead a patrol.";
+		if (_journey is not null) return "The leader is already travelling with someone.";
+		if (_fight is not null) return "The leader is in combat.";
+		if (!_ai.DiscretionaryPatrol && _seenPatrol is not null) return "This single assignment has already ended.";
+		if (MusterBlock() is { } reason) return reason;
+		if (!_ai.DiscretionaryPatrol) return "A fixed circuit requires every listed recruit here, visible and free to join.";
+		if (!Grants("patrol_cross") || !Grants("patrol_finish")) return "Grant both patrol_cross and patrol_finish.";
+		return "The leader needs at least one visible, available recruit from the roster here. Check location, party and other AI control.";
+	}
 
 	private IEnumerable<string> PatrolRouteChoices() =>
 		_ai.PatrolRoutes.Where(x => _seenPatrol is null ||
@@ -102,7 +125,7 @@ internal sealed partial class NpcEmbodiedTools
 				minutes_per_outing = _ai.PatrolMinutes,
 				maximum_recruits = _ai.RecruitLimit,
 				at_muster = _npc.Location?.Id == _ai.PatrolMuster,
-				may_start_another = progress is not { Running: true } && FreeAtMuster() && RecruitChoices().Any(),
+				may_start_another = AvailableNow(NpcCapabilityRegistry.Get("patrol_begin")),
 				available_to_enlist = _routine ? null : RecruitChoices().Select(x => x.Handle).ToArray(),
 				status = progress?.Result is { Length: > 0 } ? "Closed" : progress is null ? "Awaiting your decision" : "Underway",
 				purpose = progress?.Purpose, return_when = progress?.ReturnWhen, deadline_utc = progress?.Deadline,
@@ -152,7 +175,7 @@ internal sealed partial class NpcEmbodiedTools
 		if (tool == "patrol_status") return true;
 		if (tool == "patrol_muster") return CanMuster();
 		if (tool == "patrol_begin") return _ai.DiscretionaryPatrol && _seenPatrol is not { Running: true } &&
-			FreeAtMuster() && Grants("patrol_finish") && Grants("patrol_cross");
+			MusterBlock() is null && Grants("patrol_finish") && Grants("patrol_cross");
 		if (_seenPatrol is not { Running: true } state) return false;
 		return tool switch
 		{

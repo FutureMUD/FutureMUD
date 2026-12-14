@@ -244,7 +244,7 @@ internal static partial class AIControlledBuilderCommands
 				#3ai set patrol roster remove <NPC character ID>#0
 				Choose up to six ordinary NPCs. An optional #3patrol_invite#0 lets one player volunteer at muster. Players can decline or leave. Recruits must be visible and free to join. Missions last 5 to 120 minutes. Returning does not decide the outcome.
 
-				Use #3ai agent check <AI>#0 to review grants and wakes. Let Routine lead a step with patrol_status and the matching movement tool. Use a periodic or other suitable wake so the leader can continue after a move.
+				Use #3ai agent check <AI>#0 to review grants and wakes. Check muster with #3ai agent simulate <leader> periodic#0 if enabled, or use another configured event that reaches Reasoning. Let Routine lead a step with patrol_status and the matching movement tool. The leader needs another wake to continue after a move.
 				"""),
 			"memory" => ("AI NPC Memory", """
 				#3ai agent memory <npc> status#0

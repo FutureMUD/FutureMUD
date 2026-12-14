@@ -231,20 +231,28 @@ internal sealed partial class NpcEmbodiedTools
 		}
 	}
 
+	internal string? LessonAdvice { get; private set; }
+
 	private void ObserveLessons()
 	{
+		if (_preview && Grants("lesson") && _ai.EmbodiedLessons.Count == 0)
+			LessonAdvice = "Add a teachable subject with ai set lessons add <knowledge>.";
 		if (Grants("lesson") && _ai.EmbodiedLessons.Count > 0)
 		{
 			IEnumerable<ICharacter> pupils = _speaker is not null ? [_speaker] :
 				_targets.Values.Where(x => x.Kind == "character").Select(x => (ICharacter)x.Entity);
 			var subjects = _npc.Knowledges.Where(k => _ai.EmbodiedLessons.Contains(k.Id) &&
 				k.Learnable.HasFlag(LearnableType.LearnableFromTeacher)).Take(12).ToList();
+			if (_preview && subjects.Count == 0)
+				LessonAdvice = "The teacher knows none of the granted subjects in a teachable form. Reference documents alone cannot grant knowledge.";
 			foreach (var pupil in pupils.Where(CanOfferLessonNow).Take(6).ToArray())
 			{
 				foreach (var subject in subjects.Where(k => CanOfferSubject(pupil, k)))
 					Add("lesson", subject.Name, new LessonTarget(pupil, subject), $"offer to {pupil.HowSeen(_npc, colour: false)}");
 			}
 		}
+		if (_preview && Grants("lesson") && !_targets.Values.Any(x => x.Kind == "lesson"))
+			LessonAdvice ??= "No lesson can be offered here. Try direct speech from a visible, idle pupil with no pending offer.";
 		if (Grants("study"))
 		{
 			foreach (var offer in _npc.EffectsOfType<Accept>().Where(CanStudy).Take(4))

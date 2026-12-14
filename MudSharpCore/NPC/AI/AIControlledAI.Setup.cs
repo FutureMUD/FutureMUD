@@ -187,8 +187,8 @@ public sealed partial class AIControlledAI
 			yield return "Enable learned sites with ai set resource memory <1-16> before using remember_source.";
 		if (_embodiedTools.Any(x => x.StartsWith("patrol_", StringComparison.Ordinal)))
 		{
-			if (!PatrolConfigured)
-				yield return "Patrol needs a permitted rally point, a roster and either a standing order or a circuit. See ai agent help patrol.";
+			if (PatrolSetupProblem is { } problem)
+				yield return $"Patrol setup incomplete. {problem}";
 			var required = DiscretionaryPatrol
 				? new[] { "patrol_status", "patrol_begin", "patrol_cross", "patrol_finish" }
 				: ["patrol_status", "patrol_muster", "patrol_step", "patrol_finish"];

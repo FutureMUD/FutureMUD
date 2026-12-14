@@ -372,6 +372,7 @@ public partial class EmploymentManagerGoalRecord
 	public int Priority { get; set; }
 	public long EvaluationCadenceTicks { get; set; }
 	public DateTime? LastEvaluatedAt { get; set; }
+	public string? LastEvaluationMudInstant { get; set; }
 	public string? LastEvaluationResult { get; set; }
 	public string CorrelationId { get; set; } = string.Empty;
 

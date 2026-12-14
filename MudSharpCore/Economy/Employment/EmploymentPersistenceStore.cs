@@ -773,6 +773,7 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 				Priority = goal.Priority,
 				EvaluationCadenceTicks = goal.EvaluationCadence.Ticks,
 				LastEvaluatedAt = goal.LastEvaluatedAt?.UtcDateTime,
+				LastEvaluationMudInstant = goal.LastEvaluation?.Instant?.GetStorageString(),
 				LastEvaluationResult = goal.LastEvaluationResult,
 				CorrelationId = goal.CorrelationId.ToString("D")
 			};
@@ -797,6 +798,7 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 
 			dbitem.Status = (int)goal.Status;
 			dbitem.LastEvaluatedAt = goal.LastEvaluatedAt?.UtcDateTime;
+			dbitem.LastEvaluationMudInstant = goal.LastEvaluation?.Instant?.GetStorageString();
 			dbitem.LastEvaluationResult = goal.LastEvaluationResult;
 			Touch(context);
 			context.SaveChanges();
@@ -1026,6 +1028,7 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 			{
 				dbitem.Status = (int)ManagerGoalStatus.Blocked;
 				dbitem.LastEvaluatedAt = now.UtcDateTime;
+				dbitem.LastEvaluationMudInstant = goal.LastEvaluation?.Instant?.GetStorageString();
 				dbitem.LastEvaluationResult = reason;
 			}
 
@@ -3133,7 +3136,7 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 			record.Priority,
 			TimeSpan.FromTicks(record.EvaluationCadenceTicks),
 			valid ? new ManagerGoalPolicy(budgets, approval!.RiskLimits) : ManagerGoalPolicy.Default,
-			ToNullableOffset(record.LastEvaluatedAt),
+			ManagerGoalTime.Load(ToNullableOffset(record.LastEvaluatedAt), record.LastEvaluationMudInstant),
 			record.LastEvaluationResult,
 			correlationId,
 			this) { AuthorisingPrincipal = valid ? approval!.Principal : null };
@@ -3183,6 +3186,8 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 					record.ThresholdDecimal),
 			EmploymentTaskConditionType.HospitalTheatreStock =>
 				HospitalTheatreStockCondition.FromRecord(record.Key ?? string.Empty, record.ThresholdInt ?? 1),
+			EmploymentTaskConditionType.ShopStockPurchase =>
+				ShopStockPurchaseCondition.FromRecord(record.Key, record.ThresholdInt ?? 0, record.ThresholdDecimal ?? 0M),
 			EmploymentTaskConditionType.RestaurantIngredientStock =>
 				RestaurantIngredientStockCondition.FromRecord(record.Key ?? string.Empty, record.ThresholdInt ?? 30,
 					record.ThresholdDecimal),
@@ -3276,6 +3281,11 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 			case HospitalTheatreStockCondition theatreStock:
 				record.Key = theatreStock.Key;
 				record.ThresholdInt = theatreStock.ProcedureCount;
+				break;
+			case ShopStockPurchaseCondition purchase:
+				record.Key = purchase.Key;
+				record.ThresholdInt = purchase.Target;
+				record.ThresholdDecimal = purchase.Maximum;
 				break;
 			case RestaurantIngredientStockCondition restaurantStock:
 				record.Key = restaurantStock.Key;

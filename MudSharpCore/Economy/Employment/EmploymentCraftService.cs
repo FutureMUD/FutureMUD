@@ -1,6 +1,7 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 using MudSharp.Construction;
+using MudSharp.Economy.Shops;
 using MudSharp.Effects.Concrete;
 using MudSharp.GameItems;
 using MudSharp.Work.Crafts;
@@ -35,10 +36,23 @@ internal static class EmploymentCraftService
 			return false;
 		}
 
-		if (MatchingActiveCraft(actor, craft) is not null || TryGetPriorCraftState(context, craft, out _))
+		if (TryGetPriorCraftState(context, craft, out _))
 		{
 			reason = string.Empty;
 			return true;
+		}
+
+		if (!string.IsNullOrWhiteSpace(context.CurrentTask?.StepOperationalStates
+			    .ElementAtOrDefault(context.CurrentStepIndex)?.CraftJobReference))
+		{
+			reason = "This step has a different or invalid craft record. Check the previous run before starting another.";
+			return false;
+		}
+
+		if (MatchingActiveCraft(actor, craft) is not null)
+		{
+			reason = "The employee is already working on another run of that craft.";
+			return false;
 		}
 
 		if (!actor.State.IsAble())
@@ -75,28 +89,28 @@ internal static class EmploymentCraftService
 		}
 
 		var hasPriorState = TryGetPriorCraftState(context, craft, out var priorState);
+		if (hasPriorState && priorState.Release is not null)
+		{
+			return TryCollectProducts(context, actor, craft, priorState, out reason, out operationalState);
+		}
+
 		if (MatchingActiveCraft(actor, craft) is { } active)
 		{
-			if (active.Component.HasFailed)
+			if (!hasPriorState || active.Component.Parent.Id != priorState.ActiveItemId)
 			{
-				if (!hasPriorState)
-				{
-					reason = "Craft " + craft.Name + " has failed, but this task has no prior employment craft state to identify salvage safely.";
-					return false;
-				}
-
-				return TryRecoverFailedCraft(context, actor, craft, priorState, out reason, out operationalState);
+				reason = "This active craft does not belong to the current task.";
+				return false;
 			}
 
+			// The native check can fail several phases before salvage is released.
+			// Keep the action running until it reports the actual products.
 			if (!TryCreateOrRefreshCraftState(context, actor, craft, active.Component,
-				    hasPriorState ? priorState.PreExistingItemIds : PriorItemIds(context, actor.Location),
-				    hasPriorState ? priorState.TaskInputItemIds : CurrentTaskInputItemIds(context, actor),
-				    hasPriorState ? priorState : null,
-				    out var refreshedState, out reason))
+				    priorState.TaskInputItemIds, priorState, out var refreshedState, out reason))
 			{
 				return false;
 			}
 
+			TrackCompletion(context, actor, active);
 			operationalState = InProgressState(refreshedState);
 			reason = string.Empty;
 			return true;
@@ -106,9 +120,10 @@ internal static class EmploymentCraftService
 		{
 			if (TryResolveActiveCraftItem(actor, priorState.ActiveItemId, craft, out var activeComponent))
 			{
-				if (activeComponent.HasFailed)
+				if (activeComponent.Parent.Location != actor.Location || activeComponent.Parent.RoomLayer != actor.RoomLayer)
 				{
-					return TryRecoverFailedCraft(context, actor, craft, priorState, out reason, out operationalState);
+					reason = "The employee must be with the original unfinished craft to resume it.";
+					return false;
 				}
 
 				var canResume = craft.CanResumeCraft(actor, activeComponent);
@@ -119,18 +134,27 @@ internal static class EmploymentCraftService
 				}
 
 				if (!TryCreateOrRefreshCraftState(context, actor, craft, activeComponent,
-					    priorState.PreExistingItemIds, priorState.TaskInputItemIds, priorState, out var refreshedState, out reason))
+					    priorState.TaskInputItemIds, priorState, out var refreshedState, out reason))
 				{
 					return false;
 				}
 
 				craft.ResumeCraft(actor, activeComponent);
+				if (MatchingActiveCraft(actor, craft) is not { } resumed ||
+				    !ReferenceEquals(resumed.Component, activeComponent))
+				{
+					reason = "The original craft could not be resumed.";
+					return false;
+				}
+
+				TrackCompletion(context, actor, resumed);
 				operationalState = InProgressState(refreshedState);
 				reason = string.Empty;
 				return true;
 			}
 
-			return TryCompleteCraft(context, actor, craft, priorState, out reason, out operationalState);
+			reason = "The active craft is missing and no completion was recorded. Check the workshop before retrying.";
+			return false;
 		}
 
 		if (!CanStartCraft(context, craftSelector, actor, out reason))
@@ -138,8 +162,7 @@ internal static class EmploymentCraftService
 			return false;
 		}
 
-		var preExistingItemIds = PriorItemIds(context, actor.Location);
-		if (!TryCreateOrRefreshCraftState(context, actor, craft, null, preExistingItemIds,
+		if (!TryCreateOrRefreshCraftState(context, actor, craft, null,
 			    CurrentTaskInputItemIds(context, actor), null, out var reservedState, out reason))
 		{
 			return false;
@@ -153,6 +176,7 @@ internal static class EmploymentCraftService
 			return false;
 		}
 
+		TrackCompletion(context, actor, started);
 		var startedState = reservedState with
 		{
 			ActiveItemId = started.Component.Parent.Id
@@ -379,8 +403,8 @@ internal static class EmploymentCraftService
 	}
 
 	private static bool TryCreateOrRefreshCraftState(EmploymentTaskContext context, ICharacter actor, ICraft craft,
-		IActiveCraftGameItemComponent? component, IReadOnlyCollection<long> preExistingItemIds,
-		IReadOnlyCollection<long> taskInputItemIds, CraftState? priorState, out CraftState state, out string reason)
+		IActiveCraftGameItemComponent? component, IReadOnlyCollection<long> taskInputItemIds, CraftState? priorState,
+		out CraftState state, out string reason)
 	{
 		var now = DateTimeOffset.UtcNow;
 		var station = FindPriorStationReservation(context) ?? priorState?.Station;
@@ -416,7 +440,7 @@ internal static class EmploymentCraftService
 			craft.RevisionNumber,
 			craft.Name,
 			component?.Parent.Id ?? priorState?.ActiveItemId ?? 0L,
-			preExistingItemIds.Any() ? preExistingItemIds : priorState?.PreExistingItemIds ?? [],
+			[],
 			taskInputItemIds.Any() ? taskInputItemIds : priorState?.TaskInputItemIds ?? [],
 			shouldRefresh ? now : priorState!.ReservedAt,
 			shouldRefresh ? now.Add(duration) : priorState!.ExpiresAt,
@@ -434,7 +458,8 @@ internal static class EmploymentCraftService
 
 	private static bool ValidateStationAccess(CraftStationReservation? station, ICharacter actor, out string reason)
 	{
-		if (station?.ItemId is { } itemId && actor.TargetLocalOrHeldItem(station.Selector)?.Id != itemId)
+		if ((station?.RoomId is { } roomId && actor.Location?.Id != roomId) ||
+		    (station?.ItemId is { } itemId && actor.TargetLocalOrHeldItem(station.Selector)?.Id != itemId))
 		{
 			reason = $"The reserved craft station {station.Description} is no longer accessible to the assigned employee.";
 			return false;
@@ -452,94 +477,140 @@ internal static class EmploymentCraftService
 			CraftJobReference: SerializeCraftState(state));
 	}
 
-	private static bool TryCompleteCraft(EmploymentTaskContext context, ICharacter actor, ICraft craft,
-		CraftState state, out string reason, out EmploymentActionStepOperationalState operationalState)
+	private static void TrackCompletion(EmploymentTaskContext context, ICharacter actor, IActiveCraftEffect active)
 	{
-		var location = actor.Location;
-		var candidates = location is null
-			? new List<IGameItem>()
-			: context.AvailableItems(location)
-			         .Where(x => !state.PreExistingItemIds.Contains(x.Id))
-			         .Where(x => x.GetItemType<IActiveCraftGameItemComponent>() is null)
-			         .DistinctBy(x => x.Id)
-			         .ToList();
-		if (candidates.Any())
+		if (context.CurrentTask is not EmploymentActiveTask task) return;
+
+		// Capture the step, not the reusable worker context. The worker may have
+		// been reassigned or the task cancelled when this native effect expires.
+		var index = context.CurrentStepIndex;
+		var component = active.Component;
+		var activeId = component.Parent.Id;
+		var roomId = actor.Location.Id;
+		if (task.Employer is IPermanentShop shop)
 		{
-			ItemOwnershipService.AssignOwner(candidates, context.Employer);
-			if (!context.TryCollectTaskItems(actor, candidates.Select(x => (x, location!)).ToList(), out reason))
-			{
-				operationalState = EmploymentActionStepOperationalState.Empty;
-				return false;
-			}
+			// A blocked native run can still advance. Pin later item selection to this
+			// job, including after resume. A cancelled or reassigned job cannot take more.
+			active.ItemInputFilter = item =>
+				task.Status is EmploymentTaskStatus.InProgress or EmploymentTaskStatus.Blocked &&
+				task.AssignedEmployee == actor && task.NextStepIndex == index &&
+				ShopIngredientStock.CanCraftWith(actor, shop, item);
 		}
 
-		var completedState = state with
+		active.OnProductsReleased = products =>
 		{
-			ActiveItemId = 0,
-			OutputItemIds = candidates.Select(x => x.Id).ToList()
+			// A station or assignment audit can block this step while the native effect
+			// is still running. Retain the receipt without lifting the manager's hold.
+			if (task.Status is not (EmploymentTaskStatus.InProgress or EmploymentTaskStatus.Blocked) ||
+			    task.NextStepIndex != index || task.AssignedEmployee != actor ||
+			    task.StepStates[index] is not (EmploymentActionStepStatus.InProgress or EmploymentActionStepStatus.Blocked) ||
+			    !TryParseCraftState(task.StepOperationalStates[index].CraftJobReference, component.Craft, out var state) ||
+			    state.ActiveItemId != activeId || state.Release is not null)
+			{
+				return;
+			}
+
+			var released = state with
+			{
+				ActiveItemId = 0,
+				Release = new CraftRelease(roomId, CharacterInstanceIdentityComparer.IdentityId(actor), component.HasFailed,
+					ConsumedTaskInputs(component, state)),
+				OutputItemIds = products.Select(x => x.Id).Distinct().ToArray()
+			};
+			task.MarkStep(index, task.Status == EmploymentTaskStatus.Blocked
+				? EmploymentActionStepStatus.Blocked
+				: task.StepStates[index], InProgressState(released));
 		};
-		context.RecordRegister(EmploymentRegisterEntryType.AuditActionRecorded, actor,
-			candidates.Any()
-				? $"Completed craft {craft.Name} and adopted {candidates.Count:N0} output item(s) into task custody."
-				: $"Completed craft {craft.Name}.",
-			context.CurrentTask?.CorrelationId);
-		operationalState = new EmploymentActionStepOperationalState(
-			OperationalPayload: "craft-status=complete",
-			SelectedResources: candidates.Any()
-				? context.FormatTaskItemCustodyForActor("collect", actor, candidates)
-				: null,
-			CraftJobReference: SerializeCraftState(completedState));
-		ReleaseCraftReservations(context.CurrentTask, actor.Gameworld);
-		reason = string.Empty;
-		return true;
 	}
 
-	private static bool TryRecoverFailedCraft(EmploymentTaskContext context, ICharacter actor, ICraft craft,
+	// A reservation is only a forecast. An input leaves hand custody when this
+	// exact work item has taken it. A split-off quantity has its own identity,
+	// so an employee still owes the task the remainder of the original stack.
+	private static long[] ConsumedTaskInputs(IActiveCraftGameItemComponent component, CraftState state)
+	{
+		if (state.TaskInputItemIds.Count == 0 || component.ConsumedInputs is not { Count: > 0 } inputs) return [];
+
+		return inputs.Values
+			.Select(x => x.Data)
+			.OfType<ICraftInputDataWithItems>()
+			.SelectMany(x => x.ConsumedItems)
+			.Where(x => x is { Id: > 0 } && state.TaskInputItemIds.Contains(x.Id))
+			.Select(x => x.Id)
+			.Distinct()
+			.ToArray();
+	}
+
+	internal static IReadOnlyCollection<long> ConsumedTaskInputs(ICharacter? worker, string? reference)
+	{
+		if (!TryParseCraftState(reference, null, out var state) || state.TaskInputItemIds.Count == 0) return [];
+		if (state.Release is { } receipt)
+		{
+			return receipt.ConsumedItemIds?.Intersect(state.TaskInputItemIds).ToArray() ?? [];
+		}
+
+		if (worker is null || state.ActiveItemId <= 0) return [];
+		var component = worker.EffectsOfType<IActiveCraftEffect>()
+			.Select(x => x.Component)
+			.FirstOrDefault(x => x.Parent.Id == state.ActiveItemId) ??
+			worker.Gameworld?.TryGetItem(state.ActiveItemId, true)?.GetItemType<IActiveCraftGameItemComponent>();
+		return component is not null && component.Parent.Id == state.ActiveItemId &&
+		       component.Craft.Id == state.CraftId && component.Craft.RevisionNumber == state.Revision
+			? ConsumedTaskInputs(component, state)
+			: [];
+	}
+
+	private static bool TryCollectProducts(EmploymentTaskContext context, ICharacter actor, ICraft craft,
 		CraftState state, out string reason, out EmploymentActionStepOperationalState operationalState)
 	{
-		var location = actor.Location;
-		var salvage = location is null
-			? new List<IGameItem>()
-			: context.AvailableItems(location)
-			         .Where(x => !state.PreExistingItemIds.Contains(x.Id))
-			         .Where(x => x.GetItemType<IActiveCraftGameItemComponent>() is null)
-			         .DistinctBy(x => x.Id)
-			         .ToList();
-		if (salvage.Any() &&
-		    !context.TryCollectTaskItems(actor, salvage.Select(x => (x, location!)).ToList(), out reason))
+		operationalState = EmploymentActionStepOperationalState.Empty;
+		var release = state.Release!;
+		if (actor.Location is not { } room || room.Id != release.RoomId ||
+		    CharacterInstanceIdentityComparer.IdentityId(actor) != release.WorkerId)
 		{
-			operationalState = EmploymentActionStepOperationalState.Empty;
+			reason = "The original employee must return to the workshop to collect the craft products.";
 			return false;
 		}
 
-		ItemOwnershipService.AssignOwner(salvage, context.Employer);
-
-		var failedState = state with
+		var ids = state.OutputItemIds.ToHashSet();
+		var products = context.AvailableItems(room)
+			.Where(x => ids.Contains(x.Id) && x.Id > 0 && !x.Deleted && !x.Destroyed &&
+			            x.RoomLayer == actor.RoomLayer && x.InInventoryOf is null && x.ContainedIn is null &&
+			            (!x.HasOwner || x.IsOwnedBy(actor) || x.IsOwnedBy(context.Employer)))
+			.DistinctBy(x => x.Id)
+			.ToList();
+		if (products.Count != ids.Count)
 		{
-			ActiveItemId = 0,
-			OutputItemIds = salvage.Select(x => x.Id).ToList()
-		};
-		reason = salvage.Any()
-			? "Craft " + craft.Name + " failed; adopted " + salvage.Count.ToString("N0") + " salvage item(s) into task custody for manager review."
-			: "Craft " + craft.Name + " failed with no visible salvage for manager review.";
-		context.RecordRegister(EmploymentRegisterEntryType.AuditActionRecorded, actor, reason,
+			reason = "A recorded craft product is no longer available in the workshop. Check custody before retrying.";
+			return false;
+		}
+
+		string? custody = null;
+		if (products.Count > 0)
+		{
+			var previouslyCarried = context.CarriedTaskItems(actor).Select(x => x.Id).ToHashSet();
+			if (!context.TryCollectTaskItems(actor, products.Select(x => (x, room)).ToList(), out reason))
+			{
+				return false;
+			}
+
+			ItemOwnershipService.AssignOwner(products, context.Employer);
+			custody = EmploymentActionStepOperationalStateBuilder
+				.CollectedTaskItemCustody(context, actor, products, previouslyCarried).SelectedResources;
+		}
+
+		var result = release.Failed
+			? $"Craft {craft.Name} failed. Recovered {products.Count.ToString("N0", actor)} salvage item(s) for manager review."
+			: $"Completed craft {craft.Name} and collected {products.Count.ToString("N0", actor)} output item(s).";
+		context.RecordRegister(EmploymentRegisterEntryType.AuditActionRecorded, actor, result,
 			context.CurrentTask?.CorrelationId);
 		operationalState = new EmploymentActionStepOperationalState(
-			OperationalPayload: "craft-status=failed",
-			SelectedResources: salvage.Any()
-				? context.FormatTaskItemCustodyForActor("collect", actor, salvage)
-				: null,
-			FailureDiagnostic: reason,
-			CraftJobReference: SerializeCraftState(failedState));
+			OperationalPayload: release.Failed ? "craft-status=failed" : "craft-status=complete",
+			SelectedResources: custody,
+			FailureDiagnostic: release.Failed ? result : null,
+			CraftJobReference: SerializeCraftState(state));
 		ReleaseCraftReservations(context.CurrentTask, actor.Gameworld);
+		reason = release.Failed ? result : string.Empty;
 		return true;
-	}
-
-	private static IReadOnlyCollection<long> PriorItemIds(EmploymentTaskContext context, IRoom? location)
-	{
-		return location is null
-			? []
-			: context.AvailableItems(location).Select(x => x.Id).Distinct().ToList();
 	}
 
 	private static IReadOnlyCollection<long> CurrentTaskInputItemIds(EmploymentTaskContext context, ICharacter actor)
@@ -834,7 +905,10 @@ internal static class EmploymentCraftService
 			{
 				var candidate = JsonSerializer.Deserialize<CraftState>(text, CraftStateJsonOptions);
 				if (candidate is null ||
-				    !candidate.Version.EqualTo(CraftPayloadVersion) ||
+				    !string.Equals(candidate.Version, CraftPayloadVersion, StringComparison.OrdinalIgnoreCase) ||
+				    candidate.Release is not null && (candidate.ActiveItemId != 0 || candidate.OutputItemIds is null ||
+				        candidate.Release.RoomId <= 0 || candidate.Release.WorkerId <= 0 ||
+				        candidate.OutputItemIds.Any(id => id <= 0)) ||
 				    (craft is not null &&
 				     (candidate.CraftId != craft.Id || candidate.Revision != craft.RevisionNumber)))
 				{
@@ -856,10 +930,16 @@ internal static class EmploymentCraftService
 			}
 		}
 
-		var values = text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-		                 .Select(x => x.Split('=', 2, StringSplitOptions.TrimEntries))
-		                 .Where(x => x.Length == 2)
-		                 .ToDictionary(x => x[0], x => x[1], StringComparer.InvariantCultureIgnoreCase);
+		var values = new Dictionary<string, string>(StringComparer.InvariantCultureIgnoreCase);
+		foreach (var field in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+		{
+			var pair = field.Split('=', 2, StringSplitOptions.TrimEntries);
+			if (pair.Length == 2 && !values.TryAdd(pair[0], pair[1]))
+			{
+				return false;
+			}
+		}
+
 		if (!values.TryGetValue("prefix", out var prefix) ||
 		    !prefix.EqualTo(LegacyCraftPayloadPrefix) ||
 		    !values.TryGetValue("craft", out var craftText) ||
@@ -950,7 +1030,11 @@ internal static class EmploymentCraftService
 		DateTimeOffset ExpiresAt,
 		CraftResourceReservation? Reservation,
 		CraftStationReservation? Station,
-		IReadOnlyCollection<long> OutputItemIds);
+		IReadOnlyCollection<long> OutputItemIds,
+		CraftRelease? Release = null);
+
+	private sealed record CraftRelease(long RoomId, long WorkerId, bool Failed,
+		IReadOnlyCollection<long>? ConsumedItemIds = null);
 
 	private sealed record CraftStationReservation(
 		string Version,

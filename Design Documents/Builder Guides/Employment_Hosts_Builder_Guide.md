@@ -129,6 +129,8 @@ employment shop "Workshop Market" tasks diagnose
 
 Use an active worker who can retrieve and deliver items, has access to the source, and can reach the destination. Finalising creates live work. Inspect it with `tasks show <id-or-name>` and verify it completes and the item reaches the destination. Keep the item in its expected location until the task claims it. Ordinary delivery moves the item. A shop's stock profile changes only when the workflow also uses its native stocking action.
 
+Use `tasks diagnose` to check the authority and AI capabilities needed for the **next step**. Use `tasks show <id-or-name>` for the whole plan. For example, a hospital doctor can escort a patient, hand supply collection to an orderly and then perform the examination. Each worker needs permission for their own part.
+
 Use `tasks cancel <id-or-name> [reason]` to stop active work. Check the completed steps and any item or financial records before cancelling or creating replacement work. A cancelled delivery may already have collected the goods.
 
 ## Automate recurring work
@@ -166,6 +168,10 @@ Look for the generated task with `tasks`, then confirm its register entry after 
 ### Use a manager goal for a target
 
 Use `goals types <type>` to inspect authority, conditions and suggested actions for a goal. Draft it, inspect it, and set a deliberate priority, cadence and budget where appropriate before finalising. `goals show <goal>` explains the current target and evaluation state. For the shared stages applied to real shop stock, see [the shop employment walkthrough](Shop_and_Banking_Builder_Guide.md#run-a-shop-with-employment-hosts).
+
+A shop can use the same employee to [make one line and purchase another](Shop_and_Banking_Builder_Guide.md#buy-finished-stock-from-a-supplier). The person authorising the goal and the employee doing the job can be different people. A worker with ordinary delegated duties can execute the order. For worker-driven goal evaluation, use an active manager or proprietor with tasking enabled and `CanManageEmploymentHost`. An authorised player can use `shop goals evaluate` to check the shop's goals manually.
+
+For an automatic test, give each goal a short cadence such as `1m` and leave the worker on duty. Check `shop goals show <id>` for a new evaluation time and result after a few worker ticks. The cadence uses game time. The worker also has a real-time cooldown, so several game minutes may pass between checks. If a price exceeds the order cap or the shop lacks funds, the next eligible check can try again.
 
 ## Approve spending and handle interruptions
 

@@ -19,6 +19,8 @@ using MudSharp.Effects.Concrete;
 using MudSharp.Framework;
 using MudSharp.Framework.Save;
 using MudSharp.Health;
+using MudSharp.Planes;
+using MudSharp.GameItems;
 using MudSharp.GameItems.Interfaces;
 using MudSharp.PerceptionEngine;
 using MudSharp.RPG.Checks;
@@ -43,6 +45,8 @@ public partial class UnifiedEmploymentDispatchTests
 		}
 	}
 
+	private sealed record HospitalBillingIds(long Doctor, long Patient, long Hospital, long Room, long Currency);
+
 	private sealed class HospitalBillingFixture
 	{
 		public Mock<IHospital> Hospital { get; } = new();
@@ -52,7 +56,10 @@ public partial class UnifiedEmploymentDispatchTests
 		public Mock<ICharacter> Patient { get; }
 		public Mock<IWound> Wound { get; } = new();
 		public Mock<ICharacterCommandManager> Commands { get; } = new();
-		public List<Binding> BindingEffects { get; } = new();
+		public List<WoundCareAction> Actions { get; } = [];
+		public List<string> CommandsRun { get; } = [];
+		public List<IGameItem> Supplies { get; } = [];
+		public List<HospitalTreatmentPermissionEffect> Permissions { get; } = [];
 		public HospitalPatientDebtAccount Account { get; }
 		public HospitalServiceRequest Request { get; }
 		public EmploymentActiveTask Task { get; }
@@ -62,24 +69,47 @@ public partial class UnifiedEmploymentDispatchTests
 
 		public HospitalBillingFixture(FuturemudDatabaseContext database, HospitalServiceType serviceType,
 			decimal balance = 0.0M, decimal maximumDebt = 20.0M,
-			HospitalPaymentMethod paymentMethod = HospitalPaymentMethod.Debt)
+			HospitalPaymentMethod paymentMethod = HospitalPaymentMethod.Debt, HospitalBillingIds? seeded = null)
 		{
 			var currency = Currency();
-			Doctor = Character(401, "Doctor");
-			Patient = Character(402, "Patient");
+			if (seeded is not null)
+			{
+				currency.SetupGet(x => x.Id).Returns(seeded.Currency);
+			}
+
+			Doctor = Character(seeded?.Doctor ?? 401, "Doctor");
+			Patient = Character(seeded?.Patient ?? 402, "Patient");
 			var world = Gameworld(currency.Object, new Dictionary<long, ICharacter>
 			{
-				[401] = Doctor.Object, [402] = Patient.Object
+				[Doctor.Object.Id] = Doctor.Object, [Patient.Object.Id] = Patient.Object
 			});
-			world.SetupGet(x => x.SaveManager).Returns(new Mock<ISaveManager>().Object);
+			world.SetupGet(x => x.SaveManager).Returns(seeded is null ? new Mock<ISaveManager>().Object : new SaveManager());
 			Doctor.SetupGet(x => x.Gameworld).Returns(world.Object);
+			var doctorBody = new Mock<IBody>();
+			doctorBody.SetupGet(x => x.BasePlanarPresence).Returns(PlanarPresenceDefinition.DefaultMaterial(1));
+			Doctor.SetupGet(x => x.Body).Returns(doctorBody.Object);
 			Patient.SetupGet(x => x.Gameworld).Returns(world.Object);
-			var room = Room(403, "clinic");
+			var room = Room(seeded?.Room ?? 403, "clinic");
 			room.Setup(x => x.LayerCharacters(It.IsAny<RoomLayer>())).Returns([Doctor.Object, Patient.Object]);
 			Doctor.SetupGet(x => x.Location).Returns(room.Object);
 			Patient.SetupGet(x => x.Location).Returns(room.Object);
 			Doctor.Setup(x => x.ColocatedWith(Patient.Object)).Returns(true);
-			Doctor.Setup(x => x.EffectsOfType<Binding>(It.IsAny<Predicate<Binding>>())).Returns(() => BindingEffects);
+			Supplies.Add(CareItem(410, room.Object, TreatmentType.Trauma, TreatmentType.Close,
+				TreatmentType.Clean, TreatmentType.Tend, TreatmentType.AntiInflammatory));
+			room.SetupGet(x => x.GameItems).Returns(() => Supplies);
+			room.Setup(x => x.CanGetAccess(It.IsAny<IGameItem>(), Doctor.Object)).Returns(true);
+			FollowActions<Binding>();
+			FollowActions<Suturing>();
+			FollowActions<CleaningWounds>();
+			FollowActions<TendingWounds>();
+			Doctor.Setup(x => x.CombinedEffectsOfType<WoundCareAction>())
+				.Returns(() => Actions);
+			Doctor.Setup(x => x.RemoveEffect(It.IsAny<WoundCareAction>(), true))
+				.Callback<MudSharp.Effects.IEffect, bool>((effect, _) => Actions.Remove((WoundCareAction)effect));
+			Patient.Setup(x => x.AddEffect(It.IsAny<HospitalTreatmentPermissionEffect>()))
+				.Callback<MudSharp.Effects.IEffect>(effect => Permissions.Add((HospitalTreatmentPermissionEffect)effect));
+			Patient.Setup(x => x.RemoveEffect(It.IsAny<HospitalTreatmentPermissionEffect>(), true))
+				.Callback<MudSharp.Effects.IEffect, bool>((effect, _) => Permissions.Remove((HospitalTreatmentPermissionEffect)effect));
 			var body = new Mock<IBody>();
 			body.SetupGet(x => x.TotalBloodVolumeLitres).Returns(5.0);
 			body.SetupGet(x => x.CurrentBloodVolumeLitres).Returns(5.0);
@@ -87,34 +117,38 @@ public partial class UnifiedEmploymentDispatchTests
 			Wound.SetupGet(x => x.BleedStatus).Returns(BleedStatus.Bleeding);
 			Wound.Setup(x => x.CanBeTreated(It.IsAny<TreatmentType>())).Returns(Difficulty.Impossible);
 			Wound.Setup(x => x.CanBeTreated(TreatmentType.Trauma)).Returns(Difficulty.Normal);
-			Patient.SetupGet(x => x.Wounds).Returns([]);
+			Patient.SetupGet(x => x.Wounds).Returns([Wound.Object]);
 			Patient.Setup(x => x.VisibleWounds(It.IsAny<IPerceiver>(), WoundExaminationType.Examination))
 				.Returns([Wound.Object]);
-			Hospital.SetupGet(x => x.Id).Returns(404);
+			Hospital.SetupGet(x => x.Id).Returns(seeded?.Hospital ?? 404);
 			Hospital.SetupGet(x => x.Name).Returns("clinic");
 			Hospital.SetupGet(x => x.FrameworkItemType).Returns("Hospital");
 			Hospital.SetupGet(x => x.EmploymentHostType).Returns(EmploymentHostType.Hospital);
 			Hospital.SetupGet(x => x.Gameworld).Returns(world.Object);
 			Hospital.SetupGet(x => x.Currency).Returns(currency.Object);
-			Service.SetupGet(x => x.Id).Returns(405);
+			var serviceId = seeded is null ? 405L : new HospitalService(Hospital.Object, "Combined care", serviceType, 0M).Id;
+			Service.SetupGet(x => x.Id).Returns(serviceId);
 			Service.SetupGet(x => x.Name).Returns(serviceType.ToString());
 			Service.SetupGet(x => x.ServiceType).Returns(serviceType);
 			Service.SetupGet(x => x.AllowDebt).Returns(true);
 			Service.SetupGet(x => x.RequiredEquipment).Returns([]);
 			BindingService.SetupGet(x => x.Id).Returns(406);
+			BindingService.SetupGet(x => x.RequiredEquipment).Returns([]);
 			BindingService.SetupGet(x => x.ServiceType).Returns(HospitalServiceType.Binding);
 			BindingService.SetupGet(x => x.IsActive).Returns(true);
 			BindingService.SetupGet(x => x.Price).Returns(12.5M);
 			Hospital.SetupGet(x => x.Services).Returns([Service.Object, BindingService.Object]);
 			var accountRecord = new MudSharp.Models.HospitalPatientDebtAccount
 			{
-				Id = 407, HospitalId = 404, PatientId = 402, PatientName = "Patient",
+				Id = seeded is null ? 407 : 0, HospitalId = Hospital.Object.Id,
+				PatientId = Patient.Object.Id, PatientName = "Patient",
 				Balance = balance, MaximumDebt = maximumDebt, LastUpdatedAtUtc = DateTime.UtcNow
 			};
 			var requestRecord = new MudSharp.Models.HospitalServiceRequest
 			{
-				Id = 408, HospitalId = 404, HospitalServiceId = 405,
-				RequesterId = 402, PatientId = 402, RequesterName = "Patient", PatientName = "Patient",
+				Id = seeded is null ? 408 : 0, HospitalId = Hospital.Object.Id, HospitalServiceId = Service.Object.Id,
+				RequesterId = Patient.Object.Id, PatientId = Patient.Object.Id,
+				RequesterName = "Patient", PatientName = "Patient",
 				Status = (int)HospitalServiceRequestStatus.Queued, PaymentMethod = (int)paymentMethod,
 				CreatedAtUtc = DateTime.UtcNow, LastUpdatedAtUtc = DateTime.UtcNow,
 				OperationalNotes = string.Empty, ProcedureParameters = string.Empty
@@ -124,7 +158,8 @@ public partial class UnifiedEmploymentDispatchTests
 			database.SaveChanges();
 			Account = new HospitalPatientDebtAccount(accountRecord, Hospital.Object);
 			Request = new HospitalServiceRequest(requestRecord, Hospital.Object);
-			Hospital.Setup(x => x.DebtAccountFor(Patient.Object, true)).Returns(Account);
+			Hospital.Setup(x => x.DebtAccountFor(Patient.Object, It.IsAny<bool>())).Returns(Account);
+			Hospital.Setup(x => x.DebtAccountFor(Patient.Object.Id)).Returns(Account);
 			var employment = EmploymentPersistenceStore.LoadOrCreate(Hospital.Object);
 			Hospital.SetupGet(x => x.Employment).Returns(employment);
 			Hospital.SetupGet(x => x.EmploymentRegister).Returns(employment.EmploymentRegister);
@@ -132,6 +167,11 @@ public partial class UnifiedEmploymentDispatchTests
 			Task = (EmploymentActiveTask)employment.TaskBoard.CreateActiveTask("treat patient",
 				new EmploymentActionPlan([new HospitalServiceActionStep(Hospital.Object, Request)]), null);
 			Task.Assign(Doctor.Object);
+			if (seeded is not null)
+			{
+				Request.EmploymentTaskId = Task.Id;
+				world.Object.SaveManager.Flush();
+			}
 			Context = new EmploymentTaskContext(Hospital.Object);
 			Context.HydrateTaskState(Task, 0);
 			var tree = new Mock<ICharacterCommandTree>();
@@ -139,18 +179,40 @@ public partial class UnifiedEmploymentDispatchTests
 			Doctor.SetupGet(x => x.CommandTree).Returns(tree.Object);
 			Commands.Setup(x => x.Execute(Doctor.Object, It.IsAny<string>(), It.IsAny<CharacterState>(),
 					It.IsAny<PermissionLevel>(), It.IsAny<IOutputHandler>()))
-				.Returns(() =>
+				.Returns((ICharacter _, string command, CharacterState _, PermissionLevel _, IOutputHandler _) =>
 				{
+					CommandsRun.Add(command);
 					BeforeCommand?.Invoke();
 					if (StartCommand)
 					{
-						// Observe phase startup without running a timed medical effect in this unit fixture.
-						var effect = (Binding)RuntimeHelpers.GetUninitializedObject(typeof(Binding));
+						// Let the test explicitly finish, cancel or lose the delayed action.
+						var type = command.Split(' ')[0] switch
+						{
+							"bind" => typeof(Binding),
+							"suture" => typeof(Suturing),
+							"cleanwounds" => typeof(CleaningWounds),
+							"tend" => typeof(TendingWounds),
+							_ => throw new InvalidOperationException(command)
+						};
+						var effect = (WoundCareAction)RuntimeHelpers.GetUninitializedObject(type);
 						effect.TargetCharacter = Patient.Object;
-						BindingEffects.Add(effect);
+						Actions.Add(effect);
 					}
+
 					return StartCommand;
 				});
+		}
+
+		private void FollowActions<T>() where T : WoundCareAction
+		{
+			Doctor.Setup(x => x.EffectsOfType<T>(It.IsAny<Predicate<T>>())).Returns(() => Actions.OfType<T>());
+		}
+
+		public void Finish()
+		{
+			var action = Actions.Single();
+			Actions.Clear();
+			action.OnTreatmentFinished!.Invoke();
 		}
 
 		public EmploymentActionStepResult Execute() => HospitalMedicalServiceRunner.ExecuteServiceRequest(
@@ -160,7 +222,7 @@ public partial class UnifiedEmploymentDispatchTests
 		{
 			Task.MarkStep(0, EmploymentActionStepStatus.InProgress,
 				new EmploymentActionStepOperationalState(OperationalPayload:
-					$"hospitalservice;hospital=404;request=408;type={Service.Object.ServiceType};{payload}"));
+					$"hospitalservice;hospital={Hospital.Object.Id};request={Request.Id};type={Service.Object.ServiceType};{payload}"));
 			Context.HydrateTaskState(Task, 0);
 		}
 	}
@@ -200,7 +262,7 @@ public partial class UnifiedEmploymentDispatchTests
 		Assert.IsTrue(fixture.Execute().Success);
 		Assert.AreEqual(12.5M, fixture.Account.Balance, "A repeated active-phase heartbeat must not debit again.");
 		fixture.BindingService.SetupGet(x => x.Price).Returns(500.0M);
-		fixture.BindingEffects.Clear();
+		fixture.Finish();
 		fixture.Patient.Setup(x => x.VisibleWounds(It.IsAny<IPerceiver>(), WoundExaminationType.Examination)).Returns([]);
 		var completed = fixture.Execute();
 		Assert.IsTrue(completed.Success, completed.Message);

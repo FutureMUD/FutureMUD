@@ -67,12 +67,15 @@ public abstract class BaseProduct : LateInitialisingItem, ICraftProduct
             }
         }
 
-        public void ReleaseProducts(ILocateable source, IRoom location, RoomLayer layer)
+        public void ReleaseProducts(ILocateable source, IRoom location, RoomLayer layer) =>
+            ReleaseProducts(source, location, layer, false);
+
+        public void ReleaseProducts(ILocateable source, IRoom location, RoomLayer layer, bool newStack)
         {
             foreach (IGameItem item in Products)
             {
                 item.RoomLayer = layer;
-                item.InsertAtSource(source);
+                item.InsertAtSource(source, newStack);
                 item.HandleEvent(EventType.ItemFinishedLoading, item);
                 item.Login();
             }

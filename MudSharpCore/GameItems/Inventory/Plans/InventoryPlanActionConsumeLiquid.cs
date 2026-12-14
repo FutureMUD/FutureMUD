@@ -62,6 +62,9 @@ public class InventoryPlanActionConsumeLiquid : InventoryPlanAction
 
     public override IGameItem ScoutTarget(ICharacter executor)
     {
+        bool MatchesLiquid(IGameItem candidate) =>
+            candidate.GetItemType<ILiquidContainer>()?.LiquidMixture is { } mixture && LiquidSelector(mixture);
+
         IGameItem item = null;
 
         // Already held items next
@@ -70,7 +73,7 @@ public class InventoryPlanActionConsumeLiquid : InventoryPlanAction
                 x =>
                     x.IsA(DesiredTag) && (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)) &&
                     x.GetItemType<IOpenable>()?.IsOpen != false &&
-                    LiquidSelector.Invoke(x.GetItemType<ILiquidContainer>()?.LiquidMixture));
+                    MatchesLiquid(x));
         if (item != null)
         {
             return item;
@@ -82,7 +85,7 @@ public class InventoryPlanActionConsumeLiquid : InventoryPlanAction
                 x =>
                     x.IsA(DesiredTag) && (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)) &&
                     x.GetItemType<IOpenable>()?.IsOpen != false &&
-                    LiquidSelector.Invoke(x.GetItemType<ILiquidContainer>()?.LiquidMixture));
+                    MatchesLiquid(x));
         if (item != null)
         {
             return item;
@@ -94,7 +97,7 @@ public class InventoryPlanActionConsumeLiquid : InventoryPlanAction
                 x =>
                     x.IsA(DesiredTag) && (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)) &&
                     x.GetItemType<IOpenable>()?.IsOpen != false &&
-                    LiquidSelector.Invoke(x.GetItemType<ILiquidContainer>()?.LiquidMixture));
+                    MatchesLiquid(x));
         if (item != null)
         {
             return item;
@@ -109,7 +112,7 @@ public class InventoryPlanActionConsumeLiquid : InventoryPlanAction
                                  y =>
                                      y.Parent.IsA(DesiredTag) && (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(y.Parent) ?? true, false)) &&
                                      y.Parent.GetItemType<IOpenable>()?.IsOpen != false &&
-                                     LiquidSelector.Invoke(y.Parent.GetItemType<ILiquidContainer>()?.LiquidMixture))
+                                     MatchesLiquid(y.Parent))
                              ?.Parent)
                     .FirstOrDefault(x => x != null);
         if (item != null)
@@ -125,7 +128,7 @@ public class InventoryPlanActionConsumeLiquid : InventoryPlanAction
                         x =>
                             x.IsA(DesiredTag) && (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)) &&
                             x.GetItemType<IOpenable>()?.IsOpen != false &&
-                            LiquidSelector.Invoke(x.GetItemType<ILiquidContainer>()?.LiquidMixture));
+                            MatchesLiquid(x));
         if (item != null)
         {
             return item;
@@ -140,7 +143,7 @@ public class InventoryPlanActionConsumeLiquid : InventoryPlanAction
                         x =>
                             x.IsA(DesiredTag) && (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)) &&
                             x.GetItemType<IOpenable>()?.IsOpen != false &&
-                            LiquidSelector.Invoke(x.GetItemType<ILiquidContainer>()?.LiquidMixture));
+                            MatchesLiquid(x));
         if (item != null)
         {
             return item;
@@ -148,11 +151,11 @@ public class InventoryPlanActionConsumeLiquid : InventoryPlanAction
 
         // In location
         item =
-            executor.Location.GameItemsInImmediateVicinity(executor).FirstOrDefault(
+            NearbyItems(executor).FirstOrDefault(
                 x =>
                     x.IsA(DesiredTag) && (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)) &&
                     x.GetItemType<IOpenable>()?.IsOpen != false &&
-                    LiquidSelector.Invoke(x.GetItemType<ILiquidContainer>()?.LiquidMixture));
+                    MatchesLiquid(x));
         if (item != null)
         {
             return item;
@@ -160,14 +163,14 @@ public class InventoryPlanActionConsumeLiquid : InventoryPlanAction
 
         // Attached to room items next
         item =
-            executor.Location.GameItemsInImmediateVicinity(executor).SelectNotNull(x => x.GetItemType<IBelt>())
+            NearbyItems(executor).SelectNotNull(x => x.GetItemType<IBelt>())
                     .Select(
                         x =>
                             x.ConnectedItems.FirstOrDefault(
                                  y =>
                                      y.Parent.IsA(DesiredTag) && (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(y.Parent) ?? true, false)) &&
                                      y.Parent.GetItemType<IOpenable>()?.IsOpen != false &&
-                                     LiquidSelector.Invoke(y.Parent.GetItemType<ILiquidContainer>()?.LiquidMixture))
+                                     MatchesLiquid(y.Parent))
                              ?.Parent)
                     .FirstOrDefault(x => x != null);
         if (item != null)
@@ -177,13 +180,13 @@ public class InventoryPlanActionConsumeLiquid : InventoryPlanAction
 
         // Sheathed in room item next
         item =
-            executor.Location.GameItemsInImmediateVicinity(executor).SelectNotNull(x => x.GetItemType<ISheath>())
+            NearbyItems(executor).SelectNotNull(x => x.GetItemType<ISheath>())
                     .SelectNotNull(x => x.Content?.Parent)
                     .FirstOrDefault(
                         x =>
                             x.IsA(DesiredTag) && (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)) &&
                             x.GetItemType<IOpenable>()?.IsOpen != false &&
-                            LiquidSelector.Invoke(x.GetItemType<ILiquidContainer>()?.LiquidMixture));
+                            MatchesLiquid(x));
         if (item != null)
         {
             return item;
@@ -191,14 +194,14 @@ public class InventoryPlanActionConsumeLiquid : InventoryPlanAction
 
         // In containers in location
         item =
-            executor.Location.GameItemsInImmediateVicinity(executor).SelectNotNull(x => x.GetItemType<IContainer>())
+            NearbyItems(executor).SelectNotNull(x => x.GetItemType<IContainer>())
                     .Where(x => x.Parent.GetItemType<IOpenable>()?.IsOpen ?? true)
                     .SelectMany(x => x.Contents)
                     .FirstOrDefault(
                         x =>
                             x.IsA(DesiredTag) && (MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(() => PrimaryItemSelector?.Invoke(x) ?? true, false)) &&
                             x.GetItemType<IOpenable>()?.IsOpen != false &&
-                            LiquidSelector.Invoke(x.GetItemType<ILiquidContainer>()?.LiquidMixture));
+                            MatchesLiquid(x));
         return item;
     }
 }

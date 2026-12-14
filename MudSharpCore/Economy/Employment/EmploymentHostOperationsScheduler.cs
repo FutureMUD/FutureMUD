@@ -35,7 +35,7 @@ public static class EmploymentHostOperationsScheduler
 	{
 		public object SyncRoot { get; } = new();
 		public DateTimeOffset? LastGeneralEvaluation { get; set; }
-		public DateTimeOffset? LastManagerGoalEvaluation { get; set; }
+		public ManagerGoalTime? LastManagerGoalEvaluation { get; set; }
 	}
 
 	private static readonly ConditionalWeakTable<IEmploymentHost, HostEvaluationState> EvaluationStates = new();
@@ -135,7 +135,8 @@ public static class EmploymentHostOperationsScheduler
 		lock (state.SyncRoot)
 		{
 			var evaluateGeneral = hasGeneralWork && IsDue(state.LastGeneralEvaluation, now, minimumInterval);
-			var evaluateGoals = hasManagerGoals && IsDue(state.LastManagerGoalEvaluation, now, minimumInterval);
+			var time = hasManagerGoals ? ManagerGoalTime.Capture(host, now) : default;
+			var evaluateGoals = hasManagerGoals && time.IsDue(state.LastManagerGoalEvaluation, minimumInterval);
 			if (!evaluateGeneral && !evaluateGoals)
 			{
 				result = null;
@@ -150,7 +151,7 @@ public static class EmploymentHostOperationsScheduler
 
 			if (evaluateGoals)
 			{
-				state.LastManagerGoalEvaluation = now;
+				state.LastManagerGoalEvaluation = time;
 			}
 
 			return true;

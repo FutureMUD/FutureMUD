@@ -495,7 +495,7 @@ public abstract partial class Shop : SaveableItem, IShop
         item.SetOwner(this);
         item.AddEffect(new ItemOnDisplayInShop(item, this, merch));
         actor?.OutputHandler.Send(
-            $"You add {item.HowSeen(actor)} to the for-sale inventory of {Name.TitleCase().Colour(Telnet.Cyan)}.");
+            $"You add {item.HowSeen(actor)} to the {(merch.WillSell ? "for-sale inventory" : "internal stock")} of {Name.TitleCase().ColourName()}.");
         var stockValue = merch.MerchandiseType == MerchandiseType.Commodity && item.GetItemType<ICommodity>() is { } commodity
             ? merch.EffectivePriceForWeight(commodity.Weight)
             : merch.EffectivePrice * item.Quantity;
@@ -548,7 +548,7 @@ public abstract partial class Shop : SaveableItem, IShop
     public void DisposeFromStock(ICharacter actor, IGameItem item)
     {
         actor?.OutputHandler.Send(
-            $"You dispose of {item.HowSeen(actor)} from the for-sale inventory of {Name.TitleCase().Colour(Telnet.Cyan)}.");
+            $"You remove {item.HowSeen(actor)} from the inventory of {Name.TitleCase().ColourName()}.");
         RemoveFromStockInternal(actor, item, ShopTransactionType.StockRemoval);
     }
 
@@ -615,9 +615,30 @@ public abstract partial class Shop : SaveableItem, IShop
         IGameItem item);
 
     public (bool Truth, string Reason) CanSell(ICharacter actor, IMerchandise merchandise, IPaymentMethod method,
-        IGameItem item)
+        IGameItem item) => CheckSale(actor, merchandise, method, item, out _);
+
+    private (bool Truth, string Reason) CheckSale(ICharacter actor, IMerchandise merchandise, IPaymentMethod method,
+        IGameItem item, out (decimal Price, decimal Tax, decimal Pretax) calculation)
     {
-		if (SpellOwnedItemValuePolicy.ContainsTemporaryValue(item)) return (false, SpellOwnedItemValuePolicy.Refusal);
+        calculation = default;
+        if (SpellOwnedItemValuePolicy.ContainsTemporaryValue(item)) return (false, SpellOwnedItemValuePolicy.Refusal);
+        if (merchandise is not { WillBuy: true } || !_merchandises.Contains(merchandise) ||
+            item.Deleted || item.Destroyed || item.Quantity <= 0 || !merchandise.IsMerchandiseFor(item, true))
+        {
+            return (false, "this shop does not buy that item under that profile");
+        }
+
+        if (item.AffectedBy<ItemOnDisplayInShop>() || item.IsOwnedBy(this) ||
+            item.DeepItems.Any(x => x != item && (x.AffectedBy<ItemOnDisplayInShop>() || x.IsOwnedBy(this))))
+        {
+            return (false, "the goods already belong to this shop or contain shop stock");
+        }
+
+        if (Math.Min(item.Condition, item.DamageCondition) < merchandise.MinimumConditionToBuy)
+        {
+            return (false, "the item is in too poor a condition for this shop to accept");
+        }
+
         if (!IsTrading && !actor.IsAdministrator())
         {
             return (false, "the store is currently closed");
@@ -631,11 +652,15 @@ public abstract partial class Shop : SaveableItem, IShop
                                  ?.ToString() ?? "of an unknown reason");
         }
 
-        decimal price = BuybackPriceForItem(actor, merchandise, item).Price;
-		if (price <= 0M && HaggleService.Enabled(this))
-		{
-			return (false, "no positive buyback price preserves this shop's minimum resale spread");
-		}
+        calculation = BuybackPriceForItem(actor, merchandise, item);
+        decimal price = calculation.Price;
+        if (price <= 0M)
+        {
+            return (false, HaggleService.Enabled(this)
+                ? "no positive buyback price preserves this shop's minimum resale spread"
+                : "the shop has no positive offer for that item");
+        }
+
 		if (!CanSettleExactlyInCash(method, price))
 		{
 			return (false, "that payout cannot be paid exactly with this currency's cash denominations; use bank or credit payment");
@@ -699,18 +724,13 @@ public abstract partial class Shop : SaveableItem, IShop
                 break;
         }
 
-        List<IGameItem> stockedItems = StockedItems(merchandise).ToList();
-        int stockedQuantity = stockedItems.Sum(x => x.Quantity);
-        if (merchandise.MaximumStockLevelsToBuy > 0 && stockedQuantity + item.Quantity > merchandise.MaximumStockLevelsToBuy)
+        if (RemainingPurchaseCapacity(this, merchandise) is { } remaining && item.Quantity > remaining)
         {
-            int maxQuantity = merchandise.MaximumStockLevelsToBuy - stockedQuantity;
-            if (maxQuantity <= 0)
-            {
-                return (false, "the shop already has the maximum amount of those items that it will buy.");
-            }
-
-            return (false, $"the shop will buy at most {maxQuantity.ToString("N0", actor).ColourValue()} of those items.");
+            return (false, remaining == 0
+                ? "the shop has enough of those items in stock or on order"
+                : $"the shop will buy at most {remaining.ToString("N0", actor).ColourValue()} of those items");
         }
+
 
         (bool Truth, string Reason) baseReason = CanSellInternal(actor, merchandise, method, item);
         if (!baseReason.Truth)
@@ -723,18 +743,15 @@ public abstract partial class Shop : SaveableItem, IShop
 
     public void Sell(ICharacter actor, IMerchandise merchandise, IPaymentMethod method, IGameItem item)
     {
-		SpellOwnedItemValuePolicy.RequireOrdinaryValue(item, "selling");
-		var calculation = BuybackPriceForItem(actor, merchandise, item);
-		if (calculation.Price <= 0M && HaggleService.Enabled(this))
-		{
-			actor.OutputHandler.Send("There is no positive buyback price preserving this shop's minimum resale spread.");
-			return;
-		}
-		if (!CanSettleExactlyInCash(method, calculation.Price))
-		{
-			actor.OutputHandler.Send("That payout cannot be paid exactly with this currency's cash denominations; use bank or credit payment.");
-			return;
-		}
+        var result = CheckSale(actor, merchandise, method, item, out var calculation);
+        if (!result.Truth)
+        {
+            SpellOwnedItemValuePolicy.RequireOrdinaryValue(item, "selling");
+            actor.OutputHandler.Send($"You cannot sell {item.HowSeen(actor)} because {result.Reason}.");
+            return;
+        }
+
+        ArgumentNullException.ThrowIfNull(method);
         if (method is BankPayment card && !card.TryGivePayment(calculation.Price))
         {
             actor.OutputHandler.Send("The bank could not settle the shop's payout.");
@@ -778,6 +795,11 @@ public abstract partial class Shop : SaveableItem, IShop
     private (bool Truth, string Reason) CanBuyFromStockedItems(ICharacter actor, IMerchandise merchandise,
         int quantity, IPaymentMethod method, List<IGameItem> stockedItems, string extraArguments = null)
     {
+        if (!merchandise.WillSell)
+        {
+            return (false, "the shop does not offer this merchandise for sale");
+        }
+
         if (!IsTrading && !actor.IsAdministrator())
         {
             return (false, "the store is currently closed");
@@ -913,6 +935,11 @@ public abstract partial class Shop : SaveableItem, IShop
     {
         List<IGameItem> exactItems = exactStockItems.Distinct().ToList();
 		if (exactItems.Any(SpellOwnedItemValuePolicy.ContainsTemporaryValue)) return (false, SpellOwnedItemValuePolicy.Refusal);
+        if (!merchandise.WillSell)
+        {
+            return (false, "the shop does not offer this merchandise for sale");
+        }
+
         if (!exactItems.Any())
         {
             return (false, "no exact stock items were selected for the purchase.");
@@ -937,6 +964,11 @@ public abstract partial class Shop : SaveableItem, IShop
     public (bool Truth, string Reason) CanBuyCommodityWeight(ICharacter actor, IMerchandise merchandise,
         double weight, IPaymentMethod method, IEnumerable<IGameItem> exactStockItems)
     {
+        if (!merchandise.WillSell)
+        {
+            return (false, "the shop does not offer this merchandise for sale");
+        }
+
         if (merchandise.MerchandiseType != MerchandiseType.Commodity)
         {
             return (false, "that merchandise is not configured as a commodity sold by weight.");
@@ -1068,7 +1100,9 @@ public abstract partial class Shop : SaveableItem, IShop
             List<IGameItem> allItems = AllStockedItems.ToList();
             foreach (IGameItem item in allItems)
             {
-                IMerchandise merch = item.EffectsOfType<ItemOnDisplayInShop>().First().Merchandise;
+                var merch = item.EffectsOfType<ItemOnDisplayInShop>()
+                    .FirstOrDefault(x => x.Shop == this)?.Merchandise;
+                if (merch is not { WillSell: true }) continue;
                 decimal price = PriceForMerchandise(null, merch, 1);
                 items.Add((item, merch, price));
             }
@@ -1079,6 +1113,8 @@ public abstract partial class Shop : SaveableItem, IShop
 
     public void BuyVirtualShopper(IMerchandise merchandise, IGameItem item, int quantity, IShopper shopper = null)
     {
+        if (!merchandise.WillSell) return;
+
         List<(IGameItem Item, IGameItem Container)> restockInfo = new();
         if (item.DropsWhole(quantity))
         {
@@ -1151,6 +1187,38 @@ public abstract partial class Shop : SaveableItem, IShop
         return BuyCommodityWeightFromStockedItems(actor, merchandise, weight, method, stockedItems);
     }
 
+    internal static bool DeliverPurchasedItems(ICharacter actor, IEnumerable<IGameItem> items, IPaymentMethod method)
+    {
+        var separate = method is IShopCheckoutPayment { PreservePurchasedItemIdentity: true };
+        var allHeld = true;
+        foreach (var item in items)
+        {
+            if (separate)
+            {
+                // An employee may already be carrying an identical personal stack. The order
+                // must keep its own identity through pickup, ownership transfer and recovery.
+                if (actor.Body.GetWithoutMerge(item) == item) continue;
+                if (ComponentItemTransfer.IsDetached(item))
+                {
+                    item.InsertAtSource(actor, newStack: true);
+                }
+            }
+            else if (actor.Body.CanGet(item, 0))
+            {
+                actor.Body.Get(item, silent: true);
+                continue;
+            }
+            else
+            {
+                item.InsertAtSource(actor);
+            }
+
+            allHeld = false;
+        }
+
+        return allHeld;
+    }
+
     private IEnumerable<IGameItem> BuyFromStockedItems(ICharacter actor, IMerchandise merchandise, int quantity,
         IPaymentMethod method, List<IGameItem> stockedItems)
     {
@@ -1168,14 +1236,9 @@ public abstract partial class Shop : SaveableItem, IShop
         var price = quote.TotalPrice;
         var tax = quote.IncludedTax;
         var pretax = quote.TotalPretaxPrice;
-        if (method is ShopCashPayment cash && !cash.TryTakePayment(price))
+        if (method is IShopCheckoutPayment checkout && !checkout.TryTakePayment(price))
         {
-            actor.OutputHandler.Send("Your coins cannot cover the price and produce exact change.");
-            return Enumerable.Empty<IGameItem>();
-        }
-        if (method is BankPayment card && !card.TryTakePayment(price))
-        {
-            actor.OutputHandler.Send("The bank could not settle the purchase.");
+            actor.OutputHandler.Send(checkout.PaymentFailureMessage);
             return Enumerable.Empty<IGameItem>();
         }
 
@@ -1213,24 +1276,12 @@ public abstract partial class Shop : SaveableItem, IShop
         }
 
         RecalculateStockedItems(merchandise, quantity);
-        if (method is not (BankPayment or ShopCashPayment)) method.TakePayment(price);
+        if (method is not IShopCheckoutPayment) method.TakePayment(price);
         AddTransaction(new TransactionRecord(ShopTransactionType.Sale, Currency, this,
             actor.Location.DateTime(), actor, pretax, tax, merchandise));
         EconomicZone.ReportSalesTaxCollected(this, tax);
 
-        bool couldnothold = false;
-        foreach (IGameItem item in boughtItems)
-        {
-            if (actor.Body.CanGet(item, 0))
-            {
-                actor.Body.Get(item, silent: true);
-            }
-            else
-            {
-                item.InsertAtSource(actor);
-                couldnothold = true;
-            }
-        }
+        var couldnothold = !DeliverPurchasedItems(actor, boughtItems, method);
 
         actor.OutputHandler.Handle(new EmoteOutput(new Emote($"$0 bought $1 from the store for $2.", actor, actor,
             new PerceivableGroup(boughtItems),
@@ -1281,14 +1332,9 @@ public abstract partial class Shop : SaveableItem, IShop
         var tax = calculation.Tax;
         var pretax = calculation.Pretax;
 
-        if (method is ShopCashPayment cash && !cash.TryTakePayment(price))
+        if (method is IShopCheckoutPayment checkout && !checkout.TryTakePayment(price))
         {
-            actor.OutputHandler.Send("Your coins cannot cover the price and produce exact change.");
-            return Enumerable.Empty<IGameItem>();
-        }
-        if (method is BankPayment card && !card.TryTakePayment(price))
-        {
-            actor.OutputHandler.Send("The bank could not settle the purchase.");
+            actor.OutputHandler.Send(checkout.PaymentFailureMessage);
             return Enumerable.Empty<IGameItem>();
         }
 
@@ -1331,24 +1377,12 @@ public abstract partial class Shop : SaveableItem, IShop
         }
 
         RecalculateStockedItems(merchandise, removedStockCount);
-        if (method is not (BankPayment or ShopCashPayment)) method.TakePayment(price);
+        if (method is not IShopCheckoutPayment) method.TakePayment(price);
         AddTransaction(new TransactionRecord(ShopTransactionType.Sale, Currency, this,
             actor.Location.DateTime(), actor, pretax, tax, merchandise));
         EconomicZone.ReportSalesTaxCollected(this, tax);
 
-        bool couldnothold = false;
-        foreach (IGameItem item in boughtItems)
-        {
-            if (actor.Body.CanGet(item, 0))
-            {
-                actor.Body.Get(item, silent: true);
-            }
-            else
-            {
-                item.InsertAtSource(actor);
-                couldnothold = true;
-            }
-        }
+        var couldnothold = !DeliverPurchasedItems(actor, boughtItems, method);
 
         actor.OutputHandler.Handle(new EmoteOutput(new Emote($"$0 bought $1 from the store for $2.", actor, actor,
             new PerceivableGroup(boughtItems),
@@ -1541,6 +1575,7 @@ public abstract partial class Shop : SaveableItem, IShop
     public (decimal Price, IEnumerable<IGameItem> Items) PreviewBuy(ICharacter actor, IMerchandise merchandise,
         int quantity, IPaymentMethod method, string extraArguments = null)
     {
+        if (!merchandise.WillSell) return (0M, []);
         List<IGameItem> stockedItems = SelectPurchaseStock(actor, merchandise, extraArguments);
         List<IGameItem> boughtItems = new();
         int quantitySought = quantity;
@@ -1692,7 +1727,10 @@ public abstract partial class Shop : SaveableItem, IShop
     }
 
     public IEnumerable<IMerchandise> StockedMerchandise =>
-        _stockedMerchandise.Where(x => x.Value.Any()).Select(x => x.Key).OrderBy(x => x.Name);
+        _stockedMerchandise
+            .Where(x => x.Key.WillSell && x.Value.Any())
+            .Select(x => x.Key)
+            .OrderBy(x => x.Name);
 
     public abstract IEnumerable<IGameItem> AllStockedItems { get; }
 
@@ -1844,6 +1882,11 @@ public abstract partial class Shop : SaveableItem, IShop
                     .Colour(Telnet.Red));
         }
 
+        if (Merchandises.Any(x => x.WillBuy))
+        {
+            sb.AppendLine($"Use {"list buying".ColourCommand()} to see what you can sell here.");
+        }
+
         sb.AppendLine($"Note: Use the {"deals".ColourCommand()} command to follow up on any deals in place.");
         sb.AppendLine(
             $"Note: Use the {"list variants <item>".ColourCommand()} command to view any variants (e.g. colours) available if desired.");
@@ -1853,6 +1896,12 @@ public abstract partial class Shop : SaveableItem, IShop
 
     public void ShowList(ICharacter actor, ICharacter purchaser, IMerchandise merchandise = null)
     {
+        if (merchandise is { WillSell: false })
+        {
+            actor.OutputHandler.Send("The shop does not offer that item for sale.");
+            return;
+        }
+
         Dictionary<IMerchandise, (int OnFloorCount, int InStockroomCount)> stockTake = StocktakeAllMerchandise();
         StringBuilder sb = new();
         sb.AppendLine(Name.TitleCase().Colour(Telnet.Cyan));
@@ -1948,6 +1997,11 @@ public abstract partial class Shop : SaveableItem, IShop
                         .Colour(Telnet.Red));
             }
 
+            if (Merchandises.Any(x => x.WillBuy))
+            {
+                sb.AppendLine($"Use {"list buying".ColourCommand()} to see what you can sell here.");
+            }
+
             sb.AppendLine($"Note: Use the {"deals".ColourCommand()} command to follow up on any deals in place.");
             sb.AppendLine(
                 $"Note: Use the {"list variants <item>".ColourCommand()} command to view any variants (e.g. colours) available if desired.");
@@ -2017,7 +2071,8 @@ public abstract partial class Shop : SaveableItem, IShop
             sb.AppendLine($"Total Taxes Owing: {EconomicZone.Currency.Describe(EconomicZone.OutstandingTaxesForShop(this), CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
             CheckFloat();
             sb.AppendLine($"Float: {EconomicZone.Currency.Describe(ExpectedCashBalance, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
-            sb.AppendLine($"Virtual Balance: {EconomicZone.Currency.Describe(CashBalance, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
+            sb.AppendLine($"Shop Cash Balance: {Currency.Describe(CashBalance, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
+            sb.AppendLine($"Virtual Cash Ledger: {Currency.Describe(VirtualCashLedger.Balance(this, Currency), CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
             sb.AppendLine($"In Registers: {EconomicZone.Currency.Describe(GetCurrencyPilesForShop().Sum(x => x.TotalValue), CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
         }
 

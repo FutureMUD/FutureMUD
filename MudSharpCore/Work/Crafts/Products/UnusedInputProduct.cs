@@ -1,9 +1,5 @@
-﻿using MudSharp.Construction;
-using MudSharp.Events;
-using MudSharp.Form.Characteristics;
-using MudSharp.Form.Shape;
+﻿using MudSharp.Form.Characteristics;
 using MudSharp.GameItems;
-using MudSharp.GameItems.Components;
 using MudSharp.Models;
 using MudSharp.PerceptionEngine.Lists;
 
@@ -11,86 +7,6 @@ namespace MudSharp.Work.Crafts.Products;
 
 public class UnusedInputProduct : BaseProduct
 {
-    internal class UnusedInputProductData : ICraftProductData
-    {
-        public List<IGameItem> Products { get; } = new();
-        public IPerceivable Perceivable { get; }
-
-        public void FinaliseLoadTimeTasks()
-        {
-            foreach (IGameItem product in Products)
-            {
-                product.FinaliseLoadTimeTasks();
-            }
-        }
-
-        public XElement SaveToXml()
-        {
-            return new XElement("Data",
-                from product in Products
-                select new XElement("Item", product.Id)
-            );
-        }
-
-        public UnusedInputProductData(IEnumerable<IGameItem> items)
-        {
-            Products.AddRange(items);
-            Perceivable = new PerceivableGroup(Products);
-        }
-
-        public UnusedInputProductData(XElement root, IFuturemud gameworld)
-        {
-            foreach (XElement element in root.Elements("Item"))
-            {
-                IGameItem item = gameworld.TryGetItem(long.Parse(element.Value), true);
-                if (item != null)
-                {
-                    Products.Add(item);
-                }
-            }
-
-            Perceivable = new PerceivableGroup(Products);
-        }
-
-        public void ReleaseProducts(IRoom location, RoomLayer layer)
-        {
-            foreach (IGameItem item in Products)
-            {
-                item.RoomLayer = layer;
-                location.Insert(item);
-                item.HandleEvent(EventType.ItemFinishedLoading, item);
-                item.Login();
-            }
-        }
-
-        public void ReleaseProducts(ILocateable source, IRoom location, RoomLayer layer)
-        {
-            foreach (IGameItem item in Products)
-            {
-                item.RoomLayer = layer;
-                item.InsertAtSource(source);
-                item.HandleEvent(EventType.ItemFinishedLoading, item);
-                item.Login();
-            }
-        }
-
-        public void Delete()
-        {
-            foreach (IGameItem item in Products)
-            {
-                item.Delete();
-            }
-        }
-
-        public void Quit()
-        {
-            foreach (IGameItem item in Products)
-            {
-                item.Quit();
-            }
-        }
-    }
-
     protected UnusedInputProduct(CraftProduct product, ICraft craft, IFuturemud gameworld) : base(product, craft,
         gameworld)
     {
@@ -149,7 +65,7 @@ public class UnusedInputProduct : BaseProduct
                 newItem.Quality = referenceQuality;
             }
 
-            return new UnusedInputProductData(new[] { newItem });
+            return new SimpleProductData(new[] { newItem });
         }
 
         List<IGameItem> items = referenceItem.Prototype.CreateNew(null, referenceItem.Skin, quantity, variables).ToList();
@@ -164,7 +80,7 @@ public class UnusedInputProduct : BaseProduct
             }
         }
 
-        return new UnusedInputProductData(items);
+        return new SimpleProductData(items);
     }
 
     public override string ProductType => "UnusedInput";

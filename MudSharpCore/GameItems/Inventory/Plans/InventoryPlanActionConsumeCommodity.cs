@@ -62,15 +62,20 @@ public class InventoryPlanActionConsumeCommodity : InventoryPlanAction
 
     public override IGameItem ScoutTarget(ICharacter executor)
     {
+        bool Matches(ICommodity stock) =>
+            stock.Material == Material &&
+            ((DesiredTag is null && stock.Tag is null) || stock.Tag?.IsA(DesiredTag) == true) &&
+            HasSufficientMass(stock.Weight, Weight) &&
+            (PrimaryItemSelector is null || MudSharp.NPC.AI.CommandExecutionScope.EvaluateCallback(
+                () => PrimaryItemSelector(stock.Parent), false));
+
         IGameItem item = null;
 
         // Already held items next
         item =
             executor.Body.HeldItems
                     .SelectNotNull(x => x.GetItemType<ICommodity>())
-                    .FirstOrDefault(x => x.Material == Material &&
-                                        ((DesiredTag is null && x.Tag is null) || x.Tag?.IsA(DesiredTag) == true) &&
-                                        HasSufficientMass(x.Weight, Weight))
+                    .FirstOrDefault(Matches)
                     ?.Parent;
         if (item != null)
         {
@@ -91,10 +96,7 @@ public class InventoryPlanActionConsumeCommodity : InventoryPlanAction
                     .Where(x => x.Parent.GetItemType<IOpenable>()?.IsOpen ?? true)
                     .SelectMany(x => x.Contents)
                     .SelectNotNull(x => x.GetItemType<ICommodity>())
-                    .FirstOrDefault(x =>
-                        x.Material == Material &&
-                        ((DesiredTag is null && x.Tag is null) || x.Tag?.IsA(DesiredTag) == true) &&
-                        HasSufficientMass(x.Weight, Weight))
+                    .FirstOrDefault(Matches)
                     ?.Parent;
         if (item != null)
         {
@@ -103,11 +105,9 @@ public class InventoryPlanActionConsumeCommodity : InventoryPlanAction
 
         // In location
         item =
-            executor.Location.GameItemsInImmediateVicinity(executor)
+            NearbyItems(executor)
                     .SelectNotNull(x => x.GetItemType<ICommodity>())
-                    .FirstOrDefault(x => x.Material == Material &&
-                                        ((DesiredTag is null && x.Tag is null) || x.Tag?.IsA(DesiredTag) == true) &&
-                                        HasSufficientMass(x.Weight, Weight))
+                    .FirstOrDefault(Matches)
                     ?.Parent;
         if (item != null)
         {
@@ -117,13 +117,11 @@ public class InventoryPlanActionConsumeCommodity : InventoryPlanAction
 
         // In containers in location
         item =
-            executor.Location.GameItemsInImmediateVicinity(executor).SelectNotNull(x => x.GetItemType<IContainer>())
+            NearbyItems(executor).SelectNotNull(x => x.GetItemType<IContainer>())
                     .Where(x => x.Parent.GetItemType<IOpenable>()?.IsOpen ?? true)
                     .SelectMany(x => x.Contents)
                     .SelectNotNull(x => x.GetItemType<ICommodity>())
-                    .FirstOrDefault(x => x.Material == Material &&
-                                        ((DesiredTag is null && x.Tag is null) || x.Tag?.IsA(DesiredTag) == true) &&
-                                        HasSufficientMass(x.Weight, Weight))
+                    .FirstOrDefault(Matches)
                     ?.Parent;
         return item;
     }

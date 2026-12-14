@@ -221,11 +221,21 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
         // Probably do nothing for now
     }
 
-    public void ReleaseItems(IRoom location, RoomLayer layer)
+    public void ReleaseItems(IRoom location, RoomLayer layer) => ReleaseItems(location, layer, null);
+
+    private void ReleaseItems(IRoom location, RoomLayer layer, List<IGameItem> released)
     {
         foreach (KeyValuePair<ICraftProduct, ICraftProductData> item in ProducedProducts.ToList())
         {
-              item.Value.ReleaseProducts(Parent, location, layer);
+            if (released is not null && item.Value is ICraftProductDataWithItems products)
+            {
+                released.AddRange(products.Products);
+                products.ReleaseProducts(Parent, location, layer, newStack: true);
+            }
+            else
+            {
+                item.Value.ReleaseProducts(Parent, location, layer);
+            }
         }
 
         foreach (KeyValuePair<ICraftInput, (IPerceivable Input, ICraftInputData Data)> item in ConsumedInputs.ToList())
@@ -292,9 +302,19 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
                     }
                 }
 
-                ReleaseItems(effect.CharacterOwner.Location, effect.CharacterOwner.RoomLayer);
+                var notify = effect.OnProductsReleased;
+                var released = notify is null ? null : new List<IGameItem>();
+                ReleaseItems(effect.CharacterOwner.Location, effect.CharacterOwner.RoomLayer, released);
                 HasFinished = true;
-                Craft.OnUseProgComplete?.Execute(effect.CharacterOwner);
+                try
+                {
+                    Craft.OnUseProgComplete?.Execute(effect.CharacterOwner);
+                }
+                finally
+                {
+                    notify?.Invoke(released);
+                }
+
                 return (true, true);
             }
         }

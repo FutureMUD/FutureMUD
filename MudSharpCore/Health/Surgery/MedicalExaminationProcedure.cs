@@ -15,6 +15,11 @@ public class MedicalExaminationProcedure : SurgicalProcedure
     {
     }
 
+    // Booking can precede the doctor's walk to reception. Performing the procedure always
+    // goes through CanPerformProcedure again in the treatment room.
+    internal bool CanScheduleExamination(ICharacter doctor, ICharacter patient) =>
+        MeetsProcedureRequirements(doctor, patient, requireSameRoom: false);
+
     public override CheckType Check => CheckType.MedicalExaminationCheck;
 
     public override SurgicalProcedureType Procedure => SurgicalProcedureType.DetailedExamination;

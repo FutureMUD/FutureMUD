@@ -1,6 +1,7 @@
 ﻿using MudSharp.Arenas;
 using MudSharp.Community;
 using MudSharp.Community.Boards;
+using MudSharp.Commands.Modules;
 using MudSharp.Economy;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
@@ -615,6 +616,18 @@ internal sealed partial class EmploymentCommandService
 
 		try
 		{
+			// Cancelling the worker alone would leave a live order on the
+			// patient. Only the booking's own task can cancel that visit.
+			if (host is IHospital hospital &&
+			    task.ActionPlan.Steps.OfType<HospitalServiceActionStep>()
+				    .FirstOrDefault(x => x.Hospital.Id == hospital.Id && x.Request.EmploymentTaskId == task.Id &&
+				                         x.Request.Status is HospitalServiceRequestStatus.Queued or
+					                         HospitalServiceRequestStatus.Assigned or HospitalServiceRequestStatus.InProgress)
+				    is { } treatment)
+			{
+				return EconomyModule.TryCancelHospitalRequest(actor, hospital, treatment.Request, out message, reason);
+			}
+
 			if (!host.TaskBoard.CancelActiveTask(task, actor, reason))
 			{
 				message = $"The task {task.Name.ColourName()} could not be cancelled.";
@@ -1134,8 +1147,11 @@ internal sealed partial class EmploymentCommandService
 		{
 			sb.AppendLine();
 			sb.AppendLine($"{task.Name.ColourName()} - {task.Status.DescribeEnum().ColourValue()} - next step {DescribeNextStep(task, actor)}");
-			sb.AppendLine($"\tRequired Authority: {task.ActionPlan.RequiredAuthority.Authorities.DescribeEnum().ColourName()}");
-			sb.AppendLine($"\tRequired AI Capabilities: {(task.ActionPlan.RequiredCapabilities.Any() ? task.ActionPlan.RequiredCapabilities.Select(x => x.DescribeEnum().ColourName()).ListToString() : "none".ColourValue())}");
+			var step = NextStep(task);
+			var authority = step?.RequiredAuthority ?? task.ActionPlan.RequiredAuthority;
+			var capabilities = step?.RequiredCapabilities ?? task.ActionPlan.RequiredCapabilities;
+			sb.AppendLine($"\tRequired Authority: {authority.Authorities.DescribeEnum().ColourName()}");
+			sb.AppendLine($"\tRequired AI Capabilities: {DescribeCapabilities(capabilities)}");
 			if (task.AssignedEmployee is not null)
 			{
 				sb.AppendLine($"\tAssigned Employee: {task.AssignedEmployee.HowSeen(actor, colour: false).ColourName()}");
@@ -1149,7 +1165,7 @@ internal sealed partial class EmploymentCommandService
 
 			foreach (var contract in activeContracts)
 			{
-				sb.AppendLine($"\t{contract.Employee.HowSeen(actor, colour: false).ColourName()} ({contract.Role.DescribeEnum().ColourName()}): {DescribeTaskEligibility(host, task, contract, actor)}");
+				sb.AppendLine($"\t{contract.Employee.HowSeen(actor, colour: false).ColourName()} ({contract.Role.DescribeEnum().ColourName()}): {DescribeTaskEligibility(host, task, contract, step, actor)}");
 			}
 		}
 
@@ -2590,7 +2606,7 @@ internal sealed partial class EmploymentCommandService
 	}
 
 	private static string DescribeTaskEligibility(IEmploymentHost host, IEmploymentActiveTask task,
-		IEmploymentContract contract, ICharacter voyeur)
+		IEmploymentContract contract, IEmploymentActionStep? step, ICharacter voyeur)
 	{
 		var reasons = new List<string>();
 		var canResume = true;
@@ -2609,9 +2625,11 @@ internal sealed partial class EmploymentCommandService
 			reasons.Add($"already assigned to {task.AssignedEmployee.HowSeen(voyeur, colour: false)}");
 		}
 
-		if (!contract.Authority.ContainsAll(task.ActionPlan.RequiredAuthority))
+		var authority = step?.RequiredAuthority ?? task.ActionPlan.RequiredAuthority;
+		var capabilities = step?.RequiredCapabilities ?? task.ActionPlan.RequiredCapabilities;
+		if (!contract.Authority.ContainsAll(authority))
 		{
-			reasons.Add($"lacks {MissingAuthority(contract.Authority, task.ActionPlan.RequiredAuthority).DescribeEnum()} authority");
+			reasons.Add($"lacks {MissingAuthority(contract.Authority, authority).DescribeEnum()} authority");
 		}
 
 		var workerAis = (contract.Employee as INPC)?.AIs.OfType<EmploymentWorkerAI>().ToList() ?? [];
@@ -2633,19 +2651,16 @@ internal sealed partial class EmploymentCommandService
 				aiReasons.Add($"host filter is {ai.HostTypeFilter.Value.DescribeEnum()}");
 			}
 
-			var missingCapabilities = task.ActionPlan.RequiredCapabilities
-			                          .Where(x => !ai.Capabilities.Contains(x))
-			                          .ToList();
+			var missingCapabilities = capabilities.Where(x => !ai.Capabilities.Contains(x)).ToList();
 			if (missingCapabilities.Any())
 			{
 				aiReasons.Add($"missing {missingCapabilities.Select(x => x.DescribeEnum()).ListToString()} capability");
 			}
 
-			if (canResume && !aiReasons.Any() && NextStep(task) is { } step)
+			if (canResume && !aiReasons.Any() && step is not null)
 			{
-				var context = new EmploymentTaskContext(host, usePhysicalItemMovement: true);
-				var stepIndex = task.ActionPlan.Steps.ToList().IndexOf(step);
-				context.HydrateTaskState(task, stepIndex);
+				var context = new EmploymentTaskContext(host, usePhysicalItemMovement: true) { IsDiagnosticPreview = true };
+				context.HydrateTaskState(task, NextStepIndex(task));
 				if (!step.CanExecute(context, contract.Employee, out var reason))
 				{
 					aiReasons.Add(reason);

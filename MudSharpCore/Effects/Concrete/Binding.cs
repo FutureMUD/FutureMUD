@@ -38,7 +38,7 @@ public class BeingBound : Effect, IAffectProximity
     }
 }
 
-public class Binding : CharacterActionWithTarget, IAffectProximity
+public class Binding : WoundCareAction, IAffectProximity
 {
     private static string _effectDurationDiceExpression;
 
@@ -59,8 +59,6 @@ public class Binding : CharacterActionWithTarget, IAffectProximity
     public static TimeSpan EffectDuration => TimeSpan.FromSeconds(Dice.Roll(EffectDurationDiceExpression));
 
     public BeingBound TargetEffect { get; set; }
-
-    public IInventoryPlan OriginalInventoryPlan { get; set; }
 
     public (bool Affects, Proximity Proximity) GetProximityFor(IPerceivable thing)
     {
@@ -95,13 +93,12 @@ public class Binding : CharacterActionWithTarget, IAffectProximity
         target.AddEffect(TargetEffect);
         BeginInventoryPlan();
         List<IWound> wounds = TargetCharacter.VisibleWounds(CharacterOwner, WoundExaminationType.Examination)
-                                    .Where(x => x.BleedStatus == BleedStatus.Bleeding)
+                                    .Where(x => x.BleedStatus == BleedStatus.Bleeding &&
+                                                x.CanBeTreated(TreatmentType.Trauma) != Difficulty.Impossible)
                                     .ToList();
         if (wounds.Any())
         {
-            IWound worstWound =
-                wounds.Where(x => x.CanBeTreated(TreatmentType.Trauma) != Difficulty.Impossible)
-                      .FirstMax(x => x.Severity);
+            IWound worstWound = wounds.FirstMax(x => x.Severity);
             TargetEffect.Bodypart = worstWound.Bodypart;
         }
     }
@@ -122,7 +119,7 @@ public class Binding : CharacterActionWithTarget, IAffectProximity
 
     private void BeginInventoryPlan()
     {
-        OriginalInventoryPlan ??= Gameworld.BindInventoryPlanTemplate.CreatePlan(CharacterOwner);
+        OriginalInventoryPlan ??= CreateTreatmentPlan(Gameworld.BindInventoryPlanTemplate, CharacterOwner, TreatmentHospital);
         if (OriginalInventoryPlan.PlanIsFeasible() == InventoryPlanFeasibility.Feasible)
         {
             OriginalInventoryPlan.ExecuteWholePlan();
@@ -139,14 +136,15 @@ public class Binding : CharacterActionWithTarget, IAffectProximity
         }
 
         List<IWound> wounds = TargetCharacter.VisibleWounds(CharacterOwner, WoundExaminationType.Examination)
-                                    .Where(x => x.BleedStatus == BleedStatus.Bleeding)
+                                    .Where(x => x.BleedStatus == BleedStatus.Bleeding &&
+                                                x.CanBeTreated(TreatmentType.Trauma) != Difficulty.Impossible)
                                     .ToList();
         if (!wounds.Any())
         {
             CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
                 "@ have|has finished binding all of $1's visible bleeding wounds.", CharacterOwner, CharacterOwner,
                 TargetCharacter)));
-            Owner.RemoveEffect(this, true);
+            FinishTreatment();
             return;
         }
 
@@ -156,20 +154,27 @@ public class Binding : CharacterActionWithTarget, IAffectProximity
                                   .DefaultIfEmpty()
                                   .Max();
         ITreatment treatmentItem =
-            CharacterOwner.Body.HeldOrWieldedItems.SelectNotNull(x => x.GetItemType<ITreatment>())
+            HeldSupplies.SelectNotNull(x => x.GetItemType<ITreatment>())
                           .Where(x => x.IsTreatmentType(TreatmentType.Trauma))
                           .FirstMin(x => x.GetTreatmentDifficulty(maxDifficulty));
+        treatmentItem = SelectPlannedSupply(TreatmentType.Trauma, treatmentItem);
+
+        if (HospitalRequestId is not null && treatmentItem is null)
+        {
+            Owner.RemoveEffect(this, true);
+            return;
+        }
 
         ICheck bindCheck = Gameworld.GetCheck(CheckType.BindWoundCheck);
-        IWound worstWound =
-            wounds.Where(x => x.CanBeTreated(TreatmentType.Trauma) != Difficulty.Impossible)
-                  .FirstMax(x => x.Severity);
+        IWound worstWound = wounds.FirstMax(x => x.Severity);
 
         worstWound.Treat(CharacterOwner, TreatmentType.Trauma, treatmentItem,
             bindCheck.Check(CharacterOwner, worstWound.CanBeTreated(TreatmentType.Trauma)), false);
+        ReleaseDepletedSupply(treatmentItem);
 
         wounds = TargetCharacter.VisibleWounds(CharacterOwner, WoundExaminationType.Examination)
-                                .Where(x => x.BleedStatus == BleedStatus.Bleeding)
+                                .Where(x => x.BleedStatus == BleedStatus.Bleeding &&
+                                            x.CanBeTreated(TreatmentType.Trauma) != Difficulty.Impossible)
                                 .ToList();
         if (wounds.Any())
         {
@@ -177,14 +182,13 @@ public class Binding : CharacterActionWithTarget, IAffectProximity
                 "@ continue|continues &0's medical efforts, as $1 $1|are|is still bleeding.", CharacterOwner,
                 CharacterOwner, TargetCharacter)));
             CharacterOwner.Reschedule(this, TimeSpan.FromSeconds(Dice.Roll(EffectDurationDiceExpression)));
-            TargetEffect.Bodypart = wounds.Where(x => x.CanBeTreated(TreatmentType.Trauma) != Difficulty.Impossible)
-                                          .FirstMax(x => x.Severity).Bodypart;
+            TargetEffect.Bodypart = wounds.FirstMax(x => x.Severity).Bodypart;
             return;
         }
 
         CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
             "@ have|has finished binding all of $1's visible bleeding wounds.", CharacterOwner, CharacterOwner,
             TargetCharacter)));
-        Owner.RemoveEffect(this, true);
+        FinishTreatment();
     }
 }

@@ -4,6 +4,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Character;
 using MudSharp.Construction;
+using MudSharp.Effects.Concrete;
 using MudSharp.Effects.Interfaces;
 using MudSharp.Framework;
 using MudSharp.GameItems;
@@ -13,6 +14,10 @@ using MudSharp.GameItems.Prototypes;
 using MudSharp.RPG.Checks;
 using MudSharp.Work.Crafts;
 using MudSharp.Work.Crafts.Inputs;
+using MudSharp.Work.Crafts.Products;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Xml.Linq;
 
 namespace MudSharp_Unit_Tests.Crafts;
@@ -63,6 +68,56 @@ public class ConditionRepairInputTests
 		Assert.AreEqual(0.60, job.Harness.Object.Condition, 0.00001);
 	}
 
+	[TestMethod]
+	[DataRow(false, false)]
+	[DataRow(true, false)]
+	[DataRow(true, true)]
+	public void NativeCompletion_OnlyReportsProductsAndReleasesTheInputOnce(bool tracked, bool failed)
+	{
+		var job = new RepairJob(0.60);
+		job.Progress.HasFailed = failed;
+		var product = new Mock<IGameItem>();
+		product.SetupGet(x => x.Id).Returns(77);
+		job.Progress.ProducedProducts.Add(Mock.Of<ICraftProduct>(), new BaseProduct.SimpleProductData([product.Object]));
+		var active = job.ActiveEffect();
+		var receipts = new List<IReadOnlyCollection<IGameItem>>();
+		if (tracked)
+		{
+			active.OnProductsReleased = products =>
+			{
+				Assert.IsTrue(job.Progress.HasFinished);
+				Assert.IsEmpty(job.Progress.ProducedProducts);
+				job.Room.Verify(x => x.Insert(product.Object, true), Times.Once);
+				receipts.Add(products);
+			};
+		}
+
+		active.ExpireEffect();
+
+		Assert.AreEqual(tracked ? 1 : 0, receipts.Count);
+		if (tracked)
+		{
+			Assert.AreSame(product.Object, receipts.Single().Single());
+		}
+
+		job.Room.Verify(x => x.Insert(product.Object, tracked), Times.Once);
+		job.Room.Verify(x => x.Insert(job.Harness.Object, It.IsAny<bool>()), Times.Once);
+		product.Verify(x => x.Login(), Times.Once);
+		job.Parent.Verify(x => x.Delete(), Times.Once);
+	}
+
+	[TestMethod]
+	public void NativeCompletion_ReceiptFailureDoesNotLeaveAFinishedWorkItemInTheRoom()
+	{
+		var job = new RepairJob(0.60);
+		var active = job.ActiveEffect();
+		active.OnProductsReleased = _ => throw new InvalidOperationException("Could not save the task receipt");
+
+		Assert.ThrowsExactly<InvalidOperationException>(active.ExpireEffect);
+		Assert.IsTrue(job.Progress.HasFinished);
+		job.Parent.Verify(x => x.Delete(), Times.Once);
+	}
+
 	private sealed class RepairJob
 	{
 		public Mock<IFuturemud> World { get; } = new() { DefaultValue = DefaultValue.Mock };
@@ -72,6 +127,14 @@ public class ConditionRepairInputTests
 		public Mock<IActiveCraftEffect> Effect { get; } = new();
 		public ConditionRepairInput Input { get; }
 		public ProgressItem Progress { get; }
+
+		public ActiveCraftEffect ActiveEffect()
+		{
+			var effect = new ActiveCraftEffect(Effect.Object.CharacterOwner) { Component = Progress };
+			Mock.Get(Progress.Craft).Setup(x => x.HandleCraftPhase(effect.CharacterOwner, effect, Progress, 2))
+				.Returns(true);
+			return effect;
+		}
 
 		public RepairJob(double condition)
 		{

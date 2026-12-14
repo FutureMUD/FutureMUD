@@ -1083,6 +1083,8 @@ If there are multiple things in the room that can accept a #3list#0 command you 
 
 If you are in a shop, you can view the list output as a specific line of credit account (which may include custom discounts) with the syntax #3list ~<account> <password>#0, e.g. #3list ~cityguard thinblueline#0
 
+Use #3list buying [<keyword>]#0 to see what a shop will buy from you, including any remaining quantity limit. Hold an item and use #3sell <item> [<profile>]#0 to sell it.
+
 You can also view variants of a particular item of merchandise with #3list variants <item>#0.
 
 Finally, you can filter the output of list by a keyword with #3list <keyword>#0. You can combine the variants, keyword and account parameters for shops.",
@@ -1136,6 +1138,13 @@ Finally, you can filter the output of list by a keyword with #3list <keyword>#0.
         {
             if (shop is not null && ss.Peek()[0] != '*')
             {
+                if (ss.PeekSpeech().EqualTo("buying"))
+                {
+                    ss.PopSpeech();
+                    shop.ShowBuyingList(actor, ss.SafeRemainingArgument);
+                    return;
+                }
+
                 ILineOfCreditAccount account = null;
                 IMerchandise merch = null;
                 string keyword = null;
@@ -1693,16 +1702,38 @@ The syntax for this command is as follows:
         }
 
     }
+    internal static IMerchandise FindBuyingProfile(IShop shop, IGameItem item, ICharacter actor, string profile)
+    {
+        bool Matches(IMerchandise line) => line.WillBuy && line.IsMerchandiseFor(item, true);
+
+        if (!string.IsNullOrWhiteSpace(profile))
+        {
+            // An explicit name is binding, even when it is also a keyword for a different offer.
+            var named = shop.Merchandises.FirstOrDefault(x => x.Name.EqualTo(profile));
+            if (named is not null)
+            {
+                return Matches(named) ? named : null;
+            }
+
+            return shop.Merchandises.Where(Matches).GetFromItemListByKeywordIncludingNames(profile, actor);
+        }
+
+        var offers = shop.Merchandises.Where(Matches).ToList();
+        return offers.FirstOrDefault(x => x.IsMerchandiseFor(item)) ?? offers.FirstOrDefault();
+    }
+
     [PlayerCommand("Sell", "Sell")]
 	[DelayBlock("general", "You must first stop {0} before selling.")]
     [RequiredCharacterState(CharacterState.Conscious)]
     [NoCombatCommand]
     [NoHideCommand]
-    [HelpInfo("sell", @"The sell command is used to sell items that you have to a shop. Not all shops buy items, and shops have to be explicitly set to buy the items that you're selling. Finally, if you're holding a stack of something, you will be trying to sell the whole stack. Try splitting it up if you want to sell less.
+    [HelpInfo("sell", @"Use #3list buying#0 to see what this shop buys, its offer and how much it still needs. Hold the goods before selling. The shop buys the whole stack at once, so split off a smaller amount first if needed.
 
-The syntax for this command is as follows:
+	#3sell <held item> [<profile>]#0 - receive cash
+	#3sell <held item> [<profile>] credit <account>#0 - credit your shop account
+	#3sell <held item> [<profile>] with <card>#0 - receive a bank payment where available
 
-	#3sell <item>#0", AutoHelp.HelpArgOrNoArg)]
+Use the profile name from #3list buying#0 when several offers match. Quote names containing spaces.", AutoHelp.HelpArgOrNoArg)]
     protected static void Sell(ICharacter actor, string command)
     {
         StringStack ss = new(command.RemoveFirstWord());
@@ -1724,41 +1755,20 @@ The syntax for this command is as follows:
             return;
         }
 
-        IMerchandise merch = null;
-        if (!ss.IsFinished)
+        if (SpellOwnedItemValuePolicy.ContainsTemporaryValue(item))
         {
-            merch = shop.Merchandises
-                        .Where(x => x.IsMerchandiseFor(item, true))
-                        .GetFromItemListByKeyword(ss.PopSpeech(), actor);
-            if (merch == null)
-            {
-                actor.OutputHandler.Send(
-                    $"There is no matching merchandise profile for {item.HowSeen(actor)} with the specified keywords. The shop will not buy that item.");
-                return;
-            }
-        }
-        else
-        {
-            merch = shop.Merchandises.FirstOrDefault(x => x.IsMerchandiseFor(item)) ??
-                    shop.Merchandises.FirstOrDefault(x => x.IsMerchandiseFor(item, true));
-            if (merch == null)
-            {
-                actor.OutputHandler.Send(
-                    $"There is no merchandise profile for items like {item.HowSeen(actor)}. The shop will not buy that item.");
-                return;
-            }
-        }
-
-        if (!merch.WillBuy)
-        {
-            actor.OutputHandler.Send($"This shop does not buy items like {item.HowSeen(actor)}.");
+            actor.OutputHandler.Send($"You cannot sell that because {SpellOwnedItemValuePolicy.Refusal}.");
             return;
         }
 
-        double condition = Math.Min(item.Condition, item.DamageCondition);
-        if (condition < merch.MinimumConditionToBuy)
+        var profile = !ss.IsFinished && ss.PeekSpeech().ToLowerInvariant() is not
+            ("credit" or "account" or "cred" or "with" or "card" or "keycard")
+            ? ss.PopSpeech()
+            : null;
+        var merch = FindBuyingProfile(shop, item, actor, profile);
+        if (merch is null)
         {
-            actor.OutputHandler.Send($"Unfortunately, {item.HowSeen(actor)} is in too poor condition for this shop to accept.");
+            actor.OutputHandler.Send($"This shop has no matching offer to buy {item.HowSeen(actor)}. Check {"list buying".ColourCommand()}.");
             return;
         }
 
@@ -1843,14 +1853,6 @@ The syntax for this command is as follows:
 
                     return;
             }
-        }
-
-        (bool truth, string reason) = shop.CanSell(actor, merch, payment, item);
-        if (!truth)
-        {
-            actor.OutputHandler.Send(
-                $"You cannot sell {item.HowSeen(actor)} because {reason}.");
-            return;
         }
 
         if (actor.Account.ActLawfully && CrimeTypes.SellingContraband.CheckWouldBeACrime(actor, null, item, ""))

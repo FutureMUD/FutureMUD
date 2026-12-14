@@ -394,7 +394,9 @@ internal static class HospitalSupplyStockGoalPlanner
 		foreach (var contract in hospital.ActiveEmploymentContracts()
 		                                 .Where(x => x.Authority.Contains(EmploymentAuthority.PerformMedicalServices)))
 		{
-			foreach (var item in EmploymentWorkerItemLocator.HeldOrWieldedItems(contract.Employee).SelectMany(DeepItemsOrSelf))
+			foreach (var item in EmploymentWorkerItemLocator.HeldOrWieldedItems(contract.Employee)
+				         .SelectMany(DeepItemsOrSelf)
+				         .Where(item => HospitalTreatmentSupplies.CanStage(hospital, item)))
 			{
 				yield return item;
 			}
@@ -405,7 +407,9 @@ internal static class HospitalSupplyStockGoalPlanner
 	{
 		var contextItems = context.AvailableItems(room).SelectMany(DeepItemsOrSelf);
 		var physicalItems = (room.GameItems ?? []).SelectMany(DeepItemsOrSelf);
-		return contextItems.Concat(physicalItems).DistinctBy(x => x.Id);
+		return contextItems.Concat(physicalItems)
+			.DistinctBy(x => x.Id)
+			.Where(item => context.Employer is not IHospital hospital || HospitalTreatmentSupplies.CanStage(hospital, item));
 	}
 
 	private static IEnumerable<IGameItem> DeepItemsOrSelf(IGameItem item)
@@ -706,7 +710,9 @@ internal static class HospitalTheatreStockGoalPlanner
 	{
 		var contextItems = context.AvailableItems(room).SelectMany(DeepItemsOrSelf);
 		var physicalItems = (room.GameItems ?? []).SelectMany(DeepItemsOrSelf);
-		return contextItems.Concat(physicalItems).DistinctBy(x => x.Id);
+		return contextItems.Concat(physicalItems)
+			.DistinctBy(x => x.Id)
+			.Where(item => context.Employer is not IHospital hospital || HospitalTreatmentSupplies.CanStage(hospital, item));
 	}
 
 	private static IEnumerable<IGameItem> DeepItemsOrSelf(IGameItem item)

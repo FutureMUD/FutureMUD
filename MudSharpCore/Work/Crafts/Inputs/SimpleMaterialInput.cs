@@ -35,7 +35,7 @@ public class SimpleMaterialInput : BaseInput, ICraftInputConsumesGameItemGroup
         int foundQuantity = 0;
         List<IGameItem> foundItems = new();
         List<IPerceivable> returnItems = new();
-        foreach (IGameItem item in character.DeepContextualItems.Except(character.Body.WornItems)
+        foreach (IGameItem item in ConsumableItems(character)
                                       .Where(x =>
                                       x.IsItemType<IHoldable>() &&
                                       x.GetItemType<IHoldable>().IsHoldable &&

@@ -10,6 +10,7 @@ public class SurgeryFinalisationRequired : Effect, ISurgeryFinalisationRequiredE
         IFutureProg applicabilityProg = null) : base(owner, applicabilityProg)
     {
         Bodypart = bodypart;
+        OriginalDifficulty = difficulty;
         Difficulty = difficulty;
     }
 

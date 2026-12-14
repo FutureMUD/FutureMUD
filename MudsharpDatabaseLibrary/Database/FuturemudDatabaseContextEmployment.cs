@@ -551,6 +551,7 @@ public partial class FuturemudDatabaseContext
 			entity.Property(e => e.Priority).HasColumnType("int(11)");
 			entity.Property(e => e.EvaluationCadenceTicks).HasColumnType("bigint(20)");
 			entity.Property(e => e.LastEvaluatedAt).HasColumnType("datetime");
+			entity.Property(e => e.LastEvaluationMudInstant).OptionalString("varchar(128)");
 			entity.Property(e => e.LastEvaluationResult).OptionalString("mediumtext");
 			entity.Property(e => e.CorrelationId).RequiredString("varchar(36)");
 

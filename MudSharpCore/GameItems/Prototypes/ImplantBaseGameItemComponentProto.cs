@@ -8,7 +8,7 @@ using MudSharp.RPG.Checks;
 
 namespace MudSharp.GameItems.Prototypes;
 
-public class ImplantBaseGameItemComponentProto : GameItemComponentProto, IImplantPrototype
+public class ImplantBaseGameItemComponentProto : GameItemComponentProto, IImplantPrototype, IImplantPlacement
 {
     public override string TypeDescription => "ImplantBase";
 

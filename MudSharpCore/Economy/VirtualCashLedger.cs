@@ -29,6 +29,33 @@ public static class VirtualCashLedger
 		}
 	}
 
+	// Callers hold InMemoryLock. Match the relational transaction when no database is configured.
+	private static void AppendInMemory(MudSharp.Models.VirtualCashLedgerEntry entry, bool updateBalance = false)
+	{
+		var key = (entry.OwnerType, entry.OwnerId, entry.CurrencyId);
+		if (Lending.LoanService.GuardingSettlement)
+		{
+			var existed = InMemoryBalances.TryGetValue(key, out var previous);
+			Lending.LoanService.OnRollback(() =>
+			{
+				lock (InMemoryLock)
+				{
+					InMemoryLedger.Remove(entry);
+					if (!updateBalance)
+					{
+						return;
+					}
+
+					if (existed) InMemoryBalances[key] = previous;
+					else InMemoryBalances.Remove(key);
+				}
+			});
+		}
+
+		if (updateBalance) InMemoryBalances[key] = entry.BalanceAfter;
+		InMemoryLedger.Add(entry);
+	}
+
 	internal static void ApplyStatementRetention(IReadOnlyCollection<long> entryIds)
 	{
 		if (entryIds.Count == 0)
@@ -337,7 +364,7 @@ public static class VirtualCashLedger
 		{
 			lock (InMemoryLock)
 			{
-				InMemoryLedger.Add(new MudSharp.Models.VirtualCashLedgerEntry
+				AppendInMemory(new MudSharp.Models.VirtualCashLedgerEntry
 				{
 					Id = InMemoryLedger.Count + 1,
 					OwnerType = owner.FrameworkItemType,
@@ -418,8 +445,8 @@ public static class VirtualCashLedger
 			lock (InMemoryLock)
 			{
 				var key = (owner.FrameworkItemType, ownerId, currency.Id);
-				InMemoryBalances[key] = InMemoryBalances.GetValueOrDefault(key) + amount;
-				InMemoryLedger.Add(new MudSharp.Models.VirtualCashLedgerEntry
+				var balanceAfter = InMemoryBalances.GetValueOrDefault(key) + amount;
+				AppendInMemory(new MudSharp.Models.VirtualCashLedgerEntry
 				{
 					Id = InMemoryLedger.Count + 1,
 					OwnerType = owner.FrameworkItemType,
@@ -433,15 +460,15 @@ public static class VirtualCashLedger
 					CounterpartyType = counterparty?.FrameworkItemType,
 					CounterpartyName = OwnerName(counterparty),
 					Amount = amount,
-					BalanceAfter = InMemoryBalances[key],
+					BalanceAfter = balanceAfter,
 					SourceKind = sourceKind,
 					DestinationKind = "VirtualCash",
 					ReferenceType = reference?.FrameworkItemType,
 					ReferenceId = reference is null ? null : referenceId,
 					Reference = referenceText,
 					Reason = reason
-				});
-				return InMemoryBalances[key];
+				}, updateBalance: true);
+				return balanceAfter;
 			}
 		}
 
@@ -550,9 +577,8 @@ public static class VirtualCashLedger
 					bankTransactionDescription = Banking.BankAccount.DescribeWithdrawalFromTransaction(bankAccount.Currency, bankAmount, reason);
 				}
 
-				InMemoryBalances[key] = balance - virtualAmount;
-				balanceAfter = InMemoryBalances[key];
-				InMemoryLedger.Add(new MudSharp.Models.VirtualCashLedgerEntry
+				balanceAfter = balance - virtualAmount;
+				AppendInMemory(new MudSharp.Models.VirtualCashLedgerEntry
 				{
 					Id = InMemoryLedger.Count + 1,
 					OwnerType = owner.FrameworkItemType,
@@ -576,7 +602,7 @@ public static class VirtualCashLedger
 					ReferenceId = reference is null ? null : referenceId,
 					Reference = referenceText,
 					Reason = reason
-				});
+				}, updateBalance: true);
 			}
 		}
 		else

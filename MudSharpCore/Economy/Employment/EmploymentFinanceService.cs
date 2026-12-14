@@ -35,45 +35,50 @@ internal static class EmploymentFinanceService
 	internal sealed record EmploymentPurchaseTargetPreview(IShop Shop, IMerchandise Merchandise, decimal Price, int Quantity,
 		double? CommodityWeight, IReadOnlyCollection<IRoom> Locations);
 
-	private sealed class EmploymentFundsPayment : IPaymentMethod
+	private sealed class EmploymentFundsPayment(FinanceHost finance, ICharacter actor, IShop supplier,
+		decimal quotedPrice, string reference, MudDateTime? mudDateTime) : IShopCheckoutPayment
 	{
-		private readonly FinanceHost _finance;
-		private readonly ICharacter _actor;
-		private readonly IFrameworkItem _counterparty;
-		private readonly string _reference;
-		private readonly MudDateTime? _mudDateTime;
+		public ICurrency Currency => finance.Currency;
+		public bool PreservePurchasedItemIdentity => true;
+		public bool Settled { get; private set; }
+		public string PaymentFailureMessage { get; private set; } = string.Empty;
 
-		public EmploymentFundsPayment(FinanceHost finance, ICharacter actor, IFrameworkItem counterparty,
-			string reference, MudDateTime? mudDateTime)
+		public decimal AccessibleMoneyForPayment() => Settled
+			? 0.0M
+			: Math.Min(quotedPrice, AvailableFundsWithoutReservations(finance));
+
+		public bool TryTakePayment(decimal price)
 		{
-			_finance = finance;
-			_actor = actor;
-			_counterparty = counterparty;
-			_reference = reference;
-			_mudDateTime = mudDateTime;
-		}
+			if (Settled || price != quotedPrice || price < 0M)
+			{
+				PaymentFailureMessage = "The supplier charge no longer matches the outstanding purchase quote.";
+				return false;
+			}
 
-		public ICurrency Currency => _finance.Currency;
+			if (!DebitAvailable(finance, price, actor, supplier, "ShopPurchase", reference, mudDateTime, out var reason))
+			{
+				PaymentFailureMessage = reason;
+				return false;
+			}
 
-		public decimal AccessibleMoneyForPayment()
-		{
-			return AvailableFundsWithoutReservations(_finance);
+			VirtualCashLedger.CreditBankOrVirtual(supplier, Currency, price, actor, finance.Owner,
+				"ShopPurchase", reference, supplier.BankAccount, mudDateTime, finance.Owner, reference);
+			Settled = true;
+			return true;
 		}
 
 		public void TakePayment(decimal price)
 		{
-			DebitAvailable(_finance, price, _actor, _counterparty, "ShopPurchase", _reference, _mudDateTime, out _);
+			if (!TryTakePayment(price))
+			{
+				throw new InvalidOperationException(PaymentFailureMessage);
+			}
 		}
 
-		public decimal AccessibleMoneyForCredit()
-		{
-			return decimal.MaxValue;
-		}
+		public decimal AccessibleMoneyForCredit() => 0.0M;
 
-		public void GivePayment(decimal price)
-		{
-			CreditVirtual(_finance, price, _actor, _counterparty, "ShopPurchaseRefund", _reference, _mudDateTime);
-		}
+		public void GivePayment(decimal price) =>
+			throw new InvalidOperationException("An employment purchase cannot be used to issue credit.");
 	}
 
 	public static bool CanReserveFunds(EmploymentTaskContext context, MoneyAmount amount, out string reason)
@@ -406,24 +411,20 @@ internal static class EmploymentFinanceService
 		}
 
 		var amount = new MoneyAmount(target.Shop.Currency, target.Price);
-		if (purchase.MaximumAmount is not null && purchase.MaximumAmount.Amount < target.Price)
-		{
-			reason =
-				$"The purchase costs {target.Shop.Currency.Describe(target.Price, CurrencyDescriptionPatternType.ShortDecimal)}, above the maximum of {purchase.MaximumAmount.Currency.Describe(purchase.MaximumAmount.Amount, CurrencyDescriptionPatternType.ShortDecimal)}.";
-			return false;
-		}
+		return CanFundPurchase(context, amount, out _, out reason);
+	}
 
-		if (!HasReservedFunds(context, amount, out reason))
-		{
-			return false;
-		}
-
-		if (!TryResolveFinanceHost(context.Employer, amount, out var finance, out reason))
+	private static bool CanFundPurchase(EmploymentTaskContext context, MoneyAmount amount, out FinanceHost finance,
+		out string reason)
+	{
+		if (!TryResolveFinanceHost(context.Employer, amount, out finance, out reason) ||
+		    !HasReservedFunds(context, amount, out reason))
 		{
 			return false;
 		}
 
-		if (AvailableFunds(context, finance, amount.Currency) < amount.Amount)
+		// Only the other tasks' reservations reduce what this task can spend.
+		if (AvailableFunds(context, finance, amount.Currency, context.CurrentTask!.Id) < amount.Amount)
 		{
 			reason = $"{context.Employer.EmploymentHostName} does not have enough available funds for this purchase.";
 			return false;
@@ -449,18 +450,23 @@ internal static class EmploymentFinanceService
 		}
 
 		var amount = new MoneyAmount(target.Shop.Currency, target.Price);
-		if (!TryBuildReservationConsumption(context, amount, out var consumptionPayload, out reason))
+		if (!CanFundPurchase(context, amount, out var finance, out reason) ||
+		    !TryBuildReservationConsumption(context, amount, out var consumptionPayload, out reason))
 		{
 			return false;
 		}
 
-		if (!TryResolveFinanceHost(context.Employer, amount, out var finance, out reason))
+		// Exact purchases stay separate, even from an identical personal stack.
+		// Each physical item or split stack needs its own usable hand at checkout.
+		if (context.UsesPhysicalItemMovement && purchase.TargetKind == EmploymentPurchaseTargetKind.Item &&
+		    (actor.Body?.FunctioningFreeHands.Count() ?? 0) < target.ExactStockItems.Count)
 		{
+			reason = "The assigned employee needs more free hands to carry the entire order. Free their hands or order a smaller batch.";
 			return false;
 		}
 
 		var reference = TransactionReference(context, $"employment purchase at {target.Shop.Name}");
-		var payment = new EmploymentFundsPayment(finance, actor, target.Shop, reference,
+		var payment = new EmploymentFundsPayment(finance, actor, target.Shop, target.Price, reference,
 			EmploymentClock.CurrentDateTime(context.Employer));
 		var canBuy = target.CommodityWeight.HasValue
 			? target.Shop.CanBuyCommodityWeight(actor, target.Merchandise, target.CommodityWeight.Value, payment,
@@ -480,6 +486,20 @@ internal static class EmploymentFinanceService
 			: target.ExactStockItems.Any()
 			? target.Shop.BuyExact(actor, target.Merchandise, target.Quantity, payment, target.ExactStockItems).ToList()
 			: target.Shop.Buy(actor, target.Merchandise, target.Quantity, payment, target.KeywordFilter).ToList();
+		if (payment.Settled != (items.Count > 0))
+		{
+			// The dispatcher must retain its financial checkpoint when only one side is confirmed.
+			throw new InvalidOperationException("The supplier payment and goods do not agree. Reconcile the sale before retrying.");
+		}
+
+		if (!payment.Settled)
+		{
+			reason = string.IsNullOrWhiteSpace(payment.PaymentFailureMessage)
+				? "The supplier declined the purchase without releasing any stock."
+				: payment.PaymentFailureMessage;
+			return false;
+		}
+
 		ItemOwnershipService.AssignOwner(items, context.Employer);
 		context.RecordLedger(EmploymentLedgerEntryType.Purchase, actor, amount,
 			$"Purchased {items.Count:N0} item(s) from {target.Shop.Name}: {reference}.",
@@ -1492,7 +1512,7 @@ internal static class EmploymentFinanceService
 			return [];
 		}
 
-		return SupplierShops(gameworld, purchase.SupplierSelector ?? "any")
+		return SupplierShops(gameworld, context.Employer, purchase)
 		       .SelectMany(x => x.CurrentLocations)
 		       .Where(x => x is not null)
 		       .DistinctBy(x => x.Id)
@@ -1500,7 +1520,7 @@ internal static class EmploymentFinanceService
 	}
 
 	internal static bool TryPreviewPurchaseTarget(EmploymentTaskContext context, PurchaseActionStep purchase,
-		out EmploymentPurchaseTargetPreview preview, out string reason)
+		out EmploymentPurchaseTargetPreview preview, out string reason, IMerchandise? stockLine = null)
 	{
 		preview = null!;
 		if (!purchase.IsExecutablePurchase)
@@ -1509,14 +1529,8 @@ internal static class EmploymentFinanceService
 			return false;
 		}
 
-		if (!TryResolvePurchaseTarget(context, null, purchase, out var target, out reason))
+		if (!TryResolvePurchaseTarget(context, null, purchase, out var target, out reason, stockLine))
 		{
-			return false;
-		}
-
-		if (purchase.MaximumAmount is not null && purchase.MaximumAmount.Amount < target.Price)
-		{
-			reason = $"The cheapest matching supplier price is {target.Shop.Currency.Describe(target.Price, CurrencyDescriptionPatternType.ShortDecimal)}, above the maximum of {purchase.MaximumAmount.Currency.Describe(purchase.MaximumAmount.Amount, CurrencyDescriptionPatternType.ShortDecimal)}.";
 			return false;
 		}
 
@@ -1531,7 +1545,7 @@ internal static class EmploymentFinanceService
 		return true;
 	}
 	private static bool TryResolvePurchaseTarget(EmploymentTaskContext context, ICharacter? actor,
-		PurchaseActionStep purchase, out PurchaseTarget target, out string reason)
+		PurchaseActionStep purchase, out PurchaseTarget target, out string reason, IMerchandise? stockLine = null)
 	{
 		target = null!;
 		var gameworld = (context.Employer as IHaveFuturemud)?.Gameworld ?? actor?.Gameworld;
@@ -1541,12 +1555,29 @@ internal static class EmploymentFinanceService
 			return false;
 		}
 
+		if (stockLine is null && context.CurrentTask?.SourceGoalId is { } goalId &&
+		    context.Employer.ManagerGoalBoard.Goals.FirstOrDefault(x => x.Id == goalId) is
+			    { GoalType: ManagerGoalType.MaintainPurchasedMerchandiseStock } goal)
+		{
+			// A shelf can be replenished or a line changed between dispatch and the worker reaching the supplier.
+			if (goal.Configuration.Conditions?.OfType<ShopStockPurchaseCondition>().ToArray() is not [var rule] ||
+			    !rule.TryGetShortfall(context.Employer, out stockLine, out var missing, out _) ||
+			    purchase.Quantity is not > 0 || purchase.Quantity > missing ||
+			    purchase.SupplierSelector != rule.SupplierId.ToString(CultureInfo.InvariantCulture) ||
+			    purchase.MaximumAmount is null || purchase.MaximumAmount.Amount > rule.Maximum)
+			{
+				reason = "The shop order no longer matches the approved stock shortfall. Review it before buying.";
+				return false;
+			}
+		}
+
 		var supplierSelector = purchase.SupplierSelector ?? "any";
-		var suppliers = SupplierShops(gameworld, supplierSelector);
+		var suppliers = SupplierShops(gameworld, context.Employer, purchase);
 		var candidates = suppliers
 		                 .Where(shop => actor is null ||
 		                                shop.CurrentLocations.Any(location => actor.Location?.Id == location.Id))
-		                 .Select(shop => ResolvePurchaseTargetInShop(context, actor, shop, purchase))
+		                 .Where(shop => stockLine is null || shop.IsTrading)
+			.Select(shop => ResolvePurchaseTargetInShop(context, actor, shop, purchase, stockLine))
 		                 .Where(x => x is not null)
 		                 .Cast<PurchaseTarget>()
 		                 .OrderBy(x => x.Price)
@@ -1555,6 +1586,13 @@ internal static class EmploymentFinanceService
 		if (candidates.Any())
 		{
 			target = candidates.First();
+			if (purchase.MaximumAmount is not null && purchase.MaximumAmount.Amount < target.Price)
+			{
+				reason =
+					$"The purchase costs {target.Shop.Currency.Describe(target.Price, CurrencyDescriptionPatternType.ShortDecimal)}, above the maximum of {purchase.MaximumAmount.Currency.Describe(purchase.MaximumAmount.Amount, CurrencyDescriptionPatternType.ShortDecimal)}.";
+				return false;
+			}
+
 			reason = string.Empty;
 			return true;
 		}
@@ -1565,21 +1603,24 @@ internal static class EmploymentFinanceService
 		return false;
 	}
 
-	private static IReadOnlyCollection<IShop> SupplierShops(IFuturemud gameworld, string supplierSelector)
+	private static IEnumerable<IShop> SupplierShops(IFuturemud gameworld, IEmploymentHost employer,
+		PurchaseActionStep purchase)
 	{
-		supplierSelector = string.IsNullOrWhiteSpace(supplierSelector) ? "any" : supplierSelector.Trim();
-		return supplierSelector.EqualTo("any")
-			? gameworld.Shops.ToList()
-			: gameworld.Shops.GetByIdOrName(supplierSelector) is { } supplier ? [supplier] : [];
+		var selector = purchase.SupplierSelector ?? "any";
+		IEnumerable<IShop> shops = selector.EqualTo("any")
+			? gameworld.Shops
+			: gameworld.Shops.GetByIdOrName(selector) is { } supplier ? [supplier] : [];
+		return shops.Where(shop => (employer is not IShop buyer || buyer.Id != shop.Id) &&
+		                           shop.Currency.Id == purchase.Amount.Currency.Id);
 	}
 
 	private static PurchaseTarget? ResolvePurchaseTargetInShop(EmploymentTaskContext context, ICharacter? actor,
-		IShop shop, PurchaseActionStep purchase)
+		IShop shop, PurchaseActionStep purchase, IMerchandise? stockLine)
 	{
 		return purchase.TargetKind switch
 		{
 			EmploymentPurchaseTargetKind.Item when purchase.ItemSelector is not null =>
-				ResolveItemPurchaseTarget(context, actor, shop, purchase),
+				ResolveItemPurchaseTarget(context, actor, shop, purchase, stockLine),
 			EmploymentPurchaseTargetKind.Commodity when purchase.CommodityWeight.HasValue &&
 			                                       !string.IsNullOrWhiteSpace(purchase.CommodityDescriptor) =>
 				ResolveCommodityPurchaseTarget(context, actor, shop, purchase),
@@ -1595,7 +1636,7 @@ internal static class EmploymentFinanceService
 			: shop.Merchandises.FirstOrDefault(x => x.Name.EqualTo(purchase.MerchandiseSelector!)) ??
 			  shop.Merchandises.FirstOrDefault(x =>
 				  x.Name.StartsWith(purchase.MerchandiseSelector!, StringComparison.InvariantCultureIgnoreCase));
-		if (merchandise is null)
+		if (merchandise is not { WillSell: true })
 		{
 			return null;
 		}
@@ -1624,37 +1665,44 @@ internal static class EmploymentFinanceService
 	}
 
 	private static PurchaseTarget? ResolveItemPurchaseTarget(EmploymentTaskContext context, ICharacter? actor,
-		IShop shop, PurchaseActionStep purchase)
+		IShop shop, PurchaseActionStep purchase, IMerchandise? stockLine)
 	{
+		var quantity = purchase.Quantity ?? 1;
+		PurchaseTarget? best = null;
 		foreach (var merchandise in shop.Merchandises)
 		{
-			if (merchandise.MerchandiseType == MerchandiseType.Commodity)
+			if (!merchandise.WillSell || merchandise.MerchandiseType == MerchandiseType.Commodity ||
+			    (stockLine is not null && merchandise.Item?.Id != stockLine.Item.Id))
 			{
 				continue;
 			}
 
 			var matching = shop.StockedItems(merchandise)
-			                   .Where(x => ItemThresholdCondition.MatchesSelector(context, x, purchase.ItemSelector!))
-			                   .ToList();
-			var quantity = purchase.Quantity ?? 1;
+				.Where(x => ItemThresholdCondition.MatchesSelector(context, x, purchase.ItemSelector!) &&
+				            (stockLine is null || stockLine.IsMerchandiseFor(x, true)))
+				.ToList();
 			if (matching.Sum(x => x.Quantity) < quantity)
 			{
 				continue;
 			}
 
-			var exactItems = SelectExactStockItemsForQuantity(matching, quantity);
-			return new PurchaseTarget(shop, merchandise, shop.PriceForMerchandise(actor, merchandise, quantity),
-				quantity, null, exactItems);
+			var price = shop.PriceForMerchandise(actor, merchandise, quantity);
+			if (stockLine is not null && price <= 0M) continue;
+			if (best is null || price < best.Price)
+			{
+				best = new PurchaseTarget(shop, merchandise, price, quantity, null,
+					SelectExactStockItemsForQuantity(matching, quantity));
+			}
 		}
 
-		return null;
+		return best;
 	}
 
 	private static PurchaseTarget? ResolveCommodityPurchaseTarget(EmploymentTaskContext context, ICharacter? actor,
 		IShop shop, PurchaseActionStep purchase)
 	{
 		var descriptor = ParseCommodityDescriptor(purchase.CommodityDescriptor!);
-		foreach (var merchandise in shop.Merchandises.Where(x => x.MerchandiseType == MerchandiseType.Commodity))
+		foreach (var merchandise in shop.Merchandises.Where(x => x.WillSell && x.MerchandiseType == MerchandiseType.Commodity))
 		{
 			if (!CommodityMerchandiseMatchesDescriptor(merchandise, descriptor))
 			{
@@ -2048,13 +2096,14 @@ internal static class EmploymentFinanceService
 		           .FirstOrDefault(x => x is not null);
 	}
 
-	private static decimal AvailableFunds(EmploymentTaskContext context, FinanceHost finance, ICurrency currency)
+	private static decimal AvailableFunds(EmploymentTaskContext context, FinanceHost finance, ICurrency currency,
+		Guid? exceptTask = null)
 	{
 		var bankCapacity = finance.BankAccount?.Currency.Id == currency.Id
 			? Math.Max(0.0M, finance.BankAccount.MaximumWithdrawal())
 			: 0.0M;
 		var reserved = ActiveReservations(context)
-		               .Where(x => x.CurrencyId == currency.Id)
+		               .Where(x => x.CurrencyId == currency.Id && x.TaskId != exceptTask)
 		               .Sum(x => x.Amount);
 		return Math.Max(0.0M, VirtualBalance(finance) + bankCapacity - reserved);
 	}

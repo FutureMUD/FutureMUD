@@ -1,4 +1,5 @@
-﻿using MudSharp.Economy.Employment;
+﻿using MudSharp.Economy.Currency;
+using MudSharp.Effects;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Inventory;
 using MudSharp.GameItems.Inventory.Plans;
@@ -9,6 +10,52 @@ namespace MudSharp.Economy.Employment;
 
 internal static class EmploymentInventoryPlanLogistics
 {
+	// An inventory plan can merge a new pickup into an employee's own stack. At delivery, a
+	// drop or an emptied bundle can do the same with loose goods near the shop counter.
+	// These exact IDs must survive until the task has recorded custody or placed them on sale.
+	internal sealed class SeparateTaskItems : IDisposable
+	{
+		private sealed class InTransfer(IGameItem item) : Effect(item)
+		{
+			protected override string SpecificEffectType => "EmploymentItemTransfer";
+			public override string Describe(IPerceiver voyeur) => "Being transferred as part of an employment task.";
+			public override bool PreventsItemFromMerging(IGameItem effectOwnerItem, IGameItem targetItem) => true;
+		}
+
+		private readonly List<InTransfer> _effects = [];
+
+		public SeparateTaskItems(IEnumerable<IGameItem> items)
+		{
+			try
+			{
+				foreach (var item in items)
+				{
+					if (!item.IsItemType<IStackable>() && !item.IsItemType<ICurrencyPile>() &&
+					    !item.IsItemType<ICommodity>()) continue;
+
+					var effect = new InTransfer(item);
+					_effects.Add(effect);
+					item.AddEffect(effect);
+				}
+			}
+			catch
+			{
+				Dispose();
+				throw;
+			}
+		}
+
+		public void Dispose()
+		{
+			foreach (var effect in _effects)
+			{
+				effect.Owner.RemoveEffect(effect);
+			}
+
+			_effects.Clear();
+		}
+	}
+
 	public static bool CanUseInventoryPlan(ICharacter actor)
 	{
 		if (actor.Body is null || actor.Location is null || actor.Gameworld is null)
@@ -30,6 +77,7 @@ internal static class EmploymentInventoryPlanLogistics
 			return false;
 		}
 
+		using var separate = new SeparateTaskItems(items);
 		var plan = CreatePlan(actor, DesiredItemState.Held, items, null);
 		var feasibility = plan.PlanIsFeasible();
 		if (feasibility != InventoryPlanFeasibility.Feasible)

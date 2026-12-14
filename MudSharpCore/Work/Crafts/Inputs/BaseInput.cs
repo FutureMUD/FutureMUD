@@ -1,4 +1,5 @@
 ﻿using MudSharp.Database;
+using MudSharp.Economy.Shops;
 using MudSharp.Form.Material;
 using MudSharp.Framework.Save;
 using MudSharp.GameItems;
@@ -43,6 +44,10 @@ public abstract class BaseInput : LateInitialisingItem, ICraftInput
     public abstract double ScoreInputDesirability(IPerceivable item);
 
     public abstract IEnumerable<IPerceivable> ScoutInput(ICharacter character);
+
+    protected static IEnumerable<IGameItem> ConsumableItems(ICharacter character) =>
+        ShopIngredientStock.CraftCandidates(character);
+
 
     public abstract bool IsInput(IPerceivable item);
 
@@ -230,6 +235,7 @@ public abstract class BaseInput : LateInitialisingItem, ICraftInput
                 IGameItem target = item.DropsWhole(Quantity - cumulativeQuantity)
                     ? item
                     : item.Get(null, Quantity - cumulativeQuantity);
+                ShopIngredientStock.WithdrawForCraft(target);
                 item.InInventoryOf?.Take(target);
                 item.Location?.Extract(target);
                 item.ContainedIn?.Take(target);

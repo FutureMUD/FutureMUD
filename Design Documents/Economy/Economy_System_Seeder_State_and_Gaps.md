@@ -35,7 +35,9 @@ Industrialised ItemSeeder content pricing is governed separately by the [histori
 
 ### Employment task approval persistence
 
-Automatic employment scheduling uses existing rule, task, approval, wage and register rows. The queue is transient and the contract-period uniqueness constraint already exists. The December 2026 change requires no migration, snapshot refresh or seeder replay. It does not backfill historical gaps. See [employment recovery](Employment_Restart_and_Recovery.md#scheduled-tasks-and-wage-accrual).
+Automatic employment scheduling uses existing rule, task, approval, wage and register rows. The queue is transient and the contract-period uniqueness constraint already exists. The original queue change needed no migration. It does not backfill historical gaps. See [employment recovery](Employment_Restart_and_Recovery.md#scheduled-tasks-and-wage-accrual).
+
+Migration `20261214041649_ManagerGoalEvaluationInstant` adds nullable `EmploymentManagerGoals.LastEvaluationMudInstant` to store the signed game time of the last manager check. The installer blank snapshot includes the same field. Existing goals keep their compatibility timestamps and approval documents. A goal that previously lost its pre-epoch date can check once on the next eligible pass. No seeder replay is needed.
 
 Employment approval provenance is runtime persistence, not seeded world content. Migration `20261117030326_PersistEmploymentTaskApprovals` adds task provenance, scheduled-rule approver, and manager-goal approval-configuration columns; it does not add economy packages or require setting-specific seed data. The later explicit-retry requirement is an optional field in the existing provenance JSON document and needs no additional schema or seeder change. Existing task rows without provenance and pre-migration rule/goal issuer identities do not gain inferred approval. Re-author legacy automation under an authorised manager for future financial tasks, or explicitly approve an already spawned legacy task. Executed purchase/physical-float steps missing durable `SelectedResources`/`LoadedAssets` custody evidence remain held; native inventory/cash repair alone cannot clear this task-evidence guard. See [Employment task restart and recovery](Employment_Restart_and_Recovery.md) for dated scoped verification and remaining migration/provider limits.
 
@@ -266,10 +268,18 @@ Hospitals need:
 - a decision about whether income goes to a linked bank account or the hospital virtual reserve, plus starting reserve/debt policy if managers should use `hospital deposit`, `hospital withdraw`, or `hospital ledger`
 - service definitions that match the world's medical tech level and available treatment, IV anesthesia, surgical, combined-treatment, and implant content
 - equipment requirements that point at stocked treatment items, surgical tools, IV bags, or compatible liquid containers where the service needs them
-- blood-service policy, including donation and transfusion volume, compatible blood-product storage, the blood-donation service's default flat successful-donation payout, and optional per-blood-type stock targets and per-litre prices that override that default
+- [blood donation and transfusion](../Builder%20Guides/Hospital_Builder_Guide.md#add-blood-collection-and-transfusion), including a doctor with matching insertion and removal procedures, a suitable cannula, a drip, empty collection bags, compatible filled IV bags and funds for exact donor payouts. Configure a maximum volume in litres and a default flat donation rate. Optional per-type stock targets and per-litre prices override that rate. The target supplies no liquid. The Harbour General rehearsal used locally configured procedures and equipment.
 - medical-debt policy, including whether stock services allow debt and what default account ceiling should apply
 - Individual builder-placed staff can receive a permanent role through the admin employment command. The unemployed-stasis toggle belongs to the shared EmploymentWorker AI definition and defaults to off for existing definitions.
 - employment openings or seeded NPC workers with `CanPerformMedicalServices` for doctors and `CanPrepareHospitalSupplies` for nurses or orderlies if automated treatment is expected; the existing `EmploymentWorkerAI` can be configured with `host hospital`, `capability doctor`, and `capability orderly|nurse|supplies` aliases. Seeded autonomous manager workers additionally need a `Manager` contract/opening and `CanManageEmploymentHost`, available through `capability manager`, before they can take the opening and perform worker-driven manager-goal evaluation
+
+[Harbour General](../Builder%20Guides/Hospital_Builder_Guide.md#harbour-general-a-modern-hospital) is a builder walkthrough. The Wayfarer example used the world's existing `Crude Physical` procedure and a 12d fee. The [surgical follow-up](../Builder%20Guides/Hospital_Builder_Guide.md#follow-an-exploration-through-closure) used two builder-authored procedures, matching instrument and pack tags, an injectable game anaesthetic and a recovery bed. The [combined care rehearsal](../Builder%20Guides/Hospital_Builder_Guide.md#compare-stabilisation-and-full-treatment) used builder-priced components and stocked treatment items with finite uses. Other worlds need their own procedure, staff knowledge, accessible rooms and currency. No hospital, price or procedure is installed by this walkthrough.
+
+The [IV closure example](../Builder%20Guides/Hospital_Builder_Guide.md#prepare-iv-anaesthesia-for-closure) also needs a normal injectable anaesthetic, a dedicated benign solution, a filled native IV bag, a compatible drip and cannula, and insertion and removal procedures the same doctor can perform. Configure the liquid's injection consequence explicitly. New liquids default to `Harmful`. The builder controls whether removal consumes the cannula.
+
+The [implant visit](../Builder%20Guides/Hospital_Builder_Guide.md#plan-several-implant-procedures-in-one-visit) needs local implant prototypes, a body with suitable space, matched installation, power, neural interface and removal procedures, and standalone service offers. The planner reads those offers at runtime. It adds no stock hospital, device or price. Configure the orderlies' delivery requirements separately from the phase actions that use surgical supplies.
+
+The [cottage hand fitting](../Builder%20Guides/Hospital_Builder_Guide.md#fit-a-carved-hand) needs a locally stocked, holdable prosthesis for a particular sever and an employee who can perform `InstallProsthetic`. Give that employee the actual item. Put the separate tagged fitting tool in the treatment room, in the fitter's spare hand, or in configured supply stock. A new service does not create a prosthesis or a patient with a matching sever.
 
 So hospitals are seedable only once the seeding workflow can safely reference local medical facilities, stocked supplies, blood-product assumptions, anesthetic drug and cannulation choices, implant follow-up procedures, combined-service defaults, and procedure catalogues. Generic service templates may be useful later, but stock content should not guess which cells are public wards, theatres, recovery rooms, or supply areas.
 
@@ -288,6 +298,8 @@ A useful shop needs:
 - optional market linkage
 
 This is all possible, but it stops being "easy seeding" and starts becoming opinionated world construction.
+
+The [cottage apothecary](../Builder%20Guides/Hospital_Builder_Guide.md#open-the-apothecary-counter) is a builder walkthrough. The drugs, item prototypes, recipe, supplier, employee contract and two goals are local world choices. The station reservation setting defaults to one. Existing condition and step data hold the purchasing policy and craft receipts. Apply the manager timing migration above when upgrading an existing game. No new seeder package installs the shop.
 
 ### Properties
 World builders can establish civic holdings, rent and bonds in game using the [property and conveyancing guide](../Builder%20Guides/Property_and_Conveyancing_Builder_Guide.md). Seeded property content would need to answer:
@@ -384,11 +396,15 @@ When extending the seeder side of the economy:
 - treat probate and morgue seeding as a world-integration problem rather than a missing runtime feature
 - keep the economy design docs updated whenever new seeder support changes the practical setup path
 
+### Shop ingredients
+
+[Buying workshop supplies](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md#buy-workshop-supplies-from-players) uses existing merchandise settings, stock records and employment condition fields. There is no additional migration or automatic seed data. Builders choose the stockroom, profiles, recipe, workers, prices and optional supplier in each world.
+
 ### Hospital persistence note
 
 Combined-service usage reservations use the existing task operational payload and request/debt fields; no schema or seeder changes are required. Legacy usage counts are reconciled before further treatment. The phase debit and task checkpoint are saved together before clinical startup rather than relying on the later save queue.
 
-The blank-database snapshot and manifest include migration `20260816012516_HospitalServiceConsentPolicy`. It adds the non-null `HospitalServices.ConsentPolicy` column, defaults services to informed consent, and backfills existing Stabilisation rows to emergency presumed consent. Hospital stock content remains world-specific; when seeded later, its manager-goal authority requirements must be delegated deliberately alongside service-equipment editing rights.
+The blank-database snapshot and manifest include migration `20260816012516_HospitalServiceConsentPolicy`. It adds the non-null `HospitalServices.ConsentPolicy` column, defaults services to informed consent, and backfills existing Stabilisation rows to emergency presumed consent. Hospital stock content remains world-specific. Delegate the necessary manager-goal authority alongside service-equipment editing rights when adding stock. The two-minute treatment offer lives only in memory. Booking verification uses the existing `HospitalServiceRequests.Id` and `EmploymentTaskId` fields. It needs no new migration or seed data.
 
 ### Restaurant seeding posture
 

@@ -108,6 +108,7 @@ This inventory contains **825 runtime/interface declarations** and **65 test/hel
 | Function | Change |
 | --- | --- |
 | `ItemReachExtensions.CanReachItem(this ICharacter actor, IGameItem item, bool requireInventoryPermission = true)` (line 15; added) | Adds cycle-safe ancestor traversal, planar interaction, closed containment, mount-host access, room/layer or installed-door adjacency, room guard access and optional inventory-owner consent. |
+| `ItemReachExtensions.CanReachItemOnArrival` | Lets a hospital preview a pickup in the source room while planning travel. It retains the layer, plane, ancestor, guard and inventory permission checks. It neither moves the actor nor authorises a transfer. The live inventory plan checks actual reach again. |
 
 ### [FutureMUDLibrary/Economy/IShop.cs](../../FutureMUDLibrary/Economy/IShop.cs)
 

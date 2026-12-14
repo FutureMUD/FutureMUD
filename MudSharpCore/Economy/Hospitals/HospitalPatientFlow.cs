@@ -2,6 +2,7 @@
 using MudSharp.Body.Position;
 using MudSharp.Body.Position.PositionStates;
 using MudSharp.Construction;
+using MudSharp.Economy.Currency;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Components;
 using MudSharp.GameItems.Prototypes;
@@ -12,90 +13,166 @@ namespace MudSharp.Economy.Hospitals;
 
 public static class HospitalPatientFlow
 {
+	private const string DonationPaymentPrefix = "Donation paid with coin pile #";
 	private const string StagedBelongingsNotePrefix = "Patient belongings staged for recovery: item #";
 	private const string ReturnedBelongingsNotePrefix = "Patient belongings returned after treatment: item #";
 
-	internal static void StagePatientBelongings(IHospitalServiceRequest request, ICharacter patient, IRoom stagingRoom,
+	internal static bool StagePatientBelongings(IHospitalServiceRequest request, ICharacter patient, IRoom stagingRoom,
 		IReadOnlyCollection<IGameItem> strippedItems)
 	{
-		if (!strippedItems.Any())
+		if (strippedItems.Count == 0) return true;
+
+		var existing = TryGetStagedBelongings(request, patient, stagingRoom);
+		var pile = existing?.GetItemType<PileGameItemComponent>();
+		var items = strippedItems.Where(x => x.Id != existing?.Id).DistinctBy(x => x.Id).ToList();
+		if (existing is not null && pile is null) items.Add(existing);
+		if (items.Count == 1 && pile is null)
 		{
-			return;
+			items[0].SetOwner(patient);
+			RecordBelongingsReference(request, items[0].Id, false);
+			return true;
 		}
 
-		var existing = TryGetStagedBelongings(request);
-		if (existing?.GetItemType<PileGameItemComponent>() is { } existingBundle)
+		// Extract alone removes a room list entry but leaves the item's direct
+		// location pointing to theatre. Use the normal pickup so each child
+		// inherits the bundle's location, including before the first reload.
+		static bool Detached(IGameItem item) =>
+			ComponentItemTransfer.IsDetached(item) && !ComponentItemTransfer.HasDirectBodyCustody(item);
+
+		var lifted = new List<IGameItem>();
+		try
 		{
-			foreach (var item in strippedItems.Where(x => x.Id != existing.Id))
+			foreach (var item in items)
 			{
-				DetachItem(item);
-				existingBundle.Put(null, item);
+				if (item.Deleted || item.Destroyed || item.ContainedIn is not null || item.InInventoryOf is not null ||
+				    ComponentItemTransfer.HasDirectBodyCustody(item) || item.GetItemType<IBeltable>()?.ConnectedTo is not null ||
+				    ComponentItemTransfer.DirectLocationOf(item) != stagingRoom ||
+				    !stagingRoom.GameItems.Contains(item, ReferenceEqualityComparer.Instance)) return false;
+
+				item.Get(null!);
+				lifted.Add(item);
+				if (!Detached(item)) return false;
 			}
 
-			RecordBelongingsReference(request, existing.Id, false);
-			return;
-		}
+			// A removal event can collect the old bundle or an earlier item.
+			if (!lifted.All(Detached)) return false;
+			if (pile is not null)
+			{
+				foreach (var item in lifted)
+				{
+					if (!ReferenceEquals(existing, TryGetStagedBelongings(request, patient, stagingRoom)) ||
+					    !Detached(item)) return false;
 
-		var belongings = strippedItems
-			.Append(existing)
-			.Where(x => x is not null)
-			.Cast<IGameItem>()
-			.DistinctBy(x => x.Id)
-			.ToList();
-		if (belongings.Count == 1)
+					pile.Put(null, item, allowMerge: false);
+					if (!ReferenceEquals(item.ContainedIn, existing)) return false;
+				}
+
+				return true;
+			}
+
+			var bundle = PileGameItemComponentProto.CreateNewBundle(lifted);
+			request.Hospital.Gameworld.Add(bundle);
+			bundle.SetOwner(patient);
+			bundle.RoomLayer = patient.RoomLayer;
+			stagingRoom.Insert(bundle, true);
+			RecordBelongingsReference(request, bundle.Id, false);
+			return lifted.All(item => ReferenceEquals(item.ContainedIn, bundle));
+		}
+		finally
 		{
-			belongings[0].SetOwner(patient);
-			RecordBelongingsReference(request, belongings[0].Id, false);
-			return;
+			// On interruption only put back items with no new custodian.
+			foreach (var item in lifted.Where(Detached))
+			{
+				stagingRoom.Insert(item, true);
+			}
 		}
-
-		foreach (var item in belongings)
-		{
-			DetachItem(item);
-		}
-
-		var bundle = PileGameItemComponentProto.CreateNewBundle(belongings);
-		request.Hospital.Gameworld.Add(bundle);
-		bundle.SetOwner(patient);
-		bundle.RoomLayer = patient.RoomLayer;
-		stagingRoom.Insert(bundle, true);
-		RecordBelongingsReference(request, bundle.Id, false);
 	}
 
-	internal static long? StagedPatientBelongingsItemId(IHospitalServiceRequest request)
+	internal static long? StagedPatientBelongingsItemId(IHospitalServiceRequest request) =>
+		ReferencedItemId(request, StagedBelongingsNotePrefix);
+
+	internal static string DonationPaymentNote(long itemId) =>
+		$"{DonationPaymentPrefix}{itemId.ToString(CultureInfo.InvariantCulture)}";
+
+	private static long? ReferencedItemId(IHospitalServiceRequest request, string prefix)
 	{
 		var line = (request.OperationalNotes ?? string.Empty)
 			.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-			.LastOrDefault(x => x.StartsWith(StagedBelongingsNotePrefix,
-				StringComparison.InvariantCultureIgnoreCase));
+			.LastOrDefault(x => x.StartsWith(prefix, StringComparison.InvariantCultureIgnoreCase));
+
 		return line is not null &&
-		       long.TryParse(line[StagedBelongingsNotePrefix.Length..], NumberStyles.Integer,
+		       long.TryParse(line[prefix.Length..], NumberStyles.Integer,
 			       CultureInfo.InvariantCulture, out var itemId)
 			? itemId
 			: null;
 	}
 
-	private static IGameItem? TryGetStagedBelongings(IHospitalServiceRequest request)
+	private static IGameItem? TryGetStagedBelongings(IHospitalServiceRequest request, ICharacter patient, IRoom? origin)
 	{
-		return StagedPatientBelongingsItemId(request) is { } itemId
-			? request.Hospital.Gameworld.TryGetItem(itemId, true)
-			: null;
+		if (StagedPatientBelongingsItemId(request) is not { } id)
+		{
+			return null;
+		}
+
+		// The patient or another character can collect a garment while the
+		// doctor works. The request only covers the original loose item.
+		if (origin is null || request.OperatingTheatreRoomId != origin.Id ||
+		    origin.GameItems.FirstOrDefault(x => x.Id == id) is not { } item ||
+		    item.Deleted || item.Destroyed || item.InInventoryOf is not null || item.ContainedIn is not null ||
+		    ComponentItemTransfer.DirectLocationOf(item) != origin || !item.IsOwnedBy(patient))
+		{
+			request.MarkStatus(request.Status,
+				$"Patient belongings #{id} were no longer loose in the treatment room. Check their location before collection.");
+			return null;
+		}
+
+		return item;
 	}
 
 	private static void ReturnPatientBelongings(IHospitalServiceRequest request, ICharacter patient,
-		IRoom destination)
+		IRoom? origin, IRoom destination)
 	{
-		if (TryGetStagedBelongings(request) is not { } belongings)
+		if (TryGetStagedBelongings(request, patient, origin) is not { } belongings)
 		{
 			return;
 		}
 
-		DetachItem(belongings);
+		origin!.Extract(belongings);
 		belongings.RoomLayer = patient.RoomLayer;
 		destination.Insert(belongings, true);
 		RecordBelongingsReference(request, belongings.Id, true);
 		patient.OutputHandler.Send(
 			$"Your belongings have been returned here as {belongings.HowSeen(patient)}.");
+	}
+
+	// Payment commits before removal of the cannula. The donor may have
+	// no free hand, or may pick up the pile before the escort. Bring only
+	// the original loose, donor-owned payment along on the actual move.
+	private static void ReturnDonationPayment(IHospitalServiceRequest request, ICharacter patient,
+		IRoom? origin, IRoom destination)
+	{
+		if (request.PaymentMethod != HospitalPaymentMethod.DonorPayout ||
+		    request.Service.ServiceType != HospitalServiceType.BloodDonation ||
+		    request.PatientId != CharacterInstanceIdentityComparer.IdentityId(patient) ||
+		    origin is null || origin == destination || patient.Location != destination ||
+		    request.OperatingTheatreRoomId != origin.Id ||
+		    ReferencedItemId(request, DonationPaymentPrefix) is not { } id ||
+		    origin.GameItems.FirstOrDefault(x => x.Id == id) is not { } pile ||
+		    pile.Deleted || pile.Destroyed || !pile.IsOwnedBy(patient) ||
+		    pile.InInventoryOf is not null || pile.ContainedIn is not null ||
+		    ComponentItemTransfer.DirectLocationOf(pile) != origin ||
+		    pile.GetItemType<ICurrencyPile>()?.Currency != request.Hospital.Currency)
+		{
+			return;
+		}
+
+		origin.Extract(pile);
+		pile.RoomLayer = patient.RoomLayer;
+		destination.Insert(pile, true);
+		if (destination.GameItems.Any(x => ReferenceEquals(x, pile)))
+		{
+			patient.OutputHandler.Send($"Staff have brought your donation payment to {destination.Name.ColourName()}. The coins are on the ground here.");
+		}
 	}
 
 	private static void RecordBelongingsReference(IHospitalServiceRequest request, long itemId, bool returned)
@@ -109,15 +186,14 @@ public static class HospitalPatientFlow
 		request.OperationalNotes = string.Join('\n', notes);
 	}
 
-	private static void DetachItem(IGameItem item)
-	{
-		item.ContainedIn?.Take(item);
-		item.InInventoryOf?.Take(item);
-		item.Location?.Extract(item);
-	}
-
 	public static bool TryReserveTreatmentLocation(IHospital hospital, IHospitalServiceRequest request,
 		out IRoom? location, out string reason)
+	{
+		return TrySelectTreatmentLocation(hospital, request, out location, out reason, reserve: true);
+	}
+
+	internal static bool TrySelectTreatmentLocation(IHospital hospital, IHospitalServiceRequest request,
+		out IRoom? location, out string reason, bool reserve)
 	{
 		location = null;
 		reason = string.Empty;
@@ -153,8 +229,12 @@ public static class HospitalPatientFlow
 				continue;
 			}
 
-			request.OperatingTheatreRoomId = theatre.Id;
-			request.UsedInPlaceFallback = false;
+			if (reserve)
+			{
+				request.OperatingTheatreRoomId = theatre.Id;
+				request.UsedInPlaceFallback = false;
+			}
+
 			location = theatre;
 			return true;
 		}
@@ -209,6 +289,7 @@ public static class HospitalPatientFlow
 		ICharacter? employee, string auditPrefix)
 	{
 		if (request.Patient is not { } patient ||
+		    patient.State.HasFlag(CharacterState.Dead) || patient.State.HasFlag(CharacterState.Stasis) ||
 		    request.OperatingTheatreRoomId is not { } theatreId ||
 		    patient.Location?.Id != theatreId)
 		{
@@ -218,10 +299,98 @@ public static class HospitalPatientFlow
 		TransferToPostTreatmentDestination(hospital, request, employee, auditPrefix, false);
 	}
 
-	private static void TransferToPostTreatmentDestination(IHospital hospital, IHospitalServiceRequest request,
-		ICharacter? employee, string auditPrefix, bool completed)
+	private const string PendingRecovery = "Recovery on return for patient instance #";
+
+	internal static bool HasPendingRecovery(IHospitalServiceRequest request)
 	{
-		if (request.Patient is not { } patient)
+		var notes = request.OperationalNotes;
+		return request.Status is (HospitalServiceRequestStatus.Failed or HospitalServiceRequestStatus.Cancelled or HospitalServiceRequestStatus.Completed) &&
+		       !string.IsNullOrEmpty(notes) &&
+		       notes.AsSpan(notes.LastIndexOf('\n') + 1).StartsWith(PendingRecovery, StringComparison.Ordinal);
+	}
+
+	private static string RecoveryNote(ICharacter patient) =>
+		$"{PendingRecovery}{patient.InstanceId.ToString(CultureInfo.InvariantCulture)}";
+
+	internal static bool DeferRecoveryIfOffline(IHospitalServiceRequest request)
+	{
+		if ((!HospitalServiceBilling.IsUsageBilledServiceType(request.Service.ServiceType) &&
+		     !HospitalBloodSupplies.IsBloodService(request.Service) &&
+		     !HospitalSurgicalPlan.AppliesTo(request.Service) && HospitalImplantPlan.For(request) is null &&
+		     !HospitalProstheticPlan.IsEncoded(request.ProcedureParameters) &&
+		     request.Service.AnesthesiaCannulationProcedure is null) ||
+		    request.Patient is not { IsPlayerCharacter: true, IsPrimaryInstance: true } patient ||
+		    !patient.State.HasFlag(CharacterState.Stasis) || patient.State.HasFlag(CharacterState.Dead) ||
+		    request.OperatingTheatreRoomId is not { } theatre || patient.Location?.Id != theatre)
+		{
+			return false;
+		}
+
+		request.MarkStatus(request.Status, RecoveryNote(patient));
+		(request.Hospital as Hospital)?.IndexPendingRecovery(request);
+		return true;
+	}
+
+	internal static void RecoverOnLogin(ICharacter patient)
+	{
+		if (!patient.IsPrimaryInstance || patient.State.HasFlag(CharacterState.Dead) ||
+		    patient.State.HasFlag(CharacterState.Stasis))
+		{
+			return;
+		}
+
+		foreach (var hospital in patient.Gameworld.Hospitals.OfType<Hospital>())
+		{
+			hospital.RecoverReturningPatient(patient);
+		}
+	}
+
+	internal static IRoom? PreparedTreatmentRoom(IHospitalServiceRequest request)
+	{
+		if (request.OperatingTheatreRoomId is not { } roomId)
+		{
+			return null;
+		}
+
+		// In-place orders record the actual hospital room when treatment starts.
+		var rooms = request.UsedInPlaceFallback ? request.Hospital.Locations : request.Hospital.OperatingTheatres;
+		return rooms.FirstOrDefault(x => x.Id == roomId);
+	}
+
+	internal static void RecoverReturningPatient(ICharacter patient, IHospitalServiceRequest request)
+	{
+		if (!HasPendingRecovery(request) ||
+		    request.PatientId != CharacterInstanceIdentityComparer.IdentityId(patient) ||
+		    !patient.IsPrimaryInstance || patient.State.HasFlag(CharacterState.Stasis) ||
+		    patient.State.HasFlag(CharacterState.Dead))
+		{
+			return;
+		}
+
+		if (!request.OperationalNotes.EndsWith(RecoveryNote(patient), StringComparison.Ordinal) ||
+		    PreparedTreatmentRoom(request) is not { } room || patient.Location?.Id != room.Id)
+		{
+			request.MarkStatus(request.Status, "Recovery on return skipped. The original patient or room changed.");
+			return;
+		}
+
+		var outcome = request.Status switch
+		{
+			HospitalServiceRequestStatus.Cancelled => "cancelled",
+			HospitalServiceRequestStatus.Completed => "completed",
+			_ => "interrupted"
+		};
+		patient.OutputHandler.Send($"Hospital request #{request.Id.ToString("N0", patient).ColourValue()} was {outcome} while you were away. No further treatment will be charged.");
+		patient.OutputHandler.Send(HospitalServiceBilling.DescribePatientReceipt(request, patient));
+		TransferToPostTreatmentDestination(request.Hospital, request, null, "Hospital recovery on return",
+			request.Status == HospitalServiceRequestStatus.Completed, patient);
+		request.MarkStatus(request.Status, "Hospital recovery on return checked.");
+	}
+
+	private static void TransferToPostTreatmentDestination(IHospital hospital, IHospitalServiceRequest request,
+		ICharacter? employee, string auditPrefix, bool completed, ICharacter? returningPatient = null)
+	{
+		if ((returningPatient ?? request.Patient) is not { } patient)
 		{
 			return;
 		}
@@ -274,7 +443,8 @@ public static class HospitalPatientFlow
 			MoveCharacter(employee!, destination);
 		}
 
-		ReturnPatientBelongings(request, patient, destination);
+		ReturnPatientBelongings(request, patient, origin, destination);
+		ReturnDonationPayment(request, patient, origin, destination);
 
 		if (destinationIsRecovery)
 		{
@@ -282,6 +452,14 @@ public static class HospitalPatientFlow
 			if (patient.IsHelpless)
 			{
 				PlaceOnRecoveryBed(patient, destination);
+			}
+
+			if (origin?.Id == destination.Id)
+			{
+				patient.OutputHandler.Send(completed
+					? "Your hospital treatment is complete. You remain here for recovery."
+					: "Your hospital procedure could not be completed. You remain here for recovery.");
+				return;
 			}
 
 			patient.OutputHandler.Send(completed
@@ -344,6 +522,16 @@ public static class HospitalPatientFlow
 		if (hospitalLocations.Any() && hospitalLocations.All(x => x.Id != patientLocation.Id))
 		{
 			reason = $"{patientName} is no longer in a configured location for {hospital.Name}.";
+			return true;
+		}
+
+		// A bedside request has no pre-escort return room. Once its IV
+		// work begins, leaving that room still breaks the physical order.
+		if (requirePreparedTreatmentLocation && request.UsedInPlaceFallback &&
+		    (HospitalBloodSupplies.IsBloodService(request.Service) || request.Service.AnesthesiaCannulationProcedure is not null) &&
+		    request.OperatingTheatreRoomId is { } bedside && patientLocation.Id != bedside)
+		{
+			reason = $"{patientName} has left the room where IV care began.";
 			return true;
 		}
 
@@ -452,7 +640,10 @@ public static class HospitalPatientFlow
 		}
 
 		character.Location?.Leave(character);
+		// An escort is a hospital transfer. Keep ordinary movement effects suppressed,
+		// but queue the new room for the next save even if the patient stays still.
 		destination.Enter(character, noSave: true, roomLayer: character.RoomLayer);
+		character.Changed = true;
 	}
 
 	private static void PlaceOnRecoveryBed(ICharacter patient, IRoom destination)

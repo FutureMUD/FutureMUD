@@ -75,7 +75,11 @@ internal static class EmploymentClock
 
 	public static DateTimeOffset FromMudDateTime(MudDateTime dateTime)
 	{
-		var instant = MudInstant.FromMudDateTime(dateTime);
+		return FromInstant(MudInstant.FromMudDateTime(dateTime));
+	}
+
+	internal static DateTimeOffset FromInstant(MudInstant instant)
+	{
 		if (instant.IsNever)
 		{
 			return DateTimeOffset.UtcNow;

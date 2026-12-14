@@ -72,6 +72,46 @@ class MigrationBuildTests(unittest.TestCase):
         self.assertEqual([], self.build(True, "-p:MigrationCompilerDll=does-not-exist.dll"))
         self.assertFalse(self.output.exists())
 
+    def test_resolver_sees_metadata_but_output_contains_the_implementation(self):
+        batch = self.models / "Batch0001"
+        name = "MudSharp.MigrationModels.Batch0001"
+        (batch / "Batch0001.csproj").write_text(f"""
+            <Project Sdk="Microsoft.NET.Sdk">
+                <PropertyGroup>
+                    <TargetFramework>net11.0</TargetFramework>
+                    <AssemblyName>{name}</AssemblyName>
+                </PropertyGroup>
+            </Project>""", encoding="utf-8")
+        (batch / "Model.cs").write_text("public static class Model { public static int Build() => 42; }",
+                                        encoding="utf-8")
+        consumer = self.root / "Consumer"
+        consumer.mkdir()
+        (consumer / "Forwarder.cs").write_text("public class Forwarder { public int Build() => Model.Build(); }",
+                                               encoding="utf-8")
+        # Import explicitly so SDK MSBuild also exercises the Visual Studio targets in CI.
+        project = ET.fromstring("""
+            <Project Sdk="Microsoft.NET.Sdk">
+                <PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup>
+                <ItemGroup>
+                    <ProjectReference Include="../MigrationModels/Batch0001/Batch0001.csproj" />
+                </ItemGroup>
+                <Target Name="RecordResolverInputs" AfterTargets="UseMigrationReferenceAssemblies">
+                    <WriteLinesToFile File="resolver.txt" Lines="@(_ResolvedProjectReferencePaths)" Overwrite="true" />
+                </Target>
+            </Project>""")
+        ET.SubElement(project, "Import", Project=str(ROOT / "MigrationModels/MigrationModelReferences.targets"))
+        ET.ElementTree(project).write(consumer / "Consumer.csproj", encoding="unicode")
+        result = subprocess.run(["dotnet", "build", "-m:1", "-v:q"], cwd=consumer,
+                                capture_output=True, text=True, timeout=90)
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        output = Path("bin/Debug/net11.0")
+        reference = batch / "obj/Debug/net11.0/ref" / (name + ".dll")
+        self.assertEqual(reference, Path((consumer / "resolver.txt").read_text(encoding="utf-8-sig").strip()))
+        self.assertNotEqual(reference.read_bytes(), (batch / output / (name + ".dll")).read_bytes())
+        for suffix in (".dll", ".pdb"):
+            self.assertEqual((batch / output / (name + suffix)).read_bytes(),
+                             (consumer / output / (name + suffix)).read_bytes())
+
     def test_real_build_tracks_added_changed_deleted_inputs_and_repairs_outputs(self):
         self.assertTrue(COMPILER.exists(), "Build MigrationModelCompiler in Debug before this test.")
         first = self.designer("First", "original")

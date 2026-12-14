@@ -8,6 +8,14 @@ The persistence project and migration batch props use the same EF Core 11.0.0, M
 
 `MigrationModels/partitions.json` assigns each designer exactly once. Batches have at most 16 MiB of normalized UTF-8 source. The projects disable parallel project builds and shared compilation to bound compiler memory; direct repository build commands also use `-m:1`. The build tool rejects missing, duplicate and oversized assignments and unsupported designer shapes. Generated projections live beneath each project's configuration/runtime-specific `obj` directory. The compiler tool is a build dependency, not part of the product package; the helper assemblies are runtime dependencies and must be included in published bundles.
 
+## Windows reference resolution
+
+Visual Studio's .NET Framework MSBuild can trigger Windows Smart App Control when it reads the identity of a newly built, unsigned migration helper. This can happen during `ResolveAssemblyReferences` even if the build succeeds. Windows records the blocked path and process in the Code Integrity operational log under event 3077 and policy `VerifiedAndReputableDesktop`.
+
+For SDK projects under that MSBuild host, `Directory.Build.props` imports `MigrationModels/MigrationModelReferences.targets`. The resolver inspects the SDK's metadata-only reference DLL when both files exist. The targets then restore the implementation paths and copy-local symbols for direct and transitive consumers. The SDK's `dotnet build` uses its normal resolution path. Keep the full helpers in runtime and publish output. Reference DLLs cannot execute historical migrations.
+
+To check a report, compare the process and path in the event with the build output. A block in a test host or running application is a separate execution-time issue. This build change does not sign assemblies or modify Windows security policy.
+
 ## Adding or removing migrations
 
 `MudSharp.sln` must include every migration batch project and `BuildTools/MigrationModelCompiler/MigrationModelCompiler.csproj`. Visual Studio's NuGet restore uses loaded solution projects; a command-line restore can succeed with missing solution entries while the IDE reports `NU1105`. Keep these projects loaded and enabled in every solution build configuration, mapping the game-specific Debug configurations to ordinary Debug and all platforms to Any CPU. The same batching optimisation is used by Visual Studio and CI.

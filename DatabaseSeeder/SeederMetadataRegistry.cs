@@ -47,9 +47,9 @@ public static class SeederMetadataRegistry
                 [
                     Requirement("The Core seeder must have created at least one account.", context => context.Accounts.Any())
                 ],
-                RerunSummary: "Reruns reuse the stock time package by canonical clock, timezone, and calendar identities.",
-                UpdateSummary: "Reruns repair or complete stock clocks, calendars, timezones, and shard/zone bindings without deleting older setups.",
-                OwnershipSummary: "Seeder-owned time records are tracked by stable names and aliases.",
+                RerunSummary: "Choose another calendar to add it alongside existing ones at the installed clock rate.",
+                UpdateSummary: "Reruns add missing calendars, clocks, timezones and links while preserving existing dates and clock rates.",
+                OwnershipSummary: "Stock calendar variants have distinct aliases. Earlier shared aliases are recognised from their calendar definitions.",
                 DependencySeederTypes: [typeof(CoreDataSeeder)]
             ),
             nameof(CelestialSeeder) => new SeederMetadata(

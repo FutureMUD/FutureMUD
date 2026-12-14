@@ -8,6 +8,8 @@ using MudSharp.Form.Audio;
 using MudSharp.Form.Material;
 using MudSharp.GameItems;
 using MudSharp.Health;
+using MudSharp.Planes;
+using MudSharp.RPG.Checks;
 
 namespace MudSharp.Climate;
 
@@ -27,10 +29,11 @@ internal static class WeatherHazardService
 	internal static void Tick(IWeatherEvent weather, IRoom room, Func<double> random)
 	{
 		var config = weather.Hazards;
-		if (room.CurrentWeather(null) == weather && AtmosphereExposed(room) && config is not null)
-			WeatherResidue.Deposit(room, config);
-		if (room.CurrentWeather(null) != weather || room.OutdoorsType(null) != RoomOutdoorsType.Outdoors ||
-			config is null || config.LightningChance <= 0 && config.AtmosphericLightningChance <= 0) return;
+		if (room.CurrentWeather(null) != weather || config is null) return;
+		if (AtmosphereExposed(room)) WeatherResidue.Deposit(room, config);
+		if (room.OutdoorsType(null) != RoomOutdoorsType.Outdoors) return;
+		if (config.ImpactChance > 0) FallingSolids(room, config, random);
+		if (config.LightningChance <= 0 && config.AtmosphericLightningChance <= 0) return;
 		var strike = config.LightningChance > 0 && random() < config.LightningChance;
 		if (!strike && !(config.AtmosphericLightningChance > 0 && random() < config.AtmosphericLightningChance)) return;
 		foreach (var character in room.Characters.Where(x => !room.IsUnderwaterLayer(x.RoomLayer)).ToArray())
@@ -59,6 +62,84 @@ internal static class WeatherHazardService
 				foreach (var item in items.Where(x => x.RoomLayer == RoomLayer.GroundLevel)) Strike(item, config, config.GroundDamageFactor);
 				break;
 		}
+	}
+
+	private static void FallingSolids(IRoom room, WeatherHazardSettings config, Func<double> random)
+	{
+		Damage Impact(ICharacter? target = null) => new()
+		{
+			Bodypart = target?.Body.RandomBodypart,
+			DamageType = config.ImpactType, DamageAmount = config.ImpactDamage,
+			PainAmount = config.ImpactPain, StunAmount = config.ImpactStun, AngleOfIncidentRadians = Math.PI / 2
+		};
+
+		var items = room.GameItems.ToArray();
+		foreach (var actor in room.Characters.ToArray())
+		{
+			if (actor.Location != room || !Exposed(room, actor) || random() >= config.ImpactChance ||
+				actor.GetPlanarPresence().SuspendsPhysicalContact) continue;
+			actor.OutputHandler.Send(config.ImpactEcho.SubstituteANSIColour());
+			actor.SufferDamage(Impact(actor)).ProcessPassiveWounds();
+		}
+
+		foreach (var item in items)
+		{
+			if (item.Location != room || !Exposed(room, item) || random() >= config.ImpactChance ||
+				item.GetPlanarPresence().SuspendsPhysicalContact) continue;
+			item.PassiveSufferDamage(Impact()).ProcessPassiveWounds();
+		}
+	}
+
+	// Roll once per controller minute, so adjoining rooms experience the same pulse.
+	internal static Action<IRoom>? RegionalPulse(IWeatherEvent weather, Func<double> random)
+	{
+		var config = weather.Hazards;
+		if (config is null) return null;
+		var tremor = config.TremorChance > 0 && random() < config.TremorChance;
+		var resonance = config.ResonanceChance > 0 && random() < config.ResonanceChance;
+		if (!tremor && !resonance) return null;
+		var visited = new HashSet<ICharacter>(ReferenceEqualityComparer.Instance);
+		return room =>
+		{
+			if (room.CurrentWeather(null) != weather) return;
+			var reaches = resonance && (config.ResonanceIndoors || AtmosphereExposed(room));
+			if (!tremor && !reaches) return;
+			foreach (var actor in room.Characters.ToArray())
+			{
+				if (actor.Location != room || !visited.Add(actor)) continue;
+				if (tremor) Tremor(actor, config);
+				if (reaches && actor.Location == room) Resonance(room, actor, config);
+			}
+		};
+	}
+
+	private static void Tremor(ICharacter actor, WeatherHazardSettings config)
+	{
+		if (actor.RoomLayer != RoomLayer.GroundLevel ||
+			actor.PositionState.MoveRestrictions is MovementAbility.Flying or MovementAbility.Swimming or
+				MovementAbility.ZeroGravity or MovementAbility.Climbing || actor.GetPlanarPresence().SuspendsPhysicalContact) return;
+		actor.OutputHandler.Send(config.TremorEcho.SubstituteANSIColour());
+		if (!actor.PositionState.Upright || config.TremorDifficulty == Difficulty.Automatic) return;
+		var result = actor.Gameworld.GetCheck(CheckType.AvoidFallDueToWind).Check(actor, config.TremorDifficulty);
+		if (!result.IsFail()) return;
+		actor.OutputHandler.Send("You lose your footing!".ColourError());
+		actor.DoCombatKnockdown(result.FailureDegrees());
+	}
+
+	private static void Resonance(IRoom room, ICharacter actor, WeatherHazardSettings config)
+	{
+		if (config.ResonanceAudible && (room.IsUnderwaterLayer(actor.RoomLayer) ||
+			!AudioPerception.CanHear(actor, new DummyPerceiver("the weather", location: room),
+				config.ResonanceVolume, Proximity.Distant))) return;
+		var world = room.Gameworld;
+		if (config.ResonanceFilterId > 0 && world.FutureProgs.Get(config.ResonanceFilterId)?.ExecuteBool(actor) != true) return;
+		var personal = config.ResonanceTextId > 0 ? world.FutureProgs.Get(config.ResonanceTextId)?.ExecuteString(actor) : null;
+		actor.OutputHandler.Send((string.IsNullOrWhiteSpace(personal) ? config.ResonanceEcho : personal).SubstituteANSIColour());
+		if (config.ResonancePenalty <= 0 || actor.AffectedBy<WeatherDisorientation>()) return;
+		var trait = world.Traits.Get(config.ResonanceTraitId);
+		if (trait is null || !world.GetCheck(CheckType.ResistMagicSpellCheck).Check(actor, config.ResonanceDifficulty, trait).IsFail()) return;
+		actor.OutputHandler.Send("You struggle to concentrate.".ColourError());
+		actor.AddEffect(new WeatherDisorientation(actor, config.ResonancePenalty), TimeSpan.FromSeconds(config.ResonanceSeconds));
 	}
 
 	internal static void Strike(IHaveWounds target, WeatherHazardSettings config, double factor)

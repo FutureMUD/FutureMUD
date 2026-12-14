@@ -108,7 +108,7 @@ internal static class WeatherForecastService
 			if (random.NextDouble() < error)
 			{
 				// A fresh climate-compatible alternative, never an impossible event from another climate.
-				weather = controller.RegionalClimate.ClimateModel.HandleWeatherTick(null, season, point.TimeOfDay, 0, random.NextDouble) ?? weather;
+				weather = controller.RegionalClimate.ClimateModel.SampleWeather(season, point.TimeOfDay, random.NextDouble) ?? weather;
 				shift = (random.NextDouble() - 0.5) * 10 * error;
 			}
 			var temperature = controller.RegionalClimate.HourlyBaseTemperaturesBySeason[(season, point.LocalHour)] + point.TemperatureFluctuation + weather.TemperatureEffect + shift;
@@ -118,17 +118,27 @@ internal static class WeatherForecastService
 		{
 			var weather = group.GroupBy(x => x.Weather).OrderByDescending(x => x.Count()).First().Key;
 			var period = group.Key.Day switch { 0 => $"Today, {group.Key.Time!.Value.DescribeEnum().ToLowerInvariant()}", 1 => "Tomorrow", _ => $"In {group.Key.Day} days" };
-			var hazards = new List<string>();
-			if (group.Any(x => x.Weather.Hazards is { LightningChance: > 0 } or { AtmosphericLightningChance: > 0 })) hazards.Add("lightning");
-			if (group.Any(x => x.Weather.Hazards is { AtmosphereGasId: > 0 })) hazards.Add("hazardous air");
+			var hazards = group.Select(x => x.Weather).Distinct().SelectMany(HazardLabels)
+				.Distinct(StringComparer.OrdinalIgnoreCase).ListToString();
 			var description = string.IsNullOrWhiteSpace(weather.Hazards?.ForecastDescription) ? weather.Precipitation switch
 			{
 				PrecipitationLevel.Parched => "very dry conditions", PrecipitationLevel.Dry => "dry conditions",
 				PrecipitationLevel.Humid => "humid conditions", _ => weather.Precipitation.Describe().ToLowerInvariant()
 			} : weather.Hazards.ForecastDescription;
-			return new WeatherOutlookPeriod(period, description, WindPhrase(weather.Wind), string.Join(" and ", hazards),
+			return new WeatherOutlookPeriod(period, description, WindPhrase(weather.Wind), hazards,
 				Math.Floor(group.Min(x => x.Temperature) / 2) * 2, Math.Ceiling(group.Max(x => x.Temperature) / 2) * 2,
 				group.Key.Day, group.Key.Time?.DescribeEnum().ToLowerInvariant());
 		}).ToArray();
+	}
+
+	private static IEnumerable<string> HazardLabels(IWeatherEvent weather)
+	{
+		if (weather.Hazards is not { } hazard) yield break;
+		if (hazard.LightningChance > 0 || hazard.AtmosphericLightningChance > 0) yield return "lightning";
+		if (hazard.AtmosphereGasId > 0) yield return "hazardous air";
+		if (hazard.ImpactChance > 0) yield return "falling debris";
+		if (hazard.TremorChance > 0) yield return "ground tremors";
+		if (hazard.ResonanceChance > 0) yield return "unusual resonance";
+		if (!string.IsNullOrWhiteSpace(hazard.ForecastWarning)) yield return hazard.ForecastWarning;
 	}
 }

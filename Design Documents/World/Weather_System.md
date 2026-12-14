@@ -22,6 +22,10 @@ New weather controllers adopt the first climate season's celestial and its clock
 
 Creating a weather controller requires an initial weather event permitted for its current season and local time of day. If the regional climate has no such event, creation returns a builder error without inserting the controller or subscribing it to clock/heartbeat updates. Add a permitted event to the climate before retrying; creation does not override event time restrictions.
 
+For a terrestrial model, use `clm set season <season> initial <event|none>` and `clm set season <season> fallback <event|none>`. Each preference belongs to a weather event with a configured change chance in that season. A new controller tries the initial choice, then the fallback, then the existing weighted draw, skipping time-ineligible choices. A forced change with no permitted outgoing transition tries the fallback before the draw. Ordinary transitions keep their authored weights. Neither preference replaces a saved current event on restart. The analyzer uses the same order. An inaccurate reading samples possible weather independently of both preferences.
+
+The season-event `Transitions` XML root stores optional `initial="true"` and `fallback="true"` attributes. Existing definitions retain weighted selection. Cloning a climate or season copies both preferences. Editing them invalidates future checkpoints without replacing issued readings.
+
 Each weather controller owns a rolling queue of climate-processing checkpoints. `weathercontroller set forecast <days>` configures its horizon from 1 to 30 local game days; the default is 7. Growing the horizon extends the existing future. Shrinking it limits what is shown without discarding an already scheduled future.
 
 Queues are limited to 200,000 checkpoints. Horizon settings that would exceed this limit are rejected. If a later clock or climate-interval edit makes the configured horizon too large, live weather continues one checkpoint at a time and player forecasting remains unavailable until the configuration is reduced.
@@ -43,6 +47,21 @@ Use `weatherevent edit <event>` followed by these settings:
 | Setting | Meaning |
 | --- | --- |
 | `forecast <description>` | Short forecast phrase, such as `thunderstorms` |
+| `warning <text|none>` | Extra forecast hazard phrase, including a dangerous rain liquid or another authored risk |
+| `impact chance <0..1>` | Independent per-minute probability for each exposed outdoor character and loose item |
+| `impact damage <type> <damage> <pain> <stun>` | Crushing, piercing, slashing, chopping or shrapnel with non-negative amounts |
+| `tremor chance <0..1>` | Probability of a regional ground pulse each game minute |
+| `tremor difficulty <difficulty>` | Balance difficulty, or Automatic for a felt tremor without knockdown |
+| `resonance chance <0..1>` | Probability of a regional sensory pulse each game minute |
+| `resonance audible <yes|no>` | Require hearing above water (default yes) |
+| `resonance volume <volume>` | Use the room hearing profile and native listening check at this volume (default Loud) |
+| `resonance indoors <yes|no>` | Also reach protected interiors (default no) |
+| `resonance trait <trait|none>` | Set the resistance trait or clear it and disable the penalty |
+| `resonance difficulty <difficulty>` | Resistance difficulty, initially Normal |
+| `resonance penalty <amount> <seconds>` | Positive magnitude of general activity penalty on failure, lasting 1–3600 real seconds. Zero magnitude for messages only |
+| `resonance filter <prog|none>` | Boolean character prog for susceptibility and wards. A missing configured filter or false result excludes the character |
+| `resonance text <prog|none>` | Text character prog for a personal message, falling back to the echo |
+| `impact echo <text>`, `tremor echo <text>`, `resonance echo <text>` | Direct message to an affected character |
 | `atmosphere <gas>` / `atmosphere none` | Temporary ambient gas override |
 | `lightning chance <0..1>` | Local-strike probability per outdoor cell per game minute |
 | `lightning atmospheric <0..1>` | Flash/thunder probability when no local strike occurs |
@@ -55,6 +74,20 @@ Use `weatherevent edit <event>` followed by these settings:
 Lightning uses ordinary electrical wounds and health processing. Direct targets include exposed characters and loose items. Contained/carried items, submerged targets and targets underneath larger shelter are excluded. Protected interiors, including windows and climate-exposed interiors, do not receive direct strikes. A ground hit can injure exposed ground-level occupants/items according to the configured fraction. Visual flashes obey perception; thunder uses the existing bounded topological sound propagation. Hazard ticks run only for the cell's effective controller, preventing inactive area/zone/terrain controllers from applying duplicate effects.
 
 Atmosphere resolution is: applicable explicit atmosphere effect, then exposed weather gas, then the permanent overlay atmosphere. Weather affects outdoors and climate-exposed interiors; windows and sealed interiors retain their atmosphere. Leaving the event or changing controllers restores the underlying atmosphere without rewriting overlays. Submerged breathing still uses the terrain's water fluid, and ambient gas contact excludes underwater layers. Environment/effect transitions settle prior exposure before refreshing affected cells.
+
+### Physical and sensory hazards
+
+The three new probabilities default to zero. Use the same controls on simple and rain events. Falling solids use normal wounds and armour on a random body part. Underwater targets and targets under sufficiently large cover are excluded. Held and contained objects are excluded from independent impacts. Use the existing `residue` setting to leave a material on exposed surfaces. Impacts do not spawn items or change the precipitation history by themselves.
+
+The effective weather controller rolls tremors and resonance once each per game minute, independently of the climate transition interval. The same pulse visits each matching room and each character at most once. These effects are regional, so neighbouring rooms do not relay overlapping echoes. A different local event suppresses them. The local override does not schedule its own pulses.
+
+Ground-level characters feel tremors indoors and outdoors. Flying, swimming, climbing, zero gravity and suspended physical contact exempt a character. Upright recipients check `AvoidFallDueToWind` at the configured difficulty and suffer an ordinary knockdown on failure. Existing posture, mount and vehicle rules handle the displacement.
+
+Resonance reaches outdoor and climate-exposed rooms by default. An audible pulse respects hearing and excludes submerged listeners. A non-audible pulse can represent a supernatural influence. Apply the character filter before sending any message. Author filters and text progs as queries. A nonzero penalty requires a trait for `ResistMagicSpellCheck`. Failed resistance causes temporary disorientation. Repeated pulses neither stack nor extend the active penalty.
+
+Disorientation saves with its remaining scheduled duration. Audible pulses use the room hearing profile and the listener's `GenericListenCheck` at Distant proximity. A failed listening check suppresses both the message and penalty.
+
+Both forecast views collect distinct warnings across **all interpreted samples** in the period, even when the dominant description is calm. They automatically identify lightning, hazardous air, falling debris, ground tremors and unusual resonance. Add `warning` for the specific danger of a rain liquid or other event. The forecast never executes pulse progs, selects victims or rolls for impacts.
 
 ## Stock installation and preservation
 

@@ -180,6 +180,33 @@ The **regional climate** pairs that model with participating seasons and a basel
 
 A room normally takes its controller from its zone. A weather override on its current terrain takes precedence, followed by an override on an area containing it, then the zone default. An area override suits a mountain pass inside a larger zone. Changing a shared terrain can affect distant rooms using it. A temporary or saved scene can use FutureProg `setroomweather(room, eventId)` for a supported local event and `setroomweather(room, 0)` to restore regional weather. It leaves the controller's forecast and regional temperature baseline in place. Events requiring five-second processing cannot be applied this way.
 
+### Choosing a starting event and preparing for hazards
+
+Give each season a preferred start when some conditions should be preceded by a warning. For example, after configuring the change chances and transitions in a mountain climate, select an all-day event for new controllers and for forced changes that have no eligible exit.
+
+```text
+clm set season HighlandWinter initial Clear
+clm set season HighlandWinter fallback Clear
+```
+
+Replace the example names with your season and weather names. New controllers try the starting event first, then the fallback, then a weighted draw. Each choice must be permitted at the current time. Use `none` to clear either preference. A loaded controller keeps its saved weather. To make a warning reliable, also check the incoming transitions to each dangerous event.
+
+A simple event can cause real hail damage. On a disposable test event, configure the consequences before enabling impacts.
+
+```text
+weatherevent set forecast scattered hail
+weatherevent set warning large hailstones
+weatherevent set impact damage crushing 3 2 1
+weatherevent set impact echo A hailstone strikes you!
+weatherevent set impact chance 0.05
+```
+
+Each exposed traveller and loose item has an independent 5% chance per game minute in this example. Use `impact chance 0` to disable it. Check an open street, a traveller under cover and an interior. Use `residue` separately for persistent deposits.
+
+For a regional tremor, set `tremor difficulty automatic` and `tremor chance 0.1` to start with occasional harmless shaking. Change the difficulty to Normal to allow knockdowns. For an eerie sound, set `resonance echo A low note hangs in the air.` and `resonance chance 0.1`. A penalty is optional. Choose a character trait with `resonance trait <trait>` before setting `resonance penalty 5 20` for a 20-second penalty on failed resistance. Use `resonance filter <prog>` to exempt protected characters. Both regional probabilities are rolled once per controller per game minute.
+
+See the [weather system reference](../World/Weather_System.md#combinable-event-behaviours) for hearing, indoor reach, personal messages and resistance. Both forecast views include brief hazards. Give a dangerous liquid its own `warning` phrase so players can distinguish it from ordinary rain.
+
 ## What players can observe and use
 
 Use `look sky` for the visible sky and `look <celestial name>` for a particular visible body. `time` combines local calendar information, the character's ability to tell time and any readable timepieces. An administrator seeing an exact time is a poor guide to what a traveller can tell without a watch. `weather` reports current conditions as experienced at the location. Compare the open quay, a room with windows and a sheltered cellar when writing their descriptions.

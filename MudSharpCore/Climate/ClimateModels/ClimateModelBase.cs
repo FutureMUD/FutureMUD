@@ -19,6 +19,9 @@ public abstract class ClimateModelBase : SaveableItem, IClimateModel
 	public abstract IWeatherEvent HandleWeatherTick(IWeatherEvent currentWeather, ISeason currentSeason,
 		TimeOfDay currentTime, int consecutiveUnchangedPeriods, Func<double> nextRandom);
 
+	public virtual IWeatherEvent SampleWeather(ISeason season, TimeOfDay time, Func<double> nextRandom) =>
+		HandleWeatherTick(null, season, time, 0, nextRandom);
+
     /// <summary>
     /// The number of in-character minutes between checking for weather changes
     /// </summary>

@@ -13,6 +13,8 @@ using MudSharp.Accounts;
 using MudSharp.Body.Traits;
 using MudSharp.Character;
 using MudSharp.Climate;
+using MudSharp.Climate.ClimateModels;
+using MudSharp.Climate.WeatherEvents;
 using MudSharp.Construction;
 using MudSharp.Database;
 using MudSharp.Effects;
@@ -31,6 +33,127 @@ namespace MudSharp_Unit_Tests;
 [TestClass, DoNotParallelize]
 public class WeatherForecastTests
 {
+	[TestMethod]
+	public void RegionalPulse_ForecastDoesNotInvokeProgs_LiveTickRespectsFilterAndPersonalText()
+	{
+		using var fixture = new Fixture(interval: 10);
+		var room = new Mock<IRoom>();
+		var actor = new Mock<ICharacter>();
+		var output = new Mock<MudSharp.PerceptionEngine.IOutputHandler>();
+		var filter = new Mock<IFutureProg>();
+		var text = new Mock<IFutureProg>();
+		filter.SetupGet(x => x.Id).Returns(5);
+		text.SetupGet(x => x.Id).Returns(6);
+		filter.SetupSequence(x => x.ExecuteBool(actor.Object)).Returns(false).Returns(true);
+		text.Setup(x => x.ExecuteString(actor.Object)).Returns("A familiar voice.");
+		fixture.World.SetupGet(x => x.FutureProgs).Returns(new All<IFutureProg> { filter.Object, text.Object });
+		fixture.Weather[0].SetupGet(x => x.Hazards).Returns(new WeatherHazardSettings
+		{
+			ResonanceChance = 1, ResonanceAudible = false, ResonanceFilterId = 5, ResonanceTextId = 6
+		});
+		room.SetupGet(x => x.Gameworld).Returns(fixture.World.Object);
+		room.SetupGet(x => x.Characters).Returns([actor.Object]);
+		room.Setup(x => x.OutdoorsType(null)).Returns(RoomOutdoorsType.Outdoors);
+		room.Setup(x => x.CurrentWeather(null)).Returns(fixture.Weather[0].Object);
+		actor.SetupGet(x => x.Location).Returns(room.Object);
+		actor.SetupGet(x => x.OutputHandler).Returns(output.Object);
+		fixture.Controller.WeatherRoomTick += (_, visit) => visit(room.Object);
+		fixture.Controller.GetForecast();
+		filter.Verify(x => x.ExecuteBool(actor.Object), Times.Never);
+		fixture.Tick(fixture.Controller);
+		text.Verify(x => x.ExecuteString(actor.Object), Times.Never);
+		fixture.Tick(fixture.Controller);
+		room.Setup(x => x.CurrentWeather(null)).Returns(fixture.Weather[1].Object);
+		fixture.Tick(fixture.Controller);
+		filter.Verify(x => x.ExecuteBool(actor.Object), Times.Exactly(2));
+		output.Verify(x => x.Send("A familiar voice.", It.IsAny<bool>(), It.IsAny<bool>()), Times.Once);
+	}
+
+	[TestMethod]
+	public void Interpret_BriefHazardsSurviveDominantCalmAndDoNotTriggerEffects()
+	{
+		using var fixture = new Fixture();
+		fixture.Weather[0].SetupGet(x => x.Hazards).Returns(new WeatherHazardSettings { ForecastDescription = "calm" });
+		fixture.Weather[1].SetupGet(x => x.Hazards).Returns(new WeatherHazardSettings
+		{
+			ImpactChance = 1, TremorChance = 1, ResonanceChance = 1, ForecastWarning = "scalding rain"
+		});
+		var points = new[] { 1, 2, 1, 2, 1 }.Select((id, minute) =>
+			new WeatherForecastPoint(minute, id, 1, 0, 0, 0, TimeOfDay.Morning)).ToArray();
+		var period = WeatherForecastService.Interpret(fixture.Controller, points,
+			new Dictionary<Difficulty, Outcome> { [Difficulty.Normal] = Outcome.MajorPass }, new Random(4)).Single();
+		Assert.AreEqual("calm", period.Conditions);
+		Assert.AreEqual("falling debris, ground tremors, unusual resonance, and scalding rain", period.Hazards);
+		fixture.Weather[1].Verify(x => x.OnMinuteEvent(It.IsAny<IRoom>()), Times.Never);
+	}
+
+	[TestMethod]
+	public void ClimatePreferences_BuilderSaveCloneAndReload_RespectEligibilityAndWeightedSampling()
+	{
+		using var fixture = new Fixture();
+		using var database = new FMDB();
+		var world = fixture.World.Object;
+		var season = world.Seasons.Get(1);
+		var first = fixture.Weather[0];
+		var second = fixture.Weather[1];
+		first.SetupGet(x => x.Name).Returns("Calm");
+		second.SetupGet(x => x.Name).Returns("Breeze");
+		first.SetupGet(x => x.PermittedTimesOfDay).Returns([TimeOfDay.Morning]);
+		var actor = Mock.Of<ICharacter>(x => x.OutputHandler == Mock.Of<MudSharp.PerceptionEngine.IOutputHandler>());
+		Mock.Get(actor).SetupGet(x => x.Account).Returns(Mock.Of<IAccount>(x => x.Culture == System.Globalization.CultureInfo.InvariantCulture));
+		var model = new TerrestrialClimateModel(world, "Test climate");
+		Assert.IsTrue(model.Id > 0);
+		Assert.IsTrue(model.BuildingCommand(actor, new StringStack("addseason 1")));
+		Assert.IsFalse(model.BuildingCommand(actor, new StringStack("season 1 initial 1")));
+		foreach (var input in new[] { "chance 1 0%", "chance 2 100%", "initial 1", "fallback 2" })
+			Assert.IsTrue(model.BuildingCommand(actor, new StringStack($"season 1 {input}")), input);
+		model.Save();
+		fixture.Context.SaveChanges();
+		var clone = model.Clone("Copied climate");
+		fixture.Context.ChangeTracker.Clear();
+		foreach (var id in new[] { model.Id, clone.Id })
+		{
+			var saved = fixture.Context.ClimateModels.Include(x => x.ClimateModelSeasons)
+				.ThenInclude(x => x.SeasonEvents).Single(x => x.Id == id);
+			var loaded = new TerrestrialClimateModel(saved, world);
+			static double NoRoll() => throw new AssertFailedException("Unexpected weighted selection");
+			Assert.AreSame(first.Object, loaded.HandleWeatherTick(null, season, TimeOfDay.Morning, 0, NoRoll));
+			Assert.AreSame(second.Object, loaded.HandleWeatherTick(null, season, TimeOfDay.Night, 0, NoRoll));
+			Assert.AreSame(second.Object, loaded.HandleWeatherTick(first.Object, season, TimeOfDay.Night, 0, NoRoll));
+			Assert.AreSame(second.Object, loaded.SampleWeather(season, TimeOfDay.Morning, () => 0.1));
+			Assert.IsTrue(loaded.BuildingCommand(actor, new StringStack("season 1 initial none")));
+			Assert.IsTrue(loaded.BuildingCommand(actor, new StringStack("season 1 fallback none")));
+			Assert.AreSame(second.Object, loaded.HandleWeatherTick(null, season, TimeOfDay.Morning, 0, () => 0.1));
+		}
+	}
+
+	[TestMethod]
+	public void WeatherBuilder_NewHazards_ValidateAndSurviveRainClone()
+	{
+		using var fixture = new Fixture();
+		using var database = new FMDB();
+		var actor = Mock.Of<ICharacter>(x => x.OutputHandler == Mock.Of<MudSharp.PerceptionEngine.IOutputHandler>());
+		var weather = new RainWeatherEvent(new MudSharp.Models.WeatherEvent
+		{
+			Name = "Test", WeatherDescription = "Rain", WeatherRoomAddendum = "Rain", PermittedAtMorning = true,
+			AdditionalInfo = "<Info><Liquid>1</Liquid><Transitions><Default /></Transitions></Info>"
+		}, fixture.World.Object);
+		fixture.World.SetupGet(x => x.Traits).Returns(new All<ITraitDefinition> { Mock.Of<ITraitDefinition>(x => x.Id == 15) });
+		foreach (var input in new[] { "impact chance 1", "impact damage crushing 2 3 4", "tremor difficulty hard",
+			"tremor chance 1", "resonance chance 1", "resonance volume quiet", "resonance audible no", "resonance indoors yes", "warning hot rain" })
+			Assert.IsTrue(weather.BuildingCommand(actor, new StringStack(input)), input);
+		Assert.IsFalse(weather.BuildingCommand(actor, new StringStack("impact chance 2")));
+		Assert.IsFalse(weather.BuildingCommand(actor, new StringStack("resonance penalty 10 45")));
+		Assert.IsTrue(weather.BuildingCommand(actor, new StringStack("resonance trait 15")));
+		Assert.IsTrue(weather.BuildingCommand(actor, new StringStack("resonance penalty 10 45")));
+		Assert.IsFalse(weather.BuildingCommand(actor, new StringStack("tremor chance NaN")));
+		Assert.AreEqual(1.0, weather.Hazards.ImpactChance);
+		Assert.AreEqual("hot rain", weather.Hazards.ForecastWarning);
+		var clone = weather.Clone("Clone");
+		var saved = fixture.Context.WeatherEvents.Single(x => x.Id == clone.Id);
+		Assert.AreEqual(weather.Hazards, WeatherEventFactory.LoadWeatherEvent(saved, fixture.World.Object).Hazards);
+	}
+
 	[TestMethod]
 	public void Forecast_OversizedClock_ContinuesLiveWeatherAndRejectsOversizedHorizon()
 	{
@@ -453,6 +576,7 @@ public class WeatherForecastTests
 			World.SetupGet(x => x.Seasons).Returns(new All<ISeason> { season });
 			World.SetupGet(x => x.CelestialObjects).Returns(new All<ICelestialObject>());
 			World.SetupGet(x => x.FutureProgs).Returns(new All<IFutureProg>());
+			World.SetupGet(x => x.Liquids).Returns(new All<MudSharp.Form.Material.ILiquid> { Mock.Of<MudSharp.Form.Material.ILiquid>(x => x.Id == 1) });
 			World.SetupGet(x => x.WeatherEvents).Returns(new All<IWeatherEvent> { Weather[0].Object, Weather[1].Object });
 			World.SetupGet(x => x.SaveManager).Returns(Mock.Of<ISaveManager>());
 			World.SetupGet(x => x.HeartbeatManager).Returns(Mock.Of<IHeartbeatManager>());

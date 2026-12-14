@@ -13,6 +13,27 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class WeatherStatisticsAnalyzerTests
 {
+	[TestMethod]
+	public void ClimateSnapshot_PrefersSeasonStartAndFallbackWithoutBypassingNormalExits()
+	{
+		var events = new Dictionary<long, WeatherEventInfo>
+		{
+			[1] = new() { Id = 1, Name = "Morning", Wind = WindLevel.None, Precipitation = PrecipitationLevel.Dry,
+				TemperatureEffect = 0, PermittedTimesOfDay = [TimeOfDay.Morning] },
+			[2] = new() { Id = 2, Name = "Quiet", Wind = WindLevel.None, Precipitation = PrecipitationLevel.Dry,
+				TemperatureEffect = 0, PermittedTimesOfDay = [TimeOfDay.Morning, TimeOfDay.Night] }
+		};
+		var snapshot = new WeatherTransitionSnapshot(1, events, new Dictionary<long, double>(), new Dictionary<long, double>(),
+			new Dictionary<(long, long), double> { [(1, 1)] = 0, [(1, 2)] = 1 },
+			new Dictionary<(long, long), IReadOnlyList<(long, double)>> { [(1, 1)] = [], [(1, 2)] = [(1, 1)] },
+			new Dictionary<long, long> { [1] = 1 }, new Dictionary<long, long> { [1] = 2 });
+		var random = new Random(2);
+		Assert.AreEqual(1L, snapshot.NextWeatherEvent(null, 1, TimeOfDay.Morning, 0, random));
+		Assert.AreEqual(2L, snapshot.NextWeatherEvent(null, 1, TimeOfDay.Night, 0, random));
+		Assert.AreEqual(2L, snapshot.NextWeatherEvent(1, 1, TimeOfDay.Night, 0, random));
+		Assert.AreEqual(1L, snapshot.NextWeatherEvent(2, 1, TimeOfDay.Morning, 0, random));
+	}
+
     [TestMethod]
     public void AnalyzeSimulation_SingleEventDeterministic_YieldsFullOccupancyAndFixedTemperatures()
     {

@@ -58,7 +58,7 @@ internal sealed partial class ArmageddonWorldfileWriter
 		foreach (var room in locations.Select(x => x.Room).DistinctBy(x => x.Id))
 			_db.BankBranches.Add(new BankBranch { BankId = bank.Id, RoomId = room.Id });
 		var calendar = _db.Calendars.OrderBy(x => x.Id).First();
-		var clock = _db.Clocks.OrderBy(x => x.Id).First();
+		var clock = _db.Clocks.Single(x => x.Id == calendar.FeedClockId);
 		var timezone = _db.Timezones.Single(x => x.Id == clock.PrimaryTimezoneId);
 		var created = $"{calendar.Id}_{calendar.Date}_{clock.Id}_{timezone.Name} {clock.Hours}:{clock.Minutes}:{clock.Seconds}";
 		var number = 1;

@@ -944,7 +944,7 @@ public partial class Property : SaveableItem, IProperty
 
         sb.AppendLine();
         sb.AppendLine(
-            $"Last Sold {LastChangeOfOwnership.GetByTimeZone(voyeur.Location.TimeZone(EconomicZone.FinancialPeriodReferenceClock)).ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short).ColourValue()} for {EconomicZone.Currency.Describe(LastSaleValue, CurrencyDescriptionPatternType.Short).ColourValue()}");
+            $"Last Sold {LastChangeOfOwnership.InZone(voyeur.Location.Zone).ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short).ColourValue()} for {EconomicZone.Currency.Describe(LastSaleValue, CurrencyDescriptionPatternType.Short).ColourValue()}");
         bool owner = voyeur.IsAdministrator() || _propertyOwners.Any(x =>
             x.Owner == voyeur || (x.Owner is IClan clan && voyeur.ClanMemberships.Any(y =>
                 y.Clan == clan && y.NetPrivileges.HasFlag(ClanPrivilegeType.CanManageClanProperty))));

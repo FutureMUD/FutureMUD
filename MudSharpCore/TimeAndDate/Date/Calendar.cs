@@ -670,6 +670,8 @@ public partial class Calendar : SaveableItem, ICalendar
         }
     }
 
+    public MudDate CurrentClockDate => _clockDaysSinceCalendarAdvance == 0 ? CurrentDate : CurrentClockDateTime().Date;
+
     public MudDateTime CurrentDateTime => new(CurrentDate, FeedClock.CurrentTime, FeedClock.PrimaryTimezone);
 
     public MudInstant CurrentInstant => CurrentClockDateTime() is { Date: not null } dateTime

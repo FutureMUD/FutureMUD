@@ -5,14 +5,22 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using MudSharp.Celestial;
 using MudSharp.Database;
 using MudSharp.Framework;
 using MudSharp.Framework.Save;
 using MudSharp.Models;
+using MudSharp.TimeAndDate;
+using MudSharp.TimeAndDate.Time;
+using Clock = MudSharp.Models.Clock;
+using IShard = MudSharp.Construction.IShard;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Xml.Linq;
+using IZone = MudSharp.Construction.IZone;
+using MudTime = MudSharp.TimeAndDate.Time.MudTime;
+using TimeDisplayTypes = MudSharp.TimeAndDate.Time.TimeDisplayTypes;
 using RuntimeCalendar = MudSharp.TimeAndDate.Date.Calendar;
 using RuntimeClock = MudSharp.TimeAndDate.Time.Clock;
 using RuntimeICalendar = MudSharp.TimeAndDate.Date.ICalendar;
@@ -59,6 +67,254 @@ public class TimeSeederTests
             .Options;
         return new FuturemudDatabaseContext(options);
     }
+
+	[TestMethod]
+	public void Clocks_ValidateMultipleSelectionsAndRejectIncompleteInput()
+	{
+		using var context = BuildContext();
+		var question = new TimeSeeder().SeederQuestions.Single(x => x.Id == "clocks");
+		Assert.IsTrue(question.Validator("ITALIAN, ecclesiastical italian-fixed utc", context).Success);
+		Assert.IsFalse(question.Validator(" , ", context).Success);
+		Assert.IsFalse(question.Validator("italian unknown", context).Success);
+	}
+
+	[TestMethod]
+	public void SeedData_MultipleClocksWithoutUtc_BindsAndPreservesCalendarAndZoneLinks()
+	{
+		using var context = BuildContext();
+		AddTestShardAndZone(context);
+		var seeder = new TimeSeeder();
+		var answers = Answers("julian");
+		answers["clocks"] = "Ecclesiastical, italian-fixed ecclesiastical";
+		seeder.SeedData(context, answers);
+		context.ChangeTracker.Clear();
+		var calendar = context.Calendars.Single();
+		var original = context.Clocks.Single(x => x.Id == calendar.FeedClockId);
+		Assert.AreEqual("Ecclesiastical", ClockAlias(original));
+		original.Hours = 13;
+		original.Minutes = 42;
+		context.SaveChanges();
+		var oldLinks = context.ZonesTimezones.ToDictionary(x => x.ClockId, x => x.TimezoneId);
+		Assert.AreEqual(2, oldLinks.Count);
+
+		answers.Remove("secondsmultiplier");
+		answers["clocks"] = "italian italian-fixed";
+		seeder.SeedData(context, answers);
+		seeder.SeedData(context, answers);
+		context.ChangeTracker.Clear();
+		var clocks = context.Clocks.ToList();
+		CollectionAssert.AreEquivalent(new[] { "Ecclesiastical", "Italian-Fixed", "Italian" }, clocks.Select(ClockAlias).ToArray());
+		Assert.AreEqual(original.Id, context.Calendars.Single().FeedClockId);
+		Assert.AreEqual(13, clocks.Single(x => x.Id == original.Id).Hours);
+		var added = clocks.Single(x => ClockAlias(x) == "Italian");
+		Assert.AreEqual((13, 42), (added.Hours, added.Minutes));
+		Assert.IsFalse(context.Timezones.Any(x => x.Name == "UTC"));
+		foreach (var clock in clocks)
+		{
+			Assert.IsTrue(context.ShardsClocks.Any(x => x.ClockId == clock.Id && x.ShardId == 1));
+			var link = context.ZonesTimezones.Single(x => x.ClockId == clock.Id && x.ZoneId == 1);
+			Assert.AreEqual(oldLinks.GetValueOrDefault(clock.Id, clock.PrimaryTimezoneId), link.TimezoneId);
+			Assert.IsTrue(context.Timezones.Any(x => x.Id == link.TimezoneId && x.ClockId == clock.Id));
+		}
+
+		AssertRuntimeLoadable(context, "julian");
+	}
+
+	[TestMethod]
+	public void GregorianDaylightSaving_UsesPrimaryInstantsAcrossSpringAutumnAndReload()
+	{
+		using var context = BuildContext();
+		AddTestShardAndZone(context);
+		var seeder = new TimeSeeder();
+		var answers = Answers("gregorian-uk");
+		answers["startyear"] = "2026";
+		seeder.SeedData(context, answers);
+		var row = context.ZonesTimezones.Single();
+		var standard = context.Timezones.Single(x => x.Name == "AEST");
+		var daylight = context.Timezones.Single(x => x.Name == "AEDT");
+		Assert.AreEqual("UTC", context.Timezones.Single(x => x.Id == row.TimezoneId).Name);
+		context.ZonesTimezones.Remove(row);
+		row = new ZonesTimezones { ZoneId = row.ZoneId, ClockId = row.ClockId, TimezoneId = standard.Id };
+		context.ZonesTimezones.Add(row);
+		var calendarId = context.Calendars.Single().Id;
+		ZoneTimeRule[] switches =
+		[
+			new(calendarId, daylight.Id, new(null, "october", 1, "Sunday", -1, 16, 0, 0)),
+			new(calendarId, standard.Id, new(null, "april", 1, "Sunday", -1, 16, 0, 0))
+		];
+		row.TransitionRules = System.Text.Json.JsonSerializer.Serialize(switches);
+		context.SaveChanges();
+		seeder.SeedData(context, answers);
+		context.ChangeTracker.Clear();
+
+		var world = new Mock<IFuturemud>();
+		var clocks = new All<RuntimeIClock>();
+		var calendars = new All<RuntimeICalendar>();
+		var shards = new All<IShard>();
+		world.SetupGet(x => x.Clocks).Returns(clocks);
+		world.SetupGet(x => x.Calendars).Returns(calendars);
+		world.SetupGet(x => x.Shards).Returns(shards);
+		world.SetupGet(x => x.WeatherControllers).Returns(new All<MudSharp.Climate.IWeatherController>());
+		world.SetupGet(x => x.SaveManager).Returns(Mock.Of<ISaveManager>());
+		var clock = new RuntimeClock(context.Clocks.Include(x => x.Timezones).Single(), world.Object);
+		clocks.Add(clock);
+		var calendar = new RuntimeCalendar(context.Calendars.Single(), world.Object) { FeedClock = clock };
+		calendars.Add(calendar);
+		var shard = new Mock<IShard>();
+		shard.SetupGet(x => x.Id).Returns(1);
+		shard.SetupGet(x => x.Clocks).Returns(clocks);
+		shard.SetupGet(x => x.Calendars).Returns(calendars);
+		shard.SetupGet(x => x.SphericalRadiusMetres).Returns(6371000);
+		shards.Add(shard.Object);
+		var model = context.Zones.Include(x => x.ZonesTimezones).Single();
+		var zone = new MudSharp.Construction.Zone(model, world.Object);
+		CollectionAssert.AreEqual(switches, zone.TimeZoneRules(clock).ToArray());
+		void Check(string date, int hour, int minute, int second, string alias, int localDay, int localHour)
+		{
+			calendar.SetDate(date);
+			clock.SetTime(MudTime.CreatePrimaryTime(second, minute, hour, clock.PrimaryTimezone, clock));
+			var local = zone.DateTime(calendar);
+			Assert.AreEqual(alias, zone.TimeZone(clock).Alias, date);
+			Assert.AreEqual((localDay, localHour, minute, second), (local.Date.Day, local.Time.Hours, local.Time.Minutes, local.Time.Seconds));
+			Assert.AreEqual(calendar.CurrentInstant, MudInstant.FromMudDateTime(local));
+			Assert.AreEqual(alias, ((MudDateTime)zone.GetProperty("now")).TimeZone.Alias);
+			Assert.AreEqual("AEST", zone.TimeZones[clock].Alias);
+			Assert.AreEqual("UTC", clock.PrimaryTimezone.Alias);
+		}
+
+		Check("3/october/2026", 15, 59, 59, "AEST", 4, 1);
+		var winter = new MudDateTime(calendar.CurrentDateTime);
+		var summer = calendar.CurrentInstant.AddSeconds(1).ToMudDateTime(calendar, clock);
+		Assert.AreEqual("AEDT", summer.InZone(zone).TimeZone.Alias);
+		Assert.AreEqual("AEDT", zone.TimeZoneAt(clock, calendar.CurrentInstant.AddSeconds(1)).Alias);
+		Assert.AreEqual("AEST", zone.TimeZone(clock).Alias);
+		Check("3/october/2026", 16, 0, 0, "AEDT", 4, 3);
+		Check("1/january/2027", 0, 0, 0, "AEDT", 1, 11);
+		Assert.AreEqual("AEST", winter.InZone(zone).TimeZone.Alias);
+		zone = new MudSharp.Construction.Zone(model, world.Object);
+		Check("3/april/2027", 15, 59, 59, "AEDT", 4, 2);
+		Check("3/april/2027", 16, 0, 0, "AEST", 4, 2);
+		Check("3/october/2026", 16, 0, 0, "AEDT", 4, 3);
+		zone.SetTimeZoneRules(clock, []);
+		Check("3/october/2026", 16, 0, 0, "AEST", 4, 2);
+	}
+
+	[TestMethod]
+	public void SeedData_CanonicalHours_RenderOfficeTransitionsAndLeaveTimeIntact()
+	{
+		using var context = BuildContext();
+		var answers = Answers("julian");
+		answers["clocks"] = "ecclesiastical";
+		new TimeSeeder().SeedData(context, answers);
+		var clock = new RuntimeClock(context.Clocks.Include(x => x.Timezones).Single(), Mock.Of<IFuturemud>());
+		foreach (var (hour, office) in new[] { (0, "Matins"), (5, "Lauds"), (6, "Prime"), (9, "Terce"),
+			         (12, "Sext"), (15, "None"), (18, "Vespers"), (21, "Compline") })
+		{
+			var time = MudTime.FromLocalTime(0, 0, hour, clock.PrimaryTimezone, clock);
+			Assert.AreEqual(office, clock.DisplayTime(time, TimeDisplayTypes.Long));
+			Assert.AreEqual(office, clock.DisplayTime(time, TimeDisplayTypes.Vague));
+			StringAssert.Contains(clock.DisplayTime(time, TimeDisplayTypes.Crude), office);
+		}
+	}
+
+	[TestMethod]
+	public void SeedData_JulianWithEarthSun_ItalianClockShowsHourTwentyFourAtLocalSunset()
+	{
+		using var context = BuildContext();
+		AddTestShardAndZone(context);
+		var answers = Answers("julian");
+		answers["clocks"] = "italian";
+		answers["startyear"] = "1511";
+		new TimeSeeder().SeedData(context, answers);
+		new CelestialSeeder().SeedData(context, new Dictionary<string, string>
+		{
+			["packages"] = "EarthSun", ["sunepoch"] = "01/january/1511"
+		});
+
+		var world = new Mock<IFuturemud>();
+		var clocks = new All<RuntimeIClock>();
+		var calendars = new All<RuntimeICalendar>();
+		var zones = new All<IZone>();
+		world.SetupGet(x => x.Clocks).Returns(clocks);
+		world.SetupGet(x => x.Calendars).Returns(calendars);
+		world.SetupGet(x => x.Zones).Returns(zones);
+		world.SetupGet(x => x.SaveManager).Returns(Mock.Of<ISaveManager>());
+		var clock = new RuntimeClock(context.Clocks.Include(x => x.Timezones).Single(), world.Object);
+		clocks.Add(clock);
+		var calendar = new RuntimeCalendar(context.Calendars.Single(), world.Object) { FeedClock = clock };
+		calendars.Add(calendar);
+		var sun = new NewSun(context.Celestials.Single(), world.Object);
+		var observer = new GeographicCoordinate(44.89.DegreesToRadians(), 11.07.DegreesToRadians(), 20, 6371000);
+		var zone = new Mock<IZone>();
+		zone.SetupGet(x => x.Id).Returns(1);
+		zone.SetupGet(x => x.Geography).Returns(observer);
+		zone.SetupGet(x => x.Celestials).Returns([sun]);
+		zones.Add(zone.Object);
+
+		foreach (var date in new[] { "19/january/1511", "19/june/1511" })
+		{
+			calendar.SetDate(date);
+			Assert.IsTrue(AstronomicalEventService.Instance.TryFindNextForCelestial(AstronomicalEventType.Sunset,
+				calendar.CurrentInstant, 1, sun, observer, out var sunset, out var error), error);
+			var time = sunset.ToMudDateTime(calendar, clock, clock.PrimaryTimezone).Time;
+			Assert.AreNotEqual((18, 0, 0), (time.Hours, time.Minutes, time.Seconds),
+				"The fixture must distinguish sunset from the fixed reference.");
+			Assert.AreEqual("24:00:00", clock.DisplayTime(time, TimeDisplayTypes.Short), date);
+		}
+	}
+
+	[TestMethod]
+	public void SeedData_ItalianClocks_UseDailySunsetOrFixedReferenceAfterReload()
+	{
+		using var context = BuildContext();
+		AddTestShardAndZone(context);
+		var answers = Answers("julian");
+		answers["clocks"] = "italian-fixed italian";
+		new TimeSeeder().SeedData(context, answers);
+		var world = new Mock<IFuturemud>();
+		var zones = new All<IZone>();
+		world.SetupGet(x => x.Zones).Returns(zones);
+		var rows = context.Clocks.Include(x => x.Timezones).OrderBy(x => x.Id).ToList();
+		var fixedClock = new RuntimeClock(rows.First(), world.Object);
+		var automatic = new RuntimeClock(rows.Last(), world.Object);
+		automatic.LoadFromXml(automatic.SaveToXml());
+		string Reading(RuntimeClock clock, int hour, int minute = 0) => clock.DisplayTime(
+			MudTime.FromLocalTime(0, minute, hour, clock.PrimaryTimezone, clock), TimeDisplayTypes.Short);
+		Assert.AreEqual("24:00:00", Reading(automatic, 18));
+		Assert.AreEqual("23:59:00", Reading(fixedClock, 17, 59));
+		Assert.AreEqual("24:00:00", Reading(fixedClock, 18));
+		Assert.AreEqual("1:00:00", Reading(fixedClock, 19));
+		Assert.AreEqual("6:00:00", automatic.DisplayTime(TimeDisplayTypes.Short));
+		Assert.AreEqual(0, automatic.CurrentTime.Hours);
+
+		var observer = new GeographicCoordinate(0.7, 0.1, 0, 6371000);
+		var zone = new Mock<IZone>();
+		zone.SetupGet(x => x.Id).Returns(1);
+		zone.SetupGet(x => x.Geography).Returns(observer);
+		var sun = new Mock<ICelestialObject>();
+		var calendar = new Mock<RuntimeICalendar>();
+		var day = 1;
+		calendar.SetupGet(x => x.CurrentInstant).Returns(() => new MudInstant(day * 86400L + 3600));
+		var source = sun.As<ICelestialTimeContext>();
+		source.SetupGet(x => x.Calendar).Returns(calendar.Object);
+		source.SetupGet(x => x.Clock).Returns(fixedClock);
+		sun.As<ISolarEphemeris>().Setup(x => x.ApparentAltitudeAt(It.IsAny<MudInstant>(), observer))
+			.Returns((MudInstant instant, GeographicCoordinate _) =>
+				(day == 1 ? 17 * 3600 + 15 * 60 : 19 * 3600) - instant.Ticks % 86400);
+		zone.SetupGet(x => x.Celestials).Returns([sun.Object]);
+		zones.Add(zone.Object);
+		Assert.AreEqual("24:00:00", Reading(automatic, 17, 15));
+		Assert.AreEqual("1:15:00", Reading(automatic, 18, 30));
+		day++;
+		Assert.AreEqual("24:00:00", Reading(automatic, 19));
+		Assert.AreEqual("1:00:00", Reading(fixedClock, 19));
+
+		var local = new MudSharp.TimeAndDate.Time.MudTimeZone(99, 2, 0, "Local", "L", automatic);
+		zone.SetupGet(x => x.Clocks).Returns([automatic]);
+		zone.Setup(x => x.TimeZone(automatic)).Returns(local);
+		var localSunset = MudTime.FromLocalTime(0, 0, 21, local, automatic);
+		Assert.AreEqual("24:00:00", automatic.DisplayTime(localSunset, TimeDisplayTypes.Short));
+	}
 
     [TestMethod]
     public void SeedData_AllModes_CreateLoadableClockAndCalendarContent()

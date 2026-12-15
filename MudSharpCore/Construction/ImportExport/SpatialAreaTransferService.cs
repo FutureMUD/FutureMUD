@@ -40,9 +40,9 @@ public sealed partial class SpatialAreaTransferService : ISpatialAreaTransferSer
 		public required IReadOnlyDictionary<string, ITag> Tags { get; init; }
 		public required IReadOnlyDictionary<string, IRangedCover> RangedCovers { get; init; }
 		public required IReadOnlyDictionary<string, IMagicResource> MagicResources { get; init; }
-		public required IReadOnlyDictionary<string, (IClock Clock, IMudTimeZone TimeZone)> TimeZones { get; init; }
+		public required IReadOnlyDictionary<string, ResolvedTimeZone> TimeZones { get; init; }
 		public required IReadOnlyDictionary<string,
-			IReadOnlyDictionary<string, (IClock Clock, IMudTimeZone TimeZone)>> TimeZonesByZone { get; init; }
+			IReadOnlyDictionary<string, ResolvedTimeZone>> TimeZonesByZone { get; init; }
 		public required IReadOnlyDictionary<string, IWeatherController?> WeatherControllers { get; init; }
 		public required IReadOnlyDictionary<string, IWeatherController?> AreaWeatherControllers { get; init; }
 		public IWeatherController? WeatherController { get; init; }
@@ -327,7 +327,7 @@ public sealed partial class SpatialAreaTransferService : ISpatialAreaTransferSer
 			.Select((zone, index) =>
 			{
 				var key = SpatialAreaPackageSerializer.ZoneKey(package, zone, index);
-				return (key, value: (IReadOnlyDictionary<string, (IClock Clock, IMudTimeZone TimeZone)>)
+				return (key, value: (IReadOnlyDictionary<string, ResolvedTimeZone>)
 					ResolveTimeZones(zone, targetShard, diagnostics));
 			})
 			.ToDictionary(x => x.key, x => x.value, StringComparer.Ordinal);
@@ -522,13 +522,15 @@ public sealed partial class SpatialAreaTransferService : ISpatialAreaTransferSer
 		return result;
 	}
 
-	private static Dictionary<string, (IClock Clock, IMudTimeZone TimeZone)> ResolveTimeZones(
+	private sealed record ResolvedTimeZone(IClock Clock, IMudTimeZone TimeZone, string? Rules = null);
+
+	private static Dictionary<string, ResolvedTimeZone> ResolveTimeZones(
 		SpatialZoneDefinition zone,
 		IShard targetShard,
 		ICollection<SpatialAreaTransferDiagnostic> diagnostics)
 	{
 		var result =
-			new Dictionary<string, (IClock Clock, IMudTimeZone TimeZone)>(
+			new Dictionary<string, ResolvedTimeZone>(
 				StringComparer.InvariantCultureIgnoreCase);
 		foreach (var sourceTimeZone in zone.TimeZones)
 		{
@@ -551,12 +553,41 @@ public sealed partial class SpatialAreaTransferService : ISpatialAreaTransferSer
 				continue;
 			}
 
-			result[clock.Alias] = (clock, timeZone);
+			var rules = new List<ZoneTimeRule>();
+			foreach (var transition in sourceTimeZone.Transitions ?? [])
+			{
+				var calendar = targetShard.Calendars.FirstOrDefault(x => x.Alias.EqualTo(transition?.CalendarAlias));
+				var target = clock.Timezones.FirstOrDefault(x => x.Alias.EqualTo(transition?.TargetAlias));
+				if (calendar is null || target is null || transition?.Pattern is null)
+				{
+					diagnostics.Add(Error("missing-transition-reference",
+						$"Cannot resolve transition for calendar '{transition?.CalendarAlias}' and timezone '{transition?.TargetAlias}' on '{clock.Alias}'."));
+					continue;
+				}
+
+				// Generating a year may walk every intervening year. Bound work on untrusted archives.
+				if (transition.Pattern.Year is { } year && Math.Abs((long)year - calendar.CurrentDate.Year) > 10000)
+				{
+					diagnostics.Add(Error("transition-year-out-of-range",
+						$"One-off switches must be within 10,000 years of the target calendar '{calendar.Alias}' for import."));
+					continue;
+				}
+
+				rules.Add(new ZoneTimeRule(calendar.Id, target.Id, transition.Pattern));
+			}
+
+			if (!ZoneTimeSchedule.ValidRules(targetShard, clock, rules))
+			{
+				diagnostics.Add(Error("invalid-timezone-rules", $"Invalid timezone switches for '{clock.Alias}'."));
+				continue;
+			}
+
+			result[clock.Alias] = new ResolvedTimeZone(clock, timeZone, ZoneTimeSchedule.Serialize(rules));
 		}
 
 		foreach (var clock in targetShard.Clocks.Where(x => !result.ContainsKey(x.Alias)))
 		{
-			result[clock.Alias] = (clock, clock.PrimaryTimezone);
+			result[clock.Alias] = new ResolvedTimeZone(clock, clock.PrimaryTimezone);
 			diagnostics.Add(Warning("target-clock-defaulted",
 				$"Target-only clock '{clock.Alias}' will use its primary timezone."));
 		}

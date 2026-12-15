@@ -123,6 +123,26 @@ public partial class MudDateTimeTests
     }
 
     [TestMethod]
+    public void ClockBuilder_SunsetSettingsSurviveReloadWithoutMovingCivilTime()
+    {
+        var actor = CreateBuilder();
+        actor.SetupGet(x => x.Location.Zone.Id).Returns(27);
+        var clock = new Clock(_testClock.SaveToXml(), _gameworld) { Id = 507 };
+        Assert.IsTrue(clock.BuildingCommand(actor.Object, new StringStack("sunset fixed 17:45")));
+        Assert.IsFalse(clock.BuildingCommand(actor.Object, new StringStack("sunset fixed 24:30")));
+        Assert.AreEqual("6:15", clock.DisplayTime(clock.CurrentTime, "$h:$m"));
+        Assert.IsTrue(clock.BuildingCommand(actor.Object, new StringStack("sunset here")));
+        var saved = clock.SaveToXml();
+        Assert.AreEqual(27L, (long)saved.Element("Sunset")!.Attribute("zone")!);
+        var loaded = new Clock(saved, _gameworld);
+        Assert.AreEqual("6:15", loaded.DisplayTime(loaded.CurrentTime, "$h:$m"));
+        Assert.AreEqual(0, loaded.CurrentTime.Hours);
+        Assert.IsTrue(loaded.BuildingCommand(actor.Object, new StringStack("sunset off")));
+        Assert.IsNull(loaded.SaveToXml().Element("Sunset"));
+        Assert.AreEqual("0:00", loaded.DisplayTime(loaded.CurrentTime, "$h:$m"));
+    }
+
+    [TestMethod]
     public void ClockBuilder_CanSetPrimaryTimezoneCurrentTimeAndCrudeIntervals()
     {
         var actor = CreateBuilder();

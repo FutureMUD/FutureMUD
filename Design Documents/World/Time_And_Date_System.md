@@ -143,6 +143,14 @@ Important properties include:
 
 The player `time` command chooses exact, vague, or crude display depending on checks such as `ExactTimeCheck` and `VagueTimeCheck`, and can also display visible timepiece items.
 
+### Sunset displays
+
+A 24 × 60 × 60 clock can store a `Sunset` XML element. Its `minutes` attribute specifies a fixed civil minute of the day. With a `zone` ID it instead supplies the fallback when the zone or a suitable sunset is unavailable. Zone zero resolves to the lowest-ID zone. The reference uses the first solar body on that zone’s shard, the zone geography and the solar calendar’s current civil day. Authored suns use their declared sunset events. A missing event for that day or incompatible solar clock uses the fallback. The clock caches the result for that solar day.
+
+The display subtracts this reference from a copy of the time. A single hour interval with `nozero true` and `$j` gives hours 1–24. For a 17:15 sunset, 17:15 reads 24:00 and 18:15 reads 1:00. Crude time bands still describe civil time. The clock position, time input, stored times, calendar boundaries, intervals and scheduler continue to use civil time. A time without a date uses the current day's reference. Set the calendar boundary separately if the date should change at sunset.
+
+The player `time` command uses the same precision check for calendar readings and any remaining local clocks. Named-hour clocks with a long mask of `$i` also use the interval name for vague readings.
+
 ## Time Zones And MudTime
 `MudTime` represents a time-of-day on a specific clock and time zone. It stores:
 
@@ -167,6 +175,14 @@ There are two important construction patterns:
 The named factories centralize component validation, time-zone ownership checks, and the distinction between datum conversion and local wall time. `Clock.GetTime(string)` remains as a facade over `MudTime.ParseLocalTime`.
 
 `MudTime.GetTimeByTimezone` converts between time zones on the same clock and preserves any day rollover through `DaysOffsetFromDatum`.
+
+### Zone timezone switches
+
+`Zones_Timezones.TimezoneId` remains the base assignment. The nullable `TransitionRules` JSON column on each binding holds a list of `ZoneTimeRule` records. Migration `20261215053851_ZoneTimeZoneTransitions` leaves existing bindings fixed. Each rule identifies a calendar, a target timezone on the same clock and a primary-time pattern. The builder converts an explicit source offset once. For annual dates the converted hour can fall on the preceding or following primary day, so the pattern retains a signed day adjustment. One-off dates are stored directly in primary time. Changing a source timezone's offset later does not reinterpret saved patterns.
+
+`IZone.TimeZone` resolves the latest switch at or before the current primary reading. `TimeZoneAt` does the same for a supplied `MudInstant`. Rules use the underlying clock date even if a religious day boundary occurs at sunset. Resolution caches generated dates by calendar year, including adjacent years for southern summers and switches across New Year. It skips excluded weekdays. At an exact tie a one-off wins over an annual rule, then earlier list order wins. If the rule calendar disappears or the target is unavailable, the zone uses the base assignment. `IEditableZone.TimeZones` exposes only the base assignments for saves and area transfers.
+
+A transition changes local readings without advancing the clock, firing a second tick or moving a saved deadline. Rooms inherit the zone's reading. `zone.now` follows its first calendar locally. A combined location date/time consumes the midnight rollover once. Exact `time` readings distinguish repeated hours by alias. Property and celestial event displays use the timezone at the event instant. A timepiece, a weather controller, an economic period and a recurring schedule retain their explicitly stored timezones. Use named offsets to distinguish ambiguous local inputs. See the [builder example](../Builder%20Guides/Time_Skies_and_Weather_Builder_Guide.md#daylight-saving).
 
 ## Calendar Model
 `ICalendar` defines a named calendar, its feed clock, display masks, eras, weekdays, month definitions, and intercalary months.
@@ -527,6 +543,7 @@ Current builder/admin surfaces include:
 - `shard set <shard> clocks <clock...>`
 - `shard set <shard> calendars <calendar...>`
 - `zone set <zone> timezone <clock> <timezone>`
+- `zone set <zone> dst <clock> list|add|remove|clear`
 - `show clocks`
 - `show calendars`
 - `show timezones [clock]`
@@ -584,12 +601,13 @@ time event visiblecrescent <sun> <moon> [occurrence]
 Builders changing live calendars or clocks should preview and validate before closing the edit session, then watch for Discord fallback notifications after reboot/load cycles. Those notifications identify affected saved objects so humans can repair data that was made invalid by the definition change.
 
 ## Seeder Support
-`TimeSeeder` installs the initial clock, time zone, and selected stock calendar package. Conventional packages use UTC; Armageddon uses a nine-hour Zalanthan clock and ZST.
+`TimeSeeder` installs the selected clocks and calendar package. Conventional packages default to UTC, with AEST and AEDT available for optional zone switches. Armageddon uses a nine-hour Zalanthan clock and ZST.
 
 It asks for:
 
 - in-game seconds per real second
 - the calendar mode/package
+- one or more clocks
 - starting year
 - additional package-specific choices, such as Middle-earth age selection
 
@@ -676,7 +694,7 @@ The normal unit-test suites now include focused coverage for:
 The system is flexible, but there are areas where current support is incomplete or intentionally narrow:
 
 - calendar editing is broad but still deliberately command-oriented; there is no graphical calendar designer or bulk import/export workflow
-- time zones are fixed offsets and do not model daylight saving or historical offset changes
+- individual timezones have fixed offsets. Annual zone rules have no start or end year. Use dated switches to model limited historical periods.
 - recurring interval text is richer than the legacy compact form, but it remains a focused recurrence grammar rather than a general cron system
 - listeners are in-memory runtime helpers, so persistence must be implemented by the owning subsystem
 - cross-calendar conversion is based on each calendar's current date anchor, which is useful for live worlds but should be treated carefully for historical absolute chronology
@@ -690,7 +708,6 @@ Useful extensions include:
 
 - builder-facing calendar import/export tooling for XML definitions
 - additional recurrence validation previews and builder-facing schedule explanation tools
-- daylight saving and date-bounded time-zone transitions
 - a schedule inspection command that shows active listener state alongside persistent recurrence state
 - more FutureProg helper functions for calendar math, such as `daysbetween`, `monthstart`, `monthend`, and `weekdayname`
 - stronger validation for calendars linked to shards, zones, celestials, weather controllers, economies, and clans before deletion or major edits

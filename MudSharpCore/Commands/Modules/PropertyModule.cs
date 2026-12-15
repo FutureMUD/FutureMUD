@@ -2300,7 +2300,7 @@ The following commands are specific to those who own a property (or who are mana
 
             property.SaleOrder.StartOfListing = date.ToDateTime();
             actor.OutputHandler.Send(
-                $"The property {property.Name.ColourName()} will now only be listed for sale on or after {property.SaleOrder.StartOfListing.GetByTimeZone(actor.Location.TimeZone(ez.FinancialPeriodReferenceClock)).ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short)}");
+                $"The property {property.Name.ColourName()} will now only be listed for sale on or after {property.SaleOrder.StartOfListing.InZone(actor.Location.Zone).ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short)}");
             return;
         }
 
@@ -2314,7 +2314,7 @@ The following commands are specific to those who own a property (or who are mana
         MudDateTime newDate = ez.FinancialPeriodReferenceCalendar.CurrentDateTime + timespan;
         property.SaleOrder.StartOfListing = newDate;
         actor.OutputHandler.Send(
-            $"The property {property.Name.ColourName()} will now only be listed for sale on or after {property.SaleOrder.StartOfListing.GetByTimeZone(actor.Location.TimeZone(ez.FinancialPeriodReferenceClock)).ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short)}");
+            $"The property {property.Name.ColourName()} will now only be listed for sale on or after {property.SaleOrder.StartOfListing.InZone(actor.Location.Zone).ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short)}");
     }
 
     private static void PropertyMakeLease(ICharacter actor, StringStack ss)

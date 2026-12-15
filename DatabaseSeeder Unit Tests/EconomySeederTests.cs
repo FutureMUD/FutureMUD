@@ -518,6 +518,28 @@ public class EconomySeederTests
     }
 
     [TestMethod]
+    public void SeedData_UsesCalendarFeedClockAndItsTimezoneForFinancialPeriodsAndShoppers()
+    {
+        using var context = BuildContext();
+        SeedEconomyPrerequisites(context);
+        context.Clocks.Add(new Clock { Id = 7, Definition = "<Clock><HoursPerDay>9</HoursPerDay></Clock>", PrimaryTimezoneId = 9 });
+        context.Timezones.Add(new Timezone { Id = 9, ClockId = 7, Name = "LOCAL", Description = "Local time" });
+        context.Calendars.Single().FeedClockId = 7;
+        context.ShardsClocks.Add(new ShardsClocks { ShardId = context.Shards.Single().Id, ClockId = 7 });
+        context.SaveChanges();
+        new EconomySeeder().SeedData(context, BuildAnswers());
+        var zone = context.EconomicZones.Single();
+        Assert.AreEqual(7L, zone.ReferenceClockId);
+        StringAssert.StartsWith(zone.ReferenceTime, "LOCAL ");
+        Assert.IsTrue(context.Shoppers.Any());
+        foreach (var shopper in context.Shoppers)
+        {
+            StringAssert.Contains(shopper.NextDate, "_7_LOCAL ");
+            Assert.IsTrue(int.Parse(shopper.NextDate.Split(' ').Last().Split(':')[0]) < 9);
+        }
+    }
+
+    [TestMethod]
     public void SeedData_Rerun_DoesNotDuplicateSeededAssets()
     {
         using FuturemudDatabaseContext context = BuildContext();

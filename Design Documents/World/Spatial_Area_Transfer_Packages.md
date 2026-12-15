@@ -45,6 +45,8 @@ The target overlay package must be `Under Design`. The target shard must already
 
 Version 5 stores `Rooms` with direct `ZoneKey` and integer `X/Y/Z`, and Areas use `RoomKeys`. Source Room IDs are the former Cell IDs; imports allocate new IDs and leave optional global unique names unset. There is no live containing Room section. Frozen versions 1–4 retain their original field names and checksums.
 
+A zone's clock binding can include `Transitions`. This optional version 5 field is omitted for fixed timezones, preserving existing package checksums. Each entry carries a calendar alias, target timezone alias and primary-time pattern. Older readers that reject unknown fields require an upgrade to read packages containing switches.
+
 ## Historical version 4 payload
 
 Version 4 stores `ZoneKey` and integer `X/Y/Z` directly on each cell; Areas use `CellKeys`. There is no `Rooms` section, `RoomKey`, or singular `Zone` section. Source Cell IDs remain diagnostic and imports allocate fresh numeric IDs. Global cell unique names are deliberately not transferred, so imported copies cannot collide with installation-wide keys.
@@ -109,6 +111,8 @@ The target installation supplies engine-owned dependencies. Preflight resolves t
 - cell tags;
 - local ranged covers;
 - magic resources.
+
+Export checks that each timezone switch still has a valid calendar and target. Import resolves calendar and target aliases on the destination shard and rebinds the IDs. Missing references, conflicting calendars, invalid rules and one-off dates more than 10,000 years from the destination calendar's current year fail preflight. The year limit bounds calendar generation during package validation.
 
 Clock dependencies resolve by clock alias. A timezone resolves by alias or description on that clock. A source clock absent from the target shard is an error. A clock that exists only on the target shard receives its primary timezone with a warning. Dependency source IDs are never a fallback, preventing a coincidentally reused ID from linking to the wrong target object.
 

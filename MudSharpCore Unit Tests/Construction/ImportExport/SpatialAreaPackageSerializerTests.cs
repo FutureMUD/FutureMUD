@@ -6,12 +6,26 @@ using System.Text.Json.Nodes;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MudSharp.Construction;
 using MudSharp.Construction.ImportExport;
+using MudSharp.TimeAndDate.Time;
 
 namespace MudSharpCore_Unit_Tests.Construction.ImportExport;
 
 [TestClass]
 public class SpatialAreaPackageSerializerTests
 {
+	[TestMethod]
+	public void ZoneTransitions_RoundTripWithAliasesAndAreCoveredByIntegrityCheck()
+	{
+		var package = CreateValidPackage();
+		var transition = new SpatialTimeTransition("gregorian-uk", "AEDT", new ZoneTimePattern(null, "october", 1, "Sunday", -1, 16, 0, 0));
+		package.Zones[0].TimeZones[0].Transitions = [transition];
+		var archive = SpatialAreaPackageSerializer.Serialize(package);
+		var result = SpatialAreaPackageSerializer.Deserialize(archive);
+		Assert.IsTrue(result.Success);
+		Assert.AreEqual(transition, result.Package!.Zones[0].TimeZones[0].Transitions!.Single());
+		Assert.IsFalse(SpatialAreaPackageSerializer.Deserialize(archive.Replace("AEDT", "AEST")).Success);
+	}
+
 	[TestMethod]
 	public void FrozenVersion4Checksum_ValidatesBeforeRoomPropertyConversion()
 	{

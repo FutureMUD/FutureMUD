@@ -70,6 +70,7 @@ public partial class ClanSeeder
     private Clan CreateTemplateClan(FuturemudDatabaseContext context, string name, string alias, string description,
         string? sphere = null)
     {
+        var payTime = ResolvePayTime(context);
         Clan clan = new()
         {
             Name = name,
@@ -79,9 +80,9 @@ public partial class ClanSeeder
             PayIntervalType = (int)IntervalType.Monthly,
             PayIntervalModifier = 1,
             PayIntervalOther = 0,
-            CalendarId = context.Calendars.First().Id,
-            PayIntervalReferenceDate = context.Calendars.First().Date,
-            PayIntervalReferenceTime = $"{context.Timezones.First(x => x.Clock.PrimaryTimezoneId == x.Id).Name} 0:0:0",
+            CalendarId = payTime.CalendarId,
+            PayIntervalReferenceDate = payTime.Date,
+            PayIntervalReferenceTime = $"{payTime.Timezone} 0:0:0",
             IsTemplate = true,
             ShowClanMembersInWho = false,
             ShowFamousMembersInNotables = false,

@@ -1630,7 +1630,7 @@ public partial class EconomicZone : SaveableItem, IEconomicZone
         Match match = regex.Match(command.SafeRemainingArgument);
         FinancialPeriodReferenceTime = MudTime.FromLocalTime(int.Parse(match.Groups["seconds"].Value),
             int.Parse(match.Groups["minutes"].Value), int.Parse(match.Groups["hours"].Value),
-            ZoneForTimePurposes.TimeZone(FinancialPeriodReferenceClock), FinancialPeriodReferenceClock);
+            FinancialPeriodTimezone, FinancialPeriodReferenceClock);
         Changed = true;
         actor.OutputHandler.Send(
             $"The {Name.ColourName()} economic zone will now use {FinancialPeriodReferenceTime.Display(TimeDisplayTypes.Short).ColourValue()} as its reference time.");

@@ -96,6 +96,9 @@ public static class SeederQuestionRegistry
                 SharedAnswerKey: "economy-shopper-scale",
                 AutoReuseLastAnswer: true
             ),
+            [BuildKey(nameof(TimeSeeder), "clocks")] = new(
+                DefaultAnswerResolver: (_, _) => "default"
+            ),
             [BuildKey(nameof(TimeSeeder), "startyear")] = new(
                 DefaultAnswerResolver: (_, answers) => answers.TryGetValue("mode", out var mode) && mode.Equals("armageddon", StringComparison.OrdinalIgnoreCase) ? "1" : null
             ),

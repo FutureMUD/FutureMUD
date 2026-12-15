@@ -297,8 +297,11 @@ public class SeederRepeatabilityHelperTests
         });
 
         Assert.AreEqual("Successfully set up clock and calendar.", result);
-        Assert.AreEqual(1, context.Timezones.Count(x => x.ClockId == 1));
-        Assert.AreEqual("UTC", context.Timezones.Single(x => x.ClockId == 1).Name);
+        Assert.AreEqual(3, context.Timezones.Count(x => x.ClockId == 1));
+        Assert.AreEqual("UTC", context.Timezones.Single(x => x.Id == 1).Name);
+        Assert.AreEqual(10, context.Timezones.Single(x => x.ClockId == 1 && x.Name == "AEST").OffsetHours);
+        Assert.AreEqual(11, context.Timezones.Single(x => x.ClockId == 1 && x.Name == "AEDT").OffsetHours);
+        Assert.AreEqual(1L, context.Clocks.Single(x => x.Id == 1).PrimaryTimezoneId);
     }
 
     [TestMethod]

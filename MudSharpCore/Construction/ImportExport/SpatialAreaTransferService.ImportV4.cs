@@ -60,7 +60,8 @@ public sealed partial class SpatialAreaTransferService
 						{
 							Zone = dbZone,
 							ClockId = resolvedTimeZone.Clock.Id,
-							TimezoneId = resolvedTimeZone.TimeZone.Id
+							TimezoneId = resolvedTimeZone.TimeZone.Id,
+							TransitionRules = resolvedTimeZone.Rules
 						});
 					}
 

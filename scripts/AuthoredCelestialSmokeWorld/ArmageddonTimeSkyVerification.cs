@@ -26,7 +26,7 @@ internal static class ArmageddonTimeSkyVerification
 			if (!condition) throw new InvalidOperationException(message);
 		}
 
-		var timeAnswers = new Dictionary<string, string> { ["mode"] = "Armageddon", ["secondsmultiplier"] = "6", ["startyear"] = "1" };
+		var timeAnswers = new Dictionary<string, string> { ["mode"] = "Armageddon", ["clocks"] = "default", ["secondsmultiplier"] = "6", ["startyear"] = "1" };
 		var skyAnswers = new Dictionary<string, string>
 		{
 			["packages"] = "Armageddon"

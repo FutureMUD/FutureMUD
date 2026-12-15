@@ -89,6 +89,8 @@ Current prerequisites for `EconomySeeder` are:
 - at least one physical zone
 - the full `UsefulSeeder` stock market-tag vocabulary beneath the `Market` root, not just the root tag itself
 
+The physical zone selects its shard’s lowest-ID calendar, falling back to the oldest calendar. Financial periods and shoppers use that calendar’s feed clock and its zone timezone, then its primary or first available timezone. Shopper hours scale to the clock’s day length. Installation requires a timezone on that clock.
+
 Current rerun behavior for `EconomySeeder` is additive and repair-friendly:
 
 - rerunning the same era refreshes stock-owned categories, templates, populations, shoppers, and helper progs without duplicating them

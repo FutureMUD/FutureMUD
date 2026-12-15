@@ -14,12 +14,23 @@ public partial class Race
 		.OfType<ICharacterMerit>()
 		.Where(x => x.MeritScope == MeritScope.Body);
 
-	public IEnumerable<ICharacterMerit> IntrinsicMerits => DirectIntrinsicMerits
-		.SelectMany(x => x is MudSharp.RPG.Merits.CharacterMerits.ComboMerit combo
-			? new[] { x }.Concat(combo.CharacterMerits.Where(y => y.MeritScope == MeritScope.Body))
-			: new[] { x })
-		.Concat(ParentRace?.IntrinsicMerits ?? Enumerable.Empty<ICharacterMerit>())
-		.DistinctBy(x => x.Id);
+	public IEnumerable<ICharacterMerit> IntrinsicMerits
+	{
+		get
+		{
+			// Health checks consult merits for each organ and limb. Only skip
+			// composition if both sources are known to be empty.
+			var inherited = ParentRace?.IntrinsicMerits ?? Array.Empty<ICharacterMerit>();
+			if (_intrinsicMeritIds.Count == 0 && inherited.TryGetNonEnumeratedCount(out var count) && count == 0)
+				return Array.Empty<ICharacterMerit>();
+			return DirectIntrinsicMerits
+				.SelectMany(x => x is MudSharp.RPG.Merits.CharacterMerits.ComboMerit combo
+					? new[] { x }.Concat(combo.CharacterMerits.Where(y => y.MeritScope == MeritScope.Body))
+					: new[] { x })
+				.Concat(inherited)
+				.DistinctBy(x => x.Id);
+		}
+	}
 
 	private void AddIntrinsicMeritLinks(Models.Race row)
 	{

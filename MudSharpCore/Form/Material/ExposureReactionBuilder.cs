@@ -22,6 +22,7 @@ public static class ExposureReactionBuilder
 	#3reaction <number> exclude#0 - toggles an explicit no-reaction exclusion
 	#3reaction <number> type <damage type>#0 - sets the wound type
 	#3reaction <number> damage|pain|stun <rate>#0 - output per reference exposure second
+	#3reaction <number> heat <amount>#0 - core heat per point of burn damage after protection (0 disables)
 	#3reaction <number> consume none|<volume>#0 - volume consumed per reference exposure second
 	#3reaction <number> spent <liquid>|none#0 - optional inert 1:1 carrier replacement
 	#3reaction <number> mintemp|maxtemp <temperature>|none#0 - limits source temperature
@@ -43,6 +44,8 @@ public static class ExposureReactionBuilder
 			sb.AppendLine($"   Routes: {rule.Routes.ToString().ColourValue()}; category: {rule.Category.ColourName()}; channel: {rule.Channel.ColourName()}; priority: {rule.Priority.ToString(actor).ColourValue()}; exclusion: {rule.NoReaction.ToColouredString()}");
 			sb.AppendLine($"   Material: {rule.TargetMaterial?.Name.ColourName() ?? "tag selection"}; tags: {rule.TargetTags.Select(x => x.FullName).ListToString()}");
 			sb.AppendLine($"   {rule.DamageType.DescribeEnum().ColourName()}: damage {rule.DamageRate.ToString("N3", actor)}, pain {rule.PainRate.ToString("N3", actor)}, stun {rule.StunRate.ToString("N3", actor)} / reference second");
+			if (rule.Version == 2 && rule.DamageType == DamageType.Burning)
+				sb.AppendLine($"   Core heat per point of burn damage after protection is {rule.HeatPerDamage.ToString("G", actor).ColourValue()}.");
 			sb.AppendLine($"   Consumption: {rule.Consumption}; {_Volume(rule.ConsumptionRate)} / reference second; spent: {rule.SpentLiquid?.Name ?? "none"}");
 			sb.AppendLine($"   Source temperature: {rule.MinimumTemperature?.ToString(actor) ?? "unbounded"} to {rule.MaximumTemperature?.ToString(actor) ?? "unbounded"}; applicability/intensity/notification progs: {rule.ApplicabilityProg?.Id.ToString(actor) ?? "none"}/{rule.IntensityProg?.Id.ToString(actor) ?? "none"}/{rule.NotificationProg?.Id.ToString(actor) ?? "none"}; message: {rule.Message ?? "static default"}");
 			if (rule.Version == 1) sb.AppendLine($"   Legacy finite contact only: {rule.DamagePerTick.ToString("N3", actor)} damage per base volume; no continuous rate.");
@@ -83,7 +86,7 @@ public static class ExposureReactionBuilder
 			foreach (var route in Enum.GetValues<ExposureRoute>().Where(x => x != ExposureRoute.None))
 			{
 				var selected = EnvironmentalExposureResolver.SelectRules(source, material, route, actor.Location.CurrentTemperature(null), out var diagnostics);
-				foreach (var rule in selected) text.AppendLine($"{route}: {rule.Name}, {rule.Channel}, priority {rule.Priority}, {(rule.NoReaction ? "excluded" : $"raw {rule.DamageRate} damage/s; {rule.ConsumptionRate} base volume/s consumption")}; applicability/intensity progs require a live target context.");
+				foreach (var rule in selected) text.AppendLine($"{route}: {rule.Name}, {rule.Channel}, priority {rule.Priority}, {(rule.NoReaction ? "excluded" : $"raw {rule.DamageRate.ToString(actor)} damage/s, {rule.HeatPerDamage.ToString(actor)} heat per point of actual damage, {rule.ConsumptionRate.ToString(actor)} base volume/s consumption")}; applicability/intensity progs require a live target context.");
 				foreach (var error in diagnostics) text.AppendLine(error);
 			}
 			text.AppendLine($"Transmission liquid/gas/heat: {material.ExposureProperties.LiquidTransmission:P0}/{material.ExposureProperties.GasTransmission:P0}/{material.ExposureProperties.ThermalTransmission:P0}; heat threshold: {material.HeatDamagePoint?.ToString(actor) ?? "not authored"} base temperature.");
@@ -148,6 +151,12 @@ public static class ExposureReactionBuilder
 					if (field == "pain") ruleEdit.PainRate = rate;
 					if (field == "stun") ruleEdit.StunRate = rate;
 				}
+				break;
+			case "heat":
+				if (ruleEdit.Version != 2 || ruleEdit.DamageType != DamageType.Burning) return Error("Set up a version 2 burning reaction first.");
+				if (!double.TryParse(value, actor, out var heat) || !ExposureArithmetic.Valid(heat))
+					return Error("Supply finite, non-negative heat per point of burn damage.");
+				ruleEdit.HeatPerDamage = heat;
 				break;
 			case "consume":
 				if (gas) return Error("Gas reactions do not consume liquids.");

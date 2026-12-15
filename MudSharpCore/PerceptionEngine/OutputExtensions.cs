@@ -1,4 +1,6 @@
 using MudSharp.Construction;
+using MudSharp.Effects.Concrete;
+using MudSharp.PerceptionEngine.Handlers;
 using MudSharp.Form.Shape;
 using MudSharp.GameItems;
 
@@ -551,6 +553,34 @@ public static class OutputExtensions
             loc.Handle(output);
         }
     }
+
+	// A local WizOnly DebugMode emote is invisible to normal players and excluded from media capture.
+	// Check the entire room conservatively, including observers outside the source's layer or route range.
+	internal static bool MayHaveLocalDebugAudience(this IOutputHandler? handler)
+	{
+		if (handler?.Perceiver is null) return false;
+		if (handler.Perceiver is not ICharacter source ||
+			(source.Corpse?.Parent.Location ?? source.Location) is not Room room)
+			return true;
+
+		if (room.HasRoomEchoSubscribers || room.EffectsOfType<IRemoteObservationEffect>().Any()) return true;
+		foreach (var character in room.Characters)
+		{
+			if (character.EffectsOfType<IRemoteObservationEffect>().Any()) return true;
+			switch (character.OutputHandler)
+			{
+				case null:
+				case NonPlayerOutputHandler:
+				case PlayerOutputHandler player when player.Perceiver?.AffectedBy<DebugMode>() == false:
+					continue;
+				default:
+					// Custom handlers can record output independently of the player filter.
+					return true;
+			}
+		}
+
+		return false;
+	}
 
     public static void Handle(this IOutputHandler handler, IOutput output, OutputRange range = OutputRange.Local)
     {

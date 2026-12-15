@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using ExpressionEngine;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Body.Traits;
@@ -19,6 +20,43 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class ArmourDamageProvenanceTests
 {
+	[TestMethod]
+	public void FormulaInputs_KeepIndependentChannelsMaterialAndRandomDraws()
+	{
+		var type = new ArmourType(new MudSharp.Models.ArmourType
+		{
+			Id = 17, Name = "Heat response", Definition = "<Definition/>"
+		}, Mock.Of<IFuturemud>());
+		const DamageType kind = DamageType.Burning;
+		type.DissipateExpressions[kind] = new Expression(
+			"quality + angle + density + electrical + thermal + organic + strength + damage + originaldamage + pain + stun + absent");
+		type.DissipateExpressionsPain[kind] = type.DissipateExpressionsStun[kind] =
+			new Expression("damage + originaldamage + pain + originalpain + stun + originalstun");
+		type.AbsorbExpressions[kind] = new Expression("rand(1,100) + originaldamage");
+		type.AbsorbExpressionsStun[kind] = new Expression("originalstun");
+		type.AbsorbExpressionsPain[kind] = new Expression("pain");
+		var solid = Mock.Of<ISolid>(x => x.Density == 2 && x.ElectricalConductivity == 3 &&
+			x.ThermalConductivity == 4 && x.Organic);
+		var incoming = new Damage
+		{
+			DamageType = kind, DamageAmount = 4, PainAmount = 3, StunAmount = 2, AngleOfIncidentRadians = Math.PI / 2
+		};
+		var owner = Mock.Of<ICharacter>();
+		var wounds = new List<IWound>();
+		var expected = new Random(157);
+		using var random = Expression.PushRandom(new Random(157));
+		for (var i = 0; i < 5; i++)
+		{
+			var result = type.AbsorbDamage(incoming, (ItemQuality)4, solid, owner, ref wounds);
+			Assert.AreEqual(112, result.SufferedDamage.DamageAmount, 1e-9);
+			Assert.AreEqual(12, result.SufferedDamage.PainAmount, 1e-9);
+			Assert.AreEqual(8, result.SufferedDamage.StunAmount, 1e-9);
+			Assert.AreEqual(expected.Next(1, 101) + 4, result.PassThroughDamage.DamageAmount, 1e-9);
+			Assert.AreEqual(12, result.PassThroughDamage.PainAmount, 1e-9);
+			Assert.AreEqual(2, result.PassThroughDamage.StunAmount, 1e-9);
+		}
+	}
+
 	[TestMethod]
 	[DataRow("natural", false)]
 	[DataRow("spell", false)]

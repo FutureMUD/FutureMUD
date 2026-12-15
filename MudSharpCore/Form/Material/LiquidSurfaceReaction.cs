@@ -50,6 +50,7 @@ public sealed class LiquidSurfaceReaction : ILiquidSurfaceReaction, IEnvironment
 			_intensityId = (long?)root.Attribute("IntensityProg") ?? 0;
 			_notificationId = (long?)root.Attribute("NotificationProg") ?? 0;
 			DamageRate = Read(root, "DamageRate"); PainRate = Read(root, "PainRate"); StunRate = Read(root, "StunRate");
+			HeatPerDamage = Read(root, "HeatPerDamage");
 			Consumption = (ReactionConsumption)((int?)root.Attribute("Consumption") ?? 0);
 			ConsumptionRate = Read(root, "ConsumptionRate");
 			MinimumTemperature = (double?)root.Attribute("MinimumTemperature");
@@ -80,6 +81,7 @@ public sealed class LiquidSurfaceReaction : ILiquidSurfaceReaction, IEnvironment
 	public double DamageRate { get; set; }
 	public double PainRate { get; set; }
 	public double StunRate { get; set; }
+	public double HeatPerDamage { get; set; }
 	public double? MinimumTemperature { get; set; }
 	public double? MaximumTemperature { get; set; }
 	public ReactionConsumption Consumption { get; set; }
@@ -112,7 +114,8 @@ public sealed class LiquidSurfaceReaction : ILiquidSurfaceReaction, IEnvironment
 		foreach (var error in _loadErrors) yield return error;
 		if (Version is not (1 or 2)) yield return "Unknown reaction version.";
 		if (!Enum.IsDefined(DamageType)) yield return "Unsupported damage type.";
-		if (new[] { DamagePerTick, PainPerTick, StunPerTick, DamageRate, PainRate, StunRate, ConsumptionRate }.Any(x => !ExposureArithmetic.Valid(x))) yield return "Rates must be finite and non-negative.";
+		if (new[] { DamagePerTick, PainPerTick, StunPerTick, DamageRate, PainRate, StunRate, HeatPerDamage, ConsumptionRate }.Any(x => !ExposureArithmetic.Valid(x))) yield return "Rates must be finite and non-negative.";
+		if (HeatPerDamage > 0 && (Version != 2 || DamageType != DamageType.Burning)) yield return "Core heat requires a version 2 burning reaction.";
 		if (Version == 1) yield break;
 		const ExposureRoute all = ExposureRoute.LiquidContact | ExposureRoute.GasContact | ExposureRoute.Inhalation | ExposureRoute.AmbientHeat | ExposureRoute.Ingestion | ExposureRoute.Injection;
 		if (Routes == ExposureRoute.None || (Routes & ~all) != 0) yield return "Select real exposure routes.";
@@ -144,7 +147,8 @@ public sealed class LiquidSurfaceReaction : ILiquidSurfaceReaction, IEnvironment
 		root.Add(new XAttribute("Name", Name), new XAttribute("Routes", (int)Routes), new XAttribute("Channel", Channel),
 			new XAttribute("Category", Category), new XAttribute("Priority", Priority), new XAttribute("NoReaction", NoReaction),
 			new XAttribute("Material", _materialId), new XAttribute("DamageRate", DamageRate), new XAttribute("PainRate", PainRate),
-			new XAttribute("StunRate", StunRate), new XAttribute("Consumption", (int)Consumption), new XAttribute("ConsumptionRate", ConsumptionRate),
+			new XAttribute("StunRate", StunRate), HeatPerDamage > 0 ? new XAttribute("HeatPerDamage", HeatPerDamage) : null,
+			new XAttribute("Consumption", (int)Consumption), new XAttribute("ConsumptionRate", ConsumptionRate),
 			new XAttribute("SpentLiquid", _spentId), new XAttribute("ApplicabilityProg", _applicabilityId), new XAttribute("IntensityProg", _intensityId),
 			new XAttribute("NotificationProg", _notificationId), MinimumTemperature is { } min ? new XAttribute("MinimumTemperature", min) : null,
 			MaximumTemperature is { } max ? new XAttribute("MaximumTemperature", max) : null,

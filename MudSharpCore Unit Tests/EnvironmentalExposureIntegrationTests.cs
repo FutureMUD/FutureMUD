@@ -7,12 +7,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Body;
+using MudSharp.Body.PartProtos;
 using MudSharp.Body.Position.PositionStates;
 using MudSharp.Movement;
 using MudSharp.Character;
 using MudSharp.Character.Heritage;
 using MudSharp.Commands.Modules;
 using MudSharp.PerceptionEngine;
+using MudSharp.PerceptionEngine.Handlers;
 using MudSharp.Construction;
 using MudSharp.Database;
 using MudSharp.Form.Material;
@@ -546,6 +548,200 @@ public class EnvironmentalExposureIntegrationTests
 		var count = f.Damage.Count;
 		f.State.GetAddendumText(1, 0, false); f.State.GetAddendumText(1, 0, false);
 		Assert.AreEqual(count, f.Damage.Count);
+	}
+
+	[TestMethod]
+	public void PainToleranceChanges_DoNotRunTheWorldExposureClockBetweenIndividualOrganWounds()
+	{
+		var f = new WorldFixture();
+		var service = EnvironmentalExposureService.For(f.World.Object);
+		var now = DateTime.UtcNow.AddSeconds(1);
+		service.Clock = () => now;
+		service.Track(f.Item.Object);
+		var body = f.Body("nonbreather");
+		var handler = new MudSharp.Effects.EffectHandler(body.Object);
+		for (var i = 0; i < 10; i++)
+		{
+			var effect = new PainTolerance(body.Object, 5, ExertionLevel.VeryHeavy);
+			now = now.AddMilliseconds(20);
+			handler.AddEffect(effect);
+			handler.RemoveEffect(effect);
+		}
+
+		Assert.IsEmpty(f.Damage);
+		// A real protection change must still settle all prior contact, including the 200 ms above.
+		handler.AddEffect(Mock.Of<IExposureResistance>());
+		Assert.AreEqual(2, f.Damage.Sum(x => x.DamageAmount), 1e-8);
+	}
+
+	[TestMethod]
+	public void LocalExposureReports_KeepStaffWatchersEchoesAndCustomHandlersInTheCorpseRoom()
+	{
+		var f = new WorldFixture();
+		f.Room.SetupGet(x => x.Gameworld).Returns(f.World.Object);
+		var room = new Room(f.Room.Object, -123);
+		var source = new Mock<ICharacter>();
+		source.SetupGet(x => x.Location).Returns(f.Room.Object);
+		source.SetupGet(x => x.Corpse).Returns(Mock.Of<ICorpse>(x => x.Parent.Location == room));
+		var handler = new NonPlayerOutputHandler();
+		handler.Register(source.Object);
+		Assert.IsFalse(handler.MayHaveLocalDebugAudience());
+
+		var viewer = new Mock<ICharacter>();
+		var output = new PlayerOutputHandler(new(), viewer.Object);
+		viewer.SetupGet(x => x.OutputHandler).Returns(output);
+		room.SetNativeCharacterMembership(viewer.Object, true);
+		Assert.IsFalse(handler.MayHaveLocalDebugAudience());
+		viewer.Setup(x => x.AffectedBy<DebugMode>()).Returns(true);
+		Assert.IsTrue(handler.MayHaveLocalDebugAudience());
+		viewer.Setup(x => x.AffectedBy<DebugMode>()).Returns(false);
+		viewer.Setup(x => x.EffectsOfType<IRemoteObservationEffect>(null)).Returns([Mock.Of<IRemoteObservationEffect>()]);
+		Assert.IsTrue(handler.MayHaveLocalDebugAudience());
+		viewer.Setup(x => x.EffectsOfType<IRemoteObservationEffect>(null)).Returns([]);
+		viewer.SetupGet(x => x.OutputHandler).Returns(Mock.Of<IOutputHandler>());
+		Assert.IsTrue(handler.MayHaveLocalDebugAudience());
+
+		room.SetNativeCharacterMembership(viewer.Object, false);
+		Assert.IsFalse(handler.MayHaveLocalDebugAudience());
+		room.OnRoomEmoteEcho += (_, _, _) => { };
+		Assert.IsTrue(handler.MayHaveLocalDebugAudience());
+	}
+
+	[TestMethod]
+	public void HeatRule_BuilderAndXmlKeepAnOptInFiniteCoefficientOnBurnsOnly()
+	{
+		var f = new WorldFixture();
+		f.Rule.DamageType = DamageType.Burning;
+		Assert.IsNull(f.Rule.SaveToXml().Attribute("HeatPerDamage"));
+		var actor = f.Body("nonbreather").Object.Actor;
+		Mock.Get(actor).SetupGet(x => x.OutputHandler).Returns(Mock.Of<IOutputHandler>());
+		var rules = new List<ILiquidSurfaceReaction> { f.Rule };
+		bool Edit(string command) => ExposureReactionBuilder.Edit(actor, new StringStack(command), rules, true, f.Gas.Object);
+		Assert.IsTrue(Edit("1 heat 7"));
+		var saved = ((LiquidSurfaceReaction)rules[0]).SaveToXml();
+		Assert.AreEqual(7.0, new LiquidSurfaceReaction(saved, f.World.Object).HeatPerDamage);
+		Assert.IsFalse(Edit("1 heat NaN"));
+		Assert.IsFalse(Edit("1 heat -2"));
+		Assert.IsFalse(Edit("1 type chemical"));
+		Assert.AreEqual(7.0, ((LiquidSurfaceReaction)rules[0]).HeatPerDamage);
+		Assert.IsTrue(Edit("1 heat 0"));
+		Assert.IsTrue(Edit("1 type chemical"));
+		Assert.IsFalse(Edit("1 heat 5"));
+		saved.SetAttributeValue("HeatPerDamage", "Infinity");
+		Assert.IsNotEmpty(new LiquidSurfaceReaction(saved, f.World.Object).ValidationErrors(true).ToArray());
+	}
+
+	[TestMethod]
+	public void CommittedHeat_UsesOnlyNewTissueDamageAcrossNestedSubsteps()
+	{
+		var f = new WorldFixture();
+		var part = Mock.Of<IExternalBodypart>(x => x.Id == 1 && x.RelativeHitChance == 1);
+		var body = f.Body("partless", part);
+		var health = new Mock<IHealthStrategy>();
+		var thermal = health.As<IThermalLoadStrategy>();
+		body.SetupGet(x => x.HealthStrategy).Returns(health.Object);
+		var patch = new ExposurePatch(body.Object, part, f.Material.Object, 1, 1);
+		f.Rule.DamageType = DamageType.Burning;
+		f.Rule.HeatPerDamage = 8;
+		var damage = 10.0;
+		var wound = new Mock<IWound>();
+		wound.SetupGet(x => x.Bodypart).Returns(part);
+		wound.SetupGet(x => x.Parent).Returns(body.Object.Actor);
+		wound.SetupGet(x => x.DamageType).Returns(DamageType.Burning);
+		wound.SetupGet(x => x.CurrentDamage).Returns(() => damage);
+		body.SetupGet(x => x.Wounds).Returns(new[] { wound.Object });
+		body.Setup(x => x.PassiveSufferDamage(It.IsAny<IDamage>()))
+			.Callback<IDamage>(x => damage += x.DamageAmount / 4)
+			.Returns(new[] { wound.Object, wound.Object });
+		using (ContinuousExposureDamage.BeginHealthBatch())
+		{
+			foreach (var amount in new[] { 1, 3, 0 })
+			{
+				using var nested = ContinuousExposureDamage.BeginHealthBatch();
+				f.Service.Resolver.Commit(new ExposureResolution(patch, f.Rule, 1, amount, 10, 0, 0),
+					ExposureRoute.GasContact, ExposureSourceKind.Atmosphere, "test", 0.25);
+			}
+			thermal.Verify(x => x.ApplyThermalLoad(It.IsAny<IBody>(), It.IsAny<double>()), Times.Never);
+		}
+
+		thermal.Verify(x => x.ApplyThermalLoad(body.Object, 8), Times.Once);
+		thermal.Verify(x => x.ApplyThermalLoad(It.IsAny<IBody>(), It.IsAny<double>()), Times.Once);
+		body.Verify(x => x.ProcessPassiveWound(wound.Object), Times.Once);
+		body.Verify(x => x.CheckHealthStatus(), Times.Once);
+	}
+
+	[TestMethod]
+	public void CoreHeat_OnlyReachesTheEnabledLivingActiveBodyAndLeavesFeverAlone()
+	{
+		var f = new WorldFixture();
+		var body = f.Body("partless");
+		var actor = Mock.Get(body.Object.Actor);
+		actor.SetupGet(x => x.State).Returns(CharacterState.Awake);
+		actor.SetupGet(x => x.OutputHandler).Returns(Mock.Of<IOutputHandler>());
+		var ambient = new ThermalImbalance(actor.Object);
+		var fever = new SownSicknessSymptoms(actor.Object, 7);
+		actor.Setup(x => x.CombinedEffectsOfType<ThermalImbalance>()).Returns([fever, ambient]);
+		var strategy = TestObjectFactory.CreateUninitialized<ComplexLivingHealthStrategy>();
+		f.World.Setup(x => x.GetStaticDouble("TemperatureImbalanceHotterThreshold")).Returns(100);
+		f.World.Setup(x => x.GetStaticDouble("TemperatureImbalanceColderThreshold")).Returns(-100);
+		var originalFever = (fever.TemperatureStatus, fever.ImbalanceProgress);
+		f.World.Setup(x => x.GetStaticBool(ThermalImbalanceConsequenceModel.EnabledStaticConfiguration)).Returns(false);
+		strategy.ApplyThermalLoad(body.Object, 50);
+		f.World.Setup(x => x.GetStaticBool(ThermalImbalanceConsequenceModel.EnabledStaticConfiguration)).Returns(true);
+		f.World.Setup(x => x.GetStaticConfiguration("EnvironmentalExposureHeat")).Returns("false");
+		strategy.ApplyThermalLoad(body.Object, 50);
+		f.World.Setup(x => x.GetStaticConfiguration("EnvironmentalExposureHeat")).Returns("true");
+		actor.SetupGet(x => x.State).Returns(CharacterState.Dead);
+		strategy.ApplyThermalLoad(body.Object, 50);
+		actor.SetupGet(x => x.State).Returns(CharacterState.Awake);
+		actor.SetupGet(x => x.Body).Returns(Mock.Of<IBody>());
+		strategy.ApplyThermalLoad(body.Object, 50);
+		actor.SetupGet(x => x.Body).Returns(body.Object);
+		Assert.AreEqual(0, ambient.ImbalanceProgress, 1e-9);
+		Assert.IsFalse(strategy.HasPendingThermalLoad(body.Object), "Fever is progressed by its own effect.");
+		strategy.ApplyThermalLoad(body.Object, 30);
+		Assert.IsTrue(strategy.HasPendingThermalLoad(body.Object), "Even heat below the first stage must dissipate.");
+		strategy.ApplyThermalLoad(body.Object, 400);
+		Assert.IsTrue(strategy.HasPendingThermalLoad(body.Object));
+		Assert.AreEqual(BodyTemperatureStatus.SevereHyperthermia, ambient.TemperatureStatus);
+		Assert.AreEqual(30, ambient.ImbalanceProgress, 1e-9);
+		Assert.AreEqual(originalFever, (fever.TemperatureStatus, fever.ImbalanceProgress));
+	}
+
+	[TestMethod]
+	[DataRow(DamageType.Hypoxia, 3)]
+	[DataRow(DamageType.Cellular, 2)]
+	public void SystemicInjury_PreservesIndividualOrganWoundsWithOneHealthPass(DamageType type, int expected)
+	{
+		var f = new WorldFixture();
+		var body = f.Body("simple");
+		var actor = body.Object.Actor;
+		var brain = TestObjectFactory.CreateUninitialized<BrainProto>();
+		var lung = Mock.Of<IOrganProto>();
+		var heart = Mock.Of<IOrganProto>();
+		body.SetupGet(x => x.Organs).Returns(new IOrganProto[] { brain, lung, heart });
+		var received = new List<IDamage>();
+		body.Setup(x => x.PassiveSufferDamage(It.IsAny<IDamage>())).Returns((IDamage damage) =>
+		{
+			received.Add(damage);
+			return new[] { Mock.Of<IWound>(x => x.Parent == actor && x.Bodypart == damage.Bodypart) };
+		});
+
+		var callbacks = new List<IBodypart>();
+		body.Setup(x => x.ProcessPassiveWound(It.IsAny<IWound>()))
+			.Callback<IWound>(wound => callbacks.Add(wound.Bodypart));
+		ComplexLivingHealthStrategy.ApplyOrganDamage(body.Object, type, organ => ReferenceEquals(organ, lung) ? 3 : 2);
+
+		CollectionAssert.AreEqual(received.Select(x => x.Bodypart).ToArray(), callbacks,
+			"The next organ must observe the effects of the preceding wound callback.");
+
+		Assert.HasCount(expected, received);
+		Assert.AreEqual(type == DamageType.Hypoxia, received.Any(x => ReferenceEquals(x.Bodypart, brain)));
+		Assert.IsTrue(received.All(x => x.DamageType == type && x.ActorOrigin == actor && x.PainAmount == x.DamageAmount));
+		Assert.AreEqual(3, received.Single(x => ReferenceEquals(x.Bodypart, lung)).DamageAmount, 1e-9);
+		body.Verify(x => x.ProcessPassiveWound(It.IsAny<IWound>()), Times.Exactly(expected));
+		body.Verify(x => x.CheckHealthStatus(), Times.Once);
+		body.Verify(x => x.StartHealthTick(false), Times.Once);
 	}
 
 	[TestMethod]
@@ -1088,6 +1284,35 @@ public class EnvironmentalExposureIntegrationTests
 			It.Is<LiquidMixture>(m => Math.Abs(m.TotalVolume - delivered) < 1e-9 && m.Instances.Single().Liquid == water),
 			It.Is<IEnumerable<IExternalBodypart>>(parts => parts.SequenceEqual(new[] { hand, foot })),
 			LiquidExposureDirection.Irrelevant), delivered > 0 ? Times.Once() : Times.Never());
+	}
+
+	[TestMethod]
+	public void WholeBodyRemoval_SettlesTheWorldOnceAndRetainsTimeSpentInPartCallbacks()
+	{
+		var f = new WorldFixture();
+		var service = EnvironmentalExposureService.For(f.World.Object);
+		var now = DateTime.UtcNow.AddSeconds(1);
+		service.Clock = () => now;
+		var water = Mock.Of<ILiquid>(x => x.Id == 2 && x.RelativeEnthalpy == 1);
+		var parts = Enumerable.Range(1, 4)
+			.Select(id => Mock.Of<IExternalBodypart>(x => x.Id == id && x.RelativeHitChance == 1))
+			.ToArray();
+		var whole = new BodySurfaceLiquidState(f.World.Object, () => parts,
+			() => now = now.AddMilliseconds(20),
+			beforeMutation: () => EnvironmentalExposureService.SettleExisting(f.Item.Object));
+		whole.AddLiquid(new LiquidMixture(water, 1, f.World.Object));
+		service.Settle(f.Item.Object);
+		service.Track(f.Item.Object);
+		f.Damage.Clear();
+		now = now.AddMilliseconds(200);
+		var before = now;
+		var removed = whole.RemoveLiquidVolume(whole.LiquidVolume);
+		Assert.AreEqual(1.0, removed!.TotalVolume, 1e-9);
+		Assert.IsFalse(whole.IsWet);
+		Assert.IsTrue((now - before).TotalMilliseconds >= 80, "All four part notifications must still run.");
+		Assert.AreEqual(2, f.Damage.Sum(x => x.DamageAmount), 1e-7, "Settlement must precede all mutations.");
+		service.Settle(f.Item.Object);
+		Assert.AreEqual(2 + (now - before).TotalSeconds * 10, f.Damage.Sum(x => x.DamageAmount), 1e-7);
 	}
 
 	[TestMethod]

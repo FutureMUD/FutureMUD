@@ -40,6 +40,7 @@ liquid set reaction <number> tag <tag>
 liquid set reaction <number> priority <integer>
 liquid set reaction <number> type <damage-type>
 liquid set reaction <number> damage|pain|stun <rate>
+liquid set reaction <number> heat <amount>
 liquid set reaction <number> consume none|<volume>
 liquid set reaction <number> spent <liquid>|none
 liquid set reaction <number> mintemp|maxtemp <temperature>|none
@@ -131,6 +132,20 @@ After reaching safety, check for liquid on skin, clothing and held items. Persis
 
 Move clear of any runoff. `clean self` addresses residue and dirt. It cannot replace the liquid film. A rinse does not heal existing wounds. See [the timed trials](../Environment/Terrain_Hazard_Verification.md) for observed outcomes.
 
+## Heat carried by burns
+
+Use `liquid set reaction <number> heat <amount>` or the equivalent `gas` command on a version 2 `Burning` rule. Each point of new burn damage to living tissue adds that many points to the body's existing temperature progression. These are game units. The coefficient is independent of the damage, pain and stun rates. Set it to zero to turn the transfer off or before changing the damage type. Old rules without the field default to zero.
+
+For example, if protection reduces a patch to 0.5 points of burn damage and the rule supplies 30 heat per point, the body receives 15 points of heat. Damage stopped by equipment, resistance or natural armour produces no heat. Pain by itself contributes none. A retained coating can continue to cause burns and raise body temperature after escape. Remove the source and move clear of contaminated runoff. Existing wounds and body heat each take time to recover.
+
+The natural and fantasy exposure packages author this transfer on the tissue reactions of `lava` and `infernal lava` respectively. Their current coefficient is 30. An engine update alone leaves existing reactions unchanged. Rerunning the matching exposure package updates unchanged managed rules and preserves builder edits. Check each custom tissue rule with `liquid set reaction test flesh` or the appropriate material. Use the numbered reaction shown by the liquid editor.
+
+Use `EnvironmentalExposureMode Enabled` with the character, source route and heat switches enabled. `TemperatureImbalanceEnabled` must also be on. The complex living health model applies the heat. Other health models still resolve their usual wounds. Severe and critical heat impair organs progressively. The [local trials](../Environment/Terrain_Hazard_Verification.md) give example times and limits.
+
+### When to use hot fumes
+
+Use an ordinary atmosphere over a pool if only direct contact should carry this risk. For a vent or enclosed steam pocket, inspect the separate `GasContact` and `Inhalation` reactions of `hot volcanic fumes` or `steam`. The stock rules start at a source temperature of 70°C. Heating a room also affects occupants who never touch the pool. Check breathing compatibility, external heat thresholds and escape routes. A functioning airway can take a harmful sample even if the gas provides no oxygen. A clean supplied breath protects the airway while other exposed parts can still burn.
+
 ## Ground contact
 
 Edit a dry terrain and set `terrain set groundhazard <type> <rest rate> <moving rate>`. Use `terrain set groundhazard none` to clear it. Both rates must be finite values from 0 to 1,000,000, with at least one positive. Only worlds with environmental exposure enabled inflict these injuries.
@@ -155,7 +170,7 @@ Try a short crossing in an isolated test world with and without footwear. Check 
 | `Liquids` | `true` | environmental liquid-contact gate; ingestion/injection are handled by existing delivery systems |
 | `Gases` | `true` | external gas contact gate |
 | `Inhalation` | `true` | respiratory route gate, independent of gas contact |
-| `Heat` | `true` | ambient heat and thermal ground contact gate |
+| `Heat` | `true` | gate for ambient heat, thermal ground contact and heat carried by burns |
 | `Characters` / `Items` | `true` / `true` | target-kind gates |
 | `Scale` | `1` | global injury multiplier |
 | `Interval` / `Substep` | `1` / `0.25` seconds | service cadence and bounded integration step |
@@ -240,4 +255,4 @@ The acid/lava pool, compatible/incompatible finite vessels, heat, reagent and re
 
 ## Boundaries
 
-This system does not add thermodynamic object temperatures, heat transfer, phase changes, pressure/flow, gas diffusion, acid-base chemistry, structural erosion, protective films or automatic ignition. It does not make oxygen uptake itself chemical immunity and does not reinterpret ordinary drug/reagent quantity as gas concentration. Continuous environmental exposure also does not replace poison, food, drug or substance delivery for ingestion/injection.
+This system does not add object temperatures, heat exchange between objects, phase changes, pressure/flow, gas diffusion, acid-base chemistry, structural erosion, protective films or automatic ignition. It does not make oxygen uptake itself chemical immunity and does not reinterpret ordinary drug/reagent quantity as gas concentration. Continuous environmental exposure also does not replace poison, food, drug or substance delivery for ingestion/injection.

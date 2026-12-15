@@ -1,6 +1,6 @@
 # Environmental and substance exposure
 
-Environmental exposure is a builder-authored contact model. It resolves liquid, external gas, respiratory fluid and ambient heat through ordinary wounds, while leaving fire, oxygen uptake, physiological temperature imbalance, drugs and reagent activation as their own systems. It does not simulate chemistry, object temperatures, cooling, phase changes or protective liquid films.
+Environmental exposure is a builder-authored contact model. It resolves liquid, external gas, respiratory fluid and ambient heat through ordinary wounds, while leaving fire, oxygen uptake, physiological temperature imbalance, drugs and reagent activation as their own systems. It does not simulate chemistry, object temperatures, object cooling, phase changes or protective liquid films.
 
 ## Modes and migration
 
@@ -86,6 +86,8 @@ Simultaneous body patches collect their resulting wounds for one normal health/s
 
 A corpse owns the exposure clock for its original anatomy. Its original body is removed from the independent active set, while retained part mixtures continue on that anatomy. New splashes, immersion, gas and heat use those same parts and materials at the corpse's physical location; clothing remains a separate contacted layer. This prevents both null-part injury loss and duplicate living-body/corpse ticks. Corpses never create respiratory samples.
 
+Whole-body liquid addition, removal, cleaning and drying settle the exposure clock once before a delivery. Local film mutations still notify tracking and persistence. Time spent in callbacks is included in the next interval. Living and corpse films use a single area map per body per pass. Matching pool liquid on an immersed part never supplies a second dose, while a different retained liquid still resolves.
+
 ## Breathing, gas and heat
 
 Successful oxygen uptake is not chemical immunity. A functioning open airway can sample an unbreathable fluid before the existing held-breath/suffocation model takes over. Held breath, stopped respiration, failed gas withdrawal and non-breathing strategies do not invent inhalation. A successful clean supplied breath excludes the ambient/cloud inhalation source while leaving external contact intact. Lung, gill and blowhole strategies target their actual respiratory parts; partless strategies use the abstract external-body path. Normal ingestion/injection reactions are not implemented; those vectors remain supported by ordinary reagent/drug delivery.
@@ -96,9 +98,17 @@ Stock tissue gas definitions use disjoint external and inhalation rules. Their r
 
 Repeated cloud identities contribute once. A cloud has contact strength from zero to one; combined local cloud strength is proportionally limited by `EnvironmentalExposureCloudStrengthCap`. The separate gas-contact and inhalation toggles do not change existing drug amounts.
 
-Heat uses `Cell.CurrentTemperature(null)` and the physical room state, not a builder's unpublished preview. Base temperature is Celsius. A null `HeatDamagePoint` means no authored ambient injury threshold, not inferred immunity. The curve is `min(cap, max(0, temperature - threshold) * slope)`, multiplied by area, transmission and elapsed time. Material overrides fall back to the explicit world slope/cap. Alternative thermal descriptions of the same atmosphere are reconciled per injury channel; liquid lava contact is independent of atmospheric heat and oxygen.
+Heat uses `Room.CurrentTemperature(null)` and the physical room state, not a builder's unpublished preview. Base temperature is Celsius. A null `HeatDamagePoint` means no authored ambient injury threshold, not inferred immunity. The curve is `min(cap, max(0, temperature - threshold) * slope)`, multiplied by area, transmission and elapsed time. Material overrides fall back to the explicit world slope/cap. Alternative thermal descriptions of the same atmosphere are reconciled per injury channel; liquid lava contact is independent of atmospheric heat and oxygen.
 
 A material can configure an ambient intensity prog with the same twelve-argument exposure context. It receives category `heat`, route `AmbientHeat`, physical area/transmission as strength and zero liquid quantity. Its finite non-negative result is capped at 100; missing, invalid or failed configured progs suppress that material's ambient injury. Diagnostics skip the prog and identify the conditional result. Intensity hooks cannot commit injury after disabling the central mode.
+
+### Transferring heat from burns
+
+A version 2 `Burning` reaction can specify a finite, non-negative `HeatPerDamage` XML attribute. Missing or zero disables the transfer. It requires no database migration. The environmental exposure seeder supplies it on managed ordinary and infernal lava tissue rules. Rerunning the package preserves customised definitions.
+
+For each affected part the resolver takes the positive delta in actual burn wounds belonging to the receiving living body, after transmission, resistance, armour and wound modifiers. It multiplies by this coefficient and sums the result across nested batches. The outermost substep applies the sum once per body before wound callbacks and status evaluation. Updating the same continuous wound twice contributes both increments. Armour wounds, pain, stun, corpse damage and diagnostic predictions supply no heat. This mechanism has no liquid-name check or elapsed-time death trigger.
+
+The source route, character and heat options and `TemperatureImbalanceEnabled` gate transfer. `IThermalLoadStrategy` allows capable health models to accept it. The complex living strategy uses the existing saved ambient `ThermalImbalance`, separate from fever. Room temperature can independently contribute to that state. [Health runtime](../Health/Health_Core_Runtime.md#health-ticks-and-status) covers recovery and organ impairment. [Local trials](Terrain_Hazard_Verification.md) cover the balance and performance measurements.
 
 ## Innate and personal resistance
 

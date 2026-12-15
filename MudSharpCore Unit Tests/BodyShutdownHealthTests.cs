@@ -13,6 +13,7 @@ using MudSharp.Character.Heritage;
 using MudSharp.Construction;
 using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
+using MudSharp.Effects.Interfaces;
 using MudSharp.Form.Shape;
 using MudSharp.Framework;
 using MudSharp.Framework.Scheduling;
@@ -81,6 +82,27 @@ public class BodyShutdownHealthTests
 	}
 
 	[TestMethod]
+	[DataRow(true, true)]
+	[DataRow(true, false)]
+	[DataRow(false, true)]
+	public void CureAllWounds_OnlyKeepsTemperatureTicksForResidualLoad(bool pending, bool ticking)
+	{
+		var f = BuildBody(CharacterState.Awake);
+		var health = new Mock<IHealthStrategy>();
+		health.As<IThermalLoadStrategy>().Setup(x => x.HasPendingThermalLoad(f.Body)).Returns(pending);
+		SetField(f.Body, "_healthStrategy", health.Object);
+		SetField(f.Body, "_healthTickActive", ticking);
+		Mock.Get(f.Body.Gameworld).Setup(x => x.GetStaticBool(ThermalImbalanceConsequenceModel.EnabledStaticConfiguration))
+			.Returns(true);
+		Mock.Get(f.Body.Actor).SetupGet(x => x.Culture).Returns(Mock.Of<ICulture>());
+		typeof(ConcreteBody).GetProperty(nameof(f.Body.Ethnicity))!.SetValue(f.Body, Mock.Of<IEthnicity>());
+
+		f.Body.CureAllWounds();
+
+		Assert.AreEqual(pending, GetField(f.Body, "_healthTickActive").GetValue(f.Body));
+	}
+
+	[TestMethod]
 	public void Quit_ExistingRuntimeEffect_IsRetainedForArchivalGuard()
 	{
 		var f = BuildBody();
@@ -88,6 +110,39 @@ public class BodyShutdownHealthTests
 		var effect = f.Body.Effects.Single();
 		f.Body.Quit();
 		Assert.AreSame(effect, f.Body.Effects.Single(), "Shutdown must not discard existing effects to permit archival.");
+	}
+
+	[TestMethod]
+	public void SimultaneousOrganWounds_RefreshFunctionAfterTheFirstCallbackRemovesSupport()
+	{
+		var f = BuildBody(CharacterState.Awake);
+		var first = new Mock<IOrganProto>();
+		var second = new Mock<IOrganProto>();
+		first.Setup(x => x.OrganFunctionFactor(f.Body)).Returns(0.2);
+		second.Setup(x => x.OrganFunctionFactor(f.Body)).Returns(0.9);
+		((HashSet<IOrganProto>)GetField(f.Body, "_organs").GetValue(f.Body)!).UnionWith([first.Object, second.Object]);
+		var support = new Mock<IOrganFunctionEffect>();
+		support.Setup(x => x.OrganFunctionBonuses(f.Body)).Returns([(first.Object, 0.3), (first.Object, 0.2)]);
+		var effects = new List<IOrganFunctionEffect> { support.Object };
+		Mock.Get(f.Body.Actor).Setup(x => x.EffectsOfType<IOrganFunctionEffect>(null)).Returns(effects);
+		var observed = new List<double>();
+		f.Body.OnWounded += (_, _) =>
+		{
+			observed.Add(f.Body.OrganFunction(first.Object));
+			effects.Clear();
+		};
+
+		// Isolate callback ordering from the final whole-body health evaluation.
+		SetField(f.Body, "_changingItemPresence", true);
+		var wounds = new[] { first.Object, second.Object }
+			.Select(organ => Mock.Of<IWound>(x => x.Bodypart == organ && x.Parent == f.Body.Actor))
+			.ToArray();
+		wounds.ProcessPassiveWounds(f.Body, shuffle: false);
+
+		Assert.HasCount(2, observed);
+		Assert.AreEqual(0.7, observed[0], 1e-9);
+		Assert.AreEqual(0.2, observed[1], 1e-9);
+		Assert.AreEqual(0.9, f.Body.OrganFunction(second.Object), 1e-9);
 	}
 
 	[TestMethod]
@@ -196,7 +251,7 @@ public class BodyShutdownHealthTests
 		typeof(PerceivedItem).GetProperty(nameof(body.EffectHandler))!.SetValue(body, new EffectHandler(body));
 		foreach (var name in new[] { "_merits", "_limbs", "_wounds", "_bodyparts", "_bones", "_organs", "_allItems",
 			"_cachedEffects", "_cachedOrganFunctionsByOrgan", "_cachedOrganFunctionsByType", "_implants", "_prosthetics",
-			"_externalItems", "_heldItems", "_wieldedItems", "_partInfections", "_activeDrugDosages" })
+			"_externalItems", "_heldItems", "_wieldedItems", "_wornItems", "_outerwear", "_partInfections", "_activeDrugDosages" })
 		{
 			var field = GetField(body, name);
 			field.SetValue(body, Activator.CreateInstance(field.FieldType));

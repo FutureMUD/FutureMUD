@@ -334,27 +334,24 @@ public partial class Body
         DoubleCounter<IOrganProto> oldCached = new(_cachedOrganFunctionsByOrgan);
         _cachedOrganFunctionsByOrgan.Clear();
         _cachedOrganFunctionsByType.Clear();
-        CollectionDictionary<IOrganProto, double> merits = Actor.Merits.OfType<IOrganFunctionBonusMerit>()
-                          .Where(x => x.Applies(Actor))
-                          .SelectMany(x => x.OrganFunctionBonuses(this))
-                          .ToCollectionDictionary();
-        ILookup<IOrganProto, double> organs = Organs
-                     .Select(x => (Organ: x, Factor: x.OrganFunctionFactor(this)))
-                     .ToLookup(x => x.Organ, x => x.Factor);
-        CollectionDictionary<IOrganProto, double> implantOrgans = Implants
-                            .OfType<IOrganImplant>()
-                            .Select(x => (Organ: x.TargetOrgan, Factor: x.FunctionFactor))
-                            .ToCollectionDictionary();
-        CollectionDictionary<IOrganProto, double> external = Implants
-                                   .SelectNotNull(x => x.Parent.GetItemType<ICannula>())
-                                   .SelectMany(x =>
-                                           x.ConnectedItems.SelectNotNull(y => y.Item2.Parent.GetItemType<IExternalOrganFunction>()))
-                                   .Distinct()
-                                   .SelectMany(x => x.OrganFunctions.Select(y => (Organ: y.Organ, Factor: y.Function)))
-                                   .ToCollectionDictionary();
-        CollectionDictionary<IOrganProto, double> effectBonuses = CombinedEffectsOfType<IOrganFunctionEffect>()
-                                 .SelectMany(x => x.OrganFunctionBonuses(this))
-                                 .ToCollectionDictionary();
+		// These are read-only snapshots for this callback only. A lookup returns
+		// an empty sequence without adding a list for every unaffected organ.
+		var merits = Actor.Merits.OfType<IOrganFunctionBonusMerit>()
+			.Where(x => x.Applies(Actor))
+			.SelectMany(x => x.OrganFunctionBonuses(this))
+			.ToLookup(x => x.Organ, x => x.Bonus);
+		var organs = Organs.ToDictionary(x => x, x => x.OrganFunctionFactor(this));
+		var implantOrgans = Implants.OfType<IOrganImplant>()
+			.ToLookup(x => x.TargetOrgan, x => x.FunctionFactor);
+		var external = Implants
+			.SelectNotNull(x => x.Parent.GetItemType<ICannula>())
+			.SelectMany(x => x.ConnectedItems.SelectNotNull(y => y.Item2.Parent.GetItemType<IExternalOrganFunction>()))
+			.Distinct()
+			.SelectMany(x => x.OrganFunctions)
+			.ToLookup(x => x.Organ, x => x.Function);
+		var effectBonuses = CombinedEffectsOfType<IOrganFunctionEffect>()
+			.SelectMany(x => x.OrganFunctionBonuses(this))
+			.ToLookup(x => x.Organ, x => x.Bonus);
 
         // Pre-calculate spinal organs because other organs will depend on it
         foreach (IOrganProto organ in Organs.OrderByDescending(x => x is SpineProto))
@@ -376,7 +373,7 @@ public partial class Body
 
             double bonus =
                     merits[organ].Sum() +
-                    organs[organ].Sum() +
+                    organs.GetValueOrDefault(organ) +
                     implantOrgans[organ].Sum() +
                     external[organ].Sum() +
                     effectBonuses[organ].Sum();
@@ -911,6 +908,12 @@ public partial class Body
 
     public IEnumerable<IWound> PassiveSufferDamage(IDamage damage)
     {
+		// Each exposed part can produce its own armour report. Explicitly requested reports always run.
+		if (damage?.ExposureContext is not null && !Actor.OutputHandler.MayHaveLocalDebugAudience())
+		{
+			return PassiveSufferDamageCore(damage, null, true);
+		}
+
         StringBuilder sb = new();
         IEnumerable<IWound> result = PassiveSufferDamage(damage, sb);
         Actor.OutputHandler.Handle(new FilteredEmoteOutput(sb.ToString(), Actor, x => x.AffectedBy<DebugMode>(), flags: OutputFlags.WizOnly | OutputFlags.WideWrap));
@@ -985,9 +988,14 @@ public partial class Body
             return new[] { existingWound };
         }
 
-        sb.AppendLine($"Damage Suffered by {this.HowSeen(Actor, flags: PerceiveIgnoreFlags.TrueDescription)}".GetLineWithTitleInner(Actor, Telnet.Red, Telnet.BoldWhite));
-        sb.AppendLine($"\nOriginal Damage: #2{damage.DamageAmount:N2} #3{damage.DamageType.Describe()}#0 to #2{damage.Bodypart?.FullDescription() ?? "Unknown"}#0".SubstituteANSIColour());
-
+		if (sb is not null)
+		{
+			var description = damage.ExposureContext is null
+				? this.HowSeen(Actor, flags: PerceiveIgnoreFlags.TrueDescription)
+				: ContinuousExposureDamage.DescribeBody(this);
+			sb.AppendLine($"Damage Suffered by {description}".GetLineWithTitleInner(Actor, Telnet.Red, Telnet.BoldWhite));
+			sb.AppendLine($"\nOriginal Damage: #2{damage.DamageAmount:N2} #3{damage.DamageType.Describe()}#0 to #2{damage.Bodypart?.FullDescription() ?? "Unknown"}#0".SubstituteANSIColour());
+		}
 
         List<IWound> wounds = new();
         bool isplainbodypart = !(damage.Bodypart is IOrganProto) && !(damage.Bodypart is IBone);
@@ -1012,7 +1020,7 @@ public partial class Body
 						throw new InvalidOperationException("Captured armour changed before guarded injury.");
 				}
                 damage = item.PassiveSufferDamage(damage, ref wounds);
-                sb.AppendLine(
+                sb?.AppendLine(
                     $"Armour ({item.Parent.HowSeen(item.Parent)}): Took {wounds.LastOrDefault(x => x.Parent == item.Parent)?.CurrentDamage.ToString("N2") ?? "None"}, Passed on: {(damage == null ? "Nothing" : $"#2{damage.DamageAmount:N2} #3{damage.DamageType.Describe()}#0".SubstituteANSIColour())}");
 
                 if (damage == null)
@@ -1030,7 +1038,7 @@ public partial class Body
                 x => x.TargetBodypart == damage.Bodypart || damage.Bodypart.DownstreamOfPart(x.TargetBodypart));
             if (targetProsthetic != null)
             {
-                sb.AppendLine($"Hit Prosthetic ({targetProsthetic.Parent.HowSeen(targetProsthetic.Parent)})");
+                sb?.AppendLine($"Hit Prosthetic ({targetProsthetic.Parent.HowSeen(targetProsthetic.Parent)})");
 				if (damage.MutationGuard is { } prostheticGuard)
 				{
 					var parent = targetProsthetic.Parent;
@@ -1065,24 +1073,24 @@ public partial class Body
             damage = magicarmour.PassiveSufferDamage(damage, ref wounds);
             if (damage == null)
             {
-                sb.AppendLine($"Damage completely absorbed by {magicarmour.MagicArmourOriginDescription}");
+                sb?.AppendLine($"Damage completely absorbed by {magicarmour.MagicArmourOriginDescription}");
                 return wounds;
             }
 
-            sb.AppendLine($"Damage reduced to #2{damage.DamageAmount:N2} #3{damage.DamageType.Describe()}#0 by {magicarmour.MagicArmourOriginDescription}".SubstituteANSIColour());
+            sb?.AppendLine($"Damage reduced to #2{damage.DamageAmount:N2} #3{damage.DamageType.Describe()}#0 by {magicarmour.MagicArmourOriginDescription}".SubstituteANSIColour());
         }
 
         if (Race.NaturalArmourType is not null && isplainbodypart)
         {
-            sb.Append($"Natural Racial Armour {Race.NaturalArmourType.Name.ColourName()} ({Race.NaturalArmourQuality.Describe()}/{Race.NaturalArmourMaterial?.Name}) ");
+            sb?.Append($"Natural Racial Armour {Race.NaturalArmourType.Name.ColourName()} ({Race.NaturalArmourQuality.Describe()}/{Race.NaturalArmourMaterial?.Name}) ");
             damage = Race.NaturalArmourType.AbsorbDamage(damage, Race.NaturalArmourQuality, Race.NaturalArmourMaterial, Actor, ref wounds).PassThroughDamage;
             if (damage == null)
             {
-                sb.AppendLine($"completely absorbed remaining damage");
+                sb?.AppendLine($"completely absorbed remaining damage");
                 return wounds;
             }
 
-            sb.AppendLine($"reduced damage to #2{damage.DamageAmount:N2} #3{damage.DamageType.Describe()}#0".SubstituteANSIColour());
+            sb?.AppendLine($"reduced damage to #2{damage.DamageAmount:N2} #3{damage.DamageType.Describe()}#0".SubstituteANSIColour());
         }
 
         IDamage internalDamage = damage;
@@ -1093,7 +1101,7 @@ public partial class Body
                 GetMaterial(damage.Bodypart), Actor, ref wounds);
             damage = damages.SufferedDamage;
             internalDamage = damages.PassThroughDamage;
-            sb.AppendLine($"Bodypart Natural Damage {bodypartNaturalArmourType.Name.ColourName()} reduced to #2{damage?.DamageAmount.ToString("N2") ?? "Nothing"}, Passed on: {(internalDamage == null ? "#1Nothing#0" : $"#2{internalDamage.DamageAmount:N2} #3{internalDamage.DamageType.Describe()}#0")}".SubstituteANSIColour());
+            sb?.AppendLine($"Bodypart Natural Damage {bodypartNaturalArmourType.Name.ColourName()} reduced to #2{damage?.DamageAmount.ToString("N2") ?? "Nothing"}, Passed on: {(internalDamage == null ? "#1Nothing#0" : $"#2{internalDamage.DamageAmount:N2} #3{internalDamage.DamageType.Describe()}#0")}".SubstituteANSIColour());
 
         }
 
@@ -1212,11 +1220,11 @@ public partial class Body
         IOrganProto organ = organInfo.Key;
         double baseChance = organInfo.Value.HitChance * (highChance ? 2.0 : 1.0) / 100.0;
         double roll = RandomUtilities.DoubleRandom(0.0, 1.0);
-        sb.Append($"...rolled #2{roll:P2}#0 vs #2{baseChance:P2}#0 for organ #3{organ.Name}#0".SubstituteANSIColour());
+        sb?.Append($"...rolled #2{roll:P2}#0 vs #2{baseChance:P2}#0 for organ #3{organ.Name}#0".SubstituteANSIColour());
         if (!damageAllOrgans &&
             roll > baseChance)
         {
-            sb.AppendLine($"...missed");
+            sb?.AppendLine($"...missed");
             return false;
         }
 
@@ -1225,11 +1233,11 @@ public partial class Body
                                                         x.MissesOrgan(organInfo, internalDamage,
                                                             HealthStrategy.GetSeverity(internalDamage.DamageAmount))))
         {
-            sb.AppendLine("...missed because of merit");
+            sb?.AppendLine("...missed because of merit");
             return false;
         }
 
-        sb.AppendLine("...hit");
+        sb?.AppendLine("...hit");
         Damage newDamage = new(internalDamage) { Bodypart = organ, LodgableItem = null };
         if (passive)
         {
@@ -1288,10 +1296,10 @@ public partial class Body
                 double roll = Constants.Random.NextDouble();
                 double baseChance = boneInfo.Value.HitChance / 100.0;
                 double actualChance = BoneHitChance(baseChance, internalDamage.DamageType);
-                sb.Append($"...rolled #2{roll:P2}#0 vs #2{actualChance:P2}#0 for bone #3{bone.Name}#0".SubstituteANSIColour());
+                sb?.Append($"...rolled #2{roll:P2}#0 vs #2{actualChance:P2}#0 for bone #3{bone.Name}#0".SubstituteANSIColour());
                 if (!damageAllBones && roll > actualChance)
                 {
-                    sb.AppendLine($"...missed");
+                    sb?.AppendLine($"...missed");
                     continue;
                 }
 
@@ -1300,7 +1308,7 @@ public partial class Body
                 IDamage organDamage;
                 if (naturalArmour is null)
                 {
-                    sb.Append("...hit, no natural armour...");
+                    sb?.Append("...hit, no natural armour...");
                     organDamage = new Damage(internalDamage)
                     {
                         LodgableItem = null
@@ -1308,7 +1316,7 @@ public partial class Body
                 }
                 else if (boneWounds.Any(x => x.Bodypart == bone && x.Severity >= WoundSeverity.Grievous))
                 {
-                    sb.Append("...hit, bone too damaged to act as protection...");
+                    sb?.Append("...hit, bone too damaged to act as protection...");
                     organDamage = new Damage(internalDamage)
                     {
                         LodgableItem = null
@@ -1321,7 +1329,7 @@ public partial class Body
                         ref wounds);
                     if (damages.SufferedDamage == null)
                     {
-                        sb.AppendLine($"...hit, {naturalArmour.Name.ColourName()} reduced damage to nothing.");
+                        sb?.AppendLine($"...hit, {naturalArmour.Name.ColourName()} reduced damage to nothing.");
                         return true;
                     }
 
@@ -1329,7 +1337,7 @@ public partial class Body
                     // Don't set boneDamage here to damages.SufferedDamage as it gets hit separately below
 
 
-                    sb.AppendLine($"...hit");
+                    sb?.AppendLine($"...hit");
                 }
 
                 Damage boneDamage = new(internalDamage)
@@ -1447,23 +1455,32 @@ public partial class Body
 
     public void EvaluateWounds()
     {
-        List<IWound> woundsToRemove =
-            Wounds.Where(
-                      x =>
-                          x.ShouldWoundBeRemoved())
-                  .ToList();
-        foreach (IWound wound in woundsToRemove)
-        {
-            ScarGeneration.TryApplyScar(Actor, wound);
-            wound.Delete();
-            _wounds.Remove(wound);
-            OnRemoveWound?.Invoke(this, wound);
-        }
+		var woundsToRemove = Wounds.Where(x => x.ShouldWoundBeRemoved()).ToList();
+		var batch = woundsToRemove.Count > 1 && woundsToRemove.All(x => x is SimpleOrganicWound);
+		if (batch)
+		{
+			foreach (var wound in woundsToRemove)
+				ScarGeneration.TryApplyScar(Actor, wound);
+			SimpleOrganicWound.DeleteHealedTogether(woundsToRemove.Cast<SimpleOrganicWound>().ToArray());
+		}
+
+		foreach (var wound in woundsToRemove)
+		{
+			if (!batch)
+			{
+				ScarGeneration.TryApplyScar(Actor, wound);
+				wound.Delete();
+			}
+
+			_wounds.Remove(wound);
+			OnRemoveWound?.Invoke(this, wound);
+		}
 
         CalculateOrganFunctions();
 
         if (!Wounds.Any() && CurrentBloodVolumeLitres >= TotalBloodVolumeLitres && !PartInfections.Any() &&
-            !ActiveDrugDosages.Any() && CanBreathe && _cachedOrganFunctionsByOrgan.All(x => x.Value >= 1.0))
+            !ActiveDrugDosages.Any() && CanBreathe && _cachedOrganFunctionsByOrgan.All(x => x.Value >= 1.0) &&
+            !HasPendingThermalLoad)
         {
             EndHealthTick();
         }
@@ -1482,6 +1499,9 @@ public partial class Body
             _partInfections.Remove(infection);
         }
     }
+
+	private bool HasPendingThermalLoad =>
+		HealthStrategy is IThermalLoadStrategy thermal && thermal.HasPendingThermalLoad(this);
 
     public void StartHealthTick(bool initial = false)
     {
@@ -1508,7 +1528,7 @@ public partial class Body
              CurrentBloodVolumeLitres >= TotalBloodVolumeLitres &&
              CanBreathe &&
              (!temperatureImbalanceEnabled ||
-              (HealthStrategy.CurrentTemperatureStatus(Actor) == BodyTemperatureStatus.NormalTemperature &&
+              (!HasPendingThermalLoad && HealthStrategy.CurrentTemperatureStatus(Actor) == BodyTemperatureStatus.NormalTemperature &&
                TemperatureExtensions.SubjectiveTemperature(Location.CurrentTemperature(Actor), floor, ceiling) ==
                Temperature.Temperate)) &&
              _cachedOrganFunctionsByOrgan.All(x => x.Value >= 1.0))
@@ -1564,7 +1584,15 @@ public partial class Body
         CurrentBloodVolumeLitres = TotalBloodVolumeLitres;
         RemoveAllEffects(x => x.IsEffectType<PassOutFromPain>());
         RecheckStatus();
-        EndHealthTick();
+        if (HasPendingThermalLoad)
+        {
+            StartHealthTick();
+        }
+        else
+        {
+            EndHealthTick();
+        }
+
         CalculateOrganFunctions();
     }
 

@@ -204,9 +204,15 @@ public abstract class InternalOrganProto : BodypartPrototype, IOrganProto
             return floor;
         }
 
-        double damageRatio =
-            body.Wounds.Where(x => x.Bodypart == this).Select(x => x.CurrentDamage).DefaultIfEmpty(0).Sum() /
-            body.HitpointsForBodypart(this);
+		// Evaluate current wounds on every refresh. Earlier wound callbacks can
+		// affect the next organ, so this total cannot be cached between callbacks.
+		var damage = 0.0;
+		foreach (var wound in body.Wounds)
+		{
+			if (wound.Bodypart == this) damage += wound.CurrentDamage;
+		}
+
+		var damageRatio = damage / body.HitpointsForBodypart(this);
         if (double.IsNaN(damageRatio))
         {
             return 0.0;

@@ -15,28 +15,65 @@ public static class ContinuousExposureDamage
 	/// <summary>One health/status pass per actual body for simultaneous patches in a simulation substep.</summary>
 	public static IDisposable BeginHealthBatch() => new HealthBatch();
 
-	public static void ProcessWounds(IBody? body, IReadOnlyList<IWound> wounds)
+	public static void ProcessWounds(IBody? body, IReadOnlyList<IWound> wounds, double heat = 0)
 	{
-		if (body is null || _healthBatch is null) { wounds.ProcessPassiveWounds(body); return; }
-		_healthBatch.Add(body, wounds);
+		if (body is null || _healthBatch is null)
+		{
+			Commit(body, wounds, heat);
+			return;
+		}
+
+		_healthBatch.For(body).Add(wounds, heat);
+	}
+
+	private static void Commit(IBody? body, IEnumerable<IWound> wounds, double heat)
+	{
+		if (heat > 0 && double.IsFinite(heat) && body?.HealthStrategy is IThermalLoadStrategy thermal)
+			thermal.ApplyThermalLoad(body, heat);
+		wounds.ProcessPassiveWounds(body);
+	}
+
+	// The true description includes wet films and characteristic markup. The same wearer
+	// can appear in dozens of armour diagnostics for one simultaneous contact.
+	internal static string DescribeBody(IBody body)
+	{
+		if (_healthBatch is null) return body.HowSeen(body.Actor, flags: PerceiveIgnoreFlags.TrueDescription);
+		return _healthBatch.For(body).Description ??= body.HowSeen(body.Actor, flags: PerceiveIgnoreFlags.TrueDescription);
+	}
+
+	private sealed class BodyChanges
+	{
+		public HashSet<IWound> Wounds { get; } = new(ReferenceEqualityComparer.Instance);
+		public double Heat { get; private set; }
+		public string? Description { get; set; }
+
+		public void Add(IEnumerable<IWound> wounds, double heat)
+		{
+			Wounds.UnionWith(wounds);
+			if (heat > 0 && double.IsFinite(Heat + heat)) Heat += heat;
+		}
 	}
 
 	private sealed class HealthBatch : IDisposable
 	{
 		private readonly HealthBatch? _previous = _healthBatch;
-		private readonly Dictionary<IBody, HashSet<IWound>> _wounds = new(ReferenceEqualityComparer.Instance);
+		private readonly Dictionary<IBody, BodyChanges> _changes = new(ReferenceEqualityComparer.Instance);
 		public HealthBatch() { _healthBatch = this; }
-		public void Add(IBody body, IEnumerable<IWound> wounds)
+		public BodyChanges For(IBody body)
 		{
-			if (!_wounds.TryGetValue(body, out var owned)) _wounds[body] = owned = new(ReferenceEqualityComparer.Instance);
-			owned.UnionWith(wounds);
+			if (!_changes.TryGetValue(body, out var changes)) _changes[body] = changes = new();
+			return changes;
 		}
+
 		public void Dispose()
 		{
 			_healthBatch = _previous;
-			foreach (var (body, wounds) in _wounds)
-				if (_previous is not null) _previous.Add(body, wounds);
-				else wounds.ProcessPassiveWounds(body);
+			foreach (var (body, changes) in _changes)
+			{
+				if (changes.Wounds.Count == 0 && changes.Heat == 0) continue;
+				if (_previous is not null) _previous.For(body).Add(changes.Wounds, changes.Heat);
+				else Commit(body, changes.Wounds, changes.Heat);
+			}
 		}
 	}
 

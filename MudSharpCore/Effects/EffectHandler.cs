@@ -59,11 +59,17 @@ public class EffectHandler : IEffectHandler
         return _effects.Any(x => x.IsEffectType<T>(target, thirdparty));
     }
 
+	// Pain tolerance changes on individual wound notifications. It controls passing out, never
+	// contact, posture or protection. Settling the entire world here replays exposure between
+	// organs of one hypoxia tick. Any resulting posture change has its own settlement boundary.
+	private IDisposable ExposureChange(IEffect effect) =>
+		effect is PainTolerance ? null : MudSharp.Form.Material.EnvironmentalExposureService.Changing(Parent);
+
     public void AddEffect(IEffect effect)
     {
 		using var atmosphereChange = Parent is MudSharp.Construction.IRoom room && effect is IAffectAtmosphere or IRoomWeatherEffect
 			? MudSharp.Form.Material.EnvironmentalExposureService.ChangingEnvironment(room) : null;
-		using var exposureChange = MudSharp.Form.Material.EnvironmentalExposureService.Changing(Parent);
+		using var exposureChange = ExposureChange(effect);
         if (!_effects.Contains(effect))
         {
             _effects.Add(effect);
@@ -118,7 +124,7 @@ public class EffectHandler : IEffectHandler
     {
 		using var atmosphereChange = Parent is MudSharp.Construction.IRoom room && effect is IAffectAtmosphere or IRoomWeatherEffect
 			? MudSharp.Form.Material.EnvironmentalExposureService.ChangingEnvironment(room) : null;
-		using var exposureChange = MudSharp.Form.Material.EnvironmentalExposureService.Changing(Parent);
+		using var exposureChange = ExposureChange(effect);
         if (fireRemovalAction || effect is ILandRejuvenationEffect ||
 			effect is IMagicSpellEffectParent parent && parent.SpellEffects.OfType<ILandRejuvenationEffect>().Any())
         {

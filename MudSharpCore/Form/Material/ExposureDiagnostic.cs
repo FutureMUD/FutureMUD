@@ -72,6 +72,13 @@ public static class ExposureDiagnostic
 			var context = new ExposureDamageContext(route, kind, "diagnostic", result.Reaction.Category, result.Reaction.Channel, result.Reaction.Id, seconds);
 			var multiplier = EnvironmentalExposureResolver.ResistanceMultiplier(result.Patch, context, dryRun: true);
 			var predicted = PredictNormalModifiers(result, context, multiplier);
+			if (result.Reaction.HeatPerDamage > 0 && result.Patch.Target is IBody heatedBody)
+			{
+				var enabled = heatedBody.HealthStrategy is IThermalLoadStrategy &&
+					world.GetStaticBool(ThermalImbalanceConsequenceModel.EnabledStaticConfiguration) &&
+					EnvironmentalExposureOptions.AllowsCurrent(world, heatedBody, ExposureRoute.AmbientHeat);
+				sb.AppendLine($"   Core heat per point of actual burn damage is {result.Reaction.HeatPerDamage.ToString("G", viewer).ColourValue()}. Thermal response enabled for this model and world {enabled.ToColouredString()}.");
+			}
 			sb.AppendLine($"{result.Patch.Target.Name}/{result.Patch.Part?.Name ?? "surface"}: work {result.Work:N6}; raw damage {result.RawDamage:N4}; after exposure resistance {result.RawDamage * multiplier:N4}; after normal modifiers {Math.Max(0, predicted?.DamageAmount ?? 0):N4} damage / {Math.Max(0, predicted?.PainAmount ?? 0):N4} pain / {Math.Max(0, predicted?.StunAmount ?? 0):N4} stun; consumption {result.Consumed:N6} base units.");
 		}
 		sb.AppendLine("Worn transmission is included once. Normal-modifier prediction evaluates current armour formulas without spending capacity or creating wounds; conditional effect progs are skipped. Wound caps, severity and changes during the hypothetical interval can lower committed injury.");

@@ -14,17 +14,17 @@ namespace DatabaseSeeder.Seeders;
 
 public partial class EnvironmentalExposureSeeder
 {
-	public sealed record HazardProfile(string Name, bool Gas, bool Fantasy, string Category, double? MinimumTemperature = null, bool Persistent = false);
+	public sealed record HazardProfile(string Name, bool Gas, bool Fantasy, string Category, double? MinimumTemperature = null, bool Persistent = false, double TissueHeatPerDamage = 0);
 	public static IReadOnlyList<HazardProfile> Profiles { get; } = new HazardProfile[]
 	{
-		new("lava", false, false, "heat", Persistent: true), new("scalding water", false, false, "heat", 70),
+		new("lava", false, false, "heat", Persistent: true, TissueHeatPerDamage: 30), new("scalding water", false, false, "heat", 70),
 		new("dilute cleaning acid", false, false, "chemical"), new("hydrochloric acid", false, false, "chemical"),
 		new("sulfuric acid", false, false, "chemical"), new("hydrofluoric acid", false, false, "chemical"),
 		new("sodium hydroxide solution", false, false, "chemical"),
 		new("Chlorine", true, false, "chemical"), new("Ammonia", true, false, "chemical"),
 		new("Sulfur Dioxide", true, false, "chemical"), new("Steam", true, false, "heat", 70),
 		new("hot volcanic fumes", true, false, "heat", 70),
-		new("infernal lava", false, true, "heat", Persistent: true), new("alchemical universal solvent", false, true, "chemical"),
+		new("infernal lava", false, true, "heat", Persistent: true, TissueHeatPerDamage: 30), new("alchemical universal solvent", false, true, "chemical"),
 		new("glass-eating ooze acid", false, true, "chemical"), new("spectral miasma", true, true, "spectral"),
 		new("sacred water", false, true, "holy")
 	};
@@ -95,6 +95,8 @@ public partial class EnvironmentalExposureSeeder
 					new XAttribute("Category", profile.Category), new XAttribute("Priority", 0), new XAttribute("NoReaction", response.Exclusion),
 					new XAttribute("DamageType", (int)(profile.Category == "heat" ? DamageType.Burning : DamageType.Chemical)),
 					new XAttribute("DamageRate", response.Damage), new XAttribute("PainRate", response.Damage), new XAttribute("StunRate", 0),
+					family == ExposureMaterialFamily.Tissue && profile.TissueHeatPerDamage > 0
+						? new XAttribute("HeatPerDamage", profile.TissueHeatPerDamage) : null,
 					new XAttribute("Consumption", response.ConsumptionLitres > 0 ? 1 : 0), new XAttribute("ConsumptionRate", response.ConsumptionLitres / _litresPerBase),
 					profile.MinimumTemperature is { } min ? new XAttribute("MinimumTemperature", min) : null, new XElement("Tags"));
 				rules.Add(rule);

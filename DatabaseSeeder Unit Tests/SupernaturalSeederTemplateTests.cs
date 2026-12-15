@@ -5,6 +5,7 @@ using DatabaseSeeder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MudSharp.Body;
+using TraitType = MudSharp.Body.Traits.TraitType;
 using MudSharp.Character;
 using MudSharp.Combat;
 using MudSharp.Database;
@@ -73,6 +74,65 @@ public class SupernaturalSeederTemplateTests
 			IsCore = true
 		};
 	}
+
+	[TestMethod]
+	[DataRow("Spirit", TraitType.Attribute)]
+	[DataRow("Wisdom", TraitType.Attribute)]
+	[DataRow("Willpower", TraitType.DerivedAttribute)]
+	[DataRow("Resolve", TraitType.Attribute)]
+	public void WillpowerBinding_UsesTheInstalledAttributeAndIgnoresSkills(string name, TraitType type)
+	{
+		using var context = BuildContext();
+		context.TraitDefinitions.AddRange(
+			Trait(1, "Willpower", TraitType.Skill),
+			Trait(2, "Intelligence", TraitType.Attribute),
+			Trait(3, name, type));
+		context.SaveChanges();
+
+		var requirement = ((IDatabaseSeeder)new SupernaturalSeeder()).Metadata.Prerequisites
+			.Single(x => x.Description == SupernaturalSeeder.WillpowerRequirement);
+		Assert.IsTrue(requirement.IsSatisfied(context));
+		Assert.AreEqual(3L, SupernaturalSeeder.ResolveWillpowerTrait(context)?.Id);
+	}
+
+	[TestMethod]
+	public void WillpowerBinding_PrefersDedicatedWillpowerOverEarlierFallbacks()
+	{
+		using var context = BuildContext();
+		context.TraitDefinitions.AddRange(
+			Trait(1, "Spirit", TraitType.Attribute),
+			Trait(2, "Wisdom", TraitType.Attribute),
+			Trait(3, "Willpower", TraitType.DerivedAttribute));
+		context.SaveChanges();
+
+		Assert.AreEqual(3L, SupernaturalSeeder.ResolveWillpowerTrait(context)?.Id);
+	}
+
+	[TestMethod]
+	public void WillpowerBinding_MissingAttributeBlocksAssessmentAndDirectInstallBeforeTransaction()
+	{
+		using var context = BuildContext();
+		context.TraitDefinitions.Add(Trait(1, "Spirit", TraitType.Skill));
+		context.SaveChanges();
+		IDatabaseSeeder seeder = new SupernaturalSeeder();
+
+		CollectionAssert.Contains(seeder.AssessSeedData(context).MissingPrerequisites.ToList(),
+			SupernaturalSeeder.WillpowerRequirement);
+		var error = Assert.ThrowsExactly<InvalidOperationException>(() =>
+			seeder.SeedData(context, new Dictionary<string, string>()));
+		Assert.AreEqual(SupernaturalSeeder.WillpowerRequirement, error.Message);
+	}
+
+	private static TraitDefinition Trait(long id, string name, TraitType type) => new()
+	{
+		Id = id,
+		Name = name,
+		Type = (int)type,
+		Alias = name.ToLowerInvariant(),
+		TraitGroup = "Test",
+		ChargenBlurb = string.Empty,
+		ValueExpression = string.Empty
+	};
 
 	[TestMethod]
 	public void SeederQuestions_ReusesSharedNonHumanQuestionAnswers()

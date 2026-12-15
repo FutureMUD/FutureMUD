@@ -10,19 +10,23 @@ namespace DatabaseSeeder.Seeders;
 public partial class CelestialSeeder
 {
 	private const string PackageSelectionPrompt = @"#DCelestial Packages#F
+#3EarthSun#F - The Sun as seen from Earth, with seasonal changes in daylight.
+#3EarthMoon#F - Lunar phases and the view from the Moon. Requires #3EarthSun#F.
+#3Jupiter#F - Skies on Jupiter and Ganymede, with distant Sol visible from both.
+#3Armageddon#F - Suk-Krath and two moons, Jihae and Lirathu. Needs Armageddon time.
 
-#3EarthSun#F - Earth-facing daylight sun, named The Sun.
-#3EarthMoon#F - The Moon, lunar phases and linked moon-surface sky views; requires EarthSun.
-#3Jupiter#F - Ganymede viewpoint with Jupiter dominating the sky and distant Sol.
-#3Armageddon#F - Suk-Krath, Jihae and Lirathu; requires Armageddon time.
-#3Rails#F - RailSun and RailMoon authored examples.
-#3Scripts#F - ScriptedSun and ScriptedMoon authored examples.
-#3MorningStar#F - Authored Morning Star example.
-#3MorningGlow#F - Authored Morning Glow example.
+#3Rails#F - The sun crosses the sky by day and the moon follows at night.
+#3Scripts#F - The sun moves between timed positions. The moon stays overhead.
+Both examples give the moon a 28-day phase cycle.
 
-Authored examples remain unattached until a builder selects them.
-Choose one or more option names separated by spaces, or #3none#F to skip.
-Only selected, incomplete packages need follow-up questions.";
+Two scripted suns recreate a failed dawn with changing light and sky messages.
+#3MorningStar#F - The Morning Star rises two degrees above the eastern horizon,
+              hangs there, then sinks back into darkness.
+#3MorningGlow#F - The Bound Radiance stops one degree below the horizon.
+              The eastern sky brightens and fades without a visible sunrise.
+
+Attach examples to a shard after installation to see them in game.
+Choose one or more names separated by spaces, or #3none#F to skip.";
 
 	private static readonly string[] PackageOptions =
 	[

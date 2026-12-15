@@ -70,6 +70,7 @@ public partial class SupernaturalSeeder : IFoundationSeeder
 	public string SeedData(FuturemudDatabaseContext context, IReadOnlyDictionary<string, string> questionAnswers)
 	{
 		_context = context;
+		_willpowerTrait = ResolveWillpowerTrait(context) ?? throw new InvalidOperationException(WillpowerRequirement);
 		_context.Database.BeginTransaction();
 		IReadOnlyDictionary<string, string> effectiveAnswers =
 			CombatBalanceProfileHelper.MergeQuestionAnswersWithRecordedChoice(context, questionAnswers);
@@ -131,7 +132,32 @@ public partial class SupernaturalSeeder : IFoundationSeeder
 			template.CombatBalance.Tier));
 	}
 
-	internal static bool HasPrerequisites(FuturemudDatabaseContext context)
+	internal const string WillpowerRequirement =
+		"The Supernatural Seeder needs a Willpower, Will, Resolve, Grit, Wisdom or Spirit attribute.";
+
+	internal static TraitDefinition? ResolveWillpowerTrait(FuturemudDatabaseContext context)
+	{
+		// Split derives Willpower. As in CombatSeeder, use Wisdom or Spirit when there is no dedicated stat.
+		var attributes = context.TraitDefinitions
+			.Where(x => x.Type == (int)TraitType.Attribute || x.Type == (int)TraitType.DerivedAttribute)
+			.OrderBy(x => x.Id)
+			.ToList();
+		string[] names = ["Willpower", "Will", "Resolve", "Grit", "Wisdom", "Spirit"];
+		foreach (var name in names)
+		{
+			if (attributes.FirstOrDefault(x => x.Name.EqualTo(name)) is { } match)
+			{
+				return match;
+			}
+		}
+
+		return null;
+	}
+
+	internal static bool HasPrerequisites(FuturemudDatabaseContext context) =>
+		HasFoundation(context) && ResolveWillpowerTrait(context) is not null;
+
+	internal static bool HasFoundation(FuturemudDatabaseContext context)
 	{
 		string[] requiredBodies =
 		[
@@ -257,10 +283,6 @@ public partial class SupernaturalSeeder : IFoundationSeeder
 			.Where(x => x.Type == (int)TraitType.Attribute)
 			.AsEnumerable()
 			.First(x => x.Name.In("Strength", "Physique", "Body", "Upper Body Strength"));
-		_willpowerTrait = _context.TraitDefinitions
-			.Where(x => x.Type == (int)TraitType.Attribute)
-			.AsEnumerable()
-			.First(x => x.Name.In("Willpower", "Will", "Resolve", "Grit"));
 		_auraTrait = _context.TraitDefinitions
 			.Where(x => x.Type == (int)TraitType.Attribute)
 			.AsEnumerable()

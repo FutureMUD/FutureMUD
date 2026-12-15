@@ -378,8 +378,9 @@ public static class SeederMetadataRegistry
                         context.CorpseModels.Any(x => x.Name == "Organic Human Corpse") &&
                         context.CorpseModels.Any(x => x.Name == "Organic Animal Corpse") &&
                         context.Calendars.Any()),
-                    Requirement("The complete supernatural foundation, including blood, breathable atmosphere, required attributes and health strategies, must already exist.",
-                        SupernaturalSeeder.HasPrerequisites)
+                    Requirement("The complete supernatural foundation, including blood, breathable atmosphere, physical attributes and health strategies, must already exist.",
+                        SupernaturalSeeder.HasFoundation),
+                    Requirement(SupernaturalSeeder.WillpowerRequirement, context => SupernaturalSeeder.ResolveWillpowerTrait(context) is not null)
                 ],
                 RerunSummary: "Reruns install or refresh the stock supernatural race catalogue, body prototypes, form merits, cultures, name cultures, attacks, and non-breather settings.",
                 UpdateSummary: "Existing builder-customized worlds keep their records; stock-owned supernatural records are repaired by stable names without deleting custom extensions.",

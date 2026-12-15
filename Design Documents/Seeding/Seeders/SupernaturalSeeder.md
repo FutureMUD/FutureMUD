@@ -18,7 +18,8 @@ Metadata prerequisite descriptions:
 - Shared humanoid characteristic profiles must already exist.
 - Stock natural attacks and non-human health strategies must already exist.
 - Stock helper progs, corpse models, and at least one calendar must already exist.
-- The complete supernatural foundation, including blood, breathable atmosphere, required attributes and health strategies, must already exist.
+- The complete supernatural foundation, including blood, breathable atmosphere, physical attributes and health strategies, must already exist.
+- Will-based formulas use the first available attribute in this order of preference — Willpower, Will, Resolve, Grit, Wisdom, Spirit. The Split package supplies derived Willpower. Simple and 3stats use Spirit for both will and aura. A skill with the same name cannot satisfy this prerequisite.
 
 These are checks, not an installation guarantee. The [dependency map](Dependency_Map.md) distinguishes hard ordering edges from soft ordering hints.
 

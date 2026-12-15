@@ -6,7 +6,7 @@ Edit [CelestialSeeder.cs](../../../DatabaseSeeder/Seeders/CelestialSeeder/Celest
 
 ## Purpose, operator choices and prerequisites
 
-Sets up Suns, Moons, etc.
+Choose suns, moons and sky views for your world.
 Baseline availability: **Enabled**. The entrypoint is [CelestialSeeder.cs](../../../DatabaseSeeder/Seeders/CelestialSeeder/CelestialSeeder.cs); `SeederQuestions`, `SeedData` and `ShouldSeedData` define operator filtering/validation, execution and legacy readiness. No manual Program registration is needed.
 
 Operator question IDs: `packages`, `suncalendar`, `sunepoch`, `mooncalendar`, `moonepoch`, `gasgiantcalendar`, `gasgiantsunepoch`, `gasgiantmoonepoch`, `authoredcalendar`. Exact accepted values, conditional visibility and defaults are defined in the linked `SeederQuestions`; the trace below explains the relevant choice path.
@@ -16,6 +16,19 @@ Metadata prerequisite descriptions from [SeederMetadataRegistry](../../../Databa
 - The Core seeder must have created at least one account.
 
 These predicates supplement concrete `ShouldSeedData` and helper preflights; declared ordering types are listed in the [dependency map](Dependency_Map.md).
+
+## Choosing an example sky
+
+These examples follow the same schedule everywhere on a shard. Attach the bodies you want to the shard after installation.
+
+| Option | What players see |
+| --- | --- |
+| `Rails` | A sun crosses the sky by day. As it sets, the moon rises and follows the same arc at night. |
+| `Scripts` | A sun moves through timed positions from east to west. The moon stays directly overhead. |
+| `MorningStar` | The Morning Star rises just two degrees above the eastern horizon, pauses and sinks again. |
+| `MorningGlow` | The Bound Radiance stops one degree below the eastern horizon. The sky brightens and fades without a visible sunrise. |
+
+Both moon examples cycle through their phases in 28 days. Each morning option installs a single scripted sun. Both use the same light levels and five timed messages to tell the story of a failed dawn. On a 24-hour clock the first message comes at 05:00, the light peaks from 09:00 to 10:00 and darkness returns at 10:20. These times scale with the length of the chosen calendar's day.
 
 ## Armageddon option
 

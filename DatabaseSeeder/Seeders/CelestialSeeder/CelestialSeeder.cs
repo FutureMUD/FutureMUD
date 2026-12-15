@@ -211,8 +211,12 @@ The stock package uses an epoch-aligned default at the start of the selected cal
 
     public int SortOrder => 6;
     public string Name => "Celestial Seeder";
-    public string Tagline => "Sets up Suns, Moons, etc";
-    public string FullDescription => "This seeder sets up stock physical celestial packages and optional Armageddon sky and geography-independent authored examples. Reruns add missing package members and preserve builder customisation. Authored examples are not automatically attached to shards.";
+    public string Tagline => "Choose suns, moons and sky views for your world";
+    public string FullDescription =>
+        "Choose skies for Earth, the Moon, Jupiter or Ganymede, or install the Armageddon sun and moons. " +
+        "For a sky that looks the same at every latitude, try the editable examples, from a regular day and night to a dawn that never reaches daylight.\n\n" +
+        "You can combine packages. Only incomplete selections need follow-up questions. Reruns preserve your edits and add missing bodies. " +
+        "To use an example in game, attach it to a shard after installation.";
 
     internal static string? ResolveSunCalendarDefault(FuturemudDatabaseContext context,
         IReadOnlyDictionary<string, string> answers)

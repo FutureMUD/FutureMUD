@@ -51,6 +51,8 @@ public interface IEnvironmentalReaction
 	double DamageRate { get; }
 	double PainRate { get; }
 	double StunRate { get; }
+	/// <summary>Core heat progress per point of actual burn damage. Zero keeps the reaction local.</summary>
+	double HeatPerDamage => 0.0;
 	double? MinimumTemperature { get; }
 	double? MaximumTemperature { get; }
 	ReactionConsumption Consumption { get; }

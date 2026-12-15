@@ -125,7 +125,16 @@ public partial class Character
 
     private readonly List<IMerit> _merits = new();
     public IEnumerable<IMerit> ExplicitMerits => _merits;
-    public IEnumerable<IMerit> Merits => _merits.Concat(Body?.Merits ?? Enumerable.Empty<IMerit>()).DistinctBy(x => x.Id);
+	public IEnumerable<IMerit> Merits
+	{
+		get
+		{
+			var inherited = Body?.Merits ?? Enumerable.Empty<IMerit>();
+			if (_merits.Count == 0 && inherited.TryGetNonEnumeratedCount(out var count) && count == 0)
+				return Array.Empty<IMerit>();
+			return _merits.Concat(inherited).DistinctBy(x => x.Id);
+		}
+	}
 
     public bool AddMerit(IMerit merit)
     {

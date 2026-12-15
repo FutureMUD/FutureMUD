@@ -23,6 +23,28 @@ public static class ThermalImbalanceConsequenceModel
     public const string MaximumHyperthermiaKidneyPenalty = "TemperatureImbalanceMaximumHyperthermiaKidneyPenalty";
     public const string MaximumHyperthermiaLiverPenalty = "TemperatureImbalanceMaximumHyperthermiaLiverPenalty";
 
+	/// <summary>Apply a signed load without losing a partial stage or relying on callback frequency.
+	/// At a critical extreme, excess progress is retained for the organ penalty curve.</summary>
+	internal static (BodyTemperatureStatus Status, double Progress) ApplyLoad(
+		BodyTemperatureStatus status, double progress, double change, double hotterThreshold, double colderThreshold)
+	{
+		if (!double.IsFinite(progress + change)) return (status, progress);
+		progress += change;
+		while (status < BodyTemperatureStatus.CriticalHyperthermia && hotterThreshold > 0 && progress >= hotterThreshold)
+		{
+			status++;
+			progress -= hotterThreshold;
+		}
+
+		while (status > BodyTemperatureStatus.CriticalHypothermia && colderThreshold < 0 && progress <= colderThreshold)
+		{
+			status--;
+			progress -= colderThreshold;
+		}
+
+		return (status, progress);
+	}
+
     public static bool IsHypothermic(BodyTemperatureStatus status)
     {
         return status < BodyTemperatureStatus.NormalTemperature;
@@ -118,8 +140,9 @@ public static class ThermalImbalanceConsequenceModel
             return 0.0;
         }
 
-        return Math.Clamp(Math.Abs(imbalanceProgress) / (threshold * criticalThresholdsForMaximumOrganPenalty), 0.0,
-            1.0);
+		// Progress in the direction of recovery cannot intensify organ failure.
+		var excess = status == BodyTemperatureStatus.CriticalHyperthermia ? imbalanceProgress : -imbalanceProgress;
+		return Math.Clamp(excess / (threshold * criticalThresholdsForMaximumOrganPenalty), 0.0, 1.0);
     }
 
     public static double PenaltyAmount(

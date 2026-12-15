@@ -19,7 +19,7 @@ using TraitExpression = MudSharp.Body.Traits.TraitExpression;
 
 namespace MudSharp.Health.Strategies;
 
-public partial class ComplexLivingHealthStrategy : BaseHealthStrategy
+public partial class ComplexLivingHealthStrategy : BaseHealthStrategy, IThermalLoadStrategy
 {
     public override HealthStateModel HealthStateModel => HealthStateModel.Organic;
 
@@ -675,6 +675,34 @@ public partial class ComplexLivingHealthStrategy : BaseHealthStrategy
         }
     }
 
+	public bool HasPendingThermalLoad(IBody body)
+	{
+		var character = body.Actor;
+		return character is not null && ReferenceEquals(character.Body, body) &&
+			!character.State.IsDead() && !character.IsAdministrator() &&
+			character.Gameworld.GetStaticBool(ThermalImbalanceConsequenceModel.EnabledStaticConfiguration) &&
+			character.CombinedEffectsOfType<ThermalImbalance>().Any(x => x.IsAmbientExposureDriven &&
+				(x.TemperatureStatus != BodyTemperatureStatus.NormalTemperature || x.ImbalanceProgress != 0));
+	}
+
+	public void ApplyThermalLoad(IBody body, double heat)
+	{
+		var character = body.Actor;
+		if (!double.IsFinite(heat) || heat <= 0 || character is null || !ReferenceEquals(character.Body, body) ||
+			character.State.IsDead() || character.IsAdministrator() ||
+			!character.Gameworld.GetStaticBool(ThermalImbalanceConsequenceModel.EnabledStaticConfiguration) ||
+			!EnvironmentalExposureOptions.AllowsCurrent(character.Gameworld, body, ExposureRoute.AmbientHeat)) return;
+
+		var thermal = ThermalImbalance.DominantAmbientExposureEffect(character.CombinedEffectsOfType<ThermalImbalance>());
+		if (thermal is null)
+		{
+			thermal = new ThermalImbalance(character);
+			character.AddEffect(thermal);
+		}
+
+		thermal.ApplyHeat(heat);
+	}
+
     private void DoTemperatureTick(ICharacter character)
     {
         if (character.IsAdministrator() ||
@@ -711,6 +739,34 @@ public partial class ComplexLivingHealthStrategy : BaseHealthStrategy
                                 x.ImbalanceProgress))
                         .FirstOrDefault();
     }
+
+	// Hypoxia and circulating contaminants affect all susceptible organs in the same
+	// heartbeat. Each receives its own protection and wound calculation before one
+	// evaluation of the body's resulting state.
+	internal static void ApplyOrganDamage(IBody body, DamageType type, Func<IOrganProto, double> damageFor)
+	{
+		var actor = body.Actor;
+		var wounds = new List<IWound>();
+		foreach (var organ in body.Organs.ToArray())
+		{
+			if (actor.State.IsDead() || !ReferenceEquals(actor.Body, body)) break;
+			if (type == DamageType.Cellular && organ is BrainProto) continue;
+			var amount = damageFor(organ);
+			wounds.AddRange(body.PassiveSufferDamage(new Damage
+			{
+				ActorOrigin = actor,
+				DamageAmount = amount,
+				DamageType = type,
+				Bodypart = organ,
+				PainAmount = amount,
+				PenetrationOutcome = Outcome.NotTested
+			}));
+		}
+
+		// Retain anatomical callback order and the per-wound organ refresh. A wound can
+		// remove a stabilisation effect that the very next callback needs to observe.
+		if (wounds.Count > 0) wounds.ProcessPassiveWounds(body, shuffle: false);
+	}
 
     public override HealthTickResult PerformHealthTick(IHaveWounds thing)
     {
@@ -1012,18 +1068,8 @@ public partial class ComplexLivingHealthStrategy : BaseHealthStrategy
         multiplier *= charOwner.Body.RespirationHypoxiaDamageMultiplier();
         if (multiplier > 0.0 && (oxygenHypoxia > 0 || hypoxia > 0))
         {
-            foreach (IOrganProto organ in charOwner.Body.Organs)
-            {
-                charOwner.SufferDamage(new Damage
-                {
-                    ActorOrigin = charOwner,
-                    DamageAmount = multiplier * (organ.HypoxiaDamagePerTick * oxygenHypoxia + hypoxia),
-                    DamageType = DamageType.Hypoxia,
-                    Bodypart = organ,
-                    PainAmount = multiplier * (organ.HypoxiaDamagePerTick * oxygenHypoxia + hypoxia),
-                    PenetrationOutcome = Outcome.NotTested
-                });
-            }
+			ApplyOrganDamage(charOwner.Body, DamageType.Hypoxia,
+				organ => multiplier * (organ.HypoxiaDamagePerTick * oxygenHypoxia + hypoxia));
         }
 
         double dieoffFactor =
@@ -1050,23 +1096,7 @@ public partial class ComplexLivingHealthStrategy : BaseHealthStrategy
 
         if (tissueDieOff > 0)
         {
-            foreach (IOrganProto organ in charOwner.Body.Organs)
-            {
-                if (organ is BrainProto)
-                {
-                    continue;
-                }
-
-                charOwner.Body.SufferDamage(new Damage
-                {
-                    ActorOrigin = charOwner,
-                    DamageAmount = tissueDieOff,
-                    DamageType = DamageType.Cellular,
-                    Bodypart = organ,
-                    PainAmount = tissueDieOff,
-                    PenetrationOutcome = Outcome.NotTested
-                });
-            }
+			ApplyOrganDamage(charOwner.Body, DamageType.Cellular, _ => tissueDieOff);
         }
 
         return EvaluateStatus(thing);

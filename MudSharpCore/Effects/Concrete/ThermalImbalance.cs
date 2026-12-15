@@ -148,51 +148,50 @@ public class ThermalImbalance : Effect, IStaminaExpenditureEffect, IStaminaRegen
                 break;
         }
 
-        if (TemperatureStatus.In(BodyTemperatureStatus.NormalTemperature,
-                BodyTemperatureStatus.VeryMildHyperthermia, BodyTemperatureStatus.VeryMildHypothermia))
-        {
-            if (TemperatureStatus > BodyTemperatureStatus.NormalTemperature)
-            {
-                ImbalanceProgress -= Gameworld.GetStaticDouble("TemperatureImbalanceBasePerTenSeconds") *
-                                     changeMultiplier;
-            }
-            else
-            {
-                ImbalanceProgress += Gameworld.GetStaticDouble("TemperatureImbalanceBasePerTenSeconds") *
-                                     changeMultiplier;
-            }
-        }
-        else if (TemperatureStatus > decayFloor)
-        {
-            ImbalanceProgress -= Gameworld.GetStaticDouble("TemperatureImbalanceBasePerTenSeconds") * changeMultiplier;
-        }
-        else
-        {
-            ImbalanceProgress += Gameworld.GetStaticDouble("TemperatureImbalanceBasePerTenSeconds") *
-                                 changeMultiplier;
-        }
+		var step = Gameworld.GetStaticDouble("TemperatureImbalanceBasePerTenSeconds") * changeMultiplier;
+		if (!double.IsFinite(step) || step <= 0) return;
+		// In a temperate room, residual heat must dissipate even below the first stage.
+		// Only the critical extremes continue to accumulate beyond their target stage.
+		var change = TemperatureStatus < decayFloor || decayFloor == BodyTemperatureStatus.CriticalHyperthermia
+			? step
+			: TemperatureStatus > decayFloor || decayFloor == BodyTemperatureStatus.CriticalHypothermia
+				? -step
+				: Math.Clamp(-ImbalanceProgress, -step, step);
+		AdjustTemperature(change, decayFloor);
+		if (TemperatureStatus == BodyTemperatureStatus.NormalTemperature && ImbalanceProgress == 0 &&
+			currentExposure == Temperature.Temperate)
+			Owner.RemoveEffect(this);
+	}
 
-        if (TemperatureStatus < BodyTemperatureStatus.CriticalHyperthermia &&
-            ImbalanceProgress >= Gameworld.GetStaticDouble("TemperatureImbalanceHotterThreshold"))
-        {
-            TemperatureStatus += 1;
-            ImbalanceProgress = 0.0;
-            DoHeatUpMessage();
-        }
-        else if (TemperatureStatus > BodyTemperatureStatus.CriticalHypothermia &&
-                 ImbalanceProgress <= Gameworld.GetStaticDouble("TemperatureImbalanceColderThreshold"))
-        {
-            TemperatureStatus -= 1;
-            ImbalanceProgress = 0.0;
-            DoCoolDownMessage();
-        }
+	internal void ApplyHeat(double heat)
+	{
+		if (heat > 0 && double.IsFinite(heat)) AdjustTemperature(heat);
+	}
 
-        if (Math.Abs(ImbalanceProgress) < Gameworld.GetStaticDouble("TemperatureImbalanceBasePerTenSeconds") &&
-            currentExposure == Temperature.Temperate)
-        {
-            RemovalEffect();
-        }
-    }
+	private void AdjustTemperature(double change, BodyTemperatureStatus? ambientTarget = null)
+	{
+		var (status, progress) = ThermalImbalanceConsequenceModel.ApplyLoad(
+			TemperatureStatus, ImbalanceProgress, change,
+			Gameworld.GetStaticDouble("TemperatureImbalanceHotterThreshold"),
+			Gameworld.GetStaticDouble("TemperatureImbalanceColderThreshold"));
+
+		// A large configured tick can cross more than one stage. A temperate,
+		// warm or cool room must stop at equilibrium instead of overshooting it.
+		if (ambientTarget is { } target &&
+			target is not (BodyTemperatureStatus.CriticalHypothermia or BodyTemperatureStatus.CriticalHyperthermia) &&
+			((TemperatureStatus < target && status >= target) || (TemperatureStatus > target && status <= target)))
+		{
+			status = target;
+			progress = 0;
+		}
+
+		if (progress != ImbalanceProgress) ImbalanceProgress = progress;
+		if (status == TemperatureStatus) return;
+		var warming = status > TemperatureStatus;
+		TemperatureStatus = status;
+		if (warming) DoHeatUpMessage();
+		else DoCoolDownMessage();
+	}
 
     public virtual double Multiplier => SystemEnabled
         ? ThermalImbalanceConsequenceModel.StaminaMultiplier(

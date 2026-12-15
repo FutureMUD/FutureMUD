@@ -85,6 +85,42 @@ public class EnvironmentalExposureSeederTests
 		Assert.AreEqual(context.SeederManagedRecords.Count(), context.SeederManagedRecords.Select(x => new { x.Seeder, x.EntityType, x.StableKey }).Distinct().Count());
 	}
 	[TestMethod]
+	public void Rerun_PreservesBuilderOverridesOnHeatCarryingTissueReactions()
+	{
+		using var context = Context();
+		var options = Options(true, true);
+		var seeder = new EnvironmentalExposureSeeder();
+		seeder.SeedData(context, options);
+		context.SaveChanges();
+		var tissueId = context.Materials.Single(x => x.Name == "flesh").Id;
+		var edited = new List<(Liquid Liquid, string Id)>();
+		foreach (var source in context.Liquids.Where(x => x.SurfaceReactionInfo != null))
+		{
+			var root = XElement.Parse(source.SurfaceReactionInfo!);
+			foreach (var rule in root.Elements("Reaction").Where(x => x.Attribute("HeatPerDamage") != null))
+			{
+				Assert.AreEqual(tissueId, (long?)rule.Attribute("Material"));
+				Assert.AreEqual((int)DamageType.Burning, (int?)rule.Attribute("DamageType"));
+				Assert.IsTrue((double)rule.Attribute("HeatPerDamage")! > 0);
+				edited.Add((source, (string)rule.Attribute("Id")!));
+				rule.SetAttributeValue("HeatPerDamage", 1.2345);
+				source.SurfaceReactionInfo = root.ToString();
+			}
+		}
+
+		Assert.IsNotEmpty(edited, "The fixture needs a heat-carrying rule to exercise reconciliation.");
+		context.SaveChanges();
+		seeder.SeedData(context, options);
+		context.SaveChanges();
+		foreach (var (source, id) in edited)
+		{
+			var after = XElement.Parse(source.SurfaceReactionInfo!).Elements("Reaction")
+				.Single(x => (string?)x.Attribute("Id") == id);
+			Assert.AreEqual(1.2345, (double?)after.Attribute("HeatPerDamage"));
+		}
+	}
+
+	[TestMethod]
 	public void UnownedNameCollision_IsReportedAndNeverAdopted()
 	{
 		using var context = Context(); context.Liquids.Add(new Liquid { Name = "lava", Description = "builder's lava" }); context.SaveChanges();

@@ -9,6 +9,9 @@ namespace MudSharp.Health;
 public static class WoundExtensions
 {
     public static void ProcessPassiveWounds(this IEnumerable<IWound> wounds, IBody injuredBody = null)
+		=> ProcessPassiveWounds(wounds, injuredBody, shuffle: true);
+
+	internal static void ProcessPassiveWounds(this IEnumerable<IWound> wounds, IBody injuredBody, bool shuffle)
     {
         IEnumerable<IMortalPerceiver> parents = wounds.Select(x => x.Parent).OfType<IMortalPerceiver>().Distinct();
         List<IGameItem> itemParents = parents.OfType<IGameItem>().ToList();
@@ -41,7 +44,7 @@ public static class WoundExtensions
             }
         }
 
-        wounds = wounds.Shuffle(Constants.Random).ToList();
+		if (shuffle) wounds = wounds.Shuffle(Constants.Random).ToList();
         foreach (IWound wound in wounds)
         {
             if (wound == null)

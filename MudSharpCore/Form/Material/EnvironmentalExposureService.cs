@@ -339,6 +339,9 @@ public sealed class EnvironmentalExposureService
 	// A single delivery can change hundreds of local films and worn layers. Settle once
 	// before they change. Their callbacks still register wet surfaces, but must not run
 	// another world interval between two parts of the same delivery.
+	internal static IDisposable? BeginExistingLiquidDelivery(IFuturemud? world) =>
+		world is not null && Services.TryGetValue(world, out var service) ? service.BeginLiquidDelivery() : null;
+
 	internal IDisposable? BeginLiquidDelivery()
 	{
 		if (_advancing || _deliveringLiquid) return null;
@@ -455,19 +458,7 @@ public sealed class EnvironmentalExposureService
 		}
 		if (body.SurfaceLiquidState is ILocalisedSurfaceLiquidState local)
 		{
-			local.ReconcileParts();
-			var parts = body.Bodyparts.OfType<IExternalBodypart>().ToDictionary(x => x.Id);
-			var areas = ExposureTransport.BodyAreas(body);
-			var coating = body.LiquidAbsorbtionAmounts.Coating;
-			foreach (var (id, state) in local.Parts.ToArray())
-			{
-				var part = parts.GetValueOrDefault(id);
-				if (part is null || state.IsEmpty) continue;
-				// The pool supplies contact on immersed surfaces; its retained species is not a second dose.
-				var area = areas.GetValueOrDefault(part);
-				var patch = new ExposurePatch(body, part, body.GetMaterial(part), area, coating * area);
-				Retained(state, patch, seconds, temperature, immersed.Contains(part) ? pool : null);
-			}
+			ResolveBodyFilms(body, body, local, immersed, pool, seconds, temperature);
 			MudSharp.Magic.MagicalExposure.RetainedLiquidsChanged(body);
 		}
 		if (body.Location is Room concrete && immersed.Length == 0 && body.PositionState != PositionFlying.Instance && !body.Actor.IsProtectedFromSurfaceWater(out _))
@@ -497,14 +488,7 @@ public sealed class EnvironmentalExposureService
 			? ImmersedCorpseParts(originalBody, item) : Array.Empty<IExternalBodypart>();
 		if (item.GetItemType<ICorpse>()?.OriginalBody is { } corpseBody && corpseBody.SurfaceLiquidState is ILocalisedSurfaceLiquidState corpseState)
 		{
-			corpseState.ReconcileParts();
-			foreach (var (id, state) in corpseState.Parts.ToArray())
-			{
-				var part = corpseBody.Bodyparts.OfType<IExternalBodypart>().FirstOrDefault(x => x.Id == id);
-				if (part is null || state.IsEmpty) continue;
-				Retained(state, new(item, part, corpseBody.GetMaterial(part), ExposureTransport.BodyArea(corpseBody, part),
-					corpseBody.LiquidAbsorbtionAmountsForBodyparts(new[] { part }).Coating), seconds, temperature, corpseParts.Contains(part) ? pool : null);
-			}
+			ResolveBodyFilms(corpseBody, item, corpseState, corpseParts, pool, seconds, temperature);
 			DryAt(corpseState, corpseBody, now);
 			MudSharp.Magic.MagicalExposure.RetainedLiquidsChanged(corpseBody);
 		}
@@ -546,6 +530,27 @@ public sealed class EnvironmentalExposureService
 		}
 		Soak(item, seconds);
 		MudSharp.Magic.MagicalExposure.RetainedLiquidsChanged(item);
+	}
+
+	private void ResolveBodyFilms(IBody body, IPerceivable target, ILocalisedSurfaceLiquidState films,
+		IExternalBodypart[] immersed, ILiquid? pool, double seconds, double temperature)
+	{
+		films.ReconcileParts();
+		if (!films.IsWet) return;
+		var areas = ExposureTransport.BodyAreas(body);
+		var parts = areas.Keys.ToDictionary(x => x.Id);
+		var coating = body.LiquidAbsorbtionAmounts.Coating;
+		foreach (var (id, state) in films.Parts.ToArray())
+		{
+			if (!state.IsWet || !parts.TryGetValue(id, out var part)) continue;
+			// The pool supplies contact on immersed surfaces. Only a different retained
+			// liquid is a second dose, including on the original anatomy of a corpse.
+			var excluded = pool is not null && immersed.Contains(part) ? pool : null;
+			if (excluded is not null && state.ContaminatingLiquid.Instances.All(x => x.Liquid == excluded)) continue;
+			var area = areas[part];
+			Retained(state, new ExposurePatch(target, part, body.GetMaterial(part), area, coating * area),
+				seconds, temperature, excluded);
+		}
 	}
 
 	private void Retained(ISurfaceLiquidState state, ExposurePatch patch, double seconds, double temperature, ILiquid? pool)

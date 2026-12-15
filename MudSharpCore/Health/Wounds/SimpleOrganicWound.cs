@@ -202,6 +202,30 @@ public class SimpleOrganicWound : PerceivedItem, IContinuousExposureWound
         base.Save();
     }
 
+	/// <summary>Fully healed organic wounds have no lodged item or active infection.
+	/// Cancel all their pending saves before flushing, including wounds with no identity yet.</summary>
+	internal static void DeleteHealedTogether(IReadOnlyList<SimpleOrganicWound> wounds)
+	{
+		if (wounds.Count == 0) return;
+		var world = wounds[0].Gameworld;
+		if (wounds.Any(x => !ReferenceEquals(x.Gameworld, world) || !x.ShouldWoundBeRemoved()))
+			throw new InvalidOperationException("Only healed wounds from the same world can be removed together.");
+
+		var ids = wounds.Where(x => x.IdInitialised).Select(x => x.Id).ToArray();
+		foreach (var wound in wounds)
+			wound.Delete(ignoreDatabaseDeletion: true);
+
+		if (ids.Length == 0) return;
+		using (new FMDB())
+		{
+			world.SaveManager.Flush();
+			var rows = FMDB.Context.Wounds.Where(x => ids.Contains(x.Id)).ToList();
+			if (rows.Count == 0) return;
+			FMDB.Context.Wounds.RemoveRange(rows);
+			FMDB.Context.SaveChanges();
+		}
+	}
+
     public void Delete(bool ignoreDatabaseDeletion = false)
     {
         _noSave = true;

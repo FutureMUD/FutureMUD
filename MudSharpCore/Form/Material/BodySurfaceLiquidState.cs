@@ -88,8 +88,16 @@ public sealed class BodySurfaceLiquidState : ILocalisedSurfaceLiquidState
 	public ILiquid? LiquidRequired => _states.Values.Select(x => x.LiquidRequired).FirstOrDefault(x => x is not null);
 	public double LiquidAmountConsumed => _states.Values.Sum(x => x.LiquidAmountConsumed);
 
+	// A whole-body mutation is one delivery. Keep the individual change notifications
+	// for tracking and persistence, without settling the entire world between parts.
+	private IDisposable? BeginDelivery() => _beforeMutation is null
+		? null
+		: EnvironmentalExposureService.BeginExistingLiquidDelivery(_world);
+
 	public void AddLiquid(LiquidMixture liquid)
 	{
+		if (liquid.IsEmpty) return;
+		using var interval = BeginDelivery();
 		var parts = _parts().OrderBy(x => x.Id).ToArray();
 		if (parts.Length == 0)
 		{
@@ -135,8 +143,10 @@ public sealed class BodySurfaceLiquidState : ILocalisedSurfaceLiquidState
 
 	public LiquidMixture? RemoveLiquidVolume(double volume)
 	{
+		if (!ExposureArithmetic.Valid(volume) || volume <= 0 || !IsWet) return null;
+		using var interval = BeginDelivery();
 		var total = LiquidVolume;
-		if (!ExposureArithmetic.Valid(volume) || total <= 0 || volume <= 0) return null;
+		if (total <= 0) return null;
 		var result = LiquidMixture.CreateEmpty(_world);
 		foreach (var state in _states.Values.ToArray())
 			if (state.RemoveLiquidVolume(Math.Min(volume, total) * state.LiquidVolume / total) is { } portion) result.AddLiquid(portion);
@@ -144,6 +154,8 @@ public sealed class BodySurfaceLiquidState : ILocalisedSurfaceLiquidState
 	}
 	public bool CleanWithLiquid(LiquidMixture? liquid, double amount)
 	{
+		if (liquid is null || liquid.IsEmpty || amount <= 0 || IsEmpty) return IsEmpty;
+		using var interval = BeginDelivery();
 		var weights = _states.Values.Select(x => (State: x, Weight: x.LiquidAmountConsumed)).ToArray();
 		var total = weights.Sum(x => x.Weight);
 		foreach (var (state, weight) in weights) if (total > 0) state.CleanWithLiquid(liquid, amount * weight / total);
@@ -151,6 +163,8 @@ public sealed class BodySurfaceLiquidState : ILocalisedSurfaceLiquidState
 	}
 	public void Dry(double amount, bool roomSurface = false)
 	{
+		if (amount <= 0 || !IsWet) return;
+		using var interval = BeginDelivery();
 		var total = LiquidVolume;
 		foreach (var state in _states.Values.ToArray()) if (total > 0) state.Dry(amount * state.LiquidVolume / total, roomSurface);
 	}

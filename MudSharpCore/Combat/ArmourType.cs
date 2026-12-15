@@ -261,20 +261,35 @@ public class ArmourType : SaveableItem, IArmourType
     private static double EvaluateArmourFormula(Expression expression, ArmourFormulaInputs inputs,
         ArmourFormulaChannel channel, double value, double originalValue)
     {
-        return expression.EvaluateDoubleWith(
-            ("quality", inputs.Quality),
-            ("damage", value),
-            ("stun", channel == ArmourFormulaChannel.Stun ? value : 0.0),
-            ("pain", channel == ArmourFormulaChannel.Pain ? value : 0.0),
-            ("originaldamage", originalValue),
-            ("originalstun", channel == ArmourFormulaChannel.Stun ? originalValue : 0.0),
-            ("originalpain", channel == ArmourFormulaChannel.Pain ? originalValue : 0.0),
-            ("angle", inputs.Angle),
-            ("density", inputs.Density),
-            ("electrical", inputs.Electrical),
-            ("thermal", inputs.Thermal),
-            ("organic", inputs.Organic),
-            ("strength", inputs.Strength));
+		// A single exposure can run six formulae per contacted part per layer.
+		// Bind only referenced inputs. Every evaluation still has separate values
+		// and makes its own random draws, including on consecutive identical hits.
+		var names = expression.ParameterNames;
+		var values = new (string Name, object Value)[names.Count()];
+		var index = 0;
+		foreach (var parameter in names)
+		{
+			var name = parameter.ToLowerInvariant();
+			values[index++] = (name, name switch
+			{
+				"quality" => (object)inputs.Quality,
+				"damage" => value,
+				"stun" when channel == ArmourFormulaChannel.Stun => value,
+				"pain" when channel == ArmourFormulaChannel.Pain => value,
+				"originaldamage" => originalValue,
+				"originalstun" when channel == ArmourFormulaChannel.Stun => originalValue,
+				"originalpain" when channel == ArmourFormulaChannel.Pain => originalValue,
+				"angle" => inputs.Angle,
+				"density" => inputs.Density,
+				"electrical" => inputs.Electrical,
+				"thermal" => inputs.Thermal,
+				"organic" => inputs.Organic,
+				"strength" => inputs.Strength,
+				_ => 0.0
+			});
+		}
+
+		return expression.EvaluateDoubleWith(values);
     }
 
     /// <inheritdoc />

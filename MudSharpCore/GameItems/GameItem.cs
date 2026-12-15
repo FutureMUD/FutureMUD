@@ -46,10 +46,13 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
 	internal static IGameItem? ResolveSpatialHost(IEnumerable<IGameItemComponent> components, IGameItem? parent = null)
 	{
-		return components
-		       .OfType<IProvideItemSpatialHost>()
-		       .Select(x => x.SpatialHost)
-		       .FirstOrDefault(x => x is not null && !ReferenceEquals(x, parent));
+		foreach (var component in components)
+		{
+			if (component is IProvideItemSpatialHost { SpatialHost: { } host } && !ReferenceEquals(host, parent))
+				return host;
+		}
+
+		return null;
 	}
 
 	internal static IPerceivable? ResolveEffectSpatialHost(IEnumerable<IEffect> effects, IGameItem? parent = null)
@@ -2479,7 +2482,14 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
             }
         }
 
-        return _components.OfType<T>().FirstOrDefault();
+		// Exposure repeatedly validates the spatial owner and original body
+		// of each contacted part. Avoid a filtering iterator for every query.
+		foreach (var component in _components)
+		{
+			if (component is T match) return match;
+		}
+
+		return default;
     }
 
     public IEnumerable<T> GetItemTypes<T>() where T : IGameItemComponent

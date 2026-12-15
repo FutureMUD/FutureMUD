@@ -291,16 +291,21 @@ public sealed class EnvironmentalExposureResolver
 		if (result.Work <= 0 || !result.Patch.StillCurrent || !EnvironmentalExposureOptions.AllowsCurrent(_world, result.Patch.Target, route)) return;
 		var context = new ExposureDamageContext(route, kind, source, result.Reaction.Category, result.Reaction.Channel, result.Reaction.Id, seconds, result.Patch.TargetBody?.Id ?? 0);
 		var resistance = resistanceApplied ? 1.0 : ResistanceMultiplier(result.Patch, context);
-		var actual = ApplyDamage(result.Patch, context, result.Reaction.DamageType, result.RawDamage * resistance, result.Pain * resistance, result.Stun * resistance, true);
+		var actual = ApplyDamage(result.Patch, context, result.Reaction.DamageType, result.RawDamage * resistance, result.Pain * resistance, result.Stun * resistance, true, result.Reaction.HeatPerDamage);
 		var owner = result.Patch.Target;
-		if (actual.Damage + actual.Pain + actual.Stun > 0)
+		// Skip the description work for a throttled notice. Authored notification
+		// progs below still see every committed patch.
+		if (!_notices.TryGetValue(owner, out var notice) || DateTime.UtcNow >= notice.Next)
 		{
-			var template = result.Reaction.Message ?? _world.GetStaticString(owner is IGameItem ? "EnvironmentalExposureItemDeterioration" : "EnvironmentalExposureContinuing");
-			Notify(owner, template, false, owner is IGameItem item ? item.Name : result.Reaction.Name,
-				owner is IGameItem ? result.Reaction.Name : result.Patch.Part?.FullDescription() ?? "body");
+			if (actual.Damage + actual.Pain + actual.Stun > 0)
+			{
+				var template = result.Reaction.Message ?? _world.GetStaticString(owner is IGameItem ? "EnvironmentalExposureItemDeterioration" : "EnvironmentalExposureContinuing");
+				Notify(owner, template, false, owner is IGameItem item ? item.Name : result.Reaction.Name,
+					owner is IGameItem ? result.Reaction.Name : result.Patch.Part?.FullDescription() ?? "body");
+			}
+			else if (result.RawDamage + result.Pain + result.Stun > 0)
+				Notify(owner, _world.GetStaticString(resistance < 1 ? "EnvironmentalExposureProtection" : "EnvironmentalExposureWarning"), false, result.Reaction.Name);
 		}
-		else if (result.RawDamage + result.Pain + result.Stun > 0)
-			Notify(owner, _world.GetStaticString(resistance < 1 ? "EnvironmentalExposureProtection" : "EnvironmentalExposureWarning"), false, result.Reaction.Name);
 		try
 		{
 			result.Reaction.NotificationProg?.Execute(Context(result.Patch, result.Reaction, route, source, result.Work / Math.Max(seconds, 1e-10),
@@ -321,7 +326,7 @@ public sealed class EnvironmentalExposureResolver
 				? Math.Clamp(current * value, 0, 100) : 0);
 	}
 
-	public static (double Damage, double Pain, double Stun) ApplyDamage(ExposurePatch patch, ExposureDamageContext context, DamageType type, double damage, double pain, double stun, bool resistanceApplied = false)
+	public static (double Damage, double Pain, double Stun) ApplyDamage(ExposurePatch patch, ExposureDamageContext context, DamageType type, double damage, double pain, double stun, bool resistanceApplied = false, double heatPerDamage = 0)
 	{
 		if ((damage <= 0 && pain <= 0 && stun <= 0) || !ExposureArithmetic.Valid(damage) || !ExposureArithmetic.Valid(pain) || !ExposureArithmetic.Valid(stun) ||
 			!patch.StillCurrent || !EnvironmentalExposureOptions.AllowsCurrent(patch.Target.Gameworld, patch.Target, context.Route) || patch.Target is IGameItem { Deleted: true }) return default;
@@ -348,10 +353,24 @@ public sealed class EnvironmentalExposureResolver
 				wounds = item.PassiveSufferDamage(delivery); break;
 		}
 		var committed = wounds.Distinct().ToArray();
-		var actual = (committed.Sum(x => Math.Max(0, x.CurrentDamage - before.GetValueOrDefault(x).CurrentDamage)),
-			committed.Sum(x => Math.Max(0, x.CurrentPain - before.GetValueOrDefault(x).CurrentPain)),
-			committed.Sum(x => Math.Max(0, x.CurrentStun - before.GetValueOrDefault(x).CurrentStun)));
-		ContinuousExposureDamage.ProcessWounds(patch.TargetBody, committed);
+		var actual = (Damage: 0.0, Pain: 0.0, Stun: 0.0);
+		var heat = 0.0;
+		foreach (var wound in committed)
+		{
+			var old = before.GetValueOrDefault(wound);
+			var increase = Math.Max(0, wound.CurrentDamage - old.CurrentDamage);
+			actual.Damage += increase;
+			actual.Pain += Math.Max(0, wound.CurrentPain - old.CurrentPain);
+			actual.Stun += Math.Max(0, wound.CurrentStun - old.CurrentStun);
+			// Only tissue actually burned on this body can carry heat. In particular,
+			// armour damage, a pain-only delivery and a corpse's original body cannot.
+			if (heatPerDamage > 0 && type == DamageType.Burning && wound.DamageType == DamageType.Burning &&
+				patch.Target is IBody target && ReferenceEquals(wound.Parent, target.Actor) &&
+				ReferenceEquals(wound.Bodypart, patch.Part))
+				heat += increase * heatPerDamage;
+		}
+
+		ContinuousExposureDamage.ProcessWounds(patch.TargetBody, committed, heat);
 		return actual;
 	}
 

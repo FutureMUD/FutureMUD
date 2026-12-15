@@ -136,6 +136,12 @@ For `ComplexLivingHealthStrategy`, temperature exposure is now processed as a st
 
 This entire runtime branch is gated by the static configuration `TemperatureImbalanceEnabled`.
 
+The complex living model implements `IThermalLoadStrategy`. An [environmental burning reaction](../Environment/Environmental_Exposure_Design.md#transferring-heat-from-burns) can add heat directly to the saved ambient imbalance. A large pulse can cross several stages, retaining partial progress and excess at critical severity. A milder environment moves progress back toward its target. Progress in the recovery direction cannot increase the critical penalty. A temperate room also dissipates residual progress below the first stage. The normal health heartbeat stays registered while that load remains, including after the final wound heals, a staff member clears wounds with `cure <target> all` or the character logs back in. At equilibrium the ambient effect is removed. Fever and other independently driven effects retain their own lifecycle.
+
+Thermal penalties reduce brain, heart, kidney and liver function according to world settings. They are reversible if normal physiology can recover. Respiratory burns from inhaled gas are separate anatomical wounds. Hypoxia and circulating cellular injury retain individual protection, wound notifications and organ recalculation in anatomical order, with one final health check per simultaneous pulse. Cellular injury retains its existing brain exemption.
+
+Pain tolerance changes during wound callbacks do not each settle the world exposure clock. Actual posture and protection changes retain their own boundaries. When several simple organic wounds finish healing together, scar handling and removal notifications still run per wound. The save manager cancels their pending saves before a single flush and removal of their persisted rows.
+
 ## Health Strategies
 `IHealthStrategy` is the runtime policy object that decides how an owner experiences damage and healing.
 

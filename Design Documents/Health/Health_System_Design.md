@@ -75,7 +75,7 @@ For characters, `BodyBiology` further routes damage through armor, bodyparts, bo
 ### 4. Ongoing health evaluation
 Heartbeat-driven health ticks evaluate blood loss, organ performance, breathing, temperature, and the aggregate effects of wounds. Health status can escalate from normal to paralyzed, unconscious, passed out, or dead.
 
-Temperature imbalance is now more than descriptive state. Mild and moderate hypo or hyperthermia increase fatigue pressure and slow movement, while severe and critical stages begin to impair organ function. The lethal path is intentionally delayed: only sustained time in critical hypothermia or critical hyperthermia ramps organ penalties far enough to reliably threaten life.
+Temperature imbalance is now more than descriptive state. Mild and moderate hypo or hyperthermia increase fatigue pressure and slow movement, while severe and critical stages begin to impair organ function. Further thermal load at the critical stage increases the organ penalties. A configured environmental burn can supply this load rapidly through the same saved state. The [health runtime](Health_Core_Runtime.md#health-ticks-and-status) describes recovery and the organ effects.
 
 ### 5. Secondary complications
 Organic wounds can become dirty, infected, gangrenous, fungal, infectious, or necrotic. Breathing failure causes its own damage path. Needs and drugs introduce slow-burn modifiers rather than single-event outcomes.

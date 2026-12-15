@@ -45,7 +45,7 @@ public partial class Body
 
 	public void ResolveSurfaceLiquidDrying()
 	{
-		EnvironmentalExposureService.SettleExisting(this);
+		using var interval = EnvironmentalExposureService.BeginExistingLiquidDelivery(Gameworld);
 		if (_surfaceLiquidState is null || _surfaceLiquidState.ContaminatingLiquid.IsEmpty)
 		{
 			return;

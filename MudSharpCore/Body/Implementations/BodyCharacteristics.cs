@@ -281,7 +281,16 @@ public partial class Body
 
     private readonly List<IMerit> _merits = new();
     public IEnumerable<IMerit> ExplicitMerits => _merits;
-    public IEnumerable<IMerit> Merits => _merits.Concat(Race?.IntrinsicMerits ?? Enumerable.Empty<IMerit>()).DistinctBy(x => x.Id);
+	public IEnumerable<IMerit> Merits
+	{
+		get
+		{
+			var inherited = Race?.IntrinsicMerits ?? Enumerable.Empty<IMerit>();
+			if (_merits.Count == 0 && inherited.TryGetNonEnumeratedCount(out var count) && count == 0)
+				return Array.Empty<IMerit>();
+			return _merits.Concat(inherited).DistinctBy(x => x.Id);
+		}
+	}
 
     public bool AddMerit(IMerit merit)
     {

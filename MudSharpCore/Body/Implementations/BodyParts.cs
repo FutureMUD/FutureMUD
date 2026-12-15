@@ -930,9 +930,19 @@ public partial class Body
 
     public double HitpointsForBodypart(IBodypart part)
     {
-        double merits = Merits.Concat(Actor.Merits).DistinctBy(x => x.Id).Where(x => x.Applies(Actor)).OfType<IBodypartHealthMerit>()
-                           .Where(x => x.AppliesToBodypart(part)).Select(x => x.MultiplierForBodypart(part))
-                           .DefaultIfEmpty(1).Sum();
+		var physical = Merits;
+		var personal = Actor.Merits;
+		if (physical.TryGetNonEnumeratedCount(out var physicalCount) && physicalCount == 0 &&
+			personal.TryGetNonEnumeratedCount(out var personalCount) && personalCount == 0)
+			return Race.ModifiedHitpoints(part);
+
+		var merits = physical.Concat(personal)
+			.DistinctBy(x => x.Id)
+			.OfType<IBodypartHealthMerit>()
+			.Where(x => x.Applies(Actor) && x.AppliesToBodypart(part))
+			.Select(x => x.MultiplierForBodypart(part))
+			.DefaultIfEmpty(1)
+			.Sum();
         if (merits == 0.0)
         {
             return 1.0;

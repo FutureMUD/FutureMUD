@@ -2269,6 +2269,8 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
     public event RoomEchoEvent OnRoomEcho;
     public event RoomEmoteEchoEvent OnRoomEmoteEcho;
 
+	internal bool HasRoomEchoSubscribers => OnRoomEcho is not null || OnRoomEmoteEcho is not null;
+
     public override void HandleRoomEcho(string echo, RoomLayer? layer = null)
     {
         OnRoomEcho?.Invoke(this, layer, echo);

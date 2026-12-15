@@ -46,6 +46,12 @@ namespace ExpressionEngine
             }
         }
 
+		// An immersion can evaluate several formulae per body part per substep.
+		// The stateless handlers are shareable. Parameters, results and random
+		// draws still belong to each independent evaluation.
+		private static readonly EvaluateFunctionHandler CustomFunctions =
+			(EvaluateFunctionHandler)DRandFunction + RandFunction + DiceFunction + NotFunction;
+
         private readonly NCalc.Expression _parsedExpression;
         private readonly ExpressionOptions _options;
         private readonly IReadOnlyList<string> _parameterNames;
@@ -240,10 +246,12 @@ namespace ExpressionEngine
         private NCalc.Expression CreateEvaluationExpression(IEnumerable<(string Name, object Value)> values)
         {
             var expression = new NCalc.Expression(_parsedExpression.LogicalExpression!, _options);
-            expression.EvaluateFunction += DRandFunction;
-            expression.EvaluateFunction += RandFunction;
-            expression.EvaluateFunction += DiceFunction;
-            expression.EvaluateFunction += NotFunction;
+			expression.EvaluateFunction += CustomFunctions;
+			if (values.TryGetNonEnumeratedCount(out var count) &&
+				expression.Parameters is Dictionary<string, object> parameters)
+			{
+				parameters.EnsureCapacity(Math.Max(count, _parameterNames.Count));
+			}
 
             foreach (var parameter in _parameterNames)
             {
@@ -272,7 +280,7 @@ namespace ExpressionEngine
 
         #region In-built functions
 
-        private void NotFunction(string name, FunctionEventArgs args)
+        private static void NotFunction(string name, FunctionEventArgs args)
         {
             if (!name.Equals("not", StringComparison.OrdinalIgnoreCase))
             {
@@ -292,7 +300,7 @@ namespace ExpressionEngine
 
             args.Result = value == 0.0 ? 1.0 : 0.0;
         }
-        private void DRandFunction(string name, FunctionEventArgs args)
+        private static void DRandFunction(string name, FunctionEventArgs args)
         {
             if (!name.Equals("drand", StringComparison.OrdinalIgnoreCase))
             {
@@ -314,7 +322,7 @@ namespace ExpressionEngine
             args.Result = (RandomInstance.NextDouble() * (randright - randleft)) + randleft;
         }
 
-        private void RandFunction(string name, FunctionEventArgs args)
+        private static void RandFunction(string name, FunctionEventArgs args)
         {
             if (!name.Equals("rand", StringComparison.OrdinalIgnoreCase))
             {
@@ -361,7 +369,7 @@ namespace ExpressionEngine
             args.Result = RandomInstance.Next(randleft, randright + 1);
         }
 
-        private void DiceFunction(string name, FunctionEventArgs args)
+        private static void DiceFunction(string name, FunctionEventArgs args)
         {
             if (!name.Equals("dice", StringComparison.OrdinalIgnoreCase))
             {

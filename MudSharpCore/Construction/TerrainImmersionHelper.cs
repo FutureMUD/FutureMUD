@@ -11,6 +11,7 @@ using MudSharp.Character.Heritage;
 using MudSharp.Form.Material;
 using MudSharp.Framework;
 using MudSharp.GameItems;
+using MudSharp.GameItems.Interfaces;
 using MudSharp.Planes;
 using MudSharp.Vehicles;
 
@@ -156,6 +157,36 @@ public static class TerrainImmersionHelper
 				? body.Location?.Terrain(body.Actor)?.WaterFluid
 				: LiquidFor(body)) ?? body.Location?.Atmosphere
 			: body.Location?.Atmosphere;
+
+	internal static IExternalBodypart[] GroundParts(IBody body)
+	{
+		if (body.RoomLayer != RoomLayer.GroundLevel || body.Location is not { } room ||
+		    room.IsSwimmingLayer(body.RoomLayer) || room.Terrain(null).Immersion?.Medium == TerrainMedium.Liquid ||
+		    body.PositionState is PositionFlying or PositionSwimming or PositionClimbing or PositionFloatingInZeroGravity ||
+		    body.PositionTarget is IGameItem seat && seat.Location == room && seat.RoomLayer == body.RoomLayer &&
+		    seat.GetItemType<IChair>() is not null && body.PositionModifier is PositionModifier.On or PositionModifier.In ||
+		    body.Actor.RidingMount is { } mount && mount.Location == room && mount.RoomLayer == body.RoomLayer ||
+		    IsSupportedByVehicle(body.Actor, out _) || !EnvironmentalExposureService.Physical(body.Actor))
+		{
+			return [];
+		}
+
+		var parts = body.Bodyparts.OfType<IExternalBodypart>().ToArray();
+		if (body.PositionState is PositionProne or PositionProstrate or PositionSprawled or PositionLyingDown)
+			return parts;
+
+		// Height bands also include shins and calves on a standing human. Use actual
+		// weight-bearing parts and their digits where the anatomy defines them.
+		if (body.PositionState is not (PositionKneeling or PositionSitting))
+		{
+			var supports = parts.Where(x => x.BodypartType == BodypartTypeEnum.Standing).ToArray();
+			if (supports.Length > 0)
+				return parts.Where(part => part.BodypartType == BodypartTypeEnum.Standing ||
+				                           supports.Any(part.DownstreamOfPart)).ToArray();
+		}
+
+		return parts.Where(part => EffectiveOrientation(body, part, body.PositionState) == Orientation.Lowest).ToArray();
+	}
 
 	private static Orientation EffectiveOrientation(IBody body, IBodypart part, IPositionState posture)
 	{

@@ -23,6 +23,8 @@ namespace MudSharp.Construction
     {
 		long? EnvironmentalMagicProfileId => null;
 		TerrainImmersionProfile? Immersion => null;
+		string? LayerName(RoomLayer layer) => null;
+		GroundHazard? GroundHazard => null;
         double MovementRate { get; }
         double StaminaCost { get; }
         double InfectionMultiplier { get; }

@@ -88,6 +88,14 @@ Gases share density, conductivity, colour, smell and viscosity settings. `gas se
 
 The terrain supplies an atmospheric setting and the room overlay can specify a gas or liquid. The terrain model also determines which layers contain water. A jug of water, a pool layer and a room filled with liquid are three different ways for a character to encounter water. Freezing and boiling points, `liquid set gas`, and `gas set condensation` / `gas set liquid` describe relationships. A warm vessel does not automatically fill a neighbouring room with steam or condense a puddle. Author the fixture, terrain, room overlay or event that creates the intended experience. [Room building](Room_Building_Builder_Guide.md)
 
+## Liquid entry warnings
+
+While editing a liquid, use `liquid set entrywarning Contact can burn you even after you leave the pool.` to supply a single line of up to 400 characters. `liquid show` displays the setting. `liquid set entrywarning none` restores automatic warnings.
+
+An explicit warning applies even to a liquid whose danger comes from a script. Automatic warnings check for potentially harmful contact reactions in the world's exposure mode. They do not run progs or predict whether a particular outfit, material or character is immune. Ordinary swimming and drowning checks still apply. Players can confirm a voluntary move with `!` or a landing with `land !`. A swimmer continuing through the same liquid gets no repeated hazard prompt.
+
+For supernatural consequences, choose the appropriate delivery mechanism. The draught prog runs on drinking. An environmental reaction's notification prog receives committed exposure results. A [magical substance](../Magic/Magical_Substances.md) can maintain an effect while a real dose remains. An entry warning supplies information only and never applies a dose.
+
 ## Worked example 1 — the town dyeworks
 
 The dyer takes raw linen, works it in an open vat and sells indigo cloth by weight. The tailor buys it because its colour survives washing. The dyer's apron, on the other hand, picks up a removable blue deposit. Give each of these outcomes an owner before building the recipe.

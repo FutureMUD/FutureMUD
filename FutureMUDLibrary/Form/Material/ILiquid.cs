@@ -56,6 +56,9 @@ namespace MudSharp.Form.Material
 
     public interface ILiquid : IFluid
     {
+#nullable enable annotations
+		string? EntryWarning => null;
+#nullable restore annotations
         LiquidFreshnessConfiguration FreshnessConfiguration => null;
         double TasteIntensity { get; }
         string TasteText { get; }

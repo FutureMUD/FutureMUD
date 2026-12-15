@@ -225,6 +225,7 @@ public abstract class CharacterMeritBase : MeritBase, ICharacterMerit
                 return BuildingCommandParent(actor, command);
             case "appliesprog":
             case "applies":
+				if (this is ComboMerit) PhysiologyMeritEffects.SettleBeforeMeritChange(Gameworld, this);
                 return BuildingCommandAppliesProg(actor, command);
             case "chargenprog":
                 return BuildingCommandChargenProg(actor, command);

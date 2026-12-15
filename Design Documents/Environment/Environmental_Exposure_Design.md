@@ -12,6 +12,8 @@ Environmental exposure is a builder-authored contact model. It resolves liquid, 
 
 The schema adds nullable `Materials.ExposureInfo` and `Gases.SurfaceReactionInfo`, and widens `Liquids.SurfaceReactionInfo` to `mediumtext` for catalogue-wide material rules. Liquid reaction XML, body surface XML and saved spell effects are independently versioned. Old aggregate body wetness distributes once over the current external anatomy. No persisted wall-clock gap becomes an injury interval on restart.
 
+`TerrainSurfaceHazards` adds three nullable text columns. `Terrains.GroundHazard` and `Terrains.LayerNames` store JSON. `Liquids.EntryWarning` stores the builder's warning. A null value means no ground hazard, default layer names or automatic reaction-based warnings respectively. There is no data backfill. The engine supplies no setting-specific rooms.
+
 ## Ownership and geometry
 
 `BodySurfaceLiquidState` owns a `SurfaceLiquidState` for each stable external bodypart ID. Its aggregate is a read-only view of the original liquid instances, not cloned resources. Weight, saturation and reagent enumeration therefore see each retained quantity once. Part removal or anatomy changes redistribute orphaned wetness over remaining external parts while preserving quantity, species and reagent lot identity. The aggregate legacy API remains available for ordinary callers.
@@ -25,6 +27,7 @@ A source is either replenishing or finite:
 | Terrain immersion | Replenishing contact; no fictional pool debit. Only bounded new wetness is retained. |
 | Splash / scripted delivery | One finite mutable mixture, traversed outside to inside under one delivery batch. |
 | Retained contamination | The actual bodypart or item surface mixture; reaction debits remain savable. |
+| Dry ground | Optional terrain contact rates. The surface supplies no liquid to retain or consume. |
 | Ground puddle | The cell surface state; simultaneous contact patches share its budget. |
 | Vessel interior | The container component's actual owned mixture; no copy is charged instead. |
 | Atmosphere | Persistent room fluid with strength one. |
@@ -41,6 +44,16 @@ Saving and display reads do not advance wetness, weather or exposure. The clock 
 
 Registry loading does not create the exposure service or evaluate partially loaded targets. Boot-time advances only reset the clock; the complete world registers its initial active set before the heartbeat starts. Loading saved contamination therefore starts a new interval without an offline injury backlog.
 
+## Ground contact
+
+A terrain can carry one optional `GroundHazard` with a damage type and two nonnegative rates. The exposure clock registers bodies in affected ground-level rooms even when both the body and the floor are dry. Movement start and stop settle elapsed time before switching rates. Terrain definition changes settle and refresh active exposure. Each substep uses rate × bodypart area × transmission × seconds × world scale for both damage and pain. The source key includes the room and damage type. Ground contact supplies no liquid or reagent.
+
+Standing contact uses weight-bearing parts and their attached digits. Where none are defined, the selector uses the lowest orientation band. Sitting and kneeling use posture-dependent orientation. Flat postures expose all external parts as a coarse approximation. Flight, climbing, floating, swimming, a colocated mount, supported vehicles and sitting on a chair remove direct contact. A swimming layer or categorical liquid has its own immersion rules. Silt may carry a dry hazard. The first implementation covers living body contact and worn layers. Loose objects and corpse anatomy have no separate ground damage clock.
+
+The clothing traversal evaluates a layer's remaining protection after applying its injury. Heat and cold use thermal transmission and the world heat switch. Chemical hazards use liquid transmission, including waterproofing. Intact outer layers block direct slashing and piercing contact. The dedicated `GroundContact` route allows spells and preparations to resist injury independently of ordinary ambient heat and wetness.
+
+Actors still receiving their initial body during construction enter tracking once the body is attached.
+
 ## Supported shallow liquid contact
 
 The opt-in `veryshallowwater` terrain model uses categorical immersion size and existing positional sizes/bodypart orientations to select contact. It is not a swimming-layer alias. Wetting, exposed garments, held items, corpse anatomy and respiratory sites consume that same placement-aware result. Posture changes settle prior exposure and invalidate stale respiratory samples. The separate `silt` model shares geometric coverage but supplies no liquid reactions or breathing-fluid substitution. See [very shallow water and silt](../World/Very_Shallow_Water_and_Silt.md) for defaults and limitations. Existing water terrain retains its original immersion selection.
@@ -56,6 +69,8 @@ Consumption belongs to the liquid–material rule: `None` or `PerExposure`. Requ
 Consumption occurs before callbacks and independently of wounds or resistance. Zero-damage consuming rules are valid. An optional spent liquid replaces only consumed volume one-for-one and carries no active reagent charges. Other mixture species survive. Drying and residue production remain separate operations.
 
 `OrdinaryDrying` and `PersistentUntilRemoved` are independent retained-hazard choices. Stock lava uses the latter: oxygen, water-style evaporation and the presence of a flame are not prerequisites for its contact damage. Removal, washing, transfer or a separately authored consuming rule can still remove it.
+
+A pool refresh settles the world clock once before changing the affected surfaces. Synchronous changes during that delivery still register wet surfaces. They cannot advance the world between individual parts. A self-directed `spill` removes the requested finite volume from a held, open vessel and shares one delivery across the external parts. The source vessel is excluded from that stream at the holding hand. Clothing, retained wetness exchange, reagents, runoff and later puddle contact keep their ordinary behaviour.
 
 ## Equipment, containers and health
 
@@ -85,6 +100,12 @@ Heat uses `Cell.CurrentTemperature(null)` and the physical room state, not a bui
 
 A material can configure an ambient intensity prog with the same twelve-argument exposure context. It receives category `heat`, route `AmbientHeat`, physical area/transmission as strength and zero liquid quantity. Its finite non-negative result is capped at 100; missing, invalid or failed configured progs suppress that material's ambient injury. Diagnostics skip the prog and identify the conditional result. Intensity hooks cannot commit injury after disabling the central mode.
 
+## Innate and personal resistance
+
+`Exposure Resistance` is a merit backed by the existing merit definition and grant stores. Matching uses the affected body's merits, including inherited race grants, plus explicit character merits. It filters by route and category, deduplicates merit IDs and snapshots the candidates before applicability progs can change grants. Applicability uses the affected body. Diagnostics skip conditional grants whose eligibility would require executing arbitrary progs. Definition edits and direct grant changes settle elapsed exposure first.
+
+These multipliers combine with exposure-resistance effects at the injury stage. They leave physical contact, reagent delivery, wetness, item injury, oxygen and other health systems independent. A resistance grant cannot make an item invulnerable by protecting its wearer. See the [builder recipe](../Builder%20Guides/Environmental_Exposure_Builder_Guide.md#exposure-resistance-merits).
+
 ## Protective preparations
 
 `exposureresistance` is an ordinary spell effect usable by the existing substance/reagent system on characters or items. It selects routes, category and optionally a part, and scales injury after physical reaction work. It does not reduce chemical consumption, create a film or require spellcasting knowledge. External and respiratory protection must be selected separately.
@@ -100,6 +121,7 @@ The ordered applicability/intensity inputs are documented in the builder guide. 
 * [Builder guide and isolated demo](../Builder%20Guides/Environmental_Exposure_Builder_Guide.md)
 * [Catalogue audit](Environmental_Exposure_Seeder_Audit.md)
 * [Verification report](Environmental_Exposure_Verification.md)
+* [Terrain and liquid contact trials](Terrain_Hazard_Verification.md)
 * [Magical substances](../Magic/Magical_Substances.md)
 * [Damage system](../Health/Damage_System_Design.md)
 

@@ -46,6 +46,7 @@ public partial class Terrain : SaveableItem, ITerrain
         _foragableProfileId = terrain.ForagableProfileId;
         _defaultAgricultureFieldProfileId = terrain.DefaultAgricultureFieldProfileId ?? 0;
 		EnvironmentalMagicProfileId = terrain.EnvironmentalMagicProfileId;
+		LoadSurfaceSettings(terrain);
         InfectionMultiplier = terrain.InfectionMultiplier;
         InfectionVirulence = (Difficulty)terrain.InfectionVirulence;
         PrimaryInfection = (InfectionType)terrain.InfectionType;
@@ -547,6 +548,7 @@ public partial class Terrain : SaveableItem, ITerrain
             dbitem.ForagableProfileId = rhs.ForagableProfile?.Id ?? 0;
             dbitem.DefaultAgricultureFieldProfileId = rhs.DefaultAgricultureFieldProfile?.Id;
 			dbitem.EnvironmentalMagicProfileId = rhs.EnvironmentalMagicProfileId;
+			SaveSurfaceSettings(rhs, dbitem);
             dbitem.TerrainBehaviourMode = rhsItem.TerrainBehaviourMode;
             dbitem.TerrainEditorColour = rhsItem.TerrainEditorColour;
             dbitem.DefaultRoomOutdoorsType = rhsItem.DefaultRoomOutdoorsType;
@@ -586,6 +588,7 @@ public partial class Terrain : SaveableItem, ITerrain
         dbitem.ForagableProfileId = ForagableProfile?.Id ?? 0;
         dbitem.DefaultAgricultureFieldProfileId = DefaultAgricultureFieldProfile?.Id;
 		dbitem.EnvironmentalMagicProfileId = EnvironmentalMagicProfileId;
+		SaveSurfaceSettings(this, dbitem);
         dbitem.TerrainBehaviourMode = TerrainBehaviourString;
         dbitem.TerrainANSIColour = TerrainANSIColour;
         dbitem.DefaultRoomOutdoorsType = (int)DefaultRoomOutdoorsType;
@@ -709,6 +712,11 @@ public partial class Terrain : SaveableItem, ITerrain
 
     public string RoomNameForLayer(string baseRoomName, RoomLayer layer)
     {
+		if (LayerName(layer) is { } name)
+		{
+			return $"{baseRoomName} ({name})";
+		}
+
         switch (layer)
         {
             case RoomLayer.GroundLevel:
@@ -870,6 +878,7 @@ public partial class Terrain : SaveableItem, ITerrain
         sb.AppendLine(
             $"Infection: {PrimaryInfection.Describe().Colour(Telnet.Magenta)} @ {InfectionVirulence.Describe().ColourValue()} {InfectionMultiplier.ToString("P2", actor).ColourValue()} Intensity");
         sb.AppendLine($"Model: {TerrainBehaviourString.ColourCommand()}");
+		ShowSurfaceSettings(sb, actor);
         sb.AppendLine($"Gravity: {GravityModel.DescribeColour()}");
         sb.AppendLine($"Can Have Tracks: {CanHaveTracks.ToColouredString()}");
         sb.AppendLine($"Track Intensity (Visual): {TrackIntensityMultiplierVisual.ToStringP2Colour(actor)}");
@@ -983,6 +992,10 @@ public partial class Terrain : SaveableItem, ITerrain
             case "behaviour":
             case "behavior":
                 return BuildingCommandModel(actor, command);
+			case "layername":
+				return BuildingCommandLayerName(actor, command);
+			case "groundhazard":
+				return BuildingCommandGroundHazard(actor, command);
             case "gravity":
                 return BuildingCommandGravity(actor, command);
             default:
@@ -1007,6 +1020,8 @@ public partial class Terrain : SaveableItem, ITerrain
 	#3default#0 - sets this terrain as the default for new rooms
 	#3infection <type> <difficulty> <virulence>#0 - sets the infection for this terrain
 	#3outdoors|indoors|exposed|cave|windows#0 - sets the default behaviour type
+	#3layername <layer> <phrase|none>#0 - overrides the layer label
+	#3groundhazard <type> <rest rate> <moving rate>|none#0 - sets ground contact damage per second
 	#3model <model>#0 - sets the layer model. See TERRAIN SET MODEL for a list of valid values.
 	#3gravity normal|zerog#0 - sets the gravity model
 	#3tag <tag>#0 - toggles a tag applying to this terrain type
@@ -1133,6 +1148,7 @@ public partial class Terrain : SaveableItem, ITerrain
 
     private bool BuildingCommandModel(ICharacter actor, StringStack command)
     {
+		using var exposure = EnvironmentalExposureService.ChangingDefinitions(Gameworld);
         string model = command.PopForSwitch();
         if (model is "veryshallowwater" or "silt")
         {

@@ -15,6 +15,7 @@ using MudSharp.Form.Shape;
 using MudSharp.Framework;
 using MudSharp.Framework.Save;
 using MudSharp.GameItems;
+using MudSharp.Health;
 using MudSharp.Planes;
 using MudSharp.Vehicles;
 using DB = MudSharp.Models;
@@ -282,6 +283,131 @@ public class TerrainImmersionTests
 			.SetValue(movement, MudSharp.Movement.MovementPhase.NewRoom);
 		StringAssert.Contains(movement.DescribeEnterMove(f.Actor.Object), $"You {arrivalVerb} from the south.");
 		Assert.AreSame(fast.Object, f.Actor.Object.CurrentSpeed, "Narrative preview must not mutate the selected gait.");
+	}
+
+	[TestMethod]
+	public void TerrainSettings_BuilderValidatesAndRoundTripsWithoutChangingLayers()
+	{
+		var f = new Fixture();
+		var actor = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock };
+		var terrain = f.Load("talltrees");
+		bool Edit(string command) => terrain.BuildingCommand(actor.Object, new StringStack(command));
+		Assert.IsTrue(Edit("layername InTrees among the pillars"));
+		Assert.IsFalse(Edit("layername InTrees $0 attacks"));
+		Assert.IsFalse(Edit("layername Underwater beneath"));
+		Assert.IsTrue(Edit("groundhazard slashing 0 12"));
+		foreach (var invalid in new[] { "unknown 0 1", "burning -2 3", "piercing NaN 1", "chemical 0 0", "freezing 1 2 extra" })
+		{
+			Assert.IsFalse(Edit("groundhazard " + invalid));
+		}
+
+		var saved = new DB.Terrain { Name = "Pillars", TerrainBehaviourMode = "talltrees" };
+		Terrain.SaveSurfaceSettings(terrain, saved);
+		var loaded = new Terrain(saved, f.World.Object);
+		Assert.AreEqual("Hall (among the pillars)", loaded.RoomNameForLayer("Hall", RoomLayer.InTrees));
+		Assert.AreEqual("Hall", loaded.RoomNameForLayer("Hall", RoomLayer.GroundLevel));
+		Assert.AreEqual(new GroundHazard(DamageType.Slashing, 0, 12), loaded.GroundHazard);
+		Assert.IsTrue(Edit("model outdoors"));
+		Assert.IsNull(terrain.LayerName(RoomLayer.InTrees));
+		Assert.IsTrue(Edit("layername InTrees none"));
+		Assert.IsTrue(Edit("groundhazard none"));
+		Terrain.SaveSurfaceSettings(terrain, saved);
+		Assert.IsNull(saved.LayerNames);
+		Assert.IsNull(saved.GroundHazard);
+		Assert.IsNotNull(loaded.LayerName(RoomLayer.InTrees));
+	}
+
+	[TestMethod]
+	public void LiquidWarning_LoadEditAndClear_RejectsEmptyOrMultilineText()
+	{
+		var f = new Fixture();
+		f.World.SetupGet(x => x.Drugs).Returns(new All<IDrug>());
+		f.World.SetupGet(x => x.Actors).Returns(new All<ICharacter>());
+		f.World.SetupGet(x => x.Items).Returns(new All<IGameItem>());
+		f.World.SetupGet(x => x.Rooms).Returns(new All<IRoom>());
+		var liquid = new Liquid(new DB.Liquid { Name = "brine", DisplayColour = "blue", EntryWarning = "Hot!" }, f.World.Object);
+		var actor = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock };
+		bool Edit(string command) => liquid.BuildingCommand(actor.Object, new StringStack(command));
+		Assert.AreEqual("Hot!", liquid.EntryWarning);
+		Assert.IsFalse(Edit("entrywarning"));
+		Assert.IsFalse(Edit("entrywarning a\nb"));
+		Assert.AreEqual("Hot!", liquid.EntryWarning);
+		Assert.IsTrue(Edit("entrywarning This pool is scalding."));
+		Assert.AreEqual("This pool is scalding.", liquid.EntryWarning);
+		Assert.IsTrue(Edit("entrywarning none"));
+		Assert.IsNull(liquid.EntryWarning);
+	}
+
+	[TestMethod]
+	public void LiquidWarning_WadingAndLandingWarnButOverflightAndSameLiquidDoNot()
+	{
+		var f = new Fixture();
+		f.Liquid.SetupGet(x => x.EntryWarning).Returns("Beware the undertow.");
+		string? Check(IRoom? from, RoomMovementTransition transition) =>
+			LiquidEntry.Warning(f.Actor.Object, from, f.Room.Object, RoomLayer.GroundLevel, transition);
+		var dry = Mock.Of<IRoom>();
+		StringAssert.Contains(Check(dry, RoomMovementTransition.GroundToGround)!, "undertow");
+		Assert.IsNull(Check(f.Room.Object, RoomMovementTransition.SwimOnly));
+		Assert.IsNull(Check(dry, RoomMovementTransition.FlyOnly));
+		f.Body.SetupGet(x => x.PositionState).Returns(PositionFlying.Instance);
+		StringAssert.Contains(Check(null, RoomMovementTransition.GroundToGround)!, "undertow");
+		f.Terrain = f.Load("silt Small");
+		Assert.IsNull(Check(null, RoomMovementTransition.GroundToGround));
+	}
+
+	[TestMethod]
+	public void LiquidWarning_AutomaticOnlyForApplicableModeAndDamagingContactRoute()
+	{
+		var f = new Fixture();
+		f.World.Setup(x => x.GetStaticConfiguration("EnvironmentalExposureMode")).Returns("Enabled");
+		var rule = new LiquidSurfaceReaction(f.World.Object) { DamagePerTick = 3 };
+		rule.Convert(5, 0, 0, false);
+		f.Liquid.SetupGet(x => x.SurfaceReactions).Returns([rule]);
+		string? Check() => LiquidEntry.Warning(f.Actor.Object, null, f.Room.Object, RoomLayer.GroundLevel,
+			RoomMovementTransition.GroundToGround);
+		StringAssert.Contains(Check()!, "equipment");
+		rule.NoReaction = true;
+		Assert.IsNull(Check());
+		rule.NoReaction = false;
+		rule.Routes = ExposureRoute.Ingestion;
+		Assert.IsNull(Check());
+		rule.Routes = ExposureRoute.LiquidContact;
+		f.World.Setup(x => x.GetStaticConfiguration("EnvironmentalExposureMode")).Returns("Disabled");
+		Assert.IsNull(Check());
+	}
+
+	[TestMethod]
+	public void GroundParts_PreferWeightBearingAnatomyToLowShins()
+	{
+		var f = new Fixture("outdoors");
+		var toe = Part(Orientation.Lowest, BodypartTypeEnum.Wear);
+		var shin = Part(Orientation.Lowest, BodypartTypeEnum.Wear);
+		toe.Setup(x => x.DownstreamOfPart(f.Foot.Object)).Returns(true);
+		f.Body.SetupGet(x => x.Bodyparts).Returns([f.Foot.Object, shin.Object, toe.Object]);
+
+		CollectionAssert.AreEquivalent(new[] { f.Foot.Object, toe.Object }, TerrainImmersionHelper.GroundParts(f.Body.Object));
+		f.Body.Object.PositionState = PositionKneeling.Instance;
+		Assert.AreEqual(3, TerrainImmersionHelper.GroundParts(f.Body.Object).Length);
+		f.Body.Object.PositionState = PositionStanding.Instance;
+		f.Body.SetupGet(x => x.Bodyparts).Returns([shin.Object]);
+		CollectionAssert.AreEquivalent(new[] { shin.Object }, TerrainImmersionHelper.GroundParts(f.Body.Object));
+	}
+
+	[TestMethod]
+	public void GroundParts_ExcludeFlightMountAndWaterAndExpandWhenProne()
+	{
+		var f = new Fixture("outdoors");
+		CollectionAssert.AreEquivalent(new[] { f.Foot.Object }, TerrainImmersionHelper.GroundParts(f.Body.Object));
+		f.Body.Object.PositionState = PositionProne.Instance;
+		Assert.AreEqual(3, TerrainImmersionHelper.GroundParts(f.Body.Object).Length);
+		f.Body.Object.PositionState = PositionFlying.Instance;
+		Assert.IsEmpty(TerrainImmersionHelper.GroundParts(f.Body.Object));
+		f.Body.Object.PositionState = PositionStanding.Instance;
+		f.Terrain = f.Load("veryshallowwater 42 Small");
+		Assert.IsEmpty(TerrainImmersionHelper.GroundParts(f.Body.Object));
+		f.Terrain = f.Load("outdoors");
+		f.Actor.SetupGet(x => x.RidingMount).Returns(Mock.Of<ICharacter>(x => x.Location == f.Room.Object));
+		Assert.IsEmpty(TerrainImmersionHelper.GroundParts(f.Body.Object));
 	}
 
 	private static Mock<IExternalBodypart> Part(Orientation orientation, BodypartTypeEnum type)

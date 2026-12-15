@@ -4925,6 +4925,8 @@ namespace MudSharp.Database
 
                 entity.Property(e => e.SpecificHeatCapacity).HasDefaultValueSql("'4181'");
 
+				entity.Property(e => e.EntryWarning).HasColumnType("text").IsRequired(false);
+
                 entity.Property(e => e.SurfaceReactionInfo)
                     .HasColumnType("mediumtext")
                     .HasCharSet("utf8")

@@ -18,6 +18,7 @@ using MudSharp.Framework.Save;
 using MudSharp.Effects;
 using MudSharp.Effects.Interfaces;
 using MudSharp.Form.Shape;
+using MudSharp.Form.Material;
 using MudSharp.FutureProg;
 using MudSharp.GameItems;
 using MudSharp.Movement;
@@ -269,6 +270,32 @@ public class DirectionSenseMovementTests
 		Assert.AreEqual(0, f.InitialRolls);
 		Assert.AreEqual(0, f.RecoveryRolls);
 		f.Output.Verify(x => x.Send(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
+	}
+
+	[TestMethod]
+	public void CanMove_AlreadySwimmingIntoDifferentHazard_RequiresExplicitOverride()
+	{
+		var f = new Fixture();
+		var actor = f.RealCharacter();
+		actor.PositionState = PositionSwimming.Instance;
+		f.Body.SetupGet(x => x.CurrentSpeeds).Returns(new Dictionary<IPositionState, IMoveSpeed>
+		{
+			[PositionSwimming.Instance] = Mock.Of<IMoveSpeed>()
+		});
+		var destination = Mock.Get(f.Intended.Object.Destination);
+		var liquid = Mock.Of<ILiquid>(x => x.Id == 42 && x.Name == "hot brine" && x.EntryWarning == "Scalding!");
+		destination.Setup(x => x.Terrain(It.IsAny<IPerceiver>()).WaterFluid).Returns(liquid);
+		destination.Setup(x => x.IsSwimmingLayer(RoomLayer.GroundLevel)).Returns(true);
+		f.Origin.Setup(x => x.IsSwimmingLayer(RoomLayer.GroundLevel)).Returns(true);
+		f.Origin.Setup(x => x.Terrain(It.IsAny<IPerceiver>()).WaterFluid).Returns(Mock.Of<ILiquid>(x => x.Id == 1));
+		f.Intended.Setup(x => x.MovementTransition(actor)).Returns((RoomMovementTransition.SwimOnly, RoomLayer.GroundLevel));
+		var result = actor.CanMove(f.Intended.Object, CanMoveFlags.None);
+		Assert.IsFalse(result.Result);
+		StringAssert.Contains(result.ErrorMessage, "hot brine");
+		StringAssert.Contains(result.ErrorMessage, "Scalding!");
+		Assert.IsTrue(actor.CanMove(f.Intended.Object, CanMoveFlags.IgnoreSafeMovement).Result);
+		f.Origin.Setup(x => x.Terrain(It.IsAny<IPerceiver>()).WaterFluid).Returns(liquid);
+		Assert.IsTrue(actor.CanMove(f.Intended.Object, CanMoveFlags.None).Result);
 	}
 
 	private sealed class Fixture

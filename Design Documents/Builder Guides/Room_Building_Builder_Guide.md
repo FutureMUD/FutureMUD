@@ -318,6 +318,9 @@ terrain set exposed
 terrain set cave
 terrain set windows
 terrain set model <model>
+terrain set layername <layer> <phrase|none>
+terrain set groundhazard <type> <rest rate> <moving rate>
+terrain set groundhazard none
 terrain set gravity normal
 terrain set gravity zerog
 terrain set tag <tag>
@@ -331,6 +334,18 @@ terrain override <terrain> [<prog>]
 terrain reset
 terrain planner
 ```
+
+Use a short locative phrase for a terrain's custom layer label. For example, on a tall tree terrain, try the following commands.
+
+```text
+terrain set layername InTrees among the pillars
+terrain set layername HighInTrees above the arches
+terrain set layername GroundLevel on the gallery floor
+```
+
+A visitor on the lower level sees the room title followed by `(among the pillars)`. Scans use the same phrase in layer tags. Labels accept up to 80 plain characters. A change of model keeps unused labels inactive. `terrain set layername InTrees none` restores the usual wording. Mechanical layer names remain valid in commands and scripts.
+
+For a field of sharp fragments, `terrain set groundhazard slashing 0 8` leaves a stationary traveller unharmed. For hot flagstones, `terrain set groundhazard burning 3 3` applies the same rate while resting and moving. These are full-area rates before protection. See [ground contact](Environmental_Exposure_Builder_Guide.md#ground-contact) for supported types and testing advice.
 
 Terrain models control room layers. Common model names include:
 

@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215053851_ZoneTimeZoneTransitions";
+    public override string LastMigrationId => "20261215071042_TerrainSurfaceHazards";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -16162,6 +16162,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasColumnType("double")
                     .HasDefaultValueSql("'0.005'");
 
+                b.Property<string>("EntryWarning")
+                    .HasColumnType("text");
+
                 b.Property<double>("FoodSatiatedHoursPerLitre")
                     .HasColumnType("double");
 
@@ -24684,6 +24687,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasColumnType("int(11)")
                     .HasDefaultValue(0);
 
+                b.Property<string>("GroundHazard")
+                    .HasColumnType("text");
+
                 b.Property<int>("HideDifficulty")
                     .HasColumnType("int(11)");
 
@@ -24699,6 +24705,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("int(11)")
                     .HasDefaultValueSql("'5'");
+
+                b.Property<string>("LayerNames")
+                    .HasColumnType("text");
 
                 b.Property<double>("MovementRate")
                     .HasColumnType("double");

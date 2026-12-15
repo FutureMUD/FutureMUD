@@ -1911,7 +1911,9 @@ You can also type 'forage' on its own to see what kinds of yields you can search
 
 The syntax is:
 
-	#3clean [<item>|all|mine]#0", AutoHelp.HelpArg)]
+	#3clean [<item>|all|mine]#0
+
+To rinse liquid off your body, use #3spill <vessel> self [<amount>]#0.", AutoHelp.HelpArg)]
     protected static void Clean(ICharacter actor, string input)
     {
         StringStack ss = new(input.RemoveFirstWord());
@@ -2423,7 +2425,16 @@ The syntax is:
         {
             if (echoFailure)
             {
-                actor.Send($"{target.HowSeen(actor, true)} does not need to be cleaned.");
+				if (target == actor)
+				{
+					actor.Send(actor.Body.SurfaceLiquidState.IsWet
+						? $"To rinse yourself, use {"spill <vessel> self [<amount>]".ColourCommand()} with a suitable liquid."
+						: "You do not need to be cleaned.");
+				}
+				else
+				{
+					actor.Send($"{target.HowSeen(actor, true)} does not need to be cleaned.");
+				}
             }
 
             return new Queue<ICleanableEffect>();

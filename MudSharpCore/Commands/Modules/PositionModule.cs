@@ -1360,14 +1360,17 @@ The syntax is:
     [RequiredCharacterState(CharacterState.Able)]
     [NoMovementCommand]
     [NoMeleeCombatCommand]
-    [HelpInfo("land", @"The #3land#0 command ends flight. When you are high in the air, use #3land !#0 to confirm that you intend to fall. You may include a parenthesised emote.
+    [HelpInfo("land", @"The #3land#0 command ends flight. Use #3land !#0 to confirm a fall or entry into hazardous liquid. You may include a parenthesised emote.
 
 The syntax is:
 
 	#3land [!] [(<emote>)]#0", AutoHelp.HelpArg)]
     protected static void Land(ICharacter actor, string input)
     {
-        string playerEmote = new StringStack(input.RemoveFirstWord()).PopParentheses();
+		var command = new StringStack(input.RemoveFirstWord());
+		var confirmed = command.Peek() == "!";
+		if (confirmed) command.PopSpeech();
+		string playerEmote = command.PopParentheses();
         PlayerEmote emote = new(playerEmote, actor);
         if (!emote.Valid)
         {
@@ -1375,12 +1378,19 @@ The syntax is:
             return;
         }
 
-        if (actor.RoomLayer.IsHigherThan(RoomLayer.HighInTrees) && !input.RemoveFirstWord().EqualTo("!"))
-        {
-            actor.OutputHandler.Send(
-                $"You are flying in the air and will fall if you land. If you're sure, type {"land !".ColourCommand()} to land.");
-            return;
-        }
+		if (!confirmed)
+		{
+			var falling = actor.RoomLayer.IsHigherThan(RoomLayer.HighInTrees);
+			var hazard = LiquidEntry.Warning(actor, null, actor.Location,
+				falling ? RoomLayer.GroundLevel : actor.RoomLayer, RoomMovementTransition.GroundToGround);
+			if (falling || hazard is not null)
+			{
+				if (falling) actor.OutputHandler.Send("You are flying in the air and will fall if you land.");
+				if (hazard is not null) actor.OutputHandler.Send(hazard);
+				actor.OutputHandler.Send($"Type {"land !".ColourCommand()} to land anyway.");
+				return;
+			}
+		}
 
         actor.Land(emote);
     }

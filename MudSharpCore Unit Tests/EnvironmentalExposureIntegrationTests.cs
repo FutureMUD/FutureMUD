@@ -7,12 +7,17 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Body;
+using MudSharp.Body.Position.PositionStates;
+using MudSharp.Movement;
 using MudSharp.Character;
 using MudSharp.Character.Heritage;
+using MudSharp.Commands.Modules;
+using MudSharp.PerceptionEngine;
 using MudSharp.Construction;
 using MudSharp.Database;
 using MudSharp.Form.Material;
 using MudSharp.Framework;
+using MudSharp.Framework.Units;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Interfaces;
 using MudSharp.Health;
@@ -27,6 +32,9 @@ using MudSharp.Combat;
 using MudSharp.Magic;
 using MudSharp.Body.Traits;
 using MudSharp.FutureProg;
+using MudSharp.RPG.Merits;
+using MudSharp.RPG.Merits.Interfaces;
+using MudSharp.RPG.Merits.CharacterMerits;
 
 #nullable enable
 
@@ -58,6 +66,223 @@ public class EnvironmentalExposureIntegrationTests
 		Assert.IsNotNull(context, "The respiratory liquid must reach the native exposure resolver.");
 		Assert.AreEqual(2.8, Convert.ToDouble(context![11]), 1e-8, "14 L/min for six seconds is 2.8 base units.");
 		Assert.AreEqual(6, Convert.ToDouble(context[10]), 1e-8);
+	}
+
+	[TestMethod]
+	public void GroundContact_SpawnWaitsForBodyAttachmentAndStartsOnRegistration()
+	{
+		var f = new WorldFixture();
+		f.Room.SetupGet(x => x.Atmosphere).Returns((IFluid)null!);
+		f.Room.Setup(x => x.Terrain(null).GroundHazard).Returns(new GroundHazard(DamageType.Burning, 3, 3));
+		var foot = Mock.Of<IExternalBodypart>(x => x.Id == 1 && x.RelativeHitChance == 1 && x.Orientation == Orientation.Lowest);
+		var body = f.Body("partless", foot);
+		var actor = Mock.Get(body.Object.Actor);
+		actor.SetupGet(x => x.Body).Returns((IBody)null!);
+		actor.SetupGet(x => x.BasePlanarPresence).Throws(new InvalidOperationException("Body not attached"));
+		using (f.Service.Change(body.Object))
+		{
+			body.SetupGet(x => x.PositionState).Returns(PositionStanding.Instance);
+		}
+
+		f.Service.Track(body.Object);
+		f.Advance(2);
+		Assert.AreEqual(0, f.Service.ActiveCount);
+		Assert.IsEmpty(f.Damage);
+
+		actor.SetupGet(x => x.Body).Returns(body.Object);
+		actor.SetupGet(x => x.BasePlanarPresence).Returns(PlanarPresenceDefinition.DefaultMaterial(1));
+		f.Service.Track(actor.Object);
+		f.Advance(1);
+		Assert.AreEqual(3.0, f.Damage.Sum(x => x.DamageAmount), 1e-8);
+	}
+
+	[TestMethod]
+	public void GroundContact_ActiveClockChargesMovingFeetOnlyAndStopsOnFlight()
+	{
+		var f = new WorldFixture();
+		f.Room.SetupGet(x => x.Atmosphere).Returns((IFluid)null!);
+		f.Room.Setup(x => x.Terrain(null).GroundHazard).Returns(new GroundHazard(DamageType.Slashing, 0, 12));
+		var foot = Mock.Of<IExternalBodypart>(x => x.Id == 1 && x.RelativeHitChance == 1 && x.Orientation == Orientation.Lowest);
+		var trunk = Mock.Of<IExternalBodypart>(x => x.Id == 2 && x.RelativeHitChance == 3 && x.Orientation == Orientation.Centre);
+		var body = f.Body("partless", foot, trunk);
+		body.SetupGet(x => x.PositionState).Returns(PositionStanding.Instance);
+		f.Service.Track(body.Object);
+		f.Advance(1);
+		Assert.IsEmpty(f.Damage);
+		Mock.Get(body.Object.Actor).SetupGet(x => x.Movement).Returns(Mock.Of<IMovement>());
+		f.Advance(2);
+		Assert.AreEqual(6.0, f.Damage.Sum(x => x.DamageAmount), 1e-8);
+		Assert.IsTrue(f.Damage.All(x => x.Bodypart == foot && x.ExposureContext?.Route == ExposureRoute.GroundContact));
+		Assert.IsFalse(body.Object.SurfaceLiquidState.IsWet);
+		body.SetupGet(x => x.PositionState).Returns(PositionFlying.Instance);
+		f.Advance(1);
+		Assert.AreEqual(6.0, f.Damage.Sum(x => x.DamageAmount), 1e-8);
+	}
+
+	[TestMethod]
+	[DataRow(DamageType.Slashing, 0.0)]
+	[DataRow(DamageType.Chemical, 2.0)]
+	[DataRow(DamageType.Burning, 4.0)]
+	public void GroundContact_FootwearShieldsAccordingToRouteUntilDestroyed(DamageType type, double passed)
+	{
+		var f = new WorldFixture();
+		f.Room.Setup(x => x.Terrain(null).GroundHazard).Returns(new GroundHazard(type, 8, 8));
+		var foot = Mock.Of<IExternalBodypart>(x => x.Id == 1 && x.RelativeHitChance == 1 && x.Orientation == Orientation.Lowest);
+		var body = f.Body("partless", foot);
+		body.SetupGet(x => x.PositionState).Returns(PositionStanding.Instance);
+		f.Material.Object.ExposureProperties.LiquidTransmission = 0.25;
+		f.Material.Object.ExposureProperties.ThermalTransmission = 0.5;
+		body.Setup(x => x.WornItemsFor(foot)).Returns([f.Item.Object]);
+		f.Service.GroundContact(body.Object, 1);
+		Assert.AreEqual(8.0, f.Damage.Where(x => x.Bodypart is null).Sum(x => x.DamageAmount), 1e-8);
+		Assert.AreEqual(passed, f.Damage.Where(x => x.Bodypart == foot).Sum(x => x.DamageAmount), 1e-8);
+		f.Item.SetupGet(x => x.Deleted).Returns(true);
+		f.Damage.Clear();
+		f.Service.GroundContact(body.Object, 1);
+		Assert.AreEqual(8.0, f.Damage.Single().DamageAmount, 1e-8);
+		Assert.AreSame(foot, f.Damage.Single().Bodypart);
+	}
+
+	[TestMethod]
+	public void GroundContact_DestroyedOuterLayerExposesFootDuringSameStep()
+	{
+		var f = new WorldFixture();
+		f.Room.Setup(x => x.Terrain(null).GroundHazard).Returns(new GroundHazard(DamageType.Piercing, 5, 5));
+		var foot = Mock.Of<IExternalBodypart>(x => x.Id == 1 && x.RelativeHitChance == 1 && x.Orientation == Orientation.Lowest);
+		var body = f.Body("partless", foot);
+		body.SetupGet(x => x.PositionState).Returns(PositionStanding.Instance);
+		body.Setup(x => x.WornItemsFor(foot)).Returns([f.Item.Object]);
+		f.Item.Setup(x => x.PassiveSufferDamage(It.IsAny<IDamage>()))
+			.Callback(() => f.Item.SetupGet(x => x.Deleted).Returns(true))
+			.Returns(Array.Empty<IWound>());
+
+		f.Service.GroundContact(body.Object, 0.25);
+		Assert.AreSame(foot, f.Damage.Single().Bodypart);
+		Assert.AreEqual(1.25, f.Damage.Single().DamageAmount, 1e-8);
+	}
+
+	[TestMethod]
+	public void ExposureMerits_UseOnlyTheReceivingFormAndStackOnceWithWards()
+	{
+		var f = new WorldFixture();
+		var foot = Mock.Of<IExternalBodypart>(x => x.Id == 1 && x.Orientation == Orientation.Lowest);
+		var body = f.Body("partless", foot);
+		var actor = Mock.Get(body.Object.Actor);
+		var other = f.Body("partless", foot);
+		actor.SetupGet(x => x.Body).Returns(other.Object);
+		var heat = Mock.Of<IExposureResistanceMerit>(x => x.Id == 23 && x.Category == "Heat" &&
+			x.Routes == (ExposureRoute.LiquidContact | ExposureRoute.GroundContact) && x.Multiplier == 0.5);
+		var universal = Mock.Of<IExposureResistanceMerit>(x => x.Id == 24 && x.Category == "*" &&
+			x.Routes == ExposureRoute.GroundContact && x.Multiplier == 0.25);
+		var otherForm = Mock.Of<IExposureResistanceMerit>(x => x.Id == 25 && x.Category == "*" &&
+			x.Routes == ExposureRoute.GroundContact && x.Multiplier == 0.0);
+		actor.SetupGet(x => x.ExplicitMerits).Returns([universal]);
+		actor.SetupGet(x => x.Merits).Returns([universal, otherForm]);
+		other.SetupGet(x => x.Merits).Returns([otherForm]);
+		body.SetupGet(x => x.Merits).Returns([heat, universal]);
+		var ward = new Mock<IExposureResistance>();
+		ward.Setup(x => x.ExposureDamageMultiplier(It.IsAny<ExposureDamageContext>(), foot)).Returns(0.5);
+		body.Setup(x => x.CombinedEffectsOfType<IExposureResistance>()).Returns([ward.Object]);
+		var patch = new ExposurePatch(body.Object, foot, f.Material.Object, 1, 1);
+		var ground = new ExposureDamageContext(ExposureRoute.GroundContact, ExposureSourceKind.Ground, "test", "heat", "ground", Guid.Empty);
+		double Multiplier(ExposureDamageContext context) => EnvironmentalExposureResolver.ResistanceMultiplier(patch, context);
+		Assert.AreEqual(0.0625, Multiplier(ground));
+		Assert.AreEqual(0.125, Multiplier(ground with { Category = "physical" }));
+		Assert.AreEqual(0.25, Multiplier(ground with { Route = ExposureRoute.LiquidContact }));
+		Assert.AreEqual(0.5, Multiplier(ground with { Route = ExposureRoute.Inhalation }));
+		Assert.AreEqual(1.0, EnvironmentalExposureResolver.ResistanceMultiplier(
+			new ExposurePatch(f.Item.Object, null, f.Material.Object, 1, 1), ground));
+	}
+
+	[TestMethod]
+	public void ExposureMerits_DiagnosticNeverRunsConditionalParentAndLiveCheckIsNotCached()
+	{
+		var f = new WorldFixture();
+		var foot = Mock.Of<IExternalBodypart>(x => x.Id == 1);
+		var body = f.Body("partless", foot);
+		var merit = new Mock<IExposureResistanceMerit>();
+		merit.SetupGet(x => x.Routes).Returns(ExposureRoute.GroundContact);
+		merit.SetupGet(x => x.Category).Returns("*");
+		merit.SetupGet(x => x.ParentMerit).Returns(Mock.Of<ICharacterMerit>(x => x.ApplicabilityProg == Mock.Of<IFutureProg>()));
+		merit.SetupSequence(x => x.Applies(body.Object.Actor)).Returns(true).Returns(false);
+		body.SetupGet(x => x.Merits).Returns([merit.Object]);
+		var patch = new ExposurePatch(body.Object, foot, f.Material.Object, 1, 1);
+		var ground = new ExposureDamageContext(ExposureRoute.GroundContact, ExposureSourceKind.Ground, "test", "heat", "ground", Guid.Empty);
+		Assert.AreEqual(1.0, EnvironmentalExposureResolver.ResistanceMultiplier(patch, ground, dryRun: true));
+		merit.Verify(x => x.Applies(It.IsAny<IHaveMerits>()), Times.Never);
+		Assert.AreEqual(0.0, EnvironmentalExposureResolver.ResistanceMultiplier(patch, ground));
+		Assert.AreEqual(1.0, EnvironmentalExposureResolver.ResistanceMultiplier(patch, ground));
+	}
+
+	[TestMethod]
+	public void ExposureMerits_ApplicabilityMayRevokeItselfWithoutInvalidatingCurrentPatch()
+	{
+		var f = new WorldFixture();
+		var foot = Mock.Of<IExternalBodypart>(x => x.Id == 1);
+		var body = f.Body("partless", foot);
+		var merit = new Mock<IExposureResistanceMerit>();
+		merit.SetupGet(x => x.Routes).Returns(ExposureRoute.GroundContact);
+		merit.SetupGet(x => x.Category).Returns("heat");
+		merit.SetupGet(x => x.ApplicabilityProg).Returns(Mock.Of<IFutureProg>());
+		var grants = new List<IMerit> { merit.Object };
+		Mock.Get(body.Object.Actor).SetupGet(x => x.ExplicitMerits).Returns(grants);
+		merit.Setup(x => x.Applies(body.Object.Actor)).Callback(() => grants.Clear()).Returns(true);
+		var patch = new ExposurePatch(body.Object, foot, f.Material.Object, 1, 1);
+		var ground = new ExposureDamageContext(ExposureRoute.GroundContact, ExposureSourceKind.Ground, "test", "heat", "ground", Guid.Empty);
+		Assert.AreEqual(0.0, EnvironmentalExposureResolver.ResistanceMultiplier(patch, ground));
+		Assert.AreEqual(1.0, EnvironmentalExposureResolver.ResistanceMultiplier(patch, ground));
+	}
+
+	[TestMethod]
+	public void ExposureMerits_EditSettlesTheOldRateAtTheChangeBoundary()
+	{
+		var f = new WorldFixture();
+		f.Room.SetupGet(x => x.Atmosphere).Returns((IFluid)null!);
+		f.Room.Setup(x => x.Terrain(null).GroundHazard).Returns(new GroundHazard(DamageType.Burning, 8, 8));
+		var foot = Mock.Of<IExternalBodypart>(x => x.Id == 1 && x.RelativeHitChance == 1 && x.Orientation == Orientation.Lowest);
+		var body = f.Body("partless", foot);
+		body.SetupGet(x => x.PositionState).Returns(PositionStanding.Instance);
+		Mock.Get(body.Object.Actor).SetupGet(x => x.OutputHandler).Returns(Mock.Of<IOutputHandler>());
+		ExposureResistanceMerit.RegisterMeritInitialiser();
+		var row = new MudSharp.Models.Merit
+		{
+			Id = 33, Name = "Resistance", Type = ExposureResistanceMerit.MeritTypeName, MeritScope = (int)MeritScope.Body,
+			Definition = "<Merit><Routes>GroundContact</Routes><Category>heat</Category><Multiplier>1</Multiplier></Merit>"
+		};
+		var merit = (ExposureResistanceMerit)MeritFactory.LoadMerit(row, f.World.Object);
+		body.SetupGet(x => x.Merits).Returns([merit]);
+		var service = EnvironmentalExposureService.For(f.World.Object);
+		var now = DateTime.UtcNow.AddSeconds(1);
+		service.Clock = () => now;
+		service.Track(body.Object);
+		now = now.AddMilliseconds(500);
+		Assert.IsTrue(merit.BuildingCommand(body.Object.Actor, new StringStack("multiplier 0")));
+		Assert.AreEqual(4, f.Damage.Sum(x => x.DamageAmount), 1e-8);
+		now = now.AddMilliseconds(500);
+		service.Settle(body.Object);
+		Assert.AreEqual(4, f.Damage.Sum(x => x.DamageAmount), 1e-8);
+	}
+
+	[TestMethod]
+	public void GroundContact_ResistanceAndDisabledModeSuppressInjury()
+	{
+		var f = new WorldFixture();
+		f.Room.Setup(x => x.Terrain(null).GroundHazard).Returns(new GroundHazard(DamageType.Burning, 5, 5));
+		var foot = Mock.Of<IExternalBodypart>(x => x.Id == 1 && x.RelativeHitChance == 1 && x.Orientation == Orientation.Lowest);
+		var body = f.Body("partless", foot);
+		body.SetupGet(x => x.PositionState).Returns(PositionStanding.Instance);
+		var ward = new Mock<IExposureResistance>();
+		ward.Setup(x => x.ExposureDamageMultiplier(It.IsAny<ExposureDamageContext>(), foot)).Returns(0.0);
+		body.Setup(x => x.CombinedEffectsOfType<IExposureResistance>())
+			.Returns([ward.Object]);
+		f.Service.GroundContact(body.Object, 1);
+		ward.Verify(x => x.ExposureDamageMultiplier(It.Is<ExposureDamageContext>(c =>
+			c.Route == ExposureRoute.GroundContact && c.Category == "heat"), foot), Times.Once);
+		Assert.IsEmpty(f.Damage);
+		ward.Setup(x => x.ExposureDamageMultiplier(It.IsAny<ExposureDamageContext>(), foot)).Returns(1.0);
+		f.World.Setup(x => x.GetStaticConfiguration("EnvironmentalExposureMode")).Returns("Disabled");
+		f.Service.GroundContact(body.Object, 1);
+		Assert.IsEmpty(f.Damage);
 	}
 
 	private sealed class WorldFixture
@@ -821,6 +1046,77 @@ public class EnvironmentalExposureIntegrationTests
 		Assert.AreEqual(1, local.ContaminatingLiquid.Instances.Where(x => x.Liquid == acid).Sum(x => x.Amount), 1e-8);
 		using (f.Service.Change(body.Object)) f.Room.Setup(x => x.IsSwimmingLayer(It.IsAny<RoomLayer>())).Returns(false);
 		f.Advance(1); Assert.AreEqual(20, f.Damage.Sum(x => x.DamageAmount), 1e-7);
+	}
+
+	[TestMethod]
+	[DataRow(true, "", 0.24)]
+	[DataRow(false, "", 0.0)]
+	[DataRow(true, " 50ml", 0.05)]
+	[DataRow(true, " 0ml", 0.0)]
+	[DataRow(true, " -5ml", 0.0)]
+	public void SpillSelf_UsesHeldOpenVesselAndNormalOutsideInDelivery(bool open, string suffix, double delivered)
+	{
+		var f = new WorldFixture();
+		var hand = Mock.Of<IExternalBodypart>(x => x.Id == 1);
+		var foot = Mock.Of<IExternalBodypart>(x => x.Id == 2);
+		var body = f.Body("simple", hand, foot);
+		var actor = Mock.Get(body.Object.Actor);
+		actor.SetupGet(x => x.OutputHandler).Returns(Mock.Of<IOutputHandler>());
+		actor.Setup(x => x.TargetHeldItem("flask")).Returns(f.Item.Object);
+		var water = Mock.Of<ILiquid>(x => x.Id == 2 && x.Description == "clear water" && x.DisplayColour == Telnet.Blue);
+		var supply = new LiquidMixture(water, 0.24, f.World.Object);
+		var vessel = new Mock<ILiquidContainer>();
+		f.Item.Setup(x => x.GetItemType<ILiquidContainer>()).Returns(vessel.Object);
+		vessel.SetupGet(x => x.LiquidMixture).Returns(supply);
+		vessel.SetupGet(x => x.IsOpen).Returns(open);
+		var success = true;
+		f.World.Setup(x => x.UnitManager.GetBaseUnits(suffix.Trim(), UnitType.FluidVolume, out success))
+			.Returns(suffix == " -5ml" ? -0.005 : delivered);
+		vessel.Setup(x => x.RemoveLiquidAmount(delivered, actor.Object, "spill"))
+			.Returns(() => supply.RemoveLiquidVolume(delivered));
+		body.Setup(x => x.ExposeToLiquid(It.IsAny<LiquidMixture>(), It.IsAny<IEnumerable<IExternalBodypart>>(),
+				LiquidExposureDirection.Irrelevant))
+			.Callback(() => Assert.AreSame(f.Item.Object, ExposureDeliveryScope.SourceVessel));
+
+		typeof(ManipulationModule).GetMethod("Spill", BindingFlags.Static | BindingFlags.NonPublic)!
+			.Invoke(null, [actor.Object, "spill flask self" + suffix]);
+		Assert.IsNull(ExposureDeliveryScope.SourceVessel);
+		Assert.AreEqual(0.24 - delivered, supply.TotalVolume, 1e-9);
+		vessel.Verify(x => x.RemoveLiquidAmount(It.IsAny<double>(), actor.Object, "spill"),
+			delivered > 0 ? Times.Once() : Times.Never());
+		body.Verify(x => x.ExposeToLiquid(
+			It.Is<LiquidMixture>(m => Math.Abs(m.TotalVolume - delivered) < 1e-9 && m.Instances.Single().Liquid == water),
+			It.Is<IEnumerable<IExternalBodypart>>(parts => parts.SequenceEqual(new[] { hand, foot })),
+			LiquidExposureDirection.Irrelevant), delivered > 0 ? Times.Once() : Times.Never());
+	}
+
+	[TestMethod]
+	public void ImmersionRefresh_NestedFilmChangesSettleOnceAndPreserveElapsedTime()
+	{
+		var f = new WorldFixture();
+		f.Rule.Routes = ExposureRoute.LiquidContact;
+		var liquid = Mock.Of<ILiquid>(x => x.Id == 2 && x.RelativeEnthalpy == 1 && x.EnvironmentalReactions == new[] { f.Rule });
+		f.Room.SetupGet(x => x.Atmosphere).Returns((IFluid)null!);
+		f.Room.Setup(x => x.IsSwimmingLayer(It.IsAny<RoomLayer>())).Returns(true);
+		f.Room.Setup(x => x.IsUnderwaterLayer(It.IsAny<RoomLayer>())).Returns(true);
+		f.Room.Setup(x => x.Terrain(It.IsAny<ICharacter>())).Returns(Mock.Of<ITerrain>(x => x.WaterFluid == liquid));
+		var parts = Enumerable.Range(1, 4).Select(id => Mock.Of<IExternalBodypart>(x => x.Id == id && x.RelativeHitChance == 1)).ToArray();
+		var body = f.Body("nonbreather", parts);
+		body.SetupGet(x => x.LiquidAbsorbtionAmounts).Returns((1.0, 0.0));
+		body.Setup(x => x.LiquidAbsorbtionAmountsForBodyparts(It.IsAny<IEnumerable<IExternalBodypart>>())).Returns((0.25, 0.0));
+
+		var service = EnvironmentalExposureService.For(f.World.Object);
+		var now = DateTime.UtcNow.AddSeconds(1);
+		service.Clock = () => now;
+		service.Track(body.Object);
+		body.Setup(x => x.ResolveSurfaceLiquidDrying()).Callback(() => now = now.AddMilliseconds(100));
+		now = now.AddMilliseconds(200);
+		service.RefreshImmersion(body.Object);
+		Assert.AreEqual(2, f.Damage.Sum(x => x.DamageAmount), 1e-7, "Only the initial 200ms should have settled.");
+		Assert.AreEqual(1, body.Object.SurfaceLiquidState.LiquidVolume, 1e-8);
+
+		service.Settle(body.Object);
+		Assert.AreEqual(3, f.Damage.Sum(x => x.DamageAmount), 1e-7, "Time spent in the refresh must still be accounted for.");
 	}
 
 	[TestMethod]

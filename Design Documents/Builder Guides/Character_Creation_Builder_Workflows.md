@@ -83,7 +83,7 @@ The race editor has an optional direct corpse-eating mode (`caneatcorpses`, `bit
 
 ### Link a shared body merit
 
-A race's intrinsic merits are body-scoped. Every body using this race receives those merits. Use them for a benefit belonging to the body, such as a species-wide capacity. A character-scoped merit applies across the person's bodies. A career benefit belongs on the chargen role. Race merits are toggled links, and parent-race merits remain effective when a child removes its own direct link.
+A race's intrinsic merits are body-scoped. Every body using this race receives those merits. Use them for a benefit belonging to the body, such as a species-wide capacity. A character-scoped merit applies across the person's bodies. A career benefit belongs on the chargen role. Race merits are toggled links, and parent-race merits remain effective when a child removes its own direct link. For a species that tolerates hot ground or corrosive liquid, see [exposure resistance merits](Environmental_Exposure_Builder_Guide.md#exposure-resistance-merits).
 
 Use `race show` to check direct and inherited merits. Configure a merit's scope before linking it to a race because changing it to character scope is blocked while any race directly assigns it.
 

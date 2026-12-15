@@ -134,6 +134,10 @@ Use the `*watercave` variants for enclosed water with no open-air layers. Use th
 
 An unrecognised model string currently falls back to `indoors`, which provides only `GroundLevel`. Treat spelling as data, not decoration. After editing a terrain, use `terrain show` and verify both its model string and the resulting layers.
 
+### Terrain-specific layer names
+
+`terrain set layername <layer> <phrase|none>` supplies plain positional wording for an existing layer. Room titles, scan tags, pointing and landing on a solid surface can use the local phrase. An explicit request to ignore layers omits the label. Absent names retain the normal presentation. The numeric layers, visibility rules, movement graph, FutureProg values and global emote templates stay unchanged.
+
 ## Terrain is not outdoors type
 
 Terrain model answers, "Which layers exist?"
@@ -305,7 +309,7 @@ Common transition types include:
 - fall;
 - no viable transition.
 
-When an exit requires climbing, swimming, or flying, ordinary directional movement uses the corresponding movement position and capability checks. Safe-movement settings can require the player to confirm entry into water with `!`.
+When an exit requires climbing, swimming, or flying, ordinary directional movement uses the corresponding movement position and capability checks. Safe-movement settings can require the player to confirm entry into water with `!`. A separate [liquid entry warning](../Builder%20Guides/Materials_Liquids_and_Gases_Builder_Guide.md#liquid-entry-warnings) also applies when wading or crossing from one liquid to a different hazardous one. The same confirmation covers both warnings. A flier moving between adjacent water surfaces stays airborne at `GroundLevel` and avoids the entry prompt. Shared underwater layers still require swimming. Voluntary landing into a warned liquid requires `land !`. Forced displacement and falling physics do not stop for confirmation.
 
 `immwalk` is the staff traversal override. Once the exit and its layer topology are valid, an immwalker bypasses those ordinary capability, posture, safe-movement, size, stamina, climbing, flying, and swimming checks. It remains in its current position state when it crosses a swim-only exit; the override is a traversal permission, not a forced swimming-state change.
 

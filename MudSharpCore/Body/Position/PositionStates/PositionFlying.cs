@@ -34,7 +34,7 @@ public class PositionFlying : PositionState
         string text = "begin|begins to fly";
         if (originalState == PositionSwimming.Instance)
         {
-            text = "fly|flies out of the water";
+            text = $"fly|flies out of {Construction.LiquidEntry.Description(positionee.Location)}";
         }
         else if (originalState == PositionClimbing.Instance)
         {

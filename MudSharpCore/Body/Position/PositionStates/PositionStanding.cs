@@ -72,7 +72,7 @@ public class PositionStanding : PositionState
         string text;
         if (originalState == PositionFlying.Instance)
         {
-            text = $"land|lands {positionee.RoomLayer.PositionalDescription()}";
+            text = $"land|lands {positionee.Location?.Terrain(positionee)?.LayerName(positionee.RoomLayer) ?? positionee.RoomLayer.PositionalDescription()}";
         }
         else if (originalState == PositionClimbing.Instance)
         {

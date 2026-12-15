@@ -35,6 +35,7 @@ public class Liquid : Fluid, ILiquid
 
     public Liquid(Liquid rhs, string newName) : base(rhs, newName, MaterialBehaviourType.Liquid)
     {
+		EntryWarning = rhs.EntryWarning;
         HazardPersistence = rhs.HazardPersistence;
         _countsAsId = rhs._countsAsId;
         _driedResidueId = rhs._driedResidueId;
@@ -110,6 +111,7 @@ public class Liquid : Fluid, ILiquid
                 ResidueVolumePercentage = ResidueVolumePercentage,
                 RelativeEnthalpy = RelativeEnthalpy,
                 GasFormId = _gasFormId,
+				EntryWarning = EntryWarning,
                 SurfaceReactionInfo = SaveSurfaceReactions(),
                 StaleAfterSeconds = StaleAfter?.TotalSeconds,
                 SpoilAfterSeconds = SpoilAfter?.TotalSeconds,
@@ -193,6 +195,7 @@ public class Liquid : Fluid, ILiquid
                 ResidueVolumePercentage = ResidueVolumePercentage,
                 RelativeEnthalpy = RelativeEnthalpy,
                 GasFormId = _gasFormId,
+				EntryWarning = EntryWarning,
                 SurfaceReactionInfo = SaveSurfaceReactions(),
                 StaleAfterSeconds = StaleAfter?.TotalSeconds,
                 SpoilAfterSeconds = SpoilAfter?.TotalSeconds,
@@ -244,6 +247,7 @@ public class Liquid : Fluid, ILiquid
         SpoilAfter = liquid.SpoilAfterSeconds is { } spoil ? TimeSpan.FromSeconds(spoil) : null;
         _staleLiquidId = liquid.StaleLiquidId;
         _spoiledLiquidId = liquid.SpoiledLiquidId;
+		EntryWarning = liquid.EntryWarning;
         LoadSurfaceReactions(liquid.SurfaceReactionInfo);
 
         if (liquid.DraughtProgId.HasValue)
@@ -564,6 +568,9 @@ public class Liquid : Fluid, ILiquid
     }
 
     public ItemQuality CountsAsQuality { get; set; }
+#nullable enable annotations
+	public string? EntryWarning { get; private set; }
+#nullable restore annotations
     public string DampDescription { get; set; }
     public string WetDescription { get; set; }
     public string DrenchedDescription { get; set; }
@@ -682,6 +689,7 @@ public class Liquid : Fluid, ILiquid
             $"Counts As: {(CountsAsLiquid != null ? $"{CountsAsLiquid.Name.Colour(CountsAsLiquid.DisplayColour)} @ max quality {CountsAsQuality.Describe().Colour(Telnet.Green)}" : "None".Colour(Telnet.Red))}");
         sb.AppendLine(
             $"Drug: {(Drug is not null ? $"{Drug.Name.ColourValue()} @ {DrugGramsPerUnitVolume.ToString("N3", actor).ColourValue()}g/L" : "None".Colour(Telnet.Red))}");
+		sb.AppendLine($"Entry warning: {(EntryWarning ?? "Automatic").ColourValue()}");
         sb.AppendLine(FreshnessConfiguration is { } freshness
             ? $"Freshness: stale after {freshness.StaleAfter.Describe(actor).ColourValue()}, spoiled after {freshness.SpoilAfter.Describe(actor).ColourValue()}; results {freshness.StaleLiquid.Name.ColourName()} / {freshness.SpoiledLiquid.Name.ColourName()}"
             : $"Freshness: {"Not Perishable".Colour(Telnet.Red)}");
@@ -742,6 +750,7 @@ public class Liquid : Fluid, ILiquid
     /// <inheritdoc />
     protected override string HelpText => $@"{base.HelpText}{ExposureReactionBuilder.Help}
 	#3injection <consequence>#0 - sets the liquid's effect when injected, in addition to its drug
+	#3entrywarning <text|none>#0 - warns before entering this liquid, or restores automatic warnings
 	#3taste <intensity> <taste> [<vague taste>]#0 - sets the taste
 	#3ldesc <desc>#0 - sets the more detailed description when looked at
 	#3alcohol <litres per litre>#0 - how many litres of pure alcohol per litre of liquid
@@ -787,6 +796,19 @@ public class Liquid : Fluid, ILiquid
 			case "injection":
 			case "injectionconsequence":
 				return BuildingCommandInjection(actor, command);
+			case "entrywarning":
+				var warning = command.SafeRemainingArgument.Trim();
+				if (warning.Length is 0 or > 400 || warning.Any(char.IsControl))
+				{
+					actor.OutputHandler.Send("Enter a single line of up to 400 characters, or none for automatic warnings.");
+					return false;
+				}
+
+				EntryWarning = warning.EqualTo("none") ? null : warning;
+				Changed = true;
+				actor.OutputHandler.Send(EntryWarning is null ? "Automatic entry warnings restored." :
+					$"Entry warning set to \"{EntryWarning.ColourCommand()}\".");
+				return true;
             case "taste":
                 return BuildingCommandTaste(actor, command);
             case "longdescription":
@@ -1574,6 +1596,7 @@ public class Liquid : Fluid, ILiquid
         dbitem.DrenchedShortDescription = DrenchedShortDescription;
         dbitem.InjectionConsequence = (int)InjectionConsequence;
         dbitem.GasFormId = _gasFormId;
+		dbitem.EntryWarning = EntryWarning;
         dbitem.SurfaceReactionInfo = SaveSurfaceReactions();
         dbitem.StaleAfterSeconds = StaleAfter?.TotalSeconds;
         dbitem.SpoilAfterSeconds = SpoilAfter?.TotalSeconds;

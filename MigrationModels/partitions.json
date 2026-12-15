@@ -310,6 +310,7 @@
     "20261212110243_RecurringProgScheduleExecution.Designer.cs": "Batch0023",
     "20261214041649_ManagerGoalEvaluationInstant.Designer.cs": "Batch0023",
     "20261214111838_NpcAgentAdmissionReceipts.Designer.cs": "Batch0023",
-    "20261215053851_ZoneTimeZoneTransitions.Designer.cs": "Batch0023"
+    "20261215053851_ZoneTimeZoneTransitions.Designer.cs": "Batch0023",
+    "20261215071042_TerrainSurfaceHazards.Designer.cs": "Batch0023"
   }
 }

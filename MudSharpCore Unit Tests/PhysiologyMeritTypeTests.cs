@@ -10,6 +10,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Accounts;
 using MudSharp.Character;
+using MudSharp.Form.Material;
 using MudSharp.Framework;
 using MudSharp.Framework.Save;
 using MudSharp.FutureProg;
@@ -66,6 +67,52 @@ public class PhysiologyMeritTypeTests
 			.Returns<IEnumerable<ProgVariableTypes>>(x => x.SequenceEqual(new[] { ProgVariableTypes.Character }));
 		prog.Setup(x => x.ExecuteDouble(double.NaN, It.IsAny<object[]>())).Returns(value);
 		return prog;
+	}
+
+	[TestMethod]
+	public void ExposureResistance_BuilderValidatesAndRoundTripsMatchingAndImmunity()
+	{
+		ExposureResistanceMerit.RegisterMeritInitialiser();
+		var (world, _) = World();
+		var row = Row(ExposureResistanceMerit.MeritTypeName, new XElement("Routes", "GasContact"),
+			new XElement("Category", "*"), new XElement("Multiplier", "0.25"));
+		var loaded = (ExposureResistanceMerit)MeritFactory.LoadMerit(row, world.Object);
+		Assert.AreEqual(MeritScope.Body, loaded.MeritScope);
+		var actor = new Mock<ICharacter>();
+		actor.SetupGet(x => x.Gameworld).Returns(world.Object);
+		actor.SetupGet(x => x.OutputHandler).Returns(Mock.Of<IOutputHandler>());
+		bool Edit(string command) => loaded.BuildingCommand(actor.Object, new StringStack(command));
+
+		foreach (var invalid in new[] { "multiplier NaN", "multiplier Infinity", "multiplier -1", "multiplier 101",
+			         "routes None", "routes LiquidContact,Injection", "routes Ingestion", "routes 128", "category" })
+			Assert.IsFalse(Edit(invalid), invalid);
+		Assert.AreEqual(0.25, loaded.Multiplier);
+		Assert.AreEqual(ExposureRoute.GasContact, loaded.Routes);
+		Assert.IsTrue(Edit("multiplier 0"));
+		Assert.IsTrue(Edit("routes LiquidContact,GroundContact"));
+		Assert.IsTrue(Edit("category heat"));
+
+		row.Definition = loaded.SaveDefinition().ToString();
+		var reloaded = (IExposureResistanceMerit)MeritFactory.LoadMerit(row, world.Object);
+		Assert.AreEqual(ExposureRoute.LiquidContact | ExposureRoute.GroundContact, reloaded.Routes);
+		Assert.AreEqual(0.0, reloaded.Multiplier);
+		Assert.AreEqual("heat", reloaded.Category);
+	}
+
+	[TestMethod]
+	[DataRow("NaN", "LiquidContact", "*")]
+	[DataRow("101", "LiquidContact", "*")]
+	[DataRow("-1", "LiquidContact", "*")]
+	[DataRow("1", "GroundContact", " ")]
+	[DataRow("1", "Injection", "heat")]
+	[DataRow("1", "None", "heat")]
+	public void ExposureResistance_InvalidPersistedValuesAreRejected(string multiplier, string routes, string category)
+	{
+		ExposureResistanceMerit.RegisterMeritInitialiser();
+		var (world, _) = World();
+		var row = Row(ExposureResistanceMerit.MeritTypeName, new XElement("Routes", routes),
+			new XElement("Category", category), new XElement("Multiplier", multiplier));
+		Assert.ThrowsExactly<InvalidOperationException>(() => MeritFactory.LoadMerit(row, world.Object));
 	}
 
 	[TestMethod]

@@ -265,15 +265,16 @@ public class RoomExit : IRoomExit
 
             if (perceiver.Location.IsSwimmingLayer(perceiver.RoomLayer))
             {
-                if (Destination.Location.IsSwimmingLayer(perceiver.RoomLayer))
-                {
-                    return (RoomMovementTransition.SwimOnly, perceiver.RoomLayer);
-                }
-
+                // A surface shared by two water rooms still supports flight above the liquid.
                 if (!Destination.Location.IsUnderwaterLayer(perceiver.RoomLayer) &&
                     perceiver.PositionState == PositionFlying.Instance)
                 {
                     return (RoomMovementTransition.FlyOnly, perceiver.RoomLayer);
+                }
+
+                if (Destination.Location.IsSwimmingLayer(perceiver.RoomLayer))
+                {
+                    return (RoomMovementTransition.SwimOnly, perceiver.RoomLayer);
                 }
 
                 if (destinationTerrain.TerrainLayers.Any(x => Destination.Location.IsSwimmingLayer(x)))

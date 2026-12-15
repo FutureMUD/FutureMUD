@@ -21,10 +21,11 @@ public enum ExposureRoute
 	Inhalation = 4,
 	AmbientHeat = 8,
 	Ingestion = 16,
-	Injection = 32
+	Injection = 32,
+	GroundContact = 64
 }
 
-public enum ExposureSourceKind { Splash, Retained, Immersion, Puddle, ContainerInterior, Atmosphere, Cloud, Breath, Ambient, Ingested, Injected }
+public enum ExposureSourceKind { Splash, Retained, Immersion, Puddle, ContainerInterior, Atmosphere, Cloud, Breath, Ambient, Ingested, Injected, Ground }
 public enum ReactionConsumption { None, PerExposure }
 public enum RetainedHazardPersistence { OrdinaryDrying, UntilRemoved }
 
@@ -76,5 +77,8 @@ public sealed record ExposureDamageContext(ExposureRoute Route, ExposureSourceKi
 
 public interface IExposureResistance : IEffect
 {
+	public const ExposureRoute SupportedRoutes = ExposureRoute.LiquidContact | ExposureRoute.GasContact |
+		ExposureRoute.Inhalation | ExposureRoute.AmbientHeat | ExposureRoute.GroundContact;
+
 	double ExposureDamageMultiplier(ExposureDamageContext context, IBodypart? part);
 }

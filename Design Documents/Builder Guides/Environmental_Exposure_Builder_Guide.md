@@ -106,7 +106,44 @@ effect 1 category chemical
 effect 1 part 0
 ```
 
-The multiplier is a damage multiplier from 0 to 100; zero prevents the matching injury. Route flags can include `LiquidContact`, `GasContact`, `Inhalation`, and `AmbientHeat`. Category `*` matches all categories; part `0` means the whole target. Exposure-resistance effects can select route, category and optionally bodypart. External liquid/gas contact and inhalation are separately selectable. These effects reduce injury after physical reaction work; they do not reduce consumption or seal a surface. Reagent/substance delivery remains the way to apply preparations, including non-magically presented preparations.
+Choose a multiplier from 0 to 100. Zero prevents matching injury. Select any combination of `LiquidContact`, `GasContact`, `Inhalation`, `AmbientHeat` and `GroundContact`. Category `*` matches all categories and part `0` covers the whole target. Select inhalation separately from external contact. These effects reduce injury after physical reaction work. They leave consumption and surface permeability unchanged. Preparations use the existing reagent and substance delivery system, including those presented without magic.
+
+## Exposure resistance merits
+
+Use an `Exposure Resistance` merit when the adaptation belongs to a person or a particular body. This example gives a race protection against contact with hot liquids and hot ground. Replace `<race>` and `<id>` with your choices. Check for an existing direct grant before the last command, which toggles it.
+
+```text
+merit edit new "Exposure Resistance" "Heat Adaptation"
+merit set routes LiquidContact,GroundContact
+merit set category heat
+merit set multiplier 0
+race edit <race>
+race set merit <id>
+```
+
+New definitions start with body scope, both contact routes above, all categories (`*`) and multiplier `1`. Select any combination of `LiquidContact`, `GasContact`, `Inhalation`, `AmbientHeat` and `GroundContact`. Set `category` to the reaction category or to `*`. Match the category on the actual reaction. Both freezing and burning ground use `heat`. A multiplier of `0.5` halves matching injury, `0` prevents it and `2` doubles it. Values from 0 through 100 are valid.
+
+Body scope follows the affected body. Race grants pass to descendants. For a personal adaptation, choose character scope and grant it to the individual. Different applicable definitions multiply together with spell protection. The same merit granted twice counts once. The example leaves sharp ground, toxic gases, ambient temperature, breathing, wetness and equipment vulnerable. An immune traveller can still drown or carry hazardous liquid out of the pool.
+
+## Leaving a hazardous pool
+
+After reaching safety, check for liquid on skin, clothing and held items. Persistent liquid can keep injuring its wearer on dry ground. A swimmer can exchange it for clean water by immersing the affected parts. A character holding an open vessel can also use `spill flask self` or `spill flask self 50ml`. The command pours actual contents across external parts, through clothing from the outside. Check the contents first. A small dose may leave dangerous liquid behind and a waterproof layer can keep the rinse off the skin.
+
+Move clear of any runoff. `clean self` addresses residue and dirt. It cannot replace the liquid film. A rinse does not heal existing wounds. See [the timed trials](../Environment/Terrain_Hazard_Verification.md) for observed outcomes.
+
+## Ground contact
+
+Edit a dry terrain and set `terrain set groundhazard <type> <rest rate> <moving rate>`. Use `terrain set groundhazard none` to clear it. Both rates must be finite values from 0 to 1,000,000, with at least one positive. Only worlds with environmental exposure enabled inflict these injuries.
+
+| Type | Example | Protection |
+| --- | --- | --- |
+| Burning or freezing | `terrain set groundhazard burning 3 5` | Thermal transmission, category `heat` |
+| Chemical | `terrain set groundhazard chemical 2 4` | Liquid transmission and waterproofing, category `chemical` |
+| Slashing or piercing | `terrain set groundhazard slashing 0 8` | The outer covering takes the contact until it fails, category `physical` |
+
+Rates measure damage and pain per second at full exposed area. Feet usually receive only a fraction of that rate. Kneeling brings legs into contact and lying down exposes a much larger area. A character with an active movement uses the moving rate. A `GroundContact` resistance preparation protects the selected target. Clothing needs its own protection.
+
+Try a short crossing in an isolated test world with and without footwear. Check resting, prone and flying characters as well. Tell players about visible ground hazards in room descriptions. Contact starts as soon as the body rests on the surface. Liquid warning prompts apply to entering liquids only.
 
 ## Runtime static configuration
 
@@ -118,7 +155,7 @@ The multiplier is a damage multiplier from 0 to 100; zero prevents the matching 
 | `Liquids` | `true` | environmental liquid-contact gate; ingestion/injection are handled by existing delivery systems |
 | `Gases` | `true` | external gas contact gate |
 | `Inhalation` | `true` | respiratory route gate, independent of gas contact |
-| `Heat` | `true` | ambient heat gate |
+| `Heat` | `true` | ambient heat and thermal ground contact gate |
 | `Characters` / `Items` | `true` / `true` | target-kind gates |
 | `Scale` | `1` | global injury multiplier |
 | `Interval` / `Substep` | `1` / `0.25` seconds | service cadence and bounded integration step |

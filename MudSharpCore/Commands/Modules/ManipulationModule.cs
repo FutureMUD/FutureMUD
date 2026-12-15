@@ -46,7 +46,10 @@ internal partial class ManipulationModule : Module<ICharacter>
 
 	private static readonly Regex SpillCommandRegex =
 		new(
-			@"^(?<vessel>(?:[0-9]+\.)?[a-z.-]{1,}) (?:(?<owner>[\w]{0,}[a-zA-Z.-]{1,})\s+)?(?<target>(?:[0-9]+\.)?[a-z.-@]{1,})[ ]{0,1}(?:(?<subtarget>(?:[0-9]+\.)?[a-z.-]{1,})[ ]{0,1}){0,1}(?:(?<amount>[^(]+)[ ]{0,1}){0,1}(?<emote>\(.*\)){0,1}$",
+			@"^(?<vessel>(?:[0-9]+\.)?[a-z.-]+)\s+" +
+			@"(?:(?<self>self)(?=\s*(?:[0-9+.,(-]|$))|" +
+			@"(?:(?<owner>\w*[a-zA-Z.-]+)\s+)?(?<target>(?:[0-9]+\.)?[a-z.@-]+)(?:\s+(?<subtarget>(?:[0-9]+\.)?[a-z.-]+))?)" +
+			@"\s*(?<amount>[^(]+?)?\s*(?<emote>\(.*\))?$",
             RegexOptions.IgnoreCase);
 
 	private static readonly Regex ArgumentsAndEmoteRegex =
@@ -4016,7 +4019,10 @@ The syntax is as follows:
 
 The syntax is as follows:
 
-	#3spill <vessel> <target> [<amount>]#0 - spill all (or some amount) of liquid onto a target";
+	#3spill <vessel> <target> [<amount>]#0 - spill all (or some amount) of liquid onto a target
+	#3spill <vessel> self [<amount>]#0 - pour liquid over yourself and your clothing
+
+A rinse can displace liquid clinging to you. Clothing may block it. The liquid you pour can itself be hazardous, and runoff can collect on the ground.";
 
     [PlayerCommand("Spill", "spill")]
     [RequiredCharacterState(CharacterState.Able)]
@@ -4059,8 +4065,9 @@ The syntax is as follows:
             return;
         }
 
-        IGameItem target;
+        IGameItem target = null;
         ICharacter charTarget = null;
+		var self = match.Groups["self"].Success;
         if (match.Groups["subtarget"].Length > 0)
         {
             charTarget = character.TargetActorOrCorpse(match.Groups["target"].Value);
@@ -4084,7 +4091,7 @@ The syntax is as follows:
                 return;
             }
         }
-        else
+        else if (!self)
         {
             target = character.TargetItem(match.Groups["target"].Value);
             if (target == null)
@@ -4106,7 +4113,7 @@ The syntax is as follows:
         {
             amount = character.Gameworld.UnitManager.GetBaseUnits(match.Groups["amount"].Value, UnitType.FluidVolume,
                 out bool success);
-            if (!success)
+            if (!success || !double.IsFinite(amount) || amount <= 0)
             {
                 character.Send("That is not a valid amount of liquid.");
                 return;
@@ -4126,6 +4133,31 @@ The syntax is as follows:
                 return;
             }
         }
+
+		if (self)
+		{
+			var body = character.Body;
+			var parts = body.Bodyparts.OfType<IExternalBodypart>().ToArray();
+			if (parts.Length == 0 || !EnvironmentalExposureService.Physical(character))
+			{
+				character.Send("You cannot spill liquid on yourself in your present form.");
+				return;
+			}
+
+			var mixture = vesselContainer.RemoveLiquidAmount(amount, character, "spill");
+			if (mixture is null || mixture.IsEmpty)
+			{
+				character.Send("There is no liquid left to spill.");
+				return;
+			}
+
+			character.OutputHandler.Handle(new MixedEmoteOutput(new Emote(
+				$"@ spill|spills {mixture.ColouredLiquidDescription} from $0 over %1.",
+				character, vessel, character), style: OutputStyle.IgnoreLiquidsAndFlags).Append(emote));
+			using var delivery = new ExposureDeliveryScope(mixture.TotalVolume, sourceVessel: vessel);
+			body.ExposeToLiquid(mixture, parts, LiquidExposureDirection.Irrelevant);
+			return;
+		}
 
         if (charTarget != null && !charTarget.WillingToPermitInventoryManipulation(character) &&
             charTarget.State.IsAble() && charTarget.CanSee(character))

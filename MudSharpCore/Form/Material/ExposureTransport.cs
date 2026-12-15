@@ -19,6 +19,8 @@ public sealed class ExposureDeliveryScope : IDisposable
 	private readonly bool _owns;
 	public static double? OriginalVolume => _current?._volume;
 	public static bool IsRefresh => _current?._refresh == true;
+	internal static IGameItem? SourceVessel => _current?._sourceVessel;
+	private readonly IGameItem? _sourceVessel;
 	private readonly double _volume;
 	private readonly bool _refresh;
 	private readonly HashSet<IGameItem> _activeItems = new(ReferenceEqualityComparer.Instance);
@@ -36,9 +38,9 @@ public sealed class ExposureDeliveryScope : IDisposable
 		_current._entryWork -= result;
 		return result;
 	}
-	public ExposureDeliveryScope(double volume, bool refresh = false)
+	public ExposureDeliveryScope(double volume, bool refresh = false, IGameItem? sourceVessel = null)
 	{
-		_volume = volume; _refresh = refresh;
+		_volume = volume; _refresh = refresh; _sourceVessel = sourceVessel;
 		if (_current is null) { _current = this; _owns = true; }
 	}
 	public void Dispose() { if (_owns) _current = null; }
@@ -62,13 +64,24 @@ public static class ExposureTransport
 	public static double Transmission(IGameItem item, ExposureRoute route)
 	{
 		if (item.Deleted) return 1.0;
+		// An intact outer covering takes direct abrasion instead of the skin underneath.
+		if (route == ExposureRoute.GroundContact) return 0.0;
 		if (route == ExposureRoute.LiquidContact && item.GetItemType<IWearable>()?.Waterproof == true) return 0.0;
 		return item.Material.ExposureProperties.Transmission(route);
 	}
 
 	public static IReadOnlyList<ExposurePatch> ExternalPatches(IBody body, IEnumerable<IExternalBodypart> parts, ExposureRoute route)
 	{
-		var patches = new List<ExposurePatch>();
+		var patches = LayersOutsideIn(body, parts, route);
+		// A garment's total contacted area is distributed across its wear regions once.
+		return patches.GroupBy(x => (x.Target, x.Part, x.Material, x.Capacity, x.LayerDepth)).Select(g =>
+			new ExposurePatch(g.Key.Target, g.Key.Part, g.Key.Material, g.Sum(x => x.Area), g.Key.Capacity,
+				g.Sum(x => x.Area * x.Transmission) / Math.Max(1e-10, g.Sum(x => x.Area)), g.Key.LayerDepth)).ToArray();
+	}
+
+	// Ground contact resolves each layer before asking how much it still shields.
+	internal static IEnumerable<ExposurePatch> LayersOutsideIn(IBody body, IEnumerable<IExternalBodypart> parts, ExposureRoute route)
+	{
 		var areas = BodyAreas(body);
 		var coating = body.LiquidAbsorbtionAmounts.Coating;
 		foreach (var part in parts.OrderBy(x => x.Id))
@@ -80,15 +93,11 @@ public static class ExposureTransport
 			{
 				if (item.Deleted) continue;
 				var capacity = item.LiquidAbsorbtionAmounts;
-				patches.Add(new(item, null, item.Material, area, capacity.Coating + capacity.Absorb, transmission, depth++));
+				yield return new(item, null, item.Material, area, capacity.Coating + capacity.Absorb, transmission, depth++);
 				transmission *= Transmission(item, route);
 			}
-			patches.Add(new(body, part, body.GetMaterial(part), area, coating * area, transmission, depth));
+			yield return new(body, part, body.GetMaterial(part), area, coating * area, transmission, depth);
 		}
-		// A garment's total contacted area is distributed across its wear regions once.
-		return patches.GroupBy(x => (x.Target, x.Part, x.Material, x.Capacity, x.LayerDepth)).Select(g =>
-			new ExposurePatch(g.Key.Target, g.Key.Part, g.Key.Material, g.Sum(x => x.Area), g.Key.Capacity,
-				g.Sum(x => x.Area * x.Transmission) / Math.Max(1e-10, g.Sum(x => x.Area)), g.Key.LayerDepth)).ToArray();
 	}
 
 	public static IReadOnlyList<ExposurePatch> ItemPatches(IGameItem item, ExposureRoute route)
@@ -108,7 +117,7 @@ public static class ExposureTransport
 		if (mixture.IsEmpty || !EnvironmentalExposureService.Physical((IPerceivable?)remains ?? body.Actor)) return;
 		using var batch = MagicalExposure.BeginExposure();
 		using var delivery = new ExposureDeliveryScope(mixture.TotalVolume);
-		EnvironmentalExposureService.For(body.Gameworld).Settle(body);
+		using var interval = EnvironmentalExposureService.For(body.Gameworld).BeginLiquidDelivery();
 		OnFire.ExtinguishWith((IPerceivable?)remains ?? body.Actor, mixture);
 		// The service owns the drying clock during immersion/soak refreshes. Resolving the
 		// entire body again for every refreshed part is both quadratic and advances it early.
@@ -122,7 +131,13 @@ public static class ExposureTransport
 			var local = mixture.RemoveLiquidVolume(quantity);
 			if (local is null) continue;
 			var clothing = direction == LiquidExposureDirection.Irrelevant ? body.WornItemsFor(part).Reverse().Distinct().ToArray() : Array.Empty<IGameItem>();
-			var held = direction == LiquidExposureDirection.Irrelevant ? body.HeldOrWieldedItemsFor(part).Where(x => !x.Deleted && EnvironmentalExposureService.Physical(x)).Distinct().ToArray() : Array.Empty<IGameItem>();
+			// Do not divert half of a self-pour back onto the vessel it just left.
+			var held = direction == LiquidExposureDirection.Irrelevant
+				? body.HeldOrWieldedItemsFor(part)
+					.Where(x => x != ExposureDeliveryScope.SourceVessel && !x.Deleted && EnvironmentalExposureService.Physical(x))
+					.Distinct()
+					.ToArray()
+				: Array.Empty<IGameItem>();
 			var share = doseShare / (1 + clothing.Length);
 			if (direction == LiquidExposureDirection.Irrelevant)
 			{
@@ -158,7 +173,7 @@ public static class ExposureTransport
 		using var delivery = new ExposureDeliveryScope(mixture.TotalVolume);
 		using var traversal = ExposureDeliveryScope.EnterItem(item);
 		if (traversal is null) return;
-		EnvironmentalExposureService.For(item.Gameworld).Settle(item);
+		using var interval = EnvironmentalExposureService.For(item.Gameworld).BeginLiquidDelivery();
 		if (item.GetItemType<ICorpse>()?.OriginalBody is { } corpseBody)
 		{
 			var corpseParts = corpseBody.Bodyparts.OfType<IExternalBodypart>().Where(p => part is null || ReferenceEquals(p, part));

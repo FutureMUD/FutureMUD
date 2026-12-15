@@ -3,6 +3,7 @@ using MudSharp.Construction;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Interfaces;
 using MudSharp.Health;
+using MudSharp.RPG.Merits;
 using System.Runtime.CompilerServices;
 
 #nullable enable
@@ -82,6 +83,13 @@ public sealed class EnvironmentalExposureResolver
 		try { _world.SystemMessage(string.Format(template, error), true); }
 		catch (FormatException) { _world.SystemMessage($"Environmental exposure: {error}", true); }
 	}
+	internal void NotifyGroundContact(IBody body, ExposurePatch patch, DamageType type)
+	{
+		Notify(body, "The ground is causing {0} damage to {1}.", false,
+			type.DescribeEnum().ToLowerInvariant().ColourError(),
+			patch.Target is IGameItem ? "your equipment" : $"your {patch.Part?.FullDescription()}");
+	}
+
 	private void Notify(IPerceivable owner, string? template, bool exhaustion, params object[] values)
 	{
 		if (string.IsNullOrEmpty(template)) return;
@@ -305,8 +313,11 @@ public sealed class EnvironmentalExposureResolver
 	{
 		context = context with { TargetBodyId = patch.TargetBody?.Id ?? 0 };
 		var effects = patch.Target is IBody body ? body.CombinedEffectsOfType<IExposureResistance>() : patch.Target.EffectsOfType<IExposureResistance>();
+		var intrinsic = patch.TargetBody is { } targetBody
+			? PhysiologyMeritEffects.ExposureResistance(targetBody, context, dryRun)
+			: 1.0;
 		return effects.Where(effect => !dryRun || effect.ApplicabilityProg is null)
-			.Aggregate(1.0, (current, effect) => effect.ExposureDamageMultiplier(context, patch.Part) is var value && ExposureArithmetic.Valid(value)
+			.Aggregate(intrinsic, (current, effect) => effect.ExposureDamageMultiplier(context, patch.Part) is var value && ExposureArithmetic.Valid(value)
 				? Math.Clamp(current * value, 0, 100) : 0);
 	}
 

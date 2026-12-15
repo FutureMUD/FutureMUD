@@ -285,6 +285,7 @@ public partial class Body
 
     public bool AddMerit(IMerit merit)
     {
+		PhysiologyMeritEffects.SettleBeforeMeritChange(Gameworld, merit);
         if (Merits.Any(x => x.Id == merit.Id))
         {
             return false;
@@ -298,6 +299,7 @@ public partial class Body
 
     public bool RemoveMerit(IMerit merit)
     {
+		PhysiologyMeritEffects.SettleBeforeMeritChange(Gameworld, merit);
         if (!_merits.Contains(merit))
         {
             return false;

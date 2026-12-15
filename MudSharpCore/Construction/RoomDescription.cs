@@ -227,8 +227,10 @@ public partial class Room
                 string output = flags.HasFlag(PerceiveIgnoreFlags.IgnoreCanSee) || (voyeur?.CanSee(this) ?? true)
                     ? overlay.RoomName
                     : "Somewhere";
-                output = overlay.Terrain.RoomNameForLayer(output,
-                    flags.HasFlag(PerceiveIgnoreFlags.IgnoreLayers) ? RoomLayer.GroundLevel : voyeur?.RoomLayer ?? RoomLayer.GroundLevel);
+				if (!flags.HasFlag(PerceiveIgnoreFlags.IgnoreLayers))
+				{
+					output = overlay.Terrain.RoomNameForLayer(output, voyeur?.RoomLayer ?? RoomLayer.GroundLevel);
+				}
                 output = RoomNameForPlane(output, voyeur, flags);
                 output = SubstituteDescriptionVariables(output, voyeur, flags);
                 return colour ? output.ColourRoom() : output;

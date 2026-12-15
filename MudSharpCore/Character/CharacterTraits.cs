@@ -129,6 +129,7 @@ public partial class Character
 
     public bool AddMerit(IMerit merit)
     {
+		PhysiologyMeritEffects.SettleBeforeMeritChange(Gameworld, merit);
         if (merit == null || Merits.Contains(merit) || merit.MeritScope != MeritScope.Character)
         {
             return false;
@@ -150,6 +151,7 @@ public partial class Character
 
     public bool RemoveMerit(IMerit merit)
     {
+		PhysiologyMeritEffects.SettleBeforeMeritChange(Gameworld, merit);
         if (merit == null || !_merits.Contains(merit))
         {
             return false;

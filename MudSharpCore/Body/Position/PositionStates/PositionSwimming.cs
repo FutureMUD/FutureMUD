@@ -29,13 +29,13 @@ public class PositionSwimming : PositionState
     {
         if (originalState == PositionFlying.Instance)
         {
-            return DressTransition(positionee, "land|lands in the water and begin|begins to swim", originalState,
+            return DressTransition(positionee, $"land|lands in {Construction.LiquidEntry.Description(positionee.Location)} and begin|begins to swim", originalState,
                 originalModifier, newModifier, originalTarget, newTarget);
         }
 
         if (positionee.RoomLayer == Construction.RoomLayer.GroundLevel)
         {
-            return DressTransition(positionee, "wade|wades into the water", originalState, originalModifier,
+            return DressTransition(positionee, $"wade|wades into {Construction.LiquidEntry.Description(positionee.Location)}", originalState, originalModifier,
                 newModifier, originalTarget,
                 newTarget);
         }

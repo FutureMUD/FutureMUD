@@ -1085,6 +1085,8 @@ namespace MudSharp.Database
                 entity.Property(e => e.GravityModel).HasColumnType("int(11)").HasDefaultValue(0);
 
                 entity.Property(e => e.DefaultRoomOutdoorsType).HasColumnType("int(11)").HasDefaultValue("0");
+				entity.Property(e => e.LayerNames).HasColumnType("text").IsRequired(false);
+				entity.Property(e => e.GroundHazard).HasColumnType("text").IsRequired(false);
                 entity.Property(e => e.TerrainEditorText).HasColumnType("varchar(45)").IsRequired(false);
 
                 entity.Property(e => e.InfectionVirulence)

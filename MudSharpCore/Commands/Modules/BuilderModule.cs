@@ -2549,6 +2549,7 @@ The syntax for this command is as follows:
 #3liquid set injection <consequence>#0 - sets the effect of injection in addition to any drug, or omit the consequence to list choices
 	#3liquid set viscosity <viscosity>#0 - sets the viscosity in cSt
 	#3liquid set smell <intensity> <smell> [<vague smell>]#0 - sets the smell
+	#3liquid set entrywarning <text|none>#0 - warns before entering this liquid, or restores automatic warnings
 	#3liquid set taste <intensity> <taste> [<vague taste>]#0 - sets the taste
 	#3liquid set ldesc <desc>#0 - sets the more detailed description when looked at
 	#3liquid set alcohol <litres per litre>#0 - how many litres of pure alcohol per litre of liquid
@@ -4189,6 +4190,8 @@ You can also edit the following specific properties:
 	#3terrain set default#0 - sets this terrain as the default for new rooms
 	#3terrain set infection <type> <difficulty> <virulence>#0 - sets the infection for this terrain
 	#3terrain set outdoors|indoors|exposed|cave|windows#0 - sets the default behaviour type
+	#3terrain set layername <layer> <phrase|none>#0 - overrides the layer label
+	#3terrain set groundhazard <type> <rest rate> <moving rate>|none#0 - sets ground contact damage per second
 	#3terrain set model <model>#0 - sets the layer model. See TERRAIN SET MODEL for a list of valid values.
 	#3terrain set mapcolour <0-255>#0 - sets the ANSI colour for the MAP command
 	#3terrain set editorcolour <#00000000>#0 - sets the hexadecimal colour for the terrain planner

@@ -67,6 +67,7 @@ public sealed class EnvironmentalExposureService
 	private readonly ConditionalWeakTable<IBody, IGameItem> _remains = new();
 	private DateTime _last;
 	private bool _advancing;
+	private bool _deliveringLiquid;
 	private EnvironmentalExposureOptions _options;
 	public Func<DateTime> Clock { get; set; } = () => DateTime.UtcNow;
 	public EnvironmentalExposureResolver Resolver { get; }
@@ -81,8 +82,14 @@ public sealed class EnvironmentalExposureService
 
 	private static IPerceivable Subject(IPerceivable target) => target is ICharacter ch ? ch.Body : target;
 	public void Settle(IPerceivable target) { Advance(Clock()); }
+	// A template supplies the starting room before character construction attaches its body.
+	// The world registers the completed actor through TrackExisting.
+	private static bool AwaitingBody(IPerceivable target) =>
+		target is ICharacter { Body: null } or IBody { Actor.Body: null };
+
 	public IDisposable Change(IPerceivable target)
 	{
+		if (AwaitingBody(target)) return new ChangeScope(() => { });
 		Settle(target);
 		var previousLocation = target.Location;
 		var previousLayer = target.RoomLayer;
@@ -110,9 +117,12 @@ public sealed class EnvironmentalExposureService
 		? service.Change(target) : new ChangeScope(() => { });
 	public static IDisposable ChangingDefinitions(IFuturemud world) => Services.TryGetValue(world, out var service)
 		? service.DefinitionsChanging() : new ChangeScope(() => { });
-	public static void SettleExisting(IPerceivable target)
+	public static void SettleExisting(IPerceivable target) => SettleExisting(target.Gameworld);
+
+	// Changes to damage modifiers do not change which targets need tracking.
+	internal static void SettleExisting(IFuturemud? world)
 	{
-		if (target.Gameworld is { } world && Services.TryGetValue(world, out var service)) service.Settle(target);
+		if (world is not null && Services.TryGetValue(world, out var service)) service.Advance(service.Clock());
 	}
 	public static IDisposable ChangingEnvironment(IRoom room)
 	{
@@ -135,7 +145,7 @@ public sealed class EnvironmentalExposureService
 
 	public void Track(IPerceivable target)
 	{
-		if (target is GameItem { IsTemporaryCopy: true } || _world.SaveManager?.MudBootingMode == true) return;
+		if (target is GameItem { IsTemporaryCopy: true } || _world.SaveManager?.MudBootingMode == true || AwaitingBody(target)) return;
 		if ((target is IGameItem trackedItem ? trackedItem.LocationLevelPerceivable?.Location : target.Location) is Room physicalRoom)
 			_weatherRooms.Add(physicalRoom);
 		if (target is IGameItem remains && remains.GetItemType<ICorpse>()?.OriginalBody is { } remainsBody)
@@ -210,6 +220,8 @@ public sealed class EnvironmentalExposureService
 		if (target is IGameItem item && item.GetItemTypes<ILiquidContainer>().Any(x => x.OwnsLiquidMixture && x.LiquidMixture?.Instances.Any(i => i.Liquid.EnvironmentalReactions.Any()) == true)) return true;
 		var location = target is IGameItem gi ? gi.LocationLevelPerceivable?.Location : target.Location;
 		if (location is null) return false;
+		if (target is IBody && target.RoomLayer == RoomLayer.GroundLevel &&
+		    location.Terrain(null)?.GroundHazard is not null) return true;
 		if (location.Atmosphere?.EnvironmentalReactions.Any() == true || location.EffectsOfType<TrapGasCloudEffect>().Any()) return true;
 		var terrainLiquid = target is IBody bodyTarget ? TerrainImmersionHelper.LiquidFor(bodyTarget) :
 			target is IGameItem itemTarget ? TerrainImmersionHelper.LiquidFor(itemTarget) : null;
@@ -245,7 +257,7 @@ public sealed class EnvironmentalExposureService
 		if (_world.SaveManager?.MudBootingMode == true) { _last = now; return; }
 		// Serialisation must never enqueue another interval's wounds while the save queue is draining.
 		if (_world.SaveManager?.Flushing == true) return;
-		if (_advancing || now <= _last) return;
+		if (_advancing || _deliveringLiquid || now <= _last) return;
 		var elapsed = Math.Min((now - _last).TotalSeconds, _options.MaximumInterval);
 		_last = now;
 		var options = EnvironmentalExposureOptions.Read(_world);
@@ -324,9 +336,21 @@ public sealed class EnvironmentalExposureService
 			: item.Location?.IsSwimmingLayer(item.RoomLayer) == true ? liquid : null;
 	}
 
+	// A single delivery can change hundreds of local films and worn layers. Settle once
+	// before they change. Their callbacks still register wet surfaces, but must not run
+	// another world interval between two parts of the same delivery.
+	internal IDisposable? BeginLiquidDelivery()
+	{
+		if (_advancing || _deliveringLiquid) return null;
+		Advance(Clock());
+		_deliveringLiquid = true;
+		return new ChangeScope(() => _deliveringLiquid = false);
+	}
+
 	public void RefreshImmersion(IBody body, bool fillOnly = false)
 	{
-		if (TerrainImmersionHelper.LiquidFor(body) is not { } liquid) return;
+		using var interval = BeginLiquidDelivery();
+		if (_remains.TryGetValue(body, out _) || TerrainImmersionHelper.LiquidFor(body) is not { } liquid) return;
 		var parts = ImmersedParts(body);
 		if (!fillOnly) body.ResolveSurfaceLiquidDrying();
 		var coating = body.LiquidAbsorbtionAmounts.Coating;
@@ -348,7 +372,8 @@ public sealed class EnvironmentalExposureService
 	}
 	public void RefreshImmersion(IGameItem item, ILiquid liquid, bool fillOnly = false)
 	{
-		if (TerrainImmersionHelper.ProfileFor(item.Location, item.RoomLayer) is { Medium: TerrainMedium.Silt }) return;
+		using var interval = BeginLiquidDelivery();
+		if (item.Deleted || TerrainImmersionHelper.ProfileFor(item.Location, item.RoomLayer) is { Medium: TerrainMedium.Silt }) return;
 		if (item.GetItemType<ICorpse>()?.OriginalBody is { } body)
 		{
 			if (!fillOnly) body.ResolveSurfaceLiquidDrying();
@@ -375,9 +400,39 @@ public sealed class EnvironmentalExposureService
 		ExposureTransport.Item(item, new LiquidMixture(liquid, Math.Max(0, capacity.Coating + capacity.Absorb - (fillOnly ? item.SurfaceLiquidState.LiquidVolume : 0)), _world), null, LiquidExposureDirection.FromOnTop);
 	}
 
+	internal void GroundContact(IBody body, double seconds)
+	{
+		if (body.RoomLayer != RoomLayer.GroundLevel || body.Location is not { } room ||
+		    room.Terrain(null)?.GroundHazard is not { } hazard) return;
+		var rate = body.Actor.Movement is null ? hazard.RestRate : hazard.MovingRate;
+		if (rate <= 0) return;
+		var parts = TerrainImmersionHelper.GroundParts(body);
+		if (parts.Length == 0) return;
+
+		var thermal = hazard.Type is DamageType.Burning or DamageType.Freezing;
+		if (thermal && !_options.Heat) return;
+		var shielding = thermal ? ExposureRoute.AmbientHeat :
+			hazard.Type == DamageType.Chemical ? ExposureRoute.LiquidContact : ExposureRoute.GroundContact;
+		var context = new ExposureDamageContext(ExposureRoute.GroundContact, ExposureSourceKind.Ground,
+			$"ground:{room.Id}:{hazard.Type}", thermal ? "heat" : hazard.Type == DamageType.Chemical ? "chemical" : "physical",
+			"ground", Guid.Empty, seconds);
+		foreach (var patch in ExposureTransport.LayersOutsideIn(body, parts, shielding))
+		{
+			if (!_options.Allows(patch.Target, context.Route) || patch.Location != room ||
+			    body.Location != room || body.RoomLayer != RoomLayer.GroundLevel) continue;
+			var amount = rate * patch.Area * patch.Transmission * seconds * _options.Scale;
+			var injury = EnvironmentalExposureResolver.ApplyDamage(patch, context, hazard.Type, amount, amount, 0);
+			if (injury.Damage + injury.Pain > 0)
+			{
+				Resolver.NotifyGroundContact(body, patch, hazard.Type);
+			}
+		}
+	}
+
 	private void AdvanceBody(IBody body, double seconds, Dictionary<ISurfaceLiquidState, List<ExposurePatch>> puddles)
 	{
 		if (!Physical(body.Actor)) return;
+		GroundContact(body, seconds);
 		var immersed = ImmersedParts(body);
 		var pool = immersed.Length > 0 ? TerrainImmersionHelper.LiquidFor(body) : null;
 		var temperature = body.Location?.CurrentTemperature(null) ?? 20;

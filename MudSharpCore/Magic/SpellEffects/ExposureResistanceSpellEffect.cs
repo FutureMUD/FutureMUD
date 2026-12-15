@@ -8,7 +8,7 @@ namespace MudSharp.Magic.SpellEffects;
 
 public sealed class ExposureResistanceSpellEffect : IMagicSpellEffectTemplate
 {
-	public const string HelpText = "Exposure resistance: multiplier <0-100>, routes <LiquidContact,GasContact,Inhalation,AmbientHeat>, category <name|*>, part <bodypart id|0>. Zero multiplier prevents injury; it does not prevent physical consumption or supply oxygen. Part 0 means the whole target. Character protection does not protect equipment.";
+	public const string HelpText = "Exposure resistance: multiplier <0-100>, routes <LiquidContact,GasContact,Inhalation,AmbientHeat,GroundContact>, category <name|*>, part <bodypart id|0>. Zero multiplier prevents injury; it does not prevent physical consumption or supply oxygen. Part 0 means the whole target. Character protection does not protect equipment.";
 	public static void RegisterFactory()
 	{
 		SpellEffectFactory.RegisterLoadTimeFactory("exposureresistance", (xml, spell) => new ExposureResistanceSpellEffect(xml, spell));
@@ -45,7 +45,7 @@ public sealed class ExposureResistanceSpellEffect : IMagicSpellEffectTemplate
 		{
 			case "multiplier" when double.TryParse(value, actor, out var number) && ExposureArithmetic.Valid(number) && number <= 100:
 				Multiplier = number; break;
-			case "routes" when Enum.TryParse<ExposureRoute>(value, true, out var routes) && routes != ExposureRoute.None && ((int)routes & ~15) == 0:
+			case "routes" when Enum.TryParse<ExposureRoute>(value, true, out var routes) && routes != ExposureRoute.None && (routes & ~IExposureResistance.SupportedRoutes) == 0:
 				Routes = routes; break;
 			case "category" when !string.IsNullOrWhiteSpace(value): Category = value; break;
 			case "part" when long.TryParse(value, out var part) && (part == 0 || Gameworld.BodypartPrototypes.Get(part) is not null): PartId = part; break;
@@ -58,6 +58,6 @@ public sealed class ExposureResistanceSpellEffect : IMagicSpellEffectTemplate
 	public string Show(ICharacter actor) => $"Exposure resistance: multiplier {Multiplier.ToString("N3", actor).ColourValue()}, routes {Routes.DescribeEnum().ColourName()}, category {Category.ColourName()}, {(PartId == 0 ? "whole target" : $"part #{PartId}")}.";
 	public IMagicSpellEffect? GetOrApplyEffect(ICharacter caster, IPerceivable? target, OpposedOutcomeDegree outcome,
 		SpellPower power, IMagicSpellEffectParent parent, SpellAdditionalParameter[] additionalParameters) =>
-		target is ICharacter or IGameItem && ExposureArithmetic.Valid(Multiplier) && Multiplier <= 100 && ((int)Routes & ~15) == 0
+		target is ICharacter or IGameItem && ExposureArithmetic.Valid(Multiplier) && Multiplier <= 100 && (Routes & ~IExposureResistance.SupportedRoutes) == 0
 			? new SpellExposureResistanceEffect(target, parent, Multiplier, Routes, Category, PartId) : null;
 }

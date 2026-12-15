@@ -44,6 +44,7 @@ public partial class Race
 			actor.OutputHandler.Send("Choose a body-scoped character merit. Use the merit's scope command to configure its scope.");
 			return false;
 		}
+		PhysiologyMeritEffects.SettleBeforeMeritChange(Gameworld, merit);
 		if (_intrinsicMeritIds.Remove(merit.Id))
 			actor.OutputHandler.Send($"This race no longer directly grants {merit.Name.ColourName()}. Any parent-race grant remains in effect.");
 		else

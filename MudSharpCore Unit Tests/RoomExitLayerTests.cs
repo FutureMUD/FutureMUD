@@ -2,6 +2,7 @@
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using MudSharp.Body.Position.PositionStates;
 using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Framework;
@@ -57,6 +58,30 @@ public class RoomExitLayerTests
 		var exit = new RoomExit(parent.Object, origin.Object, destination.Object, direction, direction.Opposite());
 		CollectionAssert.AreEqual(new[] { direction == CardinalDirection.Up ? RoomLayer.OnRooftops : RoomLayer.GroundLevel },
 			exit.WhichLayersExitAppears().ToArray());
+	}
+
+	[TestMethod]
+	[DataRow(RoomLayer.GroundLevel, true, RoomMovementTransition.FlyOnly)]
+	[DataRow(RoomLayer.GroundLevel, false, RoomMovementTransition.SwimOnly)]
+	[DataRow(RoomLayer.Underwater, true, RoomMovementTransition.SwimOnly)]
+	[DataRow(RoomLayer.Underwater, false, RoomMovementTransition.SwimOnly)]
+	public void AdjacentWaterRooms_KeepFlightOnlyAboveTheSurface(RoomLayer layer, bool flying,
+		RoomMovementTransition expected)
+	{
+		var origin = Room(RoomLayer.GroundLevel, RoomLayer.Underwater);
+		var destination = Room(RoomLayer.GroundLevel, RoomLayer.Underwater);
+		origin.Setup(x => x.IsSwimmingLayer(layer)).Returns(true);
+		destination.Setup(x => x.IsSwimmingLayer(layer)).Returns(true);
+		destination.Setup(x => x.IsUnderwaterLayer(layer)).Returns(layer == RoomLayer.Underwater);
+		var parent = new Mock<IExit>();
+		parent.SetupGet(x => x.BlockedLayers).Returns([]);
+		var exit = new RoomExit(parent.Object, origin.Object, destination.Object, CardinalDirection.East, CardinalDirection.West);
+		var perceiver = new Mock<IPerceiver>();
+		perceiver.SetupGet(x => x.Location).Returns(origin.Object);
+		perceiver.SetupGet(x => x.RoomLayer).Returns(layer);
+		perceiver.SetupGet(x => x.PositionState).Returns(flying ? PositionFlying.Instance : PositionSwimming.Instance);
+
+		Assert.AreEqual((expected, layer), exit.MovementTransition(perceiver.Object));
 	}
 
 	private static Mock<IRoom> Room(params RoomLayer[] layers)

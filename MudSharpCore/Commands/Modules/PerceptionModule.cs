@@ -890,6 +890,11 @@ See also: HELP EVALUATE, HELP SEARCH, HELP SCAN",
 			actor);
 	}
 
+	private static string ScanLayerTag(IPerceivable target, ICharacter actor) =>
+		target.Location?.Terrain(actor)?.LayerName(target.RoomLayer) is { } label
+			? $"[{label}]".ColourName()
+			: target.RoomLayer.ColouredTag();
+
     private static void DisplayForScan(ICharacter actor, IEnumerable<ICharacter> characters, StringBuilder sb,
         bool useLayerTags)
     {
@@ -899,7 +904,7 @@ See also: HELP EVALUATE, HELP SEARCH, HELP SCAN",
             if (useLayerTags)
             {
                 sb.Append(" ");
-                sb.Append(move.CharacterMovers.First().RoomLayer.ColouredTag());
+                sb.Append(ScanLayerTag(move.CharacterMovers.First(), actor));
             }
 
             sb.AppendLine();
@@ -915,7 +920,7 @@ See also: HELP EVALUATE, HELP SEARCH, HELP SCAN",
             if (useLayerTags)
             {
                 sb.Append(" ");
-                sb.Append(ch.RoomLayer.ColouredTag());
+                sb.Append(ScanLayerTag(ch, actor));
             }
 
             sb.AppendLine();
@@ -937,7 +942,7 @@ See also: HELP EVALUATE, HELP SEARCH, HELP SCAN",
                 if (useLayerTags)
                 {
                     sb.Append(" ");
-                    sb.Append(layerItem.Key.ColouredTag());
+                    sb.Append(ScanLayerTag(layerItem.First(), actor));
                 }
 
                 sb.AppendLine();
@@ -953,7 +958,7 @@ See also: HELP EVALUATE, HELP SEARCH, HELP SCAN",
                         if (useLayerTags)
                         {
                             sb.Append(" ");
-                            sb.Append(group.First().RoomLayer.ColouredTag());
+                            sb.Append(ScanLayerTag(group.First(), actor));
                         }
 
                         sb.AppendLine();
@@ -966,7 +971,7 @@ See also: HELP EVALUATE, HELP SEARCH, HELP SCAN",
                             if (useLayerTags)
                             {
                                 sb.Append(" ");
-                                sb.Append(item.RoomLayer.ColouredTag());
+                                sb.Append(ScanLayerTag(item, actor));
                             }
 
                             sb.AppendLine();
@@ -1901,7 +1906,7 @@ Note: The targets are ordered in the same order that they appear in the #3target
         else if (actor.Location == target.Location)
         {
             actor.OutputHandler.Handle(
-                new MixedEmoteOutput(new Emote($"@ point|points out $1, {target.RoomLayer.LocativeDescription()}",
+                new MixedEmoteOutput(new Emote($"@ point|points out $1, {target.Location.Terrain(actor).LayerName(target.RoomLayer) ?? target.RoomLayer.LocativeDescription()}",
                     actor, actor, target)).Append(pemote));
         }
         else

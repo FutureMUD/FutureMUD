@@ -20,6 +20,7 @@ public sealed record EnvironmentalExposureOptions(EnvironmentalExposureMode Mode
 			ExposureRoute.GasContact => Flag("Gases"),
 			ExposureRoute.Inhalation => Flag("Inhalation"),
 			ExposureRoute.AmbientHeat => Flag("Heat"),
+			ExposureRoute.GroundContact => true,
 			_ => false
 		};
 	}
@@ -44,6 +45,7 @@ public sealed record EnvironmentalExposureOptions(EnvironmentalExposureMode Mode
 			ExposureRoute.GasContact => Gases,
 			ExposureRoute.Inhalation => Inhalation,
 			ExposureRoute.AmbientHeat => Heat,
+			ExposureRoute.GroundContact => true,
 			_ => false
 		};
 }

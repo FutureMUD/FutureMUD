@@ -1167,31 +1167,25 @@ public partial class Character
 
         if (!flags.HasFlag(CanMoveFlags.IgnoreSafeMovement))
         {
-            switch (exit.MovementTransition(this).TransitionType)
-            {
-                case RoomMovementTransition.TreesToTrees:
-                    break;
-                case RoomMovementTransition.FlyOnly:
-                    break;
+			var (transition, layer) = exit.MovementTransition(this);
+			var swimming = transition == RoomMovementTransition.SwimOnly && PositionState != PositionSwimming.Instance;
+			var hazard = LiquidEntry.Warning(this, exit.Origin, exit.Destination, layer, transition);
+			if (swimming || hazard is not null)
+			{
+				var message = new StringBuilder();
+				if (swimming)
+				{
+					message.AppendLine("You would begin swimming if you moved in that direction.");
+					if (Gameworld.GetCheck(CheckType.SwimStayAfloatCheck).WouldBeAbjectFailure(this))
+					{
+						message.AppendLine("You are unable to swim and will probably drown.".ColourError());
+					}
+				}
 
-                case RoomMovementTransition.SwimOnly:
-                    if (PositionState != PositionSwimming.Instance)
-                    {
-                        return new CanMoveResponse
-                        {
-                            Result = false,
-                            ErrorMessage = Gameworld.GetCheck(CheckType.SwimStayAfloatCheck).WouldBeAbjectFailure(this) ?
-                                $"You would begin swimming if you moved in that direction.\nYou must append ! to your movement command to move anyway due to your safe movement settings.\n{"WARNING: You are unable to swim. If you swim into the water, you will probably drown.".Colour(Telnet.BoldRed).Blink()}" :
-                                "You would begin swimming if you moved in that direction.\nYou must append ! to your movement command to move anyway due to your safe movement settings."
-                        };
-                    }
-
-                    break;
-                case RoomMovementTransition.FallExit:
-                    break;
-                case RoomMovementTransition.SwimToLand:
-                    break;
-            }
+				if (hazard is not null) message.AppendLine(hazard);
+				message.Append($"Append {"!".ColourCommand()} to your movement command to proceed.");
+				return new CanMoveResponse { Result = false, ErrorMessage = message.ToString() };
+			}
         }
 
         return CanMoveResponse.True;
@@ -1400,6 +1394,11 @@ public partial class Character
         get => _movement;
         set
         {
+			if ((_movement is null) != (value is null) && Location?.Terrain(null)?.GroundHazard is not null)
+			{
+				EnvironmentalExposureService.SettleExisting(this);
+			}
+
             IMovement old = _movement;
             _movement = value;
             if (old is not null && old != value)

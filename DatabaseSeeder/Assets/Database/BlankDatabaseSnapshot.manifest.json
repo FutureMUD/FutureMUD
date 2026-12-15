@@ -1,5 +1,5 @@
 {
   "ProductVersion": "3.12.0.0",
-  "LatestMigrationId": "20261214111838_NpcAgentAdmissionReceipts",
-  "GeneratedUtc": "2026-12-14T11:32:11.6100458Z"
+  "LatestMigrationId": "20261215053851_ZoneTimeZoneTransitions",
+  "GeneratedUtc": "2026-12-15T05:47:17.0235548Z"
 }

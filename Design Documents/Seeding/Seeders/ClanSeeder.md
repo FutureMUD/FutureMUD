@@ -14,10 +14,12 @@ Operator question IDs: none in the concrete question sequence. Read the linked `
 Metadata prerequisite descriptions:
 
 - The Core seeder must have created at least one account.
-- The Time seeder must have installed at least one clock.
+- The first calendar needs a primary timezone on its feed clock.
 - The Currency seeder must have installed at least one currency.
 
 These are checks, not an installation guarantee. The [dependency map](Dependency_Map.md) distinguishes hard ordering edges from soft ordering hints.
+
+Template pay intervals use the oldest calendar and the primary timezone of that calendar’s feed clock. The reference date comes from the same calendar.
 
 ## Inputs, representative trace and practical authoring guide
 

@@ -1915,23 +1915,19 @@ It is intended to be additive across eras and safe to rerun to restore or refres
         FuturemudDatabaseContext context,
         Zone zone)
     {
-        long? shardClockId = context.ShardsClocks
-            .Where(x => x.ShardId == zone.ShardId)
-            .Select(x => (long?)x.ClockId)
-            .FirstOrDefault();
-        Clock clock = shardClockId.HasValue
-            ? context.Clocks.First(x => x.Id == shardClockId.Value)
-            : context.Clocks.OrderBy(x => x.Id).First();
-        long calendarId = context.ShardsCalendars
-            .Where(x => x.ShardId == zone.ShardId)
-            .Select(x => (long?)x.CalendarId)
-            .FirstOrDefault() ?? context.Calendars.OrderBy(x => x.Id).Select(x => x.Id).FirstOrDefault();
-        long timezoneId = context.ZonesTimezones
-            .Where(x => x.ZoneId == zone.Id && x.ClockId == clock.Id)
-            .Select(x => (long?)x.TimezoneId)
-            .FirstOrDefault() ?? clock.PrimaryTimezoneId;
-        string timezoneName = context.Timezones.FirstOrDefault(x => x.Id == timezoneId)?.Name ?? "UTC";
-        return (clock.Id, calendarId, timezoneName, clock.Hours, clock.Minutes, clock.Seconds);
+        var calendar = context.Calendars
+            .Where(x => context.ShardsCalendars.Any(link => link.ShardId == zone.ShardId && link.CalendarId == x.Id))
+            .OrderBy(x => x.Id)
+            .FirstOrDefault() ?? context.Calendars.OrderBy(x => x.Id).First();
+        var clock = context.Clocks.Single(x => x.Id == calendar.FeedClockId);
+        var timezone = context.Timezones
+            .Where(x => x.ClockId == clock.Id)
+            .OrderByDescending(x => context.ZonesTimezones.Any(link =>
+                link.ZoneId == zone.Id && link.ClockId == clock.Id && link.TimezoneId == x.Id))
+            .ThenByDescending(x => x.Id == clock.PrimaryTimezoneId)
+            .ThenBy(x => x.Id)
+            .FirstOrDefault() ?? throw new InvalidOperationException($"Clock #{clock.Id} requires a timezone before installing the economy.");
+        return (clock.Id, calendar.Id, timezone.Name, clock.Hours, clock.Minutes, clock.Seconds);
     }
 
     private static Market EnsureMarket(
@@ -2410,7 +2406,9 @@ It is intended to be additive across eras and safe to rerun to restore or refres
             .ToList();
         context.SaveChanges();
 
-        int[] nextShopOffsets = new[] { 2, 6, 10, 14, 18 };
+        var clock = context.Clocks.Single(x => x.Id == economicZone.ReferenceClockId);
+        var hoursPerDay = (int?)XElement.Parse(clock.Definition).Element("HoursPerDay") ?? 24;
+        int[] nextShopOffsets = [2, 6, 10, 14, 18];
         for (int index = 0; index < shopperProgs.Count; index++)
         {
             (PopulationSeedContext population, FutureProg buyProg, FutureProg itemWeightProg) = shopperProgs[index];
@@ -2440,7 +2438,7 @@ It is intended to be additive across eras and safe to rerun to restore or refres
                 context.Calendars.First(x => x.Id == economicZone.ReferenceCalendarId).Date,
                 economicZone.ReferenceClockId,
                 ExtractTimezoneName(economicZone.ReferenceTime),
-                nextShopOffsets[index % nextShopOffsets.Length],
+                nextShopOffsets[index % nextShopOffsets.Length] * hoursPerDay / 24,
                 0,
                 0);
             shopper.Definition = new XElement("Shopper",
@@ -2776,7 +2774,7 @@ It is intended to be additive across eras and safe to rerun to restore or refres
     private static string ExtractTimezoneName(string referenceTime)
     {
         string[] split = referenceTime.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-        return split.Length > 0 ? split[0] : "UTC";
+        return split.Length > 0 ? split[0] : throw new InvalidOperationException("The economic zone has no reference timezone.");
     }
 
     private static string BuildMudDateTimeString(

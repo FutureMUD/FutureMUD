@@ -12,6 +12,20 @@ namespace DatabaseSeeder.Seeders;
 
 public partial class ClanSeeder : IFoundationSeeder
 {
+    internal static bool HasPayTime(FuturemudDatabaseContext context) => FindPayTime(context) is not null;
+
+    private static (long CalendarId, string Date, string Timezone) ResolvePayTime(FuturemudDatabaseContext context) =>
+        FindPayTime(context) ?? throw new InvalidOperationException(
+            "Clan templates require a calendar with a primary timezone on its feed clock.");
+
+    private static (long CalendarId, string Date, string Timezone)? FindPayTime(FuturemudDatabaseContext context)
+    {
+        var calendar = context.Calendars.OrderBy(x => x.Id).FirstOrDefault();
+        var timezone = calendar is null ? null : context.Timezones.FirstOrDefault(x =>
+            x.ClockId == calendar.FeedClockId && x.Clock.PrimaryTimezoneId == x.Id);
+        return calendar is null || timezone is null ? null : (calendar.Id, calendar.Date, timezone.Name);
+    }
+
     public bool SafeToRunMoreThanOnce => true;
     private const string TemplateCloneElectorateAllMembersCanNominateProgName =
         "TemplateCloneElectorate_AllMembers_CanNominate";
@@ -161,7 +175,7 @@ public partial class ClanSeeder : IFoundationSeeder
 
     public ShouldSeedResult ShouldSeedData(FuturemudDatabaseContext context)
     {
-        if (!context.Accounts.Any() || !context.Clocks.Any() || !context.Currencies.Any())
+        if (!context.Accounts.Any() || !HasPayTime(context) || !context.Currencies.Any())
         {
             return ShouldSeedResult.PrerequisitesNotMet;
         }
@@ -287,6 +301,7 @@ This package can be run multiple times as I add more options.";
             return;
         }
 
+        var payTime = ResolvePayTime(context);
         Clan clan = new()
         {
             Name = "Feudalism Template",
@@ -296,9 +311,9 @@ This package can be run multiple times as I add more options.";
             PayIntervalType = (int)IntervalType.Monthly,
             PayIntervalModifier = 1,
             PayIntervalOther = 0,
-            CalendarId = context.Calendars.First().Id,
-            PayIntervalReferenceDate = context.Calendars.First().Date,
-            PayIntervalReferenceTime = $"{context.Timezones.First(x => x.Clock.PrimaryTimezoneId == x.Id).Name} 0:0:0",
+            CalendarId = payTime.CalendarId,
+            PayIntervalReferenceDate = payTime.Date,
+            PayIntervalReferenceTime = $"{payTime.Timezone} 0:0:0",
             IsTemplate = true,
             ShowClanMembersInWho = false
         };
@@ -862,6 +877,7 @@ This package can be run multiple times as I add more options.";
         {
             return;
         }
+        var payTime = ResolvePayTime(context);
         Clan clan = new()
         {
             Name = "Peerage Template",
@@ -871,9 +887,9 @@ This package can be run multiple times as I add more options.";
             PayIntervalType = (int)IntervalType.Monthly,
             PayIntervalModifier = 1,
             PayIntervalOther = 0,
-            CalendarId = context.Calendars.First().Id,
-            PayIntervalReferenceDate = context.Calendars.First().Date,
-            PayIntervalReferenceTime = $"{context.Timezones.First(x => x.Clock.PrimaryTimezoneId == x.Id).Name} 0:0:0",
+            CalendarId = payTime.CalendarId,
+            PayIntervalReferenceDate = payTime.Date,
+            PayIntervalReferenceTime = $"{payTime.Timezone} 0:0:0",
             IsTemplate = true,
             ShowClanMembersInWho = false
         };
@@ -1096,6 +1112,7 @@ This package can be run multiple times as I add more options.";
         {
             return;
         }
+        var payTime = ResolvePayTime(context);
         Clan clan = new()
         {
             Name = "Monastic Order Template",
@@ -1105,9 +1122,9 @@ This package can be run multiple times as I add more options.";
             PayIntervalType = (int)IntervalType.Monthly,
             PayIntervalModifier = 1,
             PayIntervalOther = 0,
-            CalendarId = context.Calendars.First().Id,
-            PayIntervalReferenceDate = context.Calendars.First().Date,
-            PayIntervalReferenceTime = $"{context.Timezones.First(x => x.Clock.PrimaryTimezoneId == x.Id).Name} 0:0:0",
+            CalendarId = payTime.CalendarId,
+            PayIntervalReferenceDate = payTime.Date,
+            PayIntervalReferenceTime = $"{payTime.Timezone} 0:0:0",
             IsTemplate = true,
             ShowClanMembersInWho = false
         };
@@ -1544,6 +1561,7 @@ This package can be run multiple times as I add more options.";
         {
             return;
         }
+        var payTime = ResolvePayTime(context);
         Clan clan = new()
         {
             Name = "Chivalric Order Template",
@@ -1553,9 +1571,9 @@ This package can be run multiple times as I add more options.";
             PayIntervalType = (int)IntervalType.Monthly,
             PayIntervalModifier = 1,
             PayIntervalOther = 0,
-            CalendarId = context.Calendars.First().Id,
-            PayIntervalReferenceDate = context.Calendars.First().Date,
-            PayIntervalReferenceTime = $"{context.Timezones.First(x => x.Clock.PrimaryTimezoneId == x.Id).Name} 0:0:0",
+            CalendarId = payTime.CalendarId,
+            PayIntervalReferenceDate = payTime.Date,
+            PayIntervalReferenceTime = $"{payTime.Timezone} 0:0:0",
             IsTemplate = true,
             ShowClanMembersInWho = false
         };
@@ -1776,6 +1794,7 @@ This package can be run multiple times as I add more options.";
             return;
         }
 
+        var payTime = ResolvePayTime(context);
         Clan clan = new()
         {
             Name = "Roman Legion Template",
@@ -1785,9 +1804,9 @@ This package can be run multiple times as I add more options.";
             PayIntervalType = (int)IntervalType.Monthly,
             PayIntervalModifier = 1,
             PayIntervalOther = 0,
-            CalendarId = context.Calendars.First().Id,
-            PayIntervalReferenceDate = context.Calendars.First().Date,
-            PayIntervalReferenceTime = $"{context.Timezones.First(x => x.Clock.PrimaryTimezoneId == x.Id).Name} 0:0:0",
+            CalendarId = payTime.CalendarId,
+            PayIntervalReferenceDate = payTime.Date,
+            PayIntervalReferenceTime = $"{payTime.Timezone} 0:0:0",
             IsTemplate = true,
             ShowClanMembersInWho = false
         };
@@ -2747,6 +2766,7 @@ This package can be run multiple times as I add more options.";
             return;
         }
 
+        var payTime = ResolvePayTime(context);
         Clan clan = new()
         {
             Name = "Council Template",
@@ -2757,9 +2777,9 @@ This package can be run multiple times as I add more options.";
             PayIntervalType = (int)IntervalType.Monthly,
             PayIntervalModifier = 1,
             PayIntervalOther = 0,
-            CalendarId = context.Calendars.First().Id,
-            PayIntervalReferenceDate = context.Calendars.First().Date,
-            PayIntervalReferenceTime = $"{context.Timezones.First(x => x.Clock.PrimaryTimezoneId == x.Id).Name} 0:0:0",
+            CalendarId = payTime.CalendarId,
+            PayIntervalReferenceDate = payTime.Date,
+            PayIntervalReferenceTime = $"{payTime.Timezone} 0:0:0",
             IsTemplate = true,
             ShowClanMembersInWho = false
         };
@@ -2813,6 +2833,7 @@ This package can be run multiple times as I add more options.";
             return;
         }
 
+        var payTime = ResolvePayTime(context);
         Clan clan = new()
         {
             Name = "Gang Template",
@@ -2822,9 +2843,9 @@ This package can be run multiple times as I add more options.";
             PayIntervalType = (int)IntervalType.Monthly,
             PayIntervalModifier = 1,
             PayIntervalOther = 0,
-            CalendarId = context.Calendars.First().Id,
-            PayIntervalReferenceDate = context.Calendars.First().Date,
-            PayIntervalReferenceTime = $"{context.Timezones.First(x => x.Clock.PrimaryTimezoneId == x.Id).Name} 0:0:0",
+            CalendarId = payTime.CalendarId,
+            PayIntervalReferenceDate = payTime.Date,
+            PayIntervalReferenceTime = $"{payTime.Timezone} 0:0:0",
             IsTemplate = true,
             ShowClanMembersInWho = false
         };
@@ -2893,6 +2914,7 @@ This package can be run multiple times as I add more options.";
             return;
         }
 
+        var payTime = ResolvePayTime(context);
         Clan clan = new()
         {
             Name = "UK Police Template",
@@ -2903,9 +2925,9 @@ This package can be run multiple times as I add more options.";
             PayIntervalType = (int)IntervalType.Monthly,
             PayIntervalModifier = 1,
             PayIntervalOther = 0,
-            CalendarId = context.Calendars.First().Id,
-            PayIntervalReferenceDate = context.Calendars.First().Date,
-            PayIntervalReferenceTime = $"{context.Timezones.First(x => x.Clock.PrimaryTimezoneId == x.Id).Name} 0:0:0",
+            CalendarId = payTime.CalendarId,
+            PayIntervalReferenceDate = payTime.Date,
+            PayIntervalReferenceTime = $"{payTime.Timezone} 0:0:0",
             IsTemplate = true,
             ShowClanMembersInWho = false
         };
@@ -3187,6 +3209,7 @@ This package can be run multiple times as I add more options.";
             return;
         }
 
+        var payTime = ResolvePayTime(context);
         Clan clan = new()
         {
             Name = "Army Template",
@@ -3196,9 +3219,9 @@ This package can be run multiple times as I add more options.";
             PayIntervalType = (int)IntervalType.Monthly,
             PayIntervalModifier = 1,
             PayIntervalOther = 0,
-            CalendarId = context.Calendars.First().Id,
-            PayIntervalReferenceDate = context.Calendars.First().Date,
-            PayIntervalReferenceTime = $"{context.Timezones.First(x => x.Clock.PrimaryTimezoneId == x.Id).Name} 0:0:0",
+            CalendarId = payTime.CalendarId,
+            PayIntervalReferenceDate = payTime.Date,
+            PayIntervalReferenceTime = $"{payTime.Timezone} 0:0:0",
             IsTemplate = true,
             ShowClanMembersInWho = false
         };
@@ -3537,6 +3560,7 @@ This package can be run multiple times as I add more options.";
         FutureProg isMaleProg = context.FutureProgs.First(x => x.FunctionName == "IsMale");
         FutureProg isFemaleProg = context.FutureProgs.First(x => x.FunctionName == "IsFemale");
 
+        var payTime = ResolvePayTime(context);
         Clan cityClan = new()
         {
             Name = "Roman City Template",
@@ -3547,9 +3571,9 @@ This package can be run multiple times as I add more options.";
             PayIntervalType = (int)IntervalType.Monthly,
             PayIntervalModifier = 1,
             PayIntervalOther = 0,
-            CalendarId = context.Calendars.First().Id,
-            PayIntervalReferenceDate = context.Calendars.First().Date,
-            PayIntervalReferenceTime = $"{context.Timezones.First(x => x.Clock.PrimaryTimezoneId == x.Id).Name} 0:0:0",
+            CalendarId = payTime.CalendarId,
+            PayIntervalReferenceDate = payTime.Date,
+            PayIntervalReferenceTime = $"{payTime.Timezone} 0:0:0",
             IsTemplate = true,
             ShowClanMembersInWho = false
         };

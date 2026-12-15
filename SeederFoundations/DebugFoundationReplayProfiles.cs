@@ -83,6 +83,7 @@ internal static class DebugSeederReplayProfiles
 			Step<TimeSeeder>(
 				("secondsmultiplier", armageddon ? "6" : "2"),
 				("mode", armageddon ? "armageddon" : "gregorian-uk"),
+				("clocks", armageddon ? "default" : "utc"),
 				("startyear", year),
 				("ardaage", "3")),
 			Step<CelestialSeeder>(

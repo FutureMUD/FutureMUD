@@ -93,7 +93,7 @@ internal sealed class AstronomicalEventFunction : BuiltInFunction
 		{
 			var result = AstronomicalEventService.Instance.FindNextForCelestial(calendar.CurrentInstant,
 				new(_eventType, occurrence, targetLongitude, eventKey), primary, zone.Geography, secondary);
-			Result = result.Found ? result.Instant.ToMudDateTime(calendar, calendar.FeedClock, zone.TimeZone(calendar.FeedClock)) : MudDateTime.Never;
+			Result = result.Found ? result.Instant.ToMudDateTime(calendar, calendar.FeedClock, zone.TimeZoneAt(calendar.FeedClock, result.Instant)) : MudDateTime.Never;
 		}
 		catch (Exception ex) when (ex is OverflowException or ArgumentException or InvalidOperationException)
 		{

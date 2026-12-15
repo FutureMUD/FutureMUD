@@ -47,7 +47,7 @@ public static class SeederMetadataRegistry
                 [
                     Requirement("The Core seeder must have created at least one account.", context => context.Accounts.Any())
                 ],
-                RerunSummary: "Choose another calendar to add it alongside existing ones at the installed clock rate.",
+                RerunSummary: "Choose one or more clocks and a calendar to add at the installed clock rate.",
                 UpdateSummary: "Reruns add missing calendars, clocks, timezones and links while preserving existing dates and clock rates.",
                 OwnershipSummary: "Stock calendar variants have distinct aliases. Earlier shared aliases are recognised from their calendar definitions.",
                 DependencySeederTypes: [typeof(CoreDataSeeder)]
@@ -125,7 +125,7 @@ public static class SeederMetadataRegistry
                 SeederUpdateCapability.InstallMissing,
                 [
                     Requirement("The Core seeder must have created at least one account.", context => context.Accounts.Any()),
-                    Requirement("The Time seeder must have installed at least one clock.", context => context.Clocks.Any()),
+                    Requirement("The first calendar needs a primary timezone on its feed clock.", ClanSeeder.HasPayTime),
                     Requirement("The Currency seeder must have installed at least one currency.", context => context.Currencies.Any())
                 ],
                 RerunSummary: "Designed as an additive package for installing more stock clan templates.",

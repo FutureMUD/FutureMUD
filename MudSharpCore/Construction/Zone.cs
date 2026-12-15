@@ -24,6 +24,8 @@ public class Zone : Location, IEditableZone
     private readonly Dictionary<ICelestialObject, double> LightLevelDictionary =
         new();
 
+    private readonly Dictionary<IClock, ZoneTimeSchedule> _schedules = new();
+
     private double _ambientLightPollution;
 
     private GeographicCoordinate _geography;
@@ -45,8 +47,12 @@ public class Zone : Location, IEditableZone
         TimeZones = new Dictionary<IClock, IMudTimeZone>();
         foreach (ZonesTimezones timezone in zone.ZonesTimezones)
         {
-            TimeZones.Add(Gameworld.Clocks.Get(timezone.ClockId),
-                Gameworld.Clocks.Get(timezone.ClockId).Timezones.Get(timezone.TimezoneId));
+            var clock = Gameworld.Clocks.Get(timezone.ClockId);
+            TimeZones.Add(clock, clock.Timezones.Get(timezone.TimezoneId));
+            if (!string.IsNullOrWhiteSpace(timezone.TransitionRules))
+            {
+                _schedules[clock] = ZoneTimeSchedule.Load(timezone.TransitionRules);
+            }
         }
 
         foreach (IClock clock in Clocks.Where(x => !TimeZones.ContainsKey(x)))
@@ -218,12 +224,41 @@ public class Zone : Location, IEditableZone
         }
     }
 
-    public override IMudTimeZone TimeZone(IClock whichClock)
+    public override IMudTimeZone TimeZone(IClock whichClock) => ResolveTimeZone(whichClock ?? Clocks.First(), null);
+
+    public IMudTimeZone TimeZoneAt(IClock clock, MudInstant instant) => ResolveTimeZone(clock, instant);
+
+    public IReadOnlyList<ZoneTimeRule> TimeZoneRules(IClock clock) =>
+        _schedules.TryGetValue(clock, out var schedule) ? schedule.Rules : [];
+
+    public void SetTimeZoneRules(IClock clock, IReadOnlyList<ZoneTimeRule> rules)
     {
-        return TimeZones.TryGetValue(whichClock ?? Clocks.FirstOrDefault(), out IMudTimeZone value)
-            ? value
-            : throw new ApplicationException(
-                "Zone.TimeZone(whichClock) was asked for a timezone for a clock it doesn't have.");
+        if (!TimeZones.ContainsKey(clock) || !ZoneTimeSchedule.ValidRules(Shard, clock, rules))
+        {
+            throw new ArgumentException("Invalid timezone transitions for this zone and clock.", nameof(rules));
+        }
+
+        if (rules.Count == 0)
+        {
+            _schedules.Remove(clock);
+        }
+        else
+        {
+            _schedules[clock] = new ZoneTimeSchedule(rules);
+        }
+
+        Changed = true;
+    }
+
+    private IMudTimeZone ResolveTimeZone(IClock clock, MudInstant? instant)
+    {
+        if (!TimeZones.TryGetValue(clock, out var baseline))
+            throw new ApplicationException("Zone.TimeZone was asked for a clock it doesn't have.");
+        if (!_schedules.TryGetValue(clock, out var schedule) || schedule.Rules.Count == 0)
+            return baseline;
+
+        var calendar = Calendars.FirstOrDefault(x => x.Id == schedule.Rules[0].CalendarId);
+        return calendar == null ? baseline : schedule.Resolve(clock, calendar, baseline, instant);
     }
 
     public override MudDate Date(ICalendar whichCalendar)
@@ -240,18 +275,8 @@ public class Zone : Location, IEditableZone
 
     public override MudTime Time(IClock whichClock)
     {
-        if (Clocks.Contains(whichClock))
-        {
-            return
-                Clocks.First(x => x == whichClock)
-                      .CurrentTime
-                      .GetTimeByTimezone(TimeZones[Clocks.First(x => x == whichClock)]);
-        }
-
-        return
-            Clocks.First()
-                  .CurrentTime
-                  .GetTimeByTimezone(TimeZones[Clocks.First()]);
+        var clock = Clocks.Contains(whichClock) ? whichClock : Clocks.First();
+        return clock.CurrentTime.GetTimeByTimezone(TimeZone(clock));
     }
 
     public string DescribeSky => Shard.DescribeSky(CurrentLightLevel);
@@ -272,18 +297,25 @@ public class Zone : Location, IEditableZone
             dbzone.Name = Name;
             dbzone.ForagableProfileId = ForagableProfile?.Id;
             dbzone.WeatherControllerId = WeatherController?.Id;
-            FMDB.Context.ZonesTimezones.RemoveRange(dbzone.ZonesTimezones);
-            foreach (KeyValuePair<IClock, IMudTimeZone> timezone in TimeZones)
+            // TimezoneId is part of the key. Only replace a row if its base assignment changes.
+            var bindings = FMDB.Context.ZonesTimezones.Where(x => x.ZoneId == Id).ToList();
+            foreach (var (clock, baseline) in TimeZones)
             {
-                ZonesTimezones dbtz = new()
+                var binding = bindings.FirstOrDefault(x => x.ClockId == clock.Id && x.TimezoneId == baseline.Id);
+                if (binding == null)
                 {
-                    TimezoneId = timezone.Value.Id,
-                    ClockId = timezone.Key.Id,
-                    Zone = dbzone
-                };
-                FMDB.Context.ZonesTimezones.Add(dbtz);
+                    binding = new ZonesTimezones { ZoneId = Id, ClockId = clock.Id, TimezoneId = baseline.Id };
+                    FMDB.Context.ZonesTimezones.Add(binding);
+                }
+                else
+                {
+                    bindings.Remove(binding);
+                }
+
+                binding.TransitionRules = ZoneTimeSchedule.Serialize(TimeZoneRules(clock));
             }
 
+            FMDB.Context.ZonesTimezones.RemoveRange(bindings);
             FMDB.Context.SaveChanges();
         }
 
@@ -388,6 +420,12 @@ public class Zone : Location, IEditableZone
         StringBuilder sb = new();
         sb.AppendLine($"Zone #{Id.ToString("N0", builder)} - {Name.Colour(Telnet.Cyan)}");
         sb.AppendLine($"Shard: {Shard.Name.Colour(Telnet.Green)}");
+        foreach (var (clock, baseline) in TimeZones)
+        {
+            sb.AppendLine($"{clock.Alias.ColourName()} uses {TimeZone(clock).Alias.ColourValue()} " +
+                          $"(base {baseline.Alias.ColourValue()}, {TimeZoneRules(clock).Count.ToString("N0", builder).ColourValue()} transition rules)");
+        }
+
         if (DefaultRoom != null)
         {
             sb.AppendLine($"Default Room: {DefaultRoom.HowSeen(builder)} #{DefaultRoom.Id.ToString("N0", builder)}");
@@ -469,8 +507,7 @@ public class Zone : Location, IEditableZone
             case "elevation":
                 return new NumberVariable(Geography.Elevation);
             case "now":
-                return new MudDateTime(Calendars.First().CurrentDate, Calendars.First().FeedClock.CurrentTime,
-                    Calendars.First().FeedClock.PrimaryTimezone);
+                return DateTime(Calendars.First());
             case "characters":
                 return new CollectionVariable(Characters.ToList(), ProgVariableTypes.Character);
             case "items":

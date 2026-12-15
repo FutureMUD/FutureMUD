@@ -38,6 +38,7 @@ namespace MudSharp.TimeAndDate.Date
         string AncientEraShortString { get; set; }
         string AncientEraLongString { get; set; }
         MudDate CurrentDate { get; }
+        MudDate CurrentClockDate => CurrentDate;
         MudDateTime CurrentDateTime { get; }
         MudInstant CurrentInstant { get; }
         int EpochYear { get; }

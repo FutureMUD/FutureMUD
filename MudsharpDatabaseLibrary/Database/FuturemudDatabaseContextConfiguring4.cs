@@ -2343,6 +2343,11 @@ namespace MudSharp.Database
 
                 entity.Property(e => e.TimezoneId).HasColumnType("bigint(20)");
 
+                entity.Property(e => e.TransitionRules)
+                    .HasColumnType("longtext")
+                    .HasCharSet("utf8mb4")
+                    .IsRequired(false);
+
                 entity.HasOne(d => d.Zone)
                     .WithMany(p => p.ZonesTimezones)
                     .HasForeignKey(d => d.ZoneId)

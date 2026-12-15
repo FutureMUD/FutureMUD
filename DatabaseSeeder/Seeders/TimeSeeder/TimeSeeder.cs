@@ -29,6 +29,7 @@ public partial class TimeSeeder : IFoundationSeeder
         "latin-8day",
         "latin-ancient",
         "middle-earth",
+        "eldarin-quenya",
         "tranquility",
         "republicain",
         "mission",
@@ -136,6 +137,19 @@ Lunisolar and crescent approximations use deterministic rules.", (context, answe
 
                     return (false, "That is not a valid selection.");
                 }),
+            ("clocks", @"Choose one or more clocks, separated by spaces or commas.
+The first clock feeds a new calendar. Existing calendars keep their clock.
+Armageddon and Republican calendars always use their native clock.
+
+    #Bdefault#F: UTC, or the native clock for Armageddon and Republican calendars
+    #Butc#F: Universal Time Clock
+    #Becclesiastical#F: Canonical hours from Matins through Compline
+    #Bitalian#F: Hour 24 at the reference zone's sunset (18:00 fallback)
+    #Bitalian-fixed#F: Hour 24 at 18:00 every day
+
+For example, enter #Bitalian ecclesiastical#F to install both without UTC.
+Use #Bclock set sunset here#F in game to select the reference zone.",
+                (_, _) => true, (answer, _) => ValidateClocks(answer)),
             ("startyear", "What starting year do you want to set up for the calendar? ", (context, answers) => true,
                 (answer, context) =>
                 {
@@ -159,21 +173,14 @@ Your answer: ", (context, answers) => answers["mode"].EqualTo("middle-earth"), (
         var rate = ExistingClockRate(context) ??
                    int.Parse(questionAnswers["secondsmultiplier"], CultureInfo.InvariantCulture)
                        .ToString(CultureInfo.InvariantCulture);
-        if (questionAnswers["mode"].EqualTo("armageddon"))
-        {
-            return SeedArmageddonTime(context, questionAnswers, rate);
-        }
-
-        context.Database.BeginTransaction();
-        Clock clock = EnsureClock(
-            context,
-            $@"<Clock>  <Alias>UTC</Alias>  <Description>Universal Time Clock</Description>  <ShortDisplayString>$j:$m:$s $i</ShortDisplayString>  <SuperDisplayString>$j:$m:$s $i $t</SuperDisplayString>  <LongDisplayString>$c $i</LongDisplayString>  <SecondsPerMinute>60</SecondsPerMinute>  <MinutesPerHour>60</MinutesPerHour>  <HoursPerDay>24</HoursPerDay>  <InGameSecondsPerRealSecond>{rate}</InGameSecondsPerRealSecond>  <SecondFixedDigits>2</SecondFixedDigits>  <MinuteFixedDigits>2</MinuteFixedDigits>  <HourFixedDigits>0</HourFixedDigits>  <NoZeroHour>true</NoZeroHour>  <NumberOfHourIntervals>2</NumberOfHourIntervals>  <HourIntervalNames>    <HourIntervalName>a.m</HourIntervalName>    <HourIntervalName>p.m</HourIntervalName>  </HourIntervalNames>  <HourIntervalLongNames>    <HourIntervalLongName>in the morning</HourIntervalLongName>    <HourIntervalLongName>in the afternoon</HourIntervalLongName>  </HourIntervalLongNames>  <CrudeTimeIntervals>    <CrudeTimeInterval text=""night"" Lower=""-2"" Upper=""4""/>    <CrudeTimeInterval text=""morning"" Lower=""4"" Upper=""12""/>    <CrudeTimeInterval text=""afternoon"" Lower=""12"" Upper=""18""/>    <CrudeTimeInterval text=""evening"" Lower=""18"" Upper=""22""/>  </CrudeTimeIntervals></Clock>");
-        Timezone utc = EnsureTimezone(context, clock, "UTC", "Universal Time Clock (UTC)", 0, 0);
-        context.SaveChanges();
-        if (clock.PrimaryTimezoneId == 0) clock.PrimaryTimezoneId = utc.Id;
+        var mode = questionAnswers["mode"].ToLowerInvariant();
+        var choices = ParseClocks(questionAnswers.GetValueOrDefault("clocks", "default"), mode);
+        using var transaction = context.Database.BeginTransaction();
+        var clocks = choices.Select(choice => InstallClock(context, choice, rate)).ToList();
+        var clock = clocks[0];
         string primaryCalendarAlias = ResolvePrimaryCalendarAlias(context, questionAnswers["mode"]);
 
-        switch (questionAnswers["mode"].ToLowerInvariant())
+        switch (mode)
         {
             case "gregorian-us":
                 SetupGregorian(context, primaryCalendarAlias, true, false, clock, questionAnswers);
@@ -243,42 +250,10 @@ Your answer: ", (context, answers) => answers["mode"].EqualTo("middle-earth"), (
             case "japanese-lunisolar":
                 SetupJapaneseLunisolar(context, clock, questionAnswers);
                 break;
+            case "armageddon":
+                SetupArmageddonCalendar(context, clock, questionAnswers);
+                break;
             case "republicain":
-                clock = EnsureClock(
-                    context,
-                    $@"<Clock>  
-	<Alias>Decimal</Alias>
-	<Description>Decimal Clock</Description>
-	<ShortDisplayString>$jh$mm$ss</ShortDisplayString>
-	<SuperDisplayString>$jh$mm$ss $t</SuperDisplayString>
-	<LongDisplayString>$c</LongDisplayString>
-	<SecondsPerMinute>100</SecondsPerMinute>
-	<MinutesPerHour>100</MinutesPerHour>
-	<HoursPerDay>10</HoursPerDay>
-	<InGameSecondsPerRealSecond>{rate}</InGameSecondsPerRealSecond>
-	<SecondFixedDigits>2</SecondFixedDigits>
-	<MinuteFixedDigits>2</MinuteFixedDigits>
-	<HourFixedDigits>0</HourFixedDigits>
-	<NoZeroHour>true</NoZeroHour>	
-	<NumberOfHourIntervals>1</NumberOfHourIntervals>
-	<HourIntervalNames>
-		<HourIntervalName>o'clock</HourIntervalName>
-	</HourIntervalNames>
-	<HourIntervalLongNames>
-		<HourIntervalLongName>of the clock</HourIntervalLongName>
-	</HourIntervalLongNames>
-	<CrudeTimeIntervals>
-		<CrudeTimeInterval text=""night"" Lower=""-1"" Upper=""2""/>
-		<CrudeTimeInterval text=""morning"" Lower=""2"" Upper=""5""/>\
-		<CrudeTimeInterval text=""afternoon"" Lower=""5"" Upper=""7""/>
-		<CrudeTimeInterval text=""evening"" Lower=""7"" Upper=""9""/>
-	</CrudeTimeIntervals>
-</Clock>");
-
-                utc = EnsureTimezone(context, clock, "PMT", "Paris Mean Time (PMT)", 0, 0);
-                EnsureTimezone(context, clock, "UTC", "Universal Time Clock (UTC)", 0, 0);
-                context.SaveChanges();
-                if (clock.PrimaryTimezoneId == 0) clock.PrimaryTimezoneId = utc.Id;
                 SetupFrenchRepublican(context, clock, questionAnswers);
                 break;
             default:
@@ -292,10 +267,16 @@ Your answer: ", (context, answers) => answers["mode"].EqualTo("middle-earth"), (
             context.Calendars
                 .AsEnumerable()
                 .First(x => string.Equals(CalendarAlias(x.Definition), primaryCalendarAlias, StringComparison.OrdinalIgnoreCase));
-        SyncShardAndZoneTimeBindings(context, primaryCalendar, clock, utc);
+        if (clocks.All(x => x.Id != primaryCalendar.FeedClockId))
+        {
+            clocks.Add(context.Clocks.Find(primaryCalendar.FeedClockId) ??
+                       throw new InvalidOperationException("The installed calendar's feed clock is missing."));
+        }
+
+        SyncShardAndZoneTimeBindings(context, primaryCalendar, clocks);
 
         context.SaveChanges();
-        context.Database.CommitTransaction();
+        transaction.Commit();
 
         return "Successfully set up clock and calendar.";
     }
@@ -307,11 +288,9 @@ Your answer: ", (context, answers) => answers["mode"].EqualTo("middle-earth"), (
             return ShouldSeedResult.PrerequisitesNotMet;
         }
 
-        bool hasUtcClock = context.Clocks
-            .Select(x => x.Definition)
-            .AsEnumerable()
-            .Any(x => (string.Equals(ClockAlias(x), "UTC", StringComparison.OrdinalIgnoreCase) ||
-                       string.Equals(ClockAlias(x), "Armageddon", StringComparison.OrdinalIgnoreCase)));
+        var stockClocks = context.Clocks.AsEnumerable()
+            .Where(x => StockClockAliases.Contains(ClockAlias(x.Definition) ?? string.Empty, StringComparer.OrdinalIgnoreCase))
+            .ToList();
         bool hasStockCalendar = context.Calendars
             .Select(x => x.Definition)
             .AsEnumerable()
@@ -319,8 +298,8 @@ Your answer: ", (context, answers) => answers["mode"].EqualTo("middle-earth"), (
 
         return SeederRepeatabilityHelper.ClassifyByPresence(
         [
-            hasUtcClock,
-            context.Timezones.Any(x => x.Name == "UTC" || x.Name == "ZST"),
+            stockClocks.Count > 0,
+            stockClocks.Any(clock => context.Timezones.Any(x => x.ClockId == clock.Id && x.Id == clock.PrimaryTimezoneId)),
             hasStockCalendar
         ]);
     }
@@ -331,7 +310,7 @@ Your answer: ", (context, answers) => answers["mode"].EqualTo("middle-earth"), (
     public string Tagline => "Sets up Calendars and Clocks";
 
     public string FullDescription =>
-        "This seeder will set up a clock, timezones and a calendar. It is necessary to have at least one calendar before you can make any cultures, which is a pre-requisite for having characters in game. If you want to do a custom calendar that is not listed in the options that are presented to you, I recommend you choose one anyway and then modify the XML yourself. It should be fairly straightforward but feel free to hit me up for any help.";
+        "Install one or more clocks and their timezones alongside a calendar. Run again to add more clocks or calendars without resetting existing dates or times.";
 
     private static string? ExistingClockRate(FuturemudDatabaseContext context)
     {
@@ -428,7 +407,7 @@ Your answer: ", (context, answers) => answers["mode"].EqualTo("middle-earth"), (
                     context.Clocks
                         .AsEnumerable()
                         .FirstOrDefault(x => string.Equals(ClockAlias(x.Definition), alias, StringComparison.OrdinalIgnoreCase)) ??
-                    CreateClock(context);
+                    CreateClock(context, definition);
 
         if (string.IsNullOrWhiteSpace(clock.Definition) || ReadClockRate(XElement.Parse(clock.Definition)) is null)
         {
@@ -481,11 +460,31 @@ Your answer: ", (context, answers) => answers["mode"].EqualTo("middle-earth"), (
         return calendar;
     }
 
-    private static Clock CreateClock(FuturemudDatabaseContext context)
+    private static Clock CreateClock(FuturemudDatabaseContext context, string definition)
     {
-        Clock created = new();
+        Clock created = new() { Definition = definition };
+        if (IsCivilClock(definition))
+        {
+            var reference = context.Clocks.OrderBy(x => x.Id)
+                .AsEnumerable()
+                .FirstOrDefault(x => IsCivilClock(x.Definition));
+            if (reference is not null)
+            {
+                created.Hours = reference.Hours;
+                created.Minutes = reference.Minutes;
+                created.Seconds = reference.Seconds;
+            }
+        }
+
         context.Clocks.Add(created);
         return created;
+    }
+
+    private static bool IsCivilClock(string definition)
+    {
+        var xml = XElement.Parse(definition);
+        return xml.Element("HoursPerDay")?.Value == "24" && xml.Element("MinutesPerHour")?.Value == "60" &&
+               xml.Element("SecondsPerMinute")?.Value == "60";
     }
 
     private static Calendar CreateCalendar(FuturemudDatabaseContext context)
@@ -495,34 +494,30 @@ Your answer: ", (context, answers) => answers["mode"].EqualTo("middle-earth"), (
         return created;
     }
 
-    private static void SyncShardAndZoneTimeBindings(FuturemudDatabaseContext context, Calendar calendar, Clock clock,
-        Timezone timezone)
+    private static void SyncShardAndZoneTimeBindings(FuturemudDatabaseContext context, Calendar calendar,
+        IEnumerable<Clock> clocks)
     {
-        foreach (Shard? shard in context.Shards.Include(x => x.Zones).ToList())
+        foreach (var shard in context.Shards.Include(x => x.Zones).ToList())
         {
             SeederRepeatabilityHelper.EnsureLink(
                 context.ShardsCalendars,
                 x => x.ShardId == shard.Id && x.CalendarId == calendar.Id,
                 () => new ShardsCalendars { Shard = shard, CalendarId = calendar.Id });
 
-            SeederRepeatabilityHelper.EnsureLink(
-                context.ShardsClocks,
-                x => x.ShardId == shard.Id && x.ClockId == clock.Id,
-                () => new ShardsClocks { Shard = shard, ClockId = clock.Id });
-
-            foreach (Zone? zone in shard.Zones)
+            foreach (var clock in clocks)
             {
-                if (context.ZonesTimezones.Any(x => x.ZoneId == zone.Id && x.ClockId == clock.Id))
-                {
-                    continue;
-                }
+                SeederRepeatabilityHelper.EnsureLink(
+                    context.ShardsClocks,
+                    x => x.ShardId == shard.Id && x.ClockId == clock.Id,
+                    () => new ShardsClocks { Shard = shard, ClockId = clock.Id });
 
-                context.ZonesTimezones.Add(new ZonesTimezones
+                foreach (var zone in shard.Zones)
                 {
-                    Zone = zone,
-                    ClockId = clock.Id,
-                    TimezoneId = timezone.Id
-                });
+                    SeederRepeatabilityHelper.EnsureLink(
+                        context.ZonesTimezones,
+                        x => x.ZoneId == zone.Id && x.ClockId == clock.Id,
+                        () => new ZonesTimezones { Zone = zone, ClockId = clock.Id, TimezoneId = clock.PrimaryTimezoneId });
+                }
             }
         }
     }

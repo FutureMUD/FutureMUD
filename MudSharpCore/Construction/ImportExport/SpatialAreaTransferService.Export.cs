@@ -62,6 +62,18 @@ public sealed partial class SpatialAreaTransferService
 				$"Zone '{zone.Name}' has default room #{zone.DefaultRoom?.Id:N0}, which cannot be exported."));
 		}
 
+		foreach (var zone in selectedZones)
+		{
+			foreach (var clock in zone.GetEditableZone.TimeZones.Keys)
+			{
+				if (zone.TimeZoneRules(clock) is { Count: > 0 } rules && !ZoneTimeSchedule.ValidRules(zone.Shard, clock, rules))
+				{
+					diagnostics.Add(Error("invalid-timezone-rules",
+						$"Zone '{zone.Name}' needs a valid calendar and target timezones for '{clock.Alias}'. Repair or clear its switches before export."));
+				}
+			}
+		}
+
 		diagnostics.AddRange(ValidateExportableRooms(rooms));
 		if (diagnostics.Any(x => x.Severity == SpatialAreaTransferDiagnosticSeverity.Error))
 		{
@@ -286,7 +298,12 @@ public sealed partial class SpatialAreaTransferService
 					{
 						ClockAlias = x.Key.Alias,
 						TimeZoneAlias = x.Value.Alias,
-						TimeZoneDescription = x.Value.Description
+						TimeZoneDescription = x.Value.Description,
+						Transitions = zone.TimeZoneRules(x.Key) is { Count: > 0 } rules
+							? rules.Select(rule => new SpatialTimeTransition(
+								zone.Calendars.First(c => c.Id == rule.CalendarId).Alias,
+								x.Key.Timezones.First(t => t.Id == rule.TargetTimezoneId).Alias, rule.Pattern)).ToList()
+							: null
 					})
 					.ToList()
 			})

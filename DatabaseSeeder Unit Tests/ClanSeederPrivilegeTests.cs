@@ -29,7 +29,12 @@ public partial class ClanSeederPrivilegeTests
         using FuturemudDatabaseContext context = BuildContext();
         SeedPrerequisites(context);
 
-        string result = new ClanSeeder().SeedData(context, new System.Collections.Generic.Dictionary<string, string>());
+        context.Clocks.Add(new Clock { Id = 2, Definition = "<Clock />", PrimaryTimezoneId = 2 });
+        context.Timezones.Add(new Timezone { Id = 2, ClockId = 2, Name = "OTHER", Description = "Calendar time" });
+        context.Calendars.Single().FeedClockId = 2;
+        context.SaveChanges();
+        new ClanSeeder().SeedData(context, new Dictionary<string, string>());
+        Assert.IsTrue(context.Clans.All(x => x.PayIntervalReferenceTime == "OTHER 0:0:0"));
 
         Assert.IsTrue(context.Clans.Any(), "First installation must create templates.");
 

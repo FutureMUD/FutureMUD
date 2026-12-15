@@ -18,6 +18,8 @@ Metadata prerequisite descriptions from [SeederMetadataRegistry](../../../Databa
 
 These predicates supplement concrete `ShouldSeedData` and helper preflights; declared ordering types are listed in the [dependency map](Dependency_Map.md).
 
+Stock timepieces use the first calendar’s feed clock, its timezone and display masks. Without a calendar they use the oldest clock.
+
 ## Inputs, representative trace and practical authoring guide
 
 **Representative existing component.** For example `Container_Table` is created by `CreateContainer("Container_Table", "Allows a table to have items 'on' it", 200000, SizeCategory.Large, false, true, "on", ref nextId)` in `UsefulSeeder.ItemComponents.ContainersAndWriting.cs:1447`. Its component creation flows to shared `AddGameItemComponent` in `.ItemComponents.cs`; that helper checks `_itemProtos`/existing editable component, otherwise calls `context.GameItemComponentProtos.Add(component)` and caches it. Component helper also handles editable Item revision identity and preserves/reuses the existing prototype contract. Later this component is referenced by `ItemSeeder` prerequisites and item `Container` components; adding a component name alone may leave references missing.

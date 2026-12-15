@@ -1064,69 +1064,76 @@ public partial class UsefulSeeder
             }
         }
 
-        Clock? primaryClock = context.Clocks.FirstOrDefault();
+        var feedClockId = context.Calendars.OrderBy(x => x.Id).Select(x => (long?)x.FeedClockId).FirstOrDefault();
+        var primaryClock = context.Clocks.OrderByDescending(x => x.Id == feedClockId).ThenBy(x => x.Id).FirstOrDefault();
         Timezone? defaultTimeZone = primaryClock is null
             ? null
-            : context.Timezones.FirstOrDefault(x => x.Id == primaryClock.PrimaryTimezoneId) ??
+            : context.Timezones.FirstOrDefault(x => x.ClockId == primaryClock.Id && x.Id == primaryClock.PrimaryTimezoneId) ??
               context.Timezones.FirstOrDefault(x => x.ClockId == primaryClock.Id);
         if (primaryClock is not null && defaultTimeZone is not null)
         {
+            var definition = XElement.Parse(primaryClock.Definition);
+            // Preserve the distinct faces of conventional timepieces. Other clocks supply their own masks.
+            var conventional = definition.Element("NumberOfHourIntervals")?.Value == "2";
+            var shortMask = conventional ? null : definition.Element("ShortDisplayString")?.Value;
+            var longMask = conventional ? null : definition.Element("LongDisplayString")?.Value;
+            var superMask = conventional ? null : definition.Element("SuperDisplayString")?.Value;
             AddExtraComponent("TimePiece", "TimePiece_Standard",
                 "Turns an item into a standard modern timepiece.",
                 new XElement("Definition",
                     new XElement("Clock", primaryClock.Id),
                     new XElement("TimeZone", defaultTimeZone.Id),
                     new XElement("PlayersCanSetTime", false),
-                    new XElement("TimeDisplayString", "$j:$m $i")));
+                    new XElement("TimeDisplayString", shortMask ?? "$j:$m $i")));
             AddExtraComponent("TimePiece", "TimePiece_Adjustable",
                 "Turns an item into an adjustable builder-facing timepiece.",
                 new XElement("Definition",
                     new XElement("Clock", primaryClock.Id),
                     new XElement("TimeZone", defaultTimeZone.Id),
                     new XElement("PlayersCanSetTime", true),
-                    new XElement("TimeDisplayString", "$h:$m:$s $t")));
+                    new XElement("TimeDisplayString", superMask ?? "$h:$m:$s $t")));
             AddExtraComponent("TimePiece", "TimePiece_PocketWatch",
                 "Turns an item into a pocket watch style timepiece.",
                 new XElement("Definition",
                     new XElement("Clock", primaryClock.Id),
                     new XElement("TimeZone", defaultTimeZone.Id),
                     new XElement("PlayersCanSetTime", false),
-                    new XElement("TimeDisplayString", "$j:$m $i")));
+                    new XElement("TimeDisplayString", shortMask ?? "$j:$m $i")));
             AddExtraComponent("TimePiece", "TimePiece_WallClock",
                 "Turns an item into a fixed wall clock style timepiece.",
                 new XElement("Definition",
                     new XElement("Clock", primaryClock.Id),
                     new XElement("TimeZone", defaultTimeZone.Id),
                     new XElement("PlayersCanSetTime", false),
-                    new XElement("TimeDisplayString", "$h:$m")));
+                    new XElement("TimeDisplayString", shortMask ?? "$h:$m")));
             AddExtraComponent("TimePiece", "TimePiece_Antiquity_Sundial",
                 "Turns an item into a non-settable sundial-style timepiece with crude daylight time display.",
                 new XElement("Definition",
                     new XElement("Clock", primaryClock.Id),
                     new XElement("TimeZone", defaultTimeZone.Id),
                     new XElement("PlayersCanSetTime", false),
-                    new XElement("TimeDisplayString", "$c")));
+                    new XElement("TimeDisplayString", longMask ?? "$c")));
             AddExtraComponent("TimePiece", "TimePiece_Antiquity_WaterClock",
                 "Turns an item into a non-settable water-clock style timepiece for temples, courts or watch posts.",
                 new XElement("Definition",
                     new XElement("Clock", primaryClock.Id),
                     new XElement("TimeZone", defaultTimeZone.Id),
                     new XElement("PlayersCanSetTime", false),
-                    new XElement("TimeDisplayString", "$j:$m $i")));
+                    new XElement("TimeDisplayString", shortMask ?? "$j:$m $i")));
             AddExtraComponent("TimePiece", "TimePiece_Antiquity_MarkedCandle",
                 "Turns an item into a coarse marked-candle timepiece.",
                 new XElement("Definition",
                     new XElement("Clock", primaryClock.Id),
                     new XElement("TimeZone", defaultTimeZone.Id),
                     new XElement("PlayersCanSetTime", false),
-                    new XElement("TimeDisplayString", "$c")));
+                    new XElement("TimeDisplayString", longMask ?? "$c")));
             AddExtraComponent("TimePiece", "TimePiece_Antiquity_WatchBoard",
                 "Turns an item into a public watch-board timepiece tied to the default clock and timezone.",
                 new XElement("Definition",
                     new XElement("Clock", primaryClock.Id),
                     new XElement("TimeZone", defaultTimeZone.Id),
                     new XElement("PlayersCanSetTime", false),
-                    new XElement("TimeDisplayString", "$j $i")));
+                    new XElement("TimeDisplayString", shortMask ?? "$j $i")));
         }
 
         AddExtraComponent("ShopStall", "ShopStall_Antiquity_OpenCounter",

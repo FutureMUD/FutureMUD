@@ -24,7 +24,7 @@ internal partial class TimeModule : Module<ICharacter>
     [PlayerCommand("Time", "time")]
     [CustomModuleName("World")]
     [RequiredCharacterState(CharacterState.Conscious)]
-    [HelpInfo("time", @"The #3time#0 command reports what your character can determine about the current time, season, visible celestial objects and local calendars. The precision of the date and time shown depends on the relevant checks, while visible timepieces may provide their own readings.
+    [HelpInfo("time", @"The #3time#0 command reports what your character can determine about the current time, season, visible celestial objects and local clocks and calendars. The precision of the date and time shown depends on the relevant checks, while visible timepieces may provide their own readings.
 
 Administrators can also inspect the current mud instant or preview the next occurrence of supported astronomical events for a celestial object.
 
@@ -84,33 +84,37 @@ The syntax is:
             }
         }
 
-        IEnumerable<ICalendar> calendars = actor.Body.Location.Calendars;
-        if (actor.Gameworld.GetCheck(CheckType.ExactTimeCheck).Check(actor, Difficulty.Automatic).IsPass())
+        var precision = actor.Gameworld.GetCheck(CheckType.ExactTimeCheck).Check(actor, Difficulty.Automatic).IsPass()
+            ? TimeDisplayTypes.Long
+            : actor.Gameworld.GetCheck(CheckType.VagueTimeCheck).Check(actor, Difficulty.Automatic).IsPass()
+                ? TimeDisplayTypes.Vague
+                : TimeDisplayTypes.Crude;
+        var prefix = precision == TimeDisplayTypes.Vague ? "about " : "";
+        string LocalReading(IClock clock)
         {
-            foreach (ICalendar calendar in calendars)
-            {
-                MudDate date = actor.Location.Date(calendar);
-                MudTime time = actor.Location.Time(calendar.FeedClock);
-                sb.AppendLine($"It is {calendar.FeedClock.DisplayTime(time, TimeDisplayTypes.Long).ColourValue()} on {calendar.DisplayDate(date, CalendarDisplayMode.Long).ColourValue().Fullstop()}".Wrap(actor.InnerLineFormatLength, "\t"));
-            }
+            var time = actor.Location.Time(clock);
+            var reading = clock.DisplayTime(time, precision);
+            // Make both occurrences of a repeated hour distinguishable on an exact reading.
+            return precision == TimeDisplayTypes.Long && actor.Location.Zone?.TimeZoneRules(clock) is { Count: > 0 } &&
+                   !reading.Contains(time.Timezone.Alias, StringComparison.OrdinalIgnoreCase)
+                ? $"{reading} ({time.Timezone.Alias})"
+                : reading;
         }
-        else if (actor.Gameworld.GetCheck(CheckType.VagueTimeCheck).Check(actor, Difficulty.Automatic).IsPass())
+
+        var shown = new HashSet<IClock>();
+        foreach (var calendar in actor.Location.Calendars)
         {
-            foreach (ICalendar calendar in calendars)
-            {
-                MudDate date = actor.Location.Date(calendar);
-                MudTime time = actor.Location.Time(calendar.FeedClock);
-                sb.AppendLine($"It is about {calendar.FeedClock.DisplayTime(time, TimeDisplayTypes.Vague).ColourValue()} on {calendar.DisplayDate(date, CalendarDisplayMode.Long).ColourValue().Fullstop()}".Wrap(actor.InnerLineFormatLength, "\t"));
-            }
+            var clock = calendar.FeedClock;
+            shown.Add(clock);
+            var date = actor.Location.Date(calendar);
+            var reading = LocalReading(clock);
+            sb.AppendLine($"It is {prefix}{reading.ColourValue()} on {calendar.DisplayDate(date, CalendarDisplayMode.Long).ColourValue().Fullstop()}".Wrap(actor.InnerLineFormatLength, "\t"));
         }
-        else
+
+        foreach (var clock in actor.Location.Clocks.Where(x => !shown.Contains(x)))
         {
-            foreach (ICalendar calendar in calendars)
-            {
-                MudDate date = actor.Location.Date(calendar);
-                MudTime time = actor.Location.Time(calendar.FeedClock);
-                sb.AppendLine($"It is {calendar.FeedClock.DisplayTime(time, TimeDisplayTypes.Crude).ColourValue()} on {calendar.DisplayDate(date, CalendarDisplayMode.Long).ColourValue().Fullstop()}".Wrap(actor.InnerLineFormatLength, "\t"));
-            }
+            var reading = LocalReading(clock);
+            sb.AppendLine($"{clock.Description.ColourName()} shows {prefix}{reading.ColourValue()}.".Wrap(actor.InnerLineFormatLength, "\t"));
         }
 
 		List<ITimePiece> visibleTimepieces = actor.Body.ExternalItems
@@ -231,7 +235,7 @@ The syntax is:
             return;
         }
 
-        var timezone = actor.Location.TimeZone(calendar.FeedClock);
+        var timezone = actor.Location.Zone.TimeZoneAt(calendar.FeedClock, instant);
         var dateTime = instant.ToMudDateTime(calendar, calendar.FeedClock, timezone);
         actor.OutputHandler.Send($"The {occurrence.ToOrdinal().ColourValue()} next {eventText.ColourName()} is at {dateTime.ToString(CalendarDisplayMode.Long, TimeDisplayTypes.Long).ColourValue()} ({instant.GetStorageString().ColourValue()}).");
     }
@@ -403,7 +407,8 @@ The syntax for this command is as follows:
 #3clock show <which>#0 - shows information about a clock
 #3clock show#0 - shows information about the currently edited clock
 #3clock set primary <timezone>#0 - sets the primary timezone
-#3clock set time <time>#0 - sets the current clock time
+#3clock set time <time>#0 - sets the underlying clock time
+#3clock set sunset here|fixed <HH:mm>|off#0 - displays hours relative to sunset in this zone or a fixed time, or turns the adjustment off
 #3clock set crude add <lower> <upper> <text>#0 - adds a crude time display band";
 
     [PlayerCommand("Clock", "clock")]

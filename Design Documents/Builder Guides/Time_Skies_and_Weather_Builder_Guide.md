@@ -37,6 +37,33 @@ A date's **day boundary** can be midnight, a fixed clock time, sunrise or sunset
 
 Use `clock list`, `timezone list`, `calendar list` and `shards` before creating records. A shard carries ordered lists of clocks, calendars and celestials. The first clock and calendar matter to systems that ask a room for its ordinary date and time. Each `shard set <shard> clocks|calendars|celestials ...` replaces that **whole list**. Read back the existing IDs and preserve their order when adding a cultural calendar or moon. A newly created clock already has a primary timezone. A freshly created calendar is just a scaffold with a single 30-day month.
 
+### Daylight saving
+
+A zone can switch between named timezones on the same clock. Run `timezone list UTC` and `calendar list` first. The UTC package includes Australian Eastern Standard Time (AEST, +10) and Australian Eastern Daylight Time (AEDT, +11). On older installations, add any missing entries with `timezone create UTC AEST "Australian Eastern Standard Time" 10` and `timezone create UTC AEDT "Australian Eastern Daylight Time" 11`.
+
+For a zone named Sydney with the stock UK Gregorian calendar, use the [NSW daylight saving convention](https://www.nsw.gov.au/about-nsw/daylight-saving). Substitute the local calendar alias or ID if yours differs. The calendar must belong to the shard and use the chosen clock.
+
+```text
+zone set Sydney timezone UTC AEST
+zone set Sydney dst UTC add gregorian-uk AEDT annual october first sunday 02:00 AEST
+zone set Sydney dst UTC add gregorian-uk AEST annual april first sunday 03:00 AEDT
+zone set Sydney dst UTC list
+```
+
+The target follows the calendar name. The optional timezone at the end states how to interpret the entered time. Without it, enter the primary clock time. Both Sydney switches land at 16:00 UTC on the preceding Saturday. The list shows that conversion. The clock keeps ticking normally as the exact local reading moves from 01:59:59 AEST to 03:00:00 AEDT in October and from 02:59:59 AEDT back to 02:00:00 AEST in April. Nearby zones that keep AEST all year need only the first command.
+
+For a single change, use `zone set Sydney dst UTC add gregorian-uk AEDT once 4/october/2026 02:00 AEST`. To model a limited historical period, enter each switch with `once`. Annual switches apply across all years, including earlier dates. They accept a regular day such as `october 1` or a weekday with `first`, `second`, `third`, `fourth` or `last`. Quote multi-word names. Use one calendar for a clock's rules in each zone.
+
+`zone show Sydney` gives the active and base timezones. Use `zone set Sydney dst UTC remove 2` to remove rule 2 or `zone set Sydney dst UTC clear` to go back to fixed time. Changing the base alone preserves the rules. A single switch remains in effect until another takes over.
+
+Name an explicit timezone for a scheduled event in the repeated hour. A watch set to AEST, a financial period with a saved reference timezone and a weather controller with its own timezone keep their stored offsets. A change to local civil time leaves physical sunrise, sunset and calendar day boundaries alone.
+
+### Italian and ecclesiastical hours
+
+Select `italian italian-fixed ecclesiastical` in Time Seeder to compare the three readings with `time`. The ecclesiastical clock names the current office, such as Terce or Sext. The two Italian clocks count equal hours with 24 at sunset.
+
+Assign the sun to the reference shard with `shard set <shard> celestials <sun> ...`. Include every other body you want to keep. Stand in the zone whose sunset should govern the civic clock. Run `clock edit Italian`, `clock set sunset here` and `clock show`. The clock follows the first sun on that zone’s shard and falls back to 18:00 if there is no usable sunset that day. For a year-round reference use `clock set sunset fixed 18:00`. Switching back to `here` retains that time as the fallback. Use `clock set sunset off` to clear the display adjustment. All three commands leave the underlying time alone. Enter civil times for schedules and `clock set time`.
+
 ### Designing a clock
 
 Choose the length of a play day first. Divide **hours per day × minutes per hour × seconds per minute** by **game seconds per real second** to get the real seconds in a day. A standard 24 × 60 × 60 clock at speed 4 gives a six-real-hour day. The seeded Zalanthan clock has nine 60-minute hours. At speed 6 its day lasts 90 real minutes. A speed of 6 applied to the conventional clock gives a four-real-hour day. The seeder lets each world choose its speed.

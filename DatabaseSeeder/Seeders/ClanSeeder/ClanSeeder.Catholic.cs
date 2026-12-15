@@ -22,8 +22,7 @@ public partial class ClanSeeder
 		if (definitions.Select(x => x.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != definitions.Count ||
 		    definitions.Select(x => x.Alias).Distinct(StringComparer.OrdinalIgnoreCase).Count() != definitions.Count)
 			throw new InvalidOperationException("Duplicate Catholic template installation identity.");
-		if (!context.Calendars.Any() || !context.Timezones.Any(x => x.Clock.PrimaryTimezoneId == x.Id))
-			throw new InvalidOperationException("Catholic clan templates require a calendar and a primary clock timezone.");
+		ResolvePayTime(context);
 		foreach (var definition in definitions)
 		{
 			var existing = context.Clans.FirstOrDefault(x => x.Name == definition.Name);

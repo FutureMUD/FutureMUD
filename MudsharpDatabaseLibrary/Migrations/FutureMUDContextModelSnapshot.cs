@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214111838_NpcAgentAdmissionReceipts";
+    public override string LastMigrationId => "20261215053851_ZoneTimeZoneTransitions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -28624,6 +28624,11 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.Property<long>("TimezoneId")
                     .HasColumnType("bigint(20)");
+
+                var transitionRules = b.Property<string>("TransitionRules")
+                    .HasColumnType("longtext");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(transitionRules, "utf8mb4");
 
                 b.HasKey("ZoneId", "ClockId", "TimezoneId")
                     .HasName("PRIMARY");

@@ -28,8 +28,9 @@ internal sealed partial class ArmageddonWorldfileWriter
 		_nativeExitTemplate = _db.Exits.AsNoTracking().OrderBy(x => x.Id).FirstOrDefault()
 			?? throw new InvalidOperationException("Core installation must provide a native exit template for generated shopfront links.");
 		var sourceCalendarId = _db.ShardsCalendars.AsNoTracking()
-			.Select(x => (long?)x.CalendarId).FirstOrDefault() ?? _db.Calendars.OrderBy(x => x.Id).Select(x => (long?)x.Id).First();
-		var clock = _db.Clocks.OrderBy(x => x.Id).First();
+			.OrderBy(x => x.CalendarId).Select(x => (long?)x.CalendarId).FirstOrDefault() ?? _db.Calendars.OrderBy(x => x.Id).Select(x => (long?)x.Id).First();
+		var calendar = _db.Calendars.Single(x => x.Id == sourceCalendarId);
+		var clock = _db.Clocks.Single(x => x.Id == calendar.FeedClockId);
 		var timezoneId = clock.PrimaryTimezoneId;
 		var timezoneName = _db.Timezones.AsNoTracking().Single(x => x.Id == timezoneId).Name;
 		// Every room in this pinned corpus has CITY_NONE. Native shops still require an economic zone.

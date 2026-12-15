@@ -1,3 +1,5 @@
+using MudSharp.Database;
+
 namespace MudSharp.TimeAndDate.Time;
 
 public class ClockManager : IClockManager
@@ -5,6 +7,7 @@ public class ClockManager : IClockManager
 	private readonly List<ClockState> _clocks = [];
 	private readonly TimeProvider _timeProvider;
 	private DateTime _nextUpdateUtc = DateTime.MaxValue;
+	private const string FrozenSetting = "TimeIsFrozen";
 	private bool _timeIsFrozen;
 
 	public ClockManager(IFuturemud game, TimeProvider timeProvider = null)
@@ -68,7 +71,7 @@ public class ClockManager : IClockManager
 
 	public void Initialise()
 	{
-		_timeIsFrozen = Gameworld.GetStaticBool("TimeIsFrozen");
+		_timeIsFrozen = Gameworld.GetStaticBool(FrozenSetting);
 		if (_timeIsFrozen)
 		{
 			return;
@@ -79,17 +82,35 @@ public class ClockManager : IClockManager
 
 	public void FreezeTime()
 	{
-		_timeIsFrozen = true;
-		Gameworld.UpdateStaticConfiguration("TimeIsFrozen", "true");
+		SetFrozen(true);
 		_clocks.Clear();
 		_nextUpdateUtc = DateTime.MaxValue;
 	}
 
 	public void UnfreezeTime()
 	{
-		_timeIsFrozen = false;
-		Gameworld.UpdateStaticConfiguration("TimeIsFrozen", "false");
+		SetFrozen(false);
 		PopulateClocks();
+	}
+
+	private void SetFrozen(bool frozen)
+	{
+		var value = frozen ? "true" : "false";
+		using (new FMDB())
+		{
+			var setting = FMDB.Context.StaticConfigurations.Find(FrozenSetting);
+			if (setting is null)
+			{
+				setting = new Models.StaticConfiguration { SettingName = FrozenSetting };
+				FMDB.Context.StaticConfigurations.Add(setting);
+			}
+
+			setting.Definition = value;
+			FMDB.Context.SaveChanges();
+		}
+
+		Gameworld.UpdateStaticConfiguration(FrozenSetting, value);
+		_timeIsFrozen = frozen;
 	}
 
 	private void PopulateClocks()

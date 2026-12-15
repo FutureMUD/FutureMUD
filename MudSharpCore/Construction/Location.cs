@@ -48,7 +48,14 @@ public abstract class Location : PerceivedItem, ILocation
             whichCalendar = Calendars.First();
         }
 
-        return new MudDateTime(Date(whichCalendar), Time(whichCalendar.FeedClock), TimeZone(whichCalendar.FeedClock));
+        // Date already includes the timezone's day shift. Do not apply it again on conversion.
+        var time = Time(whichCalendar.FeedClock);
+        if (time is { DaysOffsetFromDatum: not 0 })
+        {
+            time = MudTime.CopyOf(time, true);
+        }
+
+        return new MudDateTime(Date(whichCalendar), time, time?.Timezone ?? TimeZone(whichCalendar.FeedClock));
     }
 
     public virtual Difficulty LocalAudioDifficulty(IPerceiver perceiver, AudioVolume volume, Proximity proximity)

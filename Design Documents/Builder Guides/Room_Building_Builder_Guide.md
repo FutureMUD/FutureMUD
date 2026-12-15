@@ -108,6 +108,11 @@ zone set <zone> longitude <decimal>
 zone set <zone> elevation <metres>
 zone set <zone> light <multiplier>
 zone set <zone> timezone <clock> <timezone>
+zone set <zone> dst <clock> list
+zone set <zone> dst <clock> add <calendar> <target> once <date> <hh:mm[:ss]> [source]
+zone set <zone> dst <clock> add <calendar> <target> annual <month> <day or ordinal weekday> <hh:mm[:ss]> [source]
+zone set <zone> dst <clock> remove <number>
+zone set <zone> dst <clock> clear
 zone set <zone> fp <foragable profile>
 zone set <zone> fp clear
 zone set <zone> weather <weather controller>
@@ -118,6 +123,8 @@ rezone <zone>
 ```
 
 The `rooms` command can filter by zone and by keywords. Use `+keyword` to require text and `-keyword` to exclude text.
+
+Use `timezone` for the base assignment and `dst` for optional switches. See [daylight saving](Time_Skies_and_Weather_Builder_Guide.md#daylight-saving) for a complete example.
 
 ### Moving a Zone Between Installations
 
@@ -1009,6 +1016,11 @@ zone set <zone> longitude <decimal>
 zone set <zone> elevation <metres>
 zone set <zone> light <multiplier>
 zone set <zone> timezone <clock> <timezone>
+zone set <zone> dst <clock> list
+zone set <zone> dst <clock> add <calendar> <target> once <date> <hh:mm[:ss]> [source]
+zone set <zone> dst <clock> add <calendar> <target> annual <month> <day or ordinal weekday> <hh:mm[:ss]> [source]
+zone set <zone> dst <clock> remove <number>
+zone set <zone> dst <clock> clear
 zone set <zone> fp <foragable profile>
 zone set <zone> fp clear
 zone set <zone> weather <weather controller>

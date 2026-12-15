@@ -1237,7 +1237,10 @@ You can use the following subcommands:
 	#3zone set <which> longitude <degrees>#0 - sets the longitude of a zone
 	#3zone set <which> elevation <amount>#0 - sets the elevation of the zone above mean sea level
 	#3zone set <which> light <##>#0 - sets the ambient light in lux from the zone at all times
-	#3zone set <which> timezone <clock> <tz>#0 - sets a timezone for a particular clock
+	#3zone set <which> timezone <clock> <tz>#0 - sets the base timezone for a clock
+	#3zone set <which> dst <clock> list|remove <#>|clear#0 - manage timezone switches
+	#3zone set <which> dst <clock> add <calendar> <target> once <date> <hh:mm[:ss]> [source]#0 - switch once
+	#3zone set <which> dst <clock> add <calendar> <target> annual <month> <day or ordinal weekday> <hh:mm[:ss]> [source]#0 - switch yearly, e.g. october first sunday 02:00 AEST. Source defaults to primary time.
 	#3zone set <which> fp <which>#0 - sets the foragable profile for the zone
 	#3zone set <which> fp clear#0 - clears the foragable profile for the zone
 	#3zone set <which> weather <wc>#0 - sets a weather controller for the zone
@@ -1428,12 +1431,7 @@ See the #3CELL#0 command for more information about #3CELL PACKAGES#0.";
 
         string timezoneText = command.PopSpeech();
 
-        IClock clock = long.TryParse(clockText, out long value)
-            ? actor.Gameworld.Clocks.Get(value)
-            : actor.Gameworld.Clocks.FirstOrDefault(
-                x => x.Alias.Equals(clockText, StringComparison.InvariantCultureIgnoreCase)) ??
-            actor.Gameworld.Clocks.FirstOrDefault(
-                x => x.Description.Equals(clockText, StringComparison.InvariantCultureIgnoreCase));
+        var clock = ZoneClock(zone, clockText);
         if (clock == null)
         {
             actor.Send("There is no such clock.");
@@ -1449,7 +1447,7 @@ See the #3CELL#0 command for more information about #3CELL PACKAGES#0.";
 
         zone.TimeZones[clock] = timeZone;
         zone.Changed = true;
-        actor.Send("You set the timezone for {0} with the {1} clock to be {2}.",
+        actor.Send("You set the base timezone for {0} with the {1} clock to be {2}. Existing transition rules still apply.",
             zone.Name.Colour(Telnet.Green),
             clock.Alias.Colour(Telnet.Green),
             timeZone.Description.Colour(Telnet.Green)
@@ -1500,6 +1498,9 @@ See the #3CELL#0 command for more information about #3CELL PACKAGES#0.";
             case "light":
             case "ambientlight":
                 ZoneEditAmbientLight(actor, zone, command);
+                break;
+            case "dst":
+                ZoneEditTransitions(actor, zone, command);
                 break;
             case "timezone":
                 ZoneEditTimezone(actor, zone, command);

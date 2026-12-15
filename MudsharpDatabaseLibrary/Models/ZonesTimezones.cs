@@ -8,6 +8,9 @@ namespace MudSharp.Models
         public long ZoneId { get; set; }
         public long ClockId { get; set; }
         public long TimezoneId { get; set; }
+#nullable enable
+        public string? TransitionRules { get; set; }
+#nullable restore
 
         public virtual Zone Zone { get; set; }
     }

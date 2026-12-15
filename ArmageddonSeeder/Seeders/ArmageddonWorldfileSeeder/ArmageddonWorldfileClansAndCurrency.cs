@@ -97,7 +97,7 @@ internal sealed partial class ArmageddonWorldfileWriter
 		Record("currency", nameof(Currency), _currency.Id, null,
 			new { SourceUnit = "obsidian", BaseValue = 1, NativeCoinMassGrams = 5, Disposition = "Native currency; authored physical coin mass" });
 		var calendar = _db.Calendars.OrderBy(x => x.Id).First();
-		var clock = _db.Clocks.OrderBy(x => x.Id).First();
+		var clock = _db.Clocks.Single(x => x.Id == calendar.FeedClockId);
 		var timezone = _db.Timezones.Single(x => x.Id == clock.PrimaryTimezoneId);
 		foreach (var source in _source.Clans.Where(x => x.Index > 0))
 		{

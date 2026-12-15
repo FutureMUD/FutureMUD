@@ -538,9 +538,7 @@ The syntax is:
                 DebugCombatSpeed(actor, ss);
                 return;
             case "time":
-                MudDateTime datetime = new(actor.Location.Date(actor.Location.Calendars.First()),
-                    actor.Location.Time(actor.Location.Clocks.First()),
-                    actor.Location.OwningZone.GetEditableZone.TimeZones[actor.Location.Clocks.First()]);
+                MudDateTime datetime = actor.Location.DateTime(actor.Location.Calendars.First());
                 actor.Send("Current Datetime: {0}", datetime.GetDateTimeString());
                 break;
             case "descriptions":
@@ -2583,7 +2581,6 @@ div.function-generalhelp {
         zoneWriter.WriteLine("Date\tTime\tAscension\tAzimuth\tDirection\tIllumination\tLight Level");
         ICalendar calendar = actor.Location.Calendars.First();
         IClock clock = calendar.FeedClock;
-        IMudTimeZone timezone = actor.Location.OwningZone.GetEditableZone.TimeZones[clock];
         ICelestialObject celestial = zone.Celestials.First();
 
         // Approximately 2 years
@@ -2597,7 +2594,7 @@ div.function-generalhelp {
             clock.CurrentTime.AddMinutes(1);
             CelestialInformation celestialInfo = celestial.CurrentPosition(zone.Geography);
             double illumination = celestial.CurrentIllumination(zone.Geography);
-            MudDateTime datetime = new(zone.Date(calendar), zone.Time(clock), timezone);
+            MudDateTime datetime = zone.DateTime(calendar);
             zoneWriter.WriteLine("\"{0}\"\t\"{1}\"\t{2}\t{3}\t{4}\t{5}\t\"{6}\"",
                 calendar.DisplayDate(datetime.Date, CalendarDisplayMode.Short),
                 clock.DisplayTime(datetime.Time, TimeDisplayTypes.Short),

@@ -8,7 +8,7 @@ using System.Xml;
 
 namespace MudSharp.TimeAndDate.Time;
 
-public class Clock : SaveableItem, IClock
+public partial class Clock : SaveableItem, IClock
 {
     public override string FrameworkItemType => "Clock";
 
@@ -210,6 +210,9 @@ public class Clock : SaveableItem, IClock
             throw new XmlException("Clock time units, speed, display widths and hour intervals must be valid positive values.");
         }
 
+        _sunset = SunsetReference.Load(root.Element("Sunset"));
+        _sunsetCache = null;
+
         // NoZeroHour
         element = root.Element("NoZeroHour");
         if (element == null || element.Value.Length == 0)
@@ -301,7 +304,7 @@ public class Clock : SaveableItem, IClock
             new XElement("InGameSecondsPerRealSecond", InGameSecondsPerRealSecond.ToString(System.Globalization.CultureInfo.InvariantCulture)),
             new XElement("SecondFixedDigits", SecondFixedDigits),
             new XElement("MinuteFixedDigits", MinuteFixedDigits), new XElement("HourFixedDigits", HourFixedDigits),
-            new XElement("NoZeroHour", NoZeroHour), new XElement("NumberOfHourIntervals", NumberOfHourIntervals),
+            _sunset?.Save(), new XElement("NoZeroHour", NoZeroHour), new XElement("NumberOfHourIntervals", NumberOfHourIntervals),
             new XElement("HourIntervalNames", new object[]
                 {
                     from hour in HourIntervalNames
@@ -725,6 +728,7 @@ public class Clock : SaveableItem, IClock
         HourIntervalNames.AddRange(rhs.HourIntervalNames);
         HourIntervalLongNames.AddRange(rhs.HourIntervalLongNames);
         NoZeroHour = rhs.NoZeroHour;
+        _sunset = rhs._sunset;
         foreach (BoundRange<string> range in rhs.CrudeTimeIntervals.Ranges)
         {
             CrudeTimeIntervals.Add(new BoundRange<string>(CrudeTimeIntervals, range.Value, range.LowerLimit, range.UpperLimit));
@@ -896,6 +900,13 @@ public class Clock : SaveableItem, IClock
     /// <returns></returns>
     public string DisplayTime(MudTime theTime, string timeString)
     {
+        var civilTime = theTime;
+        if (_sunset is not null && HasCivilUnits && timeString != "$C")
+        {
+            theTime = MudTime.CopyOf(civilTime);
+            theTime.AddSeconds(-SunsetSeconds(_sunset));
+        }
+
         return TimeTokenRegex.Replace(timeString, m =>
         {
             switch (m.Groups["variable"].Value)
@@ -951,7 +962,7 @@ public class Clock : SaveableItem, IClock
                             : theTime.Hours, theTime.Minutes, MinutesPerHour, HoursPerDay / NumberOfHourIntervals);
                 case "C":
                     // Crude time, e.g. early afternoon
-                    return GetCrudeTime(theTime.Hours + (double)theTime.Minutes / MinutesPerHour);
+                    return GetCrudeTime(civilTime.Hours + (double)civilTime.Minutes / MinutesPerHour);
                 case "i":
                     // Short interval name, e.g. a.m
                     return HourIntervalNames[theTime.Hours / (HoursPerDay / NumberOfHourIntervals)];
@@ -984,7 +995,7 @@ public class Clock : SaveableItem, IClock
             case TimeDisplayTypes.Crude:
                 return DisplayTime(theTime, "$C");
             case TimeDisplayTypes.Vague:
-                return DisplayTime(theTime, "$c $L");
+                return DisplayTime(theTime, LongDisplayString == "$i" && NumberOfHourIntervals == HoursPerDay ? "$i" : "$c $L");
             default:
                 return DisplayTime(theTime, "$C");
         }
@@ -1043,7 +1054,8 @@ public class Clock : SaveableItem, IClock
 	#3intervalname <##> <name>#0 - sets a short name for an hour interval
 	#3intervallong <##> <name>#0 - sets a long name for an hour interval
 	#3primary <timezone>#0 - sets the primary timezone
-	#3time <time>#0 - sets the current time
+	#3time <time>#0 - sets the underlying civil time
+	#3sunset here|fixed <HH:mm>|off#0 - sets or clears a sunset display reference
 	#3crude add <lower> <upper> <text>#0 - adds a crude time interval
 	#3crude remove <##>#0 - removes a crude time interval
 	#3crude clear#0 - clears all crude time intervals
@@ -1101,6 +1113,8 @@ public class Clock : SaveableItem, IClock
             case "current":
             case "currenttime":
                 return BuildingCommandCurrentTime(actor, command);
+            case "sunset":
+                return BuildingCommandSunset(actor, command);
             case "crude":
                 return BuildingCommandCrude(actor, command);
             default:
@@ -1586,6 +1600,12 @@ public class Clock : SaveableItem, IClock
         sb.AppendLine($"Hour Digits: {HourFixedDigits.ToString("N0", actor).ColourValue()}");
         sb.AppendLine($"Minute Digits: {MinuteFixedDigits.ToString("N0", actor).ColourValue()}");
         sb.AppendLine($"Second Digits: {SecondFixedDigits.ToString("N0", actor).ColourValue()}");
+        if (_sunset is not null)
+        {
+            sb.AppendLine($"Sunset reference: {DescribeSunset(actor)}");
+            sb.AppendLine($"Underlying time: {CurrentTime.Hours:D2}:{CurrentTime.Minutes:D2}:{CurrentTime.Seconds:D2}");
+        }
+
         sb.AppendLine($"Short Display: {ShortDisplayString.ColourCommand()}");
         sb.AppendLine($"Long Display: {LongDisplayString.ColourCommand()}");
         sb.AppendLine($"Super Display: {SuperDisplayString.ColourCommand()}");

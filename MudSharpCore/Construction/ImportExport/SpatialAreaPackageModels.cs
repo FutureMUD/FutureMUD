@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Text.Json.Serialization;
+using MudSharp.TimeAndDate.Time;
 
 namespace MudSharp.Construction.ImportExport;
 
@@ -53,11 +54,16 @@ public sealed class SpatialZoneDefinition
 	public List<SpatialTimeZoneDefinition> TimeZones { get; set; } = [];
 }
 
+public sealed record SpatialTimeTransition(string CalendarAlias, string TargetAlias, ZoneTimePattern Pattern);
+
 public sealed class SpatialTimeZoneDefinition
 {
 	public string ClockAlias { get; set; } = string.Empty;
 	public string TimeZoneAlias { get; set; } = string.Empty;
 	public string TimeZoneDescription { get; set; } = string.Empty;
+
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+	public List<SpatialTimeTransition>? Transitions { get; set; }
 }
 
 public sealed class SpatialAreaDefinition

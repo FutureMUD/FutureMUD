@@ -9,7 +9,7 @@ Edit [TimeSeeder.Calendars.cs](../../../DatabaseSeeder/Seeders/TimeSeeder/TimeSe
 Sets up Calendars and Clocks.
 Baseline availability: **Enabled**. The entrypoint is [TimeSeeder.cs](../../../DatabaseSeeder/Seeders/TimeSeeder/TimeSeeder.cs); `SeederQuestions`, `SeedData` and `ShouldSeedData` define operator filtering/validation, execution and legacy readiness. No manual Program registration is needed.
 
-Operator question IDs: `secondsmultiplier`, `mode`, `startyear`, `ardaage`. Exact accepted values, conditional visibility and defaults are defined in the linked `SeederQuestions`; the trace below explains the relevant choice path.
+Operator question IDs: `secondsmultiplier`, `mode`, `clocks`, `startyear`, `ardaage`. Exact accepted values, conditional visibility and defaults are defined in the linked `SeederQuestions`; the trace below explains the relevant choice path.
 
 Metadata prerequisite descriptions from [SeederMetadataRegistry](../../../DatabaseSeeder/SeederMetadataRegistry.cs):
 
@@ -17,9 +17,29 @@ Metadata prerequisite descriptions from [SeederMetadataRegistry](../../../Databa
 
 These predicates supplement concrete `ShouldSeedData` and helper preflights; declared ordering types are listed in the [dependency map](Dependency_Map.md).
 
+## Choosing clocks
+
+Enter one or more clock names separated by spaces or commas. The first distinct selection feeds a new calendar. For a Julian calendar with a civic clock and church bells, enter `italian ecclesiastical`. Each clock gets its own timezone and links on each shard and zone. The `time` command includes clocks that do not feed a calendar.
+
+| Selection | Behaviour |
+| --- | --- |
+| `default` | UTC for ordinary calendars, Decimal for `republicain` and Armageddon for `armageddon` |
+| `utc` | 12-hour display with UTC primary, plus AEST (+10) and AEDT (+11) |
+| `ecclesiastical` | ECT uses fixed offices starting at 00:00 Matins, 05:00 Lauds, 06:00 Prime, 09:00 Terce, 12:00 Sext, 15:00 None, 18:00 Vespers and 21:00 Compline |
+| `italian` | IT shows hour 24 at sunset in the lowest-ID zone at installation. Use `clock edit Italian` and `clock set sunset here` from the desired zone to change the reference. The fallback is 18:00. |
+| `italian-fixed` | IFT shows hour 24 at 18:00 year-round. For another convention use `clock edit Italian-Fixed` and `clock set sunset fixed 17:30`. |
+
+The UTC package adds missing offsets without enabling daylight saving in any zone. Reruns preserve existing timezone offsets, base assignments and saved switch rules. See [daylight saving](../../Builder%20Guides/Time_Skies_and_Weather_Builder_Guide.md#daylight-saving) for a worked example.
+
+The two special calendars always install their native feed clock first. Explicit selections add clocks alongside it. UTC is optional for every mode. Existing calendars retain their feed clock even if the first selection changes. A new 24-hour clock starts at the current time of the oldest compatible civil clock when available. Existing clocks keep their times and builder settings. Different day lengths can drift at the same rate.
+
+Celestial Seeder creates the sun separately. Assign it to the reference zone’s shard as described in the [builder guide](../../Builder%20Guides/Time_Skies_and_Weather_Builder_Guide.md#italian-and-ecclesiastical-hours). Until then the automatic clock uses its fallback.
+
+The [clock definitions](../../../DatabaseSeeder/Seeders/TimeSeeder/TimeSeeder.Clocks.cs) use normal civil hours for scheduling and date changes. See [sunset displays](../../World/Time_And_Date_System.md#sunset-displays) for solar requirements and fallback behaviour.
+
 ## Adding calendars
 
-Run Time Seeder once for each calendar option you want. For example, choose `julian` and then `latin-7day` to install both on the same UTC clock. Each of the four Gregorian display and era combinations is also a separate calendar. Selecting an installed calendar again preserves its ID, XML, current date and feed clock. The starting year applies only to new calendars. The alternative spellings `korean-modern` and `japanese-modern` still select the Dangi and Koki calendars respectively.
+Run Time Seeder once for each calendar option you want. For example, choose `julian` and then `latin-7day` to install both with the same first clock selection. Each of the four Gregorian display and era combinations is also a separate calendar. Selecting an installed calendar again preserves its ID, XML, current date and feed clock. The starting year applies only to new calendars. The alternative spellings `korean-modern` and `japanese-modern` still select the Dangi and Koki calendars respectively.
 
 The installer asks for `secondsmultiplier` only when it cannot find a usable clock rate. New clocks inherit the current positive, finite rate of UTC, or the oldest clock with a usable rate if UTC is unavailable. This includes fractional rates set in game. Existing clocks keep their individual speeds. Debug replay profiles still supply the first-install answer.
 
@@ -37,7 +57,7 @@ See [named year cycle authoring](../../World/Time_And_Date_System.md) and [sourc
 
 ## Inputs, representative trace and practical authoring guide
 
-For `gregorian-us`, `ResolvePrimaryCalendarAlias` selects the existing legacy alias when appropriate, otherwise `gregorian-us`. `SetupGregorian` builds the XML definition with American date order, AD era and Gregorian leap rules. `EnsureCalendar` adds the new row only if the alias is absent. `SyncShardAndZoneTimeBindings` adds missing links for the primary calendar and clock without replacing existing zone assignments.
+For `gregorian-us`, `ResolvePrimaryCalendarAlias` selects the existing legacy alias when appropriate, otherwise `gregorian-us`. `SetupGregorian` builds the XML definition with American date order, AD era and Gregorian leap rules. `EnsureCalendar` adds the new row only if the alias is absent. `SyncShardAndZoneTimeBindings` adds missing links for the primary calendar and all selected clocks without replacing existing zone assignments.
 
 For a separately selectable calendar, add the choice to the prompt, validator and dispatch switch. Use a distinct alias and recognisable display names. Register the alias in `StockCalendarAliases` and adjust `ResolvePrimaryCalendarAlias` if the option and primary alias differ. Test installation alongside a related variant and repeat the selection in [TimeSeederTests.cs](../../../DatabaseSeeder%20Unit%20Tests/TimeSeederTests.cs).
 

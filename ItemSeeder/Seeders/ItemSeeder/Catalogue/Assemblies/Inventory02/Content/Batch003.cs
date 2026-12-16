@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch003() =>
 	[
+		new("component", "PreparedFood_Catalogue_preindustrial_food_fig_gruel", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1829560f672294a0c1c7bfd84165a45357b2ea17188a62a05d75b84289db2723"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_fish_egg_bake", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0d34664d44e2d7917e35f19ffa06681d8292c3d534ca0b25382cec84c4418ce5"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_fish_omelette", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "89407f5610d2d42e26f86ebfe88ca3d58597a7af01f06e18b494149c05f17cd7"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_foraged_leaf_pottage", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5caed76d753d93b4fa1499db22cd081586af4e0af037929ae6343514f3825699"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("component", "PreparedFood_Catalogue_preindustrial_food_nut_yoghurt", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "637013982fb1e8d913add92a1a6753df36eaf6be7757be7dc8aedcc1b3f6a72b"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_offal_and_onion_pot", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e25286e3b1544b032f173885cf21330c0804ec7b6465b5d985eed0b152867b49"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_onion_and_cabbage_hash", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "002362057b1e7fa7ff0688d8840608ad46621f9bc9cd70e3612e459d190bd4a0"),
-		new("component", "PreparedFood_Catalogue_preindustrial_food_onion_greens_salad", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e72d43c7a8c8f291c67132c4da72548b502adbdf14127cbb6ab2eb1677ec756f"),
 	];
 }

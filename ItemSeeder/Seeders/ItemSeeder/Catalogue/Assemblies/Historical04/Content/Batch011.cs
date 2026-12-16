@@ -497,7 +497,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Furniture",
-				"Bench_Double",
+				"Chair_Double",
 				"Container_Bench_Surface"
 			],
 		MorphToStableReference = null,
@@ -510,11 +510,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalHeatBedchamberEmberPot() => new()
 	{
-		Metadata = new("medieval_heat_bedchamber_ember_pot", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8096", []),
+		Metadata = new("medieval_heat_bedchamber_ember_pot", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8096", []),
 		Noun = "pot",
 		ShortDescription = "a bedchamber ember pot",
 		LongDescription = null,
-		FullDescription = "This bedchamber ember pot is a small, workmanlike pot formed from earthenware. A vented fuel bowl holds the fuel bed, with heat-darkened marks around the rim. The base is raised slightly to keep heat off the floor beneath. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A pierced earthenware lid rests on the broad lip of this squat pot. Thick lugs on either side stand far enough from the rounded body to leave room for the fingers. Inside, the clay shades from red at the rim to grey at the bottom.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 1400.0,
@@ -529,7 +529,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Warmer"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -541,11 +541,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalHeatBrassWarmingPan() => new()
 	{
-		Metadata = new("medieval_heat_brass_warming_pan", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8125", []),
+		Metadata = new("medieval_heat_brass_warming_pan", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8125", []),
 		Noun = "pan",
 		ShortDescription = "a brass warming pan",
 		LongDescription = null,
-		FullDescription = "This brass warming pan is a small, well-made pan worked from brass. A vented fuel bowl holds the fuel bed, with heat-darkened marks around the rim. The base is raised slightly to keep heat off the floor beneath. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A long wooden handle joins a shallow brass pan to a stout iron collar. The hinged cover bulges slightly and bears a spray of flowers worked in punched holes. The underside is remarkably smooth.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 2100.0,
@@ -560,7 +560,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Warmer"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -572,11 +572,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalHeatBronzeTableBrazier() => new()
 	{
-		Metadata = new("medieval_heat_bronze_table_brazier", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8154", []),
+		Metadata = new("medieval_heat_bronze_table_brazier", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8154", []),
 		Noun = "brazier",
 		ShortDescription = "a bronze table brazier",
 		LongDescription = null,
-		FullDescription = "This bronze table brazier is a medium-sized, well-made brazier worked from bronze. A vented fuel bowl holds the fuel bed, with heat-darkened marks around the rim. The base is raised slightly to keep heat off the floor beneath. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "Three little claw feet lift the bronze bowl clear of the tabletop. Short slots encircle the base of the bowl above a narrow ledge. A pair of loose rings hang from cast masks on the sides.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 3900.0,
@@ -591,7 +591,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Warmer"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -603,11 +603,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalHeatCastIronRoomBrazier() => new()
 	{
-		Metadata = new("medieval_heat_cast_iron_room_brazier", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8183", []),
+		Metadata = new("medieval_heat_cast_iron_room_brazier", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8183", []),
 		Noun = "brazier",
 		ShortDescription = "a cast-iron room brazier",
 		LongDescription = null,
-		FullDescription = "This cast-iron room brazier is a large, well-made brazier worked from cast iron. A vented fuel bowl holds the fuel bed, with heat-darkened marks around the rim. The base is raised slightly to keep heat off the floor beneath. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "Broad cast-iron ribs join the deep fire bowl of this brazier to a low, splayed base. The open spaces between them expose a shallow ash pan below the grate. A line of raised lozenges runs round the rim.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 12500.0,
@@ -622,7 +622,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Brazier"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -634,11 +634,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalHeatCharcoalHandWarmer() => new()
 	{
-		Metadata = new("medieval_heat_charcoal_hand_warmer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8212", []),
+		Metadata = new("medieval_heat_charcoal_hand_warmer", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8212", []),
 		Noun = "warmer",
 		ShortDescription = "a charcoal hand warmer",
 		LongDescription = null,
-		FullDescription = "This charcoal hand warmer is a small, well-made warmer worked from brass. A vented fuel bowl holds the fuel bed, with heat-darkened marks around the rim. The base is raised slightly to keep heat off the floor beneath. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "Two pierced shells of brass meet along the middle of this round hand warmer. A little catch sits flush with the join. Through the pattern of tiny flowers a smaller, darkened cup is visible inside.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 900.0,
@@ -653,7 +653,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Warmer"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -665,11 +665,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalHeatClayCharcoalBrazier() => new()
 	{
-		Metadata = new("medieval_heat_clay_charcoal_brazier", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8241", []),
+		Metadata = new("medieval_heat_clay_charcoal_brazier", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8241", []),
 		Noun = "brazier",
 		ShortDescription = "a clay charcoal brazier",
 		LongDescription = null,
-		FullDescription = "This clay charcoal brazier is a medium-sized, workmanlike brazier formed from fired clay. A vented fuel bowl holds the fuel bed, with heat-darkened marks around the rim. The base is raised slightly to keep heat off the floor beneath. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A thick-walled clay bowl rests on a hollow pedestal with a low arched opening. Small holes through the floor of the bowl lead down into the pedestal. Pale traces of ash cling to the coarse inner surface.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 3200.0,
@@ -684,7 +684,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Brazier"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -696,11 +696,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalHeatCourtyardFireBasin() => new()
 	{
-		Metadata = new("medieval_heat_courtyard_fire_basin", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8270", []),
+		Metadata = new("medieval_heat_courtyard_fire_basin", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8270", []),
 		Noun = "basin",
 		ShortDescription = "a courtyard fire basin",
 		LongDescription = null,
-		FullDescription = "This courtyard fire basin is a large, workmanlike basin worked from wrought iron. A vented fuel bowl holds the fuel bed, with heat-darkened marks around the rim. The base is raised slightly to keep heat off the floor beneath. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A wide, open basin of hammered iron sits in a frame of crossed bars. Three broad feet spread out well beyond the lower curve of the bowl. The outer surface is mottled with dark grey patches and rusty red freckles.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 9600.0,
@@ -715,7 +715,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Brazier"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -727,11 +727,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalHeatHallFloorBrazier() => new()
 	{
-		Metadata = new("medieval_heat_hall_floor_brazier", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8299", []),
+		Metadata = new("medieval_heat_hall_floor_brazier", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8299", []),
 		Noun = "brazier",
 		ShortDescription = "a hall floor brazier",
 		LongDescription = null,
-		FullDescription = "This hall floor brazier is a large, well-made brazier worked from cast iron. A vented fuel bowl holds the fuel bed, with heat-darkened marks around the rim. The base is raised slightly to keep heat off the floor beneath. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "The high sides of this cast-iron brazier are pierced with long openings between upright ribs. A wide lip projects over the top and a heavy tray lies under the grate. Two large handles are cast into the end plates.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 14200.0,
@@ -746,7 +746,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Brazier"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -758,11 +758,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalHeatIronEmberPan() => new()
 	{
-		Metadata = new("medieval_heat_iron_ember_pan", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8328", []),
+		Metadata = new("medieval_heat_iron_ember_pan", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8328", []),
 		Noun = "pan",
 		ShortDescription = "an iron ember pan",
 		LongDescription = null,
-		FullDescription = "This iron ember pan is a small, workmanlike pan worked from wrought iron. A vented fuel bowl holds the fuel bed, with heat-darkened marks around the rim. The base is raised slightly to keep heat off the floor beneath. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A short iron handle extends straight out from one end of this oblong pan. Low sides curl over into a smooth rim. A dusting of grey ash has collected where the sides meet the flat bottom.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 1800.0,
@@ -777,7 +777,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Warmer"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -789,11 +789,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalHeatSmallCharcoalBrazier() => new()
 	{
-		Metadata = new("medieval_heat_small_charcoal_brazier", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8357", []),
+		Metadata = new("medieval_heat_small_charcoal_brazier", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8357", []),
 		Noun = "brazier",
 		ShortDescription = "a small charcoal brazier",
 		LongDescription = null,
-		FullDescription = "This small charcoal brazier is a small, workmanlike brazier worked from wrought iron. A vented fuel bowl holds the fuel bed, with heat-darkened marks around the rim. The base is raised slightly to keep heat off the floor beneath. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "Two narrow bands hold the upright bars of this little iron basket together. The ends of three bars bend outwards into feet below a shallow tray. A hinged bail folds down against the rim.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 2600.0,
@@ -808,7 +808,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Warmer"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -820,7 +820,7 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalHeatStandingFireBasket() => new()
 	{
-		Metadata = new("medieval_heat_standing_fire_basket", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8386", []),
+		Metadata = new("medieval_heat_standing_fire_basket", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8386", []),
 		Noun = "basket",
 		ShortDescription = "a standing fire basket",
 		LongDescription = null,
@@ -839,7 +839,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Brazier"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -851,7 +851,7 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalHeatTerracottaFireBowl() => new()
 	{
-		Metadata = new("medieval_heat_terracotta_fire_bowl", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8415", []),
+		Metadata = new("medieval_heat_terracotta_fire_bowl", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8415", []),
 		Noun = "bowl",
 		ShortDescription = "a terracotta fire bowl",
 		LongDescription = null,
@@ -870,7 +870,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Brazier"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -882,11 +882,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalHeatWorkshopCoalBrazier() => new()
 	{
-		Metadata = new("medieval_heat_workshop_coal_brazier", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8444", []),
+		Metadata = new("medieval_heat_workshop_coal_brazier", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8444", []),
 		Noun = "brazier",
 		ShortDescription = "a workshop coal brazier",
 		LongDescription = null,
-		FullDescription = "This workshop coal brazier is a large, workmanlike brazier worked from wrought iron. A vented fuel bowl holds the fuel bed, with heat-darkened marks around the rim. The base is raised slightly to keep heat off the floor beneath. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "Thick iron strips form a deep rectangular basket over a separate ash tray. The bars nearest the bottom are set close together and have bowed a little between the crosspieces. A heavy rim joins the uprights at the top.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 8800.0,
@@ -901,7 +901,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Brazier"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -913,11 +913,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalHeatWroughtIronBrazier() => new()
 	{
-		Metadata = new("medieval_heat_wrought_iron_brazier", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8473", []),
+		Metadata = new("medieval_heat_wrought_iron_brazier", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8473", []),
 		Noun = "brazier",
 		ShortDescription = "a wrought-iron portable brazier",
 		LongDescription = null,
-		FullDescription = "This wrought-iron portable brazier is a medium-sized, workmanlike brazier worked from wrought iron. A vented fuel bowl holds the fuel bed, with heat-darkened marks around the rim. The base is raised slightly to keep heat off the floor beneath. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A pair of hinged handles lie flat against the sides of this iron brazier. Its openwork bowl sits in a frame with four short legs and a solid bottom shelf. Small hammer facets remain visible on the outer bands.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 5400.0,
@@ -932,7 +932,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Brazier"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -944,11 +944,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightAshWatchTorch() => new()
 	{
-		Metadata = new("medieval_light_ash_watch_torch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8502", []),
+		Metadata = new("medieval_light_ash_watch_torch", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8502", []),
 		Noun = "torch",
 		ShortDescription = "an ash watch torch",
 		LongDescription = null,
-		FullDescription = "This ash watch torch is a small, workmanlike torch built from ash boards. A straight handle is wrapped near the head with fuel-soaked binding. The burning end is darker and bulkier than the hand grip. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "The straight shaft of this ash torch has a slight spring to it. At one end a thick wrapping of pitch-dark tow nearly doubles its width. A tight spiral of twine holds the ragged lower edge in place.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 760.0,
@@ -975,7 +975,7 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightBeechWallTorch() => new()
 	{
-		Metadata = new("medieval_light_beech_wall_torch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8531", []),
+		Metadata = new("medieval_light_beech_wall_torch", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8531", []),
 		Noun = "torch",
 		ShortDescription = "a beech wall torch",
 		LongDescription = null,
@@ -1006,7 +1006,7 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightBirchBarkTorch() => new()
 	{
-		Metadata = new("medieval_light_birch_bark_torch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8560", []),
+		Metadata = new("medieval_light_birch_bark_torch", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8560", []),
 		Noun = "torch",
 		ShortDescription = "a birch-bark torch",
 		LongDescription = null,
@@ -1037,11 +1037,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightBrassHangingLamp() => new()
 	{
-		Metadata = new("medieval_light_brass_hanging_lamp", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8589", []),
+		Metadata = new("medieval_light_brass_hanging_lamp", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8589", []),
 		Noun = "lamp",
 		ShortDescription = "a brass hanging lamp",
 		LongDescription = null,
-		FullDescription = "This brass hanging lamp is a small, well-made lamp worked from brass. A small fuel chamber sits below the light opening, with a carrying loop fixed above. The sides shield the flame while still letting light spill through. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "Three lengths of brass chain meet at a flattened hanging ring above this lamp. A little covered reservoir nestles in a wide catching dish, its spout poking out between two of the chains. A fringe of leaf-shaped pendants hangs below the rim.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 1100.0,
@@ -1068,11 +1068,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightBrassWallSconce() => new()
 	{
-		Metadata = new("medieval_light_brass_wall_sconce", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8618", []),
+		Metadata = new("medieval_light_brass_wall_sconce", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8618", []),
 		Noun = "sconce",
 		ShortDescription = "a brass wall sconce",
 		LongDescription = null,
-		FullDescription = "This brass wall sconce is a small, well-made sconce worked from brass. A metal socket projects from the front face, with soot gathered above the cup. The fixing plate is worn around its holes. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A curved brass arm projects from a polished wall plate. The arm carries a broad wax pan with a deep socket at its centre. Shallow flutes in the plate spread out behind it like the ribs of a shell.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 760.0,
@@ -1099,11 +1099,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightBrightWorkCandle() => new()
 	{
-		Metadata = new("medieval_light_bright_work_candle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8647", []),
+		Metadata = new("medieval_light_bright_work_candle", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8647", []),
 		Noun = "candle",
 		ShortDescription = "a bright work candle",
 		LongDescription = null,
-		FullDescription = "This bright work candle is a very small, workmanlike candle made from pale beeswax. A visible wick runs through the centre, and the body is smooth from moulding and hand dipping. The base is flattened so it can stand in a holder. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "Several strands of cotton form a single stout wick in this short beeswax candle. The wax has a deep honey colour and a faint sweet smell. A few small air pockets dimple the surface near the base.",
 		Size = SizeCategory.VerySmall,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 130.0,
@@ -1130,11 +1130,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightBronzeLampTray() => new()
 	{
-		Metadata = new("medieval_light_bronze_lamp_tray", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8676", []),
+		Metadata = new("medieval_light_bronze_lamp_tray", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8676", []),
 		Noun = "tray",
-		ShortDescription = "a bronze lamp tray",
+		ShortDescription = "a small bronze lamp tray",
 		LongDescription = null,
-		FullDescription = "This bronze lamp tray is a small, well-made tray worked from bronze. Heat marks, soot-darkened edges, and a steady base make its use around flame immediately visible. Soot-darkened points and heat marks show the places most exposed to flame. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "The low rim on this little bronze tray rises in a rounded lip at one end. A faint dark ring marks the flat centre and a line of old oil clings to the inner edge.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 950.0,
@@ -1161,11 +1161,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightBronzeTableLamp() => new()
 	{
-		Metadata = new("medieval_light_bronze_table_lamp", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8705", []),
+		Metadata = new("medieval_light_bronze_table_lamp", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8705", []),
 		Noun = "lamp",
 		ShortDescription = "a bronze table oil lamp",
 		LongDescription = null,
-		FullDescription = "This bronze table oil lamp is a small, well-made lamp worked from bronze. A small fuel chamber sits below the light opening, with a carrying loop fixed above. The sides shield the flame while still letting light spill through. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A round reservoir balances on a short, turned bronze stem above a broad foot. The wick projects from a long channel ending well clear of the stem. A crescent of black marks the upper lip of the channel.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 900.0,
@@ -1223,11 +1223,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightCandleStorageRack() => new()
 	{
-		Metadata = new("medieval_light_candle_storage_rack", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8763", []),
+		Metadata = new("medieval_light_candle_storage_rack", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8763", []),
 		Noun = "rack",
 		ShortDescription = "a candle storage rack",
 		LongDescription = null,
-		FullDescription = "This candle storage rack is a medium-sized, workmanlike rack built from pine boards. A row of shallow sockets and notches runs across the frame, with soot marks above the most used places. The lower rail is smoothed by handling. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "Pale pine laths divide this rack into tall narrow compartments. Each has a ledge at the bottom and a retaining rail set a little over halfway up. Tiny scales of wax cling to the lower rails.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 2400.0,
@@ -1285,11 +1285,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightClaySaucerLamp() => new()
 	{
-		Metadata = new("medieval_light_clay_saucer_lamp", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8821", []),
+		Metadata = new("medieval_light_clay_saucer_lamp", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8821", []),
 		Noun = "lamp",
 		ShortDescription = "a clay saucer oil lamp",
 		LongDescription = null,
-		FullDescription = "This clay saucer oil lamp is a very small, workmanlike lamp formed from fired clay. A small fuel chamber sits below the light opening, with a carrying loop fixed above. The sides shield the flame while still letting light spill through. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A potter has drawn up the sides of a shallow clay dish and pinched them together at one point. A short wick lies in the resulting groove. The underside still bears the concentric ridges of the wheel.",
 		Size = SizeCategory.VerySmall,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 280.0,
@@ -1316,7 +1316,7 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightCoveredBoatLantern() => new()
 	{
-		Metadata = new("medieval_light_covered_boat_lantern", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8850", []),
+		Metadata = new("medieval_light_covered_boat_lantern", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8850", []),
 		Noun = "lantern",
 		ShortDescription = "a covered boat lantern",
 		LongDescription = null,
@@ -1347,7 +1347,7 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightCupWaxCandle() => new()
 	{
-		Metadata = new("medieval_light_cup_wax_candle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8879", []),
+		Metadata = new("medieval_light_cup_wax_candle", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8879", []),
 		Noun = "candle",
 		ShortDescription = "a small cup candle",
 		LongDescription = null,
@@ -1378,11 +1378,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightDeskLantern() => new()
 	{
-		Metadata = new("medieval_light_desk_lantern", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8908", []),
+		Metadata = new("medieval_light_desk_lantern", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8908", []),
 		Noun = "lantern",
 		ShortDescription = "a small desk lantern",
 		LongDescription = null,
-		FullDescription = "This small desk lantern is a small, well-made lantern worked from brass. A small fuel chamber sits below the light opening, with a carrying loop fixed above. The sides shield the flame while still letting light spill through. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A low brass lantern sits on a heavy square foot. Three sides have small translucent panes, while the fourth is a sheet of polished metal curved round the wick. A little knob projects from the vented top.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 980.0,
@@ -1409,7 +1409,7 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightDoubleWickedCandle() => new()
 	{
-		Metadata = new("medieval_light_double_wicked_candle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8937", []),
+		Metadata = new("medieval_light_double_wicked_candle", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8937", []),
 		Noun = "candle",
 		ShortDescription = "a double-wicked candle",
 		LongDescription = null,
@@ -1440,11 +1440,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightEarthenwareWickLamp() => new()
 	{
-		Metadata = new("medieval_light_earthenware_wick_lamp", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8966", []),
+		Metadata = new("medieval_light_earthenware_wick_lamp", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8966", []),
 		Noun = "lamp",
 		ShortDescription = "an earthenware wick lamp",
 		LongDescription = null,
-		FullDescription = "This earthenware wick lamp is a very small, workmanlike lamp formed from earthenware. A small fuel chamber sits below the light opening, with a carrying loop fixed above. The sides shield the flame while still letting light spill through. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A narrow spout joins the rounded body of the lamp at a slight upward angle. A shallow channel leads from its charred tip back to the filling hole. The bare earthenware has darkened where oil has soaked into it.",
 		Size = SizeCategory.VerySmall,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 360.0,
@@ -1471,7 +1471,7 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightFiredClayPinchedLamp() => new()
 	{
-		Metadata = new("medieval_light_fired_clay_pinched_lamp", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8995", []),
+		Metadata = new("medieval_light_fired_clay_pinched_lamp", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:8995", []),
 		Noun = "lamp",
 		ShortDescription = "a pinched fired-clay lamp",
 		LongDescription = null,
@@ -1533,11 +1533,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightGlassWindowLantern() => new()
 	{
-		Metadata = new("medieval_light_glass_window_lantern", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9053", []),
+		Metadata = new("medieval_light_glass_window_lantern", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9053", []),
 		Noun = "lantern",
 		ShortDescription = "a glass-window lantern",
 		LongDescription = null,
-		FullDescription = "This glass-window lantern is a small, well-made lantern made from glass. A small fuel chamber sits below the light opening, with a carrying loop fixed above. The sides shield the flame while still letting light spill through. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "Four small glass panes stand in a frame with a high, vented cap. The glass is uneven, with a pale green cast and a scattering of long bubbles. A wire handle folds flat against one side of the cap.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 1200.0,
@@ -1564,11 +1564,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightGlazedCeramicLamp() => new()
 	{
-		Metadata = new("medieval_light_glazed_ceramic_lamp", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9082", []),
+		Metadata = new("medieval_light_glazed_ceramic_lamp", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9082", []),
 		Noun = "lamp",
 		ShortDescription = "a glazed ceramic lamp",
 		LongDescription = null,
-		FullDescription = "This glazed ceramic lamp is a very small, well-made lamp formed from glazed ceramic. A small fuel chamber sits below the light opening, with a carrying loop fixed above. The sides shield the flame while still letting light spill through. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A deep green glaze pools in the grooves of this broad ceramic lamp. A low collar surrounds the filling hole and a thumb loop rises from the other side. The glaze gives way to bare clay at the tip of the spout.",
 		Size = SizeCategory.VerySmall,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 380.0,
@@ -1595,11 +1595,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightHallHangingLantern() => new()
 	{
-		Metadata = new("medieval_light_hall_hanging_lantern", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9111", []),
+		Metadata = new("medieval_light_hall_hanging_lantern", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9111", []),
 		Noun = "lantern",
 		ShortDescription = "a hall hanging lantern",
 		LongDescription = null,
-		FullDescription = "This hall hanging lantern is a medium-sized, well-made lantern worked from bronze. A small fuel chamber sits below the light opening, with a carrying loop fixed above. The sides shield the flame while still letting light spill through. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A broad bronze hoop encircles the body of this lantern just below its high crown. Tall panes between narrow uprights leave much of the interior visible. Above them a long chain ends in a heavy swivel.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 2400.0,
@@ -1626,7 +1626,7 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightHangingLampFrame() => new()
 	{
-		Metadata = new("medieval_light_hanging_lamp_frame", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9140", []),
+		Metadata = new("medieval_light_hanging_lamp_frame", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9140", []),
 		Noun = "frame",
 		ShortDescription = "a hanging lamp frame",
 		LongDescription = null,
@@ -1657,11 +1657,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightHempRushlight() => new()
 	{
-		Metadata = new("medieval_light_hemp_rushlight", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9169", []),
+		Metadata = new("medieval_light_hemp_rushlight", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9169", []),
 		Noun = "rushlight",
 		ShortDescription = "a hemp-wick rushlight",
 		LongDescription = null,
-		FullDescription = "This hemp-wick rushlight is a tiny, workmanlike rushlight made from woven hemp. A visible wick runs through the centre, and the body is smooth from moulding and hand dipping. The base is flattened so it can stand in a holder. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A slender twist of hemp runs along a strip of pale rush pith. The fibres are stiff with a translucent coating of fat, thicker at one end than the other. A short length of bare wick curls away from the tip.",
 		Size = SizeCategory.Tiny,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 28.0,
@@ -1688,11 +1688,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightHornWindowLantern() => new()
 	{
-		Metadata = new("medieval_light_horn_window_lantern", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9198", []),
+		Metadata = new("medieval_light_horn_window_lantern", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9198", []),
 		Noun = "lantern",
 		ShortDescription = "a horn-window lantern",
 		LongDescription = null,
-		FullDescription = "This horn-window lantern is a small, well-made lantern worked from horn. A small fuel chamber sits below the light opening, with a carrying loop fixed above. The sides shield the flame while still letting light spill through. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "Thin sheets of horn fit into narrow channels in the frame of this lantern. They are yellow at the edges and almost clear in patches towards the centre. A little sliding catch holds one panel against the frame.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 950.0,
@@ -1719,11 +1719,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightIronCandleTray() => new()
 	{
-		Metadata = new("medieval_light_iron_candle_tray", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9227", []),
+		Metadata = new("medieval_light_iron_candle_tray", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9227", []),
 		Noun = "tray",
 		ShortDescription = "an iron candle tray",
 		LongDescription = null,
-		FullDescription = "This iron candle tray is a small, workmanlike tray worked from wrought iron. Heat marks, soot-darkened edges, and a steady base make its use around flame immediately visible. Soot-darkened points and heat marks show the places most exposed to flame. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "The sides of this iron tray rise quite sharply from a flat, blackened base. An open curl at each end forms a grip. Flecks of yellow and white wax fill the corners.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 700.0,
@@ -1750,11 +1750,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightIronTorchBracket() => new()
 	{
-		Metadata = new("medieval_light_iron_torch_bracket", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9256", []),
+		Metadata = new("medieval_light_iron_torch_bracket", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9256", []),
 		Noun = "bracket",
 		ShortDescription = "an iron torch bracket",
 		LongDescription = null,
-		FullDescription = "This iron torch bracket is a small, workmanlike bracket worked from wrought iron. A metal socket projects from the front face, with soot gathered above the cup. The fixing plate is worn around its holes. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "Two iron bands project from a narrow backplate, one above the other. The upper band is broad enough to take a thick shaft and the lower one ends in a cup. A square nail hole pierces each end of the plate.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 980.0,
@@ -1781,7 +1781,7 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightLampMendingTray() => new()
 	{
-		Metadata = new("medieval_light_lamp_mending_tray", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9285", []),
+		Metadata = new("medieval_light_lamp_mending_tray", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9285", []),
 		Noun = "tray",
 		ShortDescription = "a lamp-mending tray",
 		LongDescription = null,
@@ -1812,11 +1812,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightLanternCarryingHook() => new()
 	{
-		Metadata = new("medieval_light_lantern_carrying_hook", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9314", []),
+		Metadata = new("medieval_light_lantern_carrying_hook", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9314", []),
 		Noun = "hook",
 		ShortDescription = "a lantern carrying hook",
 		LongDescription = null,
-		FullDescription = "This lantern carrying hook is a small, workmanlike hook worked from wrought iron. A metal socket projects from the front face, with soot gathered above the cup. The fixing plate is worn around its holes. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A twisted length of iron ends in a deep hook with a blunt, turned-back tip. At the other end the metal loops round into a long oval grip. The inside bend has worn bright in a narrow arc.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 420.0,
@@ -1842,7 +1842,7 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightLiddedOilLamp() => new()
 	{
-		Metadata = new("medieval_light_lidded_oil_lamp", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9342", []),
+		Metadata = new("medieval_light_lidded_oil_lamp", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9342", []),
 		Noun = "lamp",
 		ShortDescription = "a lidded oil lamp",
 		LongDescription = null,
@@ -1873,11 +1873,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightLinenWickNightLight() => new()
 	{
-		Metadata = new("medieval_light_linen_wick_night_light", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9371", []),
+		Metadata = new("medieval_light_linen_wick_night_light", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9371", []),
 		Noun = "night-light",
 		ShortDescription = "a linen-wick night-light",
 		LongDescription = null,
-		FullDescription = "This linen-wick night-light is a tiny, workmanlike night-light made from woven linen. A visible wick runs through the centre, and the body is smooth from moulding and hand dipping. The base is flattened so it can stand in a holder. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "Pale linen threads emerge from the centre of a short, broad cake of wax. A low ridge around the top forms a shallow well about the wick. The underside is perfectly flat.",
 		Size = SizeCategory.Tiny,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 40.0,
@@ -1904,11 +1904,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightLongBeeswaxTaper() => new()
 	{
-		Metadata = new("medieval_light_long_beeswax_taper", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9400", []),
+		Metadata = new("medieval_light_long_beeswax_taper", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9400", []),
 		Noun = "taper",
 		ShortDescription = "a long beeswax taper",
 		LongDescription = null,
-		FullDescription = "This long beeswax taper is a tiny, workmanlike taper made from pale beeswax. A visible wick runs through the centre, and the body is smooth from moulding and hand dipping. The base is flattened so it can stand in a holder. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "The wax on this slender taper shades from cream near the tip to a deep yellow at the foot. Close layers are visible where the top has been pared away. A fine wick runs true to the centre.",
 		Size = SizeCategory.Tiny,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 55.0,
@@ -1935,11 +1935,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightLongWatchCandle() => new()
 	{
-		Metadata = new("medieval_light_long_watch_candle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9429", []),
+		Metadata = new("medieval_light_long_watch_candle", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9429", []),
 		Noun = "candle",
 		ShortDescription = "a long-burning watch candle",
 		LongDescription = null,
-		FullDescription = "This long-burning watch candle is a small, workmanlike candle made from pale beeswax. A visible wick runs through the centre, and the body is smooth from moulding and hand dipping. The base is flattened so it can stand in a holder. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "Small notches run down one side of a tall beeswax candle at regular intervals. Every fourth mark extends a little farther across the yellow surface. The wick is thin for so stout a body of wax.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 220.0,
@@ -1966,11 +1966,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightOakHandTorch() => new()
 	{
-		Metadata = new("medieval_light_oak_hand_torch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9458", []),
+		Metadata = new("medieval_light_oak_hand_torch", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9458", []),
 		Noun = "torch",
 		ShortDescription = "an oak hand torch",
 		LongDescription = null,
-		FullDescription = "This oak hand torch is a small, workmanlike torch built from oak boards. A straight handle is wrapped near the head with fuel-soaked binding. The burning end is darker and bulkier than the hand grip. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A bundle of coarse fibres encloses the head of this short oak torch. Two turns of cord bite into the dark wrapping, one close to each end. Below them the shaft tapers to a smooth, rounded grip.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 650.0,
@@ -1997,11 +1997,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightOakLampStand() => new()
 	{
-		Metadata = new("medieval_light_oak_lamp_stand", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9487", []),
+		Metadata = new("medieval_light_oak_lamp_stand", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9487", []),
 		Noun = "stand",
 		ShortDescription = "an oak lamp stand",
 		LongDescription = null,
-		FullDescription = "This oak lamp stand is a medium-sized, workmanlike stand built from oak boards. A straight support rises from a steady base to a shallow socket at the top. Soot marks gather around the upper cup. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "Three splayed legs carry a slender oak pillar, its middle turned into a series of rings. A circular platform tops the stand at about shoulder height. A raised rim runs right round its edge.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 4200.0,
@@ -2028,7 +2028,7 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightOakTorchStand() => new()
 	{
-		Metadata = new("medieval_light_oak_torch_stand", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9516", []),
+		Metadata = new("medieval_light_oak_torch_stand", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9516", []),
 		Noun = "stand",
 		ShortDescription = "an oak torch stand",
 		LongDescription = null,
@@ -2089,11 +2089,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightPinePitchTorch() => new()
 	{
-		Metadata = new("medieval_light_pine_pitch_torch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9573", []),
+		Metadata = new("medieval_light_pine_pitch_torch", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9573", []),
 		Noun = "torch",
 		ShortDescription = "a pine pitch torch",
 		LongDescription = null,
-		FullDescription = "This pine pitch torch is a small, workmanlike torch built from pine boards. A straight handle is wrapped near the head with fuel-soaked binding. The burning end is darker and bulkier than the hand grip. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "The top of this pine torch is thick with resin and dark strips of cloth. Hardened beads of pitch have run along the grain towards the grip. The exposed end smells sharply of pine.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 720.0,
@@ -2120,11 +2120,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightPineSpillTaper() => new()
 	{
-		Metadata = new("medieval_light_pine_spill_taper", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9602", []),
+		Metadata = new("medieval_light_pine_spill_taper", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9602", []),
 		Noun = "taper",
 		ShortDescription = "a pine spill taper",
 		LongDescription = null,
-		FullDescription = "This pine spill taper is a tiny, workmanlike taper built from pine boards. A visible wick runs through the centre, and the body is smooth from moulding and hand dipping. The base is flattened so it can stand in a holder. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "Several long curls of resinous pine are twisted together into a slender spill. A thread binds them tightly at the lower end. At the other end the shavings part in a little fan.",
 		Size = SizeCategory.Tiny,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 22.0,
@@ -2151,11 +2151,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightPlainDippedCandle() => new()
 	{
-		Metadata = new("medieval_light_plain_dipped_candle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9631", []),
+		Metadata = new("medieval_light_plain_dipped_candle", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9631", []),
 		Noun = "candle",
 		ShortDescription = "a plain dipped candle",
 		LongDescription = null,
-		FullDescription = "This plain dipped candle is a very small, workmanlike candle made from pale beeswax. A visible wick runs through the centre, and the body is smooth from moulding and hand dipping. The base is flattened so it can stand in a holder. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "Lopsided ridges of beeswax run down this candle, each ending in a rounded drop. The top narrows almost to the thickness of the wick. A clean cut across the base exposes the rings left by successive dips.",
 		Size = SizeCategory.VerySmall,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 90.0,
@@ -2182,11 +2182,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightPricketCandlestick() => new()
 	{
-		Metadata = new("medieval_light_pricket_candlestick", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9660", []),
+		Metadata = new("medieval_light_pricket_candlestick", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9660", []),
 		Noun = "candlestick",
 		ShortDescription = "a pricket candlestick",
 		LongDescription = null,
-		FullDescription = "This pricket candlestick is a small, well-made candlestick worked from bronze. Heat marks, soot-darkened edges, and a steady base make its use around flame immediately visible. Soot-darkened points and heat marks show the places most exposed to flame. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A tapered bronze spike rises from a saucer with a scalloped rim. Beneath it a squat stem swells out into a round knop. The wide foot bears a little row of punched dots.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 880.0,
@@ -2213,11 +2213,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightRingChandelier() => new()
 	{
-		Metadata = new("medieval_light_ring_chandelier", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9689", []),
+		Metadata = new("medieval_light_ring_chandelier", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9689", []),
 		Noun = "chandelier",
 		ShortDescription = "a ring chandelier",
 		LongDescription = null,
-		FullDescription = "This ring chandelier is a large, well-made chandelier worked from wrought iron. Heat marks, soot-darkened edges, and a steady base make its use around flame immediately visible. Soot-darkened points and heat marks show the places most exposed to flame. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "Long flat links suspend a broad iron ring from a central hook. Regularly spaced saucers project outwards from the hoop, each with a small spike for a candle. Between them the smith has bent the iron into open curls.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 7400.0,
@@ -2244,11 +2244,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightRolledWaxCandle() => new()
 	{
-		Metadata = new("medieval_light_rolled_wax_candle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9718", []),
+		Metadata = new("medieval_light_rolled_wax_candle", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9718", []),
 		Noun = "candle",
 		ShortDescription = "a rolled beeswax candle",
 		LongDescription = null,
-		FullDescription = "This rolled beeswax candle is a very small, workmanlike candle made from pale beeswax. A visible wick runs through the centre, and the body is smooth from moulding and hand dipping. The base is flattened so it can stand in a holder. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "The edge of a thin sheet of beeswax makes a slanting seam up the side of this candle. At the top the sheet curls in a tight spiral around a plaited wick. A faint honeycomb pattern survives on the outer layer.",
 		Size = SizeCategory.VerySmall,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 100.0,
@@ -2275,11 +2275,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightRushlightHolder() => new()
 	{
-		Metadata = new("medieval_light_rushlight_holder", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9747", []),
+		Metadata = new("medieval_light_rushlight_holder", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9747", []),
 		Noun = "holder",
 		ShortDescription = "a rushlight holder",
 		LongDescription = null,
-		FullDescription = "This rushlight holder is a small, workmanlike holder worked from wrought iron. Heat marks, soot-darkened edges, and a steady base make its use around flame immediately visible. Soot-darkened points and heat marks show the places most exposed to flame. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A pair of narrow iron jaws sit at the top of a slender stem. One jaw extends into a long arm weighted with a curled lump of iron. The stem stands on three short feet bent in different directions.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 620.0,
@@ -2337,7 +2337,7 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightShortBeeswaxTaper() => new()
 	{
-		Metadata = new("medieval_light_short_beeswax_taper", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9805", []),
+		Metadata = new("medieval_light_short_beeswax_taper", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9805", []),
 		Noun = "taper",
 		ShortDescription = "a short beeswax taper",
 		LongDescription = null,
@@ -2368,11 +2368,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightStableLantern() => new()
 	{
-		Metadata = new("medieval_light_stable_lantern", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9834", []),
+		Metadata = new("medieval_light_stable_lantern", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9834", []),
 		Noun = "lantern",
 		ShortDescription = "a stable lantern",
 		LongDescription = null,
-		FullDescription = "This stable lantern is a small, workmanlike lantern worked from wrought iron. A small fuel chamber sits below the light opening, with a carrying loop fixed above. The sides shield the flame while still letting light spill through. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A close cage of iron bars surrounds the pale horn panes of this lantern. The bottom extends into a wide dish beneath the lamp, with a little door set just above its rim. A large hook hangs from the top.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 1450.0,
@@ -2399,7 +2399,7 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightTarredRopeTorch() => new()
 	{
-		Metadata = new("medieval_light_tarred_rope_torch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9863", []),
+		Metadata = new("medieval_light_tarred_rope_torch", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9863", []),
 		Noun = "torch",
 		ShortDescription = "a tarred rope torch",
 		LongDescription = null,
@@ -2430,7 +2430,7 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightTerracottaSpoutedLamp() => new()
 	{
-		Metadata = new("medieval_light_terracotta_spouted_lamp", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9892", []),
+		Metadata = new("medieval_light_terracotta_spouted_lamp", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9892", []),
 		Noun = "lamp",
 		ShortDescription = "a terracotta spouted lamp",
 		LongDescription = null,
@@ -2461,11 +2461,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightThickHouseholdCandle() => new()
 	{
-		Metadata = new("medieval_light_thick_household_candle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9921", []),
+		Metadata = new("medieval_light_thick_household_candle", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9921", []),
 		Noun = "candle",
 		ShortDescription = "a thick household candle",
 		LongDescription = null,
-		FullDescription = "This thick household candle is a very small, workmanlike candle made from pale beeswax. A visible wick runs through the centre, and the body is smooth from moulding and hand dipping. The base is flattened so it can stand in a holder. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "This thick beeswax candle is scarcely twice as tall as it is wide. Its shoulders slope inwards around a dark, twisted wick. Several shallow dents mark the soft yellow wax near the foot.",
 		Size = SizeCategory.VerySmall,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 120.0,
@@ -2492,11 +2492,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightTravelOilLantern() => new()
 	{
-		Metadata = new("medieval_light_travel_oil_lantern", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9950", []),
+		Metadata = new("medieval_light_travel_oil_lantern", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9950", []),
 		Noun = "lantern",
 		ShortDescription = "a travel oil lantern",
 		LongDescription = null,
-		FullDescription = "This travel oil lantern is a small, workmanlike lantern worked from wrought iron. A small fuel chamber sits below the light opening, with a carrying loop fixed above. The sides shield the flame while still letting light spill through. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "The body of this compact lantern has rounded corners and a low, domed cap. Metal strips cross the windows, leaving a row of small diamond-shaped openings. A swivel joins the carrying loop to the cap.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 1250.0,
@@ -2523,7 +2523,7 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightTwoSpoutLamp() => new()
 	{
-		Metadata = new("medieval_light_two_spout_lamp", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9979", []),
+		Metadata = new("medieval_light_two_spout_lamp", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:9979", []),
 		Noun = "lamp",
 		ShortDescription = "a two-spout oil lamp",
 		LongDescription = null,
@@ -2554,11 +2554,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightWalnutCandleStand() => new()
 	{
-		Metadata = new("medieval_light_walnut_candle_stand", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:10008", []),
+		Metadata = new("medieval_light_walnut_candle_stand", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:10008", []),
 		Noun = "stand",
 		ShortDescription = "a walnut candle stand",
 		LongDescription = null,
-		FullDescription = "This walnut candle stand is a medium-sized, well-made stand built from walnut boards. A straight support rises from a steady base to a shallow socket at the top. Soot marks gather around the upper cup. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "The dark grain of the walnut winds round the turned shaft of this stand. A shallow dish with a neatly cut rim rests on top. Three feet in the shape of small scrolls spread out from the foot of the shaft.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 3600.0,
@@ -2647,11 +2647,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightWorkshopLantern() => new()
 	{
-		Metadata = new("medieval_light_workshop_lantern", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:10095", []),
+		Metadata = new("medieval_light_workshop_lantern", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:10095", []),
 		Noun = "lantern",
 		ShortDescription = "a workshop lantern",
 		LongDescription = null,
-		FullDescription = "This workshop lantern is a small, workmanlike lantern worked from wrought iron. A small fuel chamber sits below the light opening, with a carrying loop fixed above. The sides shield the flame while still letting light spill through. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A sheet of polished tin curves round the back of this iron lantern. The front has a broad window behind two narrow bars, with the wick set just below its middle. A heavy loop swivels on the flat top.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 1600.0,
@@ -2678,11 +2678,11 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightWroughtIronOilLantern() => new()
 	{
-		Metadata = new("medieval_light_wrought_iron_oil_lantern", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:10124", []),
+		Metadata = new("medieval_light_wrought_iron_oil_lantern", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:10124", []),
 		Noun = "lantern",
 		ShortDescription = "a wrought-iron oil lantern",
 		LongDescription = null,
-		FullDescription = "This wrought-iron oil lantern is a small, workmanlike lantern worked from wrought iron. A small fuel chamber sits below the light opening, with a carrying loop fixed above. The sides shield the flame while still letting light spill through. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "The black iron frame has broad corner posts linked by small riveted straps. Narrow vents ring the cap beneath a stout handle. A small brass fitting stands out against the dark metal at the base of the lamp.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 1350.0,
@@ -2709,7 +2709,7 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightWroughtIronWallSconce() => new()
 	{
-		Metadata = new("medieval_light_wrought_iron_wall_sconce", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:10153", []),
+		Metadata = new("medieval_light_wrought_iron_wall_sconce", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:10153", []),
 		Noun = "sconce",
 		ShortDescription = "a wrought-iron wall sconce",
 		LongDescription = null,
@@ -2740,7 +2740,7 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalHeatNorthernWinterBrazier() => new()
 	{
-		Metadata = new("medieval_heat_northern_winter_brazier", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:10182", []),
+		Metadata = new("medieval_heat_northern_winter_brazier", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:10182", []),
 		Noun = "brazier",
 		ShortDescription = "a winter iron brazier",
 		LongDescription = null,
@@ -2759,7 +2759,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Brazier"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2771,7 +2771,7 @@ public static partial class Historical04Stock
 
 	public static CatalogueItemDefinition MedievalLightNorthernBirchSplintTorch() => new()
 	{
-		Metadata = new("medieval_light_northern_birch_splint_torch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:10211", []),
+		Metadata = new("medieval_light_northern_birch_splint_torch", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalFurniture.cs:10211", []),
 		Noun = "torch",
 		ShortDescription = "a birch splint torch",
 		LongDescription = null,

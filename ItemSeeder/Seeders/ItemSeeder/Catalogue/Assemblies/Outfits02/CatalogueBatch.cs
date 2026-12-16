@@ -518,6 +518,16 @@ public static partial class Outfits02Stock
 		yield return RenaissanceOutfitGlobalMaritimeOrdinary();
 		yield return RenaissanceOutfitGlobalMaritimeStatus();
 		yield return RenaissanceOutfitOverlayFieldLabourer();
+		yield return RenaissanceOutfitItalianArtisan();
+		yield return RenaissanceOutfitItalianPrinter();
+		yield return RenaissanceOutfitItalianMerchant();
+		yield return RenaissanceOutfitItalianNotary();
+		yield return RenaissanceOutfitItalianTownswoman();
+		yield return RenaissanceOutfitItalianNoblewoman();
+		yield return RenaissanceOutfitItalianChapelSinger();
+		yield return RenaissanceOutfitItalianWinterTraveller();
+		yield return RenaissanceOutfitItalianWardAttendant();
+		yield return RenaissanceOutfitItalianCourtier();
 		yield return RenaissanceOutfitOverlayArtisan();
 		yield return RenaissanceOutfitOverlayMerchant();
 		yield return RenaissanceOutfitOverlayScholarNotary();

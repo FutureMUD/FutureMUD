@@ -9,6 +9,14 @@ public static partial class Inventory00Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch026() =>
 	[
+		new("item", "antiquity_accessory_kushite_bow_carrying_sling", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8cc1bf4e1720a1eed5f2733a5b069b48c327f93e504bf5f5a8158beb227d776f"),
+		new("item", "antiquity_ammo_common_broadhead_bolt", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "331a6852204d10fd29d17ac9a6bf36281c3d193d54b23f66af22f6277d1fc71e"),
+		new("item", "antiquity_ammo_scythian_barbed_arrow", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2b08814a4661e0d75ce0a0be5a6ba37bee663b1c826245a6868ab1f558adb598"),
+		new("item", "antiquity_balance_scale", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7d8e88e69db74d507e8f1db505ab37a190e4ec010be77037f712577da3a24397"),
+		new("item", "antiquity_bookbinders_punch", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ca210d112099c42d5da283be7e5a8267d86eaba170e600ba1fc62ac8c2709646"),
+		new("item", "antiquity_bronze_bone_saw", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5723d8cf2e561cf63966e42ccacce04f07a03768ffdee66c369ac4b7209d6564"),
+		new("item", "antiquity_bronze_burnisher", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d28f44f5038479d27aeee1088309e90da5d0d580b8fd1f10727e7447dc0a3fbd"),
+		new("item", "antiquity_bronze_mirror_stand", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "18048ee5559957dcbc6d3463c5f3b88dc5bea310f4ea65420035bd8216a0e548"),
 		new("item", "antiquity_bronze_workshop_hammer", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7620e724e1b49c361385cad76fffe0a1dc969eea96ec2b64a3186e0d8cfe1e8f"),
 		new("item", "antiquity_casting_crucible", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "30ae8b115dfece92fe644b5ae366d60f973870cedeadf53e3cee8466b101597a"),
 		new("item", "antiquity_ceramic_repair_kit", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9ffaf5cf8c24f928dfe88f84bccf0e41a39ab443ce4782d314b5d35ccfc80950"),
@@ -41,13 +49,5 @@ public static partial class Inventory00Stock
 		new("item", "antiquity_liquid_bronze_situla_pail", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f8b99d7b2d63d5f9531d1d4ad8f39ff99efc0b09efbbd46f55773880f3f02cce"),
 		new("item", "antiquity_liquid_sailor_water_skin", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d113178a5152e8810ef2e58ed562cb062fea669dbb017bd73a41f4ff7ff7a4a1"),
 		new("item", "antiquity_liquid_small_coopered_rundlet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a7541b884723c31350a2730ca4335c94b21259830ecb14f121fbd1e383c938d1"),
-		new("item", "antiquity_liquid_steppe_bronze_kettle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4cff7d6001cbd5b00e5cd1a21e3cd64814ecea611c5972f76a7ba092348d62fd"),
-		new("item", "antiquity_lockable_acacia_courtyard_door", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "025af25cace3aae1efbb5dce5d37339ef184e27339c3d2cdebec9546fdee59fa"),
-		new("item", "antiquity_lockable_city_sally_port_grate", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8e2a46ea909bd1515e35a17c8d563b60298117d9085619e6cb64bab9dfe0a28b"),
-		new("item", "antiquity_locksmith_probe_roll", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d5ccbd4042fd1695cd58882586635675ce3e9b015ec382c9aa43967362a5eafd"),
-		new("item", "antiquity_long_hall_bench", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c3fff287dd0c07974f16493af2f418dc044859ded0ad92b3974704597fb380a4"),
-		new("item", "antiquity_narrow_wool_trousers", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8c595e9e5c28ef166bccba9f2c096653163ab5d522c7276b4c796e75fde967e9"),
-		new("item", "antiquity_oak_house_door", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "278d2e76b388f25d26a657d6b45e240cb83f272d015088ec9d39d890503569b8"),
-		new("item", "antiquity_oak_tanning_beam", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "57047722a94bddfd1fbc00790b13a8914055ab647084b095555a0b7939dcd579"),
 	];
 }

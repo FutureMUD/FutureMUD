@@ -8,7 +8,7 @@ public static partial class Authored03Stock
 {
 	public static CatalogueItemDefinition MedievalIndustryStockRopeCoil() => new()
 	{
-		Metadata = new("medieval_industry_stock_rope_coil", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
+		Metadata = new("medieval_industry_stock_rope_coil", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
 		Noun = "coil",
 		ShortDescription = "a coil of hemp rope",
 		LongDescription = null,
@@ -32,7 +32,7 @@ public static partial class Authored03Stock
 
 	public static CatalogueItemDefinition MedievalIndustryStockPlainClothBolt() => new()
 	{
-		Metadata = new("medieval_industry_stock_plain_cloth_bolt", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
+		Metadata = new("medieval_industry_stock_plain_cloth_bolt", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
 		Noun = "bolt",
 		ShortDescription = "a bolt of plain wool cloth",
 		LongDescription = null,
@@ -56,7 +56,7 @@ public static partial class Authored03Stock
 
 	public static CatalogueItemDefinition MedievalIndustryStockCanvasBolt() => new()
 	{
-		Metadata = new("medieval_industry_stock_canvas_bolt", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
+		Metadata = new("medieval_industry_stock_canvas_bolt", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
 		Noun = "bolt",
 		ShortDescription = "a bolt of heavy canvas",
 		LongDescription = null,
@@ -80,7 +80,7 @@ public static partial class Authored03Stock
 
 	public static CatalogueItemDefinition MedievalIndustryStockFeltSheet() => new()
 	{
-		Metadata = new("medieval_industry_stock_felt_sheet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
+		Metadata = new("medieval_industry_stock_felt_sheet", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
 		Noun = "sheet",
 		ShortDescription = "a sheet of pressed felt",
 		LongDescription = null,
@@ -104,7 +104,7 @@ public static partial class Authored03Stock
 
 	public static CatalogueItemDefinition MedievalIndustryStockLeatherPanel() => new()
 	{
-		Metadata = new("medieval_industry_stock_leather_panel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
+		Metadata = new("medieval_industry_stock_leather_panel", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
 		Noun = "panel",
 		ShortDescription = "a tanned leather panel",
 		LongDescription = null,
@@ -224,7 +224,7 @@ public static partial class Authored03Stock
 
 	public static CatalogueItemDefinition MedievalIndustryStockParchmentSheet() => new()
 	{
-		Metadata = new("medieval_industry_stock_parchment_sheet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
+		Metadata = new("medieval_industry_stock_parchment_sheet", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
 		Noun = "sheet",
 		ShortDescription = "a prepared parchment sheet",
 		LongDescription = null,
@@ -248,7 +248,7 @@ public static partial class Authored03Stock
 
 	public static CatalogueItemDefinition MedievalIndustryStockRagPaperSheet() => new()
 	{
-		Metadata = new("medieval_industry_stock_rag_paper_sheet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
+		Metadata = new("medieval_industry_stock_rag_paper_sheet", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
 		Noun = "sheet",
 		ShortDescription = "a rag-paper sheet",
 		LongDescription = null,
@@ -272,7 +272,7 @@ public static partial class Authored03Stock
 
 	public static CatalogueItemDefinition MedievalIndustryStockBookBoardPair() => new()
 	{
-		Metadata = new("medieval_industry_stock_book_board_pair", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
+		Metadata = new("medieval_industry_stock_book_board_pair", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
 		Noun = "boards",
 		ShortDescription = "a pair of book boards",
 		LongDescription = null,
@@ -536,7 +536,7 @@ public static partial class Authored03Stock
 
 	public static CatalogueItemDefinition MedievalIndustryStockClayBodyLump() => new()
 	{
-		Metadata = new("medieval_industry_stock_clay_body_lump", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
+		Metadata = new("medieval_industry_stock_clay_body_lump", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
 		Noun = "lump",
 		ShortDescription = "a lump of prepared clay body",
 		LongDescription = null,
@@ -704,7 +704,7 @@ public static partial class Authored03Stock
 
 	public static CatalogueItemDefinition MedievalIndustryStockGlueCake() => new()
 	{
-		Metadata = new("medieval_industry_stock_glue_cake", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
+		Metadata = new("medieval_industry_stock_glue_cake", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
 		Noun = "cake",
 		ShortDescription = "a hide-glue cake",
 		LongDescription = null,
@@ -728,7 +728,7 @@ public static partial class Authored03Stock
 
 	public static CatalogueItemDefinition MedievalIndustryStockSealWaxStick() => new()
 	{
-		Metadata = new("medieval_industry_stock_seal_wax_stick", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
+		Metadata = new("medieval_industry_stock_seal_wax_stick", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
 		Noun = "stick",
 		ShortDescription = "a red seal-wax stick",
 		LongDescription = null,
@@ -848,7 +848,7 @@ public static partial class Authored03Stock
 
 	public static CatalogueItemDefinition MedievalIndustryStockBandageRoll() => new()
 	{
-		Metadata = new("medieval_industry_stock_bandage_roll", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
+		Metadata = new("medieval_industry_stock_bandage_roll", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
 		Noun = "roll",
 		ShortDescription = "a roll of clean bandage linen",
 		LongDescription = null,

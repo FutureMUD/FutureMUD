@@ -9,6 +9,11 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch042() =>
 	[
+		new("item", "industrialised_kitchen_appliances_0051_folding_pan", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6147b26ca28f3fc91ff74db3f0fcbcbac72562086060e75d6a6137c0e2e040c8"),
+		new("item", "industrialised_kitchen_appliances_0062_portable_kettle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "91cbf7da4eed59179b31a8a520a222d1c1d85e4b44d52e770a65ed84f18849c7"),
+		new("item", "industrialised_kitchen_appliances_0068_portable_stove", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e214c508ded6fcdcce5d822f6686f90a46abb786b47deacc338dcec7784fa039"),
+		new("item", "industrialised_kitchen_appliances_0069_portable_toaster", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f55d53a4234ae354854dd41e447036e98b78d112d66e6cfe46f657ad68b65760"),
+		new("item", "industrialised_kitchen_appliances_0088_institutional_pot", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6c9e3d083cd4bf915fe78428642a782d84de7e2ded86515fdf6ba46ec7d0405b"),
 		new("item", "industrialised_kitchen_appliances_0096_institutional_strainer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d5e7479bfefb2f7d4bd794dad248e03329896d300acae32aafc0f9b808e56a9"),
 		new("item", "industrialised_kitchen_appliances_0100_weatherproof_pot", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "78e3942a2ce1139c5d09059d1489551dddfb7f596a0ebd6f9b0f7706b069afa3"),
 		new("item", "industrialised_kitchen_appliances_0106_weatherproof_mixer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0c7b42dda67cf125e8b7edc45c595477e1d1164dd7666a768e1da64fcf024c4d"),
@@ -44,10 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "industrialised_medical_mobility_0037_heavy_duty_forceps", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f43af55c2a9177e4614e0783bc56ebfb7aaa793fee52cb7cf509d1264d1d3eb4"),
 		new("item", "industrialised_medical_mobility_0045_folding_stretcher", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_medical_mobility_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "dac43e384f7310617218e0f260458e6d0c191ebedb54949c1a362c35da33ef8c"),
 		new("item", "industrialised_medical_mobility_0064_workshop_crutch", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3f9653642c361a3a46c05151909c9be2bab8f862168914f58146e30287db93dc"),
-		new("item", "industrialised_medical_mobility_0066_workshop_syringe", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6d76bd4d0b05005b60ad7799eaf4bb15b2bb2509115b97559022139fcc21bed3"),
-		new("item", "industrialised_medical_mobility_0069_workshop_case", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "76e19aa60417f60c826aadafd24252061a751259d4d85db124a39e2c8d1a68ab"),
-		new("item", "industrialised_medical_mobility_0072_institutional_bandage", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb37beaa07c49d8d361c37b9fe04c772ec865cb888fcc5cdf458cc688de7f2f0"),
-		new("item", "industrialised_medical_mobility_0107_precision_forceps", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "becb878b36fe55de5d8e711939bb73ffab8da096dc89a24514fd76dcfc1614d0"),
-		new("item", "industrialised_medical_mobility_0144_stackable_crutch", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "31acb6ae81325209984eed6fd2b426e858bd20d012e0477e5d13ce110a1b21c3"),
 	];
 }

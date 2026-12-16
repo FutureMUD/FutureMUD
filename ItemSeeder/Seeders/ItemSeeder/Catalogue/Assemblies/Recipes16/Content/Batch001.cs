@@ -13,14 +13,14 @@ public static partial class Recipes16Stock
 		Metadata = new("Jewellery and devotional work/make rosette amber votive token", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_wer_votive_token_25"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.Crafting.RenaissanceEarlyModernJewelleryDoors.cs:68", []),
 		RequiredAnyEra = ["renaissance"],
 		IndustrialCaptureOnly = false,
-		UseExplicitStableReference = false,
+		UseExplicitStableReference = true,
 		PreserveAuthoredText = false,
 		QualityPolicyVersion = 1,
-		Name = "make rosette amber votive token",
+		Name = "make amber votive token with a petalled roundel",
 		Category = "Jewellery and devotional work",
-		Blurb = "make a rosette amber votive token",
+		Blurb = "Make an amber votive token with a petalled roundel.",
 		Action = "making jewellery or a devotional item",
-		ActiveCraftItemSdesc = "an in-progress rosette amber votive token craft",
+		ActiveCraftItemSdesc = "an amber votive token with a petalled roundel taking shape",
 		Gate = CatalogueRecipeGates.RenaissanceAndEarlyModernJewelleryGemcraft15,
 		Trait = null,
 		AppearProg = null,
@@ -40,14 +40,14 @@ public static partial class Recipes16Stock
 			new(30, "$0 finish|finishes the visible form and set|sets aside $p1 for inspection.", "$0 end|ends the unsuccessful work and set|sets the spoiled material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 27.0, Material: "amber", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("27 grams of amber", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 34.0, Material: "amber", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("34 grams of amber", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Pliers", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Pliers tag", []), QualityWeight = 1, UseToolDuration = true },
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
-			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_jewellery_wer_votive_token_25", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x a rosette amber votive token (@renaissance_jewellery_wer_votive_token_25)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },
+			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_jewellery_wer_votive_token_25", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x an amber votive token with a petalled roundel (@renaissance_jewellery_wer_votive_token_25)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },
 		],
 		FailProducts = [
 		],
@@ -58,14 +58,14 @@ public static partial class Recipes16Stock
 		Metadata = new("Jewellery and devotional work/make water-wave copper waist chain", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_wer_waist_chain_15"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.Crafting.RenaissanceEarlyModernJewelleryDoors.cs:68", []),
 		RequiredAnyEra = ["renaissance"],
 		IndustrialCaptureOnly = false,
-		UseExplicitStableReference = false,
+		UseExplicitStableReference = true,
 		PreserveAuthoredText = false,
 		QualityPolicyVersion = 1,
-		Name = "make water-wave copper waist chain",
+		Name = "make copper waist chain with breaking waves",
 		Category = "Jewellery and devotional work",
-		Blurb = "make a water-wave copper waist chain",
+		Blurb = "Make a copper waist chain with breaking waves.",
 		Action = "making jewellery or a devotional item",
-		ActiveCraftItemSdesc = "an in-progress water-wave copper waist chain craft",
+		ActiveCraftItemSdesc = "a copper waist chain with breaking waves taking shape",
 		Gate = CatalogueRecipeGates.RenaissanceAndEarlyModernJewellerySilversmithing15,
 		Trait = null,
 		AppearProg = null,
@@ -85,14 +85,14 @@ public static partial class Recipes16Stock
 			new(30, "$0 finish|finishes the visible form and set|sets aside $p1 for inspection.", "$0 end|ends the unsuccessful work and set|sets the spoiled material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 33.0, Material: "copper", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("33 grams of copper", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 41.0, Material: "copper", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("41 grams of copper", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Pliers", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Pliers tag", []), QualityWeight = 1, UseToolDuration = true },
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
-			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_jewellery_wer_waist_chain_15", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x a water-wave copper waist chain (@renaissance_jewellery_wer_waist_chain_15)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },
+			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_jewellery_wer_waist_chain_15", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x a copper waist chain with breaking waves (@renaissance_jewellery_wer_waist_chain_15)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },
 		],
 		FailProducts = [
 		],
@@ -103,14 +103,14 @@ public static partial class Recipes16Stock
 		Metadata = new("Jewellery and devotional work/make vine glass wreath", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_wer_wreath_20"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.Crafting.RenaissanceEarlyModernJewelleryDoors.cs:68", []),
 		RequiredAnyEra = ["renaissance"],
 		IndustrialCaptureOnly = false,
-		UseExplicitStableReference = false,
+		UseExplicitStableReference = true,
 		PreserveAuthoredText = false,
 		QualityPolicyVersion = 1,
-		Name = "make vine glass wreath",
+		Name = "make glass wreath with a trailing vine",
 		Category = "Jewellery and devotional work",
-		Blurb = "make a vine glass wreath",
+		Blurb = "Make a glass wreath with a trailing vine.",
 		Action = "making jewellery or a devotional item",
-		ActiveCraftItemSdesc = "an in-progress vine glass wreath craft",
+		ActiveCraftItemSdesc = "a glass wreath with a trailing vine taking shape",
 		Gate = CatalogueRecipeGates.RenaissanceAndEarlyModernJewelleryGlassworking15,
 		Trait = null,
 		AppearProg = null,
@@ -130,14 +130,14 @@ public static partial class Recipes16Stock
 			new(30, "$0 finish|finishes the visible form and set|sets aside $p1 for inspection.", "$0 end|ends the unsuccessful work and set|sets the spoiled material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 61.0, Material: "glass", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("61 grams of glass", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 76.0, Material: "glass", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("76 grams of glass", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Pliers", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Pliers tag", []), QualityWeight = 1, UseToolDuration = true },
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
-			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_jewellery_wer_wreath_20", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x a vine glass wreath (@renaissance_jewellery_wer_wreath_20)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },
+			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_jewellery_wer_wreath_20", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x a glass wreath with a trailing vine (@renaissance_jewellery_wer_wreath_20)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },
 		],
 		FailProducts = [
 		],
@@ -175,7 +175,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 270.0, Material: "barkcloth", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("270 grams of barkcloth", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 360.0, Material: "barkcloth", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("360 grams of barkcloth", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -220,7 +220,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 450.0, Material: "barkcloth", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("450 grams of barkcloth", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 600.0, Material: "barkcloth", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("600 grams of barkcloth", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -265,7 +265,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 465.0, Material: "beadwork", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("465 grams of beadwork", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 620.0, Material: "beadwork", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("620 grams of beadwork", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -309,7 +309,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 510.0, Material: "beadwork", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("510 grams of beadwork", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 680.0, Material: "beadwork", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("680 grams of beadwork", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -353,7 +353,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 735.0, Material: "silk", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("735 grams of silk", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 980.0, Material: "silk", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("980 grams of silk", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -398,7 +398,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 473.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("473 grams of cotton", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 630.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("630 grams of cotton", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -443,7 +443,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 735.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("735 grams of cotton", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 980.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("980 grams of cotton", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -488,7 +488,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 465.0, Material: "featherwork", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("465 grams of featherwork", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 620.0, Material: "featherwork", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("620 grams of featherwork", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -532,7 +532,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 570.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("570 grams of cotton", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 760.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("760 grams of cotton", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -577,7 +577,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 510.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("510 grams of cotton", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 680.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("680 grams of cotton", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -622,7 +622,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 burnish|burnishes the finished leatherwork and set|sets aside $p1.", "$0 split|splits the leatherwork and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 788.0, Material: "leather", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("788 grams of leather", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 1050.0, Material: "leather", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("1050 grams of leather", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Awl Punch", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Awl Punch tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -667,7 +667,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 735.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("735 grams of cotton", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 980.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("980 grams of cotton", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -712,7 +712,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 405.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("405 grams of cotton", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 540.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("540 grams of cotton", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -757,7 +757,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 915.0, Material: "silk", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("915 grams of silk", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 1220.0, Material: "silk", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("1220 grams of silk", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -802,7 +802,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 473.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("473 grams of cotton", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 630.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("630 grams of cotton", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -847,7 +847,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 510.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("510 grams of cotton", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 680.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("680 grams of cotton", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -892,7 +892,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 143.0, Material: "raffia cloth", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("143 grams of raffia cloth", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 190.0, Material: "raffia cloth", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("190 grams of raffia cloth", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -937,7 +937,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 510.0, Material: "raffia cloth", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("510 grams of raffia cloth", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 680.0, Material: "raffia cloth", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("680 grams of raffia cloth", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -982,7 +982,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 465.0, Material: "raffia cloth", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("465 grams of raffia cloth", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 620.0, Material: "raffia cloth", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("620 grams of raffia cloth", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1027,7 +1027,7 @@ public static partial class Recipes16Stock
 			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 336.0, Material: "wood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("336 grams of wood", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 420.0, Material: "wood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("420 grams of wood", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1072,7 +1072,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 473.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("473 grams of cotton", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 630.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("630 grams of cotton", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1117,7 +1117,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 353.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("353 grams of cotton", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 470.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("470 grams of cotton", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1162,7 +1162,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 285.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("285 grams of cotton", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 380.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("380 grams of cotton", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1207,7 +1207,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 113.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("113 grams of cotton", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 150.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("150 grams of cotton", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1252,7 +1252,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 195.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("195 grams of cotton", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 260.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("260 grams of cotton", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1297,7 +1297,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 143.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("143 grams of cotton", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 190.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("190 grams of cotton", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1342,7 +1342,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 278.0, Material: "canvas", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("278 grams of canvas", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 370.0, Material: "canvas", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("370 grams of canvas", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1386,7 +1386,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 465.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("465 grams of camelid wool", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 620.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("620 grams of camelid wool", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1430,7 +1430,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 143.0, Material: "featherwork", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("143 grams of featherwork", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 190.0, Material: "featherwork", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("190 grams of featherwork", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1474,7 +1474,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 360.0, Material: "featherwork", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("360 grams of featherwork", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 480.0, Material: "featherwork", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("480 grams of featherwork", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1518,7 +1518,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 360.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("360 grams of camelid wool", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 480.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("480 grams of camelid wool", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1562,7 +1562,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 143.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("143 grams of camelid wool", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 190.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("190 grams of camelid wool", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1606,7 +1606,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 488.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("488 grams of camelid wool", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 650.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("650 grams of camelid wool", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1650,7 +1650,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 510.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("510 grams of camelid wool", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 680.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("680 grams of camelid wool", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1694,7 +1694,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 188.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("188 grams of camelid wool", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 250.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("250 grams of camelid wool", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1738,7 +1738,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 488.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("488 grams of camelid wool", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 650.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("650 grams of camelid wool", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1782,7 +1782,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 555.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("555 grams of camelid wool", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 740.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("740 grams of camelid wool", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1826,7 +1826,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 315.0, Material: "rawhide", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("315 grams of rawhide", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 420.0, Material: "rawhide", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("420 grams of rawhide", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1870,7 +1870,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 330.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("330 grams of camelid wool", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 440.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("440 grams of camelid wool", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1914,7 +1914,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 330.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("330 grams of camelid wool", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 440.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("440 grams of camelid wool", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1958,7 +1958,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 135.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("135 grams of camelid wool", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 180.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("180 grams of camelid wool", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -2002,7 +2002,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 668.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("668 grams of camelid wool", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 890.0, Material: "camelid wool", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("890 grams of camelid wool", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -2019,15 +2019,15 @@ public static partial class Recipes16Stock
 		Metadata = new("Metalwork/forge narrow carving chisel", "crafts", ["renaissance"], ["item:renaissance_art_carving_chisel"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.Crafting.Renaissance.cs:80", []),
 		RequiredAnyEra = ["renaissance"],
 		IndustrialCaptureOnly = false,
-		UseExplicitStableReference = false,
+		UseExplicitStableReference = true,
 		PreserveAuthoredText = false,
 		QualityPolicyVersion = 1,
-		Name = "forge narrow carving chisel",
-		Category = "Metalwork",
-		Blurb = "forge a narrow carving chisel",
-		Action = "forging a metal item",
-		ActiveCraftItemSdesc = "an in-progress narrow carving chisel craft",
-		Gate = CatalogueRecipeGates.RenaissanceFinishedItemCraftingBlacksmithing15,
+		Name = "forge a narrow carving chisel",
+		Category = "Household Metalwork",
+		Blurb = "Forge a narrow carving chisel using wrought iron.",
+		Action = "forging a narrow carving chisel",
+		ActiveCraftItemSdesc = "an unfinished narrow carving chisel",
+		Gate = CatalogueRecipeGates.HouseholdMetalworkBlacksmithing15,
 		Trait = null,
 		AppearProg = null,
 		CanUseProg = null,
@@ -2035,23 +2035,23 @@ public static partial class Recipes16Stock
 		OnStartProg = null,
 		OnFinishProg = null,
 		OnCancelProg = null,
-		Difficulty = Difficulty.Hard,
+		Difficulty = Difficulty.Easy,
 		Threshold = Outcome.MinorFail,
 		FreeChecks = 5,
 		FailPhase = 3,
 		Interruptable = false,
 		Phases = [
-			new(30, "$0 heat|heats $i1 at $t1 and lift|lifts it with $t3.", "$0 heat|heats $i1 at $t1 and lift|lifts it with $t3.", ExertionLevel.Stasis, 0),
-			new(45, "$0 strike|strikes the hot material against $t1 with $t2. $0 measure|measures the developing form against the intended finish.", "$0 strike|strikes the hot material against $t1 with $t2. $0 measure|measures the developing form against the intended finish.", ExertionLevel.Stasis, 0),
-			new(30, "$0 cool|cools the finished work and set|sets aside $p1 for inspection.", "$0 find|finds the work twisted and set|sets the material aside.", ExertionLevel.Stasis, 0),
+			new(15, "$0 set|sets out $i1 beside $t1, $t2 and $t3.", "$0 set|sets out $i1 beside $t1, $t2 and $t3.", ExertionLevel.Stasis, 0),
+			new(55, "$0 shape|shapes the hot iron in several heats and dress|dresses down the edges.", "$0 shape|shapes the hot iron in several heats and dress|dresses down the edges.", ExertionLevel.Stasis, 0),
+			new(15, "$0 finish|finishes the last details of $p1.", "$0 set|sets the spoiled work aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 197.0, Material: "wrought iron", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("197 grams of wrought iron", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 259.0, Material: "wrought iron", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("259 grams of wrought iron", []), QualityWeight = 1 },
 		],
 		Tools = [
+			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
 			new CatalogueTagRecipeTool(Tag: "Anvil", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Anvil tag", []), QualityWeight = 1, UseToolDuration = true },
-			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
-			new CatalogueTagRecipeTool(Tag: "Forge Tongs", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Forge Tongs tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Hot Fire", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Hot Fire tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
 			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_art_carving_chisel", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x a narrow carving chisel (@renaissance_art_carving_chisel)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },
@@ -2065,15 +2065,15 @@ public static partial class Recipes16Stock
 		Metadata = new("Carpentry and joinery/build smooth drawing board", "crafts", ["renaissance"], ["item:renaissance_art_drawing_board"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.Crafting.Renaissance.cs:80", []),
 		RequiredAnyEra = ["renaissance"],
 		IndustrialCaptureOnly = false,
-		UseExplicitStableReference = false,
+		UseExplicitStableReference = true,
 		PreserveAuthoredText = false,
 		QualityPolicyVersion = 1,
-		Name = "build smooth drawing board",
-		Category = "Carpentry and joinery",
-		Blurb = "build a smooth drawing board",
-		Action = "building a wooden item",
-		ActiveCraftItemSdesc = "an in-progress smooth drawing board craft",
-		Gate = CatalogueRecipeGates.RenaissanceFinishedItemCraftingCarpentry15,
+		Name = "shape a smooth drawing board",
+		Category = "Household Joinery",
+		Blurb = "Shape a smooth drawing board using oak.",
+		Action = "shaping a smooth drawing board",
+		ActiveCraftItemSdesc = "an unfinished smooth drawing board",
+		Gate = CatalogueRecipeGates.HouseholdJoineryCarpentry20,
 		Trait = null,
 		AppearProg = null,
 		CanUseProg = null,
@@ -2087,16 +2087,16 @@ public static partial class Recipes16Stock
 		FailPhase = 3,
 		Interruptable = false,
 		Phases = [
-			new(30, "$0 mark|marks $i1 and cut|cuts the fitted pieces with $t2.", "$0 mark|marks $i1 and cut|cuts the fitted pieces with $t2.", ExertionLevel.Stasis, 0),
-			new(45, "$0 fit|fits the joins and secure|secures them with $t1. $0 pause|pauses to check the proportions before carrying on.", "$0 fit|fits the joins and secure|secures them with $t1. $0 pause|pauses to check the proportions before carrying on.", ExertionLevel.Stasis, 0),
-			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
+			new(15, "$0 set|sets out $i1 beside $t1 and $t2.", "$0 set|sets out $i1 beside $t1 and $t2.", ExertionLevel.Stasis, 0),
+			new(55, "$0 mark|marks out the outline, trim|trims the blank and pare|pares back the rough edges.", "$0 mark|marks out the outline, trim|trims the blank and pare|pares back the rough edges.", ExertionLevel.Stasis, 0),
+			new(15, "$0 finish|finishes the last details of $p1.", "$0 set|sets the spoiled work aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 720.0, Material: "oak", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("720 grams of oak", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 972.0, Material: "oak", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("972 grams of oak", []), QualityWeight = 1 },
 		],
 		Tools = [
-			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
-			new CatalogueTagRecipeTool(Tag: "Saw", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Saw tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Fine Saw", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Fine Saw tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Wood Chisel", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Wood Chisel tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
 			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_art_drawing_board", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x a smooth drawing board (@renaissance_art_drawing_board)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },
@@ -2110,15 +2110,15 @@ public static partial class Recipes16Stock
 		Metadata = new("General craftwork/make granite pigment muller", "crafts", ["renaissance"], ["item:renaissance_art_granite_muller"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.Crafting.Renaissance.cs:80", []),
 		RequiredAnyEra = ["renaissance"],
 		IndustrialCaptureOnly = false,
-		UseExplicitStableReference = false,
+		UseExplicitStableReference = true,
 		PreserveAuthoredText = false,
 		QualityPolicyVersion = 1,
-		Name = "make granite pigment muller",
-		Category = "General craftwork",
-		Blurb = "make a granite pigment muller",
-		Action = "making a finished item",
-		ActiveCraftItemSdesc = "an in-progress granite pigment muller craft",
-		Gate = CatalogueRecipeGates.RenaissanceFinishedItemCraftingLabouring15,
+		Name = "dress a granite pigment muller",
+		Category = "Household Stonework",
+		Blurb = "Dress a granite pigment muller using granite.",
+		Action = "dressing a granite pigment muller",
+		ActiveCraftItemSdesc = "an unfinished granite pigment muller",
+		Gate = CatalogueRecipeGates.HouseholdStoneworkMasonry20,
 		Trait = null,
 		AppearProg = null,
 		CanUseProg = null,
@@ -2132,15 +2132,16 @@ public static partial class Recipes16Stock
 		FailPhase = 3,
 		Interruptable = false,
 		Phases = [
-			new(25, "$0 examine|examines $i1 and set|sets up the work with $t1.", "$0 examine|examines $i1 and set|sets up the work with $t1.", ExertionLevel.Stasis, 0),
-			new(40, "$0 shape|shapes the prepared material, checking the form as it develops. $0 clear|clears the work area before the final steps.", "$0 shape|shapes the prepared material, checking the form as it develops. $0 clear|clears the work area before the final steps.", ExertionLevel.Stasis, 0),
-			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
+			new(15, "$0 set|sets out $i1 beside $t1 and $t2.", "$0 set|sets out $i1 beside $t1 and $t2.", ExertionLevel.Stasis, 0),
+			new(55, "$0 strike|strikes along the marked outline and smooth|smooths away the last high spots.", "$0 strike|strikes along the marked outline and smooth|smooths away the last high spots.", ExertionLevel.Stasis, 0),
+			new(15, "$0 finish|finishes the last details of $p1.", "$0 set|sets the spoiled work aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 1350.0, Material: "granite", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("1350 grams of granite", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 1944.0, Material: "granite", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("1944 grams of granite", []), QualityWeight = 1 },
 		],
 		Tools = [
-			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Stone Chisel", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Stone Chisel tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
 			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_art_granite_muller", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x a granite pigment muller (@renaissance_art_granite_muller)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },
@@ -2154,15 +2155,15 @@ public static partial class Recipes16Stock
 		Metadata = new("Carpentry and joinery/build hog-bristle paint brush", "crafts", ["renaissance"], ["item:renaissance_art_hog_brush"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.Crafting.Renaissance.cs:80", []),
 		RequiredAnyEra = ["renaissance"],
 		IndustrialCaptureOnly = false,
-		UseExplicitStableReference = false,
+		UseExplicitStableReference = true,
 		PreserveAuthoredText = false,
 		QualityPolicyVersion = 1,
-		Name = "build hog-bristle paint brush",
-		Category = "Carpentry and joinery",
-		Blurb = "build a hog-bristle paint brush",
-		Action = "building a wooden item",
-		ActiveCraftItemSdesc = "an in-progress hog-bristle paint brush craft",
-		Gate = CatalogueRecipeGates.RenaissanceFinishedItemCraftingCarpentry15,
+		Name = "shape a hog-bristle paint brush",
+		Category = "Household Joinery",
+		Blurb = "Shape a hog-bristle paint brush using wood.",
+		Action = "shaping a hog-bristle paint brush",
+		ActiveCraftItemSdesc = "an unfinished hog-bristle paint brush",
+		Gate = CatalogueRecipeGates.HouseholdJoineryCarpentry10,
 		Trait = null,
 		AppearProg = null,
 		CanUseProg = null,
@@ -2170,22 +2171,22 @@ public static partial class Recipes16Stock
 		OnStartProg = null,
 		OnFinishProg = null,
 		OnCancelProg = null,
-		Difficulty = Difficulty.Normal,
+		Difficulty = Difficulty.Easy,
 		Threshold = Outcome.MinorFail,
 		FreeChecks = 5,
 		FailPhase = 3,
 		Interruptable = false,
 		Phases = [
-			new(30, "$0 mark|marks $i1 and cut|cuts the fitted pieces with $t2.", "$0 mark|marks $i1 and cut|cuts the fitted pieces with $t2.", ExertionLevel.Stasis, 0),
-			new(45, "$0 fit|fits the joins and secure|secures them with $t1. $0 measure|measures the developing form against the intended finish.", "$0 fit|fits the joins and secure|secures them with $t1. $0 measure|measures the developing form against the intended finish.", ExertionLevel.Stasis, 0),
-			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
+			new(15, "$0 set|sets out $i1 beside $t1 and $t2.", "$0 set|sets out $i1 beside $t1 and $t2.", ExertionLevel.Stasis, 0),
+			new(30, "$0 mark|marks out the outline, trim|trims the blank and pare|pares back the rough edges.", "$0 mark|marks out the outline, trim|trims the blank and pare|pares back the rough edges.", ExertionLevel.Stasis, 0),
+			new(15, "$0 finish|finishes the last details of $p1.", "$0 set|sets the spoiled work aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 72.0, Material: "wood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("72 grams of wood", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 97.0, Material: "wood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("97 grams of wood", []), QualityWeight = 1 },
 		],
 		Tools = [
-			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
-			new CatalogueTagRecipeTool(Tag: "Saw", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Saw tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Fine Saw", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Fine Saw tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Wood Chisel", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Wood Chisel tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
 			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_art_hog_brush", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x a hog-bristle paint brush (@renaissance_art_hog_brush)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },
@@ -2199,15 +2200,15 @@ public static partial class Recipes16Stock
 		Metadata = new("Carpentry and joinery/build folding painter's easel", "crafts", ["renaissance"], ["item:renaissance_art_painter_easel"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.Crafting.Renaissance.cs:80", []),
 		RequiredAnyEra = ["renaissance"],
 		IndustrialCaptureOnly = false,
-		UseExplicitStableReference = false,
+		UseExplicitStableReference = true,
 		PreserveAuthoredText = false,
 		QualityPolicyVersion = 1,
-		Name = "build folding painter's easel",
-		Category = "Carpentry and joinery",
-		Blurb = "build a folding painter's easel",
-		Action = "building a wooden item",
-		ActiveCraftItemSdesc = "an in-progress folding painter's easel craft",
-		Gate = CatalogueRecipeGates.RenaissanceFinishedItemCraftingCarpentry15,
+		Name = "assemble a folding painter's easel",
+		Category = "Household Joinery",
+		Blurb = "Assemble a folding painter's easel using oak and beech.",
+		Action = "assembling a folding painter's easel",
+		ActiveCraftItemSdesc = "an unfinished folding painter's easel",
+		Gate = CatalogueRecipeGates.HouseholdJoineryCarpentry20,
 		Trait = null,
 		AppearProg = null,
 		CanUseProg = null,
@@ -2221,16 +2222,17 @@ public static partial class Recipes16Stock
 		FailPhase = 3,
 		Interruptable = false,
 		Phases = [
-			new(30, "$0 mark|marks $i1 and cut|cuts the fitted pieces with $t2.", "$0 mark|marks $i1 and cut|cuts the fitted pieces with $t2.", ExertionLevel.Stasis, 0),
-			new(45, "$0 fit|fits the joins and secure|secures them with $t1. $0 turn|turns the work over to judge its balance.", "$0 fit|fits the joins and secure|secures them with $t1. $0 turn|turns the work over to judge its balance.", ExertionLevel.Stasis, 0),
-			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
+			new(15, "$0 set|sets out $i1 and $i2 beside $t1 and $t2.", "$0 set|sets out $i1 and $i2 beside $t1 and $t2.", ExertionLevel.Stasis, 0),
+			new(55, "$0 cut|cuts shoulders into the rails and draw|draws the joints tight with small hardwood pegs.", "$0 cut|cuts shoulders into the rails and draw|draws the joints tight with small hardwood pegs.", ExertionLevel.Stasis, 0),
+			new(15, "$0 finish|finishes the last details of $p1.", "$0 set|sets the spoiled work aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 5120.0, Material: "oak", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("5120 grams of oak", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 6497.0, Material: "oak", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("6497 grams of oak", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 415.0, Material: "beech", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("415 grams of beech", []), QualityWeight = 1 },
 		],
 		Tools = [
-			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
-			new CatalogueTagRecipeTool(Tag: "Saw", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Saw tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Hand Saw", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Hand Saw tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Wood Chisel", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Wood Chisel tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
 			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_art_painter_easel", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x a folding painter's easel (@renaissance_art_painter_easel)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },
@@ -2241,18 +2243,18 @@ public static partial class Recipes16Stock
 
 	public static CatalogueRecipeDefinition GeneralCraftworkMakeBoundPatternBook() => new()
 	{
-		Metadata = new("General craftwork/make bound pattern book", "crafts", ["renaissance"], ["item:renaissance_art_pattern_book"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.Crafting.Renaissance.cs:80", []),
+		Metadata = new("General craftwork/make bound pattern book", "crafts", ["renaissance"], ["item:medieval_industry_stock_rag_paper_sheet", "item:medieval_industry_stock_sewing_thread", "item:renaissance_art_pattern_book"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.Crafting.Renaissance.cs:80", []),
 		RequiredAnyEra = ["renaissance"],
 		IndustrialCaptureOnly = false,
-		UseExplicitStableReference = false,
+		UseExplicitStableReference = true,
 		PreserveAuthoredText = false,
 		QualityPolicyVersion = 1,
-		Name = "make bound pattern book",
-		Category = "General craftwork",
-		Blurb = "make a bound pattern book",
-		Action = "making a finished item",
-		ActiveCraftItemSdesc = "an in-progress bound pattern book craft",
-		Gate = CatalogueRecipeGates.RenaissanceFinishedItemCraftingLabouring15,
+		Name = "bind a bound pattern book",
+		Category = "Book and Ledger Binding",
+		Blurb = "Bind a bound pattern book using a rag-paper sheet, beech, leather and a spool of sewing thread.",
+		Action = "binding a bound pattern book",
+		ActiveCraftItemSdesc = "an unfinished bound pattern book",
+		Gate = CatalogueRecipeGates.BookAndLedgerBindingBookbinding20,
 		Trait = null,
 		AppearProg = null,
 		CanUseProg = null,
@@ -2266,15 +2268,19 @@ public static partial class Recipes16Stock
 		FailPhase = 3,
 		Interruptable = false,
 		Phases = [
-			new(25, "$0 examine|examines $i1 and set|sets up the work with $t1.", "$0 examine|examines $i1 and set|sets up the work with $t1.", ExertionLevel.Stasis, 0),
-			new(40, "$0 shape|shapes the prepared material, checking the form as it develops. $0 turn|turns the work over to judge its balance.", "$0 shape|shapes the prepared material, checking the form as it develops. $0 turn|turns the work over to judge its balance.", ExertionLevel.Stasis, 0),
-			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
+			new(15, "$0 set|sets out $i1, $i2, $i3 and $i4 beside $t1 and $t2.", "$0 set|sets out $i1, $i2, $i3 and $i4 beside $t1 and $t2.", ExertionLevel.Stasis, 0),
+			new(55, "$0 sew|sews the folded gatherings over cords and lace|laces the boards to the spine.", "$0 sew|sews the folded gatherings over cords and lace|laces the boards to the spine.", ExertionLevel.Stasis, 0),
+			new(15, "$0 finish|finishes the last details of $p1.", "$0 set|sets the spoiled work aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 405.0, Material: "paper", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("405 grams of paper", []), QualityWeight = 1 },
+			new CatalogueItemRecipeInput(ItemStableReference: "medieval_industry_stock_rag_paper_sheet", Quantity: 30) { Compatibility = new("30x a rag-paper sheet (@medieval_industry_stock_rag_paper_sheet)", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 122.0, Material: "beech", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("122 grams of beech", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 82.0, Material: "leather", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("82 grams of leather", []), QualityWeight = 1 },
+			new CatalogueItemRecipeInput(ItemStableReference: "medieval_industry_stock_sewing_thread", Quantity: 1) { Compatibility = new("1x a spool of sewing thread (@medieval_industry_stock_sewing_thread)", []), QualityWeight = 1 },
 		],
 		Tools = [
-			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Bookbinder's Sewing Frame", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Bookbinder's Sewing Frame tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Book Press", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Book Press tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
 			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_art_pattern_book", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x a bound pattern book (@renaissance_art_pattern_book)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },
@@ -2288,15 +2294,15 @@ public static partial class Recipes16Stock
 		Metadata = new("General craftwork/make small pigment shell", "crafts", ["renaissance"], ["item:renaissance_art_pigment_shell"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.Crafting.Renaissance.cs:80", []),
 		RequiredAnyEra = ["renaissance"],
 		IndustrialCaptureOnly = false,
-		UseExplicitStableReference = false,
+		UseExplicitStableReference = true,
 		PreserveAuthoredText = false,
 		QualityPolicyVersion = 1,
-		Name = "make small pigment shell",
-		Category = "General craftwork",
-		Blurb = "make a small pigment shell",
-		Action = "making a finished item",
-		ActiveCraftItemSdesc = "an in-progress small pigment shell craft",
-		Gate = CatalogueRecipeGates.RenaissanceFinishedItemCraftingLabouring15,
+		Name = "carve a small pigment shell",
+		Category = "Carved Smallwares",
+		Blurb = "Carve a small pigment shell using shell.",
+		Action = "carving a small pigment shell",
+		ActiveCraftItemSdesc = "an unfinished small pigment shell",
+		Gate = CatalogueRecipeGates.CarvedSmallwaresScrimshawing10,
 		Trait = null,
 		AppearProg = null,
 		CanUseProg = null,
@@ -2304,21 +2310,22 @@ public static partial class Recipes16Stock
 		OnStartProg = null,
 		OnFinishProg = null,
 		OnCancelProg = null,
-		Difficulty = Difficulty.Normal,
+		Difficulty = Difficulty.Easy,
 		Threshold = Outcome.MinorFail,
 		FreeChecks = 5,
 		FailPhase = 3,
 		Interruptable = false,
 		Phases = [
-			new(25, "$0 examine|examines $i1 and set|sets up the work with $t1.", "$0 examine|examines $i1 and set|sets up the work with $t1.", ExertionLevel.Stasis, 0),
-			new(40, "$0 shape|shapes the prepared material, checking the form as it develops. $0 pause|pauses to check the proportions before carrying on.", "$0 shape|shapes the prepared material, checking the form as it develops. $0 pause|pauses to check the proportions before carrying on.", ExertionLevel.Stasis, 0),
-			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
+			new(15, "$0 set|sets out $i1 beside $t1 and $t2.", "$0 set|sets out $i1 beside $t1 and $t2.", ExertionLevel.Stasis, 0),
+			new(30, "$0 mark|marks the outline, pare|pares away the waste and smooth|smooths both faces.", "$0 mark|marks the outline, pare|pares away the waste and smooth|smooths both faces.", ExertionLevel.Stasis, 0),
+			new(15, "$0 finish|finishes the last details of $p1.", "$0 set|sets the spoiled work aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 34.0, Material: "shell", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("34 grams of shell", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 49.0, Material: "shell", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("49 grams of shell", []), QualityWeight = 1 },
 		],
 		Tools = [
-			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Fine Saw", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Fine Saw tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Bow Drill", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Bow Drill tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
 			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_art_pigment_shell", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x a small pigment shell (@renaissance_art_pigment_shell)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },
@@ -2332,15 +2339,15 @@ public static partial class Recipes16Stock
 		Metadata = new("General craftwork/make white plaster study cast", "crafts", ["renaissance"], ["item:renaissance_art_plaster_cast"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.Crafting.Renaissance.cs:80", []),
 		RequiredAnyEra = ["renaissance"],
 		IndustrialCaptureOnly = false,
-		UseExplicitStableReference = false,
+		UseExplicitStableReference = true,
 		PreserveAuthoredText = false,
 		QualityPolicyVersion = 1,
-		Name = "make white plaster study cast",
-		Category = "General craftwork",
-		Blurb = "make a white plaster study cast",
-		Action = "making a finished item",
-		ActiveCraftItemSdesc = "an in-progress white plaster study cast craft",
-		Gate = CatalogueRecipeGates.RenaissanceFinishedItemCraftingLabouring15,
+		Name = "cast a white plaster study cast",
+		Category = "Household Stonework",
+		Blurb = "Cast a white plaster study cast using plaster.",
+		Action = "casting a white plaster study cast",
+		ActiveCraftItemSdesc = "an unfinished white plaster study cast",
+		Gate = CatalogueRecipeGates.HouseholdStoneworkMasonry20,
 		Trait = null,
 		AppearProg = null,
 		CanUseProg = null,
@@ -2354,15 +2361,16 @@ public static partial class Recipes16Stock
 		FailPhase = 3,
 		Interruptable = false,
 		Phases = [
-			new(25, "$0 examine|examines $i1 and set|sets up the work with $t1.", "$0 examine|examines $i1 and set|sets up the work with $t1.", ExertionLevel.Stasis, 0),
-			new(40, "$0 shape|shapes the prepared material, checking the form as it develops. $0 pause|pauses to check the proportions before carrying on.", "$0 shape|shapes the prepared material, checking the form as it develops. $0 pause|pauses to check the proportions before carrying on.", ExertionLevel.Stasis, 0),
-			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
+			new(15, "$0 set|sets out $i1 beside $t1 and $t2.", "$0 set|sets out $i1 beside $t1 and $t2.", ExertionLevel.Stasis, 0),
+			new(55, "$0 press|presses the soft plaster into a mould and clean|cleans the edges of the hardened cast.", "$0 press|presses the soft plaster into a mould and clean|cleans the edges of the hardened cast.", ExertionLevel.Stasis, 0),
+			new(15, "$0 finish|finishes the last details of $p1.", "$0 set|sets the spoiled work aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 2550.0, Material: "plaster", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("2550 grams of plaster", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 3672.0, Material: "plaster", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("3672 grams of plaster", []), QualityWeight = 1 },
 		],
 		Tools = [
-			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Mixing Bowl", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Mixing Bowl tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Press Mold", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Press Mold tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
 			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_art_plaster_cast", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x a white plaster study cast (@renaissance_art_plaster_cast)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },
@@ -2373,18 +2381,18 @@ public static partial class Recipes16Stock
 
 	public static CatalogueRecipeDefinition TextileAndLeatherWorkTailorPrimedLinenCanvas() => new()
 	{
-		Metadata = new("Textile and leather work/tailor primed linen canvas", "crafts", ["renaissance"], ["item:renaissance_art_prepared_canvas"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.Crafting.Renaissance.cs:80", []),
+		Metadata = new("Textile and leather work/tailor primed linen canvas", "crafts", ["renaissance"], ["item:medieval_industry_stock_sewing_thread", "item:renaissance_art_prepared_canvas"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.Crafting.Renaissance.cs:80", []),
 		RequiredAnyEra = ["renaissance"],
 		IndustrialCaptureOnly = false,
-		UseExplicitStableReference = false,
+		UseExplicitStableReference = true,
 		PreserveAuthoredText = false,
 		QualityPolicyVersion = 1,
-		Name = "tailor primed linen canvas",
-		Category = "Textile and leather work",
-		Blurb = "tailor a primed linen canvas",
-		Action = "tailoring a textile or leather item",
-		ActiveCraftItemSdesc = "an in-progress primed linen canvas craft",
-		Gate = CatalogueRecipeGates.RenaissanceFinishedItemCraftingTailoring15,
+		Name = "hem a primed linen canvas",
+		Category = "Household Sewing",
+		Blurb = "Hem a primed linen canvas using linen and a spool of sewing thread.",
+		Action = "hemming a primed linen canvas",
+		ActiveCraftItemSdesc = "an unfinished primed linen canvas",
+		Gate = CatalogueRecipeGates.HouseholdSewingTailoring10,
 		Trait = null,
 		AppearProg = null,
 		CanUseProg = null,
@@ -2392,22 +2400,23 @@ public static partial class Recipes16Stock
 		OnStartProg = null,
 		OnFinishProg = null,
 		OnCancelProg = null,
-		Difficulty = Difficulty.Normal,
+		Difficulty = Difficulty.Easy,
 		Threshold = Outcome.MinorFail,
 		FreeChecks = 5,
 		FailPhase = 3,
 		Interruptable = false,
 		Phases = [
-			new(25, "$0 lay|lays out $i1 and mark|marks the working lines with $t1.", "$0 lay|lays out $i1 and mark|marks the working lines with $t1.", ExertionLevel.Stasis, 0),
-			new(45, "$0 cut|cuts and join|joins the shaped material with $t1 and $t2. $0 turn|turns the work over to judge its balance.", "$0 cut|cuts and join|joins the shaped material with $t1 and $t2. $0 turn|turns the work over to judge its balance.", ExertionLevel.Stasis, 0),
-			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
+			new(15, "$0 set|sets out $i1 and $i2 beside $t1 and $t2.", "$0 set|sets out $i1 and $i2 beside $t1 and $t2.", ExertionLevel.Stasis, 0),
+			new(30, "$0 square|squares the cut piece along the weave and sew|sews down a narrow double hem.", "$0 square|squares the cut piece along the weave and sew|sews down a narrow double hem.", ExertionLevel.Stasis, 0),
+			new(15, "$0 finish|finishes the last details of $p1.", "$0 set|sets the spoiled work aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 615.0, Material: "linen", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("615 grams of linen", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 886.0, Material: "linen", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("886 grams of linen", []), QualityWeight = 1 },
+			new CatalogueItemRecipeInput(ItemStableReference: "medieval_industry_stock_sewing_thread", Quantity: 1) { Compatibility = new("1x a spool of sewing thread (@medieval_industry_stock_sewing_thread)", []), QualityWeight = 1 },
 		],
 		Tools = [
-			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
-			new CatalogueTagRecipeTool(Tag: "Shears", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Shears tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Shears", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Shears tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
 			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_art_prepared_canvas", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x a primed linen canvas (@renaissance_art_prepared_canvas)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },
@@ -2448,7 +2457,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 158.0, Material: "brass", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("158 grams of brass", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 210.0, Material: "brass", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("210 grams of brass", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -2465,15 +2474,15 @@ public static partial class Recipes16Stock
 		Metadata = new("Metalwork/forge silverpoint drawing stylus", "crafts", ["renaissance"], ["item:renaissance_art_silverpoint_stylus"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.Crafting.Renaissance.cs:80", []),
 		RequiredAnyEra = ["renaissance"],
 		IndustrialCaptureOnly = false,
-		UseExplicitStableReference = false,
+		UseExplicitStableReference = true,
 		PreserveAuthoredText = false,
 		QualityPolicyVersion = 1,
-		Name = "forge silverpoint drawing stylus",
-		Category = "Metalwork",
-		Blurb = "forge a silverpoint drawing stylus",
-		Action = "forging a metal item",
-		ActiveCraftItemSdesc = "an in-progress silverpoint drawing stylus craft",
-		Gate = CatalogueRecipeGates.RenaissanceFinishedItemCraftingBlacksmithing15,
+		Name = "chase a silverpoint drawing stylus",
+		Category = "Fine Metalwork",
+		Blurb = "Chase a silverpoint drawing stylus using silver.",
+		Action = "chasing a silverpoint drawing stylus",
+		ActiveCraftItemSdesc = "an unfinished silverpoint drawing stylus",
+		Gate = CatalogueRecipeGates.FineMetalworkSilversmithing30,
 		Trait = null,
 		AppearProg = null,
 		CanUseProg = null,
@@ -2481,23 +2490,23 @@ public static partial class Recipes16Stock
 		OnStartProg = null,
 		OnFinishProg = null,
 		OnCancelProg = null,
-		Difficulty = Difficulty.Hard,
+		Difficulty = Difficulty.Normal,
 		Threshold = Outcome.MinorFail,
 		FreeChecks = 5,
 		FailPhase = 3,
 		Interruptable = false,
 		Phases = [
-			new(30, "$0 heat|heats $i1 at $t1 and lift|lifts it with $t3.", "$0 heat|heats $i1 at $t1 and lift|lifts it with $t3.", ExertionLevel.Stasis, 0),
-			new(45, "$0 strike|strikes the hot material against $t1 with $t2. $0 clear|clears the work area before the final steps.", "$0 strike|strikes the hot material against $t1 with $t2. $0 clear|clears the work area before the final steps.", ExertionLevel.Stasis, 0),
-			new(30, "$0 cool|cools the finished work and set|sets aside $p1 for inspection.", "$0 find|finds the work twisted and set|sets the material aside.", ExertionLevel.Stasis, 0),
+			new(15, "$0 set|sets out $i1 beside $t1, $t2 and $t3.", "$0 set|sets out $i1 beside $t1, $t2 and $t3.", ExertionLevel.Stasis, 0),
+			new(100, "$0 work|works a fine border around the piece and burnish|burnishes the high points of the design.", "$0 work|works a fine border around the piece and burnish|burnishes the high points of the design.", ExertionLevel.Stasis, 0),
+			new(15, "$0 finish|finishes the last details of $p1.", "$0 set|sets the spoiled work aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 70.0, Material: "silver", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("70 grams of silver", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 92.0, Material: "silver", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("92 grams of silver", []), QualityWeight = 1 },
 		],
 		Tools = [
-			new CatalogueTagRecipeTool(Tag: "Anvil", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Anvil tag", []), QualityWeight = 1, UseToolDuration = true },
-			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
-			new CatalogueTagRecipeTool(Tag: "Forge Tongs", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Forge Tongs tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Jeweller's Anvil", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Jeweller's Anvil tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Planishing Hammer", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Planishing Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Jeweller's Burnisher", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Jeweller's Burnisher tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
 			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_art_silverpoint_stylus", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x a silverpoint drawing stylus (@renaissance_art_silverpoint_stylus)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },
@@ -2511,15 +2520,15 @@ public static partial class Recipes16Stock
 		Metadata = new("General craftwork/make small wax study model", "crafts", ["renaissance"], ["item:renaissance_art_wax_model"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.Crafting.Renaissance.cs:80", []),
 		RequiredAnyEra = ["renaissance"],
 		IndustrialCaptureOnly = false,
-		UseExplicitStableReference = false,
+		UseExplicitStableReference = true,
 		PreserveAuthoredText = false,
 		QualityPolicyVersion = 1,
-		Name = "make small wax study model",
-		Category = "General craftwork",
-		Blurb = "make a small wax study model",
-		Action = "making a finished item",
-		ActiveCraftItemSdesc = "an in-progress small wax study model craft",
-		Gate = CatalogueRecipeGates.RenaissanceFinishedItemCraftingLabouring15,
+		Name = "shape a small wax study model",
+		Category = "Clerks' Supplies",
+		Blurb = "Shape a small wax study model using beeswax.",
+		Action = "shaping a small wax study model",
+		ActiveCraftItemSdesc = "an unfinished small wax study model",
+		Gate = CatalogueRecipeGates.ClerksSuppliesScribing10,
 		Trait = null,
 		AppearProg = null,
 		CanUseProg = null,
@@ -2527,21 +2536,21 @@ public static partial class Recipes16Stock
 		OnStartProg = null,
 		OnFinishProg = null,
 		OnCancelProg = null,
-		Difficulty = Difficulty.Normal,
+		Difficulty = Difficulty.Easy,
 		Threshold = Outcome.MinorFail,
 		FreeChecks = 5,
 		FailPhase = 3,
 		Interruptable = false,
 		Phases = [
-			new(25, "$0 examine|examines $i1 and set|sets up the work with $t1.", "$0 examine|examines $i1 and set|sets up the work with $t1.", ExertionLevel.Stasis, 0),
-			new(40, "$0 shape|shapes the prepared material, checking the form as it develops. $0 clear|clears the work area before the final steps.", "$0 shape|shapes the prepared material, checking the form as it develops. $0 clear|clears the work area before the final steps.", ExertionLevel.Stasis, 0),
-			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
+			new(15, "$0 set|sets out $i1 beside $t1.", "$0 set|sets out $i1 beside $t1.", ExertionLevel.Stasis, 0),
+			new(30, "$0 press|presses the soft material flat, then trim|trims and smooth|smooths the edges.", "$0 press|presses the soft material flat, then trim|trims and smooth|smooths the edges.", ExertionLevel.Stasis, 0),
+			new(15, "$0 finish|finishes the last details of $p1.", "$0 set|sets the spoiled work aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 270.0, Material: "beeswax", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("270 grams of beeswax", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 389.0, Material: "beeswax", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("389 grams of beeswax", []), QualityWeight = 1 },
 		],
 		Tools = [
-			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Mixing Bowl", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Mixing Bowl tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
 			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_art_wax_model", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x a small wax study model (@renaissance_art_wax_model)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },
@@ -2555,15 +2564,15 @@ public static partial class Recipes16Stock
 		Metadata = new("Carpentry and joinery/build oval wooden paint palette", "crafts", ["renaissance"], ["item:renaissance_art_wooden_palette"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.Crafting.Renaissance.cs:80", []),
 		RequiredAnyEra = ["renaissance"],
 		IndustrialCaptureOnly = false,
-		UseExplicitStableReference = false,
+		UseExplicitStableReference = true,
 		PreserveAuthoredText = false,
 		QualityPolicyVersion = 1,
-		Name = "build oval wooden paint palette",
-		Category = "Carpentry and joinery",
-		Blurb = "build an oval wooden paint palette",
-		Action = "building a wooden item",
-		ActiveCraftItemSdesc = "an in-progress oval wooden paint palette craft",
-		Gate = CatalogueRecipeGates.RenaissanceFinishedItemCraftingCarpentry15,
+		Name = "shape an oval wooden paint palette",
+		Category = "Household Joinery",
+		Blurb = "Shape an oval wooden paint palette using oak.",
+		Action = "shaping an oval wooden paint palette",
+		ActiveCraftItemSdesc = "an unfinished oval wooden paint palette",
+		Gate = CatalogueRecipeGates.HouseholdJoineryCarpentry10,
 		Trait = null,
 		AppearProg = null,
 		CanUseProg = null,
@@ -2571,22 +2580,22 @@ public static partial class Recipes16Stock
 		OnStartProg = null,
 		OnFinishProg = null,
 		OnCancelProg = null,
-		Difficulty = Difficulty.Normal,
+		Difficulty = Difficulty.Easy,
 		Threshold = Outcome.MinorFail,
 		FreeChecks = 5,
 		FailPhase = 3,
 		Interruptable = false,
 		Phases = [
-			new(30, "$0 mark|marks $i1 and cut|cuts the fitted pieces with $t2.", "$0 mark|marks $i1 and cut|cuts the fitted pieces with $t2.", ExertionLevel.Stasis, 0),
-			new(45, "$0 fit|fits the joins and secure|secures them with $t1. $0 clear|clears the work area before the final steps.", "$0 fit|fits the joins and secure|secures them with $t1. $0 clear|clears the work area before the final steps.", ExertionLevel.Stasis, 0),
-			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
+			new(15, "$0 set|sets out $i1 beside $t1 and $t2.", "$0 set|sets out $i1 beside $t1 and $t2.", ExertionLevel.Stasis, 0),
+			new(30, "$0 mark|marks out the outline, trim|trims the blank and pare|pares back the rough edges.", "$0 mark|marks out the outline, trim|trims the blank and pare|pares back the rough edges.", ExertionLevel.Stasis, 0),
+			new(15, "$0 finish|finishes the last details of $p1.", "$0 set|sets the spoiled work aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 224.0, Material: "oak", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("224 grams of oak", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 302.0, Material: "oak", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("302 grams of oak", []), QualityWeight = 1 },
 		],
 		Tools = [
-			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
-			new CatalogueTagRecipeTool(Tag: "Saw", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Saw tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Fine Saw", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Fine Saw tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Wood Chisel", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Wood Chisel tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
 			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_art_wooden_palette", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x an oval wooden paint palette (@renaissance_art_wooden_palette)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },
@@ -2627,7 +2636,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 105.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("105 grams of cotton", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 140.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("140 grams of cotton", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -2672,7 +2681,7 @@ public static partial class Recipes16Stock
 			new(25, "$0 finish|finishes the seams and set|sets aside $p1.", "$0 find|finds the seams have failed and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 383.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("383 grams of cotton", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 510.0, Material: "cotton", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("510 grams of cotton", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Sewing Needle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Sewing Needle tag", []), QualityWeight = 1, UseToolDuration = true },

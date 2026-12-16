@@ -9,6 +9,14 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch028() =>
 	[
+		new("item", "antiquity_etruscan_silver_inlaid_bronze_cuirass", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e12fb8e5d64431c549c0e293fc9550f6bfb5c608e0ea0b0abf36eb469e480c3c"),
+		new("item", "antiquity_false_weight_set", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa2507e96ee02a45dded3c6ddd60e01c80ad631b875ba2a2fbff262f239bc755"),
+		new("item", "antiquity_field_repair_bundle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0fca1ff4b5c859891f151f7e941c1ec47f0d342951028778fae7288250fd9607"),
+		new("item", "antiquity_fine_bordered_tablecloth", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8e91503a320ef47f68f05dd2888ba388c9cd011f72e809cfc5019ee98b216bc8"),
+		new("item", "antiquity_fine_long_wool_gown", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d6d0705e6c3972057d3e6866db2143becaa14695b0d12982cac9c897db351bcd"),
+		new("item", "antiquity_fine_patterned_anaxyrides", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "10e1c15fc6ec6e500059409a9a87ebd014b8e1718ced6c3fcbfef7b6625f5db8"),
+		new("item", "antiquity_fine_wool_kandys", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "104e7c4449986420356fdec482b422a68ae742c1b7fc4d100dfb18c27c08dcf2"),
+		new("item", "antiquity_folded_textile_stand", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b4aa346ff27aca8eccba2cee8fcc9965c385c20c51c41a65076cbb38835bb4c4"),
 		new("item", "antiquity_food_aging_spiced_wine_amphora", "antiquity", ["antiquity"], ["item:antiquity_food_finished_spiced_wine_amphora"], ItemSeederOwnershipPolicy.RequiredRelationship, "7b871d2c5c09a6dafa2f64e25829595ce922e7bd0214fe4f8a0a08d47f9e2417"),
 		new("item", "antiquity_food_anatolian_meat_dish", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "88857a5a5641e7cf58a2271f7761fd44fac5cd143e389034474d1534f9301289"),
 		new("item", "antiquity_food_celtic_pulse_stew", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ecd1dfb2b38764b24535c3b295bb3b07f58146e0ebe9928cf7539100714d5bef"),
@@ -41,13 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "antiquity_lockable_studded_plank_door", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "62e963c0694f8f48a744bd260572dd8e5bd437027302f853eb5d9e0dc5a0b948"),
 		new("item", "antiquity_long_store_table", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f58b5bb4c44fe8bbb73e4fe84a79bf477c65c54681bd868ab465dfb7cee54863"),
 		new("item", "antiquity_low_backed_chair", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cc82bc18eef54d880ca588ec2db70d2d7ad84a7d41d1e4acffc0dc4424adfb5d"),
-		new("item", "antiquity_mint_infusion_bundle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "82bfe47230c81717b0e7ea7aba7064871054974b58951343ed32bf73561f9ce8"),
-		new("item", "antiquity_oak_brain_tanning_bucket", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "69f8773e0a2a70d296a682146afdf1132af0220eff4d0a1be717f5174f64352c"),
-		new("item", "antiquity_padded_wooden_peg_leg", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2278a9b79b41f2677d9430c8f9ae404374ec282cab8c241c62ca18023fa3d5ae"),
-		new("item", "antiquity_papyrus_strip_knife", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8cf05782be031566de42f694aa62826c52e871e07e822222dec1f74da0afc24c"),
-		new("item", "antiquity_persian_felt_armoured_kyrbasia", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8fcba25620a204ece6356ba8a910b4fa0baab71ea6fccfb3337aa1cd5c999bbd"),
-		new("item", "antiquity_plain_wooden_bed", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "dcd107a6de4699c9029af0f7f7e1713686bc8197dbed50c46e8cfa342b243efd"),
-		new("item", "antiquity_plain_wooden_stool", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5b93d0481b6bc1cf0e326a13cd2ef77e842081afecb484fd9b767c562e3fb558"),
-		new("item", "antiquity_punic_crested_bronze_helmet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "db202d596bb7a3875afc939247356414e5d5c1d1db66411ee805c00fe7c96841"),
 	];
 }

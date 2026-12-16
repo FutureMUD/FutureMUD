@@ -318,6 +318,19 @@ public class ItemSeederAddCraftTests
 	}
 
 	[TestMethod]
+	public void SimpleItemInput_EmptyVesselIsExplicitAndLeavesLegacyInputsUnchanged()
+	{
+		using var context = BuildContext();
+		SeedPrerequisites(context);
+		var craft = new ItemSeeder().AddCraftFromImportsForTesting(context, "fill a vessel", "Testing",
+			BasicPhases(), ["SimpleItem - 1x a plain input item (#100)", "SimpleItem - 1x a plain input item (#100); emptyliquid"],
+			BasicTools(), BasicProducts(), []);
+		var inputs = craft.CraftInputs.OrderBy(x => x.OriginalAdditionTime).Select(x => XElement.Parse(x.Definition)).ToArray();
+		Assert.IsNull(inputs[0].Element("RequireEmptyLiquidContainer"));
+		Assert.IsTrue((bool)inputs[1].Element("RequireEmptyLiquidContainer")!);
+	}
+
+	[TestMethod]
 	public void ItemSeeder_AddCraft_ParsesInputToolAndProductImportGrammar()
 	{
 		using FuturemudDatabaseContext context = BuildContext();
@@ -734,7 +747,7 @@ public class ItemSeederAddCraftTests
 		Assert.AreEqual(9, craft.CheckTraitId);
 		Assert.AreEqual("Woodcraft", craft.CheckTrait.Name);
 		var appear = context.FutureProgs.Single(x => x.FunctionName == "CrApTWoo940");
-		Assert.IsTrue(appear.FunctionText.Contains(@"ToTrait(""9"")"));
+		Assert.IsTrue(appear.FunctionText.Contains("ToTrait(9)"));
 		Assert.IsTrue(appear.FunctionText.StartsWith("// Trait 9 = \"Woodcraft\"", StringComparison.Ordinal));
 	}
 
@@ -813,7 +826,7 @@ public class ItemSeederAddCraftTests
 		var knowledge = context.Knowledges.Single(x => x.Name == "Ancient Medical Treatment Supplies");
 		var appear = context.FutureProgs.Single(x =>
 			x.FunctionName == $"CrApKAncMedTreSup{knowledge.Id}TFirAid920");
-		Assert.IsTrue(appear.FunctionText.Contains(@"ToTrait(""9"")"));
+		Assert.IsTrue(appear.FunctionText.Contains("ToTrait(9)"));
 		Assert.IsTrue(appear.FunctionText.StartsWith($"// Knowledge {knowledge.Id} = \"Ancient Medical Treatment Supplies\"", StringComparison.Ordinal));
 		Assert.IsTrue(appear.FunctionText.Contains("// Trait 9 = \"First Aid\""));
 	}
@@ -944,9 +957,52 @@ public class ItemSeederAddCraftTests
 			x.FunctionName == $"CrApKAncToo{knowledge.Id}TWooWor935");
 		var whyCannot = context.FutureProgs.Single(x =>
 			x.FunctionName == $"CrWhyKAncToo{knowledge.Id}TWooWor935");
-		Assert.IsTrue(appear.FunctionText.Contains(@"ToTrait(""9"")"));
+		Assert.IsTrue(appear.FunctionText.Contains("ToTrait(9)"));
 		Assert.IsTrue(appear.FunctionText.StartsWith($"// Knowledge {knowledge.Id} = \"Ancient Toolmaking\"", StringComparison.Ordinal));
 		Assert.IsTrue(whyCannot.FunctionText.Contains("Wood Work"));
+	}
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void ManagedCookedRecipe_ExpandsIngredientSlotsOnlyWhenStockIsUntouched(bool builderEdited)
+	{
+		using var context = BuildContext();
+		SeedPrerequisites(context);
+		const string name = "cook a seasonal dish";
+		const string source = "SimpleItem - 1x a plain input item (#100)";
+		const string firstProduct = "CookedFoodProduct - 1x a cooked test product (#102); ingredient $i1=vegetable";
+		var original = new ItemSeeder().AddCraftFromImportsForTesting(context, name, "Testing",
+			BasicPhases(), [source], BasicTools(), [firstProduct], []);
+		context.SaveChanges();
+		var originalInput = original.CraftInputs.Single().Id;
+		if (builderEdited)
+		{
+			original.Blurb = "A local variation.";
+			context.SaveChanges();
+		}
+		context.ChangeTracker.Clear();
+
+		var updated = new ItemSeeder().AddCraftFromImportsForTesting(context, name, "Testing",
+			BasicPhases(), [source, "Tag - 1x an item with the Ingredient tag"], BasicTools(),
+			[firstProduct + "; ingredient $i2=seasoning"], []);
+		context.SaveChanges();
+		context.ChangeTracker.Clear();
+
+		Assert.AreEqual(original.Id, updated.Id);
+		var saved = context.Crafts.Include(x => x.CraftInputs).Include(x => x.CraftProducts).Single();
+		var slots = XElement.Parse(saved.CraftProducts.Single().Definition).Descendants("Slot").ToArray();
+		var inputIds = saved.CraftInputs.OrderBy(x => x.OriginalAdditionTime).ThenBy(x => x.Id).Select(x => x.Id).ToArray();
+		CollectionAssert.AreEqual(inputIds, slots.Select(slot => (long)slot.Attribute("input")!).ToArray());
+		if (builderEdited)
+		{
+			Assert.AreEqual("A local variation.", saved.Blurb);
+			Assert.AreEqual(originalInput, inputIds.Single());
+			return;
+		}
+
+		CollectionAssert.AreEqual(new[] { "vegetable", "seasoning" },
+			slots.Select(slot => (string)slot.Attribute("role")!).ToArray());
 	}
 
 	[TestMethod]

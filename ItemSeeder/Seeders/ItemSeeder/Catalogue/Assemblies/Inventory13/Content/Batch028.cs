@@ -9,6 +9,12 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch028() =>
 	[
+		new("item", "antiquity_painted_boxwood_coffer", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8bfc3431f5e23acac4182ab90088c6557f21045a5f69bcca374b3d360d4c9cf3"),
+		new("item", "antiquity_painted_larnax_chest", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "34c51d8c46e6832b3c33b3df5831a2b2a925caadf858bd9110d8ddc40795eb78"),
+		new("item", "antiquity_painted_side_table", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6412a9da7f031b6a52cc52780cf95850f9a2e2c1e0bc56b78fc4a901a0c374de"),
+		new("item", "antiquity_papyrus_goods_stand", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6adbfba370b950100ae81f752b369f0772b62cccdd8600c2cec231512387a8ff"),
+		new("item", "antiquity_parchment_bifolium", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a054a1ea98db13ec33f98bba223e68ea6e29230c35801863793e0cf4cac0c1a8"),
+		new("item", "antiquity_persian_bronze_scale_corselet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "fe80c7ec3763604b29e33f93a5d2d7f860869810e656953c7c90e8fcbff276a8"),
 		new("item", "antiquity_plain_leather_belt", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d5bf716cbb6eed50e1cf76dc48b7df387603c9b8e42007b5e1d0bd51d1393f9"),
 		new("item", "antiquity_portable_lacquered_box", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "31d49b52e12c9a33bcc476c0c8a58c32a840c97a9bf5585e663876427d378ca8"),
 		new("item", "antiquity_punic_bronze_studded_girdle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2f480324d073897efc32a334a92b230d9a824d013cc85386eb67065e63a53d9e"),
@@ -43,11 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "earlymodern_caribbean_noble_male_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "40a087ed2bc52c4afb35c44bfb546259892307e4e0dcf44cedb79d1a3507271e"),
 		new("item", "earlymodern_colonialnorthamerica_noble_female_formal_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b0648875a6d0ecd4b05e1e164745381c6767bc5ce50f234fa8f138f7b503ce2d"),
 		new("item", "earlymodern_colonialnorthamerica_noble_female_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d69764fb3d6b13ad8096fcf7c82ca3df360470a8526a87e92cd7cb9f14bbcfe4"),
-		new("item", "earlymodern_container_bra_sample_case_31", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "7db14f946707e000c1cb04b42829b667dbf1e5d23b2f166cf135544ae7a68ccc"),
-		new("item", "earlymodern_container_car_linen_hamper_24", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c2f84af098d30b22c1dc459385d7980a5e9641eee7eba1d1ec9f280d6f308cd9"),
-		new("item", "earlymodern_container_cna_punch_bowl_34", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "da271fe1cac56825cd41db4e988c4e11eb672f1a95452fd5a2d748c6338850f4"),
-		new("item", "earlymodern_container_cna_purse_29", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "dcc6be4901d4e2750be02726b9371944789e76f39832469585057e04e1521fb0"),
-		new("item", "earlymodern_container_cna_tea_bowl_32", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2d9a7d1cf564cffc7c665bde2d4acde5393e18067f2d56286c759c5ac91cb275"),
-		new("item", "earlymodern_container_dut_tea_caddy_21", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5266611392bd1135578c9d7b12b2642e1c4d512603ee63dc176494bcf925cc5e"),
 	];
 }

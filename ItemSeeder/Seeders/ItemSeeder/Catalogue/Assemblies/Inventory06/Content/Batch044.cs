@@ -9,6 +9,10 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch044() =>
 	[
+		new("item", "industrialised_raw_materials_chemicals_waste_0095_service_rod", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_raw_materials_chemicals_waste_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "84e463e36af8419c0054ce303ee7ff693e6c84c058644465621e01d723f1ead3"),
+		new("item", "industrialised_raw_materials_chemicals_waste_0124_lined_wire", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "55f43fe1fa67a4e519ed9c02f61537e76f4a51bbf6e771959651b13cd48f84a2"),
+		new("item", "industrialised_raw_materials_chemicals_waste_0127_lined_pellet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "26578260e777122bc1073b5c015c70f041fed52273b090ae65e5bf711e41d4f8"),
+		new("item", "industrialised_religious_institutional_0001_plain_waste", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c4800cdc5db17a7bd2015a8c064591736a81c39817a5b45e26944de9034976b"),
 		new("item", "industrialised_religious_institutional_0006_plain_candlestick", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "802f06cb8714ddb3c4b16cce2facace257efb86d5365f099dc501b65b8ccfeb6"),
 		new("item", "industrialised_religious_institutional_0007_plain_plaque", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "45b2c4cf5f30348cddad89f821dcc5aa66dc5f2a7e2a36842d9da5a666536ffd"),
 		new("item", "industrialised_religious_institutional_0013_reinforced_kneeler", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "dd565918fb23131a16260edd9c5497fbefa57311e9ce3471c5e9fc777dd644e8"),
@@ -45,9 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "industrialised_telecom_media_photography_0018_reinforced_projector", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "eaf6fcceacb41331fdf87e4d012917f493a4ee752f4438494032dc5751557237"),
 		new("item", "industrialised_telecom_media_photography_0024_compact_camera", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f5da9a72f02796b3b8dee5c1dd9f64d37d7d26258aed3f4fdddaf230038aaf00"),
 		new("item", "industrialised_telecom_media_photography_0034_heavy_duty_camera", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4b6aa213d71889b754b25d2c5c1affe715927ef8a7f8aa435040ae75cfe5cd63"),
-		new("item", "industrialised_telecom_media_photography_0046_folding_speaker", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "14221bd6417c4d0f8054d0e66ac338181df5a7b9064c6e4c9670422c9c32855f"),
-		new("item", "industrialised_telecom_media_photography_0058_portable_projector", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8c8e8204b6bf387f806db41cf25db641e0526fed254d042b5b7418ad5578668b"),
-		new("item", "industrialised_telecom_media_photography_0060_portable_cable", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_telecom_media_photography_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "fb39a0a8b0d45e301b086a917fa38716800730278375baf1ac0b40ad788be743"),
-		new("item", "industrialised_telecom_media_photography_0066_workshop_speaker", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "07773060a311e09bfe7c00e1fad043f923cf04f94f8601768a87f1c4bae18e21"),
 	];
 }

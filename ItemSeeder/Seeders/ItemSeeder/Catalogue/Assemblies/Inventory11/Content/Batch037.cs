@@ -9,6 +9,11 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "industrial_office_school_mail_payment_0005_travel_pen", "industrial", ["industrial"], ["item:industrial_office_school_mail_payment_0001_travel_folder"], ItemSeederOwnershipPolicy.RequiredRelationship, "ef715388a6b21f3060280094627032705acf6dd3090f228f2a220e815e0cde36"),
+		new("item", "industrial_office_school_mail_payment_0023_plain_notebook", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "b3852b3c236029003e7f86e85d3c45597c60f9c9b48170b097870e723ce76efc"),
+		new("item", "industrial_ppe_ballistic_0007_field_mask", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "ff76ccb0dd45bfe6b9090e303351e9298ca43dc79acb955697f531e9d5147455"),
+		new("item", "industrial_ppe_ballistic_0009_field_vest", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "b59ed0916d02423041b763bd3a1cabb5f8541fe9501c3f2ef5a2cfb46f8ce118"),
+		new("item", "industrial_ppe_ballistic_0011_countertop_liner", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "7a257f8f9a0d521ac43fe0878a45234819be30257dc80dc892ae8a01cd1aaf00"),
 		new("item", "industrial_raw_materials_chemicals_waste_0001_stackable_scrap", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "f9e7daaeb9f98aef197baca2cd0c2355f03cbda6c27ae3cfc558c367bd34ae6d"),
 		new("item", "industrial_raw_materials_chemicals_waste_0005_stackable_rod", "industrial", ["industrial"], ["item:industrial_raw_materials_chemicals_waste_0001_stackable_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "6a6e0f60bef5e0260534528949de18a399b0be480bcbaec8a917a48977846504"),
 		new("item", "industrial_raw_materials_chemicals_waste_0009_stackable_shavings", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "6f9090f0abb94f1e63890980877a6744051f100a5cc163d64dbbaf27f61518ce"),
@@ -44,10 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "industrialised_automation_access_control_0026_compact_sensor", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f65da3fe4214c8bffff74f071dcee8f8b16be06e1ed31f394a26d9cdce0b9fb3"),
 		new("item", "industrialised_automation_access_control_0059_portable_panel", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c7f4877d3ba48e450a83c6f34ab7646d88d23e1d4759b9d9020d8b7c3063401a"),
 		new("item", "industrialised_automation_access_control_0065_workshop_alarm", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_automation_access_control_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "7f771244feb5892f6c653af03dbd1d2a4a385e38f1cf2ffc0b71699afe512cef"),
-		new("item", "industrialised_automation_access_control_0084_weatherproof_relay", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "733b99a21da30c24246ce9c919469f8c26422d0203a384933c6449e8e367d103"),
-		new("item", "industrialised_automation_access_control_0087_weatherproof_latch", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7ac40867e7eed098fe2186e89a8871a4da70fa22fb47bd1c02d3ae5cf10b4fc5"),
-		new("item", "industrialised_cleaning_personal_care_0019_reinforced_bucket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4bba392e009c8999cfe02441a780bdc5e43f0c40b73042fa6ccf43bd1a550397"),
-		new("item", "industrialised_cleaning_personal_care_0038_heavy_duty_mop", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "227f737f1f1144fb3b82251da936cab20c225cffc53017f1a9322b20d7da16f1"),
-		new("item", "industrialised_cleaning_personal_care_0062_workshop_brush", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "5d3d2781af97ebb4691e9a43cd40d164ac41696c67f86d5f255b8c997c98be34"),
 	];
 }

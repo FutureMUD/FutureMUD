@@ -9,7 +9,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0142() => new(
 		Metadata: new("medieval_outfit_0142", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_broad_brim_felt_hat", "item:medieval_hemp_waist_cord", "item:medieval_linen_undertunic", "item:medieval_long_wool_tunic", "item:medieval_soft_leather_shoes", "item:medieval_travel_wool_cloak"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Shared western pilgrim or pious road traveller",
-		Description: "Builder-facing medieval clothing outfit for Shared western pilgrim or pious road traveller.",
+		Description: "A broad hat and travelling cloak cover a long tunic bound with a plain cord. The simple shoes and unadorned linen suit a pilgrim travelling on foot.",
 		Items:
 		[
 			new("medieval_linen_undertunic", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
@@ -82,13 +82,14 @@ public static partial class Outfits02Stock
 	);
 
 	public static CatalogueOutfitDefinition MedievalOutfit0147() => new(
-		Metadata: new("medieval_outfit_0147", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_iron_cloak_pin", "item:medieval_narrow_wool_trousers", "item:medieval_rough_felt_herder_hat", "item:medieval_rough_wool_gaiters", "item:medieval_shepherds_hooded_cloak", "item:medieval_wool_tunic"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
+		Metadata: new("medieval_outfit_0147", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_ankle_leather_boots", "item:medieval_iron_cloak_pin", "item:medieval_narrow_wool_trousers", "item:medieval_rough_felt_herder_hat", "item:medieval_rough_wool_gaiters", "item:medieval_shepherds_hooded_cloak", "item:medieval_wool_tunic"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Shepherd or upland herder",
-		Description: "Builder-facing medieval clothing outfit for Shepherd or upland herder.",
+		Description: "A rough cloak and felt hat keep the worst of the weather off a shepherd's shoulders. Gaiters overlap the narrow wool trousers and leather boots.",
 		Items:
 		[
 			new("medieval_wool_tunic", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
 			new("medieval_narrow_wool_trousers", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
+			new("medieval_ankle_leather_boots", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
 			new("medieval_rough_wool_gaiters", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
 			new("medieval_shepherds_hooded_cloak", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
 			new("medieval_rough_felt_herder_hat", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
@@ -115,7 +116,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0149() => new(
 		Metadata: new("medieval_outfit_0149", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_fisher_headcloth", "item:medieval_oiled_linen_rain_cape", "item:medieval_rope_soled_hemp_sandals", "item:medieval_short_boatmans_tunic", "item:medieval_wool_leg_ties"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Fisher or boatman",
-		Description: "Builder-facing medieval clothing outfit for Fisher or boatman.",
+		Description: "A short tunic leaves the knees free above hemp sandals. A headcloth and oiled cape complete the dress of a fisher or boatman working in wet weather.",
 		Items:
 		[
 			new("medieval_short_boatmans_tunic", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
@@ -129,7 +130,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0150() => new(
 		Metadata: new("medieval_outfit_0150", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_iron_cloak_pin", "item:medieval_linen_undertunic", "item:medieval_patched_wool_cloak", "item:medieval_rough_wool_gaiters", "item:medieval_soft_leather_shoes", "item:medieval_wool_leg_wraps", "item:medieval_wool_tunic"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Field labourer in poor weather",
-		Description: "Builder-facing medieval clothing outfit for Field labourer in poor weather.",
+		Description: "A patched cloak fastens with an iron pin over two layers of tunic. Rough gaiters bind the leg wraps above a field hand's soft shoes.",
 		Items:
 		[
 			new("medieval_linen_undertunic", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
@@ -145,7 +146,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0151() => new(
 		Metadata: new("medieval_outfit_0151", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_ankle_leather_boots", "item:medieval_cart_driver_wool_coat", "item:medieval_leather_stable_apron", "item:medieval_narrow_wool_trousers", "item:medieval_short_service_tunic", "item:medieval_stablehand_wool_cap"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Stable hand or carter",
-		Description: "Builder-facing medieval clothing outfit for Stable hand or carter.",
+		Description: "An apron covers the front of a short service tunic while close wool trousers tuck into ankle boots. A cap and heavy coat suit an early start with the cart.",
 		Items:
 		[
 			new("medieval_short_service_tunic", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
@@ -160,7 +161,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0152() => new(
 		Metadata: new("medieval_outfit_0152", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_household_work_sash", "item:medieval_linen_coif", "item:medieval_linen_undertunic", "item:medieval_short_service_tunic", "item:medieval_soft_leather_shoes", "item:medieval_wool_hose"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Western household servant",
-		Description: "Builder-facing medieval clothing outfit for Western household servant.",
+		Description: "A sash draws a short tunic in over wool hose. A linen coif and soft shoes finish the dress of a servant working indoors.",
 		Items:
 		[
 			new("medieval_linen_undertunic", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
@@ -175,7 +176,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0153() => new(
 		Metadata: new("medieval_outfit_0153", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_kitchen_sleeve_ties", "item:medieval_large_linen_work_apron", "item:medieval_scullion_linen_coif", "item:medieval_short_service_tunic", "item:medieval_soft_leather_shoes"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Kitchen worker or cook",
-		Description: "Builder-facing medieval clothing outfit for Kitchen worker or cook.",
+		Description: "A generous apron covers the service tunic and a pair of linen ties gathers the sleeves well above the wrists. A close coif keeps the hair back in the kitchen.",
 		Items:
 		[
 			new("medieval_short_service_tunic", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
@@ -189,7 +190,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0154() => new(
 		Metadata: new("medieval_outfit_0154", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_large_linen_work_apron", "item:medieval_linen_chemise", "item:medieval_linen_laundry_headcloth", "item:medieval_soft_leather_shoes", "item:medieval_tucked_work_kirtle"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Laundress or washerwoman",
-		Description: "Builder-facing medieval clothing outfit for Laundress or washerwoman.",
+		Description: "The skirt of the kirtle is tucked up for work at the tubs. A broad apron protects the front and a linen cloth binds the hair.",
 		Items:
 		[
 			new("medieval_linen_chemise", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
@@ -203,7 +204,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0155() => new(
 		Metadata: new("medieval_outfit_0155", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_inn_workers_wool_hood", "item:medieval_large_linen_work_apron", "item:medieval_linen_undertunic", "item:medieval_short_service_tunic", "item:medieval_soft_leather_shoes", "item:medieval_wool_hose"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Inn or tavern worker",
-		Description: "Builder-facing medieval clothing outfit for Inn or tavern worker.",
+		Description: "A wool hood sits at the neck of a short service tunic. The work apron, hose and soft shoes suit long hours between the tables of an inn.",
 		Items:
 		[
 			new("medieval_linen_undertunic", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
@@ -248,7 +249,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0158() => new(
 		Metadata: new("medieval_outfit_0158", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_lined_scholars_hood", "item:medieval_linen_undertunic", "item:medieval_plain_black_skullcap", "item:medieval_soft_leather_shoes", "item:medieval_student_wool_gown"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval University student or junior scholar",
-		Description: "Builder-facing medieval clothing outfit for University student or junior scholar.",
+		Description: "A lined hood hangs down the back of a wool gown. The plain black cap and soft leather shoes suit a junior scholar attending lectures.",
 		Items:
 		[
 			new("medieval_linen_undertunic", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
@@ -262,7 +263,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0159() => new(
 		Metadata: new("medieval_outfit_0159", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_fine_leather_shoes", "item:medieval_fine_scholars_cap", "item:medieval_fine_silver_ring", "item:medieval_linen_undertunic", "item:medieval_master_scholar_gown", "item:medieval_sober_lecture_mantle"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Master scholar or lecturer",
-		Description: "Builder-facing medieval clothing outfit for Master scholar or lecturer.",
+		Description: "A mantle falls across the shoulders of a long gown. The finer cap, well-made shoes and silver ring distinguish a senior scholar in the lecture hall.",
 		Items:
 		[
 			new("medieval_linen_undertunic", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
@@ -277,7 +278,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0160() => new(
 		Metadata: new("medieval_outfit_0160", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_fine_leather_shoes", "item:medieval_fine_scholars_cap", "item:medieval_fine_silver_ring", "item:medieval_lined_scholars_hood", "item:medieval_linen_undertunic", "item:medieval_physician_wool_gown"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Physician",
-		Description: "Builder-facing medieval clothing outfit for Physician.",
+		Description: "A physician's wool gown and lined hood recall the university. A fine cap, silver ring and polished shoes complete the dress for a call on a household.",
 		Items:
 		[
 			new("medieval_linen_undertunic", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
@@ -292,7 +293,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0161() => new(
 		Metadata: new("medieval_outfit_0161", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_linen_undertunic", "item:medieval_notary_wool_gown", "item:medieval_plain_black_skullcap", "item:medieval_scribe_linen_sleeves", "item:medieval_simple_bronze_ring", "item:medieval_soft_leather_shoes"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Legal clerk or notary",
-		Description: "Builder-facing medieval clothing outfit for Legal clerk or notary.",
+		Description: "A clerk's gown is worn with a black cap and separate linen sleeves to guard the cuffs against ink. A plain bronze ring is the only ornament.",
 		Items:
 		[
 			new("medieval_linen_undertunic", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
@@ -307,7 +308,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0162() => new(
 		Metadata: new("medieval_outfit_0162", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_child_leather_shoes", "item:medieval_child_linen_shift", "item:medieval_child_wool_cloak", "item:medieval_child_wool_tunic"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Common child",
-		Description: "Builder-facing medieval clothing outfit for Common child.",
+		Description: "A short wool tunic covers a child's linen shift. A small cloak and leather shoes make a serviceable set for going outdoors.",
 		Items:
 		[
 			new("medieval_child_linen_shift", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
@@ -320,7 +321,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0163() => new(
 		Metadata: new("medieval_outfit_0163", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_child_leather_shoes", "item:medieval_child_linen_shift", "item:medieval_child_silk_court_robe", "item:medieval_child_wool_cloak", "item:medieval_silk_hair_ribbon"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Elite child",
-		Description: "Builder-facing medieval clothing outfit for Elite child.",
+		Description: "A court robe of silk falls over a child's shift. A silk ribbon adds a touch of colour, with a wool cloak and small leather shoes for the journey outside.",
 		Items:
 		[
 			new("medieval_child_linen_shift", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
@@ -334,7 +335,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0164() => new(
 		Metadata: new("medieval_outfit_0164", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_apprentice_canvas_apron", "item:medieval_apprentice_linen_cap", "item:medieval_apprentice_work_tunic", "item:medieval_household_work_sash", "item:medieval_linen_undertunic", "item:medieval_soft_leather_shoes"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Apprentice",
-		Description: "Builder-facing medieval clothing outfit for Apprentice.",
+		Description: "A canvas apron lies over a work tunic and linen undershirt. A close cap, sash and soft shoes suit a young apprentice at the bench.",
 		Items:
 		[
 			new("medieval_linen_undertunic", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
@@ -349,7 +350,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0165() => new(
 		Metadata: new("medieval_outfit_0165", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_ankle_leather_boots", "item:medieval_clean_town_wool_tunic", "item:medieval_leather_smith_apron", "item:medieval_leather_trader_belt", "item:medieval_leather_work_gloves", "item:medieval_linen_undertunic", "item:medieval_linen_work_cap"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Master smith in workshop dress",
-		Description: "Admission: prosperous urban or estate smithy across cultures where the component forms are locally credible. Purpose: assemble the existing skilled-artisan items into a complete heavy-work outfit.",
+		Description: "Stout ankle boots, gloves and a leather apron cover the most exposed parts of a smith's work clothes. The clean tunic and belt suit a master receiving customers at the forge.",
 		Items:
 		[
 			new("medieval_linen_undertunic", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
@@ -382,7 +383,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0167() => new(
 		Metadata: new("medieval_outfit_0167", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_latin_canon_black_habit", "item:medieval_latin_processional_cope", "item:medieval_latin_white_rochet", "item:medieval_linen_undertunic", "item:medieval_plain_black_skullcap", "item:medieval_soft_leather_shoes"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Cathedral canon in solemn choir dress",
-		Description: "Admission: Latin cathedral or collegiate-church chapter with local use of rochet and cope. Purpose: assemble existing clerical and liturgical pieces into a complete senior choir-office ensemble.",
+		Description: "A white rochet shows between a black habit and the open fronts of a ceremonial cope. This choir dress suits a canon of a Latin cathedral or collegiate chapter that uses the rochet.",
 		Items:
 		[
 			new("medieval_linen_undertunic", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),

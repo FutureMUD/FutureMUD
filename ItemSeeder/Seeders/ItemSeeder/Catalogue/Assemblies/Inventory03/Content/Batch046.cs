@@ -9,6 +9,16 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch046() =>
 	[
+		new("item", "industrialised_transport_support_spares_0029_compact_chain", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "745725032abef0b4af4242ae540e9d9dc082081e8b258b3e2c05c71cc5297796"),
+		new("item", "industrialised_transport_support_spares_0036_heavy_duty_lamp", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2ca4fca2edfe02c7410a7d6ee71fc1200e55d00f92b5440624237d0ae8388188"),
+		new("item", "industrialised_transport_support_spares_0053_portable_axle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "22db0e92dbb3edca2e56d84ece526c9d8c8155f923bb11f608183d15b560e15a"),
+		new("item", "industrialised_transport_support_spares_0061_workshop_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "670358895cd7db4b4a4e317786c4c05c58914acfaf333cb16a759b4f977afbdf"),
+		new("item", "industrialised_transport_support_spares_0069_workshop_chain", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f95949c62fe1017950f90d7aa711b3aeb5b0dcb6d50181cff0ff4a2778c860cb"),
+		new("item", "industrialised_transport_support_spares_0104_precision_bearing", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "496faa7c9216edbeac7c26cf38cf2d0b75cd996e7d5b48012b6786a7dae86a75"),
+		new("item", "industrialised_transport_support_spares_0124_lined_bearing", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "def42b21593e686e1f4238bbbb286268eeab7a9323617238153e8eac91f1f1d4"),
+		new("item", "industrialised_transport_support_spares_0125_lined_spring", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_transport_support_spares_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "a4abc56a67bd4289760b540cad7a0d1a8be655795af2b9382cb8c75a3eaa94d3"),
+		new("item", "industrialised_transport_support_spares_0168_countertop_jack", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b0cf086f0e705471d90bdde03bf7cd6931392010e1440e0afc7da152d8247dac"),
+		new("item", "industrialised_transport_support_spares_0175_wall_mounted_spring", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_transport_support_spares_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "3889359e1748ecaaa4e34d6368f315b6555cded113e606db55b5e2bd7de3913f"),
 		new("item", "industrialised_transport_support_spares_0208_plain_jack", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e8124b85c32569bb735167081bdd398c7c00315d3080aaac9c1219e70d000935"),
 		new("item", "industrialised_weapons_police_military_0003_plain_baton", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2cd42918198df75d527654755ebda5c28853a1de335f9ae155bc2234667ed9b3"),
 		new("item", "industrialised_weapons_police_military_0018_reinforced_helmet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b0c99ffc78dbaa4a155d6265c306f53fff35b58f03e2eb34553e963bd06c9a60"),
@@ -39,15 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "jewellery_gold_garnet_ring", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "99536970c053ed29715e6a3bbde58892d1d4d94664002b7ec155e83248e07090"),
 		new("item", "jewellery_gold_lapis_hair_pin", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a48cbdb74a3851021778c5198c40750adb75ba9014ea4c6f15b54720b741722"),
 		new("item", "jewellery_gold_ram_head_diadem", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1cbc051b6375869d3690933fc1b54e367351645bb4b5b433da26f5025d386610"),
-		new("item", "jewellery_gold_scarab_dress_pin", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6ac6a7dba0508efa080169426580a085479dcea174343e8373c34f41e61f1e18"),
-		new("item", "jewellery_gold_scarab_signet_ring", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1ca3c11fb1d9fc04930a9e958823fb490a9814b403eedde4e8332641fb7f60ec"),
-		new("item", "jewellery_gold_turquoise_anklets", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c30a9e307143bbcf0f93881581cc143838c1d19d006e22566b32b64defd33b56"),
-		new("item", "jewellery_heavy_gold_torc", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1dcc3564824d2907f0a461494a67ba4192a959ab649771ee52f2b8325952cd49"),
-		new("item", "jewellery_shell_laced_anklets", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e890dc67dab621c7efcc55c07cd6966a4111b466ce26d9474cda8cf6f69f3cb3"),
-		new("item", "medieval_apprentice_linen_cap", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a698a382ec257cf2eddc81c89b73aec617bdd31b14d563f58a4209348f227f70"),
-		new("item", "medieval_bazaar_merchant_jubba", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "50c83c2109b3889bcbf6692c166be9a6bcf688201b65cb2f54c11ce49834ca63"),
-		new("item", "medieval_bronze_mounted_leather_belt", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "be4636b14dedbf33631cb2e8e37cadfca5653430d89df37e54a792b6bfbf58c9"),
-		new("item", "medieval_checked_wool_mantle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "984d05ed5e5d7cb70b8392ccbc5eb68d0367525548cba7be0260a2fa35439fec"),
-		new("item", "medieval_child_leather_shoes", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "641c61dfc842ea05ff1fae666dbb423f87bd753a3381075aa6a7620c484fb23b"),
 	];
 }

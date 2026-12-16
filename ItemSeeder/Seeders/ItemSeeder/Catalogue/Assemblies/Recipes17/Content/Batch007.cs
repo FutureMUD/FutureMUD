@@ -40,7 +40,7 @@ public static partial class Recipes17Stock
 			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 25400.0, Material: "beech", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("25400 grams of beech", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 31750.0, Material: "beech", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("31750 grams of beech", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -129,7 +129,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 41850.0, Material: "pine", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("41850 grams of pine", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 55800.0, Material: "pine", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("55800 grams of pine", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -173,7 +173,7 @@ public static partial class Recipes17Stock
 			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 13480.0, Material: "oak", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("13480 grams of oak", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 16850.0, Material: "oak", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("16850 grams of oak", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -218,7 +218,7 @@ public static partial class Recipes17Stock
 			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 46400.0, Material: "cedar", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("46400 grams of cedar", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 58000.0, Material: "cedar", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("58000 grams of cedar", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -263,7 +263,7 @@ public static partial class Recipes17Stock
 			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 84000.0, Material: "cedar", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("84000 grams of cedar", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 105000.0, Material: "cedar", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("105000 grams of cedar", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -308,7 +308,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 68850.0, Material: "copper", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("68850 grams of copper", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 91800.0, Material: "copper", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("91800 grams of copper", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -352,7 +352,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 30000.0, Material: "walnut", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("30000 grams of walnut", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 40000.0, Material: "walnut", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("40000 grams of walnut", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -396,7 +396,7 @@ public static partial class Recipes17Stock
 			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 62400.0, Material: "cedar", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("62400 grams of cedar", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 78000.0, Material: "cedar", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("78000 grams of cedar", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -441,7 +441,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 25125.0, Material: "lacquer", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("25125 grams of lacquer", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 33500.0, Material: "lacquer", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("33500 grams of lacquer", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -529,7 +529,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 4463.0, Material: "copper", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("4463 grams of copper", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 5950.0, Material: "copper", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("5950 grams of copper", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -573,7 +573,7 @@ public static partial class Recipes17Stock
 			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 56120.0, Material: "cedar", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("56120 grams of cedar", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 70150.0, Material: "cedar", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("70150 grams of cedar", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -618,7 +618,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 61013.0, Material: "boxwood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("61013 grams of boxwood", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 81350.0, Material: "boxwood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("81350 grams of boxwood", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -750,7 +750,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 92663.0, Material: "cypress", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("92663 grams of cypress", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 123550.0, Material: "cypress", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("123550 grams of cypress", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -794,7 +794,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 12188.0, Material: "boxwood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("12188 grams of boxwood", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 16250.0, Material: "boxwood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("16250 grams of boxwood", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -882,7 +882,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 51338.0, Material: "lacquer", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("51338 grams of lacquer", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 68450.0, Material: "lacquer", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("68450 grams of lacquer", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -926,7 +926,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 2888.0, Material: "cypress", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("2888 grams of cypress", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 3850.0, Material: "cypress", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("3850 grams of cypress", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -970,7 +970,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 61950.0, Material: "walnut", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("61950 grams of walnut", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 82600.0, Material: "walnut", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("82600 grams of walnut", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1014,7 +1014,7 @@ public static partial class Recipes17Stock
 			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 48640.0, Material: "cedar", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("48640 grams of cedar", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 60800.0, Material: "cedar", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("60800 grams of cedar", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1059,7 +1059,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 22050.0, Material: "lacquer", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("22050 grams of lacquer", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 29400.0, Material: "lacquer", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("29400 grams of lacquer", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1103,7 +1103,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 71213.0, Material: "lacquer", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("71213 grams of lacquer", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 94950.0, Material: "lacquer", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("94950 grams of lacquer", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1147,7 +1147,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 24525.0, Material: "walnut", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("24525 grams of walnut", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 32700.0, Material: "walnut", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("32700 grams of walnut", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1191,7 +1191,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 26063.0, Material: "boxwood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("26063 grams of boxwood", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 34750.0, Material: "boxwood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("34750 grams of boxwood", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1235,7 +1235,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 43650.0, Material: "cypress", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("43650 grams of cypress", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 58200.0, Material: "cypress", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("58200 grams of cypress", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1279,7 +1279,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 49913.0, Material: "boxwood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("49913 grams of boxwood", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 66550.0, Material: "boxwood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("66550 grams of boxwood", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1323,7 +1323,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 62738.0, Material: "boxwood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("62738 grams of boxwood", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 83650.0, Material: "boxwood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("83650 grams of boxwood", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1367,7 +1367,7 @@ public static partial class Recipes17Stock
 			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 38400.0, Material: "cedar", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("38400 grams of cedar", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 48000.0, Material: "cedar", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("48000 grams of cedar", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1412,7 +1412,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 30000.0, Material: "walnut", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("30000 grams of walnut", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 40000.0, Material: "walnut", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("40000 grams of walnut", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1456,7 +1456,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 58500.0, Material: "walnut", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("58500 grams of walnut", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 78000.0, Material: "walnut", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("78000 grams of walnut", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1500,7 +1500,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 43500.0, Material: "walnut", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("43500 grams of walnut", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 58000.0, Material: "walnut", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("58000 grams of walnut", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1544,7 +1544,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 68850.0, Material: "copper", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("68850 grams of copper", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 91800.0, Material: "copper", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("91800 grams of copper", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1588,7 +1588,7 @@ public static partial class Recipes17Stock
 			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 12560.0, Material: "teak", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("12560 grams of teak", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 15700.0, Material: "teak", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("15700 grams of teak", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1678,7 +1678,7 @@ public static partial class Recipes17Stock
 			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 23800.0, Material: "teak", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("23800 grams of teak", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 29750.0, Material: "teak", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("29750 grams of teak", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1723,7 +1723,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 31238.0, Material: "walnut", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("31238 grams of walnut", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 41650.0, Material: "walnut", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("41650 grams of walnut", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1767,7 +1767,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 24338.0, Material: "lacquer", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("24338 grams of lacquer", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 32450.0, Material: "lacquer", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("32450 grams of lacquer", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1811,7 +1811,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 6900.0, Material: "brass", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("6900 grams of brass", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 9200.0, Material: "brass", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("9200 grams of brass", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1899,7 +1899,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 55163.0, Material: "lacquer", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("55163 grams of lacquer", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 73550.0, Material: "lacquer", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("73550 grams of lacquer", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -1988,7 +1988,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 47738.0, Material: "sandalwood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("47738 grams of sandalwood", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 63650.0, Material: "sandalwood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("63650 grams of sandalwood", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -2122,7 +2122,7 @@ public static partial class Recipes17Stock
 			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 11320.0, Material: "cedar", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("11320 grams of cedar", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 14150.0, Material: "cedar", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("14150 grams of cedar", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -2167,7 +2167,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 16725.0, Material: "lacquer", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("16725 grams of lacquer", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 22300.0, Material: "lacquer", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("22300 grams of lacquer", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -2211,7 +2211,7 @@ public static partial class Recipes17Stock
 			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 46480.0, Material: "cedar", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("46480 grams of cedar", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 58100.0, Material: "cedar", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("58100 grams of cedar", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -2256,7 +2256,7 @@ public static partial class Recipes17Stock
 			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 19800.0, Material: "cedar", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("19800 grams of cedar", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 24750.0, Material: "cedar", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("24750 grams of cedar", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -2301,7 +2301,7 @@ public static partial class Recipes17Stock
 			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 63880.0, Material: "teak", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("63880 grams of teak", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 79850.0, Material: "teak", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("79850 grams of teak", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -2346,7 +2346,7 @@ public static partial class Recipes17Stock
 			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 17320.0, Material: "teak", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("17320 grams of teak", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 21650.0, Material: "teak", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("21650 grams of teak", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -2391,7 +2391,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 25988.0, Material: "walnut", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("25988 grams of walnut", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 34650.0, Material: "walnut", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("34650 grams of walnut", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -2435,7 +2435,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 trim|trims the finished form and set|sets aside $p1.", "$0 find|finds the binding has slipped and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 45078.0, Material: "lacquer", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("45078 grams of lacquer", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 69350.0, Material: "lacquer", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("69350 grams of lacquer", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Awl Punch", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Awl Punch tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -2480,7 +2480,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 15075.0, Material: "olive wood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("15075 grams of olive wood", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 20100.0, Material: "olive wood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("20100 grams of olive wood", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -2524,7 +2524,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 14850.0, Material: "olive wood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("14850 grams of olive wood", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 19800.0, Material: "olive wood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("19800 grams of olive wood", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -2568,7 +2568,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 anneal|anneals the finished form and set|sets aside $p1.", "$0 find|finds the form has cracked and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 18252.0, Material: "earthenware", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("18252 grams of earthenware", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 23400.0, Material: "earthenware", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("23400 grams of earthenware", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hot Fire", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Hot Fire tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -2613,7 +2613,7 @@ public static partial class Recipes17Stock
 			new(30, "$0 smooth|smooths the finished piece and set|sets aside $p1.", "$0 find|finds the join has opened and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 55880.0, Material: "cedar", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("55880 grams of cedar", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 69850.0, Material: "cedar", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("69850 grams of cedar", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -2658,7 +2658,7 @@ public static partial class Recipes17Stock
 			new(25, "$0 finish|finishes the work and set|sets aside $p1.", "$0 find|finds the work unsound and set|sets the material aside.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 108600.0, Material: "olive wood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("108600 grams of olive wood", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 144800.0, Material: "olive wood", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("144800 grams of olive wood", []), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Hammer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Hammer tag", []), QualityWeight = 1, UseToolDuration = true },

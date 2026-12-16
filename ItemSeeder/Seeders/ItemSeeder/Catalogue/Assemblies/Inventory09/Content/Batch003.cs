@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch003() =>
 	[
+		new("component", "PreparedFood_Catalogue_preindustrial_food_fresh_cactus_fruit", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "40a66c75b3514e43ae44e9bf5b66c2e9c5d199ea474af2ec34c04409e071c61a"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_fresh_fruit_nut_salad", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bba10fe879a2940b3f45cae06b36ed7f736a2a922a813221d38bc92defc075ba"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_fresh_guava_wedges", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4dc1c49f8eb5f6949ee989ee20d151f013193ed5480c8a0c779819f08a3c2490"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_fresh_stonefruit_plate", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "db46a3f87dd96a9b404cd87f173ae33daac565e301e200d01e9a46690f7b613c"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("component", "PreparedFood_Catalogue_preindustrial_food_onion_stewed_broad_beans", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "104dd323abc6ae8e6b4dc28159ec150839cab31cd94697aadf57c7414be3a9d5"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_overnight_sour_rye", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5531e989979673311bc17d251212a74284ce74e17ac6382928c36e1b3472cb8b"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_pea_and_mushroom_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4626925c7efcea7dff4bef81855a977160a98dfebd6110d24fcfe154766296b7"),
-		new("component", "PreparedFood_Catalogue_preindustrial_food_pickled_root_batons", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf93ea9359cdf7c2b4e029465d300b589cacf7a618e6e3977893e2b00f7fb7b7"),
 	];
 }

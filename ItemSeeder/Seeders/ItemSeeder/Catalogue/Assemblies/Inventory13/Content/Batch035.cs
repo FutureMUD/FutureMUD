@@ -9,6 +9,12 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch035() =>
 	[
+		new("item", "earlymodern_military_firearms_paper_cartridge_former", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8eb4847eda437b9ce13d07b7c4bef25dcb84873c8f500e20856c5d1c920c0327"),
+		new("item", "earlymodern_military_melee_boarding_cutlass_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "325e86ac2ebb0efce5b54fac7fce4c8b8c9ce0662d2d9747f4fa4bc7a86fc862"),
+		new("item", "earlymodern_military_melee_boarding_knife_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "dffa79cc593b8588f39e2f63f0d81e68da8e3211707f0f872e3474c59154fd4e"),
+		new("item", "earlymodern_military_melee_cut_and_thrust_sword_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b84cfb5ee0e83a511bc7c98e6dffd994dbfd8463296f21671e99298a0bfcdd38"),
+		new("item", "earlymodern_military_melee_cut_and_thrust_sword_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4efe831ca8c5a50af2791e901101d13182500e880e923b84e4109e20f207d42a"),
+		new("item", "earlymodern_military_melee_heavy_cavalry_lance_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c17bc724bd544cc5d08c27204af87d0348637deb9b4a032d34febd5424e0131a"),
 		new("item", "earlymodern_military_melee_heavy_cavalry_sabre_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "47f72d8ddf38c7fd2443fd4f55a5c2709a8b47122b74d7a508790fa1b94a4c08"),
 		new("item", "earlymodern_military_melee_highland_dirk_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9cce8798de807dad4ffdc99aa52d75870a8b1ed37755d6a668e90ca4d5c171f1"),
 		new("item", "earlymodern_military_melee_horsemans_axe_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5bfb73cf0816016540510f50a8dff7da4978bc634cda963089c60af3136ccd41"),
@@ -43,11 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "earlymodern_military_rank_embroidered_cloth_badge", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7a94ac2314eb7f3d0fa6392b1514883eb1163f6d00b14343a6798ea1b3e57138"),
 		new("item", "earlymodern_military_shield_field_pavise_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "156ba70a89f5dc700fbb93b837a45da58038e4e191c59d3bac64e5acfdc8068f"),
 		new("item", "earlymodern_military_shield_wooden_buckler_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "fdaa5ecdbb79ada39ea555b170bd6621e0ccfce253c459eb3950e6294a942e7f"),
-		new("item", "earlymodern_military_training_practice_broadsword_sound", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e877d3abb252d171075dcc2b259d0bc48fb0f1f6bed234384de14762fdbefe20"),
-		new("item", "earlymodern_military_training_practice_military_pick_sound", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "61db3d05105a7d1ea6170f196ad267f8c772d5b9547878547da41ec02edfe0e2"),
-		new("item", "earlymodern_military_training_practice_war_hammer_sound", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa8a8ede0be2e2f4cb5a04ab6580514b3ece6c8e4bdf2ea26f46bc7e637a42e8"),
-		new("item", "earlymodern_ming_noble_jewellery", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c29c56377d63cae3990fcc3964c17b461c7c0086304eca3352cf3edb1e3eecbf"),
-		new("item", "earlymodern_mughal_military_sleeveless_command_coat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e7bd0729959b23eae6870c4489cd01c5a0c1659e63aeb43a596a4d1bb75113ce"),
-		new("item", "earlymodern_noble_shared_embroidered_slippers", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ffd5fa47b08f8f4015fa7163ecadeee16e776e1cfbd51b1f595e712a355d891c"),
 	];
 }

@@ -9,6 +9,14 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch028() =>
 	[
+		new("item", "antiquity_food_celtic_fish_sauce_relish", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "953615b68554bbe2a3ae4132a1fa0253c8524d60bc2d3f5a4725ca8258c96d89"),
+		new("item", "antiquity_food_etruscan_stuffed_flatbread", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "92d1cc3ff54f08d97a5114796bcb32ff11bbe0b4cdbc0a560f6e8401d1684ba5"),
+		new("item", "antiquity_food_fermenting_garum_amphora", "antiquity", ["antiquity"], ["item:antiquity_food_finished_garum_amphora"], ItemSeederOwnershipPolicy.RequiredRelationship, "b415531820e73090b4c031a3e99d600264f3522769e6da953fd48e1a01cc8ddf"),
+		new("item", "antiquity_food_finished_spiced_beer_amphora", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4a1d614b6e64bced95cba4eeb0d13a4ded78f481c827aa0ccdd3697a0a28b973"),
+		new("item", "antiquity_food_germanic_meat_dish", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "15777a56ac43b5e1e75e6186dd5209e5ceca7ef3e544a5457a0489892c53c3fb"),
+		new("item", "antiquity_food_germanic_preserved_meat", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a7776227d14fc8080e73aebe70c50c96ba9d2cc5f9b3ee7cc983d51173766cb4"),
+		new("item", "antiquity_food_hellenic_porridge", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "96a7e9ac484ab1c71b2445bd32bb5625037ce50b9a509f6dce1dd4c03884f7c6"),
+		new("item", "antiquity_food_kushite_stuffed_flatbread", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "62c2d643bca5f1d5af122cf2d54b7a80805b786914317ae15ec10621ca313a20"),
 		new("item", "antiquity_food_mortar", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "412b1d633b9ce6bd0646dc794b412263089e10724611970cd41519e9d3a5f074"),
 		new("item", "antiquity_food_persian_fish_sauce_relish", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5eee92cf8171a22e9f371f9b8d79de3edb7f56631ca702cf14bbc7abe33ef37c"),
 		new("item", "antiquity_food_punic_pulse_stew", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4dccffec0ed8f6550cc12feecfc91e7f467db28f89f0dfec2f3ec86c7864aa65"),
@@ -41,13 +49,5 @@ public static partial class Inventory01Stock
 		new("item", "antiquity_scythian_leather_scale_corselet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ca7ae8865d1b4c4d0f61b69a822adf2f336fde555e529f891131c5d0b3902138"),
 		new("item", "antiquity_shield_common_small_bossed_shield", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e2a9e2ffcdff42ec9b7f2e3bcb9a118eab81881298515dd7f7d650cd6666239b"),
 		new("item", "antiquity_simple_partition_screen", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "16b5d622778e9fe0fc4902d783ce5564008990b1dce767d605391c2de144c8ad"),
-		new("item", "antiquity_soft_leather_riding_boots", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "dccf1f1184d8521960de67b9c958b3bca3d02b1a06901e48ed6eb0364a8577f8"),
-		new("item", "antiquity_tableware_celtic_bronze_feasting_cup", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c0bd162824c688f9251497380be03c3615d852ee230aa03bb8a28db6e191a1ee"),
-		new("item", "antiquity_tableware_egyptian_alabaster_cup", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9dd464629071d1905b4e8d61635ba78ee11e1988dd9e7e136c3adf457f0f87f8"),
-		new("item", "antiquity_weapon_egyptian_bronze_mace", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0c2cb8e0f83739d7c2f3a4ce2d150570c318f62cde5d703f26504afb465af9e9"),
-		new("item", "antiquity_weapon_germanic_barbed_angon_javelin", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "39e898938d97583242d503cb62c8236009e9572d9832f4369dcd256f316003e8"),
-		new("item", "antiquity_weapon_germanic_framea_spear", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ca5f30302a3c1860214df44ea996981898498719d1c3df16c8bbb7a1488ba2b5"),
-		new("item", "antiquity_weapon_hellenic_kopis", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c4c3343e7e7eb8d1845cbd807baf823b3028cd1aab4752e876dfe193a31ec59b"),
-		new("item", "antiquity_wide_cloth_belt", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "18d07417bcf966ea85ec0cae80f0ff5704162fc341a5e2e11c67e0567d84c12a"),
 	];
 }

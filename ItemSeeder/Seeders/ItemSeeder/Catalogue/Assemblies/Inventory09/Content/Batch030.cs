@@ -9,6 +9,18 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch030() =>
 	[
+		new("item", "earlymodern_door_ib_strike_plate_69", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2f00e4a4a135250168cd42e87e2f89bca0b5a5ded716441a5f23730b2c47f380"),
+		new("item", "earlymodern_door_jos_escutcheon_338", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2d5593af1e225a9f34ed6cdca6383c0e890bfd183342e9119014b04c6440b767"),
+		new("item", "earlymodern_door_jos_grille_334", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "424d2bd1e018b56f442ea4ac01fdeb7eec95651edd912934be214e1369cee661"),
+		new("item", "earlymodern_door_kongo_strike_plate_468", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2dea83f8b86694ea23379d948bfb970a8791e0aed356a84771413da637e38d3b"),
+		new("item", "earlymodern_door_mag_shutter_195", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "31564d72c047ae6b4b1539a560912e32756b590faecafe7c284005628374f3ef"),
+		new("item", "earlymodern_door_mrd_keyring_261", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "30a32f8293c9af554243e7a666db5d798f77c07ab32ebbd6e09e65b30a39c20b"),
+		new("item", "earlymodern_door_msea_braced_door_401", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "69b1a821dac2e8fb31ad90525b601e1fe0642e279b65b206de2ac9c679706006"),
+		new("item", "earlymodern_door_msea_strike_plate_411", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4a0a9b067d92b6b9dd35bbf618574b155e508c91115db58d417e00f2d3d88657"),
+		new("item", "earlymodern_door_mug_courtyard_gate_236", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d5c567d3bc86fbcba2a4d0e960e16d0bd2c0392f85bdf7bf737fe0bf137c50f0"),
+		new("item", "earlymodern_door_nl_panel_door_20", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "021698adc9605a51d4301b95ff8ccad297236ea9293692245618920a199020dc"),
+		new("item", "earlymodern_door_nl_warded_lock_35", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "87ebbbf53e09d8f71f4b2303bcc560513579caee4295be514c65853651f24763"),
+		new("item", "earlymodern_door_ott_escutcheon_186", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e917080f3a44d52dc83d513385a2f0d5d2d41e328a170f2b82f7ec35f0ef7812"),
 		new("item", "earlymodern_door_ott_good_warded_lock_188", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6c95003294d70f512ba9af55309de8d6edd6647eaaf885f598c182eadf8f8e2b"),
 		new("item", "earlymodern_door_ott_master_warded_lock_189", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1013454c6811ada9c1241ee770dc12ba607539c68507138ec1d3be90f8a09e86"),
 		new("item", "earlymodern_door_plh_warded_lock_149", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "aca83e63f1efb6175803ea3a62118799d6db27f9b4af24afc6dc9fb7815cf307"),
@@ -37,17 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "earlymodern_food_caribbean_rum_fruit_pudding", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0a78a5de07ca5dddb1057bbd433ee28da20142c7cfae5a384d452c3557a49fb8"),
 		new("item", "earlymodern_food_dutch_spiced_speculaas", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a61bce0075d9c51062f6f1f2c014268050df88f9cab49a71de05b8ae65af7ba5"),
 		new("item", "earlymodern_food_french_coffee_house_brioche", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e5070bbc6a968775c1e7240de4d370bf32424152882c8089104cd0ffa52822aa"),
-		new("item", "earlymodern_food_goan_vindaloo_like_pork", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5649b9b35eb545bea849e40eee14b6accfcb7bd3b7d76c8175e769bf03dfb940"),
-		new("item", "earlymodern_food_louisiana_african_rice_fritter", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2584e4a8563b4cc0277b8f5a40df21fc31f2a5493a767a344db1f06794241164"),
-		new("item", "earlymodern_food_ottoman_preserved_cherry_meat", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "08c0907a99c2ffc97e4605f78f2c75706166a5a23a29c8cb713b94ff3688c307"),
-		new("item", "earlymodern_food_qing_beggars_chicken", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6e888ad1e9764427c9c7effff72fcf63efbc782aad2e1f56ada6eada8e802144"),
-		new("item", "earlymodern_food_qing_chile_oil_noodles", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0d3e3567c3774c2239dd4bebb66f414168ae83162f559ab43d92e4d401989e98"),
-		new("item", "earlymodern_food_qing_osmanthus_like_rice_cake", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ecdef74d119d07958a6999e2d01a5bbdbcb47be1e1ed4e72f78bb5ce3b5cf062"),
-		new("item", "earlymodern_food_safavid_coffee_house_saffron_cake", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9a1f81e693d1f9eb430b5dcc1c5f726e7089c0def76fcb1cc22a730f29c35214"),
-		new("item", "earlymodern_food_senegambian_groundnut_meat_stew", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d9bc7020c4d594ba42b03f5a6338d1b4a854372fcd795a635c25ec3975792195"),
-		new("item", "earlymodern_food_tea_table_cucumber_like_pickle_toast", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a538fde410639f2aa4a3bff2da1581d7874812104909495d0ae0bf40bba181e0"),
-		new("item", "earlymodern_food_tied_raw_plum_pudding_cloth", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c5cd741e9a7e6287632794996ba790e8c7a2878027671157ea5e83745776d8d1"),
-		new("item", "earlymodern_food_tokugawa_castella_tea_slice", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f0848f35471091ce8834ea2158face752056c487fb1f694fd176d31f7d3570cb"),
-		new("item", "earlymodern_food_tokugawa_famine_sweet_potato", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "102727a5dc49fd936336c1ded69c86b69fa2c8b3cf99fb9930f0367f8cd3dbf1"),
 	];
 }

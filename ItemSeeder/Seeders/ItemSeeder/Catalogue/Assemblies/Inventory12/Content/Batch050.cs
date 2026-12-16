@@ -9,6 +9,14 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch050() =>
 	[
+		new("item", "medieval_domestic_plain_pine_wall_shelf", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7d1d5b6e12d0271909fd4c10c151b2e59dd420b33f4a27c354dea6738586e6ef"),
+		new("item", "medieval_domestic_robe_wardrobe", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d3a828411e8b44db384d568eac9d63c2d39c36c017f8b0b85eff2e3d9fb10b8"),
+		new("item", "medieval_domestic_salt_sachet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1ea7a3ef9cda3dd4a557d3ac4ffdb8d197318b2d2ae04a69e07a71de485ec3b6"),
+		new("item", "medieval_domestic_shoe_bin", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "135497d02260024b80269c79d0de1ed86045c66b69ed5854f16ae2e5d2aa4579"),
+		new("item", "medieval_domestic_wax_tablet_pouch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "cdd17a3410e1589f59d18890e540bddf2b5f912842b0d300a19861b569b2cc86"),
+		new("item", "medieval_door_east_asian_storehouse_door", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "398b7c36dd5b94afff9b80d02efdacaf347bb8bc993265e9e9d92d9f4754b5b8"),
+		new("item", "medieval_door_islamicate_urban_islamicate_lattice_screen_door", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1aa34784c2ae70a091eecd8ba9aef2efaaf7bdc1f509b2d1afa6095c61bc4ce9"),
+		new("item", "medieval_door_northern_north_sea_northern_boathouse_door", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "16580d8db413bf0fe17a80768b233d0d0dc22db9420bbec2dc076ee86961decb"),
 		new("item", "medieval_door_shared_courtyard_grille_gate", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e159568032f86bae8beecd9e4f9c675fad83bca61e8c513a39d721a2afa3ce28"),
 		new("item", "medieval_door_shared_lockable_ironbound_door", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8e4731f3fecacf5a63c28c6c262a7d5c38ce18b7cc94100cc17a7c51c1489318"),
 		new("item", "medieval_door_south_asian_bamboo_screen_door", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9c48d4efe003766341ddefc0169bacd4d6d39c4fae5551eb857e42501fb3b723"),
@@ -39,15 +47,7 @@ public static partial class Inventory12Stock
 		new("item", "medieval_fur_lined_caftan", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "fcdd0c0bedf59bce46550fbafb2020a5927ad290c4c369c05a422ae8d3964d11"),
 		new("item", "medieval_fur_trimmed_brat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "662c1785eec5e487d4720d7178d53b264217096c63f5de969ba76fc1ba7c67a7"),
 		new("item", "medieval_furniture_islamicate_inlaid_side_table", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "09115ca7d4ea78b1a96ea3128848d2ecf81e7a3a02b248fcc85e5446f17d37f7"),
-		new("item", "medieval_furniture_lap_writing_board", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "aeaafaf4a4c4595afc9773edd6a414540df07c5c243f25cd5d673022ebca7b32"),
-		new("item", "medieval_furniture_low_divan_seat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "70734b97185b0fdc7b16395fc6777c873745ef3a295c5dd15fe0e4bad0925af8"),
-		new("item", "medieval_furniture_low_side_table", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4cb630304970f006da1d05ce54746795474da7a72f77d55afa6f7f7af536ec49"),
-		new("item", "medieval_furniture_low_writing_desk", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "dbc3f248b3867dc44a93ea998090dea8ced23af66a88c12b40b05f56646a1689"),
-		new("item", "medieval_furniture_mediterranean_tripod_table", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d8dc62e7d791c69bee37f1583257f6deeccfe145bba5d3cb6b2868a75b63f904"),
-		new("item", "medieval_furniture_merchant_account_table", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "eb7b64f4b8435c1fb2d060bbc4ddeaa4498e7675ef78402bade020abe06a417b"),
-		new("item", "medieval_furniture_northern_carved_high_seat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b2aa1af4c573ff00061ee266ec18dfbd6fc7b1c7527db797dfdeefee8f975728"),
-		new("item", "medieval_furniture_plain_single_chair", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4c70217c69adcbfc346e9104bfaa950259375bcfd6d9e355824e6c24735b9f73"),
-		new("item", "medieval_furniture_round_floor_cushion", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "cbef7b06063846c94e5ba71105cda3bed1ecb48095719cb5b793990daa94ec6f"),
-		new("item", "medieval_furniture_secretarys_desk", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f3dcaa001b3cd2c59024c96cbf5eb5aaf4cbe60d6c6331a2edf2319dcf5a4d6d"),
+		new("item", "medieval_furniture_lap_writing_board", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5d43a8d1cece3f4af772fe9605535a55ca350640f66250c448fd99419c0b8f80"),
+		new("item", "medieval_furniture_low_divan_seat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "085f1cf816af019d35d822fea4e6617179fbf886ff9884ee50ef5361c6a09b9a"),
 	];
 }

@@ -9,6 +9,10 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "industrial_household_furniture_storage_0002_lined_washstand", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "914f2afd12653c86c734a1abdb4f250f978c34086f14338f7f8393bcb09ad45f"),
+		new("item", "industrial_household_furniture_storage_0010_ventilated_table", "industrial", ["industrial"], ["item:industrial_household_furniture_storage_0001_lined_bedstead"], ItemSeederOwnershipPolicy.RequiredRelationship, "ac55a44a072ab35a93a07b47831364ba8bac0ef77b03a7afeac8210f91488bc9"),
+		new("item", "industrial_kitchen_appliances_0024_service_scrap", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "4c6983719d15d0861735e97f740523c7ca3d9736acb2729fbeba53aabf403ba3"),
+		new("item", "industrial_logistics_retail_hospitality_0003_compact_trolley", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "2647ef12b5e41b548bfd0be7f56e5b4adfab9adcec864bf77c69b1a1f3958c04"),
 		new("item", "industrial_logistics_retail_hospitality_0004_compact_tray", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "d2eb4213f6cea9a9f150296aacb94af30ac485ea99fe1b534c6aacdf36d64e0e"),
 		new("item", "industrial_logistics_retail_hospitality_0013_heavy_duty_trolley", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "65be9bfb5cb8c656d80bc924fe72d28af279922b5ec741afadf91c670b8e344c"),
 		new("item", "industrial_logistics_retail_hospitality_0028_folding_basket", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "604a1a86b3be70ae74abc0d0d97dd88d972aa4dbf5ad22c18a0a914836e37745"),
@@ -45,9 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "industrialised_agriculture_forestry_fishing_0118_economy_trap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e7605177385d4c7d0377a9b2b53fae082899ebc3ecd4f51655b0465d5437fdf5"),
 		new("item", "industrialised_agriculture_forestry_fishing_0144_stackable_fork", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "09dff2ba4c0115314551a623a0fafa32e7fefecf038d86175cfe3a1420c4c8c6"),
 		new("item", "industrialised_automation_access_control_0006_plain_sensor", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2a8232c284b617b298329b7403f8b7bdcca0e12202a53720c7c46ff86dbc77ab"),
-		new("item", "industrialised_automation_access_control_0020_reinforced_bell", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_automation_access_control_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "7fd558ac2800b797be36b2b524c705a9e57192456d67cb35fccb80b28014ca65"),
-		new("item", "industrialised_automation_access_control_0039_heavy_duty_panel", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "bd937564f950abcab4b064b2f6494392c4cf451dcab4bdef7559fa02f29a6e0e"),
-		new("item", "industrialised_automation_access_control_0048_folding_indicator", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ae8477ba3e4f46257b8c391c65a7c61f50d924435c7002d5556f54184720dce2"),
-		new("item", "industrialised_automation_access_control_0064_workshop_relay", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a25367b166498292a30e6515ab16987f8df962e80e9f7b644d19f2ece63d4a50"),
 	];
 }

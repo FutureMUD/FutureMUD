@@ -9,8 +9,16 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch049() =>
 	[
-		new("item", "medieval_industry_stock_plank_bundle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "53db6412ec3bc6faabac26677322192d75e78829c2f87093d07730d82b50b76d"),
-		new("item", "medieval_industry_stock_seal_wax_stick", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7fb09f199e955835b4d9d4665ea503074c03696e636adbb5bfbb9f91377bf3eb"),
+		new("item", "medieval_furniture_three_legged_table", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "acbd9cd7a9b0cf49956e66f5a1100c6245f516d34cea532f87f7ee5105de1e49"),
+		new("item", "medieval_furniture_western_joined_armchair", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e70410731c8dbbeecca65e692963c7c3664c703898444dfd09066fe3253f9f45"),
+		new("item", "medieval_heat_cast_iron_room_brazier", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf47a6a171ad6dd819c14406e4fe5d0ea503d1c08e98e3110deaac265a163a4b"),
+		new("item", "medieval_heavy_sagion", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "26667e4ab03f7b842c0e06f9b7f2f3d16f5a5f22be57c25c38cd7ea10dceaf14"),
+		new("item", "medieval_hemp_work_apron", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e9066158882725120f8952a3356505dfabdcd051f86a32f349ef7cb7fd0a7927"),
+		new("item", "medieval_industry_stock_clay_body_lump", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8dc65008b4654d9ec21d9abab3091efb324390b98454ab252b8cb279aa96c066"),
+		new("item", "medieval_industry_stock_leather_strap_bundle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "277b77a9e0127ffe724c104c6c5f9c0a34db21e8d0d22c8d66ba66c5a9804a81"),
+		new("item", "medieval_industry_stock_nail_packet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "928c5a98be77a4d06f1a8bef76d2f5cee119cbd4b4b08667fa5ef7e619b1ac7e"),
+		new("item", "medieval_industry_stock_plank_bundle", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "53db6412ec3bc6faabac26677322192d75e78829c2f87093d07730d82b50b76d"),
+		new("item", "medieval_industry_stock_seal_wax_stick", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7fb09f199e955835b4d9d4665ea503074c03696e636adbb5bfbb9f91377bf3eb"),
 		new("item", "medieval_iron_buckled_leather_belt", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2f3eec251d60e91e7adc54e994bdd923f8f8939d7a066448489fecfdd43f73e4"),
 		new("item", "medieval_islamic_ablution_ewer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bae16fde4b9aaa6a1e8c67d870215e725df99a3ab6c11f1c902cb16b116edbc1"),
 		new("item", "medieval_islamic_mihrab_panel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2904313ebbe0a36d3aea9cf181aab45b670f2579774b05a177bd6fe3f95ed5d1"),
@@ -39,15 +47,7 @@ public static partial class Inventory01Stock
 		new("item", "medieval_jewellery_waist_brass_girdle_ornament", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "747b472e1cf79ce67ba6f039cfef98784a75ffb5bf028f5723c9cf92754df659"),
 		new("item", "medieval_jewellery_waist_set_of_gilded_belt_plaques", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b774952ece45bb04694c755ebfc3635079fa89008ccd72b14b3dc7ac014119b0"),
 		new("item", "medieval_jewellery_waist_shape_belt_ornament", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "40f80fe205912af3bde11b4a189a67e5ec3b065aa6cb8d3792beff063110efe3"),
-		new("item", "medieval_jewish_tallit_gadol", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "216dc82341c80f2f42fbd97b8316d3a496eb1579ee29b53e5f24e10f1ca469d8"),
-		new("item", "medieval_jewish_tallit_katan", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "3af14a2a732040ac8fedce1718c1e9d4252a4a8790496f82df6fa7c6e7dd52c8"),
-		new("item", "medieval_layered_uchigi_set", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9a7240bdcd26bd82fc8dcfa1c45770ceca0cbc82bea712936e6e185c6091d0f7"),
-		new("item", "medieval_light_birch_bark_torch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b112117a904da43335559828a696347f7faa1ce0157b1c591ae1146fe38e55f8"),
-		new("item", "medieval_light_clay_saucer_lamp", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "06f89cb7a7b16f19458afb28285061cf7b456d1bc963f506504690222a35a3c0"),
-		new("item", "medieval_light_east_asian_porcelain_table_lamp", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1eaee4458ecb1bf6e5df551c23403792069b730d335fed247fbd1c330ae3658c"),
-		new("item", "medieval_light_islamicate_cedar_lamp_shelf", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6d0b7f443403698316f5ed56d366d27e7740975d11765b6385736aa9a14b8cf5"),
-		new("item", "medieval_light_pricket_candlestick", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4aceb32371204a46953f962db997de80ccad33ed927baf269ac784f2b91bdd10"),
-		new("item", "medieval_light_travel_oil_lantern", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a5d2c605574779590aa5ef5da4c4df7d46b07e53c5442a5a081ccba1dcf45ee"),
-		new("item", "medieval_linen_izar", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "cfc4919c989eb8e2ee4aa8eb4ecbe9fd75cd49d9fc184d5cd5948c2bed41d1e3"),
+		new("item", "medieval_jewish_tallit_gadol", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "570846d0253c17a28acf9533d6154077df81da1c8c025074e70b822c5c4dfac4"),
+		new("item", "medieval_jewish_tallit_katan", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "474507dadf2a83443e9403a71da25ec0402b4c95b8c0861ceb9a69ea6138b71b"),
 	];
 }

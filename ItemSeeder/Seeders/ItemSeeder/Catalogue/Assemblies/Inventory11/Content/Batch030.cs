@@ -9,6 +9,11 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch030() =>
 	[
+		new("item", "earlymodern_door_ina_screen_595", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "13a22538b0eaf6e9d7cf64aea448a28b68520720885b2e3f5fb140b76d4bf0fb"),
+		new("item", "earlymodern_door_it_braced_door_97", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "14f59e9c5608adb8d6f2ba84c48fd5860f88d78a074dc4cd3399a6f6333f8a0c"),
+		new("item", "earlymodern_door_jos_lockable_door_326", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9b87667ccd5602de8481cbd455b1cf6e9e6b42652f99df3fd57f76f1e0ca1e69"),
+		new("item", "earlymodern_door_kongo_braced_door_458", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "74788038906322bd2ccb05bd8ba59813c4be6ed914166b55a5e710f04c1723f8"),
+		new("item", "earlymodern_door_kongo_hinge_pair_469", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f5eb486269a077925afe8828daf3f958e98c12d885b5bf6a965178e475edb61b"),
 		new("item", "earlymodern_door_mag_good_warded_lock_207", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "efae7de2ab19d2f2ba7a8f3af5d7da82c816fd48c0f937a188bf5a08c0b55dc3"),
 		new("item", "earlymodern_door_mag_warehouse_gate_199", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "17522a0ab28fe5332282222689aa26b215f039279ccf22d37720be95776838f0"),
 		new("item", "earlymodern_door_ming_escutcheon_319", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6c27308628571a194229432da58d9b0e55c7a692ad6e69cef03cf17c885f8956"),
@@ -44,10 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "earlymodern_food_lowcountry_enslaved_rice_peas", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f84c6ff1c71aabf3f07872ed6fe56fdfc7bbfa797b1fac3ee8905f95be73c442"),
 		new("item", "earlymodern_food_mughal_pistachio_like_kulfi", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b7a6d1d2156864d6a7a0b33937bdf7fe447a9ff845003cda12d83f34e429719"),
 		new("item", "earlymodern_food_pale_roux_working_ball", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1cc093e83829f150806b08becc34a4c1bf3f1f10fd8bcc8c01a429ea61a4c080"),
-		new("item", "earlymodern_food_safavid_herb_plum_meat_stew", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "70941a2707c35c7d723b71a33561feb2486fee1b546f1249a85b890d9be1a600"),
-		new("item", "earlymodern_food_woodlands_pemmican_berry_block", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "bcb31899eb345f7977f7a982adf2b7086be2cb996999a7520a30e7625ba88be8"),
-		new("item", "earlymodern_footwear_redheel_court_shoes", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c8a17d5c5ca42b5cb018831693d8f45b26034204cf2480d1a625a5f55cd7e53"),
-		new("item", "earlymodern_french_noble_male_court_garment", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "eeb253790677717c0a78c0a2079fa4ab15832d0680b80d076cc584bbc0f1033d"),
-		new("item", "earlymodern_furniture_car_cupboard_10", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0de4b4ddf58847fcde9d9c21880b2c7bfeddf61278309b97da345bfcad7952ab"),
 	];
 }

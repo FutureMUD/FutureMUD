@@ -391,14 +391,14 @@ internal static partial class CompiledRecipeCatalogue
 		if (eras.Contains("medieval")) yield return Recipes09Stock.ResidualStockPrepareIronMasonSTrowel();
 		if (eras.Contains("medieval")) yield return Recipes09Stock.ResidualStockPrepareFineMedicineStrainer();
 		if (eras.Contains("medieval")) yield return Recipes09Stock.ResidualStockPrepareMordantCauldron();
-		if (eras.Contains("medieval")) yield return Recipes09Stock.ResidualStockPrepareBroadNappingShears();
+		if (eras.Contains("medieval") || eras.Contains("renaissance")) yield return Recipes09Stock.ResidualStockPrepareBroadNappingShears();
 		if (eras.Contains("medieval")) yield return Recipes09Stock.ResidualStockPrepareWoodenSkeinWinder();
 		if (eras.Contains("medieval")) yield return Recipes09Stock.ResidualStockPrepareHornOintmentSpatula();
 		if (eras.Contains("medieval")) yield return Recipes09Stock.ResidualStockPrepareStoneOreCrusher();
 		if (eras.Contains("medieval")) yield return Recipes09Stock.ResidualStockPrepareShallowOreRoastingPan();
 		if (eras.Contains("medieval")) yield return Recipes09Stock.ResidualStockPreparePaperSizingBrush();
-		if (eras.Contains("medieval")) yield return Recipes09Stock.ResidualStockPrepareCrescentParchmentLunellum();
-		if (eras.Contains("medieval")) yield return Recipes09Stock.ResidualStockPrepareBlockOfParchmentPumice();
+		if (eras.Contains("medieval") || eras.Contains("renaissance")) yield return Recipes09Stock.ResidualStockPrepareCrescentParchmentLunellum();
+		if (eras.Contains("medieval") || eras.Contains("renaissance")) yield return Recipes09Stock.ResidualStockPrepareBlockOfParchmentPumice();
 		if (eras.Contains("medieval")) yield return Recipes09Stock.ResidualStockPreparePolishedPlanishingHammer();
 		if (eras.Contains("medieval")) yield return Recipes09Stock.ResidualStockPrepareIronPlateSnips();
 		if (eras.Contains("medieval")) yield return Recipes09Stock.ResidualStockPrepareIronPointChisel();

@@ -9,6 +9,14 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch038() =>
 	[
+		new("item", "earlymodern_persianate_military_tall_turban", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dd38276ab1af4c228b18d23801ccfb0d919aee3270b55164e7f8d5c9ec2121d7"),
+		new("item", "earlymodern_qing_clothing_head_kerchief", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa2ec50dd551536619fb171d223f76c883614dc2c0f51b56bf64fac7ea054c81"),
+		new("item", "earlymodern_qing_naval_officer_command_coat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "941ee8321c44ce5902ffb2f8564015f3c607cc9ff262b1c0f6b27ccde71a76bd"),
+		new("item", "earlymodern_religious_capuchin_pointed_cowl", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7a6877e5929f90df380a0aebfdbab1a9bb67af91a1405a8190a1065f3d1889a8"),
+		new("item", "earlymodern_religious_ethiopian_pectoral_cross", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d9d6623be7d4c64812b04fc34417330c5a2f52f85604715151fa1c53eb64751d"),
+		new("item", "earlymodern_religious_sikh_kachera", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7515a725e44ee3ee6bade1a2743d68b2d84311532b4868168fd2c563e1f6cfb6"),
+		new("item", "earlymodern_religious_western_rosary_beads", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2d58435ca385cae7cd97824162506ac0e49a83b359c9c4aa9abd7675921365b6"),
+		new("item", "earlymodern_russian_noble_male_court_garment", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b44f59fb09753bef88644f13576a87801725c8bfb5febfd4f60be0232654494a"),
 		new("item", "earlymodern_ryukyu_clothing_broad_woven_sash", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9323ab4c68e08a66ddc6836fdf84df4762ee82c682cf781467ab67b466d21288"),
 		new("item", "earlymodern_steppe_military_felt_campaign_cloak", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8345ac0017f88c8de30d3f0765ff081874bf89d89c5093c0eaa2447d87311502"),
 		new("item", "earlymodern_western_clothing_plain_leather_mules", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "87ec0fc3cbcff8d3c73846483f6ef87b2483f4bbcba039b94b36482b4c69ffa9"),
@@ -41,13 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "industrial_office_school_mail_payment_0016_utility_ruler", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "90ec6c5af81d37204df7ff83af824b10b11b2276ff705e7ed494e0dceb21f152"),
 		new("item", "industrial_office_school_mail_payment_0026_plain_stamp", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "11ede99dc44e88d16f68f40779b20729719ec3f1f0a2bbd70fa66e05fd89f105"),
 		new("item", "industrial_ppe_ballistic_0020_countertop_coat", "industrial", ["industrial"], ["item:industrial_ppe_ballistic_0001_field_liner"], ItemSeederOwnershipPolicy.RequiredRelationship, "3e8e45a92265853dbcc76162724e6fdf9bb30e7489da08563b90d9596d56f329"),
-		new("item", "industrial_ppe_ballistic_0026_wall_mounted_gaiters", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "b1f2d1786afb62814827216b92b285d0f70d66575b3c4456dc61ee82ffd53495"),
-		new("item", "industrial_printed_media_signage_0003_economy_ticket", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "09d1871ab38f5fa3cf43797f59499411449f12e37a986219dd16c0d3e2296949"),
-		new("item", "industrial_raw_materials_chemicals_waste_0011_field_scrap", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "417076975fc8e2507dcc99a094ffa06203199ba7a0fd0b008147d6f306220b38"),
-		new("item", "industrial_science_education_0014_field_flask", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "472e00cebb9595a923ebf2e17543ecfbce534e5a3707ccae3ae5aa3e3a69d979"),
-		new("item", "industrial_sports_recreation_music_0008_heavy_duty_bat", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "2badd0e3b38086af2f135711f9f30bda87bae0cfff5c5a75935284387d58834c"),
-		new("item", "industrial_sports_recreation_music_0010_heavy_duty_club", "industrial", ["industrial"], ["item:industrial_sports_recreation_music_0001_compact_drum"], ItemSeederOwnershipPolicy.RequiredRelationship, "da7982217dae2461badcd44a9508bbd59454ed9deab3bcc49fd6666cabd26c50"),
-		new("item", "industrial_telecom_media_photography_0010_compact_cable", "industrial", ["industrial"], ["item:industrial_telecom_media_photography_0001_compact_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "458a79ccdc3a0692087c34708f80d21ce1d5e1bbfcec4fe0dc4116425e1afbc8"),
-		new("item", "industrial_tools_repair_machinery_0022_stackable_drill", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "5bcd5133cfe3631df051f2be159d7525c6cec41e51103efad899d7438208a671"),
 	];
 }

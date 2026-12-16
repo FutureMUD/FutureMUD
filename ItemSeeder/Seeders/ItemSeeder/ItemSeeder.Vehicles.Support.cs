@@ -27,7 +27,7 @@ public partial class ItemSeeder
 		var allMechanical = selectedEras.Any(x => x is "modern" or "atomic" or "computer");
 		var allDraft = allPreModern;
 
-		if (allPreModern)
+		if (allPreModern && IncludesItem("vehicle_preindustrial_wooden_oar"))
 		{
 			var oar = EnsureVehicleComponent(
 				"VehicleSeeder_Oar_Preindustrial",
@@ -117,7 +117,7 @@ public partial class ItemSeeder
 				["LContainer_FuelCan"]);
 		}
 
-		if (allDraft)
+		if (allDraft && IncludesItem("vehicle_preindustrial_draft_harness"))
 		{
 			var harness = EnsureVehicleComponent(
 				"VehicleSeeder_Hitch_DraftHarness",
@@ -192,12 +192,9 @@ public partial class ItemSeeder
 			components.AddRange(ordinaryComponents);
 		}
 
-		var item = UpsertVehicleItem(stableReference, itemSpec, tags, components,
+		components.AddRange(generatedComponents.Select(x => x.Name));
+		UpsertVehicleItem(stableReference, itemSpec, tags, components,
 			"Seeder category: shared vehicle equipment.");
-		foreach (var component in generatedComponents)
-		{
-			EnsureItemHasComponent(item, component);
-		}
 	}
 
 }

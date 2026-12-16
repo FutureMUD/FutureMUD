@@ -82,7 +82,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_linen_braies", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:15", []),
 		Noun = "braies",
-		ShortDescription = "a $colour pair of linen braies",
+		ShortDescription = "&a_an[$colour pair of linen braies]",
 		LongDescription = null,
 		FullDescription = "These $colour linen braies are cut as loose under-breeches with a gathered waist, roomy seat, and short legs. The linen is light enough to sit beneath hose or trousers, with practical seams kept flat against the body. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -116,9 +116,9 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_linen_undertunic", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:46", []),
 		Noun = "undertunic",
-		ShortDescription = "a $colour linen undertunic",
+		ShortDescription = "&a_an[$colour linen undertunic]",
 		LongDescription = null,
-		FullDescription = "This $colour linen undertunic is made from straight, plain linen panels, with narrow sleeves and small side openings for movement. The neck is simply finished and the hem is light enough to tuck beneath heavier layers. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
+		FullDescription = "The chest of this $colour linen undertunic is cut in one piece, slit a short way down from the neck. Its narrow sleeves have flat seams running from the armpits to the wrists.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 260.0,
@@ -150,9 +150,9 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_linen_chemise", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:77", []),
 		Noun = "chemise",
-		ShortDescription = "a $colour linen chemise",
+		ShortDescription = "&a_an[$colour linen chemise]",
 		LongDescription = null,
-		FullDescription = "This $colour linen chemise is made from long, plain linen panels, with narrow sleeves and small side openings for movement. The neck is simply finished and the hem is light enough to tuck beneath heavier layers. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
+		FullDescription = "Fine $colour linen gathers in small pleats along the neck of this long chemise. The sleeves are narrow, with a square gusset under each arm. A little slit divides the hem at either side.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 300.0,
@@ -184,7 +184,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_linen_breastband", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:108", []),
 		Noun = "breastband",
-		ShortDescription = "a $colour linen breastband",
+		ShortDescription = "&a_an[$colour linen breastband]",
 		LongDescription = null,
 		FullDescription = "This $colour linen breastband is a long folded strip of cloth meant to wrap firmly around the torso. The ends are narrow enough to tie without bulky knots, while the middle is broad and smooth against the body. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -284,9 +284,9 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_simple_woven_sash", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:199", []),
 		Noun = "sash",
-		ShortDescription = "a $colour woven sash",
+		ShortDescription = "&a_an[$colour woven sash]",
 		LongDescription = null,
-		FullDescription = "This $colour woven sash is a long wool band with firm selvages and simple squared ends. It is made to wrap, knot, or girdle clothing without adding a hard buckle or metal fitting. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
+		FullDescription = "A slight rib runs across the width of this long $colour sash. At either end the last few rows of wool have been beaten close together and finished with a short, even fringe.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 120.0,
@@ -354,7 +354,7 @@ public static partial class Historical03Stock
 		Noun = "shoes",
 		ShortDescription = "a pair of fine leather shoes",
 		LongDescription = null,
-		FullDescription = "These fine leather shoes are low, carefully shaped footwear with smooth uppers and neatly turned edges. The soles are firm but not heavy, and the stitching is kept regular around the heel and vamp. Natural variations in the leather show softly across the polished surface and flexed creases.",
+		FullDescription = "A close line of stitches follows the curved opening of each shoe. The polished leather stretches smoothly over the toes and creases in fine lines across the instep.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 380.0,
@@ -385,9 +385,9 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_ankle_leather_boots", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:291", []),
 		Noun = "boots",
-		ShortDescription = "a pair of ankle leather boots",
+		ShortDescription = "a pair of turnshoes with ankle ties",
 		LongDescription = null,
-		FullDescription = "These ankle leather boots are sturdy low boots with firm soles, rounded toes, and shafts that cover the ankle. The uppers are stitched from practical leather panels, with the seams placed where they will not rub too sharply. Natural variations in the leather show along the grain, flex marks, and cut edge.",
+		FullDescription = "Narrow thongs lace these soft leather boots at the ankle. A small triangular gusset fills the opening at each instep, and the seams run inside the turned soles.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 650.0,
@@ -453,7 +453,7 @@ public static partial class Historical03Stock
 		Noun = "sandals",
 		ShortDescription = "a pair of plain leather sandals",
 		LongDescription = null,
-		FullDescription = "These plain leather sandals are open footwear with flat soles and simple straps across the foot. The cut is practical and spare, leaving most of the foot exposed while protecting the underside. Natural variations in the leather show along the grain, flex marks, and cut edge.",
+		FullDescription = "Two bands of leather cross each flat sole. A thinner strap loops behind the heel and threads through a slit at the side, leaving a short end that curls back on itself.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 320.0,
@@ -486,7 +486,7 @@ public static partial class Historical03Stock
 		Noun = "hose",
 		ShortDescription = "a pair of $colour wool hose",
 		LongDescription = null,
-		FullDescription = "These $colour wool hose are close-fitting wool leg coverings with shaped lower portions and neatly finished upper edges. The cloth is cut to follow the leg without the bulk of full trousers. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
+		FullDescription = "A long seam runs down the back of each leg of this pair of $colour hose. The wool has a little give across the calf and narrows sharply at the ankle, with a second piece of cloth shaped round the heel.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 220.0,
@@ -554,7 +554,7 @@ public static partial class Historical03Stock
 		Noun = "trousers",
 		ShortDescription = "a pair of narrow $colour wool trousers",
 		LongDescription = null,
-		FullDescription = "These narrow $colour wool trousers are practical legwear with a gathered waist, straight seams, and enough room through the seat for riding or work. The legs narrow enough to sit beneath boots or wraps without excessive bunching. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
+		FullDescription = "These $colour wool trousers are full through the seat and cut quite close below the knee. A cord passes through a folded band at the waist. Its ends come out through a pair of stitched holes.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 450.0,
@@ -586,9 +586,9 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_wool_tunic", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:474", []),
 		Noun = "tunic",
-		ShortDescription = "a $colour wool tunic",
+		ShortDescription = "&a_an[$colour wool tunic]",
 		LongDescription = null,
-		FullDescription = "This $colour wool tunic is a straight wool garment made from straight body panels with sleeves set in simply at the shoulder. The neck and cuffs are simply finished, leaving the garment useful under a cloak, mantle, or belt. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
+		FullDescription = "A small notch opens at the neck of this $colour wool tunic. A narrow binding follows the notch and runs round the collar. The sleeves are set square to the body and taper gently towards the hands.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 520.0,
@@ -622,7 +622,7 @@ public static partial class Historical03Stock
 		Noun = "tunic",
 		ShortDescription = "a long $colour wool tunic",
 		LongDescription = null,
-		FullDescription = "This long $colour wool tunic is a long wool garment made from straight body panels with sleeves set in simply at the shoulder. The neck and cuffs are simply finished, leaving the garment useful under a cloak, mantle, or belt. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
+		FullDescription = "Long wedges of $colour wool widen the skirt of this tunic almost to the ankles. The sleeves follow the arms closely below the elbow, ending in a narrow fold at each wrist.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 680.0,
@@ -688,7 +688,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_simple_wool_mantle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:567", []),
 		Noun = "mantle",
-		ShortDescription = "a $colour wool mantle",
+		ShortDescription = "&a_an[$colour wool mantle]",
 		LongDescription = null,
 		FullDescription = "This $colour wool mantle is a broad outer cloth meant to drape over the shoulders and upper body. The edges are turned or selvaged to keep the broad cloth from fraying under repeated wear. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -722,7 +722,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_fur_lined_cloak", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:598", []),
 		Noun = "cloak",
-		ShortDescription = "a $colour fur-lined cloak",
+		ShortDescription = "&a_an[$colour fur-lined cloak]",
 		LongDescription = null,
 		FullDescription = "This $colour fur-lined cloak is a broad outer cloth meant to drape over the shoulders and upper body. Fur shows at the opening and edges, adding thickness where wind would otherwise slip beneath the outer cloth. The $colour dye reads cleanly across the cloth, with richer depth where the folds overlap and catch shadow.",
 		Size = SizeCategory.Normal,
@@ -756,9 +756,9 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_linen_coif", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:629", []),
 		Noun = "coif",
-		ShortDescription = "a $colour linen coif",
+		ShortDescription = "&a_an[$colour linen coif]",
 		LongDescription = null,
-		FullDescription = "This $colour linen coif is a close-fitting head covering with rounded crown panels and ties below the jaw or at the nape. The edges are narrow and smooth, keeping the cloth neat beneath a hood, cap, or veil. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
+		FullDescription = "Two rounded pieces of $colour linen make up the coif. A seam follows the curve of the head from the brow to the nape, where the two halves draw together in tiny gathers. Narrow ties hang below the ears.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 90.0,
@@ -790,7 +790,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_linen_veil", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:660", []),
 		Noun = "veil",
-		ShortDescription = "a $colour linen veil",
+		ShortDescription = "&a_an[$colour linen veil]",
 		LongDescription = null,
 		FullDescription = "This $colour linen veil is a light cloth head covering with a straight fall and softly folded edges. It can frame the face, cover the hair, or fall over the shoulders depending on how it is arranged. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -824,7 +824,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_wool_hood", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:693", []),
 		Noun = "hood",
-		ShortDescription = "a $colour wool hood",
+		ShortDescription = "&a_an[$colour wool hood]",
 		LongDescription = null,
 		FullDescription = "This $colour wool hood is a wool head covering with a rounded crown and a fall that protects the neck and upper shoulders. The face opening is plainly finished, and the lower edge sits comfortably over other garments. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -858,7 +858,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_felt_cap", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:724", []),
 		Noun = "cap",
-		ShortDescription = "a $colour felt cap",
+		ShortDescription = "&a_an[$colour felt cap]",
 		LongDescription = null,
 		FullDescription = "This $colour felt cap is a felt cap with a firm crown and a plain lower edge. The felt is dense enough to keep its shape without much internal structure. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -892,7 +892,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_rectangular_wool_cloak", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:755", []),
 		Noun = "cloak",
-		ShortDescription = "a $colour rectangular wool cloak",
+		ShortDescription = "&a_an[$colour rectangular wool cloak]",
 		LongDescription = null,
 		FullDescription = "This $colour rectangular wool cloak is a rectangular outer cloth meant to drape over the shoulders and upper body. The edges are turned or selvaged to keep the broad cloth from fraying under repeated wear. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -926,7 +926,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_brooched_wool_mantle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:786", []),
 		Noun = "mantle",
-		ShortDescription = "a $colour brooched wool mantle",
+		ShortDescription = "&a_an[$colour brooched wool mantle]",
 		LongDescription = null,
 		FullDescription = "This $colour brooched wool mantle is a broad outer cloth meant to drape over the shoulders and upper body. The fastening is plainly visible near the shoulder, gathering the cloth into heavy folds without concealing how it is held. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -960,7 +960,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_tablet_banded_wool_tunic", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:817", []),
 		Noun = "tunic",
-		ShortDescription = "a $colour tablet-banded tunic",
+		ShortDescription = "&a_an[$colour tablet-banded tunic]",
 		LongDescription = null,
 		FullDescription = "This $colour tablet-banded tunic is a tablet-banded wool garment made from straight body panels with sleeves set in simply at the shoulder. Tablet-woven bands frame the neck, cuffs, and lower hem, adding visible structure to the simple body cut. The $colour dye reads cleanly across the cloth, with richer depth where the folds overlap and catch shadow.",
 		Size = SizeCategory.Normal,
@@ -1098,7 +1098,7 @@ public static partial class Historical03Stock
 		Noun = "leg wraps",
 		ShortDescription = "a pair of $colour wool leg wraps",
 		LongDescription = null,
-		FullDescription = "These $colour wool leg wraps are long narrow strips of cloth made to wind around the lower legs or feet. The ends are left thin enough to tuck back under the wrapping, while the body of each strip has enough texture to grip itself. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
+		FullDescription = "A diagonal rib gives these long strips of $colour wool a rough surface. The weave grows thinner towards the tips, which lie flat when tucked under a turn of the cloth.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 180.0,
@@ -1130,7 +1130,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_linen_saerk", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:972", []),
 		Noun = "særk",
-		ShortDescription = "a $colour linen særk",
+		ShortDescription = "&a_an[$colour linen særk]",
 		LongDescription = null,
 		FullDescription = "This $colour linen særk is a plain linen underdress with long sleeves, straight sides, and a simple rounded neck. It is long enough to show beneath sleeveless outer garments while still sitting close as an underlayer. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -1164,7 +1164,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_wool_hangerok", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:1003", []),
 		Noun = "hangerok",
-		ShortDescription = "a $colour wool hangerok",
+		ShortDescription = "&a_an[$colour wool hangerok]",
 		LongDescription = null,
 		FullDescription = "This $colour wool hangerok is a sleeveless wool overdress with a straight body and strap-like shoulder hangers. The upper edge and shoulder loops are plainly finished, showing how it hangs over a linen underdress. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -1232,7 +1232,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_checked_wool_mantle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:1065", []),
 		Noun = "mantle",
-		ShortDescription = "a $colour1 and $colour2 checked mantle",
+		ShortDescription = "&a_an[$colour1 and $colour2 checked mantle]",
 		LongDescription = null,
 		FullDescription = "This $colour1 and $colour2 checked mantle is a broad outer cloth meant to drape over the shoulders and upper body. The checked weave remains visible across the folds, breaking the broad surface into regular blocks of colour. The $colour1 and $colour2 threads are woven into an even checked pattern, giving the mantle visible contrast without relying on applied ornament.",
 		Size = SizeCategory.Normal,
@@ -1368,7 +1368,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_wool_brat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:1189", []),
 		Noun = "brat",
-		ShortDescription = "a $colour wool brat",
+		ShortDescription = "&a_an[$colour wool brat]",
 		LongDescription = null,
 		FullDescription = "This $colour wool brat is a broad wool cloak-mantle with a rectangular fall and enough weight to hold a strong shoulder drape. The edges are the most visible part, especially where the cloth is folded back from the body. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -1538,7 +1538,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_carolingian_cloak", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:1344", []),
 		Noun = "cloak",
-		ShortDescription = "a $colour shoulder-fastened cloak",
+		ShortDescription = "&a_an[$colour shoulder-fastened cloak]",
 		LongDescription = null,
 		FullDescription = "This $colour shoulder-fastened cloak is a broad outer cloth meant to drape over the shoulders and upper body. The fastening is plainly visible near the shoulder, gathering the cloth into heavy folds without concealing how it is held. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -1640,7 +1640,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_capetian_cotte", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:1437", []),
 		Noun = "cotte",
-		ShortDescription = "a $colour wool cotte",
+		ShortDescription = "&a_an[$colour wool cotte]",
 		LongDescription = null,
 		FullDescription = "This $colour wool cotte is a long wool body garment cut close enough to layer under a surcoat or mantle. The sleeves are narrow through the forearm, and the skirt has enough fullness for walking. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges. With plain seams and a serviceable fall at the cuffs, neck, and hem.",
 		Size = SizeCategory.Normal,
@@ -1708,7 +1708,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_linen_chainse", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:1499", []),
 		Noun = "chainse",
-		ShortDescription = "a $colour linen chainse",
+		ShortDescription = "&a_an[$colour linen chainse]",
 		LongDescription = null,
 		FullDescription = "This $colour linen chainse is made from straight, plain linen panels, with narrow sleeves and small side openings for movement. The neck is simply finished and the hem is light enough to tuck beneath heavier layers. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -1742,7 +1742,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_wool_kirtle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:1530", []),
 		Noun = "kirtle",
-		ShortDescription = "a $colour wool kirtle",
+		ShortDescription = "&a_an[$colour wool kirtle]",
 		LongDescription = null,
 		FullDescription = "This $colour wool kirtle is a long wool garment with a straight body, long sleeves, and a full lower fall. The cloth is shaped by seams and belting rather than close tailoring, falling in broad folds from shoulder to hem. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -1912,7 +1912,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_half_circle_mantle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:1685", []),
 		Noun = "mantle",
-		ShortDescription = "a $colour half-circle mantle",
+		ShortDescription = "&a_an[$colour half-circle mantle]",
 		LongDescription = null,
 		FullDescription = "This $colour half-circle mantle is a half-circle outer cloth meant to drape over the shoulders and upper body. The edges are turned or selvaged to keep the broad cloth from fraying under repeated wear. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -1946,7 +1946,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_fur_trimmed_mantle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:1716", []),
 		Noun = "mantle",
-		ShortDescription = "a $colour fur-trimmed mantle",
+		ShortDescription = "&a_an[$colour fur-trimmed mantle]",
 		LongDescription = null,
 		FullDescription = "This $colour fur-trimmed mantle is a broad outer cloth meant to drape over the shoulders and upper body. Fur shows at the opening and edges, adding thickness where wind would otherwise slip beneath the outer cloth. The $colour dye reads cleanly across the cloth, with richer depth where the folds overlap and catch shadow.",
 		Size = SizeCategory.Normal,
@@ -1980,7 +1980,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_gugel_hood", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:1747", []),
 		Noun = "hood",
-		ShortDescription = "a $colour wool gugel hood",
+		ShortDescription = "&a_an[$colour wool gugel hood]",
 		LongDescription = null,
 		FullDescription = "This $colour wool gugel hood is a fitted hood with a short shoulder cape and a close face opening. The cape spreads over the upper shoulders, keeping the neck covered beneath cloaks or mantles. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -2014,7 +2014,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_barbette_veil", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:1778", []),
 		Noun = "veil",
-		ShortDescription = "a $colour linen barbette veil",
+		ShortDescription = "&a_an[$colour linen barbette veil]",
 		LongDescription = null,
 		FullDescription = "This $colour linen barbette veil combines a head veil with a band that frames the chin and temples. The cloth is light, even, and arranged to make a composed outline around the face. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -2082,7 +2082,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_christian_iberian_camisa", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:1840", []),
 		Noun = "camisa",
-		ShortDescription = "a $colour linen camisa",
+		ShortDescription = "&a_an[$colour linen camisa]",
 		LongDescription = null,
 		FullDescription = "This $colour linen camisa is a light linen shirt with straight-cut sleeves, a simple neck slit, and a loose body. The cloth is fine enough for warm weather or under-layering beneath woollen garments. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -2116,7 +2116,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_wool_saya", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:1871", []),
 		Noun = "saya",
-		ShortDescription = "a $colour wool saya",
+		ShortDescription = "&a_an[$colour wool saya]",
 		LongDescription = null,
 		FullDescription = "This $colour wool saya is a long wool garment with a straight body, long sleeves, and a full lower fall. The cloth is shaped by seams and belting rather than close tailoring, falling in broad folds from shoulder to hem. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -2252,7 +2252,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_iberian_manto", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:1995", []),
 		Noun = "manto",
-		ShortDescription = "a $colour wool manto",
+		ShortDescription = "&a_an[$colour wool manto]",
 		LongDescription = null,
 		FullDescription = "This $colour wool manto is a broad mantle with a generous curved or rectangular fall over the shoulders. It is made to frame the upper body and cover the outer garment beneath without close tailoring. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -2320,7 +2320,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_linen_toca", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:2057", []),
 		Noun = "toca",
-		ShortDescription = "a $colour linen toca",
+		ShortDescription = "&a_an[$colour linen toca]",
 		LongDescription = null,
 		FullDescription = "This $colour linen toca is a wrapped headcloth with enough length to cover the hair and frame the sides of the face. The fabric is light and foldable, with the edge kept plain for repeated tying. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -2354,7 +2354,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_linen_kamision", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:2088", []),
 		Noun = "kamision",
-		ShortDescription = "a $colour linen kamision",
+		ShortDescription = "&a_an[$colour linen kamision]",
 		LongDescription = null,
 		FullDescription = "This $colour linen kamision is a linen body garment cut in straight panels with long sleeves and a plain neck opening. It is made to sit beneath heavier robes, leaving only the clean edges likely to show. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -2388,7 +2388,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_wool_dalmatic", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:2119", []),
 		Noun = "dalmatic",
-		ShortDescription = "a $colour wool dalmatic",
+		ShortDescription = "&a_an[$colour wool dalmatic]",
 		LongDescription = null,
 		FullDescription = "This $colour wool dalmatic is a loose robe with broad sleeves, a straight body, and a dignified fall from shoulder to hem. The cut leaves room for an underlayer, while the neck and cuffs are the clearest places for visible finishing. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -2456,7 +2456,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_skaramangion", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:2181", []),
 		Noun = "skaramangion",
-		ShortDescription = "a $colour skaramangion",
+		ShortDescription = "&a_an[$colour skaramangion]",
 		LongDescription = null,
 		FullDescription = "This $colour skaramangion is a long, front-closing silk coat with a controlled skirt and sleeves suited to formal mounted dress. The panels are cut to hang close through the body before loosening below the waist. The $colour dye reads cleanly across the cloth, with richer depth where the folds overlap and catch shadow.",
 		Size = SizeCategory.Normal,
@@ -2490,7 +2490,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_sagion", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:2212", []),
 		Noun = "sagion",
-		ShortDescription = "a $colour sagion",
+		ShortDescription = "&a_an[$colour sagion]",
 		LongDescription = null,
 		FullDescription = "This $colour sagion is a wool shoulder-cloak with a short, controlled fall and a visible fastening point near the upper edge. The cloth crosses the upper body cleanly without the volume of a full mantle. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -2524,7 +2524,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_tablion_cloak", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:2243", []),
 		Noun = "cloak",
-		ShortDescription = "a $colour tablion cloak",
+		ShortDescription = "&a_an[$colour tablion cloak]",
 		LongDescription = null,
 		FullDescription = "This $colour tablion cloak is a broad outer cloth meant to drape over the shoulders and upper body. The edges are turned or selvaged to keep the broad cloth from fraying under repeated wear. The $colour dye reads cleanly across the cloth, with richer depth where the folds overlap and catch shadow.",
 		Size = SizeCategory.Normal,
@@ -2592,7 +2592,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_maforion", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:2305", []),
 		Noun = "maforion",
-		ShortDescription = "a $colour maforion veil",
+		ShortDescription = "&a_an[$colour maforion veil]",
 		LongDescription = null,
 		FullDescription = "This $colour maforion veil is a broad head-and-shoulder veil with a long fall around the face and upper body. The cloth is cut generously enough to layer over a robe without losing its clean outline. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -2693,7 +2693,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_linen_qamis", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:2397", []),
 		Noun = "qamis",
-		ShortDescription = "a $colour linen qamis",
+		ShortDescription = "&a_an[$colour linen qamis]",
 		LongDescription = null,
 		FullDescription = "This $colour linen qamis is a long, loose shirt-like garment with straight side seams, long sleeves, and a simple neck opening. The cloth hangs freely from the shoulders and can be belted or left loose over trousers. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -2727,7 +2727,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_cotton_qamis", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:2428", []),
 		Noun = "qamis",
-		ShortDescription = "a $colour cotton qamis",
+		ShortDescription = "&a_an[$colour cotton qamis]",
 		LongDescription = null,
 		FullDescription = "This $colour cotton qamis is a long, loose shirt-like garment with straight side seams, long sleeves, and a simple neck opening. The cloth hangs freely from the shoulders and can be belted or left loose over trousers. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -2863,7 +2863,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_wool_jubba", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:2552", []),
 		Noun = "jubba",
-		ShortDescription = "a $colour wool jubba",
+		ShortDescription = "&a_an[$colour wool jubba]",
 		LongDescription = null,
 		FullDescription = "This $colour wool jubba is a loose wool robe with long sleeves, a straight body, and a generous front opening. It is cut to layer over lighter garments, with the edges and cuffs given the most visible finish. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -2931,7 +2931,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_linen_izar", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:2614", []),
 		Noun = "izar",
-		ShortDescription = "a $colour linen izar",
+		ShortDescription = "&a_an[$colour linen izar]",
 		LongDescription = null,
 		FullDescription = "This $colour linen izar is a broad linen wrap with enough length to pass around the body and fall in layered folds. The edges are plain and straight, letting the drape and overlap form most of the garment's shape. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -2965,7 +2965,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_wool_burnous", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:2645", []),
 		Noun = "burnous",
-		ShortDescription = "a $colour wool burnous",
+		ShortDescription = "&a_an[$colour wool burnous]",
 		LongDescription = null,
 		FullDescription = "This $colour wool burnous is a wool cloak with a hooded upper edge and a loose body meant to wrap around the shoulders. The cloth falls in deep folds and leaves the front easy to draw close against wind or dust. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -3033,7 +3033,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_wrapped_cotton_turban", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:2707", []),
 		Noun = "turban",
-		ShortDescription = "a $colour cotton turban",
+		ShortDescription = "&a_an[$colour cotton turban]",
 		LongDescription = null,
 		FullDescription = "This $colour cotton turban is a long cloth headwrap wound in layered folds around the crown. The length gives it a full profile without needing a stiff frame, and the tail can be tucked neatly into the wrapping. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -3101,7 +3101,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_cotton_head_veil", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:2769", []),
 		Noun = "veil",
-		ShortDescription = "a $colour cotton head veil",
+		ShortDescription = "&a_an[$colour cotton head veil]",
 		LongDescription = null,
 		FullDescription = "This $colour cotton head veil is a light cloth head covering with a straight fall and softly folded edges. It can frame the face, cover the hair, or fall over the shoulders depending on how it is arranged. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -3202,7 +3202,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_seljuk_caftan", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:2861", []),
 		Noun = "caftan",
-		ShortDescription = "a $colour front-opening caftan",
+		ShortDescription = "&a_an[$colour front-opening caftan]",
 		LongDescription = null,
 		FullDescription = "This $colour front-opening caftan is a front-opening coat with long sleeves, a beltable waist, and a skirt shaped for movement. The front edges and cuffs are the most carefully finished parts of the garment. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -3270,7 +3270,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_felt_turkic_cap", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:2923", []),
 		Noun = "cap",
-		ShortDescription = "a $colour pointed felt cap",
+		ShortDescription = "&a_an[$colour pointed felt cap]",
 		LongDescription = null,
 		FullDescription = "This $colour pointed felt cap is a pointed felt cap with a firm crown and a plain lower edge. The felt is dense enough to keep its shape without much internal structure. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -3304,7 +3304,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_magyar_riding_coat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:2954", []),
 		Noun = "coat",
-		ShortDescription = "a $colour belted riding coat",
+		ShortDescription = "&a_an[$colour belted riding coat]",
 		LongDescription = null,
 		FullDescription = "This $colour belted riding coat is a long belted wool coat with a front opening and a skirt shaped for movement. The sleeves are practical and the waist is intended to be gathered by a belt rather than close tailoring. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,

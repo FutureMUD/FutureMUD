@@ -9,6 +9,18 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch060() =>
 	[
+		new("item", "renaissance_food_italian_sugar_plate_castle", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "12c5391851603d40cf7f3844aa1f1732086d72d087d1c3b38af21021d0e9d8b0"),
+		new("item", "renaissance_food_mughal_almond_korma_paste", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "de2079180fb42aa9db51bf604b8ef9386fa4c9bf522dc83e06feaddec73b0524"),
+		new("item", "renaissance_food_safavid_fruit_leather_rollups", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9bd51f277f7d3a8cf4d57e878a08477ad14c54ac82bab27a23b2baf0e0381332"),
+		new("item", "renaissance_food_senegambian_fish_rice_pot", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f22e82ca719bebbafa6a2d947876f01cf706d6df91e4ab52cc704c7cdf95c83c"),
+		new("item", "renaissance_food_songhai_cavalry_meat_grain_cake", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "20cdf1d36286132703ceec42f1394976f2954b6892caf0a97b37a39d5d411d62"),
+		new("item", "renaissance_food_west_african_new_maize_cake", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6b3451545a01b85b4cd49dbc7272dcda1735112776e6536de922541cfe3d8263"),
+		new("item", "renaissance_furniture_aca_coin_drawer_cabinet_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "66c92516788b988144d6641d483856b47865c861f9019256e93ff0435e68cd81"),
+		new("item", "renaissance_furniture_aca_counting_desk_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "96ae3c1254bb366299410e59857debe8ac2a4f55b83713091bd1c3ca3a234ad7"),
+		new("item", "renaissance_furniture_andean_storehouse_textile_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "93a319778c937da24677fabd44179b934002c8fe32a3c839760d5e99b917ebad"),
+		new("item", "renaissance_furniture_atlantic_contact_mission_cupboard", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6ae8c6e9de5824334d61e0992d3ef4c253cfd50ab969ae7e3308115578ffa11c"),
+		new("item", "renaissance_furniture_car_side_table_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "284ef8359d875a7df1a865a1ac78bb6aff71a6fddaafc1a8c7bb69cf9229931c"),
+		new("item", "renaissance_furniture_col_bow_rack_03", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5e6b6be073eafcebe7cd34a746ffc83ab9586728e87f1f04a79d90164d0c3a63"),
 		new("item", "renaissance_furniture_col_freestanding_weapon_rack_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "effd15d690fdd61d4bf89aaa9eb559204a9e01a3c9e703246f0669cd0886fe97"),
 		new("item", "renaissance_furniture_iba_lock_fitted_desk_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9ecbf18f196d59b65cca092debb2d5b6a98a4f5c1703bc26824493df9b176f81"),
 		new("item", "renaissance_furniture_iba_tall_drawer_cabinet_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "de1f037636db170ea6cf840b96ff9c28ec555def63c560d2a958f1c33a138454"),
@@ -36,18 +48,6 @@ public static partial class Inventory15Stock
 		new("item", "renaissance_furniture_southeast_asian_port_temple_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cc81273f54fc502875b17a4c4cf04e40ccc4192109fb69ab2e5ce193cdc4e407"),
 		new("item", "renaissance_furniture_steppe_caravan_supply_cupboard", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "86baf8219662a62a157c5c245fd86105a8f74a319a0c5fd3a2745de1b5968709"),
 		new("item", "renaissance_furniture_stp_wall_weapon_rack_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c44a8c256ef41452cbebd811f9a09c29d349f57292517c2b61bbedef1cb4bb94"),
-		new("item", "renaissance_furniture_tavern_inn_service_cupboard", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b98491fa6eb4f4f1fd4302635ee959c04c6f11aac10e9327a00e3fe7915eb135"),
-		new("item", "renaissance_furniture_wer_plate_display_cabinet_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "98111e101b80fd1d60c14e4e5c419cf46309f00459e98f7533b203b7f55acddd"),
-		new("item", "renaissance_iberian_knitted_sailor_cap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4fe2f1a3759eaa87984ae6d14eac29a407e848f4563a0e3d272ee31a2c6c772d"),
-		new("item", "renaissance_indianocean_long_coastalrobe", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "95e1e36f9bab67bae75f6addde50b2dfa09cbb159515138ac882d47ecf2c2778"),
-		new("item", "renaissance_indianocean_open_merchantcoat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c219300b8dec503921f9a395a322125de4c08fde871f3fa58ba7081692bbb110"),
-		new("item", "renaissance_japanese_smallsleeve_wraprobe", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "79605183b66784c7a8891cf4355928c31c120162a32fe8c297c3605efb47d0cc"),
-		new("item", "renaissance_jewellery_aca_earrings_459", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c9752fa8a30a27c287ccc216a8d0755bb13dc278f64b8d5254516da94ef315a"),
-		new("item", "renaissance_jewellery_aca_hairpin_462", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a6c5f4bdd8f511d137080e80ed46f83b5bca5be51db70ccdbd5bfb748b79418a"),
-		new("item", "renaissance_jewellery_aca_incense_holder_478", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "76a4aec637825daf2209c59696a7a287ff0550c2dfa54588b2ca5d71ed76adfd"),
-		new("item", "renaissance_jewellery_aca_prayer_cord_474", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bed9b0152eea9ba232c799cea5e34f9e99d50c754dd4177c61023ff230ec3ba0"),
-		new("item", "renaissance_jewellery_and_badge_617", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf9362f0d39d5c7ec03cf0a04daa44db3532b4a877f5c2b023dc327163b463f2"),
-		new("item", "renaissance_jewellery_and_chain_necklace_605", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2ea92dd0aabe6317faeacabbfff29b850d64ad9dee84833ddfea9760b26faa0f"),
-		new("item", "renaissance_jewellery_and_diadem_614", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "800cdb3351ce263e5d4e24409667be94c704387862de7cdfbd0e398dbe73a77c"),
+		new("item", "renaissance_furniture_tavern_inn_service_cupboard", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a334f462cf5f5cf5991acecbbfee337a3f6ea44b035cdc509adcd20f67ba7b63"),
 	];
 }

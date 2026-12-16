@@ -9,6 +9,17 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch031() =>
 	[
+		new("item", "earlymodern_food_british_portable_soup_cake", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "70b512cb078acbf9d7a607a3579fbe7c8cd1aba545eb3bd99133cfb48b9c98cc"),
+		new("item", "earlymodern_food_british_tea_rusk", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0195dea0ca31efdd8f91846ba293c4dde5d0b8e822026e816180a6f15010302f"),
+		new("item", "earlymodern_food_dutch_pickled_herring_onion_plate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "828004fe426e30a8c53a9d508318b3cce2a759db2c83173c37a70a88b581fbf4"),
+		new("item", "earlymodern_food_french_cheese_gougere_puffs", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "80145f813672c1b9fe17a07b44b089379209a292a2abcf517fed3f8c9af2d52d"),
+		new("item", "earlymodern_food_french_choux_cream_puffs", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "edf749491c7440aec441941f734cbcb9f52845604e248c48cca6cb0b6c0e55cc"),
+		new("item", "earlymodern_food_french_glazed_root_entremet", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b888f5b9fe0ff1a6ae10a5cbe9acc0dfe901feb3dceeb4c1e90d7c88c05d556d"),
+		new("item", "earlymodern_food_iberian_crema_burnt_sugar", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "bbe2e1d32685bbf67808c73a85a324392551d9332c35527a94ec45a927e99f22"),
+		new("item", "earlymodern_food_mexican_cacao_almond_marzipan", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4b05d82e4cacd170bbf9fb252b72822b444e901384ce53e41e66da3a5bb60a77"),
+		new("item", "earlymodern_food_molasses_refinery_scum_cake", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ff3211c9012b2fc0a96a208d36d62006e3cfc3f15778a46513ce7b625d3e6b51"),
+		new("item", "earlymodern_food_mughal_company_dinner_pilaf", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d0d817ce8e0354ebcd3c95a398dca5203d1eab5c54b12fd70f7cec18eb964cb7"),
+		new("item", "earlymodern_food_mughal_dum_pukht_meat_rice", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c3ef65346b3cb2b9f8d6c078a87229e2a89bc55aa5c40a6c6336c8431b10e8ac"),
 		new("item", "earlymodern_food_ottoman_ramadan_gullac", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b05f5bac8d3c79c5826b58b2b98483927ef9a48b11c0b28b4b592bf7784afd1f"),
 		new("item", "earlymodern_food_ottoman_tomato_lamb_dolma", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "35f30ab5529f9da5202b415096466bdd6c47911b2994c9908877e0d2ceea63ae"),
 		new("item", "earlymodern_food_qing_imperial_manhan_platter", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e5e848afe53ced889ce7b97b4560219f6842a2a7dc487978c0c5dc3b34c2dc15"),
@@ -38,16 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "earlymodern_furniture_ina_bookcase_12", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1e05fb730d1d75e14e21a12958b892c1fd7dc7ced5f120180f0da41c695f7600"),
 		new("item", "earlymodern_furniture_ina_screen_04", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "73189ede93d3d7437603e91513f936afa00865caf2d526947b844304fe87ed27"),
 		new("item", "earlymodern_furniture_ita_screen_11", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "93f877dac38a8cd258cc9583b374439bf76c495395bc9a26edc4b600fec35b01"),
-		new("item", "earlymodern_furniture_jos_bookcase_07", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "83fecd77de52185773592faf720e16803158b9d323683c67874486aeaafa7f48"),
-		new("item", "earlymodern_furniture_jos_clock_case_01", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "721885fbb4ca8fb0fbd8c12c9a5ea8f8f0587b911744981b3c81e1d4c0243b6b"),
-		new("item", "earlymodern_furniture_jos_drawer_chest_09", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "01bc1a597dbea9d3825c935a566332c435760f202b1cf4e2e85cedc42b879d0f"),
-		new("item", "earlymodern_furniture_kon_weapon_rack_06", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "80585b8d73f613f390fcee761a028b86bd21d7421f3ffbc0b327f6397a9a0036"),
-		new("item", "earlymodern_furniture_mes_armoire_08", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4718b69b603d1c75a7d13e073551098de59674b5f48a42a3606d3c632ff39d1a"),
-		new("item", "earlymodern_furniture_mes_bookcase_11", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2f94c196eecaf49275cd6ef7aa07c1dc6f9575ae6b2c2413f07ea3dda201f67b"),
-		new("item", "earlymodern_furniture_mrd_cupboard_12", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a5d7fe4dd85d5d4ca24c9be5662a7ecbbb283f36e8e79b8b7e9cf72c18448bd0"),
-		new("item", "earlymodern_furniture_rus_clock_case_10", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0aac50bbcbe49714660a96fcb67f479059a5ba14bb5cbc21a4e3f4c90647937d"),
-		new("item", "earlymodern_furniture_ryu_armour_stand_12", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3a2f7ff5c4541c694f96033273ab6a9d93a43f981d870cace061440c391f8e6e"),
-		new("item", "earlymodern_furniture_ryu_cupboard_06", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b0dc9d7f8d4b5f3c04f660589bee7acd198c74961ec671a6c7575a12afcff8e3"),
-		new("item", "earlymodern_furniture_sah_drawer_chest_01", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f93ae67bd0ef32a56b822efd51a37e4b4bb20bffa20fcefdc9c27cf238c811ee"),
 	];
 }

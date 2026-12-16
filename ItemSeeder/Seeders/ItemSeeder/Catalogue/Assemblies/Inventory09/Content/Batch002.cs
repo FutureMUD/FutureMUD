@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch002() =>
 	[
+		new("component", "PreparedFood_Catalogue_preindustrial_food_bread_stuffed_fowl", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dca1faa715365a4508b06bb50c778e4a622028908a3065d2a8604219ae038526"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_broad_rice_noodles", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "094adbf5b893008f1a58c3e7e9cb9a2fdd46c98e3200d5627847c25cfb82a35b"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_broth_poached_eggs", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "42540837bd4dffe7536fa40b94226449de7fac2d48944d75e12bc97701e0a901"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_broth_simmered_lake_fish", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "59de15d3f3b8fd0af3c74aa5469ef85183881b5d7e6c7bd7dbc715e3cd78ac7c"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("component", "PreparedFood_Catalogue_preindustrial_food_fish_filled_dumplings", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2883971332ad5c014821311b5bbf745fb89cc8d37efecc5122af8e337e28d366"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_fish_rice_journey_block", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d0d95b18f9b92519e48dea01ad335148b12ea1f0f8377318c163c6a469f47ef8"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_fishermans_fish_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cd276ff8ffeed48936de94859fbd6931a217813f3e2f69a49f6a3b5702c33f4a"),
-		new("component", "PreparedFood_Catalogue_preindustrial_food_fresh_cactus_fruit", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "40a66c75b3514e43ae44e9bf5b66c2e9c5d199ea474af2ec34c04409e071c61a"),
 	];
 }

@@ -9,6 +9,11 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch028() =>
 	[
+		new("item", "antiquity_liquid_steppe_milk_skin", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cec80d4b6caa36ef2d5efb31c87a003e72ef5501deedea41739977d806128b3a"),
+		new("item", "antiquity_liquid_white_ground_lekythos", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c327a50632b963ba15419c5aa391d2eb605f6c2aa38905c44fc2ae8a08d08b6"),
+		new("item", "antiquity_lit_clay_smelting_furnace", "antiquity", ["antiquity"], ["item:antiquity_clay_smelting_furnace"], ItemSeederOwnershipPolicy.RequiredRelationship, "bcb22e77520c6c94878e05cb04250f0c45cb11f5f93549f8b5a462d268941e08"),
+		new("item", "antiquity_mule_pannier_set", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb86abbdc0aa587874b0ba201ab77519444c2725d5db4645459c4cfdd4f1b9e0"),
+		new("item", "antiquity_oak_shoe_last", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "639083c4016c0cb742d55cee7fd98bbbaae294bc579d78bfeb665a34b762af74"),
 		new("item", "antiquity_painted_household_shrine_stand", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ef0c252d9f49011b439ff20845d796f263f78e9f2cd8c61df38db36e871068db"),
 		new("item", "antiquity_plain_plank_bench", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "52ce5160e9cd85ea8d0aeaf11dabe39539623c9e65dfb3135526fc3ed325c7d3"),
 		new("item", "antiquity_pleated_linen_shendyt", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "046fac0021a5ed10366adadd77d25d74cc68f2c5a930be8945fad4199a408e75"),
@@ -44,10 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "earlymodern_container_cna_bottle_19", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5d84008712588d2ff99acb94aa27ebca4b991c7732be7849b5a3ef5f376807df"),
 		new("item", "earlymodern_container_eng_spice_basket_21", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "31a3cc6f03a105c829a185438e598a3f53711b743d042b34308d22b0d11b1b87"),
 		new("item", "earlymodern_container_eng_tankard_29", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2fe16aa8f49d4147f46982cdd2fe018c0d09549c898e72294d6fcbf5992bc137"),
-		new("item", "earlymodern_container_eng_travel_coffer_19", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "dcc93270dddd392c576909331665ebd2aef3ee1358174a59057f7f9d56fbaef7"),
-		new("item", "earlymodern_container_eth_tankard_22", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "caab5c5b643123a986e3365b165badfb75c97b5da64532f384c6798e512534f8"),
-		new("item", "earlymodern_container_frb_purse_25", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a5ab1afd33ee6748b860ce0c89772e5ba9b283a458c71023c6d831c0d7521485"),
-		new("item", "earlymodern_container_frb_spice_basket_23", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "923bf0c4ced8643416c590909de69c06f4ea9634fbb66872b817fa28035df6db"),
-		new("item", "earlymodern_container_gmt_lockbox_19", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "45ca5b8bbae118a2618781cf24422d0f45e6a53d56772ee613b33cfea0d3c755"),
 	];
 }

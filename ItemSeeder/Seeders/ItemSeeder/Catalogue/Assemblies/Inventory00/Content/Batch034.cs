@@ -9,6 +9,14 @@ public static partial class Inventory00Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch034() =>
 	[
+		new("item", "earlymodern_military_ranged_chakram_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f6d7165d8e24f8462a403863d6bd54af9fa7cd2e2380441906f29b623d2a0e1b"),
+		new("item", "earlymodern_military_ranged_cranequin_crossbow_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "73382f73cd81160c50fc64b428395b0cf25f24a335fda4768361a39e3641d7bb"),
+		new("item", "earlymodern_military_ranged_leaf_bladed_throwing_knife_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "52ff54f4becad976aee6cf75d414c5d382b09acc699366045b493f7e4d0ead6b"),
+		new("item", "earlymodern_military_ranged_light_javelin_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6856f631374e99d96636aeca64a1fd582d17ad3f754ab956c1caaff1abbe8823"),
+		new("item", "earlymodern_military_ranged_naval_crossbow_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "cc11b6b527a07415bd1e598b1dba4fa4708f415f255b752b0af25c0ceb927393"),
+		new("item", "earlymodern_military_ranged_ottoman_composite_bow_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1fbb82cff2eda74616b165b5e45ca5939fa9341144a987b74fb2952985282b16"),
+		new("item", "earlymodern_military_ranged_pellet_crossbow_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "75afe337921daf8a6f7bd3585d17c0fada26d3f9048abf9606ed853f898e0033"),
+		new("item", "earlymodern_military_ranged_persian_composite_bow_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b4de3085a93a303466b9608ffed4adbc4f1c9c11f307f968a2f43b76ee7059c5"),
 		new("item", "earlymodern_military_ranged_straight_throwing_knife_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "bc91517aaa50ef811e6f6e37d08a76f82930a5e82df0849c1c3ada190f2e67d3"),
 		new("item", "earlymodern_military_ranged_windlass_crossbow_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d561847634d4c8220b0187f79326ff7dd1c83603577ff8921af72053d80336c"),
 		new("item", "earlymodern_military_shield_studded_targe_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4046dfbbff61b89fad4d84fd26bb6f4eeedd3e0b34919d01d767ff3924bc7d01"),
@@ -41,13 +49,5 @@ public static partial class Inventory00Stock
 		new("item", "industrial_clothing_footwear_uniforms_0024_reinforced_gloves", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "c1770dce4e5669d3331348d24e7f3d49ee161394e64e788bddc997af1efdfc3c"),
 		new("item", "industrial_clothing_footwear_uniforms_0031_compact_rag", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c576a97ba446de0c19731c8c94b0876a448beaa5d213273e60c5d754ce3897c"),
 		new("item", "industrial_clothing_footwear_uniforms_0047_heavy_duty_apron", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "66ca916ae65ce4b11cf38701b69c2e71916954b36b956f698b735b5528621176"),
-		new("item", "industrial_clothing_footwear_uniforms_0055_heavy_duty_scarf", "industrial", ["industrial"], ["item:industrial_clothing_footwear_uniforms_0001_plain_rag"], ItemSeederOwnershipPolicy.RequiredRelationship, "45bbcea35ffee561f504eaca645ee62cb06473d14e2e13ac2437f2e3bf5b0b6d"),
-		new("item", "industrial_construction_utilities_0026_heavy_duty_fitting", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "c4899ce3450d2226487d53dc8dd7bf60e8832a72111a6ae054c62903b0e20391"),
-		new("item", "industrial_construction_utilities_0030_heavy_duty_conduit", "industrial", ["industrial"], ["item:industrial_construction_utilities_0001_reinforced_rubble"], ItemSeederOwnershipPolicy.RequiredRelationship, "6742c79a986f85615f26c9990e63cb8fa20b103f2a5bc45bcbf1cb2273812fd7"),
-		new("item", "industrial_electrical_power_lighting_0002_heavy_duty_lamp", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "64f66ce677c7c692296183f69ba60c961dec6a2be60085c2bd4c73f851a9165f"),
-		new("item", "industrial_electrical_power_lighting_0027_portable_lead", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "be6ebfd25823b666d231c8a68f1b3657bee3af38bb634bd9bde8dfdcd1faedf9"),
-		new("item", "industrial_emergency_rescue_civic_0007_ventilated_bucket", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "310ecd4c073aca0d21dfb8185c302bf671d19b402efa325e64f3d7766183fd67"),
-		new("item", "industrial_emergency_rescue_civic_0010_ventilated_stretcher", "industrial", ["industrial"], ["item:industrial_emergency_rescue_civic_0001_lined_helmet"], ItemSeederOwnershipPolicy.RequiredRelationship, "642bdc03680973d21581b0e4087c9a6bda1f566cd53abe2de9ce0b5507d2d510"),
-		new("item", "industrial_food_drink_packaged_0007_stackable_pickle", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "37a904eb29c579edd3d92a4518509f0468e77d3e00bfe86a0df4d79447b5d304"),
 	];
 }

@@ -9,6 +9,10 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch031() =>
 	[
+		new("item", "earlymodern_food_punch_house_salted_meat_pie", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f60d8e9efcecb6dfcb6cb73a230677455d8c4e22ad8f7302b8d14346f6353874"),
+		new("item", "earlymodern_food_swahili_portuguese_custard_pastry", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "eb78f3a901083af88e81f698aff953113cb64f592abb02388b0be1010fbbc860"),
+		new("item", "earlymodern_footwear_broadtoe_work_shoes", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "009268af0bd27c8bcc5bcc14d724650efa38cdac4b9332deae23b5dc8a4f637e"),
+		new("item", "earlymodern_footwear_feltlined_winter_boots", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "781ea8ce14d091604407af9bbddac4c46798b6a1b823e802cb842976fd0f72e7"),
 		new("item", "earlymodern_footwear_indianocean_ropesole_deckshoes", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c4e28458791ae909e22e54177b327192cf7614985f8575fd23de108995a64f1"),
 		new("item", "earlymodern_footwear_turncuff_sea_boots", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "48165fed109b7094d1c9aa5ca63de827008e1fa8632c53f880beba40d9e1a2e6"),
 		new("item", "earlymodern_frontier_noble_female_court_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b6853cb0168963af79a073e4ac3532c91fb17009a367f7af41ff86d3e3c4a474"),
@@ -45,9 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "earlymodern_furniture_swa_weapon_rack_03", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e7a01b2d1ce226c72a0698ae71beb216cf5db6091fe93ce8ebad4218b948c3bd"),
 		new("item", "earlymodern_furniture_waf_counting_desk_05", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2fcaeaa379729c950a6f32ec879652a14e50af3b7445645fe958cd67eeac42b8"),
 		new("item", "earlymodern_german_noble_jewellery", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "934df44a6bda674258fe21a67089ff5f430016f46e1248f2a97112e9daca02e8"),
-		new("item", "earlymodern_german_noble_male_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2573c8d194c7d393386d95356ed908e7c985e6f4b7b368d22055f2dba25a1565"),
-		new("item", "earlymodern_globalmaritime_noble_female_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "319915904b17c974e0df4679ff132fa54f40cbd75deb1abc17403cca5327ef63"),
-		new("item", "earlymodern_headwear_edo_black_silk_townhood", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4e48ca4cfb4d3526da95ec4ae212c522829e57728a15009418a899219dcfecf"),
-		new("item", "earlymodern_headwear_furlined_kavuk_cap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d2558a296fd593b48b2c6408942677aa1b6991298c54ebe476c84844bbf14836"),
 	];
 }

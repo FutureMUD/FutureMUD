@@ -46,7 +46,7 @@ public static partial class ClothingSources02Stock
 	{
 		Metadata = new("medieval_daoist_cross_collar_robe", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/EarlyModernOutfitReferencedItemSpecs" , []),
 		Noun = "robe",
-		ShortDescription = "a $colour cross-collared cotton robe",
+		ShortDescription = "&a_an[$colour cross-collared cotton robe]",
 		FullDescription = "The front panels of this $colour cotton robe overlap beneath a long cross-collar. Ties hold the wrapped closure against a straight, loosely cut body. Long sleeves retain a plain outline, without the broad extensions of a cloud-sleeved overrobe. The cotton is smooth and closely woven, and narrow seams and hems provide its only visible finishing.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
@@ -64,7 +64,7 @@ public static partial class ClothingSources02Stock
 	{
 		Metadata = new("medieval_daoist_ritual_cap", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/EarlyModernOutfitReferencedItemSpecs" , []),
 		Noun = "cap",
-		ShortDescription = "a $colour cloth ritual cap",
+		ShortDescription = "&a_an[$colour cloth ritual cap]",
 		FullDescription = "Stiffened panels of $colour cotton give this cap a compact, angular outline. Small seams join the panels without rounding away their distinct edges. The lower opening is neatly finished and sits beneath a crown that holds its shape without a projecting brim. Its surface is plain, with the close weave and slight changes of plane visible instead of embroidered ornament.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
@@ -100,7 +100,7 @@ public static partial class ClothingSources02Stock
 	{
 		Metadata = new("medieval_eastern_black_riassa", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/EarlyModernOutfitReferencedItemSpecs" , []),
 		Noun = "riassa",
-		ShortDescription = "a $colour wool riassa",
+		ShortDescription = "&a_an[$colour wool riassa]",
 		FullDescription = "This riassa is cut from ample lengths of $colour wool, with a loose body and broad sleeves. The cloth falls in long folds from the shoulders to the lower hem. Plain seams and narrow edge finishing leave the wool's soft, matte surface exposed. Neither the sleeve ends nor the front edges carry contrasting braid, making the broad outline of the robe its principal feature.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
@@ -136,7 +136,7 @@ public static partial class ClothingSources02Stock
 	{
 		Metadata = new("medieval_eastern_epitrachelion", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/EarlyModernOutfitReferencedItemSpecs" , []),
 		Noun = "epitrachelion",
-		ShortDescription = "a $colour silk epitrachelion",
+		ShortDescription = "&a_an[$colour silk epitrachelion]",
 		FullDescription = "This $colour silk epitrachelion is a paired stole joined at the neck and falling in two long panels down the front. The $colour silk has a formal sheen, broken by the fold where the fabric sits around the collar. Its length, symmetry, and careful edging make it distinct from an ordinary scarf.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
@@ -154,7 +154,7 @@ public static partial class ClothingSources02Stock
 	{
 		Metadata = new("medieval_eastern_kamilavkion", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/EarlyModernOutfitReferencedItemSpecs" , []),
 		Noun = "kamilavkion",
-		ShortDescription = "a $colour felt kamilavkion",
+		ShortDescription = "&a_an[$colour felt kamilavkion]",
 		FullDescription = "Dense $colour felt gives this kamilavkion its stiff cylindrical shape. Straight sides rise from the lower rim to a flat, neatly bounded crown. The surface is matte and closely packed, with little loose fibre projecting from it. A plain finished edge runs around the opening, and there is no brim, tassel or attached veil to break the upright outline.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
@@ -208,7 +208,7 @@ public static partial class ClothingSources02Stock
 	{
 		Metadata = new("medieval_eastern_orarion", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/EarlyModernOutfitReferencedItemSpecs" , []),
 		Noun = "orarion",
-		ShortDescription = "a $colour silk orarion",
+		ShortDescription = "&a_an[$colour silk orarion]",
 		FullDescription = "A $colour silk orarion is cut and sewn from silk so that the outward silhouette of the orarion remains clear. The silk falls in visible folds between reinforced seams, with the weave left clear at the hems and turned edges. The contact points and fastenings are kept smooth, while the visible body of the orarion carries the shape and surface detail that distinguish it at a glance. Careful finishing keeps the seams, borders, and fastenings even, with only discreet hand-worked variation remaining.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
@@ -262,7 +262,7 @@ public static partial class ClothingSources02Stock
 	{
 		Metadata = new("medieval_eastern_sticharion", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/EarlyModernOutfitReferencedItemSpecs" , []),
 		Noun = "sticharion",
-		ShortDescription = "a $colour linen sticharion",
+		ShortDescription = "&a_an[$colour linen sticharion]",
 		FullDescription = "Long panels of $colour linen give this sticharion a straight, nearly floor-length fall. Close sleeves extend from a simply finished shoulder line. Fine, even seams lie flat against the cloth rather than forming raised decorative bands. The lower hem is carefully turned, and the lightly creased linen shows an unbroken surface without embroidery or contrasting trim.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
@@ -352,7 +352,7 @@ public static partial class ClothingSources02Stock
 	{
 		Metadata = new("medieval_hindu_white_priest_dhoti", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/EarlyModernOutfitReferencedItemSpecs" , []),
 		Noun = "dhoti",
-		ShortDescription = "a $colour cotton dhoti",
+		ShortDescription = "&a_an[$colour cotton dhoti]",
 		FullDescription = "A long rectangle of $colour cotton forms this dhoti, with firm edges and a narrow finished hem at either end. The cloth is light enough to gather into closely stacked folds. Its length allows a section to pass between the legs while the remaining breadth forms the lower drape. There are no sewn leg tubes, buttons or fitted waistband to interrupt the continuous fabric.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
@@ -460,7 +460,7 @@ public static partial class ClothingSources02Stock
 	{
 		Metadata = new("medieval_jain_white_shoulder_wrap", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/EarlyModernOutfitReferencedItemSpecs" , []),
 		Noun = "wrap",
-		ShortDescription = "a $colour cotton shoulder wrap",
+		ShortDescription = "&a_an[$colour cotton shoulder wrap]",
 		FullDescription = "This shoulder wrap is a light rectangle of $colour cotton, broad through the middle and straight along its sides. Narrow hems enclose the cut edges with small, even stitches. The plain weave remains visible across the undecorated surface. Its soft folds gather readily over the shoulders, with no sleeves, clasps or fitted collar to hold a prescribed shape.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
@@ -496,7 +496,7 @@ public static partial class ClothingSources02Stock
 	{
 		Metadata = new("medieval_jewish_skullcap", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/EarlyModernOutfitReferencedItemSpecs" , []),
 		Noun = "skullcap",
-		ShortDescription = "a $colour wool skullcap",
+		ShortDescription = "&a_an[$colour wool skullcap]",
 		FullDescription = "Shallow seams divide the $colour wool of this skullcap into curved panels. They meet at the crown and spread towards a narrow, evenly finished rim. The soft fabric forms a close, rounded cup with no brim or hanging flap. Small stitches secure the turned edge, leaving the outside untrimmed and the wool's fine nap visible between the seams.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
@@ -514,7 +514,7 @@ public static partial class ClothingSources02Stock
 	{
 		Metadata = new("medieval_jewish_tallit_gadol", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/EarlyModernOutfitReferencedItemSpecs" , []),
 		Noun = "tallit",
-		ShortDescription = "a $colour1 wool tallit gadol",
+		ShortDescription = "&a_an[$colour1 wool tallit gadol]",
 		FullDescription = "A broad rectangle of $colour1 wool forms this tallit, with narrow $colour2 stripes woven across its ends. The light cloth gathers into soft folds without losing the straight line of its edges. Long, knotted fringes hang separately from the four corners. Shorter threads finish the ends, leaving the long sides plain and the striped bands clearly visible.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
@@ -532,7 +532,7 @@ public static partial class ClothingSources02Stock
 	{
 		Metadata = new("medieval_jewish_tallit_katan", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/EarlyModernOutfitReferencedItemSpecs" , []),
 		Noun = "tallit",
-		ShortDescription = "a $colour wool tallit katan",
+		ShortDescription = "&a_an[$colour wool tallit katan]",
 		FullDescription = "Two straight panels of $colour wool hang from the shoulders of this small tallit. A simple opening at the centre admits the head, while the open sides leave four distinct corners. Each corner carries a long knotted fringe below the neatly finished edge. The lightly woven body is otherwise plain, with little bulk to interrupt the fall of another garment over it.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,

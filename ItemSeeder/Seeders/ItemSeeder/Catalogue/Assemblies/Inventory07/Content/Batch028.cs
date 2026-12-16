@@ -9,6 +9,16 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch028() =>
 	[
+		new("item", "antiquity_food_anatolian_flatbread", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ac4413f4a766a01bb8975a9b96cb0b7bcc3d0b28a43828cd92f0ec660e9fb854"),
+		new("item", "antiquity_food_celtic_honeyed_pastry", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "60daa1142379462a074d8e45a45365fa456b633432f1e2cf1619a9a4889742ef"),
+		new("item", "antiquity_food_celtic_oilseed_cake", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0c4495127a39d91ea3c5b6b9e928edae8924303fab84a137300fbe1d05abae95"),
+		new("item", "antiquity_food_celtic_sweet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4aa531337d40c8f111b1572a4a577978f09429a83d6ee36a62949a59380d6028"),
+		new("item", "antiquity_food_drying_rack", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "72b59f966ad144be237112929833883a0a6a4eca0c4c70aea1fdfbf11ae0aa38"),
+		new("item", "antiquity_food_egyptian_fruit_platter", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "59ea8782ffd74909e2fe5912320fb7131ef3713286689b67f3af9fbf4e0fe6fb"),
+		new("item", "antiquity_food_etruscan_pulse_stew", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e50a658d1ed257d5734cb81e8e3174acc7cfb558235c44730a8a4e09f5274bbd"),
+		new("item", "antiquity_food_fermenting_beer_amphora", "antiquity", ["antiquity"], ["item:antiquity_food_finished_beer_amphora"], ItemSeederOwnershipPolicy.RequiredRelationship, "33a74cccf5929f311662b0a7dd1461161c01d1e08225fcf6126f03ee853232db"),
+		new("item", "antiquity_food_hellenic_spiced_meat_stew", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "039165d536dc982aa1081c1e90ab6013650db88abb8dbce6dc5ba941f333c861"),
+		new("item", "antiquity_food_kushite_pulse_stew", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "04dbfe2ec98d7e25a47ae47b198ec1ef0e23572846a5e88536de17df5ae69a3e"),
 		new("item", "antiquity_food_persian_honeyed_pastry", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "731a6724bccbac7c8e71ff54579a10cce4a3c3b9f50dc55d5f5f7aa83b55b613"),
 		new("item", "antiquity_food_persian_oilseed_cake", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "fe9b76369336edf8afd7d24fcf4419a0fc01c40b5727f1c252072190969c792c"),
 		new("item", "antiquity_food_persian_sweet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ed10b848baed04fb0acd998d3a1520e526baab3b131c1c427d92b1d0754f6b04"),
@@ -39,15 +49,5 @@ public static partial class Inventory07Stock
 		new("item", "antiquity_oak_tanning_paddle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c421c6700f6d6cca1576e4f9e3b5bb0ce1906c85dcfcdb5f645b2e234ad9644f"),
 		new("item", "antiquity_pack_travois", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "dbff1a5578412eaec1a6d79601189d3c63165b7a11b5e20e5b12d5176c2047c5"),
 		new("item", "antiquity_parchment_pumice", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e8ce869edff0a25b7a76143bb104f1ea53e16105397ac6e454636bc1520054a1"),
-		new("item", "antiquity_parchment_scraping_knife", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b603fa7c61a11d8a598f6e4beff4ea952bc8bea3b72d01bb6216b15352ce5086"),
-		new("item", "antiquity_parchment_stretching_frame", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e19270fd6a0daeb4b56ba6b05d604e8c4891f3ffd54fd8ca31f32c7142b5f906"),
-		new("item", "antiquity_plain_wool_floor_rug", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2d5fde1f2fd9b8e694478801c5be25f5e84dbc014385a348cb79af1274f8a8f0"),
-		new("item", "antiquity_plaited_papyrus_market_basket", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7c9caec314d031b407b0679e0e302b055a6e138e462479266e00dc16f7cc8be6"),
-		new("item", "antiquity_portable_incense_burner", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4c9f6e0443622089366123d234c9727c312190ef5ff7fec64f22b57d19eeb2c8"),
-		new("item", "antiquity_punic_linen_tube_cuirass", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5cbcfbe6b7beb0212506d8bb1e909dba2655a1ce2d0b50991f7e1cdbc8c2f960"),
-		new("item", "antiquity_rope_carrying_sling", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "dc04c33ebf7a0cd5d2f3c21c5eac599d65ca588999c1c9022aa8c5adb31d0751"),
-		new("item", "antiquity_rounded_felt_cap", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2f045db2a4727f766698ec25180b8c027b7bce4937e478c9fd8cb5bcecf14bf1"),
-		new("item", "antiquity_sealable_envelope", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "525be550fd0f815ce8ae9508cab0165e059225afa3cbd66a3226860590d549c8"),
-		new("item", "antiquity_shallow_offering_basket", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6d8e6de95a6267cb46185dd9ddb1b261b7e9c3f2ebc2f618f056678b3e25f09f"),
 	];
 }

@@ -9,6 +9,10 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch041() =>
 	[
+		new("item", "industrialised_food_drink_packaged_0530_folding_biscuit", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_food_drink_packaged_0001_plain_crumbs"], ItemSeederOwnershipPolicy.RequiredRelationship, "507d208bd5d391bb4efaba84cae9197848044fb44762c366faab400369547168"),
+		new("item", "industrialised_food_drink_packaged_0547_portable_pudding", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "28c8000bef70d9141923b947a93ee1f195d5142f38a2e89eefd15fe8cbb4edcc"),
+		new("item", "industrialised_food_drink_packaged_0554_workshop_biscuit", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c9404f833545cd5f524d318226ba363ede7e47f938e5052f52df8a67cc5964e4"),
+		new("item", "industrialised_food_drink_packaged_0567_institutional_ration", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c5bd50c8619f463ee5c7d7ed8017c43c1a8bb7bcf4a5b1d54658f493e4d4a4e9"),
 		new("item", "industrialised_food_drink_packaged_0585_weatherproof_pickle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_food_drink_packaged_0001_plain_crumbs"], ItemSeederOwnershipPolicy.RequiredRelationship, "aa57965fefe1e8f806960bda4c3c1ba646ffe996e5460abbc0a8d11f1c087ae9"),
 		new("item", "industrialised_food_drink_packaged_0593_service_loaf", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4e131c0245b5599eba17c644e39d669892e33b551aa80761573e93e4d86ecaa3"),
 		new("item", "industrialised_food_drink_packaged_0603_precision_ration", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ae11fd40d340e61fd37a70cddc6230749d73f3a829348e752396c32f464eee6d"),
@@ -45,9 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "industrialised_kitchen_appliances_0063_portable_pan", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e08bd76b740f66b2f3fae0439faba55e9c25f9942f40fd8273d669f657ba1ba1"),
 		new("item", "industrialised_kitchen_appliances_0087_institutional_pan", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a89467ba04fdbc70e3fc2850bf631f4df01346985240a26dee3cec92116de7c"),
 		new("item", "industrialised_kitchen_appliances_0111_service_pan", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "9070d37af26a4471f62a30aeab6001ba15db53cd8d0e9638f9f0292100247108"),
-		new("item", "industrialised_kitchen_appliances_0119_service_press", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "fccde7174de92a56e36e4b2aa88c7402c602743aa4cd11f3773d517ee913159a"),
-		new("item", "industrialised_kitchen_appliances_0130_precision_mixer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "af16c835c841d8662276983dd3565b2c28ef33514f3ce454baf8e8d62a6e02a2"),
-		new("item", "industrialised_kitchen_appliances_0151_lined_ladle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "9e31c59dc66eaad192a7204650e0c29f68b5116de4adaf0c3c205923e4c43c62"),
-		new("item", "industrialised_kitchen_appliances_0180_stackable_strainer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "21bb9175f164a15915a2026ba9307a2daed45252d80d9737b561e456b61bbe45"),
 	];
 }

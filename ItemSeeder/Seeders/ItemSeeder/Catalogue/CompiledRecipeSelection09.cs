@@ -79,7 +79,7 @@ internal static partial class CompiledRecipeCatalogue
 		if (eras.Contains("medieval")) yield return Recipes05Stock.FurnitureAndContainersBuildBroadFloorSittingMat();
 		if (eras.Contains("medieval")) yield return Recipes05Stock.FurnitureAndContainersBuildBroadLaundryTable();
 		if (eras.Contains("medieval")) yield return Recipes05Stock.FurnitureAndContainersBuildLeatherFloorCushion();
-		if (eras.Contains("medieval")) yield return Recipes05Stock.FurnitureAndContainersBuildLeatherTravelBedroll();
+		if (eras.Contains("medieval") || eras.Contains("renaissance")) yield return Recipes05Stock.FurnitureAndContainersBuildLeatherTravelBedroll();
 		if (eras.Contains("medieval")) yield return Recipes05Stock.FurnitureAndContainersBuildLongHallBench();
 		if (eras.Contains("medieval")) yield return Recipes05Stock.FurnitureAndContainersBuildLongHallTable();
 		if (eras.Contains("medieval")) yield return Recipes05Stock.FurnitureAndContainersBuildLowBookStand();
@@ -213,7 +213,7 @@ internal static partial class CompiledRecipeCatalogue
 		if (eras.Contains("medieval")) yield return Recipes05Stock.FurnitureAndContainersBuildWideWoodenBed();
 		if (eras.Contains("medieval")) yield return Recipes05Stock.FurnitureAndContainersBuildNarrowWindowBench();
 		if (eras.Contains("medieval")) yield return Recipes05Stock.FurnitureAndContainersBuildWoodenDaybedSeat();
-		if (eras.Contains("medieval")) yield return Recipes05Stock.FurnitureAndContainersBuildRolledWoolBedroll();
+		if (eras.Contains("medieval") || eras.Contains("renaissance")) yield return Recipes05Stock.FurnitureAndContainersBuildRolledWoolBedroll();
 		if (eras.Contains("medieval")) yield return Recipes05Stock.FurnitureAndContainersBuildWoolSittingMat();
 		if (eras.Contains("medieval")) yield return Recipes05Stock.FurnitureAndContainersBuildWoolSleepingPallet();
 		if (eras.Contains("medieval")) yield return Recipes05Stock.FurnitureAndContainersBuildSturdyWorkStool();

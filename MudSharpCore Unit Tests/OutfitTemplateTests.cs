@@ -24,6 +24,33 @@ namespace MudSharp_Unit_Tests;
 public class OutfitTemplateTests
 {
 	[TestMethod]
+	[DataRow("\n")]
+	[DataRow("\r\n")]
+	public void StockOwnership_StaysOnTheSourceAndOutOfPersonalOutfitsAndCopies(string newline)
+	{
+		const string marker = "[[ItemSeederOutfitManifest:sample_11-a]]";
+		var first = "An inline quote of " + marker + " is ordinary prose.";
+		var rest = "A builder's addition.";
+		var raw = string.Join(newline, first, marker, rest);
+		var expected = first + newline + rest;
+		var template = new TemplateOutfit(new MudSharp.Models.OutfitTemplate
+		{
+			Id = 7, Name = "Town dress", Description = raw
+		}, new Mock<IFuturemud>().Object);
+		Assert.AreEqual(raw, template.StoredDescription);
+		Assert.AreEqual(expected, template.Description);
+		Assert.AreEqual(expected, template.GetProperty("description").GetObject);
+		Assert.AreEqual(expected, new TemplateOutfit(template, "Other", persist: false).StoredDescription);
+
+		var owner = new Mock<ICharacter>().Object;
+		var legacy = new Outfit(owner, "Earlier outfit") { Description = raw };
+		var reloaded = new Outfit(owner, legacy.SaveToXml());
+		Assert.AreEqual(expected, reloaded.Description);
+		Assert.AreEqual(expected, reloaded.SaveToXml().Element("Description")!.Value);
+		Assert.AreEqual(raw, template.StoredDescription);
+	}
+
+	[TestMethod]
 	public void CloneCopiesItemsAndMetadata()
 	{
 		var gameworld = new Mock<IFuturemud>();
@@ -101,7 +128,7 @@ public class OutfitTemplateTests
 	{
 		var created = Item(100, Prototype(1), "a travel cloak");
 		var proto = Prototype(1, created.Object);
-		var template = new TemplateOutfit(new Mock<IFuturemud>().Object, "Travel Kit", "Road gear.", OutfitExclusivity.ExcludeAllItems,
+		var template = new TemplateOutfit(new Mock<IFuturemud>().Object, "Travel Kit", "Road gear.\n[[ItemSeederOutfitManifest:travel]]", OutfitExclusivity.ExcludeAllItems,
 			new[] { TemplateItem("cloak", proto, OutfitTemplateItemPlacement.Inventory) });
 		var existingOutfit = new Mock<IOutfit>();
 		existingOutfit.Setup(x => x.Name).Returns("Travel Kit");
@@ -111,6 +138,7 @@ public class OutfitTemplateTests
 		var outfit = template.Materialise(target.Object);
 
 		Assert.AreEqual("Travel Kit (2)", outfit.Name);
+		Assert.AreEqual("Road gear.", outfit.Description);
 		Assert.AreEqual(OutfitExclusivity.ExcludeAllItems, outfit.Exclusivity);
 		Assert.AreSame(outfit, added.Single());
 		location.Verify(x => x.Insert(created.Object, false), Times.Once);

@@ -10,7 +10,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_steppe_riding_caftan", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:3016", []),
 		Noun = "caftan",
-		ShortDescription = "a $colour riding caftan",
+		ShortDescription = "&a_an[$colour riding caftan]",
 		LongDescription = null,
 		FullDescription = "This $colour riding caftan is a front-opening coat with long sleeves, a beltable waist, and a skirt shaped for movement. The front edges and cuffs are the most carefully finished parts of the garment. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -111,7 +111,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_steppe_felt_cap", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:3108", []),
 		Noun = "cap",
-		ShortDescription = "a $colour steppe felt cap",
+		ShortDescription = "&a_an[$colour steppe felt cap]",
 		LongDescription = null,
 		FullDescription = "This $colour steppe felt cap is a steppe felt cap with a firm crown and a plain lower edge. The felt is dense enough to keep its shape without much internal structure. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -179,7 +179,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_wool_deel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:3170", []),
 		Noun = "robe",
-		ShortDescription = "a $colour belted steppe robe",
+		ShortDescription = "&a_an[$colour belted steppe robe]",
 		LongDescription = null,
 		FullDescription = "This $colour belted steppe robe is a belted robe with a wrapping front, long sleeves, and a skirt shaped for riding or walking. The cloth crosses the chest in firm folds and is meant to be controlled by a waist belt. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -247,7 +247,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_rus_linen_rubakha", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:3232", []),
 		Noun = "rubakha",
-		ShortDescription = "a $colour linen rubakha",
+		ShortDescription = "&a_an[$colour linen rubakha]",
 		LongDescription = null,
 		FullDescription = "This $colour linen rubakha is a long shirt-like garment with a slit neck, narrow cuffs, and straight body panels. The hem falls low enough to blouse over a belt, and the sleeves are cut for work beneath a heavier coat. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -383,7 +383,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_rus_poneva", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:3356", []),
 		Noun = "poneva",
-		ShortDescription = "a $colour1 and $colour2 woven poneva",
+		ShortDescription = "&a_an[$colour1 and $colour2 woven poneva]",
 		LongDescription = null,
 		FullDescription = "This $colour1 and $colour2 woven poneva is a wrapped wool skirt made from patterned panels with a visible overlap. The waist edge is firm enough to hold a girdle, while the lower hem hangs in straight folds. The $colour1 and $colour2 yarns show in alternating bands across the weave, making the poneva patterned in the cloth rather than painted on top.",
 		Size = SizeCategory.Normal,
@@ -417,7 +417,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_rus_sleeveless_overgown", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:3387", []),
 		Noun = "overgown",
-		ShortDescription = "a $colour sleeveless overgown",
+		ShortDescription = "&a_an[$colour sleeveless overgown]",
 		LongDescription = null,
 		FullDescription = "This $colour sleeveless overgown is a long wool garment with open armholes and a sleeveless upper body. The cloth is shaped by seams and belting rather than close tailoring, falling in broad folds from shoulder to hem. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -451,7 +451,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_rus_shuba", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:3418", []),
 		Noun = "shuba",
-		ShortDescription = "a $colour fur-lined shuba",
+		ShortDescription = "&a_an[$colour fur-lined shuba]",
 		LongDescription = null,
 		FullDescription = "This $colour fur-lined shuba is a warm overcoat with wool outside and fur visible along the collar, cuffs, and opening. The body is cut generously so it can close over a rubakha, trousers, and winter layers. The $colour dye reads cleanly across the cloth, with richer depth where the folds overlap and catch shadow.",
 		Size = SizeCategory.Normal,
@@ -518,7 +518,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_cotton_dhoti", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:3479", []),
 		Noun = "dhoti",
-		ShortDescription = "a $colour cotton dhoti",
+		ShortDescription = "&a_an[$colour cotton dhoti]",
 		LongDescription = null,
 		FullDescription = "This $colour cotton dhoti is a long wrapped lower garment made from a rectangular length of cotton. The fabric is folded and passed around the waist and legs, making its shape depend on the wrapping rather than stitching. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -586,7 +586,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_cotton_uttariya", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:3541", []),
 		Noun = "uttariya",
-		ShortDescription = "a $colour cotton uttariya",
+		ShortDescription = "&a_an[$colour cotton uttariya]",
 		LongDescription = null,
 		FullDescription = "This $colour cotton uttariya is a long draped shoulder cloth meant to pass over one or both shoulders. The edges are kept straight, and the fabric is light enough to fold without making a bulky knot. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -654,7 +654,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_cotton_turban", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:3603", []),
 		Noun = "turban",
-		ShortDescription = "a $colour cotton turban",
+		ShortDescription = "&a_an[$colour cotton turban]",
 		LongDescription = null,
 		FullDescription = "This $colour cotton turban is a long cloth headwrap wound in layered folds around the crown. The length gives it a full profile without needing a stiff frame, and the tail can be tucked neatly into the wrapping. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -756,7 +756,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_cotton_lower_cloth", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:3702", []),
 		Noun = "cloth",
-		ShortDescription = "a $colour cotton lower cloth",
+		ShortDescription = "&a_an[$colour cotton lower cloth]",
 		LongDescription = null,
 		FullDescription = "This $colour cotton lower cloth is a rectangular lower cloth meant to wrap at the waist and fall in plain vertical folds. The fabric is simple, flexible, and edged for repeated tying. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -790,7 +790,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_south_indian_veshti", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:3733", []),
 		Noun = "veshti",
-		ShortDescription = "a $colour cotton veshti",
+		ShortDescription = "&a_an[$colour cotton veshti]",
 		LongDescription = null,
 		FullDescription = "This $colour cotton veshti is a rectangular cotton lower cloth wrapped around the waist and falling in straight folds. The edges are clean and visible, and the front can be tucked to keep the hem clear for movement. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -858,7 +858,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_south_indian_angavastram", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:3795", []),
 		Noun = "angavastram",
-		ShortDescription = "a $colour cotton angavastram",
+		ShortDescription = "&a_an[$colour cotton angavastram]",
 		LongDescription = null,
 		FullDescription = "This $colour cotton angavastram is a broad shoulder cloth that can be folded, draped, or drawn around the upper body. The cloth is rectangular and plainly edged, relying on the wearer's wrapping for its final shape. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -926,7 +926,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_cotton_wrap_skirt", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:3857", []),
 		Noun = "skirt",
-		ShortDescription = "a $colour cotton wrap skirt",
+		ShortDescription = "&a_an[$colour cotton wrap skirt]",
 		LongDescription = null,
 		FullDescription = "This $colour cotton wrap skirt is a wrapped skirt made from a broad cloth panel with a visible overlap and plain hem. The fabric falls in practical folds and can be gathered by a sash or belt at the waist. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -994,7 +994,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_song_cross_collar_robe", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:3919", []),
 		Noun = "robe",
-		ShortDescription = "a $colour cross-collar robe",
+		ShortDescription = "&a_an[$colour cross-collar robe]",
 		LongDescription = null,
 		FullDescription = "This $colour cross-collar robe is a long cloth robe with a diagonal front overlap and straight sleeves. The collar line crosses the chest cleanly, and the skirt falls in narrow vertical folds. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -1028,7 +1028,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_song_round_collar_robe", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:3950", []),
 		Noun = "robe",
-		ShortDescription = "a $colour round-collar robe",
+		ShortDescription = "&a_an[$colour round-collar robe]",
 		LongDescription = null,
 		FullDescription = "This $colour round-collar robe is a long silk robe with a rounded neck opening, long sleeves, and a controlled straight fall. The front and cuffs are neatly finished, giving the garment a more formal silhouette than a work jacket. The $colour dye reads cleanly across the cloth, with richer depth where the folds overlap and catch shadow.",
 		Size = SizeCategory.Normal,
@@ -1096,7 +1096,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_song_ru_jacket", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:4012", []),
 		Noun = "jacket",
-		ShortDescription = "a $colour cross-collar jacket",
+		ShortDescription = "&a_an[$colour cross-collar jacket]",
 		LongDescription = null,
 		FullDescription = "This $colour cross-collar jacket is a short cross-collar jacket with straight sleeves, a wrapped front, and a tidy waist-length body. The garment is cut for movement, with the front overlap and cuffs giving it most of its visible shape. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -1130,7 +1130,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_song_changqun_skirt", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:4043", []),
 		Noun = "skirt",
-		ShortDescription = "a $colour long pleated skirt",
+		ShortDescription = "&a_an[$colour long pleated skirt]",
 		LongDescription = null,
 		FullDescription = "This $colour long pleated skirt is a long skirt with narrow pleats falling from a firm waist edge. The pleats give the cloth movement while keeping the upper line orderly. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -1264,7 +1264,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_song_headscarf", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:4165", []),
 		Noun = "headscarf",
-		ShortDescription = "a $colour cloth headscarf",
+		ShortDescription = "&a_an[$colour cloth headscarf]",
 		LongDescription = null,
 		FullDescription = "This $colour cloth headscarf is a square or rectangular cloth for covering the head and tying close at the neck or nape. The edges are plainly hemmed, and the folds can be drawn low for shade or kept tidy for town wear. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -1298,7 +1298,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_goryeo_cross_collar_jacket", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:4196", []),
 		Noun = "jacket",
-		ShortDescription = "a $colour cross-collar jacket",
+		ShortDescription = "&a_an[$colour cross-collar jacket]",
 		LongDescription = null,
 		FullDescription = "This $colour cross-collar jacket is a short cross-collar jacket with straight sleeves, a wrapped front, and a tidy waist-length body. The garment is cut for movement, with the front overlap and cuffs giving it most of its visible shape. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -1366,7 +1366,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_goryeo_chima", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:4258", []),
 		Noun = "chima",
-		ShortDescription = "a $colour chima skirt",
+		ShortDescription = "&a_an[$colour chima skirt]",
 		LongDescription = null,
 		FullDescription = "This $colour chima skirt is a full skirt with a gathered upper edge and a broad fall from waist to lower hem. The fabric spreads in soft folds and is meant to sit below a short jacket or over-robe. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -1400,7 +1400,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_goryeo_po_robe", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:4289", []),
 		Noun = "po",
-		ShortDescription = "a $colour po over-robe",
+		ShortDescription = "&a_an[$colour po over-robe]",
 		LongDescription = null,
 		FullDescription = "This $colour po over-robe is a long over-robe with broad sleeves, a wrapped front, and a steady fall below the knee. It is cut to sit over a jacket and trousers or skirt, adding a cleaner outer line. The $colour dye reads cleanly across the cloth, with richer depth where the folds overlap and catch shadow.",
 		Size = SizeCategory.Normal,
@@ -1468,7 +1468,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_goryeo_headcloth", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:4351", []),
 		Noun = "headcloth",
-		ShortDescription = "a $colour cloth headcloth",
+		ShortDescription = "&a_an[$colour cloth headcloth]",
 		LongDescription = null,
 		FullDescription = "This $colour cloth headcloth is a square or rectangular cloth for covering the head and tying close at the neck or nape. The edges are plainly hemmed, and the folds can be drawn low for shade or kept tidy for town wear. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -1502,7 +1502,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_goryeo_felt_hat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:4382", []),
 		Noun = "hat",
-		ShortDescription = "a $colour felt hat",
+		ShortDescription = "&a_an[$colour felt hat]",
 		LongDescription = null,
 		FullDescription = "This $colour felt hat is a shaped felt hat with a rounded crown and a firm lower edge. The felt holds a simple profile, with little ornament beyond the shape and colour of the material. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -1536,7 +1536,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_japanese_kosode", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:4413", []),
 		Noun = "kosode",
-		ShortDescription = "a $colour kosode robe",
+		ShortDescription = "&a_an[$colour kosode robe]",
 		LongDescription = null,
 		FullDescription = "This $colour kosode robe is a straight-seamed robe with small sleeve openings, a wrapped front, and a narrow collar. The body is made from rectangular panels, giving it a clean fall and visible folded overlap at the chest. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -1604,7 +1604,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_japanese_suikan", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:4475", []),
 		Noun = "suikan",
-		ShortDescription = "a $colour suikan robe",
+		ShortDescription = "&a_an[$colour suikan robe]",
 		LongDescription = null,
 		FullDescription = "This $colour suikan robe is a robe with a straight body, open sleeves, and ties that control the loose outer fall. The panels are arranged to show broad, flat surfaces and a clean drape over underlayers. The $colour dye reads cleanly across the cloth, with richer depth where the folds overlap and catch shadow.",
 		Size = SizeCategory.Normal,
@@ -1638,7 +1638,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_japanese_hitatare", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:4506", []),
 		Noun = "hitatare",
-		ShortDescription = "a $colour hitatare robe",
+		ShortDescription = "&a_an[$colour hitatare robe]",
 		LongDescription = null,
 		FullDescription = "This $colour hitatare robe is a robe with wide sleeves, a squared body, and a practical tied front. The panels are arranged to show broad, flat surfaces and a clean drape over underlayers. The $colour dye reads cleanly across the cloth, with richer depth where the folds overlap and catch shadow.",
 		Size = SizeCategory.Normal,
@@ -1806,7 +1806,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_japanese_headcloth", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:4659", []),
 		Noun = "headcloth",
-		ShortDescription = "a $colour linen headcloth",
+		ShortDescription = "&a_an[$colour linen headcloth]",
 		LongDescription = null,
 		FullDescription = "This $colour linen headcloth is a square or rectangular cloth for covering the head and tying close at the neck or nape. The edges are plainly hemmed, and the folds can be drawn low for shade or kept tidy for town wear. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -2245,7 +2245,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_wool_cowl_hood", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:5059", []),
 		Noun = "hood",
-		ShortDescription = "a $colour wool cowl hood",
+		ShortDescription = "&a_an[$colour wool cowl hood]",
 		LongDescription = null,
 		FullDescription = "This $colour wool cowl hood is a roomy hood with a deep face opening and a short drape around the shoulders. The wool gathers in heavy folds at the neck, adding warmth where cloaks often leave gaps. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -2551,7 +2551,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_felt_winter_deel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:5338", []),
 		Noun = "robe",
-		ShortDescription = "a $colour felt-lined steppe robe",
+		ShortDescription = "&a_an[$colour felt-lined steppe robe]",
 		LongDescription = null,
 		FullDescription = "This $colour felt-lined steppe robe is a heavy belted outer robe with a dense inner lining and a front that wraps across the body. The sleeves and skirt are roomy, allowing it to sit over trousers and other cold-weather layers. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -2991,7 +2991,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_linen_work_apron", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:5739", []),
 		Noun = "apron",
-		ShortDescription = "a $colour linen work apron",
+		ShortDescription = "&a_an[$colour linen work apron]",
 		LongDescription = null,
 		FullDescription = "This $colour linen work apron is a plain protective cloth with a straight fall over the front of the body. The upper edge and ties are simple, keeping the garment easy to put on over ordinary working clothes. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Small,
@@ -3094,7 +3094,7 @@ public static partial class Historical03Stock
 		Noun = "gloves",
 		ShortDescription = "a pair of leather work gloves",
 		LongDescription = null,
-		FullDescription = "These leather work gloves are plain hand coverings with sturdy palms, short cuffs, and practical seams between the fingers. The leather is thick enough to protect against abrasion without becoming armour. Natural variations in the leather show along the grain, flex marks, and cut edge.",
+		FullDescription = "A second piece of hide covers each palm from the base of the thumb to the fingers. The leather is supple at the knuckles but still quite stiff at the short, open cuffs.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 160.0,
@@ -3159,9 +3159,9 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_linen_work_cap", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:5894", []),
 		Noun = "cap",
-		ShortDescription = "a $colour linen work cap",
+		ShortDescription = "&a_an[$colour linen work cap]",
 		LongDescription = null,
-		FullDescription = "This $colour linen work cap is a simple cloth cap with a rounded crown and a narrow lower edge. It is cut for everyday wear, sitting close to the head without broad brim or heavy ornament. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
+		FullDescription = "The crown of this $colour linen cap is gathered onto a flat band. The gathers are close at the back and open out over the brow, where a second strip of linen lines the band.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 95.0,
@@ -3227,7 +3227,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_canvas_work_tabard", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalClothing.cs:5956", []),
 		Noun = "tabard",
-		ShortDescription = "a $colour canvas work tabard",
+		ShortDescription = "&a_an[$colour canvas work tabard]",
 		LongDescription = null,
 		FullDescription = "This $colour canvas work tabard is a loose sleeveless canvas overgarment with open sides and a straight fall from the shoulders. It is cut to protect the front and back of clothing while leaving the arms free for work. The $colour dye is simple and even, showing most clearly across the broad panels and worn edges.",
 		Size = SizeCategory.Normal,
@@ -3331,7 +3331,7 @@ public static partial class Historical03Stock
 		Noun = "tunic",
 		ShortDescription = "a neat $colour town tunic",
 		LongDescription = null,
-		FullDescription = "This neat $colour town tunic is a straight wool garment made from straight body panels with sleeves set in simply at the shoulder. The proportions are tidier than a field garment, with the hem kept clear enough for work in streets or workshops. The $colour dye reads cleanly across the cloth, with richer depth where the folds overlap and catch shadow.",
+		FullDescription = "The fine nap of the $colour wool lies smooth from the round neck to the hem. Two narrow wedges set into the sides of the tunic give it a little flare below the belt.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 520.0,

@@ -12,6 +12,7 @@ public static partial class Inventory02Stock
 		new("commodity-spoilage", "Broth base commodity spoilage", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9855128b8c8b98a11e32573fee1766814a595cf7849129ed59f4f40934a8b2a1"),
 		new("commodity-spoilage", "Prepared meat commodity spoilage", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d0cc2cab29dd371a18677625adb6e10e21fa792140b7986ecdc11435a2b5eda"),
 		new("component", "Antiquity_Bone_Stylus", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4ed732bae295de315d2203e770559e28472339e6d177296f33a394b6e997bb0c"),
+		new("component", "PreIndustrial_Brazier", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "29838c965d26151b4fcd5bb7bc08ed34d8a2fd5a8f35bcc1b266bf9cf242f449"),
 		new("component", "PreparedFood_Antiquity_LuxurySweet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5dbbb77c2634d93da3bd45b178c66c99e2922894a2b70170069c551ac9f53192"),
 		new("component", "PreparedFood_Catalogue_earlymodern_food_british_hot_cross_bun", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "05a7eaba7e9665f6ec34920389e2ce199d93c10ededecab404067dfcb755e011"),
 		new("component", "PreparedFood_Catalogue_earlymodern_food_company_kedgeree_predecessor", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a7c89e5401e2fac535fb9411515a3a8333030307293ee8e2500f69629e58fe7d"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("component", "PreparedFood_Catalogue_preindustrial_food_baked_porridge", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0cef7de8f41227ac1d8bbcb10115423007f6930536528461193233d66f6088bf"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_barley_batter_pancake", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0d1d0ee4c68ed9571fe602954539854ed927943f3e84c6416b5eff123f29b227"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_bean_and_cabbage_pot", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "57b7b448520a9ce90c8d5b507d4acf0b750f12df12b5dd5861dfc0289851f538"),
-		new("component", "PreparedFood_Catalogue_preindustrial_food_bean_and_onion_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3b585001a895361145a3b6cbad08250002cb71852e6a6f408582b2dabb9383c3"),
 	];
 }

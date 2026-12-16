@@ -366,7 +366,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0108() => new(
 		Metadata: new("medieval_outfit_0108", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_latin_friar_grey_habit", "item:medieval_latin_rope_cincture", "item:medieval_linen_undertunic", "item:medieval_plain_leather_sandals"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Latin Christian Franciscan friar",
-		Description: "Builder-facing medieval clothing outfit for Latin Christian Franciscan friar.",
+		Description: "A grey wool habit hangs from the shoulders over a linen undertunic. A knotted cord at the waist and a pair of plain sandals complete the everyday dress of a Franciscan friar.",
 		Items:
 		[
 			new("medieval_linen_undertunic", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
@@ -407,7 +407,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0111() => new(
 		Metadata: new("medieval_outfit_0111", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_latin_poor_clare_grey_habit", "item:medieval_latin_poor_clare_veil", "item:medieval_latin_rope_cincture", "item:medieval_linen_chemise", "item:medieval_plain_leather_sandals"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Latin Christian Poor Clare nun",
-		Description: "Builder-facing medieval clothing outfit for Latin Christian Poor Clare nun.",
+		Description: "A veil falls over the shoulders of a grey habit, with a plain chemise beneath. A rope girdle and simple sandals suit a sister of the Poor Clares.",
 		Items:
 		[
 			new("medieval_linen_chemise", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),

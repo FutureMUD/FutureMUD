@@ -42,12 +42,12 @@ public static partial class Inventory05Stock
 		new("component", "PreparedFood_Catalogue_renaissance_food_aztec_amaranth_deity_figure", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5f99f8042b94ae4f757d363ad711947f41c57973eb0b68776dfacddf9ecd83be"),
 		new("component", "PreparedFood_Catalogue_renaissance_food_aztec_lake_algae_cake", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "91bcfbb5c0bf7a9eb7519ac6d7d964c5118382aef8bd8316b85b28a7a6db7fdc"),
 		new("component", "PreparedFood_Catalogue_renaissance_food_english_banquet_marchpane", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "39bb643d730f992ff9f2a18d76dc035767d943ed83e2aba7ce8c4b55704d9d69"),
-		new("component", "PreparedFood_Catalogue_renaissance_food_french_cream_tart", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bce64c728db8f6c33be939ea20e3335d9b077b41dc73a42dbb3e20ad6b6732fa"),
+		new("component", "PreparedFood_Catalogue_renaissance_food_french_cream_tart", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "362a0994ee073b3737e9c6c768d18fee8d6cf043b58f804e7cdc8109a338b062"),
 		new("component", "PreparedFood_Catalogue_renaissance_food_french_sugared_anise_comfits", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4129ac46b6b0844eac8822a767a49c5c2c6b972b3a091feae434e432a9d9ec04"),
 		new("component", "PreparedFood_Catalogue_renaissance_food_german_moulded_lebkuchen", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7c2acf3a793596089e15c8ea2ab0b22550ad616d94d14e85f59a1fc2a5b97f4b"),
 		new("component", "PreparedFood_Catalogue_renaissance_food_iberian_tuna_empanada", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "979c1550847b96f994cc1ce9dc0081108719b14c58d301480099da5b474bdf6d"),
 		new("component", "PreparedFood_Catalogue_renaissance_food_italian_buttered_macaroni", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d8190f4d11d1f3494ed83ac9c9288bdaa57507b341ce4cc52ac45205ff3fa967"),
-		new("component", "PreparedFood_Catalogue_renaissance_food_italian_revested_capon_showpiece", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f323f1c0d4acd8ec913bbd0f84c953f55cef3393d2524f6f718c39d68fa5a458"),
+		new("component", "PreparedFood_Catalogue_renaissance_food_italian_revested_capon_showpiece", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a85fb1e4bf920eab13c0cdfe527a0ec410f10a4ee9acbf4be25e1fe4c4812393"),
 		new("component", "PreparedFood_Catalogue_renaissance_food_ming_tea_house_soup_dumplings", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "55605bc625dc23429ffbf24f4d5edec01b58d16c454e63a492f3d651df06954e"),
 	];
 }

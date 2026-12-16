@@ -997,9 +997,9 @@ public static partial class Food01Stock
 	{
 		Metadata = new("renaissance_food_mughal_early_biryani_pot", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.PreIndustrialFoodCatalogue.cs:353", []),
 		Noun = "pot",
-		ShortDescription = "an early Mughal layered rice pot",
+		ShortDescription = "a sealed pot of layered rice",
 		LongDescription = null,
-		FullDescription = "Part-cooked rice and marinated meat finish together in a sealed pot, preserving steam and aroma.",
+		FullDescription = "The broken seal around the lid releases a breath of saffron. Beneath the rice lie tender pieces of spiced lamb.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Great,
 		WeightInGrams = 850,

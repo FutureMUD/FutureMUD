@@ -9,6 +9,10 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch030() =>
 	[
+		new("item", "earlymodern_door_ib_warehouse_gate_66", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1013d88ccdf359b8ca5e0650185d6f92a808377c28d1ef64dbec52f3e1c936a8"),
+		new("item", "earlymodern_door_it_courtyard_gate_103", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e98c58bd2bcdc84f30b6c4125bb2a0b1bf2fbe4ba2730ee1bd0231152c2651cc"),
+		new("item", "earlymodern_door_it_good_warded_lock_112", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ca5773cd6a002eab3bcc834af3149cbc6313c7a885826ff41e7783dd63deef4f"),
+		new("item", "earlymodern_door_mca_screen_614", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2a4c06cc25d274f699d497a90913d4df4306095af405a11ef250e99ab96a7223"),
 		new("item", "earlymodern_door_mca_shutter_613", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1612f7345f28a47c5f44a06c24a672db27b024d276a7e3c56dfbd59883b4035d"),
 		new("item", "earlymodern_door_ming_hinge_pair_317", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e71c73094798facbf91eab5f6561682bcdf991898c99d5f261f17db1acc25d8c"),
 		new("item", "earlymodern_door_mrd_escutcheon_262", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "eb6b0baecbe10456eb322aba246efcca82ab6476aceab751574ff43d06248609"),
@@ -45,9 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "earlymodern_food_mughal_kofta_nut_sauce", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e1b1549984e9e40333618450b0b45578c83693e2bf6065a00761818e397459aa"),
 		new("item", "earlymodern_food_mughal_tomato_meat_qorma", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "00b2249e29a1b065e4990b8ba7e1488ec7f9fa849735838391defb3999d003cf"),
 		new("item", "earlymodern_food_naval_lobscouse_pot", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "87ed174601110d24ccdd52137ee32b1e8ff4823d3c361a30afffd049dc55fa69"),
-		new("item", "earlymodern_food_punch_house_salted_meat_pie", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f60d8e9efcecb6dfcb6cb73a230677455d8c4e22ad8f7302b8d14346f6353874"),
-		new("item", "earlymodern_food_swahili_portuguese_custard_pastry", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "eb78f3a901083af88e81f698aff953113cb64f592abb02388b0be1010fbbc860"),
-		new("item", "earlymodern_footwear_broadtoe_work_shoes", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "009268af0bd27c8bcc5bcc14d724650efa38cdac4b9332deae23b5dc8a4f637e"),
-		new("item", "earlymodern_footwear_feltlined_winter_boots", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "781ea8ce14d091604407af9bbddac4c46798b6a1b823e802cb842976fd0f72e7"),
 	];
 }

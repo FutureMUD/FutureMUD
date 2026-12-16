@@ -9,6 +9,13 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch033() =>
 	[
+		new("item", "earlymodern_furniture_mse_dining_table_12", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "cacd67d421194e953311ccbca5b55198ddf7b04ac6283f7dbaecc84269386767"),
+		new("item", "earlymodern_furniture_mse_weapon_rack_09", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "975ac20c9839c3ba515c70cacb77145dbf3e2cd3045b5624f4bd2a06492bb011"),
+		new("item", "earlymodern_furniture_plh_archive_wall_12", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "739066ff88157d3a8ade7af546c2caac1ba615421dd7cebca7030dc888f5d4ad"),
+		new("item", "earlymodern_furniture_plh_side_table_06", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e20b53621d02cb7708686918b06aed789b146946f1948bc454e35bd79f8a27d2"),
+		new("item", "earlymodern_furniture_rus_bookcase_16", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c3dda77dde3e7182f172e4ca89fb5a86366a8b19a253e30782de4ec51dc4b99b"),
+		new("item", "earlymodern_furniture_saf_bench_04", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b4c74849c136232f42e7745425e87c1ba1dd9394b7338b6fc41f448dfba5ed93"),
+		new("item", "earlymodern_furniture_saf_mirror_case_06", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "96e310c147f3629a6038907149f727c3ec73e35c0e74e522f51fd1000632261b"),
 		new("item", "earlymodern_furniture_sah_writing_desk_02", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e8121adfd17a209098f0ed81676ac9781b911c92db8d687c8e880c16aa5f160d"),
 		new("item", "earlymodern_furniture_sca_armoire_15", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "856fe8ba5292f29700065e8a97484a7ac1734d411c0753e8d2b91c11e1757f35"),
 		new("item", "earlymodern_furniture_swa_side_table_05", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c581fa29ae6910785e9d2180b39f86d5bd83dab60d8c0af33420ca59d775456"),
@@ -42,12 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "earlymodern_jewellery_jos_bracelet_346", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4274d1b7e28b1432f147e7800cbc3d9dc59ecb2cc93ea890b19b2f6f3be44d75"),
 		new("item", "earlymodern_jewellery_kongo_belt_ornament_496", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "640fff1adfec5956f13bef7b12cb4151d77a6423f6d214d601e9aebb5fa57a63"),
 		new("item", "earlymodern_jewellery_kongo_diadem_494", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "724cfd52f12a6fd7b29e51c291af657f20c93f393945d02c2d5d1e026c01ae47"),
-		new("item", "earlymodern_jewellery_kongo_signet_ring_482", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "35f78775abde78efbb558261577291fa14e53c8dd89ef81ed9d86eb6088cc628"),
-		new("item", "earlymodern_jewellery_mag_torc_219", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "829fd51ac746020e4e49ffb4b3a59f595ad9a174193ff4b49b37555890f59c99"),
-		new("item", "earlymodern_jewellery_mca_brooch_650", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f124eca8252e5e5bcbca86fb5241e8e9bcf578c997532f29d7f0fef4d90e03b5"),
-		new("item", "earlymodern_jewellery_ming_wreath_340", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f7fa8f22849b8e21e2d8f49d48eb40a5fc7d17a17fac2d85b95bd9ce6a9ae2f5"),
-		new("item", "earlymodern_jewellery_mrd_brooch_270", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "04a1e22a1cc4c5d621258dae6e7f61d0c62091a7cc6a86f2505083538959554e"),
-		new("item", "earlymodern_jewellery_mrd_torc_279", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f7d969c9f406670ad98aef7bac10253d3682c2ee1d80b04fcd716df4202590cd"),
-		new("item", "earlymodern_jewellery_msea_belt_ornament_436", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d5e082a77854770bb365094f6d98923754f545443c17902a55f7b1d3fae941f5"),
 	];
 }

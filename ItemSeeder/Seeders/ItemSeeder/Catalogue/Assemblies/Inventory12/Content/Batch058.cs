@@ -9,6 +9,14 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch058() =>
 	[
+		new("item", "preindustrial_food_rice_batter_pancake", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "03a87438bcbe070fb6b297c97a380ae55df90f2bd7ca87ae3412794915dbc034"),
+		new("item", "preindustrial_food_rice_travel_cracker", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b90c83594be37100a7233269e8ca484350d44cf44ccd57b02ee38c63bc462fff"),
+		new("item", "preindustrial_food_ripening_cheese_wheel", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2be25057c96da597b072a567815a922a0ad77e42449247703684bbaf15ef833c"),
+		new("item", "preindustrial_food_roast_tail", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f4a61e4149dcc0c51ad70e9bcbaa1d46338d162d8ce89769353618fa47c5b261"),
+		new("item", "preindustrial_food_roasted_chickpeas", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ed053ac90c37dcf5bdd8ee1e103a2197f9ac8a6643c103cec2a0b51f36a53d30"),
+		new("item", "preindustrial_food_roasted_garlic_bulbs", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "73d4e32bcbf4128875e9003b513e76b4732869e47a461567a4a40ce407aad80b"),
+		new("item", "preindustrial_food_roasted_radishes", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "632ce5d5c056ad3f63d134651baaaff472e868b971243bd158dc8074b4e3c6aa"),
+		new("item", "preindustrial_food_rye_and_cabbage_soup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8d0ef701653bd240b127ede604b7a897254f755dc55e1d6a11bd08f67c985c91"),
 		new("item", "preindustrial_food_rye_berry_pottage", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "aff3215da5dce7ddb5611e0cad25e4f326e1ea231068dafbe4183af868ed6d1e"),
 		new("item", "preindustrial_food_saffron_almond_porridge", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "610bec8eed8d4bbc984ef0c6e8683f543ddd5019a1473bc450667aefef40afce"),
 		new("item", "preindustrial_food_saffron_custard", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "69987bd4168a8e89d598385a94e9410ba280c8926e72a32cdf607948a6fc3676"),
@@ -41,13 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "preindustrial_food_steamed_whole_fish", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a15c80df4c601f42fa9809a8f31f7fd9f5d2350897cd27cd54ce8dd1ba0d9c86"),
 		new("item", "preindustrial_food_sun_dried_root_slices", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f39fd6bdff7993cbb3c5a9a3f0709fa0aa90f23dc736af2ae10e68ca206f8636"),
 		new("item", "preindustrial_food_thick_beetroot_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a063a8529e35cd63d135b9514087fdf649f977c091b79369ed382885580465e8"),
-		new("item", "preindustrial_food_thick_chickpea_pot", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2f2db61f479f2527ebcc79b36dafd920fd1b5f5f97b960e08f2f26827ac77176"),
-		new("item", "preindustrial_food_thick_split_pea_pottage", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dd1f002faba6c89aaa2942bae32eff64c91240d6caad2675161d72e3f444790d"),
-		new("item", "preindustrial_food_thin_iron_plate_bread", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4253c03b94295393b0e5bd5519de34c7033c3d4949a14ea9252fbba06ffca423"),
-		new("item", "preindustrial_food_toasted_wheat_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b715412599dcb91d4fb0807ba5bae54eeb5f8ce5109ccf2d30218e1c3d560ea9"),
-		new("item", "preindustrial_food_turnip_and_leek_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "72bd5f5a59e76c7da14ca6a83be0429824cb36b05c8341746089da89e6ffc9fa"),
-		new("item", "preindustrial_food_turnip_and_onion_broth", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "332ed27919a4585ed3b1202367dba2ca777d09f078800adfaa373af66f394fda"),
-		new("item", "preindustrial_food_turnip_gruel", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8506f5e9c36f3285384324abac5ccac867b95e53370375840d561efa2041fda8"),
-		new("item", "preindustrial_food_twisted_sesame_bread", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1dad3c379cf15f4b0b12deae41c3931f335c74ad4c009ef515d4e6b9ac4f1532"),
 	];
 }

@@ -409,7 +409,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition RenaissanceOutfitWesternOrdinary() => new(
 		Metadata: new("renaissance_outfit_western_ordinary", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:renaissance_shared_clothing_drawstring_drawers", "item:renaissance_western_cloth_jerkin", "item:renaissance_western_flat_cap", "item:renaissance_western_gathered_linen_shirt", "item:renaissance_western_joined_hose", "item:renaissance_western_square_toed_shoes"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceOutfitManifestSpecs", []),
 		Name: "Renaissance Western European Ordinary Town Dress",
-		Description: "Admission: Western European Renaissance, 1450-1575. Purpose: ordinary urban or skilled-household dress.",
+		Description: "A gathered shirt shows above a cloth jerkin worn with joined hose. A flat cap and square-toed shoes complete a townsman's dress in western Europe.",
 		Items:
 		[
 			new("renaissance_shared_clothing_drawstring_drawers", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),

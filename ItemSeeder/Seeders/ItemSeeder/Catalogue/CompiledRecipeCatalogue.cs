@@ -44,5 +44,15 @@ internal static partial class CompiledRecipeCatalogue
 		foreach (var recipe in Batch34(eras, capture)) yield return recipe;
 		foreach (var recipe in Batch35(eras, capture)) yield return recipe;
 		foreach (var recipe in Batch36(eras, capture)) yield return recipe;
+		if (eras.Contains("medieval") || eras.Contains("renaissance") || eras.Contains("earlymodern"))
+		{
+			foreach (var recipe in Recipes16Stock.KitchenUtensils()) yield return recipe;
+			foreach (var recipe in Recipes16Stock.PantryCrafts()) yield return recipe;
+		}
+
+		if (eras.Contains("medieval") || eras.Contains("renaissance"))
+		{
+			foreach (var recipe in Recipes16Stock.HouseholdAndLiturgicalCrafts()) yield return recipe;
+		}
 	}
 }

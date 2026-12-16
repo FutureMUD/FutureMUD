@@ -144,62 +144,59 @@ public partial class ItemSeeder
 			["BatteryPowered_1xCarBattery"]);
 	}
 
-	private void EnsureVehicleTowSupport(VehicleTowPointSeedSpec point)
+	private void SeedHeavyTeamHarness()
 	{
-		if (point.TowType.Equals("draft", StringComparison.OrdinalIgnoreCase) && point.MaximumTowedWeight > 5000000.0)
-		{
-			var heavyHarness = EnsureVehicleComponent(
-				"VehicleSeeder_Hitch_HeavyTeamHarness",
-				"HitchGear",
-				"Turns an item into heavy team harness, yoke and traces for large draft vehicles.",
-				new XElement("Definition",
-					new XElement("Roles", HitchGearRole.Yoke | HitchGearRole.Harness | HitchGearRole.Traces),
-					new XElement("MaximumUsers", 8),
-					new XElement("EffortMultiplier", 1.3),
-					new XElement("MaximumTowedWeight", 12000000.0)).ToString());
-			UpsertVehicleEquipmentItem(
-				"vehicle_preindustrial_heavy_team_harness",
-				new VehicleItemSeedSpec(
-					"harness",
-					"a heavy team harness, yoke and traces",
-					"A broad timber yoke, layered leather breast straps and several paired traces form a complete harness for a large draft team. Iron rings and buckles divide the strain among multiple animals, while thick padding protects the principal bearing surfaces. Every junction is overbuilt for slow work under loads too heavy for ordinary cart harness.",
-					SizeCategory.Large,
-					ItemQuality.Good,
-					34000.0,
-					950.0m,
-					"leather",
-					"Destroyable_Misc",
-					true),
-				["Functions / Vehicles / Vehicle Equipment / Hitching Equipment", "Market / Transportation / Vehicle Equipment"],
-				[heavyHarness]);
-		}
+		var heavyHarness = EnsureVehicleComponent(
+			"VehicleSeeder_Hitch_HeavyTeamHarness",
+			"HitchGear",
+			"Turns an item into heavy team harness, yoke and traces for large draft vehicles.",
+			new XElement("Definition",
+				new XElement("Roles", HitchGearRole.Yoke | HitchGearRole.Harness | HitchGearRole.Traces),
+				new XElement("MaximumUsers", 8),
+				new XElement("EffortMultiplier", 1.3),
+				new XElement("MaximumTowedWeight", 12000000.0)).ToString());
+		UpsertVehicleEquipmentItem(
+			"vehicle_preindustrial_heavy_team_harness",
+			new VehicleItemSeedSpec(
+				"harness",
+				"a heavy team harness, yoke and traces",
+				"A broad timber yoke, layered leather breast straps and several paired traces form a complete harness for a large draft team. Iron rings and buckles divide the strain among multiple animals, while thick padding protects the principal bearing surfaces. Every junction is overbuilt for slow work under loads too heavy for ordinary cart harness.",
+				SizeCategory.Large,
+				ItemQuality.Good,
+				34000.0,
+				950.0m,
+				"leather",
+				"Destroyable_Misc",
+				true),
+			["Functions / Vehicles / Vehicle Equipment / Hitching Equipment", "Market / Transportation / Vehicle Equipment"],
+			[heavyHarness]);
+	}
 
-		if (point.TowType.Equals("road", StringComparison.OrdinalIgnoreCase) && point.MaximumTowedWeight > 3500000.0)
-		{
-			var heavyTowBar = EnsureVehicleComponent(
-				"VehicleSeeder_Hitch_HeavyTowBar",
-				"HitchGear",
-				"Turns an item into a heavy rigid tow bar for large road vehicles.",
-				new XElement("Definition",
-					new XElement("Roles", HitchGearRole.TowBar),
-					new XElement("MaximumUsers", 2),
-					new XElement("EffortMultiplier", 1.0),
-					new XElement("MaximumTowedWeight", 25000000.0)).ToString());
-			UpsertVehicleEquipmentItem(
-				"vehicle_modern_heavy_rigid_tow_bar",
-				new VehicleItemSeedSpec(
-					"tow bar",
-					"a heavy articulated steel tow bar",
-					"Two deep steel draw arms converge on a massive towing eye through pinned articulated joints. Adjustable vehicle couplings, safety-chain lugs and locking collars are set into the reinforced ends, with load markings stamped beside each fastening. The bar is cumbersome but rated for coaches, lorries and other heavy road vehicles.",
-					SizeCategory.Huge,
-					ItemQuality.Good,
-					86000.0,
-					5600.0m,
-					"mild steel",
-					"Destroyable_HeavyMetal",
-					true),
-				["Functions / Vehicles / Vehicle Equipment / Hitching Equipment", "Market / Transportation / Vehicle Equipment"],
-				[heavyTowBar]);
-		}
+	private void SeedHeavyTowBar()
+	{
+		var heavyTowBar = EnsureVehicleComponent(
+			"VehicleSeeder_Hitch_HeavyTowBar",
+			"HitchGear",
+			"Turns an item into a heavy rigid tow bar for large road vehicles.",
+			new XElement("Definition",
+				new XElement("Roles", HitchGearRole.TowBar),
+				new XElement("MaximumUsers", 2),
+				new XElement("EffortMultiplier", 1.0),
+				new XElement("MaximumTowedWeight", 25000000.0)).ToString());
+		UpsertVehicleEquipmentItem(
+			"vehicle_modern_heavy_rigid_tow_bar",
+			new VehicleItemSeedSpec(
+				"tow bar",
+				"a heavy articulated steel tow bar",
+				"Two deep steel draw arms converge on a massive towing eye through pinned articulated joints. Adjustable vehicle couplings, safety-chain lugs and locking collars are set into the reinforced ends, with load markings stamped beside each fastening. The bar is cumbersome but rated for coaches, lorries and other heavy road vehicles.",
+				SizeCategory.Huge,
+				ItemQuality.Good,
+				86000.0,
+				5600.0m,
+				"mild steel",
+				"Destroyable_HeavyMetal",
+				true),
+			["Functions / Vehicles / Vehicle Equipment / Hitching Equipment", "Market / Transportation / Vehicle Equipment"],
+			[heavyTowBar]);
 	}
 }

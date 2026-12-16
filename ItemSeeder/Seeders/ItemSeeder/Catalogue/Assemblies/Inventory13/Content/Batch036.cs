@@ -9,6 +9,12 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch036() =>
 	[
+		new("item", "earlymodern_military_training_practice_broadsword_sound", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e877d3abb252d171075dcc2b259d0bc48fb0f1f6bed234384de14762fdbefe20"),
+		new("item", "earlymodern_military_training_practice_military_pick_sound", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "61db3d05105a7d1ea6170f196ad267f8c772d5b9547878547da41ec02edfe0e2"),
+		new("item", "earlymodern_military_training_practice_war_hammer_sound", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa8a8ede0be2e2f4cb5a04ab6580514b3ece6c8e4bdf2ea26f46bc7e637a42e8"),
+		new("item", "earlymodern_ming_noble_jewellery", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c29c56377d63cae3990fcc3964c17b461c7c0086304eca3352cf3edb1e3eecbf"),
+		new("item", "earlymodern_mughal_military_sleeveless_command_coat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e7bd0729959b23eae6870c4489cd01c5a0c1659e63aeb43a596a4d1bb75113ce"),
+		new("item", "earlymodern_noble_shared_embroidered_slippers", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ffd5fa47b08f8f4015fa7163ecadeee16e776e1cfbd51b1f595e712a355d891c"),
 		new("item", "earlymodern_noble_shared_fine_wool_wrap_lower", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0f3a4632804f81d95a5e8364c9b126730d5ed5238cdea3f8dbf0d81c825354cd"),
 		new("item", "earlymodern_northamerican_military_silver_gorget", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "986766814b4b9a3b9d6ca5e4cd97a211d9837d81536bf09248357b592a22b528"),
 		new("item", "earlymodern_northern_noble_male_court_garment", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "38f7b9e54fcd74f66e0ba716ea85f60ae12efed8727c3503c1c356ebfeea7b77"),
@@ -43,11 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "industrial_emergency_rescue_civic_0012_ventilated_hose", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "566aee7d68620b69221157330d7c9b95eabe22222538dab2f70d720d6a35caac"),
 		new("item", "industrial_kitchen_appliances_0007_institutional_stove", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "00c4df39a8ed80ab76110901c7477f9d3ab728a5dd9f8494f8a7b5bd29d58e94"),
 		new("item", "industrial_kitchen_appliances_0019_weatherproof_stove", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "4832703ce6d74787c395dfdd1ce93d0feed8c2250702d37aff414d9c8e296228"),
-		new("item", "industrial_logistics_retail_hospitality_0005_compact_counter", "industrial", ["industrial"], ["item:industrial_logistics_retail_hospitality_0001_compact_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "c24119823a45b3043df7e480241b0e13bee4ccc78ecf191a3ad32eb7a39186a1"),
-		new("item", "industrial_logistics_retail_hospitality_0029_folding_case", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "9d60226c282443525f116f3f8457165bc70dccd230d501183b08724a57e034c4"),
-		new("item", "industrial_medical_mobility_0021_economy_waste", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "8446fc3e58a1c24efdf521a57ea3f5f7c273701c9a9bc0c66df472826d7b1a82"),
-		new("item", "industrial_office_school_mail_payment_0004_travel_ruler", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "e85ee9e420fdfffb35bbfb7dc71443179a72c2f97199c5fddf01ddf0b1ea85a8"),
-		new("item", "industrial_office_school_mail_payment_0010_utility_ledger", "industrial", ["industrial"], ["item:industrial_office_school_mail_payment_0001_travel_folder"], ItemSeederOwnershipPolicy.RequiredRelationship, "ba174f7b350e85fef55cea8fa4c7f38192d632cdcafa3be88d1cf86c20ad7ab8"),
-		new("item", "industrial_office_school_mail_payment_0024_plain_envelope", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "102a49617747329e186e4f42900c1f42238d74af0bce59bc3d654350cf52abdd"),
 	];
 }

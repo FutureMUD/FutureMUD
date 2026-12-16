@@ -115,17 +115,45 @@ public partial class ItemSeeder
 	private void SeedVehicleItemsAndPrototypes(string eras)
 	{
 		var selectedEras = ParseVehicleEraTokens(eras);
-		if (selectedEras.Count == 0)
+		if (selectedEras.Count == 0) return;
+
+		var selected = VehicleStock.Select(selectedEras.ToHashSet(StringComparer.OrdinalIgnoreCase))
+			.Where(spec => _collection is null || _collection.Vehicles.Contains(spec.StableReference))
+			.ToArray();
+		const string oar = "vehicle_preindustrial_wooden_oar";
+		const string harness = "vehicle_preindustrial_draft_harness";
+		const string heavyHarness = "vehicle_preindustrial_heavy_team_harness";
+		if (selected.Length == 0 && _collection is not null &&
+		    !IncludesItem(oar) && !IncludesItem(harness) && !IncludesItem(heavyHarness)) return;
+
+		// Equipment is shared by all compatible vehicles. Resolve it once, before
+		// capture and installation diverge for the database-specific vehicle graph.
+		var towPoints = selected.SelectMany(x => x.TowPoints).ToArray();
+		var draft = towPoints.Where(x => x.TowType.Equals("draft", StringComparison.OrdinalIgnoreCase)).ToArray();
+		var heavy = draft.Any(x => x.MaximumTowedWeight > 5000000.0);
+		if (_collection is not null)
 		{
-			return;
+			if (draft.Any(x => x.MaximumTowedWeight <= 5000000.0)) RequireEquipment(harness);
+			if (heavy) RequireEquipment(heavyHarness);
+			if (selected.SelectMany(x => x.MovementProfiles).SelectMany(x => x.PropulsionProfiles)
+			    .Any(x => x.PropulsionType == VehiclePropulsionType.Rowed)) RequireEquipment(oar);
 		}
 
 		EnsureVehicleSeederTags();
 		SeedVehicleSupportItems(selectedEras);
-		foreach (var spec in VehicleStock.Select(selectedEras.ToHashSet(StringComparer.OrdinalIgnoreCase)))
+		if (heavy || _collection?.Items.Contains(heavyHarness) == true) SeedHeavyTeamHarness();
+		if (towPoints.Any(x => x.TowType.Equals("road", StringComparison.OrdinalIgnoreCase) &&
+		                      x.MaximumTowedWeight > 3500000.0)) SeedHeavyTowBar();
+		foreach (var spec in selected)
 		{
 			ValidateVehicleSeedSpec(spec);
 			UpsertVehiclePrototype(spec);
+		}
+
+		void RequireEquipment(string key)
+		{
+			if (!IncludesItem(key))
+				throw new System.IO.InvalidDataException($"Selected vehicles require equipment '{key}'.");
 		}
 	}
 

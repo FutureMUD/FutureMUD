@@ -100,7 +100,7 @@ public static partial class ClothingSources02Stock
 	{
 		Metadata = new("medieval_latin_linen_cincture", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/EarlyModernOutfitReferencedItemSpecs" , []),
 		Noun = "cincture",
-		ShortDescription = "a $colour linen cincture",
+		ShortDescription = "&a_an[$colour linen cincture]",
 		FullDescription = "Several strands of $colour linen are worked together into this narrow cincture. The braided surface is firm along its length but supple enough to bend into a close knot. Simple finished ends hang below the tied portion without metal tips or separate fittings. Its even width and shallow ridges give the cord a distinct texture against a smooth robe.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
@@ -118,8 +118,8 @@ public static partial class ClothingSources02Stock
 	{
 		Metadata = new("medieval_latin_maniple", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/EarlyModernOutfitReferencedItemSpecs" , []),
 		Noun = "maniple",
-		ShortDescription = "a $colour silk maniple",
-		FullDescription = "This $colour silk maniple is a short band of fine cloth made to hang from the forearm. The silk is light and smooth, with the $colour shade most visible across the folded central panel. Its ends are carefully squared, giving the small vestment a deliberate and formal outline.",
+		ShortDescription = "&a_an[$colour silk maniple]",
+		FullDescription = "This short band of $colour silk is folded across the middle. The two ends widen into flat panels edged with close stitching, and a little loop sits on the underside of the fold.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 60,
@@ -226,8 +226,8 @@ public static partial class ClothingSources02Stock
 	{
 		Metadata = new("medieval_latin_stole", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/EarlyModernOutfitReferencedItemSpecs" , []),
 		Noun = "stole",
-		ShortDescription = "a $colour silk stole",
-		FullDescription = "This $colour silk stole is a long, narrow band of cloth with neatly weighted ends and a smooth lustre. The silk catches light along its length, making the $colour tone appear richer where the fabric bends. Its construction is formal and restrained, with straight edges and a clearly ceremonial fall.",
+		ShortDescription = "&a_an[$colour silk stole]",
+		FullDescription = "A long strip of $colour silk lies flat across the back of the neck. Its two lengths widen slightly towards the ends, where a second thickness of cloth pulls them straight.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 110,
@@ -235,7 +235,7 @@ public static partial class ClothingSources02Stock
 		Skinnable = true,
 		Material = "silk",
 		Tags = ["Market / Clothing / Luxury Clothing", "Functions / Worn Items / Bodywear"],
-		Components = ["Holdable", "Wear_Scarf", "Destroyable_Clothing", "Insulation_Moderate", "Armour_LightClothing", "Variable_FineColour"],
+		Components = ["Holdable", "Wear_Shoulders", "Destroyable_Clothing", "Insulation_Moderate", "Armour_LightClothing", "Variable_FineColour"],
 		BuilderNotes = "Early Modern admission of an exact Medieval clothing definition.",
 		AllowLegacyShortDescriptionMatch = false,
 	};
@@ -253,7 +253,7 @@ public static partial class ClothingSources02Stock
 		Skinnable = true,
 		Material = "linen",
 		Tags = ["Market / Clothing / Luxury Clothing", "Functions / Worn Items / Bodywear"],
-		Components = ["Holdable", "Wear_Robe", "Destroyable_Clothing", "Insulation_Moderate", "Armour_LightClothing"],
+		Components = ["Holdable", "Wear_Robe_Layer_0_5_NonBulky", "Destroyable_Clothing", "Insulation_Moderate", "Armour_LightClothing"],
 		BuilderNotes = "Early Modern admission of an exact Medieval clothing definition.",
 		AllowLegacyShortDescriptionMatch = false,
 	};
@@ -352,7 +352,7 @@ public static partial class ClothingSources02Stock
 	{
 		Metadata = new("medieval_shinto_miko_white_kosode", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/EarlyModernOutfitReferencedItemSpecs" , []),
 		Noun = "kosode",
-		ShortDescription = "a $colour hemp kosode",
+		ShortDescription = "&a_an[$colour hemp kosode]",
 		FullDescription = "This $colour hemp kosode has a straight body and a neatly overlapping front. Its sleeves end in small openings, leaving the surrounding cloth to gather in shallow folds. Narrow seams join the panels, and a continuous collar band follows the wrapped neckline. The hemp is plain and carefully finished, without an attached sash or a contrasting embroidered border.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
@@ -370,7 +370,7 @@ public static partial class ClothingSources02Stock
 	{
 		Metadata = new("medieval_shinto_priest_eboshi", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/EarlyModernOutfitReferencedItemSpecs" , []),
 		Noun = "eboshi",
-		ShortDescription = "a $colour lacquered eboshi",
+		ShortDescription = "&a_an[$colour lacquered eboshi]",
 		FullDescription = "This tall headpiece has a folded silk body stiffened beneath a smooth $colour lacquer surface. Its narrow crown rises upright above a close-fitting lower band, with crisp changes of angle along the folded sides. The coating follows the underlying creases without hiding their sharp outline. A fine seam runs down the back, and the plain outer faces catch small highlights along their raised edges.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
@@ -406,7 +406,7 @@ public static partial class ClothingSources02Stock
 	{
 		Metadata = new("medieval_shinto_white_joe_robe", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/EarlyModernOutfitReferencedItemSpecs" , []),
 		Noun = "jōe",
-		ShortDescription = "a $colour hemp jōe robe",
+		ShortDescription = "&a_an[$colour hemp jōe robe]",
 		FullDescription = "Broad sleeves spread from the straight body of this $colour hemp jōe. The crisp cloth holds distinct folds along the shoulders and the wrapped front. Carefully finished edges follow the collar, sleeve openings and lower hem without contrasting decoration. The hemp's fine, slightly uneven fibres remain visible across the otherwise plain surface.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,

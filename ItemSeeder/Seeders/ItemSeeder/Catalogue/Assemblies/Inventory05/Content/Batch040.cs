@@ -9,6 +9,11 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch040() =>
 	[
+		new("item", "industrialised_electrical_power_lighting_0209_plain_meter", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d1c468b7c846c9c2d2fa7fab4c7a714107e9f89b5738dc5944b8e82fce2665d4"),
+		new("item", "industrialised_electrical_power_lighting_0212_reinforced_lamp", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ed289395ad0a2cbcb5ce4289e6155dd0022bc7de0a538d708cd79b75ebf04887"),
+		new("item", "industrialised_electrical_power_lighting_0213_reinforced_socket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "363deb422c9d8769e957a28d8fd69ecfaf65725255a78110a9ee1a25df1e4b42"),
+		new("item", "industrialised_electrical_power_lighting_0214_reinforced_switch", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c7f8caf3e9fe381b2e8f8817dbe356454c8556ac9a0bd0040024fe70ba23b5b4"),
+		new("item", "industrialised_electrical_power_lighting_0216_reinforced_lantern", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ab2e148d5f6d0d52b8870cd9f6f2713dabbba0725dc30a7c3e3a3534405e8017"),
 		new("item", "industrialised_electrical_power_lighting_0227_compact_lead", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b087096de3f87c70d4f822084f4f1989a2e447bddbd116cd53352e0217da73bd"),
 		new("item", "industrialised_emergency_rescue_civic_0041_folding_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ae281e4981565331079f73905b8af11f3593fa8cab15f1ac14136cfe0918d321"),
 		new("item", "industrialised_emergency_rescue_civic_0054_portable_bell", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "cadc0fc918b0f03093209410b90433e7d0c4d508f728823c39e1a28f93689799"),
@@ -44,10 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "industrialised_food_drink_packaged_0401_ventilated_loaf", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8271d83c4f96ad2e394621672bf96ed230a46f2aa923a3c713722b6f759b6de7"),
 		new("item", "industrialised_food_drink_packaged_0412_stackable_preserve", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "509d5c2282b22ee2725e94bf0b4b1da426e6ca888fbe3552618c186cb8c218f3"),
 		new("item", "industrialised_food_drink_packaged_0429_field_pickle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0864d8d68f84667f11e7abe0e1ccc6882929c1c81d1427e1975b28a54aed429a"),
-		new("item", "industrialised_food_drink_packaged_0447_wall_mounted_ration", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "229a5649d54b1635205f39959571cea98e6a3b15b350b1e3caa353e724602d46"),
-		new("item", "industrialised_food_drink_packaged_0453_wall_mounted_pickle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "52fdda16827ca9c4e5d1495da579fd306c8410b71960ebe448f938b94fb00fa2"),
-		new("item", "industrialised_food_drink_packaged_0465_travel_pickle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_food_drink_packaged_0001_plain_crumbs"], ItemSeederOwnershipPolicy.RequiredRelationship, "89ea47a5a9ea8f008330d30bf16e0b62920401037e8c94fe8a217dbf744ce6f1"),
-		new("item", "industrialised_food_drink_packaged_0479_utility_cracker", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ef50902bc3f94f20cc1226b35a4075f19eb6e7235b16448a5d4396d6fbcff2d6"),
-		new("item", "industrialised_food_drink_packaged_0482_plain_biscuit", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1ee72a94abdbaa5891784ab87fda9103c453ee10464736ffcb03ae4a9046dad3"),
 	];
 }

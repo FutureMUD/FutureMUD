@@ -226,8 +226,6 @@ public partial class ItemSeeder
 
 		InstallCatalogueItem(Historical04Stock.MedievalFurnitureLeatherFloorCushion());
 
-		InstallCatalogueItem(Historical04Stock.MedievalFurnitureLeatherTravelBedroll());
-
 		InstallCatalogueItem(Historical04Stock.MedievalFurnitureLongHallBench());
 
 		InstallCatalogueItem(Historical04Stock.MedievalFurnitureLongHallTable());
@@ -377,8 +375,6 @@ public partial class ItemSeeder
 		InstallCatalogueItem(Historical04Stock.MedievalFurnitureWindowBench());
 
 		InstallCatalogueItem(Historical04Stock.MedievalFurnitureWoodenDaybedSeat());
-
-		InstallCatalogueItem(Historical04Stock.MedievalFurnitureWoolBeddingRoll());
 
 		InstallCatalogueItem(Historical04Stock.MedievalFurnitureWoolSittingMat());
 
@@ -554,257 +550,19 @@ public partial class ItemSeeder
 
 		InstallCatalogueItem(Historical04Stock.MedievalFurnitureSteppeWagonBench());
 
-		InstallCatalogueItem(Historical04Stock.MedievalHeatBedchamberEmberPot());
-
-		InstallCatalogueItem(Historical04Stock.MedievalHeatBrassWarmingPan());
-
-		InstallCatalogueItem(Historical04Stock.MedievalHeatBronzeTableBrazier());
-
-		InstallCatalogueItem(Historical04Stock.MedievalHeatCastIronRoomBrazier());
-
-		InstallCatalogueItem(Historical04Stock.MedievalHeatCharcoalHandWarmer());
-
-		InstallCatalogueItem(Historical04Stock.MedievalHeatClayCharcoalBrazier());
-
-		InstallCatalogueItem(Historical04Stock.MedievalHeatCourtyardFireBasin());
-
-		InstallCatalogueItem(Historical04Stock.MedievalHeatHallFloorBrazier());
-
-		InstallCatalogueItem(Historical04Stock.MedievalHeatIronEmberPan());
-
-		InstallCatalogueItem(Historical04Stock.MedievalHeatSmallCharcoalBrazier());
-
-		InstallCatalogueItem(Historical04Stock.MedievalHeatStandingFireBasket());
-
-		InstallCatalogueItem(Historical04Stock.MedievalHeatTerracottaFireBowl());
-
-		InstallCatalogueItem(Historical04Stock.MedievalHeatWorkshopCoalBrazier());
-
-		InstallCatalogueItem(Historical04Stock.MedievalHeatWroughtIronBrazier());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightAshWatchTorch());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightBeechWallTorch());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightBirchBarkTorch());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightBrassHangingLamp());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightBrassWallSconce());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightBrightWorkCandle());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightBronzeLampTray());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightBronzeTableLamp());
-
 		InstallCatalogueItem(Historical04Stock.MedievalLightBundleOfBrands());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightCandleStorageRack());
 
 		InstallCatalogueItem(Historical04Stock.MedievalLightCedarResinTorch());
 
-		InstallCatalogueItem(Historical04Stock.MedievalLightClaySaucerLamp());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightCoveredBoatLantern());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightCupWaxCandle());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightDeskLantern());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightDoubleWickedCandle());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightEarthenwareWickLamp());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightFiredClayPinchedLamp());
-
 		InstallCatalogueItem(Historical04Stock.MedievalLightGatehouseCressetTorch());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightGlassWindowLantern());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightGlazedCeramicLamp());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightHallHangingLantern());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightHangingLampFrame());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightHempRushlight());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightHornWindowLantern());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightIronCandleTray());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightIronTorchBracket());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightLampMendingTray());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightLanternCarryingHook());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightLiddedOilLamp());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightLinenWickNightLight());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightLongBeeswaxTaper());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightLongWatchCandle());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightOakHandTorch());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightOakLampStand());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightOakTorchStand());
 
 		InstallCatalogueItem(Historical04Stock.MedievalLightPineLanternPole());
 
-		InstallCatalogueItem(Historical04Stock.MedievalLightPinePitchTorch());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightPineSpillTaper());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightPlainDippedCandle());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightPricketCandlestick());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightRingChandelier());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightRolledWaxCandle());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightRushlightHolder());
-
 		InstallCatalogueItem(Historical04Stock.MedievalLightShipboardSignalFire());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightShortBeeswaxTaper());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightStableLantern());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightTarredRopeTorch());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightTerracottaSpoutedLamp());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightThickHouseholdCandle());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightTravelOilLantern());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightTwoSpoutLamp());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightWalnutCandleStand());
 
 		InstallCatalogueItem(Historical04Stock.MedievalLightWatchSignalBasket());
 
 		InstallCatalogueItem(Historical04Stock.MedievalLightWillowYardTorch());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightWorkshopLantern());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightWroughtIronOilLantern());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightWroughtIronWallSconce());
-
-		InstallCatalogueItem(Historical04Stock.MedievalHeatNorthernWinterBrazier());
-
-		InstallCatalogueItem(Historical04Stock.MedievalLightNorthernBirchSplintTorch());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightNorthernHornStableLantern());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightNorthernIronCressetBasket());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightNorthernLongHempRushlight());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightNorthernOakHearthLampStand());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightNorthernPinePitchBrand());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightNorthernSoapstoneGreaseLamp());
-
-		InstallCatalogueItem(Historical05Stock.MedievalHeatWesternChamberBrazier());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightWesternChamberCandlestick());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightWesternFeastCandle());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightWesternGlazedChamberLamp());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightWesternHallLantern());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightWesternIronCresset());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightWesternOakTorchStand());
-
-		InstallCatalogueItem(Historical05Stock.MedievalHeatMediterraneanLowBronzeBrazier());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightMediterraneanBrassPiercedLantern());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightMediterraneanBronzeHangingLamp());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightMediterraneanCeramicSaucerLamp());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightMediterraneanClayWindowLamp());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightMediterraneanMarbleLampStand());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightMediterraneanOlivewoodTorch());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightMediterraneanTerracottaLamp());
-
-		InstallCatalogueItem(Historical05Stock.MedievalHeatIslamicateCharcoalScentBrazier());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightIslamicateBrassCresset());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightIslamicateBronzeChainLamp());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightIslamicateCedarLampShelf());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightIslamicateCourtyardLantern());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightIslamicateGlazedOilLamp());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightIslamicateLongNeckLamp());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightIslamicatePiercedBrassLantern());
-
-		InstallCatalogueItem(Historical05Stock.MedievalHeatSouthAsianBrassCharcoalBrazier());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightSouthAsianBambooCourtyardTorch());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightSouthAsianBrassCupLamp());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightSouthAsianBronzeStandingLamp());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightSouthAsianBronzeWallLamp());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightSouthAsianGlassLantern());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightSouthAsianTeakLampStand());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightSouthAsianTerracottaDiyaLamp());
-
-		InstallCatalogueItem(Historical05Stock.MedievalHeatEastAsianCastIronBrazier());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightEastAsianBambooHandTorch());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightEastAsianBambooPaperLantern());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightEastAsianBronzeOilLamp());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightEastAsianCypressFrameLantern());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightEastAsianPaperCandleShade());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightEastAsianPineLampStand());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightEastAsianPorcelainTableLamp());
-
-		InstallCatalogueItem(Historical05Stock.MedievalHeatSteppePortableBrazier());
-
-		InstallCatalogueItem(Historical05Stock.MedievalHeatSteppeWillowFireBasket());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightSteppeBronzeCampLamp());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightSteppeCedarResinTorch());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightSteppeHornRidingLantern());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightSteppeLampBox());
-
-		InstallCatalogueItem(Historical05Stock.MedievalLightSteppeTravelLantern());
 
 		InstallCatalogueItem(Historical05Stock.MedievalDecorBedCanopyCloth());
 

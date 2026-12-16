@@ -9,6 +9,18 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch036() =>
 	[
+		new("item", "earlymodern_military_melee_tomahawk_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "95f8f3cd4c5c39c3c6442d17de3477fc638ba2d9b77822b87de4d121b4e8d474"),
+		new("item", "earlymodern_military_naval_powder_room_box_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "30593c2340c4177db145a110b241cf463ae55ee8c81c299a2174a3d515a453bf"),
+		new("item", "earlymodern_military_ranged_balanced_throwing_dagger_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9b946ad23854a24eec46a63339ce80ab94e7ffabc67d67b4f215898d362e6b11"),
+		new("item", "earlymodern_military_ranged_balanced_throwing_dagger_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4e9d4c4c1f5f193192bc07e7e5dcdb29968ad5b51abe43206b7cd57b60d2c4dd"),
+		new("item", "earlymodern_military_ranged_elm_war_bow_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9cba75af212aa3c4818226a29e336e53951acbaef6f25aa6f63df6dd028d01db"),
+		new("item", "earlymodern_military_ranged_elm_war_bow_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "fc5f76eda2a2869fd4e8f6636a5f6ab361c4bb95093cecf9b935bc84b22f4623"),
+		new("item", "earlymodern_military_ranged_heavy_war_longbow_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "caa80ab03f747d7616c748440fc35736f92f4f9affc9fda7a04818bd36d4032f"),
+		new("item", "earlymodern_military_ranged_korean_horn_bow_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2b2a9d04dc7a0477f0bf1b61d55b5d2ae026314cf325325532de0af46889fd3b"),
+		new("item", "earlymodern_military_ranged_leather_war_sling_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2505d88e4adbb4d5f21cb6e6c0b4716d086a8c8c97840493c924bfb2fd8a4898"),
+		new("item", "earlymodern_military_ranged_leather_war_sling_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d48b1f5941fe05f111d4f386e7e72edded3776cbef3e1963d8ba2bfa60eb0f6"),
+		new("item", "earlymodern_military_ranged_lever_spanned_crossbow_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "918a06ec77061fdacea999369181722805f1dbda73d47a3e7bbff809862cdee9"),
+		new("item", "earlymodern_military_ranged_military_shortbow_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "029bae792b76c4fea0a45fcc97713b34b9672c9a38de510702149af37df51632"),
 		new("item", "earlymodern_military_ranged_military_shortbow_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "286152c5bcf8ea3b77eede2c36a5c0e510fa1e5b4eabe357662fdd9c0bcaf7ea"),
 		new("item", "earlymodern_military_ranged_rattan_self_bow_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "03f9f37f6511ac352463a7286e5a6f2cc7aa779ed11eeea841dbb0a129aeb16d"),
 		new("item", "earlymodern_military_ranged_rattan_self_bow_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e026cedcac58650c5790562a71490ff113331264775301562f21ed20f98a7993"),
@@ -37,17 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "earlymodern_steppe_noble_regalia", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a932a586b6df166335559c9540b41881e18eea9b05029ad09f0a538a18a61149"),
 		new("item", "earlymodern_swahili_military_service_turban", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e038ae83bd146c31bacba917cea494e4980b55d1ed7a95d000004d32663dcb1f"),
 		new("item", "earlymodern_westafrican_military_sleeveless_overrobe", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0823b2660af686a4280b4b76ac67f73ccab6d0dbac4e964efa34c20690959cb9"),
-		new("item", "earlymodern_westafrican_military_stripwoven_war_tunic", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e496aca6ef8bed9d590da8ce8e1b3a37bc70fb2bfd780af6fdaa4b1a2574de10"),
-		new("item", "earlymodern_western_clothing_long_linen_shift", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c38567524ffa6d6574ff276630b47e03b3c90146f509d85c821f72050e978b2f"),
-		new("item", "earlymodern_western_military_broad_service_bonnet", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2fa86758f59ea8b8fad047a1250dc3b5749390fa5ca6b48319c897ae7057c682"),
-		new("item", "earlymodern_writing_bill_of_exchange", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d44ff795e516bec891ed1e76eb35cc1f2ebe893d9e037df28ccdee7dd8328af0"),
-		new("item", "earlymodern_writing_port_register", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "cfb664b3bc85237e97b7af8a98357a24c97df8347fe8c846dfad3427b778f0fc"),
-		new("item", "historic_oil_lamp", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1b30e0ca9df84e5c17477202b7e99fb361aff2de122f73b972e1748c5e61e6f7"),
-		new("item", "historic_sewing_needle", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5781b7af4f890fa5ff022b6894974ccfcd10dfc6e5bf201e7df6c2cbf324aa23"),
-		new("item", "historic_updraft_kiln", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "401b305855274ccdd97e8cce075ec8674926dd425bc541719f05d1cd91acffb4"),
-		new("item", "industrial_agriculture_forestry_fishing_0024_wall_mounted_fork", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "442f83e4f558ab54a830a6d3caf4393301b44dd65f4d8cf4504bd2ae9f3fd0b7"),
-		new("item", "industrial_cleaning_personal_care_0001_wall_mounted_waste", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "f01c566e8b4dd6e35407ab2fed991a8c148c7849bd5059eddc4060f2c0ba97ea"),
-		new("item", "industrial_clothing_footwear_uniforms_0014_plain_coat", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "a6775482068f30eda41915163f8238735ce32c67acde50486f0d460a41f18822"),
-		new("item", "industrial_clothing_footwear_uniforms_0061_folding_rag", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "5bd01d27a2087d7c80c5e263fc53508a64e6ff4f7d3d85499d4c8e975c3d253e"),
 	];
 }

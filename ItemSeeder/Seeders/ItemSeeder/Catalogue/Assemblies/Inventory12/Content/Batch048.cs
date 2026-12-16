@@ -9,6 +9,14 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch048() =>
 	[
+		new("item", "industrialised_transport_support_spares_0037_heavy_duty_pump", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8b57cb86a31855bbc978a3b592e629b5dedf5f24a16a1d981354343febdce54a"),
+		new("item", "industrialised_transport_support_spares_0051_portable_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b36e236d59e7e1b7bb7f121490eea96d5c09d2bf2678f8a90b64d9d5fb3cd710"),
+		new("item", "industrialised_transport_support_spares_0056_portable_lamp", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b9e01c1f022f8d1befaaca5811b5ee140eee0b88ffdec74aad38e440da0879c0"),
+		new("item", "industrialised_transport_support_spares_0071_institutional_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "34e7ad38e95115e991f549f1542d7d0c48b42d8caee41f5b82b78ec20bfc4357"),
+		new("item", "industrialised_transport_support_spares_0084_weatherproof_bearing", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0337d1dd682e89303c8d1654ef77986d73f42fd107c59a025a916c08db0a1a59"),
+		new("item", "industrialised_transport_support_spares_0096_service_lamp", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6befdf9a2ae0b2dcd6786eefeb02c671989f05a05807ab496f5ace9205230837"),
+		new("item", "industrialised_transport_support_spares_0115_economy_spring", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_transport_support_spares_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "d1244089b89cf13665ce9ad65498ec8f94b43e0b8361d4d72a94ae7bac621f17"),
+		new("item", "industrialised_transport_support_spares_0128_lined_jack", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7902854ba8c04b96caa719d9a3c17e2fcafaf0a89ea82940cadb7938a48704e8"),
 		new("item", "industrialised_transport_support_spares_0142_stackable_wheel", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c0c342786e283a8832e3c638cc10489be46fa7cb138c483318b5a2e8305bf18a"),
 		new("item", "industrialised_transport_support_spares_0180_wall_mounted_tyre", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_transport_support_spares_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "5ce18e0f84b745cc6f657302a27cc40e6034e01b2a578e867e73752ac3ac9ce0"),
 		new("item", "industrialised_transport_support_spares_0188_travel_jack", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e9f5539eb6f0c28c0c363a1ef3f375bce1ef80ecc07f8000475b0d27602dc022"),
@@ -41,13 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "jewellery_gold_turquoise_drop_earrings", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ddf8e11de08371678b237bd24562b3049979378547f1ca147fae0b3367ab09ee"),
 		new("item", "jewellery_gold_turquoise_pendant_necklace", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c02dc5dc4db2b8523f1be7c1d4da0ea9991db75918f3677b99cc653045f6871d"),
 		new("item", "jewellery_shell_disc_headband", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b8dbb4a803483728c1de2227f1a9bd99ab9177a2f8acdd8bc56125b904638ce6"),
-		new("item", "jewellery_small_bronze_wire_earrings", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4f7b5362e5c28f46343590e53caae6a980f91d08ebdf52b5f1504293bb144ca3"),
-		new("item", "medieval_abbasid_reed_pen_case", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "401ccce72f2ce19f3ba812c1b4331610c3ed2c036789d0ee16e21dba7d1af37d"),
-		new("item", "medieval_bronze_hairpin", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "161a2b342e53d914c37e81b6aad4248d8824fba4265d1f6d100c0cfda88db1cf"),
-		new("item", "medieval_buddhist_incense_burner", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "188661eb496c62a567539eb49f00178e00af56445f758a59688a6dcb0c1da050"),
-		new("item", "medieval_buddhist_patched_kasaya", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d0cdd64a0d5c95b7170a90caa3e14b684dfb0b903ac379fc4465da04bf9215da"),
-		new("item", "medieval_byzantine_walnut_display_shelves", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b02f23beb00609706d7903d5ac41c5fdaefb24fde9194f27076bbdd3a6d9b69b"),
-		new("item", "medieval_church_eagle_lectern", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "0ed98cae67d84792003e6d3bc3591fb5399d9651ed1b27b105978707715f1435"),
-		new("item", "medieval_church_reliquary_display_case", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "dd5ba13616f9109a1345c466afe4b8bd9ea53d3b64933746c2c71de1b907247c"),
 	];
 }

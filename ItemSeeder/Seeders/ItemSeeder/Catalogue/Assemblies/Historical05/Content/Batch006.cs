@@ -2413,7 +2413,7 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousAngledScriptureLectern() => new()
 	{
-		Metadata = new("medieval_religious_angled_scripture_lectern", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12256", []),
+		Metadata = new("medieval_religious_angled_scripture_lectern", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12256", []),
 		Noun = "lectern",
 		ShortDescription = "an angled scripture lectern",
 		LongDescription = null,
@@ -2449,7 +2449,7 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousBronzeIncenseBurner() => new()
 	{
-		Metadata = new("medieval_religious_bronze_incense_burner", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12290", []),
+		Metadata = new("medieval_religious_bronze_incense_burner", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12290", []),
 		Noun = "burner",
 		ShortDescription = "a bronze incense burner",
 		LongDescription = null,
@@ -2471,7 +2471,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Censer"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2483,7 +2483,7 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousBronzeOfferingTray() => new()
 	{
-		Metadata = new("medieval_religious_bronze_offering_tray", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12322", []),
+		Metadata = new("medieval_religious_bronze_offering_tray", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12322", []),
 		Noun = "tray",
 		ShortDescription = "a bronze offering tray",
 		LongDescription = null,
@@ -2519,11 +2519,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousGlassRelicCase() => new()
 	{
-		Metadata = new("medieval_religious_glass_relic_case", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12356", []),
+		Metadata = new("medieval_religious_glass_relic_case", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12356", []),
 		Noun = "case",
 		ShortDescription = "a glass relic case",
 		LongDescription = null,
-		FullDescription = "This glass relic case is a medium-sized, well-made case made from glass. A small framed compartment sits behind a guarded front, with the edges finished more carefully than the back. The base is steady enough for display. The surface catches light along the rim, base, and any raised edges.",
+		FullDescription = "Two oval panes of glass sit back to back in a narrow metal frame. Between them is a shallow recess lined with crimson cloth. A fine beaded border catches the light around the little case.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 3600.0,
@@ -2553,7 +2553,7 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousHangingCenser() => new()
 	{
-		Metadata = new("medieval_religious_hanging_censer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12388", []),
+		Metadata = new("medieval_religious_hanging_censer", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12388", []),
 		Noun = "censer",
 		ShortDescription = "a hanging bronze censer",
 		LongDescription = null,
@@ -2575,7 +2575,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Censer"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2587,7 +2587,7 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousHangingOilLamp() => new()
 	{
-		Metadata = new("medieval_religious_hanging_oil_lamp", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12420", []),
+		Metadata = new("medieval_religious_hanging_oil_lamp", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12420", []),
 		Noun = "lamp",
 		ShortDescription = "a hanging oil lamp",
 		LongDescription = null,
@@ -2620,11 +2620,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousIncenseBox() => new()
 	{
-		Metadata = new("medieval_religious_incense_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12451", []),
+		Metadata = new("medieval_religious_incense_box", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12451", []),
 		Noun = "box",
 		ShortDescription = "a cedar incense box",
 		LongDescription = null,
-		FullDescription = "This cedar incense box is a small, workmanlike box built from cedar boards. A pierced bowl hangs from short chains, with darkened marks around the heat chamber. The lid is vented for smoke. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A sliding lid fits into two grooves in the sides of this cedar box. Inside, a thin divider separates a deep compartment from a smaller square one. A resinous scent lingers in the warm reddish wood.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 1200.0,
@@ -2642,7 +2642,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Furniture",
-				"Container_Footlocker"
+				"Container_Seal_Box"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2654,7 +2654,7 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousIncenseCabinet() => new()
 	{
-		Metadata = new("medieval_religious_incense_cabinet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12483", []),
+		Metadata = new("medieval_religious_incense_cabinet", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12483", []),
 		Noun = "cabinet",
 		ShortDescription = "an incense-store cabinet",
 		LongDescription = null,
@@ -2688,11 +2688,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousLampTray() => new()
 	{
-		Metadata = new("medieval_religious_lamp_tray", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12515", []),
+		Metadata = new("medieval_religious_lamp_tray", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12515", []),
 		Noun = "tray",
-		ShortDescription = "a bronze lamp tray",
+		ShortDescription = "a bronze altar lamp tray",
 		LongDescription = null,
-		FullDescription = "This bronze lamp tray is a medium-sized, workmanlike tray worked from bronze. Heat marks, soot-darkened edges, and a steady base make its use around flame immediately visible. Its formal proportions give it a public, ritual, and institutional presence. Hammer marks, rubbed edges, and a dull working sheen remain visible across the metal.",
+		FullDescription = "A shallow bronze tray with a turned lip bears three small feet on its underside. The middle is slightly dished, with a circular patch of wear in the metal. Short handles cast in the shape of leaves project at either end.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 2100.0,
@@ -2723,11 +2723,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousLongAltarCandle() => new()
 	{
-		Metadata = new("medieval_religious_long_altar_candle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12548", []),
+		Metadata = new("medieval_religious_long_altar_candle", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12548", []),
 		Noun = "candle",
 		ShortDescription = "a long altar candle",
 		LongDescription = null,
-		FullDescription = "This long altar candle is a small, well-made candle made from pale beeswax. A visible wick runs through the centre, and the body is smooth from moulding and hand dipping. The base is flattened so it can stand in a holder. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A long column of ivory-coloured beeswax tapers very slightly towards its wick. Near the base a narrow red cross has been pressed into the wax. The bottom is pierced by a small, deep hole.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 260.0,
@@ -2756,7 +2756,7 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousLongCongregationBench() => new()
 	{
-		Metadata = new("medieval_religious_long_congregation_bench", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12579", []),
+		Metadata = new("medieval_religious_long_congregation_bench", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12579", []),
 		Noun = "bench",
 		ShortDescription = "a long congregation bench",
 		LongDescription = null,
@@ -2792,7 +2792,7 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousLowOfferingStand() => new()
 	{
-		Metadata = new("medieval_religious_low_offering_stand", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12613", []),
+		Metadata = new("medieval_religious_low_offering_stand", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12613", []),
 		Noun = "stand",
 		ShortDescription = "a low offering stand",
 		LongDescription = null,
@@ -2827,7 +2827,7 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousLustralWaterBucket() => new()
 	{
-		Metadata = new("medieval_religious_lustral_water_bucket", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12646", []),
+		Metadata = new("medieval_religious_lustral_water_bucket", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12646", []),
 		Noun = "bucket",
 		ShortDescription = "a lustral water bucket",
 		LongDescription = null,
@@ -2861,7 +2861,7 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousOakOfferingTable() => new()
 	{
-		Metadata = new("medieval_religious_oak_offering_table", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12678", []),
+		Metadata = new("medieval_religious_oak_offering_table", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12678", []),
 		Noun = "table",
 		ShortDescription = "an oak offering table",
 		LongDescription = null,
@@ -2897,7 +2897,7 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousOfferingBowl() => new()
 	{
-		Metadata = new("medieval_religious_offering_bowl", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12712", []),
+		Metadata = new("medieval_religious_offering_bowl", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12712", []),
 		Noun = "bowl",
 		ShortDescription = "a bronze offering bowl",
 		LongDescription = null,
@@ -2933,11 +2933,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousOilCruet() => new()
 	{
-		Metadata = new("medieval_religious_oil_cruet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12746", []),
+		Metadata = new("medieval_religious_oil_cruet", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12746", []),
 		Noun = "cruet",
 		ShortDescription = "a small ritual oil cruet",
 		LongDescription = null,
-		FullDescription = "This small ritual oil cruet is a very small, well-made cruet made from glass. A narrow neck rises from a compact body, with a fitted stopper seated in the mouth. The base is flat enough to stand on a shelf. The surface catches light along the rim, base, and any raised edges.",
+		FullDescription = "Clear glass curves out below the narrow neck of this little cruet. A thread of blue glass winds round the foot and rises again in the loop of the handle. The pouring lip draws out to a slender point.",
 		Size = SizeCategory.VerySmall,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 220.0,
@@ -2967,7 +2967,7 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousOpenDevotionalShelves() => new()
 	{
-		Metadata = new("medieval_religious_open_devotional_shelves", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12778", []),
+		Metadata = new("medieval_religious_open_devotional_shelves", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12778", []),
 		Noun = "shelves",
 		ShortDescription = "open devotional shelves",
 		LongDescription = null,
@@ -3002,7 +3002,7 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousPaintedScreenPanel() => new()
 	{
-		Metadata = new("medieval_religious_painted_screen_panel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12811", []),
+		Metadata = new("medieval_religious_painted_screen_panel", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12811", []),
 		Noun = "screen",
 		ShortDescription = "a painted shrine screen",
 		LongDescription = null,
@@ -3034,7 +3034,7 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousPlainOilLamp() => new()
 	{
-		Metadata = new("medieval_religious_plain_oil_lamp", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12841", []),
+		Metadata = new("medieval_religious_plain_oil_lamp", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12841", []),
 		Noun = "lamp",
 		ShortDescription = "a plain ritual oil lamp",
 		LongDescription = null,
@@ -3067,11 +3067,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousPlainPrayerBench() => new()
 	{
-		Metadata = new("medieval_religious_plain_prayer_bench", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12872", []),
+		Metadata = new("medieval_religious_plain_prayer_bench", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12872", []),
 		Noun = "bench",
 		ShortDescription = "a plain prayer bench",
 		LongDescription = null,
-		FullDescription = "This plain prayer bench is a medium-sized, workmanlike bench built from pine boards. A long plank seat rests on simple supports, with enough length for several people. The front edge is worn smooth where legs have passed over it. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Two trestles support a short pine bench with a low, wide kneeling board. The upper rail bears a row of shallow cuts in the shape of small crosses. A worn patch at either end of the board exposes the pale grain.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 5500.0,
@@ -3100,7 +3100,7 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousRitualSupplyCupboard() => new()
 	{
-		Metadata = new("medieval_religious_ritual_supply_cupboard", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12903", []),
+		Metadata = new("medieval_religious_ritual_supply_cupboard", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12903", []),
 		Noun = "cupboard",
 		ShortDescription = "a ritual supply cupboard",
 		LongDescription = null,
@@ -3134,11 +3134,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousRitualWashingBasin() => new()
 	{
-		Metadata = new("medieval_religious_ritual_washing_basin", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12935", []),
+		Metadata = new("medieval_religious_ritual_washing_basin", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12935", []),
 		Noun = "basin",
 		ShortDescription = "a ritual washing basin",
 		LongDescription = null,
-		FullDescription = "This ritual washing basin is a medium-sized, workmanlike basin formed from ceramic. A rounded body rises to a narrow neck, with two small handles set high on the shoulders. The mouth is shaped for a fitted stopper. The surface is slightly uneven at the rim and base, with kiln marks visible in the finish.",
+		FullDescription = "A band of blue loops runs just inside the white glaze of this deep basin. The rim flares over a pair of small lugs moulded into the sides. Fine cracks branch through the glaze near the foot.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 6200.0,
@@ -3156,7 +3156,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Glassware",
-				"LContainer_Amphora_Urna"
+				"LContainer_PreIndustrial_Basin_5L"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -3168,11 +3168,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousScriptureCabinet() => new()
 	{
-		Metadata = new("medieval_religious_scripture_cabinet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12967", []),
+		Metadata = new("medieval_religious_scripture_cabinet", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:12967", []),
 		Noun = "cabinet",
 		ShortDescription = "a scripture cabinet",
 		LongDescription = null,
-		FullDescription = "This scripture cabinet is a large, well-made cabinet built from oak boards. Paneled doors close over shelves inside the body, with small pulls set into the front. The base is broad enough to keep the cabinet steady. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Double doors close across a low oak cabinet with an overhanging top. The bottom shelf has ample headroom for a tall volume, while a divider splits the upper shelf in two. A small book with outspread pages is carved into each door.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 22000.0,
@@ -3203,7 +3203,7 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousSimpleReadingStand() => new()
 	{
-		Metadata = new("medieval_religious_simple_reading_stand", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13000", []),
+		Metadata = new("medieval_religious_simple_reading_stand", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13000", []),
 		Noun = "stand",
 		ShortDescription = "a simple reading stand",
 		LongDescription = null,
@@ -3239,7 +3239,7 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousStandingCenser() => new()
 	{
-		Metadata = new("medieval_religious_standing_censer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13034", []),
+		Metadata = new("medieval_religious_standing_censer", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13034", []),
 		Noun = "censer",
 		ShortDescription = "a standing iron censer",
 		LongDescription = null,
@@ -3261,7 +3261,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Censer"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,

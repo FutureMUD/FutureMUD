@@ -11,6 +11,7 @@ public static partial class Inventory09Stock
 	[
 		new("component", "Antiquity_Clay_Tablet_Surface", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "65b8da664cd7d0ce3179de215ee99ddba14f04d3f6c833789acc7cc8068bfad8"),
 		new("component", "Antiquity_Parchment_Scroll_Surface", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8e3f97e98f5870f1155772bdceda9e1e8cab4fa3bd770b7b7886da636f9b93f1"),
+		new("component", "PreIndustrial_Censer", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "79506a467575b8e0a05774056a3d61ec96aab3cdb35ce9f78f378ae1adf84caf"),
 		new("component", "PreparedFood_Antiquity_Preserved", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0c18c9b88fc78d6a45e67b69e9e36fc1f9ffd762f06474404e1d720e87a8233b"),
 		new("component", "PreparedFood_Catalogue_earlymodern_food_benin_chile_pepper_soup", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8e2daf4d44f303d016bc537b5f3d7fc7ee407d2ce456454f33cc53cea7411da0"),
 		new("component", "PreparedFood_Catalogue_earlymodern_food_brazilian_enslaved_bean_cake", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2aa659e4a03ff8350b067871e6a47aede54acb1797eed01ecd2b506a406c47ae"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("component", "PreparedFood_Catalogue_preindustrial_food_bean_and_chickpea_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "daa6c8eaf0d29da752c1b794f1bc3a7f082d44d87eca7c1cb65f5e8ea3a2ae45"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_beetroot_and_lentil_pot", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "36d79a074c1a609250189a2cfd3227ea721286f3535ddbdd1526c07a2a208da3"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_braised_radish_greens", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ea1d2b2aa71f1b8aeafc594daf8978578c837f124769f27acc597de197d6c516"),
-		new("component", "PreparedFood_Catalogue_preindustrial_food_bread_stuffed_fowl", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dca1faa715365a4508b06bb50c778e4a622028908a3065d2a8604219ae038526"),
 	];
 }

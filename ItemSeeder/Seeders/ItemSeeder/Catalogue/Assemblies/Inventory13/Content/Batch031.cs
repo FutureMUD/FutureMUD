@@ -9,6 +9,12 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch031() =>
 	[
+		new("item", "earlymodern_food_ottoman_hunkar_style_aubergine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "896213ee432a4f376185c5949353836426155c8462112627298619194db9c97d"),
+		new("item", "earlymodern_food_ottoman_ramadan_pide_loaf", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d52972d1865a0627e11662adfc9b775462f6d1cc9c0bc48cc752e0bc4487ecf"),
+		new("item", "earlymodern_food_tokugawa_buckwheat_noodle_stall", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "79e2102726423030354acea3aeb09b9104d3e0c6d58a9b5894e088939fb96fa3"),
+		new("item", "earlymodern_food_unbaked_meringue_foam", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5540aab8bae8d510528b372ec8cb4a7c2602dd97559fa6c54ca0998918b77e04"),
+		new("item", "earlymodern_food_woodlands_maple_sugar_cake", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9985234df547f73641b3e80bac5c4a1223a98f99b69cfbfbfc6d599c43284851"),
+		new("item", "earlymodern_footwear_northamerican_furlined_moccasinboots", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0883ce2288f94f4fb52e92d39e3cd28b28c7d531f17ddcfdd4ecace3c2ba760e"),
 		new("item", "earlymodern_frontier_noble_jewellery", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "185abaf25af07f84b1257b9bcda5b4e88cedfb88939453dcc386851974a34b97"),
 		new("item", "earlymodern_furniture_car_counting_desk_13", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b26849794e5c67461d456937ac964d8cf992df363b1e97062adbaa422b0e9a88"),
 		new("item", "earlymodern_furniture_car_writing_desk_12", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e9c0a7e507906c3435b8cc1aa8f95dfe02183397cac6ab03515a16cb39a3b76a"),
@@ -43,11 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "earlymodern_furniture_sic_display_cabinet_09", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "710f6f1fe9bb5575c641afe169c019daf41ef4ad3eb2e7d683b59ec6cd387636"),
 		new("item", "earlymodern_furniture_sic_linen_press_08", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8bce7eb4049fb2eac7cee47d93a4a9e7941de274c96c3fe6a87fcc0d00c6796e"),
 		new("item", "earlymodern_furniture_waf_screen_12", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c3f8bad43d7a378281d0657cecf6ce0cb800e023ed1f13f4f0c5a5ba7fb374d2"),
-		new("item", "earlymodern_german_noble_female_formal_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "94ee5d4760086c6fc4912b96400576202f5db3fbaa0c5e7aa90655861f1bceb0"),
-		new("item", "earlymodern_german_noble_female_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e580abc28c1057138993569e8e99f35a1d9edfaf260981d3ee34f740baea92fb"),
-		new("item", "earlymodern_headwear_postilion_leather_cap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0d985a758675d69ccdf21980e952a34aba8e4ba02e07a40ae14605d54b797a16"),
-		new("item", "earlymodern_household_scoreboard", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "cd01b7e58c04fb438c102f3380f7a4c2776354653af5859530f155603af86cad"),
-		new("item", "earlymodern_italian_clothing_fine_silk_shawl", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3ac056a0d6d5b02d17c421bf9105e572c45208bb4ff66da8958af0f6563cbdc2"),
-		new("item", "earlymodern_jewellery_and_belt_ornament_676", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "662103cb724b0f1e55dcc6cbd0de963113d3c562d726cafee33fefcaa237a5f5"),
 	];
 }

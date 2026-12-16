@@ -26,9 +26,10 @@ public partial class ItemSeeder
 		}
 
 		var missingComponents = specifications
+			.Where(x => IncludesItem(x.StableReference))
 			.SelectMany(x => x.Components)
 			.Distinct(StringComparer.OrdinalIgnoreCase)
-			.Where(component => !_components.ContainsKey(component))
+			.Where(component => !IsHistoricalComponent(component) && !_components.ContainsKey(component))
 			.OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
 			.ToArray();
 		if (missingComponents.Length == 0)
@@ -63,7 +64,7 @@ public partial class ItemSeeder
 		string catalogueName,
 		IEnumerable<EraCatalogueItemSpec> specifications)
 	{
-		var specs = specifications.ToArray();
+		var specs = specifications.Where(x => IncludesItem(x.StableReference)).ToArray();
 		var issues = specs
 			.Where(x => !_materials.ContainsKey(x.Material))
 			.Select(x => $"Missing material {x.Material} for {x.StableReference}")
@@ -71,7 +72,7 @@ public partial class ItemSeeder
 				.Where(tag => !_tagsByFullPath.ContainsKey(tag))
 				.Select(tag => $"Missing tag {tag} for {x.StableReference}")))
 			.Concat(specs.SelectMany(x => x.Components
-				.Where(component => !_components.ContainsKey(component))
+				.Where(component => !IsHistoricalComponent(component) && !_components.ContainsKey(component))
 				.Select(component => $"Missing component {component} for {x.StableReference}")))
 			.Distinct(StringComparer.OrdinalIgnoreCase)
 			.ToArray();

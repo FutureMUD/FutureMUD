@@ -9,6 +9,14 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch032() =>
 	[
+		new("item", "earlymodern_door_rus_braced_door_154", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "dda4be2a67a76b2f66bccdeaf0cf93a12405f9ba9d33cf1d08fa59b68496e990"),
+		new("item", "earlymodern_door_rus_hinge_pair_165", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b96f6955b88881a95bfc16fa63333daf051cacb720382f53f72f5515065ba31c"),
+		new("item", "earlymodern_door_rus_master_warded_lock_170", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8784411b70a8207ad10c2d34267ddc8f745d60e0b4ad4a4ea33dd51a30983cd3"),
+		new("item", "earlymodern_door_rus_screen_158", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "655acf3b1c42537278a4f6b83f23c01a41c7b32b97e4d7684eca32129baff66c"),
+		new("item", "earlymodern_door_saf_keyring_223", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d9df9d445bb8ae6c8bc5abd738be2bec3e6422813b12d075ecc5f0063540e470"),
+		new("item", "earlymodern_door_saf_secure_door_213", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9d5f893b962699d843984003c18adc722720b18148d6f722f08c5bca111f46cb"),
+		new("item", "earlymodern_door_saf_strike_plate_221", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "55011f8edec5b89ad8a9ec6151c24fd3abe2146f4cc7c66a5d173fed5095bb6d"),
+		new("item", "earlymodern_door_sahel_screen_481", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4fa55004f34607eb5a97ce454a06ce1ee0ba1519e06a9a93be183f9ae31030f8"),
 		new("item", "earlymodern_door_sea_panel_door_381", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "941e66d506cd751903d6b8c84460902c7aad1a72471d6db4854aa5a60f049ba9"),
 		new("item", "earlymodern_door_sea_warded_lock_396", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5cbd8eaacb990c6557de029e3e276fd847f2c08e26bdc7ee4f5fe00af60c3838"),
 		new("item", "earlymodern_door_sic_grille_277", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c8ba6c969aacd85881d463e2d3f791e2c6740535d4be2810bf091b56b717dd6a"),
@@ -41,13 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "earlymodern_food_qing_tea_smoked_duck", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "79980502d3edf0a52f3a74d096cd8950e365afef4b96dd0b01379489202d5317"),
 		new("item", "earlymodern_food_tokugawa_sakura_like_mochi", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9a655a2f48c1744718398a131a1339bdb04ed072d3e4ef62d464c43f68cd6d04"),
 		new("item", "earlymodern_footwear_edo_straw_snowboots", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f57bdbad0e29395f21cd858831abbede6850d4e82f28678b05d0edbfe72702e4"),
-		new("item", "earlymodern_footwear_hobnailed_work_shoes", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "37b748739cc75d0a03affdd5f83f8bc183c360a0d7eb08873c4258b1b0f42642"),
-		new("item", "earlymodern_footwear_maghrebi_stitched_ankle_shoes", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2265b7fd888011b21bb4342ea2ffe402eb7d7c7f6ae5da3346789fb74f2fcd79"),
-		new("item", "earlymodern_footwear_russian_woven_bast_shoes", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a6c89484842e45b711b141fcbe1e52f2e606e43f293e3c8ba0e5b8271bb487ce"),
-		new("item", "earlymodern_footwear_stiff_jackboots", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0d54c473c156424aaabba6fc1da13aa6cbc9a96d101d1fc51ca6a7f2867b156f"),
-		new("item", "earlymodern_frontier_military_split_skirt_cavalry_caftan", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b6eeba256169d4c909f94046c0e971f9bf60b77cccac8635e7e7e510169e5699"),
-		new("item", "earlymodern_frontier_noble_male_court_garment", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c98de7654b4819fb0e31fcc50d0d8ecea8d2708c7aefd068fb9c168699532812"),
-		new("item", "earlymodern_furniture_bra_armoire_11", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a8dea9367c7814961e9cffa3460e3d15ecd0d9d26ef46ffdd9397ae34b57cef7"),
-		new("item", "earlymodern_furniture_car_armour_stand_16", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d7c00c3d66bf23f9cb19d192d7442d2e7be32ea6f7a507e986c1f203d28bfcb6"),
 	];
 }

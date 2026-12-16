@@ -2,6 +2,8 @@
 
 New stock recipes use `CatalogueRecipeDefinition` in the [compiled catalogue](../../ItemSeeder/Seeders/ItemSeeder/Catalogue/Assemblies), with explicit typed inputs, tools, phases and success/failure products. Follow the [ItemSeeder authoring workflow](../Seeding/Seeders/ItemSeeder.md#start-here-to-add-content). For a complete literal example, see [the first recipe batch](../../ItemSeeder/Seeders/ItemSeeder/Catalogue/Assemblies/Recipes01/Content/Batch001.cs).
 
+For a solid object with fixed ingredients, check the weight of the result against all consumed materials and items. Multiply both inputs and outputs by their quantities. Check the mass in the typed input and its compatibility text together. Cooking, liquid products, transformations and scripted yields need separate checks. Review successful and failed phase text against their actual input, tool and product lists. A failure that produces no object cannot refer to `$f1`.
+
 Add every fixed variant as an authored definition and register its factory in the appropriate `CompiledRecipeSelection` batch. Preserve stable keys, insertion order, module/admissions, gates, configured check-trait choices and dependencies. The typed writer resolves stable references, saves selector programs before serialising permanent IDs and uses the common craft persistence/ownership implementation. `Compatibility` prose preserves historical fingerprint projections; the normal stock writer does not parse it.
 
 The rest of this guide documents the `AddCraft` persistence API and its compact import syntax in `ItemSeeder/Seeders/ItemSeeder/ItemSeeder.Crafting.cs`. Import strings remain available for explicit developer/import operations and compatibility tests. They are not the stock catalogue authoring format. The phase, quality, indexing, product and FutureProg contracts below also inform typed catalogue records.
@@ -673,6 +675,7 @@ Products do not currently have a runtime quality-weight contract. Per-product qu
 | `Tag` | `Tag - 2x an item with the Thread tag` | Consumes items with the tag. |
 | `TagVariable` | `TagVariable - 1x an item with the Dyed Cloth tag with variable Colour, Pattern` | Declares characteristic definitions available to variable products. |
 | `SimpleItem` | `SimpleItem - 1x a short shaft (#123)` | Consumes an exact item prototype. The `#id` is preferred. |
+| `SimpleItem` with `emptyliquid` | `SimpleItem - 1x an earthenware ewer (#123); emptyliquid` | Requires this exact prototype to be an empty liquid container. Use this when a recipe replaces the vessel with a filled one. In typed recipes set `RequireEmptyLiquidContainer = true` and include `emptyliquid` in the compatibility options. Omitting the option preserves the original input semantics. |
 | `SimpleMaterial` | `SimpleMaterial - 1x an item with material tagged as Wood` | Consumes an item whose material has the tag. |
 | `SimpleMaterial` | `SimpleMaterial - 1x an item made of iron` | Consumes an item whose material is exactly `iron`. |
 | `Commodity` | `Commodity - 1 kilogram 500 grams of iron` | Consumes exact material commodity by mass. |

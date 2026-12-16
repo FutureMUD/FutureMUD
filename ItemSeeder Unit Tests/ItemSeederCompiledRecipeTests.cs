@@ -70,8 +70,22 @@ public class ItemSeederCompiledRecipeTests
 		var recipes = CompiledRecipeCatalogue.Select(eras, true).ToArray();
 		Assert.IsTrue(recipes.Length > 0);
 		Assert.AreEqual(recipes.Length, recipes.Select(recipe => recipe.Metadata.StableKey).Distinct(StringComparer.Ordinal).Count());
-		foreach (var recipe in recipes) CatalogueValidator.Validate(recipe);
-
+		foreach (var recipe in recipes)
+		{
+			CatalogueValidator.Validate(recipe);
+			// A filled product replaces the vessel it consumes. Accepting a full
+			// one here would silently discard the player's previous contents.
+			var filledVessels = recipe.Products.Concat(recipe.FailProducts)
+				.OfType<CatalogueLiquidRecipeProduct>()
+				.Select(product => product.ItemStableReference)
+				.ToHashSet(StringComparer.Ordinal);
+			foreach (var input in recipe.Inputs.OfType<CatalogueItemRecipeInput>()
+				.Where(input => filledVessels.Contains(input.ItemStableReference)))
+			{
+				Assert.IsTrue(input.RequireEmptyLiquidContainer,
+					$"{recipe.Metadata.StableKey} must require an empty {input.ItemStableReference}.");
+			}
+		}
 	}
 
 	[TestMethod]

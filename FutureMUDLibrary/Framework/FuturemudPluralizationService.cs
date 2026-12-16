@@ -187,7 +187,7 @@ namespace MudSharp.Framework
                 "milk", "cotton", "pneumonoultramicroscopicsilicovolcanoconiosis",
                 "information", "aircraft", "scabies", "traffic", "corn", "millet", "rice",
                 "hay", "----", "tobacco", "cabbage", "okra", "broccoli", "asparagus",
-                "lettuce", "beef", "pork", "venison", "mutton",  "cattle", "offspring",
+                "lettuce", "beef", "pork", "venison", "mutton", "offal", "cattle", "offspring",
                 "molasses", "shambles", "shingles", "willpower"};
 
         private readonly Dictionary<string, string> _irregularVerbList =
@@ -226,6 +226,9 @@ namespace MudSharp.Framework
                     {"silo", "silos"},{"stereo", "stereos"}, {"studio","studios"},
                     {"lens", "lenses"}, {"alias","aliases"}, {"die", "dice"},
                     {"pie","pies"}, {"corpus","corpora"},
+                    // These singular nouns would otherwise match the compound lice/mice rules.
+                    {"chalice", "chalices"}, {"surplice", "surplices"},
+                    {"amice", "amices"}, {"pumice", "pumices"},
                     {"viscus", "viscera"},{"hippopotamus", "hippopotami"}, {"trace", "traces"},
                     {"person", "people"}, {"chili", "chilies"}, {"analysis", "analyses"},
                     {"basis", "bases"}, {"neurosis", "neuroses"}, {"oasis", "oases"},

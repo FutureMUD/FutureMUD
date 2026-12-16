@@ -37,7 +37,9 @@ Legacy generators and TSV/reference tables remain historical evidence or explici
 
 ## Purpose, choices and prerequisites
 
-`ItemSeeder` (`Name = "Items"`) is discovered through `IDatabaseSeeder`; no manual Program registration is required. Its question contract is unchanged: `eras`, conditional `technologyprofile`, five custom technology bindings, and rerun `scope` (`all` or `blackpowder`). `ResolveSelectedEras` merges installed and requested eras; narrowing a request does not uninstall previously selected stock.
+`ItemSeeder` (`Name = "Items"`) is discovered through `IDatabaseSeeder`; no manual Program registration is required. The same question IDs remain in use, including `eras`, conditional `technologyprofile`, five custom technology bindings, and rerun `scope` (`all` or `blackpowder`). `ResolveSelectedEras` merges installed and requested eras; narrowing a request does not uninstall previously selected stock.
+
+For a first Items installation, the `eras` question also accepts one `collection:<name>` answer. A [collection](ItemSeeder_Collections.md) specifies fixed lists of items, recipes, outfits, liquids and vehicle graphs. The supplied `collection:mirandola-1511` draws on selected Medieval and Renaissance material. A subsequent collection run requires the same membership and has no partial rerun option. Era runs keep their normal additive behaviour.
 
 Antiquity, Medieval, Renaissance, Early Modern and Industrial retain their registry admissions. Modern, Nuclear and Information remain non-selectable; retained later-era vehicle/research records do not activate them. Industrial food remains dependency-reviewed and its production-readiness gate still blocks unsupported activation. Industrial clothing's 13 source tables were header-only; their migrated graph is empty rather than invented garment content.
 
@@ -63,6 +65,12 @@ Durable `SeederManagedRecords` retain entity type/key, logical ID/revision, appl
 
 MySQL can return an item's decimal price at a different scale from its authored literal. Ownership comparison accepts that representation change only when the numeric price is identical and the complete live definition, with that scale alone adjusted, matches the recorded stock fingerprint. Authored decimal literals and canonical fingerprints remain unchanged. Genuine price or description changes still protect customised content. Recipe selector programs are saved as one batch before product XML captures their permanent IDs; a nonpositive selector ID blocks installation. Independent fresh databases may allocate different program IDs, so differential fresh-install checks resolve unique program identities and validate complete persisted signatures. Upgrade and unchanged-rerun checks require exact existing IDs and fingerprints.
 
+A complete era run records its installed eras and two independent fingerprints for the admitted catalogue and the installed ownership records. The installer compares each fingerprint with its own previous value because synthetic capture IDs differ from persistent world IDs. A legacy installation establishes this baseline on its next full pass. If a required tag or component is missing and an attempted prototype is skipped, the summary identifies missing stock and the package remains available for update. A collection rolls back on missing stock. Timed transformations resolve their targets at item creation, so install the cooled or unlit form first.
+
+When a managed prototype still matches its complete previous stock fingerprint, an update may detach superseded tag or component links from that prototype. The tag definitions, component definitions and existing objects remain in place. A builder-added tag protects the aggregate. The missing-link repair path can restore a missing relationship and discard redundant ancestor tags. It cannot replace other tags or components. Medieval stock now supplies the rawhide cord tag when it includes the cord bundle.
+
+The item installer also indexes existing craft revisions by logical ID and natural key before it starts flushing batches. A stable-key rename can therefore find its previous record after the tracking cache has been cleared. If an untouched cooked recipe gains or loses inputs, the installer rebuilds its children before resolving ingredient slots against the new input IDs. A changed live fingerprint keeps the builder's version.
+
 Outfit reconciliation resolves live item names/revisions once per batch, including tracked builder renames. This avoids repeated tracked-graph scans while preserving the live ownership signature. Item/component/tag caches similarly avoid repeated whole-catalogue lookup work.
 
 Resolving an existing tag path replays its leaf-name bindings in creation order, including homonyms. It retains already-owned parent tags without claiming unowned parents or rewriting their provenance. A parent ownership ID mismatch blocks reconciliation.
@@ -71,7 +79,7 @@ The original native installer suppresses a second tall leather arrow-quiver defi
 
 ## Inventory, distribution and verification
 
-`Seeded_Item_Manifest.json` is an inspection/provenance export, not a runtime parser input. The compiled inventory currently has 43,825 aggregates: 23,572 items, 14,040 crafts, 2,609 components, 1,425 programs, 1,313 outfits and the remaining liquid, vehicle, knowledge, tag, material, spoilage, skin and variable records. The larger recipe total corrects omissions in the original synthetic capture; it does not activate new eras.
+`Seeded_Item_Manifest.json` is an inspection/provenance export, not a runtime parser input. The compiled inventory spans all supported eras. It includes 44,478 identities across 23,624 items, 14,171 crafts, 2,614 components, 1,808 programs, 1,323 outfits and their supporting liquid, vehicle, knowledge, tag, material, spoilage, skin and variable records. A collection marker belongs to the installed world and is outside this inventory.
 
 After changing catalogue definitions, run `--export-compiled-item-inventory`, rebuild, run `--capture-item-manifest-in-memory`, and run `--check-item-manifest`. The first command writes checked-in bounded inventory C# from the selected definitions; the second captures the inspection JSON with the current source fingerprint. These are explicit developer refresh operations, not build or installation prerequisites. Review both diffs and source/identity parity. Relational capture uses the protected `FUTUREMUD_ITEM_MANIFEST_CONNECTION_STRING` environment variable; positional credentials are rejected.
 

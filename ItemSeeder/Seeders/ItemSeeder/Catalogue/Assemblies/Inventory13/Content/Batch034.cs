@@ -9,6 +9,12 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch034() =>
 	[
+		new("item", "earlymodern_military_armour_brigandine_caparison_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ee5bc914e14d153b33cb375b1301b49c7b8fd0f80884b4f14a3a5de843b656f6"),
+		new("item", "earlymodern_military_armour_faulded_breastplate_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a0e2e010c8650344fbdd7c7dac870aa0d1eecc4038d8bacbb3f9ab22fb4cfddc"),
+		new("item", "earlymodern_military_armour_faulded_breastplate_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4ae2eed3523bfdbf71425f8f18752264eaadf6c0b295da12ad03431deab68894"),
+		new("item", "earlymodern_military_armour_full_plate_arm_harness_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "908c40b5046a18313c9ce6e086c4f9f346d4f9183b3f87c25db6ce88ac7f8d66"),
+		new("item", "earlymodern_military_armour_heavy_backplate_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f0fa27bde2e89995d231bddd612d4a670ed5ff99d590c5ca063ff40610578744"),
+		new("item", "earlymodern_military_armour_heavy_backplate_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "462caaa331004f89a1b8645a6158138d7d9e06142eee6cb828870f93d4e1ef56"),
 		new("item", "earlymodern_military_armour_leather_gauntlets_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "442de8fbb4fab1783b801ee5b0924bc061d0b0d1008800bcb00330cd15048760"),
 		new("item", "earlymodern_military_armour_leather_gauntlets_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d75ce42f80a6635161edd71ccb760763b77f1fb9c6a0afe0f77736885274ca5"),
 		new("item", "earlymodern_military_armour_mail_criniere_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d6191038dee51f855006a9fb71ab0e4cd1262161772fa76a2dc5f217ded0d538"),
@@ -43,11 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "earlymodern_military_firearm_matchlock_pistol_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "881d9f8c00665941ebc10aab7f264a771c69629841df1c5f25da51bb87480c32"),
 		new("item", "earlymodern_military_firearm_miquelet_carbine_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "343add28a49aecced76fc93c05615c46018ff2c2f45fb72a00980bfbe0356fc1"),
 		new("item", "earlymodern_military_firearm_miquelet_carbine_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "558a8eab8624612e2810445aee86edd67b72fb042fee0689a6e6f9a5071a6df3"),
-		new("item", "earlymodern_military_firearms_paper_cartridge_former", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8eb4847eda437b9ce13d07b7c4bef25dcb84873c8f500e20856c5d1c920c0327"),
-		new("item", "earlymodern_military_melee_boarding_cutlass_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "325e86ac2ebb0efce5b54fac7fce4c8b8c9ce0662d2d9747f4fa4bc7a86fc862"),
-		new("item", "earlymodern_military_melee_boarding_knife_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "dffa79cc593b8588f39e2f63f0d81e68da8e3211707f0f872e3474c59154fd4e"),
-		new("item", "earlymodern_military_melee_cut_and_thrust_sword_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b84cfb5ee0e83a511bc7c98e6dffd994dbfd8463296f21671e99298a0bfcdd38"),
-		new("item", "earlymodern_military_melee_cut_and_thrust_sword_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4efe831ca8c5a50af2791e901101d13182500e880e923b84e4109e20f207d42a"),
-		new("item", "earlymodern_military_melee_heavy_cavalry_lance_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c17bc724bd544cc5d08c27204af87d0348637deb9b4a032d34febd5424e0131a"),
 	];
 }

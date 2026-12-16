@@ -9,6 +9,11 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch031() =>
 	[
+		new("item", "earlymodern_food_safavid_herb_plum_meat_stew", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "70941a2707c35c7d723b71a33561feb2486fee1b546f1249a85b890d9be1a600"),
+		new("item", "earlymodern_food_woodlands_pemmican_berry_block", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "bcb31899eb345f7977f7a982adf2b7086be2cb996999a7520a30e7625ba88be8"),
+		new("item", "earlymodern_footwear_redheel_court_shoes", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c8a17d5c5ca42b5cb018831693d8f45b26034204cf2480d1a625a5f55cd7e53"),
+		new("item", "earlymodern_french_noble_male_court_garment", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "eeb253790677717c0a78c0a2079fa4ab15832d0680b80d076cc584bbc0f1033d"),
+		new("item", "earlymodern_furniture_car_cupboard_10", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0de4b4ddf58847fcde9d9c21880b2c7bfeddf61278309b97da345bfcad7952ab"),
 		new("item", "earlymodern_furniture_edo_armour_stand_13", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0c02f21f5c8846fed5d9a7f746e7ea536a4e96725cf9533c7415293c128c6ef0"),
 		new("item", "earlymodern_furniture_edo_bookcase_06", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3344585bd3937d009ef3f0c831bb0173f230ffb4ffe65c27336255cea43b199d"),
 		new("item", "earlymodern_furniture_edo_cupboard_07", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c905b0f47c85c4b5ef42cea01736296f1a1267b740e791d20c32a791ff0a33d5"),
@@ -44,10 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "earlymodern_furniture_sic_wardrobe_06", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "814514fea63bad6230d77d18d36b4280d69355464849747e6eefb089457084b1"),
 		new("item", "earlymodern_furniture_spa_screen_07", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "914afa36862a24d0984db3a29b622b686d7307a619260eb99cb725cdd3c5d247"),
 		new("item", "earlymodern_headwear_folded_safavid_turbancap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f66c7aa609ade1a52faea4f9a23aacb8209fbb399424dfe632fc6c3d72ba5542"),
-		new("item", "earlymodern_headwear_furedge_persian_cap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "497e390d27126c351e4fd832d4f3d275d2e3fe8a0ac9753739d02528459fa3d0"),
-		new("item", "earlymodern_headwear_mughal_jewelbound_skullcap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d8ae3a265ff24efcf8d456768f35ce222572197dd779607b1f3979a80c553c6"),
-		new("item", "earlymodern_headwear_southasian_fine_head_veil", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dfdabbd1717973f7531cb916f958e469334815d939b5b843d50697442b15ad90"),
-		new("item", "earlymodern_headwear_structured_academic_cap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a7edb7b65dfdf5ca223d88f3e26268917b60992b78e329ccb843b9e16174f7f4"),
-		new("item", "earlymodern_headwear_westafrican_structured_headwrap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b2acbca225d060f84865ef4f43d66bb23c9858ea4c340a5e806067ff8f6ab2a5"),
 	];
 }

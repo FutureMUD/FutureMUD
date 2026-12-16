@@ -93,14 +93,7 @@ public partial class ItemSeeder
 		{
 			exteriorComponents.Insert(0, "Holdable");
 		}
-		var exterior = UpsertVehicleItem(
-			$"{spec.StableReference}_exterior",
-			spec.ExteriorItem,
-			tags,
-			exteriorComponents,
-			$"Vehicle prototype stable reference: {spec.StableReference}. {spec.BuilderNotes}".Trim());
-
-		var vehicle = FindVehiclePrototypeByExterior(exterior);
+		var vehicle = priorVehicle;
 		if (vehicle is null)
 		{
 			vehicle = new VehicleProto
@@ -110,6 +103,19 @@ public partial class ItemSeeder
 				EditableItem = NewReworkEditableItem()
 			};
 		}
+		var exteriorComponent = EnsureVehicleComponent(
+			ComponentName("Exterior", spec.StableReference),
+			"Vehicle Exterior",
+			$"Internal projection component linking {spec.StableReference} to its exterior item.",
+			new XElement("Definition", new XElement("VehiclePrototypeId", vehicle.Id)).ToString());
+		exteriorComponents.Add(exteriorComponent.Name);
+		var exterior = UpsertVehicleItem(
+			$"{spec.StableReference}_exterior",
+			spec.ExteriorItem,
+			tags,
+			exteriorComponents,
+			$"Vehicle prototype stable reference: {spec.StableReference}. {spec.BuilderNotes}".Trim());
+
 		if (_context!.Entry(vehicle).State == EntityState.Detached)
 		{
 			_context.VehicleProtos.Add(vehicle);
@@ -120,12 +126,6 @@ public partial class ItemSeeder
 		vehicle.ExteriorItemProto = exterior;
 		vehicle.ExteriorItemProtoId = exterior.Id;
 		vehicle.ExteriorItemProtoRevision = exterior.RevisionNumber;
-		var exteriorComponent = EnsureVehicleComponent(
-			ComponentName("Exterior", spec.StableReference),
-			"Vehicle Exterior",
-			$"Internal projection component linking {spec.StableReference} to its exterior item.",
-			new XElement("Definition", new XElement("VehiclePrototypeId", vehicle.Id)).ToString());
-		EnsureItemHasComponent(exterior, exteriorComponent);
 
 		var compartments = spec.Compartments.ToDictionary(
 			x => x.Key,
@@ -195,11 +195,6 @@ public partial class ItemSeeder
 		foreach (var accessSpec in spec.AccessPoints)
 		{
 			var access = accessPoints[accessSpec.Key];
-			var projection = UpsertVehicleProjectionItem(
-				$"{spec.StableReference}_access_{NormaliseKey(accessSpec.Key)}",
-				accessSpec.ProjectionItem,
-				eraTags,
-				[]);
 			var component = EnsureVehicleComponent(
 				ComponentName("Access", spec.StableReference, accessSpec.Key),
 				"Vehicle Access Point",
@@ -207,7 +202,11 @@ public partial class ItemSeeder
 				new XElement("Definition",
 					new XElement("VehiclePrototypeId", vehicle.Id),
 					new XElement("AccessPointPrototypeId", access.Id)).ToString());
-			EnsureItemHasComponent(projection, component);
+			var projection = UpsertVehicleProjectionItem(
+				$"{spec.StableReference}_access_{NormaliseKey(accessSpec.Key)}",
+				accessSpec.ProjectionItem,
+				eraTags,
+				[component.Name]);
 			access.ProjectionItemProto = projection;
 			access.ProjectionItemProtoId = projection.Id;
 			access.ProjectionItemProtoRevision = projection.RevisionNumber;
@@ -216,11 +215,6 @@ public partial class ItemSeeder
 		foreach (var cargoSpec in spec.CargoSpaces)
 		{
 			var cargo = cargoSpaces[cargoSpec.Key];
-			var projection = UpsertVehicleProjectionItem(
-				$"{spec.StableReference}_cargo_{NormaliseKey(cargoSpec.Key)}",
-				cargoSpec.ProjectionItem,
-				eraTags,
-				[cargoSpec.ContainerComponent]);
 			var component = EnsureVehicleComponent(
 				ComponentName("Cargo", spec.StableReference, cargoSpec.Key),
 				"Vehicle Cargo Space",
@@ -228,7 +222,11 @@ public partial class ItemSeeder
 				new XElement("Definition",
 					new XElement("VehiclePrototypeId", vehicle.Id),
 					new XElement("CargoSpacePrototypeId", cargo.Id)).ToString());
-			EnsureItemHasComponent(projection, component);
+			var projection = UpsertVehicleProjectionItem(
+				$"{spec.StableReference}_cargo_{NormaliseKey(cargoSpec.Key)}",
+				cargoSpec.ProjectionItem,
+				eraTags,
+				[cargoSpec.ContainerComponent, component.Name]);
 			cargo.ProjectionItemProto = projection;
 			cargo.ProjectionItemProtoId = projection.Id;
 			cargo.ProjectionItemProtoRevision = projection.RevisionNumber;
@@ -297,7 +295,7 @@ public partial class ItemSeeder
 			EnsureAntiquityTagPath(tag);
 		}
 
-		var item = CreateItem(
+		return CreateItem(
 			stableReference,
 			spec.Noun,
 			spec.ShortDescription,
@@ -318,39 +316,6 @@ public partial class ItemSeeder
 			null,
 			builderNotes,
 			false) ?? throw new InvalidOperationException($"Unable to create vehicle item {stableReference}.");
-		if (_manifestCaptureOnly)
-		{
-			return item;
-		}
-
-		if (IsManifestAggregateCustomized("item", stableReference))
-		{
-			return item;
-		}
-
-		item.Name = spec.Noun.ToLowerInvariant();
-		item.Keywords = new ExplodedString(spec.ShortDescription.Strip_A_An()).Words.Distinct().ListToCommaSeparatedValues(" ");
-		item.MaterialId = _materials[spec.Material].Id;
-		item.Size = (int)spec.Size;
-		item.Weight = spec.WeightInGrams;
-		item.LongDescription = spec.LongDescription;
-		item.BaseItemQuality = (int)spec.Quality;
-		item.ShortDescription = spec.ShortDescription;
-		item.FullDescription = spec.FullDescription;
-		item.PermitPlayerSkins = spec.Skinnable;
-		item.CostInBaseCurrency = spec.Cost;
-		item.IsHiddenFromPlayers = spec.HiddenFromPlayers;
-		item.ReadOnly = false;
-		ApplyReworkItemTags(item, tags);
-		foreach (var componentName in ordinaryComponents)
-		{
-			if (!_components.TryGetValue(componentName, out var component))
-			{
-				throw new InvalidOperationException($"Vehicle item {stableReference} uses unknown component {componentName}.");
-			}
-			EnsureItemHasComponent(item, component);
-		}
-		return item;
 	}
 
 	private GameItemComponentProto EnsureVehicleComponent(string name, string type, string description, string definition)
@@ -401,43 +366,6 @@ public partial class ItemSeeder
 		}
 		_components[name] = component;
 		return component;
-	}
-
-	private void EnsureItemHasComponent(GameItemProto item, GameItemComponentProto component)
-	{
-		var key = (item.Id, item.RevisionNumber, component.Id, component.RevisionNumber);
-		if (item.GameItemProtosGameItemComponentProtos.Any(x =>
-			x.GameItemComponentProtoId == component.Id && x.GameItemComponentRevision == component.RevisionNumber))
-		{
-			_itemComponentKeys.Add(key);
-			return;
-		}
-		if (!_itemComponentKeys.Add(key))
-		{
-			return;
-		}
-		// The wider item reconciliation can detach and reattach join entities while
-		// retaining the same database key. Confirm a cache miss against persisted
-		// state before adding: a populated rerun must never enqueue a duplicate join.
-		if (_context!.GameItemProtosGameItemComponentProtos
-		    .AsNoTracking()
-		    .Any(x => x.GameItemProtoId == item.Id &&
-		              x.GameItemProtoRevision == item.RevisionNumber &&
-		              x.GameItemComponentProtoId == component.Id &&
-		              x.GameItemComponentRevision == component.RevisionNumber))
-		{
-			return;
-		}
-
-		_context.GameItemProtosGameItemComponentProtos.Add(new GameItemProtosGameItemComponentProtos
-		{
-			GameItemProtoId = item.Id,
-			GameItemProtoRevision = item.RevisionNumber,
-			GameItemComponentProtoId = component.Id,
-			GameItemComponentRevision = component.RevisionNumber,
-			GameItemProto = item,
-			GameItemComponent = component
-		});
 	}
 
 	private void DiscardDuplicatePendingItemJoins()

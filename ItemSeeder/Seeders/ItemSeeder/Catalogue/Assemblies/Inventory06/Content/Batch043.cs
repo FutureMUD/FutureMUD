@@ -9,6 +9,10 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch043() =>
 	[
+		new("item", "industrialised_office_school_mail_payment_0023_reinforced_satchel", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c6fb9d5be566b65475bbb4e45a89acf9534908c5376c4301cdc626e90b61fb42"),
+		new("item", "industrialised_office_school_mail_payment_0061_portable_wastepaper", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2ab19a99139de0ead27357716592f1934c8c9c737452424cf24fb8d5f793e375"),
+		new("item", "industrialised_office_school_mail_payment_0062_portable_ledger", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3ed7f49f5a73e7bc474459b79de65d6421e89bba47adb2b85af85b626eee3729"),
+		new("item", "industrialised_office_school_mail_payment_0082_workshop_pencil", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "59cb376147f7667444474dad5caff93d47c73dbdc00982771cfa963da5ebf59a"),
 		new("item", "industrialised_office_school_mail_payment_0103_weatherproof_tray", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d35341fe3092f4c159a1e66cfb52b7818e61d975082d998921ab2476a7b0ad55"),
 		new("item", "industrialised_office_school_mail_payment_0108_weatherproof_register", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "06a393524ce0f5e85e68dbed0256e464990ce4c51694eed1f2430e40143e0bb0"),
 		new("item", "industrialised_office_school_mail_payment_0115_service_tray", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_office_school_mail_payment_0001_plain_wastepaper"], ItemSeederOwnershipPolicy.RequiredRelationship, "c4ae2fc1cfe2b8b420909759eb6c93fc4f1d35c5e057572504578472ad755741"),
@@ -45,9 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "industrialised_raw_materials_chemicals_waste_0059_portable_shavings", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "5fa459e9defcab9de3d9eb055ece500564c4a7ecea0f4a280b941b5eb511c96f"),
 		new("item", "industrialised_raw_materials_chemicals_waste_0066_workshop_powder", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8268d4a3e94471fd985f7e29d3a451a4cac9cafbaa4eaa93052271b88e3400f1"),
 		new("item", "industrialised_raw_materials_chemicals_waste_0091_service_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0d65b54db8aab514c33ddff5461cedbfce0029f7fd367e37a2e828e66b87d00c"),
-		new("item", "industrialised_raw_materials_chemicals_waste_0095_service_rod", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_raw_materials_chemicals_waste_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "84e463e36af8419c0054ce303ee7ff693e6c84c058644465621e01d723f1ead3"),
-		new("item", "industrialised_raw_materials_chemicals_waste_0124_lined_wire", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "55f43fe1fa67a4e519ed9c02f61537e76f4a51bbf6e771959651b13cd48f84a2"),
-		new("item", "industrialised_raw_materials_chemicals_waste_0127_lined_pellet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "26578260e777122bc1073b5c015c70f041fed52273b090ae65e5bf711e41d4f8"),
-		new("item", "industrialised_religious_institutional_0001_plain_waste", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c4800cdc5db17a7bd2015a8c064591736a81c39817a5b45e26944de9034976b"),
 	];
 }

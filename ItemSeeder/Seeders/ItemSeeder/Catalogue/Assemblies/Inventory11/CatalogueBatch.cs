@@ -77,5 +77,6 @@ public static partial class Inventory11Stock
 		foreach (var entry in Batch066()) yield return entry;
 		foreach (var entry in Batch067()) yield return entry;
 		foreach (var entry in Batch068()) yield return entry;
+		foreach (var entry in Batch069()) yield return entry;
 	}
 }

@@ -356,7 +356,7 @@ public static partial class Authored03Stock
 		Skinnable = false,
 		HiddenFromPlayers = false,
 		Material = "oak",
-		Tags = ["Market / Professional Tools / Standard Tools", "Functions / Tools / Construction Tools / Construction Ruler"],
+		Tags = ["Functions / Tools / Construction Tools / Masonry Tools / Mason's Square", "Market / Professional Tools / Standard Tools", "Functions / Tools / Layout Tools / Ruler / Construction Ruler"],
 		Components = ["Holdable", "Tool_Masonry_General", "Destroyable_Misc"],
 		MorphToStableReference = null,
 		MorphEmote = null,

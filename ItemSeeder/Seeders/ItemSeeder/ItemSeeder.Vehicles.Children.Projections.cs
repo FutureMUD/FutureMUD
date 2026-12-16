@@ -173,7 +173,6 @@ public partial class ItemSeeder
 		VehicleTowPointSeedSpec spec,
 		IReadOnlyDictionary<string, VehicleAccessPointProto> accessPoints)
 	{
-		EnsureVehicleTowSupport(spec);
 		var requiredAccess = string.IsNullOrWhiteSpace(spec.RequiredAccessPointKey)
 			? null
 			: RequireKey(accessPoints, spec.RequiredAccessPointKey, vehicle.Name, "access point");

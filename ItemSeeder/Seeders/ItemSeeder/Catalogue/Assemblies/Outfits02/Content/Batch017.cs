@@ -223,15 +223,16 @@ public static partial class Outfits02Stock
 	);
 
 	public static CatalogueOutfitDefinition RenaissanceOutfitOverlayFieldLabourer() => new(
-		Metadata: new("renaissance_outfit_overlay_field_labourer", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:renaissance_shared_clothing_drawstring_drawers", "item:renaissance_shared_clothing_straw_brimmed_hat", "item:renaissance_western_dress_apron", "item:renaissance_western_hobnailed_fieldshoes", "item:renaissance_western_open_neck_work_shirt", "item:renaissance_western_work_smock"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceOutfitManifestSpecs", []),
+		Metadata: new("renaissance_outfit_overlay_field_labourer", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_large_linen_work_apron", "item:renaissance_shared_clothing_drawstring_drawers", "item:renaissance_shared_clothing_straw_brimmed_hat", "item:renaissance_western_hobnailed_fieldshoes", "item:renaissance_western_open_neck_work_shirt", "item:renaissance_western_split_hose", "item:renaissance_western_work_smock"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceOutfitManifestSpecs", []),
 		Name: "Renaissance Western Field Labourer",
-		Description: "Admission: Western European Renaissance, 1450-1600; field-work gate. Purpose: field labourer minimum family.",
+		Description: "A straw hat shades the face and an apron covers the front of a linen shirt and work smock. Split hose and hobnailed shoes complete this western European field hand's dress.",
 		Items:
 		[
 			new("renaissance_shared_clothing_drawstring_drawers", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
 			new("renaissance_western_open_neck_work_shirt", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
+			new("renaissance_western_split_hose", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
 			new("renaissance_western_work_smock", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
-			new("renaissance_western_dress_apron", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
+			new("medieval_large_linen_work_apron", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
 			new("renaissance_shared_clothing_straw_brimmed_hat", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
 			new("renaissance_western_hobnailed_fieldshoes", null, null, null, OutfitTemplateItemPlacement.Worn, null, "")
 		]
@@ -377,7 +378,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition RenaissanceOutfitOverlayReligiousFunctionary() => new(
 		Metadata: new("renaissance_outfit_overlay_religious_functionary", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:renaissance_institution_closed_monastic_sandals", "item:renaissance_institution_full_cowl", "item:renaissance_institution_monastic_scapular", "item:renaissance_institution_plain_cassock", "item:renaissance_shared_clothing_close_cloth_cap", "item:renaissance_shared_clothing_long_undershirt"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceOutfitManifestSpecs", []),
 		Name: "Renaissance Western Monastic Functionary",
-		Description: "Admission: Western European Renaissance, 1450-1600; named monastic institution gate. Purpose: culture-specific religious-functionary minimum family.",
+		Description: "A plain cassock and long scapular lie beneath a hooded cowl. The close cap and closed sandals suit a member of a western monastic house that uses these garments.",
 		Items:
 		[
 			new("renaissance_shared_clothing_long_undershirt", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),

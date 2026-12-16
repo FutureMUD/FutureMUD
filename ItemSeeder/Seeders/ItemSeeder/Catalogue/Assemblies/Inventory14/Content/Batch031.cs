@@ -9,6 +9,13 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch031() =>
 	[
+		new("item", "earlymodern_door_ina_hinge_pair_602", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d66196554fa656943691f1e987946d19534fb7271a7a16d0d4727f463971b796"),
+		new("item", "earlymodern_door_ina_lattice_gate_596", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d40411b1a525ccb7223556d3fea1ae1b69b5b8f45a0844b1995e2b64a69f6f1"),
+		new("item", "earlymodern_door_it_escutcheon_110", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "272fb78f0e82d0977aeffff03fb63c71704099fcbbb96171ea2147d46f4b1069"),
+		new("item", "earlymodern_door_it_lattice_gate_102", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2538c4d615ef01fb877a0525cc35d718e4b5cc9e07613741a62a52950587d184"),
+		new("item", "earlymodern_door_it_warded_key_114", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "182392ccb660c077f9efc0c66b22adf30f97cd385cb6d26e20a3b97c691a6522"),
+		new("item", "earlymodern_door_jos_courtyard_gate_331", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ebe7e53ab25054da998777b1a94ddd25fc79be0f882e659a3564488691fc4ee0"),
+		new("item", "earlymodern_door_jos_lattice_gate_330", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b0585726c5bb2c467dd095bf29ad64311f6c6481bbcafc91e6e0389ec7f7555a"),
 		new("item", "earlymodern_door_mag_keyring_204", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "19cc13d8eba9ba27216f0988d582793462dce15cc9b3de2d8aaa805351280678"),
 		new("item", "earlymodern_door_mag_warded_lock_206", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "327f99f22c46c2458c9c91fa2f03afa2f5fc6a8c3b322321079853e6ccd35e86"),
 		new("item", "earlymodern_door_mca_hinge_pair_621", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c2d9fe7aca5ffc97f183d3f03c9dd24730d5f498d812130fc7add2c39f428c4"),
@@ -42,12 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "earlymodern_door_spa_master_warded_lock_550", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "92b1115f5a1619cfcb2725a10a470105da75febbfbed50ef71860963c0c62e22"),
 		new("item", "earlymodern_door_swa_good_warded_lock_530", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "982990830690751ccd43660ff83edbabb51de9287ff5429abf3452cc37012d3a"),
 		new("item", "earlymodern_door_swa_screen_519", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "cab768570d2e6056bbaff71320279cd3f8555ceefb35081e86057a8acfaa4a17"),
-		new("item", "earlymodern_door_swa_secure_door_517", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "cdd94507423932d0c93909c7998f674475d59653ac29e92f9b35b77138ad9bc7"),
-		new("item", "earlymodern_dutch_clothing_short_wool_overjacket", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "93ea6e7c93f9d68093819b5af7d06d06f47f6d67d99df6151385f8fd307297ac"),
-		new("item", "earlymodern_dutch_clothing_short_wool_work_jacket", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d16ddf77b862a2f2650f6a23aa496e2eb3008fcd648398891db6f585bb33807d"),
-		new("item", "earlymodern_dutch_noble_court_headwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9578db2b4f0f5ab10c6b8b02982a07bae1853acf2bd7a7dec78cd7e067e5ad84"),
-		new("item", "earlymodern_dutch_noble_male_formal_mantle", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cbc750a23425d4430b4a61fa9e26610cc68ed0c4dc6f6c9b92baaea7e32444fa"),
-		new("item", "earlymodern_food_andean_chuno_egg_cake", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f86f1ce488fa7a351281c402dfe891b3cf7f211a0823e94f7a72c59eade7dc01"),
-		new("item", "earlymodern_food_caribbean_callaloo_like_greens", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4aa6d900d4d8dcb7bea50e84ee32bbd41aeced6cdb65a5e5d33b9d30371bd671"),
 	];
 }

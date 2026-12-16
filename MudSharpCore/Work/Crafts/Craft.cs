@@ -121,38 +121,7 @@ public class Craft : Framework.Revision.EditableItem, ICraft
 
             FMDB.Context.SaveChanges();
 
-            foreach (Models.CraftInput input in dbnew.CraftInputs)
-            {
-                ICraftInput newInput = CraftInputFactory.Factory.LoadInput(input, this, Gameworld);
-                _inputs[newInput.Id] = newInput;
-            }
-
-            _orderedInputs.AddRange(_inputs.Select(x => x.Value).OrderBy(x => x.OriginalAdditionTime));
-
-            foreach (Models.CraftTool tool in dbnew.CraftTools)
-            {
-                ICraftTool newTool = CraftToolFactory.Factory.LoadTool(tool, this, Gameworld);
-                _tools[newTool.Id] = newTool;
-            }
-
-            _orderedTools.AddRange(_tools.Select(x => x.Value).OrderBy(x => x.OriginalAdditionTime));
-
-            foreach (Models.CraftProduct product in dbnew.CraftProducts)
-            {
-                ICraftProduct newProduct = CraftProductFactory.Factory.LoadProduct(product, this, Gameworld);
-                if (product.IsFailProduct)
-                {
-                    _failProducts[newProduct.Id] = newProduct;
-                }
-                else
-                {
-                    _products[newProduct.Id] = newProduct;
-                }
-            }
-
-            _orderedProducts.AddRange(_products.Select(x => x.Value).OrderBy(x => x.OriginalAdditionTime));
-            _orderedFailProducts.AddRange(_failProducts.Select(x => x.Value).OrderBy(x => x.OriginalAdditionTime));
-
+            LoadCraftChildren(dbnew);
             CalculateCraftIsValid();
         }
     }
@@ -194,13 +163,20 @@ public class Craft : Framework.Revision.EditableItem, ICraft
             _craftPhases.Add(new CraftPhase(phase, this));
         }
 
+        LoadCraftChildren(craft);
+        CalculateCraftIsValid();
+    }
+
+    private void LoadCraftChildren(Models.Craft craft)
+    {
+        // Multiple rows can share one stored second. Numbered phase references must also agree after a reload or clone.
         foreach (Models.CraftInput input in craft.CraftInputs)
         {
             ICraftInput newInput = CraftInputFactory.Factory.LoadInput(input, this, Gameworld);
             _inputs[newInput.Id] = newInput;
         }
 
-        _orderedInputs.AddRange(_inputs.Select(x => x.Value).OrderBy(x => x.OriginalAdditionTime));
+        _orderedInputs.AddRange(_inputs.Values.OrderBy(x => x.OriginalAdditionTime).ThenBy(x => x.Id));
 
         foreach (Models.CraftTool tool in craft.CraftTools)
         {
@@ -208,7 +184,7 @@ public class Craft : Framework.Revision.EditableItem, ICraft
             _tools[newTool.Id] = newTool;
         }
 
-        _orderedTools.AddRange(_tools.Select(x => x.Value).OrderBy(x => x.OriginalAdditionTime));
+        _orderedTools.AddRange(_tools.Values.OrderBy(x => x.OriginalAdditionTime).ThenBy(x => x.Id));
 
         foreach (Models.CraftProduct product in craft.CraftProducts)
         {
@@ -223,10 +199,8 @@ public class Craft : Framework.Revision.EditableItem, ICraft
             }
         }
 
-        _orderedProducts.AddRange(_products.Select(x => x.Value).OrderBy(x => x.OriginalAdditionTime));
-        _orderedFailProducts.AddRange(_failProducts.Select(x => x.Value).OrderBy(x => x.OriginalAdditionTime));
-
-        CalculateCraftIsValid();
+        _orderedProducts.AddRange(_products.Values.OrderBy(x => x.OriginalAdditionTime).ThenBy(x => x.Id));
+        _orderedFailProducts.AddRange(_failProducts.Values.OrderBy(x => x.OriginalAdditionTime).ThenBy(x => x.Id));
     }
 
     protected override IEnumerable<IEditableRevisableItem> GetAllSameId()

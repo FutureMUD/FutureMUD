@@ -74,12 +74,13 @@ public partial class ItemSeeder
 		RefreshPreIndustrialFoodIdentifierAllocators();
 		EnsurePreIndustrialFoodCatalogueTags();
 
-		foreach (var liquid in PreIndustrialFoodCatalogue.Liquids.Where(x => x.Scope == scope))
+		foreach (var liquid in PreIndustrialFoodCatalogue.Liquids.Where(x => x.Scope == scope &&
+		         (_collection is null || _collection.Liquids.Contains(x.Name))))
 		{
 			UpsertPreIndustrialFoodLiquid(liquid);
 		}
 
-		foreach (var item in PreIndustrialFoodCatalogue.Items.Where(x => x.Scope == scope))
+		foreach (var item in PreIndustrialFoodCatalogue.Items.Where(x => x.Scope == scope && IncludesItem(x.StableReference)))
 		{
 			UpsertPreIndustrialFoodItem(item);
 		}
@@ -384,14 +385,13 @@ public partial class ItemSeeder
 
 	private GameItemComponentProto UpsertPreparedFoodComponent(PreIndustrialFoodItemCatalogueEntry entry)
 	{
-		var name = $"{PreparedFoodComponentPrefix}{entry.StableReference}";
-		var definition = BuildPreparedFoodDefinition(entry);
-		var manifestDefinition = new ComponentManifestDefinition(
-			name,
-			$"Stock prepared-food profile for {entry.StableReference}.",
-			"PreparedFood",
-			0,
-			definition);
+		return UpsertPreIndustrialComponent($"{PreparedFoodComponentPrefix}{entry.StableReference}",
+			$"Stock prepared-food profile for {entry.StableReference}.", "PreparedFood", BuildPreparedFoodDefinition(entry));
+	}
+
+	private GameItemComponentProto UpsertPreIndustrialComponent(string name, string description, string type, string definition)
+	{
+		var manifestDefinition = new ComponentManifestDefinition(name, description, type, 0, definition);
 		var manifestEntry = RegisterManifestAggregate("component", name, manifestDefinition);
 		if (_components.TryGetValue(name, out var existing))
 		{
@@ -406,8 +406,8 @@ public partial class ItemSeeder
 			{
 				return existing;
 			}
-			existing.Type = "PreparedFood";
-			existing.Description = $"Stock prepared-food profile for {entry.StableReference}.";
+			existing.Type = type;
+			existing.Description = description;
 			existing.Definition = definition;
 			if (disposition == ManifestAggregateDisposition.Update)
 			{
@@ -420,14 +420,15 @@ public partial class ItemSeeder
 		{
 			Id = NextPreIndustrialFoodComponentId(),
 			Name = name,
-			Description = $"Stock prepared-food profile for {entry.StableReference}.",
-			Type = "PreparedFood",
+			Description = description,
+			Type = type,
 			RevisionNumber = 0,
 			Definition = definition,
 			EditableItem = NewPreIndustrialFoodEditableItem()
 		};
 		_context!.GameItemComponentProtos.Add(component);
 		_components[name] = component;
+		_componentNamesByKey[(component.Id, component.RevisionNumber)] = name;
 		CompleteManifestAggregate(manifestEntry, component.Id, manifestDefinition, ManifestAggregateDisposition.Insert);
 		return component;
 	}

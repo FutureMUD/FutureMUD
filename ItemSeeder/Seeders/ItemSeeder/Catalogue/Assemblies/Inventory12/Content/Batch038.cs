@@ -9,6 +9,14 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch038() =>
 	[
+		new("item", "earlymodern_northamerican_noble_female_court_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ce8666e44fdf032442c063b8c6abccb41f187941aad511e654da2805d86094c4"),
+		new("item", "earlymodern_northamerican_noble_female_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c0f5ebc2f110e4932937773f498b8ee30c1383130197d49e8cca45497df549e3"),
+		new("item", "earlymodern_northern_noble_court_headwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "74df9c743fa227edacac717d2c900e356b3b84fd54910d8edb8d146b2d1bf000"),
+		new("item", "earlymodern_ottoman_military_wrapped_turban", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "683dc5d64175db8fc9d12ec329effa2e4485e2d84a330d4e120b5eac873010b5"),
+		new("item", "earlymodern_ottoman_noble_male_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "de088e77bb8eab2ad93bd32c456212c4d05cbd054c7f9d5d1811f696aa13f90c"),
+		new("item", "earlymodern_persianate_military_quilted_coat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9f98b25e8558b22e55618b38115e6e6210c2133a4de75ce0642a224dce3083bb"),
+		new("item", "earlymodern_qing_military_sleeveless_surcoat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0322091fc85eedae663a9f8ed7494614b56b0ca22228c1e05e5975f699372fc9"),
+		new("item", "earlymodern_religious_eastasian_brocade_kasaya", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c3b5422647aeb9c46b566e251fb8fb4db38a3df712fd7819aad63460383087a9"),
 		new("item", "earlymodern_religious_eastern_prayer_rope", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e6722b2441084ab44ee59fd42a750fb6e98b61158455cac1879870743990bf8c"),
 		new("item", "earlymodern_religious_jewish_arm_phylactery", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9948bd81721d7a411ef99653b36ad1fea88f0730e650e0523a5116a9f2b6584f"),
 		new("item", "earlymodern_religious_local_beadwork_collar", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e50a19d82474e71b9941c0df17ee00344b8dc6a2e1acab54b4c87582182effac"),
@@ -41,13 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "industrial_clothing_footwear_uniforms_0036_compact_dress", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "4b2551173bb37fdde6db7ca51221d87445f7c3f748614acec95726e955b59884"),
 		new("item", "industrial_clothing_footwear_uniforms_0039_compact_gloves", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "3a1a552ec7f328e38d0604999002bcacb31f560f7322939e96a67cecf85002a4"),
 		new("item", "industrial_clothing_footwear_uniforms_0059_heavy_duty_coat", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "e64d73a2cbaa1b29f535ed49d1fb7a22f57bc57e5b362a74c3d5c381890b701f"),
-		new("item", "industrial_electrical_power_lighting_0001_heavy_duty_scrap", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "43d0859bcdf64b3d629daeb2b04ba203b50fadc49dec318c4065601572a2e108"),
-		new("item", "industrial_electrical_power_lighting_0009_heavy_duty_meter", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "c7f4267afc5bfe2017315471de43df5cd982fe8661db3bb42caef2b684c33ad3"),
-		new("item", "industrial_electrical_power_lighting_0013_folding_socket", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "7fd3fe5e79e49959ccbdc6a6457cf696ab5fcf6489370bfa3da0aba831f79988"),
-		new("item", "industrial_food_drink_packaged_0040_wall_mounted_cake", "industrial", ["industrial"], ["item:industrial_food_drink_packaged_0001_stackable_ration"], ItemSeederOwnershipPolicy.RequiredRelationship, "31a71bb7a8d6d3ba561c12778360c2cf3492efd7123bf47151d11f4d111375e6"),
-		new("item", "industrial_food_drink_packaged_0048_travel_biscuit", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "58dd1b7a693511797a08b6958c90ff1309fbcb98deb889d4140a2197136c1f7f"),
-		new("item", "industrial_household_furniture_storage_0003_lined_screen", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "da27ffade8a07cfef9992d7b55acd5d731150359207b9d3984fbeba09f587aa7"),
-		new("item", "industrial_household_furniture_storage_0023_stackable_cabinet", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "522198ba48305b0dc8a74a251df1da1e9ed5c09f5ddafdaf91db3d15bb4bb4e9"),
-		new("item", "industrial_kitchen_appliances_0002_institutional_pan", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "9623109f8391bbd6c822744dd08bb78e9db56920624e6b7242b2a6776217cabb"),
 	];
 }

@@ -9,6 +9,17 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch027() =>
 	[
+		new("craft", "household/preindustrial_latin_altar_bell", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_altar_bell"], ItemSeederOwnershipPolicy.StockAggregate, "57f29f6270511ed5244d588f3de98819b69c944acad5d2965b7c448240c92cbe"),
+		new("craft", "household/preindustrial_latin_coral_rosary", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_coral_rosary"], ItemSeederOwnershipPolicy.StockAggregate, "0fad16470941138bf57743c6b2bd48f2a095f11a58d2577fcfd5b2e2ea8cbc76"),
+		new("craft", "household/preindustrial_latin_corporal", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_corporal"], ItemSeederOwnershipPolicy.StockAggregate, "770bf37902d171674a04317ebfa33a33bcb81244b0f77b7cee71598d3a1f2792"),
+		new("craft", "household/preindustrial_latin_pax_brede", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_pax_brede"], ItemSeederOwnershipPolicy.StockAggregate, "c399ee3645eb18908d5053aa65881ef30a06663805f7e017b732701aa295ac99"),
+		new("craft", "household/preindustrial_latin_pilgrim_badge", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_pilgrim_badge"], ItemSeederOwnershipPolicy.StockAggregate, "1e5a365963635b7b77db414a61048b637b8dc80aa05402ecd59c43df7196836f"),
+		new("craft", "staples/famine_husk_loaf", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_famine_husk_loaf"], ItemSeederOwnershipPolicy.StockAggregate, "15e5a31f92906971908cbd34871bd380ae41c75b3a71001bab3801bb69fac441"),
+		new("craft", "staples/grilled_fish_fillet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_grilled_fish_fillet"], ItemSeederOwnershipPolicy.StockAggregate, "580a716ae5bb624b425a4288b52f7da4e45ee4e4e21f65fe9abcecc4ea7809da"),
+		new("craft", "staples/lentil_and_mushroom_stew", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_lentil_and_mushroom_stew"], ItemSeederOwnershipPolicy.StockAggregate, "7aa9b7b2be129bd6cbd57768172e70f398561a9b55715712a2fd04018afb67d9"),
+		new("item", "adjacent_antiquity_banded_leg_wraps", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c87a3e092d4c2924a5e63c91de43ffb412ba37b8211ee30eae7cfaa99a4ed54"),
+		new("item", "adjacent_antiquity_fine_banded_tunic", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "886538dfa20eb8519d870c4817b21c410c36feffe43b062dba2a7080751470ea"),
+		new("item", "adjacent_antiquity_fine_patterned_wool_robe", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b2d94ac290b0371ee62de3d066ec4c2aee59b2634eb224a0b2252024cac954a2"),
 		new("item", "adjacent_antiquity_patterned_riding_trousers", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "20f4fb693c1797dddc6d6d319aff2175e3e94cadee74ca66c443c5b6fc22051b"),
 		new("item", "adjacent_antiquity_wool_wrapped_skirt", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f3251c37cabd1f8ef2bcdf6a84f0bbfb3bb15c65b8379f56bffc4da6968d0753"),
 		new("item", "antiquity_accessory_celtic_decorated_sword_scabbard", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e96c7afd0d7bb154f2cc419ff516355c0365632e69ec5ca0f307bc5ed05bf6f0"),
@@ -38,16 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "antiquity_food_etruscan_fruit_platter", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0948e5f9b6dc51b696f05f508ca5b9a2f8434709080fd3e8a55d60e639790a9d"),
 		new("item", "antiquity_food_finished_red_wine_amphora", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0b0a2c19e5ce277d1fa78df7f03d8dc77c08d1c0ead0269f9d06ecff4fee241f"),
 		new("item", "antiquity_food_germanic_fish_sauce_relish", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "163e91d88bc12f3ef2280387c84e1a9c55be9837ec0a10f1f632654cb873c7c6"),
-		new("item", "antiquity_food_germanic_porridge", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2921ca641331d15222ef3e2b2b253ba9312038de607286ec397eaeee00aacd0f"),
-		new("item", "antiquity_food_hellenic_meat_dish", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0117467793e436795f5f17f9ed968291253555d7bff3e29e0893f034392f9151"),
-		new("item", "antiquity_food_hellenic_preserved_meat", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9bd8c6e57b37986773d6e21b85069e2ada83155c6f5045a1f7d201ec2882b06f"),
-		new("item", "antiquity_food_kushite_fruit_platter", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b45fed7cc61b58df1d520778b22e7e9b12b18fb224b041bfeab3e7df0e0a0b73"),
-		new("item", "antiquity_food_roman_fruit_platter", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "57fc3fd8cee4476cd08e8a06ba1b10fc29dfc87091e4a5f8f12b85deaa6f1a83"),
-		new("item", "antiquity_fortified_compound_gate", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8d1aba6dcedccef823c7b56e5bd1c145b3c645a8d82757f3d0ad03477db0df08"),
-		new("item", "antiquity_glassworking_jacks", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f677930ea7abe5a41886239f8acd2e7ae383d76df1140bdbea4f6816a1850cb9"),
-		new("item", "antiquity_hard_organic_repair_kit", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5bd9b660bb1c25077707a6d9d54b22478b0c516aa1760ac84fb0a1041b45ce5c"),
-		new("item", "antiquity_hellenic_bronze_vambraces", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "311da18132eb4d77d0847ffb5f008dbe34dd0431f1d5e3aef8c6d599f1e060b4"),
-		new("item", "antiquity_indigo_beating_paddle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9daa34b4b104b5ac31dfc855269c4135796881dc96fb53d53cae4cde7bac9d46"),
-		new("item", "antiquity_kushite_reinforced_linen_corselet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e2a3b7de1b92fca1c81c4642b59a2f6a45e8246fe912f554c0da27021e10ffeb"),
 	];
 }

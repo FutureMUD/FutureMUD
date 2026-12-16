@@ -9,6 +9,14 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch028() =>
 	[
+		new("craft", "household/preindustrial_household_ward_basin", "crafts", ["medieval", "renaissance"], ["item:preindustrial_household_ward_basin"], ItemSeederOwnershipPolicy.StockAggregate, "c91a12a4b9327e3c99b28146df8f05e1cdd717bee2a40c8b03e369c1d1c898e1"),
+		new("craft", "staples/boiled_liver", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_boiled_liver"], ItemSeederOwnershipPolicy.StockAggregate, "ecb6850063c6917b2022909376d93826393297181e8b9dfd67ceb0b256b56a55"),
+		new("craft", "staples/onion_and_bread_soup", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_onion_and_bread_soup"], ItemSeederOwnershipPolicy.StockAggregate, "025aeddb8ecaecccdb950911cfaee46a385090248f38e6ec11f507e5285440e6"),
+		new("craft", "staples/soft_boiled_egg", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_soft_boiled_egg"], ItemSeederOwnershipPolicy.StockAggregate, "36a4dca5c6e39a0b8ebcc2926d0660df129a9d80fc622da5b667605a6dd20bc5"),
+		new("item", "adjacent_antiquity_beaded_linen_girdle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "89135a2079e4ceb18c79e4e51765454ff006ba74f9953c80f6e02350d4b02343"),
+		new("item", "adjacent_antiquity_hooded_wool_cloak", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4516692ecca9b73143f091eae6e28ecb55ef48367f85a943b324b8f641c3c16d"),
+		new("item", "adjacent_antiquity_linen_bead_apron", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "31141a692f48b2ad29389992a1d9e1580be6e2ee9ecc3056a9cfb4cbd702bd5d"),
+		new("item", "adjacent_antiquity_ritual_felt_cap", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c1cdefcac0066fefbce1661af4f50ac08e454613adc1d5620fe0d036e228296c"),
 		new("item", "adjacent_antiquity_tall_felt_cap", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a34e9f16c1ed2a51e5bda2ab0823335e7225321b10ab0324dfb1b96626133b26"),
 		new("item", "antiquity_accessory_common_tall_arrow_quiver", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d03fcea21dba4036105c3c01fd7b2a18d84e4afdd076bd684be0a38aaf3c04cf"),
 		new("item", "antiquity_accessory_egyptian_khopesh_sheath", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c4d280f3c39a31ec8da982e6c3e94f1c22f2fbb87e66460ffcc03121e96b30d6"),
@@ -41,13 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "antiquity_fur_door_hanging", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b4e2ff3dc2be41dd5df18ccab6a2958da8ef60e44803dba20ba26ecb20617d3"),
 		new("item", "antiquity_germanic_padded_wool_undercoat", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2ea289e2bb6e754b46a0e812b36d2a625971a1845c97ece15634cc8e06c6a902"),
 		new("item", "antiquity_honey_press", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f4d7c61ccad86d52849143b8f3616aef91d06248fb425afac0d833f73026430f"),
-		new("item", "antiquity_kushite_sand_armoured_sandals", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "054fd86720a806ffdf0c3f9a53800d3b784ce0ef104ddb0c1a302241679acadf"),
-		new("item", "antiquity_liquid_bronze_libation_bowl", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "bbd4a926a1ecc79f0f2bbaf3b978fe0c93eb270075e66dd6a047a5a21c1b4288"),
-		new("item", "antiquity_liquid_sealed_oil_amphora", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0f27031157251d379b3979db886abb8fcd2c028be9f893f8f8ec02aa3b5ba738"),
-		new("item", "antiquity_long_folded_linen_robe", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "33195e435f43648ef2eae882cfaa49710e0a4698fc5cfe280a383d63d71e0c7b"),
-		new("item", "antiquity_market_counter_chest", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0a9a6123b0789809f2338494151cd13d8f66a74a55a57af19ec7fc93d00e8933"),
-		new("item", "antiquity_medicine_strainer", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "abb17e9ab005bf3c22f9ce963f666d2b804675352b166101e5c5afb0a03ba241"),
-		new("item", "antiquity_narrow_display_shelves", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "571b49bdaf3d4304c0c555889744d795469581aaa759925001bf8c231e9e0afb"),
-		new("item", "antiquity_painted_clay_eye", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "71b7f6a0529662d53cefc80eabad5be57f096cc0c103e479c136d656075cff04"),
 	];
 }

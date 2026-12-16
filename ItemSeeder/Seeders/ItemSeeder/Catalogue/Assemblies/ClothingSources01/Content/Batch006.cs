@@ -28,7 +28,7 @@ public static partial class ClothingSources01Stock
 	{
 		Metadata = new("renaissance_ming_fourcorner_scholarcap", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceClothingItemSpecs" , []),
 		Noun = "cap",
-		ShortDescription = "a $colour four-cornered scholar cap",
+		ShortDescription = "&a_an[$colour four-cornered scholar cap]",
 		FullDescription = "A $colour four-cornered scholar cap is cut and sewn from silk so that the outward silhouette of the cap remains clear. The silk falls in visible folds between reinforced seams, with the weave left clear at the hems and turned edges. Its crown, folds, or framing edges hold the cap around the head while leaving the characteristic outline plainly visible from the front and side. Careful finishing keeps the seams, borders, and fastenings even, with only discreet hand-worked variation remaining.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
@@ -46,7 +46,7 @@ public static partial class ClothingSources01Stock
 	{
 		Metadata = new("renaissance_ming_gauze_officialhat", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceClothingItemSpecs" , []),
 		Noun = "hat",
-		ShortDescription = "a $colour structured gauze official hat",
+		ShortDescription = "&a_an[$colour structured gauze official hat]",
 		FullDescription = "A $colour structured gauze official hat is cut and sewn from silk gauze so that the outward silhouette of the hat remains clear. The silk gauze falls in visible folds between reinforced seams, with the weave left clear at the hems and turned edges. Its crown, folds, or framing edges hold the hat around the head while leaving the characteristic outline plainly visible from the front and side. Careful finishing keeps the seams, borders, and fastenings even, with only discreet hand-worked variation remaining.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
@@ -64,7 +64,7 @@ public static partial class ClothingSources01Stock
 	{
 		Metadata = new("renaissance_ming_horseface_panelskirt", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceClothingItemSpecs" , []),
 		Noun = "skirt",
-		ShortDescription = "a $colour flat-fronted pleated panel skirt",
+		ShortDescription = "&a_an[$colour flat-fronted pleated panel skirt]",
 		FullDescription = "A $colour flat-fronted pleated panel skirt is cut and sewn from silk so that the outward silhouette of the skirt remains clear. The silk falls in visible folds between reinforced seams, with the weave left clear at the hems and turned edges. A reinforced waist carries the skirt, from which the lower panels fall with enough room for ordinary movement while retaining their deliberate cut. Careful finishing keeps the seams, borders, and fastenings even, with only discreet hand-worked variation remaining.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
@@ -118,7 +118,7 @@ public static partial class ClothingSources01Stock
 	{
 		Metadata = new("renaissance_ming_narrow_ankletrousers", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceClothingItemSpecs" , []),
 		Noun = "trousers",
-		ShortDescription = "a $colour narrow ankle-length trousers",
+		ShortDescription = "&a_an[$colour narrow ankle-length trousers]",
 		FullDescription = "A $colour narrow ankle-length trousers is cut and sewn from cotton so that the outward silhouette of the trousers remains clear. The cotton falls in visible folds between reinforced seams, with the weave left clear at the hems and turned edges. A reinforced waist carries the trousers, from which the lower panels fall with enough room for ordinary movement while retaining their deliberate cut. The finish is practical and even, though small irregularities at the less-visible seams show ordinary hand work.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
@@ -262,7 +262,7 @@ public static partial class ClothingSources01Stock
 	{
 		Metadata = new("renaissance_ming_widesleeve_scholarrobe", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceClothingItemSpecs" , []),
 		Noun = "robe",
-		ShortDescription = "a $colour broad-sleeved scholar robe",
+		ShortDescription = "&a_an[$colour broad-sleeved scholar robe]",
 		FullDescription = "A $colour broad-sleeved scholar robe is cut and sewn from silk so that the outward silhouette of the robe remains clear. The silk falls in visible folds between reinforced seams, with the weave left clear at the hems and turned edges. The main panels settle from the shoulders into a controlled fall, and the hem and opening give the robe its recognisable proportion when worn. Careful finishing keeps the seams, borders, and fastenings even, with only discreet hand-worked variation remaining.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
@@ -280,7 +280,7 @@ public static partial class ClothingSources01Stock
 	{
 		Metadata = new("renaissance_ming_winged_officialhat", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceClothingItemSpecs" , []),
 		Noun = "hat",
-		ShortDescription = "a $colour winged formal official hat",
+		ShortDescription = "&a_an[$colour winged formal official hat]",
 		FullDescription = "A $colour winged formal official hat is cut and sewn from silk so that the outward silhouette of the hat remains clear. The silk falls in visible folds between reinforced seams, with the weave left clear at the hems and turned edges. Its crown, folds, or framing edges hold the hat around the head while leaving the characteristic outline plainly visible from the front and side. Careful finishing keeps the seams, borders, and fastenings even, with only discreet hand-worked variation remaining.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
@@ -298,7 +298,7 @@ public static partial class ClothingSources01Stock
 	{
 		Metadata = new("renaissance_ming_woven_bamboo_rainhat", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceClothingItemSpecs" , []),
 		Noun = "hat",
-		ShortDescription = "a $colour broad ribbed bamboo rain hat",
+		ShortDescription = "&a_an[$colour broad ribbed bamboo rain hat]",
 		FullDescription = "A $colour broad ribbed bamboo rain hat is cut and sewn from bamboo so that the outward silhouette of the hat remains clear. The bamboo falls in visible folds between reinforced seams, with the weave left clear at the hems and turned edges. Its crown, folds, or framing edges hold the hat around the head while leaving the characteristic outline plainly visible from the front and side. The finish is practical and even, though small irregularities at the less-visible seams show ordinary hand work.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
@@ -334,7 +334,7 @@ public static partial class ClothingSources01Stock
 	{
 		Metadata = new("renaissance_northamerican_feathered_mantle", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceClothingItemSpecs" , []),
 		Noun = "mantle",
-		ShortDescription = "a $colour layered feather mantle",
+		ShortDescription = "&a_an[$colour layered feather mantle]",
 		FullDescription = "A $colour layered feather mantle is shaped and bound from featherwork so that the outward silhouette of the mantle remains clear. The featherwork keeps its natural texture visible, and the bindings follow the change from broad surfaces to narrower edges without hiding how the piece was assembled. The main panels settle from the shoulders into a controlled fall, and the hem and opening give the mantle its recognisable proportion when worn. Careful finishing keeps the seams, borders, and fastenings even, with only discreet hand-worked variation remaining.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
@@ -460,7 +460,7 @@ public static partial class ClothingSources01Stock
 	{
 		Metadata = new("renaissance_northamerican_soft_hide_winterhood", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceClothingItemSpecs" , []),
 		Noun = "hood",
-		ShortDescription = "a $colour soft hide winter hood",
+		ShortDescription = "&a_an[$colour soft hide winter hood]",
 		FullDescription = "A $colour soft hide winter hood is cut and sewn from animal skin so that the outward silhouette of the hood remains clear. The animal skin falls in visible folds between reinforced seams, with the weave left clear at the hems and turned edges. Its crown, folds, or framing edges hold the hood around the head while leaving the characteristic outline plainly visible from the front and side. The finish is practical and even, though small irregularities at the less-visible seams show ordinary hand work.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
@@ -514,7 +514,7 @@ public static partial class ClothingSources01Stock
 	{
 		Metadata = new("renaissance_ottoman_broad_sleeve_ceremonial_kaftan", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceClothingItemSpecs" , []),
 		Noun = "kaftan",
-		ShortDescription = "a $colour broad-sleeved ceremonial kaftan",
+		ShortDescription = "&a_an[$colour broad-sleeved ceremonial kaftan]",
 		FullDescription = "A $colour broad-sleeved ceremonial kaftan is cut and sewn from brocade so that the outward silhouette of the kaftan remains clear. The brocade falls in visible folds between reinforced seams, with the weave left clear at the hems and turned edges. The main panels settle from the shoulders into a controlled fall, and the hem and opening give the kaftan its recognisable proportion when worn. The finish is practical and even, though small irregularities at the less-visible seams show ordinary hand work.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
@@ -532,7 +532,7 @@ public static partial class ClothingSources01Stock
 	{
 		Metadata = new("renaissance_ottoman_broad_sleeve_outerrobe", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceClothingItemSpecs" , []),
 		Noun = "robe",
-		ShortDescription = "a $colour broad-sleeved full outer robe",
+		ShortDescription = "&a_an[$colour broad-sleeved full outer robe]",
 		FullDescription = "A $colour broad-sleeved full outer robe is cut and sewn from silk so that the outward silhouette of the robe remains clear. The silk falls in visible folds between reinforced seams, with the weave left clear at the hems and turned edges. The main panels settle from the shoulders into a controlled fall, and the hem and opening give the robe its recognisable proportion when worn. Careful finishing keeps the seams, borders, and fastenings even, with only discreet hand-worked variation remaining.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
@@ -550,7 +550,7 @@ public static partial class ClothingSources01Stock
 	{
 		Metadata = new("renaissance_ottoman_broad_sleeveless_vest", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceClothingItemSpecs" , []),
 		Noun = "vest",
-		ShortDescription = "a $colour broad sleeveless long vest",
+		ShortDescription = "&a_an[$colour broad sleeveless long vest]",
 		FullDescription = "A $colour broad sleeveless long vest is cut and sewn from wool so that the outward silhouette of the vest remains clear. The wool falls in visible folds between reinforced seams, with the weave left clear at the hems and turned edges. The body and openings are proportioned for close, practical wear, with reinforcement placed where the vest bends or fastens rather than spread as decoration. The finish is practical and even, though small irregularities at the less-visible seams show ordinary hand work.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
@@ -568,7 +568,7 @@ public static partial class ClothingSources01Stock
 	{
 		Metadata = new("renaissance_ottoman_collarless_inner_shirt", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceClothingItemSpecs" , []),
 		Noun = "shirt",
-		ShortDescription = "a $colour collarless long inner shirt",
+		ShortDescription = "&a_an[$colour collarless long inner shirt]",
 		FullDescription = "A $colour collarless long inner shirt is cut and sewn from linen so that the outward silhouette of the shirt remains clear. The linen falls in visible folds between reinforced seams, with the weave left clear at the hems and turned edges. The body and openings are proportioned for close, practical wear, with reinforcement placed where the shirt bends or fastens rather than spread as decoration. The finish is practical and even, though small irregularities at the less-visible seams show ordinary hand work.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
@@ -586,7 +586,7 @@ public static partial class ClothingSources01Stock
 	{
 		Metadata = new("renaissance_ottoman_dervish_wool_cloak", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceClothingItemSpecs" , []),
 		Noun = "cloak",
-		ShortDescription = "a $colour broad rough wool cloak",
+		ShortDescription = "&a_an[$colour broad rough wool cloak]",
 		FullDescription = "A $colour broad rough wool cloak is cut and sewn from wool so that the outward silhouette of the cloak remains clear. The wool falls in visible folds between reinforced seams, with the weave left clear at the hems and turned edges. The main panels settle from the shoulders into a controlled fall, and the hem and opening give the cloak its recognisable proportion when worn. The finish is practical and even, though small irregularities at the less-visible seams show ordinary hand work.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
@@ -604,7 +604,7 @@ public static partial class ClothingSources01Stock
 	{
 		Metadata = new("renaissance_ottoman_dolman_riding_coat", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceClothingItemSpecs" , []),
 		Noun = "coat",
-		ShortDescription = "a $colour close-fitted split-skirt riding coat",
+		ShortDescription = "&a_an[$colour close-fitted split-skirt riding coat]",
 		FullDescription = "A $colour close-fitted split-skirt riding coat is cut and sewn from wool so that the outward silhouette of the coat remains clear. The wool falls in visible folds between reinforced seams, with the weave left clear at the hems and turned edges. The body and openings are proportioned for close, practical wear, with reinforcement placed where the coat bends or fastens rather than spread as decoration. The finish is practical and even, though small irregularities at the less-visible seams show ordinary hand work.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
@@ -622,7 +622,7 @@ public static partial class ClothingSources01Stock
 	{
 		Metadata = new("renaissance_ottoman_fitted_frontopening_gown", "outfits", ["antiquity", "medieval", "renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceClothingItemSpecs" , []),
 		Noun = "gown",
-		ShortDescription = "a $colour fitted front-opening long gown",
+		ShortDescription = "&a_an[$colour fitted front-opening long gown]",
 		FullDescription = "A $colour fitted front-opening long gown is cut and sewn from silk so that the outward silhouette of the gown remains clear. The silk falls in visible folds between reinforced seams, with the weave left clear at the hems and turned edges. The main panels settle from the shoulders into a controlled fall, and the hem and opening give the gown its recognisable proportion when worn. Careful finishing keeps the seams, borders, and fastenings even, with only discreet hand-worked variation remaining.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,

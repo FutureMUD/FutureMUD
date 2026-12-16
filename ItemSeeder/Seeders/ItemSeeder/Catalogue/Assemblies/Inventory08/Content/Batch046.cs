@@ -9,6 +9,15 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch046() =>
 	[
+		new("item", "industrialised_tools_repair_machinery_0251_plain_anvil", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6084027a5194e7d999a4f84173d19900d6b3688368f68474af3e826fa266b31c"),
+		new("item", "industrialised_tools_repair_machinery_0273_compact_press", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a15b273265db3ab6c0eb45f24204556642f10691e12500cc9c6d8397b35cf3e3"),
+		new("item", "industrialised_tools_repair_machinery_0291_folding_wrench", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "94ae1db625e12b278dbd8dc8aa8446f91ad935c5fd0c0c96804e9a921f9ad665"),
+		new("item", "industrialised_tools_repair_machinery_0311_portable_anvil", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "04eded46f72fdfdbb432890ec2c0854a6b7f5744f9fa606d610abce5e1bffae4"),
+		new("item", "industrialised_tools_repair_machinery_0317_workshop_lathe", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "96db9fe1934619a156493270ddd0c59b59f8637fb8500857703d9914b9d3e920"),
+		new("item", "industrialised_tools_repair_machinery_0334_institutional_gauge", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "21d6fadd5134cea9784d483476822985ebf27332cbd9d3a450468f97bfbfd20d"),
+		new("item", "industrialised_tools_repair_machinery_0347_weatherproof_anvil", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8df561da47056d1caaaefaae417ae5f572aa6455e7ec58c192eefaad3c19334f"),
+		new("item", "industrialised_tools_repair_machinery_0348_weatherproof_grinder", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "14f08d7869d0f24e472d01062ae305f8e84eb1c5fbb76cdb3b48ba8cf9ce7ed7"),
+		new("item", "industrialised_tools_repair_machinery_0359_service_anvil", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "933216ce143b6ca32ec944a9a43238a5922bf61e8857456d9a38b9fc6da5d8a7"),
 		new("item", "industrialised_tools_repair_machinery_0366_precision_vise", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "274d8ff351a5098a80e6b72ea6dbf2fbc3cba35637d43af8451e335bfda4fcc4"),
 		new("item", "industrialised_tools_repair_machinery_0388_lined_drill", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e15288753c687246ecda8e68bb0c8cd1ad7b26812ee97dd80a72932b559722ac"),
 		new("item", "industrialised_transport_support_spares_0011_reinforced_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8cda71f92b6dd2720079a05440ef91a96bb5927131ce4edbd40610e198e31e0f"),
@@ -40,14 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "industrialised_weapons_police_military_0268_workshop_helmet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "39b0bf2e5912a817e1fd5ead1a6e9479042091dc19c1ef33f46e561985c9303c"),
 		new("item", "jewellery_agate_bead_necklace", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "edcaab103fbd3c9855ba489047097938e87dfc102d18cc938f0205f884ef898e"),
 		new("item", "jewellery_bronze_crossbar_fibula", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "74be3f6009308e9bbaaa166cc0adcb49f4a0f7f78d331722f7dd5be13fc288fa"),
-		new("item", "jewellery_bronze_disc_earrings", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6726e40446473dcf644638a38283437b127fa60b4414ab6a2b01cc71b83f9122"),
-		new("item", "jewellery_bronze_dress_fibula", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a9c9f7a9360fc827087e1d27b030f0f2b272e78d4da071940cf1be863da29e47"),
-		new("item", "jewellery_bronze_wire_drop_earrings", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "876e1620613dc8b2fa5e446a86f9cf13818e983bf3dd3987f76d73f0ce18c725"),
-		new("item", "jewellery_gold_carnelian_bead_anklets", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b12fa69654cb3de734431bd9654d2f717daf9f2b10741eb7d140da6922910531"),
-		new("item", "jewellery_gold_crescent_earrings", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "eb4a6d2a6754f04b91cad13ada46f88325b2375ea759ac6897325ad3ef24b77c"),
-		new("item", "jewellery_gold_palmette_diadem", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9082febdc93fd4ce25727462c6ed17f7657e5ce2a9acefb2a28c123dac336ece"),
-		new("item", "jewellery_gold_rosette_anklets", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4fc45b849a450284ef1d23c560a9167d7212c062223c840e8e80c32b37591c45"),
-		new("item", "jewellery_gold_rosette_sea_anklets", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "18c680a6d108ec552beb075f965ec5ae0d94dba7d648bd372eb79720bc005487"),
-		new("item", "jewellery_red_inlaid_silver_torc", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b74c9434a9cfbde8b976c6e69165c02624d276c71035ec4331d49f15dde88c4d"),
 	];
 }

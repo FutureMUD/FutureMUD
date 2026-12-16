@@ -9,6 +9,18 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch047() =>
 	[
+		new("item", "industrialised_tools_repair_machinery_0220_travel_drill", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "77f5ca154b09e59e096b7e25c4499a515dc5bf223142ffeb0d17e81c3d11f7c9"),
+		new("item", "industrialised_tools_repair_machinery_0224_travel_saw", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7d56131379b961aa8fb4e59cef33f5dd6a2b43cae505e90bff3e1abda7d4f394"),
+		new("item", "industrialised_tools_repair_machinery_0237_utility_press", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "367845517dd47e2f01d7be5e37153551d37c58dea2c17b350d69daa4a783e1fd"),
+		new("item", "industrialised_tools_repair_machinery_0256_reinforced_drill", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c5bc98f480a576ce651c441e15b98b23e0528270d3c9b9ea35616d9d73c60349"),
+		new("item", "industrialised_tools_repair_machinery_0266_compact_hammer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "be80f8b15dab6fd86e114aaa28a12af8b08490fbc863567068615da96afa88bc"),
+		new("item", "industrialised_tools_repair_machinery_0281_heavy_duty_lathe", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4123865313ce2e7ed18d113afe29d874f3d73d7f30495770232b623507396470"),
+		new("item", "industrialised_tools_repair_machinery_0294_folding_vise", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "256948cc0846f63d8e834ff45b42f12b61448f908277219e65dc7f6e8ea072b1"),
+		new("item", "industrialised_tools_repair_machinery_0299_folding_anvil", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "694c096cf14f8c034786b41b8ed82ee4fdb61617e50fe33be0c9d165cbcfb417"),
+		new("item", "industrialised_tools_repair_machinery_0307_portable_plane", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6d15ce2d69b3c342e49b32080ab099884ab6f9b2feab15b84615291ff2afed95"),
+		new("item", "industrialised_tools_repair_machinery_0314_workshop_hammer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf9df2c15c49fea144d7a94c15e2d5ec22f41a13f191431609d1f7ecbe7dce91"),
+		new("item", "industrialised_tools_repair_machinery_0315_workshop_wrench", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "f6f2d76c9c8ef79bff7254f6fce03ce51da17cc9cc7673a6901a98f13dd72486"),
+		new("item", "industrialised_tools_repair_machinery_0333_institutional_press", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "25e4c932840f786473e8dbdaf76b470f5d0f52603da7141fe953b751898b7d4f"),
 		new("item", "industrialised_tools_repair_machinery_0363_precision_wrench", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1f1b344998530c994bb92c286a09d544b581bcf91446da9a8eb49488c5e13875"),
 		new("item", "industrialised_transport_support_spares_0031_heavy_duty_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7bccfeb27ddedcf3eb106f9fe10494ea27593239e3d96629a1617563a66b464a"),
 		new("item", "industrialised_transport_support_spares_0046_folding_lamp", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "81c491b42a2a7c573da0b3a9a333bab1dc4d6f02231c76fb48d3062f5b4148fc"),
@@ -37,17 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "jewellery_bronze_pair_bracelets", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "752c9eb391e3e7b32d524ff51817e4cac0583aca575d83962607e54dd4d73df9"),
 		new("item", "jewellery_bronze_seal_ring", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "19df8a936cdac279b50f8c589519222602e03919b76a847bec5e150d5315f51b"),
 		new("item", "jewellery_bronze_winged_fibula", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2650fe31dbcd077d09320d6fe6bbcbe2a2921b040fffd3d08c1f257a0c50ca6e"),
-		new("item", "jewellery_copper_wire_earrings", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7333deb92618db3b9aa0ee12ae9fe7e93077d0953ae9d22ecb2b17e4dd2d8b78"),
-		new("item", "jewellery_gold_carnelian_bracelet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a002b1f6ae6a59a5efb080e895703c6547fac8363ca7b7a7325156b751d40551"),
-		new("item", "jewellery_gold_spiral_anklets", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "38f455bb025140c9585064d08bb0479a5461b9d53043fe54eda5f613acc65c55"),
-		new("item", "jewellery_gold_stag_ring", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "48498a04e029ae99e68de7db44ad38ff21c5ed4ef90f5c4446154096a6005115"),
-		new("item", "jewellery_gold_usekh_collar", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "df5ecff982f142d4f55e6c21b326f33627c24a07ac4e04a876c0a493bbb61297"),
-		new("item", "jewellery_iron_wire_bracelet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "90ec5b88d288ae691fc7a16541b7ce8a9f62db65bc34a7a9f90126c871403ceb"),
-		new("item", "jewellery_shell_copper_anklets", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "92b0f79b2dc2cef01e41c2e67e2f264528c039d8dd11331dd1b39dccefd46cf4"),
-		new("item", "medieval_amber_bead_necklace", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "dfa7a165f9020bf2c48acd06dcd442c030404fe1e3cf6bfccd5b8b572413b28f"),
-		new("item", "medieval_canvas_work_tabard", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a983a2666dae914def7cbf23280d9ba801993f83154bdd4a2adc2d445ba3e560"),
-		new("item", "medieval_capetian_cotte", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "fa5c1008e839e2fa334d14ddd0d6f0935005c2dbfd93d177bcc4ac78322bc4b3"),
-		new("item", "medieval_child_wool_cloak", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a44ca0b073345e79b4a322b313946679872edb100837687bcf68719a639442fa"),
-		new("item", "medieval_church_baptismal_ewer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c3b0790b57e95f467f204577fe82540c7c0741ddddf728583e51280eda1ee0e9"),
 	];
 }

@@ -9,6 +9,14 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch033() =>
 	[
+		new("item", "earlymodern_footwear_hobnailed_work_shoes", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "37b748739cc75d0a03affdd5f83f8bc183c360a0d7eb08873c4258b1b0f42642"),
+		new("item", "earlymodern_footwear_maghrebi_stitched_ankle_shoes", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2265b7fd888011b21bb4342ea2ffe402eb7d7c7f6ae5da3346789fb74f2fcd79"),
+		new("item", "earlymodern_footwear_russian_woven_bast_shoes", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a6c89484842e45b711b141fcbe1e52f2e606e43f293e3c8ba0e5b8271bb487ce"),
+		new("item", "earlymodern_footwear_stiff_jackboots", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0d54c473c156424aaabba6fc1da13aa6cbc9a96d101d1fc51ca6a7f2867b156f"),
+		new("item", "earlymodern_frontier_military_split_skirt_cavalry_caftan", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b6eeba256169d4c909f94046c0e971f9bf60b77cccac8635e7e7e510169e5699"),
+		new("item", "earlymodern_frontier_noble_male_court_garment", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c98de7654b4819fb0e31fcc50d0d8ecea8d2708c7aefd068fb9c168699532812"),
+		new("item", "earlymodern_furniture_bra_armoire_11", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a8dea9367c7814961e9cffa3460e3d15ecd0d9d26ef46ffdd9397ae34b57cef7"),
+		new("item", "earlymodern_furniture_car_armour_stand_16", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d7c00c3d66bf23f9cb19d192d7442d2e7be32ea6f7a507e986c1f203d28bfcb6"),
 		new("item", "earlymodern_furniture_dut_writing_desk_07", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5f897e7cf26a84ee21201dfbd8946b6905996cafe120d9acd174e0cc5b03255d"),
 		new("item", "earlymodern_furniture_edo_counting_desk_10", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a1677641a45f1643aeea6e36936674bdb0ae0ffa1a067996473067b301a91774"),
 		new("item", "earlymodern_furniture_eng_armour_stand_10", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8f96b67d3c8d61a925a91ea5c82aae6a9a526d1a5adb71f2830947cfbc7a7d99"),
@@ -41,13 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "earlymodern_furniture_sca_screen_10", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d5701f49ed36d69390fd2029448b532c8fe1892cc5903605f186c869239260a"),
 		new("item", "earlymodern_furniture_sca_side_table_07", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b100805d49018db1dde03c12fb65a36239cee1a90a9e906e7401c979c2168b89"),
 		new("item", "earlymodern_furniture_sca_wardrobe_14", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "18d1658179e6a4f0614a4bb4bce57388f9d2e5289ed3c881ecba596be969f261"),
-		new("item", "earlymodern_furniture_sea_side_table_12", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "fd9e2102fab85611ea131529d57f5f019da88a63204d81d5ba300acbe5d44da4"),
-		new("item", "earlymodern_furniture_sea_weapon_rack_10", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "76fc417d9603e9eaab05ad436d821d8830fa82de2e211397905b6a294bc3c158"),
-		new("item", "earlymodern_furniture_sic_clock_case_04", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "dbbeb1a2885d6c4fb6a2554fbcd8b6719161b0d232b56e9aa1051968052bf6a1"),
-		new("item", "earlymodern_furniture_sic_mirror_case_03", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b68d52dea006a7a7be9ca68d4ff25625d802f9fa36bff89b70b679ccd3cf17d3"),
-		new("item", "earlymodern_furniture_spa_clock_case_09", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "59c44282c6e3ac5a3f4fde7b1d6266a24a75d019267a338674bddc51cf2bfa7a"),
-		new("item", "earlymodern_furniture_spa_weapon_rack_02", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "301ffa0d6b81d4862f30172488eadd9a22e6876a3cd38586eef7b01b2b76f080"),
-		new("item", "earlymodern_furniture_waf_bench_11", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c12fbe60e43050007820ac59ef59fdff92a4042dd15f8ac47ebe8f88e6af42a4"),
-		new("item", "earlymodern_globalmaritime_noble_female_formal_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "96b722940b67075cfb90fbb0690037a9410812b2b8e8aef7016dec0341864033"),
 	];
 }

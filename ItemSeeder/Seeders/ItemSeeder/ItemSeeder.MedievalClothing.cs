@@ -754,8 +754,6 @@ public partial class ItemSeeder
 
 		InstallCatalogueItem(Historical03Stock.MedievalTuckedWorkKirtle());
 
-		InstallCatalogueItem(Historical03Stock.MedievalLargeLinenWorkApron());
-
 		InstallCatalogueItem(Historical03Stock.MedievalLinenLaundryHeadcloth());
 
 		InstallCatalogueItem(Historical03Stock.MedievalShortServiceTunic());
@@ -805,6 +803,8 @@ public partial class ItemSeeder
 	private void SeedMedievalItemsReusedByRenaissanceOutfits()
 	{
 		InstallCatalogueItem(Historical03Stock.MedievalSoftLeatherShoes());
+
+		InstallCatalogueItem(Historical03Stock.MedievalLargeLinenWorkApron());
 
 		InstallCatalogueItem(Historical03Stock.MedievalLatinWhiteAlb());
 

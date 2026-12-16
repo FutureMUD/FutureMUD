@@ -154,9 +154,11 @@ public partial class ItemSeeder
 
 	private void SeedRenaissanceItems()
 	{
-		SeedRenaissanceSharedBaselineAdmissionManifest();
 		SeedRenaissanceClothingAndAccessories();
-		SeedRenaissanceMilitaryFirearmsAndArmour();
+		if (_collection is null || RenaissanceMilitaryItemSpecs.Any(x => IncludesItem(x.Metadata.StableKey)))
+		{
+			SeedRenaissanceMilitaryFirearmsAndArmour();
+		}
 		SeedRenaissanceWritingPrintAndAdministration();
 		SeedRenaissanceHouseholdUrbanAndTrade();
 		SeedRenaissanceArtCraftScienceAndNavigation();

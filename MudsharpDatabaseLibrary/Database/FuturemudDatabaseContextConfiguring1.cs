@@ -3296,7 +3296,7 @@ namespace MudSharp.Database
                     .HasDefaultValueSql("b'0'");
 
                 entity.Property(e => e.Outfits)
-                    .HasColumnType("text")
+                    .HasColumnType("mediumtext")
                     .HasCharSet("utf8")
                     .UseCollation("utf8_general_ci");
 

@@ -9,6 +9,14 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch030() =>
 	[
+		new("item", "earlymodern_british_clothing_linen_mob_cap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0ae0d444cd264238d3e4d00cf1a188aca0b1adaa1286637e6bf5a6caa067644c"),
+		new("item", "earlymodern_centraleuropean_clothing_leather_knee_breeches", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c6da08c74c262d91ed3b21175a7eb4a083de4ccdbe04ca3350e12031c83a3ef4"),
+		new("item", "earlymodern_container_car_coffee_pot_27", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "52115291c27457f2a5cc486b235e23e41c678e8e2df0cf62d8182e97a9d53c76"),
+		new("item", "earlymodern_container_car_tankard_31", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c214cfd5bca42af676d64083810eb8bc5eb2e3fa62827d1cf2930db07a91649"),
+		new("item", "earlymodern_container_car_tea_bowl_28", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "749eeef121476fedb4122b9273f600393b89d7c659295ce73a1da6e580e9e9d2"),
+		new("item", "earlymodern_container_cna_document_case_23", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ac506afa1e443d3a1fe3523f9ff9d0924661a620e8c95f06fb8200e5f1539ce0"),
+		new("item", "earlymodern_container_cna_travel_coffer_25", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "568884b869735b1446324443d826006851c90367e6bd46df65098e5a03f9194d"),
+		new("item", "earlymodern_container_dut_ewer_32", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c1e143f25ddbac249bda7bc5307dfb2e63ed99df3c5fc97c62200be2a05493f9"),
 		new("item", "earlymodern_container_dut_lockbox_19", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c1b6dbf4f2c580fa7ae27a2948763904239cf2852b905d6d0a25c459660479d6"),
 		new("item", "earlymodern_container_edo_document_case_18", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b0d9d5cf96cb196346fbac4d794da4c3da8185ed86d932fec5063328c8664420"),
 		new("item", "earlymodern_container_edo_tea_caddy_21", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d023c2f35403a5d0805a26197dfaec2d351a6f3369161429d78adbbbc711a4e6"),
@@ -41,13 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "earlymodern_container_saf_tea_pot_18", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "397ccf7d9ff137b8b3cb432bd4b9627c2c72c23e87513c0f86b3cef99e3474bc"),
 		new("item", "earlymodern_container_sca_account_box_29", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "18b468628603315ccc315cb456f748ccc96065da9771ce59baca69eae6c87de3"),
 		new("item", "earlymodern_container_sca_bottle_26", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "628f5beca0f2e18dcd6ce9fc46847ce137f4864fc4da6813dc908ef9dfa00ad5"),
-		new("item", "earlymodern_container_sea_lockbox_17", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0af50b26608e9b5ea52e1dfe13fc1d255fbcbd6cee5abad925fb6dbc9afe7968"),
-		new("item", "earlymodern_container_spa_document_case_25", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "72968a8d7c3578be1fe828d933dffcb57312e20d23c9d35e6a11035479ac7d16"),
-		new("item", "earlymodern_container_spa_tea_pot_18", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8aab1027a80e5553caf12d965a6616f299f6eed416d620f6d55d1a1237edd729"),
-		new("item", "earlymodern_container_spa_travel_coffer_27", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4e5281ab1a27f77a6460b4088dd12c6914e9513495958d3009a3a89064f59554"),
-		new("item", "earlymodern_container_waf_purse_19", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "df424e68ea5f8e12a822ad808608c080f6a335159523b208ffa91bd832c83dc9"),
-		new("item", "earlymodern_container_waf_sample_case_20", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "72b82c71b6e55206e3e5e8ee1a6890ea1ce5c2e800aac3d76e1dcfb5a9bde62a"),
-		new("item", "earlymodern_deccan_noble_court_headwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3bac1cfc576074a8cf163c28f6512c35bc39ace76a900c30077a1a00e086183d"),
-		new("item", "earlymodern_door_and_panel_door_628", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b309388d680d997aa959fd4480ab8ad07fd23a35ed7a7803dfaca462caa63db8"),
 	];
 }

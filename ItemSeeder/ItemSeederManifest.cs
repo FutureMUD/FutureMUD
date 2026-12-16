@@ -244,6 +244,7 @@ internal static class ItemSeederManifestCatalogue
 			.EnumerateFiles(sourceDirectory, "*.cs", SearchOption.AllDirectories)
 			.Concat(EnumerateFilesIfPresent(Path.Combine(sourceDirectory, "Catalogue", "Assemblies"), "*.csproj", SearchOption.AllDirectories))
 			.Concat(EnumerateFilesIfPresent(Path.Combine(sourceDirectory, "Catalogue", "Assemblies"), "*.targets", SearchOption.AllDirectories))
+			.Concat(EnumerateFilesIfPresent(Path.Combine(repositoryRoot, "ItemSeeder", "Collections"), "*.json", SearchOption.TopDirectoryOnly))
 			.Concat(EnumerateFilesIfPresent(Path.Combine(repositoryRoot, "ItemSeeder"), "ItemSeeder.csproj", SearchOption.TopDirectoryOnly))
 			.Concat(Directory.EnumerateFiles(seedersDirectory, "ItemSeeder*.cs", SearchOption.TopDirectoryOnly))
 			.Concat(Directory.EnumerateFiles(seedersDirectory, "Industrialised*.cs", SearchOption.TopDirectoryOnly))

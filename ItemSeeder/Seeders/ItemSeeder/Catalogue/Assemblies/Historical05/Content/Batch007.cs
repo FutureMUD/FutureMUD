@@ -8,7 +8,7 @@ public static partial class Historical05Stock
 {
 	public static CatalogueItemDefinition MedievalReligiousStoneOfferingBasin() => new()
 	{
-		Metadata = new("medieval_religious_stone_offering_basin", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13066", []),
+		Metadata = new("medieval_religious_stone_offering_basin", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13066", []),
 		Noun = "basin",
 		ShortDescription = "a stone offering basin",
 		LongDescription = null,
@@ -44,11 +44,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousVotiveCandle() => new()
 	{
-		Metadata = new("medieval_religious_votive_candle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13100", []),
+		Metadata = new("medieval_religious_votive_candle", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13100", []),
 		Noun = "candle",
 		ShortDescription = "a beeswax votive candle",
 		LongDescription = null,
-		FullDescription = "This beeswax votive candle is a very small, workmanlike candle made from pale beeswax. A visible wick runs through the centre, and the body is smooth from moulding and hand dipping. The base is flattened so it can stand in a holder. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A stubby cylinder of yellow beeswax stands on a broad, flat end. The wick emerges from a slight hollow in the top. A soft seam runs up one side from the mould.",
 		Size = SizeCategory.VerySmall,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 80.0,
@@ -77,11 +77,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousWallDevotionalPanel() => new()
 	{
-		Metadata = new("medieval_religious_wall_devotional_panel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13131", []),
+		Metadata = new("medieval_religious_wall_devotional_panel", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13131", []),
 		Noun = "panel",
 		ShortDescription = "a wall devotional panel",
 		LongDescription = null,
-		FullDescription = "This wall devotional panel is a medium-sized, workmanlike panel built from pine boards. The front is more carefully finished than the back, giving it a formal display face. The base and edges are steady, plain, and easy to set in a public room. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A small painted figure in a blue mantle stands against a field of gold on this pine panel. Fine incised rays spread through the gilding around the bowed head. A raised red border encloses the image.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 3200.0,
@@ -109,11 +109,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousWallShrineShelf() => new()
 	{
-		Metadata = new("medieval_religious_wall_shrine_shelf", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13161", []),
+		Metadata = new("medieval_religious_wall_shrine_shelf", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13161", []),
 		Noun = "shelf",
 		ShortDescription = "a wall shrine shelf",
 		LongDescription = null,
-		FullDescription = "This wall shrine shelf is a medium-sized, well-made shelf built from cedar boards. Open shelves are set between upright supports, leaving the stored objects visible. The front edges are rubbed smooth from repeated use. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A shelf of fragrant cedar rests on two pierced brackets. The raised back curves up in a pointed arch above the centre, framing a space scarcely a handspan deep. Pale drops of wax dot the front lip.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 2300.0,
@@ -144,7 +144,7 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalReligiousWaterEwer() => new()
 	{
-		Metadata = new("medieval_religious_water_ewer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13194", []),
+		Metadata = new("medieval_religious_water_ewer", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13194", []),
 		Noun = "ewer",
 		ShortDescription = "a ritual water ewer",
 		LongDescription = null,
@@ -178,11 +178,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchAltarTable() => new()
 	{
-		Metadata = new("medieval_church_altar_table", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13226", []),
+		Metadata = new("medieval_church_altar_table", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13226", []),
 		Noun = "altar",
 		ShortDescription = "an oak church altar",
 		LongDescription = null,
-		FullDescription = "This oak church altar is a large, well-made altar built from oak boards. A broad formal top rests on a stable base, with the front face finished more carefully than the back. The edges are kept plain and deliberate. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Four heavy oak posts support a deep slab, its top planed level and its corners eased to a curve. In the field between the front posts a shallow cross stands proud of the wood. A pale strip around the edge shows where an altar cloth has sheltered the grain.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 36000.0,
@@ -214,11 +214,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchAspersoryBucket() => new()
 	{
-		Metadata = new("medieval_church_aspersory_bucket", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13260", []),
+		Metadata = new("medieval_church_aspersory_bucket", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13260", []),
 		Noun = "bucket",
 		ShortDescription = "a bronze aspersory bucket",
 		LongDescription = null,
-		FullDescription = "This bronze aspersory bucket is a medium-sized, well-made bucket worked from bronze. A rounded belly narrows into a pouring mouth, with a handle set opposite the lip. The foot is broad enough to keep the vessel steady when full. Hammer marks, rubbed edges, and a dull working sheen remain visible across the metal.",
+		FullDescription = "A hinged handle arches high above the flared mouth of this bronze bucket. Two small lions' heads carry the pivots, their projecting muzzles polished bright. A line of green follows the joint above the round foot.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 2600.0,
@@ -236,7 +236,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"LContainer_Jug"
+				"LContainer_PreIndustrial_Basin_5L"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -248,11 +248,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchBaptismalEwer() => new()
 	{
-		Metadata = new("medieval_church_baptismal_ewer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13292", []),
+		Metadata = new("medieval_church_baptismal_ewer", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13292", []),
 		Noun = "ewer",
 		ShortDescription = "a brass baptismal ewer",
 		LongDescription = null,
-		FullDescription = "This brass baptismal ewer is a small, well-made ewer worked from brass. A rounded belly narrows into a pouring mouth, with a handle set opposite the lip. The foot is broad enough to keep the vessel steady when full. Hammer marks, rubbed edges, and a dull working sheen remain visible across the metal.",
+		FullDescription = "A deep belly and a sharply rising spout give this brass ewer a curious, almost birdlike outline. The lip narrows to a point and curls down at its very tip. A tiny punched cross breaks the band of leaves around the neck.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 1300.0,
@@ -270,7 +270,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"LContainer_Decanter"
+				"LContainer_PreIndustrial_Ewer_2L"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -282,11 +282,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchBronzeThurible() => new()
 	{
-		Metadata = new("medieval_church_bronze_thurible", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13324", []),
+		Metadata = new("medieval_church_bronze_thurible", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13324", []),
 		Noun = "thurible",
 		ShortDescription = "a bronze thurible",
 		LongDescription = null,
-		FullDescription = "This bronze thurible is a small, well-made thurible worked from bronze. A pierced bowl hangs from short chains, with darkened marks around the heat chamber. The lid is vented for smoke. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "Three long chains rise from the rim of a bronze bowl to a pierced disc and carrying ring. Between them sits a domed cover, its rows of arched openings dark with smoke. A fourth chain runs through the disc to the little finial on the lid.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 1100.0,
@@ -304,7 +304,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Censer"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -316,11 +316,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchCandlePricketStand() => new()
 	{
-		Metadata = new("medieval_church_candle_pricket_stand", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13356", []),
+		Metadata = new("medieval_church_candle_pricket_stand", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13356", []),
 		Noun = "stand",
 		ShortDescription = "a candle-pricket stand",
 		LongDescription = null,
-		FullDescription = "This candle-pricket stand is a medium-sized, workmanlike stand worked from wrought iron. A straight support rises from a steady base to a shallow socket at the top. Soot marks gather around the upper cup. Hammer marks, rubbed edges, and a dull working sheen remain visible across the metal.",
+		FullDescription = "The arms of this tall iron stand end in shallow dishes, each with an upright spike at its centre. Old wax clings in narrow rings round the spikes. The central shaft divides at the floor into three long, curling feet.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 5600.0,
@@ -351,11 +351,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchChoirStall() => new()
 	{
-		Metadata = new("medieval_church_choir_stall", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13389", []),
+		Metadata = new("medieval_church_choir_stall", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13389", []),
 		Noun = "stall",
 		ShortDescription = "a carved choir stall",
 		LongDescription = null,
-		FullDescription = "This carved choir stall is a large, well-made stall built from oak boards. A single seat is set between legs, with a back support rising behind it. The arms and front edge are smoothed where hands have rested. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "An oak canopy arches over a high seat flanked by stout elbow rests. Deep folds of carved foliage fill the spaces beneath the arms, with a small bird half hidden in one spray. The wood across the seat is smooth and much lighter than the recesses.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 26000.0,
@@ -384,11 +384,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchEagleLectern() => new()
 	{
-		Metadata = new("medieval_church_eagle_lectern", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13420", []),
+		Metadata = new("medieval_church_eagle_lectern", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13420", []),
 		Noun = "lectern",
 		ShortDescription = "a brass eagle lectern",
 		LongDescription = null,
-		FullDescription = "This brass eagle lectern is a large, well-made lectern worked from brass. A sloped top is fixed to a steady support, with a narrow lip along the lower edge. The reading face is polished where books and tablets have rested. Hammer marks, rubbed edges, and a dull working sheen remain visible across the metal.",
+		FullDescription = "A brass eagle spreads its wings above a knopped column, each flight feather picked out with a graver. A sloping plate rests along the wings and a narrow ledge follows its lower edge. The talons curl round a globe stippled with tiny stars.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 22000.0,
@@ -420,11 +420,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchFuneralBier() => new()
 	{
-		Metadata = new("medieval_church_funeral_bier", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13454", []),
+		Metadata = new("medieval_church_funeral_bier", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13454", []),
 		Noun = "bier",
 		ShortDescription = "a plain funeral bier",
 		LongDescription = null,
-		FullDescription = "This plain funeral bier is a large, workmanlike bier built from oak boards. A long flat platform rests on carrying rails, with low side edges and a plain upper surface. The handles are smoothed where bearers grip them. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Two oak poles run the full length of the bier and project a generous distance at either end. Close-set crosspieces make a level bed between them. The four handgrips are bare of stain, with the corners rounded away.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 16000.0,
@@ -453,11 +453,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchGospelBookStand() => new()
 	{
-		Metadata = new("medieval_church_gospel_book_stand", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13485", []),
+		Metadata = new("medieval_church_gospel_book_stand", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13485", []),
 		Noun = "stand",
 		ShortDescription = "a gospel book stand",
 		LongDescription = null,
-		FullDescription = "This gospel book stand is a medium-sized, well-made stand built from walnut boards. A sloped top is fixed to a steady support, with a narrow lip along the lower edge. The reading face is polished where books and tablets have rested. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A sloped walnut board sits on a low frame cut into a row of pointed arches. Two small brass stops rise above the lip along the near edge. Much of the board is dark, save for a pale oblong patch in the middle.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 4200.0,
@@ -489,11 +489,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchHolyWaterStoup() => new()
 	{
-		Metadata = new("medieval_church_holy_water_stoup", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13519", []),
+		Metadata = new("medieval_church_holy_water_stoup", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13519", []),
 		Noun = "stoup",
 		ShortDescription = "a holy-water stoup",
 		LongDescription = null,
-		FullDescription = "This holy-water stoup is a medium-sized, well-made stoup cut from marble. A cupped basin sits on a sturdy bracket, with a thick rim around the water hollow. The inner surface is polished from repeated touch. The stone has chipped edges, smoothed contact points, and a cool matte surface.",
+		FullDescription = "A shell-shaped hollow opens in the top of this lobed marble stoup. Fine grey veins run through the stone, crossing the polished lip and the ridges beneath it. A flat back projects above the bowl in a little pointed arch.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 8600.0,
@@ -511,7 +511,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Furniture",
-				"LContainer_Amphora_Sextarius"
+				"LContainer_PreIndustrial_Bowl_750ml"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -523,11 +523,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchIncenseBoat() => new()
 	{
-		Metadata = new("medieval_church_incense_boat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13551", []),
-		Noun = "box",
-		ShortDescription = "an incense boat box",
+		Metadata = new("medieval_church_incense_boat", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13551", []),
+		Noun = "boat",
+		ShortDescription = "a brass incense boat",
 		LongDescription = null,
-		FullDescription = "This incense boat box is a very small, well-made box worked from brass. A pierced bowl hangs from short chains, with darkened marks around the heat chamber. The lid is vented for smoke. Hammer marks, rubbed edges, and a dull working sheen remain visible across the metal.",
+		FullDescription = "The ends of this brass vessel sweep up like the prow and stern of a boat. Its close-fitting lid divides amidships, one half hinged to the other. A little loop just below the rim stands clear of the fluted side.",
 		Size = SizeCategory.VerySmall,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 420.0,
@@ -545,7 +545,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"Container_Footlocker"
+				"Container_Pouch"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -557,11 +557,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchKneelingBench() => new()
 	{
-		Metadata = new("medieval_church_kneeling_bench", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13583", []),
+		Metadata = new("medieval_church_kneeling_bench", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13583", []),
 		Noun = "kneeler",
 		ShortDescription = "a low kneeling bench",
 		LongDescription = null,
-		FullDescription = "This low kneeling bench is a medium-sized, workmanlike kneeler built from pine boards. A single seat is set between legs, with a back support rising behind it. The arms and front edge are smoothed where hands have rested. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A narrow pine board lies close to the ground between two sturdy ends. Above it a second, much slimmer rail offers a rest for folded hands. Small dark knots interrupt the blond wood along the lower board.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 4200.0,
@@ -590,11 +590,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchOakPew() => new()
 	{
-		Metadata = new("medieval_church_oak_pew", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13614", []),
+		Metadata = new("medieval_church_oak_pew", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13614", []),
 		Noun = "pew",
 		ShortDescription = "an oak church pew",
 		LongDescription = null,
-		FullDescription = "This oak church pew is a large, workmanlike pew built from oak boards. A long seat runs between upright ends, with a straight back board and a narrow ledge along the rear. The front edge is polished by use. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "The long seat of this oak pew runs between upright ends carved with trefoils. A broad back slopes slightly away from the seat, its upper edge capped with a moulded rail. A ledge on the reverse is just deep enough for a closed book.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 30000.0,
@@ -613,7 +613,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Furniture",
-				"Bench_Triple",
+				"Chair_Triple",
 				"Container_Bench_Surface"
 			],
 		MorphToStableReference = null,
@@ -626,11 +626,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchPulpit() => new()
 	{
-		Metadata = new("medieval_church_pulpit", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13648", []),
+		Metadata = new("medieval_church_pulpit", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13648", []),
 		Noun = "pulpit",
 		ShortDescription = "a carved wooden pulpit",
 		LongDescription = null,
-		FullDescription = "This carved wooden pulpit is a large, well-made pulpit built from oak boards. A raised speaking enclosure stands above a small base, with a front panel and a narrow ledge for a book. The upper rail is polished by hands. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Each face of the many-sided oak pulpit bears a different fruiting branch in low relief. The branches meet at the angles under a broad rail. A slanting desk rises just above the rail on the side opposite the opening.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 32000.0,
@@ -661,11 +661,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchPyxCupboard() => new()
 	{
-		Metadata = new("medieval_church_pyx_cupboard", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13681", []),
+		Metadata = new("medieval_church_pyx_cupboard", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13681", []),
 		Noun = "cupboard",
 		ShortDescription = "a pyx cupboard",
 		LongDescription = null,
-		FullDescription = "This pyx cupboard is a medium-sized, well-made cupboard built from oak boards. Paneled doors close over shelves inside the body, with small pulls set into the front. The base is broad enough to keep the cabinet steady. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A small square door fills the face of this oak cupboard. The recessed centre bears a carved roundel of wheat ears and grapes in a tight knot. Brass straps follow the upper and lower edges of the door.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 7600.0,
@@ -695,11 +695,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchReliquaryDisplayCase() => new()
 	{
-		Metadata = new("medieval_church_reliquary_display_case", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13713", []),
+		Metadata = new("medieval_church_reliquary_display_case", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13713", []),
 		Noun = "case",
 		ShortDescription = "a reliquary display case",
 		LongDescription = null,
-		FullDescription = "This reliquary display case is a medium-sized, well-made case made from glass. A small framed compartment sits behind a guarded front, with the edges finished more carefully than the back. The base is steady enough for display. The surface catches light along the rim, base, and any raised edges.",
+		FullDescription = "Small panes of faintly green glass meet at narrow gilt ribs. Beneath them a dark-lined shelf rises in two shallow steps, with space above the upper step for a taller object. A few round bubbles catch the light along one pane.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 3200.0,
@@ -729,11 +729,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchRoodScreenPanel() => new()
 	{
-		Metadata = new("medieval_church_rood_screen_panel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13745", []),
+		Metadata = new("medieval_church_rood_screen_panel", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13745", []),
 		Noun = "screen",
 		ShortDescription = "a carved rood-screen panel",
 		LongDescription = null,
-		FullDescription = "This carved rood-screen panel is a large, well-made screen built from oak boards. The front is more carefully finished than the back, giving it a formal display face. The base and edges are steady, plain, and easy to set in a public room. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Narrow shafts of oak divide this screen panel into three tall openings. Above the openings the wood branches into delicate intersecting curves, leaving lozenge-shaped gaps. Traces of red cling to the backs of the carved leaves.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 18000.0,
@@ -761,11 +761,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchSacristyCupboard() => new()
 	{
-		Metadata = new("medieval_church_sacristy_cupboard", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13775", []),
+		Metadata = new("medieval_church_sacristy_cupboard", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13775", []),
 		Noun = "cupboard",
 		ShortDescription = "a sacristy cupboard",
 		LongDescription = null,
-		FullDescription = "This sacristy cupboard is a large, well-made cupboard built from oak boards. Paneled doors close over shelves inside the body, with small pulls set into the front. The base is broad enough to keep the cabinet steady. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Wide oak doors open across the front of a tall cupboard with a heavy cornice. A line of small drawers runs below the doors, each with a brass drop pull. Pale linen lines the broad shelves within.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 24000.0,
@@ -795,11 +795,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchSanctuaryLamp() => new()
 	{
-		Metadata = new("medieval_church_sanctuary_lamp", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13807", []),
+		Metadata = new("medieval_church_sanctuary_lamp", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13807", []),
 		Noun = "lamp",
 		ShortDescription = "a hanging sanctuary lamp",
 		LongDescription = null,
-		FullDescription = "This hanging sanctuary lamp is a small, well-made lamp worked from brass. A small fuel chamber sits below the light opening, with a carrying loop fixed above. The sides shield the flame while still letting light spill through. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A low brass lamp hangs in a cradle of three chains with small cast flowers at their junctions. A glass cup rests inside the pierced outer bowl. Above the wick the canopy bears a dark circle no wider than a coin.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 1400.0,
@@ -828,11 +828,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchStoneBaptismalFont() => new()
 	{
-		Metadata = new("medieval_church_stone_baptismal_font", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13838", []),
+		Metadata = new("medieval_church_stone_baptismal_font", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13838", []),
 		Noun = "font",
 		ShortDescription = "a stone baptismal font",
 		LongDescription = null,
-		FullDescription = "This stone baptismal font is a large, workmanlike font cut from limestone. A cupped basin sits on a sturdy bracket, with a thick rim around the water hollow. The inner surface is polished from repeated touch. The stone has chipped edges, smoothed contact points, and a cool matte surface.",
+		FullDescription = "An octagonal bowl of pale limestone rests on a thick central stem and stepped base. Each face carries a blind arch, the one nearest the lip of the bowl enclosing a dove. Tiny fossils interrupt the smooth slope of the hollow.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 58000.0,
@@ -850,7 +850,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Furniture",
-				"LContainer_Drum"
+				"LContainer_PreIndustrial_Vat_125L"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -862,11 +862,11 @@ public static partial class Historical05Stock
 
 	public static CatalogueItemDefinition MedievalChurchWallCrucifix() => new()
 	{
-		Metadata = new("medieval_church_wall_crucifix", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13870", []),
+		Metadata = new("medieval_church_wall_crucifix", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalJewellery.cs:13870", []),
 		Noun = "crucifix",
 		ShortDescription = "a wall-hung crucifix",
 		LongDescription = null,
-		FullDescription = "This wall-hung crucifix is a medium-sized, workmanlike crucifix built from oak boards. A carved cross shape carries a raised central figure, with small fixing marks on the back. The front is smoothed around the most handled edges. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A carved figure hangs on a cross of dark oak beneath a little tilted tablet. Thin streaks of red and ochre remain in the cuts of the figure, while a narrow gold border traces the wood behind it. An iron loop projects from the back above the crossbar.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 2400.0,
@@ -1117,7 +1117,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Censer"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -1699,7 +1699,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Censer"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2184,7 +2184,7 @@ public static partial class Historical05Stock
 		Noun = "candle",
 		ShortDescription = "a memorial beeswax candle",
 		LongDescription = null,
-		FullDescription = "This memorial beeswax candle is a small, workmanlike candle made from pale beeswax. A visible wick runs through the centre, and the body is smooth from moulding and hand dipping. The base is flattened so it can stand in a holder. Soot, scorch marks, and darkened handling points show where flame and heat have touched it.",
+		FullDescription = "A broad base of pale beeswax gives this tall candle a steady footing. A single plaited wick lies folded against the top. Close rings of wax are visible around the wick where the surface has drawn inwards.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 180.0,
@@ -2321,7 +2321,7 @@ public static partial class Historical05Stock
 		Noun = "rest",
 		ShortDescription = "a wooden scroll rest",
 		LongDescription = null,
-		FullDescription = "This wooden scroll rest is a small, well-made rest built from boxwood. A sloped top is fixed to a steady support, with a narrow lip along the lower edge. The reading face is polished where books and tablets have rested. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A shallow cradle of boxwood rests between two upturned cheeks. A pair of rounded grooves run across each end, the inner wood polished almost to a shine. Two low feet hold the cradle level.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 900.0,
@@ -2425,7 +2425,7 @@ public static partial class Historical05Stock
 		Noun = "basin",
 		ShortDescription = "a ceramic washing basin",
 		LongDescription = null,
-		FullDescription = "This ceramic washing basin is a medium-sized, workmanlike basin formed from ceramic. The hollow is broad and open, with a thick rim and a stable foot. The inner surface slopes gently toward the centre. The surface is slightly uneven at the rim and base, with kiln marks visible in the finish.",
+		FullDescription = "The inside of this ceramic basin has a milky glaze with a narrow blue band just below the lip. Two shallow thumb rests face one another across the broad opening. A circle of rough buff clay shows under the foot.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 5600.0,
@@ -2443,7 +2443,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Glassware",
-				"LContainer_Drum"
+				"LContainer_PreIndustrial_Basin_5L"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2459,7 +2459,7 @@ public static partial class Historical05Stock
 		Noun = "ewer",
 		ShortDescription = "a brass washing ewer",
 		LongDescription = null,
-		FullDescription = "This brass washing ewer is a small, workmanlike ewer worked from brass. A rounded belly narrows into a pouring mouth, with a handle set opposite the lip. The foot is broad enough to keep the vessel steady when full. Hammer marks, rubbed edges, and a dull working sheen remain visible across the metal.",
+		FullDescription = "A cylindrical brass ewer has a tall, nearly straight neck and a wide pouring lip. An angular handle stands on either side, leaving room to take a firm grip on each. A line of tiny punched diamonds follows the curve below the rim.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 1400.0,
@@ -2477,7 +2477,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"LContainer_Decanter"
+				"LContainer_PreIndustrial_Ewer_2L"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2846,7 +2846,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Censer"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -3256,7 +3256,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_HeavyMetal",
-				"SolidFuelHeaterCooler_Brazier"
+				"PreIndustrial_Censer"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,

@@ -88,7 +88,7 @@ Important child-record details:
 - inputs, tools, and products persist subtype-specific settings in XML `Definition` blobs
 - products also persist `IsFailProduct`
 - products optionally persist `MaterialDefiningInputIndex`
-- child records store `OriginalAdditionTime`, which the runtime uses to preserve builder order across load and revision clone paths
+- inputs, tools, success products and failure products are each ordered by `OriginalAdditionTime`, then by child ID for rows written in the same second. Loading, cloning and the Item Seeder use this order so numbered phase references stay attached to the same ingredients, tools and outcomes.
 
 ### Revision cloning behaviour
 The craft clone and create-new-revision paths do more than duplicate top-level data:

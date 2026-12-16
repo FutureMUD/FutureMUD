@@ -9,6 +9,17 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch028() =>
 	[
+		new("item", "antiquity_food_germanic_porridge", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2921ca641331d15222ef3e2b2b253ba9312038de607286ec397eaeee00aacd0f"),
+		new("item", "antiquity_food_hellenic_meat_dish", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0117467793e436795f5f17f9ed968291253555d7bff3e29e0893f034392f9151"),
+		new("item", "antiquity_food_hellenic_preserved_meat", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9bd8c6e57b37986773d6e21b85069e2ada83155c6f5045a1f7d201ec2882b06f"),
+		new("item", "antiquity_food_kushite_fruit_platter", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b45fed7cc61b58df1d520778b22e7e9b12b18fb224b041bfeab3e7df0e0a0b73"),
+		new("item", "antiquity_food_roman_fruit_platter", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "57fc3fd8cee4476cd08e8a06ba1b10fc29dfc87091e4a5f8f12b85deaa6f1a83"),
+		new("item", "antiquity_fortified_compound_gate", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8d1aba6dcedccef823c7b56e5bd1c145b3c645a8d82757f3d0ad03477db0df08"),
+		new("item", "antiquity_glassworking_jacks", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f677930ea7abe5a41886239f8acd2e7ae383d76df1140bdbea4f6816a1850cb9"),
+		new("item", "antiquity_hard_organic_repair_kit", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5bd9b660bb1c25077707a6d9d54b22478b0c516aa1760ac84fb0a1041b45ce5c"),
+		new("item", "antiquity_hellenic_bronze_vambraces", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "311da18132eb4d77d0847ffb5f008dbe34dd0431f1d5e3aef8c6d599f1e060b4"),
+		new("item", "antiquity_indigo_beating_paddle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9daa34b4b104b5ac31dfc855269c4135796881dc96fb53d53cae4cde7bac9d46"),
+		new("item", "antiquity_kushite_reinforced_linen_corselet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e2a3b7de1b92fca1c81c4642b59a2f6a45e8246fe912f554c0da27021e10ffeb"),
 		new("item", "antiquity_leather_mirror_case", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7173348c03aeed092a19a28f03b051f28a7e2c8bb99bd117c3c2de995054a39a"),
 		new("item", "antiquity_linen_bolster", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b144ba31d26460eccdbaf70936a09b5ba797f8f757cfc078c3f790470f7b82e"),
 		new("item", "antiquity_linen_dye_strainer", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a213c307afea33a5b01bf1b244170f4953a1c587860c03aa24420c57ccf2edd5"),
@@ -38,16 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "antiquity_roman_coolus_bronze_helmet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "43ceba7424cf476f69cae6d58e7f76b5031ce1f8c978f62259b1293d826b2f60"),
 		new("item", "antiquity_roman_lorica_segmentata_banded_cuirass", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c4a592a9d88fa807c3c39b2daf71ecf8a633e7b5fd949cc3072f7a4e397034fc"),
 		new("item", "antiquity_round_coin_purse", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "20eebe815ee4785d29a7bb10280e1cd24334a5bfece3a09c27c5ae2adfd187be"),
-		new("item", "antiquity_sarmatian_lamellar_cuirass", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "78907e96518741d9970a8cde31c1bfaaffb8f5752fef27c26a63ccdbf8880eff"),
-		new("item", "antiquity_scythian_scale_trousers", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ff6610e4c5b8ff0d5ab32d6318c60b1aefa7768ccea8d39abb3f78aa9bd535bf"),
-		new("item", "antiquity_shield_germanic_round_linden_shield", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "eda6a5bb55965c4a826d2f2ddb2ae9e5952c04a2d3f85ae469e218de7fee002d"),
-		new("item", "antiquity_sloped_writing_desk", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a5ab24dd1fee50e6bc0838b3cf6d79b9ad63734ebfa85cba9a3eeb800ac42334"),
-		new("item", "antiquity_straight_wool_tunic", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6bccd9382c71c30535509f75a562d9e70249bb0a9a0a08c975d7536a1fd987ac"),
-		new("item", "antiquity_tableware_anatolian_bronze_platter_bowl", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "dad132f14c11df9498ffe9610191ba8228ffe5d371535dd1355e8276b6d839f0"),
-		new("item", "antiquity_tableware_celtic_bronze_feast_tray", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "fb975e7edc13d38240751fcc1bb69c457979e383fac3ea73980f6f4346fefcac"),
-		new("item", "antiquity_tableware_celtic_oak_serving_board", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "14a3785ac5f068e14db894e2090c4523f812c5e85945e8e900879ef572f3a322"),
-		new("item", "antiquity_tableware_egyptian_baked_clay_beer_mug", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9d4116501c66de5494f88ab2c03e0b50887ece3295076499ec8425aa6e669712"),
-		new("item", "antiquity_tableware_hellenic_phiale", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d7883886ce9a29609bbc64ba729e0338ce340f0c6f220fe56985e00cd7058195"),
-		new("item", "antiquity_tableware_hellenic_pinax_plate", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e7e34a89720f6b3f76f825564ace84284bc34409a6885ef5f0079f272fbe3382"),
 	];
 }

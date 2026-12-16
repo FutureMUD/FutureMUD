@@ -9,6 +9,17 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "earlymodern_western_military_short_service_coat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "67391c216a6b347663b9f994e0b4c0d9a1cb5d0b9f210429516313cd5ca82151"),
+		new("item", "industrial_agriculture_forestry_fishing_0003_field_rake", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "4dcdf3d80f219c90bce07169d05885d71dcac2a391c77702f370f96442c3c6be"),
+		new("item", "industrial_agriculture_forestry_fishing_0014_countertop_fork", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "9896692c6f047b60d2b3ff7bf83a2580b81e2378811d741ecb1295940a3ef4f0"),
+		new("item", "industrial_agriculture_forestry_fishing_0017_countertop_net", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "edd82ed112368ed5afad23e62d6a63dfd57f0f7c2fb64290e47006f0f6322fa5"),
+		new("item", "industrial_clothing_footwear_uniforms_0001_plain_rag", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "1e7d01f9f65f8e3375902ea89e24ee72cae845abe2b6709db61e1a80ad840444"),
+		new("item", "industrial_clothing_footwear_uniforms_0009_plain_gloves", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "fd536823822f86e4e3cd4d5fef0d4bcaa4bf7c1a9f6e2b4148b5241540f142c2"),
+		new("item", "industrial_clothing_footwear_uniforms_0022_reinforced_jacket", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "05e629c7e200c3acfe9b3fa918fd02a28410489c98da97f61106d899dfef96c3"),
+		new("item", "industrial_clothing_footwear_uniforms_0045_compact_smock", "industrial", ["industrial"], ["item:industrial_clothing_footwear_uniforms_0001_plain_rag"], ItemSeederOwnershipPolicy.RequiredRelationship, "9e9811f5d475ff2d7929cd4d4a2571e843341c279fb7f642a59c0a7d96176a11"),
+		new("item", "industrial_clothing_footwear_uniforms_0051_heavy_duty_dress", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "5ee51f2874e55a5bdfdbe745875351c0c362b5c7582596c88f4f26131f7863a7"),
+		new("item", "industrial_clothing_footwear_uniforms_0057_heavy_duty_socks", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "e9047850c71f3cec98bbbcd9e65f86382bd89098e5c4e5207ad1067ee71b55e2"),
+		new("item", "industrial_clothing_footwear_uniforms_0062_folding_apron", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "206a253428fc1224faab490b423ca874d9d451a30e10e3f594bf10601537503d"),
 		new("item", "industrial_construction_utilities_0016_compact_fitting", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4726a2f288a170561bc20282457309c8d1ae9b9f19611f359acfd864a8b12bc"),
 		new("item", "industrial_construction_utilities_0023_heavy_duty_tile", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "2e110450d2507e33abbf46c5a51ea710dcedcaa3bebb4b4ecfee7c5783617865"),
 		new("item", "industrial_construction_utilities_0025_heavy_duty_valve", "industrial", ["industrial"], ["item:industrial_construction_utilities_0001_reinforced_rubble"], ItemSeederOwnershipPolicy.RequiredRelationship, "c309fc4dbd4402209143a0f7d5c2f68c7326382473b1f94f79e51eabf7f4d7d9"),
@@ -38,16 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "industrial_telecom_media_photography_0022_folding_telephone", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "74d04d1306fb7a3f650f012e3a982e57371f611cdb184180f93e6cec06fb91a5"),
 		new("item", "industrial_telecom_media_photography_0023_folding_receiver", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "df18faa56bdb5baa8e512cc07f440d2ab8dc2b665cf97fb2e799139efa8ed044"),
 		new("item", "industrial_tools_repair_machinery_0026_stackable_saw", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "d516826fb0037703354d82d140f8d04e403005053c10d53ab6dbb2f5d783fc74"),
-		new("item", "industrial_tools_repair_machinery_0028_stackable_gauge", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "c73d9ab3e2c96f8e09ad28bc21a1b96370c23a576c69358ab9f09baffb43990c"),
-		new("item", "industrial_tools_repair_machinery_0031_field_scrap", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "404b8efe17eed75f1022ed032e2d76ffb6ce4314195c7cc6314fd80fb3375b1b"),
-		new("item", "industrial_tools_repair_machinery_0043_countertop_scrap", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "59acd421b129cbb2c3f87d4da7b41edb5c4019fd71b2548b2b5b135a1e47ad84"),
-		new("item", "industrial_transport_support_spares_0037_folding_pump", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "1e57e73a45c6c1c3653f8dfcbf61e3c44ed69f14c3189278c102b8a26ceb01d4"),
-		new("item", "industrial_weapons_police_military_0029_service_pouch", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "f00c28ea1b7b9861699b2e03afcadf4e0505667d4cd03ebfacee7b3db92177f2"),
-		new("item", "industrialised_agriculture_forestry_fishing_0063_workshop_rake", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4863d85f7cc512c700280bd6e1564c8bf6292728c1c1441deaecaafc95b489f2"),
-		new("item", "industrialised_agriculture_forestry_fishing_0080_institutional_yoke", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_agriculture_forestry_fishing_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "2a8406aab2bb61dfac8ba56d50ddc6e762957cac83498c084e0eae7f69fc710f"),
-		new("item", "industrialised_agriculture_forestry_fishing_0088_weatherproof_trap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "44f2ccb11446b2ad40e3cef68a3c8b6bcce9964c9505d6c2610fec941f7bba3d"),
-		new("item", "industrialised_agriculture_forestry_fishing_0104_precision_fork", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "83f2101aaeecbf24149e3a2031bf3435a27d838515d469e015054eaea69ade72"),
-		new("item", "industrialised_agriculture_forestry_fishing_0126_lined_shears", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "62fe437927daffdeee2a3738a2235f09c1f43fdb520d2bf0d10bc156c2914333"),
-		new("item", "industrialised_agriculture_forestry_fishing_0138_ventilated_trap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "9009654053c9eb068ca3c7a5c81547b2a0372877534ec33ab69821bfb4f051c1"),
 	];
 }

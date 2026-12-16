@@ -9,6 +9,10 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch040() =>
 	[
+		new("item", "industrialised_electrical_power_lighting_0007_plain_lead", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "79465e08c72f22ee15d2f0f81bc91f3111a12be1140e0adae705bd79b70d4b0e"),
+		new("item", "industrialised_electrical_power_lighting_0028_compact_junction", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "47f722490b4bc14f43cbcc174819ae6ee2e7b612d2c1cba89caaabbd7e87d62f"),
+		new("item", "industrialised_electrical_power_lighting_0040_heavy_duty_transformer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_electrical_power_lighting_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "d516be7dbc1bc45ea3f857e4326c000e638a23806ef92d74ae5106fa79deaf60"),
+		new("item", "industrialised_electrical_power_lighting_0061_workshop_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "96750c63a263d746c29491297dff771d094aa78c2cba0f929a7853c3a2c3b3a1"),
 		new("item", "industrialised_electrical_power_lighting_0063_workshop_socket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "88bbbf79b38a708d7c77c6fe5c8829deca3e00d8714da74b82d13515e6e95b61"),
 		new("item", "industrialised_electrical_power_lighting_0068_workshop_junction", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2a3a14f35d750204700a2b244d5053f1b16842e3b30f9190468a4a27757ae37a"),
 		new("item", "industrialised_electrical_power_lighting_0102_precision_lamp", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d93fd2a4b9163099dfc60869373b3e7673ec54fca2c79f490789200d5fe06bd7"),
@@ -45,9 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "industrialised_food_drink_packaged_0486_plain_cake", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "98e582ccbffe577c7cfcd78bacf4d195c9c1fcf6c742510af78b77824cb1d56f"),
 		new("item", "industrialised_food_drink_packaged_0498_reinforced_cake", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb407eea04360aa3dde875ea4ef61b83108ac0e844c69f1100eec1782fd25b19"),
 		new("item", "industrialised_food_drink_packaged_0524_heavy_duty_sausage", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e7e8c94ecc7614565c4ab279e97aad5fd5dc6a99e25192a32222d2ee0a087e0f"),
-		new("item", "industrialised_food_drink_packaged_0530_folding_biscuit", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_food_drink_packaged_0001_plain_crumbs"], ItemSeederOwnershipPolicy.RequiredRelationship, "507d208bd5d391bb4efaba84cae9197848044fb44762c366faab400369547168"),
-		new("item", "industrialised_food_drink_packaged_0547_portable_pudding", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "28c8000bef70d9141923b947a93ee1f195d5142f38a2e89eefd15fe8cbb4edcc"),
-		new("item", "industrialised_food_drink_packaged_0554_workshop_biscuit", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c9404f833545cd5f524d318226ba363ede7e47f938e5052f52df8a67cc5964e4"),
-		new("item", "industrialised_food_drink_packaged_0567_institutional_ration", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c5bd50c8619f463ee5c7d7ed8017c43c1a8bb7bcf4a5b1d54658f493e4d4a4e9"),
 	];
 }

@@ -9,6 +9,11 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch044() =>
 	[
+		new("item", "industrialised_science_education_0021_compact_waste", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ebaf14222d753616146f8d09c41265118f87f6988109caf5304e51b6a59cd18e"),
+		new("item", "industrialised_science_education_0027_compact_chart", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "59a08cba0d3499cf1375c44f054339b1f676b29ac6d516d0b3dbfdbbb750fae5"),
+		new("item", "industrialised_science_education_0050_folding_case", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_science_education_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "e03bce6e9dffad7e6ec154b21249d7b3cfebc7b33b7e2d9243668345bcc6206d"),
+		new("item", "industrialised_science_education_0069_workshop_balance", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2d55f14f75b0adec27463cb2e6b736f648490b697cfd2162ef925534421e9971"),
+		new("item", "industrialised_science_education_0070_workshop_case", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_science_education_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "d77603325caaeef2902a5135bad1c6a33b37233f6cf7383eb039f7909f283dab"),
 		new("item", "industrialised_science_education_0093_service_slide", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e25c9790507994d5797a0b2c5db4d9d334e307e68dd20521e90cac26445f26a2"),
 		new("item", "industrialised_science_education_0108_precision_pointer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "eeb3b4825604c7d1aeaf43c1140718a6d6102395b2554d1326937bb06d76c2ec"),
 		new("item", "industrialised_sports_recreation_music_0002_plain_ball", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "01468be70a091968a146b89c484979ccb43878a95f3ed40bda89a9b2c3bf6a25"),
@@ -44,10 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "industrialised_tools_repair_machinery_0043_heavy_duty_plane", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f5608244c33df667b912a365a27c7194f290a7d4ba65692f8570907a5ba93581"),
 		new("item", "industrialised_tools_repair_machinery_0046_heavy_duty_gauge", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "af4cb35c3f1869d7ad49ca7c3ea132a17e27b00b1ac02a39ee8cbded0555a3b0"),
 		new("item", "industrialised_tools_repair_machinery_0052_folding_drill", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a09befcaf585bcb2e4c3438b19cacbb5296c5ddf878fb6b8ffdbf96abe835825"),
-		new("item", "industrialised_tools_repair_machinery_0056_folding_saw", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "568af6e9f7179904c0ee81fcde2ce30ac43747b032c0448cb2fe2ed963cfbb17"),
-		new("item", "industrialised_tools_repair_machinery_0061_portable_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "49037aa15982a7c36d271c0cc6fb2e5fb25e9a097cf2149272903591c0847249"),
-		new("item", "industrialised_tools_repair_machinery_0071_portable_anvil", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "94d33b473a0e0fab8680b175d6a6f4f6b7dec4b00fd879fb000fa5b473c7253e"),
-		new("item", "industrialised_tools_repair_machinery_0099_weatherproof_wrench", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "9172588aaa7d4fae3c436462589385662cc7bb65aca4c479fb5ba27bf9e4044a"),
-		new("item", "industrialised_tools_repair_machinery_0111_service_wrench", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f3d30a540be5e6811816bca6e8db998c525edf4ead4de3ff5bd84d496bba8d80"),
 	];
 }

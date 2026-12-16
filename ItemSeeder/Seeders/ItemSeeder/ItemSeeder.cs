@@ -19,7 +19,9 @@ public partial class ItemSeeder : IDatabaseSeeder, ISeederAnswerNormalizer
 		var normalized = new Dictionary<string, string>(answers, StringComparer.OrdinalIgnoreCase);
 		if (normalized.TryGetValue("eras", out var eras))
 		{
-			normalized["eras"] = string.Join(" ", SplitSelectionTokens(eras)
+			normalized["eras"] = ItemCollection.IsCollection(eras)
+				? eras.Trim().ToLowerInvariant()
+				: string.Join(" ", SplitSelectionTokens(eras)
 				.Select(x => EraDefinitionsByToken.GetValueOrDefault(x))
 				.Where(x => x is not null)
 				.Select(x => x!.Key)
@@ -60,12 +62,12 @@ public partial class ItemSeeder : IDatabaseSeeder, ISeederAnswerNormalizer
 Modern, Nuclear and Information Age catalogues remain unavailable until their own activation gates pass.
 
 
-Please enter the eras that you want to be created, separated by spaces.
+Enter the eras to install, separated by spaces. For a first installation you can instead enter #3collection:<name>#0 for a fixed selection. The bundled #3collection:mirandola-1511#0 selects town, court and church stock for northern Italy in January 1511. A collection must be rerun with the same selection. It cannot be combined with full eras.
 
 What is your choice? ", (context, answers) => true,
 				(text, context) =>
 				{
-					return ValidateEraSelection(text);
+					return ValidateSelectionAnswer(text, context);
 				}
 			),
 		("technologyprofile",
@@ -114,7 +116,8 @@ What is your choice? ",
 Enter #Ball#0 for the complete catalogue, or #Bblackpowder#0 for only black-powder weapon support.
 
 What is your choice? ",
-				(context, answers) => context.SeederManagedRecords.Any(x => x.Seeder == "Items"),
+				(context, answers) => !ItemCollection.IsCollection(answers.GetValueOrDefault("eras")) &&
+				                      context.SeederManagedRecords.Any(x => x.Seeder == "Items"),
 				(text, context) =>
 				{
 					return text.Trim().ToLowerInvariant() switch
@@ -160,6 +163,8 @@ What is your choice? ",
 	private Dictionary<string, SeederManagedRecord> _managedRecordsByIdentity =
 		new(StringComparer.OrdinalIgnoreCase);
 	private Dictionary<string, Craft> _craftsByNameAndCategory = new(StringComparer.OrdinalIgnoreCase);
+	private ILookup<long, Craft> _initialCraftsById = Array.Empty<Craft>().ToLookup(x => x.Id);
+	private ILookup<string, Craft> _initialCraftsByName = Array.Empty<Craft>().ToLookup(x => x.Name);
 	private long _nextItemId = 1;
 	private long _nextCraftId = 1;
 	private long _nextCraftInputId = 1;
@@ -339,17 +344,22 @@ What is your choice? ",
 			_items[group.Key] = item;
 		}
 
-		_craftsByNameAndCategory = _context.Crafts.Local
-			.AsEnumerable()
-			.Concat(_context.Crafts
+		// Local is a view of the current EF batch, not the catalogue. Flushes detach
+		// persisted rows, including existing crafts we may not have visited yet.
+		var initialCrafts = _context.Crafts.Local.ToArray()
+			.Concat(_context.Crafts.AsNoTracking().AsSplitQuery()
 				.Include(x => x.EditableItem)
 				.Include(x => x.CraftPhases)
 				.Include(x => x.CraftInputs)
 				.Include(x => x.CraftTools)
-				.Include(x => x.CraftProducts)
-				.AsEnumerable())
-			.GroupBy(x => CraftLookupKey(x.Name, x.Category), StringComparer.OrdinalIgnoreCase)
-			.ToDictionary(x => x.Key, x => x.OrderBy(craft => craft.Id).First(), StringComparer.OrdinalIgnoreCase);
+				.Include(x => x.CraftProducts))
+			.DistinctBy(x => (x.Id, x.RevisionNumber))
+			.ToArray();
+		_initialCraftsById = initialCrafts.ToLookup(x => x.Id);
+		_initialCraftsByName = initialCrafts.ToLookup(x => CraftLookupKey(x.Name, x.Category),
+			StringComparer.OrdinalIgnoreCase);
+		_craftsByNameAndCategory = _initialCraftsByName.ToDictionary(x => x.Key,
+			x => x.OrderBy(craft => craft.Id).First(), StringComparer.OrdinalIgnoreCase);
     }
 
     /// <inheritdoc />
@@ -361,7 +371,17 @@ What is your choice? ",
 			ItemSeederManifestCatalogue.LoadForRuntime();
 		}
 
-		var resolvedEras = ResolveSelectedEras(context, questionAnswers);
+		var answer = questionAnswers.GetValueOrDefault("eras");
+		_collection = ItemCollection.IsCollection(answer) ? ItemCollection.Load(answer!) : null;
+		_manifestEntries.Clear();
+		_manifestResults.Clear();
+		_customizedManifestAggregates.Clear();
+		_capturedToolTags.Clear();
+		if (!_manifestCaptureOnly) CheckInstalledCollection(context, _collection);
+		if (_collection is not null && IsBlackPowderOnlyScope(questionAnswers))
+			throw new InvalidOperationException("A collection must be reconciled as a whole.");
+		var resolvedEras = _collection is null ? ResolveSelectedEras(context, questionAnswers)
+			: ImplementedEraKeys.Where(_collection.Eras.Contains).ToArray();
 		_questionAnswers = new Dictionary<string, string>(questionAnswers, StringComparer.OrdinalIgnoreCase)
 		{
 			["eras"] = string.Join(" ", resolvedEras)
@@ -389,15 +409,17 @@ What is your choice? ",
 				ValidateIndustrialisedClothingPrerequisites(_questionAnswers["eras"], profile);
 			});
 		}
-		if (!_manifestCaptureOnly && _questionAnswers.TryGetValue("eras", out var requestedEras) && HasAnyEra(requestedEras, "renaissance"))
+		if (_collection is null && !_manifestCaptureOnly && _questionAnswers.TryGetValue("eras", out var requestedEras) && HasAnyEra(requestedEras, "renaissance"))
 		{
 			RunSeedStage("Validating Renaissance military prerequisites", ValidateRenaissanceMilitaryPrerequisites);
 		}
 		if (!blackPowderOnly && !_manifestCaptureOnly && _questionAnswers.TryGetValue("eras", out requestedEras) &&
 			HasAnyEra(requestedEras, "renaissance", "earlymodern"))
 		{
-			RunSeedStage("Validating Renaissance and Early Modern jewellery and door prerequisites",
-				ValidateRenaissanceEarlyModernJewelleryDoorsPrerequisites);
+			// Collections validate each selected definition at installation.
+			if (_collection is null)
+				RunSeedStage("Validating Renaissance and Early Modern jewellery and door prerequisites",
+					ValidateRenaissanceEarlyModernJewelleryDoorsPrerequisites);
 			RunSeedStage("Validating historical medical prerequisites",
 				() => ValidateHistoricalMedicalPrerequisites(requestedEras));
 		}
@@ -445,6 +467,7 @@ What is your choice? ",
 				});
 			}
 		}
+		var incomplete = CompleteSelection(resolvedEras);
 		RetireMissingManagedRecords();
 		if (!_manifestCaptureOnly)
 		{
@@ -461,6 +484,7 @@ What is your choice? ",
 		Console.WriteLine($"[Item Seeder] Completed in {_progressStopwatch!.Elapsed.TotalSeconds:N1}s.");
 
 		var summary = BuildManifestResultSummary();
+		if (incomplete is not null) return $"{incomplete}{Environment.NewLine}{summary}";
 		return string.IsNullOrWhiteSpace(summary)
 			? "The operation completed successfully."
 			: $"The operation completed successfully.{Environment.NewLine}{summary}";
@@ -487,7 +511,7 @@ What is your choice? ",
 		}
 
 		// In-memory manifest capture skips database-only prerequisite and final-save stages.
-		_progressStageCount = _manifestCaptureOnly ? 7 : 10;
+		_progressStageCount = _manifestCaptureOnly ? 3 : 4;
 
 		if (!questionAnswers.TryGetValue("eras", out var eras))
 		{
@@ -496,7 +520,7 @@ What is your choice? ",
 
 		if (HasAnyEra(eras, "antiquity", "medieval", "renaissance", "earlymodern"))
 		{
-			_progressStageCount++;
+			_progressStageCount += 2;
 		}
 
 		if (HasAnyEra(eras, "industrial"))
@@ -504,17 +528,17 @@ What is your choice? ",
 			_progressStageCount += 4; // Preflight or capture preparation, catalogue items, outfits and crafts.
 		}
 
-		if (HasAnyEra(eras, "renaissance"))
+		if (!_manifestCaptureOnly && _collection is null && HasAnyEra(eras, "renaissance"))
 		{
 			_progressStageCount++;
 		}
 
-		if (HasAnyEra(eras, "renaissance", "earlymodern"))
+		if (!_manifestCaptureOnly && HasAnyEra(eras, "renaissance", "earlymodern"))
 		{
-			_progressStageCount++;
+			_progressStageCount += _collection is null ? 2 : 1;
 		}
 
-		if (HasAnyEra(eras, "medieval", "renaissance", "earlymodern"))
+		if (HasAnyEra(eras, "antiquity", "medieval", "renaissance", "earlymodern", "industrial"))
 		{
 			_progressStageCount++;
 		}
@@ -656,29 +680,30 @@ What is your choice? ",
 			.Where(x => x.Seeder == Name)
 			.AsEnumerable()
 			.ToArray();
+		var markers = records.Where(x => x.EntityType == ItemCollection.RecordType).ToArray();
+		if (markers.Length > 1 || (markers.Length == 0 &&
+		    ItemCollection.IsCollection(SeederAnswerMemory.GetLatestSeederAnswer(context, Name, "eras"))))
+		{
+			return new SeederAssessment(SeederAssessmentStatus.Blocked, "Inconsistent collection provenance.", [],
+				["Restore the original Items collection record before rerunning."], []);
+		}
+		if (markers.Length == 1) return AssessCollection(context, markers[0], records, manifest);
+
 		if (records.Length == 0)
 		{
 			return new SeederAssessment(SeederAssessmentStatus.ReadyToInstall,
 				"No ItemSeeder provenance is installed.", [], [],
-				[$"{manifest.Entries.Count:N0} manifest aggregates are available across four implemented eras."]);
+				[$"{manifest.Entries.Count:N0} manifest aggregates are available across the implemented eras."]);
 		}
 
-		var installedEras = records
-			.Where(x => !x.Retired && ImplementedEraKeys.Contains(x.Module, StringComparer.OrdinalIgnoreCase))
-			.Select(x => x.Module)
-			.ToHashSet(StringComparer.OrdinalIgnoreCase);
-		var expected = manifest.Entries
-			.Where(x => x.EraAdmissions.Count == 0 || x.EraAdmissions.Any(installedEras.Contains))
-			.ToDictionary(x => ManagedRecordIdentity(x.EntityType, x.StableKey), StringComparer.OrdinalIgnoreCase);
-		var installed = records.ToDictionary(x => ManagedRecordIdentity(x.EntityType, x.StableKey),
-			StringComparer.OrdinalIgnoreCase);
-		var updateAvailable = records.Any(x => x.Retired) ||
-		                      expected.Keys.Any(x => !installed.TryGetValue(x, out var record) || record.Retired) ||
-		                      expected.Any(x => installed.TryGetValue(x.Key, out var record) &&
-			                      !record.AppliedFingerprint.Equals(x.Value.Fingerprint, StringComparison.OrdinalIgnoreCase));
+		// A legacy world establishes this baseline on its next complete run. The all-era
+		// inventory contains variants and shared records that no individual world requires.
+		var selections = records.Where(x => !x.Retired && x.EntityType == EraSelectionRecord).ToArray();
+		var updateAvailable = selections.Length != 1 ||
+		                      selections[0].SeedBaseline != EraBaseline(ParseEraTokens(selections[0].StableKey), manifest, records);
 		return updateAvailable
 			? new SeederAssessment(SeederAssessmentStatus.UpdateAvailable,
-				"The installed ItemSeeder package has missing, retired, or revised manifest aggregates.", [], [],
+				"Run Items to establish its installation baseline or reconcile changes to the catalogue or ownership records.", [], [],
 				["A rerun will repair untouched stock and preserve customized aggregates."])
 			: new SeederAssessment(SeederAssessmentStatus.InstalledCurrent,
 				"Installed ItemSeeder provenance matches the current manifest.", [], [],
@@ -765,6 +790,8 @@ What is your choice? ",
 				}));
 		}
 		var tagList = BuildReworkItemTagList(tags);
+		if (_manifestCaptureOnly && _collection?.Items.Contains(stableReference) == true)
+			_capturedToolTags.UnionWith(tagList.SelectMany(CaptureTagNames));
 		_definitionCapture?.Supplement("item", stableReference, new { BuilderNotes = builderNotes, AllowLegacyShortDescriptionMatch = allowLegacyShortDescriptionMatch });
 		var componentList = EnsureBeltCapacityComponent(noun, sdesc, tagList, components);
 		var definition = BuildItemManifestDefinition(
@@ -919,7 +946,7 @@ What is your choice? ",
 
 			var changed = !liveFingerprint.Equals(manifestEntry.Fingerprint, StringComparison.OrdinalIgnoreCase);
 			ApplyItemManifestDefinition(existing, definition, tagList, componentList, builderNotes,
-				replaceStockComponents: managedRecord is not null);
+				replaceStockLinks: managedRecord is not null);
 			CacheReworkItem(stableReference, existing);
 			ApplyItemLifecycleSettings(existing, morphToUniqueReference, morphEmote, morphTimer, destroyedItemUniqueReference);
 			RecordAppliedManifestEntry(manifestEntry, existing.Id, existing.RevisionNumber);
@@ -934,7 +961,7 @@ What is your choice? ",
 			Name = noun.ToLowerInvariant(),
 			UniqueName = GameItemProtoLookupExtensions.NormaliseUniqueName(stableReference),
 			BuilderNotes = null,
-			Keywords = new ExplodedString(sdesc.Strip_A_An()).Words.Distinct().ListToCommaSeparatedValues(" "),
+			Keywords = definition.Keywords,
 			MaterialId = _materials[material].Id,
 			EditableItem = new EditableItem
 			{
@@ -1124,11 +1151,11 @@ What is your choice? ",
 		IEnumerable<string> tags,
 		IEnumerable<string> components,
 		string? builderNotes,
-		bool replaceStockComponents = false)
+		bool replaceStockLinks = false)
 	{
 		var desiredComponents = components.Where(x => !string.IsNullOrWhiteSpace(x))
 			.Select(name => _components[name]).ToArray();
-		if (replaceStockComponents)
+		if (replaceStockLinks)
 		{
 			var links = item.GameItemProtosGameItemComponentProtos.ToArray();
 			if (links.Any(x => !_componentNamesByKey.ContainsKey((x.GameItemComponentProtoId, x.GameItemComponentRevision))) ||
@@ -1162,7 +1189,7 @@ What is your choice? ",
 		item.PermitPlayerSkins = definition.Skinnable;
 		item.CostInBaseCurrency = definition.Cost;
 		item.IsHiddenFromPlayers = definition.HiddenFromPlayers;
-		ApplyReworkItemMetadata(item, definition.StableReference, tags, builderNotes);
+		ApplyReworkItemMetadata(item, definition.StableReference, tags, builderNotes, replaceStockLinks);
 		var existingComponents = item.GameItemProtosGameItemComponentProtos
 			.Select(x => x.GameItemComponentProtoId)
 			.ToHashSet();
@@ -1371,16 +1398,14 @@ What is your choice? ",
 			   tagPath.StartsWith($"{root} /", StringComparison.OrdinalIgnoreCase);
 	}
 
-	private void ApplyReworkItemMetadata(GameItemProto item,
-									 string stableReference,
-									 IEnumerable<string> tags,
-									 string? builderNotes)
+	private void ApplyReworkItemMetadata(GameItemProto item, string stableReference, IEnumerable<string> tags,
+		string? builderNotes, bool replaceStockLinks)
 	{
 		item.UniqueName = string.IsNullOrWhiteSpace(item.UniqueName)
 			? GameItemProtoLookupExtensions.NormaliseUniqueName(stableReference)
 			: item.UniqueName;
 		item.BuilderNotes = RemoveSeededBuilderNotes(item.BuilderNotes, stableReference, tags, builderNotes);
-		ApplyReworkItemTags(item, tags);
+		ApplyReworkItemTags(item, tags, replaceStockLinks);
 	}
 
 	private static string? RemoveSeededBuilderNotes(
@@ -1406,37 +1431,43 @@ What is your choice? ",
 		return retainedLines.Length == 0 ? null : string.Join(Environment.NewLine, retainedLines);
 	}
 
-	private void ApplyReworkItemTags(GameItemProto item, IEnumerable<string> tags)
+	private void ApplyReworkItemTags(GameItemProto item, IEnumerable<string> tags, bool replaceStockLinks)
 	{
 		var desiredPaths = tags
 			.Where(x => !string.IsNullOrWhiteSpace(x))
 			.Select(x => x.Trim())
-			.ToArray();
+			.ToHashSet(StringComparer.OrdinalIgnoreCase);
 		var existingTagIds = item.GameItemProtosTags
 			.Select(x => x.TagId)
 			.ToHashSet();
-		var redundantParentIds = _tagsByFullPath
-			.Where(x => existingTagIds.Contains(x.Value.Id) && desiredPaths.Any(desired =>
-				desired.StartsWith($"{x.Key} /", StringComparison.InvariantCultureIgnoreCase)))
+		var existingTags = _tagsByFullPath.Where(x => existingTagIds.Contains(x.Value.Id)).ToArray();
+		if (replaceStockLinks && (existingTags.Length != existingTagIds.Count ||
+			desiredPaths.Any(path => !_tagsByFullPath.ContainsKey(path))))
+		{
+			throw new InvalidOperationException(
+				$"ItemSeeder cannot replace tags on {item.UniqueName}: unresolved links are not covered by its stock fingerprint.");
+		}
+
+		// A source revision can move an untouched item to a sibling tag or remove a tag entirely.
+		// During missing-link repair only discard parents already implied by a more specific tag.
+		var obsoleteTagIds = existingTags
+			.Where(x => replaceStockLinks
+				? !desiredPaths.Contains(x.Key)
+				: desiredPaths.Any(desired => desired.StartsWith($"{x.Key} /", StringComparison.OrdinalIgnoreCase)))
 			.Select(x => x.Value.Id)
 			.ToHashSet();
 		foreach (var obsoleteTag in item.GameItemProtosTags
-			         .Where(x => redundantParentIds.Contains(x.TagId))
+			         .Where(x => obsoleteTagIds.Contains(x.TagId))
 			         .ToArray())
 		{
 			item.GameItemProtosTags.Remove(obsoleteTag);
 			_context?.GameItemProtosTags.Remove(obsoleteTag);
 		}
 
-		existingTagIds = item.GameItemProtosTags
-			.Select(x => x.TagId)
-			.ToHashSet();
-
-		foreach (var tag in tags)
+		existingTagIds.ExceptWith(obsoleteTagIds);
+		foreach (var tag in desiredPaths)
 		{
-			if (string.IsNullOrWhiteSpace(tag) ||
-				!_tagsByFullPath.TryGetValue(tag, out var dbtag) ||
-				!existingTagIds.Add(dbtag.Id))
+			if (!_tagsByFullPath.TryGetValue(tag, out var dbtag) || !existingTagIds.Add(dbtag.Id))
 			{
 				continue;
 			}
@@ -1826,6 +1857,13 @@ What is your choice? ",
 		if (!_manifestCaptureOnly)
 		{
 			eras.UnionWith(ParseEraTokens(SeederAnswerMemory.GetLatestSeederAnswer(context, Name, "eras")));
+			foreach (var prior in context.SeederManagedRecords
+			         .Where(x => x.Seeder == Name && !x.Retired && x.EntityType == EraSelectionRecord)
+			         .Select(x => x.StableKey))
+			{
+				eras.UnionWith(ParseEraTokens(prior));
+			}
+
 			foreach (var module in context.SeederManagedRecords
 			         .Where(x => x.Seeder == Name && !x.Retired)
 			         .Select(x => new { x.Module, x.EntityType, x.StableKey })
@@ -1974,9 +2012,23 @@ What is your choice? ",
 			RunSeedStage("Creating shared food catalogue and leisure items", () =>
 			{
 				using var manifestModule = UseManifestModule("shared-preindustrial", "medieval", "renaissance", "earlymodern");
+				foreach (var item in Historical06Stock.KitchenGoods())
+				{
+					InstallCatalogueItem(item);
+				}
 				SeedSharedPreIndustrialFoodCatalogue();
 				SeedSharedPreIndustrialLeisureItems();
 			});
+		}
+
+		if (HasAnyEra(eras, "medieval", "renaissance"))
+		{
+			using var manifestModule = UseManifestModule("shared-preindustrial", "medieval", "renaissance");
+			SeedSharedMedievalAndRenaissanceGoods();
+			foreach (var item in Historical06Stock.HouseholdAndLiturgicalGoods())
+			{
+				InstallCatalogueItem(item);
+			}
 		}
 
 		if (eras.Contains("antiquity", StringComparison.InvariantCultureIgnoreCase))

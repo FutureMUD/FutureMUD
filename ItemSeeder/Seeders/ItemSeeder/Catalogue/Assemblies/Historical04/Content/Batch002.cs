@@ -222,7 +222,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Furniture",
-				"Container_Footlocker"
+				"Container_Seal_Box"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -235,10 +235,10 @@ public static partial class Historical04Stock
 	public static CatalogueItemDefinition MedievalDomesticHerbDryingShelf() => new()
 	{
 		Metadata = new("medieval_domestic_herb_drying_shelf", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalContainers.cs:13775", []),
-		Noun = "shelf",
-		ShortDescription = "an herb-drying shelf",
+		Noun = "rack",
+		ShortDescription = "a willow herb-drying rack",
 		LongDescription = null,
-		FullDescription = "This herb-drying shelf is a medium-sized, workmanlike shelf built from willow boards. Open shelves are set between upright supports, leaving the stored objects visible. The front edges are rubbed smooth from repeated use. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Slender willow rods lie side by side in a shallow frame. Narrow gaps between them admit light from below, and a low woven border keeps loose sprigs from slipping off.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 1600.0,
@@ -304,7 +304,7 @@ public static partial class Historical04Stock
 		Noun = "box",
 		ShortDescription = "an ink-and-pen box",
 		LongDescription = null,
-		FullDescription = "This ink-and-pen box is a small, well-made box built from oak boards. A hinged lid sits over a boxed interior, with plain front boards and reinforced corners. The opening line is visible along the upper edge. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A hole bored into a block at one end is just wide enough for a small pot. A long channel beside it runs nearly the whole length of the oak box.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 700.0,
@@ -320,7 +320,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Furniture",
-				"Container_Footlocker"
+				"Container_Seal_Box"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -352,7 +352,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Furniture",
-				"Container_Footlocker"
+				"Container_Desk_Drawers"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -368,7 +368,7 @@ public static partial class Historical04Stock
 		Noun = "basket",
 		ShortDescription = "a kindling basket",
 		LongDescription = null,
-		FullDescription = "This kindling basket is a medium-sized, workmanlike basket built from willow boards. A woven body rises from a flat base to a firm rim, with the weave tightening at the corners. The open top makes the contents easy to see. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Stout hoops of willow make a broad frame with low sides and open ends. The thick handle rises high enough above the bed to clear a good armful of sticks.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 900.0,
@@ -385,7 +385,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Furniture",
-				"Container_Open_Bin"
+				"Container_PreIndustrial_OpenBasket"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -401,7 +401,7 @@ public static partial class Historical04Stock
 		Noun = "cupboard",
 		ShortDescription = "a kitchen bowl cupboard",
 		LongDescription = null,
-		FullDescription = "This kitchen bowl cupboard is a large, workmanlike cupboard built from pine boards. Paneled doors close over shelves inside the body, with small pulls set into the front. The base is broad enough to keep the cabinet steady. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Three deep shelves fit snugly behind a pair of plain pine doors. The boards sag a little in the middle and bear overlapping rings of several different sizes.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 13000.0,
@@ -433,7 +433,7 @@ public static partial class Historical04Stock
 		Noun = "hutch",
 		ShortDescription = "an oak kitchen hutch",
 		LongDescription = null,
-		FullDescription = "This oak kitchen hutch is a large, workmanlike hutch built from oak boards. Paneled doors close over shelves inside the body, with small pulls set into the front. The base is broad enough to keep the cabinet steady. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A high back of blackened oak rises above the thick working board. Beneath it, two sturdy doors close over a cupboard almost as deep as the hutch itself.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 26000.0,
@@ -465,7 +465,7 @@ public static partial class Historical04Stock
 		Noun = "hutch",
 		ShortDescription = "a kitchen service hutch",
 		LongDescription = null,
-		FullDescription = "This kitchen service hutch is a large, workmanlike hutch built from pine boards. Paneled doors close over shelves inside the body, with small pulls set into the front. The base is broad enough to keep the cabinet steady. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A row of small pegs runs across the back below the top shelf. The broad board beneath them projects far enough beyond the cupboards to rest a dish on.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 15000.0,
@@ -561,7 +561,7 @@ public static partial class Historical04Stock
 		Noun = "ark",
 		ShortDescription = "a large bedding ark",
 		LongDescription = null,
-		FullDescription = "This large bedding ark is a large, workmanlike ark built from oak boards. A hinged lid sits over a boxed interior, with plain front boards and reinforced corners. The opening line is visible along the upper edge. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "The sides of the ark are made of wide oak planks joined edge to edge. Heavy ribs arch over the lid, giving it the curve of an upturned boat.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 24000.0,
@@ -722,7 +722,7 @@ public static partial class Historical04Stock
 		Noun = "hamper",
 		ShortDescription = "a laundry sorting hamper",
 		LongDescription = null,
-		FullDescription = "This laundry sorting hamper is a large, workmanlike hamper built from willow boards. A woven body rises from a flat base to a firm rim, with the weave tightening at the corners. The open top makes the contents easy to see. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Pale wicker rises from a long oval foot to a mouth nearly twice as wide. A low partition runs down the middle, with a handhold worked into its top.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 1400.0,
@@ -739,7 +739,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Furniture",
-				"Container_Open_Bin"
+				"Container_PreIndustrial_OpenBasket"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -755,7 +755,7 @@ public static partial class Historical04Stock
 		Noun = "armoire",
 		ShortDescription = "a linen armoire",
 		LongDescription = null,
-		FullDescription = "This linen armoire is a large, workmanlike armoire built from oak boards. Paneled doors close over shelves inside the body, with small pulls set into the front. The base is broad enough to keep the cabinet steady. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Slender panels of oak fill the frames of two tall doors. The spaces between the shelves grow deeper towards the bottom of the armoire.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 28500.0,
@@ -787,7 +787,7 @@ public static partial class Historical04Stock
 		Noun = "cupboard",
 		ShortDescription = "a linen cupboard",
 		LongDescription = null,
-		FullDescription = "This linen cupboard is a large, workmanlike cupboard built from oak boards. Paneled doors close over shelves inside the body, with small pulls set into the front. The base is broad enough to keep the cabinet steady. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Plain oak doors meet over a narrow upright that divides the cupboard into two bays. Each holds a stack of shallow shelves with rounded front edges.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 15000.0,
@@ -819,7 +819,7 @@ public static partial class Historical04Stock
 		Noun = "dresser",
 		ShortDescription = "a linen dresser",
 		LongDescription = null,
-		FullDescription = "This linen dresser is a large, workmanlike dresser built from beech boards. Stacked drawers fill the front, each with a small pull and a narrow shadow line around it. The top is flat enough to hold a lamp and small household goods. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A broad beech top sits over a row of low, wide drawers. The fronts are almost flush with the frame except for a pair of knobs on each.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 21000.0,
@@ -851,7 +851,7 @@ public static partial class Historical04Stock
 		Noun = "hamper",
 		ShortDescription = "a linen laundry hamper",
 		LongDescription = null,
-		FullDescription = "This linen laundry hamper is a large, workmanlike hamper made from woven linen. A woven body rises from a flat base to a firm rim, with the weave tightening at the corners. The open top makes the contents easy to see. The weave shows at the hems, seams, and folded edges, giving it a used household character.",
+		FullDescription = "A tall sleeve of stout linen is stretched over a light frame. The cloth folds over the top rail and ties to itself on the outside in a row of little bows.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 1200.0,
@@ -868,7 +868,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Furniture",
-				"Container_Open_Bin"
+				"Container_PreIndustrial_OpenBasket"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -884,7 +884,7 @@ public static partial class Historical04Stock
 		Noun = "cupboard",
 		ShortDescription = "a linen press cupboard",
 		LongDescription = null,
-		FullDescription = "This linen press cupboard is a large, well-made cupboard built from oak boards. Paneled doors close over shelves inside the body, with small pulls set into the front. The base is broad enough to keep the cabinet steady. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Two short, heavy doors cover the front of the oak press. Inside, a broad flat board rests above the lowest shelf, with grips hollowed out of either end.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 21000.0,
@@ -916,7 +916,7 @@ public static partial class Historical04Stock
 		Noun = "shelf",
 		ShortDescription = "a linen shelf",
 		LongDescription = null,
-		FullDescription = "This linen shelf is a large, workmanlike shelf built from beech boards. Open shelves are set between upright supports, leaving the stored objects visible. The front edges are rubbed smooth from repeated use. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "The beech board is wide enough to take a sheet folded several times across. Two triangular brackets reach almost to the front edge, each with a little ogee cut into it.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 5400.0,
@@ -949,7 +949,7 @@ public static partial class Historical04Stock
 		Noun = "sideboard",
 		ShortDescription = "a linen sideboard",
 		LongDescription = null,
-		FullDescription = "This linen sideboard is a large, workmanlike sideboard built from beech boards. Paneled doors close over shelves inside the body, with small pulls set into the front. The base is broad enough to keep the cabinet steady. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "The pale, close grain of beech runs the length of the broad top. A row of panelled doors below has pulls made of turned wood.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 20000.0,
@@ -981,7 +981,7 @@ public static partial class Historical04Stock
 		Noun = "hamper",
 		ShortDescription = "a linen sorting hamper",
 		LongDescription = null,
-		FullDescription = "This linen sorting hamper is a large, workmanlike hamper built from willow boards. A woven body rises from a flat base to a firm rim, with the weave tightening at the corners. The open top makes the contents easy to see. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A single plait of darker willow divides the two halves of the rim. Directly beneath it, a hurdle of fine wicker separates two deep, square compartments.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 2100.0,
@@ -1014,7 +1014,7 @@ public static partial class Historical04Stock
 		Noun = "shelf",
 		ShortDescription = "a linen wall shelf",
 		LongDescription = null,
-		FullDescription = "This linen wall shelf is a large, workmanlike shelf built from oak boards. Open shelves are set between upright supports, leaving the stored objects visible. The front edges are rubbed smooth from repeated use. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A deep groove runs along the back of this broad oak shelf. The two ends turn up in little curved cheeks, each cut with a hole for a peg.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 4600.0,
@@ -1079,7 +1079,7 @@ public static partial class Historical04Stock
 		Noun = "cabinet",
 		ShortDescription = "a loom-thread cabinet",
 		LongDescription = null,
-		FullDescription = "This loom-thread cabinet is a large, well-made cabinet built from beech boards. Paneled doors close over shelves inside the body, with small pulls set into the front. The base is broad enough to keep the cabinet steady. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "The narrow doors open over rows of short wooden pegs, each inclined a little upwards. Here and there a wisp of coloured thread clings to the pale beech.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 14500.0,
@@ -1209,7 +1209,7 @@ public static partial class Historical04Stock
 		Noun = "cupboard",
 		ShortDescription = "a medicine cupboard",
 		LongDescription = null,
-		FullDescription = "This medicine cupboard is a medium-sized, well-made cupboard built from cedar boards. Paneled doors close over shelves inside the body, with small pulls set into the front. The base is broad enough to keep the cabinet steady. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A dozen little divisions line the upper part of the cupboard. A clean, sharp smell of cedar rises from the bare shelves below them.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 8200.0,
@@ -1241,7 +1241,7 @@ public static partial class Historical04Stock
 		Noun = "nightstand",
 		ShortDescription = "a medicine nightstand",
 		LongDescription = null,
-		FullDescription = "This medicine nightstand is a medium-sized, well-made nightstand built from cedar boards. Stacked drawers fill the front, each with a small pull and a narrow shadow line around it. The top is flat enough to hold a lamp and small household goods. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "One corner of the square cedar top is discoloured by a dark ring. Beneath it a little door opens on a low cupboard, deep enough to put a bottle out of sight.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 5600.0,
@@ -1371,7 +1371,7 @@ public static partial class Historical04Stock
 		Noun = "rack",
 		ShortDescription = "a narrow lamp rack",
 		LongDescription = null,
-		FullDescription = "This narrow lamp rack is a large, workmanlike rack built from oak boards. Open shelves are set between upright supports, leaving the stored objects visible. The front edges are rubbed smooth from repeated use. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A strip of raised oak runs the length of a slender board. The wood above it is darkened in several places, with a trace of soot in the corners.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 5400.0,
@@ -1536,7 +1536,7 @@ public static partial class Historical04Stock
 		Noun = "cupboard",
 		ShortDescription = "a narrow spice cupboard",
 		LongDescription = null,
-		FullDescription = "This narrow spice cupboard is a medium-sized, well-made cupboard built from cedar boards. Paneled doors close over shelves inside the body, with small pulls set into the front. The base is broad enough to keep the cabinet steady. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "The cupboard is scarcely wider than a handspan, with several shelves set close together. There are traces of yellow dust in the grain of the cedar.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 6200.0,
@@ -1565,10 +1565,10 @@ public static partial class Historical04Stock
 	public static CatalogueItemDefinition MedievalDomesticNeedleworkStandDrawer() => new()
 	{
 		Metadata = new("medieval_domestic_needlework_stand_drawer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalContainers.cs:15023", []),
-		Noun = "drawer",
-		ShortDescription = "a needlework stand drawer",
+		Noun = "stand",
+		ShortDescription = "a little beech sewing stand",
 		LongDescription = null,
-		FullDescription = "This needlework stand drawer is a medium-sized, workmanlike drawer built from beech boards. Stacked drawers fill the front, each with a small pull and a narrow shadow line around it. The top is flat enough to hold a lamp and small household goods. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A shallow beech drawer sits in a light frame on four slender legs. Its handle is a loop of woven tape threaded through two holes in the wood.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 3600.0,
@@ -1760,7 +1760,7 @@ public static partial class Historical04Stock
 		Noun = "chest",
 		ShortDescription = "an oak storage chest",
 		LongDescription = null,
-		FullDescription = "This oak storage chest is a large, workmanlike chest built from oak boards. A hinged lid sits over a boxed interior, with plain front boards and reinforced corners. The opening line is visible along the upper edge. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A pair of iron straps runs from the back of the chest across its flat lid. The thick oak sides are joined at the corners with close, even dovetails.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 21000.0,
@@ -2290,7 +2290,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Furniture",
-				"Container_Footlocker"
+				"Container_Pouch"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2322,7 +2322,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Furniture",
-				"Container_Footlocker"
+				"Container_Pouch"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2403,7 +2403,7 @@ public static partial class Historical04Stock
 		Noun = "bin",
 		ShortDescription = "a rush storage bin",
 		LongDescription = null,
-		FullDescription = "This rush storage bin is a large, workmanlike bin built from willow boards. Straight sides rise to a broad open mouth, and the base is braced to stand flat under a heavy load. The rim is thickened where hands grip it. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Upright willow stakes, as long as a man's arm, stand close together round a small circular base. A stout hoop binds them into a wide mouth at the top.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 1800.0,
@@ -2453,7 +2453,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Furniture",
-				"Container_Open_Bin"
+				"Container_PreIndustrial_OpenBasket"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2469,7 +2469,7 @@ public static partial class Historical04Stock
 		Noun = "hamper",
 		ShortDescription = "a servant linen hamper",
 		LongDescription = null,
-		FullDescription = "This servant linen hamper is a large, workmanlike hamper built from willow boards. A woven body rises from a flat base to a firm rim, with the weave tightening at the corners. The open top makes the contents easy to see. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A tall hamper of rough willow stands on a thickly woven foot. The rims of the two handholds have been wrapped with strips of cloth.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 2200.0,
@@ -2566,7 +2566,7 @@ public static partial class Historical04Stock
 		Noun = "chest",
 		ShortDescription = "a sewing chest",
 		LongDescription = null,
-		FullDescription = "This sewing chest is a medium-sized, well-made chest built from beech boards. A hinged lid sits over a boxed interior, with plain front boards and reinforced corners. The opening line is visible along the upper edge. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A pale beech chest rests on short feet cut in a double curve. A shallow lip inside the opening carries a little tray that slides from end to end.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 8200.0,
@@ -2582,7 +2582,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Furniture",
-				"Container_Footlocker"
+				"Container_Desk_Drawers"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2598,7 +2598,7 @@ public static partial class Historical04Stock
 		Noun = "chest",
 		ShortDescription = "a sewing drawer chest",
 		LongDescription = null,
-		FullDescription = "This sewing drawer chest is a medium-sized, well-made chest built from beech boards. A hinged lid sits over a boxed interior, with plain front boards and reinforced corners. The opening line is visible along the upper edge. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Three small drawers sit above a single wide one in a case of lightly waxed beech. Each has a loop of stout cord for a pull.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 8800.0,
@@ -2694,9 +2694,9 @@ public static partial class Historical04Stock
 	{
 		Metadata = new("medieval_domestic_side_table_storage", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalContainers.cs:16081", []),
 		Noun = "table",
-		ShortDescription = "a side table with storage",
+		ShortDescription = "a square oak side table",
 		LongDescription = null,
-		FullDescription = "This side table with storage is a medium-sized, workmanlike table built from oak boards. A broad top rests on sturdy legs, with braces beneath to stop the frame from twisting. The upper surface is rubbed smooth from dishes, tools, and hands. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Four straight legs support a small square of dark oak. The lower rails meet in a cross beneath the top, secured at the centre by a single peg.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 9500.0,
@@ -2842,7 +2842,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Furniture",
-				"Container_Footlocker"
+				"Container_Desk_Drawers"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2923,7 +2923,7 @@ public static partial class Historical04Stock
 		Noun = "cupboard",
 		ShortDescription = "a cedar spice cupboard",
 		LongDescription = null,
-		FullDescription = "This cedar spice cupboard is a medium-sized, well-made cupboard built from cedar boards. Paneled doors close over shelves inside the body, with small pulls set into the front. The base is broad enough to keep the cabinet steady. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "The inside of the door bears a pattern of shallow scorings in the red cedar. A series of little ledges runs up the back of the cupboard like steps.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 7800.0,
@@ -2955,7 +2955,7 @@ public static partial class Historical04Stock
 		Noun = "chest",
 		ShortDescription = "a spice drawer chest",
 		LongDescription = null,
-		FullDescription = "This spice drawer chest is a medium-sized, well-made chest built from cedar boards. A hinged lid sits over a boxed interior, with plain front boards and reinforced corners. The opening line is visible along the upper edge. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Rows of tiny drawers fill the chest from side to side. The round pulls are dark with handling, in contrast to the pinkish wood round them.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 9500.0,
@@ -2987,7 +2987,7 @@ public static partial class Historical04Stock
 		Noun = "shelf",
 		ShortDescription = "a spice wall shelf",
 		LongDescription = null,
-		FullDescription = "This spice wall shelf is a medium-sized, well-made shelf built from cedar boards. Open shelves are set between upright supports, leaving the stored objects visible. The front edges are rubbed smooth from repeated use. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A scalloped rail stands out along the front of a narrow cedar ledge. Two upright ends, pierced for hanging, sweep down in neat curves to meet it.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 2400.0,
@@ -3020,7 +3020,7 @@ public static partial class Historical04Stock
 		Noun = "basket",
 		ShortDescription = "a spinning-wool basket",
 		LongDescription = null,
-		FullDescription = "This spinning-wool basket is a medium-sized, workmanlike basket built from willow boards. A woven body rises from a flat base to a firm rim, with the weave tightening at the corners. The open top makes the contents easy to see. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Long, fine rods give the basket a wide belly and a narrower mouth. The inside is particularly smooth, with the cut ends of the willow turned outwards.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 900.0,
@@ -3037,7 +3037,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Furniture",
-				"Container_Open_Bin"
+				"Container_PreIndustrial_OpenBasket"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -3085,7 +3085,7 @@ public static partial class Historical04Stock
 		Noun = "box",
 		ShortDescription = "a table-linen box",
 		LongDescription = null,
-		FullDescription = "This table-linen box is a large, workmanlike box built from oak boards. A hinged lid sits over a boxed interior, with plain front boards and reinforced corners. The opening line is visible along the upper edge. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "A low, wide box of dark oak has been lined with pale cloth. The lining folds over the corners and is held down with a row of small tacks.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 12000.0,
@@ -3117,7 +3117,7 @@ public static partial class Historical04Stock
 		Noun = "box",
 		ShortDescription = "a thread-and-lace box",
 		LongDescription = null,
-		FullDescription = "This thread-and-lace box is a small, workmanlike box built from pine boards. A hinged lid sits over a boxed interior, with plain front boards and reinforced corners. The opening line is visible along the upper edge. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Two slender rods sit across a recess inside this pine box. A larger space beside it is lined with a cloth flap that folds back over the contents.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 500.0,
@@ -3133,7 +3133,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Furniture",
-				"Container_Footlocker"
+				"Container_Pouch"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -3149,7 +3149,7 @@ public static partial class Historical04Stock
 		Noun = "cupboard",
 		ShortDescription = "a towel cupboard",
 		LongDescription = null,
-		FullDescription = "This towel cupboard is a large, workmanlike cupboard built from pine boards. Paneled doors close over shelves inside the body, with small pulls set into the front. The base is broad enough to keep the cabinet steady. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "Open slats in the upper half of each door reveal the shelves behind them. The lower panels are solid pine with a simple bevel round the edges.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 11200.0,
@@ -3181,7 +3181,7 @@ public static partial class Historical04Stock
 		Noun = "basket",
 		ShortDescription = "a toy basket",
 		LongDescription = null,
-		FullDescription = "This toy basket is a medium-sized, workmanlike basket built from willow boards. A woven body rises from a flat base to a firm rim, with the weave tightening at the corners. The open top makes the contents easy to see. The grain is visible beneath rubbed edges, small tool marks, and a practical plain finish.",
+		FullDescription = "The sides of the basket are low and springy, woven of willow stripped of its bark. A bright red ribbon winds in and out of the broad rim.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 850.0,
@@ -3198,7 +3198,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Furniture",
-				"Container_Open_Bin"
+				"Container_PreIndustrial_OpenBasket"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -3230,7 +3230,7 @@ public static partial class Historical04Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Furniture",
-				"Container_Footlocker"
+				"Container_Desk_Drawers"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,

@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215071042_TerrainSurfaceHazards";
+    public override string LastMigrationId => "20261216012003_CharacterOutfitStorage";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4858,7 +4858,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasDefaultValueSql("b'0'");
 
                 var outfits = b.Property<string>("Outfits")
-                    .HasColumnType("text")
+                    .HasColumnType("mediumtext")
                     .UseCollation("utf8_general_ci");
 
                 MySqlPropertyBuilderExtensions.HasCharSet(outfits, "utf8");

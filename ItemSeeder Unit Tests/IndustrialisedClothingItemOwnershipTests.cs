@@ -114,6 +114,47 @@ public partial class IndustrialisedClothingReuseTests
 	}
 
 	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void ClothingItemOwnership_ReplacesObsoleteStockTagsOnlyOnUntouchedItems(bool customised)
+	{
+		using var context = Context();
+		SeedPrerequisites(context);
+		var next = context.Tags.Max(x => x.Id) + 1;
+		var parent = new Tag { Id = next, Name = "Tailors" };
+		var oldTag = new Tag { Id = next + 1, Name = "Old workshop", Parent = parent };
+		var replacement = new Tag { Id = next + 2, Name = "New workshop", Parent = parent };
+		var custom = new Tag { Id = next + 3, Name = "Local shop" };
+		context.Tags.AddRange(parent, oldTag, replacement, custom);
+		context.SaveChanges();
+
+		var catalogue = CatalogueWithNewClothing();
+		IndustrialisedItemCatalogueDocument WithTag(Tag tag) => catalogue with
+		{
+			Items = catalogue.Items.Select(x => x with { Tags = x.Tags.Append($"Tailors / {tag.Name}").ToArray() }).ToArray()
+		};
+		InstallNewClothing(context, WithTag(oldTag));
+		var item = context.GameItemProtos.Single(x => x.UniqueName == "industrial_clothing_fixture_first");
+		var id = item.Id;
+		if (customised)
+		{
+			context.GameItemProtosTags.Add(new GameItemProtosTags { GameItemProto = item, TagId = custom.Id });
+			context.SaveChanges();
+		}
+
+		for (var pass = 0; pass < 2; pass++)
+		{
+			context.ChangeTracker.Clear();
+			InstallNewClothing(context, WithTag(replacement));
+			var ids = context.GameItemProtosTags.Where(x => x.GameItemProtoId == id).Select(x => x.TagId).ToArray();
+			Assert.AreEqual(customised, ids.Contains(oldTag.Id));
+			Assert.AreEqual(customised, ids.Contains(custom.Id));
+			Assert.AreEqual(!customised, ids.Contains(replacement.Id));
+			Assert.IsTrue(context.Tags.Any(x => x.Id == oldTag.Id));
+		}
+	}
+
+	[TestMethod]
 	public void ClothingItemOwnership_WriterRechecksLaterTargetBeforeEarlierSourceUpdate()
 	{
 		using var context = Context();

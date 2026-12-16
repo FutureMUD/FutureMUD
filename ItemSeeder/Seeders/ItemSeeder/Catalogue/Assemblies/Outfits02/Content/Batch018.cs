@@ -25,15 +25,15 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition RenaissanceOutfitLatinPriestMass() => new(
 		Metadata: new("renaissance_outfit_latin_priest_mass", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_latin_amice", "item:medieval_latin_chasuble", "item:medieval_latin_linen_cincture", "item:medieval_latin_maniple", "item:medieval_latin_stole", "item:medieval_latin_white_alb", "item:medieval_soft_leather_shoes"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/RenaissanceOutfitManifestSpecs", []),
 		Name: "Renaissance Latin priest vested for Mass",
-		Description: "Admission: Latin-rite institution continuing the established vestment forms. Purpose: reuse the complete medieval liturgical system rather than cloning chasuble, alb, stole, and related items under Renaissance prefixes.",
+		Description: "A red silk chasuble falls over a white alb bound at the waist with a cincture. The priest wears an amice at the neck, a matching red stole beneath the chasuble and a maniple on the forearm.",
 		Items:
 		[
 			new("medieval_latin_amice", null, null, null, OutfitTemplateItemPlacement.Worn, null, "colour=white"),
 			new("medieval_latin_white_alb", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
 			new("medieval_latin_linen_cincture", null, null, null, OutfitTemplateItemPlacement.Worn, null, "colour=white"),
-			new("medieval_latin_stole", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
-			new("medieval_latin_maniple", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
-			new("medieval_latin_chasuble", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
+			new("medieval_latin_stole", null, null, null, OutfitTemplateItemPlacement.Worn, null, "colour=red"),
+			new("medieval_latin_maniple", null, null, null, OutfitTemplateItemPlacement.Worn, null, "colour=red"),
+			new("medieval_latin_chasuble", null, null, null, OutfitTemplateItemPlacement.Worn, null, "colour=red"),
 			new("medieval_soft_leather_shoes", null, null, null, OutfitTemplateItemPlacement.Worn, null, "")
 		]
 	);

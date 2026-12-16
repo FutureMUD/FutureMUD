@@ -8,6 +8,8 @@ namespace DatabaseSeeder.Seeders;
 
 public partial class ItemSeeder
 {
+	internal double CapturedItemWeightForTesting(string stableKey) => _itemsByStableReference[stableKey].Weight;
+
 	internal CommoditySpoilageRule InstallCatalogueSpoilageForTesting(FuturemudDatabaseContext context, bool flush = true)
 	{
 		_context = context;

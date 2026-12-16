@@ -9,6 +9,11 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch035() =>
 	[
+		new("item", "earlymodern_military_armour_mail_coif_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "fd1e418d1ab4522a01e43e5b0a998fdd49a619d1c58296dbbecc746e81cf5212"),
+		new("item", "earlymodern_military_armour_mail_coif_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b0c6f18ba5f4cfae021a48ff9aa51feb0f3049e486ec39704bee5848d069b0b5"),
+		new("item", "earlymodern_military_armour_padded_infantry_jack_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "028ecb374e4bb70e0e7d27725be1060371cfcd42cbbc516394dc981e03a6f8ec"),
+		new("item", "earlymodern_military_armour_plate_greaves_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "cbd2ff2b1c824399b6e6abb86926c80d8a9d319f98d8df1a95afaf8081245d0b"),
+		new("item", "earlymodern_military_armour_plate_pauldrons_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d1132f54ca23dc44056e3b814732db100fc5892231da68ec53b9d0ac22c02e4a"),
 		new("item", "earlymodern_military_armour_plate_pauldrons_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "30765e1d5bfc2d1ccc47704c78f98f82d1146396e495878eb6c9ac03d7de33f4"),
 		new("item", "earlymodern_military_armour_plate_spaulders_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "80f2d04bd8b4a80c5987a29e2dc3d40c46ac0038c4364cf2f840e5e6c43f0f05"),
 		new("item", "earlymodern_military_armour_proofed_cuirass_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c9bb36c28ec0ad91f55da51124d91e4691141e33edc2f517b405af493033151b"),
@@ -44,10 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "earlymodern_military_melee_naval_cutlass_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d508f723fcf046c043d1af2edf50803681df792fe934fa753d50393ef4fc316"),
 		new("item", "earlymodern_military_melee_ranseur_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b917fe1e7b7944e64040956e2c2fc5b934a495972d17aa53aac6414cd7008795"),
 		new("item", "earlymodern_military_melee_schiavona_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "55dff025d93d0aa36b1a539145852ec560a646e68cf2e6313e1d5b1c2f51d972"),
-		new("item", "earlymodern_military_melee_socket_bayonet_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a530841b753a5bf9c2b1980e6f1a7eda45784cbf501befcfe4dd14e734cf2122"),
-		new("item", "earlymodern_military_melee_spontoon_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0460bad26e3e689258187cde847b267c73c94f35ea0482f1d04336c8db9a5be8"),
-		new("item", "earlymodern_military_melee_stiletto_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "329da1d25edfc3d3cdb108f042ce3710d8e22f6dab79524e5447ca0947b98bcb"),
-		new("item", "earlymodern_military_melee_two_handed_great_sword_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1f41360db37263a50f42089cdb9de19d4064de14d3451c6e7843afc3066ea415"),
-		new("item", "earlymodern_military_melee_two_handed_great_sword_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "dda25055665bfc272e70a0fb42abd328a7560b6daace1c7a0c2a58d3e1321822"),
 	];
 }

@@ -9,11 +9,16 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch049() =>
 	[
+		new("item", "medieval_heavy_wool_brat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4a1bff935edb8242bbff49dcc68d82f0f42c4e924c12edc9055fd193cfbfd057"),
+		new("item", "medieval_heian_kamakura_japan_cypress_low_storage_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "345c04043a4f630754f05a78c0bc63a169ed5607bed80b95119bd370a10b5d09"),
+		new("item", "medieval_hindu_floor_offering_stand", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c768f31960a7e8f6fc743b99043fa306ac31f13f42bd545ae6859c9750c67ff4"),
+		new("item", "medieval_industry_stock_poultice_stock_packet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f2ec1af2c4e8cb35784e116d104d313bf4b9ef9987c88ade514d9a9c522889f9"),
+		new("item", "medieval_industry_stock_sheet_metal", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4919b1a394bb5e9acbd8dc80af4c0ef5ec305a90d594496547b5807728e8f88"),
 		new("item", "medieval_industry_stock_splint_blank", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "120fce1cb9479fbb94657ce87f15b920e068e2944701c8fdd2a08c833a93958c"),
 		new("item", "medieval_irish_gaelic_hide_bound_oak_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "44163bddfd326e62e4f7d09ecd2c6ab4e5646edf0c639f9c58904dc0a20aecc3"),
 		new("item", "medieval_islamic_folding_book_stand", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "fe6b6440d894a163e9ae0553d2f8e46f8cb9640080534e9f2355fea1e8fa7b15"),
 		new("item", "medieval_islamicate_courtyard_latch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b18c69e858847c4f4233bc42f4c7850cb2f31c34899887e658ea84744af7dcc9"),
-		new("item", "medieval_japanese_kosode", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ff1ee77e6ea800435791ea251a0c72f3b4d057cec4d30fd5a9317ad1b895da51"),
+		new("item", "medieval_japanese_kosode", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5f9378ee1182db6ef08e105bd7d4bdd24fb00de1a5af6ab92bee3ed4d5df9bfc"),
 		new("item", "medieval_jewellery_badge_pewter_household_badge", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "da5e6d682b5fc718dff587de9ad51b0b52dcc20506555bd0ba4a850dae199dfe"),
 		new("item", "medieval_jewellery_brooch_finish_brass_brooch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1fb87d1bcf522914e7c7d6059bb07b53731eed250cf764227b572f1451f0bb12"),
 		new("item", "medieval_jewellery_ear_pair_of_cowrie_earrings", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "17a8930f86cdf4d8fd8820d980f145eb76246f2a3c383764766d358c6883c804"),
@@ -43,11 +48,6 @@ public static partial class Inventory11Stock
 		new("item", "medieval_jewellery_ring_motif_silver_ring", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9564f19f28952d7dfc285b4960d97a068ef116eea934ab409bbffc627d2b5158"),
 		new("item", "medieval_jewellery_ring_silver_wire_ring", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "51d6817741b6b9ad77e6807aba8a1e424bf3f6952639e9b4cd5b832bf6473202"),
 		new("item", "medieval_jewellery_ring_sterling_silver_band", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c0d336ee4de30a10413fcf02f2c544f08901d2c12f7f0306f02184b65c8967fe"),
-		new("item", "medieval_jewish_scholars_robe", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d31e311ff5075e76963fad4d0b65543f2857d6ee67e76aa775346c63fb1468e6"),
-		new("item", "medieval_large_linen_work_apron", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "61e62e04d7625b592f74422a52f3c1324de7f939059288b878edfcf350173b23"),
-		new("item", "medieval_latin_canon_black_habit", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a83fad7a79cc1ed1df0c1bce5d5e6336efa09be7dbf919b66b244cb7ff53de36"),
-		new("item", "medieval_light_islamicate_long_neck_lamp", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e38bc447d737df7aba764f2717bc2ad8ccde2e03528b94158a34adcc4879ee62"),
-		new("item", "medieval_light_south_asian_bamboo_courtyard_torch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2d4cbd577b8a6abc5c56409ece1d0cfb8a7a3301228997c563a89269721bd7cb"),
-		new("item", "medieval_light_western_feast_candle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "96b46e8d34a9d210523518eb9ed019e0ac16f8d8ce0b8744ec469a2723b6e6bf"),
+		new("item", "medieval_jewish_scholars_robe", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9cdc560b0e089735d58e77bda9043e117c183056763db4f7f5f533f3651c4e22"),
 	];
 }

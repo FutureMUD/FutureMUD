@@ -9,6 +9,17 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch033() =>
 	[
+		new("item", "earlymodern_jewellery_msea_signet_ring_422", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5a1045da26ae4b48bceef5db35991a5e3fda27df627279c6050cd81b950d647e"),
+		new("item", "earlymodern_jewellery_nl_signet_ring_22", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3b2c50e069c02b71c1404e12b6876e76050e6d08da959e59fa3d6aefb3312527"),
+		new("item", "earlymodern_jewellery_ott_pin_191", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ee7619c3d85bb3635ce274ea4cdaf9d5f7aac61e286c385fbfa56f5f106d7949"),
+		new("item", "earlymodern_jewellery_ott_signet_ring_182", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2d943fba3d1eab125a517a93195091c96461c13e821e70e8436e4564ca5794cc"),
+		new("item", "earlymodern_jewellery_rus_brooch_170", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e31824d75c75b578f1aad74e07eefa7a5d3d182e9923a70c4e4d5bc79d836359"),
+		new("item", "earlymodern_jewellery_rus_hairpin_172", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "770eec4bbc0fb2dba7f33da97009c809b3afeae5bc99b14cb355a2e864a2db04"),
+		new("item", "earlymodern_jewellery_rus_torc_179", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3b0781e04502a2b040508f5570ed2077b10561786ad463198e33668be18e1f35"),
+		new("item", "earlymodern_jewellery_ryu_armlet_387", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c3603931dc7245b694ac9e6a99f5de5301dc61528a3327153dd00e8058a268c5"),
+		new("item", "earlymodern_jewellery_saf_anklet_228", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "800443b484d6c58de0d05ce73d80c529fdc7b28b765a4054efb0d37faaa6445a"),
+		new("item", "earlymodern_jewellery_saf_diadem_234", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c57c46d14d46332f9d53c62c93cc3a4ea2d6b1371d4214385287f820b3ecf26d"),
+		new("item", "earlymodern_jewellery_saf_pin_231", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "98ed1fb95481150307a16dc0171d7fd320bd9c33dfd4609a8911ca28a4cc14f1"),
 		new("item", "earlymodern_jewellery_saf_ring_221", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ae9b23216e4c6975d9fd64fe97353e98aa19eda61d7ac06d049692ccc05df6c9"),
 		new("item", "earlymodern_jewellery_saf_wreath_240", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c2db12b26aadfbd53acdd6ee088ba17a1fc9815acdd61ff27493c09168e39088"),
 		new("item", "earlymodern_jewellery_sahel_pin_511", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "aec453104f3ff6baa1d9fc10fb6473ff5ebd837a44ad96441de5f185c751e829"),
@@ -38,16 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "earlymodern_military_accessory_wooden_cartridge_box_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "23d63a09bb64cdf7f2265a3a016da775b7681976942899de4ff745094f3ac0c2"),
 		new("item", "earlymodern_military_ammunition_blunt_drill_dart", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2e5f6df96ca247da1c640922ccea554d35e7293b65af018e48380a72379fd5d8"),
 		new("item", "earlymodern_military_ammunition_ottoman_flight_arrow", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a6464d81853980444fbb66d086d8d578b63447b9a961260ac92d27e36d6e467"),
-		new("item", "earlymodern_military_ammunition_round_ball_075", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c30efeb41549a2b4d18e9d7e1224574fa7a8434003a35349eea43c98642c217"),
-		new("item", "earlymodern_military_armour_armoured_riding_boots_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f23cce71bc7d1324c614103196474a3e6a0ade18426609996cbead6d511b9a30"),
-		new("item", "earlymodern_military_armour_boiled_leather_cuirass_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "93f86a3fc2f8ad14e49957aa80ff658f79a24e13e6640111cb0a689acbeb3e56"),
-		new("item", "earlymodern_military_armour_brigandine_caparison_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d33651f68c32cf485ed90b03a3053f1d638fb8c01065d50719f9daaaed216709"),
-		new("item", "earlymodern_military_armour_buff_coat_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "59e0d385800fa904ab5a4e8802e175f79722f3a656beb05555dfb021d884a547"),
-		new("item", "earlymodern_military_armour_burgonet_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "584ea573eaebacf9e20a0558707e85f11a085db38dc7a8e31a70b1632f7b62c0"),
-		new("item", "earlymodern_military_armour_cabasset_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2597f7e8ab3d90cecf55114eb0eba7c67f5d1a113b8ca3f348b7f6fce6a70887"),
-		new("item", "earlymodern_military_armour_cavalry_breastplate_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d8aa5a235c7c506da3d46902344976f7d4d697999255e27be2c1c74afb294bc2"),
-		new("item", "earlymodern_military_armour_chain_and_plate_tassets_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf88639157d01fa29e8a95cf24c06a45c3c20ab63cb3c7c615e743325d15caaf"),
-		new("item", "earlymodern_military_armour_cuirassiers_breastplate_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "edeff39589210a264fe1b084988cc48808347b6ae5078ef8f217a8853452b168"),
-		new("item", "earlymodern_military_armour_full_plate_arm_harness_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "74718251156fb5d35dbc030fe8f6fe7c4fd6508c9b4b35e4bb554f55b083b7b4"),
 	];
 }

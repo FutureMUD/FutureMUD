@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch004() =>
 	[
+		new("component", "PreparedFood_Catalogue_preindustrial_food_onion_greens_salad", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e72d43c7a8c8f291c67132c4da72548b502adbdf14127cbb6ab2eb1677ec756f"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_onion_herb_potage", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6ae96dc4f474828abd25183b417381638095540710aa423a8591f6e5a0a3e303"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_pea_and_carrot_soup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e71aec8ea42b948aaa09c1d23f92989799601595fe13679beae29ac88c0d8272"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_pea_gruel", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5c08b3082aa2426e7bc556818035c5f2c86a37b0d8149a347280ccdd74169892"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("component", "PreparedFood_Catalogue_preindustrial_food_smoked_roe_sac", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d9fac12ddf805ea9879d40abb4dee8af849ce27ed8db3c668a9bfb51873a236"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_soft_breakfast_roll", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "02880803e860f3e1ce03115d45b169113bcdf2862bfcb7ab19d757af4d17b0b9"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_sorghum_greens_soup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f0ecbba65f387ee527417dfa39f740dba06f052fd8c66842208cd7fc2e58570b"),
-		new("component", "PreparedFood_Catalogue_preindustrial_food_sorghum_pulse_porridge", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4b8a18214f439ca2bf629e10f122b2bdb7059e9f38649401c6f8c1feaf852b5b"),
 	];
 }

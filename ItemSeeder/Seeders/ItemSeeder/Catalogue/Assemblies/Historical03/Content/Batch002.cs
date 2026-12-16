@@ -1690,7 +1690,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_military_padded_arming_cap", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalArmour.cs:11", []),
 		Noun = "cap",
-		ShortDescription = "a $colour padded arming cap",
+		ShortDescription = "&a_an[$colour padded arming cap]",
 		LongDescription = null,
 		FullDescription = "This close arming cap is quilted from layers of linen with a soft crown and ear-covering side panels. Rows of stitching compress the padding into narrow channels, giving it enough firmness to sit beneath a helm or serve as light head protection on its own. Simple ties hang below the chin so it can be fastened tightly before fighting.",
 		Size = SizeCategory.Small,
@@ -1738,7 +1738,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_military_light_aketon", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalArmour.cs:51", []),
 		Noun = "aketon",
-		ShortDescription = "a $colour light aketon",
+		ShortDescription = "&a_an[$colour light aketon]",
 		LongDescription = null,
 		FullDescription = "This light defensive tunic is made from layered linen quilted in vertical channels from shoulder to thigh. The sleeves are narrow enough to fit under mail, and the skirts are split for walking and riding. It gives modest protection by itself while serving especially well as an arming layer beneath heavier armour.",
 		Size = SizeCategory.Normal,

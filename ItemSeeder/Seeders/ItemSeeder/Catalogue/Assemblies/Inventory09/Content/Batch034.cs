@@ -9,6 +9,18 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch034() =>
 	[
+		new("item", "earlymodern_military_accessory_metal_field_canteen_reinforced", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "579e85d8dee3534170857f27930aed2b01f38201dc70b6d92a520a377bed367a"),
+		new("item", "earlymodern_military_accessory_padded_harness_blanket", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e45817cccc206ab7fd6cd07592920c40f36312dfec06f489c355485816a9341e"),
+		new("item", "earlymodern_military_accessory_pistol_travelling_case_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "acca2361672dd4d97928acdecbb2488abed5770d6b1e0edc201ebff20d4781db"),
+		new("item", "earlymodern_military_accessory_rolled_campaign_blanket_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "53f99e18b59a8aa620deb7e0c8810b6eba413613cd005f162f49d25c2f7afba4"),
+		new("item", "earlymodern_military_accessory_saddle_bow_case_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f57d01ea9c083f19140c30b855fb3ae5b2fe8466504726dff4214a2d326c83e8"),
+		new("item", "earlymodern_military_accessory_saddle_bow_case_reinforced", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1617a0562e265a8e228822f413510cc7d75f7f8bf3b6f6bb4ff5818e650b9719"),
+		new("item", "earlymodern_military_accessory_socket_bayonet_scabbard_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ea539aa31192cb56af89364afcb64f988d71a42c4223fac228053af0d7af4aeb"),
+		new("item", "earlymodern_military_accessory_sword_bayonet_scabbard_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c00a509fe01dcb0df12c2e2f8be68f3f20bb7f2f21cc605ec7b02c367aaae1d"),
+		new("item", "earlymodern_military_ammunition_padded_drill_bolt", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0e10f1a749a27197df251488330667354ec1b7cc45d40ea0872250172f2edb39"),
+		new("item", "earlymodern_military_ammunition_paper_cartridge_065", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f1bfe0a32b52f5e546fcb94d7011f67ed967241434a7c8d81e50337966cbe367"),
+		new("item", "earlymodern_military_armour_chain_and_plate_greaves_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "417f22c7e9b686ec224702b979fb6fdc5ce89e4e730d182766245c42da3854a7"),
+		new("item", "earlymodern_military_armour_close_helmet_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "48a5e5ddcfb5954f7aede7ea2eca07395df4c2aeec046a70777eb4dd995ab208"),
 		new("item", "earlymodern_military_armour_falling_buffe_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e903071770dee59476758729d15683493f1949adcb8f054f71ec8a8bd30775bf"),
 		new("item", "earlymodern_military_armour_full_field_harness_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1315cf7f181e21fbaff53e06968b2e58a9b054af7a820195eb50ea14bef9b6d1"),
 		new("item", "earlymodern_military_armour_full_field_harness_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "99f9b8912d86656b5cf4e201e09936b2322081445bbaefa89a7435dce20b07f0"),
@@ -37,17 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "earlymodern_military_armour_splinted_cuisses_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8d531a2d78f3a6ddadf80d6f9b201a53e061cb0b659e2d7d1c4815aef79c9a84"),
 		new("item", "earlymodern_military_armour_splinted_cuisses_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5dc7635f6daa6da5104c69bee9d5d872701f99717ef61b40b703a298c159637e"),
 		new("item", "earlymodern_military_artillery_ammunition_light_grapeshot_charge", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "493196888f0de21b9905642e2362b2568e8fed8ade39ddf2014f1139816a9e43"),
-		new("item", "earlymodern_military_artillery_ammunition_twenty_four_pound_round_shot", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "fb1aaf9ccaf21cd1e4a483e1002d6fceab6ad5e694a34242c05727ca53b5dd53"),
-		new("item", "earlymodern_military_artillery_six_pounder_field_gun_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a3b05f0a1fde3b131b1b17a9238682d802c90d5cb4f85b4faa85837a9ffdc6ef"),
-		new("item", "earlymodern_military_artillery_swivel_gun_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2543ab91082b0566f7c3faa0c9e47a008f018cb1d634fbb79d73f1cdf7265907"),
-		new("item", "earlymodern_military_artillery_swivel_gun_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2c3979fb74fa81bcc690150e6d3e607a6187909d0327e37641b5ef313d512df9"),
-		new("item", "earlymodern_military_artillery_three_pounder_field_gun_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "004040fbef0e74f8f0ddf5c29ee51e41beccde066fc1efcd3b2f63cc3d6dcca5"),
-		new("item", "earlymodern_military_firearm_flintlock_blunderbuss_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "fb6e00864328e05334805ad678903612d58b917cfe443734348520381d81caf4"),
-		new("item", "earlymodern_military_firearm_matchlock_arquebus_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "fa182a7d7271a170e4ab4db7b684ab38d014f6f35213f8b6268da16e688a53a0"),
-		new("item", "earlymodern_military_firearm_matchlock_arquebus_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "00460b78b6fafc7075425603b8ff11674891289dfbb47dfe62524aef5894ee01"),
-		new("item", "earlymodern_military_firearm_matchlock_fowling_piece_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6e7809ab46b34410ef06a274b3bd71e13c8f555a3d70c9f3753d91febf10be74"),
-		new("item", "earlymodern_military_firearm_miquelet_musket_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "07e072842decbfb54fa05503ac3dd5e3c816a001b786141eb049a570b682ca61"),
-		new("item", "earlymodern_military_firearm_wheellock_carbine_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "59c7d97a4a3abaf94548e4cb8f0c5e1985ac0dfca92f8c134211652fc48a4353"),
-		new("item", "earlymodern_military_firearm_wheellock_carbine_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "367884eebd10d2236240c3dd6cac1c5a1a33a87fa670b33fde85dc24215f0491"),
 	];
 }

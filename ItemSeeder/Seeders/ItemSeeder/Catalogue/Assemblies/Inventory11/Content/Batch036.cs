@@ -9,6 +9,11 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch036() =>
 	[
+		new("item", "earlymodern_military_shield_infantry_target_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "323137b93bf4e1f76cc0b1586316200d5b52973709728a47f18a001ebf7ec5ec"),
+		new("item", "earlymodern_military_shield_woven_wicker_shield_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a15a7e831cf4811e8c2968a0b7353569694e19edec4c95a8e3bd960ed301cad"),
+		new("item", "earlymodern_military_training_practice_broadsword_rough", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "044970b29db20b9afb2989a05187cd0fdf626cbb41f82974074fb356c26fa152"),
+		new("item", "earlymodern_military_training_practice_military_pick_rough", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f82fe4f2576ba9ba538740847b8dd89faade8adef9c8dc4dca3727d60895904f"),
+		new("item", "earlymodern_military_training_practice_war_hammer_rough", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f4b5255c0a379f239ba5da41ccae7e14fe8b4773c9db3d309ac716332cf73d4d"),
 		new("item", "earlymodern_mughal_military_fan_crested_turban", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5a43353f1a3a8f8f59b93d58372c5d73138373e67a0cf9f4111e65e4ab8b6ae8"),
 		new("item", "earlymodern_noble_shared_fine_cotton_inner_tunic", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ea60d02599a534370c3ffbb2825e76afaf27aa35b7e183660b493e30e9bd7fbf"),
 		new("item", "earlymodern_northamerican_clothing_tradecloth_wrap_skirt", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6759f8d424148970ab0ecccf59ab0c316b439be25f0a573d225e80b3910fcfd3"),
@@ -44,10 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "industrial_logistics_retail_hospitality_0027_folding_ticket", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "2e6467e64da1273c386d8b34c5822834b546a6cf4d031e1513dac651f4da56e2"),
 		new("item", "industrial_logistics_retail_hospitality_0034_portable_tray", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "8082e7fa9e9906a3af301b2d5a07388117fe99cd93f2477bb8e2a5fd8657f3f6"),
 		new("item", "industrial_medical_mobility_0018_precision_thermometer", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "d84a83d4dcd60c2ee0e426a71970b3e55a2ec0c8b730bf9f9d714b148853aa1b"),
-		new("item", "industrial_office_school_mail_payment_0005_travel_pen", "industrial", ["industrial"], ["item:industrial_office_school_mail_payment_0001_travel_folder"], ItemSeederOwnershipPolicy.RequiredRelationship, "ef715388a6b21f3060280094627032705acf6dd3090f228f2a220e815e0cde36"),
-		new("item", "industrial_office_school_mail_payment_0023_plain_notebook", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "b3852b3c236029003e7f86e85d3c45597c60f9c9b48170b097870e723ce76efc"),
-		new("item", "industrial_ppe_ballistic_0007_field_mask", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "ff76ccb0dd45bfe6b9090e303351e9298ca43dc79acb955697f531e9d5147455"),
-		new("item", "industrial_ppe_ballistic_0009_field_vest", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "b59ed0916d02423041b763bd3a1cabb5f8541fe9501c3f2ef5a2cfb46f8ce118"),
-		new("item", "industrial_ppe_ballistic_0011_countertop_liner", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "7a257f8f9a0d521ac43fe0878a45234819be30257dc80dc892ae8a01cd1aaf00"),
 	];
 }

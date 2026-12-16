@@ -163,7 +163,7 @@ public partial class ItemSeeder
 	internal CapturedCatalogueDocument CaptureFullCatalogue(FuturemudDatabaseContext context, string root,
 		string eras = "antiquity medieval renaissance earlymodern industrial", string profile = "neutral")
 	{
-		var selection = ValidateEraSelection(eras);
+		var selection = ValidateSelectionAnswer(eras, null);
 		if (!selection.Success) throw new ArgumentException(selection.Error, nameof(eras));
 		var technology = ValidateTechnologyProfile(profile);
 		if (!technology.Success) throw new ArgumentException(technology.Error, nameof(profile));

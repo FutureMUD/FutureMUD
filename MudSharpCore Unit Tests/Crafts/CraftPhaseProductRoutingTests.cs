@@ -22,6 +22,51 @@ namespace MudSharp_Unit_Tests.Crafts;
 public class CraftPhaseProductRoutingTests
 {
 	[TestMethod]
+	public void Load_TiedAdditionTimes_PreservesNumberedReferencesRegardlessOfRowOrder()
+	{
+		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock };
+		world.Setup(value => value.Traits.Get(0)).Returns((ITraitDefinition)null!);
+		var row = new MudSharp.Models.Craft
+		{
+			Id = 1, Name = "ordered recipe", Category = "crafting", Blurb = "A numbered recipe.",
+			ActionDescription = "cooking", ActiveCraftItemSdesc = "work in progress", QualityFormula = "5",
+			CheckQualityWeighting = 1, FailPhase = 1, EditableItem = new MudSharp.Models.EditableItem { RevisionStatus = 4 },
+			CraftPhases = [new MudSharp.Models.CraftPhase { PhaseNumber = 1, PhaseLengthInSeconds = 1, Echo = "$i1 with $t1 yields $p1.", FailEcho = "$i1 with $t1 yields $f1." }]
+		};
+		var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+		foreach (var id in new long[] { 3, 1, 2 })
+		{
+			var time = id == 1 ? start.AddSeconds(1) : start;
+			row.CraftInputs.Add(new MudSharp.Models.CraftInput
+			{
+				Id = id, OriginalAdditionTime = time, InputType = "SimpleItem",
+				Definition = $"<Definition><TargetItemId>{id}</TargetItemId><Quantity>1</Quantity></Definition>"
+			});
+			row.CraftTools.Add(new MudSharp.Models.CraftTool
+			{
+				Id = id, OriginalAdditionTime = time, ToolType = "SimpleTool",
+				DesiredState = (int)DesiredItemState.InRoom,
+				Definition = $"<Definition><TargetItemId>{id}</TargetItemId></Definition>"
+			});
+			foreach (var fail in new[] { false, true })
+			{
+				row.CraftProducts.Add(new MudSharp.Models.CraftProduct
+				{
+					Id = fail ? id + 10 : id, OriginalAdditionTime = time, ProductType = "SimpleProduct",
+					IsFailProduct = fail, Definition = $"<Definition><ProductProducedId>{id}</ProductProducedId></Definition>"
+				});
+			}
+		}
+
+		var craft = new Craft(row, world.Object);
+		var expected = new long[] { 2, 3, 1 };
+		CollectionAssert.AreEqual(expected, craft.Inputs.Select(x => x.Id).ToArray());
+		CollectionAssert.AreEqual(expected, craft.Tools.Select(x => x.Id).ToArray());
+		CollectionAssert.AreEqual(expected, craft.Products.Select(x => x.Id).ToArray());
+		CollectionAssert.AreEqual(new long[] { 12, 13, 11 }, craft.FailProducts.Select(x => x.Id).ToArray());
+	}
+
+	[TestMethod]
 	[DataRow(false, 3)]
 	[DataRow(true, 1)]
 	public void HandleCraftPhase_ProducesOnlySelectedOutcomeAndDoesNotDuplicateProducts(bool failed, int quantity)

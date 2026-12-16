@@ -16,14 +16,35 @@ public sealed class TemplateOutfit : SaveableItem, IOutfitTemplate
 {
 	private readonly List<IOutfitTemplateItem> _items = new();
 	private OutfitExclusivity _exclusivity;
-	private string _description;
+	// The seeder uses an isolated ownership line to reconcile older templates.
+	// Preserve it on ordinary saves, but never copy the claim into another outfit.
+	internal string StoredDescription { get; private set; }
+
+	internal static string VisibleDescription(string description)
+	{
+		const string prefix = "[[ItemSeederOutfitManifest:";
+		if (!description.Contains(prefix, StringComparison.Ordinal)) return description;
+
+		static bool IsMarker(string line)
+		{
+			if (!line.StartsWith(prefix, StringComparison.Ordinal) || !line.EndsWith("]]", StringComparison.Ordinal))
+				return false;
+			var key = line[prefix.Length..^2];
+			return key.Length > 0 && key.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
+		}
+
+		var lines = description.Split(["\r\n", "\n"], StringSplitOptions.None);
+		if (!lines.Any(IsMarker)) return description;
+		return string.Join(description.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n",
+			lines.Where(line => !IsMarker(line)));
+	}
 
 	public TemplateOutfit(DbOutfitTemplate dbitem, IFuturemud gameworld)
 	{
 		Gameworld = gameworld;
 		_id = dbitem.Id;
 		_name = dbitem.Name;
-		_description = dbitem.Description;
+		StoredDescription = dbitem.Description;
 		_exclusivity = (OutfitExclusivity)dbitem.Exclusivity;
 		_items.AddRange(dbitem.OutfitTemplateItems
 		                      .OrderBy(x => x.WearOrder)
@@ -34,7 +55,7 @@ public sealed class TemplateOutfit : SaveableItem, IOutfitTemplate
 	{
 		Gameworld = gameworld;
 		_name = name;
-		_description = "An undescribed outfit template.";
+		StoredDescription = "An undescribed outfit template.";
 		_exclusivity = OutfitExclusivity.NonExclusive;
 
 		using (new FMDB())
@@ -60,7 +81,7 @@ public sealed class TemplateOutfit : SaveableItem, IOutfitTemplate
 	{
 		Gameworld = gameworld;
 		_name = name;
-		_description = description;
+		StoredDescription = description;
 		_exclusivity = exclusivity;
 		_items.AddRange(items.OrderBy(x => x.WearOrder));
 		_noSave = true;
@@ -70,7 +91,7 @@ public sealed class TemplateOutfit : SaveableItem, IOutfitTemplate
 	{
 		Gameworld = rhs.Gameworld;
 		_name = newName;
-		_description = rhs.Description;
+		StoredDescription = rhs.Description;
 		_exclusivity = rhs.Exclusivity;
 		_items.AddRange(rhs.Items
 		                   .OrderBy(x => x.WearOrder)
@@ -143,10 +164,10 @@ public sealed class TemplateOutfit : SaveableItem, IOutfitTemplate
 
 	public string Description
 	{
-		get => _description;
+		get => VisibleDescription(StoredDescription);
 		set
 		{
-			_description = value;
+			StoredDescription = value;
 			Changed = true;
 		}
 	}
@@ -177,7 +198,7 @@ public sealed class TemplateOutfit : SaveableItem, IOutfitTemplate
 			var dbitem = FMDB.Context.OutfitTemplates.Find(Id) ??
 			             throw new ApplicationException($"Unable to find outfit template #{Id:N0} to save.");
 			dbitem.Name = Name;
-			dbitem.Description = Description;
+			dbitem.Description = StoredDescription;
 			dbitem.Exclusivity = (int)Exclusivity;
 			FMDB.Context.OutfitTemplateItems.RemoveRange(FMDB.Context.OutfitTemplateItems.Where(x => x.OutfitTemplateId == Id));
 			foreach (var item in _items.OrderBy(x => x.WearOrder))

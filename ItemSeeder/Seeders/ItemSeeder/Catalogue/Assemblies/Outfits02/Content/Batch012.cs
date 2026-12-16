@@ -9,7 +9,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0112() => new(
 		Metadata: new("medieval_outfit_0112", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_latin_black_clerical_gown", "item:medieval_linen_coif", "item:medieval_linen_undertunic", "item:medieval_soft_leather_shoes"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Latin Christian parish cleric",
-		Description: "Builder-facing medieval clothing outfit for Latin Christian parish cleric.",
+		Description: "A black gown falls over a linen undertunic, with a close coif and soft leather shoes for an ordinary day in the parish.",
 		Items:
 		[
 			new("medieval_linen_undertunic", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
@@ -35,17 +35,18 @@ public static partial class Outfits02Stock
 	);
 
 	public static CatalogueOutfitDefinition MedievalOutfit0114() => new(
-		Metadata: new("medieval_outfit_0114", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_latin_amice", "item:medieval_latin_dalmatic_vestment", "item:medieval_latin_linen_cincture", "item:medieval_latin_maniple", "item:medieval_latin_stole", "item:medieval_latin_white_alb"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
+		Metadata: new("medieval_outfit_0114", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_latin_amice", "item:medieval_latin_dalmatic_vestment", "item:medieval_latin_linen_cincture", "item:medieval_latin_maniple", "item:medieval_latin_stole", "item:medieval_latin_white_alb", "item:medieval_soft_leather_shoes"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Latin Christian deacon at Mass",
-		Description: "Builder-facing medieval clothing outfit for Latin Christian deacon at Mass.",
+		Description: "A white amice, alb and cincture form the ground for a red stole, maniple and wide-sleeved dalmatic. This is the dress of a deacon assisting at a Latin Mass.",
 		Items:
 		[
 			new("medieval_latin_amice", null, null, null, OutfitTemplateItemPlacement.Worn, null, "colour=white"),
+			new("medieval_soft_leather_shoes", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
 			new("medieval_latin_white_alb", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
 			new("medieval_latin_linen_cincture", null, null, null, OutfitTemplateItemPlacement.Worn, null, "colour=white"),
-			new("medieval_latin_stole", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
-			new("medieval_latin_maniple", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
-			new("medieval_latin_dalmatic_vestment", null, null, null, OutfitTemplateItemPlacement.Worn, null, "")
+			new("medieval_latin_stole", null, null, null, OutfitTemplateItemPlacement.Worn, null, "colour=red"),
+			new("medieval_latin_maniple", null, null, null, OutfitTemplateItemPlacement.Worn, null, "colour=red"),
+			new("medieval_latin_dalmatic_vestment", null, null, null, OutfitTemplateItemPlacement.Worn, null, "colour=red")
 		]
 	);
 
@@ -224,12 +225,13 @@ public static partial class Outfits02Stock
 	);
 
 	public static CatalogueOutfitDefinition MedievalOutfit0127() => new(
-		Metadata: new("medieval_outfit_0127", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_jewish_skullcap", "item:medieval_jewish_tallit_gadol", "item:medieval_jewish_tallit_katan", "item:medieval_linen_undertunic", "item:medieval_simple_woven_sash"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
+		Metadata: new("medieval_outfit_0127", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_jewish_skullcap", "item:medieval_jewish_tallit_gadol", "item:medieval_jewish_tallit_katan", "item:medieval_linen_undertunic", "item:medieval_simple_woven_sash", "item:medieval_soft_leather_shoes"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Jewish prayer leader",
-		Description: "Builder-facing medieval clothing outfit for Jewish prayer leader.",
+		Description: "A fringed tallit katan lies under a larger white prayer shawl with black stripes. A dark skullcap and soft shoes complete the dress of a leader of prayer.",
 		Items:
 		[
 			new("medieval_linen_undertunic", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
+			new("medieval_soft_leather_shoes", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
 			new("medieval_simple_woven_sash", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),
 			new("medieval_jewish_tallit_katan", null, null, null, OutfitTemplateItemPlacement.Worn, null, "colour=white"),
 			new("medieval_jewish_tallit_gadol", null, null, null, OutfitTemplateItemPlacement.Worn, null, "colour1=white colour2=black"),
@@ -404,7 +406,7 @@ public static partial class Outfits02Stock
 	public static CatalogueOutfitDefinition MedievalOutfit0141() => new(
 		Metadata: new("medieval_outfit_0141", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_annular_bronze_brooch", "item:medieval_broad_brim_felt_hat", "item:medieval_linen_undertunic", "item:medieval_soft_leather_shoes", "item:medieval_travel_wool_cloak", "item:medieval_travel_wool_gaiters", "item:medieval_wool_hose", "item:medieval_wool_tunic"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder.ClothingOutfitManifestData.Generated.cs/MedievalOutfitManifestSpecs", []),
 		Name: "Medieval Shared western road traveller",
-		Description: "Builder-facing medieval clothing outfit for Shared western road traveller.",
+		Description: "A felt hat shades the face and a bronze brooch closes the heavy travelling cloak. A tunic and hose lie beneath, with gaiters over the ankles of the shoes.",
 		Items:
 		[
 			new("medieval_linen_undertunic", null, null, null, OutfitTemplateItemPlacement.Worn, null, ""),

@@ -84,10 +84,21 @@ public class ItemSeederClothingOutfitManifestTests
 			ChargenBlurb = string.Empty, ValueExpression = string.Empty
 		});
 		context.SaveChanges();
-		var document = new ItemSeeder().CaptureManifest(context,
-			DatabaseSeeder.ItemSeederManifestCatalogue.FindRepositoryRoot(), eras);
-		var items = document.Entries.Where(x => x.EntityType == "item")
-			.Select(x => x.StableKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		var seeder = new ItemSeeder();
+		seeder.CaptureManifest(context, DatabaseSeeder.ItemSeederManifestCatalogue.FindRepositoryRoot(), eras);
+		// Creation resolves timed and destruction targets immediately. A sorted final
+		// manifest can hide a missing target that a second installation would repair.
+		var items = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		foreach (var entry in seeder.GetCapturedManifestEntriesForTesting().Where(x => x.EntityType == "item"))
+		{
+			foreach (var dependency in entry.Dependencies.Where(x => x.StartsWith("item:", StringComparison.Ordinal)))
+				Assert.IsTrue(items.Contains(dependency[5..]), $"{entry.StableKey} requires {dependency} before creation.");
+			items.Add(entry.StableKey);
+		}
+		Assert.AreEqual(items.Contains("medieval_industry_stock_rawhide_cord_bundle"),
+			seeder.GetCapturedManifestEntriesForTesting().Any(x => x.EntityType == "tag" &&
+				x.StableKey == "Functions / Material Functions / Leather Commodity / Rawhide Cord"),
+			"The rawhide cord bundle needs its own leaf tag, which a stock foundation does not include.");
 		var outfits = new Dictionary<string, IReadOnlyList<ItemSeeder.ClothingOutfitManifestTestData>>
 		{
 			["antiquity"] = ItemSeeder.AntiquityOutfitManifestSpecsForTesting,

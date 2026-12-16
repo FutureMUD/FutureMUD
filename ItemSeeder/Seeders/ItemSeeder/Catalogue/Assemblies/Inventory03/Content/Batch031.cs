@@ -9,6 +9,16 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch031() =>
 	[
+		new("item", "earlymodern_furniture_cna_drawer_chest_15", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4298577e540d0a5efb735b5d8447847af81a1831d2b5791ff4586ed7db4ddc35"),
+		new("item", "earlymodern_furniture_cna_screen_05", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f5a0969785c172277b55b35a8aab9bd5476db406b6857645d452ab6a9bb5306a"),
+		new("item", "earlymodern_furniture_dut_display_cabinet_03", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9d1bf064fb057c56c5d4f7c8483b9a978be4838928444b4fcfa452108d47b3b7"),
+		new("item", "earlymodern_furniture_dut_linen_press_02", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "40fd282515275439c0475a35349e71db3179dc8d449856828d0c027c2a631beb"),
+		new("item", "earlymodern_furniture_dut_screen_15", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "038550811d803695bb7e7572fb81271155e60bd16c61e093f765ff515faf3f70"),
+		new("item", "earlymodern_furniture_ibe_counting_desk_06", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5986597f4cff6f2f17b12e28d8ad3a199cce98fb6b41a2c646a2145a05e2d3a0"),
+		new("item", "earlymodern_furniture_ibe_side_table_10", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3bffa9de41ffa9044fd1e36ad5ccd23ff328cfb585bde3309742f900128005a6"),
+		new("item", "earlymodern_furniture_ina_bench_03", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2d03484c85f1f8c85adb59b3a32f2e7a177a055a6f86a08c1d74920e797e75ec"),
+		new("item", "earlymodern_furniture_ita_counting_desk_04", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "21cbc9c50ce3115ac9c6ffa191eabc078ae49a6dbc89f21810ad67877c1299f6"),
+		new("item", "earlymodern_furniture_jos_armoire_04", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "014480e1ef356a22494167492355cd7a4b34e76ef8ad113ef833692157227572"),
 		new("item", "earlymodern_furniture_jos_display_plinth_12", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "01e46eb50372361650fa9055995d5f42897adb8e5171ac71672bfdaf8efea8e5"),
 		new("item", "earlymodern_furniture_kon_drawer_chest_02", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a27ab4492cd5c5ebbdfaa2aaa18bced5fd4c187bc2c328a8ebaf3e8d66b97668"),
 		new("item", "earlymodern_furniture_mug_archive_wall_07", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8304ec370611e1a446aebeab0fabc2dfd0e832f54c178807ca75d6c6ae07f534"),
@@ -39,15 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "earlymodern_jewellery_ina_hairpin_632", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d5c4b556478e8b96e1b8765751e7dac30dbf12d69cbfd82a17e29884cf4c363"),
 		new("item", "earlymodern_jewellery_ina_torc_639", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "aaf39b4f0818e7e58dac9dc5b140853f40f05f2e0a5ce557fb0ec9b869b384c4"),
 		new("item", "earlymodern_jewellery_it_brooch_110", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "aed6f1dc4f0c4e9de056c57f558a40872e23baa6da1cc77bb31a92f180e6e8ce"),
-		new("item", "earlymodern_jewellery_it_earrings_109", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4efc64f5d6653b95f0f1366c12072c0af0747dc4b1e31dadfa20ad40a6335ba9"),
-		new("item", "earlymodern_jewellery_jos_pendant_343", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "dcd4b7bce3cc44e0e9e5e04a504b0ab861cd43701ebb3de985dd94a65402bec5"),
-		new("item", "earlymodern_jewellery_kongo_brooch_490", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "347fbad7c9167b20c1a1a178305978ce1c606a187c6e8dc2195101be9f2acb24"),
-		new("item", "earlymodern_jewellery_mag_chain_necklace_205", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ae91901b640cf82ead009c4ef2adda5e410e08103ad4d6accb12297ed26d97c8"),
-		new("item", "earlymodern_jewellery_mag_ring_201", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "cdcb3d62b040e5af6f93f02a69f5fce8577d7267b2b5cdfdc299cb5b805bc44a"),
-		new("item", "earlymodern_jewellery_mag_wreath_220", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "bc0d31655f026a053d782aaecf2963c9dfe70844f41e5d42cd384fb0ef95dd51"),
-		new("item", "earlymodern_jewellery_mrd_pendant_263", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "665bee22ff66b5b5aca3f27b7bfa80ee76d8fb0e52263f353e6a0923522c4a0c"),
-		new("item", "earlymodern_jewellery_msea_earrings_429", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "594f9754c7a536d9e9330feb092cc734fd36150367d40139f0960d53ba02e344"),
-		new("item", "earlymodern_jewellery_msea_hairpin_432", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d2282f4ded5d84f8dd29c5377316f85ae73b91b720a8842cd51a4bf4231d603e"),
-		new("item", "earlymodern_jewellery_mug_diadem_254", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a966f2d9c4417850f3e5022c3f247ed78e22bc0e08267f3bad58400f46e003bd"),
 	];
 }

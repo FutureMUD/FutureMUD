@@ -352,7 +352,7 @@ public static partial class Authored03Stock
 
 	public static CatalogueItemDefinition MedievalIndustryStockPlankBundle() => new()
 	{
-		Metadata = new("medieval_industry_stock_plank_bundle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
+		Metadata = new("medieval_industry_stock_plank_bundle", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
 		Noun = "bundle",
 		ShortDescription = "a bundle of worked planks",
 		LongDescription = null,
@@ -496,7 +496,7 @@ public static partial class Authored03Stock
 
 	public static CatalogueItemDefinition MedievalIndustryStockYarnSkein() => new()
 	{
-		Metadata = new("medieval_industry_stock_yarn_skein", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
+		Metadata = new("medieval_industry_stock_yarn_skein", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
 		Noun = "skein",
 		ShortDescription = "a skein of spun yarn",
 		LongDescription = null,
@@ -520,7 +520,7 @@ public static partial class Authored03Stock
 
 	public static CatalogueItemDefinition MedievalIndustryStockSewingThread() => new()
 	{
-		Metadata = new("medieval_industry_stock_sewing_thread", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
+		Metadata = new("medieval_industry_stock_sewing_thread", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
 		Noun = "spool",
 		ShortDescription = "a spool of sewing thread",
 		LongDescription = null,
@@ -544,7 +544,7 @@ public static partial class Authored03Stock
 
 	public static CatalogueItemDefinition MedievalIndustryStockCordBundle() => new()
 	{
-		Metadata = new("medieval_industry_stock_cord_bundle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
+		Metadata = new("medieval_industry_stock_cord_bundle", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalComponentGaps.cs:75", []),
 		Noun = "bundle",
 		ShortDescription = "a bundle of twisted cord",
 		LongDescription = null,

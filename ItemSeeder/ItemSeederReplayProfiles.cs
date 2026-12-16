@@ -23,6 +23,7 @@ internal static class ItemSeederReplayProfiles
 	[
 		Create("medieval-standard", "Medieval Standard", "medieval"),
 		Create("renaissance-standard", "Renaissance Standard", "medieval renaissance"),
+		Create("mirandola-1511", "Mirandola, January 1511", "collection:mirandola-1511"),
 		Create("early-modern-standard", "Early Modern Standard", "medieval renaissance earlymodern"),
 		Create("industrial-neutral", "Industrial Neutral", "medieval renaissance earlymodern industrial"),
 		Create("industrial-custom", "Industrial Custom", "medieval renaissance earlymodern industrial", "custom"),

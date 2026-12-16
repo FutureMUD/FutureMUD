@@ -372,7 +372,7 @@ public static partial class Authored04Stock
 		Noun = "canvas",
 		ShortDescription = "a primed linen canvas",
 		LongDescription = null,
-		FullDescription = "A stretched linen canvas has a pale prepared face ready for paint, charcoal studies, or a builder-authored skin.",
+		FullDescription = "Fine linen stretches over a light wooden frame. A smooth pale ground hides the weave across the face, while the corners show the folded cloth and two rows of tacks.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 820,

@@ -9,6 +9,16 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch050() =>
 	[
+		new("item", "medieval_locking_domestic_ironbound_safe_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "46bfe55acb3c63b3671c262c1ac2194d40be2403e2111a510a1bc441240445ed"),
+		new("item", "medieval_locking_domestic_linen_strong_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4ceabeca1f3be69366d1aefe85872b374da39cf8a79a34fa7d04a97c7f4f8c8c"),
+		new("item", "medieval_locking_domestic_northern_sea_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb443ba6009a39709e6746ef57a4fc9097b72375787fc4d5535e5be81f295f5f"),
+		new("item", "medieval_locking_trade_market_rent_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "01e1701a513f7fe9b3749c7f056c91dad63a93bb3b65f70373465700d9a85d59"),
+		new("item", "medieval_locking_trade_spice_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2e99bbfdb43eb102db8bf0bef0a97419e4f64c0c054d043056e4490e569b84ef"),
+		new("item", "medieval_magyar_bronze_mounted_belt_pouch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "59b9081bd35d6c5d3460d31c99ffd9b0b6be6af3ed3c0bb49a76cb07a5f41a00"),
+		new("item", "medieval_medical_garlic_salve_cloth", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7c05d3757c6a122d48b0d158b3f9d2930bad6fa45901fe72c7aa6d0c1bed23cd"),
+		new("item", "medieval_medical_monastic_dressing_packet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c865f06d693a651c6d0afcec70335496bdede18209326c4191418652924af81d"),
+		new("item", "medieval_medical_right_ornamental_foot", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2f33ee4f95b2d413e424da0fe6661ee13b412ea337a43b33c51c48290f68744d"),
+		new("item", "medieval_medical_vinegar_wash_kit", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6331710149a2637c3ae75fad11239e9f9adaabe10d25a162fdd2279432e4b39f"),
 		new("item", "medieval_military_aventail_spangenhelm", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf12605dbc34ee420026060ee7c343a83c05883319b0edebbdea4fe2b9a2d8a3"),
 		new("item", "medieval_military_belly_plate", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "af3da5470a522af341b8ccc59d8855d42fa74e2ff80a48718f82bb7921d082b5"),
 		new("item", "medieval_military_bodkin_arrow", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e35f78146e9aacaa9a61ffeca3d992cbe424d26b63da92ff580a178f37bade9b"),
@@ -37,17 +47,7 @@ public static partial class Inventory03Stock
 		new("item", "medieval_northern_ship_chest_lock", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2f1040c491c8c0079c4ad60d15a696a79151d887882496b4cc799029b8513930"),
 		new("item", "medieval_padded_silk_overrobe", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "25e7c3b42576f029a70e469d030e5cae3ceb06776bb5ecd84b65316cec393f3b"),
 		new("item", "medieval_pair_oval_brooches", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "844251b5447ba159b1df9cab84f4c08df7144c95a7eb5931efb8b13f1bd7a601"),
-		new("item", "medieval_rectangular_wool_cloak", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb2115a714a27db5c1a6e9fefcbba09498096f98a177fd4d3c639c667c977056"),
+		new("item", "medieval_rectangular_wool_cloak", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4547f8e27508bbc5b988e4b654c8d7cd4d17b201227297bb8cd8f2edf1a70292"),
 		new("item", "medieval_regional_goryeo_pine_merchant_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4e5f1fb8afb78b652ebf5d72b8055fd1d94744b3a37a1c08748c5886b26e5457"),
-		new("item", "medieval_regional_magyar_bronze_mounted_saddle_crate", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "11522af41594584d3f00a1442701d417bd14e228f25156a1720048cc8e372986"),
-		new("item", "medieval_religious_painted_screen_panel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8b60b2add8057651639ba1baeaae45190d588e8616dcf75f06dc63035149af61"),
-		new("item", "medieval_religious_water_ewer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ba214fabf0ccaf3c41e732fd5bc5e05296fb4d6a14ffd9e74b0b16f71f781d42"),
-		new("item", "medieval_repair_glass_poor_lead_patch_pouch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "19e878197208e20896c390c9868e6a919ca8837e15990f312096efb64a6acd17"),
-		new("item", "medieval_shared_cupboard_latch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8afc2e19b421935e4e5b04e5e5f11f978959c15c5f746617d25a73b98c90b40d"),
-		new("item", "medieval_shared_door_latch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "924825f6733fa105eb683faa0a04aa2bbf1123ea6c57b05fd31fd8f4c0514f33"),
-		new("item", "medieval_shared_sliding_bolt_latch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b2c972ef2344096629895b1f132fad464054c0528f78238dfc521b284648d4ed"),
-		new("item", "medieval_shared_small_chest_key", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "76cd77adc22f213247ce3d06815e684e409736b505d60579aae380d545f05e9b"),
-		new("item", "medieval_shared_tag_holed_warded_key", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "54e5885b4b116233034eb2f01c953e7134714a9a45b569615e7456bbc5458eb8"),
-		new("item", "medieval_shinto_offering_stand", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "0553b148f81e4841f5df46c0a21b8831ac35def7009c8839a848078d5b22a486"),
 	];
 }

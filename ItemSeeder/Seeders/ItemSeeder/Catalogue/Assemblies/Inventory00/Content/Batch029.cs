@@ -9,6 +9,14 @@ public static partial class Inventory00Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch029() =>
 	[
+		new("item", "earlymodern_door_ming_master_warded_lock_322", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4ef87cc8b35c03c654b57e93fb0d848ba7270fb40b542b869bc03f51e9b3974f"),
+		new("item", "earlymodern_door_ming_strike_plate_316", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b6c885e7dbc4e95cf9e1fb09aa701df29b4145c0772445a2a1dbd561055599e1"),
+		new("item", "earlymodern_door_mrd_courtyard_gate_255", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "7a93f2301125b429055a6bb0520d1635d8c42c6806b351b64a850cb36652d163"),
+		new("item", "earlymodern_door_mug_secure_door_232", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "bfef3b0d879df82be40b1cf503ccef897c8d359ce8701406782d95fd38b1f0b4"),
+		new("item", "earlymodern_door_mug_warded_lock_244", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f57f1c73feb40be3a99e2421a2c7cd9a5c1e75d3741c5511772f2fa100e4ef63"),
+		new("item", "earlymodern_door_nl_good_warded_lock_36", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c324a56eeb5b1dc0f25d9c8d37c81475764fb3af48279039c17a2f8f7992527f"),
+		new("item", "earlymodern_door_ott_braced_door_173", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ac5104e89dad15e539e00279c3936287d28b9021256990bbbc245c5328329535"),
+		new("item", "earlymodern_door_ott_hinge_pair_184", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "478f488e27f64f5aaa44faa15ef03c8507540b49a48acf159aa8af64bbc2b481"),
 		new("item", "earlymodern_door_plh_grille_144", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a9dea37a217aaf3de655e2444b22b64770e958ff7e7bceb397cb170452e0f6fd"),
 		new("item", "earlymodern_door_qing_strike_plate_297", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2695a6f0f48e8a644ac5347f3448b9b924f4eca7fee61eb71eaabc48b9b85dfe"),
 		new("item", "earlymodern_door_scb_braced_door_116", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8be25f16d74dedc1daf83125cc01d3513e9af0241206e058efccfc539a6e4c01"),
@@ -41,13 +49,5 @@ public static partial class Inventory00Stock
 		new("item", "earlymodern_frontier_military_folded_felt_cap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "df3bdb16c17392e4a93931be15fbab3a4f1386e8c442a535bd4e85b09fac9133"),
 		new("item", "earlymodern_frontier_noble_female_formal_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c16acb1ba7fdce5ef2e9d28b038c5bf59dab712caf5271db5913339bdba603d3"),
 		new("item", "earlymodern_furniture_and_clock_case_04", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5bff8e95d62d979f312b0bc1d8cc98ebd1928df81f65485978491e1732a24ef2"),
-		new("item", "earlymodern_furniture_and_mirror_case_03", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8c21aea9252f5bdd1f7e4ea4a25c9cdcc16d1b81a824c86e41dd76f87ab6dd2f"),
-		new("item", "earlymodern_furniture_bra_armour_stand_02", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "89207cb537418bd24f95b6f0884fbf3f4dbbf03e0e20ce437c6b8a495abfda2a"),
-		new("item", "earlymodern_furniture_car_weapon_rack_15", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c6406c96b61ebf24c9f690b9cbf74ec0624d6621958472aada58ebc89d516529"),
-		new("item", "earlymodern_furniture_dut_clock_case_17", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "14e957afaa86b5c40473ec572bdef3d2fbf6a8aff11a55e4bbd2e5bb7aea0a54"),
-		new("item", "earlymodern_furniture_edo_display_cabinet_05", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1cec2ba206d8d168b69eafe37de0a7be042e58233b330d086acf8fb18ff048f0"),
-		new("item", "earlymodern_furniture_eth_dining_table_07", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "abb612960351bc3a94c3685699a4e8d77baad4ec5fa551afd4f7caf2573abc48"),
-		new("item", "earlymodern_furniture_eth_writing_desk_01", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0195155bc87b4d4c1e79301100fee684fba79b1021d2537e3acb11de1b3c5c16"),
-		new("item", "earlymodern_furniture_frb_mirror_case_17", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "faf2d89e2be850166f15bc83cffe873013bf3b48ecbed91293632bab2df8afd1"),
 	];
 }

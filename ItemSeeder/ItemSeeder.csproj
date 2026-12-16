@@ -16,6 +16,7 @@
 		<PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="11.0.0" />
 	</ItemGroup>
 	<ItemGroup>
+		<EmbeddedResource Include="Collections/*.json" LogicalName="DatabaseSeeder.ItemCollections.%(Filename)%(Extension)" />
 	<EmbeddedResource Include="..\Design Documents\Data\Item_Component_Types.json" Link="Seeders\IndustrialisedCatalogue\Item_Component_Types.json">
 		<LogicalName>DatabaseSeeder.IndustrialisedCatalogue.Item_Component_Types.json</LogicalName>
 	</EmbeddedResource>

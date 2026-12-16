@@ -9,12 +9,16 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch050() =>
 	[
+		new("item", "medieval_linen_chainse", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa03d58a8c0c8298635dcd36236257b9bbfe51fc23270f3c9493c0ad0f12f710"),
+		new("item", "medieval_locking_church_offertory_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a59fd52deb6a8b6162162be3d114927c33126adb56729346dcdb4c180c60c343"),
+		new("item", "medieval_locking_domestic_bedchamber_coin_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ddff44fed07ac494dcd0f3ad705471e0e6bd621cc0122ac85c40210882f29793"),
+		new("item", "medieval_locking_jewish_torah_ark_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "555eeede7c309544f0cee0c3e81717395151c36284156ef87cfd5ca831f99e77"),
 		new("item", "medieval_locking_personal_bazaar_jewel_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "446d291ea23c13fd68b731ff3aaaeb9d9a731e6250c63d3cec80bb5e347cc4ca"),
 		new("item", "medieval_locking_personal_teak_keepsake_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5281cd49309dad61f0c7eb62b6210b8c886532e7ce1e8888158f3658798c5b26"),
 		new("item", "medieval_locking_trade_bazaar_cash_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8e89969fcbe69e28f070c4673d3a6c22907a00b919f035fe5f26201e73c5428c"),
-		new("item", "medieval_locking_trade_fair_takings_lockbox", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bcac796603511407e2d6ae4d8cd75bb306fd97e77d49199e5a9ea910510a9d7c"),
-		new("item", "medieval_locking_trade_jeweller_parcel_lockbox", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "60679ab00933d8471b8f639b1134fe76a4cbbf3f8c8963a140a93caea9da8cdc"),
-		new("item", "medieval_long_wool_tunic", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e8b70f90f94008fead45188dbf85d5d211eb093371cf3f769d28efbccd603ab1"),
+		new("item", "medieval_locking_trade_fair_takings_lockbox", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d5641b78db308f55fb004acb87b4bc9c65f598b19e653d43c13979c3e0829a62"),
+		new("item", "medieval_locking_trade_jeweller_parcel_lockbox", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9deb04a60c3d9452d3479675bcecd1c6381467262210677525bdcc5d724695ca"),
+		new("item", "medieval_long_wool_tunic", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a5758194143f9e9e3200e3be7ffe9eddc9e4b5be85fc45fdf3457bfe67edef2"),
 		new("item", "medieval_medical_apothecary_balance_scale", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8eac26c0ef282f74e5e20b257d5be593cb1e6bc376c5e689e4b191c89a9d5ea2"),
 		new("item", "medieval_medical_bronze_surgical_probe", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6d3ddf022698402cc911552fa7ea89af9d5f07d6d4bd6688d13b5e87c3ae2e62"),
 		new("item", "medieval_medical_canvas_field_stretcher", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "faf590a79519c37136466e226332940c398e1a1f62c7171c8a8caa623a68171c"),
@@ -45,9 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "medieval_military_leather_gorget", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ac34ac93a7883ae4510a41034fba94af4af1c7aba0ab4cfbf5f7355a597c93f0"),
 		new("item", "medieval_military_mounted_weapon_harness", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "51f2e5928aef19dc706e69ad95777a58387228f15c5a6110b23700b19255762f"),
 		new("item", "medieval_military_plain_shoulder_arrow_quiver", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d6c551f986d06c747eaa57a42fd439414216ab5498a31a6ad5c4ea46844cab3"),
-		new("item", "medieval_military_plain_surcoat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "efb5cc46c568176dc881380d2304b3d9ffb7de583570636870dd60f06525c5a1"),
-		new("item", "medieval_military_polearm_rack", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2e5d990063fb31b067470df5caac00eb889e084684624bdef252dbd4d177721d"),
-		new("item", "medieval_military_rawhide_lamellar_cuirass", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8f3bbe282062369358161100221ebfd5f641ae67c2d7ea38c6a53fc4a69c345f"),
-		new("item", "medieval_military_sleeveless_padded_jack", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "26c929a56104843fcffa8a930b553fcc56b0ef72b9967ff608a59dfcdc4b9fcd"),
 	];
 }

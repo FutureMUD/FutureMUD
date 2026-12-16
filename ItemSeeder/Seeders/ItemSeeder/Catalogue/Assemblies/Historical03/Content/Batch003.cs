@@ -1138,7 +1138,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_military_plain_surcoat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalArmour.cs:1671", []),
 		Noun = "surcoat",
-		ShortDescription = "a $colour plain surcoat",
+		ShortDescription = "&a_an[$colour plain surcoat]",
 		LongDescription = null,
 		FullDescription = "This sleeveless surcoat is cut from wool to hang over mail or a padded coat. The sides are open below the armholes, and the skirt is split for riding or walking. It adds a visible field of colour and a little protection from sun, rain, and grime without pretending to be a rigid defence.",
 		Size = SizeCategory.Normal,
@@ -1162,7 +1162,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_military_bordered_surcoat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalArmour.cs:1691", []),
 		Noun = "surcoat",
-		ShortDescription = "a $colour bordered surcoat",
+		ShortDescription = "&a_an[$colour bordered surcoat]",
 		LongDescription = null,
 		FullDescription = "This better surcoat is made from fine wool with neat edging and a long split skirt. It is meant to be worn over mail or plate-reinforced armour, where its colour and border can carry household or livery display. The cut remains simple, practical, and battlefield-ready.",
 		Size = SizeCategory.Normal,
@@ -1330,7 +1330,7 @@ public static partial class Historical03Stock
 	{
 		Metadata = new("medieval_military_plain_caparison", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalArmour.cs:1831", []),
 		Noun = "caparison",
-		ShortDescription = "a $colour plain caparison",
+		ShortDescription = "&a_an[$colour plain caparison]",
 		LongDescription = null,
 		FullDescription = "This caparison is a large wool horse covering cut to drape over the neck, chest, flanks, and hindquarters. The cloth is split and shaped so a saddle can sit above it, and the edges are hemmed rather than armoured. It is display and weather protection, not true barding.",
 		Size = SizeCategory.VeryLarge,

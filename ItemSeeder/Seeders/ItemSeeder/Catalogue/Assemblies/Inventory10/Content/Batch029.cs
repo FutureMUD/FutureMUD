@@ -9,6 +9,17 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch029() =>
 	[
+		new("item", "antiquity_wool_braccae", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "462a47f8dd7b21b80fc5b22ca80e0b55176fac8352b5248babff695c330b80a7"),
+		new("item", "antiquity_wool_travel_leg_wraps", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cd75628ec50266ab96c550cf62f08b391773e89527f17109536f2b4a1b9931e2"),
+		new("item", "antiquity_woollen_bedroll", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "932075c681df4cae63b6ab729ba0213346433b287942abab1d0ca493cf9a3c38"),
+		new("item", "earlymodern_andean_noble_female_formal_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c7d1d0c92f969bc7c280783afc3cbced8c081489c147ef62fbf72363ab91fbcb"),
+		new("item", "earlymodern_brazil_noble_male_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ef6839e979f496299fb94f285fe629ebd68c3413edb6d5f867c58ab3fd7f6f89"),
+		new("item", "earlymodern_british_clothing_linen_smock_frock", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f6b7649d099385b183039b2f911d4d17ef55f6422e84ab604fd248afb62f22c4"),
+		new("item", "earlymodern_british_noble_female_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "81778b3ba4e04e4741c5633b2947a0acdf1c5205443045787cbead1d330b1ad3"),
+		new("item", "earlymodern_caribbean_noble_female_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2b5f470040a8acf7f4b66c2a2c086bc1f692af4b39f7fff5ed6e83e4e3dc37c8"),
+		new("item", "earlymodern_colonial_clothing_broad_felt_sunhat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "abfcd10e23c346ce7592b7b022264337d1653688072237528874e54c0da13abb"),
+		new("item", "earlymodern_container_and_travel_coffer_22", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "253e46291fb92d327ea2ed514b243868152caa938d9425dc0f23c4300e204df0"),
+		new("item", "earlymodern_container_cna_account_box_22", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4d4a153a8d147f3fbd37ae42d26cd8a8769aadb794a262c474a16bbea71fd6c"),
 		new("item", "earlymodern_container_dut_tankard_30", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a9675d7801878d0dd1e0e30ec75c3006e17076688d88765d7ab4dc937e257460"),
 		new("item", "earlymodern_container_dut_tea_bowl_27", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ac8640aab0b4dcfd5410fcf4a3386a83d58e400c1f67cdb41930856575a5ba59"),
 		new("item", "earlymodern_container_eng_bottle_30", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "15958dba2be9de8c6fb04c4613d65ca2b005ed4f8732291fc520e2a43512d973"),
@@ -38,16 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "earlymodern_deccan_noble_male_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5c04903e862d1296735f9a1cbe3d3088f431c71fb32ad6d76022fd32c0d88812"),
 		new("item", "earlymodern_door_and_garden_gate_637", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3dd309eaed3599a14baf548381366048188b9c9864aa42b92d295ad32036a46a"),
 		new("item", "earlymodern_door_car_hinge_pair_659", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a038f165db3f3edadea35b41f0b8b71d22a4f7e2e974ad22cc849f1945365d7"),
-		new("item", "earlymodern_door_edo_lockable_door_345", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b49c49f9f9c50cf90ae15f56186cfd3c7c4d2f91c4e4177c6320cb4fb9ef9d95"),
-		new("item", "earlymodern_door_ena_panel_door_571", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0501d463359238b9add947527bb002ac389077cf43a56ac7b37040ec2d440d86"),
-		new("item", "earlymodern_door_fr_screen_06", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b0f879ab04b90634e8914a0aef69dad6e28f316890fd8a863c6bebc82cf0da32"),
-		new("item", "earlymodern_door_gmt_lockable_door_668", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "750635242ad2dc3dca7948e016ef9edf7271b4370797b27df00f868982be3d91"),
-		new("item", "earlymodern_door_gmt_warehouse_gate_674", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c1ef203258f29bf3b29a7e55985a1c17d23d46a10c54227301832bc9582632d9"),
-		new("item", "earlymodern_door_hre_good_warded_lock_93", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "7cb29cea1e140c011d16e9633daaacdf5d1d1060ca9a3753e84c7fa14a2bbc96"),
-		new("item", "earlymodern_door_hre_master_warded_lock_94", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9dd14680527f8cdae225117db76f16d3004dc04be8998456bdebcd72a6284d3b"),
-		new("item", "earlymodern_door_hre_strike_plate_88", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e8e2d15e7305c336f03c34f82b64af1788186594b7656e488705516f74f66654"),
-		new("item", "earlymodern_door_ias_garden_gate_428", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4791c3e03be76e11bce78708310ebfdda20514dcf48cf7a10f517f358851cb64"),
-		new("item", "earlymodern_door_jos_secure_door_327", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ea1a765df9efe6dac299825dcad077ca354f1076ca09664ec65eab4339de586b"),
-		new("item", "earlymodern_door_kongo_screen_462", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "58981e5b6b0b53ea0629741f42b2806cbdf5e76f3ddd8449a30a0e246d15870e"),
 	];
 }

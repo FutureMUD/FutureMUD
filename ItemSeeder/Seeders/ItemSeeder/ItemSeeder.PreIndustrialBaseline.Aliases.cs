@@ -7734,6 +7734,27 @@ public partial class ItemSeeder
 			null);
 
 		CreatePreIndustrialAlias(
+					"medieval_workshop_smelting_furnace",
+					"preindustrial_workshop_smelting_furnace",
+			"furnace",
+			"an unlit bloomery furnace",
+			null,
+			"This squat bloomery furnace is built from clay, stone, and repaired refractory lining, with a charging mouth above and a slag channel near the base.",
+			SizeCategory.Huge,
+			ItemQuality.Standard,
+			88000.0,
+			180.0m,
+			false,
+			false,
+			"earthenware",
+			[ "Market / Professional Tools / Standard Tools", "Functions / Tools / Smelting Tools / Smelting Furnace" ],
+			[ "Holdable", "Tool_Blacksmithing_General", "Destroyable_Furniture" ],
+			null,
+			null,
+			null,
+			null);
+
+		CreatePreIndustrialAlias(
 					"medieval_workshop_lit_smelting_furnace",
 					"preindustrial_workshop_lit_smelting_furnace",
 			"furnace",
@@ -7875,27 +7896,6 @@ public partial class ItemSeeder
 			"oak",
 			[ "Market / Professional Tools / Standard Tools", "Functions / Tools / Textilecraft Tools" ],
 			[ "Holdable", "Tool_Textilecraft_General", "Destroyable_Furniture" ],
-			null,
-			null,
-			null,
-			null);
-
-		CreatePreIndustrialAlias(
-					"medieval_workshop_smelting_furnace",
-					"preindustrial_workshop_smelting_furnace",
-			"furnace",
-			"an unlit bloomery furnace",
-			null,
-			"This squat bloomery furnace is built from clay, stone, and repaired refractory lining, with a charging mouth above and a slag channel near the base.",
-			SizeCategory.Huge,
-			ItemQuality.Standard,
-			88000.0,
-			180.0m,
-			false,
-			false,
-			"earthenware",
-			[ "Market / Professional Tools / Standard Tools", "Functions / Tools / Smelting Tools / Smelting Furnace" ],
-			[ "Holdable", "Tool_Blacksmithing_General", "Destroyable_Furniture" ],
 			null,
 			null,
 			null,

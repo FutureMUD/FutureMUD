@@ -9,6 +9,14 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch029() =>
 	[
+		new("item", "antiquity_kushite_sand_armoured_sandals", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "054fd86720a806ffdf0c3f9a53800d3b784ce0ef104ddb0c1a302241679acadf"),
+		new("item", "antiquity_liquid_bronze_libation_bowl", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "bbd4a926a1ecc79f0f2bbaf3b978fe0c93eb270075e66dd6a047a5a21c1b4288"),
+		new("item", "antiquity_liquid_sealed_oil_amphora", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0f27031157251d379b3979db886abb8fcd2c028be9f893f8f8ec02aa3b5ba738"),
+		new("item", "antiquity_long_folded_linen_robe", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "33195e435f43648ef2eae882cfaa49710e0a4698fc5cfe280a383d63d71e0c7b"),
+		new("item", "antiquity_market_counter_chest", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0a9a6123b0789809f2338494151cd13d8f66a74a55a57af19ec7fc93d00e8933"),
+		new("item", "antiquity_medicine_strainer", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "abb17e9ab005bf3c22f9ce963f666d2b804675352b166101e5c5afb0a03ba241"),
+		new("item", "antiquity_narrow_display_shelves", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "571b49bdaf3d4304c0c555889744d795469581aaa759925001bf8c231e9e0afb"),
+		new("item", "antiquity_painted_clay_eye", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "71b7f6a0529662d53cefc80eabad5be57f096cc0c103e479c136d656075cff04"),
 		new("item", "antiquity_parchment_quire", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb9ada95212e33a3f8d1411b64cc502f53e330c647cf4d1c65bc5e97ed84b3c0"),
 		new("item", "antiquity_pitch_soaked_torch", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8c0303b80bd5031e53422cec2de13ecda064955c306d24adb4aa95140fc44ddb"),
 		new("item", "antiquity_plain_linen_cushion", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "56b8f6f949280d43b74d1b81f7f238590327b0304effdb947ce8604f1ccaa7c1"),
@@ -41,13 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "antiquity_twine_shuttle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "3480bc92585616541cf90df454137c73bb8f35c623218175abf51b65e266428c"),
 		new("item", "antiquity_weapon_common_simple_sling", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "95e9cc840a8abde57a893180faf83885d5916892f5342cfcded022eeb3945111"),
 		new("item", "antiquity_weapon_common_staff_sling", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "94891a090117c751947fbadaad4fea1709b30d88faa4160ac3ccbd20c9cab595"),
-		new("item", "antiquity_weapon_egyptian_light_javelin", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e6f659ee81dc533dfa5e6327a0a1dcd295db80c0c2a131478b989c1ddb04fb73"),
-		new("item", "antiquity_weapon_egyptian_short_spear", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "fa101dcad2d22fa2ae31e9dd2b4927fdc31e37bfa304204f77967f5b78517095"),
-		new("item", "antiquity_weapon_etruscan_short_sword", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1dae2bbecb5b81f4782dd421feced502dfb3aa286a4654902ee0894feb4f1f89"),
-		new("item", "antiquity_weapon_kushite_short_sword", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e6ba138a83ae45289ec0a51544d56c18ed64442857b6733149c802dc53f9d99b"),
-		new("item", "antiquity_weapon_persian_akinakes", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f060c214802b6f92661fe1a4951e09e875f513948b51bb336b5a27708f797e11"),
-		new("item", "antiquity_weapon_persian_sagaris_axe", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5585121306edeca4633cb7e42633c56ab14b96bed492c19d89e245b76c8b7978"),
-		new("item", "antiquity_weapon_roman_late_spatha", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cb067d6e7c5c751f1dc69a4c45c3ca699930af47b568fd9aea006056d023626c"),
-		new("item", "antiquity_weavers_sword", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5141eea1b6190d93884af40fc10061b52a9388117dc11f2737c7514d68f86b67"),
 	];
 }

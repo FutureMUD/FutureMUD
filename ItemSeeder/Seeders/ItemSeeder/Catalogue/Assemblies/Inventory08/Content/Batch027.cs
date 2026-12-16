@@ -9,6 +9,15 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch027() =>
 	[
+		new("item", "adjacent_antiquity_heavy_felt_winter_cap", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5943a2b93a38084b5aecee2849f83c0a6ba7a5da738bd94b4c9557685730898f"),
+		new("item", "adjacent_antiquity_priestly_linen_veil", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a084707333abc2ba459aa070f64ef93bb40b23771ead9b216962dcf94c7cd0ce"),
+		new("item", "antiquity_acacia_linen_chest", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5fa09d9aee14dccee28fdb24d121967cbd989151bece65e734703a83a9d7223b"),
+		new("item", "antiquity_accessory_etruscan_dagger_sheath", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "92720e539ae7beb69f31be709df1488e04e778d21c4cd5892ac742d177cdd3de"),
+		new("item", "antiquity_aloe_burn_salve_pot", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a41b18770fbc66f031fefc4c288e20761f6eb36d33fe5c6d1a4370cc8dea4ee"),
+		new("item", "antiquity_bronze_arterial_clamp", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "479cfbc0029dd65213c48e31d4ec200dfe8b9b9334d8956ec54ad1800af30a99"),
+		new("item", "antiquity_bronze_cautery_iron", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9d846581ae50d0d8331ffabfb79f7c1c760609b9ba45cc59f09c72f66f5ed247"),
+		new("item", "antiquity_bronze_wood_chisel", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9e261415e3635cfa2db7317217ccac365e47e60cc03767b7e575976223044f1a"),
+		new("item", "antiquity_casting_sticks", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9aa0ea1ff03987fcbae300d175aca4773cb8c679c0224bb57f9c7ab2d4f3f7e5"),
 		new("item", "antiquity_charcoal_writing_stick", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9b72bbc7c934c5ac0e455a4058afe10f11caf56df47c659eaf0b611eaf5aab83"),
 		new("item", "antiquity_checked_wool_belt_pouch", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7fa87f92b5b19e0904d11a544d41df616201a3550a159490a33f74bdd52a6d8f"),
 		new("item", "antiquity_checked_wool_market_bag", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "32687e6ae59141b221a42e612796863ad606c995d5eddebe7a45776a4d2d8c45"),
@@ -40,14 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "antiquity_fur_provision_pouch", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2dcff8d14362e63fcf0276d92346cd7d3cbeea4a1a4059b629b7f14036b6a663"),
 		new("item", "antiquity_germanic_fur_cuffed_high_boots", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ee5a18834dbf10c73bf97d84655d10fe05e94795bda8d3f1de565cd651089867"),
 		new("item", "antiquity_germanic_hide_war_bracers", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "009526b439d187ca73dd3fb09e86cf02b1ce73a0df660109bd34aa9e60ea0a0e"),
-		new("item", "antiquity_germanic_iron_mail_coat", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "76528e992c2ffeba581cab6252f5aa4147f8faa81c6b3651b96eaa24c68867af"),
-		new("item", "antiquity_hellenic_bronze_greaves", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "69d77f22b26556a4586dc5d7756b5c39d7c7dbc647f65c3b646cf7072cb04ed1"),
-		new("item", "antiquity_honey_knife", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2109b9c46a1a7bf9903331a3a4237a1cc56be2663d025585b1f2b9125d552142"),
-		new("item", "antiquity_hoop_driver", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8de57e62343eeac0e4917bd977498420b25a0821c3afc1d6b4312a4b5a6454ec"),
-		new("item", "antiquity_ivory_six_sided_die", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "066ae6e5e717d4f9444a0e2998f8279222b637bbd6354d620b418dfcf588438d"),
-		new("item", "antiquity_large_gate_key", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e076bf07b29d532a607940af03a6ca8d2f357e92b61fd9903298ab2b5bd3db0c"),
-		new("item", "antiquity_left_shoulder_overdrape", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "fc69cb68834c956eaa8c147dd3c721cc39c993a7e2c053d7010be97de5de1c78"),
-		new("item", "antiquity_liquid_black_ink_pot", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4c86d18a1bdefd57f8cb09aa236a96e2f56e9e0b33641cfc993bdc6e44cf5e51"),
-		new("item", "antiquity_liquid_cedar_stoppered_wine_jar", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5fe7b532def059f95d6908094adca3ad0212698ff552a907134519c211cf8063"),
 	];
 }

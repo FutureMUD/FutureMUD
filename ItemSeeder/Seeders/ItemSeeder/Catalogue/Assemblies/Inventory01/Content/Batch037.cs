@@ -9,6 +9,14 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "earlymodern_qing_noble_male_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d6d6e54ce8e8012954957b0f878ec07741d0e82c9bc878fba2b43d0fcc0c0c27"),
+		new("item", "earlymodern_religious_hindu_prayer_mala", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "11419472f1727df88a44259684f098d9ba8a1a8518198733226822cb44c70352"),
+		new("item", "earlymodern_russian_clothing_long_linen_head_veil", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "566a62da85788261260aa6e80f3d7c9d05ee6ad7e8b2ce3b40ab5d73f490ec86"),
+		new("item", "earlymodern_russian_clothing_short_wool_zipun", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "36185d360fffe6798cb812742f4669aa5691a18af02008a0f47e06b4f9406a4e"),
+		new("item", "earlymodern_ryukyu_military_structured_cap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4f1eb8cb5f03ebbf87aa63e3cb349660bb20f7287640f8adac29b46a8f3fc75"),
+		new("item", "earlymodern_science_mineral_specimen_box", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c832fef11968648e4bc8243196d675da6d4fdbba44ad426e62a92187a6021e09"),
+		new("item", "earlymodern_science_octant", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "377c5fbc330e54e902ea6cd70614d027d1c8b5f93ee32e45437590d45901e0e7"),
+		new("item", "earlymodern_western_naval_officer_boat_cloak", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "00f8ff0607706c31359773751a8fc4564bcae032415ef2d96e761092d54fed1e"),
 		new("item", "earlymodern_writing_natural_philosophy_journal", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a85f074b508590c4a07715246a0f7620aca2eecb27bd30f0a9f3e97f9163ef3d"),
 		new("item", "industrial_agriculture_forestry_fishing_0018_countertop_trap", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "77a4d08be95cc526a8e6140e0c2233595549bdfbd2b99f8230ee88bc4edfa2d0"),
 		new("item", "industrial_agriculture_forestry_fishing_0023_wall_mounted_rake", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "29b55001fc6875cec3f2a780e67a25cc04417b35509de424d9ba22742f976568"),
@@ -41,13 +49,5 @@ public static partial class Inventory01Stock
 		new("item", "industrial_tools_repair_machinery_0048_countertop_vise", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "58743a244e4863031bc98de2fcade2ddf7ed03c4cc61347744cb42970e6a8a13"),
 		new("item", "industrial_transport_support_spares_0015_compact_spring", "industrial", ["industrial"], ["item:industrial_transport_support_spares_0001_reinforced_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "710085eff6c5b88c6c5c31c8c9072b79e405b68d627aa4a8883941636f00bd7c"),
 		new("item", "industrial_transport_support_spares_0021_heavy_duty_scrap", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "06c5edd4d3ce4554ee9d0d0c9f82a12bd7f7c1634a8c9a2c395d55f486e90d9f"),
-		new("item", "industrial_weapons_police_military_0020_weatherproof_signal", "industrial", ["industrial"], ["item:industrial_weapons_police_military_0001_institutional_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "b08f1128c11f0d3781b01ffef4b01e4abfa130a30a9c9f86eb615d5cc1207e93"),
-		new("item", "industrial_weapons_police_military_0023_service_baton", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "ba823ed7215951b537dd237d378637737bed93548e34bc9006005cfd05d19f75"),
-		new("item", "industrialised_agriculture_forestry_fishing_0055_portable_spade", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_agriculture_forestry_fishing_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "527cec8a0fa99129cf0b92b78393381ef783d674c4d7e2afa134512ae128d42c"),
-		new("item", "industrialised_agriculture_forestry_fishing_0091_service_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "5000512eb98d41e7f174622b15dfceec769aef1a7b90011b20ff2f37d683fe6e"),
-		new("item", "industrialised_agriculture_forestry_fishing_0095_service_spade", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_agriculture_forestry_fishing_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "8837e30415eee227b0140d85ba6df83e804fdb8bdfee10b05c2d760e4de743ed"),
-		new("item", "industrialised_agriculture_forestry_fishing_0096_service_shears", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "214344847894a78098ef904ec22fba89202784e78092f67563d59655abb61d2f"),
-		new("item", "industrialised_agriculture_forestry_fishing_0109_precision_basket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ad5c4ce97ad47799e29a5d0552d2365e2871376fbf944befd2d5e5f044c9abaf"),
-		new("item", "industrialised_agriculture_forestry_fishing_0114_economy_fork", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "44bfce113a9b5db1ec34214013cefe5e34f3b229d40d01d9cda18c45ade360bc"),
 	];
 }

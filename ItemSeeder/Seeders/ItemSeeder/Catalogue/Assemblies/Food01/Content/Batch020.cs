@@ -317,9 +317,9 @@ public static partial class Food01Stock
 	{
 		Metadata = new("renaissance_food_contact_turkey_brining_joint", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.PreIndustrialFoodCatalogue.cs:353", []),
 		Noun = "joint",
-		ShortDescription = "a turkey joint in contact-era brine",
+		ShortDescription = "a turkey joint in brine",
 		LongDescription = null,
-		FullDescription = "A raw introduced turkey joint is absorbing familiar Old World brine before cooking.",
+		FullDescription = "A heavy joint of pale turkey lies beneath the surface of cloudy brine, the thin skin taut over the meat.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 900,

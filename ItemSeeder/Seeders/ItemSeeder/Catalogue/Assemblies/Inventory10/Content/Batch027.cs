@@ -9,6 +9,17 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch027() =>
 	[
+		new("craft", "staples/brined_white_cheese", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_brined_white_cheese"], ItemSeederOwnershipPolicy.StockAggregate, "e220df7b965627d6bfcd8e381ae4e434b42ce8abafd4f647d21598c3a50d3a5b"),
+		new("craft", "staples/cheese_curd_portion", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_cheese_curd_portion"], ItemSeederOwnershipPolicy.StockAggregate, "cd37098aaa68b5d200df5f3c4d9cdb4e820f813cfb467ae4b447f0ecfc8ffacf"),
+		new("craft", "staples/salted_pork_pot", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_salted_pork_pot"], ItemSeederOwnershipPolicy.StockAggregate, "a891714247159164a8082397556201d89bc1f70f718dfebbe4a4424fece9dd6c"),
+		new("item", "adjacent_antiquity_cotton_draped_dress", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "227f8e47873e3537c46979b3dfd5fd984bea6f89fa939f817305db3dc6922850"),
+		new("item", "adjacent_antiquity_pointed_leather_shoes", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cdaa8557fe5bb01737934015e480c0c48899188fc28c57be18f46cbb707539a2"),
+		new("item", "adjacent_antiquity_wrapped_linen_skirt", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "438dd0c069d7bad2eb7881c6e27fb5e8a4b14deb93333145ed81948a3de3f880"),
+		new("item", "antiquity_acacia_courtyard_door", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cd7674314c6c23cf54ba4e5917a45ea0b11b3ce93480991880bba9ce87bfea59"),
+		new("item", "antiquity_accessory_germanic_seax_sheath", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b8574daa66150e601ed9aa3b1d386889b4f90c7ef8cee3f688bba91996d1bd17"),
+		new("item", "antiquity_accessory_roman_gladius_scabbard", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c368aba176b2f6041a73cea9e984abd55e02f4dad41b92c7b3ed25480c90e00c"),
+		new("item", "antiquity_accessory_roman_pugio_sheath", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cab4ae1bc9bb460d059aa92a511ce544ac52ccbace4dae247494373ae9544e42"),
+		new("item", "antiquity_accessory_roman_spatha_scabbard", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "040fe99f08dfbb8c3614eb14113049e97874864d90406c09fb97dc4f34ce1c14"),
 		new("item", "antiquity_accessory_scythian_akinakes_scabbard", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d87e0f6492158f58807b7169825292edf53560e54d1a16f8c80a4833e0b6e946"),
 		new("item", "antiquity_birch_collapsible_rack", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "85e2c05c9d758f096c474959b128a02ce58f4c54b5be77cdeb13313affb70241"),
 		new("item", "antiquity_bronze_forceps", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "263ceaf2bfdced8e55cba4e7e63d584ea3e8a320ed0a6bdf28c63187cfb4877d"),
@@ -38,16 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "antiquity_glass_usekh_collar", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4efcb68a4090c958c3ab68b9ec9b65cdcef9295e1b744cfabb04ea046622cc4d"),
 		new("item", "antiquity_hellenic_corinthian_bronze_helmet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "588bf8c15e53ded3c0c3cd79f60685024da462c0da86252bc847f57298a251ce"),
 		new("item", "antiquity_ink_brush", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7a35d5f747fc8f172bb2bfc390134dc13d6ddb809c9884d75cf87deca2d54dc9"),
-		new("item", "antiquity_kushite_leather_scale_breastguard", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "69b5f2a90978b675eaf377962811074de5d5d711b6d186a36c1035e3b0f1d15a"),
-		new("item", "antiquity_linen_bandage_roll", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "32cf53120a56436560998b180a0cf27201d94880197a87c7404129d8e52bff1c"),
-		new("item", "antiquity_linen_tending_kit", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7bf6a673785e5a7f31d206404a1cde96050af1ef75291c724bf7b8930390d82b"),
-		new("item", "antiquity_liquid_ash_ale_cask", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0e01ba622ce8e8ebd02d96cbe3d7b292ca914c2a71ef94fe76dd167ece412c86"),
-		new("item", "antiquity_liquid_black_topped_water_jar", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b7b3eace07a94f357435a97420702af15ccab93d1d3fc96fa5066eaec3d5ac92"),
-		new("item", "antiquity_liquid_glass_perfume_pendant", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2349c34ea615eb30eb1e19ea1ef3f86d0b237c4644ad88ce9dd9fb1914d62beb"),
-		new("item", "antiquity_liquid_low_wash_basin", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb655b7d6fd419658726944d38e9e649cf590df79b1c0757b177f3f01d9632c5"),
-		new("item", "antiquity_liquid_painted_punic_cup", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cd4cc39621ae10a4a4f5360bc9a35e6a03c53a6c0dfdfa1648de1f1958c20647"),
-		new("item", "antiquity_liquid_sauce_amphora", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "363b49a8484099e46f7722cfc24672d11dd52f6b6371050c69a55aad27d69e4c"),
-		new("item", "antiquity_liquid_simple_clay_drinking_cup", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e6e4ef2f74adb505d32899dfd9daaa810c87afb9ef2e7c6a0d1a410dbcdbc0b3"),
-		new("item", "antiquity_liquid_soldier_shoulder_canteen", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "25099421eeb821edb98590d445f2fdbd8292d2949421d9cf60163b545c3d37b0"),
 	];
 }

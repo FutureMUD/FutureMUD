@@ -9,6 +9,16 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch033() =>
 	[
+		new("item", "earlymodern_jewellery_and_diadem_674", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d56f0134717eb856f4f63fc97fdfcaad2dee70b7079ac27e1e6cefd35b45ac73"),
+		new("item", "earlymodern_jewellery_and_pendant_663", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d88b7c4feef954c0caf4849d214c946fd65e4e6b99aab8d502a9ea147874ecf6"),
+		new("item", "earlymodern_jewellery_and_wreath_680", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1e0bba3beeba3a5c8b48a671831c00632b5f43f3d326b004896be06df34b8fcc"),
+		new("item", "earlymodern_jewellery_bra_brooch_590", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5805c75be6ff0d7c78384e5066ac57e2ac1a722b7373438db64891f12587e7ed"),
+		new("item", "earlymodern_jewellery_car_bracelet_686", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8d726978b34ba324954fb2a712da2519ecd12985645fa24093efc12c3248b8c1"),
+		new("item", "earlymodern_jewellery_eth_armlet_527", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e12a42b4e88e135ecad0146f2157933891cbf30720eb7719e7d9881e9d6d9d7d"),
+		new("item", "earlymodern_jewellery_eth_circlet_533", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "7e713db99979970361ddc0a20a0f70345b04881d6ff825e37cae07c6ae209a4c"),
+		new("item", "earlymodern_jewellery_eth_hairpin_532", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "42dc9e682bbb8b6008229ad46cd743f1ce90ab30d4820b0b5c1c601e1f9a69d4"),
+		new("item", "earlymodern_jewellery_fr_earrings_09", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a2009537cfc54c92ff4acb13a9505ed63f12e4a7846bb3a64aa2500f79d0426"),
+		new("item", "earlymodern_jewellery_fr_hairpin_12", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5db5b97b13fd172f3e1f7fd174b3bf811c2a07c6d59a9044c870494d07069d11"),
 		new("item", "earlymodern_jewellery_gb_wreath_60", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "58f8fbba3bf7bd0bfa9f5e2e131832bca117539ef504a644bf9fb2f202523017"),
 		new("item", "earlymodern_jewellery_hre_diadem_94", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "bfc3daaeb48d21687f31242f27924574bad3e0adc40c761b5a914b391582b8f8"),
 		new("item", "earlymodern_jewellery_hre_pendant_83", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3ff93473c7829505cc79646459eb1c1a1ef4fdb79236e6422eae62b71bcbeb31"),
@@ -39,15 +49,5 @@ public static partial class Inventory07Stock
 		new("item", "earlymodern_jewellery_plh_ring_141", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2579a4fe47909e12976a50672cd7e52b805db77a6844d381407c0b6032919f34"),
 		new("item", "earlymodern_jewellery_plh_signet_ring_142", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "434b6cf0ee5dc471cc15745308ecccbf2496333101d99be5b3254cba68cd43df"),
 		new("item", "earlymodern_jewellery_rus_chain_necklace_165", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "799dca2501852b95b47c5cc5b5f8ac87287498131d886d35a972ae11258dd8a1"),
-		new("item", "earlymodern_jewellery_rus_signet_ring_162", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "576478ec37705627d848746709c4121e23ad1ba0284c93c2979b489c7a4d25fb"),
-		new("item", "earlymodern_jewellery_scb_pendant_123", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "21cf1b95db1aeaf35d8b2799148ad6df72edb7cd28663f9e2087e320e6d60039"),
-		new("item", "earlymodern_jewellery_spa_bead_necklace_564", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6f2971f5d3cb30f6d2355e17cadd756ae67c1b8658d70fb29c1bdcb8887ba7bd"),
-		new("item", "earlymodern_jewellery_spa_belt_ornament_576", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "fc589b3516f7ea36c57d821bd852997b32932e343886c8c50ca9c38941b146d7"),
-		new("item", "earlymodern_jewellery_spa_pin_571", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0828b328ca5448eb9fdaface1352ec83cfeef366b87dad3c374f1eab28636a53"),
-		new("item", "earlymodern_jewellery_spa_ring_561", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c215bcff77bb419ff7ca8025bc16ffb41e9be8dd006e58068f2d425c9275bdc1"),
-		new("item", "earlymodern_jewellery_swa_bracelet_546", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d450afc0088a792652b28628681c187814954586e79193a7fcfac6693e41b38f"),
-		new("item", "earlymodern_jewellery_wa_armlet_467", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "67010c60509bd5d976b9e3fbcf106c9885070410d0b60fd26abbbf20a4fbe000"),
-		new("item", "earlymodern_jewellery_wa_bracelet_466", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d553e17215c6c4339f44732fc18c3c9f3f87e63bc11e41fc226b6393ff84a76"),
-		new("item", "earlymodern_joseon_clothing_full_baji_trousers", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2232e06d38ae11398532e3acd4a0f294615f6cb47ff13ea108a6004324748dfb"),
 	];
 }

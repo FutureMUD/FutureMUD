@@ -773,7 +773,7 @@ return ""There is no useful clay that is accessible in the biome you're in.""");
 		string HasTraitText(TraitDefinition trait) => $@"{FutureProgReferenceComment("Trait", trait.Id, trait.Name)}
 return @ch.Skills.Any(x, @x.Id == {trait.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)})";
 		string MinimumTraitText(TraitDefinition trait, int minimum) => $@"{FutureProgReferenceComment("Trait", trait.Id, trait.Name)}
-return GetTrait(@ch, ToTrait(""{trait.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)}"")) >= {minimum.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+return GetTrait(@ch, ToTrait({trait.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)})) >= {minimum.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
 
 		AddProg("HasCarpentryAdept", "Crafting", "Access", ProgVariableTypes.Boolean, "", [(ProgVariableTypes.Character, "ch")], MinimumTraitText(ResolveTrait("Carpentry", "Woodcraft"), 46));
 		AddProg("HasCarpentryMaster", "Crafting", "Access", ProgVariableTypes.Boolean, "", [(ProgVariableTypes.Character, "ch")], MinimumTraitText(ResolveTrait("Carpentry", "Woodcraft"), 61));
@@ -1332,6 +1332,10 @@ return GetTrait(@ch, ToTrait(""{trait.Id.ToString(System.Globalization.CultureIn
 		return BuildInputDefinition(ParseInputSpec(text));
 	}
 
+	private static XElement SimpleItemInputDefinition(long id, int quantity, bool requireEmptyLiquidContainer) =>
+		new("Definition", new XElement("TargetItemId", id), new XElement("Quantity", quantity),
+			requireEmptyLiquidContainer ? new XElement("RequireEmptyLiquidContainer", true) : null);
+
     private (string TypeName, string Definition) BuildInputDefinition(CraftInputSpec spec)
     {
 		if (spec.RecipeInput is { } recipeInput) return BuildRecipeInput(recipeInput);
@@ -1409,10 +1413,9 @@ return GetTrait(@ch, ToTrait(""{trait.Id.ToString(System.Globalization.CultureIn
                     throw new ApplicationException("Unknown simple item input item");
                 }
 
-                return ("SimpleItem", new XElement("Definition",
-                    new XElement("TargetItemId", item.Id),
-                    new XElement("Quantity", ParseIntValue(innerMatch.Groups["quantity"].Value))
-                ).ToString());
+				return ("SimpleItem", SimpleItemInputDefinition(item.Id,
+					ParseIntValue(innerMatch.Groups["quantity"].Value),
+					spec.Options.Contains("emptyliquid", StringComparer.OrdinalIgnoreCase)).ToString());
             case "simplematerial":
                 innerMatch = SimpleMaterialInputRegex.Match(details);
 				if (innerMatch.Success)
@@ -2239,7 +2242,7 @@ return GetTrait(@ch, ToTrait(""{trait.Id.ToString(System.Globalization.CultureIn
 			InputQualityWeighting = 1.0, ToolQualityWeighting = 1.0, IsPracticalCheck = true
 		});
 		var existing = !_manifestCaptureOnly && spec.StableReference is not null
-			? ResolveOwnedCraftTarget(stableKey, spec.Name, spec.Category, _context!.Crafts.Local.ToArray())
+			? ResolveOwnedCraftTarget(stableKey, spec.Name, spec.Category, CraftCandidates(stableKey, spec.Name, spec.Category))
 			: FindExistingCraft(spec.Name, spec.Category);
 		if (!_manifestCaptureOnly && spec.StableReference is not null)
 			ValidateUnmanagedCraftSignature(stableKey, existing, spec);
@@ -2301,6 +2304,14 @@ return GetTrait(@ch, ToTrait(""{trait.Id.ToString(System.Globalization.CultureIn
 				return existing;
 			}
 
+			// A cooked product points at persisted input IDs. An old recipe with
+			// fewer inputs cannot supply IDs for the new ingredient slots. The
+			// ownership and live stock checks above must precede this rebuild.
+			if (managedRecord is not null && existing.CraftInputs.Count != spec.Inputs.Count)
+			{
+				return UpdateOwnedCraft(existing);
+			}
+
 			CraftLiveDefinition expectedDefinition;
 			try
 			{
@@ -2329,12 +2340,17 @@ return GetTrait(@ch, ToTrait(""{trait.Id.ToString(System.Globalization.CultureIn
 				return existing;
 			}
 
-			RebuildCraft(existing, spec);
-			var rebuiltFingerprint = ItemSeederManifestCatalogue.Fingerprint(BuildLiveCraftManifestDefinition(existing));
-			RecordAppliedManifestEntry(manifestEntry, existing.Id, existing.RevisionNumber, rebuiltFingerprint);
-			IncrementManifestResult(manifestEntry.Module, x => x with { Updated = x.Updated + 1 });
-			QueueDeferredCraftPersistence();
-			return existing;
+			return UpdateOwnedCraft(existing);
+
+			Craft UpdateOwnedCraft(Craft target)
+			{
+				RebuildCraft(target, spec);
+				var rebuiltFingerprint = ItemSeederManifestCatalogue.Fingerprint(BuildLiveCraftManifestDefinition(target));
+				RecordAppliedManifestEntry(manifestEntry, target.Id, target.RevisionNumber, rebuiltFingerprint);
+				IncrementManifestResult(manifestEntry.Module, x => x with { Updated = x.Updated + 1 });
+				QueueDeferredCraftPersistence();
+				return target;
+			}
 		}
 
         Craft dbitem = new()
@@ -2373,9 +2389,9 @@ return GetTrait(@ch, ToTrait(""{trait.Id.ToString(System.Globalization.CultureIn
 			foreach (var skin in spec.Products.Concat(spec.FailProducts).SelectMany(x => x.Options)
 				.Where(x => x.StartsWith("skin ", StringComparison.Ordinal)).Select(x => x[5..].TrimStart('@')).Distinct(StringComparer.Ordinal))
 				yield return $"item-skin:{skin}";
-			yield break;
 		}
-		foreach (var product in spec.Products)
+		// Typed writers also resolve explicit-key products to an item ID.
+		foreach (var product in spec.Products.Concat(spec.FailProducts))
 		{
 			var match = Regex.Match(product.Details, @"\(#(?<id>\d+)\)");
 			if (!match.Success || !long.TryParse(match.Groups["id"].Value, out var itemId) ||
@@ -2540,7 +2556,11 @@ return GetTrait(@ch, ToTrait(""{trait.Id.ToString(System.Globalization.CultureIn
 		}
 		if (removeExistingChildren)
 		{
-			_context!.CraftProducts.RemoveRange(craft.CraftProducts);
+			// Only the stock rows that actually change need to be tracked. Attach
+			// the root before changing any scalar properties or replacing children.
+			var entry = _context!.Entry(craft);
+			if (entry.State == EntityState.Detached) entry.State = EntityState.Unchanged;
+			_context.CraftProducts.RemoveRange(craft.CraftProducts);
 			_context.CraftTools.RemoveRange(craft.CraftTools);
 			_context.CraftInputs.RemoveRange(craft.CraftInputs);
 			_context.CraftPhases.RemoveRange(craft.CraftPhases);
@@ -2670,6 +2690,23 @@ return GetTrait(@ch, ToTrait(""{trait.Id.ToString(System.Globalization.CultureIn
 	private static string CraftLookupKey(string name, string category)
 	{
 		return $"{name.Trim()}\u001F{category.Trim()}";
+	}
+
+	private IReadOnlyCollection<Craft> CraftCandidates(string stableKey, string name, string category)
+	{
+		var key = CraftLookupKey(name, category);
+		var candidates = _initialCraftsByName[key];
+		if (FindManagedRecord("craft", stableKey)?.LogicalId is { } id)
+		{
+			candidates = candidates.Concat(_initialCraftsById[id]);
+		}
+
+		if (_craftsByNameAndCategory.TryGetValue(key, out var current))
+		{
+			candidates = candidates.Append(current);
+		}
+
+		return candidates.DistinctBy(x => (x.Id, x.RevisionNumber)).ToArray();
 	}
 
 	private Craft? FindExistingCraft(string name, string category)
@@ -3066,7 +3103,7 @@ return GetTrait(@ch, ToTrait(""{trait.Id.ToString(System.Globalization.CultureIn
 			? $@"{traitComment}
 return @ch.Skills.Any(x, @x.Id == {trait.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)})"
 			: $@"{traitComment}
-return GetTrait(@ch, ToTrait(""{trait.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)}"")) >= {minimumTraitValue.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+return GetTrait(@ch, ToTrait({trait.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)})) >= {minimumTraitValue.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
 		string traitText = EscapeFutureProgText(trait.Name);
 		string whyText = minimumTraitValue is null
 			? $@"return ""You do not have the {traitText} skill."""
@@ -3114,7 +3151,7 @@ if (not({knowledgeCheck}))
 	return false
 end if
 {traitComment}
-return GetTrait(@ch, ToTrait(""{traitId}"")) >= {minimumTraitValue.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+return GetTrait(@ch, ToTrait({traitId})) >= {minimumTraitValue.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
 		string knowledgeText = EscapeFutureProgText(knowledge.Name);
 		string traitText = EscapeFutureProgText(trait.Name);
 		string whyText = minimumTraitValue is null

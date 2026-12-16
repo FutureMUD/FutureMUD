@@ -476,7 +476,7 @@ public static partial class Authored03Stock
 		Skinnable = false,
 		HiddenFromPlayers = false,
 		Material = "wrought iron",
-		Tags = ["Market / Professional Tools / Standard Tools", "Functions / Tools / Woodcrafting Tools"],
+		Tags = ["Functions / Tools / Woodcrafting Tools / Wheelwright Tools / Drawknife", "Market / Professional Tools / Standard Tools", "Functions / Tools / Woodcrafting Tools"],
 		Components = ["Holdable", "Tool_Woodcrafting_General", "Destroyable_Misc"],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -524,7 +524,7 @@ public static partial class Authored03Stock
 		Skinnable = false,
 		HiddenFromPlayers = false,
 		Material = "wrought iron",
-		Tags = ["Market / Professional Tools / Standard Tools", "Functions / Tools / Woodcrafting Tools / Saws / Hand Saw"],
+		Tags = ["Functions / Tools / Cutting and Shaping Tools / Saw", "Market / Professional Tools / Standard Tools", "Functions / Tools / Woodcrafting Tools / Saws / Hand Saw"],
 		Components = ["Holdable", "Tool_Woodcrafting_General", "Destroyable_Misc"],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -596,7 +596,7 @@ public static partial class Authored03Stock
 		Skinnable = false,
 		HiddenFromPlayers = false,
 		Material = "wrought iron",
-		Tags = ["Market / Professional Tools / Standard Tools", "Functions / Tools / Woodcrafting Tools / Saws / Fine Saw"],
+		Tags = ["Functions / Tools / Cutting and Shaping Tools / Saw", "Market / Professional Tools / Standard Tools", "Functions / Tools / Woodcrafting Tools / Saws / Fine Saw"],
 		Components = ["Holdable", "Tool_Woodcrafting_General", "Destroyable_Misc"],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -1328,7 +1328,7 @@ public static partial class Authored03Stock
 
 	public static CatalogueItemDefinition MedievalToolNappingShears() => new()
 	{
-		Metadata = new("medieval_tool_napping_shears", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalHouseholdTools.cs:197", []),
+		Metadata = new("medieval_tool_napping_shears", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalHouseholdTools.cs:197", []),
 		Noun = "shears",
 		ShortDescription = "a pair of broad napping shears",
 		LongDescription = null,
@@ -1784,7 +1784,7 @@ public static partial class Authored03Stock
 
 	public static CatalogueItemDefinition MedievalToolParchmentStretchingFrame() => new()
 	{
-		Metadata = new("medieval_tool_parchment_stretching_frame", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalHouseholdTools.cs:197", []),
+		Metadata = new("medieval_tool_parchment_stretching_frame", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalHouseholdTools.cs:197", []),
 		Noun = "frame",
 		ShortDescription = "a parchment stretching frame",
 		LongDescription = null,
@@ -1808,7 +1808,7 @@ public static partial class Authored03Stock
 
 	public static CatalogueItemDefinition MedievalToolParchmentLunellum() => new()
 	{
-		Metadata = new("medieval_tool_parchment_lunellum", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalHouseholdTools.cs:197", []),
+		Metadata = new("medieval_tool_parchment_lunellum", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalHouseholdTools.cs:197", []),
 		Noun = "lunellum",
 		ShortDescription = "a crescent parchment lunellum",
 		LongDescription = null,
@@ -1832,7 +1832,7 @@ public static partial class Authored03Stock
 
 	public static CatalogueItemDefinition MedievalToolParchmentPumice() => new()
 	{
-		Metadata = new("medieval_tool_parchment_pumice", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalHouseholdTools.cs:197", []),
+		Metadata = new("medieval_tool_parchment_pumice", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalHouseholdTools.cs:197", []),
 		Noun = "pumice",
 		ShortDescription = "a block of parchment pumice",
 		LongDescription = null,
@@ -2372,7 +2372,7 @@ public static partial class Authored03Stock
 		Skinnable = false,
 		HiddenFromPlayers = false,
 		Material = "wrought iron",
-		Tags = ["Market / Professional Tools / Standard Tools", "Functions / Tools / Jewellery Tools / Crimping Pliers"],
+		Tags = ["Functions / Tools / Gripping Tools / Pliers", "Market / Professional Tools / Standard Tools", "Functions / Tools / Jewellery Tools / Crimping Pliers"],
 		Components = ["Holdable", "Tool_Jewellery_General", "Destroyable_Misc"],
 		MorphToStableReference = null,
 		MorphEmote = null,

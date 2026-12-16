@@ -46,7 +46,7 @@ public static partial class Inventory01Stock
 		new("component", "PreparedFood_Catalogue_renaissance_food_italian_fried_ravioli_sweet", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1e015808a6bb2bdc1db8b199daa8e16318bcd5b0a832452ae20fa20d34e8dcec"),
 		new("component", "PreparedFood_Catalogue_renaissance_food_italian_herb_cheese_ravioli", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "90489b2e69e56b04b9a54892482a5db1ea384297f4a0b9ec08a412e3f941af01"),
 		new("component", "PreparedFood_Catalogue_renaissance_food_italian_spinach_ricotta_torta", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "95e1b41cdde09cfb8f25d4119a30630a63d6b20e605d45539464ce5177c0b632"),
-		new("component", "PreparedFood_Catalogue_renaissance_food_italian_turkey_capon_style", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "75f53aa516a0058616beccfa42d8aa0739ff4dc31ab66f89263817e6fad3e7c8"),
+		new("component", "PreparedFood_Catalogue_renaissance_food_italian_turkey_capon_style", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "460198d8ed6b10cf70e76f720e91006273ec52ccdd8c5c9fc5ed5e9a0d0f089e"),
 		new("component", "PreparedFood_Catalogue_renaissance_food_ming_sweet_bean_pastry", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a6c2bd52880f549f835cab830b90292bb281f93e66f9e099a37670e9cb1f6f5e"),
 		new("component", "PreparedFood_Catalogue_renaissance_food_mughal_almond_korma", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5ba522ec95f6f20f4690fe5ff8959aa118d5b61404d9463a2c24c26971495120"),
 	];

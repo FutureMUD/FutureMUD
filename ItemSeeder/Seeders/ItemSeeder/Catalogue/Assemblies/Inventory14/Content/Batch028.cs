@@ -9,6 +9,13 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch028() =>
 	[
+		new("item", "antiquity_food_anatolian_oilseed_cake", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6e4c12ce857bca851819f7c37fae40ad9be91b9a9534f6fc1277cfc8eebac3d4"),
+		new("item", "antiquity_food_butchers_knife", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0530fd7367fcbc601b6d7d4d85c9aeabe9a3e51ae2fc2729ed0fb5d64510de53"),
+		new("item", "antiquity_food_celtic_fruit_platter", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "aae458044baa2bee17529b49f295eb75d58243e4d9bb992ad2c727146642da53"),
+		new("item", "antiquity_food_etruscan_meat_dish", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "635405883871ccd56f39c52896d475163723e686e295352aa31f04d66e35fb7b"),
+		new("item", "antiquity_food_kushite_meat_dish", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "3115ebe94d333854c6e8e36de8757889de4406a20f9ee64b89e955dec4890566"),
+		new("item", "antiquity_food_persian_fruit_platter", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0cda498d4123a2c0f565c02c210a546f09d0d1d043d09c3121bf2c51658d0744"),
+		new("item", "antiquity_food_pitchfork", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "167e7e2582aee4c989625a2032e752c3fb574c74e5f6af82af54baa187a491fe"),
 		new("item", "antiquity_food_punic_honeyed_pastry", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4fef1f9e497fd476e986c8dd42f67a7f1b22fa4d24f38b4621aac3b06e4509a"),
 		new("item", "antiquity_food_punic_oilseed_cake", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6118288e7eb54623ff23fef365043b7d9f4c2bc32ac56484417c92dbfe8ccbfc"),
 		new("item", "antiquity_food_roman_meat_dish", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "af73537f5f5ebccf79e9bda1bb02a3caad09d0b2cd441286741efc7bd9225ded"),
@@ -42,12 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "antiquity_quill_curing_sand", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "da88e3b9c91071896a849b140d506c43c5b4934bf60d70a687b369c5bfbabeaf"),
 		new("item", "antiquity_reed_flute", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "fac6b05e284e7c594289501408a005cfd2e11a3085628c596f228505c4370976"),
 		new("item", "antiquity_reed_stylus", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "af7ae688ec7065ac1601ae67d43ef40d6b47a5971888b8f1a0b88fe255444424"),
-		new("item", "antiquity_retting_trough", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e73eee5e12319956feb1891b69571198348e49e8afe6f00bfd9f18c72ace4aed"),
-		new("item", "antiquity_roman_bronze_muscle_cuirass", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f57790e41acf5da73376f341a5f3da2445732b0654de1dbb4a21d7be67a0b6fa"),
-		new("item", "antiquity_senet_game_board", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "229cc015912e0d2b1515aea93a620c8da47ff5089699344db0da174945a6efd3"),
-		new("item", "antiquity_sharpening_whetstone", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c2b07cf12b1ef72356a222083a614ed6d2c8b3ca2e0c75a2854f3ff2c1fd62d"),
-		new("item", "antiquity_sheer_linen_overshirt", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4591621ce682005d88e397de21e9e719f1ece02f50086e3b921f24c8ab476a5d"),
-		new("item", "antiquity_shield_common_round_hide_shield", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d4fca8b43562a5e06809a12263b3986ae6a5a15ec854e9aaf88d80787cc58c7d"),
-		new("item", "antiquity_shield_punic_round_hide_shield", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "49a1316475b29017b25c6adb2f842c5942fb868cba8ee2298c091c13169de4da"),
 	];
 }

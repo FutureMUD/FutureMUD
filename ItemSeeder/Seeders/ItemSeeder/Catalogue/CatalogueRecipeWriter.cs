@@ -2,6 +2,7 @@
 
 using MudSharp.GameItems.Inventory.Plans;
 using MudSharp.FutureProg;
+using MudSharp.Form.Material;
 using MudSharp.Models;
 using System;
 using System.Collections.Generic;
@@ -18,9 +19,38 @@ public partial class ItemSeeder
 	{
 		var selected = ParseEraTokens(eras).ToHashSet(StringComparer.OrdinalIgnoreCase);
 		var recipes = CompiledRecipeCatalogue.Select(selected, _manifestCaptureOnly)
+			.Where(recipe => _collection is null || _collection.Crafts.Contains(recipe.Metadata.StableKey))
 			.Where(recipe => _industrialisedCatalogueOverride is null ||
 				!(recipe.RequiredAnyEra.Contains("industrial") || recipe.IndustrialCaptureOnly))
 			.ToArray();
+		if (_collection is not null)
+		{
+			// Match the runtime's tag ancestry, including the actual IDs chosen by
+			// LookupTag when the world has the same name under multiple parents.
+			var tags = _tagsByFullPath.Values.DistinctBy(tag => tag.Id).ToDictionary(tag => tag.Id);
+			var tools = _manifestCaptureOnly ? null : ItemCollection.AvailableTags(
+				_collection.Items
+					.Where(_itemsByStableReference.ContainsKey)
+					.SelectMany(key => _itemsByStableReference[key].GameItemProtosTags)
+					.Select(link => link.TagId), tags);
+			// The capture fixture provides symbolic names only. On a real installation
+			// also check the supplier's actual tag ID, including inherited tags.
+			var inputs = recipes.SelectMany(recipe => recipe.Inputs);
+			var materials = _manifestCaptureOnly || !inputs.OfType<CatalogueCommodityTagRecipeInput>().Any()
+				? null : ItemCollection.AvailableTags(_context!.MaterialsTags
+					.Where(link => link.Material.Type == (int)MaterialType.Solid)
+					.Select(link => link.TagId)
+					.Distinct(), tags);
+			var liquids = _manifestCaptureOnly || !inputs.OfType<CatalogueLiquidTagRecipeInput>().Any()
+				? null : ItemCollection.AvailableTags(_context!.LiquidsTags.Select(link => link.TagId).Distinct(), tags);
+			foreach (var recipe in recipes)
+			{
+				_collection.ValidateRecipe(recipe,
+					tag => tools is null ? _capturedToolTags.Contains(tag) : tools.Contains(LookupTag(tag).Id),
+					materials is null ? null : tag => materials.Contains(LookupTag(tag).Id),
+					liquids is null ? null : tag => liquids.Contains(LookupTag(tag).Id));
+			}
+		}
 		var supportProgs = new HashSet<FutureProg>();
 		foreach (var recipe in recipes)
 		{
@@ -86,8 +116,8 @@ public partial class ItemSeeder
 				value.Grams, value.PileTag, value.CharacteristicMode, value.Characteristics)),
 			CatalogueTagRecipeInput value => ("Tag", new XElement("Definition",
 				new XElement("TargetTagId", LookupTag(value.Tag).Id), new XElement("Quantity", value.Quantity))),
-			CatalogueItemRecipeInput value => ("SimpleItem", new XElement("Definition",
-				new XElement("TargetItemId", LookupReworkItem(value.ItemStableReference).Id), new XElement("Quantity", value.Quantity))),
+			CatalogueItemRecipeInput value => ("SimpleItem", SimpleItemInputDefinition(
+				LookupReworkItem(value.ItemStableReference).Id, value.Quantity, value.RequireEmptyLiquidContainer)),
 			CatalogueLiquidRecipeInput value => ("LiquidUse", new XElement("Definition",
 				new XElement("Liquid", LookupLiquid(value.Liquid).Id), new XElement("Amount", value.Litres))),
 			CatalogueLiquidTagRecipeInput value => ("LiquidTagUse", new XElement("Definition",

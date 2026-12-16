@@ -18,12 +18,22 @@ public partial class ItemSeeder
 
 	private GameItemProto? InstallCatalogueItem(CatalogueItemDefinition item)
 	{
+		if (!IncludesItem(item.Metadata.StableKey)) return null;
 		CatalogueValidator.Validate(item);
-		return CreateItem(item.Metadata.StableKey, item.Noun, item.ShortDescription, item.LongDescription,
+		foreach (var component in item.Components)
+		{
+			EnsureHistoricalComponent(component);
+		}
+		var installed = CreateItem(item.Metadata.StableKey, item.Noun, item.ShortDescription, item.LongDescription,
 			item.FullDescription, item.Size, item.Quality, item.WeightInGrams, item.Cost, item.Skinnable,
 			item.HiddenFromPlayers, item.Material, item.Tags, item.Components, item.MorphToStableReference,
 			item.MorphEmote, item.MorphSeconds is { } seconds ? TimeSpan.FromSeconds(seconds) : null, item.DestroyedItemStableReference,
 			item.BuilderNotes, item.AllowLegacyShortDescriptionMatch);
+		if (installed is null && _collection is not null)
+			throw new InvalidOperationException($"Cannot install selected item '{item.Metadata.StableKey}'. " +
+				$"Missing tags [{string.Join(", ", BuildReworkItemTagList(item.Tags).Where(tag => !_tagsByFullPath.ContainsKey(tag)))}], " +
+				$"components [{string.Join(", ", item.Components.Where(component => !_components.ContainsKey(component)))}].");
+		return installed;
 	}
 
 	internal static PreIndustrialFoodItemCatalogueEntry ToLegacyFood(CatalogueFoodDefinition food)

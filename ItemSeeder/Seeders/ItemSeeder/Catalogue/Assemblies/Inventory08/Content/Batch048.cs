@@ -9,6 +9,15 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch048() =>
 	[
+		new("item", "medieval_domestic_plain_desk_drawers", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1135d77412c23046fc095eea47993295f177b608a7d192f28a891710238af915"),
+		new("item", "medieval_domestic_plain_pine_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6b6ba87acf2902794223073c47d526390cfb010bb2d485cc81b64d7a8f76c7dc"),
+		new("item", "medieval_domestic_plain_pine_sideboard", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d10714eab2d867a96211dc3600f98dbb905daa27ea6eafab1dcc642ec3469ab3"),
+		new("item", "medieval_domestic_spice_sachet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d6ff7d442d460c1daebe66784677fafc4c96e98841590e5e1cbf0e57cf8e90af"),
+		new("item", "medieval_domestic_spindle_pouch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ba3c79d208e80889e5e375559b1fa7fc101f076b91a83660dcb00d572a9d0a85"),
+		new("item", "medieval_domestic_tablet_banded_purse", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7c765c031c9efb470e470cc851d3bf07deb3bc26ab77967321bd751703c04ed3"),
+		new("item", "medieval_domestic_wooden_spool_case", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d33b728f2935d02057cfd7d799cccf04b71929c75fb275d020acb46a84c52241"),
+		new("item", "medieval_door_east_asian_iron_grille", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "0a462b344a55ba9f50d863d3413454c062faa78729a9bead476e9a2044bc7238"),
+		new("item", "medieval_door_east_asian_lockable_storehouse_door", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa1cad736df0f4f85ccf51395c534085ac7ddf4b6b79ba3a472abba08b91ff17"),
 		new("item", "medieval_door_east_asian_pine_panel_door", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ed5e72f27881b8d4c655830e9c6072075e56594dc3c9e0241fc6745d77514d61"),
 		new("item", "medieval_door_islamicate_urban_islamicate_lockable_cedar_door", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f79be636e34eae41bb2fd8dd7b3c3f0454a2f02c65909c0f8a174dfcfcde6bcf"),
 		new("item", "medieval_door_northern_north_sea_northern_lockable_palisade_gate", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8fd4710b1b04a4d13de3be1b7c7606a96ca62b6107d8ba1f79a74d778f74866b"),
@@ -30,7 +39,7 @@ public static partial class Inventory08Stock
 		new("item", "medieval_fine_checked_wool_mantle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "51827f49d7994742c49cbd3434bb2ed1cd414ec9a7b867a043e00bcf1208c3e9"),
 		new("item", "medieval_fine_silk_pellote", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f3faf868307bd0a500b8ff14f718d9e9d2d472c20cd653d61b98c3f3d2d045df"),
 		new("item", "medieval_fine_wool_kirtle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f4a733177648152e11c5795ebe2d03836cf14ddc37981f15fafe94458e8ef0cb"),
-		new("item", "medieval_fisher_headcloth", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8875da05c2702cc667d4dd46409b9017392250b54cb883aa9dd199338a9fe60e"),
+		new("item", "medieval_fisher_headcloth", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c3fec6d090e858ddbbd60292251856db0f920c52e23e8675b003fd18c2a3f76f"),
 		new("item", "medieval_food_banana_judhab_court_dish", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a07a21f754f4c744a8dd641d8d728599db3036dc215752ca89c5d30ce7ac942d"),
 		new("item", "medieval_food_bazmaward_filled_bread_roll", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "55843c766055e4247082b845fcb94950b755f836ecc7ffe3279cded91dadd099"),
 		new("item", "medieval_food_byzantine_wine_jellied_fowl", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "fa74bf9abc5957d4d01c44c9d144568e654d2c82bd6c93c5b167025e61b04a17"),
@@ -40,14 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "medieval_food_ma_muniyya_sweet_meat_dish", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a4a5b014ec7844b0f7253724d42d38760b500c0017a6f1c48a9324d3df0ae78"),
 		new("item", "medieval_food_monastery_tofu_skin_parcel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "373f64930ca708082ae4ea3cd1039b80216dc08693e6e4b90709edcaafb94a72"),
 		new("item", "medieval_food_monastic_almond_pottage", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5ae23708748e7e443d13b44152bfdf9b2c5089d05f1af9221e6790a97f8a0810"),
-		new("item", "medieval_food_new_year_crescent_jiaozi", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "47c68b222f1ed571775dae74159aa03f9e2f10b13d3672bfedc98a653ddb8cef"),
-		new("item", "medieval_food_peacock_revested_feast", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "cb5f1ad6971c5a69264bd4ce86255f00d6355e2ac6b729354b48d4672d22a9ff"),
-		new("item", "medieval_food_persianate_fruit_meatballs", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "900aeeb7a1831205a4a3ade7cc34f06c3e00b4c1f841edc65d1578adee14121c"),
-		new("item", "medieval_food_persianate_rice_crust_platter", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "fd1d0024e6cf5813805e0c2f72aafc23a436dc9607545d6ca1ac97b3bd1f3dd8"),
-		new("item", "medieval_food_pounded_mortrews_base", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7ca3f34ef74f0bf1e750938980110bf0dbcd5a2ed3aac1b274f27242cb6354b2"),
-		new("item", "medieval_food_royal_spiced_khichri", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "461aa526756a3e453405473264f0064cb02ca44150b58d09d0b2cb8d20939aef"),
-		new("item", "medieval_food_song_clear_wonton_soup", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ffda3b1b57c277687e3bacd747c4b5fd2a67d20b645931527911eebc50d1e605"),
-		new("item", "medieval_food_south_asian_market_kachori", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a5071c99aec70a4818017caa5edb462ac9b92095ea343343286cf70ee5e334f"),
-		new("item", "medieval_food_sultanate_almond_meat_halwa", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a0fa7cae39045afa6d973b8b6c9918752add701b6cd93842584f4152e92ea3c9"),
 	];
 }

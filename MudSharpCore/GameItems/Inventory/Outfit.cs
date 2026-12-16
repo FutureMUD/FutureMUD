@@ -8,7 +8,7 @@ public class Outfit : IOutfit
     {
         Owner = owner;
         _name = root.Element("Name").Value;
-        Description = root.Element("Description").Value;
+        Description = TemplateOutfit.VisibleDescription(root.Element("Description").Value);
         Exclusivity = (OutfitExclusivity)int.Parse(root.Element("Exclusivity").Value);
         foreach (XElement item in root.Element("Items").Elements())
         {

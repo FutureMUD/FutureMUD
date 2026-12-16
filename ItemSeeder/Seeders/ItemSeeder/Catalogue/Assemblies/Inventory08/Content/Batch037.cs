@@ -9,6 +9,15 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "earlymodern_swahili_noble_female_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "38d6812fc0cf7fe7d30ead3746b22552a6e4837a53a442f23475f9ef5b836995"),
+		new("item", "earlymodern_western_clothing_cocked_felt_hat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2086c7b827ff82ec48f0a7aaaeac6d8d5c3e2ab7dd00301da5dc275dfffa307f"),
+		new("item", "earlymodern_western_clothing_full_wool_petticoat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1ab02188a4efe37c2e49ce8a38b3bbe5c3d3244a0cd2139ae0c1caa9a9291da8"),
+		new("item", "earlymodern_western_clothing_knee_breeches", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dca905334b5cff0458d612030d036e5ec7e8720630277f5fcf5c2d340878a100"),
+		new("item", "earlymodern_western_clothing_linen_work_apron", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7581d498c5927e9222c41ca58d3769dd4ae12c8191f2a41755a1ddbdc274ae8c"),
+		new("item", "historic_warp_weighted_loom", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "74af02fc8a923f59369b0c8f88d85761ed644a2d77f5870d91bcd4da82a52df5"),
+		new("item", "industrial_agriculture_forestry_fishing_0006_field_shears", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "f1bab8d18cda16cb250e49c483e1153a93ce35685c0f73be13dd726a774fb05b"),
+		new("item", "industrial_agriculture_forestry_fishing_0012_countertop_hoe", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "77a3b1371a40759263cb4cc64232cd9f2aa91b60e0808f35b124a53089bc918d"),
+		new("item", "industrial_automation_access_control_0004_precision_relay", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "24923d95120ec3db321e66c0cc61e8ce97de51ea11cb2cbef2319895bce1f242"),
 		new("item", "industrial_cleaning_personal_care_0007_wall_mounted_broom", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "d047c6fc1dbd667eb1f4af43c322ba2c6fe85414ab685fa39f8d275b574f8a78"),
 		new("item", "industrial_cleaning_personal_care_0010_wall_mounted_soapdish", "industrial", ["industrial"], ["item:industrial_cleaning_personal_care_0001_wall_mounted_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "e9428fe2e16c559bf81299b48680447d817a328dfafd3a19872a34cd081ff45c"),
 		new("item", "industrial_clothing_footwear_uniforms_0028_reinforced_vest", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "c5bbf503fb1f3be10c9a31679ae2ef038fd2ec67b90705cb4e294ad33f6492a0"),
@@ -40,14 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "industrial_ppe_ballistic_0012_countertop_apron", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "61d84c7f5f531f43cbef3cc5fe8d4a341809543c415bea5e9eabbdd12108ebae"),
 		new("item", "industrial_ppe_ballistic_0028_wall_mounted_visor", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "08201e27029143afe902262c67b427422a63d68b0b4b7213c54772d41748967e"),
 		new("item", "industrial_ppe_ballistic_0029_wall_mounted_vest", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4be8cf5009074c83f5ca50af69841a3ea204d14ca8814dd066c520def90e7f1"),
-		new("item", "industrial_printed_media_signage_0005_economy_chart", "industrial", ["industrial"], ["item:industrial_printed_media_signage_0001_economy_manual"], ItemSeederOwnershipPolicy.RequiredRelationship, "7dbe48ad2682f38adabcc0d7aedf4cace6c4ab75775b75a474af76707e75f44b"),
-		new("item", "industrial_raw_materials_chemicals_waste_0006_stackable_powder", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "193e2e5ed5bf0e3396379cdfdcfc935c353ed3b7cbb49f02cfe9835083ed72e1"),
-		new("item", "industrial_science_education_0018_field_pointer", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "3f2c53b077da16a4a9f2eb90ba467b53efe1c96156bece7ea02a7fff34dbf14d"),
-		new("item", "industrial_science_education_0021_countertop_waste", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "b5d41a3ad74f239341e466a6042f6ae07f314090ef3bfc5d9145017ba240c59a"),
-		new("item", "industrial_sports_recreation_music_0002_compact_flute", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "5a18c16766ace487e00b2c08df858d639b67dcf558fdc221c1b4c9e1c9e45e5b"),
-		new("item", "industrial_telecom_media_photography_0002_compact_telephone", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "2d30da89815007e266ceb5531288eb439693e8b80acdf880f7215382e10ddfae"),
-		new("item", "industrial_telecom_media_photography_0028_folding_projector", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "68702e11f524df80b542b87d01902e1cb571dee7d39c66925e025a7809566681"),
-		new("item", "industrial_tools_repair_machinery_0029_stackable_anvil", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "acffbe4d9a67e204997835af8ea110e88ff3582841263a9552a47c6207963ff1"),
-		new("item", "industrial_tools_repair_machinery_0032_field_hammer", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "1eaa5479f9756bbee9af29cf9ff9ee70d0f439412627e5ff1515d7d27f39fd0e"),
 	];
 }

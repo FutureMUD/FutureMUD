@@ -247,7 +247,7 @@ public partial class ItemSeeder
 
 		if (HasAnyEra(eras, "renaissance"))
 		{
-			// Reuse the canonical religious clothing and footwear without requiring the entire Medieval era.
+			// Reuse the canonical garments and footwear without requiring the entire Medieval era.
 			if (!HasAnyEra(eras, "medieval"))
 			{
 				SeedMedievalItemsReusedByRenaissanceOutfits();
@@ -263,6 +263,7 @@ public partial class ItemSeeder
 			manifests.AddRange(EarlyModernOutfitManifestSpecs);
 		}
 
+		manifests.RemoveAll(manifest => !IncludesOutfit(manifest));
 		var skins = SeedDocumentedClothingSkins(manifests
 			.SelectMany(x => x.Items)
 			.Where(x => x.SkinStableReference is not null)
@@ -272,7 +273,7 @@ public partial class ItemSeeder
 
 	private void SeedDocumentedClothingItems(IEnumerable<DocumentedClothingItemSpec> specs)
 	{
-		var itemSpecs = specs.ToArray();
+		var itemSpecs = specs.Where(spec => IncludesItem(spec.StableReference)).ToArray();
 		var dependencyIssues = ValidateDocumentedClothingItemDependencies(itemSpecs);
 		if (!_manifestCaptureOnly && dependencyIssues.Count > 0)
 		{
@@ -517,7 +518,7 @@ public partial class ItemSeeder
 		var wearProfiles = _context.WearProfiles.AsNoTracking().ToArray();
 		var values = _context.CharacteristicValues.AsNoTracking().ToArray();
 		var definitions = _context.CharacteristicDefinitions.AsNoTracking().ToArray();
-		var manifestList = manifests.ToArray();
+		var manifestList = manifests.Where(IncludesOutfit).ToArray();
 		var targets = new Dictionary<string, OutfitTemplate?>(StringComparer.OrdinalIgnoreCase);
 		var skinReferences = _manifestCaptureOnly ? new Dictionary<long, string>() : OutfitSkinReferences(skins);
 		if (manifestList.GroupBy(x => x.StableKey, StringComparer.OrdinalIgnoreCase).Any(x => x.Count() > 1) ||

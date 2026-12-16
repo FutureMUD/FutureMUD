@@ -326,9 +326,6 @@ public partial class ItemSeeder
 		IReadOnlyDictionary<string, string>? captureAnswers = null)
 	{
 		_manifestCaptureOnly = true;
-		_manifestEntries.Clear();
-		_manifestResults.Clear();
-		_customizedManifestAggregates.Clear();
 		try
 		{
 			PrepareSyntheticCapturePrerequisites(context, eras);
@@ -347,6 +344,18 @@ public partial class ItemSeeder
 		{
 			_manifestCaptureOnly = false;
 		}
+	}
+
+	internal static string ItemKeywords(string shortDescription)
+	{
+		// Rendered articles wrap a variable phrase. Keep the closing bracket
+		// out of the final noun's keywords when indexing the template itself.
+		const string article = "&a_an[";
+		var text = shortDescription.StartsWith(article, StringComparison.OrdinalIgnoreCase) &&
+		           shortDescription.EndsWith(']')
+			? shortDescription[article.Length..^1]
+			: shortDescription.Strip_A_An();
+		return new ExplodedString(text).Words.Distinct().ListToCommaSeparatedValues(" ");
 	}
 
 	private ItemManifestDefinition BuildItemManifestDefinition(
@@ -373,7 +382,7 @@ public partial class ItemSeeder
 			stableReference.Trim(),
 			noun.ToLowerInvariant(),
 			shortDescription,
-			new ExplodedString(shortDescription.Strip_A_An()).Words.Distinct().ListToCommaSeparatedValues(" "),
+			ItemKeywords(shortDescription),
 			longDescription,
 			fullDescription,
 			size,
@@ -589,6 +598,18 @@ public partial class ItemSeeder
 		ItemManifestDefinition live,
 		ItemManifestDefinition expected)
 	{
+		// Older vehicle exteriors reapplied the two parent tags after CreateItem
+		// had removed them. Ignore just these demonstrably redundant parents while
+		// checking the rest of the live graph against the new stock signature.
+		if (expected.StableReference.StartsWith("vehicle_", StringComparison.Ordinal) &&
+		    expected.StableReference.EndsWith("_exterior", StringComparison.Ordinal))
+		{
+			var tags = live.Tags.Where(tag =>
+				tag is not ("Functions / Vehicles" or "Market / Transportation / Vehicles") ||
+				!expected.Tags.Any(child => child.StartsWith(tag + " / ", StringComparison.OrdinalIgnoreCase)));
+			live = live with { Tags = tags.ToArray() };
+		}
+
 		if (live.Tags.Except(expected.Tags, StringComparer.OrdinalIgnoreCase).Any() ||
 		    live.Components.Except(expected.Components, StringComparer.OrdinalIgnoreCase).Any())
 		{
@@ -863,10 +884,26 @@ public partial class ItemSeeder
 
 	private string BuildManifestResultSummary()
 	{
-		return string.Join(Environment.NewLine, _manifestResults.Values
+		var summary = string.Join(Environment.NewLine, _manifestResults.Values
 			.OrderBy(x => x.Module, StringComparer.OrdinalIgnoreCase)
 			.Select(x =>
 				$"{x.Module}: inserted {x.Inserted:N0}, updated {x.Updated:N0}, linked {x.Linked:N0}, unchanged {x.Unchanged:N0}, customized {x.Customized:N0}, retired {x.Retired:N0}, blocked {x.Blocked:N0}"));
+		if (_customizedManifestAggregates.Count == 0) return summary;
+
+		var examples = _customizedManifestAggregates.Order(StringComparer.OrdinalIgnoreCase)
+			.Take(12).Select(x => x.Replace('\u001f', '/'));
+		var remaining = _customizedManifestAggregates.Count - 12;
+		return $"{summary}{Environment.NewLine}Preserved customisations to {string.Join(", ", examples)}" +
+			(remaining > 0 ? $" and {remaining:N0} more." : ".");
+	}
+
+	private bool RetainsManagedRecord(SeederManagedRecord record)
+	{
+		// Older captures included research recipes and previously owned tag parents.
+		// Protect those records while retiring content outside the current installation.
+		return IsManifestAggregateRegistered(record.EntityType, record.StableKey) ||
+		       _retainedManagedTagParents.Contains(ManagedRecordIdentity(record.EntityType, record.StableKey)) ||
+		       (record.EntityType == "craft" && LegacyRecipeCaptureResearch.Keys.Contains(record.StableKey));
 	}
 
 	private void RetireMissingManagedRecords()
@@ -876,21 +913,11 @@ public partial class ItemSeeder
 			return;
 		}
 
-		var activeIdentities = _manifestEntries.Values
-			.Select(x => ManagedRecordIdentity(x.EntityType, x.StableKey))
-			.ToHashSet(StringComparer.OrdinalIgnoreCase);
 		foreach (var record in _context!.SeederManagedRecords
 		         .Where(x => x.Seeder == Name && !x.Retired)
 		         .ToArray())
 		{
-			// Earlier synthetic captures included these optional or incorrectly classified routes.
-			// Keep any pre-existing ownership intact while retaining their explicit research payloads.
-			if (record.EntityType == "craft" && LegacyRecipeCaptureResearch.Keys.Contains(record.StableKey)) continue;
-			var identity = ManagedRecordIdentity(record.EntityType, record.StableKey);
-			if (activeIdentities.Contains(identity) || _retainedManagedTagParents.Contains(identity))
-			{
-				continue;
-			}
+			if (RetainsManagedRecord(record)) continue;
 
 			record.Retired = true;
 			record.AppliedAt = DateTime.UtcNow;

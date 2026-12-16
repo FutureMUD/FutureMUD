@@ -9,6 +9,17 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch035() =>
 	[
+		new("item", "earlymodern_military_firearm_toradar_matchlock_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1383bcef49d17e494ed82f7f47b1fdbd03802b00819288737bed2af7187c008e"),
+		new("item", "earlymodern_military_firearm_wheellock_long_gun_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d22643b9dd6d1107c9583850b98e0fbc9a7e755901f7f1d1dcfe825b464474f8"),
+		new("item", "earlymodern_military_firearm_wheellock_pistol_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c154ff2b76f671163f16ba42e5702dd3f835caf9108147c48aa8d5f5e8096f0d"),
+		new("item", "earlymodern_military_firearms_belly_cartridge_box", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d84ef76d2deb07fbc2f878b15bc24c987893638caeae197909d01f4688b18c88"),
+		new("item", "earlymodern_military_firearms_gun_turnscrew", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4f10430867624f085ae046e7f5599e22bc7282abe40aa433348dae9f6fbedbb2"),
+		new("item", "earlymodern_military_firearms_match_cord_tin", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "96f9c085cc9ac45fa5f560fc07b24f2b37341ecd89a379054139b07055c4f185"),
+		new("item", "earlymodern_military_melee_ball_headed_mace_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "50ce062b7255789f76c165ef36b8af2f702e8987661b1bccafbec30550237b43"),
+		new("item", "earlymodern_military_melee_broad_battle_axe_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4a8e3718b2ebaad09c84de2b173e71b682c878aa696f6947d9e153703a2131e3"),
+		new("item", "earlymodern_military_melee_corseque_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "74aedab3264bcc1cf2375bcbc7041d825cd30655d5ade75d87bf0649501181ff"),
+		new("item", "earlymodern_military_melee_corseque_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9c286a69df3f2dd07462b7e55c26a93d013a1242a30cb1233ced407bb3446219"),
+		new("item", "earlymodern_military_melee_cross_bar_hunting_spear_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "daf95168da879cec0778ac4abcaaff4de30dee927865d814ed4a973027a75298"),
 		new("item", "earlymodern_military_melee_flanged_cavalry_mace_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5a79873a61471cb34712b07db1e1efa84eda7ddc92849f8a10a356fdadc16dc1"),
 		new("item", "earlymodern_military_melee_flanged_cavalry_mace_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3378ab9d76224f1a9cc67792d253e50224d1aae1f5625f0e87ef7d55f3f392fd"),
 		new("item", "earlymodern_military_melee_guisarme_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8c3b33ed65d21d327a9ea2cb80757c9b937275ddbc1cee46c4e61af4b6477a0e"),
@@ -38,16 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "earlymodern_military_ranged_japanese_yumi_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b06e6102ef67ed0ba504b61cdcc2f293f8e3525a0737d0344e5c002058ef9d02"),
 		new("item", "earlymodern_military_ranged_ottoman_composite_bow_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d8b5a4ac9220a7b08be5401354ca05a21e8cc004b89133a8d4111fc9f30f5136"),
 		new("item", "earlymodern_military_ranged_straight_throwing_knife_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a6c1cd628af32de9573878e540750d37342b88a153c55b8d4209a749882f844"),
-		new("item", "earlymodern_military_rank_broad_officer_sash", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "819b38070e8d2a310903049f5ba30686e5dbdf902d2b80f2cdc6da3b34d568c2"),
-		new("item", "earlymodern_military_shield_leather_adarga_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8c5b08cf3f54a6942b2250d1a8c3846621727b563a9591a1076f9bd99a5f9a12"),
-		new("item", "earlymodern_military_shield_leather_adarga_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "41c1eee8b85a0c5e3aa22e390cc1609d712a0385ec82c1d25371b3fb0226e6d0"),
-		new("item", "earlymodern_military_shield_studded_targe_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e63750488f39e2c3c19ab358b8977c9de68bc02e858bacea06b6da1fe41a794a"),
-		new("item", "earlymodern_military_tool_goats_foot", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6499bc46e0e687d6b14e7c2e63652fbd2a5fe097851064a6dc5059ddde917703"),
-		new("item", "earlymodern_military_training_practice_knife_rough", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "de58417103d22e6da957c3c61715cf6ae6659da046380852621ef204ac2c6d33"),
-		new("item", "earlymodern_ming_military_roundcollar_service_robe", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "961cdf71a7acff9a3c8ad38631cd239e32fbf12ff72603ca65606b5a6090eac2"),
-		new("item", "earlymodern_mughal_noble_female_formal_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "87d7743489524dc92390ed7dfaf414c7061395ad1f4ca012a38472e45fc08229"),
-		new("item", "earlymodern_noble_shared_silk_stockings", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1ab895cc2428dba69f3f1cc531f289a9ceea8468c347987548a55a971932deca"),
-		new("item", "earlymodern_northamerican_clothing_tied_tradecloth_headband", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "537e0438fb1518523b7f1ecbb46ac93a3f15cfca94d5bf60dd7956c37e19c13f"),
-		new("item", "earlymodern_northamerican_noble_male_formal_mantle", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ab43d91008a60a44caba57e93ad2b6d147c740a08cf9213e98a840d00f60ecf9"),
 	];
 }

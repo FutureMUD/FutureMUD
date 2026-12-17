@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216012003_CharacterOutfitStorage";
+    public override string LastMigrationId => "20261217083408_ChargenQuestionnaireTextCapacity";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -580,10 +580,10 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 var text = b.Property<string>("Text")
                     .IsRequired()
-                    .HasColumnType("text")
-                    .UseCollation("utf8_general_ci");
+                    .HasColumnType("longtext")
+                    .UseCollation("utf8mb4_general_ci");
 
-                MySqlPropertyBuilderExtensions.HasCharSet(text, "utf8");
+                MySqlPropertyBuilderExtensions.HasCharSet(text, "utf8mb4");
 
                 b.Property<DateTime>("TimeStamp")
                     .HasColumnType("datetime");
@@ -5986,6 +5986,31 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.ToTable("CharacterMagicSkillOpportunities");
             });
 
+        modelBuilder.Entity("MudSharp.Models.CharacterQuestionnaireHistory", b =>
+            {
+                b.Property<long>("CharacterId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<long>("ApplicationId")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("Delivery")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .HasColumnType("longtext");
+
+                b.Property<string>("Responses")
+                    .IsRequired()
+                    .HasColumnType("longtext");
+
+                b.HasKey("CharacterId");
+
+                b.HasIndex("ApplicationId")
+                    .IsUnique();
+
+                b.ToTable("CharacterQuestionnaireHistories");
+            });
+
         modelBuilder.Entity("MudSharp.Models.CharacterRoomPresence", b =>
             {
                 var id = b.Property<long>("Id")
@@ -6380,10 +6405,10 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 var definition = b.Property<string>("Definition")
                     .IsRequired()
-                    .HasColumnType("text")
-                    .UseCollation("utf8_general_ci");
+                    .HasColumnType("longtext")
+                    .UseCollation("utf8mb4_general_ci");
 
-                MySqlPropertyBuilderExtensions.HasCharSet(definition, "utf8");
+                MySqlPropertyBuilderExtensions.HasCharSet(definition, "utf8mb4");
 
                 b.Property<int?>("MinimumApprovalAuthority")
                     .HasColumnType("int(11)");
@@ -6511,6 +6536,101 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("FK_ChargenAdvices_Races_Races_idx");
 
                 b.ToTable("ChargenAdvices_Races");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.ChargenAnswer", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<string>("Definition")
+                    .IsRequired()
+                    .HasColumnType("longtext");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(180)
+                    .HasColumnType("varchar(180)");
+
+                b.Property<long>("QuestionId")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("QuestionId", "Name")
+                    .IsUnique();
+
+                b.ToTable("ChargenAnswers");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.ChargenQuestion", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<string>("Definition")
+                    .IsRequired()
+                    .HasColumnType("longtext");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(180)
+                    .HasColumnType("varchar(180)");
+
+                b.Property<long>("QuestionnaireId")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Name")
+                    .IsUnique();
+
+                b.HasIndex("QuestionnaireId");
+
+                b.ToTable("ChargenQuestions");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.ChargenQuestionnaire", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<string>("Definition")
+                    .IsRequired()
+                    .HasColumnType("longtext");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(180)
+                    .HasColumnType("varchar(180)");
+
+                b.Property<int>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Name")
+                    .IsUnique();
+
+                b.ToTable("ChargenQuestionnaires");
             });
 
         modelBuilder.Entity("MudSharp.Models.ChargenResource", b =>
@@ -31151,6 +31271,15 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Navigation("TraitDefinition");
             });
 
+        modelBuilder.Entity("MudSharp.Models.CharacterQuestionnaireHistory", b =>
+            {
+                b.HasOne("MudSharp.Models.Character", null)
+                    .WithOne()
+                    .HasForeignKey("MudSharp.Models.CharacterQuestionnaireHistory", "CharacterId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("MudSharp.Models.CharacterSignedLanguageVariety", b =>
             {
                 b.HasOne("MudSharp.Models.Character", "Character")
@@ -31480,6 +31609,24 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Navigation("ChargenAdvice");
 
                 b.Navigation("Race");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.ChargenAnswer", b =>
+            {
+                b.HasOne("MudSharp.Models.ChargenQuestion", null)
+                    .WithMany()
+                    .HasForeignKey("QuestionId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("MudSharp.Models.ChargenQuestion", b =>
+            {
+                b.HasOne("MudSharp.Models.ChargenQuestionnaire", null)
+                    .WithMany()
+                    .HasForeignKey("QuestionnaireId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("MudSharp.Models.ChargenResource", b =>

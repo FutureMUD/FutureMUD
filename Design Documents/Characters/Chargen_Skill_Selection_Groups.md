@@ -58,6 +58,12 @@ New skills use the existing culture starting-value prog, caps and boost rules. I
 
 Pending applications save claims in their normal XML. Reopening or changing background/definitions re-evaluates a detached pre-group context, excluding pending ordinary, suggested and group choices. Invalid derived claims are removed; ordinary ownership remains recoverable. Definition revisions require reviewing retained choices. Broken active progs fail closed. Approved characters are not retroactively stripped.
 
+### Questionnaire acquisitions
+
+A confirmed [questionnaire](../Builder%20Guides/Chargen_Questionnaires_Builder_Guide.md) can activate the same resolver even when no selection groups are configured. An early skill grant is visible before the ordinary picker. Its provisional value is excluded from independent ownership. A later grant that overlaps a paid choice covers its base cost and capacity while preserving the ordinary claim. Removing that grant rechecks availability, capacity and price. Responses record whether they follow Skills. A detached skill-selection context omits later answers and their grants when checking availability, group membership, pricing progs and pick limits. The effective character still receives their contributions. A new language after Accents can require another accent choice. Valid existing accents survive that review.
+
+Starting skill floors apply to the independently resolved starting values. Signed adjustments follow the floor and are capped at character creation. An adjustment alone never creates a skill. The original answer and its outcomes remain available for staff review.
+
 ## Persistence and seeder boundary
 
 Migration `20260907085537_ChargenSkillSelectionGroups` adds definitions and ordered membership, unique stable keys and composite membership keys. Restrictive foreign keys preserve referenced traits/progs/groups. Definitions are loaded with chargen after progs and traits, independent of storyboard creation order.

@@ -196,7 +196,7 @@ The syntax is:
                     FMDB.Context.AccountNotes
                         .Where(x => x.AccountId == account.Id && x.CharacterId == actorIdentityId && x.IsJournalEntry)
                         .OrderByDescending(x => x.TimeStamp)
-                        .ThenBy(x => x.Id)
+                        .ThenByDescending(x => x.Id)
                         .ToList();
                 int index = notes.Count;
 
@@ -402,7 +402,7 @@ The syntax is:
                     notes = FMDB.Context.AccountNotes
                                 .Where(x => x.AccountId == account.Id && x.CharacterId == character && x.IsJournalEntry)
                                 .OrderByDescending(x => x.TimeStamp)
-                                .ThenBy(x => x.Id)
+                                .ThenByDescending(x => x.Id)
                                 .ToList();
 
                     if (notes.Count == 0)

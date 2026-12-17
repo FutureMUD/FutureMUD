@@ -112,6 +112,7 @@ internal class KnowledgeSkipperScreenStoryboard : ChargenScreenStoryboard
                 Storyboard.FreeKnowledgesProg?.ExecuteCollection<IKnowledge>(Chargen)
                 .ToList() ?? [];
             Chargen.SelectedKnowledges.AddRange(knowledges);
+            (Chargen as CharacterCreation.Chargen)?.SetFreeKnowledges();
         }
 
 

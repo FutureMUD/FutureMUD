@@ -615,7 +615,11 @@ public sealed partial class DiscordConnection : IDiscordConnection
             return;
         }
 
-        chargen.ApproveApplication(null, account, message, null);
+        if (chargen.ApproveApplication(null, account, message, null) == 0)
+        {
+            SendClientMessage($"request {request} chargenapprovalerror {which} Review this application in game before approval.");
+            return;
+        }
         SendClientMessage($"request {request} success");
     }
 

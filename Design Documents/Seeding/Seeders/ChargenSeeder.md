@@ -32,6 +32,8 @@ These predicates supplement concrete `ShouldSeedData` and helper preflights; dec
 
 Metadata declares `Idempotent / RepairExisting`.
 
+[Named questionnaires](../../Builder%20Guides/Chargen_Questionnaires_Builder_Guide.md) are optional, builder-owned placements. No stock `ChargenQuestions` storyboard row is required. This seeder does not create, replace or retire them. Check `chargen overview` and `questionnaire validate` after repairing ordinary anchors or dependencies.
+
 Reruns reuse stock chargen resources, special-application static settings, helper progs, canonical storyboard stages, and the default starting-location role by stable keys.
 
 Reruns repair missing stock screens, helper progs, dependencies, and special-application settings without creating duplicate storyboard rows for the same chargen stage.

@@ -85,6 +85,7 @@ public abstract class CharacterLoginMenu : Menu
             }
         }
 
+        QuestionnaireHistory.Deliver(character, true);
         PendingRoleCurrency.OnEntry(character);
     }
 

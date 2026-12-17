@@ -64,8 +64,9 @@ public abstract class ChargenScreenStoryboard : SaveableItem, IChargenScreenStor
         #region IChargenScreen Members
 
         public virtual IChargenScreen NextScreen
-            =>
-                _storyboard.Gameworld.ChargenStoryboard.StageScreenMap[
+            => Chargen is CharacterCreation.Chargen { HasQuestionnaires: true } application
+                ? application.NextRouteScreen(new(AssociatedStage))!
+                : _storyboard.Gameworld.ChargenStoryboard.StageScreenMap[
                     _storyboard.Gameworld.ChargenStoryboard.DefaultNextStage[AssociatedStage]].GetScreen(Chargen);
 
         public abstract ChargenStage AssociatedStage { get; }
@@ -253,17 +254,29 @@ public abstract class ChargenScreenStoryboard : SaveableItem, IChargenScreenStor
 
     protected bool BuildingCommandDependency(ICharacter actor, StringStack command)
     {
+        string ValidDependencies() => Gameworld.ChargenStoryboard.DefaultOrder
+            .Where(x => x is not (ChargenStage.Menu or ChargenStage.ConfirmQuit or ChargenStage.None or
+                ChargenStage.Submit or ChargenStage.ChargenQuestions) && x != Stage)
+            .Select(x => x.DescribeEnum().ColourName())
+            .ListToString();
+
         if (command.IsFinished)
         {
             actor.OutputHandler.Send(
-                $"Which other chargen stage do you want to toggle this one as being dependent on?\nThe valid choices are {Enum.GetValues<ChargenStage>().Select(x => x.DescribeEnum().ColourName()).ListToString()}.");
+                $"Which other chargen stage do you want to toggle this one as being dependent on?\nThe valid choices are {ValidDependencies()}.");
             return false;
         }
 
         if (!command.SafeRemainingArgument.TryParseEnum(out ChargenStage stage))
         {
             actor.OutputHandler.Send(
-                $"That is not a valid chargen stage.\nThe valid choices are {Enum.GetValues<ChargenStage>().Select(x => x.DescribeEnum().ColourName()).ListToString()}.");
+                $"That is not a valid chargen stage.\nThe valid choices are {ValidDependencies()}.");
+            return false;
+        }
+
+        if (stage == ChargenStage.ChargenQuestions)
+        {
+            actor.OutputHandler.Send($"Edit the specific questionnaire and use {($"questionnaire set consumer {Stage}").ColourCommand()}.");
             return false;
         }
 

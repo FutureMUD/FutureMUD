@@ -3241,6 +3241,7 @@ For information on the syntax to use in emotes (such as those included in bracke
         sw.Start();
 #endif
         ChargenStoryboard = new ChargenStoryboard(this);
+		MudSharp.CharacterCreation.QuestionnaireStore.Load(this);
 		foreach (var group in FMDB.Context.ChargenSkillSelectionGroups.Include(x => x.Members).AsNoTracking())
 		{
 			ChargenSkillSelectionGroups.Add(new MudSharp.CharacterCreation.ChargenSkillSelectionGroup(group, this));

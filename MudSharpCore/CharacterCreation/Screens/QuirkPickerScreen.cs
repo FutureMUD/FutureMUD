@@ -101,7 +101,7 @@ public class QuirkPickerScreenStoryboard : ChargenScreenStoryboard
             int sum = 0;
             foreach (ICharacterMerit merit in chargen.SelectedMerits)
             {
-                sum += merit.ResourceCost(resource);
+                if (!chargen.Grants(ChargenBenefitType.Merit, merit.Id)) sum += merit.ResourceCost(resource);
             }
 
             yield return (resource, sum);
@@ -138,7 +138,7 @@ public class QuirkPickerScreenStoryboard : ChargenScreenStoryboard
             : base(chargen, storyboard)
         {
             Storyboard = storyboard;
-            Chargen.SelectedMerits.Clear();
+            Chargen.SelectedMerits.RemoveAll(x => !Chargen.Grants(ChargenBenefitType.Merit, x.Id));
             SelectableMerits = GetSelectableMerits();
             if (!SelectableMerits.Any())
             {
@@ -198,7 +198,7 @@ public class QuirkPickerScreenStoryboard : ChargenScreenStoryboard
                 if ("yes".StartsWith(command, StringComparison.InvariantCultureIgnoreCase))
                 {
                     if (!Chargen.SelectedMerits.Contains(SelectedMerit) &&
-                        Chargen.SelectedMerits.Count >= Storyboard.MaximumQuirks)
+                        Chargen.SelectedMerits.Count(x => !Chargen.Grants(ChargenBenefitType.Merit, x.Id)) >= Storyboard.MaximumQuirks)
                     {
                         SelectedMerit = null;
                         return
@@ -234,14 +234,14 @@ public class QuirkPickerScreenStoryboard : ChargenScreenStoryboard
             if (ShownInitialScreen && "reset".StartsWith(command, StringComparison.InvariantCultureIgnoreCase))
             {
                 ShownInitialScreen = false;
-                Chargen.SelectedMerits.Clear();
+                Chargen.SelectedMerits.RemoveAll(x => !Chargen.Grants(ChargenBenefitType.Merit, x.Id));
                 SelectableMerits = GetSelectableMerits();
                 return Display();
             }
 
             if ("done".StartsWith(command, StringComparison.InvariantCultureIgnoreCase))
             {
-                if (Storyboard.MaximumQuirks > 0 && Chargen.SelectedMerits.Count > Storyboard.MaximumQuirks)
+                if (Storyboard.MaximumQuirks > 0 && Chargen.SelectedMerits.Count(x => !Chargen.Grants(ChargenBenefitType.Merit, x.Id)) > Storyboard.MaximumQuirks)
                 {
                     return
                         CommonStringUtilities.CultureFormat(
@@ -260,7 +260,7 @@ public class QuirkPickerScreenStoryboard : ChargenScreenStoryboard
             if (merit == null)
             {
                 merit =
-                    Chargen.SelectedMerits.FirstOrDefault(x =>
+                    Chargen.SelectedMerits.Where(x => !Chargen.Grants(ChargenBenefitType.Merit, x.Id)).FirstOrDefault(x =>
                         x.Name.StartsWith(command, StringComparison.InvariantCultureIgnoreCase));
                 if (merit == null)
                 {

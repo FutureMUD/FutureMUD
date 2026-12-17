@@ -199,12 +199,15 @@ public class AccentPickerScreenStoryboard : ChargenScreenStoryboard
                                .ToList();
 			if (Chargen.SelectedNativeLanguage is not null && !KnownLanguages().Contains(Chargen.SelectedNativeLanguage))
 				Chargen.SelectedNativeLanguage = null;
-            Chargen.SelectedAccents.Clear();
+            var reviewing = Chargen is CharacterCreation.Chargen app &&
+                app.Progress.Reviews.Contains(ChargenStage.SelectAccents);
+            if (reviewing) Chargen.SelectedAccents.RemoveAll(x => !Languages.Contains(x.Language) || !x.IsAvailableInChargen(Chargen));
+            else Chargen.SelectedAccents.Clear();
             foreach (ILanguage language in Languages.ToList())
             {
                 List<IAccent> accents = Storyboard.Gameworld.Accents
                                         .Where(x => x.Language == language && x.IsAvailableInChargen(Chargen)).ToList();
-                if (accents.Count < 1)
+                if (accents.Count < 1 || reviewing && Chargen.SelectedAccents.Any(x => x.Language == language))
                 {
 					Languages.Remove(language);
                     continue;

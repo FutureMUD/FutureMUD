@@ -52,6 +52,11 @@ internal class SetRegister : Statement
         }
 
         IFunction typeParameter = (IFunction)compiledArgs.ElementAt(0).CompiledStatement;
+        if (typeParameter.ReturnType == ProgVariableTypes.Chargen)
+        {
+            return CompileInfo.GetFactory().CreateError("Chargen register values are read-only.", lineNumber);
+        }
+
         if (!typeParameter.ReturnType.CompatibleWith(ProgVariableTypes.ReferenceType))
         {
             return
@@ -151,6 +156,12 @@ The syntax is as follows:
         if (TypeFunction.Result?.GetObject == null)
         {
             ErrorMessage = "Type function cannot return null";
+            return StatementResult.Error;
+        }
+
+        if (TypeFunction.Result.GetObject is CharacterCreation.ICharacterTemplate)
+        {
+            ErrorMessage = "Chargen register values are read-only.";
             return StatementResult.Error;
         }
 

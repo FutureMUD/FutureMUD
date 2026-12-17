@@ -138,7 +138,7 @@ public class SkillPickerScreenStoryboard : ChargenScreenStoryboard
             int sum = 0;
             foreach (ITraitDefinition skill in chargen.SelectedSkills)
             {
-                sum += skill.ResourceCost(resource);
+                if (!chargen.Grants(ChargenBenefitType.Skill, skill.Id)) sum += skill.ResourceCost(resource);
             }
 
             yield return (resource, sum);
@@ -168,10 +168,10 @@ public class SkillPickerScreenStoryboard : ChargenScreenStoryboard
                                 .ToList();
             Chargen.SelectedSkills = Chargen.SelectedSkills.Union(FreeSkills).ToList();
             SetCurrentSelectables();
-            foreach (ITraitDefinition skill in (chargen.SkillClaims?.SuggestionsApplied == true ? [] : storyboard.SuggestedSkillsProg?.ExecuteCollection<ITraitDefinition>(chargen) ?? []))
+            foreach (ITraitDefinition skill in (chargen.SkillClaims?.SuggestionsApplied == true ? [] : storyboard.SuggestedSkillsProg?.ExecuteCollection<ITraitDefinition>(SkillGroupResolver.SelectionContext(chargen)) ?? []))
             {
                 if (!CanSelectSuggestedSkill(skill, FreeSkills, CurrentSelectables, Chargen.SelectedSkills,
-                        () => Convert.ToDouble(storyboard.NumberOfSkillPicksProg.Execute(chargen))))
+                        () => Convert.ToDouble(storyboard.NumberOfSkillPicksProg.Execute(SkillGroupResolver.SelectionContext(chargen)))))
                 {
                     continue;
                 }
@@ -237,7 +237,7 @@ You can select from the following skills:
 
 {CurrentSelectables.Select(x => x.Name.Colour(Chargen.SelectedSkills.Contains(x) ? Telnet.Green : Telnet.White).Parentheses(Chargen.SelectedSkills.Contains(x)).FluentTagMXP(LastCurrentSelectables.Contains(x) ? null : "B").FluentTagMXP(LastCurrentSelectables.Contains(x) ? null : "I")).ArrangeStringsOntoLines((uint)Account.LineFormatLength / 30, (uint)Account.LineFormatLength)}
 
-You have selected {selectedSkills.Count} of a possible {Convert.ToDouble(Storyboard.NumberOfSkillPicksProg.Execute(Chargen))} skills{(Storyboard.Gameworld.ChargenResources.Any(x => selectedSkills.Any(y => y.ResourceCost(x) > 0)) ? $", costing {Storyboard.Gameworld.ChargenResources.Where(x => selectedSkills.Sum(y => y.ResourceCost(x)) > 0).Select(x => $"{selectedSkills.Sum(y => y.ResourceCost(x))} {x.Alias}".Colour(Telnet.Green)).ListToString()}" : "")}.
+You have selected {selectedSkills.Count} of a possible {Convert.ToDouble(Storyboard.NumberOfSkillPicksProg.Execute(SkillGroupResolver.SelectionContext(Chargen)))} skills{(Storyboard.Gameworld.ChargenResources.Any(x => selectedSkills.Any(y => y.ResourceCost(x) > 0)) ? $", costing {Storyboard.Gameworld.ChargenResources.Where(x => selectedSkills.Sum(y => y.ResourceCost(x)) > 0).Select(x => $"{selectedSkills.Sum(y => y.ResourceCost(x))} {x.Alias}".Colour(Telnet.Green)).ListToString()}" : "")}.
 Type the name of the skill you would like to select, or type {"done".Colour(Telnet.Yellow)} to finish.";
         }
 
@@ -265,16 +265,17 @@ You also have the following languages available:
 
 {languages.Select(x => x.Name.Colour(Chargen.SelectedSkills.Contains(x) ? Telnet.Green : Telnet.White).Parentheses(Chargen.SelectedSkills.Contains(x)).FluentTagMXP(LastCurrentSelectables.Contains(x) ? null : "B").FluentTagMXP(LastCurrentSelectables.Contains(x) ? null : "I")).ArrangeStringsOntoLines((uint)Account.LineFormatLength / 30, (uint)Account.LineFormatLength)}
 
-You have selected {selectedSkills.Count} of a possible {Convert.ToDouble(Storyboard.NumberOfSkillPicksProg.Execute(Chargen))} skills{(Storyboard.Gameworld.ChargenResources.Any(x => selectedSkills.Any(y => y.ResourceCost(x) > 0)) ? $", costing {Storyboard.Gameworld.ChargenResources.Where(x => selectedSkills.Sum(y => y.ResourceCost(x)) > 0).Select(x => $"{selectedSkills.Sum(y => y.ResourceCost(x))} {x.Alias}".Colour(Telnet.Green)).ListToString()}" : "")}.
+You have selected {selectedSkills.Count} of a possible {Convert.ToDouble(Storyboard.NumberOfSkillPicksProg.Execute(SkillGroupResolver.SelectionContext(Chargen)))} skills{(Storyboard.Gameworld.ChargenResources.Any(x => selectedSkills.Any(y => y.ResourceCost(x) > 0)) ? $", costing {Storyboard.Gameworld.ChargenResources.Where(x => selectedSkills.Sum(y => y.ResourceCost(x)) > 0).Select(x => $"{selectedSkills.Sum(y => y.ResourceCost(x))} {x.Alias}".Colour(Telnet.Green)).ListToString()}" : "")}.
 Type the name of the skill you would like to select, or type {"done".Colour(Telnet.Yellow)} to finish.";
         }
 
         private void SetCurrentSelectables()
         {
             LastCurrentSelectables = CurrentSelectables;
+            var context = SkillGroupResolver.SelectionContext(Chargen);
             CurrentSelectables =
                 Storyboard.Gameworld.Traits
-                          .Where(x => x.TraitType == TraitType.Skill && (x.ChargenAvailable(Chargen) || (Chargen.SkillClaims?.Initialised == true && Chargen.SelectedSkills.Contains(x))))
+                          .Where(x => x.TraitType == TraitType.Skill && (x.ChargenAvailable(context) || (Chargen.SkillClaims?.Initialised == true && Chargen.SelectedSkills.Contains(x))))
                           .Where(x => !FreeSkills.Contains(x))
                           .OrderBy(x => x.Name).ToList();
         }
@@ -285,7 +286,7 @@ Type the name of the skill you would like to select, or type {"done".Colour(Teln
             return DoesNotExceedSkillPickLimit(
                        FreeSkills,
                        Chargen.SelectedSkills,
-                       Convert.ToDouble(Storyboard.NumberOfSkillPicksProg.Execute(Chargen))) &&
+                       Convert.ToDouble(Storyboard.NumberOfSkillPicksProg.Execute(SkillGroupResolver.SelectionContext(Chargen)))) &&
                    !Chargen.SelectedSkills.All(x => Chargen.Gameworld.Languages.All(y => y.LinkedTrait != x));
 
             // TODO - other reasons why skill selection couldn't continue
@@ -298,7 +299,7 @@ Type the name of the skill you would like to select, or type {"done".Colour(Teln
             if (!DoesNotExceedSkillPickLimit(
                     FreeSkills,
                     Chargen.SelectedSkills,
-                    Convert.ToDouble(Storyboard.NumberOfSkillPicksProg.Execute(Chargen))))
+                    Convert.ToDouble(Storyboard.NumberOfSkillPicksProg.Execute(SkillGroupResolver.SelectionContext(Chargen)))))
             {
                 return "You have selected more skills than your current skill-pick allowance. Remove a skill before continuing.";
             }
@@ -386,7 +387,7 @@ Type the name of the skill you would like to select, or type {"done".Colour(Teln
             else
             {
                 if (Chargen.SelectedSkills.Except(FreeSkills).Count() >=
-                    Convert.ToDouble(Storyboard.NumberOfSkillPicksProg.Execute(Chargen)))
+                    Convert.ToDouble(Storyboard.NumberOfSkillPicksProg.Execute(SkillGroupResolver.SelectionContext(Chargen))))
                 {
                     return "You cannot pick any more skills. Type " + "done".Colour(Telnet.Yellow) +
                            " if you are done.";

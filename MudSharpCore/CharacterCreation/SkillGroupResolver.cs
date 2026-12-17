@@ -9,6 +9,18 @@ public sealed class SkillGroupResolver
 	private readonly IChargen _chargen;
 	private readonly IFutureProg? _freeSkills;
 	private readonly HashSet<long>? _independent;
+	private readonly HashSet<long> _atSelection = [];
+
+	internal static IChargen SelectionContext(IChargen source) =>
+		source is Chargen app && app.Progress.Responses.Any(x => x.AfterSkills)
+			? Chargen.CreateSkillEvaluationContext(app, app.SkillsAtSelection())
+			: source;
+
+	private static IEnumerable<long> RoleSkills(IChargen context) =>
+		context.SelectedRoles.SelectMany(x => x.TraitAdjustments)
+			.Where(x => x.Value.giveIfMissing && x.Key is ISkillDefinition)
+			.Select(x => x.Key.Id)
+			.Concat(RoleSkillProgressionService.InitialSkills(context).Select(x => x.Id));
 	public List<IChargenSkillSelectionGroup> Groups { get; } = [];
 	public Dictionary<string, List<ITraitDefinition>> Candidates { get; } = [];
 	public List<string> Errors { get; } = [];
@@ -24,11 +36,16 @@ public sealed class SkillGroupResolver
 		var legacy = !Claims.Initialised;
 		if (legacy)
 		{
+			(chargen as Chargen)?.ClearPreviewSkills();
 			Claims.Ordinary.UnionWith(chargen.SelectedSkills.Select(x => x.Id));
 			Claims.Initialised = true;
 		}
 		Revalidate();
-		if (legacy) Claims.Ordinary.ExceptWith(Claims.Mandatory);
+		if (legacy)
+		{
+			// Keep a paid selection recoverable when a later answer covers it.
+			Claims.Ordinary.ExceptWith(Claims.Mandatory.Where(x => !chargen.Grants(ChargenBenefitType.Skill, x)));
+		}
 	}
 
 	public void Revalidate()
@@ -36,15 +53,24 @@ public sealed class SkillGroupResolver
 		Errors.Clear(); Groups.Clear(); Candidates.Clear();
 		try
 		{
-			var independent = (_independent ?? Claims.Independent).Concat(_chargen.SelectedRoles.SelectMany(x => x.TraitAdjustments)
-				.Where(x => x.Value.giveIfMissing && x.Key is ISkillDefinition).Select(x => x.Key.Id))
-				.Concat(RoleSkillProgressionService.InitialSkills(_chargen).Select(x => x.Id)).ToHashSet();
-			var context = Chargen.CreateSkillEvaluationContext(_chargen, independent);
+			var inputs = SelectionContext(_chargen);
+			_atSelection.Clear();
+			_atSelection.UnionWith(_independent ?? Claims.Independent);
+			_atSelection.UnionWith(RoleSkills(inputs));
+			var context = Chargen.CreateSkillEvaluationContext(_chargen, _atSelection);
+			_atSelection.UnionWith(context.SelectedSkills.Select(x => x.Id));
 			var free = (_freeSkills?.ExecuteCollection<ITraitDefinition>(context) ?? []).ToList();
 			if (free.Any(x => x is not ISkillDefinition)) throw new InvalidOperationException("Mandatory skills contain an invalid trait.");
+			_atSelection.UnionWith(free.Select(x => x.Id));
 			Claims.Mandatory.Clear();
-			Claims.Mandatory.UnionWith(independent);
-			Claims.Mandatory.UnionWith(free.Select(x => x.Id));
+			Claims.Mandatory.UnionWith(_atSelection);
+			if (_chargen is Chargen application)
+			{
+				if (!ReferenceEquals(inputs, _chargen)) Claims.Mandatory.UnionWith(RoleSkills(application));
+				Claims.Mandatory.UnionWith(application.GrantedSkills);
+				application.LateOnlySkills.Clear();
+				application.LateOnlySkills.UnionWith(Claims.Mandatory.Except(_atSelection));
+			}
 			foreach (var group in (_chargen.Gameworld.ChargenSkillSelectionGroups ?? []).Where(x => x.Enabled && !x.Retired)
 				.OrderBy(x => x.DisplayOrder).ThenBy(x => x.StableKey, StringComparer.Ordinal))
 			{
@@ -55,8 +81,8 @@ public sealed class SkillGroupResolver
 				foreach (var skill in group.Members)
 				{
 					if (skill is not ISkillDefinition) throw new InvalidOperationException($"{group.Name} contains an invalid skill.");
-					if (group.ExistingSkillPolicy == ExistingSkillPolicy.NewOnly && Claims.Mandatory.Contains(skill.Id)) continue;
-					if (!skill.ChargenAvailable(Chargen.CreateSkillEvaluationContext(_chargen, Claims.Mandatory))) continue;
+					if (group.ExistingSkillPolicy == ExistingSkillPolicy.NewOnly && _atSelection.Contains(skill.Id)) continue;
+					if (!skill.ChargenAvailable(Chargen.CreateSkillEvaluationContext(_chargen, _atSelection))) continue;
 					if (group.MemberEligibilityProg is not null && !Evaluate(group.MemberEligibilityProg, skill)) continue;
 					candidates.Add(skill);
 				}
@@ -91,7 +117,7 @@ public sealed class SkillGroupResolver
 
 	private bool Evaluate(IFutureProg prog, ITraitDefinition? member)
 	{
-		var context = Chargen.CreateSkillEvaluationContext(_chargen, Claims.Mandatory);
+		var context = Chargen.CreateSkillEvaluationContext(_chargen, _atSelection);
 		var value = member is null ? prog.Execute(context) : prog.Execute(context, member);
 		return value is bool boolean ? boolean : throw new InvalidOperationException($"Prog {prog.FunctionName} returned no Boolean result.");
 	}
@@ -160,8 +186,12 @@ public sealed class SkillGroupResolver
 			? chargen.SkillClaims.Mandatory.Select(x => chargen.Gameworld.Traits.Get(x)).OfType<ITraitDefinition>()
 			: (prog?.ExecuteCollection<ITraitDefinition>(chargen) ?? []).Concat(RoleSkillProgressionService.InitialSkills(chargen)).Distinct();
 
-	public static IEnumerable<ITraitDefinition> UnavailableOrdinarySkills(IChargen chargen) =>
-		chargen.SkillClaims?.Initialised == true
-			? chargen.SkillClaims.ChargeableOrdinary.Select(x => chargen.Gameworld.Traits.Get(x)).OfType<ITraitDefinition>()
-				.Where(x => !x.ChargenAvailable(chargen)) : [];
+	public static IEnumerable<ITraitDefinition> UnavailableOrdinarySkills(IChargen chargen)
+	{
+		if (chargen.SkillClaims?.Initialised != true) return [];
+		var inputs = SelectionContext(chargen);
+		return chargen.SkillClaims.ChargeableOrdinary.Select(x => chargen.Gameworld.Traits.Get(x))
+			.OfType<ITraitDefinition>()
+			.Where(x => !x.ChargenAvailable(inputs));
+	}
 }

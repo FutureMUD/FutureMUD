@@ -1,5 +1,5 @@
 {
-  "ProductVersion": "3.12.0.0",
-  "LatestMigrationId": "20261216012003_CharacterOutfitStorage",
-  "GeneratedUtc": "2026-12-16T01:26:03.5054314Z"
+  "ProductVersion": "3.12.1.0",
+  "LatestMigrationId": "20261217083408_ChargenQuestionnaireTextCapacity",
+  "GeneratedUtc": "2026-12-17T08:41:04.3285818Z"
 }

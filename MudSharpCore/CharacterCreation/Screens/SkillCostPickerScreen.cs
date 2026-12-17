@@ -203,13 +203,13 @@ public class SkillCostPickerScreenStoryboard : ChargenScreenStoryboard
             int sum = 0;
             foreach (ITraitDefinition skill in nonFreeSkills)
             {
-                sum += skill.ResourceCost(resource);
+                if (!chargen.Grants(ChargenBenefitType.Skill, skill.Id)) sum += skill.ResourceCost(resource);
             }
 
 
             if (resource == BoostResource)
             {
-                int freePicks = (int)Convert.ToDouble(NumberOfFreeSkillPicksProg.Execute(chargen));
+                int freePicks = (int)Convert.ToDouble(NumberOfFreeSkillPicksProg.Execute(SkillGroupResolver.SelectionContext(chargen)));
                 if (basePurchases.Count > freePicks)
                 {
                     sum += Convert.ToInt32(AdditionalSkillsCostExpression.EvaluateWith(
@@ -226,7 +226,7 @@ public class SkillCostPickerScreenStoryboard : ChargenScreenStoryboard
     private int BoostCostForSkill(ITraitDefinition skill, IChargen chargen, int boosts)
     {
         return Convert.ToInt32(BoostCostExpression.EvaluateWith(
-            ("base", (double)((decimal?)BaseBoostCostProg.Execute(skill, chargen) ?? 1.0M)),
+            ("base", (double)((decimal?)BaseBoostCostProg.Execute(skill, SkillGroupResolver.SelectionContext(chargen)) ?? 1.0M)),
             ("boosts", boosts)));
     }
 
@@ -269,7 +269,7 @@ public class SkillCostPickerScreenStoryboard : ChargenScreenStoryboard
         private int BoostCostForSkill(ITraitDefinition skill)
         {
             return Convert.ToInt32(Storyboard.BoostCostExpression.EvaluateWith(
-                ("base", (double)((decimal?)Storyboard.BaseBoostCostProg.Execute(skill, Chargen) ?? 1.0M)),
+                ("base", (double)((decimal?)Storyboard.BaseBoostCostProg.Execute(skill, SkillGroupResolver.SelectionContext(Chargen)) ?? 1.0M)),
                 ("boosts", SelectedBoosts[skill])));
         }
 
@@ -355,7 +355,7 @@ You can select from the following skills:
 
 {CurrentSelectables.Select(x => x.Name.Colour(Chargen.SelectedSkills.Contains(x) ? Telnet.Green : Telnet.White).FluentAppend($" [{x.ResourceCosts.Select(y => $"{y.cost} {y.resource.Alias}").ListToString(conjunction: "", twoItemJoiner: ", ")}]", x.HasResourceCosts).Parentheses(Chargen.SelectedSkills.Contains(x)).FluentTagMXP(LastCurrentSelectables.Contains(x) ? null : "B").FluentTagMXP(LastCurrentSelectables.Contains(x) ? null : "I")).ArrangeStringsOntoLines((uint)Account.LineFormatLength / 30, (uint)Account.LineFormatLength)}
 
-You have selected {selectedSkills.Count} skills, and get {Convert.ToDouble(Storyboard.NumberOfFreeSkillPicksProg.Execute(Chargen)):N0} free picks{(Storyboard.Gameworld.ChargenResources.Any(x => selectedSkills.Any(y => y.ResourceCost(x) > 0)) ? $", costing {Storyboard.Gameworld.ChargenResources.Where(x => selectedSkills.Sum(y => y.ResourceCost(x)) > 0).Select(x => $"{selectedSkills.Sum(y => y.ResourceCost(x))} {x.Alias}".Colour(Telnet.Green)).ListToString()}" : "")}.
+You have selected {selectedSkills.Count} skills, and get {Convert.ToDouble(Storyboard.NumberOfFreeSkillPicksProg.Execute(SkillGroupResolver.SelectionContext(Chargen))):N0} free picks{(Storyboard.Gameworld.ChargenResources.Any(x => selectedSkills.Any(y => y.ResourceCost(x) > 0)) ? $", costing {Storyboard.Gameworld.ChargenResources.Where(x => selectedSkills.Sum(y => y.ResourceCost(x)) > 0).Select(x => $"{selectedSkills.Sum(y => y.ResourceCost(x))} {x.Alias}".Colour(Telnet.Green)).ListToString()}" : "")}.
 Type the name of the skill you would like to select, or type {"done".Colour(Telnet.Yellow)} to finish.";
         }
 
@@ -383,16 +383,17 @@ You also have the following languages available:
 
 {languages.Select(x => x.Name.Colour(Chargen.SelectedSkills.Contains(x) ? Telnet.Green : Telnet.White).Parentheses(Chargen.SelectedSkills.Contains(x)).FluentTagMXP(LastCurrentSelectables.Contains(x) ? null : "B").FluentTagMXP(LastCurrentSelectables.Contains(x) ? null : "I")).ArrangeStringsOntoLines((uint)Account.LineFormatLength / 30, (uint)Account.LineFormatLength)}
 
-You have selected {selectedSkills.Count} skills and get {Convert.ToDouble(Storyboard.NumberOfFreeSkillPicksProg.Execute(Chargen))} free picks{(Storyboard.Gameworld.ChargenResources.Any(x => selectedSkills.Any(y => y.ResourceCost(x) > 0)) ? $", costing {Storyboard.Gameworld.ChargenResources.Where(x => selectedSkills.Sum(y => y.ResourceCost(x)) > 0).Select(x => $"{selectedSkills.Sum(y => y.ResourceCost(x))} {x.Alias}".Colour(Telnet.Green)).ListToString()}" : "")}.
+You have selected {selectedSkills.Count} skills and get {Convert.ToDouble(Storyboard.NumberOfFreeSkillPicksProg.Execute(SkillGroupResolver.SelectionContext(Chargen)))} free picks{(Storyboard.Gameworld.ChargenResources.Any(x => selectedSkills.Any(y => y.ResourceCost(x) > 0)) ? $", costing {Storyboard.Gameworld.ChargenResources.Where(x => selectedSkills.Sum(y => y.ResourceCost(x)) > 0).Select(x => $"{selectedSkills.Sum(y => y.ResourceCost(x))} {x.Alias}".Colour(Telnet.Green)).ListToString()}" : "")}.
 Type the name of the skill you would like to select, or type {"done".Colour(Telnet.Yellow)} to finish.";
         }
 
         private void SetCurrentSelectables()
         {
             LastCurrentSelectables = CurrentSelectables;
+            var context = SkillGroupResolver.SelectionContext(Chargen);
             CurrentSelectables =
                 Storyboard.Gameworld.Traits.Where(
-                              x => x.TraitType == TraitType.Skill && (x.ChargenAvailable(Chargen) || (Chargen.SkillClaims?.Initialised == true && Chargen.SelectedSkills.Contains(x))))
+                              x => x.TraitType == TraitType.Skill && (x.ChargenAvailable(context) || (Chargen.SkillClaims?.Initialised == true && Chargen.SelectedSkills.Contains(x))))
                           .Where(
                               x =>
                                   !FreeSkills.Contains(x)).OrderBy(x => x.Name).ToList();

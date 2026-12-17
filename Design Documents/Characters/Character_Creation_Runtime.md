@@ -41,7 +41,7 @@ Optional [role skill progression](./Role_Skill_Progression.md) projects complete
 - It renders the prompt for the current stage and processes input until that stage is complete.
 
 ## Stage Graph
-The default stock graph is seeded as one canonical row per `ChargenStage`.
+The default stock graph is seeded as one canonical row per ordinary `ChargenStage`. Enabled questionnaires expand that graph at runtime.
 
 Important stages in the stock flow are:
 - welcome
@@ -100,6 +100,18 @@ The screen treats free and earlier picks as already selected. It only shows the 
 `SkillPicker` can optionally execute a `SuggestedSkillsProg` with the signature `(chargen) -> collection of traits` when the screen opens. This is intended for earlier selections such as profession roles to recommend an initial skill package without granting those skills for free.
 
 Returned traits are considered in prog order. The screen ignores duplicates, free skills, hidden traits, non-skill traits, and skills that are not currently available in chargen, and evaluates the normal skill-pick limit afresh for each suggestion. It also revalidates that limit when the player finishes the screen, so a dynamic limit prog cannot leave an over-limit selection. Accepted suggestions are ordinary selections: they count toward costs and the pick limit and can be removed or replaced by the player. A missing or zero prog leaves the existing manual-selection behaviour unchanged.
+
+## Named questionnaires
+
+Use the [questionnaire builder guide](../Builder%20Guides/Chargen_Questionnaires_Builder_Guide.md) for commands and a worked example. `ChargenStage.ChargenQuestions` is stage 26. `ChargenState` continues to describe the application lifecycle. An ordinary storyboard remains unique per stage. Each `ChargenQuestionsStoryboard` instead has its own ID, revision, settings, ordinary anchor, side and sibling order.
+
+`ChargenRoute` checks ordinary order, links and prerequisites and inserts enabled questionnaire steps, keyed by `ChargenStepKey`. Menu and ConfirmQuit remain control states. Each after list precedes the following before list. Siblings sort by ascending order and ID. Questions within one step sort by descending priority and ascending ID. Completion of one questionnaire never completes another. A questionnaire with no applicable questions advances silently, but a lone eligible choice still requires confirmation. A world without enabled questionnaires retains its ordinary navigation.
+
+`Chargen.Questions.cs` replays confirmed responses in route order. A filtered question uses a detached application with only earlier answers and applicable ordinary inputs. A multi-selection or ranking is committed as one response. An invalid application type leaves the applicant on that screen, keeping questionnaires anchored after it locked. A pending answer can suspend later responses while keeping them available for revalidation. Previewing an edit never applies it. A confirmed change preserves completion of still-valid questionnaires. A follow-up must be acknowledged before continuing. Consumers whose inputs changed may need review. Rebuilding a projection removes only contributions owned by previous answers. The ordinary XML retains base attributes and independent acquisitions, which avoids compounding adjustments on reload.
+
+Builder definitions live in `ChargenQuestionnaires`, `ChargenQuestions` and `ChargenAnswers`. Names are unique per questionnaire definition and per question definition across the world. Answer names are unique under one question. Versioned content includes configured prompts, filters, outcomes and grants. Retiring an entry keeps its identity. A draft reconciles changes against live definitions. Submitted applications use their own text, IDs, benefit order, journal options and creation prog fingerprints. Rejection makes the application editable again. Old application XML and NPC templates can have empty responses.
+
+The optional `Questionnaires` element in `Chargens.Definition` stores JSON progress. This includes the current questionnaire and question, completion stamps, pending reviews, suspended responses and unacknowledged follow-ups. The `CurrentStage` and `CompletedStages` elements retain their ordinary meaning. An empty completed instance has a stamp and no responses. The two migrations create the questionnaire tables and enlarge `Chargens.Definition` and `AccountNotes.Text` to `longtext` using `utf8mb4`. A downgrade can lose history, truncate long content or reject four-byte characters. Back up and inspect the data first.
 
 ## Application Types
 Chargen tracks `ApplicationType` explicitly:
@@ -199,7 +211,11 @@ Once an application is submitted:
 
 The Discord review path also uses the same chargen runtime, rather than a separate export model.
 
-Approval snapshots positive role currency grants by currency into a saved character effect. First entry runs the selected starting-location commencement prog with or without an introduction, then attempts each currency in full. Players can retry pending amounts with `claimallowance`. Established characters receive no retrospective grant.
+All approval entry points recheck questionnaire consequences before character construction. Numeric operations must fit both the chargen and persistent register values. A starting allowance with a questionnaire contribution must be payable in the available change denominations after combining it with role grants. Missing targets, role conflicts, failed requirements or a changed creation prog require review. Approved answers and selected journal entries are saved with approval. `CharacterQuestionnaireHistories` is keyed by character identity with a unique application ID. The stored response snapshots are independent of current builder definitions. Staff and FutureProgs can read them after retirement.
+
+The approval callback transfers persistent register operations before invoking the recorded Character progs. It records an attempt before a side effect and flushes the result on success. The ledger distinguishes a completed action from one requiring staff investigation. First entry can finish unstarted work from an interrupted approval. It skips completed actions and leaves uncertain attempts for staff. A direct prog's source hash protects against edits to that prog. It cannot freeze changes in called progs or external state. Arbitrary prog side effects cannot be guaranteed transactional. Character entry materialises outfit and item grants once. A loose item that cannot be carried is placed at the recipient's feet with a message.
+
+Approval combines positive role and answer currency grants by currency into a saved character effect. First entry runs the selected starting-location commencement prog with or without an introduction, then attempts each currency in full. Players can retry pending amounts with `claimallowance`. Established characters receive no retrospective grant.
 
 Successful automatic, staff, and external approvals evaluate opted-in scripted event templates against the newly created character. All templates use the same UTC approval timestamp. A template with an assignment cutoff accepts approvals strictly before that instant. The approval and matching personal copies are committed together before first login. Players can finish their copies after the cutoff. See the [scripted login events guide](../Builder%20Guides/Scripted_Login_Events_Builder_Guide.md#give-new-characters-an-event-after-chargen) for the storyteller commands and a worked example.
 
@@ -215,6 +231,7 @@ The chargen XML includes:
 - selected starting location
 - application type
 - prior rejection history
+- optional questionnaire progress and submitted snapshots
 
 ## Builder-Facing Runtime Entry Points
 The main in-game admin command surface is `chargen`.
@@ -228,6 +245,7 @@ Important commands include:
 - `chargen set ...`
 - `chargen reorder <stage> <after-stage>`
 - `chargen changetype <stage> <new type>`
+- `questionnaire`, `cquestion` and `chargenanswers` for separately placed questionnaires and permanent history
 
 ## Operational Guidance
 - Treat storyboard XML as builder-owned once it has been customised for a real game.

@@ -322,6 +322,14 @@ public class ChargenSeederTests
 		notes.ChargenType = "NotePicker";
 		const string customNotes = "<Stage><Note Name='History'><Blurb>Your history</Blurb><Prog>AlwaysTrue</Prog></Note></Stage>";
 		notes.StageDefinition = customNotes;
+		Assert.IsFalse(context.ChargenScreenStoryboards.Any(x => x.ChargenStage == (int)ChargenStage.ChargenQuestions));
+		Assert.IsFalse(context.ChargenQuestionnaires.Any());
+		const string placement = """{"Id":11,"Name":"Origins","Revision":3,"Enabled":true,"Before":true,"Anchor":9}""";
+		const string prompt = """{"Id":21,"QuestionnaireId":11,"Name":"Shelter","Prompt":"Where did you go?"}""";
+		const string option = """{"Id":31,"QuestionId":21,"Name":"Home","Tagline":"I returned home."}""";
+		context.ChargenQuestionnaires.Add(new() { Id = 11, Name = "Origins", Revision = 3, Definition = placement });
+		context.ChargenQuestions.Add(new() { Id = 21, QuestionnaireId = 11, Name = "Shelter", Definition = prompt });
+		context.ChargenAnswers.Add(new() { Id = 31, QuestionId = 21, Name = "Home", Definition = option });
 		context.SaveChanges();
 		seeder.SeedData(context, BuildAnswers(attributeMode: "points", skillMode: "boosts", meritsMode: "quirk", roleFirst: "role", rpp: "yes"));
 
@@ -337,6 +345,10 @@ public class ChargenSeederTests
 		Assert.AreEqual(7L, context.ChargenRoles.Single(x => x.Name == "Default Starting Location").PosterId);
 		Assert.AreEqual("NotePicker", GetStage(context, ChargenStage.SelectNotes).ChargenType);
 		Assert.AreEqual(customNotes, GetStage(context, ChargenStage.SelectNotes).StageDefinition);
+		Assert.IsFalse(context.ChargenScreenStoryboards.Any(x => x.ChargenStage == (int)ChargenStage.ChargenQuestions));
+		Assert.AreEqual(placement, context.ChargenQuestionnaires.AsNoTracking().Single(x => x.Id == 11).Definition);
+		Assert.AreEqual(prompt, context.ChargenQuestions.AsNoTracking().Single(x => x.Id == 21 && x.QuestionnaireId == 11).Definition);
+		Assert.AreEqual(option, context.ChargenAnswers.AsNoTracking().Single(x => x.Id == 31 && x.QuestionId == 21).Definition);
 		Assert.AreEqual("SkillPicker", GetStage(context, ChargenStage.SelectSkills).ChargenType);
 		Assert.AreEqual(ShouldSeedResult.MayAlreadyBeInstalled, seeder.ShouldSeedData(context));
 	}

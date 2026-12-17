@@ -542,7 +542,7 @@ internal sealed partial class DiscordRemoteService
 
 		using (new FMDB())
 		{
-			var draft = FMDB.Context.Chargens.AsNoTracking()
+			var draft = FMDB.Context.Chargens.AsNoTracking().Include(x => x.Account)
 				.FirstOrDefault(x => x.Id == draftId.Value && x.AccountId == account.Id);
 			if (draft is null)
 			{
@@ -555,6 +555,7 @@ internal sealed partial class DiscordRemoteService
 			}
 
 			var chargen = new MudSharp.CharacterCreation.Chargen(draft, _world, draft.Account);
+			if (QuestionnaireOptions(chargen) is { } questions) return questions;
 			var stage = chargen.Stage;
 			var storyboard = _world.ChargenStoryboard.StageScreenMap.GetValueOrDefault(stage);
 			var choices = storyboard?.GetDiscordOptions(chargen)?.Take(100).ToList();
@@ -567,6 +568,31 @@ internal sealed partial class DiscordRemoteService
 			return $"Application #{draft.Id} is at {stage.DescribeEnum()}. This stage requires in-game interaction; " +
 			       "Discord can show the stage but does not yet list its eligible choices. Resume the draft in game to review its controls and continue.";
 		}
+	}
+
+	// A saved quit confirmation can retain an active questionnaire ID. Only
+	// report currently eligible options, never draft answers or hidden effects.
+	internal static string? QuestionnaireOptions(MudSharp.CharacterCreation.Chargen app)
+	{
+		if (app.Stage is not (ChargenStage.ChargenQuestions or ChargenStage.ConfirmQuit) ||
+		    app.Progress.Current == 0) return null;
+		var route = ChargenRoute.For(app.Gameworld);
+		if (route.Errors.Count > 0 || !route.Books.TryGetValue(app.Progress.Current, out var book) ||
+		    !app.CanOpen(route, ChargenStepKey.For(book.Id), out _))
+			return "Resume the application in game to review the changed questionnaire.";
+		var heading = ReportHeading($"Application #{app.Id} — {book.Name}") + Environment.NewLine;
+		if (app.Progress.Responses.Any(x => x.QuestionnaireId == book.Id && x.AwaitingFollowUp))
+			return heading + "Resume in game to read the outcome of your choice.";
+		foreach (var question in book.OrderedQuestions())
+		{
+			if (app.Progress.Find(question.Id) != null || app.Offer(book, question, route) is not { } offer) continue;
+			var prompt = heading + ReportText(question.Prompt.SubstituteANSIColour()) + Environment.NewLine;
+			if (question.Type is ChargenQuestionType.Text or ChargenQuestionType.Numeric)
+				return prompt + "Resume in game to enter your response.";
+			return prompt + string.Join(Environment.NewLine, offer.Options.Take(DiscordReportLimit)
+				.Select((x, i) => $"{i + 1}. {ReportText(x.Name)} — {ReportText(x.Tagline.SubstituteANSIColour())}"));
+		}
+		return heading + "Resume in game to review or finish this questionnaire.";
 	}
 
 	private string ApplicationQueue()

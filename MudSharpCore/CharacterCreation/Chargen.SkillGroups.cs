@@ -21,7 +21,7 @@ public partial class Chargen
 	private bool RevalidateSkillGroups()
 	{
 		if (_skillEvaluationContext || State == ChargenState.Approved) return true;
-		if (!SkillClaims.Initialised && !RoleSkillProgressionService.Applies(this) && !(Gameworld.ChargenSkillSelectionGroups?.Any(x => x.Enabled && !x.Retired) ?? false)) return true;
+		if (!SkillClaims.Initialised && !HasSkillGrants && !RoleSkillProgressionService.Applies(this) && !(Gameworld.ChargenSkillSelectionGroups?.Any(x => x.Enabled && !x.Retired) ?? false)) return true;
 		var storyboard = Gameworld.ChargenStoryboard.StageScreenMap[ChargenStage.SelectSkills];
 		var prog = FreeSkillsProgForStoryboard(storyboard);
 		var complete = new SkillGroupResolver(this, prog).Complete;
@@ -29,7 +29,7 @@ public partial class Chargen
 			complete &= !SkillGroupResolver.UnavailableOrdinarySkills(this).Any();
 		if (storyboard is Screens.SkillPickerScreenStoryboard picker && complete)
 		{
-			complete = SkillClaims.ChargeableOrdinary.Count() <= Convert.ToDouble(picker.NumberOfSkillPicksProg.Execute(this));
+			complete = SkillClaims.ChargeableOrdinary.Count() <= Convert.ToDouble(picker.NumberOfSkillPicksProg.Execute(SkillGroupResolver.SelectionContext(this)));
 		}
 		if (!complete) _completedStages.Remove(ChargenStage.SelectSkills);
 		return complete;
@@ -46,6 +46,30 @@ public partial class Chargen
 
 	/// <summary>A detached evaluation context. Provisional acquisitions never enter this baseline.</summary>
 	public static IChargen CreateSkillEvaluationContext(ICharacterTemplate source, IEnumerable<long> baseline)
+	{
+		var view = DetachedContext(source, baseline);
+		if (source is Chargen original && original.Progress.Responses.Count > 0)
+		{
+			view.Progress.Responses.AddRange(original.Progress.Responses.Where(x => !x.AfterSkills));
+			view.SelectedRoles.RemoveAll(x => original._answerRoles.Contains(x.Id));
+			view.SelectedKnowledges.RemoveAll(x => original._answerKnowledges.Contains(x.Id));
+			view.SelectedMerits.RemoveAll(x => original._answerMerits.Contains(x.Id));
+			foreach (var trait in view.SelectedAttributes)
+				trait.Value = original.BaseAttribute(trait.Definition.Id, trait.Value);
+			view.ProjectBenefits();
+		}
+		return view;
+	}
+
+	// A later reward may cover a paid skill. It cannot qualify a player for the
+	// choices on which that reward depends, even after save and reload.
+	internal HashSet<long> LateOnlySkills { get; } = [];
+	internal IEnumerable<long> SkillsAtSelection() =>
+		SelectedSkills.Where(x => !LateOnlySkills.Contains(x.Id) ||
+			SkillClaims.Ordinary.Contains(x.Id) || SkillClaims.GroupSkills.Contains(x.Id))
+			.Select(x => x.Id);
+
+	private static Chargen DetachedContext(ICharacterTemplate source, IEnumerable<long> baseline)
 	{
 		var ids = baseline.ToHashSet();
 		var result = new Chargen((source as IChargen)?.State ?? ChargenState.InProgress, null!, source.Gameworld, source.Account)

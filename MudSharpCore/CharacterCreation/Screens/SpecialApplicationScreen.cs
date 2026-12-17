@@ -121,11 +121,10 @@ Please enter your choice. Type {"simple".ColourCommand()}, {"normal".ColourComma
                 return Display();
             }
 
-            State = ChargenScreenState.Complete;
-
             if ("simple".StartsWith(command, StringComparison.InvariantCultureIgnoreCase) ||
                 "short".StartsWith(command, StringComparison.InvariantCultureIgnoreCase))
             {
+                State = ChargenScreenState.Complete;
                 Chargen.ApplicationType = ApplicationType.Simple;
                 Chargen.IsSpecialApplication = false;
                 return "\n\nThis application is now a simple application.";
@@ -133,6 +132,7 @@ Please enter your choice. Type {"simple".ColourCommand()}, {"normal".ColourComma
 
             if ("normal".StartsWith(command, StringComparison.InvariantCultureIgnoreCase))
             {
+                State = ChargenScreenState.Complete;
                 Chargen.ApplicationType = ApplicationType.Normal;
                 Chargen.IsSpecialApplication = false;
                 return "\n\nThis application is now a normal application.";
@@ -140,6 +140,7 @@ Please enter your choice. Type {"simple".ColourCommand()}, {"normal".ColourComma
 
             if ("special".StartsWith(command, StringComparison.InvariantCultureIgnoreCase))
             {
+                State = ChargenScreenState.Complete;
                 Chargen.ApplicationType = ApplicationType.Special;
                 Chargen.IsSpecialApplication = true;
                 return "\n\nThis application is now a special application.";

@@ -473,9 +473,12 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
     #region ISaveable Members
 
+	internal bool SkipNativeSave => _nativeRowDeleted || HasSupersedingInstance ||
+		Gameworld is Futuremud world && world.IsOfflineMaintenanceItem(this);
+
     public override void Save()
     {
-		if (_nativeRowDeleted || HasSupersedingInstance || Gameworld is Futuremud world && world.IsOfflineMaintenanceItem(this))
+		if (SkipNativeSave)
 		{
 			Changed = false;
 			return;

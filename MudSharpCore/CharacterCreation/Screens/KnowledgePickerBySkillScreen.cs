@@ -137,7 +137,7 @@ internal class KnowledgePickerBySkillScreenStoryboard : ChargenScreenStoryboard
         foreach (IChargenResource resource in Gameworld.ChargenResources)
         {
             int sum = 0;
-            foreach (IKnowledge knowledge in chargen.SelectedKnowledges)
+            foreach (IKnowledge knowledge in chargen.SelectedKnowledges.Where(x => !chargen.Grants(ChargenBenefitType.Knowledge, x.Id)))
             {
                 if (freeKnowledges.Contains(knowledge))
                 {
@@ -210,6 +210,7 @@ internal class KnowledgePickerBySkillScreenStoryboard : ChargenScreenStoryboard
             FreeKnowledges = Storyboard.FreeKnowledgesProg?.ExecuteCollection<IKnowledge>(Chargen)
                 .ToList() ?? [];
             Chargen.SelectedKnowledges.AddRange(FreeKnowledges);
+            (Chargen as CharacterCreation.Chargen)?.SetFreeKnowledges();
             SkillEnumerator =
                 Chargen.SelectedSkills.Select(
                            x =>

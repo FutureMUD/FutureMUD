@@ -3,6 +3,7 @@
 This is the entry point for the chargen documentation suite.
 
 ## Documents
+- [Character creation questionnaires](../Builder%20Guides/Chargen_Questionnaires_Builder_Guide.md)
 - [Chargen Skill Selection Groups](./Chargen_Skill_Selection_Groups.md)
 - [Character Creation Runtime](./Character_Creation_Runtime.md)
 - [Playable peoples and character creation](../Builder%20Guides/Character_Creation_Builder_Workflows.md)

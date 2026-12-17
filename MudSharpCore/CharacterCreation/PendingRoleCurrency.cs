@@ -38,9 +38,17 @@ internal sealed class PendingRoleCurrency : Effect
 		roles.DistinctBy(r => r.Id).SelectMany(r => r.StartingCurrency).Where(x => x.Value > 0)
 			.GroupBy(x => x.Key.Id).ToDictionary(g => g.Key, g => g.Sum(x => x.Value));
 
-	internal static void RegisterAtApproval(ICharacter character)
+	internal static Dictionary<long, decimal> CombinedGrants(IEnumerable<IChargenRole> roles, IEnumerable<ChargenBenefit> benefits)
 	{
-		var amounts = Grants(character.Roles);
+		var amounts = Grants(roles);
+		foreach (var grant in benefits.Where(x => x.Type == ChargenBenefitType.Currency))
+			amounts[grant.Target] = amounts.GetValueOrDefault(grant.Target) + grant.Amount;
+		return amounts;
+	}
+
+	internal static void RegisterAtApproval(ICharacter character, IEnumerable<ChargenBenefit>? benefits = null)
+	{
+		var amounts = CombinedGrants(character.Roles, benefits ?? []);
 		if (amounts.Count == 0) return;
 		character.AddEffect(new PendingRoleCurrency(character, amounts));
 		// CommitApproval saves this snapshot with the approved application.
@@ -100,16 +108,16 @@ internal sealed class PendingRoleCurrency : Effect
 		finally { _collecting = false; }
 	}
 
-	private static Dictionary<ICoin, int>? CoinsForGrant(ICurrency currency, decimal amount)
+	internal static Dictionary<ICoin, int>? CoinsForGrant(ICurrency currency, decimal amount)
 	{
 		try
 		{
 			var coins = currency.FindCoinsForAmount(amount, out var exact);
 			return exact && coins.Count > 0 ? coins : null;
 		}
-		catch (OverflowException)
+		catch (ArithmeticException)
 		{
-			// Denomination counts are stored as integers. Keep an oversized award outstanding.
+			// An oversized award or invalid zero denomination must remain pending.
 			return null;
 		}
 	}

@@ -33,7 +33,8 @@ namespace MudSharp.CharacterCreation
         SelectKnowledges = 22,
         SelectHandedness = 23,
         SpecialApplication = 24,
-        SelectDisfigurements = 25
+        SelectDisfigurements = 25,
+        ChargenQuestions = 26
     }
 
     public enum ChargenState
@@ -92,6 +93,9 @@ namespace MudSharp.CharacterCreation
 
                 case ChargenStage.SelectSkills:
                     return "Skills";
+
+                case ChargenStage.ChargenQuestions:
+                    return "Questions and Answers";
 
                 case ChargenStage.SelectNotes:
                     return "Notes";

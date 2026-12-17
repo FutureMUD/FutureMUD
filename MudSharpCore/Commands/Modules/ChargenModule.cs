@@ -112,7 +112,13 @@ Filters for list:
         }
 
         List<(string Name, string Description, string HelpText, ChargenStage Stage)> types = ChargenStoryboard.ChargenStageTypeInfos.Where(x => x.Stage == stage).ToList();
-        if (types.Count == 1)
+        if (stage == ChargenStage.ChargenQuestions)
+        {
+            actor.OutputHandler.Send($"Each questionnaire has its own settings. Use {"questionnaire edit <name or ID>".ColourCommand()}.");
+            return;
+        }
+
+        if (types.Count <= 1)
         {
             actor.OutputHandler.Send(
                 $"There are no alternative screen types for the {stage.DescribeEnum().ColourName()} at this stage.");
@@ -328,6 +334,16 @@ Description: {type.Description.ColourValue()}
             }
         }
 
+        var proposed = actor.Gameworld.ChargenStoryboard.DefaultOrder.ToList();
+        proposed.Remove(screen.Stage);
+        proposed.Insert(proposed.IndexOf(otherScreen.Stage) + 1, screen.Stage);
+        var route = new ChargenRoute(proposed, ChargenRoute.All(actor.Gameworld), actor.Gameworld.ChargenStoryboard);
+        if (route.Errors.Any())
+        {
+            actor.OutputHandler.Send(string.Join("\n", route.Errors).ColourError());
+            return;
+        }
+
         actor.Gameworld.ChargenStoryboard.ReorderStage(screen.Stage, otherScreen.Stage);
         actor.OutputHandler.Send(
             $"You change the order of the {screen.Name.ColourName()} stage to be after the {otherScreen.Name.ColourName()} stage.");
@@ -361,12 +377,24 @@ Description: {type.Description.ColourValue()}
                 Telnet.Green
             )
         );
+        var route = ChargenRoute.For(actor.Gameworld);
+        if (ChargenRoute.All(actor.Gameworld).Any())
+        {
+            sb.AppendLine("Application route including questionnaires:");
+            foreach (var step in route.Steps)
+                sb.AppendLine(step.QuestionnaireId == 0 ? route.Label(step) :
+                    $"  Questions #{step.QuestionnaireId.ToString("N0", actor)} — {route.Label(step)} (requires {route.Required(step).Select(route.Label).ListToString()})".ColourName());
+            foreach (var book in ChargenRoute.All(actor.Gameworld).Where(x => !x.Enabled && !x.Retired))
+                sb.AppendLine($"  Questions #{book.Id.ToString("N0", actor)} — {book.Name} (disabled, {(book.Before ? "before" : "after")} {book.Anchor.Describe()})".ColourCommand());
+            foreach (var error in route.Errors) sb.AppendLine(error.ColourError());
+        }
         actor.OutputHandler.Send(sb.ToString());
     }
 
     private static void ChargenTypes(ICharacter actor, StringStack ss)
     {
         StringBuilder sb = new();
+        sb.AppendLine($"Add a separate question screen at any suitable point with {"questionnaire new <name> before|after <stage>".ColourCommand()}.");
         sb.AppendLine("There are the following storyboard types associated with each stage:");
         sb.AppendLine();
         sb.AppendLine(StringUtilities.GetTextTable(

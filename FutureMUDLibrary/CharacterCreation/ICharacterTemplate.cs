@@ -33,6 +33,7 @@ namespace MudSharp.CharacterCreation
 {
     public interface ICharacterTemplate : IProgVariable, IHaveFuturemud, IHaveTraits, IHaveCharacteristics
     {
+        IReadOnlyList<IChargenQuestionResponse> QuestionResponses => [];
         List<IAccent> SelectedAccents { get; }
 		ILanguage? SelectedNativeLanguage { get; set; }
         List<ITrait> SelectedAttributes { get; }

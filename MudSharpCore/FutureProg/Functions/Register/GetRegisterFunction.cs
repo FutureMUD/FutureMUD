@@ -12,7 +12,8 @@ internal class GetRegisterFunction : BuiltInFunction, IHaveFuturemud
         Gameworld = gameworld;
         Variable = parameters.ElementAt(1).Result.GetObject.ToString();
         TargetFunction = parameters.ElementAt(0);
-        ReturnType = Gameworld.VariableRegister.GetType(TargetFunction.ReturnType, Variable);
+        ReturnType = Gameworld.VariableRegister.GetType(TargetFunction.ReturnType == ProgVariableTypes.Chargen
+            ? ProgVariableTypes.Character : TargetFunction.ReturnType, Variable);
     }
 
     #region IHaveFuturemud Members
@@ -29,7 +30,23 @@ internal class GetRegisterFunction : BuiltInFunction, IHaveFuturemud
             return StatementResult.Error;
         }
 
-        Result = Gameworld.VariableRegister.GetValue(TargetFunction.Result, Variable);
+        if (TargetFunction.Result.GetObject is CharacterCreation.ICharacterTemplate template)
+        {
+            try
+            {
+                Result = CharacterCreation.ChargenBenefitResolver.RegisterValue(Gameworld.VariableRegister, Variable,
+                    template is CharacterCreation.Chargen app ? app.Benefits : []);
+            }
+            catch (OverflowException)
+            {
+                ErrorMessage = $"The calculated value of {Variable} exceeds the numeric range.";
+                return StatementResult.Error;
+            }
+        }
+        else
+        {
+            Result = Gameworld.VariableRegister.GetValue(TargetFunction.Result, Variable);
+        }
         return StatementResult.Normal;
     }
 

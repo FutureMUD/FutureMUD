@@ -211,6 +211,10 @@ For the player's first session, including private intro templates, a pre-game ou
 
 A **stage** is a decision such as choosing characteristics. Its **storyboard** is the installed screen implementation and its settings. An **application** holds one applicant's answers. A FutureProg that runs on an application can read answers already given. At this point there is no live character to dress or move.
 
+### Place narrative questions between ordinary decisions
+
+Use [Character creation questionnaires](Chargen_Questionnaires_Builder_Guide.md) to build one or more named screens. For example, place a childhood decision before Skills to grant a skill, then ask about a later event after Skills. Use `questionnaire set consumer SelectSkills` to require the earlier answers before the skill picker. Each questionnaire has separate progress, a deterministic order and a review policy. Use `chargen overview` to check the expanded route and `questionnaire validate` before opening it to players.
+
 ### Set order, dependencies and application modes
 
 Start with `chargen overview`. It shows the order in *this game*. Use `chargen show <storyboard ID or name>` and `chargen types` to compare the installed screens with alternatives. For example:

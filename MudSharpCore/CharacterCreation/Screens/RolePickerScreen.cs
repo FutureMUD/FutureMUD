@@ -227,12 +227,16 @@ public class RolePickerScreenStoryboard : ChargenScreenStoryboard
             int sum = 0;
             foreach (IChargenRole role in chargen.SelectedRoles)
             {
-                sum += role.ResourceCost(resource);
+                if (!chargen.Grants(ChargenBenefitType.Role, role.Id)) sum += role.ResourceCost(resource);
             }
 
             yield return (resource, sum);
         }
     }
+
+    internal bool NeedsSelection(IChargen chargen, ChargenRoleType type) =>
+        TypeOrder.Contains(type) && !CanSelectNone[type] && chargen.SelectedRoles.All(x => x.RoleType != type) &&
+        Gameworld.Roles.Any(x => x.RoleType == type && !x.Expired && x.ChargenAvailable(chargen));
 
     internal class RolePickerScreen : ChargenScreen
     {
@@ -241,6 +245,7 @@ public class RolePickerScreenStoryboard : ChargenScreenStoryboard
         private IChargenRole _selectedRole;
         private ChargenRoleType CurrentStage;
         private bool ShownIntroduction;
+        private bool _retainSelections;
 
         public RolePickerScreen(IChargen chargen, RolePickerScreenStoryboard storyboard)
             : base(chargen, storyboard)
@@ -253,7 +258,7 @@ public class RolePickerScreenStoryboard : ChargenScreenStoryboard
 
         protected void DoInitialSetup()
         {
-            InitialStage();
+            InitialStage(Chargen is CharacterCreation.Chargen app && app.Progress.Reviews.Contains(ChargenStage.SelectRole));
             if (Enum.GetValues<ChargenRoleType>().Except(ChargenRoleType.StartingLocation)
                     .All(x => GetRoles(x).Count == 0))
             {
@@ -263,6 +268,7 @@ public class RolePickerScreenStoryboard : ChargenScreenStoryboard
 
         private List<IChargenRole> GetRoles(ChargenRoleType type)
         {
+            if (Chargen.SelectedRoles.Any(x => x.RoleType == type && (_retainSelections || Chargen.Grants(ChargenBenefitType.Role, x.Id)))) return [];
             return
                 Chargen.Gameworld.Roles.OrderBy(x => x.Name)
                        .Where(x => x.RoleType == type)
@@ -300,9 +306,12 @@ public class RolePickerScreenStoryboard : ChargenScreenStoryboard
 {(Storyboard.Gameworld.ChargenResources.Any(x => _selectedRole.ResourceCost(x) > 0) ? $"This selection costs {Storyboard.Gameworld.ChargenResources.Where(x => _selectedRole.ResourceCost(x) > 0).Select(x => Tuple.Create(x, _selectedRole.ResourceCost(x))).Select(x => CommonStringUtilities.CultureFormat($"{x.Item2} {(x.Item2 == 1 ? x.Item1.Name.TitleCase() : x.Item1.PluralName.TitleCase())}", Account).Colour(Telnet.Green)).ListToString()}\n\n" : "")}Do you want to select this {Storyboard.TypeNames[CurrentStage]}? Type {"yes".Colour(Telnet.Yellow)} or {"no".Colour(Telnet.Yellow)}.";
         }
 
-        private void InitialStage()
+        private void InitialStage(bool retainSelections = false)
         {
-            Chargen.SelectedRoles.RemoveAll(x => x.RoleType != ChargenRoleType.StartingLocation);
+            _retainSelections = retainSelections;
+            Chargen.SelectedRoles.RemoveAll(x => x.RoleType != ChargenRoleType.StartingLocation &&
+                !Chargen.Grants(ChargenBenefitType.Role, x.Id) &&
+                (!retainSelections || x.Expired || !x.ChargenAvailable(Chargen)));
             ShownIntroduction = false;
             _selectedRole = null;
             CurrentStage = Storyboard.TypeOrder.First();

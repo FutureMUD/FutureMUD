@@ -386,6 +386,12 @@ Language-aware echoes use specialised helpers that inject an `ILanguage` and `IA
 
 ## State Management and Persistence
 
+### Questionnaires during character creation
+
+A Boolean eligibility prog with one Chargen parameter can inspect previously confirmed answers. For example, `return haschargenanswer(@ch, "Reaction", "Family")` tests for a particular choice. The same lookup accepts a Character after approval. Also available are `hasansweredchargenquestion`, `chargenanswer`, `chargenanswers`, `chargenanswerrank`, `chargennumericanswer` and `chargentextanswer`. Pass the question and optional answer as text names or quoted IDs. Check presence separately when zero or empty text is significant.
+
+On a Chargen, `getregister(@ch, "piety")` uses the declared Character register type, its default and the ordered answer operations. This view is read-only. `setregister` rejects a Chargen target. Keep filters observational because they can be evaluated repeatedly. A Void creation prog receives a Character with permanent history and transferred register values. See [Character creation questionnaires](../../Design%20Documents/Builder%20Guides/Chargen_Questionnaires_Builder_Guide.md).
+
 ### Temporary vs. persistent state
 Every prog execution begins with a fresh variable space seeded from the declared parameters (plus an implicit `return` slot for non-void signatures), so locals exist only for the lifetime of that invocation.【F:MudSharpCore/FutureProg/FutureProg.cs†L217-L293】【F:MudSharpCore/FutureProg/FutureProg.cs†L536-L596】 The runtime stores those slots in a `VariableSpace`, while nested scopes clone that space with `LocalVariableSpace` so inner blocks can shadow identifiers yet still write back to their parent when appropriate.【F:MudSharpCore/FutureProg/VariableSpace.cs†L6-L33】【F:MudSharpCore/FutureProg/LocalVariableSpace.cs†L5-L35】 Use these transient variables for pure computation or for staging data before you commit it elsewhere.
 

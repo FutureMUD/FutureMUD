@@ -53,7 +53,7 @@ public partial class Chargen : FrameworkItem, IChargen
         : this(ChargenState.InProgress, menu, gameworld, account)
     {
         Stage = Gameworld.ChargenStoryboard.FirstStage;
-        CurrentScreen = Gameworld.ChargenStoryboard.StageScreenMap[Stage].GetScreen(this);
+        RestoreScreen();
     }
 
     public Chargen(MudSharp.Models.Chargen chargen, IChargenMenu menu, IFuturemud gameworld, IAccount account)
@@ -65,10 +65,10 @@ public partial class Chargen : FrameworkItem, IChargen
         if (Stage == ChargenStage.Submit || Stage == ChargenStage.ConfirmQuit)
         {
             _completedStages.Remove(Stage);
-            Stage = ChargenStage.Menu;
+            Stage = Stage == ChargenStage.ConfirmQuit && Progress.Current != 0 ? ChargenStage.ChargenQuestions : ChargenStage.Menu;
         }
 
-        CurrentScreen = Gameworld.ChargenStoryboard.StageScreenMap[Stage].GetScreen(this);
+        RestoreScreen();
     }
 
     private Chargen(ChargenState status, IChargenMenu menu, IFuturemud gameworld, IAccount account)
@@ -184,14 +184,15 @@ public partial class Chargen : FrameworkItem, IChargen
                 return;
             }
 
-            chargen.ApproveApplication(null, reviewerAccount, message, null);
+            if (chargen.ApproveApplication(null, reviewerAccount, message, null) == 0)
+                responseCallback($"error {discordUserId} {discordChannelId} That application must be reviewed in game before approval.");
             return;
         }
 
         chargen.RejectApplication(null, reviewerAccount, message, null);
     }
 
-    public bool CanSubmit => RevalidateSkillGroups() && !string.IsNullOrEmpty(SelectedSdesc) &&
+    public bool CanSubmit => QuestionsReady() && RevalidateSkillGroups() && !string.IsNullOrEmpty(SelectedSdesc) &&
                              !string.IsNullOrEmpty(SelectedFullDesc) &&
                              SelectedRace != null &&
                              SelectedCulture != null &&
@@ -507,6 +508,7 @@ public partial class Chargen : FrameworkItem, IChargen
                                                                  .CurrentDate) ?? 0, SelectedHeight)
                                           .ProperSentences());
 
+        AppendQuestionReview(sb, character, permission);
         foreach (Tuple<string, string> note in SelectedNotes)
         {
             sb.AppendLine();
@@ -684,6 +686,7 @@ public partial class Chargen : FrameworkItem, IChargen
                               .ListToString());
         }
 
+        AppendQuestionReview(sb, character, permission);
         foreach (Tuple<string, string> note in SelectedNotes)
         {
             sb.AppendLine();
@@ -697,7 +700,23 @@ public partial class Chargen : FrameworkItem, IChargen
 
     public long ApproveApplicationExternal()
     {
-		if (!RevalidateSkillGroups()) return 0;
+		if (!RevalidateSkillGroups() || !CheckQuestionApproval(null, ApprovedBy, null, true))
+		{
+			// The heartbeat retries external approvals every minute. An invalid
+			// entitlement needs a decision from a reviewer before it can be retried.
+			if (Progress.Responses.Count != 0 && State == ChargenState.ExternallyApproved)
+			{
+				using (new FMDB())
+				{
+					if (FMDB.Context.Chargens.Find(Id) is { } row && row.Status == (int)ChargenState.ExternallyApproved)
+					{
+						row.Status = (int)ChargenState.Submitted;
+						FMDB.Context.SaveChanges();
+					}
+				}
+			}
+			return 0;
+		}
         PerformPostCreationProcessing();
         RecalculateCurrentCosts();
         ReleaseApplication();
@@ -758,6 +777,7 @@ public partial class Chargen : FrameworkItem, IChargen
 
             Gameworld.GameStatistics.UpdateApplicationApproved();
             CommitApproval(dbitem, character, timestamp);
+            if (Progress.Responses.Count != 0) QuestionnaireHistory.Deliver(character, false);
 
             EmailHelper.Instance.SendEmail(EmailTemplateTypes.CharacterApplicationApproved, Account.EmailAddress,
                 Account.Name.Proper(), SelectedName.GetName(NameStyle.FullWithNickname).TitleCase(), "System",
@@ -770,6 +790,11 @@ public partial class Chargen : FrameworkItem, IChargen
     public long ApproveApplication(ICharacter approver, IAccount approverAccount, string comment,
         IOutputHandler handler)
     {
+		if (!CheckQuestionApproval(handler, approverAccount, approver, false))
+		{
+			ReleaseApplication();
+			return 0;
+		}
 		if (!RevalidateSkillGroups())
 		{
 			handler?.Send("The application must resolve its skill-selection groups before approval.");
@@ -878,14 +903,48 @@ public partial class Chargen : FrameworkItem, IChargen
 
             Gameworld.GameStatistics.UpdateApplicationApproved();
             CommitApproval(dbitem, newChar, timestamp);
+            if (Progress.Responses.Count != 0) QuestionnaireHistory.Deliver(newChar, false);
             newChar.Quit(); //Clean up the newly made character so it doesn't hang around
             return id;
         }
     }
 
+    internal bool CheckQuestionApproval(IOutputHandler? handler, IAccount? reviewer, ICharacter? actor, bool external)
+    {
+        if (Progress.Responses.Count == 0) return true;
+        var errors = QuestionProblems();
+        if (Progress.Pending.Count != 0 || Progress.Reviews.Count != 0 ||
+            Progress.Responses.Any(x => x.AwaitingFollowUp || !Progress.Completed.ContainsKey(x.QuestionnaireId)))
+            errors.Add("The submitted questionnaire has unresolved answers or reviews.");
+        RecalculateCurrentCosts();
+        if (ApplicationCosts.Any(x => x.Value > Account.AccountResources[x.Key]))
+            errors.Add("The account no longer has sufficient resources for this application.");
+        var authority = actor?.PermissionLevel ?? reviewer?.Authority?.Level ?? PermissionLevel.Guest;
+        if (reviewer == null && !external &&
+            Gameworld.ChargenStoryboard.StageScreenMap[ChargenStage.Submit] is SubmitScreenStoryboard submit)
+            authority = submit.AutomaticallyApproveAllApplicationsBelow;
+        foreach (var role in SelectedRoles.Where(x => Granted(ChargenBenefitType.Role, x.Id)))
+        {
+            if (role.MinimumPermissionToApprove > authority ||
+                role.RequiredApprovers.Any() && (reviewer == null || authority < PermissionLevel.HighAdmin &&
+                    !role.RequiredApprovers.Any(x => x.EqualTo(reviewer.Name))))
+                errors.Add($"This reviewer cannot approve the granted role {role.Name}.");
+        }
+        using (new FMDB())
+        {
+            if (FMDB.Context.CharacterQuestionnaireHistories.Any(x => x.ApplicationId == Id))
+                errors.Add("This application already has an approved questionnaire history.");
+        }
+        if (errors.Count == 0) return true;
+        handler?.Send(string.Join("\n", errors).ColourError());
+        Gameworld.SystemMessage($"Application #{Id} cannot be approved. {string.Join(" ", errors)}");
+        return false;
+    }
+
     private void CommitApproval(Models.Chargen application, ICharacter character, DateTime approvalUtc)
     {
-        PendingRoleCurrency.RegisterAtApproval(character);
+        PendingRoleCurrency.RegisterAtApproval(character, Benefits);
+        QuestionnaireHistory.Record(this, character, approvalUtc);
         var templates = Gameworld.ScriptedEvents.OfType<RPG.ScriptedEvents.ScriptedEvent>()
             .Where(x => x.MatchesNewCharacter(character, approvalUtc))
             .ToList();
@@ -980,8 +1039,7 @@ public partial class Chargen : FrameworkItem, IChargen
 
         if (command.ToLowerInvariant() == "menu")
         {
-            CurrentScreen = Gameworld.ChargenStoryboard.StageScreenMap[ChargenStage.Menu].GetScreen(this);
-            Stage = ChargenStage.Menu;
+            ResumeMenu();
             return CurrentScreen.Display();
         }
 
@@ -1104,6 +1162,8 @@ public partial class Chargen : FrameworkItem, IChargen
                 break;
         }
 
+        Progress.Reviews.Remove(stage);
+        InvalidateQuestions(stage);
         _completedStages.Remove(stage);
         List<KeyValuePair<ChargenStage, IEnumerable<ChargenStage>>> invalidatedStages =
             Gameworld.ChargenStoryboard.StageDependencies.Where(
@@ -1121,8 +1181,9 @@ public partial class Chargen : FrameworkItem, IChargen
 
     public void SetStage(ChargenStage stage)
     {
+        if (stage != ChargenStage.ChargenQuestions) Progress.Current = 0;
         Stage = stage;
-        CurrentScreen = Gameworld.ChargenStoryboard.StageScreenMap[Stage].GetScreen(this);
+        RestoreScreen();
     }
 
     /// <summary>
@@ -1152,8 +1213,9 @@ public partial class Chargen : FrameworkItem, IChargen
 			{
 				var startingValue = Convert.ToDouble(SelectedCulture.SkillStartingValueProg.Execute(this, skill,
 					SelectedSkillBoosts.GetValueOrDefault(skill, 0)));
-				AddTrait(skill, MudSharp.Body.Traits.RoleSkillProgressionService.StartingValue(this, skill,
-					Math.Max(independentValues.GetValueOrDefault(skill.Id), startingValue)));
+				var initial = MudSharp.Body.Traits.RoleSkillProgressionService.StartingValue(this, skill,
+					Math.Max(independentValues.GetValueOrDefault(skill.Id), startingValue));
+				AddTrait(skill, AdjustSkill(skill, initial));
 			}
 		}
 		finally
@@ -1180,7 +1242,8 @@ public partial class Chargen : FrameworkItem, IChargen
             PerformPostCreationProcessing();
             Save();
             if (((SubmitScreenStoryboard)Gameworld.ChargenStoryboard.StageScreenMap[ChargenStage.Submit])
-                .AutomaticallyApproveAllApplicationsBelow >= MinimumApprovalAuthority)
+                .AutomaticallyApproveAllApplicationsBelow >= MinimumApprovalAuthority &&
+                !SelectedRoles.Any(x => Granted(ChargenBenefitType.Role, x.Id) && x.RequiredApprovers.Any()))
             {
                 Gameworld.SystemMessage(
                     $"Account {Account.Name.Proper().Colour(Telnet.Green)} has submitted an application for character {SelectedName.GetName(NameStyle.FullWithNickname).Colour(Telnet.Green)}, which has been automatically approved by the system.",
@@ -1200,7 +1263,14 @@ public partial class Chargen : FrameworkItem, IChargen
             return;
         }
 
+        if (HasQuestionnaires || Stage == ChargenStage.ChargenQuestions)
+        {
+            AdvanceRoute();
+            return;
+        }
+
         _completedStages.Add(Stage);
+        Progress.Reviews.Remove(Stage);
 
         while (true)
         {
@@ -1217,7 +1287,7 @@ public partial class Chargen : FrameworkItem, IChargen
             }
         }
 
-        CurrentScreen = Gameworld.ChargenStoryboard.StageScreenMap[Stage].GetScreen(this);
+        RestoreScreen();
         Save();
 
         if (CurrentScreen.State == ChargenScreenState.Complete)
@@ -1490,6 +1560,7 @@ public partial class Chargen : FrameworkItem, IChargen
         }
 
 		_hydratingSkillValues = false;
+        LoadQuestions(root);
         RecalculateCurrentCosts();
     }
 
@@ -1538,7 +1609,7 @@ public partial class Chargen : FrameworkItem, IChargen
 
     public XElement SaveToXml()
     {
-        return new XElement("Definition", new XElement("CurrentStage", (int)Stage), new XElement("CompletedStages",
+        return new XElement("Definition", SaveQuestions(), new XElement("CurrentStage", (int)Stage), new XElement("CompletedStages",
                 from stage in
                     CompletedStages
                 select new
@@ -1567,9 +1638,9 @@ public partial class Chargen : FrameworkItem, IChargen
                 select
                     new XElement("Attribute",
                         new XAttribute("Id", attribute.Definition.Id),
-                        new XAttribute("Value", attribute.Value))
+                        new XAttribute("Value", BaseAttribute(attribute.Definition.Id, attribute.Value)))
             ), SkillClaims.Save(), new XElement("SelectedSkills",
-                from skill in SelectedSkills select new XElement("Skill", skill.Id)
+                from skill in SelectedSkills where !_previewSkills.Contains(skill.Id) select new XElement("Skill", skill.Id)
             ), new XElement("SelectedBoosts",
                 from boost in SelectedSkillBoosts
                 select new XElement("Boost",
@@ -1577,7 +1648,7 @@ public partial class Chargen : FrameworkItem, IChargen
                     boost.Key.Id)
             ),
             new XElement("SkillValues",
-                from value in SkillValues
+                from value in SkillValues where !_previewSkills.Contains(value.Item1.Id)
                 select
                     new XElement("Skill", new XAttribute("ID", value.Item1.Id),
                         new XAttribute("Value", value.Item2))
@@ -1600,12 +1671,12 @@ public partial class Chargen : FrameworkItem, IChargen
                     new XElement("Rejection", new XAttribute("Rejecter", rejection.Item1),
                         new XCData(rejection.Item2))
             ), new XElement("SelectedRoles",
-                from role in SelectedRoles select new XElement("Role", role.Id)
+                from role in SelectedRoles where !_answerRoles.Contains(role.Id) select new XElement("Role", role.Id)
             ), new XElement("SelectedStartingLocation", StartingLocation?.Role.Id ?? 0),
             new XElement("SpecialApplication", IsSpecialApplication),
             new XElement("ApplicationType", (int)ApplicationType),
             new XElement("SelectedMerits",
-                from merit in SelectedMerits select new XElement("Merit", merit.Id)),
+                from merit in SelectedMerits where !_answerMerits.Contains(merit.Id) select new XElement("Merit", merit.Id)),
             new XElement("MissingBodyparts",
                 from part in MissingBodyparts select new XElement("Bodypart", part.Id)),
             new XElement("SelectedDisfigurements",
@@ -1628,7 +1699,7 @@ public partial class Chargen : FrameworkItem, IChargen
             new XElement("SelectedProstheses",
                 from prosthetic in SelectedProstheses select new XElement("Prosthetic", prosthetic.Id)),
             new XElement("SelectedKnowledges",
-                from item in SelectedKnowledges select new XElement("Knowledge", item.Id))
+                from item in SelectedKnowledges where !_answerKnowledges.Contains(item.Id) select new XElement("Knowledge", item.Id))
         );
     }
 
@@ -1663,7 +1734,10 @@ public partial class Chargen : FrameworkItem, IChargen
     #endregion
 
     #region IHaveTraits Members
-    public IEnumerable<ITrait> Traits => SelectedAttributes.Concat(SkillValues.Select(x => new TemporaryTrait { Definition = x.Item1, Owner = this, Value = x.Item2 }));
+    public IEnumerable<ITrait> Traits => SelectedAttributes.Concat(
+        State == ChargenState.InProgress && Progress.Responses.Count > 0 && !_finalisingSkillValues
+            ? SelectedSkills.Select(x => new TemporaryTrait { Definition = x, Owner = this, Value = DraftSkillValue(x) })
+            : SkillValues.Select(x => new TemporaryTrait { Definition = x.Item1, Owner = this, Value = x.Item2 }));
     public double TraitValue(ITraitDefinition trait, TraitBonusContext context = TraitBonusContext.None)
     {
         ITrait value = GetTrait(trait);
@@ -1714,7 +1788,7 @@ public partial class Chargen : FrameworkItem, IChargen
                 return null;
             }
 
-            return new TemporaryTrait { Definition = definition, Owner = this, Value = SkillValues.First(x => x.Item1 == definition).Item2 };
+            return new TemporaryTrait { Definition = definition, Owner = this, Value = DraftSkillValue(definition) };
         }
 
         return SelectedAttributes.FirstOrDefault(x => x.Definition == definition);

@@ -113,6 +113,8 @@ public class SubmitScreenStoryboard : ChargenScreenStoryboard
     internal class SubmitScreen : ChargenScreen
     {
         private SubmitScreenStoryboard Storyboard;
+        private string _reviewedQuestions = string.Empty;
+        private string QuestionReviewStamp => (Chargen as CharacterCreation.Chargen)?.QuestionReviewStamp() ?? string.Empty;
 
         internal SubmitScreen(IChargen chargen, SubmitScreenStoryboard storyboard)
             : base(chargen, storyboard)
@@ -160,6 +162,7 @@ public class SubmitScreenStoryboard : ChargenScreenStoryboard
                 }
             }
 
+            _reviewedQuestions = QuestionReviewStamp;
             return
                 $"{Chargen.DisplayForReview(Chargen.Account, PermissionLevel.Player)}\nDo you want to submit your application? Type {"yes".Colour(Telnet.Yellow)} or {"no".Colour(Telnet.Yellow)}.";
         }
@@ -173,6 +176,12 @@ public class SubmitScreenStoryboard : ChargenScreenStoryboard
 
             if ("yes".StartsWith(command, StringComparison.InvariantCultureIgnoreCase))
             {
+                if (!Chargen.CanSubmit || _reviewedQuestions != QuestionReviewStamp ||
+                    Chargen.ApplicationCosts.Any(x => x.Value > Account.AccountResources[x.Key]))
+                {
+                    Chargen.SetStage(ChargenStage.Menu);
+                    return "Your application has changed. Review it before submitting.\n" + Chargen.Display();
+                }
                 State = ChargenScreenState.Complete;
                 return "You submit your application.\n";
             }

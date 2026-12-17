@@ -12,6 +12,7 @@ Start with the master guides below. Outstanding designs are requirements or prop
 - [Playable peoples and character creation](../Builder%20Guides/Character_Creation_Builder_Workflows.md)
 - [Character Creation Documentation Index](Character_Creation_Documentation_Index.md)
 - [Character Creation Seeder](Character_Creation_Seeder.md)
+- [Character creation questionnaires](../Builder%20Guides/Chargen_Questionnaires_Builder_Guide.md)
 - [Chargen Skill Selection Groups](Chargen_Skill_Selection_Groups.md)
 - [Intrinsic racial merits](Intrinsic_Racial_Merits.md)
 - [Merits, flaws and knowledges builder guide](../Builder%20Guides/Merits_Flaws_and_Knowledges_Builder_Guide.md)

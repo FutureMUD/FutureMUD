@@ -77,6 +77,7 @@ public class QuirkSkipperScreenStoryboard : ChargenScreenStoryboard
 			chargen.SelectedMerits.Clear();
 			chargen.SelectedMerits.AddRange((storyboard.GiveQuirksProg?.ExecuteCollection<IMerit>(chargen) ?? [])
 				.OfType<ICharacterMerit>().Distinct().ToList());
+			(chargen as CharacterCreation.Chargen)?.SetFreeMerits();
 			State = ChargenScreenState.Complete;
 		}
 

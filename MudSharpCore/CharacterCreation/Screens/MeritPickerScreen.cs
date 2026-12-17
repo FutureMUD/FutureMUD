@@ -104,7 +104,7 @@ public class MeritPickerScreenStoryboard : ChargenScreenStoryboard
             int sum = 0;
             foreach (ICharacterMerit merit in chargen.SelectedMerits)
             {
-                sum += merit.ResourceCost(resource);
+                if (!chargen.Grants(ChargenBenefitType.Merit, merit.Id)) sum += merit.ResourceCost(resource);
             }
 
             yield return (resource, sum);
@@ -143,7 +143,7 @@ public class MeritPickerScreenStoryboard : ChargenScreenStoryboard
             : base(chargen, storyboard)
         {
             Storyboard = storyboard;
-            Chargen.SelectedMerits.Clear();
+            Chargen.SelectedMerits.RemoveAll(x => !Chargen.Grants(ChargenBenefitType.Merit, x.Id));
             SelectableMerits = GetSelectableMerits();
             if (!SelectableMerits.Any())
             {
@@ -188,8 +188,8 @@ public class MeritPickerScreenStoryboard : ChargenScreenStoryboard
                     $"{"Merit Selection".Colour(Telnet.Cyan)}\n\n{SelectableMerits.Select(x => $"{index++}: {x.Name.TitleCase()}").ArrangeStringsOntoLines((uint)Account.LineFormatLength / 40, (uint)Account.LineFormatLength)}\n\n{(Chargen.SelectedMerits.Any() ? $"You have selected these merits: {Chargen.SelectedMerits.Select(x => x.Name.TitleCase().Colour(Telnet.Green)).ListToString()}\n\n" : "")}Select the name or number of your desired merit. Type {"done".Colour(Telnet.Yellow)} when you are done, or {"reset".Colour(Telnet.Yellow)} to start again.";
             }
 
-            List<ICharacterMerit> selectedMerits = Chargen.SelectedMerits.Where(x => x.MeritType == MeritType.Merit).ToList();
-            List<ICharacterMerit> selectedFlaws = Chargen.SelectedMerits.Where(x => x.MeritType == MeritType.Flaw).ToList();
+            List<ICharacterMerit> selectedMerits = Chargen.SelectedMerits.Where(x => !Chargen.Grants(ChargenBenefitType.Merit, x.Id) && x.MeritType == MeritType.Merit).ToList();
+            List<ICharacterMerit> selectedFlaws = Chargen.SelectedMerits.Where(x => !Chargen.Grants(ChargenBenefitType.Merit, x.Id) && x.MeritType == MeritType.Flaw).ToList();
 
             return
                 $"{"Flaw Selection".Colour(Telnet.Cyan)}\n\n{SelectableMerits.Select(x => $"{index++}: {x.Name.TitleCase()}").ArrangeStringsOntoLines((uint)Account.LineFormatLength / 40, (uint)Account.LineFormatLength)}\n\n{(selectedMerits.Any() ? $"You have selected these merits: {selectedMerits.Select(x => x.Name.TitleCase().Colour(Telnet.Green)).ListToString()}\n" : "")}{(selectedFlaws.Any() ? $"You have selected these flaws: {selectedFlaws.Select(x => x.Name.TitleCase().Colour(Telnet.Green)).ListToString()}\n" : "")}{(Storyboard.ForceBalanceOfMeritsAndFlaws ? $"You have selected {selectedMerits.Count:N0} {(selectedMerits.Count == 1 ? "merit" : "merits")}, and so must select the same number of flaws.\n".Colour(Telnet.Yellow) : "")}Select the name or number of your desired flaw. Type {"done".Colour(Telnet.Yellow)} when you are done, {"back".Colour(Telnet.Yellow)} to return to merit selection, or {"reset".Colour(Telnet.Yellow)} to start again.";
@@ -213,7 +213,7 @@ public class MeritPickerScreenStoryboard : ChargenScreenStoryboard
                 {
                     if (Storyboard.ForceBalanceOfMeritsAndFlaws && !Chargen.SelectedMerits.Contains(SelectedMerit) &&
                         Chargen.SelectedMerits.Count(
-                            x => x.MeritType == (HasSelectedMerits ? MeritType.Flaw : MeritType.Merit)) >=
+                            x => !Chargen.Grants(ChargenBenefitType.Merit, x.Id) && x.MeritType == (HasSelectedMerits ? MeritType.Flaw : MeritType.Merit)) >=
                         Storyboard.MaximumMeritsAndFlaws / 2)
                     {
                         SelectedMerit = null;
@@ -251,7 +251,7 @@ public class MeritPickerScreenStoryboard : ChargenScreenStoryboard
             {
                 ShownInitialScreen = false;
                 HasSelectedMerits = false;
-                Chargen.SelectedMerits.Clear();
+                Chargen.SelectedMerits.RemoveAll(x => !Chargen.Grants(ChargenBenefitType.Merit, x.Id));
                 SelectableMerits = GetSelectableMerits();
                 return Display();
             }
@@ -261,13 +261,13 @@ public class MeritPickerScreenStoryboard : ChargenScreenStoryboard
                 if (HasSelectedMerits)
                 {
                     HasSelectedMerits = false;
-                    Chargen.SelectedMerits.Clear();
+                    Chargen.SelectedMerits.RemoveAll(x => !Chargen.Grants(ChargenBenefitType.Merit, x.Id));
                     SelectableMerits = GetSelectableMerits();
                     return Display();
                 }
 
                 ShownInitialScreen = false;
-                Chargen.SelectedMerits.Clear();
+                Chargen.SelectedMerits.RemoveAll(x => !Chargen.Grants(ChargenBenefitType.Merit, x.Id));
                 SelectableMerits = GetSelectableMerits();
                 return Display();
             }
@@ -277,14 +277,14 @@ public class MeritPickerScreenStoryboard : ChargenScreenStoryboard
                 if (HasSelectedMerits)
                 {
                     if (Storyboard.ForceBalanceOfMeritsAndFlaws &&
-                        Chargen.SelectedMerits.Count(x => x.MeritType == MeritType.Merit) !=
-                        Chargen.SelectedMerits.Count(x => x.MeritType == MeritType.Flaw))
+                        Chargen.SelectedMerits.Count(x => !Chargen.Grants(ChargenBenefitType.Merit, x.Id) && x.MeritType == MeritType.Merit) !=
+                        Chargen.SelectedMerits.Count(x => !Chargen.Grants(ChargenBenefitType.Merit, x.Id) && x.MeritType == MeritType.Flaw))
                     {
                         return "You must select an equal number of merits and flaws.";
                     }
 
                     if (Storyboard.MaximumMeritsAndFlaws > 0 &&
-                        Chargen.SelectedMerits.Count > Storyboard.MaximumMeritsAndFlaws)
+                        Chargen.SelectedMerits.Count(x => !Chargen.Grants(ChargenBenefitType.Merit, x.Id)) > Storyboard.MaximumMeritsAndFlaws)
                     {
                         return
                             CommonStringUtilities.CultureFormat(
@@ -309,7 +309,7 @@ public class MeritPickerScreenStoryboard : ChargenScreenStoryboard
             if (merit == null)
             {
                 merit =
-                    Chargen.SelectedMerits.Where(
+                    Chargen.SelectedMerits.Where(x => !Chargen.Grants(ChargenBenefitType.Merit, x.Id)).Where(
                                x => x.MeritType == (HasSelectedMerits ? MeritType.Flaw : MeritType.Merit))
                            .FirstOrDefault(x =>
                                x.Name.StartsWith(command, StringComparison.InvariantCultureIgnoreCase));

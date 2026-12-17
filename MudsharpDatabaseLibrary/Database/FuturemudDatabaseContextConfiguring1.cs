@@ -96,9 +96,9 @@ namespace MudSharp.Database
 
                 entity.Property(e => e.Text)
                     .IsRequired()
-                    .HasColumnType("text")
-                    .HasCharSet("utf8")
-                    .UseCollation("utf8_general_ci");
+                    .HasColumnType("longtext")
+                    .HasCharSet("utf8mb4")
+                    .UseCollation("utf8mb4_general_ci");
 
                 entity.Property(e => e.TimeStamp).HasColumnType("datetime");
 
@@ -4000,9 +4000,9 @@ namespace MudSharp.Database
 
                 entity.Property(e => e.Definition)
                     .IsRequired()
-                    .HasColumnType("text")
-                    .HasCharSet("utf8")
-                    .UseCollation("utf8_general_ci");
+                    .HasColumnType("longtext")
+                    .HasCharSet("utf8mb4")
+                    .UseCollation("utf8mb4_general_ci");
 
                 entity.Property(e => e.MinimumApprovalAuthority).HasColumnType("int(11)");
 

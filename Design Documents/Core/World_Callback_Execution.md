@@ -81,9 +81,30 @@ Use `debug performance on`, exercise the workload, then read `debug performance`
 
 Counts describe work presented to a stage or its completed output. A failed stage can have zero output. A write count does not measure SQL rows affected. Write timings include EF processing and provider time, including any wait during `SaveChanges`. They cannot identify a database lock by themselves. The ten slowest owner types are displayed from at most 32 retained types. Evicted and unretained samples contribute to the other row. The monitor keeps no player, command or item references.
 
+During `SavePrepare`, [SaveManager](../../MudSharpCore/Framework/Save/SaveManager.cs) preloads dirty game item rows when at least 32 distinct eligible IDs are absent from the current EF context. Each query loads at most 256 IDs. It skips unregistered, suppressed, deleted, superseded and offline maintenance items. Already tracked rows retain pending edits. The reads count towards batch preparation time, outside individual owner timings. Owners still run in queue order and handle missing rows through their normal save path. A failed preload requeues the batch before any owner is marked attempted and propagates the exception. Retry in a fresh database session if a query failed during tracking.
+
 [Regression coverage](../../MudSharpCore%20Unit%20Tests/PersistencePerformanceTests.cs) checks failure requeueing, identity ordering, owner eviction, command filtering, custom log failures, empty skill logs and nested or cyclic cash custody. The [log manager](../../MudSharpCore/Logging/LogManager.cs) now queues the final command row directly. The skill logger skips an empty file write. [Physical cash collection](../../MudSharpCore/Economy/Analytics/EconomyAnalyticsService.cs) reuses roots only within the current census. The order of identity callbacks and dirty saves remains unchanged.
 
 **Snapshot integrity.** The first access to a host's employment state can call [`LoadOrCreate`](../../MudSharpCore/Economy/Employment/EmploymentPersistenceStore.cs). Creating a staff board and host state calls `SaveChanges` in the same context. Attaching the snapshot header before collecting employment allowed that nested save to publish incomplete history. A regression forced a nested save followed by a collection failure. Before the fix one header survived. With the completed graph attached only at the write stage, no header or entries survived and a subsequent capture succeeded. This protects collection failures. It does not resolve an uncertain database commit or roll back host creation.
+
+#### LabMUD immersion and save benchmarks, 17 December 2026
+
+A temporary Release build on a disposable local LabMUD MySQL copy compared the changes with `37c452c56`, which already settled nested liquid changes once per delivery. The copy used Legacy exposure, a loopback listener and no connected players. The benchmark disabled outbound integrations. It measured elapsed wall time and managed allocation on the world thread. No benchmark switch ships in the engine.
+
+| Workload | Previous median | Batched median | Previous / batched allocation |
+|---|---:|---:|---:|
+| 96-item swamp immersion tick | 9.24 ms | 1.68 ms | 6.25 / 1.72 MB |
+| Two-delivery room immersion tick | 1.64 ms | 1.60 ms | 1.61 / 1.63 MB |
+| Flush 95 items with empty EF tracking | 27.36 ms | 17.41 ms | 5.00 / 4.00 MB |
+| Flush the same items with all rows tracked | 16.09 ms | 15.98 ms | 3.17 / 3.18 MB |
+
+**Room method.** Count successful world advances after the reentrancy and elapsed-time guards in `EnvironmentalExposureService.Advance`, and time the entire scheduled room callback. Discard the first thirty seconds. Run the previous, batched, batched and previous implementations over successive thirty-second periods in the same world. Each median covers two observations. The swamp went from 96 advances to one, and the smaller room went from two to one. Target populations and weather can vary across periods. The [immersion regressions](../../MudSharpCore%20Unit%20Tests/EnvironmentalExposureIntegrationTests.cs) use a controlled clock for correctness instead of enforcing time limits.
+
+**Save method.** After the room sample, run 32 trials with the same 95 registered game items. Each trial uses a fresh FMDB context and transaction. Alternate the preload on and off within each pair, reverse order on the next round and measure both empty and pretracked contexts. Change a short description on every item, queue them together and time only `SaveManager.Flush`. Clear tracking, check that all 95 database rows contain the marker and every runtime owner is clean, then roll back. Discard two warm-ups for each of four combinations, leaving six observations per median. The test includes the write but excludes transaction setup, verification and rollback. An empty context does not imply an empty MySQL buffer pool.
+
+The mixed run recorded 15 ordinary save batches with zero preparation or write failures. Its early samples overlapped a separate build. Mixed owner counts varied, so the controlled flush comparison is the useful measure of item preloading. The simulation still recorded overruns, including an economic snapshot. These measurements do not establish live server latency.
+
+After restarting the disposable engine, an injected exception on the fifteenth tracked row left all 95 items dirty and queued. A fresh FMDB session retried the batch, verified all 95 writes after clearing tracking and rolled back. A final session confirmed that the test marker had disappeared.
 
 #### Disposable-world measurements
 

@@ -102,6 +102,126 @@ public class PersistencePerformanceTests
 	}
 
 	[TestMethod]
+	[DataRow(31, false, 0)]
+	[DataRow(32, true, 1)]
+	[DataRow(32, false, 32)]
+	[DataRow(257, false, 257)]
+	public void Flush_DirtyGameItems_PreloadDistinctRowsAndPreserveOwnerOrder(int count, bool alreadyTracked, int expectedTracked)
+	{
+		using var db = new InMemoryDatabaseTestScope();
+		using var session = new FMDB();
+		var items = CreateDirtyItems(count + 1);
+		if (alreadyTracked) db.Context.GameItems.Find(items[0].Id);
+		var manager = new SaveManager(_monitor);
+		var first = new Mock<ISaveable>();
+		first.Setup(x => x.Save()).Callback(() =>
+		{
+			Assert.AreEqual(expectedTracked, db.Context.GameItems.Local.Count);
+			Assert.IsTrue(items[0].Changed);
+			Assert.IsFalse(db.Context.GameItems.Local.Any(x => x.Id == items[^1].Id));
+		});
+		manager.Add(first.Object);
+		foreach (var item in items) manager.Add(item);
+		// A duplicate and a subsequently suppressed owner must not push 31 rows over the threshold.
+		manager.Add(items[0]);
+		items[^1].SetNoSave(true);
+		var last = new Mock<ISaveable>();
+		last.Setup(x => x.Save()).Callback(() => Assert.IsFalse(items.Any(x => x.Changed)));
+		manager.Add(last.Object);
+		manager.Flush();
+
+		first.Verify(x => x.Save(), Times.Once);
+		last.Verify(x => x.Save(), Times.Once);
+		db.Context.ChangeTracker.Clear();
+		var rows = db.Context.GameItems.OrderBy(x => x.Id).ToList();
+		Assert.AreEqual(count + 1, rows.Count);
+		for (var i = 0; i < count; i++) Assert.AreEqual(items[i].OverrideSdesc, rows[i].OverrideSdesc);
+		Assert.IsNull(rows[^1].OverrideSdesc);
+	}
+
+	[TestMethod]
+	public void Flush_MissingAndRemovedRows_DoNotBlockOrResurrectOtherItems()
+	{
+		using var db = new InMemoryDatabaseTestScope();
+		using var session = new FMDB();
+		var items = CreateDirtyItems(34);
+		var manager = new SaveManager(_monitor);
+		var missing = items[0];
+		var removed = items[1];
+		db.Context.GameItems.Remove(db.Context.GameItems.Find(missing.Id)!);
+		db.Context.SaveChanges();
+		db.Context.ChangeTracker.Clear();
+		typeof(GameItem).GetField("_nativeRowDeleted", System.Reflection.BindingFlags.Instance |
+			System.Reflection.BindingFlags.NonPublic)!.SetValue(removed, true);
+		var first = new Mock<ISaveable>();
+		first.Setup(x => x.Save()).Callback(() =>
+		{
+			Assert.AreEqual(32, db.Context.GameItems.Local.Count);
+			Assert.IsFalse(db.Context.GameItems.Local.Any(x => x.Id == removed.Id));
+		});
+		manager.Add(first.Object);
+		foreach (var item in items) manager.Add(item);
+		manager.Flush();
+
+		db.Context.ChangeTracker.Clear();
+		Assert.IsNull(db.Context.GameItems.Find(missing.Id));
+		Assert.IsNull(db.Context.GameItems.Find(removed.Id)!.OverrideSdesc);
+		Assert.AreEqual(32, db.Context.GameItems.Count(x => x.OverrideSdesc != null));
+		Assert.IsFalse(items.Any(x => x.Changed || manager.IsQueued(x)));
+	}
+
+	[TestMethod]
+	public void Flush_PreloadFailure_RequeuesEntireBatchAndRetryPreservesTrackedChanges()
+	{
+		var options = new DbContextOptionsBuilder<FuturemudDatabaseContext>()
+			.UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+		GameItem[] items;
+		var manager = new SaveManager(_monitor);
+		var first = new Mock<ISaveable>();
+		manager.Add(first.Object);
+		using (var failed = new InMemoryDatabaseTestScope(options))
+		using (new FMDB())
+		{
+			items = CreateDirtyItems(33);
+			foreach (var item in items) manager.Add(item);
+			failed.Context.ChangeTracker.Tracked += (_, args) =>
+			{
+				if (args.FromQuery) throw new InvalidOperationException("preload failed");
+			};
+
+			var error = Assert.ThrowsExactly<InvalidOperationException>(manager.Flush);
+			Assert.AreEqual("preload failed", error.Message);
+		}
+		first.Verify(x => x.Save(), Times.Never);
+		Assert.IsFalse(manager.Flushing);
+		Assert.IsTrue(manager.IsQueued(first.Object));
+		Assert.IsTrue(items.All(x => x.Changed && manager.IsQueued(x)));
+		// The next world-loop flush opens a fresh session after query failure.
+		using var db = new InMemoryDatabaseTestScope(options);
+		using var session = new FMDB();
+		db.Context.GameItems.Find(items[0].Id)!.GameItemProtoRevision = 7;
+		manager.Flush();
+		first.Verify(x => x.Save(), Times.Once);
+		Assert.IsFalse(items.Any(x => x.Changed || manager.IsQueued(x)));
+		db.Context.ChangeTracker.Clear();
+		Assert.AreEqual(7, db.Context.GameItems.Find(items[0].Id)!.GameItemProtoRevision);
+		Assert.AreEqual(items.Length, db.Context.GameItems.Count(x => x.OverrideSdesc != null));
+	}
+
+	private static GameItem[] CreateDirtyItems(int count)
+	{
+		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock };
+		var proto = Mock.Of<IGameItemProto>(x => x.Gameworld == world.Object && x.Id == 1L && x.Name == "token");
+		var items = Enumerable.Range(0, count).Select(_ => new GameItem(proto)).ToArray();
+		var callbacks = items.Select(x => x.InitialiseItem()).ToArray();
+		FMDB.Context.SaveChanges();
+		foreach (var callback in callbacks) callback();
+		FMDB.Context.ChangeTracker.Clear();
+		foreach (var item in items) item.OverrideSdesc = $"token {item.Id}";
+		return items;
+	}
+
+	[TestMethod]
 	public void FlushInitialisation_RecordsThreeWritesAndPreservesPhaseOrder()
 	{
 		using var db = new InMemoryDatabaseTestScope();

@@ -37,6 +37,7 @@ using MudSharp.FutureProg;
 using MudSharp.RPG.Merits;
 using MudSharp.RPG.Merits.Interfaces;
 using MudSharp.RPG.Merits.CharacterMerits;
+using MudSharp.Vehicles;
 
 #nullable enable
 
@@ -1313,6 +1314,139 @@ public class EnvironmentalExposureIntegrationTests
 		Assert.AreEqual(2, f.Damage.Sum(x => x.DamageAmount), 1e-7, "Settlement must precede all mutations.");
 		service.Settle(f.Item.Object);
 		Assert.AreEqual(2 + (now - before).TotalSeconds * 10, f.Damage.Sum(x => x.DamageAmount), 1e-7);
+	}
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void SinkUnderwaterTick_SettlesOnceAcrossTargetsAndPreservesElapsedTime(bool shallow)
+	{
+		var f = new WorldFixture();
+		var room = WaterRoom(f, shallow);
+		var service = EnvironmentalExposureService.For(f.World.Object);
+		f.Now = DateTime.UtcNow.AddSeconds(1);
+		service.Clock = () => f.Now;
+		service.Track(f.Item.Object);
+		f.Now = f.Now.AddMilliseconds(200);
+		room.SinkUnderwaterTick();
+		Assert.AreEqual(0, f.Damage.Count, "An empty room must not advance the world clock.");
+
+		var dry = ImmersedItem(f, room, RoomLayer.InAir);
+		room.SinkUnderwaterTick();
+		Assert.AreEqual(0, f.Damage.Count);
+		var first = ImmersedItem(f, room, shallow ? RoomLayer.GroundLevel : RoomLayer.Underwater);
+		var second = ImmersedItem(f, room, RoomLayer.GroundLevel);
+		var moved = ImmersedItem(f, room, RoomLayer.GroundLevel);
+		first.Setup(x => x.ResolveSurfaceLiquidDrying()).Callback(() =>
+		{
+			f.Now = f.Now.AddMilliseconds(100);
+			moved.SetupGet(x => x.Location).Returns(f.Room.Object);
+		});
+		second.Setup(x => x.ResolveSurfaceLiquidDrying()).Callback(() => f.Now = f.Now.AddMilliseconds(100));
+
+		room.SinkUnderwaterTick();
+
+		Assert.AreEqual(2, f.Damage.Sum(x => x.DamageAmount), 1e-7);
+		Assert.AreEqual(1, first.Object.SurfaceLiquidState.LiquidVolume, 1e-8);
+		Assert.AreEqual(1, second.Object.SurfaceLiquidState.LiquidVolume, 1e-8);
+		Assert.IsFalse(dry.Object.SurfaceLiquidState.IsWet);
+		Assert.IsFalse(moved.Object.SurfaceLiquidState.IsWet);
+		service.Settle(f.Item.Object);
+		Assert.AreEqual(4, f.Damage.Sum(x => x.DamageAmount), 1e-7, "The next settlement must include time spent in both deliveries.");
+	}
+
+	[TestMethod]
+	public void SinkUnderwaterTick_ProcessesEachTargetOnceAndRetainsVehicleProtection()
+	{
+		var f = new WorldFixture();
+		var room = WaterRoom(f, false);
+		f.World.Setup(x => x.GetStaticString(It.IsAny<string>())).Returns("Something sinks.");
+		var sinking = ImmersedItem(f, room, RoomLayer.GroundLevel);
+		var hull = ImmersedItem(f, room, RoomLayer.GroundLevel);
+		var removed = ImmersedItem(f, room, RoomLayer.GroundLevel);
+		foreach (var item in new[] { sinking, hull, removed })
+		{
+			item.Setup(x => x.IsItemType<IHoldable>()).Returns(true);
+			item.Setup(x => x.GetItemType<IHoldable>()).Returns(Mock.Of<IHoldable>(x => x.IsHoldable));
+			item.Setup(x => x.Buoyancy(It.IsAny<double>())).Returns(-1);
+			item.SetupGet(x => x.OutputHandler).Returns(Mock.Of<IOutputHandler>());
+		}
+		removed.Setup(x => x.ResolveSurfaceLiquidDrying()).Callback(() => removed.SetupGet(x => x.Deleted).Returns(true));
+
+		var passenger = f.Body("nonbreather");
+		var swimmer = f.Body("nonbreather");
+		foreach (var body in new[] { passenger, swimmer })
+		{
+			body.SetupGet(x => x.Location).Returns(room);
+			body.SetupGet(x => x.RoomLayer).Returns(RoomLayer.GroundLevel);
+			Mock.Get(body.Object.Actor).SetupGet(x => x.Location).Returns(room);
+			Mock.Get(body.Object.Actor).SetupGet(x => x.RoomLayer).Returns(RoomLayer.GroundLevel);
+			room.SetNativeCharacterMembership(body.Object.Actor, true);
+		}
+		var vessel = new Mock<IVehicle>();
+		vessel.SetupGet(x => x.Id).Returns(1);
+		vessel.SetupGet(x => x.Location).Returns(room);
+		vessel.SetupGet(x => x.RoomLayer).Returns(RoomLayer.GroundLevel);
+		vessel.SetupGet(x => x.ExteriorItem).Returns(hull.Object);
+		vessel.SetupGet(x => x.MovementProfile).Returns(Mock.Of<IVehicleMovementProfilePrototype>(
+			x => x.MovementEnvironment == VehicleMovementEnvironment.SurfaceWater));
+		vessel.Setup(x => x.IsOccupant(passenger.Object.Actor)).Returns(true);
+		f.World.SetupGet(x => x.Vehicles).Returns(new All<IVehicle> { vessel.Object });
+		hull.Setup(x => x.GetItemType<IVehicleExterior>()).Returns(Mock.Of<IVehicleExterior>(x => x.Vehicle == vessel.Object));
+
+		room.SinkUnderwaterTick();
+
+		Assert.AreEqual(RoomLayer.Underwater, sinking.Object.RoomLayer);
+		sinking.Verify(x => x.ResolveSurfaceLiquidDrying(), Times.Once);
+		Assert.IsTrue(hull.Object.SurfaceLiquidState.IsWet);
+		hull.VerifySet(x => x.PositionState = PositionFloatingInWater.Instance, Times.Once);
+		removed.Verify(x => x.Buoyancy(It.IsAny<double>()), Times.Never);
+		swimmer.Verify(x => x.ResolveSurfaceLiquidDrying(), Times.Once);
+		passenger.Verify(x => x.ResolveSurfaceLiquidDrying(), Times.Never);
+	}
+
+	[TestMethod]
+	public void SinkUnderwaterTick_FailedDelivery_ReleasesSettlementGuard()
+	{
+		var f = new WorldFixture();
+		var room = WaterRoom(f, false);
+		var item = ImmersedItem(f, room, RoomLayer.GroundLevel);
+		item.Setup(x => x.ResolveSurfaceLiquidDrying()).Throws<InvalidOperationException>();
+		var service = EnvironmentalExposureService.For(f.World.Object);
+		f.Now = DateTime.UtcNow.AddSeconds(1);
+		service.Clock = () => f.Now;
+		service.Track(f.Item.Object);
+		Assert.ThrowsExactly<InvalidOperationException>(room.SinkUnderwaterTick);
+		f.Now = f.Now.AddMilliseconds(200);
+		service.Settle(f.Item.Object);
+		Assert.AreEqual(2, f.Damage.Sum(x => x.DamageAmount), 1e-7);
+	}
+
+	private static Room WaterRoom(WorldFixture f, bool shallow)
+	{
+		var terrain = new Mock<ITerrain>();
+		terrain.SetupGet(x => x.WaterFluid).Returns(Mock.Of<ILiquid>(x => x.Id == 2 && x.RelativeEnthalpy == 1));
+		terrain.SetupGet(x => x.TerrainLayers).Returns(shallow
+			? new[] { RoomLayer.GroundLevel, RoomLayer.InAir }
+			: new[] { RoomLayer.GroundLevel, RoomLayer.Underwater, RoomLayer.InAir });
+		if (shallow) terrain.SetupGet(x => x.Immersion).Returns(new TerrainImmersionProfile(TerrainMedium.Liquid, SizeCategory.Small));
+		f.Room.SetupGet(x => x.Gameworld).Returns(f.World.Object);
+		f.Room.SetupGet(x => x.CurrentOverlay).Returns(Mock.Of<IRoomOverlay>(x => x.Terrain == terrain.Object));
+		return new Room(f.Room.Object, -123);
+	}
+
+	private static Mock<IGameItem> ImmersedItem(WorldFixture f, Room room, RoomLayer layer)
+	{
+		var item = new Mock<IGameItem>();
+		item.SetupGet(x => x.Gameworld).Returns(f.World.Object);
+		item.SetupGet(x => x.Location).Returns(room);
+		item.SetupProperty(x => x.RoomLayer, layer);
+		item.SetupGet(x => x.Material).Returns(f.Material.Object);
+		item.SetupGet(x => x.BasePlanarPresence).Returns(PlanarPresenceDefinition.DefaultMaterial(1));
+		item.SetupGet(x => x.LiquidAbsorbtionAmounts).Returns((1.0, 0.0));
+		item.SetupGet(x => x.SurfaceLiquidState).Returns(new SurfaceLiquidState(f.World.Object));
+		room.SetPreparedCurrencyMembership(item.Object, true);
+		return item;
 	}
 
 	[TestMethod]

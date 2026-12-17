@@ -333,6 +333,46 @@ public class SaveManager : ISaveManager
 		initialisation?.Complete();
     }
 
+	private const int MinimumItemPreload = 32;
+	private const int ItemQuerySize = 256;
+
+	private static void PreloadGameItems(List<ISaveable> batch)
+	{
+		if (batch.Count < MinimumItemPreload) return;
+
+		// Reading an unregistered Id can itself trigger an identity flush. Only warm
+		// the identity map for native items that can already look up a persistent row.
+		var ids = new HashSet<long>();
+		foreach (var owner in batch)
+		{
+			if (owner is GameItem { IdHasBeenRegistered: true, Deleted: false } item &&
+			    !item.GetNoSave() && !item.SkipNativeSave && item.Id > 0)
+			{
+				ids.Add(item.Id);
+			}
+		}
+
+		if (ids.Count < MinimumItemPreload) return;
+
+		// A nested flush may already have most of its rows. Avoid both reloading
+		// them and forcing DetectChanges on the caller's unfinished graph.
+		foreach (var entry in FMDB.Context.ChangeTracker.GetEntriesForState<Models.GameItem>(
+			         added: true, modified: true, deleted: true, unchanged: true))
+		{
+			ids.Remove(entry.Entity.Id);
+			if (ids.Count < MinimumItemPreload) return;
+		}
+
+		// GameItem.Save still owns eligibility, missing rows and all dirty flags.
+		foreach (var chunk in ids.Chunk(ItemQuerySize))
+		{
+			FMDB.Context.GameItems
+				.AsTracking()
+				.Where(x => chunk.Contains(x.Id))
+				.Load();
+		}
+	}
+
     private void FlushTop()
     {
 		using var prepare = PersistenceTimer.Start(_monitor, RuntimePersistenceStage.SavePrepare, _saveStack.Count);
@@ -381,6 +421,7 @@ public class SaveManager : ISaveManager
 					}
 				}
 
+				PreloadGameItems(tempStack);
                 foreach (ISaveable item in tempStack)
                 {
                     if (IsNoSave(item))

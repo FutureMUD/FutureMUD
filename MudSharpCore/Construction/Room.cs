@@ -1836,13 +1836,13 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
         Terrain(null).WaterFluid is ILiquid liquid &&
         (item.GetItemType<IVehicleExterior>()?.Vehicle.KeepsExteriorAfloat() == true || item.Buoyancy(liquid.Density) > 0);
 
-    private void RefreshShallowImmersion()
+    private void RefreshShallowImmersion(EnvironmentalExposureService exposure)
     {
         var liquid = Terrain(null).WaterFluid as ILiquid;
         if (liquid is null) return;
         foreach (var item in GameItems.Where(x => x.RoomLayer == RoomLayer.GroundLevel).ToArray())
         {
-            if (item.Deleted || item.Location != this || item.ContainedIn is not null || item.InInventoryOf is not null) continue;
+            if (!StillInWater(item, RoomLayer.GroundLevel)) continue;
             if (TerrainImmersionHelper.ItemContactFor(item).Extent == ImmersionExtent.None) continue;
             if (item.GetItemType<IHoldable>()?.IsHoldable == true || item.GetItemType<IVehicleExterior>() is not null)
             {
@@ -1851,17 +1851,36 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
                 if (item.PositionState != position) item.PositionState = position;
             }
             if (TerrainImmersionHelper.ItemContactFor(item).Extent != ImmersionExtent.None)
-                EnvironmentalExposureService.For(Gameworld).RefreshImmersion(item, liquid);
+                exposure.RefreshImmersion(item, liquid);
         }
         foreach (var character in Characters.Where(x => x.RoomLayer == RoomLayer.GroundLevel).ToArray())
-            EnvironmentalExposureService.For(Gameworld).RefreshImmersion(character.Body);
+        {
+            if (character.Location == this && character.RoomLayer == RoomLayer.GroundLevel)
+                exposure.RefreshImmersion(character.Body);
+        }
     }
 
-    private void SinkUnderwaterTick()
+	private bool StillInWater(IGameItem item, RoomLayer layer) =>
+		!item.Deleted && item.Location == this && item.RoomLayer == layer &&
+		item.ContainedIn is null && item.InInventoryOf is null;
+
+    internal void SinkUnderwaterTick()
     {
+		var terrain = Terrain(null);
+		bool WaterLayer(RoomLayer layer) => terrain.Immersion?.Medium == TerrainMedium.Liquid
+			? layer == RoomLayer.GroundLevel
+			: IsSwimmingLayer(layer);
+
+		if (!_gameItems.Any(x => WaterLayer(x.RoomLayer)) &&
+		    !_characters.Any(x => WaterLayer(x.RoomLayer) && x.PositionState != PositionFlying.Instance)) return;
+
+		// Settle once before taking snapshots. Each target still gets its own
+		// liquid, contact and buoyancy processing, including items on the bottom.
+		var exposure = EnvironmentalExposureService.For(Gameworld);
+		using var interval = exposure.BeginLiquidDelivery();
         if (Terrain(null).Immersion?.Medium == TerrainMedium.Liquid)
         {
-            RefreshShallowImmersion();
+            RefreshShallowImmersion(exposure);
             return;
         }
         CollectionDictionary<RoomLayer, IGameItem> items = GameItems.Select(x => (x.RoomLayer, x)).ToCollectionDictionary();
@@ -1874,7 +1893,10 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
         {
             foreach (IGameItem item in items[layer])
             {
-                EnvironmentalExposureService.For(Gameworld).RefreshImmersion(item, liquid);
+				if (!StillInWater(item, layer)) continue;
+				exposure.RefreshImmersion(item, liquid);
+				// Liquid callbacks can move or destroy this or a later item.
+				if (!StillInWater(item, layer)) continue;
                 var exteriorVehicle = item.GetItemType<IVehicleExterior>()?.Vehicle;
                 if (exteriorVehicle.KeepsExteriorAfloat())
                 {
@@ -1926,7 +1948,7 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 
             foreach (ICharacter character in characters[layer])
             {
-                if (character.PositionState == PositionFlying.Instance)
+                if (character.Location != this || character.RoomLayer != layer || character.PositionState == PositionFlying.Instance)
                 {
                     continue;
                 }
@@ -1936,7 +1958,7 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
                     continue;
                 }
 
-                EnvironmentalExposureService.For(Gameworld).RefreshImmersion(character.Body);
+                exposure.RefreshImmersion(character.Body);
             }
         }
     }

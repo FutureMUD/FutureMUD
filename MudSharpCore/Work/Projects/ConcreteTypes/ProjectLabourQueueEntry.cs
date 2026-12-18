@@ -255,6 +255,7 @@ public class ProjectLabourQueueEntry : IProjectLabourQueueEntry
 			}
 
 			project = definition.InitiateProject(character);
+			if (project is null) { status = ProjectLabourQueueStatus.WaitingForInitiation; labour = null; return false; }
 			_project = project;
 			_activeProjectId = project.Id;
 			_character.Changed = true;

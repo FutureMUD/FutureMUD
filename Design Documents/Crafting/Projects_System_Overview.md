@@ -486,3 +486,8 @@ For every new family member, the expected minimum implementation work is:
 - Older supervision labour definitions that predate multiplier persistence may have no saved multiplier value. Those now load with a safe default of `100%` rather than preserving the prior broken zero-multiplier behavior. Older definitions also default to non-scaled supervision until a builder enables the `scaled` option.
 - `JobEffortImpact` is created from the builder keyword `job`, but its concrete type stores and loads using the runtime type string `JobEffort`. Treat the builder keyword list in `ProjectFactory` as the source of truth for authoring.
 - Starting a project does not auto-join labour. A project may be active, visible in `projects`, and still have nobody currently working on any labour requirement.
+
+
+## Influence work checks
+
+Local projects check their own room at initiation and before labour, material delivery, payment and completion. A configured claim is acquired after the active project has a durable ID. Cancellation releases the matching claim after refund settlement. Final completion uses the influence service's idempotent project receipt before deleting the active project. Existing completion checkpoints retain authored action progress during a hold.

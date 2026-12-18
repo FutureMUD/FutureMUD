@@ -60,10 +60,10 @@ public class LocalProject : Project
 
 	public override IActiveProject InitiateProject(ICharacter actor)
 	{
-        actor.OutputHandler.Handle(
-            new EmoteOutput(new Emote($"@ begin|begins the {Name.Colour(Telnet.Cyan)} local project.", actor, actor)));
-		ActiveLocalProject project = new(this, actor);
-		Gameworld.Add(project);
+		var project = ActiveLocalProject.TryCreate(this, actor, null, out var reason);
+		if (project is null) { actor.OutputHandler.Send(reason); return null; }
+		actor.OutputHandler.Handle(
+			new EmoteOutput(new Emote($"@ begin|begins the {Name.Colour(Telnet.Cyan)} local project.", actor, actor)));
 		return project;
 	}
 

@@ -34,6 +34,9 @@ internal static class AgricultureProjectStarter
 			return false;
 		}
 
+		var influence = InfluenceWorkChecks.Agriculture(operation, field, actor, true);
+		if (!influence.Allowed) { reason = influence.Reason; return false; }
+
 		if (!project.CanInitiateProject(actor, hasFieldContext: true))
 		{
 			reason = project.WhyCannotInitiateProject(actor, hasFieldContext: true);
@@ -50,8 +53,8 @@ internal static class AgricultureProjectStarter
 			ActorId = CharacterInstanceIdentityComparer.IdentityId(actor),
 			Definition = "<Context />"
 		};
-		var active = new ActiveLocalProject(project, actor, context);
-		actor.Gameworld.Add(active);
+		var active = ActiveLocalProject.TryCreate(project, actor, context, out reason);
+		if (active is null) return false;
 		actor.Gameworld.SaveManager.Flush();
 		reason = string.Empty;
 		return true;

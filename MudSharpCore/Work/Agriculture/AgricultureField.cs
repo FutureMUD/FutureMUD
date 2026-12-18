@@ -1068,6 +1068,11 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 	public bool ApplyOperation(IAgricultureOperation operation, IFrameworkItem target, ICharacter actor, bool enforceActorAccess,
 		AgricultureWorkOutcome outcome, out string result)
 	{
+		if (operation is not null && Gameworld.Influences is not null)
+		{
+			var check = InfluenceWorkChecks.Agriculture(operation, this, actor, false);
+			if (!check.Allowed) { result = check.Reason; return false; }
+		}
 		if (!CanBeginOperation(actor, operation, target, enforceActorAccess, out result))
 		{
 			return false;

@@ -139,7 +139,9 @@ public abstract partial class ActiveProject
 	protected bool TryCompleteActions(bool final)
 	{
 		if (_runningCompletion || _completion?.Pending == true) return false;
-		if (_completion is null && !HasCompletionActions) return true;
+		if (this is ActiveLocalProject local && !local.CheckInfluence().Allowed) return false;
+		if (_completion is null && !HasCompletionActions)
+			return !final || this is not ActiveLocalProject || Gameworld.Influences?.FinishProject(this).Allowed != false;
 		var steps = Steps(final);
 		var keys = steps.Select(x => x.Key).ToArray();
 		_completion ??= ProjectCompletionCheckpoint.Start(CurrentPhase.Id, keys);
@@ -149,6 +151,7 @@ public abstract partial class ActiveProject
 		{
 			while (_completion.Next < steps.Count)
 			{
+				if (this is ActiveLocalProject currentLocal && !currentLocal.CheckInfluence().Allowed) return false;
 				var step = steps[_completion.Next];
 				if ((step.Action is ProgAction && step.Prog is null) || !string.IsNullOrEmpty(step.Prog?.CompileError))
 				{
@@ -176,7 +179,14 @@ public abstract partial class ActiveProject
 			}
 
 			if (!IsCurrent(_completion)) return false;
-			if (final) CommitCompletedProject();
+			if (final)
+			{
+				// The service owns the durable, idempotent receipt for this project ID.
+				if (this is ActiveLocalProject finalLocal &&
+				    (!finalLocal.CheckInfluence().Allowed || Gameworld.Influences?.FinishProject(this).Allowed == false))
+					return false;
+				CommitCompletedProject();
+			}
 			return true;
 		}
 		catch (Exception ex)

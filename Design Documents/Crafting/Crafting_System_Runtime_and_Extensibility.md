@@ -549,3 +549,8 @@ The current system strongly suggests a preferred implementation style for future
 4. design new products and inputs so they participate in existing search, review, and revision flows
 
 That guidance is inferred from the present codebase rather than enforced by one single base class, but it matches how the subsystem already works.
+
+
+## Influence work checks
+
+Configured craft rules are checked at start, resume and before each phase, including the final release. Maintained presence rules bind the starting room in the workpiece XML. Losing eligibility pauses an interruptible craft with its reservations intact. Existing access progs retain their start and resume behaviour. Maintained rules on noninterruptible crafts are refused.

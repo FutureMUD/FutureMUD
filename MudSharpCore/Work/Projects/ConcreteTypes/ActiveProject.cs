@@ -485,6 +485,11 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
 			return false;
 		}
 
+		if (this is ActiveLocalProject local)
+		{
+			var check = local.CheckInfluence(actor);
+			if (!check.Allowed) { error = check.Reason; return false; }
+		}
 		var progress = material.QuantitySuppliedByItem(item, this);
 		if (!CanPayMaterialContribution(material, progress, out error))
 		{
@@ -568,6 +573,7 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
 
     public bool CanJoinLabour(ICharacter actor, IProjectLabourRequirement labour)
     {
+		if (this is ActiveLocalProject local && !local.CheckInfluence(actor).Allowed) return false;
         return CurrentPhase?.LabourRequirements.Contains(labour) == true &&
                !CharacterAlreadyWorkingOnLabour(actor, labour) &&
                labour.CharacterIsQualified(actor) &&
@@ -578,6 +584,7 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
         out ICharacter displacedWorker)
     {
         displacedWorker = null;
+		if (this is ActiveLocalProject influenceLocal && !influenceLocal.CheckInfluence(actor).Allowed) return false;
         if ((this is ILocalProject local && !local.IsAtProjectSite(actor)) ||
             CurrentPhase?.LabourRequirements.Contains(labour) != true ||
             CharacterAlreadyWorkingOnLabour(actor, labour) ||
@@ -869,6 +876,19 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
 	public virtual void DoProjectsTick()
 	{
 		if (_completion is not null || _runningCompletion) return;
+		if (this is ActiveLocalProject local)
+	{
+		local.UpdateInfluenceHold();
+		if (!local.CheckInfluence().Allowed) return;
+		// A final receipt or refund may have failed after the last contribution.
+		// Resume the transition without paying or crediting another work tick.
+		if (AreCurrentPhaseCompletionRequirementsMet() &&
+		    (_labourProgress.Any(x => x.Value > 0) || _materialProgress.Any(x => x.Value > 0)))
+		{
+			CheckForProjectCompletion(_activeLabour.Select(x => x.Character).ToList());
+			return;
+		}
+	}
 		if (_resumePaidMaterialPhaseCompletion)
 		{
 			_resumePaidMaterialPhaseCompletion = false;

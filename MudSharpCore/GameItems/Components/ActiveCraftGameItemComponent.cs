@@ -19,6 +19,8 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
     public Outcome QualityCheckOutcome { get; set; } = Outcome.NotTested;
 
     public ICraft Craft { get; set; }
+
+    public long? BoundRoomId { get; set; }
     private int _phase = 1;
 
     public int Phase
@@ -113,6 +115,7 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
     {
         _prototype = rhs._prototype;
         Craft = rhs.Craft;
+        BoundRoomId = rhs.BoundRoomId;
         _phase = rhs.Phase;
         _checkOutcome = rhs._checkOutcome;
         _hasFailed = rhs._hasFailed;
@@ -135,6 +138,7 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
             Craft = Gameworld.Crafts.Get(long.Parse(root.Element("Craft").Value));
         }
 
+        BoundRoomId = long.TryParse(root.Element("BoundRoomId")?.Value, out var roomId) ? roomId : null;
         _phase = int.Parse(root.Element("Phase").Value);
         foreach (XElement item in root.Element("Consumed").Elements())
         {
@@ -174,6 +178,7 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
             new XElement("Craft", Craft.Id),
             new XElement("CraftRevision", Craft.RevisionNumber),
             new XElement("Phase", Phase),
+            BoundRoomId.HasValue ? new XElement("BoundRoomId", BoundRoomId.Value) : null,
             new XElement("CheckOutcome", (int)CheckOutcome),
             new XElement("HasFailed", HasFailed),
             new XElement("Consumed",

@@ -992,6 +992,10 @@ public class Craft : Framework.Revision.EditableItem, ICraft
             return (false, "You must first stop moving before you can perform any crafts.");
         }
 
+        var influence = InfluenceWorkChecks.Craft(this, character, component is null,
+            (component as ActiveCraftGameItemComponent)?.BoundRoomId);
+        if (!influence.Allowed) return (false, influence.Reason);
+
         if (GetCraftAccessRefusal(character) is { } refusal)
         {
             return (false, refusal);
@@ -1187,7 +1191,10 @@ public class Craft : Framework.Revision.EditableItem, ICraft
             return;
         }
 
+        var influence = InfluenceWorkChecks.Craft(this, character, true, null);
+        if (!influence.Allowed) { character.Send(influence.Reason); return; }
         ActiveCraftGameItemComponent craftItem = ActiveCraftGameItemComponentProto.LoadActiveCraft(this);
+        if (influence.BindSite) craftItem.BoundRoomId = character.Location?.Id;
         craftItem.Parent.RoomLayer = character.RoomLayer;
         craftItem.Parent.InsertAtSource(character);
         craftItem.Parent.Login();
@@ -1236,6 +1243,8 @@ public class Craft : Framework.Revision.EditableItem, ICraft
 
     public (bool Success, string Error) CanResumeCraft(ICharacter character, IActiveCraftGameItemComponent active)
     {
+        var influence = InfluenceWorkChecks.Craft(this, character, false, (active as ActiveCraftGameItemComponent)?.BoundRoomId);
+        if (!influence.Allowed) return (false, influence.Reason);
         if (GetCraftAccessRefusal(character) is { } refusal)
         {
             return (false, refusal);
@@ -1297,6 +1306,16 @@ public class Craft : Framework.Revision.EditableItem, ICraft
     public bool HandleCraftPhase(ICharacter character, IActiveCraftEffect effect,
         IActiveCraftGameItemComponent component, int phase)
     {
+        var influence = InfluenceWorkChecks.Craft(this, character, false, (component as ActiveCraftGameItemComponent)?.BoundRoomId);
+        if (!influence.Allowed)
+        {
+            character.Send(influence.Reason);
+            // Preserve the workpiece and all reservations while eligibility is absent.
+            effect.ReleaseEvents();
+            component.CraftWasInterrupted();
+            character.RemoveEffect(effect);
+            return false;
+        }
         (bool success, IEnumerable<(ICraftInput Input, IPerceivable Target)> inputs, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missing) = ScoutToolsAndInputs(character, component, phase, phase);
         if (!success)
         {

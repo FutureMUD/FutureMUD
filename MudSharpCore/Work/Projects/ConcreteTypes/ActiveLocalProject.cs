@@ -1,6 +1,7 @@
 ﻿
 using MudSharp.Construction;
 using System.IO;
+using MudSharp.RPG.Influences;
 
 namespace MudSharp.Work.Projects.ConcreteTypes;
 
@@ -8,7 +9,7 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 {
     private readonly Models.AgricultureProjectContext _initialFieldContext;
 
-    public ActiveLocalProject(IProject project, ICharacter owner, Models.AgricultureProjectContext fieldContext = null) : base(project)
+	protected ActiveLocalProject(IProject project, ICharacter owner, Models.AgricultureProjectContext fieldContext = null) : base(project)
     {
         _initialFieldContext = fieldContext;
         _characterOwner = owner.Identity as ICharacter ?? owner;
@@ -18,7 +19,6 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 		RoutePositionMetres = RouteSpatialService.Instance.GetEffectiveLocation(owner).RoutePositionMetres;
 		LocalProjectSpatialRules.ValidateLoadedSite(Location, RoomLayer, RoutePositionMetres, Id);
         Location.AddProject(this);
-        project.OnStartProg?.Execute(this);
     }
 
     public ActiveLocalProject(MudSharp.Models.ActiveProject project, IFuturemud gameworld) : base(project, gameworld)
@@ -35,7 +35,66 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 		RoutePositionMetres = (double?)project.RoutePosition;
 		LocalProjectSpatialRules.ValidateLoadedSite(Location, RoomLayer, RoutePositionMetres, project.Id);
         Location.AddProject(this);
+		using (new FMDB())
+		{
+			_initialFieldContext = FMDB.Context.AgricultureProjectContexts.Find(project.Id);
+		}
     }
+
+	internal static ActiveLocalProject TryCreate(IProject definition, ICharacter actor,
+		Models.AgricultureProjectContext context, out string reason)
+	{
+		var check = InfluenceWorkChecks.Local(definition, actor.Location, actor, true);
+		if (!check.Allowed)
+		{
+			reason = check.Reason;
+			return null;
+		}
+
+		var project = new ActiveLocalProject(definition, actor, context);
+		actor.Gameworld.Add(project);
+		if (check.BindSite)
+		{
+			actor.Gameworld.SaveManager.Flush();
+			var claim = actor.Gameworld.Influences.ClaimProject(project);
+			if (!claim.Allowed)
+			{
+				project.Location.RemoveProject(project);
+				project.Delete();
+				reason = claim.Reason;
+				return null;
+			}
+		}
+
+		definition.OnStartProg?.Execute(project);
+		reason = string.Empty;
+		return project;
+	}
+
+	private string _influenceHold;
+
+	internal void UpdateInfluenceHold()
+	{
+		var check = CheckInfluence();
+		if (check.Allowed) { _influenceHold = null; return; }
+		if (_influenceHold == check.Reason) return;
+		_influenceHold = check.Reason;
+		foreach (var worker in _activeLabour.Select(x => x.Character).DistinctBy(x => x.InstanceId))
+			worker.OutputHandler.Send($"Work on {Name} is on hold. {check.Reason}");
+	}
+
+	internal InfluenceCheck CheckInfluence(ICharacter actor = null)
+	{
+		if (Gameworld.Influences is null) return InfluenceCheck.Pass;
+		var local = InfluenceWorkChecks.Local(ProjectDefinition, Location, actor, false, Id);
+		if (!local.Allowed || _initialFieldContext is null) return local;
+
+		var field = Gameworld.AgricultureFields.Get(_initialFieldContext.AgricultureFieldId);
+		var operation = Gameworld.AgricultureOperations.Get(_initialFieldContext.OperationId);
+		if (field is null || operation is null || field.Room != Location)
+			return InfluenceCheck.Refuse("The agriculture field or operation could not be resolved.");
+		return InfluenceWorkChecks.Agriculture(operation, field, actor, false, Id);
+	}
 
 	public RoomLayer RoomLayer { get; }
 	public double? RoutePositionMetres { get; }
@@ -81,6 +140,7 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 		{
 			worker.HandleProjectQueueProjectEnd(this);
 		}
+		Gameworld.Influences?.CancelProject(this);
         Location.RemoveProject(this);
         Delete();
 		TryJoinQueuedProjectLabourFor(locationCharacters.Concat(queueParticipants));
@@ -101,6 +161,7 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 
     protected override bool CheckForProjectCompletion(IEnumerable<ICharacter> releasedWorkers, bool refundSettled = false)
     {
+        if (!CheckInfluence().Allowed) return false;
         if (AreCurrentPhaseCompletionRequirementsMet())
         {
 
@@ -155,7 +216,7 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 
     public override bool FulfilLabour(IProjectLabourRequirement labour, double progress)
     {
-		if (CompletionInProgress) return false;
+		if (CompletionInProgress || !CheckInfluence().Allowed) return false;
         _labourProgress[labour] += progress;
         Changed = true;
         if (_labourProgress[labour] >= labour.TotalProgressRequired)
@@ -198,7 +259,7 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 
     public override void FulfilMaterial(IProjectMaterialRequirement material, double progress)
     {
-		if (CompletionInProgress) return;
+		if (CompletionInProgress || !CheckInfluence().Allowed) return;
         _materialProgress[material] += progress;
         Changed = true;
         if (_materialProgress[material] >= material.QuantityRequired)
@@ -213,6 +274,8 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
     public override void Join(ICharacter actor, IProjectLabourRequirement labour)
     {
 		if (CompletionInProgress) return;
+		var influence = CheckInfluence(actor);
+		if (!influence.Allowed) { actor.OutputHandler.Send(influence.Reason); return; }
 		if (!IsAtProjectSite(actor))
 		{
 			actor.OutputHandler.Send("You are too far away from that local project to work on it.");

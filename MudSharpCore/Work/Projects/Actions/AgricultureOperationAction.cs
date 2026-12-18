@@ -44,11 +44,21 @@ public class AgricultureOperationAction : BaseAction
 			var target = ResolveTarget(context);
 			if (field == null || operation == null)
 			{
+				if (Gameworld.Influences is not null)
+					throw new InvalidOperationException("The agriculture field or operation could not be resolved.");
 				project.CharacterOwner?.OutputHandler.Send(
 					"The agriculture project completed, but its field or operation could not be found.");
 				FMDB.Context.AgricultureProjectContexts.Remove(context);
 				FMDB.Context.SaveChanges();
 				return;
+			}
+
+			if (Gameworld.Influences is not null)
+			{
+				if (field.Room != project.Location)
+					throw new InvalidOperationException("The agriculture field is no longer at the project site.");
+				var check = InfluenceWorkChecks.Agriculture(operation, field, null, false, project.Id);
+				if (!check.Allowed) throw new InvalidOperationException(check.Reason);
 			}
 
 			var actor = ResolveCompletionActor(project, context);
@@ -66,6 +76,8 @@ public class AgricultureOperationAction : BaseAction
 			}
 			else
 			{
+				// Keep the context for recovery when the operation could not be committed.
+				if (Gameworld.Influences is not null) throw new InvalidOperationException(result);
 				HandleCompletionOutput(project, field.Room,
 					$"The {operation.Name.ColourName()} agriculture operation could not be applied: {result}");
 			}

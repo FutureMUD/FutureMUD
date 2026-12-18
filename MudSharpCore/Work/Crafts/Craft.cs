@@ -1310,10 +1310,7 @@ public class Craft : Framework.Revision.EditableItem, ICraft
         if (!influence.Allowed)
         {
             character.Send(influence.Reason);
-            // Preserve the workpiece and all reservations while eligibility is absent.
-            effect.ReleaseEvents();
-            component.CraftWasInterrupted();
-            character.RemoveEffect(effect);
+            // DoNextPhase invokes the ordinary interrupt path once and keeps the workpiece.
             return false;
         }
         (bool success, IEnumerable<(ICraftInput Input, IPerceivable Target)> inputs, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missing) = ScoutToolsAndInputs(character, component, phase, phase);

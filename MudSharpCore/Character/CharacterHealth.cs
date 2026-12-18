@@ -241,6 +241,7 @@ public partial class Character
 
         Body.Resurrect(location);
         Corpse = null;
+		Gameworld?.Influences?.Refresh(this);
         return this;
     }
 

@@ -336,6 +336,8 @@ public partial class Room
         bool addedAdditionalLines = false;
         // Here is the room description itself (comment added to help see through the clutter)
         descSubSB.Append(ProcessedFullDescription(voyeur, flags, overlay));
+		if (character is not null && Gameworld?.Influences?.Description(this, character) is { } cue)
+			descSubSB.Append($" {cue}");
         if (character?.Account.CodedRoomDescriptionAdditionsOnNewLine == true)
         {
             descSubSB.AppendLine();

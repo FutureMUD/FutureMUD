@@ -260,6 +260,7 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 	{
 		_hostedVehicleId = vehicleId;
 		_hostedVehicleCompartmentId = compartmentId;
+		Gameworld?.Influences?.Refresh(this);
 	}
 
 	/// <summary>
@@ -794,6 +795,7 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 		RefreshWeatherSubscriptions();
 		SynchroniseForagableProfile();
 		Gameworld.EnvironmentalMagic?.RoomTerrainChanged(this);
+		Gameworld.Influences?.Refresh(this);
         Changed = true;
         return true;
     }
@@ -831,6 +833,7 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
             CurrentOverlay = _overlays.FirstOrDefault(x => x.Package.Status == RevisionStatus.Current);
 			SynchroniseForagableProfile();
 			Gameworld.EnvironmentalMagic?.RoomTerrainChanged(this);
+			Gameworld.Influences?.Refresh(this);
             Changed = true;
         }
     }
@@ -1007,6 +1010,7 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 			movingCharacter.MoveTo(this, roomLayer, exit, noSave);
 		}
 		if (receipt is not null && !receipt.AfterMoveTo(movingCharacter)) return;
+		if (!_isCombatSimulationRoom) Gameworld?.Influences?.Enter(movingCharacter, this);
 		if (!nativeLogin && !noSave && RoomPolicyRules.ApplyEntryHazard(this, movingCharacter)) return;
 		if (!_isCombatSimulationRoom)
 		{
@@ -1079,6 +1083,8 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 		SetNativeCharacterMembership(actor, present);
 		if (!_isCombatSimulationRoom)
 		{
+			if (present) Gameworld?.Influences?.Enter(actor, this);
+			else Gameworld?.Influences?.Leave(actor, this);
 			foreach (var location in new[] { OwningZone as Location, OwningZone?.Shard as Location }.OfType<Location>().Distinct())
 				location.SetNativeCharacterMembership(actor, present || actor.Location?.Characters.Any(x => ReferenceEquals(x, actor)) == true &&
 					(location.Rooms.Any(x => ReferenceEquals(x, actor.Location))));
@@ -1102,6 +1108,8 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 #nullable restore annotations
 	{
         ForceDisembarkVehicleOccupantLeavingWithoutVehicle(movingCharacter);
+		if (receipt is not null && !receipt.Continue()) return;
+		if (!_isCombatSimulationRoom) Gameworld?.Influences?.Leave(movingCharacter, this);
 		if (receipt is not null && !receipt.Continue()) return;
         base.Leave(movingCharacter);
 		RouteSpatialService.Instance.UntrackPerceivable(movingCharacter);

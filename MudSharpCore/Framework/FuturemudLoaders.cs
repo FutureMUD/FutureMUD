@@ -608,6 +608,8 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
         bootTimings.Measure("Deferred interior population", () => RoomTemplateInstance.CompleteBootPopulation(this));
 		bootTimings.Measure("Reconcile spell-owned NPC deaths", ReconcileSpellOwnedNpcDeaths);
 		bootTimings.Measure("Persist startup changes", SaveManager.Flush);
+		InfluenceRuntime = new MudSharp.RPG.Influences.InfluenceService(this);
+		bootTimings.Measure("Initialise influence scales", InfluenceRuntime.Initialise);
 
         ConsoleUtilities.WriteLine("\n#EAttempting to connect to Discord Server...#0");
         DiscordConnection = new DiscordConnection(this);

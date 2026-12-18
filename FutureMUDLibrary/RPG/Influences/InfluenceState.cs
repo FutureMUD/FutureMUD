@@ -32,7 +32,9 @@ public sealed partial class InfluenceState
 	public Dictionary<long, InfluenceDanger> Danger { get; set; } = [];
 
 	[JsonIgnore]
-	public decimal Exposure => ExposureUnits / TimeSpan.TicksPerHour;
+	// Keep the remainder in ExposureUnits. Reserve identical fractional precision for both
+	// readings regardless of the number of digits to the left of the decimal point.
+	public decimal Exposure => decimal.Round(ExposureUnits / TimeSpan.TicksPerHour, 18);
 
 	public static InfluenceState Start(InfluenceDefinition definition, string? profile = null) =>
 		new() { Profile = profile, Earned = definition.Profile(profile).Initial };
@@ -166,7 +168,7 @@ public sealed partial class InfluenceState
 	{
 		if (!Marks.TryGetValue(incident, out var mark) || mark.Stage != expected)
 			return InfluenceCheck.Refuse("That obligation is no longer at the expected stage.");
-		if (definition.Stages[expected].Transitions?.TryGetValue(transition, out var next) != true)
+		if (definition.Stages[expected].Transitions is not { } transitions || !transitions.TryGetValue(transition, out var next))
 			return InfluenceCheck.Refuse("That action cannot settle this obligation.");
 		SetStage(definition, incident, mark.Cause, next, revision, now, actorId, reason);
 		return InfluenceCheck.Pass;

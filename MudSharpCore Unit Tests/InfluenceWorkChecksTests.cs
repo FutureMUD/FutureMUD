@@ -2,7 +2,7 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using MudSharp;
+using MudSharp.Framework;
 using MudSharp.Character;
 using MudSharp.Construction;
 using MudSharp.RPG.Influences;

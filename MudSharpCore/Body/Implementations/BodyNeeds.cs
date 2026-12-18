@@ -240,7 +240,7 @@ public partial class Body : IHaveNeeds, IEat
             Actor.Send(edible.TasteString.Fullstop().Colour(Telnet.Yellow)); // TODO - poison/magic taste modifiers
         }
 
-        FulfilVoluntaryNeeds(new NeedFulfiller
+        FulfilNeeds(new NeedFulfiller
         {
             SatiationPoints = edible.SatiationPoints * bites / edible.TotalBites,
             ThirstPoints = edible.ThirstPoints * bites / edible.TotalBites,
@@ -434,7 +434,7 @@ public partial class Body : IHaveNeeds, IEat
         Actor.OutputHandler.Handle(
             new MixedEmoteOutput(new Emote(string.Format(emote, BiteDescriber(bites, bitesAvailable)), Actor, Actor))
                 .Append(playerEmote));
-        FulfilVoluntaryNeeds(fulfiler);
+        FulfilNeeds(fulfiler);
 
         // TODO - AI Events
 
@@ -843,7 +843,7 @@ public partial class Body : IHaveNeeds, IEat
         IEdible edible = swallowable.Parent.GetItemType<IEdible>();
         if (edible != null)
         {
-            FulfilVoluntaryNeeds(new NeedFulfiller
+            FulfilNeeds(new NeedFulfiller
             {
                 SatiationPoints = edible.SatiationPoints,
                 ThirstPoints = edible.ThirstPoints,

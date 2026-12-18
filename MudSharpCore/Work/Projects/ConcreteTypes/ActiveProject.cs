@@ -876,19 +876,18 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
 	public virtual void DoProjectsTick()
 	{
 		if (_completion is not null || _runningCompletion) return;
-		if (this is ActiveLocalProject local)
-	{
-		local.UpdateInfluenceHold();
-		if (!local.CheckInfluence().Allowed) return;
-		// A final receipt or refund may have failed after the last contribution.
-		// Resume the transition without paying or crediting another work tick.
-		if (AreCurrentPhaseCompletionRequirementsMet() &&
-		    (_labourProgress.Any(x => x.Value > 0) || _materialProgress.Any(x => x.Value > 0)))
+		if (this is ActiveLocalProject local && Gameworld.Influences is not null)
 		{
-			CheckForProjectCompletion(_activeLabour.Select(x => x.Character).ToList());
-			return;
+			if (!local.CheckAndNotifyInfluence()) return;
+			// A site can become eligible again after its last contribution. Resume without a second payment.
+			if (!_resumePaidMaterialPhaseCompletion && !_completionAwaitingRefund &&
+				AreCurrentPhaseCompletionRequirementsMet() &&
+				(_labourProgress.Any(x => x.Value > 0) || _materialProgress.Any(x => x.Value > 0)))
+			{
+				CheckForProjectCompletion(ActiveLabour.Select(x => x.Character).ToList());
+				return;
+			}
 		}
-	}
 		if (_resumePaidMaterialPhaseCompletion)
 		{
 			_resumePaidMaterialPhaseCompletion = false;
@@ -917,6 +916,7 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
 				continue;
 			}
 
+			if (this is ActiveLocalProject localJob && !localJob.CheckAndNotifyInfluence()) return;
 			var labourHours = 1.0 * multiplier;
 			if (!CanPayLabourContribution(labour.Labour, labourHours, out var paymentError))
 			{

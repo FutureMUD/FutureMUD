@@ -520,6 +520,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
 			ForceOutgoingMessages();
 			LinearRouteMovement.MaterialiseAllForShutdown(this);
 			RouteVehicleMovementStrategy.MaterialiseAllForShutdown(this);
+			InfluenceRuntime?.Checkpoint();
 			// A periodic save may still hold up to a minute of elapsed time on a quiet owner.
 			MudSharp.Server.ExceptionReporter.Operation = "Game loop: Save effect durations";
 			EffectScheduler.SaveScheduledEffectDurations();
@@ -1494,6 +1495,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
         {
             _cachedActors.Remove(actor);
         }
+		Influences?.Refresh(actor);
     }
 
 	/// <summary>Publishes a prepared NPC to native lookup collections without running environmental callbacks.</summary>
@@ -2556,6 +2558,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
 
     public void Destroy(ICharacter actor)
     {
+		if (actor.Location is { } room) Influences?.Leave(actor, room);
         CharacterRoomPresenceRecorder.End(actor);
 		MudSharp.Form.Material.EnvironmentalExposureService.ForgetExisting(this, actor);
         _actors.Remove(actor);
@@ -2898,6 +2901,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
 
     private void Dispose(bool disposed)
     {
+		InfluenceRuntime?.Dispose();
 		EnvironmentalMagic?.Dispose();
         _allgames.Remove(this);
 		ExpressionEngine.Expression.ExpressionError -= Expression_ExpressionError;

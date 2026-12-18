@@ -1,5 +1,6 @@
 ﻿
 using MudSharp.Construction;
+using MudSharp.Database;
 using System.IO;
 using MudSharp.RPG.Influences;
 
@@ -73,14 +74,15 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 
 	private string _influenceHold;
 
-	internal void UpdateInfluenceHold()
+	internal bool CheckAndNotifyInfluence()
 	{
 		var check = CheckInfluence();
-		if (check.Allowed) { _influenceHold = null; return; }
-		if (_influenceHold == check.Reason) return;
+		if (check.Allowed) { _influenceHold = null; return true; }
+		if (_influenceHold == check.Reason) return false;
 		_influenceHold = check.Reason;
-		foreach (var worker in _activeLabour.Select(x => x.Character).DistinctBy(x => x.InstanceId))
+		foreach (var worker in ActiveLabour.Select(x => x.Character).DistinctBy(x => x.InstanceId))
 			worker.OutputHandler.Send($"Work on {Name} is on hold. {check.Reason}");
+		return false;
 	}
 
 	internal InfluenceCheck CheckInfluence(ICharacter actor = null)

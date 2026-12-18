@@ -53,6 +53,7 @@ public partial class Room
 		}
 		RefreshWeatherSubscriptions();
 		Gameworld.EnvironmentalMagic?.RegionalGathering?.RoomChanged(this);
+		Gameworld.Influences?.Refresh(this);
 		Changed = true;
 	}
 

@@ -1,5 +1,4 @@
 ﻿using MudSharp.Body.Needs;
-using MudSharp.Body.Implementations;
 
 namespace MudSharp.Effects.Concrete;
 
@@ -50,7 +49,7 @@ public class DelayedNeedsFulfillment : Effect, IEffectSubtype
     public override void ExpireEffect()
     {
         IHaveNeeds needs = Owner as IHaveNeeds;
-        if (Voluntary && Owner is Body body && body.NeedsModel is ChangingNeedsModelBase)
+        if (Voluntary && Owner is MudSharp.Body.Implementations.Body body && body.NeedsModel is ChangingNeedsModelBase)
         {
             body.FulfilVoluntaryNeeds(Payload, true);
         }

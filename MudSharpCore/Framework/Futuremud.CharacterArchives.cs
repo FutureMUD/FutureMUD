@@ -15,6 +15,7 @@ public partial class Futuremud
 		{
 			throw new InvalidOperationException("Only a durably archived runtime character can be forgotten.");
 		}
+		if (character.Location is { } site) Influences?.Leave(character, site);
 		MudSharp.Form.Material.EnvironmentalExposureService.ForgetExisting(this, character);
 		MudSharp.Economy.Employment.EmploymentHiringPass.ForgetDormant(character);
 		_actors.RemoveAll(x => x.Id == character.Id);

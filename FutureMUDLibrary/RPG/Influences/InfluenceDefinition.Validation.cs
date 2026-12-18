@@ -17,7 +17,6 @@ public static class InfluenceJson
 		UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
 		RespectNullableAnnotations = true,
 		RespectRequiredConstructorParameters = true,
-		DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
 		Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
 	};
 	private static readonly JsonSerializerOptions Formatted = new(Compact) { WriteIndented = true };

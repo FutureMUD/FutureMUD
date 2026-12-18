@@ -1,5 +1,19 @@
 # FutureProg Execution Runtime
 
+## Influence queries
+
+Use uncached, state-dependent progs for [influence scales](../Features/Influence_Scales_System.md). These queries never award points, settle incidents, consume supplies, advance the live simulation or deliver damage. Authorise any player-facing disclosure in the calling content.
+
+| Call | Result |
+| --- | --- |
+| `hasinfluencescale(character, text)` or `hasinfluencescale(location, text)` | Boolean. The named scale has an available character reading or bound room. |
+| `influencevalue(character, text)` | Number. Present value including exposure. |
+| `influenceband(character, text)` | Text. The present label or empty text for an unlabelled value. |
+| `influenceeligible(character, text, text)` | Boolean. Test a scale and role key. An unavailable role returns false. |
+| `influenceground(location, text, boolean)` | Number. Pass true for effective ground including wards or false for the lasting value. |
+
+Guard numeric and band queries with `hasinfluencescale`. An unavailable reading is an execution error. Zero can be a valid, meaningful value.
+
 ## Builder source editing
 
 Submitting `prog set append` retains the existing source and appends the editor text, adding a line break when needed. An empty append leaves the source unchanged. `prog set text` replaces the source. Cancelling either editor leaves the source unchanged; submitted source follows the normal compilation path. Prog deletion remains unsupported while persisted callers cannot be safely reassigned automatically.

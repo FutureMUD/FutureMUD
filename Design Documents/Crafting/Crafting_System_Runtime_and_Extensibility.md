@@ -554,3 +554,5 @@ That guidance is inferred from the present codebase rather than enforced by one 
 ## Influence work checks
 
 Configured craft rules are checked at start, resume and before each phase, including the final release. Maintained presence rules bind the starting room in the workpiece XML. Losing eligibility pauses an interruptible craft with its reservations intact. Existing access progs retain their start and resume behaviour. Maintained rules on noninterruptible crafts are refused.
+
+An [influence-bound](../Features/Influence_Scales_System.md) workpiece preserves its pending products and completion progress if the last check holds release. Restore the original site and qualifications before resuming. Product data must support the corresponding XML reload so a resumed workpiece can release what it already made.

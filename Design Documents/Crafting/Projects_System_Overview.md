@@ -491,3 +491,5 @@ For every new family member, the expected minimum implementation work is:
 ## Influence work checks
 
 Local projects check their own room at initiation and before labour, material delivery, payment and completion. A configured claim is acquired after the active project has a durable ID. Cancellation releases the matching claim after refund settlement. Final completion uses the influence service's idempotent project receipt before deleting the active project. Existing completion checkpoints retain authored action progress during a hold.
+
+A completed [settlement project](../Features/Influence_Scales_System.md#work-and-land) leaves its claim ready for one measured offering on the site. A public service project instead credits eligible contributors on unpaid final tasks. Each completion can address one of the contributor's qualifying obligations at the time of completion. Project ownership alone grants no credit.

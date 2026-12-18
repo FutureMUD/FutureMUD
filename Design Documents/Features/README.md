@@ -4,6 +4,7 @@ Start with the master guides below. Outstanding designs are requirements or prop
 
 ## Master guides
 
+- [Influence scales](Influence_Scales_System.md) · [Builder guide](../Builder%20Guides/Influence_Scales_Builder_Guide.md) · [Sanctity in Damnatio Memoriae](Sanctity_in_Damnatio_Memoriae.md)
 - [Loot Tables](LootTables.md)
 
 [Documentation home](../README.md) · [Document roles and naming](../Documentation_Guide.md)

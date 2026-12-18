@@ -19,7 +19,7 @@ Use the area's master guide for supported behavior and limits, its builder/playe
 | Drugs | [Drugs](Drugs/README.md) | [FutureMUD Drug System Design](Drugs/Drug_System_Design.md) |
 | Economy | [Economy](Economy/README.md) | [FutureMUD Economy System: Runtime](Economy/Economy_System_Runtime.md) |
 | Environment | [Environment](Environment/README.md) | [Environmental and substance exposure](Environment/Environmental_Exposure_Design.md) |
-| Features | [Features](Features/README.md) | [Loot Tables](Features/LootTables.md) |
+| Features | [Features](Features/README.md) | [Influence scales](Features/Influence_Scales_System.md), [Loot Tables](Features/LootTables.md) |
 | Health | [Health](Health/README.md) | [FutureMUD Health System Design](Health/Health_System_Design.md) |
 | Items | [Items](Items/README.md) | [FutureMUD Item System Overview](Items/Item_System_Overview.md) |
 | Magic | [Magic](Magic/README.md) | [FutureMUD Magic System Overview](Magic/Magic_System_Overview.md) |

@@ -70,14 +70,22 @@ internal sealed partial class InfluenceService
 			}
 		}
 
+		foreach (var service in rules.Service.Values)
+		{
+			Project(service.ProjectId);
+			if (_scales.Values.Any(x => x != current && (x.Rules.Service.Values.Any(s => s.ProjectId == service.ProjectId) ||
+				x.Rules.Settlements.Values.Any(s => s.ProjectId == service.ProjectId))))
+				throw new ArgumentException("A service project can serve only one scale and one purpose.");
+		}
+
 		foreach (var step in rules.Settlements.Values)
 		{
 			Project(step.ProjectId);
 			Item(step.FocusId);
 			Knowledge(step.KnowledgeId);
 			Liquid(step.LiquidId);
-			if (_scales.Values.Any(x => x != current && x.Rules.Settlements.Values.Any(s =>
-				s.ProjectId == step.ProjectId || s.FocusId == step.FocusId)))
+			if (_scales.Values.Any(x => x != current && (x.Rules.Settlements.Values.Any(s =>
+				s.ProjectId == step.ProjectId || s.FocusId == step.FocusId) || x.Rules.Service.Values.Any(s => s.ProjectId == step.ProjectId))))
 				throw new ArgumentException("A project and its offering focus can serve only one influence scale.");
 		}
 	}

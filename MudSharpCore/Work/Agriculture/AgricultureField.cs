@@ -1070,7 +1070,7 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 	{
 		if (operation is not null && Gameworld.Influences is not null)
 		{
-			var check = InfluenceWorkChecks.Agriculture(operation, this, actor, false);
+			var check = InfluenceWorkChecks.Agriculture(operation, this, actor, enforceActorAccess);
 			if (!check.Allowed) { result = check.Reason; return false; }
 		}
 		if (!CanBeginOperation(actor, operation, target, enforceActorAccess, out result))

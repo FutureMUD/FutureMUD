@@ -6,12 +6,14 @@ using MudSharp.GameItems;
 using MudSharp.GameItems.Interfaces;
 using System;
 using System.Collections.Generic;
+using System.Xml.Linq;
 
 namespace MudSharp.Work.Crafts
 {
     public interface ICraftProduct : IFrameworkItem, ISaveable
     {
         ICraftProductData ProduceProduct(IActiveCraftGameItemComponent component, ItemQuality referenceQuality);
+        ICraftProductData LoadDataFromXml(XElement data, IFuturemud gameworld);
         DateTime OriginalAdditionTime { get; }
         bool BuildingCommand(ICharacter actor, StringStack command);
         void CreateNewRevision(Models.Craft dbcraft, bool failproduct, Dictionary<long, long> inputIdMap, Dictionary<long, long> toolIdMap);

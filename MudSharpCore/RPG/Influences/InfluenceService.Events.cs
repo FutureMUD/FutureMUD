@@ -53,12 +53,13 @@ internal sealed partial class InfluenceService
 	/// <summary>Never publish a replacement, message or callback until the whole operation is durable.</summary>
 	private void Commit(Scale scale, InfluenceReceipt receipt,
 		IReadOnlyList<(Participant Person, InfluenceState Candidate)> changes,
-		Action<FuturemudDatabaseContext>? extra = null)
+		InfluenceDose? dose = null)
 	{
 		var now = receipt.RecordedUtc;
 		foreach (var (person, state) in changes)
 			state.Advance(scale.Rules, person.Sources, TimeSpan.Zero, now);
-		_store.Commit(changes.Select(x => Row(scale, x.Person, x.Candidate)), [], [receipt], extra);
+		_store.Commit(changes.Select(x => Row(scale, x.Person, x.Candidate)), [], [receipt], dose is null ? null : dose.Write);
+		dose?.Publish();
 		var notices = changes.Select(x => (x.Person, Conflicts: Conflicts(scale, x.Person, x.Person.Since),
 			Band: x.Person.State.Read(scale.Rules).Band)).ToArray();
 		foreach (var (person, state) in changes)
@@ -138,6 +139,9 @@ internal sealed partial class InfluenceService
 		var subject = Id(target);
 		var operation = $"act/{subject}/{causeKey}/{incident}";
 		if (Replay(scale, operation, subject, incident) is { } previous) return previous;
+		if (incident.StartsWith(LabourPrefix, StringComparison.OrdinalIgnoreCase) ||
+			fact is null && _store.Receipt(scale.Row.Id, $"service/{incident}") is not null)
+			return InfluenceResult.No("Service evidence cannot also be used for a separate award.");
 		var person = Get(scale, subject);
 		var now = Now;
 		Settle(scale, person, now);
@@ -178,7 +182,7 @@ internal sealed partial class InfluenceService
 	}
 
 	internal InfluenceResult Resolve(Scale scale, ICharacter target, string incident, string expected, string transition,
-		string proof, long actorId, string reason)
+		string proof, long actorId, string reason, bool verifiedWork = false)
 	{
 		if (!scale.Active || !scale.Applies(target) || Id(target) <= 0 || target.IsGuest ||
 			!Key(incident) || !Key(proof) || string.IsNullOrWhiteSpace(reason))
@@ -186,6 +190,9 @@ internal sealed partial class InfluenceService
 		var subject = Id(target);
 		var operation = $"service/{proof}";
 		if (Replay(scale, operation, subject, incident) is { } previous) return previous;
+		if (!verifiedWork && (proof.StartsWith(LabourPrefix, StringComparison.OrdinalIgnoreCase) ||
+			_store.Finding(scale.Row.Id, subject, proof) is not null))
+			return InfluenceResult.No("Use a separate, unused completion. Present verified project work through the service rite.");
 		var person = Get(scale, subject);
 		var now = Now;
 		Settle(scale, person, now);

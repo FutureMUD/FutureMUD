@@ -136,6 +136,11 @@ internal sealed partial class InfluenceService : IInfluenceService, IDisposable
 				_scales[key.ScaleId].Known.Add(key.CharacterId);
 			return true;
 		});
+		foreach (var scale in _scales.Values.Where(x => x.Problem is null))
+		{
+			try { References(scale.Rules, scale); }
+			catch (ArgumentException ex) { Quarantine(scale, ex.Message); }
+		}
 		Rebuild();
 	}
 

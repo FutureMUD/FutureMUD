@@ -3,6 +3,7 @@ using MudSharp.Construction;
 using MudSharp.Effects.Concrete;
 using MudSharp.GameItems.Prototypes;
 using MudSharp.RPG.Checks;
+using MudSharp.Work;
 using MudSharp.Work.Crafts;
 
 namespace MudSharp.GameItems.Components;
@@ -21,6 +22,8 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
     public ICraft Craft { get; set; }
 
     public long? BoundRoomId { get; set; }
+	internal bool AwaitingRelease { get; private set; }
+	private readonly HashSet<long> _completedInputs = new();
     private int _phase = 1;
 
     public int Phase
@@ -116,6 +119,8 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
         _prototype = rhs._prototype;
         Craft = rhs.Craft;
         BoundRoomId = rhs.BoundRoomId;
+		AwaitingRelease = rhs.AwaitingRelease;
+		_completedInputs.UnionWith(rhs._completedInputs);
         _phase = rhs.Phase;
         _checkOutcome = rhs._checkOutcome;
         _hasFailed = rhs._hasFailed;
@@ -139,6 +144,14 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
         }
 
         BoundRoomId = long.TryParse(root.Element("BoundRoomId")?.Value, out var roomId) ? roomId : null;
+		AwaitingRelease = (bool?)root.Element("AwaitingRelease") ?? false;
+		foreach (var id in root.Elements("CompletedInput"))
+			_completedInputs.Add((long)id);
+		foreach (var stored in root.Elements("Produced"))
+		{
+			var product = Craft.Products.Concat(Craft.FailProducts).Single(x => x.Id == (long)stored.Attribute("id"));
+			ProducedProducts[product] = product.LoadDataFromXml(stored.Element("Data"), Gameworld);
+		}
         _phase = int.Parse(root.Element("Phase").Value);
         foreach (XElement item in root.Element("Consumed").Elements())
         {
@@ -179,6 +192,11 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
             new XElement("CraftRevision", Craft.RevisionNumber),
             new XElement("Phase", Phase),
             BoundRoomId.HasValue ? new XElement("BoundRoomId", BoundRoomId.Value) : null,
+			AwaitingRelease ? new XElement("AwaitingRelease", true) : null,
+			_completedInputs.Select(x => new XElement("CompletedInput", x)),
+			BoundRoomId.HasValue || AwaitingRelease
+				? ProducedProducts.Select(x => new XElement("Produced", new XAttribute("id", x.Key.Id), x.Value.SaveToXml()))
+				: null,
             new XElement("CheckOutcome", (int)CheckOutcome),
             new XElement("HasFailed", HasFailed),
             new XElement("Consumed",
@@ -243,6 +261,12 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
             }
         }
 
+		ReturnInputs(location, layer);
+		ProducedProducts.Clear();
+	}
+
+	internal void ReturnInputs(IRoom location, RoomLayer layer)
+	{
         foreach (KeyValuePair<ICraftInput, (IPerceivable Input, ICraftInputData Data)> item in ConsumedInputs.ToList())
         {
             if (item.Value.Data is ICraftInputDataWithItems icidwi)
@@ -251,7 +275,6 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
             }
         }
 
-        ProducedProducts.Clear();
     }
 
     public bool GameItemIsPartOfCraft(IGameItem item)
@@ -287,51 +310,68 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
 
     public (bool Success, bool Finished) DoNextPhase(IActiveCraftEffect effect)
     {
-        if (Craft.HandleCraftPhase(effect.CharacterOwner, effect, this, Phase))
-        {
-            if (Phase++ < Craft.LastPhase)
-            {
-                Changed = true;
-                return (true, false);
-            }
-            else
-            {
-                if (!HasFailed)
-                {
-                    foreach (KeyValuePair<ICraftInput, (IPerceivable Input, ICraftInputData Data)> input in ConsumedInputs)
-                    {
-                        if (input.Key is ICraftInputOnSuccessfulCompletion completionInput)
-                        {
-                            completionInput.CompleteInput(input.Value.Input, input.Value.Data);
-                        }
-                    }
-                }
+		if (HasFinished) return (true, true);
+		var actor = effect.CharacterOwner;
+		if (!AwaitingRelease)
+		{
+			if (!Craft.HandleCraftPhase(actor, effect, this, Phase))
+			{
+				effect.CancelEffect();
+				return (false, false);
+			}
+			if (Phase < Craft.LastPhase)
+			{
+				Phase++;
+				Changed = true;
+				return (true, false);
+			}
+			AwaitingRelease = true;
+		}
 
-                var notify = effect.OnProductsReleased;
-                var released = notify is null ? null : new List<IGameItem>();
-                ReleaseItems(effect.CharacterOwner.Location, effect.CharacterOwner.RoomLayer, released);
-                HasFinished = true;
-                try
-                {
-                    Craft.OnUseProgComplete?.Execute(effect.CharacterOwner);
-                }
-                finally
-                {
-                    notify?.Invoke(released);
-                }
+		// A product or input can execute game code. A hold here must never replay paid work.
+		bool CanRelease()
+		{
+			var check = InfluenceWorkChecks.Craft(Craft, actor, false, BoundRoomId);
+			if (check.Allowed) return true;
+			Changed = true;
+			actor.Send(check.Reason);
+			effect.CancelEffect();
+			return false;
+		}
 
-                return (true, true);
-            }
-        }
+		if (!HasFailed)
+		{
+			foreach (var (input, value) in ConsumedInputs)
+			{
+				if (input is not ICraftInputOnSuccessfulCompletion completion || _completedInputs.Contains(input.Id)) continue;
+				if (!CanRelease()) return (false, false);
+				completion.CompleteInput(value.Input, value.Data);
+				_completedInputs.Add(input.Id);
+			}
+		}
 
-        effect.CancelEffect();
-        return (false, false);
+		if (!CanRelease()) return (false, false);
+		var notify = effect.OnProductsReleased;
+		var released = notify is null ? null : new List<IGameItem>();
+		ReleaseItems(actor.Location, actor.RoomLayer, released);
+		HasFinished = true;
+		try
+		{
+			Craft.OnUseProgComplete?.Execute(actor);
+		}
+		finally
+		{
+			notify?.Invoke(released);
+		}
+
+		return (true, true);
     }
 
     #region Overrides of GameItemComponent
 
     public override void FinaliseLoad()
     {
+		foreach (var data in ProducedProducts.Values) data.FinaliseLoadTimeTasks();
         foreach (KeyValuePair<ICraftInput, (IPerceivable Input, ICraftInputData Data)> input in ConsumedInputs.ToArray())
         {
             input.Value.Data.FinaliseLoadTimeTasks();

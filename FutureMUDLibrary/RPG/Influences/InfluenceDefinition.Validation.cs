@@ -75,6 +75,7 @@ public sealed partial record InfluenceDefinition
 		Keys(Protections);
 		Keys(Rites);
 		Keys(Work);
+		Keys(Service);
 		Keys(Settlements);
 		foreach (var (key, profile) in Profiles)
 		{
@@ -115,7 +116,8 @@ public sealed partial record InfluenceDefinition
 		{
 			Interval(hazard.Subject, key);
 			Interval(hazard.Ground, key);
-			Check(!string.IsNullOrWhiteSpace(hazard.Warning) && hazard.GraceSeconds > 0 && hazard.RepeatSeconds > 0 &&
+			Check(!string.IsNullOrWhiteSpace(hazard.Warning) && hazard.MaxParts is >= 1 and <= 32 &&
+				hazard.GraceSeconds > 0 && hazard.RepeatSeconds > 0 &&
 				hazard.ResetSeconds >= 0 && (hazard.Suppression is null || IsKey(hazard.Suppression)) &&
 				new[] { hazard.Damage, hazard.Pain, hazard.Stun }.All(x => double.IsFinite(x) && x >= 0),
 				$"Invalid conflict timing, warning, suppression or damage in {key}.");
@@ -217,6 +219,16 @@ public sealed partial record InfluenceDefinition
 				!string.IsNullOrWhiteSpace(rule.Refusal) &&
 				(rule.Role is null || rule.Kind == InfluenceWorkKind.Craft || !rule.Maintained),
 				$"Invalid work rule {key}. Maintained project work must use the site independently of worker presence.");
+		}
+
+		foreach (var (key, service) in Service)
+		{
+			Check(service.ProjectId > 0 && double.IsFinite(service.MinimumHours) && service.MinimumHours > 0 &&
+				IsKey(service.Stage) && IsKey(service.Transition) && Stages.TryGetValue(service.Stage, out var stage) &&
+				stage.Transitions?.ContainsKey(service.Transition) == true &&
+				Service.All(x => x.Key == key || x.Value.ProjectId != service.ProjectId) &&
+				Settlements.Values.All(x => x.ProjectId != service.ProjectId),
+				$"Check the unique project, required hours, stage and transition for service {key}.");
 		}
 
 		foreach (var (key, step) in Settlements)

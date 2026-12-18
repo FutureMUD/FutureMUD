@@ -20,8 +20,9 @@ internal sealed partial class InfluenceService
 	private static bool Permanent(IRoom? site) =>
 		site is { Id: > 0, Temporary: false } and not Room { HostedVehicleId: not null };
 
-	internal bool HasAgricultureRules => _scales.Values.Any(x => x.Rules.Work.Values
-		.Any(r => r.Kind == InfluenceWorkKind.Agriculture));
+	public bool RequiresAgricultureCheck(long? operationType = null) =>
+		_scales.Values.Any(x => x.Rules.Work.Values.Any(r => r.Kind == InfluenceWorkKind.Agriculture &&
+			r.Maintained && (!operationType.HasValue || r.DefinitionId == operationType.Value)));
 
 	public InfluenceCheck CheckWork(InfluenceWork work)
 	{
@@ -47,8 +48,14 @@ internal sealed partial class InfluenceService
 				}
 			}
 
-			if (work.Kind != InfluenceWorkKind.LocalProject ||
-				!scale.Rules.Settlements.Values.Any(x => x.ProjectId == work.DefinitionId)) continue;
+			if (work.Kind != InfluenceWorkKind.LocalProject) continue;
+			if (scale.Rules.Service.Values.Any(x => x.ProjectId == work.DefinitionId))
+			{
+				if (!scale.Active) return InfluenceCheck.Refuse("Service has been suspended. This project is on hold.");
+				bind = true;
+				continue;
+			}
+			if (!scale.Rules.Settlements.Values.Any(x => x.ProjectId == work.DefinitionId)) continue;
 			if (!scale.Active || !Permanent(work.Site)) return InfluenceCheck.Refuse("This site is unavailable for settlement.");
 			var room = work.Site!;
 			var claim = Site(scale, room.Id).Data.Claim;
@@ -101,7 +108,7 @@ internal sealed partial class InfluenceService
 	public InfluenceCheck FinishProject(IActiveProject project)
 	{
 		var scale = Commission(project);
-		if (scale is null) return InfluenceCheck.Pass;
+		if (scale is null) return FinishService(project);
 		var site = project.Location;
 		if (site is null || project.Id <= 0) return InfluenceCheck.Refuse("This project has no saved site.");
 		var key = $"finish/{project.Id}";
@@ -128,7 +135,7 @@ internal sealed partial class InfluenceService
 	}
 
 	private void SaveSites(Scale scale, IReadOnlyList<(IRoom Room, SiteRecord Old, InfluenceSite Data)> edits,
-		string operation, string kind, long actorId, string reason, Action<FuturemudDatabaseContext>? extra = null)
+		string operation, string kind, long actorId, string reason, InfluenceDose? dose = null)
 	{
 		var now = Now;
 		var people = edits.SelectMany(x => _bySite.TryGetValue(x.Room.Id, out var ids)
@@ -150,7 +157,8 @@ internal sealed partial class InfluenceService
 				room: room.Id));
 		}
 
-		_store.Commit([], rows, receipts, extra);
+		_store.Commit([], rows, receipts, dose is null ? null : dose.Write);
+		dose?.Publish();
 		foreach (var (room, old, data) in edits) scale.Sites[room.Id] = new SiteRecord(old.Revision + 1, data);
 		foreach (var id in people) Rebind(id, now);
 	}
@@ -167,7 +175,7 @@ internal sealed partial class InfluenceService
 			var old = Site(scale, room.Id);
 			if (room.Id <= 0 || room.Temporary || old.Revision != revision || old.Data.Claim is not null)
 				return InfluenceResult.No($"Room #{room.Id} is temporary, changed or claimed. No sites were updated.");
-			var locked = old.Data.Locked || Ground(scale, room, Now)?.Locked == true;
+			var locked = old.Data.Locked || Ground(scale, room, Now, includeInactive: true)?.Locked == true;
 			if (locked != unlock)
 				return InfluenceResult.No($"Review the lock on room #{room.Id} separately. No sites were updated.");
 			edits.Add((room, old, data));

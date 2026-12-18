@@ -55,8 +55,8 @@ internal static class InfluenceInjuryFacts
 		    service.Observes(InfluenceFactKind.Killing) || service.Observes(InfluenceFactKind.DisputedDeath)) ||
 		    wound is not IInfluenceInjuryWound tracked || tracked.InfluenceOccurrence is not null || wound.OriginalDamage <= 0 || wound.IsFriendlyWound ||
 		    CommandExecutionScope.CurrentMove is not { } move || move is IDefenseMove ||
-		    wound.ActorOrigin is not { } actor || !ReferenceEquals(actor, move.Assailant) ||
-		    ReferenceEquals(actor, victim) || !move.CharacterTargets.Any(x => ReferenceEquals(x, victim)) ||
+		    move.Assailant is not { } actor || wound.ActorOrigin is not { } origin ||
+		    !MatchesActor(actor, origin, victim) || !move.CharacterTargets.Any(x => ReferenceEquals(x, victim)) ||
 		    actor.Combat?.Friendly == true)
 		{
 			return;
@@ -79,6 +79,13 @@ internal static class InfluenceInjuryFacts
 		{
 			service.Report(new InfluenceFact(InfluenceFactKind.Injury, actor, occurrence, pair.Item2));
 		}
+	}
+
+	internal static bool MatchesActor(ICharacter assailant, ICharacter origin, ICharacter victim)
+	{
+		var id = CharacterInstanceIdentityComparer.IdentityId(assailant);
+		return id > 0 && id == CharacterInstanceIdentityComparer.IdentityId(origin) &&
+			id != CharacterInstanceIdentityComparer.IdentityId(victim);
 	}
 
 	internal static void Died(ICharacter victim)

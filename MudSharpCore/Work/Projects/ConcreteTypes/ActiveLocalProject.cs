@@ -1,6 +1,5 @@
 ﻿
 using MudSharp.Construction;
-using MudSharp.Database;
 using System.IO;
 using MudSharp.RPG.Influences;
 
@@ -36,10 +35,7 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 		RoutePositionMetres = (double?)project.RoutePosition;
 		LocalProjectSpatialRules.ValidateLoadedSite(Location, RoomLayer, RoutePositionMetres, project.Id);
         Location.AddProject(this);
-		using (new FMDB())
-		{
-			_initialFieldContext = FMDB.Context.AgricultureProjectContexts.Find(project.Id);
-		}
+		_initialFieldContext = project.AgricultureProjectContext;
     }
 
 	internal static ActiveLocalProject TryCreate(IProject definition, ICharacter actor,
@@ -89,10 +85,15 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 	{
 		if (Gameworld.Influences is null) return InfluenceCheck.Pass;
 		var local = InfluenceWorkChecks.Local(ProjectDefinition, Location, actor, false, Id);
-		if (!local.Allowed || _initialFieldContext is null) return local;
+		if (!local.Allowed) return local;
+		if (Gameworld.Influences.RequiresWorkerVerification(ProjectDefinition.Id) &&
+			LabourPaymentRates.Values.Any(x => x > 0))
+			return InfluenceCheck.Refuse("This project requires unpaid service. Remove the labour rates to resume.");
+		if (_initialFieldContext is null || !Gameworld.Influences.RequiresAgricultureCheck()) return local;
 
-		var field = Gameworld.AgricultureFields.Get(_initialFieldContext.AgricultureFieldId);
 		var operation = Gameworld.AgricultureOperations.Get(_initialFieldContext.OperationId);
+		if (operation is not null && !Gameworld.Influences.RequiresAgricultureCheck((long)operation.OperationType)) return local;
+		var field = Gameworld.AgricultureFields.Get(_initialFieldContext.AgricultureFieldId);
 		if (field is null || operation is null || field.Room != Location)
 			return InfluenceCheck.Refuse("The agriculture field or operation could not be resolved.");
 		return InfluenceWorkChecks.Agriculture(operation, field, actor, false, Id);
@@ -224,7 +225,8 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
         if (_labourProgress[labour] >= labour.TotalProgressRequired)
         {
             _labourProgress[labour] = labour.TotalProgressRequired;
-			if (AreCurrentPhaseCompletionRequirementsMet() && HasCompletionActions)
+			if (AreCurrentPhaseCompletionRequirementsMet() && (HasCompletionActions ||
+				FinalPhaseRequirementsMet && Gameworld.Influences?.RequiresWorkerVerification(ProjectDefinition.Id) == true))
 			{
 				// Keep claims attached through a hold so recovery can release or resume each worker once.
 				return CheckForProjectCompletion(ActiveLabour.Select(x => x.Character).ToList());

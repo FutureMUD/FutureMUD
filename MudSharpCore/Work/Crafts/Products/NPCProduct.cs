@@ -14,6 +14,16 @@ namespace MudSharp.Work.Crafts.Products;
 
 internal class NPCProduct : BaseProduct
 {
+	public override ICraftProductData LoadDataFromXml(XElement data, IFuturemud gameworld) =>
+		new NPCProductData
+		{
+			NPCTemplate = gameworld.NpcTemplates.Get((long)data.Element("NPCTemplate")),
+			OnLoadProg = gameworld.FutureProgs.Get((long)data.Element("OnLoadProg")),
+			CharacterTemplates = data.Element("NPCS").Elements("Character")
+				.Select(x => new SimpleCharacterTemplate(x, gameworld))
+				.ToList()
+		};
+
     internal class NPCProductData : ICraftProductData
     {
         /// <inheritdoc />

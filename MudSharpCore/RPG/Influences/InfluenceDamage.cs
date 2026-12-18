@@ -6,6 +6,7 @@ using System.Text.Json;
 using MudSharp.Body;
 using MudSharp.Character;
 using MudSharp.Form.Material;
+using MudSharp.Framework;
 using MudSharp.Health;
 
 #nullable enable
@@ -25,7 +26,15 @@ internal static class InfluenceDamage
 			rule.Damage < 0 || rule.Pain < 0 || rule.Stun < 0 || rule.Damage + rule.Pain + rule.Stun <= 0)
 			return;
 
-		var parts = body.Bodyparts.OfType<IExternalBodypart>().Distinct().OrderBy(x => x.Id).ToArray();
+		// Keep subsequent pulses on the same substantial surfaces for wound accumulation.
+		// A tiny injury to every finger, toe and other appendage is expensive and hard to treat.
+		var parts = body.Bodyparts.OfType<IExternalBodypart>()
+			.DistinctBy(x => x.Id)
+			.OrderByDescending(x => x.RelativeHitChance)
+			.ThenBy(x => x.Id)
+			.Take(rule.MaxParts)
+			.ToArray();
+		if (parts.Length == 0) return;
 		var total = parts.Sum(x => Math.Max(0, x.RelativeHitChance));
 		var source = SourceIdentity(scaleId, site.Id, ruleKey);
 		var reaction = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(source)).AsSpan(0, 16));
@@ -33,7 +42,7 @@ internal static class InfluenceDamage
 		foreach (var part in parts)
 		{
 			// A preceding wound or callback can change the actor's body or location.
-			if (!ReferenceEquals(actor.Body, body) || !ReferenceEquals(actor.Location, site)) break;
+			if (actor.State.IsDead() || !ReferenceEquals(actor.Body, body) || !ReferenceEquals(actor.Location, site)) break;
 			if (!body.Bodyparts.Contains(part)) continue;
 			var fraction = total > 0 ? Math.Max(0, part.RelativeHitChance) / total : 1.0 / parts.Length;
 			if (fraction <= 0) continue;

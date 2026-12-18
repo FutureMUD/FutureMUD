@@ -1,5 +1,7 @@
 #nullable enable
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using MudSharp.Character;
 using MudSharp.Body.Needs;
 using MudSharp.Health;
 
@@ -8,6 +10,17 @@ namespace MudSharp_Unit_Tests.Health;
 [TestClass]
 public class InfluenceFactDecisionTests
 {
+	[TestMethod]
+	public void SecondaryAssailant_UsesIdentityForSavedOrigin_ExcludesOwnOtherBody()
+	{
+		var primary = Mock.Of<ICharacter>(x => x.Id == 44);
+		var second = Mock.Of<ICharacter>(x => x.Id == 81 && x.Identity == Mock.Of<ICharacterIdentity>(y => y.Id == 44));
+		var other = Mock.Of<ICharacter>(x => x.Id == 42);
+		Assert.IsTrue(InfluenceInjuryFacts.MatchesActor(second, primary, other));
+		Assert.IsFalse(InfluenceInjuryFacts.MatchesActor(second, primary, primary));
+		Assert.IsFalse(InfluenceInjuryFacts.MatchesActor(second, other, primary));
+	}
+
 	[TestMethod]
 	[DataRow(true, 0.1, NeedsResult.Tipsy, NeedsResult.Drunk, true)]
 	[DataRow(true, 0.1, NeedsResult.Drunk, NeedsResult.VeryDrunk, false)]

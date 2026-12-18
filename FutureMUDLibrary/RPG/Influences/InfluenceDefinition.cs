@@ -44,7 +44,7 @@ public sealed record InfluenceConflict(InfluenceRange Subject, InfluenceRange Gr
 	int GraceSeconds = 20, int RepeatSeconds = 15, int ResetSeconds = 60,
 	bool PauseMotion = true, DamageType DamageType = DamageType.Eldritch,
 	double Damage = 0, double Pain = 0, double Stun = 0, string? Suppression = null,
-	bool RecordOnly = true, string? ExitMessage = null);
+	bool RecordOnly = true, string? ExitMessage = null, int MaxParts = 1);
 
 public sealed record InfluenceStage(decimal Amount, string? Group = null, string? Flag = null,
 	int? Seconds = null, InfluenceClock Clock = InfluenceClock.Embodied, string? OnExpiry = null,
@@ -71,6 +71,9 @@ public sealed record InfluenceRite(InfluenceRiteKind Kind, string Description, d
 
 public sealed record InfluenceWorkRule(InfluenceWorkKind Kind, long DefinitionId, InfluenceRange Ground,
 	string Refusal, bool Effective = false, bool Maintained = true, string? Role = null);
+
+/// <summary>Eligible workers can present a completed local project for one existing obligation.</summary>
+public sealed record InfluenceServiceWork(long ProjectId, string Stage, string Transition, double MinimumHours);
 
 /// <summary>One completed local project funds one site operation, committed separately at a fixed focus.</summary>
 public sealed record InfluenceSettlement(long ProjectId, InfluenceRange From, decimal Target, long FocusId,
@@ -99,6 +102,7 @@ public sealed partial record InfluenceDefinition
 	public Dictionary<string, InfluenceProtection> Protections { get; init; } = [];
 	public Dictionary<string, InfluenceRite> Rites { get; init; } = [];
 	public Dictionary<string, InfluenceWorkRule> Work { get; init; } = [];
+	public Dictionary<string, InfluenceServiceWork> Service { get; init; } = [];
 	public Dictionary<string, InfluenceSettlement> Settlements { get; init; } = [];
 	public Dictionary<long, InfluenceSiteDefault> Zones { get; init; } = [];
 	public Dictionary<long, InfluenceSiteDefault> Terrains { get; init; } = [];

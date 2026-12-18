@@ -577,7 +577,13 @@ public class OfferingReceiverGameItemComponent : GameItemComponent, IOfferingRec
 		}
 
 		var container = source.GetItemType<ILiquidContainer>();
-		var offered = container.RemoveLiquidAmount(amount, actor, "libate");
+		var dedication = Gameworld?.Influences?.Offer(actor, Parent, source, amount);
+		if (dedication is { Liquid: null })
+		{
+			actor.OutputHandler.Send(dedication.Message);
+			return false;
+		}
+		var offered = dedication?.Liquid ?? container.RemoveLiquidAmount(amount, actor, "libate");
 		if (offered?.IsEmpty != false)
 		{
 			return false;
@@ -591,6 +597,7 @@ public class OfferingReceiverGameItemComponent : GameItemComponent, IOfferingRec
 		_lastOfferedLiquidVolume = offered.TotalVolume;
 		_lastLiquidOfferingUtc = DateTime.UtcNow;
 		Changed = true;
+		if (dedication is not null) actor.OutputHandler.Send(dedication.Message);
 
 		var echo = _prototype.LiquidAcceptEcho.Replace("{0}", offered.ColouredLiquidDescription,
 			StringComparison.Ordinal);

@@ -4720,6 +4720,7 @@ For information on the syntax to use in emotes (such as those included in bracke
         sw.Restart();
 #endif
         List<ActiveProject> actives = FMDB.Context.ActiveProjects
+                          .Include(x => x.AgricultureProjectContext)
                           .Include(x => x.ActiveProjectLabours)
                           .Include(x => x.ActiveProjectMaterials)
                           .Include(x => x.Characters)

@@ -131,7 +131,7 @@ public sealed partial class InfluenceState
 		return removed / TimeSpan.TicksPerHour;
 	}
 
-	internal static bool Allows(InfluenceDirection direction, decimal delta) => delta != 0 &&
+	public static bool Allows(InfluenceDirection direction, decimal delta) => delta != 0 &&
 		(direction == InfluenceDirection.Either || direction == InfluenceDirection.Increase == (delta > 0));
 
 	/// <summary>Called on a candidate copy. The owner commits the resulting state and receipt together.</summary>

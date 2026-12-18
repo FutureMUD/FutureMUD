@@ -13,10 +13,11 @@ internal sealed record SiteClaim(long Project, string Step, decimal From, bool R
 internal sealed record InfluenceSite(SiteBinding Binding = SiteBinding.Inherit, decimal? Value = null, bool Locked = false,
 	decimal? Ward = null, DateTime? Expires = null, SiteClaim? Claim = null);
 internal sealed record SiteRecord(long Revision, InfluenceSite Data);
+internal sealed record WorkCredit(long Project, string Stage, string Transition, string Next, string[] Incidents);
 internal sealed record InfluenceAudit(string Reason, string Result, InfluenceHistory? Finding = null,
 	InfluenceReading? Before = null, InfluenceReading? After = null, long? OtherId = null,
 	InfluenceReading? OtherBefore = null, InfluenceReading? OtherAfter = null,
-	InfluenceSite? OldSite = null, InfluenceSite? NewSite = null, string? Source = null);
+	InfluenceSite? OldSite = null, InfluenceSite? NewSite = null, string? Source = null, WorkCredit? Credit = null);
 
 /// <summary>
 /// Isolate immediate operations from the deferred engine save session. Snapshots are detached.

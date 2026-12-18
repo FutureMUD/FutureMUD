@@ -90,9 +90,9 @@ internal sealed partial class InfluenceService
 		}
 	}
 
-	private static InfluenceGround? Ground(Scale scale, IRoom site, DateTime now)
+	private static InfluenceGround? Ground(Scale scale, IRoom site, DateTime now, bool includeInactive = false)
 	{
-		if (!scale.Active || site.Id <= 0 || site.Temporary) return null;
+		if (!includeInactive && !scale.Active || site.Id <= 0 || site.Temporary) return null;
 		var record = scale.Sites.GetValueOrDefault(site.Id);
 		var data = record?.Data;
 		if (data?.Binding == SiteBinding.Disabled) return null;

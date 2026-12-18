@@ -1225,7 +1225,10 @@ public class Craft : Framework.Revision.EditableItem, ICraft
 
     public void CancelCraft(ICharacter character, IActiveCraftGameItemComponent component)
     {
-        component.ReleaseItems(character.Location, character.RoomLayer);
+		if (component is ActiveCraftGameItemComponent { BoundRoomId: not null } work)
+			work.ReturnInputs(character.Location, character.RoomLayer);
+		else
+			component.ReleaseItems(character.Location, character.RoomLayer);
         OnUseProgCancel?.Execute(character);
         component.Parent.Delete();
     }
@@ -1249,6 +1252,7 @@ public class Craft : Framework.Revision.EditableItem, ICraft
         {
             return (false, refusal);
         }
+		if (active is ActiveCraftGameItemComponent { AwaitingRelease: true }) return (true, string.Empty);
 
         (bool success, IEnumerable<(ICraftInput Input, IPerceivable Target)> _, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missingInput) = ScoutToolsAndInputs(character, active, active.Phase);
         if (!success)

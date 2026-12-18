@@ -1,6 +1,8 @@
 #nullable enable
 using MudSharp.Character;
 using MudSharp.Construction;
+using MudSharp.Form.Material;
+using MudSharp.GameItems;
 using MudSharp.Work.Projects;
 using System;
 
@@ -48,6 +50,9 @@ public readonly record struct InfluenceReading(decimal Earned, decimal Marks, de
 public readonly record struct InfluenceGround(decimal Durable, decimal Effective, bool Locked, long Revision,
 	string Origin);
 
+/// <summary>Null result means an ordinary offering. A result with no liquid is a refusal before spending.</summary>
+public sealed record InfluenceOffering(LiquidMixture? Liquid, string Message);
+
 /// <summary>
 /// World-thread boundary. Worlds without definitions have no service. Observations and checks do not
 /// mutate scores or deliver side effects. Only a successful action may publish a fact or finish work.
@@ -58,9 +63,12 @@ public interface IInfluenceService
 	InfluenceGround? Ground(IRoom site, string scale);
 	InfluenceCheck CheckRole(ICharacter actor, string scale, string role);
 	InfluenceCheck CheckWork(InfluenceWork work);
+	bool RequiresWorkerVerification(long projectDefinitionId);
+	bool RequiresAgricultureCheck(long? operationType = null);
 	InfluenceCheck ClaimProject(IActiveProject project);
 	InfluenceCheck FinishProject(IActiveProject project);
 	void CancelProject(IActiveProject project);
+	InfluenceOffering? Offer(ICharacter actor, IGameItem focus, IGameItem source, double amount);
 	bool Observes(InfluenceFactKind kind);
 	void Report(InfluenceFact fact);
 	void Enter(ICharacter actor, IRoom site);

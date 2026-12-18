@@ -20,6 +20,7 @@ internal sealed class InfluenceDose
 	private readonly string _original;
 	private readonly string _replacement;
 	internal LiquidMixture Offered { get; }
+	internal string OriginalContents => _original;
 
 	private InfluenceDose(LiquidContainerGameItemComponent vessel, double amount, ICharacter actor, string action)
 	{

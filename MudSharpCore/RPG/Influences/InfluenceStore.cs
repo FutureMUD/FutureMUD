@@ -111,60 +111,50 @@ internal sealed class InfluenceStore(Func<FuturemudDatabaseContext>? createConte
 		{
 			// A disconnected client cannot infer rollback. Read through a fresh session. Only
 			// publish the candidate if every affected row and its evidence agree with this write.
-			bool? committed;
-			try { committed = Read(db => Outcome(db, definition, people, sites, receipts)); }
-			catch (Exception) { committed = null; }
-			if (committed == true) return;
-			if (committed is null)
-			{
-				foreach (var id in people.Select(x => x.ScaleId).Concat(sites.Select(x => x.ScaleId))
-					.Concat(receipts.Select(x => x.ScaleId)).Distinct())
-					Uncertain?.Invoke(id);
-			}
-			throw new InvalidOperationException(committed == false
-				? "The influence operation was not saved."
-				: "The influence operation requires reconciliation.", error);
+			bool committed;
+			try { committed = Read(db => Confirmed(db, definition, people, sites, receipts)); }
+			catch (Exception) { committed = false; }
+			if (committed) return;
+			// A consistent read of *old* versions can race a disconnected COMMIT. Never use
+			// absence of the receipt as permission to retry against the in-memory versions.
+			foreach (var id in people.Select(x => x.ScaleId).Concat(sites.Select(x => x.ScaleId))
+				.Concat(receipts.Select(x => x.ScaleId)).Distinct())
+				Uncertain?.Invoke(id);
+			throw new InvalidOperationException("The influence operation requires reconciliation.", error);
 		}
 	}
 
-	// True means confirmed, false means the old versions are intact, null requires operator review.
-	private static bool? Outcome(FuturemudDatabaseContext db, InfluenceScale? definition,
+	private static bool Confirmed(FuturemudDatabaseContext db, InfluenceScale? definition,
 		CharacterInfluence[] people, RoomInfluence[] sites, InfluenceReceipt[] receipts)
 	{
-		var after = true;
-		var before = true;
-		void Compare(long actual, long expected, bool matches)
-		{
-			after &= actual == expected && matches;
-			before &= actual == expected - 1;
-		}
 		if (definition is not null)
 		{
 			var stored = db.InfluenceScales.AsNoTracking().SingleOrDefault(x => x.Name == definition.Name);
-			Compare(stored?.Revision ?? 0, definition.Revision, stored is not null && stored.Id == definition.Id &&
-				stored.Definition == definition.Definition && stored.Enabled == definition.Enabled && stored.AllowHarm == definition.AllowHarm);
+			if (stored is null || stored.Revision != definition.Revision || stored.Id != definition.Id ||
+				stored.Definition != definition.Definition || stored.Enabled != definition.Enabled || stored.AllowHarm != definition.AllowHarm)
+				return false;
 		}
 		foreach (var row in people)
 		{
 			var stored = db.CharacterInfluences.AsNoTracking().SingleOrDefault(x =>
 				x.ScaleId == row.ScaleId && x.CharacterId == row.CharacterId);
-			Compare(stored?.Revision ?? 0, row.Revision, stored?.State == row.State);
+			if (stored is null || stored.Revision != row.Revision || stored.State != row.State) return false;
 		}
 		foreach (var row in sites)
 		{
 			var stored = db.RoomInfluences.AsNoTracking().SingleOrDefault(x =>
 				x.ScaleId == row.ScaleId && x.RoomId == row.RoomId);
-			Compare(stored?.Revision ?? 0, row.Revision, stored?.State == row.State);
+			if (stored is null || stored.Revision != row.Revision || stored.State != row.State) return false;
 		}
 		foreach (var row in receipts)
 		{
 			var stored = db.InfluenceReceipts.AsNoTracking().SingleOrDefault(x =>
 				x.ScaleId == row.ScaleId && x.Operation == row.Operation);
-			after &= stored is not null && stored.Kind == row.Kind && stored.CharacterId == row.CharacterId &&
-				stored.RoomId == row.RoomId && stored.ActorId == row.ActorId && stored.Incident == row.Incident &&
-				stored.DefinitionRevision == row.DefinitionRevision && stored.Details == row.Details;
-			before &= stored is null;
+			if (stored is null || stored.Kind != row.Kind || stored.CharacterId != row.CharacterId ||
+				stored.RoomId != row.RoomId || stored.ActorId != row.ActorId || stored.Incident != row.Incident ||
+				stored.DefinitionRevision != row.DefinitionRevision || stored.Details != row.Details)
+				return false;
 		}
-		return after ? true : before ? false : null;
+		return true;
 	}
 }

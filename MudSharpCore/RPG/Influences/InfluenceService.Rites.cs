@@ -16,7 +16,7 @@ internal sealed partial class InfluenceService
 	internal sealed record Request(Scale Scale, string Rite, ICharacter Leader, ICharacter Patient,
 		IRoom Room, long Revision, long RoomRevision, long LeaderVersion, long PatientVersion,
 		object LeaderPresence, object PatientPresence, IGameItem? Vessel, string? Incident, string? Expected,
-		string Operation, DateTime Expiry);
+		string Operation, DateTime Expiry, string? Contents = null, double? Withdrawal = null);
 
 	internal InfluenceResult RequestRite(Scale scale, string key, ICharacter leader, ICharacter patient,
 		IGameItem? vessel, string? incident, out Request? request)
@@ -41,18 +41,20 @@ internal sealed partial class InfluenceService
 		var expected = incident is not null ? b.State.Marks.GetValueOrDefault(incident)?.Stage : null;
 		var proposed = new Request(scale, key, leader, patient, site, scale.Row.Revision, Site(scale, site.Id).Revision,
 			a.Changes, b.Changes, first, second, vessel, incident, expected, $"rite/{Guid.NewGuid():N}", now.AddSeconds(60));
-		var result = Evaluate(proposed, false);
-		if (result.Success) request = proposed;
+		var result = Evaluate(proposed, false, out var plan);
+		if (result.Success)
+			request = proposed with { Contents = plan?.OriginalContents, Withdrawal = plan?.Offered.TotalVolume };
 		return result;
 	}
 
 	private BodyLink? Link(ICharacter actor) =>
 		_present.GetValueOrDefault(Id(actor))?.Find(x => ReferenceEquals(x.Actor, actor));
 
-	internal InfluenceResult Complete(Request request) => Evaluate(request, true);
+	internal InfluenceResult Complete(Request request) => Evaluate(request, true, out _);
 
-	private InfluenceResult Evaluate(Request request, bool perform)
+	private InfluenceResult Evaluate(Request request, bool perform, out InfluenceDose? dose)
 	{
+		dose = null;
 		var scale = request.Scale;
 		var actor = request.Leader;
 		var patient = request.Patient;
@@ -91,11 +93,12 @@ internal sealed partial class InfluenceService
 		var cooldown = "rite/" + request.Rite;
 		if (rite.Kind == InfluenceRiteKind.Resolve && string.IsNullOrWhiteSpace(request.Incident))
 			return InfluenceResult.No("Specify the obligation to address.");
-		InfluenceDose? dose = null;
 		if (rite.LiquidId is { } liquid)
 		{
 			var prepared = InfluenceDose.Prepare(actor, request.Vessel, liquid, rite.Volume, null, out dose);
 			if (!prepared.Allowed) return InfluenceResult.No(prepared.Reason);
+			if (perform && request.Contents != dose!.OriginalContents)
+				return InfluenceResult.No("The vessel contents changed. Begin the rite again.");
 		}
 		else if (request.Vessel is not null) return InfluenceResult.No("This rite takes no liquid.");
 
@@ -110,7 +113,8 @@ internal sealed partial class InfluenceService
 
 		// Never reveal another person's exposure, cooling period or obligation by probing an offer.
 		// The recipient authorises that check by accepting. All costs remain tentative until commit.
-		if (!perform && !ReferenceEquals(actor, patient)) return InfluenceResult.Yes(DescribeRite(rite, patient));
+		if (!perform && !ReferenceEquals(actor, patient))
+			return InfluenceResult.Yes(DescribeRite(rite, patient, dose?.Offered.TotalVolume));
 		if (!b.State.Ready(cooldown)) return InfluenceResult.No("The previous treatment must wear off first.");
 		var before = candidate.Read(rules);
 		var outcome = "The rite is complete.";
@@ -124,7 +128,7 @@ internal sealed partial class InfluenceService
 				if (old.Data.Expires > now || !InfluenceState.Allows(rite.Direction, distance))
 					return InfluenceResult.No("The ward would have no effect here.");
 				var ward = ground.Durable + Math.Sign(distance) * Math.Min(Math.Abs(distance), rite.Amount);
-				if (!perform) return InfluenceResult.Yes(DescribeRite(rite, actor));
+				if (!perform) return InfluenceResult.Yes(DescribeRite(rite, actor, dose?.Offered.TotalVolume));
 				SaveSites(scale, [(room, old, old.Data with { Ward = ward, Expires = now.AddSeconds(rite.DurationSeconds) })],
 					request.Operation, "ward", Id(actor), "The ward takes effect. The underlying ground is unchanged.", dose,
 					(a, cooldown, rite.CooldownSeconds));
@@ -158,7 +162,7 @@ internal sealed partial class InfluenceService
 				break;
 		}
 
-		if (!perform) return InfluenceResult.Yes(DescribeRite(rite, patient) + (rite.Kind is InfluenceRiteKind.Cleanse or InfluenceRiteKind.Surety
+		if (!perform) return InfluenceResult.Yes(DescribeRite(rite, patient, dose?.Offered.TotalVolume) + (rite.Kind is InfluenceRiteKind.Cleanse or InfluenceRiteKind.Surety
 			? " " + outcome : string.Empty));
 		candidate.Spend(cooldown, rite.CooldownSeconds);
 		var paired = rite.Kind == InfluenceRiteKind.Surety;

@@ -86,7 +86,7 @@ internal partial class InfluenceModule
 				return;
 			}
 
-			if (!self) actor.OutputHandler.Send($"You offer the rite to {patient.HowSeen(actor)}. {InfluenceService.DescribeRite(scale.Rules.Rites[key], actor)}");
+			if (!self) actor.OutputHandler.Send($"You offer the rite to {patient.HowSeen(actor)}. {InfluenceService.DescribeRite(scale.Rules.Rites[key], actor, request.Withdrawal)}");
 			var intro = self ? "Confirm the rite." : $"{actor.HowSeen(patient, true)} offers you a rite.";
 			patient.OutputHandler.Send($"{intro} {result.Message} Type {"accept rite".ColourCommand()} within a minute to proceed.");
 			patient.AddEffect(new Accept(patient, new GenericProposal

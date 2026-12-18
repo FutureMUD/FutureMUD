@@ -17,6 +17,7 @@ using MudSharp.GameItems;
 using MudSharp.GameItems.Components;
 using MudSharp.GameItems.Interfaces;
 using MudSharp.GameItems.Prototypes;
+using MudSharp.PerceptionEngine;
 using MudSharp.RPG.Influences;
 using MudSharp.Work.Agriculture;
 using MudSharp.Work.Crafts;
@@ -42,6 +43,14 @@ public class InfluenceServiceTests
 		private sealed class Fault : SaveChangesInterceptor
 		{
 			public bool Armed;
+			public bool Unsettled;
+			public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
+			{
+				if (!Unsettled) return result;
+				Unsettled = false;
+				throw new TimeoutException("Simulated disconnect with old versions still visible.");
+			}
+
 			public override int SavedChanges(SaveChangesCompletedEventData eventData, int result)
 			{
 				if (!Armed) return result;
@@ -52,6 +61,7 @@ public class InfluenceServiceTests
 
 		private readonly Fault _fault = new();
 		public void LoseNextAcknowledgement() => _fault.Armed = true;
+		public void InterruptNextSave() => _fault.Unsettled = true;
 		private readonly Clock _clock = new();
 		private readonly IDisposable _time;
 		private readonly All<ICharacter> _actors = new();
@@ -168,6 +178,8 @@ public class InfluenceServiceTests
 			Runtime.Apply(Scale, actor ?? Subject, cause, incident, Subject.Id, "test");
 
 
+		public readonly List<object[]> Withdrawals = [];
+
 		public IGameItem Vessel(ILiquid liquid, double volume)
 		{
 			World.SetupGet(x => x.SaveManager).Returns(Mock.Of<ISaveManager>());
@@ -186,6 +198,9 @@ public class InfluenceServiceTests
 				Id = 581, GameItemId = 580, GameItemComponentProtoId = 90, Definition = "<Definition />"
 			};
 			var proto = new VesselProto(World.Object);
+			var callback = new Mock<IFutureProg>();
+			callback.Setup(x => x.Execute(It.IsAny<object[]>())).Callback<object[]>(args => Withdrawals.Add(args));
+			proto.SetCallback(callback.Object);
 			var container = new LiquidContainerGameItemComponent(data, proto, item.Object)
 			{
 				LiquidMixture = new LiquidMixture(liquid, volume, World.Object)
@@ -239,6 +254,46 @@ public class InfluenceServiceTests
 	}
 
 	[TestMethod]
+	public void Transfer_ReusesACleanSavedParticipant_LogoutReleasesItAfterTheHeartbeat()
+	{
+		using var f = new Fixture();
+		f.Start();
+		var other = f.AddSite(2);
+		f.Set(f.Subject, 10, 0);
+		var saved = f.Scale.People[f.Subject.Id];
+		f.Move(f.Subject, other);
+		f.Elapse(TimeSpan.FromSeconds(1));
+		Assert.AreSame(saved, f.Scale.People[f.Subject.Id]);
+		f.Runtime.Leave(f.Subject, other);
+		f.Elapse(TimeSpan.FromSeconds(1));
+		Assert.IsFalse(f.Scale.People.ContainsKey(f.Subject.Id));
+		f.Runtime.Enter(f.Subject, other);
+		Assert.AreNotSame(saved, f.Scale.People[f.Subject.Id]);
+		Assert.AreEqual(10m, f.Read().Present);
+		Assert.ThrowsExactly<ArgumentException>(() => f.Runtime.Create("new", new InfluenceDefinition(), 101));
+	}
+
+	[TestMethod]
+	public void MalformedRule_CannotBreakOtherWorkAndKnownRequirementsRemainOnHold()
+	{
+		using var f = new Fixture();
+		f.Start();
+		var broken = InfluenceTemplates.Load("sanctity");
+		broken.Work["invalid"] = null!;
+		broken.Work["field"] = new InfluenceWorkRule(InfluenceWorkKind.Agriculture, 1, new InfluenceRange(Min: 0), "Hold.");
+		using (var db = f.Open())
+		{
+			db.InfluenceScales.Single().Definition = InfluenceJson.Write(broken);
+			db.SaveChanges();
+		}
+		f.Restart();
+		Assert.IsTrue(f.Scale.NeedsRepair);
+		Assert.IsTrue(f.Runtime.RequiresAgricultureCheck(1));
+		Assert.IsFalse(f.Runtime.CheckWork(new InfluenceWork(InfluenceWorkKind.Agriculture, 1, f.Room)).Allowed);
+		Assert.IsTrue(f.Runtime.CheckWork(new InfluenceWork(InfluenceWorkKind.Agriculture, 2, f.Room)).Allowed);
+	}
+
+	[TestMethod]
 	public void EmptyAndPausedWorld_HasNoPresenceSubscriptionOrSimulation()
 	{
 		using var f = new Fixture();
@@ -259,6 +314,55 @@ public class InfluenceServiceTests
 		Assert.AreEqual(-15m, f.Read().Exposure);
 		f.Change(f.Scale.Rules, false);
 		Assert.AreEqual(0, f.Runtime.Scheduled);
+	}
+
+	[TestMethod]
+	[TestCategory("Benchmark")]
+	public void CrowdedSite_ChargesElapsedTimeOnceAndDrainsTheBoundedQueueAfterABulkEdit()
+	{
+		using var f = new Fixture();
+		f.Start();
+		var actors = Enumerable.Range(102, 511).Select(id => f.AddActor(id, false)).Prepend(f.Subject).ToArray();
+		var sites = Enumerable.Range(2, 255).Select(id => f.AddSite(id)).Prepend(f.Room).ToArray();
+		Assert.AreEqual(1, f.Runtime.Occupied);
+		Assert.AreEqual(0, f.Runtime.Scheduled);
+		var elapsed = System.Diagnostics.Stopwatch.StartNew();
+		var edit = f.Runtime.Bind(f.Scale, sites.Select(room => (room, 0L)).ToArray(),
+			new InfluenceSite(SiteBinding.Override, -90), 101, "survey");
+		Assert.IsTrue(edit.Success, edit.Message);
+		Assert.AreEqual(actors.Length, f.Runtime.Scheduled);
+		Assert.AreEqual(1, f.Runtime.Occupied);
+		var bulk = elapsed.Elapsed.TotalMilliseconds;
+		elapsed.Restart();
+		f.Elapse(TimeSpan.FromSeconds(30));
+		var first = elapsed.Elapsed.TotalMilliseconds;
+		Assert.AreEqual(128, f.Runtime.Unsaved, "256 due participants less one 128-row save.");
+		Assert.AreEqual(-0.375m, f.Read(actors.First()).Exposure);
+		Assert.AreEqual(-0.375m, f.Read(actors.Last()).Exposure, "A read can project a participant still in the queue.");
+		elapsed.Restart();
+		f.Elapse(TimeSpan.FromSeconds(1));
+		var second = elapsed.Elapsed.TotalMilliseconds;
+		Assert.AreEqual(256, f.Runtime.Unsaved);
+		f.Elapse(TimeSpan.FromSeconds(1));
+		f.Elapse(TimeSpan.FromSeconds(1));
+		Assert.AreEqual(0, f.Runtime.Unsaved);
+		f.Elapse(TimeSpan.FromMinutes(80) - TimeSpan.FromSeconds(33), pulse: false);
+		elapsed.Restart();
+		f.Assign(f.Room, -30);
+		var switchSite = elapsed.Elapsed.TotalMilliseconds;
+		Assert.AreEqual(0, f.Runtime.Scheduled, "Each traveller has already passed the new ground's limit.");
+		Assert.IsTrue(actors.All(x => f.Read(x).Present == -60m));
+		elapsed.Restart();
+		f.Runtime.Checkpoint();
+		var checkpoint = elapsed.Elapsed.TotalMilliseconds;
+		Assert.AreEqual(0, f.Runtime.Unsaved);
+		using var db = f.Open();
+		Assert.AreEqual(actors.Length, db.CharacterInfluences.Count());
+		Assert.AreEqual(sites.Length, db.RoomInfluences.Count());
+		Assert.AreEqual(sites.Length + 1, db.InfluenceReceipts.Count(x => x.Kind == "bind"));
+		Console.WriteLine($"In-memory sample with {actors.Length} bodies and {sites.Length} rooms. " +
+			$"Bulk edit {bulk:F1} ms, queued ticks {first:F1} and {second:F1} ms, " +
+			$"occupied site change {switchSite:F1} ms, forced checkpoint {checkpoint:F1} ms.");
 	}
 
 	[TestMethod]
@@ -588,6 +692,35 @@ public class InfluenceServiceTests
 	}
 
 	[TestMethod]
+	public void Movement_AnnouncesReliefOnceOnlyOnTransferToSafety_NotOnLogoutOrAnotherDangerousRoom()
+	{
+		using var f = new Fixture();
+		var output = new Mock<IOutputHandler>();
+		var messages = new List<string>();
+		output.Setup(x => x.Send(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>()))
+			.Callback<string, bool, bool>((line, _, _) => messages.Add(line));
+		Mock.Get(f.Subject).SetupGet(x => x.OutputHandler).Returns(output.Object);
+		var porch = f.AddSite(2);
+		var chapel = f.AddSite(3);
+		f.Start();
+		f.Assign(porch, 60);
+		f.Assign(chapel, 100, true);
+		f.Set(f.Subject, 0, -60);
+		var exit = f.Scale.Rules.Conflicts["rejection"].ExitMessage!;
+		f.Move(f.Subject, porch);
+		f.Move(f.Subject, chapel);
+		Assert.IsFalse(messages.Contains(exit));
+		f.Move(f.Subject, f.Room);
+		f.Runtime.Refresh(f.Subject);
+		Assert.AreEqual(1, messages.Count(x => x == exit));
+		f.Move(f.Subject, chapel);
+		f.Runtime.Leave(f.Subject, chapel);
+		f.Elapse(TimeSpan.FromMinutes(2));
+		f.Move(f.Subject, f.Room);
+		Assert.AreEqual(1, messages.Count(x => x == exit));
+	}
+
+	[TestMethod]
 	public void RecordOnlyConflict_RecordsOneTransitionWithoutWarningTimerOrBlockingMotion()
 	{
 		using var f = new Fixture();
@@ -675,6 +808,22 @@ public class InfluenceServiceTests
 	}
 
 	[TestMethod]
+	public void OldVersionsAfterDisconnect_DoNotProveRollbackOrAuthoriseAnImmediateRetry()
+	{
+		using var f = new Fixture();
+		f.Start();
+		f.Set(f.Subject, 8, 0);
+		f.InterruptNextSave();
+		Assert.ThrowsExactly<InvalidOperationException>(() => f.Act("murder", "unsettled"));
+		Assert.IsTrue(f.Scale.NeedsRepair);
+		Assert.IsFalse(f.Scale.Active);
+		Assert.IsFalse(f.Act("murder", "unsettled").Success);
+		Assert.IsFalse(f.Runtime.History(f.Scale, f.Subject.Id).Any(x => x.Incident == "unsettled"));
+		f.Restart();
+		Assert.AreEqual(8m, f.Read().Present);
+	}
+
+	[TestMethod]
 	public void ConflictingSave_QuarantinesUntilReloadAndCannotOverwriteANewerRevision()
 	{
 		using var f = new Fixture();
@@ -756,7 +905,10 @@ public class InfluenceServiceTests
 		{
 			Id = 90, Name = "test vessel", Type = "Liquid Container", Definition = "<Definition LiquidCapacity=\"100\" />",
 			EditableItem = new MudSharp.Models.EditableItem { RevisionNumber = 1, RevisionStatus = 4 }
-		}, world);
+		}, world)
+	{
+		public void SetCallback(IFutureProg callback) => AdjustQuantityProg = callback;
+	}
 
 	[TestMethod]
 	public void Ward_RevisionAndMeasuredCostPersistTogetherAndExpireOnIndependentClocks()
@@ -781,6 +933,7 @@ public class InfluenceServiceTests
 		Assert.IsTrue(f.Runtime.Complete(request!).Replay);
 		Assert.AreEqual(30, vessel.GetItemType<ILiquidContainer>().LiquidVolume);
 		Assert.AreEqual(-10m, f.Runtime.Ground(f.Room, "test")!.Value.Effective);
+		CollectionAssert.AreEqual(new object[] { vessel, 10.0, 30.0, f.Subject, "rite" }, f.Withdrawals.Single());
 		f.Restart();
 		f.Elapse(TimeSpan.FromMinutes(1));
 		Assert.AreEqual(-30m, f.Runtime.Ground(f.Room, "test")!.Value.Effective);
@@ -828,9 +981,48 @@ public class InfluenceServiceTests
 		Assert.IsNull(Offer(10).Liquid);
 		Assert.IsTrue(f.Runtime.FinishProject(project).Allowed);
 		Assert.AreEqual(1, f.Runtime.History(f.Scale, null).Count(x => x.Kind == "seal"));
+		CollectionAssert.AreEqual(new object[] { vessel, 10.0, 30.0, f.Subject, "libate" }, f.Withdrawals.Single());
 		using var db = f.Open();
 		var contents = (LiquidContainerGameItemComponent)container;
 		Assert.AreEqual(contents.PreparedDefinition(contents.LiquidMixture), db.GameItemComponents.Single().Definition);
+	}
+
+	[TestMethod]
+	public void Treatment_DilutionChangesTheProposedCost_RequiresFreshConsentAndDebitsOnce()
+	{
+		using var f = new Fixture();
+		var water = Mock.Of<ILiquid>(x => x.Id == 13);
+		var vessel = f.Vessel(water, 40);
+		var rules = InfluenceTemplates.Load("sanctity");
+		rules.Rites["water"] = rules.Rites["water"] with { Available = true, Volume = 10, LiquidId = water.Id };
+		f.Start(rules);
+		f.Set(f.Subject, 0, -20);
+		InfluenceResult Offer(out InfluenceService.Request? request) =>
+			f.Runtime.RequestRite(f.Scale, "water", f.Subject, f.Subject, vessel, null, out request);
+		Assert.IsTrue(Offer(out var first).Success);
+		Assert.AreEqual(10.0, first!.Withdrawal);
+		var container = (LiquidContainerGameItemComponent)vessel.GetItemType<ILiquidContainer>();
+		container.LiquidMixture = new LiquidMixture(
+			[new LiquidInstance { Liquid = water, Amount = 20 },
+				new LiquidInstance { Liquid = Mock.Of<ILiquid>(x => x.Id == 14), Amount = 20 }], f.World.Object);
+		using (var db = f.Open())
+		{
+			db.GameItemComponents.Single().Definition = container.PreparedDefinition(container.LiquidMixture);
+			db.SaveChanges();
+		}
+		Assert.IsFalse(f.Runtime.Complete(first).Success);
+		Assert.AreEqual(0, f.Withdrawals.Count);
+		Assert.AreEqual(40, container.LiquidVolume);
+		Assert.AreEqual(-20m, f.Read().Exposure);
+		var terms = Offer(out var second);
+		Assert.IsTrue(terms.Success, terms.Message);
+		Assert.AreEqual(20.0, second!.Withdrawal);
+		StringAssert.Contains(terms.Message, "draw 20");
+		Assert.IsTrue(f.Runtime.Complete(second).Success);
+		Assert.IsTrue(f.Runtime.Complete(second).Replay);
+		Assert.AreEqual(-10m, f.Read().Exposure);
+		Assert.AreEqual(20, container.LiquidVolume);
+		CollectionAssert.AreEqual(new object[] { vessel, 20.0, 20.0, f.Subject, "rite" }, f.Withdrawals.Single());
 	}
 
 	[TestMethod]
@@ -851,6 +1043,7 @@ public class InfluenceServiceTests
 			db.SaveChanges();
 		}
 		Assert.ThrowsExactly<InvalidOperationException>(() => f.Runtime.Complete(request!));
+		Assert.AreEqual(0, f.Withdrawals.Count);
 		Assert.AreEqual(40, vessel.GetItemType<ILiquidContainer>().LiquidVolume);
 		Assert.AreEqual(-20m, f.Read().Exposure);
 		Assert.IsTrue(f.Runtime.Snapshot(f.Scale, f.Subject).State.Ready("rite/water"));

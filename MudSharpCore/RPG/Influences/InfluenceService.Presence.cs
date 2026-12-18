@@ -36,9 +36,18 @@ internal sealed partial class InfluenceService
 		var link = new BodyLink(this, actor, site, actor.Body);
 		link.Hook();
 		links.Add(link);
+		_vacated.Remove(id);
 		if (!_bySite.TryGetValue(site.Id, out var occupants)) _bySite[site.Id] = occupants = [];
 		occupants.Add(id);
 		Rebind(id, now);
+		if (_departures.Remove(actor, out var cues))
+		{
+			foreach (var (scale, body, text) in cues)
+			{
+				if (scale.Active && actor.Body.Id == body && scale.People.TryGetValue(id, out var person) &&
+					person.LastConflicts?.ContainsKey(body) != true) actor.OutputHandler?.Send(text);
+			}
+		}
 	}
 
 	private void RemoveLink(long id, BodyLink link, List<BodyLink> links)
@@ -61,8 +70,20 @@ internal sealed partial class InfluenceService
 		var now = Now;
 		Settle(id, now);
 		if (!links.Contains(previous)) return;
+		foreach (var scale in _scales.Values)
+		{
+			if (!scale.Active || !scale.People.TryGetValue(id, out var person) ||
+				person.LastConflicts?.GetValueOrDefault(previous.Body.Id) is not { RecordOnly: false, ExitMessage: { Length: > 0 } exit })
+				continue;
+			if (!_departures.TryGetValue(actor, out var cues)) _departures[actor] = cues = [];
+			cues.Add((scale, previous.Body.Id, exit));
+		}
 		RemoveLink(id, previous, links);
-		if (links.Count == 0) _present.Remove(id);
+		if (links.Count == 0)
+		{
+			_present.Remove(id);
+			_vacated.Add(id);
+		}
 		Rebind(id, now);
 	}
 
@@ -151,7 +172,7 @@ internal sealed partial class InfluenceService
 				existing.LastConflicts = null;
 				existing.ExpiryWarning = false;
 				Schedule(scale, existing);
-				if (!existing.PendingSave) scale.People.Remove(id);
+				if (!existing.PendingSave && (!scale.Active || links is not null)) scale.People.Remove(id);
 				continue;
 			}
 

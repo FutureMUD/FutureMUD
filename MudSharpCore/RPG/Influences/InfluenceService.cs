@@ -79,6 +79,11 @@ internal sealed partial class InfluenceService : IInfluenceService, IDisposable
 	private readonly InfluenceStore _store;
 	private readonly Dictionary<long, Scale> _scales = [];
 	private readonly Dictionary<long, List<BodyLink>> _present = [];
+	// Room.Leave and Room.Enter are separate synchronous calls. Hold departure cues only
+	// for that transfer so a logout cannot manufacture relief on a later login.
+	private readonly Dictionary<ICharacter, List<(Scale Scale, long Body, string Text)>> _departures =
+		new(ReferenceEqualityComparer.Instance);
+	private readonly HashSet<long> _vacated = [];
 	private readonly Dictionary<long, HashSet<long>> _bySite = [];
 	private readonly SortedSet<(DateTime At, long Scale, long Person)> _queue = [];
 	private readonly HashSet<(Scale Scale, Participant Person)> _dirty = [];
@@ -124,6 +129,14 @@ internal sealed partial class InfluenceService : IInfluenceService, IDisposable
 				}
 				catch (Exception ex) when (ex is ArgumentException or JsonException or OverflowException)
 				{
+					// Keep identifiable work on hold. Never expose a null rule from malformed
+					// authoring data to the work or offering paths of an otherwise healthy world.
+					scale.Rules = new InfluenceDefinition
+					{
+						Work = scale.Rules.Work.Where(x => x.Value is not null).ToDictionary(),
+						Service = scale.Rules.Service.Where(x => x.Value is not null).ToDictionary(),
+						Settlements = scale.Rules.Settlements.Where(x => x.Value is not null).ToDictionary()
+					};
 					Quarantine(scale, ex.Message, true);
 				}
 			}
@@ -186,6 +199,7 @@ internal sealed partial class InfluenceService : IInfluenceService, IDisposable
 	{
 		if (scale.Problem is not null) return null;
 		if (scale.People.TryGetValue(id, out var person)) return person;
+		if (!_present.ContainsKey(id)) _vacated.Add(id);
 		if (!scale.Known.Contains(id))
 			return scale.People[id] = new Participant(id, InfluenceState.Start(scale.Rules, InitialProfile(scale, actor)), 0, Now);
 		try
@@ -256,6 +270,8 @@ internal sealed partial class InfluenceService : IInfluenceService, IDisposable
 		_running = false;
 		foreach (var link in _present.Values.SelectMany(x => x)) link.Detach();
 		_present.Clear();
+		_departures.Clear();
+		ReleaseVacated();
 		_bySite.Clear();
 		_queue.Clear();
 	}
@@ -275,8 +291,25 @@ internal sealed partial class InfluenceService : IInfluenceService, IDisposable
 		Flush(int.MaxValue);
 	}
 
+	// A normal transfer leaves one room and enters the next before the next heartbeat.
+	// Retain the participant across that pair instead of querying storage on every exit.
+	private void ReleaseVacated()
+	{
+		foreach (var id in _vacated)
+		{
+			foreach (var scale in _scales.Values)
+			{
+				if (scale.People.TryGetValue(id, out var person) && !person.PendingSave)
+					scale.People.Remove(id);
+			}
+		}
+		_vacated.Clear();
+	}
+
 	private void Tick()
 	{
+		_departures.Clear();
+		ReleaseVacated();
 		var now = Now;
 		var budget = 256;
 		while (_queue.Count != 0 && _queue.Min.At <= now && budget-- > 0)

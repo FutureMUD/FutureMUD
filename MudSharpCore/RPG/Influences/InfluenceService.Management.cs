@@ -97,8 +97,8 @@ internal sealed partial class InfluenceService
 
 	internal Scale Create(string name, InfluenceDefinition rules, long actorId)
 	{
-		if (!InfluenceDefinition.IsKey(name) || Find(name) is not null)
-			throw new ArgumentException("Choose an unused, lower-case identifier of up to 48 characters.");
+		if (!InfluenceDefinition.IsKey(name) || name is "list" or "templates" or "new" || Find(name) is not null)
+			throw new ArgumentException("Choose an unused, lower-case identifier of up to 48 characters. List, templates and new are reserved.");
 		rules.Validate();
 		References(rules);
 		var scale = new Scale(new InfluenceScale

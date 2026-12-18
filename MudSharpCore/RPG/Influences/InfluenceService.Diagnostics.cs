@@ -96,14 +96,19 @@ internal sealed partial class InfluenceService
 			$"{Arithmetic(staff, state.Read(scale.Rules))}\nThis projection does not inflict wounds.";
 	}
 
-	internal static string DescribeRite(InfluenceRite rite, ICharacter viewer)
+	internal static string DescribeRite(InfluenceRite rite, ICharacter viewer, double? withdrawal = null)
 	{
+		string Volume(double value) => viewer.Gameworld.UnitManager?.DescribeMostSignificantExact(value,
+			MudSharp.Framework.Units.UnitType.FluidVolume, viewer) ?? value.ToString("G", viewer);
 		var terms = rite.Description;
 		if (rite.Kind == InfluenceRiteKind.Surety)
 			terms += $" The officiant's earned standing changes by {rite.Cost.ToString("+0.####;-0.####;0", viewer)} " +
 				$"to clear {rite.Amount.ToString("0.####", viewer)} points of exposure.";
 		if (rite.LiquidId.HasValue)
-			terms += $" The officiant supplies {viewer.Gameworld.UnitManager?.DescribeMostSignificantExact(rite.Volume, MudSharp.Framework.Units.UnitType.FluidVolume, viewer) ?? rite.Volume.ToString("G", viewer)} from the vessel.";
+		{
+			terms += $" The rite requires {Volume(rite.Volume)} of the active liquid.";
+			if (withdrawal.HasValue) terms += $" It will draw {Volume(withdrawal.Value)} from the vessel.";
+		}
 		return terms;
 	}
 

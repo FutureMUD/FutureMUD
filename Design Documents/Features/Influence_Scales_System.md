@@ -70,3 +70,10 @@ The [scale store](../../MudSharpCore/RPG/Influences/InfluenceStore.cs) uses an i
 Commit affected rows and the receipt together. A two-person payment includes both state changes. A supply transaction includes the vessel's component definition. A lost acknowledgement triggers a fresh read. Publish a confirmed result once. A read of previous versions can race a pending commit. Anything short of positive confirmation suspends the affected scale for investigation. Use the operation, incident, participant, site and revision to reconcile. Do not blindly reissue a reward with a fresh identifier. Native actions which already happened, such as bet payment or wound delivery, are never repeated to repair a missed report.
 
 For a suspected problem, turn harm off, inspect the definition and receipts, and preserve the affected rows before any recovery. A temporary pause retains records and holds dependent work. Repair unavailable world references or restore coherent data before reloading a damaged scale. Disabling an influence does not reverse spent supplies, paid labour or existing wounds. Downgrading the migration removes influence data. Keep backups when changing versions.
+
+## Verification
+
+Run the default unit tests for arithmetic, multiple bodies, restarts, commands, consent, attribution and work. Two additional core checks use the extended test selection.
+
+- [InfluenceStoreMySqlTests](../../MudSharpCore%20Unit%20Tests/InfluenceStoreMySqlTests.cs) exercises a receipt hidden in an uncommitted transaction. Set `FUTUREMUD_INFLUENCE_MYSQL` to a connection string for a dedicated, migrated blank schema named with the prefix `futuremud_is_`. Leave the schema free of game content. The test creates a temporary definition and receipt, verifies suspension before commit and removes its rows.
+- [InfluenceServiceTests.CrowdedSite](../../MudSharpCore%20Unit%20Tests/InfluenceServiceTests.cs) exercises a bulk change, scheduled advancement and bounded saving with 512 participants. Its timing sample uses an in-memory provider. Measure the target world's database and game loop before choosing production budgets.

@@ -19,7 +19,7 @@ public enum BoneFractureStage
     Ossification
 }
 
-public class BoneFracture : PerceivedItem, IImmobilisableWound
+public class BoneFracture : PerceivedItem, IImmobilisableWound, IInfluenceInjuryWound
 {
     private static bool DefaultsHaveBeenSetup;
     public static Dictionary<BoneFractureStage, double> StageBaseLengths { get; } = new();
@@ -99,6 +99,7 @@ public class BoneFracture : PerceivedItem, IImmobilisableWound
             HasBeenRelocated = Stage > BoneFractureStage.Relocation;
         }
 
+        InfluenceOccurrence = (string)root.Element("InfluenceOccurrence");
         IsFriendlyWound = bool.Parse(root.Element("IsFriendlyWound")?.Value ?? "false");
 
         element = root.Element("FractureStageProgress");
@@ -391,12 +392,15 @@ public class BoneFracture : PerceivedItem, IImmobilisableWound
     internal long? StoredActorOriginId => _actorOriginId == 0 ? null : _actorOriginId;
     internal long? StoredToolOriginId => _toolOriginId == 0 ? null : _toolOriginId;
 
+    public string InfluenceOccurrence { get; set; }
+
     public string SaveExtras()
     {
         return new XElement("Definition",
             new XElement("Stage", (int)Stage),
             new XElement("FractureStageProgress", FractureStageProgress),
             new XElement("HasBeenSurgicallyReinforced", HasBeenSurgicallyReinforced),
+            InfluenceOccurrence is null ? null : new XElement("InfluenceOccurrence", InfluenceOccurrence),
             new XElement("IsFriendlyWound", IsFriendlyWound)
         ).ToString();
     }

@@ -64,6 +64,9 @@ public static class WoundExtensions
         {
             var healthOwner = injuredBody is not null && ReferenceEquals(parent, injuredBody.Actor) ? injuredBody : parent;
             healthOwner.StartHealthTick();
+            using var influenceResolution = parent is ICharacter victim
+                ? InfluenceInjuryFacts.EnterResolution(victim, wounds)
+                : null;
             healthOwner.CheckHealthStatus();
             parent.RemoveAllEffects<SupressWoundMessages>();
         }

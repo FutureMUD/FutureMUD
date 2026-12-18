@@ -54,6 +54,13 @@ public partial class Body : IHaveNeeds, IEat
         return NeedsModel.FulfilNeeds(fulfiller, ignoreDelays);
     }
 
+    internal NeedsResult FulfilVoluntaryNeeds(INeedFulfiller fulfiller, bool ignoreDelays = false)
+    {
+        if (NeedsModel is not ChangingNeedsModelBase changing) return FulfilNeeds(fulfiller, ignoreDelays);
+        MarkImmediateNeedsChange(changing);
+        return changing.FulfilVoluntaryNeeds(fulfiller, ignoreDelays);
+    }
+
     public NeedsResult FulfilNeedsOnSelectedBody(INeedFulfiller fulfiller, INeedsModel selectedModel, Func<bool> isCurrent)
     {
         if (!ReferenceEquals(Actor.Body, this) || !ReferenceEquals(NeedsModel, selectedModel) ||
@@ -233,7 +240,7 @@ public partial class Body : IHaveNeeds, IEat
             Actor.Send(edible.TasteString.Fullstop().Colour(Telnet.Yellow)); // TODO - poison/magic taste modifiers
         }
 
-        FulfilNeeds(new NeedFulfiller
+        FulfilVoluntaryNeeds(new NeedFulfiller
         {
             SatiationPoints = edible.SatiationPoints * bites / edible.TotalBites,
             ThirstPoints = edible.ThirstPoints * bites / edible.TotalBites,
@@ -427,7 +434,7 @@ public partial class Body : IHaveNeeds, IEat
         Actor.OutputHandler.Handle(
             new MixedEmoteOutput(new Emote(string.Format(emote, BiteDescriber(bites, bitesAvailable)), Actor, Actor))
                 .Append(playerEmote));
-        FulfilNeeds(fulfiler);
+        FulfilVoluntaryNeeds(fulfiler);
 
         // TODO - AI Events
 
@@ -672,7 +679,7 @@ public partial class Body : IHaveNeeds, IEat
         LiquidMixture sip = new(container.LiquidMixture, quantity);
         this.ApplyIngestedDrugDoses(sip, container.Parent);
 		if (!SpellBurningDraughtEffect.TryBurnSip(Actor, this))
-			FulfilNeeds(sip.GetNeedFulfiller());
+			FulfilVoluntaryNeeds(sip.GetNeedFulfiller());
 
         sip.OnDraught(Actor, container);
         container.ReduceLiquidQuantity(quantity, Actor, "drink");
@@ -836,7 +843,7 @@ public partial class Body : IHaveNeeds, IEat
         IEdible edible = swallowable.Parent.GetItemType<IEdible>();
         if (edible != null)
         {
-            FulfilNeeds(new NeedFulfiller
+            FulfilVoluntaryNeeds(new NeedFulfiller
             {
                 SatiationPoints = edible.SatiationPoints,
                 ThirstPoints = edible.ThirstPoints,

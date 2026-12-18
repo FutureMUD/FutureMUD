@@ -10,7 +10,7 @@ using MudSharp.RPG.Checks;
 
 namespace MudSharp.Health.Wounds;
 
-public class RobotWound : PerceivedItem, IContinuousExposureWound
+public class RobotWound : PerceivedItem, IContinuousExposureWound, IInfluenceInjuryWound
 {
 	public string ExposureKey { get; set; }
     private IBody _ownerBody;
@@ -162,11 +162,14 @@ public class RobotWound : PerceivedItem, IContinuousExposureWound
             _unsuccessfulTreatmentAttempts = int.Parse(element.Value);
         }
 
+        InfluenceOccurrence = (string)root.Element("InfluenceOccurrence");
         IsFriendlyWound = bool.Parse(root.Element("IsFriendlyWound")?.Value ?? "false");
     }
 
     internal long? StoredActorOriginId => _actorOriginId == 0 ? null : _actorOriginId;
     internal long? StoredToolOriginId => _toolOriginId == 0 ? null : _toolOriginId;
+
+    public string InfluenceOccurrence { get; set; }
 
     public string SaveExtras()
     {
@@ -174,6 +177,7 @@ public class RobotWound : PerceivedItem, IContinuousExposureWound
 			ExposureKey is null ? null : new XElement("ExposureKey", ExposureKey),
             new XElement("BleedStatus", (int)BleedStatus),
             new XElement("TreatmentAttempts", _unsuccessfulTreatmentAttempts),
+            InfluenceOccurrence is null ? null : new XElement("InfluenceOccurrence", InfluenceOccurrence),
             new XElement("IsFriendlyWound", IsFriendlyWound)
         ).ToString();
     }

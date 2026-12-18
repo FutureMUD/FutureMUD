@@ -11,7 +11,7 @@ namespace MudSharp.Health.Wounds;
 ///     A simple wound is a wound with no pain, shock or bleeding. It would be used by, for example, items or undead.
 ///     Simple wounds also do not heal.
 /// </summary>
-public class SimpleWound : PerceivedItem, IContinuousExposureWound
+public class SimpleWound : PerceivedItem, IContinuousExposureWound, IInfluenceInjuryWound
 {
 	public string ExposureKey { get; set; }
 	public void SufferAdditionalExposureDamage(IDamage damage) => SufferAdditionalDamage(damage);
@@ -91,10 +91,13 @@ public class SimpleWound : PerceivedItem, IContinuousExposureWound
     internal long? StoredActorOriginId => _actorOriginId == 0 ? null : _actorOriginId;
     internal long? StoredToolOriginId => _toolOriginId == 0 ? null : _toolOriginId;
 
+    public string InfluenceOccurrence { get; set; }
+
     public string SaveExtras()
     {
         return new XElement("Definition",
 			ExposureKey is null ? null : new XElement("ExposureKey", ExposureKey),
+            InfluenceOccurrence is null ? null : new XElement("InfluenceOccurrence", InfluenceOccurrence),
             new XElement("IsFriendlyWound", IsFriendlyWound)
         ).ToString();
     }
@@ -255,6 +258,7 @@ public class SimpleWound : PerceivedItem, IContinuousExposureWound
         _vehicleDamageZoneId = wound.VehicleDamageZoneId;
         XElement root = XElement.Parse(wound.ExtraInformation ?? "<Empty/>");
 		ExposureKey = (string)root.Element("ExposureKey");
+        InfluenceOccurrence = (string)root.Element("InfluenceOccurrence");
         IsFriendlyWound = bool.Parse(root.Element("IsFriendlyWound")?.Value ?? "false");
     }
 

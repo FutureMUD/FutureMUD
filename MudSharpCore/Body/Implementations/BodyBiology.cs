@@ -1408,6 +1408,7 @@ public partial class Body
 			}
 		}
 
+        MudSharp.Health.InfluenceInjuryFacts.Wounded(Actor, wound);
         OnWounded?.Invoke(this, wound);
         wound.OnWoundSuffered();
         HandleEvent(EventType.CharacterDamaged, Actor, wound.ToolOrigin, wound.ActorOrigin);

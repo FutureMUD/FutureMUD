@@ -11,6 +11,7 @@ using MudSharp.Framework;
 using MudSharp.Models;
 using MudSharp.PerceptionEngine;
 using MudSharp.RPG.Law;
+using MudSharp.RPG.Influences;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,7 +29,7 @@ public class ArenaBettingServiceTests
         return new FuturemudDatabaseContext(options);
     }
 
-    private static ArenaBettingService CreateService(FuturemudDatabaseContext context, Mock<IArenaFinanceService> financeMock, Mock<IArenaBetPaymentService> paymentMock, Dictionary<long, ICharacter> characters, IEnumerable<ILegalAuthority>? legalAuthorities = null)
+    private static ArenaBettingService CreateService(FuturemudDatabaseContext context, Mock<IArenaFinanceService> financeMock, Mock<IArenaBetPaymentService> paymentMock, Dictionary<long, ICharacter> characters, IEnumerable<ILegalAuthority>? legalAuthorities = null, IInfluenceService? influences = null)
     {
         Mock<IUneditableAll<ICharacter>> charactersSet = new();
         charactersSet.Setup(x => x.Get(It.IsAny<long>())).Returns<long>(id => characters.TryGetValue(id, out ICharacter? value) ? value : null!);
@@ -36,6 +37,7 @@ public class ArenaBettingServiceTests
             .Returns<ICharacter>(c => c is not null && characters.ContainsKey(c.Id));
         charactersSet.Setup(x => x.Has(It.IsAny<long>())).Returns<long>(id => characters.ContainsKey(id));
         Mock<IFuturemud> gameworld = new();
+        gameworld.SetupGet(x => x.Influences).Returns(influences);
         gameworld.Setup(x => x.Characters).Returns(charactersSet.Object);
         gameworld.Setup(x => x.TryGetCharacter(It.IsAny<long>(), It.IsAny<bool>())).Returns<long, bool>((id, _) => characters.TryGetValue(id, out ICharacter? value) ? value : null!);
         All<ILegalAuthority> authoritySet = new();
@@ -210,6 +212,35 @@ public class ArenaBettingServiceTests
         Assert.IsTrue(bet.FixedDecimalOdds.HasValue);
         arena.Verify(x => x.Credit(100m, It.Is<string>(s => s.Contains("stake"))), Times.Once);
         paymentMock.Verify(x => x.CollectStake(actor.Object, evt, 100m), Times.Once);
+    }
+
+    [TestMethod]
+    public void PlaceBet_ReportsOnlyAfterBetIsSaved()
+    {
+        using var context = BuildContext();
+        Mock<IArenaFinanceService> finance = new();
+        Mock<IArenaBetPaymentService> payment = new();
+        payment.Setup(x => x.CollectStake(It.IsAny<ICharacter>(), It.IsAny<IArenaEvent>(), It.IsAny<decimal>()))
+            .Returns((true, string.Empty));
+        Mock<ICharacter> actor = new();
+        actor.SetupGet(x => x.Id).Returns(10L);
+        Mock<ICombatArena> arena = new();
+        var evt = BuildEvent(arena, BettingModel.FixedOdds, ArenaEventState.RegistrationOpen);
+        Mock<IInfluenceService> influences = new();
+        influences.Setup(x => x.Observes(InfluenceFactKind.AcceptedWager)).Returns(true);
+        influences.Setup(x => x.Report(It.IsAny<InfluenceFact>())).Callback<InfluenceFact>(fact =>
+        {
+            var bet = context.ArenaBets.Single();
+            Assert.AreEqual($"arena-bet:{bet.Id}", fact.Occurrence);
+            Assert.AreEqual(InfluenceFactKind.AcceptedWager, fact.Kind);
+            Assert.AreSame(actor.Object, fact.Actor);
+        });
+        var service = CreateService(context, finance, payment, new Dictionary<long, ICharacter> { { 10L, actor.Object } },
+            influences: influences.Object);
+
+        service.PlaceBet(actor.Object, evt, 0, 100m);
+
+        influences.Verify(x => x.Report(It.IsAny<InfluenceFact>()), Times.Once);
     }
 
     [TestMethod]

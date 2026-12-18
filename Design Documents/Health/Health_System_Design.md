@@ -252,3 +252,9 @@ Health-adjacent persistence now includes:
 - `Liquids.SurfaceReactionInfo`
 
 The attack system also stores `WeaponAttacks.OnUseProgId`, which is relevant for cooldown-driven elemental attacks such as breath weapons.
+
+## Influence facts
+
+When a world observes injury or killing facts, native wound processing records an occurrence for deliberate, non-friendly actions with a matching actor and target. Wounds from the same combat encounter share the actor and victim occurrence. The occurrence is saved with the wound. A death during native wound resolution with one recent, sufficiently severe, consistently attributed occurrence can supersede its injury. Later deaths without a causal resolution context remain disputed. Competing or untracked candidate wounds produce a disputed record for review. Environmental damage, self injury and treatment do not establish deliberate injury. Legal murder rulings remain separate.
+
+Voluntary eating, swallowing and drinking carry provenance through saved delayed needs fulfilment. Only a transition into Drunk or worse from a lower band reports intoxication. Silent or forced consumption and burned draughts do not establish voluntary intoxication. A transition back to the Sober band reports rearming.

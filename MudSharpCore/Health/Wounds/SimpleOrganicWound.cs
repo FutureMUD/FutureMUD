@@ -17,7 +17,7 @@ using MudSharp.Work.Projects.Impacts;
 
 namespace MudSharp.Health.Wounds;
 
-public class SimpleOrganicWound : PerceivedItem, IContinuousExposureWound
+public class SimpleOrganicWound : PerceivedItem, IContinuousExposureWound, IInfluenceInjuryWound
 {
 	public string ExposureKey { get; set; }
     private BleedStatus _bleedStatus;
@@ -649,6 +649,7 @@ public class SimpleOrganicWound : PerceivedItem, IContinuousExposureWound
             _unsuccessfulTreatmentAttempts = int.Parse(element.Value);
         }
 
+        InfluenceOccurrence = (string)root.Element("InfluenceOccurrence");
         IsFriendlyWound = bool.Parse(root.Element("IsFriendlyWound")?.Value ?? "false");
     }
 
@@ -661,6 +662,8 @@ public class SimpleOrganicWound : PerceivedItem, IContinuousExposureWound
     internal long? StoredActorOriginId => _actorOriginId == 0 ? null : _actorOriginId;
     internal long? StoredToolOriginId => _toolOriginId == 0 ? null : _toolOriginId;
     internal double UnmodifiedPain => _currentPain;
+
+    public string InfluenceOccurrence { get; set; }
 
     public string SaveExtras()
     {
@@ -676,6 +679,7 @@ public class SimpleOrganicWound : PerceivedItem, IContinuousExposureWound
             new XElement("ScarSurgicalProcedureType", _scarSurgicalProcedureType.HasValue ? (int)_scarSurgicalProcedureType.Value : -1),
             new XElement("ScarSurgeryCheckDegrees", _scarSurgeryCheckDegrees),
             new XElement("TreatmentAttempts", _unsuccessfulTreatmentAttempts),
+            InfluenceOccurrence is null ? null : new XElement("InfluenceOccurrence", InfluenceOccurrence),
             new XElement("IsFriendlyWound", IsFriendlyWound)
         ).ToString();
     }

@@ -9,7 +9,7 @@ using MudSharp.RPG.Checks;
 
 namespace MudSharp.Health.Wounds;
 
-public class HealingSimpleWound : PerceivedItem, IContinuousExposureWound
+public class HealingSimpleWound : PerceivedItem, IContinuousExposureWound, IInfluenceInjuryWound
 {
 	public string ExposureKey { get; set; }
     private SurgicalProcedureType? _scarSurgicalProcedureType;
@@ -106,6 +106,8 @@ public class HealingSimpleWound : PerceivedItem, IContinuousExposureWound
     internal long? StoredActorOriginId => _actorOriginId == 0 ? null : _actorOriginId;
     internal long? StoredToolOriginId => _toolOriginId == 0 ? null : _toolOriginId;
 
+    public string InfluenceOccurrence { get; set; }
+
     public string SaveExtras()
     {
         return new XElement("Definition",
@@ -116,6 +118,7 @@ public class HealingSimpleWound : PerceivedItem, IContinuousExposureWound
             new XElement("ScarSurgicalProcedureType", _scarSurgicalProcedureType.HasValue ? (int)_scarSurgicalProcedureType.Value : -1),
             new XElement("ScarSurgeryCheckDegrees", _scarSurgeryCheckDegrees),
             new XElement("TreatmentAttempts", _unsuccessfulTreatmentAttempts),
+            InfluenceOccurrence is null ? null : new XElement("InfluenceOccurrence", InfluenceOccurrence),
             new XElement("IsFriendlyWound", IsFriendlyWound)
         ).ToString();
     }
@@ -409,6 +412,7 @@ public class HealingSimpleWound : PerceivedItem, IContinuousExposureWound
         RealTimeOfWound = wound.RealTimeOfWound;
         XElement root = XElement.Parse(wound.ExtraInformation ?? "<Empty/>");
 		ExposureKey = (string)root.Element("ExposureKey");
+        InfluenceOccurrence = (string)root.Element("InfluenceOccurrence");
         IsFriendlyWound = bool.Parse(root.Element("IsFriendlyWound")?.Value ?? "false");
         if (int.TryParse(root.Element("ScarSurgicalProcedureType")?.Value, out int scarSurgeryType) &&
             scarSurgeryType >= 0)

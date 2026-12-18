@@ -5,6 +5,7 @@ using MudSharp.Database;
 using MudSharp.Economy.Currency;
 using MudSharp.Models;
 using MudSharp.RPG.Law;
+using MudSharp.RPG.Influences;
 using System.Text.Json;
 
 namespace MudSharp.Arenas;
@@ -159,6 +160,13 @@ public class ArenaBettingService : IArenaBettingService
         SaveFundingBalances(context, arenaEvent.Arena);
         context.SaveChanges();
         transaction?.Commit();
+        // An enclosing transaction may still roll back after this method returns.
+        if ((transaction is not null || context.Database.CurrentTransaction is null) &&
+            _gameworld.Influences?.Observes(InfluenceFactKind.AcceptedWager) == true)
+        {
+            _gameworld.Influences.Report(new InfluenceFact(InfluenceFactKind.AcceptedWager, actor,
+                $"arena-bet:{bet.Id}", arenaEvent.Id));
+        }
         AutomaticCrimeExtensions.CheckPossibleCrime(_gameworld, actor, CrimeTypes.Gambling, null, null, crimeContext);
     }
 

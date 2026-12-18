@@ -63,6 +63,7 @@ public partial class Character
             return backupRemains;
         }
 
+        MudSharp.Health.InfluenceInjuryFacts.Died(this);
         AutomaticCrimeExtensions.CheckMurderForDeath(this);
 
         IBoard deathBoard = Gameworld.Boards.Get(Gameworld.GetStaticLong("DeathsBoardId"));

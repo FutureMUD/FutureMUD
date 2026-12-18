@@ -62,6 +62,8 @@ internal sealed class CommandExecutionScope : IDisposable
 		};
 	}
 	internal static object? LearningContext => Current.Value;
+	/// <summary>The currently resolving native move, if any.</summary>
+	internal static ICombatMove? CurrentMove => Current.Value?._move;
 	internal static Continuation CaptureContinuation(ICharacter executor) =>
 		new(Current.Value?._authority, executor);
 

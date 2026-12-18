@@ -1,19 +1,22 @@
 ﻿using MudSharp.Body.Needs;
+using MudSharp.Body.Implementations;
 
 namespace MudSharp.Effects.Concrete;
 
 public class DelayedNeedsFulfillment : Effect, IEffectSubtype
 {
-    public DelayedNeedsFulfillment(IPerceivable owner, NeedFulfiller payload)
+    public DelayedNeedsFulfillment(IPerceivable owner, NeedFulfiller payload, bool voluntary = false)
         : base(owner)
     {
         Payload = payload;
+        Voluntary = voluntary;
     }
 
     protected DelayedNeedsFulfillment(XElement effect, IPerceivable owner)
         : base(effect, owner)
     {
         XElement definition = effect.Element("Effect");
+        Voluntary = (bool?)definition.Attribute("Voluntary") ?? false;
         Payload = new NeedFulfiller
         {
             SatiationPoints = double.Parse(definition.Attribute("SatiationPoints").Value),
@@ -24,6 +27,7 @@ public class DelayedNeedsFulfillment : Effect, IEffectSubtype
     }
 
     public NeedFulfiller Payload { get; set; }
+    public bool Voluntary { get; }
 
     public override bool SavingEffect => true;
 
@@ -37,7 +41,7 @@ public class DelayedNeedsFulfillment : Effect, IEffectSubtype
     protected override XElement SaveDefinition()
     {
         return
-            new XElement("Effect", new XAttribute("SatiationPoints", Payload.SatiationPoints),
+            new XElement("Effect", new XAttribute("Voluntary", Voluntary), new XAttribute("SatiationPoints", Payload.SatiationPoints),
                 new XAttribute("ThirstPoints", Payload.ThirstPoints),
                 new XAttribute("AlcoholLitres", Payload.AlcoholLitres),
                 new XAttribute("WaterLitres", Payload.WaterLitres));
@@ -46,7 +50,14 @@ public class DelayedNeedsFulfillment : Effect, IEffectSubtype
     public override void ExpireEffect()
     {
         IHaveNeeds needs = Owner as IHaveNeeds;
-        needs?.FulfilNeeds(Payload, true);
+        if (Voluntary && Owner is Body body && body.NeedsModel is ChangingNeedsModelBase)
+        {
+            body.FulfilVoluntaryNeeds(Payload, true);
+        }
+        else
+        {
+            needs?.FulfilNeeds(Payload, true);
+        }
 
         Owner.RemoveEffect(this);
     }

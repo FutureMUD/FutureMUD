@@ -22,10 +22,11 @@ public enum ExposureRoute
 	AmbientHeat = 8,
 	Ingestion = 16,
 	Injection = 32,
-	GroundContact = 64
+	GroundContact = 64,
+	Influence = 128
 }
 
-public enum ExposureSourceKind { Splash, Retained, Immersion, Puddle, ContainerInterior, Atmosphere, Cloud, Breath, Ambient, Ingested, Injected, Ground }
+public enum ExposureSourceKind { Splash, Retained, Immersion, Puddle, ContainerInterior, Atmosphere, Cloud, Breath, Ambient, Ingested, Injected, Ground, Influence }
 public enum ReactionConsumption { None, PerExposure }
 public enum RetainedHazardPersistence { OrdinaryDrying, UntilRemoved }
 

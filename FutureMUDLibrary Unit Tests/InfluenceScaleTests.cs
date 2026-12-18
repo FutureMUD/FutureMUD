@@ -213,6 +213,50 @@ public class InfluenceScaleTests
 	}
 
 	[TestMethod]
+	[DataRow(30, -30)]
+	[DataRow(-30, 30)]
+	public void OpposingRooms_TieFollowsPrimaryAndStaysAtItsTarget_RegardlessOfOrderOrTickSize(int home, int away)
+	{
+		var model = InfluenceTemplates.Load("resonance");
+		InfluencePresence[] bodies = [new(2, true, home), new(1, false, away)];
+		var whole = new InfluenceState();
+		whole.Advance(model, bodies, TimeSpan.FromHours(5), Now.AddHours(5));
+		Assert.AreEqual((decimal)home, whole.Exposure);
+		Assert.IsNull(whole.NextWake(model, bodies, Now.AddHours(5)));
+
+		var split = new InfluenceState();
+		Array.Reverse(bodies);
+		for (var minute = 1; minute <= 300; minute++)
+			split.Advance(model, bodies, TimeSpan.FromMinutes(1), Now.AddMinutes(minute));
+		Assert.AreEqual(whole.ExposureUnits, split.ExposureUnits);
+		split.Advance(model, [bodies[0]], TimeSpan.FromHours(1), Now.AddHours(6));
+		Assert.AreEqual(home - Math.Sign(home) * 12m, split.Exposure);
+	}
+
+	[TestMethod]
+	public void OneWaySources_RespectOpposingLimitsButAllowFurtherTravelInTheSameDirection()
+	{
+		var model = new InfluenceDefinition
+		{
+			Motion =
+			{
+				["down"] = new(InfluenceTarget.Ground, 30, new(Max: 0), InfluenceDirection.Decrease),
+				["up"] = new(InfluenceTarget.Ground, 12, new(Min: 0, IncludeMin: false), InfluenceDirection.Increase)
+			}
+		};
+		model.Validate();
+		var person = new InfluenceState();
+		person.Displace(model, -60);
+		InfluencePresence[] opposing = [new(1, true, 30), new(2, false, -30)];
+		person.Advance(model, opposing, TimeSpan.FromHours(6), Now.AddHours(6));
+		Assert.AreEqual(-30m, person.Exposure);
+		Assert.IsNull(person.NextWake(model, opposing, Now.AddHours(6)));
+		InfluencePresence[] same = [new(1, true, -30), new(2, false, -65)];
+		person.Advance(model, same, TimeSpan.FromHours(2), Now.AddHours(8));
+		Assert.AreEqual(-65m, person.Exposure);
+	}
+
+	[TestMethod]
 	public void Grace_SurvivesSaveAndShortExits_SuppressionPauses_SafeMinuteResets()
 	{
 		var person = new InfluenceState { Earned = -60 };

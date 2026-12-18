@@ -778,6 +778,11 @@ public class InfluenceServiceTests
 	{
 		Assert.AreEqual(12.5, InfluenceDose.RequiredVolume(50, 20, 5));
 		Assert.AreEqual(50, InfluenceDose.RequiredVolume(50, 20, 20));
+		var last = 0.15 - 0.05 - 0.05;
+		Assert.AreEqual(last, InfluenceDose.RequiredVolume(last, last, 0.05));
+		Assert.AreEqual(0.1, InfluenceDose.RequiredVolume(0.1, Math.BitIncrement(0.05), 0.05));
+		Assert.IsNull(InfluenceDose.RequiredVolume(0.1, 0.049999, 0.05));
+		Assert.IsNull(InfluenceDose.RequiredVolume(0.1, 0.0, double.Epsilon));
 		Assert.IsNull(InfluenceDose.RequiredVolume(50, 4.999, 5));
 		Assert.IsNull(InfluenceDose.RequiredVolume(double.NaN, 50, 5));
 		Assert.IsNull(InfluenceDose.RequiredVolume(5, 6, 1));

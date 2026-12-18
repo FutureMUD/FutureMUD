@@ -37,8 +37,13 @@ internal sealed class InfluenceDose
 	internal static double? RequiredVolume(double volume, double active, double dose)
 	{
 		if (!double.IsFinite(volume) || !double.IsFinite(active) || !double.IsFinite(dose) ||
-			volume <= 0 || dose <= 0 || active < dose || active > volume) return null;
-		return volume * (dose / active);
+			volume <= 0 || active <= 0 || dose <= 0 || active > volume) return null;
+		// Repeated withdrawals can leave the last measure a few floating-point steps
+		// either side of the requested dose. Consume that whole measure, including diluent.
+		if (Math.Abs(active - dose) <= dose * 1e-12) return volume;
+		if (active < dose) return null;
+		var amount = volume * (dose / active);
+		return amount > 0 ? amount : null;
 	}
 
 	internal static InfluenceCheck Prepare(ICharacter actor, IGameItem? item, long liquidId, double dose,
@@ -59,7 +64,7 @@ internal sealed class InfluenceDose
 		if (RequiredVolume(mix.TotalVolume, active, dose) is not { } amount)
 			return InfluenceCheck.Refuse("There is not a full measure of the required liquid in that vessel.");
 		if (exact.HasValue && (!double.IsFinite(exact.Value) ||
-			Math.Abs(exact.Value - dose) > Math.Max(1e-12, dose * 1e-9) ||
+			Math.Abs(exact.Value - dose) > dose * 1e-9 ||
 			mix.Instances.Any(x => x.Liquid.Id != liquidId)))
 			return InfluenceCheck.Refuse("The offering must be exactly one undiluted measure.");
 		plan = new InfluenceDose(vessel, amount, actor, exact.HasValue ? "libate" : "rite");

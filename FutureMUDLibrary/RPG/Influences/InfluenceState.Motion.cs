@@ -35,10 +35,20 @@ public sealed partial class InfluenceState
 		return Math.Min(cap, 1m - fraction);
 	}
 
+	private readonly record struct SourceChoice(InfluencePull Pull, decimal Strength, InfluenceDirection Direction,
+		bool Primary, long BodyId)
+	{
+		// A tie cannot depend on which body entered the world first.
+		public bool Beats(SourceChoice other) => Strength != other.Strength
+			? Strength > other.Strength
+			: Primary != other.Primary ? Primary : BodyId < other.BodyId;
+	}
+
 	public InfluencePull Pull(InfluenceDefinition definition, IReadOnlyList<InfluencePresence> bodies, DateTime now)
 	{
 		var view = Read(definition);
-		var best = new InfluencePull(0, ExposureUnits, 0, int.MinValue);
+		var best = new SourceChoice(new InfluencePull(0, ExposureUnits, 0, int.MinValue), 0, default, false, 0);
+		List<SourceChoice>? choices = bodies.Count > 1 && definition.Presence == InfluencePresencePolicy.Priority ? [] : null;
 		foreach (var body in bodies)
 		{
 			var ground = body.At(now);
@@ -48,7 +58,7 @@ public sealed partial class InfluenceState
 
 			foreach (var rule in definition.Motion.Values)
 			{
-				if (rule.Priority < best.Priority ||
+				if (rule.Priority < best.Pull.Priority ||
 					rule.Source is not null && !(ground is not null && rule.Source.Contains(ground.Value))) continue;
 
 				var target = rule.Target switch
@@ -65,16 +75,34 @@ public sealed partial class InfluenceState
 				var units = definition.BoundExposure(target) * TimeSpan.TicksPerHour;
 				var distance = units - ExposureUnits;
 				var reduction = Reduction(definition, body, rule.Protection, rule.MaxReduction);
-				var rate = Allows(rule.Direction, distance)
-					? Math.Sign(distance) * rule.Rate * (rule.Proportional ? Math.Abs(ground!.Value - definition.Neutral) : 1m) * (1m - reduction)
-					: 0;
+				var strength = rule.Rate * (rule.Proportional ? Math.Abs(ground!.Value - definition.Neutral) : 1m) * (1m - reduction);
+				var rate = Allows(rule.Direction, distance) ? Math.Sign(distance) * strength : 0;
+				var choice = new SourceChoice(new InfluencePull(rate, units, reduction, rule.Priority),
+					strength, rule.Direction, body.Primary, body.BodyId);
+				choices?.Add(choice);
 				// A high-priority presence at its limit still excludes lower-priority sources.
-				if (rule.Priority > best.Priority || Math.Abs(rate) > Math.Abs(best.Rate))
-					best = new InfluencePull(rate, units, reduction, rule.Priority);
+				if (rule.Priority > best.Pull.Priority || rate != 0 && (best.Pull.Rate == 0 || choice.Beats(best)))
+					best = choice;
 			}
 		}
 
-		return best;
+		var pull = best.Pull;
+		if (pull.Rate == 0 || choices is null) return pull;
+		// A stronger source at equilibrium does not currently move. Stop at its target if
+		// crossing it would make that source immediately pull back. Otherwise two bodies
+		// could oscillate by one heartbeat, or a long update could skip the boundary.
+		foreach (var choice in choices)
+		{
+			if (choice.Pull.Priority != pull.Priority || !choice.Beats(best) ||
+				!Allows(choice.Direction, -pull.Rate)) continue;
+			var limit = choice.Pull.TargetUnits;
+			if (pull.Rate > 0
+				? limit >= ExposureUnits && limit < pull.TargetUnits
+				: limit <= ExposureUnits && limit > pull.TargetUnits)
+				pull = pull with { TargetUnits = limit, Rate = limit == ExposureUnits ? 0 : pull.Rate };
+			if (pull.Rate == 0) break;
+		}
+		return pull;
 	}
 
 	public bool Suppressed(InfluenceDefinition definition, InfluencePresence body, InfluenceConflict rule) =>

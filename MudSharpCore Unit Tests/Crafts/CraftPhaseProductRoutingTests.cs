@@ -10,6 +10,7 @@ using MudSharp.GameItems.Interfaces;
 using MudSharp.GameItems.Inventory;
 using MudSharp.GameItems.Inventory.Plans;
 using MudSharp.RPG.Checks;
+using MudSharp.RPG.Influences;
 using MudSharp.Work.Crafts;
 using System;
 using System.Collections.Generic;
@@ -86,6 +87,8 @@ public class CraftPhaseProductRoutingTests
 		plan.Setup(value => value.ExecuteWholePlan()).Returns(Array.Empty<InventoryPlanActionResult>());
 		var template = new Mock<IInventoryPlanTemplate>();
 		var character = new Mock<MudSharp.Character.ICharacter> { DefaultValue = DefaultValue.Mock };
+		world.SetupGet(x => x.Influences).Returns((IInfluenceService?)null);
+		character.SetupGet(x => x.Gameworld).Returns(world.Object);
 		template.Setup(value => value.CreatePlan(character.Object)).Returns(plan.Object);
 		Field<Dictionary<int, IInventoryPlanTemplate>>(craft, "_phaseInventoryPlans")[1] = template.Object;
 		Field<Dictionary<int, IInventoryPlanTemplate>>(craft, "_failPhaseInventoryPlans")[1] = template.Object;

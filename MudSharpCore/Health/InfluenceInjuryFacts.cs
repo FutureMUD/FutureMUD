@@ -37,7 +37,7 @@ internal static class InfluenceInjuryFacts
 
 	internal static IDisposable? EnterResolution(ICharacter victim, IEnumerable<IWound> wounds)
 	{
-		var service = victim.Gameworld.Influences;
+		var service = victim.Gameworld?.Influences;
 		if (service is null || !(service.Observes(InfluenceFactKind.Killing) ||
 		    service.Observes(InfluenceFactKind.DisputedDeath))) return null;
 		var occurrence = ResolveOccurrence(wounds
@@ -50,7 +50,7 @@ internal static class InfluenceInjuryFacts
 
 	internal static void Wounded(ICharacter victim, IWound wound)
 	{
-		var service = victim.Gameworld.Influences;
+		var service = victim.Gameworld?.Influences;
 		if (service is null || !(service.Observes(InfluenceFactKind.Injury) ||
 		    service.Observes(InfluenceFactKind.Killing) || service.Observes(InfluenceFactKind.DisputedDeath)) ||
 		    wound is not IInfluenceInjuryWound tracked || tracked.InfluenceOccurrence is not null || wound.OriginalDamage <= 0 || wound.IsFriendlyWound ||
@@ -90,7 +90,7 @@ internal static class InfluenceInjuryFacts
 
 	internal static void Died(ICharacter victim)
 	{
-		var service = victim.Gameworld.Influences;
+		var service = victim.Gameworld?.Influences;
 		if (service is null || !(service.Observes(InfluenceFactKind.Killing) || service.Observes(InfluenceFactKind.DisputedDeath)))
 		{
 			return;

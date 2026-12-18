@@ -24,6 +24,7 @@ using MudSharp.GameItems;
 using MudSharp.Movement;
 using MudSharp.PerceptionEngine;
 using MudSharp.RPG.Checks;
+using MudSharp.RPG.Influences;
 
 namespace MudSharp_Unit_Tests;
 
@@ -298,6 +299,23 @@ public class DirectionSenseMovementTests
 		Assert.IsTrue(actor.CanMove(f.Intended.Object, CanMoveFlags.None).Result);
 	}
 
+	[TestMethod]
+	public void CanMove_InfluenceWarning_RequiresExplicitOverride()
+	{
+		var f = new Fixture();
+		var actor = f.RealCharacter();
+		var service = new Mock<IInfluenceService>();
+		service.Setup(x => x.CheckEntry(actor, f.Intended.Object.Destination))
+			.Returns(InfluenceCheck.Refuse("The threshold will burn."));
+		f.World.SetupGet(x => x.Influences).Returns(service.Object);
+
+		var result = actor.CanMove(f.Intended.Object, CanMoveFlags.None);
+		Assert.IsFalse(result.Result);
+		StringAssert.Contains(result.ErrorMessage, "The threshold will burn.");
+		Assert.IsTrue(actor.CanMove(f.Intended.Object, CanMoveFlags.IgnoreSafeMovement).Result);
+		service.Verify(x => x.CheckEntry(actor, f.Intended.Object.Destination), Times.Once);
+	}
+
 	private sealed class Fixture
 	{
 		public Mock<ICharacter> Actor { get; } = new();
@@ -315,6 +333,7 @@ public class DirectionSenseMovementTests
 
 		public Fixture(Outcome initial = Outcome.Fail, Outcome recovery = Outcome.Fail)
 		{
+			World.SetupGet(x => x.Influences).Returns((IInfluenceService?)null);
 			Actor.SetupGet(x => x.Gameworld).Returns(World.Object);
 			Actor.SetupGet(x => x.Location).Returns(Origin.Object);
 			Actor.SetupGet(x => x.Body).Returns(Body.Object);

@@ -63,11 +63,12 @@ public interface IInfluenceService
 	InfluenceGround? Ground(IRoom site, string scale);
 	InfluenceCheck CheckRole(ICharacter actor, string scale, string role);
 	InfluenceCheck CheckWork(InfluenceWork work);
+	bool HasProjectOutcome(long projectDefinitionId);
 	bool RequiresWorkerVerification(long projectDefinitionId);
 	bool RequiresAgricultureCheck(long? operationType = null);
 	InfluenceCheck ClaimProject(IActiveProject project);
 	InfluenceCheck FinishProject(IActiveProject project);
-	void CancelProject(IActiveProject project);
+	InfluenceCheck CancelProject(IActiveProject project);
 	InfluenceOffering? Offer(ICharacter actor, IGameItem focus, IGameItem source, double amount);
 	bool Observes(InfluenceFactKind kind);
 	void Report(InfluenceFact fact);

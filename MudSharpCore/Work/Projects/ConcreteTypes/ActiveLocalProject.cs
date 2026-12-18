@@ -52,8 +52,20 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 		actor.Gameworld.Add(project);
 		if (check.BindSite)
 		{
-			actor.Gameworld.SaveManager.Flush();
-			var claim = actor.Gameworld.Influences.ClaimProject(project);
+			InfluenceCheck claim;
+			try
+			{
+				actor.Gameworld.SaveManager.Flush();
+				claim = actor.Gameworld.Influences.ClaimProject(project);
+			}
+			catch (Exception ex)
+			{
+				// The claim may already be durable. Preserve both sides for inspection.
+				actor.Gameworld.SystemMessage($"Review project #{project.Id} in room #{project.Location.Id}. " +
+					$"The claim could not be confirmed ({ex.GetType().Name}).", true);
+				reason = "This project needs staff review before it can proceed.";
+				return null;
+			}
 			if (!claim.Allowed)
 			{
 				project.Location.RemoveProject(project);
@@ -132,6 +144,23 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 			return;
 		}
 
+		// Do not run cancellation callbacks or release labour until the claim is settled.
+		try
+		{
+			if (Gameworld.Influences?.CancelProject(this) is { Allowed: false } held)
+			{
+				actor.OutputHandler.Send(held.Reason);
+				return;
+			}
+		}
+		catch (Exception ex)
+		{
+			Gameworld.SystemMessage($"Review project #{Id} in room #{Location.Id}. " +
+				$"Cancellation could not be confirmed ({ex.GetType().Name}).", true);
+			actor.OutputHandler.Send("The project could not release its claim. Please request staff review.");
+			return;
+		}
+
 		var locationCharacters = CharactersAtProjectSite();
 		var workers = _activeLabour.Select(x => x.Character).DistinctBy(x => x.InstanceId).ToList();
 		var queueParticipants = workers.Append(CharacterOwner).DistinctBy(x => x.InstanceId).ToList();
@@ -143,7 +172,6 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 		{
 			worker.HandleProjectQueueProjectEnd(this);
 		}
-		Gameworld.Influences?.CancelProject(this);
         Location.RemoveProject(this);
         Delete();
 		TryJoinQueuedProjectLabourFor(locationCharacters.Concat(queueParticipants));
@@ -225,8 +253,7 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
         if (_labourProgress[labour] >= labour.TotalProgressRequired)
         {
             _labourProgress[labour] = labour.TotalProgressRequired;
-			if (AreCurrentPhaseCompletionRequirementsMet() && (HasCompletionActions ||
-				FinalPhaseRequirementsMet && Gameworld.Influences?.RequiresWorkerVerification(ProjectDefinition.Id) == true))
+			if (AreCurrentPhaseCompletionRequirementsMet() && HasCompletionActions)
 			{
 				// Keep claims attached through a hold so recovery can release or resume each worker once.
 				return CheckForProjectCompletion(ActiveLabour.Select(x => x.Character).ToList());

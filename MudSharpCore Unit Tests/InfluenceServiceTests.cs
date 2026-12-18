@@ -85,6 +85,7 @@ public class InfluenceServiceTests
 			_time = RuntimeClock.Push(_clock);
 			World.SetupGet(x => x.HeartbeatManager).Returns(_pulse.Object);
 			World.SetupGet(x => x.Actors).Returns(_actors);
+			World.SetupGet(x => x.ActiveProjects).Returns(new All<IActiveProject>());
 			World.SetupGet(x => x.Rooms).Returns(_sites);
 			World.SetupGet(x => x.FutureProgs).Returns(new All<IFutureProg>());
 			Room = AddSite(1);
@@ -561,6 +562,27 @@ public class InfluenceServiceTests
 	}
 
 	[TestMethod]
+	public void ActiveWork_CannotAcquireOrLoseAServiceOutcomeRetrospectively()
+	{
+		using var f = new Fixture();
+		var projects = new All<IActiveProject>();
+		f.World.SetupGet(x => x.ActiveProjects).Returns(projects);
+		var project = f.Job(102, f.Local(42));
+		var service = InfluenceTemplates.Load("sanctity");
+		service.Service["service"] = new InfluenceServiceWork(42, "bloodguilt", "restitution", 2.0);
+		f.Start();
+		projects.Add(project);
+		Assert.ThrowsExactly<ArgumentException>(() => f.Change(service));
+		projects.Clear();
+		f.Change(service);
+		projects.Add(project);
+		Assert.ThrowsExactly<ArgumentException>(() => f.Change(InfluenceTemplates.Load("sanctity")));
+		var copy = InfluenceJson.Read<InfluenceDefinition>(InfluenceJson.Write(service));
+		f.Change(copy);
+		Assert.IsTrue(f.Runtime.HasProjectOutcome(42));
+	}
+
+	[TestMethod]
 	public void CompletedService_FollowsTheContributorAndCanOnlyAddressOnePreexistingIncident()
 	{
 		using var f = new Fixture();
@@ -571,6 +593,8 @@ public class InfluenceServiceTests
 		rule.Service["penance"] = new InfluenceServiceWork(42, "bloodguilt", "restitution", 2.0);
 		f.Start(rule);
 		Assert.IsTrue(f.Runtime.RequiresWorkerVerification(42));
+		Assert.IsTrue(f.Runtime.HasProjectOutcome(42));
+		Assert.IsFalse(f.Runtime.HasProjectOutcome(99));
 		var job = Mock.Of<IProjectLabourRequirement>(x => x.Id == 70);
 		Mock.Get(project).SetupGet(x => x.ActiveLabour).Returns([(worker, job), (novice, job)]);
 		foreach (var actor in new[] { worker, novice })
@@ -617,18 +641,19 @@ public class InfluenceServiceTests
 		rules.Settlements["camp"] = new InfluenceSettlement(42, new InfluenceRange(Max: -60), -30, 12, 13, 10);
 		f.Start(rules);
 		f.Assign(f.Room, -90);
+		Assert.IsTrue(f.Runtime.HasProjectOutcome(42));
 		Assert.IsTrue(f.Runtime.ClaimProject(first).Allowed);
 		Assert.IsTrue(f.Runtime.ClaimProject(first).Allowed);
 		Assert.IsFalse(f.Runtime.ClaimProject(second).Allowed);
 		Assert.IsFalse(f.Runtime.FinishProject(second).Allowed);
-		f.Runtime.CancelProject(first);
+		Assert.IsTrue(f.Runtime.CancelProject(first).Allowed);
 		Assert.IsFalse(f.Runtime.ClaimProject(first).Allowed);
 		Assert.IsTrue(f.Runtime.ClaimProject(second).Allowed);
 		Assert.IsFalse(f.Runtime.Bind(f.Scale, [(f.Room, 4L)], new InfluenceSite(SiteBinding.Override, -30), 101, "skip").Success);
 		f.Restart();
 		Assert.IsTrue(f.Runtime.FinishProject(second).Allowed);
 		Assert.IsTrue(f.Runtime.FinishProject(second).Allowed);
-		f.Runtime.CancelProject(second);
+		Assert.IsFalse(f.Runtime.CancelProject(second).Allowed);
 		f.Restart();
 		Assert.IsTrue(f.Scale.Sites[f.Room.Id].Data.Claim!.Ready);
 		Assert.AreEqual(-90m, f.Runtime.Ground(f.Room, "test")!.Value.Durable);

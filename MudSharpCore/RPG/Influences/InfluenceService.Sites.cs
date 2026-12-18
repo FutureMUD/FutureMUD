@@ -125,13 +125,16 @@ internal sealed partial class InfluenceService
 		return InfluenceCheck.Pass;
 	}
 
-	public void CancelProject(IActiveProject project)
+	public InfluenceCheck CancelProject(IActiveProject project)
 	{
-		if (project.Location is not { } room || Commission(project) is not { } scale) return;
+		if (project.Location is not { } room || Commission(project) is not { } scale) return InfluenceCheck.Pass;
+		if (scale.NeedsRepair) return InfluenceCheck.Refuse("The claim needs staff review before cancellation.");
 		var current = Site(scale, room.Id);
-		if (current.Data.Claim is not { Ready: false } claim || claim.Project != project.Id) return;
+		if (current.Data.Claim is not { } claim || claim.Project != project.Id) return InfluenceCheck.Pass;
+		if (claim.Ready) return InfluenceCheck.Refuse("This project has already completed its work.");
 		SaveSites(scale, [(room, current, current.Data with { Claim = null })], $"cancel/{project.Id}", "cancel",
 			Id(project.CharacterOwner), $"Cancelled project #{project.Id}.");
+		return InfluenceCheck.Pass;
 	}
 
 	private void SaveSites(Scale scale, IReadOnlyList<(IRoom Room, SiteRecord Old, InfluenceSite Data)> edits,

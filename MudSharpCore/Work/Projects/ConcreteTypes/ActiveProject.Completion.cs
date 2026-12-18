@@ -20,8 +20,10 @@ public abstract partial class ActiveProject
 	                                    _completion is not null || _runningCompletion;
 	internal ProjectCompletionCheckpoint? Completion => _completion;
 	internal long OwnerId => _characterOwnerId;
+	private bool HasInfluenceOutcome => this is ActiveLocalProject &&
+		Gameworld.Influences?.HasProjectOutcome(ProjectDefinition.Id) == true;
 	protected bool HasCompletionActions => CurrentPhase.CompletionActions.Any() ||
-		FinalPhaseRequirementsMet && ProjectDefinition.OnFinishProg is not null;
+		FinalPhaseRequirementsMet && (ProjectDefinition.OnFinishProg is not null || HasInfluenceOutcome);
 
 	internal void LoadCompletion(string? json)
 	{
@@ -48,9 +50,9 @@ public abstract partial class ActiveProject
 		_persistedCompletion = null;
 	}
 
-	private sealed record Step(IProjectAction? Action, IFutureProg? Prog)
+	private sealed record Step(IProjectAction? Action, IFutureProg? Prog, bool Influence = false)
 	{
-		public string Key => Action switch
+		public string Key => Influence ? "influence outcome" : Action switch
 		{
 			null => $"finish prog #{Prog!.Id}",
 			ProgAction authored => $"action #{Action.Id} prog #{authored.ProgId}",
@@ -83,6 +85,7 @@ public abstract partial class ActiveProject
 		{
 			steps.Add(new Step(null, finish));
 		}
+		if (final && HasInfluenceOutcome) steps.Add(new Step(null, null, Influence: true));
 
 		return steps;
 	}
@@ -140,8 +143,7 @@ public abstract partial class ActiveProject
 	{
 		if (_runningCompletion || _completion?.Pending == true) return false;
 		if (this is ActiveLocalProject local && !local.CheckInfluence().Allowed) return false;
-		if (_completion is null && !HasCompletionActions)
-			return !final || this is not ActiveLocalProject || Gameworld.Influences?.FinishProject(this).Allowed != false;
+		if (_completion is null && !HasCompletionActions) return true;
 		var steps = Steps(final);
 		var keys = steps.Select(x => x.Key).ToArray();
 		_completion ??= ProjectCompletionCheckpoint.Start(CurrentPhase.Id, keys);
@@ -153,6 +155,21 @@ public abstract partial class ActiveProject
 			{
 				if (this is ActiveLocalProject currentLocal && !currentLocal.CheckInfluence().Allowed) return false;
 				var step = steps[_completion.Next];
+				if (step.Influence)
+				{
+					// Flush progress and keep workers assigned even on projects with no authored actions.
+					// This step can be resumed safely. Its owner reconciles by the active project ID.
+					Store(_completion);
+					var outcome = Gameworld.Influences?.FinishProject(this);
+					if (outcome is not { Allowed: true })
+					{
+						Store(_completion with { Failure = outcome?.Reason ?? "The influence service is unavailable." });
+						return false;
+					}
+
+					Store(_completion.Advance(_completion.ResourceMarkers));
+					continue;
+				}
 				if ((step.Action is ProgAction && step.Prog is null) || !string.IsNullOrEmpty(step.Prog?.CompileError))
 				{
 					Store(_completion with { Failure = "Prog missing or failed to compile. No execution attempted." });
@@ -181,10 +198,7 @@ public abstract partial class ActiveProject
 			if (!IsCurrent(_completion)) return false;
 			if (final)
 			{
-				// The service owns the durable, idempotent receipt for this project ID.
-				if (this is ActiveLocalProject finalLocal &&
-				    (!finalLocal.CheckInfluence().Allowed || Gameworld.Influences?.FinishProject(this).Allowed == false))
-					return false;
+				if (this is ActiveLocalProject finalLocal && !finalLocal.CheckInfluence().Allowed) return false;
 				CommitCompletedProject();
 			}
 			return true;

@@ -12,6 +12,9 @@ namespace MudSharp.RPG.Influences;
 
 internal sealed partial class InfluenceService
 {
+	public bool HasProjectOutcome(long projectDefinitionId) => RequiresWorkerVerification(projectDefinitionId) ||
+		_scales.Values.Any(x => x.Rules.Settlements.Values.Any(s => s.ProjectId == projectDefinitionId));
+
 	public bool RequiresWorkerVerification(long projectDefinitionId) =>
 		_scales.Values.Any(x => x.Rules.Service.Values.Any(s => s.ProjectId == projectDefinitionId));
 

@@ -95,12 +95,27 @@ internal sealed partial class InfluenceService
 		}
 	}
 
+	private void CheckActiveProjects(InfluenceDefinition before, InfluenceDefinition after)
+	{
+		if (ReferenceEquals(before, after)) return;
+		// Existing labour cannot retroactively qualify for a different service, and a
+		// saved completion plan must still recognise its final step after a restart.
+		var changed = before.Service.Except(after.Service).Concat(after.Service.Except(before.Service))
+			.Select(x => x.Value.ProjectId)
+			.Concat(before.Settlements.Except(after.Settlements).Concat(after.Settlements.Except(before.Settlements))
+				.Select(x => x.Value.ProjectId))
+			.ToHashSet();
+		if (changed.Count != 0 && _world.ActiveProjects.FirstOrDefault(x => changed.Contains(x.ProjectDefinition.Id)) is { } active)
+			throw new ArgumentException($"Complete or cancel active project #{active.Id} before changing its outcome.");
+	}
+
 	internal Scale Create(string name, InfluenceDefinition rules, long actorId)
 	{
 		if (!InfluenceDefinition.IsKey(name) || name is "list" or "templates" or "new" || Find(name) is not null)
 			throw new ArgumentException("Choose an unused, lower-case identifier of up to 48 characters. List, templates and new are reserved.");
 		rules.Validate();
 		References(rules);
+		CheckActiveProjects(new InfluenceDefinition(), rules);
 		var scale = new Scale(new InfluenceScale
 		{
 			Name = name, Revision = 1, Definition = InfluenceJson.Write(rules)
@@ -117,6 +132,7 @@ internal sealed partial class InfluenceService
 		if (scale.NeedsRepair) throw new ArgumentException("Recover the stored data and reload this scale first.");
 		rules.Validate();
 		References(rules, scale);
+		CheckActiveProjects(scale.Rules, rules);
 		var marks = 0;
 		void CheckParticipant(InfluenceState state)
 		{

@@ -25,6 +25,7 @@ public class AgricultureProjectStartTests
 	public void CatalogueStart_RequiresFieldContextForAgricultureActionsInAnyPhase()
 	{
 		var definition = TestObjectFactory.CreateUninitialized<LocalProject>();
+		typeof(SavableKeywordedItem).GetProperty(nameof(Project.Gameworld))!.SetValue(definition, Mock.Of<IFuturemud>());
 		typeof(EditableItem).GetProperty(nameof(Project.Status))!.SetValue(definition, RevisionStatus.Current);
 		var policy = new Mock<IFutureProg>();
 		policy.Setup(x => x.Execute<bool?>(It.IsAny<object[]>())).Returns(true);

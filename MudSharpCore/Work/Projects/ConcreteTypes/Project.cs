@@ -248,7 +248,8 @@ public abstract class Project : EditableItem, IProject
         return Status == RevisionStatus.Current &&
                (hasFieldContext || !RequiresFieldContext) &&
                CanInitiateProg.Execute<bool?>(actor) == true &&
-               !actor.PersonalProjects.Any(x => x.ProjectDefinition.Id == Id);
+               !actor.PersonalProjects.Any(x => x.ProjectDefinition.Id == Id) &&
+               (this is not LocalProject || InfluenceWorkChecks.Local(this, actor.Location, actor, true).Allowed);
     }
 
     public string WhyCannotInitiateProject(ICharacter actor) => WhyCannotInitiateProject(actor, false);
@@ -269,6 +270,9 @@ public abstract class Project : EditableItem, IProject
         {
             return WhyCannotInitiateProg.Execute<string>(actor);
         }
+
+		if (this is LocalProject && InfluenceWorkChecks.Local(this, actor.Location, actor, true) is { Allowed: false } held)
+			return held.Reason;
 
         return "You cannot start multiple instances of the same personal project.";
     }

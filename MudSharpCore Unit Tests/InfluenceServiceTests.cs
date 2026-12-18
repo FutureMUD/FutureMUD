@@ -10,6 +10,7 @@ using MudSharp.Construction;
 using MudSharp.Database;
 using MudSharp.Form.Material;
 using MudSharp.Framework;
+using MudSharp.Framework.Revision;
 using MudSharp.Framework.Save;
 using MudSharp.Framework.Scheduling;
 using MudSharp.FutureProg;
@@ -559,6 +560,26 @@ public class InfluenceServiceTests
 		Assert.IsTrue(f.Runtime.CheckRole(leader, "test", "surety").Allowed);
 		Assert.IsFalse(Offer(out _).Success);
 		Assert.AreEqual(8m, f.Read().Earned);
+	}
+
+	[TestMethod]
+	public void LocalCatalogue_ExplainsGroundRefusalBeforeStartingOrQueuingWork()
+	{
+		using var f = new Fixture();
+		var project = f.Local(42);
+		typeof(EditableItem).GetProperty(nameof(Project.Status))!.SetValue(project, RevisionStatus.Current);
+		var policy = new Mock<IFutureProg>();
+		policy.Setup(x => x.Execute<bool?>(It.IsAny<object[]>())).Returns(true);
+		typeof(Project).GetProperty(nameof(Project.CanInitiateProg))!.SetValue(project, policy.Object);
+		var rules = InfluenceTemplates.Load("sanctity");
+		rules.Work["farm"] = new InfluenceWorkRule(InfluenceWorkKind.LocalProject, 42, new(Min: 0), "Settle this plot first.");
+		f.Start(rules);
+		Assert.IsFalse(project.CanInitiateProject(f.Subject));
+		Assert.AreEqual("Settle this plot first.", project.WhyCannotInitiateProject(f.Subject));
+		f.Assign(f.Room, -10);
+		Assert.IsFalse(project.CanInitiateProject(f.Subject));
+		f.Assign(f.Room, 0);
+		Assert.IsTrue(project.CanInitiateProject(f.Subject));
 	}
 
 	[TestMethod]

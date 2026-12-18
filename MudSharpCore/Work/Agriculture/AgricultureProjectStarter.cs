@@ -34,9 +34,6 @@ internal static class AgricultureProjectStarter
 			return false;
 		}
 
-		var influence = InfluenceWorkChecks.Agriculture(operation, field, actor, true);
-		if (!influence.Allowed) { reason = influence.Reason; return false; }
-
 		if (!project.CanInitiateProject(actor, hasFieldContext: true))
 		{
 			reason = project.WhyCannotInitiateProject(actor, hasFieldContext: true);

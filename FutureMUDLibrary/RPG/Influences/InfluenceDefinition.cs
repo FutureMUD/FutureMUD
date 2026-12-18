@@ -34,7 +34,7 @@ public sealed record InfluenceBand(InfluenceRange Range, string Label, string? F
 	string? Appearance = null, string? GroundCue = null, long? ObserverKnowledgeId = null);
 
 /// <summary>A null source interval selects a clock rule. Rate units are points per real hour of presence.</summary>
-public sealed record InfluenceMotion(InfluenceRange? Source, InfluenceTarget Target, decimal Rate,
+public sealed record InfluenceMotion(InfluenceTarget Target, decimal Rate, InfluenceRange? Source = null,
 	InfluenceDirection Direction = InfluenceDirection.Either, bool Proportional = false,
 	InfluenceValue Reference = InfluenceValue.Standing, decimal? Constant = null,
 	decimal? Floor = null, decimal? Ceiling = null, int Priority = 0,
@@ -66,7 +66,8 @@ public sealed record InfluenceRite(InfluenceRiteKind Kind, string Description, d
 	InfluenceDirection Direction = InfluenceDirection.Either, string? Role = null, long? KnowledgeId = null,
 	long? InstrumentId = null, long? LiquidId = null, double Volume = 0, int CooldownSeconds = 0,
 	InfluenceRange? Ground = null, string? Protection = null, string? Transition = null,
-	decimal Cost = 0, int DurationSeconds = 0, bool Attended = false, decimal? TestGround = null);
+	decimal Cost = 0, int DurationSeconds = 0, bool Attended = false, decimal? TestGround = null,
+	bool Available = true);
 
 public sealed record InfluenceWorkRule(InfluenceWorkKind Kind, long DefinitionId, InfluenceRange Ground,
 	string Refusal, bool Effective = false, bool Maintained = true, string? Role = null);

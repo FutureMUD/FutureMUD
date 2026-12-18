@@ -203,9 +203,9 @@ public sealed partial record InfluenceDefinition
 					InfluenceRiteKind.Cleanse => rite.Amount > 0,
 					InfluenceRiteKind.Surety => rite.Amount > 0 && rite.Cost != 0 && rite.Attended && rite.Role is not null,
 					InfluenceRiteKind.Protect => rite.Protection is not null && Protections.TryGetValue(rite.Protection, out var p) && p.Seconds.HasValue,
-					InfluenceRiteKind.Resolve => rite.Transition is not null && rite.Attended && rite.KnowledgeId.HasValue &&
+					InfluenceRiteKind.Resolve => rite.Transition is not null && rite.Attended && (!rite.Available || rite.KnowledgeId.HasValue) &&
 						Stages.Values.Any(x => x.Transitions?.ContainsKey(rite.Transition) == true),
-					InfluenceRiteKind.Ward => rite.Amount > 0 && rite.DurationSeconds > 0 && rite.LiquidId.HasValue,
+					InfluenceRiteKind.Ward => rite.Amount > 0 && rite.DurationSeconds > 0 && (!rite.Available || rite.LiquidId.HasValue),
 					InfluenceRiteKind.Examine => true,
 					_ => false
 				}), $"Invalid supplies, permission, target or effect in rite {key}.");

@@ -1,0 +1,30 @@
+{
+	"Minimum": 0,
+	"Maximum": 100,
+	"Neutral": 50,
+	"Motion": {
+		"recovery": {
+			"Source": null,
+			"Target": "Standing",
+			"Rate": 5
+		}
+	},
+	"Causes": {
+		"practice": {
+			"Route": "Earned",
+			"Amount": 2
+		},
+		"reserve": {
+			"Route": "Earned",
+			"Amount": -2
+		},
+		"gathering": {
+			"Route": "Exposure",
+			"Amount": 30
+		},
+		"isolation": {
+			"Route": "Exposure",
+			"Amount": -30
+		}
+	}
+}

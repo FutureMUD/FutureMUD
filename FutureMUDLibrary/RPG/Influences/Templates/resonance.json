@@ -1,0 +1,12 @@
+{
+	"Minimum": -100,
+	"Maximum": 100,
+	"Neutral": 0,
+	"Motion": {
+		"resonance": {
+			"Source": {},
+			"Target": "Ground",
+			"Rate": 12
+		}
+	}
+}

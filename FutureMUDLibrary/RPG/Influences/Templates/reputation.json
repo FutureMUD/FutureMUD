@@ -1,0 +1,36 @@
+{
+	"Minimum": 0,
+	"Maximum": 100,
+	"Neutral": 50,
+	"Roles": {
+		"patron": {
+			"Range": {
+				"Min": 65
+			},
+			"Refusal": "The guild requires a more established sponsor."
+		}
+	},
+	"Stages": {
+		"complaint": {
+			"Amount": -4,
+			"Transitions": {
+				"arbitration": "released"
+			},
+			"Guidance": "Request arbitration to settle the claim."
+		}
+	},
+	"Causes": {
+		"commission": {
+			"Route": "Earned",
+			"Amount": 7
+		},
+		"breach": {
+			"Route": "Earned",
+			"Amount": -12
+		},
+		"dispute": {
+			"Route": "Consequence",
+			"Stage": "complaint"
+		}
+	}
+}

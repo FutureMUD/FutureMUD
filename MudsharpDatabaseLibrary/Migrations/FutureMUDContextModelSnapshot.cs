@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217083408_ChargenQuestionnaireTextCapacity";
+    public override string LastMigrationId => "20261218063657_InfluenceScales";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -5640,6 +5640,31 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("IX_CharacterComputerProgramProcesses_Owner_Status_Wake");
 
                 b.ToTable("CharacterComputerProgramProcesses");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.CharacterInfluence", b =>
+            {
+                b.Property<long>("ScaleId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("CharacterId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<long>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
+                var state = b.Property<string>("State")
+                    .IsRequired()
+                    .HasColumnType("longtext");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(state, "utf8mb4");
+
+                b.HasKey("ScaleId", "CharacterId");
+
+                b.HasIndex("CharacterId");
+
+                b.ToTable("CharacterInfluences");
             });
 
         modelBuilder.Entity("MudSharp.Models.CharacterInstance", b =>
@@ -15107,6 +15132,110 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.ToTable("Infections");
             });
 
+        modelBuilder.Entity("MudSharp.Models.InfluenceReceipt", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<long?>("ActorId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("CharacterId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("DefinitionRevision")
+                    .HasColumnType("bigint");
+
+                var details = b.Property<string>("Details")
+                    .IsRequired()
+                    .HasColumnType("longtext");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(details, "utf8mb4");
+
+                var incident = b.Property<string>("Incident")
+                    .HasMaxLength(160)
+                    .HasColumnType("varchar(160)")
+                    .UseCollation("utf8mb4_bin");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(incident, "utf8mb4");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(48)
+                    .HasColumnType("varchar(48)");
+
+                var operation = b.Property<string>("Operation")
+                    .IsRequired()
+                    .HasMaxLength(190)
+                    .HasColumnType("varchar(190)")
+                    .UseCollation("utf8mb4_bin");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(operation, "utf8mb4");
+
+                b.Property<DateTime>("RecordedUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<long?>("RoomId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("ScaleId")
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ScaleId", "Operation")
+                    .IsUnique();
+
+                b.HasIndex("ScaleId", "RoomId", "Id");
+
+                b.HasIndex("ScaleId", "CharacterId", "Incident", "Id");
+
+                b.ToTable("InfluenceReceipts");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.InfluenceScale", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<bool>("AllowHarm")
+                    .HasColumnType("tinyint(1)");
+
+                var definition = b.Property<string>("Definition")
+                    .IsRequired()
+                    .HasColumnType("longtext");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(definition, "utf8mb4");
+
+                b.Property<bool>("Enabled")
+                    .HasColumnType("tinyint(1)");
+
+                var name = b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("varchar(100)")
+                    .UseCollation("utf8mb4_unicode_ci");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(name, "utf8mb4");
+
+                b.Property<long>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Name")
+                    .IsUnique();
+
+                b.ToTable("InfluenceScales");
+            });
+
         modelBuilder.Entity("MudSharp.Models.ItemGroup", b =>
             {
                 var id = b.Property<long>("Id")
@@ -22524,6 +22653,31 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("CK_RoomEnvironmentalStates_Versions", "`SchemaVersion` >= 1 AND `Revision` >= 0");
                     });
+            });
+
+        modelBuilder.Entity("MudSharp.Models.RoomInfluence", b =>
+            {
+                b.Property<long>("ScaleId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("RoomId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<long>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
+                var state = b.Property<string>("State")
+                    .IsRequired()
+                    .HasColumnType("longtext");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(state, "utf8mb4");
+
+                b.HasKey("ScaleId", "RoomId");
+
+                b.HasIndex("RoomId");
+
+                b.ToTable("RoomInfluences");
             });
 
         modelBuilder.Entity("MudSharp.Models.RoomMagicResource", b =>
@@ -31136,6 +31290,21 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Navigation("OwnerCharacter");
             });
 
+        modelBuilder.Entity("MudSharp.Models.CharacterInfluence", b =>
+            {
+                b.HasOne("MudSharp.Models.Character", null)
+                    .WithMany()
+                    .HasForeignKey("CharacterId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("MudSharp.Models.InfluenceScale", null)
+                    .WithMany()
+                    .HasForeignKey("ScaleId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("MudSharp.Models.CharacterInstance", b =>
             {
                 b.HasOne("MudSharp.Models.CharacterInstance", "AnchorInstance")
@@ -34694,6 +34863,15 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Navigation("Wound");
             });
 
+        modelBuilder.Entity("MudSharp.Models.InfluenceReceipt", b =>
+            {
+                b.HasOne("MudSharp.Models.InfluenceScale", null)
+                    .WithMany()
+                    .HasForeignKey("ScaleId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("MudSharp.Models.ItemGroupForm", b =>
             {
                 b.HasOne("MudSharp.Models.ItemGroup", "ItemGroup")
@@ -37491,6 +37669,21 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("FK_RoomEnvironmentalStates_Rooms");
 
                 b.Navigation("Room");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.RoomInfluence", b =>
+            {
+                b.HasOne("MudSharp.Models.Room", null)
+                    .WithMany()
+                    .HasForeignKey("RoomId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("MudSharp.Models.InfluenceScale", null)
+                    .WithMany()
+                    .HasForeignKey("ScaleId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("MudSharp.Models.RoomMagicResource", b =>

@@ -1,5 +1,5 @@
 {
   "ProductVersion": "3.12.1.0",
-  "LatestMigrationId": "20261217083408_ChargenQuestionnaireTextCapacity",
-  "GeneratedUtc": "2026-12-17T08:41:04.3285818Z"
+  "LatestMigrationId": "20261218063657_InfluenceScales",
+  "GeneratedUtc": "2026-12-18T06:44:10.084968Z"
 }

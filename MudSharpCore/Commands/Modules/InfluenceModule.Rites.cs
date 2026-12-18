@@ -88,7 +88,9 @@ internal partial class InfluenceModule
 
 			if (!self) actor.OutputHandler.Send($"You offer the rite to {patient.HowSeen(actor)}. {InfluenceService.DescribeRite(scale.Rules.Rites[key], actor, request.Withdrawal)}");
 			var intro = self ? "Confirm the rite." : $"{actor.HowSeen(patient, true)} offers you a rite.";
-			patient.OutputHandler.Send($"{intro} {result.Message} Type {"accept rite".ColourCommand()} within a minute to proceed.");
+			var advice = service.TreatmentPreview(request, patient);
+			if (advice.Length > 0) advice = $" {advice}";
+			patient.OutputHandler.Send($"{intro} {result.Message}{advice} Type {"accept rite".ColourCommand()} within a minute to proceed.");
 			patient.AddEffect(new Accept(patient, new GenericProposal
 			{
 				DescriptionString = $"accepting the {key} rite", Keywords = ["rite", key],

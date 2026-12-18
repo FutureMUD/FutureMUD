@@ -182,7 +182,7 @@ rite sanctity surety pilgrim
 rite sanctity reliquary me from cruet
 ```
 
-For offers to someone else, the recipient types `accept rite`. For surety the officiant must still qualify, pay the full cost from earned standing and give the recipient the full benefit. Both see the terms before acceptance. The Sanctity template requires a reading of at least +85 and no unreconciled death.
+For offers to someone else, the recipient types `accept rite`. Both participants see the terms. Before accepting treatment the patient privately sees whether exposure would remain and whether a configured test threshold would still be dangerous. The game checks those conditions again at acceptance. For surety the officiant must still qualify, pay the full cost from earned standing and give the recipient the full benefit. The Sanctity template requires a reading of at least +85 and no unreconciled death.
 
 Use `influence sanctity forecast me 20 -90` to compare travel preparations. With enough room before the expedition limit a traveller loses 15 points unprotected or 7.5 while blessed. A 25% relic and a 50% blessing together leave 37.5% of the original rate. The strongest item in each family counts.
 

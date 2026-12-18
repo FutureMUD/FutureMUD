@@ -135,14 +135,9 @@ internal sealed partial class InfluenceService
 				return InfluenceResult.Yes("The ward takes effect. The underlying ground is unchanged.");
 			case InfluenceRiteKind.Cleanse:
 			case InfluenceRiteKind.Surety:
-				var removed = candidate.Cleanse(rite.Amount, rite.Direction);
-				if (removed == 0) return InfluenceResult.No("There is no exposure this treatment could remove.");
-				if (rite.Kind == InfluenceRiteKind.Surety && (removed != rite.Amount ||
-					Math.Abs(candidate.Read(rules).Present - before.Present) != rite.Amount))
-					return InfluenceResult.No("Both parties must be able to give and receive the full amount.");
-				outcome = (candidate.ExposureUnits == 0 ? "The influence of the journey has cleared." :
-					"Some of the influence of the journey remains.") + Safety(rules, candidate, rite);
-				if (before.Band == candidate.Read(rules).Band) outcome += " The visible signs would stay much the same.";
+				var treatment = Treat(rules, rite, candidate, before, !perform);
+				if (!treatment.Success) return treatment;
+				outcome = treatment.Message;
 				break;
 			case InfluenceRiteKind.Examine:
 				outcome = $"The reading is {before.Band ?? "indistinct"}." + Safety(rules, candidate, rite);
@@ -177,12 +172,52 @@ internal sealed partial class InfluenceService
 		return InfluenceResult.Yes(outcome);
 	}
 
-	private static string Safety(InfluenceDefinition rules, InfluenceState state, InfluenceRite rite)
+	// Only the proposed recipient can see how the dose would affect their own signs and safety.
+	// The initiator receives identical offer terms regardless of the recipient's private condition.
+	internal string TreatmentPreview(Request request, ICharacter viewer)
+	{
+		var scale = request.Scale;
+		if (!ReferenceEquals(viewer, request.Patient) || ReferenceEquals(viewer, request.Leader) ||
+			!scale.Active || scale.Row.Revision != request.Revision ||
+			!scale.Rules.Rites.TryGetValue(request.Rite, out var rite) ||
+			rite.Kind is not (InfluenceRiteKind.Cleanse or InfluenceRiteKind.Surety) ||
+			!scale.People.TryGetValue(Id(viewer), out var person)) return string.Empty;
+
+		var state = Projection(scale, person, Now).Copy();
+		if (!state.Ready("rite/" + request.Rite)) return "The previous treatment must wear off first.";
+		return Treat(scale.Rules, rite, state, state.Read(scale.Rules), true).Message;
+	}
+
+	private static InfluenceResult Treat(InfluenceDefinition rules, InfluenceRite rite, InfluenceState candidate,
+		InfluenceReading before, bool preview)
+	{
+		var removed = candidate.Cleanse(rite.Amount, rite.Direction);
+		if (removed == 0) return InfluenceResult.No("There is no exposure this treatment could remove.");
+		var after = candidate.Read(rules);
+		if (rite.Kind == InfluenceRiteKind.Surety && (removed != rite.Amount ||
+			Math.Abs(after.Present - before.Present) != rite.Amount))
+			return InfluenceResult.No("Both parties must be able to give and receive the full amount.");
+		var message = (preview, candidate.ExposureUnits == 0) switch
+		{
+			(true, true) => "This would clear your exposure.",
+			(true, false) => "Some exposure would remain.",
+			(false, true) => "The last of the exposure has cleared.",
+			_ => "Some exposure remains."
+		};
+		if (before.Band is not null && before.Band == after.Band)
+			message += preview ? " The visible signs would stay much the same." : " The visible signs remain much the same.";
+		return InfluenceResult.Yes(message + Safety(rules, candidate, rite, preview));
+	}
+
+	private static string Safety(InfluenceDefinition rules, InfluenceState state, InfluenceRite rite, bool preview = false)
 	{
 		if (rite.TestGround is not { } test) return string.Empty;
-		return rules.Conflict(state.Read(rules).Present, test).Value is null or { RecordOnly: true }
-			? " The tested threshold is safe at present."
-			: " The tested threshold would still hurt without protection.";
+		var reaction = rules.Conflict(state.Read(rules).Present, test).Value;
+		if (reaction is null or { RecordOnly: true })
+			return preview ? " The tested threshold would be safe." : " The tested threshold is safe at present.";
+		return reaction.Damage > 0 || reaction.Pain > 0 || reaction.Stun > 0
+			? " The tested threshold would still hurt without protection."
+			: " The tested threshold would still react.";
 	}
 
 	public InfluenceOffering? Offer(ICharacter actor, IGameItem focus, IGameItem source, double amount)

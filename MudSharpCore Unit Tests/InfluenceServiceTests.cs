@@ -500,6 +500,32 @@ public class InfluenceServiceTests
 	}
 
 	[TestMethod]
+	public void TreatmentPreview_OnlyThePatientSeesUnchangedSignsAndRemainingDangerBeforeConsent()
+	{
+		using var f = new Fixture();
+		var traveller = f.AddActor(102);
+		var model = InfluenceTemplates.Load("sanctity");
+		model.Rites["cleansing"] = model.Rites["cleansing"] with { Available = true };
+		f.Start(model);
+		f.Assign(f.Room, 15);
+		f.Set(traveller, -90, -35);
+		var first = f.Runtime.RequestRite(f.Scale, "cleansing", f.Subject, traveller, null, null, out var request);
+		Assert.IsTrue(first.Success, first.Message);
+		Assert.AreEqual(string.Empty, f.Runtime.TreatmentPreview(request!, f.Subject));
+		var preview = f.Runtime.TreatmentPreview(request!, traveller);
+		StringAssert.Contains(preview, "visible signs");
+		StringAssert.Contains(preview, "would still hurt");
+		Assert.AreEqual(-35m, f.Read(traveller).Exposure);
+		f.Set(traveller, 0, -70);
+		var second = f.Runtime.RequestRite(f.Scale, "cleansing", f.Subject, traveller, null, null, out var safe);
+		Assert.AreEqual(first.Message, second.Message);
+		StringAssert.Contains(f.Runtime.TreatmentPreview(safe!, traveller), "would be safe");
+		Assert.AreEqual(-70m, f.Read(traveller).Exposure);
+		Assert.IsTrue(f.Runtime.Complete(safe!).Success);
+		Assert.AreEqual(-50m, f.Read(traveller).Exposure);
+	}
+
+	[TestMethod]
 	public void Surety_CannotProbeExposureBeforeConsent_ExpiryAndInvalidAcceptanceCostNothing()
 	{
 		using var f = new Fixture();

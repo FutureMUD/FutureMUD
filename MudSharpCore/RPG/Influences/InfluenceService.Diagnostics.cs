@@ -39,7 +39,7 @@ internal sealed partial class InfluenceService
 	internal string ReportFor(ICharacter staff, Scale scale, ICharacter subject, string role)
 	{
 		if (!scale.Applies(subject) || Id(subject) <= 0) throw new ArgumentException("This subject does not participate.");
-		var person = Get(scale, Id(subject));
+		var person = Get(scale, Id(subject), subject);
 		var now = Now;
 		var projected = Projection(scale, person, now);
 		var output = new StringBuilder();
@@ -58,7 +58,17 @@ internal sealed partial class InfluenceService
 		foreach (var (key, until) in projected.ProtectionUntil)
 			output.AppendLine($"{key.ColourName()} for {TimeSpan.FromTicks(until - projected.Age).Describe(staff)}.");
 		foreach (var (body, danger) in projected.Danger)
-			output.AppendLine($"Body #{body.ToString(staff)} {danger.Rule.ColourName()} with {TimeSpan.FromTicks(danger.Remaining).Describe(staff)} remaining.");
+		{
+			var rule = scale.Rules.Conflicts[danger.Rule];
+			var source = person.Sources.FirstOrDefault(x => x.BodyId == body);
+			var status = source is null ? "away" :
+				source.At(now) is not { } site || !rule.Ground.Contains(site) || !rule.Subject.Contains(projected.Read(scale.Rules).Present)
+					? $"safe for {TimeSpan.FromTicks(danger.Safe).Describe(staff)}" :
+				projected.Suppressed(scale.Rules, source, rule) ? "protected" :
+				scale.Row.AllowHarm ? "active" : "injury off";
+			output.AppendLine($"Body #{body.ToString(staff)} {danger.Rule.ColourName()} ({status}). " +
+				$"Time remaining on the reaction clock {TimeSpan.FromTicks(danger.Remaining).Describe(staff)}.");
+		}
 		if (!string.IsNullOrWhiteSpace(role))
 		{
 			var result = projected.Check(scale.Rules, role.ToLowerInvariant());
@@ -70,7 +80,7 @@ internal sealed partial class InfluenceService
 	internal string Forecast(ICharacter staff, Scale scale, ICharacter subject, TimeSpan duration, decimal? ground)
 	{
 		if (ground is { } value && scale.Rules.Bound(value) != value) throw new ArgumentException("The ground is out of range.");
-		var person = Get(scale, Id(subject));
+		var person = Get(scale, Id(subject), subject);
 		var now = Now;
 		var state = Projection(scale, person, now).Copy();
 		var sources = person.Sources;
@@ -86,9 +96,20 @@ internal sealed partial class InfluenceService
 			$"{Arithmetic(staff, state.Read(scale.Rules))}\nThis projection does not inflict wounds.";
 	}
 
+	internal static string DescribeRite(InfluenceRite rite, ICharacter viewer)
+	{
+		var terms = rite.Description;
+		if (rite.Kind == InfluenceRiteKind.Surety)
+			terms += $" The officiant's earned standing changes by {rite.Cost.ToString("+0.####;-0.####;0", viewer)} " +
+				$"to clear {rite.Amount.ToString("0.####", viewer)} points of exposure.";
+		if (rite.LiquidId.HasValue)
+			terms += $" The officiant supplies {viewer.Gameworld.UnitManager?.DescribeMostSignificantExact(rite.Volume, MudSharp.Framework.Units.UnitType.FluidVolume, viewer) ?? rite.Volume.ToString("G", viewer)} from the vessel.";
+		return terms;
+	}
+
 	internal IEnumerable<string> KnownRites(Scale scale, ICharacter actor) => scale.Rules.Rites
 		.Where(x => x.Value.Available && Knows(actor, x.Value.KnowledgeId))
-		.Select(x => $"{x.Key.ColourCommand()}  {x.Value.Description}");
+		.Select(x => $"{x.Key.ColourCommand()}  {DescribeRite(x.Value, actor)}");
 
 	internal string Personal(ICharacter actor)
 	{
@@ -97,7 +118,7 @@ internal sealed partial class InfluenceService
 		{
 			if (!scale.Active || !scale.Applies(actor)) continue;
 			var now = Now;
-			var person = Get(scale, Id(actor));
+			if (TryGet(scale, Id(actor), actor) is not { } person) continue;
 			var state = Projection(scale, person, now);
 			if (scale.Rules.Band(state.Read(scale.Rules).Present)?.Feeling is { } cue) text.AppendLine(cue);
 			foreach (var (key, mark) in state.Marks)

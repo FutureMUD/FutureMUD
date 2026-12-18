@@ -1,6 +1,7 @@
 #nullable enable
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Body;
@@ -9,9 +10,13 @@ using MudSharp.Construction;
 using MudSharp.Database;
 using MudSharp.Form.Material;
 using MudSharp.Framework;
+using MudSharp.Framework.Save;
 using MudSharp.Framework.Scheduling;
 using MudSharp.FutureProg;
 using MudSharp.GameItems;
+using MudSharp.GameItems.Components;
+using MudSharp.GameItems.Interfaces;
+using MudSharp.GameItems.Prototypes;
 using MudSharp.RPG.Influences;
 using MudSharp.Work.Agriculture;
 using MudSharp.Work.Crafts;
@@ -34,13 +39,25 @@ public class InfluenceServiceTests
 
 	private sealed class Fixture : IDisposable
 	{
+		private sealed class Fault : SaveChangesInterceptor
+		{
+			public bool Armed;
+			public override int SavedChanges(SaveChangesCompletedEventData eventData, int result)
+			{
+				if (!Armed) return result;
+				Armed = false;
+				throw new TimeoutException("Simulated disconnect after the write.");
+			}
+		}
+
+		private readonly Fault _fault = new();
+		public void LoseNextAcknowledgement() => _fault.Armed = true;
 		private readonly Clock _clock = new();
 		private readonly IDisposable _time;
 		private readonly All<ICharacter> _actors = new();
 		private readonly All<IRoom> _sites = new();
 		private readonly Mock<IHeartbeatManager> _pulse = new();
-		private readonly DbContextOptions<FuturemudDatabaseContext> _options =
-			new DbContextOptionsBuilder<FuturemudDatabaseContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+		private readonly DbContextOptions<FuturemudDatabaseContext> _options;
 
 		public readonly Mock<IFuturemud> World = new();
 		public readonly IRoom Room;
@@ -51,6 +68,10 @@ public class InfluenceServiceTests
 
 		public Fixture()
 		{
+			_options = new DbContextOptionsBuilder<FuturemudDatabaseContext>()
+				.UseInMemoryDatabase(Guid.NewGuid().ToString())
+				.AddInterceptors(_fault)
+				.Options;
 			_time = RuntimeClock.Push(_clock);
 			World.SetupGet(x => x.HeartbeatManager).Returns(_pulse.Object);
 			World.SetupGet(x => x.Actors).Returns(_actors);
@@ -145,6 +166,54 @@ public class InfluenceServiceTests
 
 		public InfluenceResult Act(string cause, string incident, ICharacter? actor = null) =>
 			Runtime.Apply(Scale, actor ?? Subject, cause, incident, Subject.Id, "test");
+
+
+		public IGameItem Vessel(ILiquid liquid, double volume)
+		{
+			World.SetupGet(x => x.SaveManager).Returns(Mock.Of<ISaveManager>());
+			World.Setup(x => x.Liquids.Get(liquid.Id)).Returns(liquid);
+			var item = new Mock<IGameItem>();
+			item.SetupGet(x => x.Gameworld).Returns(World.Object);
+			item.SetupGet(x => x.Id).Returns(580);
+			var hand = Mock.Of<IGrab>();
+			var body = Mock.Get(Subject.Body);
+			body.SetupGet(x => x.HeldItems).Returns([item.Object]);
+			body.SetupGet(x => x.HoldLocs).Returns([hand]);
+			body.Setup(x => x.CanUseBodypart(hand)).Returns(CanUseBodypartResult.CanUse);
+			Mock.Get(Subject).Setup(x => x.CanManipulateItem(item.Object)).Returns((true, string.Empty));
+			var data = new MudSharp.Models.GameItemComponent
+			{
+				Id = 581, GameItemId = 580, GameItemComponentProtoId = 90, Definition = "<Definition />"
+			};
+			var proto = new VesselProto(World.Object);
+			var container = new LiquidContainerGameItemComponent(data, proto, item.Object)
+			{
+				LiquidMixture = new LiquidMixture(liquid, volume, World.Object)
+			};
+			item.Setup(x => x.GetItemType<ILiquidContainer>()).Returns(container);
+			Assert.IsTrue(container.IsOpen);
+			Assert.AreSame(item.Object, Subject.Body.HeldItems.Single());
+			Assert.IsTrue(ItemManipulationGuard.CanManipulate(Subject, out var reason, item.Object), reason);
+			Assert.AreEqual(581, container.Id);
+			Assert.AreEqual(volume, container.LiquidVolume);
+			data.Definition = container.PreparedDefinition(container.LiquidMixture);
+			using var db = Open();
+			db.GameItemComponents.Add(data);
+			db.SaveChanges();
+			return item.Object;
+		}
+
+		public IGameItem Focus(long id)
+		{
+			var proto = new Mock<IGameItemProto>();
+			proto.SetupGet(x => x.Id).Returns(id);
+			proto.Setup(x => x.IsItemType<IOfferingReceiverPrototype>()).Returns(true);
+			World.Setup(x => x.ItemProtos.Get(id)).Returns(proto.Object);
+			var focus = Mock.Of<IGameItem>(x => x.Id == 590 && x.Location == Room && x.Prototype == proto.Object &&
+				x.RoomLayer == Subject.RoomLayer);
+			Mock.Get(Subject).Setup(x => x.CanManipulateItem(focus)).Returns((true, string.Empty));
+			return focus;
+		}
 
 		public IProject Local(long definition)
 		{
@@ -275,6 +344,8 @@ public class InfluenceServiceTests
 		foreach (var (key, cause) in rules.Causes.ToArray())
 			rules.Causes[key] = cause with { RecordOnly = false };
 		f.Change(rules);
+		f.Runtime.Report(fact);
+		Assert.AreEqual(0m, f.Read().Marks, "Observation cannot be promoted by a retry after switching modes.");
 		var hit = fact with { Occurrence = "other" };
 		f.Runtime.Report(hit);
 		f.Runtime.Report(hit);
@@ -323,6 +394,29 @@ public class InfluenceServiceTests
 	}
 
 	[TestMethod]
+	public void Surety_CannotProbeExposureBeforeConsent_ExpiryAndInvalidAcceptanceCostNothing()
+	{
+		using var f = new Fixture();
+		var traveller = f.AddActor(102);
+		f.Start();
+		f.Set(f.Subject, 90, 0);
+		InfluenceResult Offer(out InfluenceService.Request? request) =>
+			f.Runtime.RequestRite(f.Scale, "surety", f.Subject, traveller, null, null, out request);
+		var clear = Offer(out var declined);
+		Assert.IsTrue(clear.Success, clear.Message);
+		Assert.IsFalse(f.Runtime.Complete(declined!).Success);
+		f.Set(traveller, 0, -40);
+		var exposed = Offer(out var expired);
+		Assert.IsTrue(exposed.Success, exposed.Message);
+		Assert.AreEqual(clear.Message, exposed.Message);
+		StringAssert.Contains(exposed.Message, "-15");
+		f.Elapse(TimeSpan.FromSeconds(61));
+		Assert.IsFalse(f.Runtime.Complete(expired!).Success);
+		Assert.AreEqual(90m, f.Read().Earned);
+		Assert.AreEqual(-40m, f.Read(traveller).Exposure);
+	}
+
+	[TestMethod]
 	public void Surety_RejectsSelfStaleOrBorrowedOffersAndCommitsBothPartiesOnce()
 	{
 		using var f = new Fixture();
@@ -348,6 +442,9 @@ public class InfluenceServiceTests
 		f.Restart();
 		Assert.AreEqual(75m, f.Read().Earned);
 		Assert.AreEqual(-57.5m, f.Read(traveller).Present);
+		var paid = f.Runtime.History(f.Scale, leader.Id).Single(x => x.Kind == "rite");
+		Assert.AreEqual(traveller.Id, paid.CharacterId);
+		Assert.AreEqual(75m, InfluenceJson.Read<InfluenceAudit>(paid.Details).OtherAfter?.Earned);
 		Assert.AreEqual(-5m, f.Read(traveller).Marks);
 		var low = InfluenceTemplates.Load("sanctity");
 		low.Roles["surety"] = low.Roles["surety"] with { Range = new InfluenceRange(Min: 15) };
@@ -411,7 +508,7 @@ public class InfluenceServiceTests
 		var definition = f.Local(42);
 		var first = f.Job(1, definition);
 		var second = f.Job(2, definition);
-		f.World.Setup(x => x.ItemProtos.Get(12)).Returns(Mock.Of<IGameItemProto>(x => x.Id == 12));
+		f.Focus(12);
 		f.World.Setup(x => x.Liquids.Get(13)).Returns(Mock.Of<ILiquid>(x => x.Id == 13));
 		rules.Settlements["camp"] = new InfluenceSettlement(42, new InfluenceRange(Max: -60), -30, 12, 13, 10);
 		f.Start(rules);
@@ -491,6 +588,30 @@ public class InfluenceServiceTests
 	}
 
 	[TestMethod]
+	public void RecordOnlyConflict_RecordsOneTransitionWithoutWarningTimerOrBlockingMotion()
+	{
+		using var f = new Fixture();
+		var sanctuary = f.AddSite(2);
+		var rules = InfluenceTemplates.Load("sanctity");
+		rules.Conflicts["rejection"] = rules.Conflicts["rejection"] with { RecordOnly = true };
+		f.Start(rules);
+		f.Assign(sanctuary, 100, true);
+		f.Set(f.Subject, 0, -80);
+		Assert.IsTrue(f.Runtime.CheckEntry(f.Subject, sanctuary).Allowed);
+		f.Move(f.Subject, sanctuary);
+		f.Elapse(TimeSpan.FromMinutes(6));
+		f.Runtime.Refresh(f.Subject);
+		Assert.AreEqual(-75m, f.Read().Present);
+		Assert.AreEqual(0, f.Runtime.Snapshot(f.Scale, f.Subject).State.Danger.Count);
+		var record = f.Runtime.History(f.Scale, f.Subject.Id).Single(x => x.Kind == "conflict");
+		Assert.AreEqual(sanctuary.Id, record.RoomId);
+		Assert.AreEqual("rejection", InfluenceJson.Read<InfluenceAudit>(record.Details).Reason);
+		f.Change(InfluenceTemplates.Load("sanctity"));
+		Assert.IsFalse(f.Runtime.CheckEntry(f.Subject, sanctuary).Allowed);
+		Assert.AreEqual(20 * TimeSpan.TicksPerSecond, f.Runtime.Snapshot(f.Scale, f.Subject).State.Danger.Single().Value.Remaining);
+	}
+
+	[TestMethod]
 	public void EmergencyStopAndShortExit_PreserveGraceAcrossBodiesAndDoNotGrantPassiveRecovery()
 	{
 		using var f = new Fixture();
@@ -528,5 +649,211 @@ public class InfluenceServiceTests
 		Assert.IsNull(InfluenceDose.RequiredVolume(double.NaN, 50, 5));
 		Assert.IsNull(InfluenceDose.RequiredVolume(5, 6, 1));
 		Assert.IsNull(InfluenceDose.RequiredVolume(5, 1, 0));
+	}
+
+	[TestMethod]
+	public void LostAcknowledgement_ReconcilesTheCommittedStateBeforeReturningOrReplaying()
+	{
+		using var f = new Fixture();
+		f.Start();
+		f.LoseNextAcknowledgement();
+		Assert.IsTrue(f.Act("murder", "finding").Success);
+		Assert.AreEqual(-15m, f.Read().Standing);
+		Assert.IsTrue(f.Act("murder", "finding").Replay);
+		f.LoseNextAcknowledgement();
+		f.Assign(f.Room, -90);
+		Assert.AreEqual(-90m, f.Runtime.Ground(f.Room, "test")!.Value.Durable);
+		f.Elapse(TimeSpan.FromMinutes(10));
+		f.LoseNextAcknowledgement();
+		f.Runtime.Checkpoint();
+		Assert.AreEqual(0, f.Runtime.Unsaved);
+		Assert.IsTrue(f.Act("vow", "next").Success);
+		f.Restart();
+		Assert.AreEqual(-5m, f.Read().Standing);
+		Assert.AreEqual(-7.5m, f.Read().Exposure);
+		Assert.AreEqual(2, f.Runtime.History(f.Scale, f.Subject.Id).Count(x => x.Kind == "finding"));
+	}
+
+	[TestMethod]
+	public void ConflictingSave_QuarantinesUntilReloadAndCannotOverwriteANewerRevision()
+	{
+		using var f = new Fixture();
+		f.Start();
+		f.Set(f.Subject, 1, 0);
+		using (var db = f.Open())
+		{
+			var stored = db.CharacterInfluences.Single();
+			stored.Revision++;
+			stored.State = InfluenceJson.Write(new InfluenceState { Earned = 6 });
+			db.SaveChanges();
+		}
+		Assert.ThrowsExactly<InvalidOperationException>(() => f.Act("murder", "conflict"));
+		Assert.IsTrue(f.Scale.NeedsRepair);
+		Assert.IsFalse(f.Scale.Active);
+		Assert.IsNull(f.Runtime.Inspect(f.Subject, "test"));
+		f.Restart();
+		Assert.AreEqual(6m, f.Read().Standing);
+	}
+
+	[TestMethod]
+	public void MalformedSavedParticipant_SuspendsOnlyItsScaleAndDoesNotPreventBoot()
+	{
+		using var f = new Fixture();
+		var npc = f.AddActor(200, false);
+		f.Start();
+		f.Set(npc, -90, 0, "infernal");
+		var other = f.Runtime.Create("guild", InfluenceTemplates.Load("reputation"), 101);
+		Assert.IsTrue(f.Runtime.Revise(other, 1, other.Rules, true, false, 101, "test").Success);
+		using (var db = f.Open())
+		{
+			db.CharacterInfluences.Single().State = "{broken";
+			db.SaveChanges();
+		}
+		f.Restart();
+		Assert.IsTrue(f.Scale.NeedsRepair);
+		Assert.IsFalse(f.Scale.Active);
+		Assert.IsNull(f.Runtime.Inspect(npc, "test"));
+		Assert.AreEqual(50m, f.Runtime.Inspect(npc, "guild")!.Value.Earned);
+		Assert.IsFalse(f.Runtime.Revise(f.Scale, f.Scale.Row.Revision, f.Scale.Rules, true, true, 101, "unsafe").Success);
+	}
+
+	[TestMethod]
+	public void ExistingSecondBodyOutsideTheGlobalRoster_ContributesOnFirstEnableAndRestart()
+	{
+		using var f = new Fixture();
+		var waste = f.AddSite(2);
+		var other = new Mock<ICharacterInstance>();
+		var identity = new Mock<ICharacterIdentity>();
+		identity.SetupGet(x => x.Id).Returns(f.Subject.Id);
+		identity.SetupGet(x => x.Instances).Returns([other.Object]);
+		Mock.Get(f.Subject).SetupGet(x => x.Identity).Returns(identity.Object);
+		other.SetupGet(x => x.Location).Returns(waste);
+		other.SetupGet(x => x.Identity).Returns(identity.Object);
+		other.SetupGet(x => x.State).Returns(CharacterState.Awake);
+		other.SetupGet(x => x.IsEmbodied).Returns(true);
+		other.SetupGet(x => x.IsPlayerCharacter).Returns(true);
+		other.SetupGet(x => x.Body).Returns(Mock.Of<IBody>(x => x.Id == 800));
+		Mock.Get(waste).SetupGet(x => x.Characters).Returns([other.Object]);
+		f.Start();
+		f.Assign(waste, -90);
+		f.Assign(f.Room, 100);
+		Assert.AreEqual(2, f.Runtime.Occupied);
+		f.Elapse(TimeSpan.FromMinutes(20));
+		Assert.AreEqual(-15m, f.Read().Exposure);
+		f.Runtime.Checkpoint();
+		f.Restart();
+		Assert.AreEqual(2, f.Runtime.Occupied);
+		f.Elapse(TimeSpan.FromMinutes(20));
+		Assert.AreEqual(-30m, f.Read(other.Object).Exposure);
+		Assert.AreEqual(-30m, f.Read().Exposure);
+		f.Set(f.Subject, 0, -60);
+		Assert.AreEqual(1, f.Runtime.Snapshot(f.Scale, f.Subject).State.Danger.Count);
+		Assert.IsTrue(f.Runtime.Snapshot(f.Scale, f.Subject).State.Danger.ContainsKey(f.Subject.Body.Id));
+	}
+
+	private sealed class VesselProto(IFuturemud world) : LiquidContainerGameItemComponentProto(
+		new MudSharp.Models.GameItemComponentProto
+		{
+			Id = 90, Name = "test vessel", Type = "Liquid Container", Definition = "<Definition LiquidCapacity=\"100\" />",
+			EditableItem = new MudSharp.Models.EditableItem { RevisionNumber = 1, RevisionStatus = 4 }
+		}, world);
+
+	[TestMethod]
+	public void Ward_RevisionAndMeasuredCostPersistTogetherAndExpireOnIndependentClocks()
+	{
+		using var f = new Fixture();
+		var water = Mock.Of<ILiquid>(x => x.Id == 13);
+		var vessel = f.Vessel(water, 40);
+		var rules = InfluenceTemplates.Load("sanctity");
+		rules.Rites["reliquary"] = rules.Rites["reliquary"] with
+		{
+			Available = true, Volume = 10, LiquidId = water.Id, DurationSeconds = 60, CooldownSeconds = 300
+		};
+		f.Start(rules);
+		f.Assign(f.Room, -30);
+		InfluenceResult Offer(out InfluenceService.Request? request) =>
+			f.Runtime.RequestRite(f.Scale, "reliquary", f.Subject, f.Subject, vessel, null, out request);
+		var preview = Offer(out var request);
+		Assert.IsTrue(preview.Success, preview.Message);
+		Assert.AreEqual(40, vessel.GetItemType<ILiquidContainer>().LiquidVolume);
+		f.LoseNextAcknowledgement();
+		Assert.IsTrue(f.Runtime.Complete(request!).Success);
+		Assert.IsTrue(f.Runtime.Complete(request!).Replay);
+		Assert.AreEqual(30, vessel.GetItemType<ILiquidContainer>().LiquidVolume);
+		Assert.AreEqual(-10m, f.Runtime.Ground(f.Room, "test")!.Value.Effective);
+		f.Restart();
+		f.Elapse(TimeSpan.FromMinutes(1));
+		Assert.AreEqual(-30m, f.Runtime.Ground(f.Room, "test")!.Value.Effective);
+		Assert.IsFalse(Offer(out _).Success);
+		f.Elapse(TimeSpan.FromMinutes(4));
+		Assert.IsTrue(Offer(out _).Success);
+		Assert.AreEqual(30, vessel.GetItemType<ILiquidContainer>().LiquidVolume);
+	}
+
+	[TestMethod]
+	public void Dedication_RequiresAFinishedClaimAndAnExactPureOfferingAndConsumesBothOnce()
+	{
+		using var f = new Fixture();
+		var water = Mock.Of<ILiquid>(x => x.Id == 13);
+		var vessel = f.Vessel(water, 40);
+		var focus = f.Focus(12);
+		var project = f.Job(800, f.Local(42));
+		var rules = InfluenceTemplates.Load("sanctity");
+		rules.Settlements["camp"] = new InfluenceSettlement(42, new InfluenceRange(Max: -60), -30, 12, 13, 10);
+		f.Start(rules);
+		f.Assign(f.Room, -65);
+		Assert.IsTrue(f.Runtime.ClaimProject(project).Allowed);
+		InfluenceOffering Offer(double amount) => f.Runtime.Offer(f.Subject, focus, vessel, amount)!;
+		Assert.IsNull(Offer(10).Liquid);
+		Assert.IsTrue(f.Runtime.FinishProject(project).Allowed);
+		Assert.IsNull(Offer(9).Liquid);
+		Assert.IsNull(Offer(11).Liquid);
+		var container = vessel.GetItemType<ILiquidContainer>();
+		Assert.AreEqual(40, container.LiquidVolume);
+		var saved = container.LiquidMixture;
+		container.LiquidMixture = new LiquidMixture(
+			[new LiquidInstance { Liquid = water, Amount = 20 },
+				new LiquidInstance { Liquid = Mock.Of<ILiquid>(x => x.Id == 14), Amount = 20 }], f.World.Object);
+		Assert.IsNull(Offer(10).Liquid);
+		container.LiquidMixture = saved;
+		f.LoseNextAcknowledgement();
+		var poured = Offer(10);
+		Assert.IsNotNull(poured.Liquid, poured.Message);
+		Assert.AreEqual(10, poured.Liquid.TotalVolume);
+		Assert.AreEqual(30, container.LiquidVolume);
+		Assert.IsNull(Offer(10).Liquid);
+		f.Restart();
+		Assert.AreEqual(-30m, f.Runtime.Ground(f.Room, "test")!.Value.Durable);
+		Assert.IsNull(f.Scale.Sites[f.Room.Id].Data.Claim);
+		Assert.IsNull(Offer(10).Liquid);
+		Assert.IsTrue(f.Runtime.FinishProject(project).Allowed);
+		Assert.AreEqual(1, f.Runtime.History(f.Scale, null).Count(x => x.Kind == "seal"));
+		using var db = f.Open();
+		var contents = (LiquidContainerGameItemComponent)container;
+		Assert.AreEqual(contents.PreparedDefinition(contents.LiquidMixture), db.GameItemComponents.Single().Definition);
+	}
+
+	[TestMethod]
+	public void Treatment_WithAChangedVesselDoesNotDebitTheSubjectOrStartACooldown()
+	{
+		using var f = new Fixture();
+		var water = Mock.Of<ILiquid>(x => x.Id == 13);
+		var vessel = f.Vessel(water, 40);
+		var rules = InfluenceTemplates.Load("sanctity");
+		rules.Rites["water"] = rules.Rites["water"] with { Available = true, Volume = 10, LiquidId = water.Id };
+		f.Start(rules);
+		f.Set(f.Subject, 0, -20);
+		var preview = f.Runtime.RequestRite(f.Scale, "water", f.Subject, f.Subject, vessel, null, out var request);
+		Assert.IsTrue(preview.Success, preview.Message);
+		using (var db = f.Open())
+		{
+			db.GameItemComponents.Single().Definition = "<Definition><NoLiquid/></Definition>";
+			db.SaveChanges();
+		}
+		Assert.ThrowsExactly<InvalidOperationException>(() => f.Runtime.Complete(request!));
+		Assert.AreEqual(40, vessel.GetItemType<ILiquidContainer>().LiquidVolume);
+		Assert.AreEqual(-20m, f.Read().Exposure);
+		Assert.IsTrue(f.Runtime.Snapshot(f.Scale, f.Subject).State.Ready("rite/water"));
+		Assert.IsFalse(f.Runtime.History(f.Scale, f.Subject.Id).Any(x => x.Kind == "rite"));
 	}
 }

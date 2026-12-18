@@ -47,7 +47,8 @@ internal sealed partial class InfluenceService
 
 	internal IReadOnlyList<InfluenceReceipt> History(Scale scale, long? subject, int count = 15) =>
 		_store.Read(db => db.InfluenceReceipts.AsNoTracking()
-			.Where(x => x.ScaleId == scale.Row.Id && (!subject.HasValue || x.CharacterId == subject))
+			.Where(x => x.ScaleId == scale.Row.Id && (!subject.HasValue || x.CharacterId == subject ||
+				x.Kind == "rite" && x.ActorId == subject))
 			.OrderByDescending(x => x.Id).Take(count).ToArray());
 
 	/// <summary>Never publish a replacement, message or callback until the whole operation is durable.</summary>
@@ -60,8 +61,7 @@ internal sealed partial class InfluenceService
 			state.Advance(scale.Rules, person.Sources, TimeSpan.Zero, now);
 		_store.Commit(changes.Select(x => Row(scale, x.Person, x.Candidate)), [], [receipt], dose is null ? null : dose.Write);
 		dose?.Publish();
-		var notices = changes.Select(x => (x.Person, Conflicts: Conflicts(scale, x.Person, x.Person.Since),
-			Band: x.Person.State.Read(scale.Rules).Band)).ToArray();
+		var notices = changes.Select(x => (x.Person, Band: x.Person.State.Read(scale.Rules).Band)).ToArray();
 		foreach (var (person, state) in changes)
 		{
 			person.State = state;
@@ -69,7 +69,8 @@ internal sealed partial class InfluenceService
 			Saved(scale, person);
 			Schedule(scale, person);
 		}
-		foreach (var (person, old, band) in notices) Feedback(scale, person, old, band, now);
+		foreach (var (person, band) in notices) Feedback(scale, person, band, now);
+		dose?.Notify();
 	}
 
 	public bool Observes(InfluenceFactKind kind) => _scales.Values.Any(x => x.Active &&
@@ -95,21 +96,21 @@ internal sealed partial class InfluenceService
 				var id = Id(fact.Actor);
 				var evidence = $"{fact.Kind.DescribeEnum()} {fact.Evidence}".Trim();
 				var logKey = $"fact/{id}/{fact.Kind}/{fact.Occurrence}";
+				// A retry of an observed fact must never promote it just because the builder
+				// switched modes. An explicit staff finding can still classify the incident.
+				if (Replay(scale, logKey, id, fact.Occurrence) is not null) continue;
 				if (binding.Value.RecordOnly || fact.Kind == InfluenceFactKind.DisputedDeath)
 				{
-					if (Replay(scale, logKey, id, fact.Occurrence) is null)
-					{
-						_store.Commit([], [], [Receipt(scale, logKey, "observed", id,
-							new InfluenceAudit(evidence, "Recorded for review.", OtherId: fact.TargetId, Source: binding.Key),
-							id, incident: fact.Occurrence)]);
-					}
+					_store.Commit([], [], [Receipt(scale, logKey, "observed", id,
+						new InfluenceAudit(evidence, "Recorded for review.", OtherId: fact.TargetId, Source: binding.Key),
+						id, incident: fact.Occurrence)]);
 					continue;
 				}
 
 				if (fact.Kind == InfluenceFactKind.Sober)
 				{
 					var person = Get(scale, id);
-					if (!person.State.Intoxicated || Replay(scale, logKey, id, fact.Occurrence) is not null) continue;
+					if (!person.State.Intoxicated) continue;
 					Settle(scale, person, Now);
 					var candidate = person.State.Copy();
 					candidate.Intoxicated = false;
@@ -142,7 +143,7 @@ internal sealed partial class InfluenceService
 		if (incident.StartsWith(LabourPrefix, StringComparison.OrdinalIgnoreCase) ||
 			fact is null && _store.Receipt(scale.Row.Id, $"service/{incident}") is not null)
 			return InfluenceResult.No("Service evidence cannot also be used for a separate award.");
-		var person = Get(scale, subject);
+		var person = Get(scale, subject, target);
 		var now = Now;
 		Settle(scale, person, now);
 		var before = person.State.Read(scale.Rules);

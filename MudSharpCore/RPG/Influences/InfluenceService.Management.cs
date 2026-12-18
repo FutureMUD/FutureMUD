@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using MudSharp.Character;
 using MudSharp.Construction;
 using MudSharp.Framework;
+using MudSharp.GameItems.Prototypes;
 using MudSharp.Models;
 using MudSharp.Work.Agriculture;
 using MudSharp.Work.Projects.ConcreteTypes;
@@ -40,6 +41,8 @@ internal sealed partial class InfluenceService
 
 		foreach (var zone in rules.Zones.Keys)
 			if (_world.Zones.Get(zone) is null) throw new ArgumentException($"Unknown zone #{zone}.");
+		foreach (var template in rules.NpcTemplates.Keys)
+			if (_world.NpcTemplates.Get(template) is null) throw new ArgumentException($"Unknown NPC template #{template}.");
 		foreach (var terrain in rules.Terrains.Keys)
 			if (_world.Terrains.Get(terrain) is null) throw new ArgumentException($"Unknown terrain #{terrain}.");
 		foreach (var band in rules.Bands.Values) Knowledge(band.ObserverKnowledgeId);
@@ -82,6 +85,8 @@ internal sealed partial class InfluenceService
 		{
 			Project(step.ProjectId);
 			Item(step.FocusId);
+			if (!_world.ItemProtos.Get(step.FocusId).IsItemType<IOfferingReceiverPrototype>())
+				throw new ArgumentException($"The offering focus #{step.FocusId} needs an offering receiver.");
 			Knowledge(step.KnowledgeId);
 			Liquid(step.LiquidId);
 			if (_scales.Values.Any(x => x != current && (x.Rules.Settlements.Values.Any(s =>
@@ -109,6 +114,7 @@ internal sealed partial class InfluenceService
 
 	private int ValidateRevision(Scale scale, InfluenceDefinition rules)
 	{
+		if (scale.NeedsRepair) throw new ArgumentException("Recover the stored data and reload this scale first.");
 		rules.Validate();
 		References(rules, scale);
 		var marks = 0;
@@ -172,6 +178,7 @@ internal sealed partial class InfluenceService
 	{
 		if (revision != scale.Row.Revision || string.IsNullOrWhiteSpace(reason))
 			return InfluenceResult.No("The definition has changed or the reason is missing.");
+		if (scale.NeedsRepair) return InfluenceResult.No("Recover the stored data and reload this scale first.");
 		if (enabled || !ReferenceEquals(scale.Rules, rules)) ValidateRevision(scale, rules);
 		Checkpoint();
 		var row = new InfluenceScale
@@ -192,7 +199,7 @@ internal sealed partial class InfluenceService
 
 	internal (InfluenceState State, long Changes) Snapshot(Scale scale, ICharacter actor)
 	{
-		var person = Get(scale, Id(actor));
+		var person = Get(scale, Id(actor), actor);
 		return (Projection(scale, person, Now).Copy(), person.Changes);
 	}
 

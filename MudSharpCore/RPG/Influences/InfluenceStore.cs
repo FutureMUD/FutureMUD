@@ -56,44 +56,115 @@ internal sealed class InfluenceStore(Func<FuturemudDatabaseContext>? createConte
 		return details is null ? null : InfluenceJson.Read<InfluenceAudit>(details).Finding;
 	}
 
-	public void SaveDefinition(InfluenceScale row, InfluenceReceipt receipt) => Run(db =>
-	{
-		using var transaction = db.Database.IsRelational() ? db.Database.BeginTransaction() : null;
-		if (row.Id == 0)
-		{
-			db.InfluenceScales.Add(row);
-			db.SaveChanges();
-			receipt.ScaleId = row.Id;
-		}
-		else
-		{
-			db.InfluenceScales.Update(row).Property(x => x.Revision).OriginalValue = row.Revision - 1;
-		}
+	public event Action<long>? Uncertain;
 
-		db.InfluenceReceipts.Add(receipt);
-		db.SaveChanges();
-		transaction?.Commit();
-		return true;
-	}, true);
+	public void SaveDefinition(InfluenceScale row, InfluenceReceipt receipt) =>
+		Write(row, [], [], [receipt], null);
 
 	public void Commit(IEnumerable<CharacterInfluence> people, IEnumerable<RoomInfluence> sites,
-		IEnumerable<InfluenceReceipt> receipts, Action<FuturemudDatabaseContext>? extra = null) => Run(db =>
+		IEnumerable<InfluenceReceipt> receipts, Action<FuturemudDatabaseContext>? extra = null) =>
+		Write(null, people.ToArray(), sites.ToArray(), receipts.ToArray(), extra);
+
+	private void Write(InfluenceScale? definition, CharacterInfluence[] people, RoomInfluence[] sites,
+		InfluenceReceipt[] receipts, Action<FuturemudDatabaseContext>? extra)
 	{
+		var saving = false;
+		try
+		{
+			Run(db =>
+			{
+				// Creation needs the database-assigned ID before inserting the first receipt. All
+				// other operations, including the vessel, are one transactional SaveChanges.
+				using var transaction = definition is { Id: 0 } && db.Database.IsRelational()
+					? db.Database.BeginTransaction() : null;
+				if (definition is { Id: 0 })
+				{
+					db.InfluenceScales.Add(definition);
+					saving = true;
+					db.SaveChanges();
+					receipts.Single().ScaleId = definition.Id;
+				}
+				else if (definition is not null)
+					db.InfluenceScales.Update(definition).Property(x => x.Revision).OriginalValue = definition.Revision - 1;
+
+				foreach (var row in people)
+				{
+					if (row.Revision == 1) db.CharacterInfluences.Add(row);
+					else db.CharacterInfluences.Update(row).Property(x => x.Revision).OriginalValue = row.Revision - 1;
+				}
+
+				foreach (var row in sites)
+				{
+					if (row.Revision == 1) db.RoomInfluences.Add(row);
+					else db.RoomInfluences.Update(row).Property(x => x.Revision).OriginalValue = row.Revision - 1;
+				}
+
+				db.InfluenceReceipts.AddRange(receipts);
+				extra?.Invoke(db);
+				saving = true;
+				db.SaveChanges();
+				transaction?.Commit();
+				return true;
+			}, true);
+		}
+		catch (Exception error) when (saving)
+		{
+			// A disconnected client cannot infer rollback. Read through a fresh session. Only
+			// publish the candidate if every affected row and its evidence agree with this write.
+			bool? committed;
+			try { committed = Read(db => Outcome(db, definition, people, sites, receipts)); }
+			catch (Exception) { committed = null; }
+			if (committed == true) return;
+			if (committed is null)
+			{
+				foreach (var id in people.Select(x => x.ScaleId).Concat(sites.Select(x => x.ScaleId))
+					.Concat(receipts.Select(x => x.ScaleId)).Distinct())
+					Uncertain?.Invoke(id);
+			}
+			throw new InvalidOperationException(committed == false
+				? "The influence operation was not saved."
+				: "The influence operation requires reconciliation.", error);
+		}
+	}
+
+	// True means confirmed, false means the old versions are intact, null requires operator review.
+	private static bool? Outcome(FuturemudDatabaseContext db, InfluenceScale? definition,
+		CharacterInfluence[] people, RoomInfluence[] sites, InfluenceReceipt[] receipts)
+	{
+		var after = true;
+		var before = true;
+		void Compare(long actual, long expected, bool matches)
+		{
+			after &= actual == expected && matches;
+			before &= actual == expected - 1;
+		}
+		if (definition is not null)
+		{
+			var stored = db.InfluenceScales.AsNoTracking().SingleOrDefault(x => x.Name == definition.Name);
+			Compare(stored?.Revision ?? 0, definition.Revision, stored is not null && stored.Id == definition.Id &&
+				stored.Definition == definition.Definition && stored.Enabled == definition.Enabled && stored.AllowHarm == definition.AllowHarm);
+		}
 		foreach (var row in people)
 		{
-			if (row.Revision == 1) db.CharacterInfluences.Add(row);
-			else db.CharacterInfluences.Update(row).Property(x => x.Revision).OriginalValue = row.Revision - 1;
+			var stored = db.CharacterInfluences.AsNoTracking().SingleOrDefault(x =>
+				x.ScaleId == row.ScaleId && x.CharacterId == row.CharacterId);
+			Compare(stored?.Revision ?? 0, row.Revision, stored?.State == row.State);
 		}
-
 		foreach (var row in sites)
 		{
-			if (row.Revision == 1) db.RoomInfluences.Add(row);
-			else db.RoomInfluences.Update(row).Property(x => x.Revision).OriginalValue = row.Revision - 1;
+			var stored = db.RoomInfluences.AsNoTracking().SingleOrDefault(x =>
+				x.ScaleId == row.ScaleId && x.RoomId == row.RoomId);
+			Compare(stored?.Revision ?? 0, row.Revision, stored?.State == row.State);
 		}
-
-		db.InfluenceReceipts.AddRange(receipts);
-		extra?.Invoke(db);
-		db.SaveChanges();
-		return true;
-	}, true);
+		foreach (var row in receipts)
+		{
+			var stored = db.InfluenceReceipts.AsNoTracking().SingleOrDefault(x =>
+				x.ScaleId == row.ScaleId && x.Operation == row.Operation);
+			after &= stored is not null && stored.Kind == row.Kind && stored.CharacterId == row.CharacterId &&
+				stored.RoomId == row.RoomId && stored.ActorId == row.ActorId && stored.Incident == row.Incident &&
+				stored.DefinitionRevision == row.DefinitionRevision && stored.Details == row.Details;
+			before &= stored is null;
+		}
+		return after ? true : before ? false : null;
+	}
 }

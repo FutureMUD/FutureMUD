@@ -293,6 +293,38 @@ public class InfluenceScaleTests
 		}
 	}
 
+
+	[TestMethod]
+	public void BuilderEditor_ParsesLocalisedFieldsAndNestedIntervalsWithoutMutatingTheLiveRule()
+	{
+		var culture = System.Globalization.CultureInfo.GetCultureInfo("it-IT");
+		InfluenceDefinition Edit(InfluenceDefinition source, string section, string key,
+			params (string Field, string Value)[] fields) => InfluenceEditor.Edit(source, section, key, fields, culture);
+		var original = InfluenceTemplates.Load("sanctity");
+		var changed = Edit(original, "MOTION", "expedition", ("rate", "0,75"), ("Source.Max", "-5"));
+		Assert.AreEqual(0.75m, changed.Motion["expedition"].Rate);
+		Assert.AreEqual(-5m, changed.Motion["expedition"].Source!.Max);
+		Assert.AreEqual(0.5m, original.Motion["expedition"].Rate);
+		Assert.AreEqual(0m, original.Motion["expedition"].Source!.Max);
+		changed = Edit(changed, "NpcTemplates", "12", ("profile", "infernal"));
+		Assert.AreEqual("infernal", changed.NpcTemplates[12].Profile);
+		changed = Edit(changed, "causes", "kindness", ("route", "earned"), ("amount", "1,5"), ("limit", "60"));
+		Assert.AreEqual(1.5m, changed.Causes["kindness"].Amount);
+		changed = Edit(changed, "causes", "kindness", ("limit", "none"));
+		Assert.IsNull(changed.Causes["kindness"].Limit);
+		changed = Edit(changed, "stages", "bloodguilt", ("Transitions.service", "amends"));
+		Assert.AreEqual("amends", changed.Stages["bloodguilt"].Transitions!["service"]);
+		changed = Edit(changed, "service", "public", ("projectid", "19"), ("stage", "bloodguilt"),
+			("transition", "service"), ("minimumhours", "1,5"));
+		Assert.AreEqual(1.5, changed.Service["public"].MinimumHours);
+		Assert.ThrowsExactly<ArgumentException>(() => Edit(changed, "stages", "bloodguilt", ("Transitions.service", "none")));
+		Assert.ThrowsExactly<ArgumentException>(() => Edit(changed, "conflicts", "rejection", ("maxparts", "0")));
+		Assert.ThrowsExactly<ArgumentException>(() => Edit(changed, "npctemplates", "13", ("profile", "invalid")));
+		Assert.ThrowsExactly<ArgumentException>(() => Edit(changed, "scale", "", ("Npcs", "no")));
+		Assert.ThrowsExactly<ArgumentException>(() => Edit(changed, "motion", "expedition", ("Source.Max.Typo", "1")));
+		Assert.IsEmpty(original.NpcTemplates);
+	}
+
 	[TestMethod]
 	public void Validation_RefusesAmbiguityMissingExitsAndTypos()
 	{

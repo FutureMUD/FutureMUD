@@ -135,7 +135,8 @@ internal sealed partial class InfluenceService
 	}
 
 	private void SaveSites(Scale scale, IReadOnlyList<(IRoom Room, SiteRecord Old, InfluenceSite Data)> edits,
-		string operation, string kind, long actorId, string reason, InfluenceDose? dose = null)
+		string operation, string kind, long actorId, string reason, InfluenceDose? dose = null,
+		(Participant Person, string Key, int Seconds)? cooldown = null)
 	{
 		var now = Now;
 		var people = edits.SelectMany(x => _bySite.TryGetValue(x.Room.Id, out var ids)
@@ -157,15 +158,31 @@ internal sealed partial class InfluenceService
 				room: room.Id));
 		}
 
-		_store.Commit([], rows, receipts, dose is null ? null : dose.Write);
-		dose?.Publish();
+		InfluenceState? candidate = null;
+		if (cooldown is { Seconds: > 0 } cost)
+		{
+			candidate = cost.Person.State.Copy();
+			if (!candidate.Ready(cost.Key)) throw new InvalidOperationException("The rite is still on cooldown.");
+			candidate.Spend(cost.Key, cost.Seconds);
+		}
+		_store.Commit(candidate is null ? [] : [Row(scale, cooldown!.Value.Person, candidate)], rows, receipts,
+			dose is null ? null : dose.Write);
+		if (candidate is not null && cooldown is { Person: var person })
+		{
+			person.State = candidate;
+			person.Changes++;
+			Saved(scale, person);
+		}
 		foreach (var (room, old, data) in edits) scale.Sites[room.Id] = new SiteRecord(old.Revision + 1, data);
+		dose?.Publish();
 		foreach (var id in people) Rebind(id, now);
+		dose?.Notify();
 	}
 
 	internal InfluenceResult Bind(Scale scale, IReadOnlyList<(IRoom Room, long Revision)> rooms, InfluenceSite data,
 		long actorId, string reason, bool unlock = false)
 	{
+		if (scale.NeedsRepair) return InfluenceResult.No("Recover stored data and reload the scale first.");
 		if (rooms.Count == 0 || rooms.Select(x => x.Room.Id).Distinct().Count() != rooms.Count ||
 			string.IsNullOrWhiteSpace(reason)) return InfluenceResult.No("Choose distinct rooms and supply a reason.");
 		ValidateSite(scale.Rules, data);

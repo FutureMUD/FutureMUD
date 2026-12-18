@@ -8,6 +8,7 @@ using MudSharp.Framework;
 using MudSharp.Framework.Scheduling;
 using MudSharp.GameItems;
 using MudSharp.Models;
+using MudSharp.NPC;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -26,6 +27,7 @@ internal sealed partial class InfluenceService : IInfluenceService, IDisposable
 		internal readonly Dictionary<long, Participant> People = [];
 		internal readonly HashSet<long> Known = [];
 		internal string? Problem;
+		internal bool NeedsRepair;
 		internal bool Active => Row.Enabled && Problem is null;
 		internal bool Applies(ICharacter actor) => actor.IsPlayerCharacter ? Rules.Players : Rules.Npcs;
 	}
@@ -41,6 +43,7 @@ internal sealed partial class InfluenceService : IInfluenceService, IDisposable
 		internal InfluencePresence[] Sources = [];
 		internal bool PendingSave;
 		internal bool ExpiryWarning;
+		internal Dictionary<long, InfluenceConflict>? LastConflicts;
 	}
 
 	private sealed class BodyLink(InfluenceService owner, ICharacter actor, IRoom site, IBody body)
@@ -95,6 +98,15 @@ internal sealed partial class InfluenceService : IInfluenceService, IDisposable
 	{
 		_world = world;
 		_store = store ?? new InfluenceStore();
+		_store.Uncertain += UnconfirmedWrite;
+	}
+
+	private void UnconfirmedWrite(long scaleId)
+	{
+		if (_scales.TryGetValue(scaleId, out var scale))
+			Quarantine(scale, "A write could not be reconciled. Check the receipts and reload before resuming.", true);
+		else
+			_world.SystemMessage("An influence scale may have been created. Check storage before retrying.", true);
 	}
 
 	internal void Initialise()
@@ -112,7 +124,7 @@ internal sealed partial class InfluenceService : IInfluenceService, IDisposable
 				}
 				catch (Exception ex) when (ex is ArgumentException or JsonException or OverflowException)
 				{
-					Quarantine(scale, ex.Message);
+					Quarantine(scale, ex.Message, true);
 				}
 			}
 
@@ -128,7 +140,7 @@ internal sealed partial class InfluenceService : IInfluenceService, IDisposable
 				}
 				catch (Exception ex) when (ex is ArgumentException or JsonException)
 				{
-					Quarantine(scale, $"Invalid room #{row.RoomId}. {ex.Message}");
+					Quarantine(scale, $"Invalid room #{row.RoomId}. {ex.Message}", true);
 				}
 			}
 
@@ -144,43 +156,65 @@ internal sealed partial class InfluenceService : IInfluenceService, IDisposable
 		Rebuild();
 	}
 
-	private void Quarantine(Scale scale, string problem)
+	private void Quarantine(Scale scale, string problem, bool needsRepair = false)
 	{
 		scale.Problem = problem;
+		scale.NeedsRepair |= needsRepair;
+		scale.Row.AllowHarm = false;
+		foreach (var person in scale.People.Values)
+		{
+			if (person.Wake is { } wake) _queue.Remove((wake, scale.Row.Id, person.Id));
+			person.Wake = null;
+		}
 		_world.SystemMessage($"Influence scale {scale.Row.Name} suspended. {problem}", true);
 	}
 
 	internal Scale? Find(string name) => _scales.Values.FirstOrDefault(x =>
 		x.Row.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
-	private Participant Get(Scale scale, long id)
+	private Participant Get(Scale scale, long id, ICharacter? actor = null) =>
+		TryGet(scale, id, actor) ?? throw new InvalidOperationException("This participant requires a staff review.");
+
+	private static string? InitialProfile(Scale scale, ICharacter? actor)
 	{
+		if (scale.Rules.NpcTemplates.Count == 0) return null;
+		var npc = actor?.Identity as INPC ?? actor as INPC;
+		return npc?.Template is { } template ? scale.Rules.NpcTemplates.GetValueOrDefault(template.Id)?.Profile : null;
+	}
+
+	private Participant? TryGet(Scale scale, long id, ICharacter? actor = null)
+	{
+		if (scale.Problem is not null) return null;
 		if (scale.People.TryGetValue(id, out var person)) return person;
 		if (!scale.Known.Contains(id))
-			return scale.People[id] = new Participant(id, InfluenceState.Start(scale.Rules), 0, Now);
-		var row = _store.Read(db => db.CharacterInfluences.AsNoTracking()
-			.Single(x => x.ScaleId == scale.Row.Id && x.CharacterId == id));
+			return scale.People[id] = new Participant(id, InfluenceState.Start(scale.Rules, InitialProfile(scale, actor)), 0, Now);
 		try
 		{
+			var row = _store.Read(db => db.CharacterInfluences.AsNoTracking()
+				.SingleOrDefault(x => x.ScaleId == scale.Row.Id && x.CharacterId == id));
+			if (row is null) throw new ArgumentException("Missing stored state.");
 			var state = InfluenceJson.Read<InfluenceState>(row.State);
 			ValidateState(scale.Rules, state);
 			return scale.People[id] = new Participant(id, state, row.Revision, Now);
 		}
-		catch (Exception ex) when (ex is ArgumentException or JsonException)
+		catch (Exception ex) when (ex is ArgumentException or JsonException or OverflowException or System.Data.Common.DbException)
 		{
-			Quarantine(scale, $"Invalid participant #{id}. {ex.Message}");
-			throw new InvalidOperationException("This participant requires a staff review.", ex);
+			Quarantine(scale, $"Cannot load participant #{id} ({ex.GetType().Name}).", true);
+			return null;
 		}
 	}
 
 	private static void ValidateState(InfluenceDefinition rules, InfluenceState state)
 	{
-		if (state.Profile is not null && !rules.Profiles.ContainsKey(state.Profile) ||
+		if (state.Age < 0 || state.Age > DateTime.MaxValue.Ticks ||
+			state.Profile is not null && !rules.Profiles.ContainsKey(state.Profile) ||
 			state.Earned != rules.Bound(state.Earned, state.Profile) ||
 			state.Exposure != rules.BoundExposure(state.Exposure) ||
-			state.Marks.Values.Any(x => x is null || !rules.Stages.ContainsKey(x.Stage) || !rules.Causes.ContainsKey(x.Cause)) ||
-			state.ProtectionUntil.Keys.Any(x => !rules.Protections.ContainsKey(x)) ||
-			state.Danger.Values.Any(x => x is null || !rules.Conflicts.ContainsKey(x.Rule)))
+			state.Marks.Any(x => !Key(x.Key) || x.Value is null || !rules.Stages.ContainsKey(x.Value.Stage) ||
+				!rules.Causes.ContainsKey(x.Value.Cause) || x.Value.Until.HasValue && x.Value.Deadline.HasValue) ||
+			state.ProtectionUntil.Any(x => !rules.Protections.ContainsKey(x.Key) || x.Value < 0) ||
+			state.Windows.Values.Any(x => x is null || x.Any(y => y < 0)) ||
+			state.Danger.Values.Any(x => x is null || x.Safe < 0 || x.Remaining <= 0 || !rules.Conflicts.ContainsKey(x.Rule)))
 			throw new ArgumentException("An existing profile, contribution, reaction or protection is incompatible.");
 	}
 
@@ -200,7 +234,12 @@ internal sealed partial class InfluenceService : IInfluenceService, IDisposable
 			_running = true;
 			_world.HeartbeatManager.SecondHeartbeat += Tick;
 			_nextSave = Now.AddSeconds(30);
-			foreach (var actor in _world.Actors.ToArray())
+			// Secondary bodies live only under their identity and in their physical room.
+			var actors = _world.Actors.SelectMany(actor => (actor.Identity?.Instances ?? [])
+					.Cast<ICharacter>().Prepend(actor))
+				.Distinct<ICharacter>(ReferenceEqualityComparer.Instance)
+				.ToArray();
+			foreach (var actor in actors)
 			{
 				if (actor.Location is { } room && room.Characters.Any(x => ReferenceEquals(x, actor))) Enter(actor, room);
 			}
@@ -225,6 +264,7 @@ internal sealed partial class InfluenceService : IInfluenceService, IDisposable
 	{
 		if (_disposed) return;
 		_disposed = true;
+		_store.Uncertain -= UnconfirmedWrite;
 		Stop();
 	}
 
@@ -288,7 +328,8 @@ internal sealed partial class InfluenceService : IInfluenceService, IDisposable
 	private void Flush(int limit)
 	{
 		if (_dirty.Count == 0) return;
-		var batch = _dirty.Take(limit).ToArray();
+		var batch = _dirty.Where(x => !x.Scale.NeedsRepair).Take(limit).ToArray();
+		if (batch.Length == 0) return;
 		_store.Commit(batch.Select(x => Row(x.Scale, x.Person, x.Person.State)), [], []);
 		foreach (var (scale, person) in batch)
 		{

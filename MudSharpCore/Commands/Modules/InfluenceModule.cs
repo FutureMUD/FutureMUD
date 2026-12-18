@@ -16,8 +16,15 @@ using Scale = MudSharp.RPG.Influences.InfluenceService.Scale;
 
 namespace MudSharp.Commands.Modules;
 
-public partial class MagicModule
+internal partial class InfluenceModule : Module<ICharacter>
 {
+	private InfluenceModule() : base("Influence")
+	{
+		IsNecessary = true;
+	}
+
+	public static InfluenceModule Instance { get; } = new();
+
 	private const string InfluenceHelp = @"Manage independent influence scales. New scales are paused, with bodily harm off.
 	#3influence list|templates#0
 	#3influence new <name> <template>#0 or #3influence new <name> <minimum> <neutral> <maximum>#0
@@ -84,7 +91,7 @@ Changes to a definition require confirmation. Verify the preview, then #3accept 
 			Keywords = ["influence"], DescriptionString = $"changing {scale.Row.Name}",
 			AcceptAction = _ => InfluenceAction(actor, () =>
 			{
-				if (!actor.IsAdministrator(authority) || scale.Row.Revision != revision)
+				if (!actor.IsAdministrator(authority) || scale.Row.Revision != revision || scale.NeedsRepair)
 				{
 					actor.OutputHandler.Send("The definition or your authority changed. Request a new preview.".ColourError());
 					return;
@@ -107,7 +114,7 @@ Changes to a definition require confirmation. Verify the preview, then #3accept 
 				actor.OutputHandler.Send($"Available templates include {InfluenceTemplates.Names.Select(x => x.ColourName()).ListToString()}.");
 				return;
 			case "list":
-				var names = service.Scales.Select(x => $"{x.Row.Name.ColourName()} ({(x.Active ? "active" : "paused")})");
+				var names = service.Scales.Select(x => $"{x.Row.Name.ColourName()} ({(x.Problem is not null ? "suspended".ColourError() : x.Active ? "active" : "paused")})");
 				actor.OutputHandler.Send(service.Configured
 					? $"Scales include {names.ListToString()}. Scheduled {service.Scheduled.ToString("N0", actor).ColourValue()}, " +
 					  $"unsaved {service.Unsaved.ToString("N0", actor).ColourValue()}, occupied rooms {service.Occupied.ToString("N0", actor).ColourValue()}."
@@ -195,9 +202,19 @@ Changes to a definition require confirmation. Verify the preview, then #3accept 
 				foreach (var record in service.History(scale, id))
 				{
 					var audit = InfluenceJson.Read<InfluenceAudit>(record.Details);
-					history.AppendLine($"#{record.Id.ToString("N0", actor)} {record.RecordedUtc.ToString("g", actor)} UTC {record.Kind.ColourName()} " +
-						$"by #{record.ActorId?.ToString("N0", actor)} subject #{record.CharacterId?.ToString("N0", actor)} site #{record.RoomId?.ToString("N0", actor)} " +
-						$"{record.Incident ?? record.Operation} {(audit.Source?.Length <= 140 ? audit.Source : "")} {audit.Reason} {audit.Result}");
+					history.Append($"#{record.Id.ToString("N0", actor)} {record.RecordedUtc.ToString("g", actor)} UTC {record.Kind.ColourName()}");
+					if (record.ActorId is { } by) history.Append($" by #{by.ToString("N0", actor)}");
+					if (record.CharacterId is { } target) history.Append($" subject #{target.ToString("N0", actor)}");
+					if (record.RoomId is { } location) history.Append($" site #{location.ToString("N0", actor)}");
+					if (audit.OtherId is { } other) history.Append($" other #{other.ToString("N0", actor)}");
+					if (audit.Before is { } start && audit.After is { } end)
+						history.Append($" present {Point(actor, start.Present)} to {Point(actor, end.Present)}");
+					if (audit.OtherBefore is { } donor && audit.OtherAfter is { } paid)
+						history.Append($" other earned {Point(actor, donor.Earned)} to {Point(actor, paid.Earned)}");
+					history.Append($" {record.Incident ?? record.Operation}");
+					if (audit.Source is { Length: > 0 and <= 140 }) history.Append($" {audit.Source}");
+					if (audit.Reason != audit.Result) history.Append($" {audit.Reason}");
+					history.AppendLine($" {audit.Result}");
 				}
 				actor.OutputHandler.Send(history.Length == 0 ? "No receipts." : history.ToString());
 				return;
@@ -287,6 +304,9 @@ Changes to a definition require confirmation. Verify the preview, then #3accept 
 			? actor.Gameworld.Areas.GetByIdOrName(input.PopSpeech(), false)?.Rooms.DistinctBy(x => x.Id).ToArray()
 			: [InfluenceRoom(actor, selector)];
 		if (rooms is not { Length: > 0 }) throw new ArgumentException("No rooms matched that selection.");
+		var senior = unlock || scale.Row.AllowHarm;
+		if (senior && !actor.IsAdministrator(PermissionLevel.SeniorAdmin))
+			throw new ArgumentException("A senior administrator must change a site while injury is enabled.");
 		var value = unlock ? "unlock" : input.PopSpeech().ToLowerInvariant();
 		var locked = input.PeekSpeech().EqualTo("lock");
 		if (locked) input.PopSpeech();
@@ -308,7 +328,7 @@ Changes to a definition require confirmation. Verify the preview, then #3accept 
 			$"Existing records {collisions.ToString("N0", actor)}, locked {locks.ToString("N0", actor)}, new lock {locked.ToColouredString()}. " +
 			$"Rooms {rooms.Select(x => $"#{x.Id.ToString(actor)}").ListToCommaSeparatedValues()}. {reason}";
 		ConfirmInfluence(actor, scale, preview, () => service.Bind(scale, selection, data, InfluenceService.Id(actor), reason, unlock),
-			unlock ? PermissionLevel.SeniorAdmin : PermissionLevel.Admin);
+			senior ? PermissionLevel.SeniorAdmin : PermissionLevel.Admin);
 	}
 
 	private static void ShowInfluence(ICharacter actor, Scale scale, StringStack input)

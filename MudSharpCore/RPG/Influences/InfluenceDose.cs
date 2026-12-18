@@ -14,14 +14,18 @@ namespace MudSharp.RPG.Influences;
 internal sealed class InfluenceDose
 {
 	private readonly LiquidContainerGameItemComponent _vessel;
+	private readonly ICharacter _actor;
+	private readonly string _action;
 	private readonly LiquidMixture? _remaining;
 	private readonly string _original;
 	private readonly string _replacement;
 	internal LiquidMixture Offered { get; }
 
-	private InfluenceDose(LiquidContainerGameItemComponent vessel, double amount)
+	private InfluenceDose(LiquidContainerGameItemComponent vessel, double amount, ICharacter actor, string action)
 	{
 		_vessel = vessel;
+		_actor = actor;
+		_action = action;
 		var copy = vessel.LiquidMixture.Clone();
 		Offered = copy.RemoveLiquidVolume(amount);
 		_remaining = copy.IsEmpty ? null : copy;
@@ -40,11 +44,16 @@ internal sealed class InfluenceDose
 		double? exact, out InfluenceDose? plan)
 	{
 		plan = null;
-		if (item is null || item.Id <= 0 || !actor.Body.HeldItems.Contains(item) ||
-			!ItemManipulationGuard.CanManipulate(actor, out _, item) ||
-			item.GetItemType<ILiquidContainer>() is not LiquidContainerGameItemComponent
-				{ IsOpen: true, Id: > 0, LiquidMixture: { IsEmpty: false } mix } vessel)
-			return InfluenceCheck.Refuse("Hold an open, finite flask containing the required liquid.");
+		if (item is null || !actor.Body.HeldItems.Any(x => ReferenceEquals(x, item)))
+			return InfluenceCheck.Refuse("You must hold the vessel throughout the rite.");
+		if (!ItemManipulationGuard.CanManipulate(actor, out var reason, item))
+			return InfluenceCheck.Refuse(reason);
+		if (item.GetItemType<ILiquidContainer>() is not LiquidContainerGameItemComponent vessel)
+			return InfluenceCheck.Refuse("This requires a finite, ordinary liquid container.");
+		if (item.Id <= 0 || vessel.Id <= 0) return InfluenceCheck.Refuse("That vessel is not ready yet.");
+		if (!vessel.IsOpen) return InfluenceCheck.Refuse("Open the vessel first.");
+		if (vessel.LiquidMixture is not { IsEmpty: false } mix)
+			return InfluenceCheck.Refuse("The vessel is empty.");
 		var active = mix.Instances.Where(x => x.Liquid.Id == liquidId).Sum(x => x.Amount);
 		if (RequiredVolume(mix.TotalVolume, active, dose) is not { } amount)
 			return InfluenceCheck.Refuse("There is not a full measure of the required liquid in that vessel.");
@@ -52,7 +61,7 @@ internal sealed class InfluenceDose
 			Math.Abs(exact.Value - dose) > Math.Max(1e-12, dose * 1e-9) ||
 			mix.Instances.Any(x => x.Liquid.Id != liquidId)))
 			return InfluenceCheck.Refuse("The offering must be exactly one undiluted measure.");
-		plan = new InfluenceDose(vessel, amount);
+		plan = new InfluenceDose(vessel, amount, actor, exact.HasValue ? "libate" : "rite");
 		return InfluenceCheck.Pass;
 	}
 
@@ -69,4 +78,7 @@ internal sealed class InfluenceDose
 		_vessel.CommitPreparedLiquidMixture(_remaining!);
 		_vessel.FinishPreparedLiquidMixture();
 	}
+
+	// Any optional callback observes the new liquid, score and ground together.
+	internal void Notify() => _vessel.NotifyPreparedWithdrawal(Offered.TotalVolume, _actor, _action);
 }

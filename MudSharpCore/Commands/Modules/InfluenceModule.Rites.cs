@@ -8,7 +8,7 @@ using System.Linq;
 
 namespace MudSharp.Commands.Modules;
 
-public partial class MagicModule
+internal partial class InfluenceModule
 {
 	[PlayerCommand("Reckoning", "reckoning")]
 	[RequiredCharacterState(CharacterState.Conscious)]
@@ -86,7 +86,7 @@ public partial class MagicModule
 				return;
 			}
 
-			if (!self) actor.OutputHandler.Send($"You offer the rite to {patient.HowSeen(actor)}. {scale.Rules.Rites[key].Description}");
+			if (!self) actor.OutputHandler.Send($"You offer the rite to {patient.HowSeen(actor)}. {InfluenceService.DescribeRite(scale.Rules.Rites[key], actor)}");
 			var intro = self ? "Confirm the rite." : $"{actor.HowSeen(patient, true)} offers you a rite.";
 			patient.OutputHandler.Send($"{intro} {result.Message} Type {"accept rite".ColourCommand()} within a minute to proceed.");
 			patient.AddEffect(new Accept(patient, new GenericProposal

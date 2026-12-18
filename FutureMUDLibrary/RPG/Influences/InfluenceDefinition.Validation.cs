@@ -77,6 +77,9 @@ public sealed partial record InfluenceDefinition
 		Keys(Work);
 		Keys(Service);
 		Keys(Settlements);
+		foreach (var (id, binding) in NpcTemplates)
+			Check(Npcs && id > 0 && binding is not null && IsKey(binding.Profile) && Profiles.ContainsKey(binding.Profile),
+				$"Invalid NPC template or initial profile for #{id}.");
 		foreach (var (key, profile) in Profiles)
 		{
 			Check((profile.Min ?? Minimum) >= Minimum && (profile.Max ?? Maximum) <= Maximum &&

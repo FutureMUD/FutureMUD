@@ -320,7 +320,7 @@
 	"Rites": {
 		"surety": {
 			"Kind": "Surety",
-			"Description": "Sacrifice fifteen points of earned standing to clear fifteen points of another traveller's exposure.",
+			"Description": "Stand surety for another traveller.",
 			"Amount": 15,
 			"Cost": -15,
 			"Direction": "Increase",

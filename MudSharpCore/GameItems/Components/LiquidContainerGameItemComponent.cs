@@ -16,6 +16,8 @@ internal class LiquidContainerGameItemComponent : GameItemComponent, IPreparedLi
 
 	public void CommitPreparedLiquidMixture(LiquidMixture mixture) => _liquidMixture = mixture;
 	public void FinishPreparedLiquidMixture() => Changed = true;
+	internal void NotifyPreparedWithdrawal(double removed, ICharacter actor, string action) =>
+		_prototype.AdjustQuantityProg?.Execute(Parent, removed, LiquidVolume, actor, action);
 
     public LiquidMixture LiquidMixture
     {

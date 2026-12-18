@@ -89,7 +89,8 @@ internal sealed partial class InfluenceService
 			x.Prototype.Id == proto && ItemManipulationGuard.CanManipulate(actor, out _, x)))
 			return InfluenceResult.No("Hold the required instrument.");
 		var cooldown = "rite/" + request.Rite;
-		if (!b.State.Ready(cooldown)) return InfluenceResult.No("The previous treatment must wear off first.");
+		if (rite.Kind == InfluenceRiteKind.Resolve && string.IsNullOrWhiteSpace(request.Incident))
+			return InfluenceResult.No("Specify the obligation to address.");
 		InfluenceDose? dose = null;
 		if (rite.LiquidId is { } liquid)
 		{
@@ -101,6 +102,16 @@ internal sealed partial class InfluenceService
 		var candidate = b.State.Copy();
 		var leader = a.State.Copy();
 		var rules = scale.Rules;
+		if (rite.Kind == InfluenceRiteKind.Surety && (a == b ||
+			(rite.Cost < 0 ? leader.Earned + rite.Cost < rules.Neutral : leader.Earned + rite.Cost > rules.Neutral) ||
+			leader.ChangeEarned(rules, rite.Cost) != rite.Cost ||
+			leader.Read(rules).Standing - a.State.Read(rules).Standing != rite.Cost))
+			return InfluenceResult.No("The officiant cannot give the full amount.");
+
+		// Never reveal another person's exposure, cooling period or obligation by probing an offer.
+		// The recipient authorises that check by accepting. All costs remain tentative until commit.
+		if (!perform && !ReferenceEquals(actor, patient)) return InfluenceResult.Yes(DescribeRite(rite, patient));
+		if (!b.State.Ready(cooldown)) return InfluenceResult.No("The previous treatment must wear off first.");
 		var before = candidate.Read(rules);
 		var outcome = "The rite is complete.";
 		switch (rite.Kind)
@@ -113,19 +124,17 @@ internal sealed partial class InfluenceService
 				if (old.Data.Expires > now || !InfluenceState.Allows(rite.Direction, distance))
 					return InfluenceResult.No("The ward would have no effect here.");
 				var ward = ground.Durable + Math.Sign(distance) * Math.Min(Math.Abs(distance), rite.Amount);
-				if (!perform) return InfluenceResult.Yes(rite.Description);
+				if (!perform) return InfluenceResult.Yes(DescribeRite(rite, actor));
 				SaveSites(scale, [(room, old, old.Data with { Ward = ward, Expires = now.AddSeconds(rite.DurationSeconds) })],
-					request.Operation, "ward", Id(actor), "The ward takes effect. The underlying ground is unchanged.", dose);
+					request.Operation, "ward", Id(actor), "The ward takes effect. The underlying ground is unchanged.", dose,
+					(a, cooldown, rite.CooldownSeconds));
 				return InfluenceResult.Yes("The ward takes effect. The underlying ground is unchanged.");
 			case InfluenceRiteKind.Cleanse:
 			case InfluenceRiteKind.Surety:
 				var removed = candidate.Cleanse(rite.Amount, rite.Direction);
 				if (removed == 0) return InfluenceResult.No("There is no exposure this treatment could remove.");
-				if (rite.Kind == InfluenceRiteKind.Surety && (a == b || removed != rite.Amount ||
-					(rite.Cost < 0 ? leader.Earned + rite.Cost < rules.Neutral : leader.Earned + rite.Cost > rules.Neutral) ||
-					leader.ChangeEarned(rules, rite.Cost) != rite.Cost ||
-					Math.Abs(candidate.Read(rules).Present - before.Present) != rite.Amount ||
-					leader.Read(rules).Standing - a.State.Read(rules).Standing != rite.Cost))
+				if (rite.Kind == InfluenceRiteKind.Surety && (removed != rite.Amount ||
+					Math.Abs(candidate.Read(rules).Present - before.Present) != rite.Amount))
 					return InfluenceResult.No("Both parties must be able to give and receive the full amount.");
 				outcome = (candidate.ExposureUnits == 0 ? "The influence of the journey has cleared." :
 					"Some of the influence of the journey remains.") + Safety(rules, candidate, rite);
@@ -149,7 +158,7 @@ internal sealed partial class InfluenceService
 				break;
 		}
 
-		if (!perform) return InfluenceResult.Yes(rite.Description + (rite.Kind is InfluenceRiteKind.Cleanse or InfluenceRiteKind.Surety
+		if (!perform) return InfluenceResult.Yes(DescribeRite(rite, patient) + (rite.Kind is InfluenceRiteKind.Cleanse or InfluenceRiteKind.Surety
 			? " " + outcome : string.Empty));
 		candidate.Spend(cooldown, rite.CooldownSeconds);
 		var paired = rite.Kind == InfluenceRiteKind.Surety;
@@ -167,7 +176,7 @@ internal sealed partial class InfluenceService
 	private static string Safety(InfluenceDefinition rules, InfluenceState state, InfluenceRite rite)
 	{
 		if (rite.TestGround is not { } test) return string.Empty;
-		return rules.Conflict(state.Read(rules).Present, test).Value is null
+		return rules.Conflict(state.Read(rules).Present, test).Value is null or { RecordOnly: true }
 			? " The tested threshold is safe at present."
 			: " The tested threshold would still hurt without protection.";
 	}

@@ -42,7 +42,7 @@ public sealed partial class InfluenceState
 		foreach (var body in bodies)
 		{
 			var ground = body.At(now);
-			if (ground.HasValue && definition.Conflict(view.Present, ground.Value).Value is { PauseMotion: true })
+			if (ground.HasValue && definition.Conflict(view.Present, ground.Value).Value is { PauseMotion: true, RecordOnly: false })
 				return new InfluencePull(0, ExposureUnits, 0, int.MaxValue);
 			if (definition.Presence == InfluencePresencePolicy.Primary && !body.Primary) continue;
 
@@ -196,6 +196,13 @@ public sealed partial class InfluenceState
 		{
 			Danger.TryGetValue(body.BodyId, out var clock);
 			var pair = body.At(now) is { } ground ? definition.Conflict(present, ground) : default;
+			if (pair.Value?.RecordOnly == true || clock is not null &&
+				definition.Conflicts.TryGetValue(clock.Rule, out var observed) && observed.RecordOnly)
+			{
+				changed |= Danger.Remove(body.BodyId);
+				clock = null;
+				if (pair.Value?.RecordOnly == true) continue;
+			}
 			if (pair.Value is null)
 			{
 				if (clock is null) continue;

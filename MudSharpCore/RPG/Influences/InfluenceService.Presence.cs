@@ -148,17 +148,24 @@ internal sealed partial class InfluenceService
 			{
 				if (!scale.People.TryGetValue(id, out var existing)) continue;
 				existing.Sources = [];
+				existing.LastConflicts = null;
+				existing.ExpiryWarning = false;
 				Schedule(scale, existing);
 				if (!existing.PendingSave) scale.People.Remove(id);
 				continue;
 			}
 
-			var person = Get(scale, id);
-			var before = Conflicts(scale, person, person.Since);
+			if (TryGet(scale, id, links[0].Actor) is not { } person) continue;
+			if (person.Revision == 0 && !person.PendingSave)
+			{
+				var profile = InitialProfile(scale, links[0].Actor);
+				person.State = InfluenceState.Start(scale.Rules, profile);
+				if (profile is not null) Changed(scale, person);
+			}
 			person.Sources = links.Select(x => Source(scale, x, now)).DistinctBy(x => x.BodyId).ToArray();
 			person.Since = now;
 			if (person.State.Advance(scale.Rules, person.Sources, TimeSpan.Zero, now)) Changed(scale, person);
-			Feedback(scale, person, before, null, now);
+			Feedback(scale, person, null, now);
 			Schedule(scale, person);
 		}
 	}
@@ -182,12 +189,11 @@ internal sealed partial class InfluenceService
 		if (!scale.Active || now < person.Since || !_settling.Add((scale.Row.Id, person.Id))) return;
 		try
 		{
-			var before = Conflicts(scale, person, person.Since);
 			var band = person.State.Read(scale.Rules).Band;
 			var changed = person.State.Advance(scale.Rules, person.Sources, now - person.Since, now);
 			person.Since = now;
 			if (changed) Changed(scale, person);
-			Feedback(scale, person, before, band, now);
+			Feedback(scale, person, band, now);
 			Deliver(scale, person, now);
 			Schedule(scale, person);
 		}
@@ -212,11 +218,13 @@ internal sealed partial class InfluenceService
 		return result;
 	}
 
-	private void Feedback(Scale scale, Participant person, Dictionary<long, InfluenceConflict>? before,
-		string? priorBand, DateTime now)
+	private void Feedback(Scale scale, Participant person, string? priorBand, DateTime now)
 	{
 		if (!_present.TryGetValue(person.Id, out var links)) return;
+		// Compare against what was actually announced, including across a change to the rules.
+		var before = person.LastConflicts;
 		var after = Conflicts(scale, person, now);
+		person.LastConflicts = after;
 		var view = person.State.Read(scale.Rules);
 		var band = scale.Rules.Band(view.Present);
 		var impending = false;
@@ -227,7 +235,7 @@ internal sealed partial class InfluenceService
 			var future = person.State.Copy();
 			future.Advance(scale.Rules, person.Sources, TimeSpan.FromMinutes(1), now.AddMinutes(1));
 			impending = person.Sources.Any(x => x.At(now.AddMinutes(1)) is { } site &&
-				scale.Rules.Conflict(future.Read(scale.Rules).Present, site).Value is { } hazard &&
+				scale.Rules.Conflict(future.Read(scale.Rules).Present, site).Value is { RecordOnly: false } hazard &&
 				!future.Suppressed(scale.Rules, x, hazard));
 		}
 
@@ -235,8 +243,10 @@ internal sealed partial class InfluenceService
 		{
 			var current = after?.GetValueOrDefault(link.Body.Id);
 			var old = before?.GetValueOrDefault(link.Body.Id);
-			if (current is not null && current != old) link.Actor.OutputHandler?.Send(current.Warning.ColourError());
-			else if (old?.ExitMessage is { } exit && current is null) link.Actor.OutputHandler?.Send(exit);
+			if (current is { RecordOnly: true } && current != old)
+				ObserveConflict(scale, person, link, current, view);
+			if (current is { RecordOnly: false } && current != old) link.Actor.OutputHandler?.Send(current.Warning.ColourError());
+			else if (old is { RecordOnly: false, ExitMessage: { } exit } && current is null) link.Actor.OutputHandler?.Send(exit);
 			else if (priorBand is not null && priorBand != band?.Label && band?.Feeling is { } text)
 				link.Actor.OutputHandler?.Send(text);
 			if (impending && !person.ExpiryWarning)
@@ -244,6 +254,23 @@ internal sealed partial class InfluenceService
 		}
 
 		person.ExpiryWarning = impending;
+	}
+
+	private void ObserveConflict(Scale scale, Participant person, BodyLink link, InfluenceConflict current, InfluenceReading view)
+	{
+		var key = scale.Rules.Conflicts.First(x => x.Value == current).Key;
+		try
+		{
+			var audit = new InfluenceAudit(key, "Observed a conflict on entry or threshold crossing.",
+				Before: view, Source: $"Body #{link.Body.Id}");
+			_store.Commit([], [], [Receipt(scale, $"observe/{Guid.NewGuid():N}", "conflict", null,
+				audit, person.Id, link.Site.Id)]);
+		}
+		catch (Exception ex)
+		{
+			// A failed observation must never prevent movement or roll back an already published action.
+			_world.SystemMessage($"Could not log {scale.Row.Name} conflict {key} for #{person.Id} ({ex.GetType().Name}).", true);
+		}
 	}
 
 	private void Deliver(Scale scale, Participant person, DateTime now)
@@ -272,13 +299,15 @@ internal sealed partial class InfluenceService
 	}
 
 	public InfluenceReading? Inspect(ICharacter actor, string scale) =>
-		Find(scale) is { Active: true } current && current.Applies(actor) && Id(actor) > 0
-			? Projection(current, Get(current, Id(actor)), Now).Read(current.Rules)
+		Find(scale) is { Active: true } current && current.Applies(actor) && !actor.IsGuest && Id(actor) > 0 &&
+		TryGet(current, Id(actor), actor) is { } person
+			? Projection(current, person, Now).Read(current.Rules)
 			: null;
 
 	public InfluenceCheck CheckRole(ICharacter actor, string scale, string role) =>
-		Find(scale) is { Active: true } current && current.Applies(actor) && Id(actor) > 0
-			? Projection(current, Get(current, Id(actor)), Now).Check(current.Rules, role)
+		Find(scale) is { Active: true } current && current.Applies(actor) && !actor.IsGuest && Id(actor) > 0 &&
+		TryGet(current, Id(actor), actor) is { } person
+			? Projection(current, person, Now).Check(current.Rules, role)
 			: InfluenceCheck.Refuse("That role is unavailable.");
 
 	public InfluenceCheck CheckEntry(ICharacter actor, IRoom destination)
@@ -289,10 +318,10 @@ internal sealed partial class InfluenceService
 		{
 			if (!scale.Active || !scale.Applies(actor) || scale.Rules.Conflicts.Count == 0 ||
 				Ground(scale, destination, now) is not { } ground) continue;
-			var person = Get(scale, Id(actor));
+			if (TryGet(scale, Id(actor), actor) is not { } person) continue;
 			var state = Projection(scale, person, now);
 			var risk = scale.Rules.Conflict(state.Read(scale.Rules).Present, ground.Effective);
-			if (risk.Value is null || state.Suppressed(scale.Rules,
+			if (risk.Value is null or { RecordOnly: true } || state.Suppressed(scale.Rules,
 				Source(scale, new BodyLink(this, actor, destination, actor.Body), now), risk.Value)) continue;
 			return InfluenceCheck.Refuse(risk.Value.Warning);
 		}

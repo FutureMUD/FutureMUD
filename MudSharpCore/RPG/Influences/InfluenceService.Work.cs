@@ -46,7 +46,9 @@ internal sealed partial class InfluenceService
 				!ReferenceEquals(actor.CurrentProject.Labour, task) || !double.IsFinite(actor.CurrentProjectHours) ||
 				actor.CurrentProjectHours < rule.MinimumHours || project.LabourPaymentRateFor(task) != 0 ||
 				credited.Any(x => Id(x) == id)) continue;
-			var state = Projection(scale, Get(scale, id), Now);
+			if (TryGet(scale, id, actor) is not { } person)
+				return InfluenceCheck.Refuse("The service record needs review. No credits were issued.");
+			var state = Projection(scale, person, Now);
 			var eligible = state.Marks.Where(x => x.Value.Stage == rule.Stage).Select(x => x.Key).ToArray();
 			if (eligible.Length == 0) continue;
 			var credit = new WorkCredit(project.Id, rule.Stage, rule.Transition, next, eligible);

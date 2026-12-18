@@ -29,6 +29,7 @@ public sealed record InfluenceRange(decimal? Min = null, decimal? Max = null, bo
 }
 
 public sealed record InfluenceProfile(decimal Initial, decimal? Min = null, decimal? Max = null);
+public sealed record InfluenceNpcDefault(string Profile);
 
 public sealed record InfluenceBand(InfluenceRange Range, string Label, string? Feeling = null,
 	string? Appearance = null, string? GroundCue = null, long? ObserverKnowledgeId = null);
@@ -92,6 +93,7 @@ public sealed partial record InfluenceDefinition
 	public bool Npcs { get; init; } = true;
 	public InfluencePresencePolicy Presence { get; init; }
 	public Dictionary<string, InfluenceProfile> Profiles { get; init; } = [];
+	public Dictionary<long, InfluenceNpcDefault> NpcTemplates { get; init; } = [];
 	public Dictionary<string, InfluenceBand> Bands { get; init; } = [];
 	public Dictionary<string, InfluenceMotion> Motion { get; init; } = [];
 	public Dictionary<string, InfluenceConflict> Conflicts { get; init; } = [];

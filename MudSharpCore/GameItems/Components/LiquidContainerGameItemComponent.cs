@@ -16,6 +16,8 @@ internal class LiquidContainerGameItemComponent : GameItemComponent, IPreparedLi
 
 	public void CommitPreparedLiquidMixture(LiquidMixture mixture) => _liquidMixture = mixture;
 	public void FinishPreparedLiquidMixture() => Changed = true;
+	internal void NotifyPreparedWithdrawal(double removed, ICharacter actor, string action) =>
+		_prototype.AdjustQuantityProg?.Execute(Parent, removed, LiquidVolume, actor, action);
 
     public LiquidMixture LiquidMixture
     {
@@ -480,11 +482,13 @@ internal class LiquidContainerGameItemComponent : GameItemComponent, IPreparedLi
         return new LiquidContainerGameItemComponent(this, newParent, temporary);
     }
 
-    protected override string SaveToXml()
+    protected override string SaveToXml() => PreparedDefinition(LiquidMixture);
+
+    internal string PreparedDefinition(LiquidMixture? contents)
     {
         return
             new XElement("Definition", new XAttribute("Open", IsOpen.ToString().ToLowerInvariant()),
-                    LiquidMixture?.SaveToXml() ?? new XElement("NoLiquid"),
+                    contents?.SaveToXml() ?? new XElement("NoLiquid"),
                     new XElement("Locks", from thelock in Locks select new XElement("Lock", thelock.Parent.Id)))
                 .ToString();
     }

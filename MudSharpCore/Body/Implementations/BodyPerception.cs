@@ -575,6 +575,8 @@ public partial class Body
 
 		if (voyeur is ICharacter viewer)
 		{
+			if (identityObscurer is null && Gameworld?.Influences?.Description(Actor, viewer) is { } cue)
+				text += $"\n\t{cue}";
 			text = viewer.EffectsOfType<IIdentifyLookEffect>()
 			             .Select(x => x.GetLookText(Actor))
 			             .Where(x => !string.IsNullOrWhiteSpace(x))

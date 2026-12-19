@@ -1051,6 +1051,13 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 			return false;
 		}
 
+		var ground = InfluenceWorkChecks.Agriculture(operation, this, actor, enforceActorAccess);
+		if (!ground.Allowed)
+		{
+			reason = ground.Reason;
+			return false;
+		}
+
 		reason = string.Empty;
 		return true;
 	}

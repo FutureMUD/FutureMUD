@@ -11,6 +11,7 @@ using MudSharp.Construction.Boundary;
 using MudSharp.Framework;
 using MudSharp.Framework.Save;
 using MudSharp.Magic.Environment;
+using MudSharp.RPG.Influences;
 using MudSharp.Work.Agriculture;
 using MudSharp.Work.Crafts;
 using MudSharp.Work.Crafts.Inputs;
@@ -63,6 +64,41 @@ public class AgricultureOperationTests
 
 		Assert.AreEqual(51, field.CropHealth);
 		environment.Verify(x => x.MarkDirty(field.Room, EnvironmentalMagicDirtyReason.Agriculture), Times.Once);
+	}
+
+	[TestMethod]
+	public void InfluenceRestrictedSowing_HoldsBeforePlantingAndChecksTheFieldAgainAtCompletion()
+	{
+		var world = BuildFieldGameworld(enabled: true);
+		var field = BuildFieldWithCustomScore(world.Object, 50, AgricultureFieldUse.Fallow);
+		var crop = world.Object.AgricultureCropDefinitions.Get(1);
+		var sow = BuildOperation(AgricultureOperationType.Sow, AgricultureFieldUse.Fallow,
+			AgricultureFieldUse.Crop, AgricultureTargetType.Crop, gameworldOverride: world.Object);
+		var worker = Mock.Of<ICharacter>(x => x.Location == field.Room);
+		var gate = new Mock<IInfluenceService>();
+		var checks = new List<InfluenceWork>();
+		var allowed = false;
+		gate.Setup(x => x.CheckWork(It.IsAny<InfluenceWork>())).Returns((InfluenceWork work) =>
+		{
+			checks.Add(work);
+			return allowed ? InfluenceCheck.Pass : InfluenceCheck.Refuse("The roots would blacken.");
+		});
+		world.SetupGet(x => x.Influences).Returns(gate.Object);
+
+		Assert.IsFalse(field.CanBeginOperation(worker, sow, crop, out var refusal));
+		Assert.AreEqual("The roots would blacken.", refusal);
+		allowed = true;
+		Assert.IsTrue(field.CanBeginOperation(worker, sow, crop, out _));
+		allowed = false;
+		Assert.IsFalse(field.ApplyOperation(sow, crop, worker, false, out refusal));
+		Assert.AreEqual("The roots would blacken.", refusal);
+		Assert.AreEqual(AgricultureFieldUse.Fallow, field.CurrentUse);
+		allowed = true;
+		Assert.IsTrue(field.ApplyOperation(sow, crop, worker, false, out var result), result);
+		Assert.AreEqual(AgricultureFieldUse.Crop, field.CurrentUse);
+		CollectionAssert.AreEqual(new[] { true, true, false, false }, checks.Select(x => x.Starting).ToArray());
+		Assert.IsTrue(checks.All(x => x.Kind == InfluenceWorkKind.Agriculture && x.Site == field.Room &&
+			x.DefinitionId == (long)AgricultureOperationType.Sow));
 	}
 
 	[TestMethod]

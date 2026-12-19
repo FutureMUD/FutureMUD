@@ -22,6 +22,7 @@ using MudSharp.FutureProg;
 using MudSharp.GameItems;
 using MudSharp.Movement;
 using MudSharp.NPC.AI;
+using MudSharp.RPG.Influences;
 
 namespace MudSharp_Unit_Tests;
 
@@ -119,6 +120,7 @@ public class PathPlanningMovementTests
 		public Fixture()
 		{
 			var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock };
+			world.SetupGet(x => x.Influences).Returns((IInfluenceService?)null);
 			var body = new Mock<IBody> { DefaultValue = DefaultValue.Mock };
 			body.Setup(x => x.CurrentContextualSize(SizeContext.RoomExit)).Returns(SizeCategory.Normal);
 			body.SetupGet(x => x.CurrentSpeeds).Returns(new Dictionary<IPositionState, IMoveSpeed>

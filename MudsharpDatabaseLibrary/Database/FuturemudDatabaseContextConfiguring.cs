@@ -13,6 +13,7 @@ namespace MudSharp.Database
 			ConfigureDiscordIntegration(modelBuilder);
 			ConfigureSkillSelectionGroups(modelBuilder);
 			ConfigureQuestionnaires(modelBuilder);
+			ConfigureInfluences(modelBuilder);
 			ConfigureAnatomyPackages(modelBuilder);
             // Split the OnModelCreating into multiple functions for editor performance reasons
             OnModelCreatingOne(modelBuilder);

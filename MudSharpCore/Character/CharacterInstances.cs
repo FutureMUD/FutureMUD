@@ -423,6 +423,7 @@ public partial class Character
 	{
 		if (!value) CharacterRoomPresenceRecorder.End(this);
 		_isEmbodied = value;
+		Gameworld?.Influences?.Refresh(this);
 	}
 
 	internal void SetInstanceControllable(bool value)

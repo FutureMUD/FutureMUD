@@ -2165,7 +2165,10 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
                     PauseMagicResourceGeneratorHeartbeats();
                 }
 				if (wasInactive || State.HasFlag(CharacterState.Dead) || State.HasFlag(CharacterState.Stasis))
+				{
 					Body.RefreshNausea();
+					Gameworld?.Influences?.Refresh(this);
+				}
 
                 CheckCanFly();
             }

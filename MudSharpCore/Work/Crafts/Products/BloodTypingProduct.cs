@@ -9,6 +9,9 @@ namespace MudSharp.Work.Crafts.Products;
 
 public class BloodTypingProduct : BaseProduct
 {
+	public override ICraftProductData LoadDataFromXml(XElement data, IFuturemud gameworld) =>
+		new BloodTypingProductData(data, gameworld);
+
     public static void RegisterCraftProduct()
     {
         CraftProductFactory.RegisterCraftProductType("BloodTyping",

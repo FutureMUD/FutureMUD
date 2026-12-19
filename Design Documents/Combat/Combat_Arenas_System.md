@@ -338,3 +338,7 @@ Fixed-odds wagers use a fixed 5% house edge with odds clamped to 1.1–20.0 in [
 Combatant classes persist a stage-name profile and signature colour. Outfit progs and BYO ownership are implemented, but no class signature-item-set reference/provisioning path was found in the inspected class/event/model contracts. Signature-item language elsewhere in the design remains a target extension, not delivered automatic equipment provisioning. At registration close, configured NPC backfill is attempted and preparation proceeds even if a side is still short; configurable minimum staffing is likewise future work.
 
 These source boundaries replace the old plan's open questions without claiming that a live campaign or full finance integration was executed during documentation maintenance.
+
+## Influence facts
+
+After a successful stake and saved bet, arena betting reports the persisted bet ID to an observing influence service. A rejected stake produces no fact. When an enclosing database transaction remains open, the service withholds publication because it cannot establish commitment here. Local gambling law remains independent.

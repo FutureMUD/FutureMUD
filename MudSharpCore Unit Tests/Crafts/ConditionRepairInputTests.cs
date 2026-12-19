@@ -12,6 +12,7 @@ using MudSharp.GameItems.Components;
 using MudSharp.GameItems.Interfaces;
 using MudSharp.GameItems.Prototypes;
 using MudSharp.RPG.Checks;
+using MudSharp.RPG.Influences;
 using MudSharp.Work.Crafts;
 using MudSharp.Work.Crafts.Inputs;
 using MudSharp.Work.Crafts.Products;
@@ -45,6 +46,44 @@ public class ConditionRepairInputTests
 		Assert.AreEqual(expected, job.Harness.Object.Condition, 0.00001);
 		job.Room.Verify(x => x.Insert(job.Harness.Object, It.IsAny<bool>()), Times.Once);
 		job.Harness.Verify(x => x.Login(), Times.Once);
+	}
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void MaintainedSiteLostDuringFinalPhase_ReloadsPendingProductsWithoutRepeatingThePhase(bool afterRepair)
+	{
+		var job = new RepairJob(0.35);
+		var actor = job.Effect.Object.CharacterOwner;
+		Mock.Get(actor).SetupGet(x => x.Gameworld).Returns(job.World.Object);
+		var service = new Mock<IInfluenceService>();
+		job.World.SetupGet(x => x.Influences).Returns(service.Object);
+		var checks = service.SetupSequence(x => x.CheckWork(It.IsAny<InfluenceWork>()));
+		if (afterRepair) checks.Returns(InfluenceCheck.Pass);
+		checks.Returns(InfluenceCheck.Refuse("The site changed."));
+		var craft = Mock.Get(job.Progress.Craft);
+		var output = Mock.Of<IGameItem>(x => x.Id == 55);
+		job.World.Setup(x => x.TryGetItem(55, true)).Returns(output);
+		var product = new Mock<ICraftProduct>();
+		product.SetupGet(x => x.Id).Returns(12);
+		product.Setup(x => x.LoadDataFromXml(It.IsAny<XElement>(), job.World.Object))
+			.Returns<XElement, IFuturemud>((xml, world) => new BaseProduct.SimpleProductData(xml, world));
+		craft.SetupGet(x => x.Products).Returns([product.Object]);
+		job.Progress.BoundRoomId = 11;
+		job.Progress.ProducedProducts[product.Object] = new BaseProduct.SimpleProductData([output]);
+		Assert.IsFalse(job.Progress.DoNextPhase(job.Effect.Object).Finished);
+		job.Effect.Verify(x => x.CancelEffect(), Times.Once);
+		Assert.AreEqual(afterRepair ? 0.60 : 0.35, job.Harness.Object.Condition, 0.00001);
+		job.Room.Verify(x => x.Insert(output, It.IsAny<bool>()), Times.Never);
+		var restored = new ProgressItem(job.Parent.Object);
+		restored.LoadDefinition(job.Progress.SaveDefinition());
+		Assert.AreEqual(11L, restored.BoundRoomId);
+		Assert.IsTrue(restored.AwaitingRelease);
+		service.Setup(x => x.CheckWork(It.IsAny<InfluenceWork>())).Returns(InfluenceCheck.Pass);
+		Assert.IsTrue(restored.DoNextPhase(job.Effect.Object).Finished);
+		Assert.AreEqual(0.60, job.Harness.Object.Condition, 0.00001);
+		job.Room.Verify(x => x.Insert(output, It.IsAny<bool>()), Times.Once);
+		craft.Verify(x => x.HandleCraftPhase(actor, job.Effect.Object, It.IsAny<IActiveCraftGameItemComponent>(), 2), Times.Once);
 	}
 
 	[TestMethod]

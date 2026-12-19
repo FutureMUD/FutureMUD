@@ -153,6 +153,9 @@ public abstract class BaseProduct : LateInitialisingItem, ICraftProduct
     public abstract ICraftProductData ProduceProduct(IActiveCraftGameItemComponent component,
         ItemQuality referenceQuality);
 
+	public virtual ICraftProductData LoadDataFromXml(XElement data, IFuturemud gameworld) =>
+		new SimpleProductData(data, gameworld);
+
     public abstract string HowSeen(IPerceiver voyeur);
 
     #endregion

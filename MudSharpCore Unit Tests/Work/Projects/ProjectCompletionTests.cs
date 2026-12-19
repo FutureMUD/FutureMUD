@@ -8,9 +8,11 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Accounts;
 using MudSharp.Character;
+using MudSharp.Construction;
 using MudSharp.Framework;
 using MudSharp.Framework.Save;
 using MudSharp.FutureProg;
+using MudSharp.RPG.Influences;
 using MudSharp.Work.Projects;
 using MudSharp.Work.Projects.Actions;
 using MudSharp.Work.Projects.ConcreteTypes;
@@ -68,6 +70,35 @@ public class ProjectCompletionTests
 		}
 
 		public bool Run() => TryCompleteActions(true);
+		protected override bool CheckForProjectCompletion(IEnumerable<ICharacter> workers, bool refundSettled = false)
+		{
+			Assert.IsTrue(refundSettled);
+			return Run();
+		}
+	}
+
+	private sealed class Local : ActiveLocalProject
+	{
+		public readonly List<string> Writes = [];
+		public bool RefuseDelete;
+		public int DeleteAttempts;
+
+		public Local(IProject definition, string? saved) : base(definition,
+			Mock.Of<ICharacter>(x => x.Id == 1 && x.Location == Mock.Of<IRoom>(r => r.Id == 3)))
+		{
+			Id = 11;
+			IdInitialised = true;
+			LoadCompletion(saved);
+		}
+
+		public bool Run() => TryCompleteActions(true);
+		internal override void WriteCompletion(string json, ICharacter? staff, string? reason) => Writes.Add(json);
+		internal override void CommitCompletedProject()
+		{
+			DeleteAttempts++;
+			if (RefuseDelete) throw new InvalidOperationException("Deletion refused");
+		}
+
 		protected override bool CheckForProjectCompletion(IEnumerable<ICharacter> workers, bool refundSettled = false)
 		{
 			Assert.IsTrue(refundSettled);
@@ -197,6 +228,49 @@ public class ProjectCompletionTests
 		StringAssert.Contains(project.Recover(_staff, null), "resumed");
 		Assert.AreEqual(2, project.DeleteAttempts);
 		Assert.AreEqual(1, _events.Count);
+	}
+
+	[TestMethod]
+	public void InfluenceOnlyProject_ResumesAStoredOutcomeWithoutRepeatingItAfterDeletionFails()
+	{
+		_definition.SetupGet(x => x.Id).Returns(12);
+		var service = new Mock<IInfluenceService>();
+		_world.SetupGet(x => x.Influences).Returns(service.Object);
+		service.Setup(x => x.CheckWork(It.IsAny<InfluenceWork>())).Returns(InfluenceCheck.Pass);
+		service.Setup(x => x.HasProjectOutcome(12)).Returns(true);
+		var calls = 0;
+		service.Setup(x => x.FinishProject(It.IsAny<IActiveProject>())).Returns((IActiveProject job) =>
+		{
+			var saved = ProjectCompletionCheckpoint.Parse(((Local)job).Writes.Last());
+			Assert.IsFalse(saved.Pending);
+			Assert.AreEqual("influence outcome", saved.Step);
+			if (++calls == 1) throw new InvalidOperationException("Unable to confirm the receipt");
+			return InfluenceCheck.Pass;
+		});
+
+		Local Reload(string? saved)
+		{
+			var project = new Local(_definition.Object, saved);
+			_projects.Clear();
+			_projects.Add(project);
+			return project;
+		}
+
+		var first = Reload(null);
+		Assert.IsFalse(first.Run());
+		Assert.AreEqual(0, first.DeleteAttempts);
+		Assert.IsTrue(first.CompletionInProgress);
+		var retry = Reload(first.Writes.Last());
+		retry.DoProjectsTick();
+		Assert.AreEqual(1, calls);
+		retry.RefuseDelete = true;
+		StringAssert.Contains(retry.Recover(_staff, null), "paused");
+		Assert.AreEqual(1, retry.DeleteAttempts);
+		Assert.AreEqual("phase transition", retry.Completion!.Step);
+		var final = Reload(retry.Writes.Last());
+		StringAssert.Contains(final.Recover(_staff, null), "resumed");
+		Assert.AreEqual(1, final.DeleteAttempts);
+		Assert.AreEqual(2, calls);
 	}
 
 	[TestMethod]

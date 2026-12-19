@@ -992,6 +992,10 @@ public class Craft : Framework.Revision.EditableItem, ICraft
             return (false, "You must first stop moving before you can perform any crafts.");
         }
 
+        var influence = InfluenceWorkChecks.Craft(this, character, component is null,
+            (component as ActiveCraftGameItemComponent)?.BoundRoomId);
+        if (!influence.Allowed) return (false, influence.Reason);
+
         if (GetCraftAccessRefusal(character) is { } refusal)
         {
             return (false, refusal);
@@ -1187,7 +1191,10 @@ public class Craft : Framework.Revision.EditableItem, ICraft
             return;
         }
 
+        var influence = InfluenceWorkChecks.Craft(this, character, true, null);
+        if (!influence.Allowed) { character.Send(influence.Reason); return; }
         ActiveCraftGameItemComponent craftItem = ActiveCraftGameItemComponentProto.LoadActiveCraft(this);
+        if (influence.BindSite) craftItem.BoundRoomId = character.Location?.Id;
         craftItem.Parent.RoomLayer = character.RoomLayer;
         craftItem.Parent.InsertAtSource(character);
         craftItem.Parent.Login();
@@ -1218,7 +1225,10 @@ public class Craft : Framework.Revision.EditableItem, ICraft
 
     public void CancelCraft(ICharacter character, IActiveCraftGameItemComponent component)
     {
-        component.ReleaseItems(character.Location, character.RoomLayer);
+		if (component is ActiveCraftGameItemComponent { BoundRoomId: not null } work)
+			work.ReturnInputs(character.Location, character.RoomLayer);
+		else
+			component.ReleaseItems(character.Location, character.RoomLayer);
         OnUseProgCancel?.Execute(character);
         component.Parent.Delete();
     }
@@ -1236,10 +1246,13 @@ public class Craft : Framework.Revision.EditableItem, ICraft
 
     public (bool Success, string Error) CanResumeCraft(ICharacter character, IActiveCraftGameItemComponent active)
     {
+        var influence = InfluenceWorkChecks.Craft(this, character, false, (active as ActiveCraftGameItemComponent)?.BoundRoomId);
+        if (!influence.Allowed) return (false, influence.Reason);
         if (GetCraftAccessRefusal(character) is { } refusal)
         {
             return (false, refusal);
         }
+		if (active is ActiveCraftGameItemComponent { AwaitingRelease: true }) return (true, string.Empty);
 
         (bool success, IEnumerable<(ICraftInput Input, IPerceivable Target)> _, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missingInput) = ScoutToolsAndInputs(character, active, active.Phase);
         if (!success)
@@ -1297,6 +1310,13 @@ public class Craft : Framework.Revision.EditableItem, ICraft
     public bool HandleCraftPhase(ICharacter character, IActiveCraftEffect effect,
         IActiveCraftGameItemComponent component, int phase)
     {
+        var influence = InfluenceWorkChecks.Craft(this, character, false, (component as ActiveCraftGameItemComponent)?.BoundRoomId);
+        if (!influence.Allowed)
+        {
+            character.Send(influence.Reason);
+            // DoNextPhase invokes the ordinary interrupt path once and keeps the workpiece.
+            return false;
+        }
         (bool success, IEnumerable<(ICraftInput Input, IPerceivable Target)> inputs, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missing) = ScoutToolsAndInputs(character, component, phase, phase);
         if (!success)
         {

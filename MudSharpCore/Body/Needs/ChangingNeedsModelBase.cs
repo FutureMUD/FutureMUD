@@ -3,6 +3,8 @@ using MudSharp.Character.Heritage;
 using MudSharp.Construction;
 using MudSharp.Events;
 using MudSharp.Effects.Concrete;
+using MudSharp.RPG.Influences;
+using System;
 
 namespace MudSharp.Body.Needs;
 
@@ -50,8 +52,13 @@ public abstract class ChangingNeedsModelBase : INeedsModel
         return FulfilNeedsCore(fulfiller, false, selectedBody, isCurrent);
     }
 
+    internal NeedsResult FulfilVoluntaryNeeds(INeedFulfiller fulfiller, bool ignoreDelays = false)
+    {
+        return FulfilNeedsCore(fulfiller, ignoreDelays, null, null, true);
+    }
+
     private NeedsResult FulfilNeedsCore(INeedFulfiller fulfiller, bool ignoreDelays, IBody selectedBody,
-        Func<bool> isCurrent)
+        Func<bool> isCurrent, bool voluntary = false)
     {
         void EnsureSelected()
         {
@@ -105,7 +112,7 @@ public abstract class ChangingNeedsModelBase : INeedsModel
                 EnsureSelected();
                 var body = selectedBody ?? Owner.Body;
                 body.AddEffect(new DelayedNeedsFulfillment(body,
-                    new NeedFulfiller { AlcoholLitres = alcoholDelta * 0.25 }),
+                    new NeedFulfiller { AlcoholLitres = alcoholDelta * 0.25 }, voluntary),
                     TimeSpan.FromTicks(checked(timespan.Ticks * i)));
                 EnsureSelected();
             }
@@ -123,8 +130,25 @@ public abstract class ChangingNeedsModelBase : INeedsModel
         var result = NeedsChanged(oldStatus, fulfiller.SatiationPoints < 0, TracksThirst && fulfiller.ThirstPoints < 0,
             selectedBody is null ? fulfiller.AlcoholLitres > 0 : alcoholDelta > 0);
         EnsureSelected();
+        if (IsVoluntaryIntoxicationTransition(voluntary, alcoholDelta, oldStatus, Status) &&
+            Owner.Gameworld.Influences?.Observes(InfluenceFactKind.VoluntaryIntoxication) == true)
+        {
+            Owner.Gameworld.Influences.Report(new InfluenceFact(InfluenceFactKind.VoluntaryIntoxication,
+                Owner, $"intoxication:{Guid.NewGuid():N}"));
+        }
         return result;
     }
+
+    internal static bool IsVoluntaryIntoxicationTransition(bool voluntary, double alcoholDelta,
+        NeedsResult before, NeedsResult after) =>
+        voluntary && alcoholDelta > 0 && !IsDrunkOrWorse(before) && IsDrunkOrWorse(after);
+
+    internal static bool IsSoberTransition(NeedsResult before, NeedsResult after) =>
+        (before & NeedsResult.DrunkOnly) != NeedsResult.Sober &&
+        (after & NeedsResult.DrunkOnly) == NeedsResult.Sober;
+
+    internal static bool IsDrunkOrWorse(NeedsResult status) =>
+        (status & (NeedsResult.Drunk | NeedsResult.VeryDrunk | NeedsResult.BlackoutDrunk | NeedsResult.Paralytic)) != 0;
 
     protected void NormaliseValues(IBody selectedBody = null)
     {
@@ -322,6 +346,13 @@ public abstract class ChangingNeedsModelBase : INeedsModel
                 }
 
                 break;
+        }
+
+        if (IsSoberTransition(oldStatus, newStatus) &&
+            actor.Gameworld.Influences?.Observes(InfluenceFactKind.Sober) == true)
+        {
+            actor.Gameworld.Influences.Report(new InfluenceFact(InfluenceFactKind.Sober, actor,
+                $"sober:{Guid.NewGuid():N}"));
         }
 
         DispatchNeedsTransitions(actor, location, oldStatus, newStatus);

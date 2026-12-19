@@ -7,6 +7,9 @@ namespace MudSharp.Work.Crafts.Products;
 
 public class DNATestProduct : BaseProduct
 {
+	public override ICraftProductData LoadDataFromXml(XElement data, IFuturemud gameworld) =>
+		new DNATestProductData(data, gameworld);
+
     public static void RegisterCraftProduct()
     {
         CraftProductFactory.RegisterCraftProductType("DNATest",

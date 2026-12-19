@@ -486,3 +486,12 @@ For every new family member, the expected minimum implementation work is:
 - Older supervision labour definitions that predate multiplier persistence may have no saved multiplier value. Those now load with a safe default of `100%` rather than preserving the prior broken zero-multiplier behavior. Older definitions also default to non-scaled supervision until a builder enables the `scaled` option.
 - `JobEffortImpact` is created from the builder keyword `job`, but its concrete type stores and loads using the runtime type string `JobEffort`. Treat the builder keyword list in `ProjectFactory` as the source of truth for authoring.
 - Starting a project does not auto-join labour. A project may be active, visible in `projects`, and still have nobody currently working on any labour requirement.
+
+
+## Influence work checks
+
+Local projects check their own room at initiation and before labour, material delivery, payment and completion. A configured claim is acquired after the active project has a durable ID. Cancellation releases the matching claim after refund settlement and before cancellation callbacks or worker release.
+
+Service and settlement projects record an `influence outcome` as the last step of the ordinary completion checkpoint, even with no authored actions. Save progress and assignments before attempting it. The influence service can check its receipt by active project ID on a retry. A confirmed step can then resume deletion without paying or crediting anyone again. Use project recovery to inspect interruptions. A builder must finish or cancel affected projects before adding, removing or changing their service or settlement outcome.
+
+A completed [settlement project](../Features/Influence_Scales_System.md#work-and-land) leaves its claim ready for one measured offering on the site. A public service project instead credits eligible contributors on unpaid final tasks. Each completion can address one of the contributor's qualifying obligations at the time of completion. Project ownership alone grants no credit.

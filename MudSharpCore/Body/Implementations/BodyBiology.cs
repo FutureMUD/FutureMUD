@@ -999,7 +999,7 @@ public partial class Body
 
         List<IWound> wounds = new();
         bool isplainbodypart = !(damage.Bodypart is IOrganProto) && !(damage.Bodypart is IBone);
-        if (isplainbodypart && damage.ExposureContext is null)
+        if (isplainbodypart && (damage.ExposureContext is null || damage.ExposureContext.Route == MudSharp.Form.Material.ExposureRoute.Influence))
         {
             List<IArmour> armour =
                 WornItemsProfilesFor(damage.Bodypart)
@@ -1408,6 +1408,7 @@ public partial class Body
 			}
 		}
 
+        MudSharp.Health.InfluenceInjuryFacts.Wounded(Actor, wound);
         OnWounded?.Invoke(this, wound);
         wound.OnWoundSuffered();
         HandleEvent(EventType.CharacterDamaged, Actor, wound.ToolOrigin, wound.ActorOrigin);

@@ -1170,7 +1170,8 @@ public partial class Character
 			var (transition, layer) = exit.MovementTransition(this);
 			var swimming = transition == RoomMovementTransition.SwimOnly && PositionState != PositionSwimming.Instance;
 			var hazard = LiquidEntry.Warning(this, exit.Origin, exit.Destination, layer, transition);
-			if (swimming || hazard is not null)
+			var influence = Gameworld.Influences?.CheckEntry(this, exit.Destination);
+			if (swimming || hazard is not null || influence is { Allowed: false })
 			{
 				var message = new StringBuilder();
 				if (swimming)
@@ -1183,6 +1184,7 @@ public partial class Character
 				}
 
 				if (hazard is not null) message.AppendLine(hazard);
+				if (influence is { Allowed: false } warning) message.AppendLine(warning.Reason);
 				message.Append($"Append {"!".ColourCommand()} to your movement command to proceed.");
 				return new CanMoveResponse { Result = false, ErrorMessage = message.ToString() };
 			}

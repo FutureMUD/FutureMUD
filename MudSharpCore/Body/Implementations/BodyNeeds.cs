@@ -54,6 +54,13 @@ public partial class Body : IHaveNeeds, IEat
         return NeedsModel.FulfilNeeds(fulfiller, ignoreDelays);
     }
 
+    internal NeedsResult FulfilVoluntaryNeeds(INeedFulfiller fulfiller, bool ignoreDelays = false)
+    {
+        if (NeedsModel is not ChangingNeedsModelBase changing) return FulfilNeeds(fulfiller, ignoreDelays);
+        MarkImmediateNeedsChange(changing);
+        return changing.FulfilVoluntaryNeeds(fulfiller, ignoreDelays);
+    }
+
     public NeedsResult FulfilNeedsOnSelectedBody(INeedFulfiller fulfiller, INeedsModel selectedModel, Func<bool> isCurrent)
     {
         if (!ReferenceEquals(Actor.Body, this) || !ReferenceEquals(NeedsModel, selectedModel) ||
@@ -672,7 +679,7 @@ public partial class Body : IHaveNeeds, IEat
         LiquidMixture sip = new(container.LiquidMixture, quantity);
         this.ApplyIngestedDrugDoses(sip, container.Parent);
 		if (!SpellBurningDraughtEffect.TryBurnSip(Actor, this))
-			FulfilNeeds(sip.GetNeedFulfiller());
+			FulfilVoluntaryNeeds(sip.GetNeedFulfiller());
 
         sip.OnDraught(Actor, container);
         container.ReduceLiquidQuantity(quantity, Actor, "drink");

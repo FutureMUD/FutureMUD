@@ -1,0 +1,396 @@
+{
+	"Minimum": -100,
+	"Maximum": 100,
+	"Neutral": 0,
+	"Profiles": {
+		"infernal": {
+			"Initial": -90,
+			"Max": -60
+		}
+	},
+	"Bands": {
+		"abyssal": {
+			"Range": {
+				"Max": -85
+			},
+			"Label": "Profoundly unholy",
+			"Feeling": "You hear your last word whispered a second time.",
+			"Appearance": "The reflection of this figure seems a heartbeat too slow.",
+			"GroundCue": "Even a whispered word comes back a second time."
+		},
+		"unholy": {
+			"Range": {
+				"Min": -85,
+				"IncludeMin": false,
+				"Max": -60
+			},
+			"Label": "Unholy",
+			"Feeling": "Consecrated ground would burn you. Seek help outside its boundary.",
+			"Appearance": "A thread of smoke seems to incline towards this figure.",
+			"GroundCue": "The air clings like cold soot."
+		},
+		"tainted": {
+			"Range": {
+				"Min": -60,
+				"IncludeMin": false,
+				"Max": -40
+			},
+			"Label": "Tainted",
+			"Feeling": "The taste of iron lingers in your throat.",
+			"Appearance": "Smoke curls towards this figure even in still air.",
+			"GroundCue": "The shadows all lean the same way."
+		},
+		"touched": {
+			"Range": {
+				"Min": -40,
+				"IncludeMin": false,
+				"Max": -15
+			},
+			"Label": "Touched",
+			"Feeling": "You taste copper at the back of your tongue.",
+			"GroundCue": "There is a trace of copper on the air."
+		},
+		"quiet": {
+			"Range": {
+				"Min": -15,
+				"IncludeMin": false,
+				"Max": 15,
+				"IncludeMax": false
+			},
+			"Label": "Quiet"
+		},
+		"favoured": {
+			"Range": {
+				"Min": 15,
+				"Max": 40,
+				"IncludeMax": false
+			},
+			"Label": "Favoured",
+			"Feeling": "For a moment you catch the scent of clean linen.",
+			"GroundCue": "The air smells faintly of clean linen."
+		},
+		"luminous": {
+			"Range": {
+				"Min": 40,
+				"Max": 60,
+				"IncludeMax": false
+			},
+			"Label": "Luminous",
+			"Feeling": "A quiet warmth settles in your hands.",
+			"Appearance": "Nearby flames burn unusually steadily.",
+			"GroundCue": "The light here scarcely flickers."
+		},
+		"holy": {
+			"Range": {
+				"Min": 60,
+				"Max": 85,
+				"IncludeMax": false
+			},
+			"Label": "Holy",
+			"Feeling": "You feel as if someone has placed a bell against your breast.",
+			"Appearance": "Light rests on this figure like a mantle.",
+			"GroundCue": "A clear note seems to hang in the air."
+		},
+		"radiant": {
+			"Range": {
+				"Min": 85
+			},
+			"Label": "Radiant",
+			"Feeling": "Every breath sounds like a choir drawing breath with you.",
+			"Appearance": "Bright beads of moisture glint in the air around this figure.",
+			"GroundCue": "A hush hangs here, like the moment before a bell is struck."
+		}
+	},
+	"Motion": {
+		"expedition": {
+			"Source": {
+				"Max": 0,
+				"IncludeMax": false
+			},
+			"Target": "Ground",
+			"Floor": -80,
+			"Reference": "Earned",
+			"Direction": "Decrease",
+			"Rate": 0.5,
+			"Proportional": true,
+			"Priority": 1,
+			"Protection": "travel",
+			"MaxReduction": 0.75
+		},
+		"restoration": {
+			"Source": {
+				"Min": 0,
+				"IncludeMin": false
+			},
+			"Target": "Standing",
+			"Direction": "Increase",
+			"Rate": 0.5,
+			"Proportional": true
+		}
+	},
+	"Conflicts": {
+		"rejection": {
+			"Subject": {
+				"Max": -60
+			},
+			"Ground": {
+				"Min": 60
+			},
+			"Warning": "The air beyond this boundary burns like heated brass. Leave consecrated ground or seek protection.",
+			"GraceSeconds": 20,
+			"RepeatSeconds": 15,
+			"ResetSeconds": 60,
+			"PauseMotion": true,
+			"DamageType": "Eldritch",
+			"Damage": 2,
+			"Pain": 4,
+			"Suppression": "escort",
+			"RecordOnly": false,
+			"ExitMessage": "The searing pressure recedes."
+		}
+	},
+	"Groups": {
+		"violence": {
+			"Min": -15,
+			"Max": 0
+		},
+		"wagers": {
+			"Min": -3,
+			"Max": 0
+		},
+		"drink": {
+			"Min": -2,
+			"Max": 0
+		},
+		"vigil": {
+			"Min": 0,
+			"Max": 10
+		}
+	},
+	"Stages": {
+		"injury": {
+			"Amount": -2,
+			"Group": "violence",
+			"Seconds": 3600
+		},
+		"killing": {
+			"Amount": -5,
+			"Group": "violence",
+			"Seconds": 14400
+		},
+		"bloodguilt": {
+			"Amount": -15,
+			"Flag": "unreconciled",
+			"Transitions": {
+				"restitution": "amends"
+			},
+			"Guidance": "You owe restitution for a death. Seek public service or provide for those left behind. Report the completed service for verification."
+		},
+		"amends": {
+			"Amount": -5,
+			"Flag": "unreconciled",
+			"Seconds": 28800,
+			"Transitions": {
+				"reconciliation": "released"
+			},
+			"Guidance": "Finish your penance in the world or seek a witnessed reconciliation."
+		},
+		"wager": {
+			"Amount": -1,
+			"Group": "wagers",
+			"Seconds": 3600
+		},
+		"drink": {
+			"Amount": -2,
+			"Group": "drink",
+			"Seconds": 7200
+		},
+		"vigil": {
+			"Amount": 10,
+			"Group": "vigil",
+			"Seconds": 86400
+		},
+		"pact": {
+			"Amount": -12,
+			"Flag": "bound",
+			"Transitions": {
+				"discharge": "released"
+			},
+			"Guidance": "Fulfil the terms of the agreement to secure your release."
+		}
+	},
+	"Causes": {
+		"burial": {
+			"Route": "Earned",
+			"Amount": 4,
+			"Limit": 40
+		},
+		"rescue": {
+			"Route": "Earned",
+			"Amount": 6,
+			"Limit": 40
+		},
+		"vow": {
+			"Route": "Earned",
+			"Amount": 10
+		},
+		"injury": {
+			"Route": "Consequence",
+			"Stage": "injury",
+			"Family": "violence",
+			"Rank": 1,
+			"Fact": "Injury",
+			"RecordOnly": true
+		},
+		"killing": {
+			"Route": "Consequence",
+			"Stage": "killing",
+			"Family": "violence",
+			"Rank": 2,
+			"Fact": "Killing",
+			"RecordOnly": true
+		},
+		"murder": {
+			"Route": "Consequence",
+			"Stage": "bloodguilt",
+			"Family": "violence",
+			"Rank": 3
+		},
+		"wager": {
+			"Route": "Consequence",
+			"Stage": "wager",
+			"Fact": "AcceptedWager",
+			"RecordOnly": true,
+			"MaxPerWindow": 3,
+			"WindowSeconds": 3600
+		},
+		"drink": {
+			"Route": "Consequence",
+			"Stage": "drink",
+			"Fact": "VoluntaryIntoxication",
+			"RecordOnly": true,
+			"MaxPerWindow": 1,
+			"WindowSeconds": 7200
+		},
+		"vigil": {
+			"Route": "Consequence",
+			"Stage": "vigil",
+			"MaxPerWindow": 1,
+			"WindowSeconds": 86400
+		},
+		"pact": {
+			"Route": "Consequence",
+			"Stage": "pact"
+		}
+	},
+	"Roles": {
+		"witness": {
+			"Range": {
+				"Min": 60
+			},
+			"Exclude": [
+				"unreconciled"
+			],
+			"Refusal": "Another witness must answer for this foundation."
+		},
+		"surety": {
+			"Range": {
+				"Min": 85
+			},
+			"Exclude": [
+				"unreconciled"
+			],
+			"Refusal": "You cannot stand surety at this time."
+		}
+	},
+	"Protections": {
+		"blessing": {
+			"Channel": "travel",
+			"Family": "blessing",
+			"Reduction": 0.5,
+			"Seconds": 5400
+		},
+		"conduct": {
+			"Channel": "escort",
+			"Family": "escort",
+			"Reduction": 1,
+			"Seconds": 120
+		}
+	},
+	"Rites": {
+		"surety": {
+			"Kind": "Surety",
+			"Description": "Stand surety for another traveller.",
+			"Amount": 15,
+			"Cost": -15,
+			"Direction": "Increase",
+			"Role": "surety",
+			"Attended": true,
+			"TestGround": 100
+		},
+		"water": {
+			"Kind": "Cleanse",
+			"Description": "Wash away some of the influence of the journey.",
+			"Amount": 10,
+			"Direction": "Increase",
+			"CooldownSeconds": 3600,
+			"TestGround": 100,
+			"Available": false
+		},
+		"cleansing": {
+			"Kind": "Cleanse",
+			"Description": "Conduct an attended cleansing outside the sanctuary.",
+			"Amount": 20,
+			"Direction": "Increase",
+			"CooldownSeconds": 3600,
+			"Ground": {
+				"Min": 0,
+				"Max": 60,
+				"IncludeMax": false
+			},
+			"Attended": true,
+			"TestGround": 100,
+			"Available": false
+		},
+		"blessing": {
+			"Kind": "Protect",
+			"Description": "Give a travelling blessing for an hour and a half.",
+			"Protection": "blessing",
+			"Attended": true,
+			"Available": false
+		},
+		"conduct": {
+			"Kind": "Protect",
+			"Description": "Escort someone through the sanctuary for two minutes.",
+			"Protection": "conduct",
+			"Attended": true,
+			"Available": false
+		},
+		"reconciliation": {
+			"Kind": "Resolve",
+			"Description": "Witness a reconciliation after restitution.",
+			"Transition": "reconciliation",
+			"Attended": true,
+			"Available": false
+		},
+		"assay": {
+			"Kind": "Examine",
+			"Description": "Compare the tapers and test whether the traveller may enter the sanctuary.",
+			"Attended": true,
+			"TestGround": 100,
+			"Available": false
+		},
+		"reliquary": {
+			"Kind": "Ward",
+			"Description": "Supply a temporary field reliquary.",
+			"Amount": 20,
+			"Direction": "Increase",
+			"Ground": {
+				"Max": 0,
+				"IncludeMax": false
+			},
+			"DurationSeconds": 3600,
+			"Available": false
+		}
+	}
+}

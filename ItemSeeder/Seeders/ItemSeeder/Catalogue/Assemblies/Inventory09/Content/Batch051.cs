@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch051() =>
 	[
+		new("item", "medieval_latin_bishop_gloves", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a9f638224faecd6e671bfa21be55406f45cc2458abbf09131e5edbf334cd7f1f"),
+		new("item", "medieval_latin_black_friar_cappa", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7a19fc83e5c705782f6ec56d1e38dc3aa95eca52986c4a3f8097c91cf524a758"),
 		new("item", "medieval_latin_dalmatic_vestment", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a7394108ab539a69918531ebaa93602986c319b0c425470fc771aec526724cfd"),
 		new("item", "medieval_light_bright_work_candle", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b9be4989f94ad13b035e5b828e075a4eb4f7778bc27cf98ca5d8952f73f05d71"),
 		new("item", "medieval_light_bronze_lamp_tray", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ae0ff263ab50132803d2e20b48f1a48c023e9f1d4e9eb54865cd82475e117f0b"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "medieval_padded_po_robe", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2058b46e5b38edbee4d8390df6a3ceade3fc7048513f779c5f95d6f7bab21a40"),
 		new("item", "medieval_padded_wool_jubba", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5f772d7e985ecbf15a738c95971c2b27745d7b274eca17ca45c09c8ff350c6c8"),
 		new("item", "medieval_plain_wool_shop_gown", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1eac96b8649ef336f9fcae1177a90e0788b1e8ff0a0943bbcbcd50e4932a8d3e"),
-		new("item", "medieval_regional_christian_iberian_olivewood_saffron_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a8e9d28db991c512d87f62a8d570fa96a8a0441f1f817406fa49139682e1acc1"),
-		new("item", "medieval_regional_early_anglo_saxon_ash_tally_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1b383a82fb0c49dbe7aab9602fb27d9263a22c8a9e3974c078b20509d9946f09"),
 	];
 }

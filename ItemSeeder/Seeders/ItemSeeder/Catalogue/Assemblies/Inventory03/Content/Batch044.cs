@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch044() =>
 	[
+		new("item", "industrialised_ppe_ballistic_0109_precision_vest", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6713fed33ec8551f473cda0b757aca144e03d3031d96c573da529b9c94240f92"),
+		new("item", "industrialised_ppe_ballistic_0129_lined_vest", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "880300725be511b2fe8226df9e3f34e07ce0a64aa54910a0bb1d959daebda03f"),
+		new("item", "industrialised_ppe_ballistic_0140_ventilated_coat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_ppe_ballistic_0001_plain_liner"], ItemSeederOwnershipPolicy.RequiredRelationship, "00170e781c630c4dfde07425c6cacd78e1416f88b4fbcf0e77c2ce295d644586"),
 		new("item", "industrialised_printed_media_signage_0002_plain_poster", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "020fc7d04ff8da9fd6b76941f872355bbf6fdbcb66d32761cfebc9b408232107"),
 		new("item", "industrialised_printed_media_signage_0013_reinforced_notice", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6e1efdf6a66961702c91ecbc972de2b0ff7b2ceed2864ab30e0636abe857b8f3"),
 		new("item", "industrialised_printed_media_signage_0020_reinforced_chart", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_printed_media_signage_0001_plain_wastepaper"], ItemSeederOwnershipPolicy.RequiredRelationship, "b86d7e73d8f4a1873d1cd4353941b0dfdab2e163df147bcdfd10405a791efaf3"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "industrialised_sports_recreation_music_0099_service_counter", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "cadc7db84b10cccafd45831354302ade14f99cafbc78ed6d83ddd9042b025f0f"),
 		new("item", "industrialised_sports_recreation_music_0101_precision_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "94c4a0f32468a910cde7a9d75b18a00a8a026a45a904b9e62b8730f9bd5f3b5a"),
 		new("item", "industrialised_sports_recreation_music_0112_economy_ball", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "245eb84258d320ea3e6411dfce15631ad483b8c2b49289978a737076a3a3907b"),
-		new("item", "industrialised_sports_recreation_music_0117_economy_flute", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c39673388887081a66cc678278d38fc3301aa22a432c39a6ad020b5ea7bdce2"),
-		new("item", "industrialised_sports_recreation_music_0123_lined_bat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "52894d600a115b582b131ecf21d6c04bf2a45b309f531202b2940e752a1d4910"),
-		new("item", "industrialised_sports_recreation_music_0143_stackable_bat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7f194ad38e9826656b94c96c87f25c358e9cbf11240a3de2be44913f9899d75c"),
 	];
 }

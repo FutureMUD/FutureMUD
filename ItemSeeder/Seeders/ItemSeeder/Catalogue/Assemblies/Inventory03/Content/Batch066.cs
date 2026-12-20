@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch066() =>
 	[
+		new("outfit", "medieval_outfit_0063", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_cotton_head_veil", "item:medieval_cotton_qamis", "item:medieval_cotton_sirwal", "item:medieval_soft_leather_slippers", "item:medieval_wool_burnous", "item:medieval_wool_jubba"], ItemSeederOwnershipPolicy.StockAggregate, "9a1f36cb1f167718fcaac1b42c36bae2a4a7f26a91899794e5a261a20d7c2c91"),
+		new("outfit", "medieval_outfit_0074", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_fine_rus_rubakha", "item:medieval_high_leather_boots", "item:medieval_iron_buckled_leather_belt", "item:medieval_rus_fur_hat", "item:medieval_rus_shuba", "item:medieval_rus_wool_porty"], ItemSeederOwnershipPolicy.StockAggregate, "e464fea64ab432f4b1f2b892a142f998808200f4de18e935e26505761df081af"),
+		new("outfit", "medieval_outfit_0089", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_song_cloth_shoes", "item:medieval_song_cross_collar_robe", "item:medieval_song_headscarf", "item:medieval_song_trousers"], ItemSeederOwnershipPolicy.StockAggregate, "07a66f621e18483500ce0ada638bec645de1ff0705e243087ee1ea63e287e8d5"),
 		new("outfit", "medieval_outfit_0108", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_latin_friar_grey_habit", "item:medieval_latin_rope_cincture", "item:medieval_linen_undertunic", "item:medieval_plain_leather_sandals"], ItemSeederOwnershipPolicy.StockAggregate, "301e9def4fb69722061557a3765454795cb9e34c1a9e0d40f3c7bfef312074a4"),
 		new("outfit", "medieval_outfit_0117", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_eastern_black_klobuk", "item:medieval_eastern_black_riassa", "item:medieval_eastern_monastic_mantle", "item:medieval_linen_undertunic", "item:medieval_soft_leather_shoes"], ItemSeederOwnershipPolicy.StockAggregate, "1f385a904803d98ba9fbec44b9059eb8b274bcc641feccbf9e2afa7bfb2d92e5"),
 		new("outfit", "medieval_outfit_0122", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_cotton_sirwal", "item:medieval_islamic_plain_imam_qamis", "item:medieval_islamic_plain_imam_turban", "item:medieval_plain_leather_sandals"], ItemSeederOwnershipPolicy.StockAggregate, "a624e4bf8553843da818962d513e08b17dd8780cba0a44164fcd22d523872f9a"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("prog", "CrApKMedFooPro94TBut-4210", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d5b3023f2fa9a048891bc311a5abb5f4c62b0758353ca310b7cd3cceae0b2e6"),
 		new("prog", "CrApKMinCoo143TCoo-710", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5a5bba1febfce4e08931d08a0d219d54ef1382d8d3c3d78ff4a5b837bfbfbb38"),
 		new("prog", "CrApKOttCoo112TCoo-720", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b42288a69744e333cfbab5b87f8578d6df757d1f190f178531082d1a705d4ed3"),
-		new("prog", "CrApKPriProHisComWor2TPot-220", "crafts", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a8922d704aaab045277ee5c35319cb20322c3db3368e508cd1a1a4a3f25036c2"),
-		new("prog", "CrApKRenFinIteCra141TLab-810", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5e29a7f5774f3c259b5ea69ec090040d1fe682f5c01c9b8e182896e212ef0a40"),
-		new("prog", "CrApKRenFinIteCra141TLea-615", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "017d98862451f118d77bb160aef7aa50207d087444a8dbe203dc9384418a6424"),
 	];
 }

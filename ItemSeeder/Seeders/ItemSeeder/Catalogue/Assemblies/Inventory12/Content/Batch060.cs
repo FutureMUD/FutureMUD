@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch060() =>
 	[
+		new("item", "preindustrial_trade_scribe_document_chest", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d1a2f88cd2ddd8341b9f32001b56d0c4c25f7edd0de0531739c6c2a78f04ec4"),
 		new("item", "preindustrial_trade_small_pine_packing_box", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5c450a157faa0f0d4d3031abaf0108500c169168559bf9a1280a65d31c145d49"),
 		new("item", "preindustrial_trade_tea_chest", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fbf5da99c3520904622d02f28cfacd641ad47221b0f42aa917b37a70b0baf897"),
 		new("item", "preindustrial_workshop_pole_lathe", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "033e4f6f38b087dafa763cd205bf870d1f03b634fa98a50b0ce3ee1a60114674"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "renaissance_domestic_steppe_caravan_serving_tray", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0160ce658ba28fd3e46eccb35b3c6965c2b448a3240bf0c0ffcc802b66183cb4"),
 		new("item", "renaissance_domestic_warehouse_dock_dockside_mug", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "67c89241dbcd500672bddb676a241a9468020a3457998dbf1a81e15ea8d30183"),
 		new("item", "renaissance_domestic_west_african_court_wooden_platter", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0895d375e747f02880479c74e78a7fda18a0453b73c03adee84e85b2168b3c82"),
-		new("item", "renaissance_door_aca_braced_door_436", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "938d6e54f14bc059878d1f1f8fba5517dcc93115c40177f63f67668d5ecdf216"),
 	];
 }

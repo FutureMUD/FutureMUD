@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch059() =>
 	[
+		new("item", "preindustrial_food_thick_beetroot_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a063a8529e35cd63d135b9514087fdf649f977c091b79369ed382885580465e8"),
 		new("item", "preindustrial_food_thick_chickpea_pot", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2f2db61f479f2527ebcc79b36dafd920fd1b5f5f97b960e08f2f26827ac77176"),
 		new("item", "preindustrial_food_thick_split_pea_pottage", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dd1f002faba6c89aaa2942bae32eff64c91240d6caad2675161d72e3f444790d"),
 		new("item", "preindustrial_food_thin_iron_plate_bread", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4253c03b94295393b0e5bd5519de34c7033c3d4949a14ea9252fbba06ffca423"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "preindustrial_trade_herb_packet", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1578e9b373429973b3dc52381a0594465e1cc1ecc3e15a3e05240853442607d7"),
 		new("item", "preindustrial_trade_oak_salted_food_tub", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9510e36489655b0f95429ee860f6ef03af32c79e439e7d540c7dab9d9c7690e4"),
 		new("item", "preindustrial_trade_salted_meat_cask", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5bf261c61e909fae5baf1dd568b6583c360ba1e858e533a8dc38e765b9504168"),
-		new("item", "preindustrial_trade_scribe_document_chest", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d1a2f88cd2ddd8341b9f32001b56d0c4c25f7edd0de0531739c6c2a78f04ec4"),
 	];
 }

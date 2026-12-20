@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218063657_InfluenceScales";
+    public override string LastMigrationId => "20261220212635_EmploymentEquipment";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2177,6 +2177,10 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("datetime");
 
+                b.Property<string>("GameStart")
+                    .HasMaxLength(255)
+                    .HasColumnType("varchar(255)");
+
                 b.Property<ulong>("PayNpcAppearanceFee")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("bit(1)")
@@ -2288,6 +2292,13 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.Property<long>("ArenaId")
                     .HasColumnType("bigint(20)");
+
+                b.Property<int?>("AutoScheduleGameDays")
+                    .HasColumnType("int(11)");
+
+                b.Property<string>("AutoScheduleGameStart")
+                    .HasMaxLength(255)
+                    .HasColumnType("varchar(255)");
 
                 b.Property<int?>("AutoScheduleIntervalSeconds")
                     .HasColumnType("int(11)");
@@ -11275,6 +11286,61 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("IX_EmploymentContracts_Host_Runtime");
 
                 b.ToTable("EmploymentContracts");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.EmploymentEquipmentItem", b =>
+            {
+                b.Property<long>("GameItemId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<long>("EmploymentHostStateId")
+                    .HasColumnType("bigint(20)");
+
+                var inspectionJson = b.Property<string>("InspectionJson")
+                    .IsRequired()
+                    .HasColumnType("longtext")
+                    .UseCollation("utf8_general_ci");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(inspectionJson, "utf8");
+
+                var ruleKey = b.Property<string>("RuleKey")
+                    .IsRequired()
+                    .HasColumnType("varchar(64)")
+                    .UseCollation("utf8_general_ci");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(ruleKey, "utf8");
+
+                b.HasKey("GameItemId")
+                    .HasName("PRIMARY");
+
+                b.HasIndex("EmploymentHostStateId", "RuleKey")
+                    .HasDatabaseName("IX_EmploymentEquipmentItems_Requirement");
+
+                b.ToTable("EmploymentEquipmentItems");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.EmploymentEquipmentRequirement", b =>
+            {
+                b.Property<long>("EmploymentHostStateId")
+                    .HasColumnType("bigint(20)");
+
+                var ruleKey = b.Property<string>("RuleKey")
+                    .HasColumnType("varchar(64)")
+                    .UseCollation("utf8_general_ci");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(ruleKey, "utf8");
+
+                var configurationJson = b.Property<string>("ConfigurationJson")
+                    .IsRequired()
+                    .HasColumnType("longtext")
+                    .UseCollation("utf8_general_ci");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(configurationJson, "utf8");
+
+                b.HasKey("EmploymentHostStateId", "RuleKey")
+                    .HasName("PRIMARY");
+
+                b.ToTable("EmploymentEquipmentRequirements");
             });
 
         modelBuilder.Entity("MudSharp.Models.EmploymentHostState", b =>
@@ -23875,6 +23941,23 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.ToTable("ShopDeals");
             });
 
+        modelBuilder.Entity("MudSharp.Models.ShopDisplayContainer", b =>
+            {
+                b.Property<long>("ShopId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<long>("GameItemId")
+                    .HasColumnType("bigint(20)");
+
+                b.HasKey("ShopId", "GameItemId")
+                    .HasName("PRIMARY");
+
+                b.HasIndex("GameItemId")
+                    .HasDatabaseName("IX_ShopDisplayContainers_GameItemId");
+
+                b.ToTable("ShopDisplayContainers");
+            });
+
         modelBuilder.Entity("MudSharp.Models.ShopFinancialPeriodResult", b =>
             {
                 b.Property<long>("EconomicZoneId")
@@ -33531,6 +33614,30 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Navigation("EmploymentHostState");
             });
 
+        modelBuilder.Entity("MudSharp.Models.EmploymentEquipmentItem", b =>
+            {
+                b.HasOne("MudSharp.Models.EmploymentEquipmentRequirement", "Requirement")
+                    .WithMany()
+                    .HasForeignKey("EmploymentHostStateId", "RuleKey")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("FK_EmploymentEquipmentItems_Requirement");
+
+                b.Navigation("Requirement");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.EmploymentEquipmentRequirement", b =>
+            {
+                b.HasOne("MudSharp.Models.EmploymentHostState", "EmploymentHostState")
+                    .WithMany()
+                    .HasForeignKey("EmploymentHostStateId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("FK_EmploymentEquipmentRequirements_Host");
+
+                b.Navigation("EmploymentHostState");
+            });
+
         modelBuilder.Entity("MudSharp.Models.EmploymentHostState", b =>
             {
                 b.HasOne("MudSharp.Models.Board", "Board")
@@ -38195,6 +38302,27 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Navigation("Tag");
             });
 
+        modelBuilder.Entity("MudSharp.Models.ShopDisplayContainer", b =>
+            {
+                b.HasOne("MudSharp.Models.GameItem", "GameItem")
+                    .WithMany()
+                    .HasForeignKey("GameItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("FK_ShopDisplayContainers_GameItems");
+
+                b.HasOne("MudSharp.Models.Shop", "Shop")
+                    .WithMany("DisplayContainers")
+                    .HasForeignKey("ShopId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("FK_ShopDisplayContainers_Shops");
+
+                b.Navigation("GameItem");
+
+                b.Navigation("Shop");
+            });
+
         modelBuilder.Entity("MudSharp.Models.ShopFinancialPeriodResult", b =>
             {
                 b.HasOne("MudSharp.Models.EconomicZone", "EconomicZone")
@@ -42187,6 +42315,8 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("MudSharp.Models.Shop", b =>
             {
+                b.Navigation("DisplayContainers");
+
                 b.Navigation("EconomicZoneShopTaxes");
 
                 b.Navigation("LineOfCreditAccounts");

@@ -5,6 +5,7 @@ using MudSharp.GameItems.Prototypes;
 using MudSharp.RPG.Checks;
 using MudSharp.Work;
 using MudSharp.Work.Crafts;
+using MudSharp.Work.Crafts.Inputs;
 
 namespace MudSharp.GameItems.Components;
 
@@ -22,6 +23,8 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
     public ICraft Craft { get; set; }
 
     public long? BoundRoomId { get; set; }
+	internal Guid? EmploymentTaskId { get; set; }
+	internal CraftEmploymentSelection EmploymentSelection { get; set; }
 	internal bool AwaitingRelease { get; private set; }
 	private readonly HashSet<long> _completedInputs = new();
     private int _phase = 1;
@@ -119,6 +122,7 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
         _prototype = rhs._prototype;
         Craft = rhs.Craft;
         BoundRoomId = rhs.BoundRoomId;
+		EmploymentTaskId = rhs.EmploymentTaskId;
 		AwaitingRelease = rhs.AwaitingRelease;
 		_completedInputs.UnionWith(rhs._completedInputs);
         _phase = rhs.Phase;
@@ -144,6 +148,7 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
         }
 
         BoundRoomId = long.TryParse(root.Element("BoundRoomId")?.Value, out var roomId) ? roomId : null;
+		EmploymentTaskId = Guid.TryParse(root.Element("EmploymentTask")?.Value, out var taskId) ? taskId : null;
 		AwaitingRelease = (bool?)root.Element("AwaitingRelease") ?? false;
 		foreach (var id in root.Elements("CompletedInput"))
 			_completedInputs.Add((long)id);
@@ -192,6 +197,7 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
             new XElement("CraftRevision", Craft.RevisionNumber),
             new XElement("Phase", Phase),
             BoundRoomId.HasValue ? new XElement("BoundRoomId", BoundRoomId.Value) : null,
+			EmploymentTaskId.HasValue ? new XElement("EmploymentTask", EmploymentTaskId.Value) : null,
 			AwaitingRelease ? new XElement("AwaitingRelease", true) : null,
 			_completedInputs.Select(x => new XElement("CompletedInput", x)),
 			BoundRoomId.HasValue || AwaitingRelease
@@ -241,7 +247,7 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
 
     public void CraftWasInterrupted()
     {
-        // Probably do nothing for now
+		EmploymentSelection = null;
     }
 
     public void ReleaseItems(IRoom location, RoomLayer layer) => ReleaseItems(location, layer, null);
@@ -308,6 +314,10 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
         return false;
     }
 
+	internal bool HasRepairTargets(ICharacter actor) => ConsumedInputs.All(x =>
+		x.Value.Data is not ConditionRepairInput.EquipmentRepairData repair ||
+		repair.Available(actor, x.Key, EmploymentSelection));
+
     public (bool Success, bool Finished) DoNextPhase(IActiveCraftEffect effect)
     {
 		if (HasFinished) return (true, true);
@@ -331,6 +341,20 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
 		// A product or input can execute game code. A hold here must never replay paid work.
 		bool CanRelease()
 		{
+			if (!HasRepairTargets(actor))
+			{
+				actor.Send("The original equipment must still be in your custody or at its installed work site.");
+				effect.CancelEffect();
+				return false;
+			}
+
+			if (EmploymentTaskId.HasValue && EmploymentSelection?.Current(actor, EmploymentTaskId) != true)
+			{
+				actor.Send("The employment assignment must be reconciled before this work can be released.");
+				effect.CancelEffect();
+				return false;
+			}
+
 			var check = InfluenceWorkChecks.Craft(Craft, actor, false, BoundRoomId);
 			if (check.Allowed) return true;
 			Changed = true;

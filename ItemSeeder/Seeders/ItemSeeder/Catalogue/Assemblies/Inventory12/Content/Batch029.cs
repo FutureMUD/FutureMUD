@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch029() =>
 	[
+		new("item", "antiquity_low_backed_chair", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cc82bc18eef54d880ca588ec2db70d2d7ad84a7d41d1e4acffc0dc4424adfb5d"),
 		new("item", "antiquity_mint_infusion_bundle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "82bfe47230c81717b0e7ea7aba7064871054974b58951343ed32bf73561f9ce8"),
 		new("item", "antiquity_oak_brain_tanning_bucket", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "69f8773e0a2a70d296a682146afdf1132af0220eff4d0a1be717f5174f64352c"),
 		new("item", "antiquity_padded_wooden_peg_leg", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2278a9b79b41f2677d9430c8f9ae404374ec282cab8c241c62ca18023fa3d5ae"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "earlymodern_andean_military_command_sash", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d35da4f5bdd508a80b4bbca1912dbedeabbef53e6398cf408cae1c8719ab2d5e"),
 		new("item", "earlymodern_andean_noble_female_court_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "08e4c3cdecdc270d04e5945ced64056f66d5cc6c43a9d72cc21b62f7d54e15fe"),
 		new("item", "earlymodern_andean_noble_female_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c49fb2e7ecd1815491209d965201195748d361f372845e8b67776f65990baf4f"),
-		new("item", "earlymodern_brazil_noble_court_headwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f0b1fec57771a107e0df7146eafb9754bf51354c0d6ce26049094f09e643dc8d"),
 	];
 }

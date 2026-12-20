@@ -1475,15 +1475,17 @@ The syntax:
                 }
             }
 
-            if (!actor.IsLawfulEnforcementActionAgainst(target, CrimeTypes.AttemptedMurder) &&
-                CrimeExtensions.HandleCrimesAndLawfulActing(actor, CrimeTypes.AttemptedMurder, target))
-            {
-                return;
-            }
-
             if (!wattack.UsableAttack(actor, weapon.Parent, target, weapon.HandednessForWeapon(actor), false, BuiltInCombatMoveType.CoupDeGrace))
             {
                 actor.OutputHandler.Send($"The {wattack.Name.ColourName()} [5mcoup de grace[25m is not usable against {target.HowSeen(actor)}.");
+                return;
+            }
+
+            // Preflight must not file a charge. Only a usable, committed preparation is an attempt.
+            if (actor.Account?.ActLawfully == true && !actor.IsAdministrator() &&
+                AutomaticCrimeExtensions.CheckWouldBeACrime(actor.Gameworld, actor, CrimeTypes.AttemptedMurder, target, weapon.Parent))
+            {
+                actor.OutputHandler.Send($"That action would be a crime.\n{CrimeExtensions.StandardDisableIllegalFlagText}");
                 return;
             }
 

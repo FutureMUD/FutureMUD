@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch061() =>
 	[
+		new("item", "renaissance_furniture_mea_lock_fitted_cupboard_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8db8af1637a21086c9fe8cc07a54905b13b9f8dfaa47866dde5e0488b33f6420"),
+		new("item", "renaissance_furniture_mes_campaign_weapon_rack_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e0d9ce6651b849931b12735b217e4ba4c553f4359824be6e6cea59b88c1671ef"),
+		new("item", "renaissance_furniture_mes_sword_rack_03", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ba9cd6739b08b5d3a01477ef4eb8eaf5bf6b38bba5f3239d534b946ebda2a9eb"),
 		new("item", "renaissance_furniture_mesoamerican_market_jar_storage_platform", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "72e635f72b4d7bb1096f871070a273b921b341e6e3fa1cc7258bb88d27dafe9e"),
 		new("item", "renaissance_furniture_msea_tall_wardrobe_03", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5ac8eaeb583a2dc20d2d68221988baff34700868c876d2025afcaa6e638229ac"),
 		new("item", "renaissance_furniture_nba_freestanding_weapon_rack_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "81eca6441b121cb87981c68abe6092af525da4a6327b38e50bc9eebfd213f1ba"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "renaissance_jewellery_eon_earrings_159", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d4a74ee2f5e5f3c8488bbcdeb7a708f3fc46fa8ea461c8b43b6aade8e78f905c"),
 		new("item", "renaissance_jewellery_eon_prayer_beads_171", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a25c130ac0b60dbdd32ac14598d34a2d55a5c0dd518aefdbe123e22d0e3cce8f"),
 		new("item", "renaissance_jewellery_iba_anklet_38", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b6abb54a059c8229a045682df084d2b694b6f4577eccfafacf0599532e1e4479"),
-		new("item", "renaissance_jewellery_iba_diadem_44", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "264cf2ad957f95f6058a7836797f9e86648f1a6cacb3b6bf6598a144b61a1bd0"),
-		new("item", "renaissance_jewellery_iba_portable_panel_59", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0688e37c36c23a2bc5976ace628ac30d7538d0817cfc52cdbb6aeb684840bdfa"),
-		new("item", "renaissance_jewellery_iba_scripture_box_56", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "33ecb93c1972080b285ffeae63ebc7c7090c022e094448c721a4938e859066ce"),
 	];
 }

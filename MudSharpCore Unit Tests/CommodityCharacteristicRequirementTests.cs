@@ -1,5 +1,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using MudSharp.Character;
 using MudSharp.Form.Characteristics;
 using MudSharp.Framework;
 using MudSharp.Framework.Save;
@@ -514,6 +515,36 @@ public class CommodityCharacteristicRequirementTests
 		string description = component.Decorate(new Mock<IPerceiver>().Object, "", "", DescriptionType.Short, false, PerceiveIgnoreFlags.None);
 
 		StringAssert.Contains(description, "cherry red linen fabric bolts");
+	}
+
+	[TestMethod]
+	public void CommodityComponent_Decorate_RespectsTagVisibilityWithoutChangingTheCommodity()
+	{
+		var material = Material(100, "salt");
+		var tag = Tag(200, "reserve");
+		var viewer = Mock.Of<ICharacter>();
+		var manager = Mock.Of<ICharacter>();
+		Mock.Get(tag).SetupGet(x => x.ShouldSeeProg).Returns(Mock.Of<IFutureProg>());
+		Mock.Get(tag).Setup(x => x.ShouldSee(manager)).Returns(true);
+		var gameworld = ComponentGameworld(material, [], [], tag);
+		var component = new CommodityGameItemComponent(CommodityProto(gameworld), Parent(gameworld), true)
+		{
+			Material = material,
+			Weight = 100.0,
+			Tag = tag,
+			UseIndirectQuantityDescription = true
+		};
+
+		foreach (var type in new[] { DescriptionType.Short, DescriptionType.Full })
+		{
+			string Describe(IPerceiver who) => component.Decorate(who, "", "", type, false, PerceiveIgnoreFlags.None);
+			StringAssert.Contains(Describe(manager), "salt reserves");
+			StringAssert.Contains(Describe(viewer), "salt");
+			Assert.IsFalse(Describe(viewer).Contains("reserve"));
+			Assert.IsFalse(Describe(Mock.Of<IPerceiver>()).Contains("reserve"));
+		}
+
+		Assert.AreSame(tag, component.Tag);
 	}
 
 	private static ICommodity Commodity(

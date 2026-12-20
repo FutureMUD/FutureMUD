@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch048() =>
 	[
+		new("item", "medieval_domestic_egg_basket", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c97dbfcd88b30c03af6b35f5909ce3cf6cf837443727756d9ad265dadeda8def"),
 		new("item", "medieval_domestic_garment_pin_pouch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d2d5dada783784bc22d6b08e65332c0579342f182b443a9f4efbc80e98f97e5e"),
 		new("item", "medieval_domestic_large_walnut_cabinet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "63d9c3f690f3811533183757f7a3aeb1e0852c3f5e447922192ab5e91248049b"),
 		new("item", "medieval_domestic_linen_sideboard", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2d5fd643025c056b20f574b479754de75067a223b076a9f8d29d4f74bcf412e0"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "medieval_food_almond_milk_press_cake", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a70e7b921bd848ff435486f6e54cfa93536ac4ff7bd90223c3db993df9ff886"),
 		new("item", "medieval_food_buddhist_mock_duck_roll", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "82bba4665e1f93810dfa419c285fbc7270969121cfa02b8f83cb9551147116e6"),
 		new("item", "medieval_food_byzantine_honey_vinegar_fish", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d16565063d9429667d495e622fb0daeea8a8d759e098cab8308538ab29ec2d2"),
-		new("item", "medieval_food_ethiopian_spiced_meat_trencher", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "766071aad635ca115d7ed446e02c9d4666501bcff37aa2d02d63ad6eac0c95fc"),
 	];
 }

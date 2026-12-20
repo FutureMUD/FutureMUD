@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch062() =>
 	[
+		new("item", "renaissance_door_jpn_shutter_285", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9b1aad2d8b787331a0b91492be8569dd620013455cee8cff667c897c79931a4c"),
 		new("item", "renaissance_door_jpn_warehouse_gate_289", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1f1fd351cb891c7f156272e8358eabf36d20afb4c46c3b44000bd62a6f4c2c3a"),
 		new("item", "renaissance_door_mea_braced_door_324", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "41ea7c188f3218858efcd9e80ed46273d431c7183ba1cf8802d5407db8255487"),
 		new("item", "renaissance_door_mea_panel_door_309", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d05ffd1c7cfca488b6c7edfecd694976cafa8486520a96815097051720a39af1"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "renaissance_furniture_cen_helmet_cuirass_stand_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c2da0fe5ea91cd70c629ff442c07b522486b6597c702b91706632046225c3652"),
 		new("item", "renaissance_furniture_cen_lock_fitted_drawer_chest_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b03d9a6c30be6f140cdca82ff870d4b65044f04af4628c76ea9a7325f651eafb"),
 		new("item", "renaissance_furniture_col_drawer_nightstand_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2921a18641afa366772bb21ea10fbd62b976d1633ef97d3d952be30313f5e343"),
-		new("item", "renaissance_furniture_col_sword_rack_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f35fc880694c4f4343dd06cc446c60f8cf02bb1c93e4454df374df6dd3f68b76"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch055() =>
 	[
+		new("item", "preindustrial_food_dried_yoghurt_cakes", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7e7af846281f100dacf370fead0ae69127aa5d52a375c71b2b451a99007b9f7b"),
 		new("item", "preindustrial_food_fennel_seed_bread", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e122be96ebebfc58e11c274f9d9193a53b37b5a4fc74ceb10a6f1e278b800a66"),
 		new("item", "preindustrial_food_fermented_steamed_rice_sponge", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7cbccaea5c7e2ad13bfb8a88ee394e6635b69303c446a7cffe90258f816421a6"),
 		new("item", "preindustrial_food_fish_garlic_soup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0657c571e38e65d480fd5c4c85b60c02932280f9a994e608477a123322fe9218"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "preindustrial_food_pastry_dough_sheet", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c72af2975f468f24c165076e2f54bdd1430926c90335e7b4be029e7b842c8569"),
 		new("item", "preindustrial_food_pea_and_onion_pottage", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "71c40a19a5428ae3b7b25e93307cc7860702b97d55c74d12f59ad2698d6a5a8a"),
 		new("item", "preindustrial_food_pepper_braised_meat", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c6346e6c47f62ba65422264900d9a60c4f6d1ca83059046c9a7a413ee608e95"),
-		new("item", "preindustrial_food_plain_baked_pear", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "84ac93b34bf00ae82a0474615ee5823b9a21e667dfe1aaf15e3cb80689b9254a"),
 	];
 }

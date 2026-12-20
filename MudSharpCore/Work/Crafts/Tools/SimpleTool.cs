@@ -42,19 +42,6 @@ public class SimpleTool : BaseTool
             .Aggregate(1.0, (current, effect) => current * effect.ToolSpeedMultiplier);
     }
 
-    public override void UseTool(IGameItem item, TimeSpan phaseLength, bool hasFailed)
-    {
-        if (!UseToolDuration)
-        {
-            return;
-        }
-
-        var usageMultiplier = item.EffectsOfType<IMagicCraftToolEnhancementEffect>(x =>
-            x.AppliesToCraftTool(item, null))
-            .Aggregate(1.0, (current, effect) => current * effect.ToolUsageMultiplier);
-        item.GetItemType<IToolItem>()?.UseTool(null, TimeSpan.FromTicks((long)(phaseLength.Ticks * usageMultiplier)));
-    }
-
     public override string ToolType => "SimpleTool";
 
     protected override string SaveDefinition()

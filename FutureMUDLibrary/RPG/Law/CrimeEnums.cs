@@ -85,6 +85,8 @@ namespace MudSharp.RPG.Law
         UnlawfulUseOfPsionics,
         IllegalConsumption,
         BoobyTrapping,
-        SkippingBill
+        SkippingBill,
+        // A builder-defined offence charged by name, without a built-in action hook.
+        Custom
     }
 }

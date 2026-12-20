@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "earlymodern_spanishcolonial_noble_female_formal_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "45894ed8fc5850837014e3410ad187b48d726a805c40adc62a9f053628d41d9d"),
+		new("item", "earlymodern_steppe_noble_female_formal_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "03ac1cfcd75700f9758847602565dfc70f447d6e95ee76f22d63e5acb22617b1"),
 		new("item", "earlymodern_swahili_noble_female_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "38d6812fc0cf7fe7d30ead3746b22552a6e4837a53a442f23475f9ef5b836995"),
 		new("item", "earlymodern_western_clothing_cocked_felt_hat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2086c7b827ff82ec48f0a7aaaeac6d8d5c3e2ab7dd00301da5dc275dfffa307f"),
 		new("item", "earlymodern_western_clothing_full_wool_petticoat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1ab02188a4efe37c2e49ce8a38b3bbe5c3d3244a0cd2139ae0c1caa9a9291da8"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "industrial_office_school_mail_payment_0034_reinforced_ledger", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "44dbb05dab752f7f360ee97dc5e385f4efb486759f5d6b767f2d2ed9d8490d22"),
 		new("item", "industrial_ppe_ballistic_0010_field_coat", "industrial", ["industrial"], ["item:industrial_ppe_ballistic_0001_field_liner"], ItemSeederOwnershipPolicy.RequiredRelationship, "e7eaed876679bb091970338322e848b5e46c889d3eeb39628b85f0892c9a1fb0"),
 		new("item", "industrial_ppe_ballistic_0012_countertop_apron", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "61d84c7f5f531f43cbef3cc5fe8d4a341809543c415bea5e9eabbdd12108ebae"),
-		new("item", "industrial_ppe_ballistic_0028_wall_mounted_visor", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "08201e27029143afe902262c67b427422a63d68b0b4b7213c54772d41748967e"),
-		new("item", "industrial_ppe_ballistic_0029_wall_mounted_vest", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4be8cf5009074c83f5ca50af69841a3ea204d14ca8814dd066c520def90e7f1"),
 	];
 }

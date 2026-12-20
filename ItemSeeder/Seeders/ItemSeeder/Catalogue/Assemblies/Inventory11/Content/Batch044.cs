@@ -9,6 +9,7 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch044() =>
 	[
+		new("item", "industrialised_raw_materials_chemicals_waste_0058_portable_offcut", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b22829f1ca0cd90a68346d65633eaa1009ad7d337c7a2617368018dbce70ae0e"),
 		new("item", "industrialised_raw_materials_chemicals_waste_0074_institutional_wire", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6c357165f090af9c06e19bc158fb605fb22ec67885d9ce33b10749cf85c638f8"),
 		new("item", "industrialised_raw_materials_chemicals_waste_0082_weatherproof_ingot", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "11f61d1442b7e3b241869945a6d739d851083a1e7be68042f01bc79d4311221a"),
 		new("item", "industrialised_raw_materials_chemicals_waste_0096_service_powder", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "10496cd6eee66d46c5cb51fcdae37b471bbdcd40137e620f78390931c0ba6fdc"),
@@ -48,6 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "industrialised_telecom_media_photography_0135_ventilated_tripod", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_telecom_media_photography_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "ce535a161919945598deeefefa314461ae427dece1493abc47a8d23d7602dced"),
 		new("item", "industrialised_telecom_media_photography_0137_ventilated_recorder", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3e2786135a3160c7020dc48b33373a040387a23d78502a85a298a400fb829c77"),
 		new("item", "industrialised_telecom_media_photography_0139_ventilated_microphone", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "118ec496e3759df3f683df99226486d1757115fd6080f0ea0027e47ba7432e46"),
-		new("item", "industrialised_telecom_media_photography_0143_stackable_receiver", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6863f0e10eb1256577b318fbb35aa2ddd72ac5e711fef3c37f568a20b56c6a78"),
 	];
 }

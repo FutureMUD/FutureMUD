@@ -9,6 +9,8 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch069() =>
 	[
+		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Natron Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0e1f2a96ad9971cfe5516689d5f21b05a49e911ce9111fb9e113abe1ec5f5c25"),
+		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Peat Bog Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ac1449e347ef76e737867aeac34e1f6d9b15e0a11c0ceecc8580af849c603dca"),
 		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Saltpeter Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ed226ffb276af317c2cc2f594ddb816cc9eda7f152eab0fe41ddd006959cfebe"),
 		new("tag", "Functions / Tools / Foodmaking Tools / Fermentation Amphora", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "599daf778667fcc43c69dea43c0901a2c56b1578cf19fe5c73c36fc851510b67"),
 		new("tag", "Functions / Tools / Milling Tools", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d539d0e09d54acbb3199263871b0db28a9246690b7495202381e8882365adc4a"),

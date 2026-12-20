@@ -9,6 +9,7 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch060() =>
 	[
+		new("item", "renaissance_door_common_ring_key_185", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "995549e89cca9dbadf5a34ffa6d0ab8a5bec2e85510fa79df4387f1e61bc5b46"),
 		new("item", "renaissance_door_common_ring_key_215", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5a6f99bd283872a0a0510023f6d8c1b85c5da0943653569b1855f98cd49ff4fe"),
 		new("item", "renaissance_door_common_secure_door_130", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8473f02617d1035e2a3ee5705ab2c20d0921fc5df93ef65e710e037f2a2a5216"),
 		new("item", "renaissance_door_common_shutter_131", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b61d7bf27ae5c0beb674956a30ae6e8fa747120971a9775b6cb907c29f357e2c"),
@@ -48,6 +49,5 @@ public static partial class Inventory07Stock
 		new("item", "renaissance_door_rse_gate_dropbar_498", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "86775f2f3a63647032d6c65702e51cc3abc4772b9c5d982d8afe2cee9348cab0"),
 		new("item", "renaissance_door_rse_hatch_489", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9200a138542620d16ee986ffa2d4216a7aade910ff5ab41c9ce89985fbbea9a8"),
 		new("item", "renaissance_door_sai_braced_door_464", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7d1797100036b68547ba58ef3694e322e5a57e2e940bc3504eb2d35ea2b67116"),
-		new("item", "renaissance_door_sai_door_latch_469", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ebea5ffacdc8e070293914a1a05fd40ff104c4ff157e56a7d49fde5b5c87b19b"),
 	];
 }

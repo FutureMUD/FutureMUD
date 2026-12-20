@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch058() =>
 	[
+		new("item", "preindustrial_writing_toll_ledger", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c848940b9670c0655f8e3a2aa6bde1f9dc5692e225571e15ed6d7ece9ccf99b2"),
 		new("item", "primary_production_chalcopyrite_deposit", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "431b25586033b094b02808e6628dc854d88c29595fb4c4b6ccb0b59becb9ffa6"),
 		new("item", "primary_production_obsidian_deposit", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ecdbf40124ec06aaffab7cdd8723ba31e2da3e204a1212c8f83c73656d15d895"),
 		new("item", "primary_production_pitch_kettle", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "211b34c8529f3aa7807a562fe0dba651f3837916e394fb338c1590c739aa00ea"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "renaissance_door_common_hook_latch_161", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e3bdf029eb174945697302e48ffa140b87a310a07de724f73eadafd39ed9fb98"),
 		new("item", "renaissance_door_common_lattice_gate_105", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cd8a7d6eb0bf2d58d026d9753bebb85987d33b6a0316ece01fc86f3191a7764b"),
 		new("item", "renaissance_door_common_lockable_door_59", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f76984e811691e7c5be2c86b1e1ef271d290c504d4164bee1adaa49367b3b15c"),
-		new("item", "renaissance_door_common_master_warded_lock_198", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a6261e4dd5c848e8dc11dbdc8fd6065e20d442c5653bd7f879f9dbeacdf5b03"),
 	];
 }

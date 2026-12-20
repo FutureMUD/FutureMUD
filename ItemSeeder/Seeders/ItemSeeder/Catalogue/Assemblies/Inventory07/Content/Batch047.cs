@@ -9,6 +9,7 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch047() =>
 	[
+		new("item", "industrialised_tools_repair_machinery_0069_portable_press", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b1a1321d3e65bd8b0fcfc3750f0dd08391e9aaa238d7f28f398ba28fce81f5ac"),
 		new("item", "industrialised_tools_repair_machinery_0081_workshop_press", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c6ce1d6fc48fe63bb25dfd0215ffeb02da1e91a048983bc384073e529288e8cf"),
 		new("item", "industrialised_tools_repair_machinery_0086_institutional_hammer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e37b69acb140d32e42c7a22599a0006dd5fa0f43f9ef2a224800acaf9105f489"),
 		new("item", "industrialised_tools_repair_machinery_0092_institutional_saw", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0478c9143a0c06a696008c970142ddd89a330bf1fb274e6501745d92c01f8224"),
@@ -48,6 +49,5 @@ public static partial class Inventory07Stock
 		new("item", "industrialised_weapons_police_military_0129_lined_pouch", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6974518757f829e8ab391cd830518dcfadba4f661501ab3cef90270484adc0db"),
 		new("item", "industrialised_weapons_police_military_0140_ventilated_signal", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_weapons_police_military_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "c51fb699f32b9c1f7ab566c367b58f42dbf740fc9894f416d3c78f0df89964b6"),
 		new("item", "industrialised_weapons_police_military_0144_stackable_scabbard", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "073a335cec9ab109a5e0963ece0b6fc78821206d86df7636a033d519244d89c9"),
-		new("item", "industrialised_weapons_police_military_0147_stackable_shield", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "088b6153061075afd044212ae432f96d2e6c50cd096ebe04bf116a24b5895c13"),
 	];
 }

@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch049() =>
 	[
+		new("item", "medieval_food_song_candied_fruit_skewer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "160ec2852a7aaa7607c6de7b4fd27142215ff38913bd98b94e5161d7eb2c34d1"),
+		new("item", "medieval_food_song_market_filled_baozi", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "43f6134bcbf5083e774182de47f3d82b11be22d1b003f85a660ad8d3624819e0"),
+		new("item", "medieval_food_sultanate_spiced_rice_pilaf", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9b3eed2f875d15d6004d684da21c0e7d803d1a0a9bba149fe4a6ed65460ff5b9"),
 		new("item", "medieval_food_swan_gilded_roast_service", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a6f904d72eb68aa1226e5fe32da1c0b1feab3fa17e4be992568e8963b2e3b489"),
 		new("item", "medieval_food_sweet_bean_zongzi", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7d7c971e3f598bb09ac9304a99d6f49ed4e001d19764ab1ab205a05f66a904a8"),
 		new("item", "medieval_food_tutmaj_yogurt_noodles", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "590a6e22e4feef588d43613f74029765078fddd55e530b9f42eba1568e7c4704"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "medieval_jewellery_head_motif_hair_ornament", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5a2f635cd69959fac69fc42d081ebfde20c6f61afec9fd864ae9c8ff753f8139"),
 		new("item", "medieval_jewellery_head_silver_gilt_coronet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa1920f4d517326c5143415d158c28e9db32a666f68ea3f63f3c110123795ef0"),
 		new("item", "medieval_jewellery_limb_copper_anklet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "493cf7bf36e6541cf38b20aa99b7826c67592a2630a0ab510dbe51139be9d38e"),
-		new("item", "medieval_jewellery_limb_leather_cord_bracelet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "353fce313881bb00445b042489df1a02fa227acbc177e2b6c8219fd2447d55f0"),
-		new("item", "medieval_jewellery_limb_shell_set_toe_ring", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f990359d1e6b0332ffda32ce4ec2524193b9d2a606fa56b0465260f9ca1b0b5d"),
-		new("item", "medieval_jewellery_neck_bone_bead_necklace", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "cd537a5bc8a992de4e20bce18b0ffeba0dc19434bbfc7a514ec36318288ed57f"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch057() =>
 	[
+		new("item", "preindustrial_military_support_reinforced_dagger_sheath", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "293443b9e12c79843d707299e9b1f2519f6b9586cf471d427b9cce2783e7631d"),
 		new("item", "preindustrial_navigation_chart_case", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d41d6c42083695863f170a071a94cb4eeaa1128b4dfc8c50dfe93579392acc85"),
 		new("item", "preindustrial_tool_bung_borer", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "907511e96352b4ba7b26555a491c43e52bf5d3fe59a6741a3a2b91af9e3aa1a7"),
 		new("item", "preindustrial_tool_clay_stamp", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a089cc351f46d508c5a7cde41611a80da9d09b4d23629fc5939be5005a6b4f8"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "renaissance_domestic_atlantic_contact_storage_jar", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9eb8315c29fe6bcddc91093babe8153a194b8e55b79e24b748c2e93083782d6f"),
 		new("item", "renaissance_domestic_elite_household_painted_ewer", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f94aa1fc775c4ba36ae320e0622c9ab40c6e114b71e584ec332b8069d45ba09d"),
 		new("item", "renaissance_domestic_mesoamerican_market_storage_jar", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "11cffa6721532343b362621bfc47001d9d71d306c69608c52148ebb4735f773c"),
-		new("item", "renaissance_domestic_south_asian_merchant_water_pot", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "41e0d11032acd413880eea8fa74aef5b1e5b2c75fff990d0fdd5cecc799c50d9"),
 	];
 }

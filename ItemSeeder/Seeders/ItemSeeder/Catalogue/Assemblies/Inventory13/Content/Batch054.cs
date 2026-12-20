@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch054() =>
 	[
+		new("item", "preindustrial_door_screen_48", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b8914dae7a47ddbec5f096c6c15fad5215abe8a7462e19b2c9cc665d3a124eb1"),
 		new("item", "preindustrial_door_warded_lock_61", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "364d600d783c3710e8e5aadc7ac991ef53ad5ec2eb456ee67be7f43c0a061aa3"),
 		new("item", "preindustrial_firearms_shot_pouch", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e0552205f700391a7b247acd3b8d2670ffcc60c8366392f978f2cae275b8f130"),
 		new("item", "preindustrial_food_apple_filled_dumplings", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4ea121e2dd236b568c8e9806bdb3366fc1b5b5270979f1dbf8047ac40c4fb0a1"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "preindustrial_food_dried_fig_wheel", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3981922c1ad57150072747d98bc0f5750d8cfb897c6cf09da627bb78f6f90ebf"),
 		new("item", "preindustrial_food_dried_fowl_strips", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8659e9e3891da9c23431ff8054c8cb2e3b207205e066cba504c6ae7d4c6180d0"),
 		new("item", "preindustrial_food_dried_stone_fruit_halves", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "99e7fe8438ea5641a0f9c00ce20d2e0826536b81f9ac16f857215a703a4d346d"),
-		new("item", "preindustrial_food_dried_yoghurt_cakes", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7e7af846281f100dacf370fead0ae69127aa5d52a375c71b2b451a99007b9f7b"),
 	];
 }

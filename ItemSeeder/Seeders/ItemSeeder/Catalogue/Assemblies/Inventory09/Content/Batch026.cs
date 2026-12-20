@@ -31,6 +31,8 @@ public static partial class Inventory09Stock
 		new("craft", "household/medieval_heat_terracotta_fire_bowl", "crafts", ["medieval", "renaissance"], ["item:medieval_heat_terracotta_fire_bowl"], ItemSeederOwnershipPolicy.StockAggregate, "2d3946372b8b90604575067062d1bc2f4a64e5716eb89d5205685a9806f89d62"),
 		new("craft", "household/medieval_heat_western_chamber_brazier", "crafts", ["medieval", "renaissance"], ["item:medieval_heat_western_chamber_brazier"], ItemSeederOwnershipPolicy.StockAggregate, "2f04a81a57ef4f78ba5b51c182f1cd6fb69aeb27699f1ff34e16dce317b28bd4"),
 		new("craft", "household/preindustrial_household_alms_box", "crafts", ["medieval", "renaissance"], ["item:preindustrial_household_alms_box"], ItemSeederOwnershipPolicy.StockAggregate, "e05966ec03b67da6b187b48c4cad5ed4eb7e9706d526207b7d4988fa00257b7a"),
+		new("craft", "maintenance/anvil", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "98fa4be7f6b6b8fb95da5e77a996282ae114d842e34c79238e38fcd9bd77961c"),
+		new("craft", "maintenance/satchel", "crafts", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "19e2ae13b7c5a897a23c59eff840ae5a4fd8affd0a48d67129c6a5ebc991960e"),
 		new("craft", "staples/barley_and_leek_soup", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_barley_and_leek_soup"], ItemSeederOwnershipPolicy.StockAggregate, "470938f96ddaf095724d541b03ee130fac5e128b28cd445436af50517228d689"),
 		new("craft", "staples/boiled_chickpeas", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_boiled_chickpeas"], ItemSeederOwnershipPolicy.StockAggregate, "2fdce61fe6d2a218bbc99326821edaf7b23481954f6cb4280bbec6bce4795ab2"),
 		new("craft", "staples/brown_barley_loaf", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_brown_barley_loaf"], ItemSeederOwnershipPolicy.StockAggregate, "44af4b4bd38ac5c16aefa8fbf00ed089e7588532fc5ca60dccbe35140e203636"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "antiquity_accessory_hellenic_bolt_quiver", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "96e61b187e64a7b212bf5431ad833c16cf49418eeff05becf5cde17f124ea1a4"),
 		new("item", "antiquity_ammo_common_lead_sling_bullet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "21a3519efbbf91fe01e223b7d8db3be770e1499ab55a0f67124258de60025277"),
 		new("item", "antiquity_anatolian_fine_winged_bronze_helmet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b29c4edd9a9d35d7686fc9beef8f9f4b2c43bc86100a964b59b88e4c0168e33a"),
-		new("item", "antiquity_barracks_roster_board", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6155d4638150241969cac66d3654d6d4540b231d0955eb790252b65efa644a80"),
-		new("item", "antiquity_beaded_kohl_pouch", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ef8d7c638c08a165307c55f2d6bd338c70d1927aeb31ca723e435a0c4b0b0f3b"),
 	];
 }

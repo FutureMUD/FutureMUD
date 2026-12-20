@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch034() =>
 	[
+		new("item", "earlymodern_military_accessory_signal_flag_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b4c5e318970123de47dc13578fccf05d33a877c6e342d18681486ca1e0291e9"),
 		new("item", "earlymodern_military_accessory_signal_flag_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e6666fd5f51293fd21e59633b2ff4e5e6a194c760e19f5eb989de1379097ccf3"),
 		new("item", "earlymodern_military_accessory_smallsword_scabbard_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a2d9576d6611b71f4b634b27ddb27f467c804f01e3ab2abd34f5daf983ab0e24"),
 		new("item", "earlymodern_military_accessory_smallsword_scabbard_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "91a990ea5026e5dba796f0665304a873e85c42a51ffab5cee8c7d23268cc1d95"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "earlymodern_military_artillery_ammunition_three_pound_round_shot", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "eb97ded3f4ae340858f0a8e783d02faecc807a553320d249b649894dc2c05cbf"),
 		new("item", "earlymodern_military_artillery_minion_cannon_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "69fb74155b3a3d8bc92289a4ab3ecf671e15f977c7251c453576a96c55eb3c88"),
 		new("item", "earlymodern_military_firearm_matchlock_carbine_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "35863476c764e10b748f129b389ac665f4a4e85c3baca6a409517b5296d0f73a"),
-		new("item", "earlymodern_military_firearm_matchlock_carbine_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a28421f90b1f89e27f067c7cb2e8bd377aefa84f3988b9eb67fde80326843e0"),
 	];
 }

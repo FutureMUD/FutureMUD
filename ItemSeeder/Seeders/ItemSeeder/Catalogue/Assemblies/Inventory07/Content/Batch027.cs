@@ -21,6 +21,7 @@ public static partial class Inventory07Stock
 		new("craft", "household/preindustrial_kitchen_screw_press", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_kitchen_screw_press"], ItemSeederOwnershipPolicy.StockAggregate, "d13d889e71853f64511b46cee7d148f1767141ac9a6b6437c445c74936c6c1aa"),
 		new("craft", "household/preindustrial_latin_breviary", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_breviary"], ItemSeederOwnershipPolicy.StockAggregate, "c55a063a7c0cac31bbbeca094571f1a0496f4953c26ec43d6c6fd126f077d2c9"),
 		new("craft", "household/preindustrial_latin_ciborium", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_ciborium"], ItemSeederOwnershipPolicy.StockAggregate, "f15a818b5ada0636b57dd6ce426e4287423264d61768bf25316d95bea2e3d701"),
+		new("craft", "maintenance/basket", "crafts", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "43303fb17d1f61af90f8d33e312916551eccfb3ffc7daf3632da2356b0e52bd1"),
 		new("craft", "staples/cheese_omelette", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_cheese_omelette"], ItemSeederOwnershipPolicy.StockAggregate, "508f9d4b70d77d3f27ea8df6dad63e6239b46caf343f3cb4aeeb6e284c5dc26b"),
 		new("craft", "staples/fruit_and_fresh_cheese", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_fruit_and_fresh_cheese"], ItemSeederOwnershipPolicy.StockAggregate, "b3c06ae4b01b8b2db9c26151f365659a68a58dde37b4dbe0cce60c55ae8d2469"),
 		new("craft", "staples/pickled_onions", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_pickled_onions"], ItemSeederOwnershipPolicy.StockAggregate, "891d7b8da95df53b12bdec073072cf3dc65317723d5cf297d5288e8caefbf1a2"),
@@ -48,6 +49,5 @@ public static partial class Inventory07Stock
 		new("item", "antiquity_fine_linen_shoulder_shawl", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "44377a40ebfc8659af1757618a4cf7525df10a3fb7ed38e3cfef7c86744328f2"),
 		new("item", "antiquity_fine_linen_tunica", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6fa2b73d6c5929460a821c9761e46649b5ecde344a677c72b8f832adc9284f33"),
 		new("item", "antiquity_fine_steel_lockpick_case", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4573df81f551f059d03033b6ebde78120a86e33f00f527a4ca08d44725e5d534"),
-		new("item", "antiquity_folding_curule_stool", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9d0891c80f751a19402ea87a08d717b233e01ac9ab1bc0ab92c8010911a669e7"),
 	];
 }

@@ -6,6 +6,15 @@ namespace MudSharp.RPG.Law;
 public class PunishmentOptions
 {
     public MudTimeSpan GoodBehaviourBondLength { get; init; } = MudTimeSpan.Zero;
+	/// <summary>Omitting the minimum retains the original fixed term.</summary>
+	public MudTimeSpan MinimumGoodBehaviourBondLength
+	{
+		get => field ?? GoodBehaviourBondLength;
+		init;
+	}
+
+	public bool AllowsBondLength(MudTimeSpan length) =>
+		length > MudTimeSpan.Zero && length >= MinimumGoodBehaviourBondLength && length <= GoodBehaviourBondLength;
     public MudTimeSpan MinimumCustodialSentence { get; init; } = MudTimeSpan.Zero;
     public MudTimeSpan MaximumCustodialSentence { get; init; } = MudTimeSpan.Zero;
     public decimal MinimumFine { get; init; }
@@ -28,6 +37,7 @@ public class PunishmentOptions
             MaximumCustodialSentence = r1.MaximumCustodialSentence + r2.MaximumCustodialSentence,
             MinimumCustodialSentence = r1.MinimumCustodialSentence + r2.MinimumCustodialSentence,
             GoodBehaviourBondLength = r1.GoodBehaviourBondLength + r2.GoodBehaviourBondLength,
+			MinimumGoodBehaviourBondLength = r1.MinimumGoodBehaviourBondLength + r2.MinimumGoodBehaviourBondLength,
             CanBeExecuted = r1.CanBeExecuted || r2.CanBeExecuted,
             OnPunishHooks = [.. r1.OnPunishHooks, .. r2.OnPunishHooks]
         };

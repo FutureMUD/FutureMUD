@@ -3,6 +3,7 @@ using MudSharp.Economy;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
 using MudSharp.Effects.Concrete;
+using MudSharp.Framework.Units;
 
 #nullable enable
 
@@ -252,7 +253,7 @@ internal sealed class EmploymentManagerGoalAuthoringService
 		EnsureNativeStockDefaults(draft);
 		actor.AddEffect(new EmploymentManagerGoalDraftEffect(actor, draft));
 		message =
-			$"You begin a {definition.Key.ColourCommand()} manager goal draft named {draft.Description.ColourName()} for {host.EmploymentHostName.ColourName()}.";
+			$"You begin drafting the {definition.Key.ColourCommand()} manager goal named {draft.Description.ColourName()} for {host.EmploymentHostName.ColourName()}.";
 		return true;
 	}
 
@@ -575,7 +576,20 @@ internal sealed class EmploymentManagerGoalAuthoringService
 		}
 
 		IEmploymentTaskCondition condition;
-		if (draft.GoalType == ManagerGoalType.MaintainPurchasedMerchandiseStock &&
+		if (draft.GoalType == ManagerGoalType.MaintainEquipment && input.PeekSpeech().EqualTo("equipment"))
+		{
+			input.PopSpeech();
+			var key = input.PopSpeech();
+			if (!input.IsFinished || EmploymentEquipmentRegister.For(host)?.Requirement(key) is not { } rule ||
+			    draft.Conditions.OfType<EquipmentCondition>().Any())
+			{
+				message = "Specify one existing equipment requirement for this goal.";
+				return false;
+			}
+
+			condition = new EquipmentCondition(rule.Key, rule.ApprovalVersion, rule.Purchase);
+		}
+		else if (draft.GoalType == ManagerGoalType.MaintainPurchasedMerchandiseStock &&
 		    input.PeekSpeech().ToLowerInvariant() is "buystock" or "buyinputs")
 		{
 			if (draft.Conditions.OfType<ShopStockPurchaseCondition>().Any())
@@ -604,18 +618,22 @@ internal sealed class EmploymentManagerGoalAuthoringService
 		return true;
 	}
 
+	internal static bool TryReadMass(ICharacter actor, StringStack input, out double weight)
+	{
+		weight = 0;
+		return !input.IsFinished && actor.Gameworld.UnitManager.TryGetBaseUnits(input.PopSpeech(), UnitType.Mass, actor, out weight) &&
+		       double.IsFinite(weight) && weight > 0;
+	}
+
 	private static bool TryParseStockPurchase(ICharacter actor, IEmploymentHost host, StringStack input,
 		out IEmploymentTaskCondition condition, out string message)
 	{
 		condition = null!;
 		var inputs = input.PopSpeech().EqualTo("buyinputs");
 		var selector = input.PopSpeech();
-		if (host is not IPermanentShop shop || string.IsNullOrWhiteSpace(selector) ||
-		    !input.PopSpeech().EqualTo("below") ||
-		    !int.TryParse(input.PopSpeech(), NumberStyles.Integer, actor, out var target) || target < 1 ||
-		    !input.PopSpeech().EqualTo("from"))
+		if (host is not IShop shop || string.IsNullOrWhiteSpace(selector) || !input.PopSpeech().EqualTo("below"))
 		{
-			var syntax = $"goals condition {(inputs ? "buyinputs" : "buystock")} <merchandise> below <quantity> from <supplier> max <amount>";
+			var syntax = $"goals condition {(inputs ? "buyinputs" : "buystock")} <merchandise> below <quantity|mass> [batch <mass>] from <supplier> max <amount>";
 			message = $"Use {syntax.ColourCommand()}.";
 			return false;
 		}
@@ -623,12 +641,49 @@ internal sealed class EmploymentManagerGoalAuthoringService
 		var merchandise = long.TryParse(selector, out var id)
 			? shop.Merchandises.FirstOrDefault(x => x.Id == id)
 			: shop.Merchandises.FirstOrDefault(x => x.Name.EqualTo(selector));
-		if (merchandise is not { MerchandiseType: MerchandiseType.Item, Item: not null } ||
-		    (inputs ? merchandise.WillSell || shop.StockroomRoom is null : !merchandise.WillSell))
+		var store = (shop as IPermanentShop)?.StockroomRoom;
+		if (merchandise?.Item is null || (inputs ? merchandise.WillSell || store is null : !merchandise.WillSell))
 		{
 			message = inputs
-				? $"Select an item profile with sale disabled and a shop with a stockroom. Use {"shop merch set willsell".ColourCommand()} to toggle sale."
-				: "Select an item merchandise line that this shop offers for sale.";
+				? $"Select a profile with sale disabled at a permanent shop with a stockroom. Use {"shop merch set willsell".ColourCommand()} to toggle sale."
+				: "Select a merchandise line that this shop offers for sale.";
+			return false;
+		}
+
+		var target = 0;
+		ShopPurchaseWeight? weight = null;
+		if (merchandise.MerchandiseType == MerchandiseType.Commodity)
+		{
+			if (merchandise.CommodityMaterial is null || !TryReadMass(actor, input, out var mass))
+			{
+				message = "Select a commodity with a material and give a positive target mass, for example " +
+				          "below 5kg".ColourCommand() + ".";
+				return false;
+			}
+
+			var batch = mass;
+			if (input.PeekSpeech().EqualTo("batch"))
+			{
+				input.PopSpeech();
+				if (!TryReadMass(actor, input, out batch))
+				{
+					message = $"Specify a positive maximum amount per trip, for example {"batch 500g".ColourCommand()}.";
+					return false;
+				}
+			}
+
+			weight = new ShopPurchaseWeight(merchandise.CommodityMaterial.Id, merchandise.CommodityTag?.Id, mass, batch);
+		}
+		else if (merchandise.MerchandiseType != MerchandiseType.Item ||
+		         !int.TryParse(input.PopSpeech(), NumberStyles.Integer, actor, out target) || target < 1)
+		{
+			message = "Specify a positive whole number for counted stock.";
+			return false;
+		}
+
+		if (!input.PopSpeech().EqualTo("from"))
+		{
+			message = $"Specify {"from <supplier> max <amount>".ColourCommand()} after the target.";
 			return false;
 		}
 
@@ -652,7 +707,7 @@ internal sealed class EmploymentManagerGoalAuthoringService
 		}
 
 		condition = new ShopStockPurchaseCondition(merchandise.Id, merchandise.Item.Id, supplier.Id, cap.Currency.Id,
-			target, cap.Amount, inputs ? shop.StockroomRoom.Id : null);
+			target, cap.Amount, inputs ? store!.Id : null, weight);
 		return true;
 	}
 
@@ -667,6 +722,12 @@ internal sealed class EmploymentManagerGoalAuthoringService
 		if (draft is null)
 		{
 			message = $"You do not have an active manager goal draft for {host.EmploymentHostName.ColourName()}.";
+			return false;
+		}
+
+		if (draft.GoalType == ManagerGoalType.MaintainEquipment)
+		{
+			message = "Equipment goals generate recovery, service and replacement work from the approved requirement.";
 			return false;
 		}
 
@@ -790,8 +851,9 @@ internal sealed class EmploymentManagerGoalAuthoringService
 		{
 			message = draft.GoalType switch
 			{
+				ManagerGoalType.MaintainEquipment => "Add one goals condition equipment <requirement>.",
 				ManagerGoalType.MaintainPurchasedMerchandiseStock =>
-					$"Add one {"goals condition buystock|buyinputs <merchandise> below <quantity> from <supplier> max <amount>".ColourCommand()}.",
+					$"Add one {"goals condition buystock|buyinputs <merchandise> below <quantity|mass> [batch <mass>] from <supplier> max <amount>".ColourCommand()}.",
 				_ when IsNativeRestaurantStockGoal(draft.GoalType) =>
 					"Restaurant ingredient manager goals require a restaurant stock condition.",
 				_ => "Hospital stock manager goals require a matching hospital stock or theatre stock condition."
@@ -988,16 +1050,16 @@ internal sealed class EmploymentManagerGoalAuthoringService
 
 	private static bool IsNativeStockGoal(ManagerGoalType goalType)
 	{
-		return goalType == ManagerGoalType.MaintainPurchasedMerchandiseStock ||
+		return goalType is ManagerGoalType.MaintainPurchasedMerchandiseStock or ManagerGoalType.MaintainEquipment ||
 		       IsNativeHospitalStockGoal(goalType) || IsNativeRestaurantStockGoal(goalType);
 	}
 
 	private static bool TryValidateGoalTypeForHost(IEmploymentHost host, EmploymentManagerGoalDefinition definition,
 		out string message)
 	{
-		if (definition.GoalType == ManagerGoalType.MaintainPurchasedMerchandiseStock && host is not IPermanentShop)
+		if (definition.GoalType == ManagerGoalType.MaintainPurchasedMerchandiseStock && host is not (IPermanentShop or ITransientShop))
 		{
-			message = "Only permanent shops can create buystock goals.";
+			message = "Only permanent shops or stalls can create stock purchase goals.";
 			return false;
 		}
 
@@ -1019,6 +1081,14 @@ internal sealed class EmploymentManagerGoalAuthoringService
 
 	private static void EnsureNativeStockDefaults(EmploymentManagerGoalDraft draft)
 	{
+		if (draft.GoalType == ManagerGoalType.MaintainEquipment)
+		{
+			draft.RemoveConditions(x => x is ShopStockPurchaseCondition);
+			draft.ClearSteps();
+			return;
+		}
+
+		draft.RemoveConditions(x => x is EquipmentCondition);
 		if (draft.GoalType == ManagerGoalType.MaintainPurchasedMerchandiseStock)
 		{
 			draft.ClearSteps();
@@ -1063,6 +1133,11 @@ internal sealed class EmploymentManagerGoalAuthoringService
 
 	private static bool HasMatchingNativeStockCondition(EmploymentManagerGoalDraft draft)
 	{
+		if (draft.GoalType == ManagerGoalType.MaintainEquipment)
+		{
+			return draft.Conditions.OfType<EquipmentCondition>().Count() == 1;
+		}
+
 		if (draft.GoalType == ManagerGoalType.MaintainPurchasedMerchandiseStock)
 		{
 			return draft.Conditions.OfType<ShopStockPurchaseCondition>().Count() == 1;

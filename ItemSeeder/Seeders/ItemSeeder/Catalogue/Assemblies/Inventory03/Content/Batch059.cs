@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch059() =>
 	[
+		new("item", "renaissance_door_ind_hook_latch_530", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cd7c160adafa597db1962e65e1191a82e7ebd94998e43528f9737a7b473ab447"),
+		new("item", "renaissance_door_ind_strike_plate_531", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5e82d663e118d8a9c2dd823cd0e307550026e8b8a07841d89647e15841609154"),
+		new("item", "renaissance_door_jpn_hook_latch_306", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "084f76697a5b813234d24636c74981ff1bd4f331dfa06ae6d998cb7f407e37cb"),
 		new("item", "renaissance_door_jpn_master_warded_lock_298", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dd465039a81ec44cf154c19b96b91d5b1784dad99773957c2f2d1728ab112d3d"),
 		new("item", "renaissance_door_jpn_strike_plate_307", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bd8dbfc00cb51c1e72fac17cb95c41d5af10b502cb5e294689015950e41a26ce"),
 		new("item", "renaissance_door_mes_hook_latch_558", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cf5f449467df1da4389c2ba0cb6b8b714e4569c2c2ac2aa2467468a2d2f0b393"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "renaissance_food_chuno_thawing_press_bundle", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d6ef0ef2eea0a2ddbc65a8f96207887c2eaf403b1e018957eac1e09865fa8ff3"),
 		new("item", "renaissance_food_english_sucket_citrus_box", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "24ed5969b523ee42ea43bb23c0035f61c84e134c0c711f574bc1074fb758ea21"),
 		new("item", "renaissance_food_french_cream_tart", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7af9cd863cc70d5bee57957c212c945e0a7bbc2e69fd10a1d81a3d87d6cb7a52"),
-		new("item", "renaissance_food_french_sugared_anise_comfits", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "49ae47c1c49c14ceda6f67292ca0330e5df5966ca57a3268f4ea764b38b91db3"),
-		new("item", "renaissance_food_french_truffled_like_game_pate", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9249942d2dfc8368c727b7508d87f3920510de2247658bbd5ad8ef447cb982dc"),
-		new("item", "renaissance_food_iberian_olla_podrida_feast", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9cab934b2a7362adb47c808ca237293d9aed397d3a0ab95c8107d8587ccc9468"),
 	];
 }

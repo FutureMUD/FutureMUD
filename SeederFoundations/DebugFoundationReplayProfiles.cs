@@ -127,12 +127,16 @@ internal static class DebugSeederReplayProfiles
         Step<WeatherSeeder>(("operation", "install"), ("weathercelestial", "1"), ("rain", "full")),
 			Step<LawSeeder>(
 				("name", "Debug Authority"),
+				("existing", "preview"),
 				("currency", "1"),
 				("createai", "yes"),
 				("separatepowers", "yes"),
 				("punishmentlevel", "western"),
 				("classes", "immune sovereign noble officer soldier enforcer citizen non-citizen slave pet felon criminal"),
 				("religiouslaws", "yes"),
+				("attemptedmurder", "yes"),
+				("capitaloffences", "none"),
+				("lethalforce", "none"),
 				("penaltyunits", "4")),
 			Step<ChargenSeeder>(
 				("rpp", "yes"),

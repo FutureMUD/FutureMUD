@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch042() =>
 	[
+		new("item", "industrialised_household_furniture_storage_0036_compact_bench", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "5b031d1d10a9df38fbbd1b84f5c547bd625218dfd2c06945a3731e55fd4244c9"),
+		new("item", "industrialised_household_furniture_storage_0038_heavy_duty_chair", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "9dedd222f83039e25041be86bd5ce5f1b8f98888dbd2862c344998344213816f"),
+		new("item", "industrialised_household_furniture_storage_0040_heavy_duty_table", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_household_furniture_storage_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "762cddd8fc7b9df5982af3fe356b2a062d6a53fa7a949f5f7d2ee0c4f5f72fa7"),
 		new("item", "industrialised_household_furniture_storage_0065_portable_cabinet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_household_furniture_storage_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "191db91918600ef1203b74bd666bd6af9ef9bc2fb90587f3e84a48a4f71d23d5"),
 		new("item", "industrialised_household_furniture_storage_0069_portable_screen", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "770150ddaa871165a9ed0bec84905fe80c00f93f8fb9cace317b46eb05ff8869"),
 		new("item", "industrialised_household_furniture_storage_0078_workshop_shelf", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4453adf46b775f39448b051340bb8689e41b118ef66c035d373ed2b78987fab0"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "industrialised_kitchen_appliances_0247_plain_ladle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "259a5811aa31151dffc9e5b58e669475c371e396058d98933e42440d371115d9"),
 		new("item", "industrialised_kitchen_appliances_0271_compact_ladle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d71b3806b0294c9bb25a8d4df1719064b3bae8e489cf8166345dbc0e926853cd"),
 		new("item", "industrialised_kitchen_appliances_0286_heavy_duty_mixer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e9e0bb21dc1acd050d86e2495a12b1f4d5bd455fa65bb18150f441e53c639643"),
-		new("item", "industrialised_kitchen_appliances_0321_workshop_toaster", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf23d6c0484f6d47eefe89618ce03fd39a4ab7501bb1766f0e70fe2659ab18f1"),
-		new("item", "industrialised_logistics_retail_hospitality_0013_reinforced_trolley", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c8a872f8f78bcf26b30d09f3df4a2fad86d62654355bd59b36aed597d854c5cb"),
-		new("item", "industrialised_logistics_retail_hospitality_0025_compact_counter", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_logistics_retail_hospitality_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "937af41745b3036cdc159e457d87f687c537d0efbdfb2000844f831fd9c2ff5a"),
 	];
 }

@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch051() =>
 	[
+		new("item", "medieval_military_fine_throwing_axe", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bbce2a29d4e9d342e09a327e9d93c7152870586fda4b65c14b28cf227da72ec6"),
+		new("item", "medieval_military_flanged_steel_mace", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ff9c81260ff94a07b0b4eea185f65421f25d296ee7d5a701b46c2ba28c7fdacc"),
+		new("item", "medieval_military_flat_topped_greathelm", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9e345395aeb0ccee8fbcdbc20abc8f7dde9f135fdd572e598d1ddf5e224bde96"),
 		new("item", "medieval_military_heavy_padded_coif", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "dc7f5f06b2541f95b77aabb77e9f16d4d76c91d3ca59ac17045a7458248d2481"),
 		new("item", "medieval_military_light_riders_throwing_axe", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b41506bc1b8148904889e49b2882bbc27959134f610c639c8f4805cb4954cc4b"),
 		new("item", "medieval_military_light_riding_spear", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c3483ae3462a7a6ef382af6c410191b4766b2b2907c8e3da7c41fefe7fede56"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "medieval_tableware_shared_south_asian_thali_platter", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "adbf428972f0dea91450037e337fd5a5140f49cd41deee83140a65a13bc0d3c5"),
 		new("item", "medieval_tableware_shared_western_european_gilded_court_goblet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f97eb7b168d5d21827179163d480835ccfac72f542ade78c557b97ef7248ee66"),
 		new("item", "medieval_tableware_shot_sized_medicinal_cup", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "219fed60094e19ce0b19c0aa0a9ab24ad36829494c6be9cfb0e856cd2ce449b2"),
-		new("item", "medieval_tableware_small_glass_goblet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2948597c58cfdb18dff53ceb3ca4a4266908e3cbe86d0cac057b22c81ae33a14"),
-		new("item", "medieval_tableware_small_taster_cup", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ed3cd682b0af0ba0037b996b681efdd9a4dd14f686c4c5df1434ae21b9760b02"),
-		new("item", "medieval_tableware_vinegar_cruet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d1dfb24c731b223ef33702ce4883a9f088e2704e6705bc73dac58e523d8acfb0"),
 	];
 }

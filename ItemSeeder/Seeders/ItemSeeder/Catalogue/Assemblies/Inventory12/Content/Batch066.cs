@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch066() =>
 	[
+		new("item", "renaissance_ottoman_fur_lined_winter_kaftan", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "55fd01082c58cde960344d5487a9f2489c8b1e157e506a58e17081ece7d897ef"),
 		new("item", "renaissance_ottoman_short_entari_coat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "697beff36f9284e167ce5986566135991f4bf4cd8686dd6e1442ffe84bdda32c"),
 		new("item", "renaissance_persianate_close_ankle_trousers", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fb0f34ca4303a2750b308a23d7827f75e9b577d4d6d9b5c225e22122b53d785b"),
 		new("item", "renaissance_personal_apothecary_perfumer_physicians_satchel", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "be4757c5986256459ddbc1b81f91d0ba11e95e62460a9f10a62c14cb0b0c8869"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("knowledge", "Ancient Toolmaking", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9223dda47197b1ce46122d432ea7431b7ebc4fbf86d25c0de49130db84ad946b"),
 		new("knowledge", "Caps and Hoods", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "51d1bd382e5b4b544b5f8bb5531d67487aab6b1f43ccbf0640457ef10422921a"),
 		new("knowledge", "Cooperage", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7197fd03e7215281bf0d7279dd7232acd05c9e79d6af8403b7b3543ba9ca23b3"),
-		new("knowledge", "Household Glass", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f401a6e2103d3afe504b1469db8a16449456043e88df14f292250cf5df4fb846"),
 	];
 }

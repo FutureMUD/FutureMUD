@@ -119,6 +119,11 @@ internal sealed class ItemCollection
 
 		foreach (var input in recipe.Inputs.OfType<CatalogueItemRecipeInput>())
 			Require(Items.Contains(input.ItemStableReference), "item", input.ItemStableReference);
+		foreach (var input in recipe.Inputs.OfType<CatalogueConditionRepairRecipeInput>())
+		{
+			Require(hasToolTag(input.Tag), "repair target with tag", input.Tag);
+			if (input.ItemStableReference is { } key) Require(Items.Contains(key), "repair target", key);
+		}
 		// A pile tag describes an individual commodity. A material or liquid tag
 		// must have an actual provider in the world, even if the tag itself exists.
 		if (hasMaterialTag is not null)

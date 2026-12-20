@@ -172,6 +172,9 @@ internal sealed partial class EmploymentCommandService
 	{
 		switch (subcommand)
 		{
+			case "equipment":
+				HandleEquipment(actor, host, input);
+				return;
 			case "status":
 				SendOperationalView(actor, host, RenderStatus);
 				return;
@@ -242,7 +245,7 @@ internal sealed partial class EmploymentCommandService
 	{
 		return subcommand.CollapseString().ToLowerInvariant() switch
 		{
-			"status" or
+			"status" or "equipment" or
 			"contracts" or "contract" or "employees" or "staff" or
 			"delegations" or "delegation" or "delegate" or "authority" or "authorities" or
 			"openings" or "opening" or "jobs" or
@@ -3035,6 +3038,7 @@ internal sealed partial class EmploymentCommandService
 Employment records:
 
 	#3employment <host type> <host> status#0 - shows employment status
+	#3employment <host type> <host> equipment [help]#0 - inspects requirements, loans, maintenance and replacements
 	#3employment <host type> <host> contracts#0 - lists employment contracts
 	#3employment <host type> <host> contracts assign <npc or ##id> <role> [hourly pay]#0 - admin assigns a permanent employee directly
 	#3employment <host type> <host> contracts fire <##>#0 - terminates an active employment contract

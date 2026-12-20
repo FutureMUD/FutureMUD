@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch032() =>
 	[
+		new("item", "earlymodern_furniture_mug_clock_case_06", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2fbeac84f2d58e2a67249b555cf5089ff82dd5410a709ed028eeab034529a0b5"),
+		new("item", "earlymodern_furniture_ott_dining_table_05", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "43ea858021a3cd763554c1106608a2c4a2c2482302e18c7e911a128487e9be70"),
 		new("item", "earlymodern_furniture_plh_weapon_rack_04", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a5ab9eef03b63ff914270aa104c2b4ac353ba687874112df8eaa7ece0659b370"),
 		new("item", "earlymodern_furniture_qin_bookcase_09", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "41aac5ee995c97f264b5dfbb21ef8cd17886f687a7415385fcc9d7006ba46e18"),
 		new("item", "earlymodern_furniture_rus_display_plinth_02", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa458e090660905cfc4b5913f021a26f269ffd124de6c0c9181e9d340f7cd7f1"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "earlymodern_jewellery_fr_diadem_14", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0dac8cee7e24bdba690e4fdaad719487e5203f23fc81e2fa649b8c4426ae975f"),
 		new("item", "earlymodern_jewellery_hre_bracelet_86", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5e95fa9b77f3892a5dfedce2d1d5efe781ac6d6df357f72571d2a8036f616855"),
 		new("item", "earlymodern_jewellery_hre_brooch_90", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6d686e604eb7dc74ae318ff6b7781c32e0a7dff42524abc3dfec6f057602eb6d"),
-		new("item", "earlymodern_jewellery_ias_brooch_450", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d1a7d59e320cfddbb5d8a49bcb5d27d7493d1bad69b56d1247e1724d73055ef"),
-		new("item", "earlymodern_jewellery_ina_pendant_623", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ae8f68720bebc4e1704f8d85dc9832211f6a62ce306ab98780b00fff8c52c06b"),
 	];
 }

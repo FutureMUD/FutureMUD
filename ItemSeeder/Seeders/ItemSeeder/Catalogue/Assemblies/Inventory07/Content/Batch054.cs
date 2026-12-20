@@ -9,6 +9,7 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch054() =>
 	[
+		new("item", "medieval_writing_messenger_tube", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "14351d748ef0475f475cb5733e947aede89ecf4661e6f7489d9531863a3dcdff"),
 		new("item", "medieval_writing_papermaker_vat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f173ee5670a9bbbed36b84837ee53c9946038a32001c90afa6b6c810346523c6"),
 		new("item", "medieval_writing_papyrus_scroll", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6438d834022f72d9ac1888cab0ac95fce1095a223f429616e45aa7fdd191ac48"),
 		new("item", "medieval_writing_sealable_archive_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6c7166bdb7064e0003cedf852e5c33d93cb00c9c32fafdd55b2702a275f6b53b"),
@@ -48,6 +49,5 @@ public static partial class Inventory07Stock
 		new("item", "preindustrial_food_chickpea_herb_potage", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "87a5e868e4e2d9fb15fa3aaa4849d3cce061533d38997b04758862aa9c0ba6f9"),
 		new("item", "preindustrial_food_chickpea_root_soup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f3757071a5d05d277c7a614ff5df916911f3859c82a25512e6e53634c1f74278"),
 		new("item", "preindustrial_food_clam_fritters", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "43643420f8d2050c4dc5671a478a69f794898784b484670038af9b0882ba351f"),
-		new("item", "preindustrial_food_clarified_butter_cake", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a90b280eb490d9a7652d5f14a2af2e447c215228c623e2cb86dd6cbf1e4d29e9"),
 	];
 }

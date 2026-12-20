@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch038() =>
 	[
+		new("item", "industrial_ppe_ballistic_0028_wall_mounted_visor", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "08201e27029143afe902262c67b427422a63d68b0b4b7213c54772d41748967e"),
+		new("item", "industrial_ppe_ballistic_0029_wall_mounted_vest", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4be8cf5009074c83f5ca50af69841a3ea204d14ca8814dd066c520def90e7f1"),
 		new("item", "industrial_printed_media_signage_0005_economy_chart", "industrial", ["industrial"], ["item:industrial_printed_media_signage_0001_economy_manual"], ItemSeederOwnershipPolicy.RequiredRelationship, "7dbe48ad2682f38adabcc0d7aedf4cace6c4ab75775b75a474af76707e75f44b"),
 		new("item", "industrial_raw_materials_chemicals_waste_0006_stackable_powder", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "193e2e5ed5bf0e3396379cdfdcfc935c353ed3b7cbb49f02cfe9835083ed72e1"),
 		new("item", "industrial_science_education_0018_field_pointer", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "3f2c53b077da16a4a9f2eb90ba467b53efe1c96156bece7ea02a7fff34dbf14d"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "industrialised_cleaning_personal_care_0049_folding_bucket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "241fdfbf92a92705c354f1ac4beff968612ff1bcecf2090d4a97a89f0f8e45e3"),
 		new("item", "industrialised_cleaning_personal_care_0084_weatherproof_razor", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "65d9b3019ea7bb69086bf9c6c6d152d618d7ab563297dc6d712883d02cf408e5"),
 		new("item", "industrialised_cleaning_personal_care_0112_economy_brush", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c70e2687dd246478cc51349e58d87d2a61e22a47d88e052aa20cf7dbdff81fb"),
-		new("item", "industrialised_cleaning_personal_care_0133_ventilated_comb", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0c04e1609670fb5359abc186bb956b5c408a2560d9ffe9fa195d278917acb783"),
-		new("item", "industrialised_cleaning_personal_care_0160_field_soapdish", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_cleaning_personal_care_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "117a6353dbd07b2bf91c8e7b016096f0b6d7cb4b157cbdcecf072a3f139f9500"),
 	];
 }

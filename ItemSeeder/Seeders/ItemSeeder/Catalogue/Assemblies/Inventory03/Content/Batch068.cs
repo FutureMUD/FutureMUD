@@ -9,6 +9,10 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch068() =>
 	[
+		new("prog", "CrUseKPriProHisComWor2TGla-1125", "crafts", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cf475f1a538685483995e1b316981e8dfb9478eb87a6281375470db31c121d17"),
+		new("prog", "CrUseKPunTex10TTai-515", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d8b9bcae0d23d769fcb282e9a622585dcfc6cafdadd0f9493b9db0e946643723"),
+		new("prog", "CrUseKSahCoo111TCoo-735", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a9e04c23aac5f5dae529e068e8f82fd3ab006eeb78610f304ccc150e7cb62158"),
+		new("prog", "CrUseKScySarFoo66", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "62f7379e0831715bf012429c04dddcce341ac0f362ca65f081fb9800fdac0e7b"),
 		new("prog", "CrUseKSwaCoo147TCoo-720", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4b6f02ab28461ee327773877a9097129f4f8672ca33a7d9520ba7d1c6fe0502"),
 		new("prog", "CrUseKVesandRob132TTai-530", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fade2e5c9026a3b433d1d8192067ef55288cb666c99ba929cfe46fbd37d70693"),
 		new("prog", "CrUseKWesAfrCoaCoo115TCoo-710", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9e101c9c5a9d3ab238fcdd598a06eb24610716e49bdcd8939a0da6a7f7fcc04a"),
@@ -45,9 +49,5 @@ public static partial class Inventory03Stock
 		new("prog", "CrWhyKRenandEarModJoi138TCar-315", "crafts", ["earlymodern", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6b7673b3fc6bf587b56e7bf65c4b49027dc71d4b5c49b9a551032f49ac5fe70c"),
 		new("prog", "CrWhyKTabBre136TCoo-710", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d009e30e8e2cf6a9a7f4da5a9dccd8a64a8929c52e140768b865fe48fb6d22d"),
 		new("prog", "CrWhyKToo95TBla-420", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fd8d18162161e11ea9f5c4cc2d4053052a14cff54330581b447cbd14f250cff8"),
-		new("prog", "HasThreshing", "foundations", [], [], ItemSeederOwnershipPolicy.StockAggregate, "02168a39505f6583e06abc379f433352946d7c18badfbefb1e4a9bf22328ab3e"),
-		new("prog", "ItemSeederAntiquityFood_fish_sauce_relish", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6cecbb29d19ea7808e12bbf028981db897f049f33f09b4474f558cbed21b8683"),
-		new("prog", "ItemSeederAntiquityFood_porridge", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "23e9f5be60333c641255eccb3bcecd6b5c200a445a6ab5569860c0896517dcc7"),
-		new("prog", "ItemSeederPreIndustrialFood_EarlyModern_Prepared_Fish_earlymodern_food_brazilian_cassava_fish_pirao", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d5fddda61ef2143b0b0f0385c8fe9f46ca5de48677e2c440809dfd4025ce1a58"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch036() =>
 	[
+		new("item", "earlymodern_military_shield_wooden_buckler_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "fdaa5ecdbb79ada39ea555b170bd6621e0ccfce253c459eb3950e6294a942e7f"),
 		new("item", "earlymodern_military_training_practice_broadsword_sound", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e877d3abb252d171075dcc2b259d0bc48fb0f1f6bed234384de14762fdbefe20"),
 		new("item", "earlymodern_military_training_practice_military_pick_sound", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "61db3d05105a7d1ea6170f196ad267f8c772d5b9547878547da41ec02edfe0e2"),
 		new("item", "earlymodern_military_training_practice_war_hammer_sound", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa8a8ede0be2e2f4cb5a04ab6580514b3ece6c8e4bdf2ea26f46bc7e637a42e8"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "industrial_emergency_rescue_civic_0009_ventilated_bell", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "f16820d8dc9bdd2daf0d0f82502388d8c8c6706a55851c4c6a83dfb1423f2035"),
 		new("item", "industrial_emergency_rescue_civic_0012_ventilated_hose", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "566aee7d68620b69221157330d7c9b95eabe22222538dab2f70d720d6a35caac"),
 		new("item", "industrial_kitchen_appliances_0007_institutional_stove", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "00c4df39a8ed80ab76110901c7477f9d3ab728a5dd9f8494f8a7b5bd29d58e94"),
-		new("item", "industrial_kitchen_appliances_0019_weatherproof_stove", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "4832703ce6d74787c395dfdd1ce93d0feed8c2250702d37aff414d9c8e296228"),
 	];
 }

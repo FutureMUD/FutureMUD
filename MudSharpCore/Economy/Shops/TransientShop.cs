@@ -35,7 +35,7 @@ public class TransientShop : Shop, ITransientShop
                 return Enumerable.Empty<IRoom>();
             }
 
-            return new List<IRoom> { CurrentStall.Parent.TrueLocations.First() };
+            return CurrentStall.Parent.TrueLocations.Take(1);
         }
     }
 
@@ -66,6 +66,11 @@ public class TransientShop : Shop, ITransientShop
         {
             return Enumerable.Empty<IGameItem>();
         }
+
+		if (HasWeightTarget(merchandise))
+		{
+			return RestockCommodityByWeight(merchandise, purchasedItems);
+		}
 
         int quantityToRestock = merchandise.MinimumStockLevels - _stockedMerchandiseCounts[merchandise];
         int originalQuantity = quantityToRestock;

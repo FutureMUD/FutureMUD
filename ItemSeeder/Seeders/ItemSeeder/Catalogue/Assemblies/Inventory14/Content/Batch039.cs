@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch039() =>
 	[
+		new("item", "industrial_tools_repair_machinery_0050_countertop_saw", "industrial", ["industrial"], ["item:industrial_tools_repair_machinery_0001_lined_plane"], ItemSeederOwnershipPolicy.RequiredRelationship, "49113c1aac5e9a37ee39e613a760a26648818aa7b562ade951d7822956fa81d4"),
 		new("item", "industrial_tools_repair_machinery_0054_countertop_grinder", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "860fd9bfc34f6baca63e51fb97f27dd74f9363f7af991188054969499ecf4d82"),
 		new("item", "industrial_transport_support_spares_0005_reinforced_spring", "industrial", ["industrial"], ["item:industrial_transport_support_spares_0001_reinforced_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "f271b3e0ae629a505dc514b783dca0b02239a27a3ab956e6683e208ed9fb3fef"),
 		new("item", "industrial_transport_support_spares_0018_compact_jack", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "3890c916e7b0b720473dece1a264c774b8025d7919bb9561623ae86a171e0f38"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "industrialised_clothing_footwear_uniforms_0078_portable_shirt", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "cb0a5de22fb341352b38cccd612867b34fb1b2698bd0fd0ac9b82303f1618e1e"),
 		new("item", "industrialised_clothing_footwear_uniforms_0108_institutional_shirt", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "394dc752da3ce7fbccb03402f76ed71409d445bcd0c99b23ae41fdc798143e2d"),
 		new("item", "industrialised_clothing_footwear_uniforms_0110_institutional_boots", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0001_plain_rag"], ItemSeederOwnershipPolicy.RequiredRelationship, "97f2554d2b0b7bd9238aff5cec54d54c35117f4ecaaf44a73156da66cfdc3300"),
-		new("item", "industrialised_clothing_footwear_uniforms_0121_weatherproof_rag", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "753a4c242d3a4def127cbd5df13ab53b2e6e09d39211f308b8dd4117a8ef8ba1"),
 	];
 }

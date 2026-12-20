@@ -862,7 +862,13 @@ internal class MarketPopulation : SaveableItem, IMarketPopulation
 	/// <inheritdoc />
 	public MarketStressPoint? CurrentStressPoint => _currentStressPoint;
 
-	private void RecalculateStress()
+	internal void RefreshStressPreview()
+	{
+		RecalculateStress();
+		InitialiseCurrentStressPoint();
+	}
+
+	private void RecalculateStress(bool settleBudget = false)
 	{
 		decimal expectedSpend = MarketPopulationNeeds.Sum(x => x.BaseExpenditure);
 		if (expectedSpend <= 0.0M)
@@ -879,7 +885,7 @@ internal class MarketPopulation : SaveableItem, IMarketPopulation
 		{
 			CurrentStress = 0.0M;
 			decimal newSavings = decimal.Min(SavingsCap, Savings + ((incomeBudget - actualSpend) / expectedSpend));
-			if (newSavings != Savings)
+			if (settleBudget && newSavings != Savings)
 			{
 				Savings = newSavings;
 				Changed = true;
@@ -890,7 +896,7 @@ internal class MarketPopulation : SaveableItem, IMarketPopulation
 
 		decimal shortfall = (actualSpend - incomeBudget) / expectedSpend;
 		decimal consumedSavings = decimal.Min(Savings, shortfall);
-		if (consumedSavings > 0.0M)
+		if (settleBudget && consumedSavings > 0.0M)
 		{
 			Savings -= consumedSavings;
 			Changed = true;
@@ -923,7 +929,7 @@ internal class MarketPopulation : SaveableItem, IMarketPopulation
 	{
 		decimal previous = CurrentStress;
 		MarketStressPoint? old = _currentStressPoint;
-		RecalculateStress();
+		RecalculateStress(settleBudget: true);
 		bool rising = CurrentStress > previous;
 		bool falling = CurrentStress < previous;
 		MarketStressPoint? stress = rising

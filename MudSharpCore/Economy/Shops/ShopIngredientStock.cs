@@ -48,7 +48,7 @@ internal static class ShopIngredientStock
 
 	internal static bool CanSupply(IPermanentShop shop, IGameItem item, IMerchandise? line = null)
 	{
-		if (item.HasOwner && !item.IsOwnedBy(shop) || SpellOwnedItemValuePolicy.ContainsTemporaryValue(item))
+		if (EmploymentEquipmentRegister.ContainsRegistered(item) || item.HasOwner && !item.IsOwnedBy(shop) || SpellOwnedItemValuePolicy.ContainsTemporaryValue(item))
 		{
 			return false;
 		}
@@ -77,7 +77,7 @@ internal static class ShopIngredientStock
 			.FirstOrDefault();
 		foreach (var item in actor.DeepContextualItems.Except(actor.Body.WornItems))
 		{
-			if (filter?.Invoke(item) ?? CanCraftWith(actor, employer, item))
+			if (!EmploymentEquipmentRegister.ContainsRegistered(item) && (filter?.Invoke(item) ?? CanCraftWith(actor, employer, item)))
 			{
 				yield return item;
 			}

@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch064() =>
 	[
+		new("item", "renaissance_trade_southeast_asian_port_palm_leaf_document_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5898ab90cf9247324e50883d532f9be85a84b26f8a5c1854a938c10a15b0e650"),
 		new("item", "renaissance_trade_steppe_caravan_saddle_caravan_coffer", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5ec625a7fdee46e46aeb87ac54f8a3aaca1a24074e81d049b8716ff2728c6c25"),
 		new("item", "renaissance_trade_warehouse_dock_bottle_sample_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ea015bf7ac97d8808a28de2c34fb514a1b8fd3d500e0e8bf5ac87104e7e26991"),
 		new("item", "renaissance_western_heeled_courtshoes", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "66a519323792241fbdc99cef9e1c1fe02fc9572f300084a5e7baff7eeb8c6ab2"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("liquid", "pine-resin grape wine", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "639af7a9c153ef56d03aa993d07348071aa8df1d6f3d1ff25fe1fe9022bb5f5c"),
 		new("liquid", "shipboard spruce-molasses beer", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b68b0a5731edb4c120022e4c9eeb8461b6ccd5b7b47d4aaca973259b88e0f32d"),
 		new("liquid", "spiced honey ferment", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6ee0f9d7f56cbe8cadd525a2c1c9a61df0a8ab05d52ec7a47ed13481284c0170"),
-		new("liquid", "spiced monastic oxymel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c834ae2d7781dae9f0cb651cc8139f370f42ff9792b54de3db19df96251812d6"),
 	];
 }

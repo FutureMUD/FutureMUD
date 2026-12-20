@@ -9,13 +9,15 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "earlymodern_swahili_military_service_turban", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e038ae83bd146c31bacba917cea494e4980b55d1ed7a95d000004d32663dcb1f"),
+		new("item", "earlymodern_westafrican_military_sleeveless_overrobe", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0823b2660af686a4280b4b76ac67f73ccab6d0dbac4e964efa34c20690959cb9"),
 		new("item", "earlymodern_westafrican_military_stripwoven_war_tunic", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e496aca6ef8bed9d590da8ce8e1b3a37bc70fb2bfd780af6fdaa4b1a2574de10"),
 		new("item", "earlymodern_western_clothing_long_linen_shift", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c38567524ffa6d6574ff276630b47e03b3c90146f509d85c821f72050e978b2f"),
 		new("item", "earlymodern_western_military_broad_service_bonnet", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2fa86758f59ea8b8fad047a1250dc3b5749390fa5ca6b48319c897ae7057c682"),
 		new("item", "earlymodern_writing_bill_of_exchange", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d44ff795e516bec891ed1e76eb35cc1f2ebe893d9e037df28ccdee7dd8328af0"),
 		new("item", "earlymodern_writing_port_register", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "cfb664b3bc85237e97b7af8a98357a24c97df8347fe8c846dfad3427b778f0fc"),
 		new("item", "historic_oil_lamp", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1b30e0ca9df84e5c17477202b7e99fb361aff2de122f73b972e1748c5e61e6f7"),
-		new("item", "historic_sewing_needle", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5781b7af4f890fa5ff022b6894974ccfcd10dfc6e5bf201e7df6c2cbf324aa23"),
+		new("item", "historic_sewing_needle", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bc61f35784dcc86a700945ba8031750f8033b2cebcb4881c546f98d6a43741ed"),
 		new("item", "historic_updraft_kiln", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "401b305855274ccdd97e8cce075ec8674926dd425bc541719f05d1cd91acffb4"),
 		new("item", "industrial_agriculture_forestry_fishing_0024_wall_mounted_fork", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "442f83e4f558ab54a830a6d3caf4393301b44dd65f4d8cf4504bd2ae9f3fd0b7"),
 		new("item", "industrial_cleaning_personal_care_0001_wall_mounted_waste", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "f01c566e8b4dd6e35407ab2fed991a8c148c7849bd5059eddc4060f2c0ba97ea"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "industrial_ppe_ballistic_0013_countertop_gloves", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "039b4ed194ffa8587801acecdc1d846d31a33cfadc70dc5ce44bc978b5b4eb35"),
 		new("item", "industrial_ppe_ballistic_0032_travel_apron", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "53f583bc202dd02842db5a63cdf2044ba34e58c5160bd50c1e60253e90160b09"),
 		new("item", "industrial_raw_materials_chemicals_waste_0012_field_ingot", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "c9056cb7e99d0ef0e8355234c7e32150589f4a8b7eb4d719ac1ea772f2c17cd3"),
-		new("item", "industrial_raw_materials_chemicals_waste_0014_field_wire", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "b8a8f302d9b5a6558c4547539ee89f057501d1a833da55d7837170d2cab7ab0f"),
-		new("item", "industrial_religious_institutional_0002_weatherproof_lectern", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "c7d5274a24d2e41017a1689502edbb031466f5afa1728d34e632270ba71f016c"),
 	];
 }

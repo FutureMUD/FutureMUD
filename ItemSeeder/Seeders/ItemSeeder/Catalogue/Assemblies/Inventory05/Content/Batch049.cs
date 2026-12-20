@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch049() =>
 	[
+		new("item", "medieval_jewellery_ear_pair_of_bronze_hoop_earrings", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4c07033c559f548a22decd1df51366cb3b5067045ae2e0e3750a5caa4bbddb6a"),
 		new("item", "medieval_jewellery_ear_pair_of_coral_drop_earrings", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "739a6556cf77c44e16287556ab80e835dd1466c25863c9465c1c2b6ec434d376"),
 		new("item", "medieval_jewellery_ear_pair_of_silver_wire_earrings", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "72f2a479659e4bc18dd45cf11cb00686b71e5c4d55053ef9783ea345e96bfc38"),
 		new("item", "medieval_jewellery_ear_single_bronze_earring", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf94143dafab76a1bca1936e57412d2edb9b5617649b6e912fac84aeaab83bdc"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "medieval_maforion", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ae611f94ac609e2c0e9eb458aa7f53b594d50ed67863958263a2d2dbde31ec42"),
 		new("item", "medieval_medical_bone_suture_needle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4ef1fa91aa6a6447d690729463563ff0be74ac137ed0322f894f1ab349691953"),
 		new("item", "medieval_medical_burn_care_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "64a3e05c2da5618b95c231f953ecec71362f95fa14f34418f97dd8f9c64f0e73"),
-		new("item", "medieval_medical_cautery_dressing_pad", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b9a9d7e501be722004899f847da87ea63179b88e9e45f6eb6c0b12c143f1a79"),
 	];
 }

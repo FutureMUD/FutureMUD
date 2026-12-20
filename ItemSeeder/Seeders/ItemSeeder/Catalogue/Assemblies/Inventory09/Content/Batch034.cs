@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch034() =>
 	[
+		new("item", "earlymodern_military_accessory_leather_cartridge_box_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "27fccc3bee10f8cc1bfcffb851c66b01ff433a7a673638672b9d9f2c98960f08"),
+		new("item", "earlymodern_military_accessory_metal_field_canteen_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2144ecb3ead06966a0f071df28fa73fbc539c1e1611b62717ab49ebecf805dc6"),
 		new("item", "earlymodern_military_accessory_metal_field_canteen_reinforced", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "579e85d8dee3534170857f27930aed2b01f38201dc70b6d92a520a377bed367a"),
 		new("item", "earlymodern_military_accessory_padded_harness_blanket", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e45817cccc206ab7fd6cd07592920c40f36312dfec06f489c355485816a9341e"),
 		new("item", "earlymodern_military_accessory_pistol_travelling_case_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "acca2361672dd4d97928acdecbb2488abed5770d6b1e0edc201ebff20d4781db"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "earlymodern_military_armour_sappers_breastplate_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c0c31332f6c88f104c921a73290b00e53c5e7d7591d0d050c3f053923ad1fab6"),
 		new("item", "earlymodern_military_armour_sleeveless_quilted_jack_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c6866b3deb6eea494950bb81f41962f8192d1686f3481410b68960d0a16aaa37"),
 		new("item", "earlymodern_military_armour_splinted_cuisses_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8d531a2d78f3a6ddadf80d6f9b201a53e061cb0b659e2d7d1c4815aef79c9a84"),
-		new("item", "earlymodern_military_armour_splinted_cuisses_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5dc7635f6daa6da5104c69bee9d5d872701f99717ef61b40b703a298c159637e"),
-		new("item", "earlymodern_military_artillery_ammunition_light_grapeshot_charge", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "493196888f0de21b9905642e2362b2568e8fed8ade39ddf2014f1139816a9e43"),
 	];
 }

@@ -10,6 +10,7 @@ using MudSharp.FutureProg;
 using MudSharp.GameItems;
 using MudSharp.TimeAndDate;
 using MudSharp.TimeAndDate.Date;
+using MudSharp.TimeAndDate.Time;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -646,6 +647,100 @@ public class MarketEconomyTests
 		population.MarketPopulationHeartbeat();
 		Assert.AreEqual(0.085m, population.CurrentStress);
 		Assert.IsNull(population.CurrentStressPoint);
+	}
+
+	[TestMethod]
+	public void MarketPopulation_RefreshingAfterIncomeResolution_OnlySettlesSavingsOnHeartbeat()
+	{
+		var grain = CreateCategory(1, "Grain");
+		var market = new Mock<IMarket>();
+		market.Setup(x => x.PriceMultiplierForCategory(grain.Object)).Returns(1.5m);
+		market.Setup(x => x.EffectiveIncomeFactorForPopulation(It.IsAny<IMarketPopulation>())).Returns(1m);
+		var population = CreatePopulation(market.Object, 1m, 0.25m, 3m, 0.01m,
+			[new MarketPopulationNeed { MarketCategory = grain.Object, BaseExpenditure = 50m }]);
+
+		population.RefreshStressPreview();
+		population.RefreshStressPreview();
+		Assert.AreEqual(0.25m, population.CurrentStress);
+		Assert.AreEqual(0.25m, population.Savings);
+		market.Setup(x => x.EffectiveIncomeFactorForPopulation(population)).Returns(0.8m);
+		population.RefreshStressPreview();
+		Assert.AreEqual(0.45m, population.CurrentStress);
+		Assert.AreEqual(0.25m, population.Savings);
+		population.MarketPopulationHeartbeat();
+		Assert.AreEqual(0m, population.Savings);
+		Assert.AreEqual(0.45m, population.CurrentStress);
+
+		market.Setup(x => x.PriceMultiplierForCategory(grain.Object)).Returns(0.6m);
+		population.RefreshStressPreview();
+		Assert.AreEqual(0m, population.Savings);
+		population.MarketPopulationHeartbeat();
+		Assert.AreEqual(0.2m, population.Savings);
+	}
+
+	[TestMethod]
+	public void MarketPrice_UsesScheduledGameTimeBoundariesBetweenHourlyRefreshes()
+	{
+		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock };
+		var clock = new Mock<IClock>();
+		clock.SetupGet(x => x.Id).Returns(1L);
+		clock.SetupGet(x => x.SecondsPerMinute).Returns(60);
+		clock.SetupGet(x => x.MinutesPerHour).Returns(60);
+		clock.SetupGet(x => x.HoursPerDay).Returns(24);
+		var zone = new MudTimeZone(1, 0, 0, "Test", "UTC", clock.Object);
+		clock.SetupGet(x => x.PrimaryTimezone).Returns(zone);
+		world.SetupGet(x => x.Clocks).Returns(new All<IClock> { clock.Object });
+		var calendar = new MudSharp.TimeAndDate.Date.Calendar(1, world.Object);
+		calendar.SetNoSave(true);
+		calendar.SetupTestData();
+		calendar.FeedClock = clock.Object;
+		MudDateTime At(int hour) => new(calendar.GetDate("1/jan/2026"),
+			MudTime.CreatePrimaryTime(0, 0, hour, zone, clock.Object), zone);
+
+		var grain = CreateCategory(1, "Grain");
+		var market = CreateMarket(new Expression("1.0"), [grain.Object]);
+		var time = At(7);
+		Mock.Get(market.EconomicZone.FinancialPeriodReferenceCalendar)
+			.SetupGet(x => x.CurrentDateTime).Returns(() => time);
+		var reserve = (MarketInfluence)RuntimeHelpers.GetUninitializedObject(typeof(MarketInfluence));
+		SetField(reserve, "_noSave", true);
+		SetField(reserve, "_marketImpacts", new List<MarketImpact>
+		{
+			new() { MarketCategory = grain.Object, SupplyImpact = 0.0, DemandImpact = 0.0, FlatPriceImpact = -0.2 }
+		});
+		reserve.Market = market;
+		reserve.AppliesFrom = At(8);
+		reserve.AppliesUntil = At(10);
+		market.ApplyMarketInfluence(reserve);
+
+		Assert.AreEqual(1m, market.PriceMultiplierForCategory(grain.Object));
+		time = At(8);
+		Assert.AreEqual(0.8m, market.PriceMultiplierForCategory(grain.Object));
+		time = At(9);
+		Assert.AreEqual(0.8m, market.PriceMultiplierForCategory(grain.Object));
+		time = At(10);
+		Assert.AreEqual(1m, market.PriceMultiplierForCategory(grain.Object));
+	}
+
+	[TestMethod]
+	public void EndOrCancel_AtCurrentTime_RemovesPriceImpactImmediatelyAndDoesNotReapply()
+	{
+		var grain = CreateCategory(1, "Grain");
+		var market = CreateMarket(new Expression("1.0"), [grain.Object]);
+		var influence = (MarketInfluence)RuntimeHelpers.GetUninitializedObject(typeof(MarketInfluence));
+		SetField(influence, "_noSave", true);
+		SetField(influence, "_marketImpacts", new List<MarketImpact>
+		{
+			new() { MarketCategory = grain.Object, SupplyImpact = 0.0, DemandImpact = 0.0, FlatPriceImpact = 0.5 }
+		});
+		influence.Market = market;
+		influence.AppliesFrom = MudDateTime.Never;
+		market.ApplyMarketInfluence(influence);
+		Assert.AreEqual(1.5m, market.PriceMultiplierForCategory(grain.Object));
+		influence.EndOrCancel();
+		Assert.AreEqual(1m, market.PriceMultiplierForCategory(grain.Object));
+		influence.EndOrCancel();
+		Assert.IsFalse(influence.Applies(null, MudDateTime.Never));
 	}
 
 	[TestMethod]

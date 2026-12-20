@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch053() =>
 	[
+		new("item", "medieval_medical_gut_suture_hank", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "362a13fcad3a862480bc6c89ccba40f07e1ab00395d738dd86f26378ff474d71"),
 		new("item", "medieval_medical_horse_wound_bandage", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e2080ad3610575385fc770415f87eba1073ece7bd6ecba404c3bc1239cd045c4"),
 		new("item", "medieval_medical_right_hook_hand", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b832240c227d5d54a26af6dbf2c48ee14173cc03b1afe8b6545464df5b65769f"),
 		new("item", "medieval_medical_styptic_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a55f5c01cd1ce16eaede5826fc5faf066b580dcec3b7a2ffb5aa8bceebe6f2e3"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "medieval_shared_casket_hook_latch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f58d921c2eaa671d69683525e62d0c53208b286228af5f59ff1a458ec0b5e344"),
 		new("item", "medieval_shared_cupboard_lock", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b559149bc0319a34f878ff77169c36e1e66c9ee6f3eefee3bb9383967af0f2ef"),
 		new("item", "medieval_shared_winch_brake_pawl", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf4fb7e52e4ad66bae9dd1e2208c4e7f7efd641c0e8e33cd7b14a613ac66df19"),
-		new("item", "medieval_short_boatmans_tunic", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b4d413bf5912f4197cb89912dccdd95f4e6b1db9b4972bc7745513ab55275cda"),
 	];
 }

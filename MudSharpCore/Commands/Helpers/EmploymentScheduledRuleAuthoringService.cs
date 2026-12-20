@@ -6,6 +6,7 @@ using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
 using MudSharp.Economy.Shops;
 using MudSharp.Effects.Concrete;
+using MudSharp.Framework.Units;
 
 #nullable enable
 
@@ -1040,10 +1041,9 @@ internal sealed class EmploymentScheduledRuleAuthoringService
 				HospitalSupplyStockCondition.Describe(hospitalStock, actor).ColourName(),
 			HospitalTheatreStockCondition theatreStock =>
 				HospitalTheatreStockCondition.Describe(theatreStock, actor).ColourName(),
-			ShopStockPurchaseCondition { IngredientRoomId: { } roomId } order when host is IPermanentShop shop =>
-				$"buy {DescribeStockKey($"merch:{order.MerchandiseId}", host).ColourName()} for crafting in stockroom #{roomId.ToString("N0", actor).ColourValue()} below {order.Target.ToString("N0", actor).ColourValue()} from shop #{order.SupplierId.ToString("N0", actor).ColourValue()} up to {shop.Currency.Describe(order.Maximum, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} per order",
-			ShopStockPurchaseCondition order when host is IPermanentShop shop =>
-				$"buy {DescribeStockKey($"merch:{order.MerchandiseId}", host).ColourName()} below {order.Target.ToString("N0", actor).ColourValue()} from shop #{order.SupplierId.ToString("N0", actor).ColourValue()} up to {shop.Currency.Describe(order.Maximum, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} per order",
+			EquipmentCondition equipment => $"review equipment {equipment.Key.ColourName()} with replacement procurement {equipment.Purchases.ToColouredString()}",
+			ShopStockPurchaseCondition order when host is IShop shop =>
+				DescribeShopOrder(order, shop, actor),
 			RestaurantIngredientStockCondition restaurantStock =>
 				RestaurantIngredientStockCondition.Describe(restaurantStock, actor).ColourName(),
 			AccountBalanceCondition account =>
@@ -1180,6 +1180,18 @@ internal sealed class EmploymentScheduledRuleAuthoringService
 			below);
 		message = string.Empty;
 		return true;
+	}
+
+	private static string DescribeShopOrder(ShopStockPurchaseCondition order, IShop shop, ICharacter actor)
+	{
+		var where = order.IngredientRoomId is { } room ? $" for crafting in stockroom #{room.ToString("N0", actor).ColourValue()}" : "";
+		var target = order.Weight is { } weight
+			? actor.Gameworld.UnitManager.DescribeExact(weight.Target, UnitType.Mass, actor)
+			: order.Target.ToString("N0", actor);
+		var batch = order.Weight is { } load && load.Batch < load.Target
+			? $" in batches of up to {actor.Gameworld.UnitManager.DescribeExact(load.Batch, UnitType.Mass, actor).ColourValue()}"
+			: "";
+		return $"buy {DescribeStockKey($"merch:{order.MerchandiseId}", shop).ColourName()}{where} below {target.ColourValue()}{batch} from shop #{order.SupplierId.ToString("N0", actor).ColourValue()} up to {shop.Currency.Describe(order.Maximum, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} per order";
 	}
 
 	private static bool TryParseCommodityThreshold(ICharacter actor, StringStack input,

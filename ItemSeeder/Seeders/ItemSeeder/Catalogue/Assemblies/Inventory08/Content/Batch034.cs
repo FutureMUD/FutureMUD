@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch034() =>
 	[
+		new("item", "earlymodern_military_accessory_paired_saddle_holsters_reinforced", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "bea1284acd32120a0c359a0c8c3ee994478c71c77a815c945dff097f46689caf"),
+		new("item", "earlymodern_military_accessory_repeating_crossbow_bolt_box_reinforced", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "23654341ae4a39b599ca7319ebf55e44038a8d90df7b40ffaac52c60bcdbb9c8"),
 		new("item", "earlymodern_military_accessory_rifle_carrying_sling_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "77e98662dcf7eba3a0a6c0e646693a5b38797b3d8abc480030b70fba4c696e0b"),
 		new("item", "earlymodern_military_accessory_sabre_scabbard_reinforced", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2f451d34712074aee1bbadb3f46d58854d2248f9938c6c43ec9ba2327cbf890d"),
 		new("item", "earlymodern_military_accessory_speaking_trumpet_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "44227e2c8051426aedc8c578b10cfec17afe18752f633880d4b92a80e7029ce1"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "earlymodern_military_artillery_ammunition_eighteen_pound_round_shot", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "81c1a4b832680c1336870d98219d532fc95092350717474b798a06dee440270d"),
 		new("item", "earlymodern_military_artillery_ammunition_thirty_two_pound_round_shot", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e687df4a38092fdebfc548c9813a506467ab5d4c5705264b816c0feaa9297121"),
 		new("item", "earlymodern_military_artillery_six_pounder_field_gun_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "98e36ba973192affad7ab511aa05ec8bacd04d71e9cfe01f3d3197957d257fbd"),
-		new("item", "earlymodern_military_artillery_three_pounder_field_gun_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b7aab98e3e3c6923066c0013f1fa65be0572097698d93b6bf6d7ef490f39b8d7"),
-		new("item", "earlymodern_military_firearm_flintlock_blunderbuss_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a3f4c5978d590f165ac15372038c50be5e5dbdd33c49347f81cdac56cd6b840"),
 	];
 }

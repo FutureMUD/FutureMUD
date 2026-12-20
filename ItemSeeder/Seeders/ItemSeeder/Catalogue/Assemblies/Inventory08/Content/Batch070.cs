@@ -9,6 +9,9 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch070() =>
 	[
+		new("tag", "Functions", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f2b210eaabeb67c679900a8a97d552da950cfd06cae4ef2afc0421cb569fca22"),
+		new("tag", "Functions / Animal Equipment / Draft Gear", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8077527d92481149ff2ba9503e8957ab8a027114777c3a37fb04918a64f374c4"),
+		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Clay Pit Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8f1b6508c3db953fdf21d7954af710afa25986772a999b1588bbaae1ef51e9b9"),
 		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Fuel Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "304c9c123983f78bf94051743a5cee2b0d3b82eb809d7e4a5e3196ff369379ed"),
 		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Gold-Bearing Gravel Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "001f1ec1e70e5874893cae9d7017bd2f07786d8a32d172fb21965e3455c7b424"),
 		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Visible Resource Deposit / Volcanic Ash Pozzolana Deposit", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b7f7c6283ceee537cc35322f0494e91a6ee8126670fc81ac6b78caea64fbd7e5"),

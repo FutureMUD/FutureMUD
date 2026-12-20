@@ -9,6 +9,7 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch064() =>
 	[
+		new("item", "renaissance_ottoman_broad_sleeve_outerrobe", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a8271c4135f2720629176e52d810aaa5f4e430fc81f424a9ad1d90260d29fd0d"),
 		new("item", "renaissance_ottoman_broad_sleeveless_vest", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8f0d9b846a77ef85e64597b5acb7bccc4a7883fa8f4bb2dbdffd692604632735"),
 		new("item", "renaissance_ottoman_narrow_riding_trousers", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "34312d9dc5103e06a144ed16457e85d0069ff460397ee8c4f016ad010e7fcfdd"),
 		new("item", "renaissance_persianate_domed_courtcap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "574e9aa9c288b146ff5375c23412aed8d5c38f0eddd58232fef4fa8fec7ee912"),
@@ -48,6 +49,5 @@ public static partial class Inventory07Stock
 		new("knowledge", "Scythian-Sarmatian Foodways", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8859db9791960f28f5d962ff6a101ef334081a61cad6fb5fd7c7472a94af247c"),
 		new("knowledge", "Stocks and Sauces", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6c9aee7053ef76d26bf8b6fad8301dccf44070a0de7f911e510c47a6b2c89f01"),
 		new("knowledge", "The Stillroom", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "df6151f00e5a00ca6cdc076695646e713f7079b1311614824a7281516f0630dd"),
-		new("liquid", "Caribbean cacao-shell plantation infusion", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "53aad98ded6e213bf68740d83bcfc1a9750fab973a66b14f6b794a7af9fd60ab"),
 	];
 }

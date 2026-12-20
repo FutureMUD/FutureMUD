@@ -220,7 +220,7 @@ public class CrimeReportingAndHandoverTests
 			Authority.SetupGet(x => x.RoomLocations).Returns(new[] { Room.Object });
 			Authority.Setup(x => x.GetEnforcementAuthority(Receiver.Object)).Returns(Role.Object);
 			Authority.Setup(x => x.GetLegalClass(Target.Object)).Returns(legalClass);
-			var law = Mock.Of<ILaw>(x => x.EnforcementStrategy == EnforcementStrategy.ArrestAndDetain);
+			var law = Mock.Of<ILaw>(x => x.EnforcementStrategy == EnforcementStrategy.ArrestAndDetain && x.CanBeArrested);
 			var crime = Mock.Of<ICrime>(x => x.Law == law && x.CriminalIdentityIsKnown == true);
 			Authority.Setup(x => x.KnownCrimesForIndividual(Target.Object)).Returns(new[] { crime });
 		}

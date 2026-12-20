@@ -698,7 +698,13 @@ public class MarketInfluence : SaveableItem, IMarketInfluence
 			return;
 		}
 
-		AppliesUntil = now;
+		if (AppliesUntil is not null && AppliesUntil <= now)
+		{
+			return;
+		}
+
+		// The calendar exposes its mutable clock and date. Preserve the actual end instant.
+		AppliesUntil = new MudDateTime(now);
 		InvalidatePricingCache();
 	}
 
@@ -772,7 +778,7 @@ public class MarketInfluence : SaveableItem, IMarketInfluence
 	public bool Applies([CanBeNull] IMarketCategory category, MudDateTime currentDateTime)
 	{
 		return AppliesFrom <= currentDateTime &&
-		       (AppliesUntil is null || AppliesUntil >= currentDateTime) &&
+		       (AppliesUntil is null || AppliesUntil > currentDateTime) &&
 		       (category is null || _marketImpacts.Any(x => x.MarketCategory == category));
 	}
 
@@ -792,6 +798,11 @@ public class MarketInfluence : SaveableItem, IMarketInfluence
 
 			return
 				$"\t#{Id.ToString("N0", actor)}) {Name.ColourName()} - {impactSummary} - Begins {AppliesFrom.ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Immortal).ColourValue()} Until Revoked";
+		}
+
+		if (AppliesUntil <= now)
+		{
+			return $"\t#{Id.ToString("N0", actor)}) {Name.ColourName()} - {impactSummary} - Ended {AppliesUntil.ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Immortal).ColourValue()}";
 		}
 
 		if (AppliesFrom <= now)

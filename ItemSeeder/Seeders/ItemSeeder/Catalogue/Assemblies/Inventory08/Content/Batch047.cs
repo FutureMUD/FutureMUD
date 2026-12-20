@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch047() =>
 	[
+		new("item", "jewellery_agate_bead_necklace", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "edcaab103fbd3c9855ba489047097938e87dfc102d18cc938f0205f884ef898e"),
+		new("item", "jewellery_bronze_crossbar_fibula", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "74be3f6009308e9bbaaa166cc0adcb49f4a0f7f78d331722f7dd5be13fc288fa"),
 		new("item", "jewellery_bronze_disc_earrings", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6726e40446473dcf644638a38283437b127fa60b4414ab6a2b01cc71b83f9122"),
 		new("item", "jewellery_bronze_dress_fibula", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a9c9f7a9360fc827087e1d27b030f0f2b272e78d4da071940cf1be863da29e47"),
 		new("item", "jewellery_bronze_wire_drop_earrings", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "876e1620613dc8b2fa5e446a86f9cf13818e983bf3dd3987f76d73f0ce18c725"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "medieval_domestic_narrow_spice_cupboard", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "aaf53322dedfb2422165fdd9b73f4583c7009d60547e8eb0bd6fbe15b255dd4e"),
 		new("item", "medieval_domestic_needlework_stand_drawer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "db2b061e5d8e0b56acc1d59704914422d84b8725dcdf9df4de1204244c789e7b"),
 		new("item", "medieval_domestic_pantry_satchel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b385439f1461b686562addbf55b4689d5e99d8c612ecc5b2816bc82f7e4e70da"),
-		new("item", "medieval_domestic_parchment_roll_case", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "607d155abba7f3b7185e1074189d2cbde32e0b84a46bdd2b90eed49b1a9198b1"),
-		new("item", "medieval_domestic_pine_clothes_press", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c15cfb3e8d9940d6e3cb1625e03b92f35047a8fe013639a10d71f5df7fbe7ff3"),
 	];
 }

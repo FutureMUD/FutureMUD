@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch046() =>
 	[
+		new("item", "industrialised_ppe_ballistic_0150_stackable_coat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_ppe_ballistic_0001_plain_liner"], ItemSeederOwnershipPolicy.RequiredRelationship, "1b8bee18b39f13731eed38e364e9d657e259477c53e0cb0a4305945167598904"),
 		new("item", "industrialised_printed_media_signage_0017_reinforced_pamphlet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d270426c1e40d4a38249dcb3f0db696af2dd4326eb27ab8662425cc9b3ef301d"),
 		new("item", "industrialised_printed_media_signage_0043_folding_notice", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "26aaba383267c5743bb436acf84b9bf5405180f4f7a1a56350085b2f7cc63271"),
 		new("item", "industrialised_printed_media_signage_0044_folding_placard", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3e4cd0207a0a0ee52eeb5844c78e588e3a9a9497913c792e81b6293e0dadafee"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "industrialised_sports_recreation_music_0142_stackable_ball", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d323d4a015a5541fe9f02ee4a497a0c56ac7f264826cd582879905d69db88df2"),
 		new("item", "industrialised_sports_recreation_music_0189_travel_counter", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "307e9b5b6b758379577b3a741cc23b4c74c11dcd6c4752f31d0896477c69f5d0"),
 		new("item", "industrialised_sports_recreation_music_0225_compact_club", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_sports_recreation_music_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "cf18871356e585ced1dae1c7b71a9491e7106b668cde89ae43d8ae0d2ca14570"),
-		new("item", "industrialised_telecom_media_photography_0065_workshop_tripod", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_telecom_media_photography_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "8d9555a947ccf5cc205df655696913b465923c8e328a6c51bcc61609c030c75c"),
 	];
 }

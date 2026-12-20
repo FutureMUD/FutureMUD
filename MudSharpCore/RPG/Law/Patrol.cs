@@ -259,7 +259,7 @@ public class Patrol : SaveableItem, IPatrol
 
     public void WarnCriminal(ICharacter criminal, ICrime crime)
     {
-        if (crime.Law.EnforcementStrategy.In(EnforcementStrategy.KillOnSight,
+        if (crime.Law.EffectiveEnforcementStrategy().In(EnforcementStrategy.KillOnSight,
                 EnforcementStrategy.ArrestAndDetainNoWarning, EnforcementStrategy.LethalForceArrestAndDetainNoWarning))
         // Don't warn kill on sight enemies
         {

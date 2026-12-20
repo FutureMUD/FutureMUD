@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch033() =>
 	[
+		new("item", "earlymodern_edo_clothing_tied_cotton_headcloth", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a7b5a50c3d2d9a26bd0839bdae66317e77c16fa9944f770b9679b8d00037b3c7"),
+		new("item", "earlymodern_edo_noble_jewellery", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ac3460ff6c2c32ea00b0afe203096903e65059e6ebd5cc2d0e334f23dd9c311f"),
 		new("item", "earlymodern_edo_noble_regalia", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cd5851855d2145084036a0bef05c47bf1f0abdd539953b3702c38afbf04fe481"),
 		new("item", "earlymodern_food_brazilian_sugar_egg_convent_sweet", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d94a6da0f3602580accbea2bbe609da6924df818100261d02192a8944ad1b544"),
 		new("item", "earlymodern_food_british_bath_sugar_bun", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b532bd3ec141ebacfb9825727e92aa14e2198609e2dcb4ec38ae98e1106dd9b"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "earlymodern_furniture_kon_armour_stand_07", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2167db7450770f5afda068562665523584ffbb249446bf7884da4d0b04f1ce1e"),
 		new("item", "earlymodern_furniture_lmg_linen_press_06", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "37eaddd12bfbeebee36073b07b492315b92fdbf3eda8926482c5424cd5af3e7b"),
 		new("item", "earlymodern_furniture_lmg_wardrobe_04", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "95ef1fef5f753c2597b68c49554cb3ec20c2d6dbe8a3e4d050d795348519c09a"),
-		new("item", "earlymodern_furniture_mag_display_cabinet_13", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d2b3ae9a30eb041de5426c0642e244e6e6cf58a6bef05ecc33aa79c5fb145f0e"),
-		new("item", "earlymodern_furniture_mag_linen_press_12", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0449150cc227ae9f24bf2da095c1f07a0615a48c1fd364d5be942bf447b0ac9e"),
 	];
 }

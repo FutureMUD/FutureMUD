@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch045() =>
 	[
+		new("item", "industrialised_tools_repair_machinery_0052_folding_drill", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a09befcaf585bcb2e4c3438b19cacbb5296c5ddf878fb6b8ffdbf96abe835825"),
 		new("item", "industrialised_tools_repair_machinery_0056_folding_saw", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "568af6e9f7179904c0ee81fcde2ce30ac43747b032c0448cb2fe2ed963cfbb17"),
 		new("item", "industrialised_tools_repair_machinery_0061_portable_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "49037aa15982a7c36d271c0cc6fb2e5fb25e9a097cf2149272903591c0847249"),
 		new("item", "industrialised_tools_repair_machinery_0071_portable_anvil", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "94d33b473a0e0fab8680b175d6a6f4f6b7dec4b00fd879fb000fa5b473c7253e"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "industrialised_weapons_police_military_0036_heavy_duty_magazine", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "be68b299fcc50e5471777d7b1a28effba0dbc15ad643bf9496b46055427ea5b1"),
 		new("item", "industrialised_weapons_police_military_0044_folding_scabbard", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "34dfe2dc86ac2fcb3d9935aedc82e64d5e1f2cc93553c26ecf61551d22c5bac1"),
 		new("item", "industrialised_weapons_police_military_0047_folding_shield", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0620538563ae304d8feec39b7eaa6c5424615d781ae1d3303fc308cda8a525aa"),
-		new("item", "industrialised_weapons_police_military_0049_folding_pouch", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b6ba3bdcb08ada0a032de292514dbb2d18effdb9028bc62750101d71f0d4531e"),
 	];
 }

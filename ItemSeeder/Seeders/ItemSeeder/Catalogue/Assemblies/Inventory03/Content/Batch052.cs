@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch052() =>
 	[
+		new("item", "medieval_trade_charcoal_sack", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "746b43b9b2510576e690468c635669cb1e8899d67ed5dda738c44f6e9945143e"),
+		new("item", "medieval_trade_earthenware_seed_jar", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6f5c5ea22849b58d0adc89e1f89e6bfd8b577e1d2734eeb5e704f25e7e917d23"),
+		new("item", "medieval_trade_glassmaker_cullet_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b5637b937ab8657149d95e59185a017a2412b78b821fc18c12dc345134b9974c"),
 		new("item", "medieval_trade_lime_powder_packet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b0b80938d747e1443f8cc4412790f2bc01be627eeaf6290512173661838117db"),
 		new("item", "medieval_trade_scroll_shipping_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b3dcea016e9434c9b7cf6b96f51484772f517e3585192b86756759875bcbe0c7"),
 		new("item", "medieval_trade_spice_display_tray", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6d38018e00594507cc9288bbe047c7ad8a9fe412df872bb3faf414ab35eb3c61"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "preindustrial_food_asparagus_and_herb_mash", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cde1d380c0e8b56af7f7aa395326841323d220b0d8b4b6f0caa3d33d17ba6569"),
 		new("item", "preindustrial_food_baked_squash_halves", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d4edb7d972468d1be15d3797f723fb6615521645795aa44b2c97e159641136b2"),
 		new("item", "preindustrial_food_barley_garden_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "225eb85cc9ada1c65b1d2bb408e6ca7d86b3a155488a375547d8b9b4f48d9d18"),
-		new("item", "preindustrial_food_bean_and_cabbage_pottage", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "63261168b59f77c63ebff0529fb4994de2099d6b63a275d63745faa208de609f"),
-		new("item", "preindustrial_food_beer_mash_porridge", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bd0b00a481e9e314323e4f8fe94cf22c8c419fdfdd6547899d8d9086af4b0145"),
-		new("item", "preindustrial_food_beet_greens_mash", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a70fc23f13b8c804f32033d9542a2af181b457028a9ddfc359a9ee5aaa1e4cb4"),
 	];
 }

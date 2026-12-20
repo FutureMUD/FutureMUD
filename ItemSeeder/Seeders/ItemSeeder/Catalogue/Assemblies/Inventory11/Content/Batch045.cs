@@ -9,6 +9,7 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch045() =>
 	[
+		new("item", "industrialised_telecom_media_photography_0143_stackable_receiver", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6863f0e10eb1256577b318fbb35aa2ddd72ac5e711fef3c37f568a20b56c6a78"),
 		new("item", "industrialised_telecom_media_photography_0157_field_recorder", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0ee7d0c22ce26f3fac4555494d83143b8e4bc1f2b7c22bf23431431f1cc8a170"),
 		new("item", "industrialised_telecom_media_photography_0200_utility_cable", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_telecom_media_photography_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "5cc0730725cea9540abaeaf4ac61c4dc37582613b88a9ed93730e522192a8154"),
 		new("item", "industrialised_telecom_media_photography_0207_plain_recorder", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a69ceeb19ad88e74261858e43e7e9cbe796cac51459ef228be4b194bfb2f254f"),
@@ -48,6 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "industrialised_transport_support_spares_0082_weatherproof_wheel", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "949f2794fbf4b39816e664db3bbdbc872e7e6a780d248cfd2cb145b1f3226767"),
 		new("item", "industrialised_transport_support_spares_0101_precision_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0dc953951ec5db6cbe8cbc17ee88e186668f108a4b243e688d266dc60259c084"),
 		new("item", "industrialised_transport_support_spares_0109_precision_chain", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3ddc9f2fb1055e2d19ba206fcafc652a88c4661b5d713af750508929c4fe7305"),
-		new("item", "industrialised_transport_support_spares_0118_economy_jack", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "41ad97f183cf94f4b1f8b37547ee7ce3f66ab3ba57cf865e63d49b44842ffd2b"),
 	];
 }

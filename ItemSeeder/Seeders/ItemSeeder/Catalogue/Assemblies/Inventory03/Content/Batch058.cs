@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch058() =>
 	[
+		new("item", "renaissance_container_mea_trade_deep_trade_hamper_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d108cd80d79865651ef293f6ab4e5b16bbc2763ac3205cd671baee26020fa9b7"),
+		new("item", "renaissance_container_nac_trade_fitted_sample_case_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f0382f3fc283e49bead867e17b6da68c0fdeafc94cad76510138a07b2cf32570"),
+		new("item", "renaissance_container_nba_trade_locking_trade_coffer_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7dd68777b77863cb54c869c0c578af99a97d68c5874bdb3d08d42e8400921d9c"),
 		new("item", "renaissance_container_wer_trade_locking_trade_coffer_05", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fb22254a2450f165435cdf50b077a2cd3648657fea57414760cf9a0613d0daba"),
 		new("item", "renaissance_domestic_andean_storehouse_pointed_storage_jar", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1b77b02d6d109a43cdeda8567935f08a5a81314be3616a379825f732307fcca0"),
 		new("item", "renaissance_domestic_ottoman_bazaar_brass_tray", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1a480b02ec6e4deaaa9e587e73687a07436b7f12a36a64be282de3cda0c85663"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "renaissance_door_iba_barrier_40", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c2761ce189bc55b653b52bf1f60e6426c560205f66f728bfffc886b5a100c2e3"),
 		new("item", "renaissance_door_iba_gate_dropbar_50", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "06e968c69bd5b3bbfcf382facf94e0239900b72b152f726598afe96a71cf5324"),
 		new("item", "renaissance_door_ind_hinge_pair_532", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b83157a02330edab394517af1cfef0660f511a48331ab8dde95306073c893f5a"),
-		new("item", "renaissance_door_ind_hook_latch_530", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cd7c160adafa597db1962e65e1191a82e7ebd94998e43528f9737a7b473ab447"),
-		new("item", "renaissance_door_ind_strike_plate_531", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5e82d663e118d8a9c2dd823cd0e307550026e8b8a07841d89647e15841609154"),
-		new("item", "renaissance_door_jpn_hook_latch_306", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "084f76697a5b813234d24636c74981ff1bd4f331dfa06ae6d998cb7f407e37cb"),
 	];
 }

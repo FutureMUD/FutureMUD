@@ -9,6 +9,7 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch045() =>
 	[
+		new("item", "industrialised_ppe_ballistic_0112_economy_apron", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ed0ba11e5da7cac9a308dc9a6166779dd563fdbe8d3db795cd2d054e989d1f77"),
 		new("item", "industrialised_ppe_ballistic_0121_lined_liner", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2e20b16614d0786c9287e7afb1ed446817e4edeb073ffc6cb7eb13a6d2d500a6"),
 		new("item", "industrialised_ppe_ballistic_0147_stackable_mask", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8804c3e8c8552a2f7a8f9db6bf32dda22c223bab60e1238d3cc1f318b9581484"),
 		new("item", "industrialised_printed_media_signage_0054_portable_placard", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa066a979a1832913217ff83fbece50861f36c195c633e49fecdec86ab8307df"),
@@ -48,6 +49,5 @@ public static partial class Inventory07Stock
 		new("item", "industrialised_science_education_0133_ventilated_slide", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d379bdad193038dd42cc469548dd94e63ce8ee6f3cbd2920445f865378ef4ab"),
 		new("item", "industrialised_sports_recreation_music_0015_reinforced_club", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_sports_recreation_music_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "a3e7e3fd3e6474e20b9da33cccff98bb5afa6df5fd8f50bfbcbfdc0083966c4d"),
 		new("item", "industrialised_sports_recreation_music_0046_folding_drum", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ef1c437ba4f8d02246cd3e8c9461eb33141dc9a482f16efc55820eb8e0d469cd"),
-		new("item", "industrialised_sports_recreation_music_0048_folding_board", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d30f198e3304e2f292f62b38235a1916ce58365636adfb6e3349c24544daf9a4"),
 	];
 }

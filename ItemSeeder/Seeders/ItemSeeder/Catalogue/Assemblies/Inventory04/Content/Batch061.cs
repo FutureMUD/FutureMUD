@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch061() =>
 	[
+		new("item", "renaissance_door_common_screen_34", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b5f76e3502a32eeb20e2b602e180e222327f2f53a5cab0a8e164d9dc37271533"),
+		new("item", "renaissance_door_common_secure_door_144", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2f8777e12cdaec4164a9396cc81349ee03c76ceb8f8112448355839263cb4b3e"),
 		new("item", "renaissance_door_common_strike_plate_237", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb63716d86e63e95261248d24ce5f233426a09035eaa310f1f1b18d4dab7a42e"),
 		new("item", "renaissance_door_eal_hasp_277", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fd701d4b6af8883279d0bcf8435fc690f0be33110f84eea762e1db0dd0d5c3fa"),
 		new("item", "renaissance_door_eon_courtyard_gate_148", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9f91561e41903fd2702f54067a9466ef80457c09f7001cfaa67a77726f0e9bbb"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "renaissance_food_joseon_nut_fruit_gangjeong", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bbffd40546e00e73f7d2e4340c2573284fed930043cb3c89c63bb670f38829e7"),
 		new("item", "renaissance_food_mughal_sealed_uncooked_rice_pot", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "72c93aa71d251a78f794cab32b1b803f30b6baeafe2c8d8a3571786b34b7f26f"),
 		new("item", "renaissance_food_ottoman_helva_ceremonial_slab", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "22f8a93fe00bdf03225123cc976728721294fbc3f3de1080f31c6556f36fc211"),
-		new("item", "renaissance_food_ottoman_janissary_rice_meat_bowl", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4bd85f6d8cd6dc75fb6ab26c6e631f16b363c9d5003d09738f50ca0741cc4714"),
-		new("item", "renaissance_food_ottoman_manti_garlic_yogurt", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c3294b04a76ecf51d9abea47eb507037383bb3770645967c33324d086908ec9d"),
 	];
 }

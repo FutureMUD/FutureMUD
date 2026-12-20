@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch046() =>
 	[
+		new("item", "industrialised_telecom_media_photography_0198_utility_projector", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "fb266b5c28a60c11b7c77d630cf69153d56713b624d6295f026d3b0fa403e33d"),
+		new("item", "industrialised_telecom_media_photography_0208_plain_projector", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "80ed27c6723c9ceccb37536fb6de55ab20e9e76262334b9decd7659c74603244"),
+		new("item", "industrialised_telecom_media_photography_0212_reinforced_telephone", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d38374e166e3b88af17f7d00a03ec95ad4ef9fe15c13fa66a573f3c41ce10ee5"),
 		new("item", "industrialised_tools_repair_machinery_0013_reinforced_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3aec7de90047890e13483eb22093c936cea4f11b0784845357a8b8b023afbe03"),
 		new("item", "industrialised_tools_repair_machinery_0103_weatherproof_plane", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "23989b68736ea7954a17370a865ddf61645738d996d7e86d77c9554107ef6ea5"),
 		new("item", "industrialised_tools_repair_machinery_0106_weatherproof_gauge", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "17efed538adff85a9b1417cf5cdcd32b5df936a1c96560e8103325af92d8a940"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "industrialised_transport_support_spares_0159_field_chain", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8cc0760d85cf460d1e7fff3486c68dc7844008897ce4566fe7abedb6d4c03e05"),
 		new("item", "industrialised_transport_support_spares_0172_wall_mounted_wheel", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "dacc80a0d5026bb4164da19bb6eba9648e6ad357a99c192326389b8b4be4a156"),
 		new("item", "industrialised_transport_support_spares_0173_wall_mounted_axle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "65b1b74a43657741df26f33c5d5297476a23f3cd790a250a416f52f17a952f78"),
-		new("item", "industrialised_transport_support_spares_0177_wall_mounted_pump", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6189a6767d6810684eb7f2f3f54998abf16abb020f5049b207816f0dbb289879"),
-		new("item", "industrialised_weapons_police_military_0004_plain_scabbard", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "837c92f988c1f9ba4d67d37211ac12b40e49fd7bc16a5be540d09c1bfdecd358"),
-		new("item", "industrialised_weapons_police_military_0007_plain_shield", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a811b80ef8347a8e9d88e218337f78b08d9373aef73f4751c357eee6fb83c5fd"),
 	];
 }

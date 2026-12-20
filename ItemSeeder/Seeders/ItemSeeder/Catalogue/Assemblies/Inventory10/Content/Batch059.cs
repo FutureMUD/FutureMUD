@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch059() =>
 	[
+		new("item", "renaissance_door_stp_courtyard_gate_400", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7377d3841094e64ed4fdb58c3f6cf8e533d17ea25fa2f04bcd76d1dc63ce997e"),
+		new("item", "renaissance_door_stp_lockable_door_409", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "138dcb87aa4882d897dd926e0e49aaf828913078fae7fb005f62b7ec7c2be59b"),
+		new("item", "renaissance_door_wer_braced_door_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "238d33f926fb831e81668ba7904c078287e48cd6b0c73c00f0407aa7f8f60c29"),
 		new("item", "renaissance_door_wer_gate_dropbar_22", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f09f656fd426b7b67d1ce08d7bf195b876316da49897f7cc387f587a8946f7c4"),
 		new("item", "renaissance_door_wer_shutter_05", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9081b507f5b9e0ddc8f5e1c259b0729a5368b4a5f934f35d35deca31439a904b"),
 		new("item", "renaissance_food_aztec_avocado_maize_roll", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b5ea9f792f62610e5d345669a3fe7c35295065aeb41dd495725319e3aaf46793"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "renaissance_furniture_pip_chest_of_drawers_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9b0e00dd9b43646a03d0e694d482635454ae37dfb6f7285d5d50499dafdb5e93"),
 		new("item", "renaissance_furniture_pip_nightstand_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d46635ae567fe0a5ac41054416ff8df7ccee207050e43e5fae3bf56362599610"),
 		new("item", "renaissance_furniture_rse_side_table_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d5dfc25c6dff948143433fba9f56c466398e152f7d26c9100568902478bcb0d6"),
-		new("item", "renaissance_furniture_sai_slant_front_desk_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d944f2785068eeb48a751d4f68c1b9c412540a94ffc3357902b1c0ddc71119ee"),
-		new("item", "renaissance_furniture_sai_vessel_display_stand_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e55e22a34ab68db050e9d52695a067d35d9487f4a22014966e2e3ee7866c5bdb"),
-		new("item", "renaissance_furniture_sas_large_storage_cabinet_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "62ff73ebc27a2c511ffbb1587c53b0b05846b4d7b2519046828b3b5d7a09d4e9"),
 	];
 }

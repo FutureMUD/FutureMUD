@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch052() =>
 	[
+		new("item", "medieval_heian_kamakura_japan_cypress_document_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "75607576389e3ee513650f7e0951b46aab590d344a0525fea5a09867255d228d"),
+		new("item", "medieval_high_leather_boots", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a2af3d1a03c7d4ce6cce8c2ae20115c543e6505f959ea20b1e58b044c4d1ba22"),
 		new("item", "medieval_hindu_multi_wick_lamp", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bd35da777684d1522748c5dc447988b6301a913bdf2e029749a76b0c3b4e1dea"),
 		new("item", "medieval_hindu_puja_shelf", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "dca58ef500a1fb45145e6378d1a091e31950004a2e8de2d73fad564db315e749"),
 		new("item", "medieval_industry_stock_armour_ring_packet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "291f61130d42b63a841be2de5a0a4c7f6e5386a2767dac61fe1ae0d7b7fdc47b"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "medieval_lined_kosode", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2d0ef17858762ec0fbad310fb2687950152fd3d6af9fca33355a7f27f4018504"),
 		new("item", "medieval_linen_shop_wimple", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "02bab3d12a616870c835134fb05f7ff801eb9ced7955a41bfb24cd51cad4b977"),
 		new("item", "medieval_linen_toca", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "fc48425be3b913d6837952ff01d113512e7202ac79be6685456f10cc6386a151"),
-		new("item", "medieval_locking_domestic_household_strong_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e5659c68657d5be98f43ff7c21fa343f767e079607c4a86337d1a8c74d811b7c"),
-		new("item", "medieval_locking_domestic_silver_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f072d6d97a36d9c07d3006d3b0e93c09f872a62a547cc3f80977ebe7b6d235a7"),
 	];
 }

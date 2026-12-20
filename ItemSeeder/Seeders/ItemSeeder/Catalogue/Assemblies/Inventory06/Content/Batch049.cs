@@ -9,6 +9,7 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch049() =>
 	[
+		new("item", "medieval_jewellery_brooch_horn_cloak_brooch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ff8a1f8baf1d4e98117cf989253bd55810f237e4aabfdb755be502d86417385c"),
 		new("item", "medieval_jewellery_brooch_paired_silver_brooch_set", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "02d1698a1121144bdf5cbf483c80776604077cbb6ccf1d87b83dcb2da7bacee8"),
 		new("item", "medieval_jewellery_common_knotted_wool_wristband", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f1f432333c2c0015ab1c55f0e27472bd99c0c4714e6918a2828adb9354842a4d"),
 		new("item", "medieval_jewellery_ear_pair_of_mother_of_pearl_earrings", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9b604dd69f1c6198660f4f5d701c4177155ff3706acd5089a833dfcf4614922c"),
@@ -48,6 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "medieval_light_plain_dipped_candle", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e38fb622ba0b03082a228ea280726210e7d03536c2b92d35433761c8a726adce"),
 		new("item", "medieval_light_south_asian_bronze_standing_lamp", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "60dfb0bd76149233d5529ab266875df3f4a656cd5fda9d20867ec0334f229708"),
 		new("item", "medieval_light_steppe_bronze_camp_lamp", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "eddebddaf81fb18a39d4ed383922c7b1648626f71136dba9746257a7124a2e35"),
-		new("item", "medieval_lined_wool_hose", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a9ef2bedcc08b064117e0e3d02afeb820213f4e73bbf995dddb14e0cc21d5148"),
 	];
 }

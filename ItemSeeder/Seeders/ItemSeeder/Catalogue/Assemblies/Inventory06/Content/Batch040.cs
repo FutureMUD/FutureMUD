@@ -9,6 +9,7 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch040() =>
 	[
+		new("item", "industrialised_construction_utilities_0198_utility_panel", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d62eb05156dd656baa1f888ec35b1a2f5f658edcdb343f12d919708485ac155"),
 		new("item", "industrialised_electrical_power_lighting_0007_plain_lead", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "79465e08c72f22ee15d2f0f81bc91f3111a12be1140e0adae705bd79b70d4b0e"),
 		new("item", "industrialised_electrical_power_lighting_0028_compact_junction", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "47f722490b4bc14f43cbcc174819ae6ee2e7b612d2c1cba89caaabbd7e87d62f"),
 		new("item", "industrialised_electrical_power_lighting_0040_heavy_duty_transformer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_electrical_power_lighting_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "d516be7dbc1bc45ea3f857e4326c000e638a23806ef92d74ae5106fa79deaf60"),
@@ -48,6 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "industrialised_food_drink_packaged_0467_travel_cracker", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "02f05f73783310e118d18b3acbd4f222110bf3210dffba7884b7ea8586a5a194"),
 		new("item", "industrialised_food_drink_packaged_0486_plain_cake", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "98e582ccbffe577c7cfcd78bacf4d195c9c1fcf6c742510af78b77824cb1d56f"),
 		new("item", "industrialised_food_drink_packaged_0498_reinforced_cake", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb407eea04360aa3dde875ea4ef61b83108ac0e844c69f1100eec1782fd25b19"),
-		new("item", "industrialised_food_drink_packaged_0524_heavy_duty_sausage", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e7e8c94ecc7614565c4ab279e97aad5fd5dc6a99e25192a32222d2ee0a087e0f"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch055() =>
 	[
+		new("item", "preindustrial_food_beef_and_barley_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fbcba56d303a6aacd38c1bf1f1c16520e1cff26522280068d0ee4b9d756bada1"),
 		new("item", "preindustrial_food_blood_gravy", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1893a7c7d538c672b4e79c2c3272f096898aa82b093883db1811912903e6ed78"),
 		new("item", "preindustrial_food_boiled_then_baked_loaf", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5b08be1cd0235356f11ffbc58c05b2dc5057b6e5e87ecbaf179692cd19ab7d57"),
 		new("item", "preindustrial_food_bone_scraping_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "47dbc335cf21c219eafee214a58eed9ba7a947bb27037ce0209a4e78942bdbbd"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "preindustrial_food_fish_stuffed_egg_cakes", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2f9fa07b2b0e8d855282439b812886a92764a0c742ebc5b142403e7c62509d3b"),
 		new("item", "preindustrial_food_floury_batch_roll", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "058be7bdac8d5eb877424d4ce8617a073d7aee7db4b9d608e4afde33a7cff42a"),
 		new("item", "preindustrial_food_fresh_fine_noodle_bundle", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d0f73a1e0acef92ac49e9a3b34a0c98aa2b5a6af70cb4e09413a6f1af684da3d"),
-		new("item", "preindustrial_food_fresh_melon_slices", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7303452228c0c9d4dbed1c4d8df2b952cbdc135e30aa4490dede1e8a0faa1780"),
 	];
 }

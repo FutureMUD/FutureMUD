@@ -9,6 +9,7 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch060() =>
 	[
+		new("item", "renaissance_jewellery_and_earrings_609", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "793cd2d802aefcd3e1f94f87ecff3bdfe9065a559346a40ea831bb7f9b51cce7"),
 		new("item", "renaissance_jewellery_and_incense_holder_628", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f993f3c2aa3eb445c4a2c55746a375580a064bd28b895c3c3e1c38d685ad122b"),
 		new("item", "renaissance_jewellery_and_prayer_cord_624", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0a8d1cb04e756bd6a724e3209d867ba3c9c328d11b85ef5d67a3948c62256a12"),
 		new("item", "renaissance_jewellery_car_bracelet_636", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "050a8acb0e1a3d89072da090df33da68c91d042849aee9c1da5c2b300a6db336"),
@@ -48,6 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "renaissance_jewellery_jpn_offering_bowl_327", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c60acea252b48ef7af357a4cb7ae3776ba9fb22026c40d5bd546c1a61d2cf026"),
 		new("item", "renaissance_jewellery_jpn_torc_319", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8efca4ac579d614e09477bdc43bf5090396db1a9099af7e66deb1febb66e763e"),
 		new("item", "renaissance_jewellery_mea_circlet_343", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3a441e9d6fe196c8f5479378a130155b5572b7768d94c34963b7cd16ebd8aa7c"),
-		new("item", "renaissance_jewellery_mea_devotional_badge_353", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a577c5facf8b325b8520600d9b2a6222b845151717743c9d8e18ef463a3c6e6a"),
 	];
 }

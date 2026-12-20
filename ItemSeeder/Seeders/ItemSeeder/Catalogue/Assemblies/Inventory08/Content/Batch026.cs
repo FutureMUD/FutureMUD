@@ -45,9 +45,9 @@ public static partial class Inventory08Stock
 		new("craft", "household/preindustrial_kitchen_mixing_bowl", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_kitchen_mixing_bowl"], ItemSeederOwnershipPolicy.StockAggregate, "bd58507cc13b29b2f37865dd0104314c7ff0fa3d629c8bf07403c36252960ab3"),
 		new("craft", "household/preindustrial_latin_aspergillum", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_aspergillum"], ItemSeederOwnershipPolicy.StockAggregate, "ad3daeb60b5d1f966c998f4de782fd99f9bf02628db63b8922f78d4077e94ddc"),
 		new("craft", "household/preindustrial_latin_processional_cross", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_processional_cross"], ItemSeederOwnershipPolicy.StockAggregate, "9bce1e0513191d9c463edf66fbe9438643152320457532ee5ff759b75dcd0276"),
+		new("craft", "maintenance/sewing_chest", "crafts", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a44565cd88e19b6a3a596292b326abeef25940e4018a58bd098a3f66c190e0d1"),
+		new("craft", "maintenance/spindle", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "acf1153c8990256d17b751ef5f04b6c24e80796c2873d890e916b501a062cc44"),
 		new("craft", "staples/barley_porridge", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_barley_porridge"], ItemSeederOwnershipPolicy.StockAggregate, "dd91ebc84aa58ce578277a8a1e75c10a43198dfc77222ac388e9be925c4a9426"),
 		new("craft", "staples/fried_fish_fillet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_fried_fish_fillet"], ItemSeederOwnershipPolicy.StockAggregate, "6608255082988686aa869b23a9c9334a7e5e5bce41e367a1797072c1fec130b4"),
-		new("craft", "staples/salted_fish_side", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_salted_fish_side"], ItemSeederOwnershipPolicy.StockAggregate, "896cde3429c1390b3df049bf6875f5f085d1d2cbcd940006be7c179ac3b96014"),
-		new("item", "adjacent_antiquity_belted_wool_tunic", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f29d9d6c8864075c7c73bc711e095b250fea3633a83df9961f113fb13d479619"),
 	];
 }

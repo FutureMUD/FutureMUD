@@ -9,6 +9,11 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch070() =>
 	[
+		new("prog", "ItemSeederAntiquityFood_stuffed_flatbread", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cabcc7c25019cf4a0fa1b45b6692dced1cc05899ae064319b386ffd4f40912c6"),
+		new("prog", "ItemSeederPreIndustrialFood_Medieval_Intermediate_Intermediate_medieval_food_cameline_sauce_spice_cake", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7d4781958a7f804e6d01146ec98e28017dea547eaff8082181575c7fcf63b538"),
+		new("prog", "ItemSeederPreIndustrialFood_Medieval_Prepared_Fish_medieval_food_almond_thickened_fasting_sauce_fish", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cb33c95672f692095fcaa93c98015f4c1f7545d3d1abe01105ea80cb95ab18ae"),
+		new("prog", "ItemSeederPreIndustrialFood_Shared_Intermediate_Intermediate_preindustrial_food_egg_cheese_filling_portion", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9d0d69a5d9ca59037617462a773b872d8c54c43e06b78e8bd2db1dd7f7e0b46f"),
+		new("prog", "ItemSeederPreIndustrialFood_Shared_Intermediate_Noodle_preindustrial_food_dried_noodle_bundle", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1f7659f6d71dc4f59daef8cb40166489babe23aad45d7325f90460a26697ab45"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Condiment_preindustrial_food_nut_herb_relish", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c1de34035f5ec1cffbae14bc2612b3b29d2a11ea1a6e4f1725bc4a18d51907fa"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Dumpling_preindustrial_food_bean_filled_maize_dumplings", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0aa8a1bcdaba9c6f8d00daee5deadbdbc44c82389a463489e235c90554537d5f"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Fruit_preindustrial_food_date_rice_pudding", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4bf3d4872a62391ffe2ecbef90706a6e5652e2f5ef525d17abc88e4a7f10ac7c"),
@@ -44,10 +49,5 @@ public static partial class Inventory14Stock
 		new("vehicle", "vehicle_earlymodern_ship_of_the_line", "vehicles", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "12c060abf5466b0826eef19ee320fadac32a22d0460e986fe07f5cf6b8ea45b7"),
 		new("vehicle", "vehicle_renaissance_carrack", "vehicles", ["earlymodern", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "79da945564759b21df8eaed553e30b15411ec4475598d574ec392077f2a14146"),
 		new("vehicle", "vehicle_revolution_coal_wagon", "vehicles", ["revolution"], [], ItemSeederOwnershipPolicy.StockAggregate, "71c652b34faf7fc39d6be1d316422933d194df4fb3a90eecd0575af06b0bc72b"),
-		new("vehicle", "vehicle_revolution_coastal_cargo_ketch", "vehicles", ["revolution"], [], ItemSeederOwnershipPolicy.StockAggregate, "e93799e2e0ed08aee43896bd6a38bfeeba71af0e11fa4fc3c073d758a949c799"),
-		new("vehicle", "vehicle_revolution_coastal_fishing_smack", "vehicles", ["revolution"], [], ItemSeederOwnershipPolicy.StockAggregate, "3712e94b952f1c26fa514e2a8b478e2d1de78fb177af746bd74af8db9ecc7acc"),
-		new("vehicle", "vehicle_revolution_packet_schooner", "vehicles", ["revolution"], [], ItemSeederOwnershipPolicy.StockAggregate, "4274527da8bda67335411de12e77364828ffecd1d844b59c5859617198c02786"),
-		new("vehicle", "vehicle_revolution_rail_livestock_wagon", "vehicles", ["revolution"], [], ItemSeederOwnershipPolicy.StockAggregate, "f2848780720bcae14552bb1a3a37014fb4fc90b5c494e7f7a485780736aae1a2"),
-		new("vehicle", "vehicle_revolution_river_workboat", "vehicles", ["revolution"], [], ItemSeederOwnershipPolicy.StockAggregate, "c568d5c5208feaf9700fd99f79bc637badf59543a2f9aaaea4abe753ebb8d73d"),
 	];
 }

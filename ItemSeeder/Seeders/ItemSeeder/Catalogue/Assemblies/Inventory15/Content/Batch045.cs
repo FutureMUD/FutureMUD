@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch045() =>
 	[
+		new("item", "industrialised_sports_recreation_music_0063_workshop_bat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c7f13b57a6499150872a3fb6d81565676e349bbdb93c72b22278e75931173eca"),
 		new("item", "industrialised_sports_recreation_music_0141_stackable_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d526b2396eb1da932fe9e134b27147962376a9e586379eb25f3ef46a0732a038"),
 		new("item", "industrialised_sports_recreation_music_0159_field_counter", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2bf5215b69e40411d556691b6fe4a9bc7be5adf9ed5c613a1d1f34d58288464b"),
 		new("item", "industrialised_sports_recreation_music_0165_countertop_club", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_sports_recreation_music_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "25d40e7b3d2a7d1c9817cb7d09d1b8ac4e758283e6ff9161ed1eb2282702021e"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "industrialised_tools_repair_machinery_0351_service_wrench", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8cdccfc576354eb6d2c4dafa83ad3cde64c43c014a4993c0a78d2b228f3b6572"),
 		new("item", "industrialised_tools_repair_machinery_0357_service_press", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4e1f0aab6fb52e80a423c7332d6760f81da0c40ef969445e320af6bf9e73a567"),
 		new("item", "industrialised_tools_repair_machinery_0360_service_grinder", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "4376017cee7ddb896c339f6460c9318def46aaa0a17135f6434f6f2e4b7efd9a"),
-		new("item", "industrialised_tools_repair_machinery_0362_precision_hammer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "70def35b293ed89f03a032e26fb8f00344759f7b6f55917d705730fd608aee27"),
 	];
 }

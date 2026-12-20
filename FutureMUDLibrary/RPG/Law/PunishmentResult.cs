@@ -50,7 +50,7 @@ public class PunishmentResult
         }
         if (GoodBehaviourBondLength > TimeAndDate.MudTimeSpan.Zero)
         {
-            strings.Add($"a {GoodBehaviourBondLength.Describe(voyeur)} good behaviour bond".ColourValue());
+            strings.Add($"a good behaviour bond for {GoodBehaviourBondLength.Describe(voyeur)}".ColourValue());
         }
         if (Execution)
         {

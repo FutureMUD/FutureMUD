@@ -26,6 +26,22 @@ namespace MudSharp_Unit_Tests;
 public class AutomaticSentencingTests
 {
 	[TestMethod]
+	public void AutomaticTrialCharges_SheriffAndHeartbeatExcludeSummonsAndUnenforcedCases()
+	{
+		var person = Mock.Of<ICharacter>();
+		var law = Mock.Of<ILaw>(x => x.CanBeArrested && x.EnforcementStrategy == EnforcementStrategy.ArrestAndDetain);
+		var held = Mock.Of<ICrime>(x => x.Law == law && x.EligableForAutomaticConviction());
+		var notYetEnforced = Mock.Of<ICrime>(x => x.Law == law);
+		var summons = Mock.Of<ICrime>(x => x.Law == Mock.Of<ILaw>() && x.EligableForAutomaticConviction());
+		var authority = new Mock<ILegalAuthority>();
+		authority.Setup(x => x.KnownCrimesForIndividual(person)).Returns([summons, held, notYetEnforced]);
+
+		var charges = authority.Object.AutomaticTrialCharges(person);
+		Assert.AreEqual(1, charges.Count);
+		Assert.AreSame(held, charges[0]);
+	}
+
+	[TestMethod]
 	public void AutomaticConviction_ElapsedRemandRecordsFineAndReleasesPrisoner()
 	{
 		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock };
@@ -49,17 +65,26 @@ public class AutomaticSentencingTests
 		var awaiting = new AwaitingSentencing(actor.Object, authority, now);
 		actor.Setup(x => x.EffectsOfType<AwaitingSentencing>(It.IsAny<Predicate<AwaitingSentencing>>())).Returns([awaiting]);
 		var fine = new PunishmentStrategyFine(world.Object, XElement.Parse("<Strategy type='fine'><DefaultFineAmount>25</DefaultFineAmount><MaximumFineAmount>25</MaximumFineAmount></Strategy>"), authority);
-		var law = new Mock<ILaw>(); law.SetupGet(x => x.PunishmentStrategy).Returns(fine);
+		var law = new Mock<ILaw>();
+		law.SetupGet(x => x.PunishmentStrategy).Returns(fine);
+		law.SetupGet(x => x.CanBeArrested).Returns(true);
+		law.SetupGet(x => x.EnforcementStrategy).Returns(EnforcementStrategy.ArrestAndDetain);
 		var crime = new Mock<ICrime>(); crime.SetupGet(x => x.CriminalId).Returns(100);
 		crime.SetupGet(x => x.Criminal).Returns(actor.Object); crime.SetupGet(x => x.Law).Returns(law.Object);
 		crime.Setup(x => x.EligableForAutomaticConviction()).Returns(true);
 		crime.Setup(x => x.Convict(null, It.IsAny<PunishmentResult>(), It.IsAny<string>()))
 			.Callback<ICharacter, PunishmentResult, string>((_, result, _) => authority.ConvictCrime(actor.Object, crime.Object, result));
 		authority.AccuseCrime(crime.Object);
+		var summons = new Mock<ICrime>();
+		summons.SetupGet(x => x.CriminalId).Returns(100);
+		summons.SetupGet(x => x.Criminal).Returns(actor.Object);
+		summons.SetupGet(x => x.Law).Returns(Mock.Of<ILaw>());
+		authority.AccuseCrime(summons.Object);
 		var heartbeat = typeof(LegalAuthority).GetMethod("SentencingHeartbeat", BindingFlags.Instance | BindingFlags.NonPublic)!;
 		heartbeat.Invoke(authority, [now + MudTimeSpan.FromSeconds(299)]);
 		release.Verify(x => x.Enter(actor.Object, null, false, RoomLayer.GroundLevel), Times.Never);
 		heartbeat.Invoke(authority, [now + MudTimeSpan.FromSeconds(301)]);
+		summons.Verify(x => x.Convict(It.IsAny<ICharacter>(), It.IsAny<PunishmentResult>(), It.IsAny<string>()), Times.Never);
 		Assert.AreEqual(25m, authority.FinesOwed(actor.Object).Fine);
 		var options = new DbContextOptionsBuilder<FuturemudDatabaseContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
 		using (var writer = new FuturemudDatabaseContext(options))

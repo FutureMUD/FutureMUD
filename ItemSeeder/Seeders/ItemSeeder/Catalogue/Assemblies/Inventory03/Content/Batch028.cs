@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch028() =>
 	[
+		new("item", "antiquity_roman_reinforced_caligae", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ea0d15dd53fa4a457e25d7f53f49dcba3e17482cab6fc81f68f67fb30694f9fa"),
+		new("item", "antiquity_shield_anatolian_tall_hide_shield", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2222be2a031fefef920003f9615fa4ad55f70ca2c4310e8099e6c881f551e790"),
+		new("item", "antiquity_shield_anatolian_wicker_pelta", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "aac2372d261ba5518ccfec62caee4dc6a3869bdbe592b5dedab7ffe4833129db"),
 		new("item", "antiquity_shield_kushite_wicker_hide_shield", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6ae5763b31ec8dab36a02ada9568ff6d271ef4acf9217d932b13dd16040c1ac0"),
 		new("item", "antiquity_shield_punic_wicker_light_shield", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "63560a187985c7e56aa8b8d4fadf8455025d1a54c4634304274d9c4fe8b28ef4"),
 		new("item", "antiquity_short_fitted_linen_tunic", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1efc9284634aea6755be80192ead878241eb3f217c990f5c50c01b7b16ed6f43"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "earlymodern_container_gmt_travel_coffer_20", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "17d7cbc35ca8ebdd4f7e177c6625e70248c4981cc1cd2f9c3a0a30cccecba705"),
 		new("item", "earlymodern_container_ina_coffee_pot_13", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "eb7907526abee9337970482edeb325792367c8721de147c0d29a15f8778271e1"),
 		new("item", "earlymodern_container_ita_document_case_31", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "048ea66c69b8702b9401f5ddddc2eb8d56af6dd58982c06acfcada98a46fe65f"),
-		new("item", "earlymodern_container_ita_punch_bowl_25", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d6bf9f09a30f2d28474ac6e545c379a67d026656f10072a5bf25126670087cb0"),
-		new("item", "earlymodern_container_mag_linen_hamper_14", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "15694f8d0a9db022d757a1ec7effe1f4703d3282eec7d4298c72a8839ad13282"),
-		new("item", "earlymodern_container_mag_purse_15", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "af03f1a9aece445f50fbcb87737efde34a33f841ec57ef5de94f3878ec4974c6"),
 	];
 }

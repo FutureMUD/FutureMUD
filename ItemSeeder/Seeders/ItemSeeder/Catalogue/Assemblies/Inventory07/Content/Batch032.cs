@@ -9,6 +9,7 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch032() =>
 	[
+		new("item", "earlymodern_footwear_qing_felt_winterboots", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a68ed914f3511bba4e54e67dcf01f56c9a0e424030b2ae29f3c710bdd9082d80"),
 		new("item", "earlymodern_french_noble_female_formal_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b137803a0e93be9c06563630b961908a9e6d89081181d423daf4e41832f35098"),
 		new("item", "earlymodern_furniture_and_drawer_chest_12", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "fa80b8a37078a68a90751eeb5100f6800b0bcbf5d94b5a0c48639b0f6b71d7a2"),
 		new("item", "earlymodern_furniture_cna_counting_desk_17", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "fc186eb045b6e08f9f376590131518999290e351d8aebc141c4927fc943f58d8"),
@@ -48,6 +49,5 @@ public static partial class Inventory07Stock
 		new("item", "earlymodern_headwear_short_bob_wig", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dac5373d951aa6673beda334a348d2e2c5c032f2fa97b03940929a7144e25b6a"),
 		new("item", "earlymodern_household_brass_chamberstick", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1bc2d51dc92c0fae9c2c14446088e6327deb0d6ca374c881dffedf00f902b661"),
 		new("item", "earlymodern_household_tea_caddy", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3b06c5c2c4f7ad28c543ef4985096050655bcc65eb4db6acb4eb8bbe7c460650"),
-		new("item", "earlymodern_italian_clothing_soft_backless_shoes", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b40c8881ed3e85cea84915b86a7966184990ea1c7db249a859ccb98dbf9a0aaa"),
 	];
 }

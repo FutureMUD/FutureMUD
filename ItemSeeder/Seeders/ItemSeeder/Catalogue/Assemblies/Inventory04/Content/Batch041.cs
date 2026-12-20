@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch041() =>
 	[
+		new("item", "industrialised_cleaning_personal_care_0010_plain_soapdish", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_cleaning_personal_care_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "27d6860613a04fbf665dd10a9ea272a91046f27e5bd4ddb6842c9b8c32ff4ddb"),
+		new("item", "industrialised_cleaning_personal_care_0031_heavy_duty_waste", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "005584413b46dc243207db133f9803c77a33ecc1704b14512c3f4db88f4e9938"),
 		new("item", "industrialised_cleaning_personal_care_0035_heavy_duty_sponge", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_cleaning_personal_care_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "22543276ee0455e9504ed7c08b29da51802ed84958e010994db8daddc0c340e6"),
 		new("item", "industrialised_cleaning_personal_care_0052_portable_brush", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4310817b113961f27cd145bb5a25dbf10825ec1b949f29aa67981e28bc2f7a6f"),
 		new("item", "industrialised_cleaning_personal_care_0077_institutional_broom", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "901b01c452c0e5b2e5ced2c52d30198d1fa31045ea90b499cd68bdbe74729302"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "industrialised_clothing_footwear_uniforms_0554_countertop_coat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2c63c78107faebcd145173f5570ce46681ae0973465df5c97e100e17da459429"),
 		new("item", "industrialised_clothing_footwear_uniforms_0584_travel_coat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "54c6b22239117bf2c9dbab47ed8392f379b2462b9aa268f74c4b330bd6fe8755"),
 		new("item", "industrialised_clothing_footwear_uniforms_0591_utility_dress", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2ce16c260b368b8bdd24236153a98c7125c37193a4d8aad320032f35094066ac"),
-		new("item", "industrialised_clothing_footwear_uniforms_0593_utility_hat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "09330af306844eb9d4060f3b3d3d864a43a4d9fe7067c39899f06c9ace5d914e"),
-		new("item", "industrialised_computing_networking_0005_plain_cabinet", "shared-industrialised", ["information", "modern", "nuclear"], ["item:industrialised_computing_networking_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "4588e55d7050880fdcd7fc5eee934af40067ca6ac7666fe0b4b84e9a0e2855d6"),
 	];
 }

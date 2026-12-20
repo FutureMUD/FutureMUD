@@ -11,6 +11,7 @@ namespace MudSharp.RPG.Law;
 public static class AutomaticCrimeExtensions
 {
 	public const string GreviousBodilyHarmMinimumSeveritySetting = "AutomaticGreviousBodilyHarmMinimumSeverity";
+	public const string GreviousBodilyHarmIncludeFriendlyWoundsSetting = "AutomaticGreviousBodilyHarmIncludeFriendlyWounds";
 	public const string MurderMinimumSeveritySetting = "AutomaticMurderMinimumWoundSeverity";
 	public const string MurderWoundAttributionWindowSecondsSetting = "AutomaticMurderWoundAttributionWindowSeconds";
 	public const string MurderIncludeFriendlyWoundsSetting = "AutomaticMurderIncludeFriendlyWounds";
@@ -168,6 +169,13 @@ public static class AutomaticCrimeExtensions
 			return;
 		}
 
+		if (wound.IsFriendlyWound &&
+		    !(bool.TryParse(victim.Gameworld.GetStaticConfiguration(GreviousBodilyHarmIncludeFriendlyWoundsSetting),
+			    out var includeFriendly) && includeFriendly))
+		{
+			return;
+		}
+
 		var minimumSeverity = MinimumGreviousBodilyHarmSeverity(victim.Gameworld);
 		if (wound.Severity < minimumSeverity)
 		{
@@ -224,7 +232,7 @@ public static class AutomaticCrimeExtensions
 			}
 
 			if (!WouldTrespass(actor.Gameworld, actor, exit.Destination, out _) &&
-			    !WouldTrafficContraband(actor.Gameworld, actor, exit, out _))
+			    !WouldTrafficContraband(actor.Gameworld, actor, exit))
 			{
 				continue;
 			}
@@ -256,22 +264,20 @@ public static class AutomaticCrimeExtensions
 				enteredRoom);
 		}
 
-		if (!IsLegalAuthorityBoundaryEntry(actor.Gameworld, exit))
+		var enteredAuthorities = EnteredAuthorities(actor.Gameworld, exit);
+		if (enteredAuthorities.Count == 0)
 		{
 			return;
 		}
 
-		foreach (var item in InventoryItemsForContrabandCheck(actor))
+		foreach (var item in InventoryItemsForContrabandCheck(actor).ToList())
 		{
 			var context = ContrabandTrafficContext(actor, exit, item);
-			if (!CheckWouldBeACrime(actor.Gameworld, actor, CrimeTypes.TrafficingContraband, null, item, context,
-				    enteredRoom))
+			foreach (var authority in enteredAuthorities)
 			{
-				continue;
+				authority.CheckPossibleCrime(actor, CrimeTypes.TrafficingContraband, null, item, context,
+					null, true, enteredRoom);
 			}
-
-			CheckPossibleCrime(actor.Gameworld, actor, CrimeTypes.TrafficingContraband, null, item, context, null, true,
-				enteredRoom);
 		}
 	}
 
@@ -320,35 +326,39 @@ public static class AutomaticCrimeExtensions
 		return $"automatic=property-entry; property=#{property.Id}; propertyname={ContextValue(property.Name)}; room=#{destination.Id}";
 	}
 
-	private static bool WouldTrafficContraband(IFuturemud gameworld, ICharacter actor, IRoomExit exit, out string context)
+	private static bool WouldTrafficContraband(IFuturemud gameworld, ICharacter actor, IRoomExit exit)
 	{
-		context = string.Empty;
-		if (!IsLegalAuthorityBoundaryEntry(gameworld, exit))
+		var enteredAuthorities = EnteredAuthorities(gameworld, exit);
+		if (enteredAuthorities.Count == 0)
 		{
 			return false;
 		}
 
 		foreach (var item in InventoryItemsForContrabandCheck(actor))
 		{
-			context = ContrabandTrafficContext(actor, exit, item);
-			if (CheckWouldBeACrime(gameworld, actor, CrimeTypes.TrafficingContraband, null, item, context,
-				    exit.Destination))
+			var context = ContrabandTrafficContext(actor, exit, item);
+			if (enteredAuthorities.Any(authority => authority.WouldBeACrimeAtLocation(actor,
+				    CrimeTypes.TrafficingContraband, null, item, context, exit.Destination)))
 			{
 				return true;
 			}
 		}
 
-		context = string.Empty;
 		return false;
 	}
 
-	private static bool IsLegalAuthorityBoundaryEntry(IFuturemud gameworld, IRoomExit exit)
+	private static IReadOnlyList<ILegalAuthority> EnteredAuthorities(IFuturemud gameworld, IRoomExit exit)
 	{
-		return exit?.Origin?.Zone is not null &&
-		       exit.Destination?.Zone is not null &&
-		       gameworld.LegalAuthorities.Any(x =>
-			       x.EnforcementZones.Contains(exit.Destination.Zone) &&
-			       !x.EnforcementZones.Contains(exit.Origin.Zone));
+		var origin = exit?.Origin?.Zone;
+		var destination = exit?.Destination?.Zone;
+		if (origin is null || destination is null || origin == destination)
+		{
+			return [];
+		}
+
+		return gameworld.LegalAuthorities
+			.Where(x => x.EnforcementZones.Contains(destination) && !x.EnforcementZones.Contains(origin))
+			.ToList();
 	}
 
 	private static string ContrabandTrafficContext(ICharacter actor, IRoomExit exit, IGameItem item)
@@ -384,7 +394,7 @@ public static class AutomaticCrimeExtensions
 
 	private static IEnumerable<IGameItem> InventoryItemsForContrabandCheck(ICharacter actor)
 	{
-		var seen = new HashSet<IGameItem>();
+		var seen = new HashSet<IGameItem>(ReferenceEqualityComparer.Instance);
 		foreach (var item in actor.Inventory)
 		{
 			foreach (var candidate in InventoryItemsForContrabandCheck(item, seen))

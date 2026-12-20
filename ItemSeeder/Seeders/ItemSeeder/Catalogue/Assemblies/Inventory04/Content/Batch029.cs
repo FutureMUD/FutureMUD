@@ -14,6 +14,8 @@ public static partial class Inventory04Stock
 		new("craft", "household/preindustrial_latin_antiphonary", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_antiphonary"], ItemSeederOwnershipPolicy.StockAggregate, "80e24845aa790745188adf7d280ccbe9bdf08784eb0da65d311637407af2dc89"),
 		new("craft", "household/preindustrial_latin_cruet", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_cruet"], ItemSeederOwnershipPolicy.StockAggregate, "8f2d9fe8a3cb233824f4fa841177667874efb0eeb0d6b4e9b9daa2f3461629c2"),
 		new("craft", "household/preindustrial_latin_pyx", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_pyx"], ItemSeederOwnershipPolicy.StockAggregate, "5b9d305a1cd4704d1b5bf1e52a20f1ffe6a6c24d9b80a14304d13b82337303fa"),
+		new("craft", "maintenance/drawknife", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "17134143b3222d50bf5bb0b24bddb83de93bef8f851e3c3ba43c5d35a041a0c7"),
+		new("craft", "maintenance/tongs", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "029ca7ad0434aa1c0a6e87e85c2bb96182dcc307f2c0566c5662bce2cfa3b4ad"),
 		new("craft", "staples/braided_bread_dough", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_braided_bread_dough"], ItemSeederOwnershipPolicy.StockAggregate, "32a2fd6781bdd2048f156120ec0e1f1611cb8abe85dc0f30e5c57caaf5215af5"),
 		new("craft", "staples/pan_fried_bread_scraps", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_pan_fried_bread_scraps"], ItemSeederOwnershipPolicy.StockAggregate, "865a437bb80bcddd0d25c5256c4a0aab63c11510000767d1be4a7afda56756d3"),
 		new("craft", "staples/rice_porridge", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_rice_porridge"], ItemSeederOwnershipPolicy.StockAggregate, "85461dc98dad9b95dd84ba60e5361df20c720f900bb2cbe50aeb1acbbfc80e20"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "antiquity_fine_wool_palla", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "37e530cad9a63fd556d56b89fccfd734116f333ebc64193b88831c7814a0267b"),
 		new("item", "antiquity_food_anatolian_porridge", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "191e804761ed6d5c2b78a8079d13be5e6f95b84933e53a0efe063d3b0785674d"),
 		new("item", "antiquity_food_celtic_flatbread", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f4a3bd48008b2fa029b6bc2c46761970eb999353b4fb2295465c15cc04eab46f"),
-		new("item", "antiquity_food_egyptian_preserved_meat", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f4649a1e726081e42aa9d36141b35531de8d511044650ed00d6053cf9c552295"),
-		new("item", "antiquity_food_persian_flatbread", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6dd829bc39bb5125576abe6f0153c813b3f626e66fce35cdc6b7263288861025"),
 	];
 }

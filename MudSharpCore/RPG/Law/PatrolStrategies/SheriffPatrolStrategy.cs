@@ -76,7 +76,12 @@ public class SheriffPatrolStrategy : PatrolStrategyBase
         }
 
         // Fetch the criminal for trial
-        List<ICrime> crimes = authority.KnownCrimesForIndividual(trialCandidate).ToList();
+        var crimes = authority.AutomaticTrialCharges(trialCandidate);
+        if (crimes.Count == 0)
+        {
+            return;
+        }
+
         trialCandidate.RemoveAllEffects<AwaitingSentencing>(x => x.LegalAuthority == authority, true);
         trialCandidate.OutputHandler.Handle(new EmoteOutput(
             new Emote(Gameworld.GetStaticString("FetchCriminalForTrialEmoteCell"), trialCandidate, trialCandidate),

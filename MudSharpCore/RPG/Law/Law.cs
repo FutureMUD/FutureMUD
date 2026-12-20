@@ -573,10 +573,17 @@ public class Law : SaveableItem, ILaw
             return false;
         }
 
+        if (!Enum.IsDefined(strategy))
+        {
+            actor.OutputHandler.Send("Select one of the listed enforcement strategies.");
+            return false;
+        }
+
         EnforcementStrategy = strategy;
         Changed = true;
         actor.OutputHandler.Send(
             $"The {Name.Colour(Telnet.Cyan)} law will now use the {EnforcementStrategy.DescribeEnum(true).Colour(Telnet.Green)} enforcement strategy.");
+        ExplainArrestSettings(actor);
 
         return true;
     }
@@ -635,12 +642,21 @@ public class Law : SaveableItem, ILaw
         return true;
     }
 
+    private void ExplainArrestSettings(ICharacter actor)
+    {
+        if (CanBeArrested != EnforcementStrategy.IsArrestable())
+        {
+            actor.OutputHandler.Send("Arrest requires both the arrest permission and an arrest strategy. This law cannot currently justify detention.".ColourError());
+        }
+    }
+
     private bool BuildingCommandArrest(ICharacter actor, StringStack command)
     {
         CanBeArrested = !CanBeArrested;
         Changed = true;
         actor.OutputHandler.Send(
-            $"The {Name.Colour(Telnet.Cyan)} law will {(CanBeArrested ? "now" : "no longer")} be a reason to arrest people.");
+            $"The arrest permission for {Name.ColourName()} is now {CanBeArrested.ToColouredString()}.");
+        ExplainArrestSettings(actor);
         return true;
     }
 
@@ -714,7 +730,8 @@ public class Law : SaveableItem, ILaw
         sb.AppendLine($"Law #{Id.ToString("N0", actor)} - {Name.Colour(Telnet.Cyan)}");
         sb.AppendLine($"Crime: {CrimeType.DescribeEnum().ColourValue()}");
         sb.AppendLine($"Strategy: {EnforcementStrategy.DescribeEnum().ColourValue()}");
-        sb.AppendLine($"Arrestable: {CanBeArrested.ToColouredString()}");
+        sb.AppendLine($"Arrest permission: {CanBeArrested.ToColouredString()}");
+        sb.AppendLine($"Effective arrest: {this.EffectiveEnforcementStrategy().IsArrestable().ToColouredString()}");
         sb.AppendLine($"Bail: {CanBeOfferedBail.ToColouredString()}");
         sb.AppendLine($"Automatic: {CanBeAppliedAutomatically.ToColouredString()}");
         sb.AppendLine($"Don't Repeat: {DoNotAutomaticallyApplyRepeats.ToColouredString()}");
@@ -790,9 +807,9 @@ public class Law : SaveableItem, ILaw
             case "ismajorcrime":
                 return new BooleanVariable(CrimeType.IsMajorCrime());
             case "isarrestable":
-                return new BooleanVariable(EnforcementStrategy.IsArrestable());
+                return new BooleanVariable(this.EffectiveEnforcementStrategy().IsArrestable());
             case "iskillable":
-                return new BooleanVariable(EnforcementStrategy.IsKillable());
+                return new BooleanVariable(this.EffectiveEnforcementStrategy().IsKillable());
             default:
                 throw new ApplicationException($"Invalid property {property} requested in Law.GetProperty");
         }

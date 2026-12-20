@@ -9,8 +9,12 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch069() =>
 	[
+		new("prog", "CrUseKPunTex10TTai-530", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ce86bbe640e907f9bd03f08e1c4f4f8480f14b038e7a6f8dd4147b12a9ddc214"),
+		new("prog", "CrUseKRenFinIteCra141TLab-815", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "84db4a0e6859c83d3d62e429bd70d55018ef9331f4c0c277d5203d27c29e0c02"),
 		new("prog", "CrUseKSahCoo111TCoo-710", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "feabd9e4359e57ce75d0aad4283920658c0bbc482e085cca86ecf7a93b6ce4d2"),
 		new("prog", "CrUseKToo95TBla-420", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "188730ac170b241aad7991151b6bbde88d61c9bb4b5ebf7aee790af2ed2be9eb"),
+		new("prog", "CrUseTBas-235", "crafts", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ea661a8e95a1570229e6387f2d52b281f74673066304f9c4344dca5e6ad686d3"),
+		new("prog", "CrUseTTai-55", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f3105f133ee32f4b34ba6b8f303b6ea0d21cd204addc484954dd434205a0ad0f"),
 		new("prog", "CrWhyKAnaTex13TTai-520", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5c62e6f4b0f93bcc7b3a8aa7fbd5a47e6c366a8457b00e9a0ac40fade05b7eaf"),
 		new("prog", "CrWhyKAncCoo35TCoo-2730", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "be86eb9311022d0502c3a2c855171389831703c12221d3df6a8480c507fd3e6f"),
 		new("prog", "CrWhyKAncHouCra38TLac-3035", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ed7416abd1086aa3872944208a91c320810086be34d57d49d86f1faf48e18fbb"),
@@ -44,10 +48,6 @@ public static partial class Inventory14Stock
 		new("prog", "CrWhyKPunFoo62", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "693c6aa35a25611c3989eb3bb3de95b47839976fbab7757955df26088f948901"),
 		new("prog", "CrWhyKRomTex6TTai-535", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "38ebfb2fa157016e5df30a8ddb4735fca27b06d23368b071b8654d11bee0bccd"),
 		new("prog", "CrWhyKRusandWilWor89TBas-2310", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6e5cab0b97c0848e993c6cbc591c769112611de96cb62fcb745df87cd79fb3aa"),
-		new("prog", "ItemSeederAntiquityFood_stuffed_flatbread", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cabcc7c25019cf4a0fa1b45b6692dced1cc05899ae064319b386ffd4f40912c6"),
-		new("prog", "ItemSeederPreIndustrialFood_Medieval_Intermediate_Intermediate_medieval_food_cameline_sauce_spice_cake", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7d4781958a7f804e6d01146ec98e28017dea547eaff8082181575c7fcf63b538"),
-		new("prog", "ItemSeederPreIndustrialFood_Medieval_Prepared_Fish_medieval_food_almond_thickened_fasting_sauce_fish", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cb33c95672f692095fcaa93c98015f4c1f7545d3d1abe01105ea80cb95ab18ae"),
-		new("prog", "ItemSeederPreIndustrialFood_Shared_Intermediate_Intermediate_preindustrial_food_egg_cheese_filling_portion", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9d0d69a5d9ca59037617462a773b872d8c54c43e06b78e8bd2db1dd7f7e0b46f"),
-		new("prog", "ItemSeederPreIndustrialFood_Shared_Intermediate_Noodle_preindustrial_food_dried_noodle_bundle", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1f7659f6d71dc4f59daef8cb40166489babe23aad45d7325f90460a26697ab45"),
+		new("prog", "CrWhyTLea-65", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0cc5b87cdab6ca270a410a8cf55cd37515933fe7b420d6a69cc3807fb377054e"),
 	];
 }

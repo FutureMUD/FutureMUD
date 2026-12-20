@@ -7,6 +7,8 @@ using MudSharp.Framework;
 using MudSharp.PerceptionEngine;
 using MudSharp.RPG.Checks;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 #nullable enable annotations
 
@@ -41,6 +43,13 @@ namespace MudSharp.GameItems.Interfaces
         event DoorEvent OnRemovedFromExit;
         event DoorEvent OnChangeCanFireThrough;
     }
+
+	public static class DoorLockExtensions
+	{
+		/// <summary>Includes the lock on the door itself as well as separately installed locks.</summary>
+		public static IEnumerable<ILock> LocksIncludingBuiltIn(this IDoor door) =>
+			door is ILock builtIn ? door.Locks.Prepend(builtIn) : door.Locks;
+	}
 
     public static class DoorStateExtensions
     {

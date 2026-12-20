@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch027() =>
 	[
+		new("craft", "staples/salted_fish_side", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_salted_fish_side"], ItemSeederOwnershipPolicy.StockAggregate, "896cde3429c1390b3df049bf6875f5f085d1d2cbcd940006be7c179ac3b96014"),
+		new("item", "adjacent_antiquity_belted_wool_tunic", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f29d9d6c8864075c7c73bc711e095b250fea3633a83df9961f113fb13d479619"),
 		new("item", "adjacent_antiquity_heavy_felt_winter_cap", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5943a2b93a38084b5aecee2849f83c0a6ba7a5da738bd94b4c9557685730898f"),
 		new("item", "adjacent_antiquity_priestly_linen_veil", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a084707333abc2ba459aa070f64ef93bb40b23771ead9b216962dcf94c7cd0ce"),
 		new("item", "antiquity_acacia_linen_chest", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5fa09d9aee14dccee28fdb24d121967cbd989151bece65e734703a83a9d7223b"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "antiquity_food_salting_trough", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "67cd9e483e1219b15ba50ba5b359b081e0e16c87b4863f96d885b1736fe852d6"),
 		new("item", "antiquity_fullers_mallet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c1b7edefea42eefd466064411a44cbc4a2f98309ca55744dfa740e474b4d4891"),
 		new("item", "antiquity_fur_provision_pouch", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2dcff8d14362e63fcf0276d92346cd7d3cbeea4a1a4059b629b7f14036b6a663"),
-		new("item", "antiquity_germanic_fur_cuffed_high_boots", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ee5a18834dbf10c73bf97d84655d10fe05e94795bda8d3f1de565cd651089867"),
-		new("item", "antiquity_germanic_hide_war_bracers", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "009526b439d187ca73dd3fb09e86cf02b1ce73a0df660109bd34aa9e60ea0a0e"),
 	];
 }

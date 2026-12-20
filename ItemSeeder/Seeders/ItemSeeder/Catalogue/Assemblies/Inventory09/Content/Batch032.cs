@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch032() =>
 	[
+		new("item", "earlymodern_furniture_sah_side_table_07", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6fc4fd6cbb2765c64cfa96bfa59172f2ef8cd7169bdb72ae876008a22c87ba7e"),
+		new("item", "earlymodern_furniture_sca_counting_desk_03", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a517b9e42dfe9f55c9f0242d361f6507ad9727ec5036136e67784203505de11f"),
 		new("item", "earlymodern_furniture_sea_linen_press_02", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3afd45400753a66f05ddfe06ec50d4a7a09064016e2d02a560e432dfe07c2447"),
 		new("item", "earlymodern_furniture_spa_cupboard_16", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "131e81b1129475f24e22e23a16074ade11020e718e163e19bf0fd20d64c01482"),
 		new("item", "earlymodern_furniture_swa_clock_case_10", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d3972231e326badb22199776e0aca6ae50a5a31ddcee5df413a7b0c875b0e4f2"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "earlymodern_jewellery_ias_wreath_460", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b691c139fa6bdc4cd4f65bf77319f44c553a02abc5b4a4bf8ae994cfcde7617b"),
 		new("item", "earlymodern_jewellery_ib_chain_necklace_65", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3b12bb62ac10a3e204b088392380b4fcd3255f3ba61270fb45bc76aebff752e5"),
 		new("item", "earlymodern_jewellery_ib_diadem_74", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f02dc94c6ac591f72aadf3595cb28d13e73da03fafcb06a085d9876039f9aab8"),
-		new("item", "earlymodern_jewellery_ib_signet_ring_62", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e29f1b3e394f5d794981f68900a3769b4c7e5b6f5a141da7ef71f5c82bdb9f2e"),
-		new("item", "earlymodern_jewellery_jos_bead_necklace_344", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b1ee045722a1e8bb71c12efae31f3c1aca9375b1e26bcb049f082920adc4e367"),
 	];
 }

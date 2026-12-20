@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch046() =>
 	[
+		new("item", "industrialised_tools_repair_machinery_0362_precision_hammer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "70def35b293ed89f03a032e26fb8f00344759f7b6f55917d705730fd608aee27"),
 		new("item", "industrialised_tools_repair_machinery_0376_economy_drill", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e19c4fd257c0eeb13702c5367f06683a1cd97d7cb91c819893b199f349069b9c"),
 		new("item", "industrialised_tools_repair_machinery_0385_lined_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "a02abbb0b14e3fec9fa6ac9fe223316d2c70585185d8d4343fc676fdccaac107"),
 		new("item", "industrialised_transport_support_spares_0003_plain_axle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "60ff4fd35ad510c97495ba3ecd22ac4d46356071504ed3b349c8fcf8c7e6150a"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "jewellery_blue_glazed_ceramic_headband", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9e5638eb42de9b0c577611805d264abba7c914b371fe5c3db0eef67f922d4cf4"),
 		new("item", "jewellery_bronze_spiral_bracelet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9fa04930238d92e1b5f5b6a8b665b8452de7b153419f46ce956672fe07a714c1"),
 		new("item", "jewellery_carved_ivory_bangle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "01b47941c60888ad51c0ed78ac7a8b31fbe9920ff80811d14c36eba48c34d6f3"),
-		new("item", "jewellery_copper_ankle_rings", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9d6deae1a8daaed4d9361fd0b5259b66266ba48a7874474e8ca643cf1842a2f7"),
 	];
 }

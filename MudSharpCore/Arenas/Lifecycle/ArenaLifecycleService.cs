@@ -49,6 +49,12 @@ public class ArenaLifecycleService : IArenaLifecycleService
         {
             ArenaEventState nextState = GetNextState(state);
             ApplyTransition(arenaEvent, nextState);
+			if (arenaEvent.State == ArenaEventState.Aborted)
+			{
+				_scheduler?.Cancel(arenaEvent);
+				return;
+			}
+
             state = nextState;
         }
 

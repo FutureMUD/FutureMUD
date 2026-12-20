@@ -9,6 +9,7 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "industrial_medical_mobility_0018_precision_thermometer", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "d84a83d4dcd60c2ee0e426a71970b3e55a2ec0c8b730bf9f9d714b148853aa1b"),
 		new("item", "industrial_office_school_mail_payment_0005_travel_pen", "industrial", ["industrial"], ["item:industrial_office_school_mail_payment_0001_travel_folder"], ItemSeederOwnershipPolicy.RequiredRelationship, "ef715388a6b21f3060280094627032705acf6dd3090f228f2a220e815e0cde36"),
 		new("item", "industrial_office_school_mail_payment_0023_plain_notebook", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "b3852b3c236029003e7f86e85d3c45597c60f9c9b48170b097870e723ce76efc"),
 		new("item", "industrial_ppe_ballistic_0007_field_mask", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "ff76ccb0dd45bfe6b9090e303351e9298ca43dc79acb955697f531e9d5147455"),
@@ -48,6 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "industrialised_automation_access_control_0025_compact_alarm", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_automation_access_control_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "61a18aab8a6a4559d633443d4c67f07b6ae1949e03fb57108d628ecbb1c24a79"),
 		new("item", "industrialised_automation_access_control_0026_compact_sensor", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f65da3fe4214c8bffff74f071dcee8f8b16be06e1ed31f394a26d9cdce0b9fb3"),
 		new("item", "industrialised_automation_access_control_0059_portable_panel", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c7f4877d3ba48e450a83c6f34ab7646d88d23e1d4759b9d9020d8b7c3063401a"),
-		new("item", "industrialised_automation_access_control_0065_workshop_alarm", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_automation_access_control_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "7f771244feb5892f6c653af03dbd1d2a4a385e38f1cf2ffc0b71699afe512cef"),
 	];
 }

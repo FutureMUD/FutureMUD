@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch049() =>
 	[
+		new("item", "medieval_jewellery_brooch_gilded_copper_disc_brooch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c479a3403e44d12a60e5ce28aaeb38aa03ca590a3ece7496ce78e8a73ffb7254"),
+		new("item", "medieval_jewellery_brooch_jet_mourning_brooch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bc9b5d641f15e813b3de6f3abf4e59c9fa83bc09499d828b32bae1d5e309162b"),
+		new("item", "medieval_jewellery_brooch_niello_inlaid_silver_brooch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a14cc3c1617a1f93206762cf6d6c30215b5b114dce71fa9341f4cc8665a8da2e"),
 		new("item", "medieval_jewellery_brooch_simple_bone_brooch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "75ffbf3765c2a66735218acbe6438296532f57d30b5c22aa777853920358f164"),
 		new("item", "medieval_jewellery_common_braided_hemp_bracelet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "fb5d541ca5c2e4e0041fef69600176258f78a9adfb31d2af1bcab89ce3155f2e"),
 		new("item", "medieval_jewellery_ear_copper_nose_ring", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ea25f279479c0d21d402fa87d91791b15193970c10771f0b4fa22b51e2705be7"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "medieval_light_south_asian_teak_lamp_stand", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cf366813ae3dff40606b4f27d97c82d0f51bd4134953dc48572f575acf26f091"),
 		new("item", "medieval_lined_scholars_hood", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "146cc0a1d04822f45611cf61d8a9e4cd92d5b498ee8b9e15f629e939d02fa781"),
 		new("item", "medieval_linen_breastband", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2675762e20c6d4e8ee5b54a50a7eb1b1ea397a6f7f640ec82580db3c54f699b6"),
-		new("item", "medieval_linen_chemise", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "58da0945a201bf78d22f603f97062402f5f6d5266a6800f7e70dab8afe53dcc3"),
-		new("item", "medieval_linen_saerk", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ccf1c02ea2e235e091539c9b8f4ace3a677ffd766408c75c63147f36af1a557e"),
-		new("item", "medieval_locking_domestic_deed_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "fe3c098b7ff5fc0f9b6ead508fde8aab9f136364c36e453cf9b12f58205ebd84"),
 	];
 }

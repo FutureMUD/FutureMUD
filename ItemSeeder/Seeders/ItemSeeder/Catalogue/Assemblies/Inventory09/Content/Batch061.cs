@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch061() =>
 	[
+		new("item", "renaissance_furniture_msea_two_door_wardrobe_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "37c0d6f53cd1c2e6ec58059e090bfc1254582ea0f909eecef85f2fee7ed78f48"),
+		new("item", "renaissance_furniture_nac_open_display_cabinet_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b50d0bc28154c1c0cfc0fe1063c5a13150614bb80156c0e8f9c0484c5d12a77"),
 		new("item", "renaissance_furniture_nac_sword_rack_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0d003e869c8522dc7d120ea93e987e378286465b51212c0f8f76a7920b59d623"),
 		new("item", "renaissance_furniture_ott_low_drawer_chest_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c82458bd9c785250e31906463f8ec197cf90de6b07f56e0815719792cfad7ba8"),
 		new("item", "renaissance_furniture_pip_lamellar_armour_stand_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "156d86654ef288adfcfceb3bdd40e7afac7ff2e2b6b29618e12a37b1ca38891d"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "renaissance_jewellery_eal_bead_necklace_274", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9dc61f2209f5e46c40ae08780798dc13993ca1f3c2e193c674208269214b75fe"),
 		new("item", "renaissance_jewellery_eal_wreath_290", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "13890b1887d46b1156d0cc4fff56f64ea4920390ce294c8b90f255d82f906b15"),
 		new("item", "renaissance_jewellery_eon_circlet_163", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6f4a3f28753ba373917c57dc80ea45839ded72196d124341ebc737a4541e224e"),
-		new("item", "renaissance_jewellery_eon_hairpin_162", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1dcbd3cc37655f3c6f91b4d7d6d755805089a9a7401c086be3706edffd339147"),
-		new("item", "renaissance_jewellery_iba_devotional_medal_52", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "77a624abb3262234dded4e4455f83ed32aa4d4e89fdc224bdeba5ac7e4db98b2"),
 	];
 }

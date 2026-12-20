@@ -64,6 +64,8 @@ internal static class CatalogueValidator
 				CatalogueCommodityRecipeInput value => Positive(value.Grams) && Reference(value.Material) && Enum.IsDefined(value.CharacteristicMode),
 				CatalogueCommodityTagRecipeInput value => Positive(value.Grams) && Reference(value.MaterialTag) && Enum.IsDefined(value.CharacteristicMode),
 				CatalogueTagRecipeInput value => value.Quantity > 0 && Reference(value.Tag),
+				CatalogueConditionRepairRecipeInput value => value.RepairAmount is > 0 and <= 1 && Reference(value.Tag) &&
+					(value.ItemStableReference is null || Reference(value.ItemStableReference)),
 				CatalogueItemRecipeInput value => value.Quantity > 0 && Reference(value.ItemStableReference),
 				CatalogueLiquidRecipeInput value => Positive(value.Litres) && Reference(value.Liquid),
 				CatalogueLiquidTagRecipeInput value => Positive(value.Litres) && Reference(value.LiquidTag),

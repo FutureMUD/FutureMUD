@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch069() =>
 	[
+		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Dairy_preindustrial_food_browned_butter_spread", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "620667bc540a3af35120b897766d5f01c8426c08b69fb5247f28530a5589fa8b"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Grain_preindustrial_food_corn_ash_cake", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "60ffcfc3c66f1b30d0b20d961a628f08645b95ed39efcb09800a7c4c67b913bc"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Offal_preindustrial_food_scrambled_brains", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "03a5a722b6e6046400814368325e0d07b5e8d54e887a66cc3fb54bdd598f6e21"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Porridge_preindustrial_food_oat_porridge", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4173606a13d107f49f6ea5da6727d0e959c1599a47d5d6d738adfa09893abeae"),

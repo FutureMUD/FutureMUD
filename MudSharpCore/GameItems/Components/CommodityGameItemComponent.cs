@@ -1,4 +1,5 @@
-﻿using MudSharp.Form.Material;
+﻿using MudSharp.Character;
+using MudSharp.Form.Material;
 using MudSharp.Form.Characteristics;
 using MudSharp.GameItems.Prototypes;
 using System.Globalization;
@@ -286,6 +287,12 @@ public class CommodityGameItemComponent : GameItemComponent, ICommodity
             : $"{materialDescription} {pluralTag}";
     }
 
+    private bool ShowCommodityTag(IPerceiver voyeur)
+    {
+        return Tag is not null &&
+               (Tag.ShouldSeeProg is null || (voyeur is ICharacter actor && Tag.ShouldSee(actor)));
+    }
+
     public override int DecorationPriority => -1;
 
     public override string Decorate(IPerceiver voyeur, string name, string description, DescriptionType type,
@@ -296,7 +303,7 @@ public class CommodityGameItemComponent : GameItemComponent, ICommodity
             case DescriptionType.Short:
                 if (UseIndirectQuantityDescription)
                 {
-                    if (Tag is not null)
+                    if (ShowCommodityTag(voyeur))
                     {
                         return $"{QuantityDescription(Weight)}{DescribeTaggedCommodity(CharacteristicMaterialDescription, Tag.Name)}".Colour(Material.ResidueColour);
                     }
@@ -304,7 +311,7 @@ public class CommodityGameItemComponent : GameItemComponent, ICommodity
                     return $"{QuantityDescription(Weight)}{CharacteristicMaterialDescription}".Colour(Material.ResidueColour);
                 }
 
-                if (Tag is not null)
+                if (ShowCommodityTag(voyeur))
                 {
                     return
                         $"{Gameworld.UnitManager.DescribeMostSignificantExact(Weight, Framework.Units.UnitType.Mass, voyeur)} of {DescribeTaggedCommodity(CharacteristicMaterialDescription, Tag.Name)}".Colour(Material.ResidueColour);
@@ -313,7 +320,7 @@ public class CommodityGameItemComponent : GameItemComponent, ICommodity
                 return
                     $"{Gameworld.UnitManager.DescribeMostSignificantExact(Weight, Framework.Units.UnitType.Mass, voyeur)} of {CharacteristicMaterialDescription}".Colour(Material.ResidueColour);
             case DescriptionType.Full:
-                if (Tag is not null)
+                if (ShowCommodityTag(voyeur))
                 {
                     return
                         $"This is a commoditised form of {DescribeTaggedCommodity(CharacteristicMaterialName, Tag.Name).Colour(Material.ResidueColour)}.";

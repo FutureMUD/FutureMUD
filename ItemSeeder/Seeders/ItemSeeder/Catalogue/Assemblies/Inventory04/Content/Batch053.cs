@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch053() =>
 	[
+		new("item", "medieval_locking_domestic_household_strong_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e5659c68657d5be98f43ff7c21fa343f767e079607c4a86337d1a8c74d811b7c"),
+		new("item", "medieval_locking_domestic_silver_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f072d6d97a36d9c07d3006d3b0e93c09f872a62a547cc3f80977ebe7b6d235a7"),
 		new("item", "medieval_locking_trade_cloth_merchant_coffer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a946a0c7dfd09f4ca80a14546a23e2d5a3411a76ec170cb43ec1d245a81ac31b"),
 		new("item", "medieval_medical_alum_styptic_pad", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2437258d486c54a83ebfee6f5b9560c877b54538783da93bdcf9adb972799e0a"),
 		new("item", "medieval_medical_drag_sling", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6b8134eaef84dec9012830fbb0b083ce1d47bef3448f3ea619948b2324293a6e"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "medieval_shared_broad_coffer_lock", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e3b983c11b0d8d7fc21698eb85518ac8bd293dd5f112094f172bf37c0df94d15"),
 		new("item", "medieval_shared_door_hasp_set", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f8123c36dc7691ae8b4fe76d089748302451b521bfde65fc73d8baf757c9271a"),
 		new("item", "medieval_shared_heavy_steward_keyring", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "308f2f87826c10e8f83740b69eab9fb0a5802d69e29e6f5241e0537a427ff9b6"),
-		new("item", "medieval_shared_plain_warded_key", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d80aac3e33fea23d3ad848efe4c5bc6282aa257b85ba1f1a2c3f34c534b1ba2b"),
-		new("item", "medieval_shared_staple_plate", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c469dafb147b633e491fc79707d50b04dd11173fc170402d83bd79c011c202c1"),
 	];
 }

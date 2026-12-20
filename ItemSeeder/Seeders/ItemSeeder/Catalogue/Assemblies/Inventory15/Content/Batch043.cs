@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch043() =>
 	[
+		new("item", "industrialised_medical_mobility_0043_folding_splint", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "018e2dda9c9d5e80a3346a1bdeea6c972068320de5f8e858b56996030dcc82a8"),
 		new("item", "industrialised_medical_mobility_0049_folding_case", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c788cb2abe24b7a9c0881d3f904265893be445276f87138e5476eefe052eb6d6"),
 		new("item", "industrialised_medical_mobility_0058_portable_thermometer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2e183d96dd762a8405ce9869883700f4b39db498dc44bff1e182ddd4fc7a6adc"),
 		new("item", "industrialised_medical_mobility_0078_institutional_thermometer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "04fcbdda0ac3e5ffc733e643010ceb44bc53326d0238fb930190717492e752f5"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "industrialised_ppe_ballistic_0128_lined_visor", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "83a3db454c41b14a3e5c2719951db8a153c05db724db41b58b8dc90cc5d0c1fd"),
 		new("item", "industrialised_ppe_ballistic_0141_stackable_liner", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "dd6ce0622ce8877974b7470cd2899ce95ad6c0c00a43ec7fcc4042e05cc6dbb3"),
 		new("item", "industrialised_printed_media_signage_0003_plain_notice", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "93f94811f493929dcc9349e13cd491127fb4dfc7f3efe2406f4baf8a6a72e42b"),
-		new("item", "industrialised_printed_media_signage_0014_reinforced_placard", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "26ed2f94e7f94dc987789f17220b1cc1612d1431ed41a8e33657d6d0aa6f8096"),
 	];
 }

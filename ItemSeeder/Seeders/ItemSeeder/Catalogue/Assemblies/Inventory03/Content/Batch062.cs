@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch062() =>
 	[
+		new("item", "renaissance_jewellery_iba_diadem_44", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "264cf2ad957f95f6058a7836797f9e86648f1a6cacb3b6bf6598a144b61a1bd0"),
+		new("item", "renaissance_jewellery_iba_portable_panel_59", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0688e37c36c23a2bc5976ace628ac30d7538d0817cfc52cdbb6aeb684840bdfa"),
+		new("item", "renaissance_jewellery_iba_scripture_box_56", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "33ecb93c1972080b285ffeae63ebc7c7090c022e094448c721a4938e859066ce"),
 		new("item", "renaissance_jewellery_iba_wreath_50", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d5806ac08e6e0f688b7306d13307f2fe8b977aa2eef2faf79c5c8fdde66a8b38"),
 		new("item", "renaissance_jewellery_ind_devotional_badge_563", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "31716e2ebfe37d5cd0422cfe3b3967256a171ad35bae2829420632639e088b14"),
 		new("item", "renaissance_jewellery_ind_prayer_cord_564", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a786450d3031ddcad44b50dbb61031caabf1451ef96bf9a01edd9cc304555494"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "renaissance_military_carbine_sling", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c057ca608ea8ec29c8f0563ede8ba4745ded68d19260fa4276666cf4478c068"),
 		new("item", "renaissance_military_demi_culverin", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3253d0ed148a2d50ad4bcd77cca2433df6577415b55df27409426150b01786f9"),
 		new("item", "renaissance_military_helmet_burmese_lacquered", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "48d657a8805d66e6d27398b182751e1dad46f3012aad9db81730a07a24be8dba"),
-		new("item", "renaissance_military_helmet_uzbek_lamellar", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c22ffd5ba4d92e17da997def00c0469955651a38d8fe61ffae1515592344a10"),
-		new("item", "renaissance_military_mail_plate_shirt_ottoman", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "11c5e10f131acfa7c8ac4368c55c00afe6d91d91c22e367ef993426ce84173b3"),
-		new("item", "renaissance_military_matchlock_heavy_musket", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "07bb8b104e154f7a75fc147dff7afbf6dc9f5b99c6e3f075c1246e3c0ae87cd5"),
 	];
 }

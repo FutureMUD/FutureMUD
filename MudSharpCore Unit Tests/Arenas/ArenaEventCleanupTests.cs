@@ -99,7 +99,65 @@ public class ArenaEventCleanupTests
         Assert.IsFalse(truth);
     }
 
-    private static IArenaEvent BuildLiveEvent(IFuturemud gameworld)
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void Surrender_PointsBout_ResolvesOnceEvenWhenScorecardFavoursConcedingFighter(bool teammate)
+	{
+		var room = Mock.Of<IRoom>();
+		var combat = new Mock<ICombat>();
+		var red = Mock.Of<ICharacter>(x => x.Id == 500 && x.IsPlayerCharacter && x.Location == room && x.Combat == combat.Object);
+		var white = Mock.Of<ICharacter>(x => x.Id == 501 && x.IsPlayerCharacter && x.Location == room && x.Combat == combat.Object);
+		var partner = Mock.Of<ICharacter>(x => x.Id == 502 && x.IsPlayerCharacter && x.Location == room && x.Combat == combat.Object);
+		combat.SetupGet(x => x.Combatants).Returns(teammate ? [red, white, partner] : [red, white]);
+		var world = BuildGameworld(red);
+		world.Setup(x => x.TryGetCharacter(501L, It.IsAny<bool>())).Returns(white);
+		world.Setup(x => x.TryGetCharacter(502L, It.IsAny<bool>())).Returns(partner);
+		Mock.Get(world.Object.Rooms).Setup(x => x.Get(1L)).Returns(room);
+		var scorecard = new Mock<IFutureProg>();
+		scorecard.Setup(x => x.ExecuteCollection<decimal>(It.IsAny<object[]>())).Returns([0m, 0m]);
+		Mock.Get(world.Object.FutureProgs).Setup(x => x.Get(2L)).Returns(scorecard.Object);
+		var betting = new Mock<IArenaBettingService>();
+		world.SetupGet(x => x.ArenaBettingService).Returns(betting.Object);
+		world.SetupGet(x => x.ArenaLifecycleService).Returns(new ArenaLifecycleService(world.Object));
+		var bout = BuildLiveEvent(world.Object, points: true, teammate: teammate);
+
+		bout.Surrender(red);
+		combat.Verify(x => x.LeaveCombat(red), Times.Once);
+		if (teammate)
+		{
+			Assert.AreEqual(ArenaEventState.Live, bout.State);
+			Assert.IsNull(bout.Outcome);
+			bout.Surrender(partner);
+		}
+
+		Assert.AreEqual(ArenaEventState.Resolving, bout.State);
+		Assert.AreEqual(ArenaOutcome.Win, bout.Outcome);
+		CollectionAssert.AreEqual(new[] { 1 }, bout.WinningSides!.ToArray());
+		Assert.IsFalse(bout.TryResolveFromElimination());
+		bout.Resolve();
+		betting.Verify(x => x.Settle(bout, ArenaOutcome.Win, It.Is<System.Collections.Generic.IEnumerable<int>>(s => s.Single() == 1)), Times.Once);
+		scorecard.Verify(x => x.ExecuteCollection<decimal>(It.IsAny<object[]>()), Times.Never);
+	}
+
+	[TestMethod]
+	public void SignUp_WagerAlreadyPlaced_RejectsBeforeMovingOrRegisteringCharacter()
+	{
+		var actor = Mock.Of<ICharacter>(x => x.Id == 503 && x.IsPlayerCharacter);
+		var world = BuildGameworld(actor);
+		var betting = new Mock<IArenaBettingService>();
+		world.SetupGet(x => x.ArenaBettingService).Returns(betting.Object);
+		var bout = BuildLiveEvent(world.Object, points: true, state: ArenaEventState.RegistrationOpen);
+		var combatant = bout.EventType.Sides.First().EligibleClasses.Single();
+		betting.Setup(x => x.HasActiveBet(actor, bout)).Returns(true);
+		Assert.IsFalse(bout.CanSignUp(actor, 0, combatant).Truth);
+		var error = Assert.ThrowsExactly<InvalidOperationException>(() => bout.SignUp(actor, 1, combatant));
+		StringAssert.Contains(error.Message, "cancel your wager");
+		Assert.IsFalse(bout.Participants.Any(x => x.CharacterId == actor.Id));
+	}
+
+    private static IArenaEvent BuildLiveEvent(IFuturemud gameworld, bool points = false, bool teammate = false,
+		ArenaEventState state = ArenaEventState.Live)
     {
         Arena arenaModel = new()
         {
@@ -149,7 +207,7 @@ public class ArenaEventCleanupTests
             Id = 300,
             ArenaId = 100,
             ArenaEventTypeId = 200,
-            State = (int)ArenaEventState.Live,
+            State = (int)state,
             BringYourOwn = false,
             RegistrationDurationSeconds = 0,
             PreparationDurationSeconds = 0,
@@ -172,6 +230,32 @@ public class ArenaEventCleanupTests
             SignatureColour = string.Empty,
             SignedUpAt = DateTime.UtcNow
         });
+		if (points)
+		{
+			arenaModel.ArenaRooms.Add(new ArenaRoom { RoomId = 1, Role = (int)ArenaRoomRole.ArenaFloor });
+			eventTypeModel.EliminationMode = (int)ArenaEliminationMode.PointsElimination;
+			eventTypeModel.ResolutionOverrideProgId = 2;
+			for (var index = 0; index < 2; ++index)
+			{
+				eventTypeModel.ArenaEventTypeSides.Add(new MudSharp.Models.ArenaEventTypeSide
+				{
+					Index = index, Capacity = teammate && index == 0 ? 2 : 1,
+					ArenaEventTypeSideAllowedClasses = { new ArenaEventTypeSideAllowedClass { ArenaCombatantClassId = 400 } }
+				});
+			}
+
+			eventModel.ArenaSignups.Add(new ArenaSignup
+			{
+				Id = 601, CharacterId = 501, CombatantClassId = 400, SideIndex = 1, StageName = "White"
+			});
+			if (teammate)
+			{
+				eventModel.ArenaSignups.Add(new ArenaSignup
+				{
+					Id = 602, CharacterId = 502, CombatantClassId = 400, SideIndex = 0
+				});
+			}
+		}
         arenaModel.ArenaEvents.Add(eventModel);
 
         CombatArena arena = new(arenaModel, gameworld);

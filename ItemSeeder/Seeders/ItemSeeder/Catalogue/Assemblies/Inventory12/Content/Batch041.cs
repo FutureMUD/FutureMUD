@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch041() =>
 	[
+		new("item", "industrialised_clothing_footwear_uniforms_0289_utility_trousers", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c5a887915957a9db673457f87a3e9d3a237b34921647d78d5b1bd47b83c053a5"),
 		new("item", "industrialised_clothing_footwear_uniforms_0296_utility_skirt", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "38b963fe40abab32ef1de18db85a0caa39cd0446527a322c993523ebb78f8070"),
 		new("item", "industrialised_clothing_footwear_uniforms_0304_plain_trousers", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d57f1f1a4814f70a4b164fc7564be8e9e7337977b1b875a44cfdb980726c46fd"),
 		new("item", "industrialised_clothing_footwear_uniforms_0307_plain_jacket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "cf6fdbf972b5bf7fe36fab82bf21af9adb65875827dc689a33d556e55e4b80d5"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "industrialised_construction_utilities_0143_stackable_tile", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7cc7860fa2255dbba585a2b00e31cc66475c30ef2ca63f0d389e00a9f85985e3"),
 		new("item", "industrialised_construction_utilities_0157_field_beam", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "99b8003ed6b19118e62e9cefc57d8ff2248cc8ddcb99662e3f57c2fb2236792b"),
 		new("item", "industrialised_construction_utilities_0172_wall_mounted_brick", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "652c8c1d8e65cd618eb67bedafe6c720fa197e0ddee933ff6e8f19a26ff4ef77"),
-		new("item", "industrialised_construction_utilities_0175_wall_mounted_valve", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_construction_utilities_0001_plain_rubble"], ItemSeederOwnershipPolicy.RequiredRelationship, "801d65697a27ed2705174827c43fb0b58f15bf253e97a2dda58d3ecbae731d62"),
 	];
 }

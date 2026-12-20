@@ -184,6 +184,16 @@ namespace MudSharp.RPG.Law
             }
         }
 
+        /// <summary>An arrest strategy needs an explicit arrest grant. KillOnSight is a separate policy.</summary>
+        public static EnforcementStrategy EffectiveEnforcementStrategy(this ILaw law) =>
+            law.EnforcementStrategy.IsArrestable() && !law.CanBeArrested
+                ? EnforcementStrategy.NoActiveEnforcement
+                : law.EnforcementStrategy;
+
+        /// <summary>Summons and finalised cases cannot justify remand or affect bail for another charge.</summary>
+        public static bool CanSupportRemand(this ICrime crime) =>
+            !crime.HasBeenFinalised && crime.Law.EffectiveEnforcementStrategy().IsArrestable();
+
         public static bool IsArrestable(this EnforcementStrategy strategy)
         {
             switch (strategy)

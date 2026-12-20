@@ -37,9 +37,13 @@ public class LiquidTagUseInput : BaseInput, ICraftInputConsumeLiquid
     }
 
     public override IEnumerable<IPerceivable> ScoutInput(ICharacter character)
+		=> ScoutInput(character, _ => true);
+
+	internal IEnumerable<IPerceivable> ScoutInput(ICharacter character, Func<IGameItem, bool> eligible)
     {
         List<(ILiquidContainer Container, bool CountsAs)> items = character.ContextualItems
                              .SelectNotNull(x => x.GetItemType<ILiquidContainer>())
+                             .Where(x => eligible(x.Parent))
                              .Select(x => (Container: x,
                                  CountsAs: x.LiquidMixture?.Instances.Any(y => y.Liquid.IsA(TargetTag)) ?? default))
                              .Where(x => x.Container.IsOpen && x.CountsAs)

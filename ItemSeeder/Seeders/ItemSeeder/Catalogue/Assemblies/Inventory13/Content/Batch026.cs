@@ -30,6 +30,7 @@ public static partial class Inventory13Stock
 		new("craft", "Writing and administration/bind shoulder-slung Red Sea document case", "crafts", ["renaissance"], ["item:renaissance_personal_sahel_redsea_indianocean_rolled_document_case"], ItemSeederOwnershipPolicy.StockAggregate, "b29243db787fc015038160f99b18e4c8a331b92cf47a3a6e85ee497ea064aeae"),
 		new("craft", "household/medieval_heat_east_asian_cast_iron_brazier", "crafts", ["medieval", "renaissance"], ["item:medieval_heat_east_asian_cast_iron_brazier"], ItemSeederOwnershipPolicy.StockAggregate, "8df042b589d7e978b3672a831d686e077cf7ac2a314e14e36ff7273b3f2e6831"),
 		new("craft", "household/preindustrial_household_charcoal", "crafts", ["medieval", "renaissance"], ["item:preindustrial_household_charcoal"], ItemSeederOwnershipPolicy.StockAggregate, "9cc74963fbccf90a36270dce1c80789401d038ed7862d962e44e028f123ac1e4"),
+		new("craft", "maintenance/hammer_haft", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3ff0128ef2009684982a8857cbe32ea5523ee6d362fb5569a374844599acba48"),
 		new("craft", "staples/coarse_barley_flatbread", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_coarse_barley_flatbread"], ItemSeederOwnershipPolicy.StockAggregate, "eca969a6a8e29af893fc616668ed18db34b9024c30ddfb62adb031969e714cfd"),
 		new("craft", "staples/egg_glazed_festival_loaf", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_egg_glazed_festival_loaf"], ItemSeederOwnershipPolicy.StockAggregate, "cba92d8caba39eae6fbc3b415e624d64d66bddd320ea9fd309adcec36a32a935"),
 		new("craft", "staples/fresh_churned_butter", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_fresh_churned_butter"], ItemSeederOwnershipPolicy.StockAggregate, "30f9bd015498709d458331b2e02184db5f8a01ba20171dbbb85d7bb413afa900"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "antiquity_bronze_lever_door_lock", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5d18f6059669a5eefab08d6c5f076f3ce6845f2034d3ef30b5209a446429fb26"),
 		new("item", "antiquity_bronze_plaster_trowel", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d7f8be9ca2d74a15616043bc98bab087bcdab2448dc7e2b5b3254fad7944f9ed"),
 		new("item", "antiquity_bronze_standard_weight_set", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4324386e007d1d637110a1aa6b4faa8a83e9b588c91f432502e8cae89e3de1e4"),
-		new("item", "antiquity_celtic_riveted_iron_mail_shirt", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "90bdd23251c99d430316c7964b3673b00e4d8e1e2bc72e816e5052cb09e119c5"),
 	];
 }

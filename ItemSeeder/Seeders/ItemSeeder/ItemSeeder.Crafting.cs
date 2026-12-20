@@ -809,7 +809,7 @@ return GetTrait(@ch, ToTrait({trait.Id.ToString(System.Globalization.CultureInfo
 
     private Regex TagVariableInputRegex = new(@"^(?<quantity>\d+)x an item with the (?<tag>.+?) tag(?: with variables? (?<variables>.+))?$", RegexOptions.IgnoreCase);
 
-    private Regex ConditionRepairInputRegex = new(@"^(?<repair>[0-9,.]+%) repair of an item with the (?<tag>.+) tag$", RegexOptions.IgnoreCase);
+    private Regex ConditionRepairInputRegex = new(@"^(?<repair>[0-9,.]+%) repair of an item with the (?<tag>.+?) tag(?: \(#(?<target>\d+)\))?$", RegexOptions.IgnoreCase);
 
     private Regex SimpleItemInputRegex = new(@"^(?<quantity>\d+)x (?:(?<sdesc>@[a-z][a-z0-9_]*)|(?<sdesc>.+) \(#(?<craftid>\d+)\))$", RegexOptions.IgnoreCase);
 
@@ -1372,6 +1372,9 @@ return GetTrait(@ch, ToTrait({trait.Id.ToString(System.Globalization.CultureInfo
 
                 return ("ConditionRepair", new XElement("Definition",
                     new XElement("TargetTagId", LookupTag(innerMatch.Groups["tag"].Value).Id),
+                    innerMatch.Groups["target"].Success
+                        ? new XElement("TargetItemId", long.Parse(innerMatch.Groups["target"].Value))
+                        : null,
                     new XElement("RepairAmount", repairAmount)
                 ).ToString());
             case "commodity":

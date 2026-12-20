@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch050() =>
 	[
+		new("item", "medieval_domestic_patchwork_purse", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d0d24ee821b5150aee0ba149bb8a9574cd86d7c990270cbbafd27ecc9052f91"),
 		new("item", "medieval_domestic_plain_pine_wall_shelf", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7d1d5b6e12d0271909fd4c10c151b2e59dd420b33f4a27c354dea6738586e6ef"),
 		new("item", "medieval_domestic_robe_wardrobe", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d3a828411e8b44db384d568eac9d63c2d39c36c017f8b0b85eff2e3d9fb10b8"),
 		new("item", "medieval_domestic_salt_sachet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1ea7a3ef9cda3dd4a557d3ac4ffdb8d197318b2d2ae04a69e07a71de485ec3b6"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "medieval_fur_trimmed_brat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "662c1785eec5e487d4720d7178d53b264217096c63f5de969ba76fc1ba7c67a7"),
 		new("item", "medieval_furniture_islamicate_inlaid_side_table", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "09115ca7d4ea78b1a96ea3128848d2ecf81e7a3a02b248fcc85e5446f17d37f7"),
 		new("item", "medieval_furniture_lap_writing_board", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5d43a8d1cece3f4af772fe9605535a55ca350640f66250c448fd99419c0b8f80"),
-		new("item", "medieval_furniture_low_divan_seat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "085f1cf816af019d35d822fea4e6617179fbf886ff9884ee50ef5361c6a09b9a"),
 	];
 }

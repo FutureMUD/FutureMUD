@@ -87,9 +87,10 @@ public class RemandCashPaymentSecurityTests
 	}
 
 	[TestMethod]
-	[DataRow(false)]
-	[DataRow(true)]
-	public void ReturnBailCommand_SurrendersAndPaysOnceWhenFundsAreAvailable(bool initiallyFunded)
+	[DataRow(false, true)]
+	[DataRow(true, true)]
+	[DataRow(true, false)]
+	public void ReturnBailCommand_SurrendersAndPaysOnceWhenFundsAreAvailable(bool initiallyFunded, bool stillArrestable)
 	{
 		using var f = new PaymentFixture();
 		f.Currency.SetupGet(x => x.Id).Returns(11);
@@ -112,6 +113,8 @@ public class RemandCashPaymentSecurityTests
 		f.Actor.SetupGet(x => x.PersonalName).Returns(Mock.Of<MudSharp.Character.Name.IPersonalName>());
 		f.Actor.SetupGet(x => x.OutputHandler).Returns(Mock.Of<IOutputHandler>());
 		f.Body.Setup(x => x.CanGet(f.Change.Object, 0, ItemCanGetIgnore.None)).Returns(true);
+		var law = Mock.Of<ILaw>(x => x.CanBeArrested == stillArrestable && x.EnforcementStrategy == EnforcementStrategy.ArrestAndDetain);
+		authority.Setup(x => x.KnownCrimesForIndividual(f.Actor.Object)).Returns([Mock.Of<ICrime>(x => x.Law == law && x.BailPosted)]);
 		var bond = new OnBail(f.Actor.Object, authority.Object, MudDateTime.Never, 90M);
 		var stillOnBail = true;
 		BailRefundDue? pending = null;
@@ -120,14 +123,20 @@ public class RemandCashPaymentSecurityTests
 		f.Actor.Setup(x => x.AddEffect(It.IsAny<IEffect>())).Callback<IEffect>(effect => pending = (BailRefundDue)effect);
 		f.Actor.Setup(x => x.RemoveEffect(It.IsAny<IEffect>(), false)).Callback(() => pending = null);
 		authority.Setup(x => x.IncarcerateCriminal(f.Actor.Object)).Callback(() => stillOnBail = false);
+		authority.Setup(x => x.EndBail(f.Actor.Object, false)).Callback(() => stillOnBail = false);
 		var command = typeof(CrimeModule).GetMethod("ReturnBail", BindingFlags.NonPublic | BindingFlags.Static)!;
 		VirtualCashLedger.ClearInMemoryForTests();
 		try
 		{
 			if (initiallyFunded) VirtualCashLedger.Credit(authority.Object, f.Currency.Object, 90M, null, null, "Cash", "bond");
 			command.Invoke(null, [f.Actor.Object, "returnbail"]);
-			authority.Verify(x => x.IncarcerateCriminal(f.Actor.Object), Times.Once);
-			f.Container.Verify(x => x.Put(f.Actor.Object, f.Change.Object, true), initiallyFunded ? Times.Once() : Times.Never());
+			authority.Verify(x => x.IncarcerateCriminal(f.Actor.Object), stillArrestable ? Times.Once() : Times.Never());
+			f.Actor.Verify(x => x.RemoveAllEffects(It.IsAny<Predicate<AwaitingSentencing>>(), true),
+				stillArrestable ? Times.Never() : Times.Once());
+			f.Container.Verify(x => x.Put(f.Actor.Object, f.Change.Object, true),
+				initiallyFunded && stillArrestable ? Times.Once() : Times.Never());
+			Assert.IsFalse(stillOnBail);
+			command.Invoke(null, [f.Actor.Object, "returnbail"]);
 			if (!initiallyFunded)
 			{
 				Assert.IsNotNull(pending);

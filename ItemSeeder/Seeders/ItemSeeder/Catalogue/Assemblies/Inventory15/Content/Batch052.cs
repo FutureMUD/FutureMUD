@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch052() =>
 	[
+		new("item", "medieval_south_indian_chola_sandalwood_jewel_cabinet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2ebd8de9ecea925b221c1ea6800e43c851cf23dcacf1003054a5622c677a2e9f"),
 		new("item", "medieval_sufi_wool_sash", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "eff3555cfcb80cb893875242ea9d3e20737350220ab24523621bacbbdd012d0e"),
 		new("item", "medieval_tableware_beech_trencher", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6ceb5ce14c11e5a20a86b40423bbaa0e362c0c507084391caf5641a15ec6290d"),
 		new("item", "medieval_tableware_brass_ewer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5916aa7c08eea5c6c589290350173957acae25d02a0683edcddea803097aa733"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "medieval_waxed_skin_cape", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2c551a8c47bb5c67863e302587459bca0cd92fd95b3713fc9597e0b0f1601b5b"),
 		new("item", "medieval_wool_footwraps", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a6cd086c43da8ed7a4e6f20dc2e67255efc5ca53998d2e91b000811685d8f503"),
 		new("item", "medieval_wool_hose", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6eb0647fc15081d733aa479060926262da675a7deac8bb297979ffb35258c9fc"),
-		new("item", "medieval_writing_block_clearing_chisel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "3a0c55d85702c36db7d3c164dfcd80df11a48802ed0c3d14b102484a1cda0f01"),
 	];
 }

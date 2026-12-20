@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch038() =>
 	[
+		new("item", "earlymodern_military_melee_glaive_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "50739df2ec9d8c05a72b8e11aa0ffe9f71cefc64ad3c99a7689239b8dd4a7cde"),
+		new("item", "earlymodern_military_melee_heavy_cavalry_lance_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a948ce8bae722552c4431510266fc00ddac8b0b47161574a6ff113dd1633955e"),
 		new("item", "earlymodern_military_melee_heavy_cavalry_sabre_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "98fbdea0a26f5a35c1d32fc8a3ae0af36ddf7cba44bbed1e9d71119e39aca347"),
 		new("item", "earlymodern_military_melee_heavy_infantry_mace_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ff663318c3fd3b669a9e26e0aef96edd785bb551dd04cd3b8733c3ec75b8609d"),
 		new("item", "earlymodern_military_melee_highland_dirk_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "cee82103cb76169072bb9b1ce404208f9197ebc6077574e5015de00fb1928a3f"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "earlymodern_mughal_military_flared_jama", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "87958b5136b30524bea36f7024e77875ade6da72c25f56bb36355fb2c4c01c76"),
 		new("item", "earlymodern_noble_shared_fine_linen_drawers", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f2ec7e184bced943980f968c6d06d3e136acda293513fa1eea8b7db5adb830db"),
 		new("item", "earlymodern_noble_shared_fine_silk_sash", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8bbd5c6ee5155de880033652102f9d63e53bb84f30aa64e43fe625f507d1df87"),
-		new("item", "earlymodern_northern_noble_male_formal_mantle", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "670b55d764fd8224a22f7383fd721768434dea9aebd6e5ac9e23d19116068cb9"),
-		new("item", "earlymodern_persianate_military_guard_overvest", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "caa213994f9991d723c4d05dfa22c40d5abf97f1eabbd3a39a297f89065c130c"),
 	];
 }

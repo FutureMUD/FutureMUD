@@ -31,10 +31,10 @@ public abstract partial class Shop
 		return GetPriceCalculation(actor, merchandise, quantity, actor, applicability);
 	}
 
-	public IShopPriceCalculation GetPriceCalculation(ICharacter actor, IMerchandise merchandise, int quantity,
-		ICharacter negotiatingCustomer, ShopDealApplicability applicability = ShopDealApplicability.Sell)
-    {
-        MudDateTime now = EconomicZone.ZoneForTimePurposes.DateTime();
+	private (decimal BaseUnitPrice, decimal AdjustedUnitPrice, decimal UnitTax, decimal Adjustment, List<IShopDeal> SelectedDeals)
+		CalculateUnitPrice(ICharacter actor, IMerchandise merchandise, int quantity, ICharacter negotiatingCustomer,
+			ShopDealApplicability applicability, MudDateTime now)
+	{
         decimal baseUnitPrice = applicability switch
         {
             ShopDealApplicability.Buy => merchandise.EffectivePrice * merchandise.BaseBuyModifier,
@@ -61,6 +61,17 @@ public abstract partial class Shop
         decimal totalAdjustment = selectedDeals.Sum(x => x.PriceAdjustmentPercentage);
         decimal adjustedUnitPrice = Math.Max(0.0M, baseUnitPrice * (1.0M + totalAdjustment));
 		adjustedUnitPrice = ApplyHagglePrice(negotiatingCustomer ?? actor, merchandise, applicability, adjustedUnitPrice);
+		// Show actual deals and negotiated terms separately from currency rounding.
+		var adjustment = baseUnitPrice == 0M ? 0M : adjustedUnitPrice / baseUnitPrice - 1M;
+		// Quote one whole commodity pricing unit consistently for LIST and settlement.
+		// Rounding down can make a fractional buyback pay more than the sale price.
+		// Preserve subunit rates for bulk orders and prorate the actual weight afterwards.
+		if (applicability == ShopDealApplicability.Sell &&
+		    merchandise.MerchandiseType == MerchandiseType.Commodity && adjustedUnitPrice >= 1M)
+		{
+			adjustedUnitPrice = decimal.Ceiling(adjustedUnitPrice);
+		}
+
         decimal unitTax = applicability == ShopDealApplicability.Buy
             ? 0.0M
             : Math.Round(
@@ -69,6 +80,15 @@ public abstract partial class Shop
                     .Sum(x => x.TaxValue(merchandise, actor, adjustedUnitPrice)),
                 0,
                 MidpointRounding.AwayFromZero);
+		return (baseUnitPrice, adjustedUnitPrice, unitTax, adjustment, selectedDeals);
+	}
+
+	public IShopPriceCalculation GetPriceCalculation(ICharacter actor, IMerchandise merchandise, int quantity,
+		ICharacter negotiatingCustomer, ShopDealApplicability applicability = ShopDealApplicability.Sell)
+	{
+		var now = EconomicZone.ZoneForTimePurposes.DateTime();
+		var (baseUnitPrice, adjustedUnitPrice, unitTax, adjustment, selectedDeals) =
+			CalculateUnitPrice(actor, merchandise, quantity, negotiatingCustomer, applicability, now);
         decimal totalPretax = Math.Truncate(adjustedUnitPrice * quantity);
         decimal includedTax = Math.Truncate(unitTax * quantity);
         decimal totalPrice = totalPretax + includedTax;
@@ -85,7 +105,7 @@ public abstract partial class Shop
             TotalPretaxPrice = totalPretax,
             IncludedTax = includedTax,
             TotalPrice = totalPrice,
-            TotalPriceAdjustmentPercentage = baseUnitPrice == 0M ? 0M : adjustedUnitPrice / baseUnitPrice - 1M,
+            TotalPriceAdjustmentPercentage = adjustment,
             VolumeDealsExist = Deals.Any(x => VolumeDealWouldApplyAtThreshold(x, merchandise, actor, applicability, now)),
             AppliedDeals = selectedDeals
         };

@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch042() =>
 	[
+		new("item", "industrialised_food_drink_packaged_0051_folding_ration", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "08263069ae003640cf03b8d5f5a5589b98efe31e0da29f5ed58550eb7349ae53"),
 		new("item", "industrialised_food_drink_packaged_0052_folding_preserve", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "628d7105633b2a9c1e98bad1ba2211b8147968f544d701938a7f651bebf5b908"),
 		new("item", "industrialised_food_drink_packaged_0062_portable_biscuit", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7f819fdb4b5cb5c529aef1c157620e88fe6be1b07301c6712079d2f2b905afcd"),
 		new("item", "industrialised_food_drink_packaged_0072_portable_packet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b11d8dfbd48b5355b5585d5d9bc7d6929bf6f6858d2ccf34c500f6998e1d1c7d"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "industrialised_food_drink_packaged_0597_service_pickle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6fdc557374e5f7e738664b7a5de3e53b0f86eb6acf3361c63ec9883dd0f8b2fd"),
 		new("item", "industrialised_food_drink_packaged_0613_economy_crumbs", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7a910b386a426a19e255fddf0688af4223452f6cd8a332eea82bafd78e343dc0"),
 		new("item", "industrialised_food_drink_packaged_0622_economy_sweet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b4ba6d2632f1333664af7ed029f7e48cc9deb9dda34223d8c4cb31af06708bf1"),
-		new("item", "industrialised_household_furniture_storage_0068_portable_washstand", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f5923d31461b70b3ffb6cedbc29c887a0b2640fd56df2056e0898f981d4f87a0"),
 	];
 }

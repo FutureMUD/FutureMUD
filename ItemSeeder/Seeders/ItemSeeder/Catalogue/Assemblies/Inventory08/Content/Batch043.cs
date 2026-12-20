@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch043() =>
 	[
+		new("item", "industrialised_kitchen_appliances_0217_travel_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3566a39ddb64370a418997c20b24c2eba0a0f57e79fcbe5cb29a2164f40b1420"),
+		new("item", "industrialised_kitchen_appliances_0220_travel_pot", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "7647fd1eb6d108a4ffdc41584b2c91409fce06a9496f1514da3de050fc4d8707"),
 		new("item", "industrialised_kitchen_appliances_0283_heavy_duty_ladle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1a00f0d47361e426bd89875b3c6a9276db44de4ad5912ecfad54bb4f71a69173"),
 		new("item", "industrialised_kitchen_appliances_0284_heavy_duty_stove", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "9d79120059a731a07c07a7a64f7c85660a1f714e5747caeabed8494217122b0d"),
 		new("item", "industrialised_kitchen_appliances_0292_folding_pot", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "fd999414bf81b11c52bdcf11eafe032f2d0fa9a083dfdb968f79fd6d9c6a7765"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "industrialised_office_school_mail_payment_0045_heavy_duty_pen", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_office_school_mail_payment_0001_plain_wastepaper"], ItemSeederOwnershipPolicy.RequiredRelationship, "56b459da6ae5176eb8a45e1f94e5ed21fe16b0e723b5ac1361af5ec996796c60"),
 		new("item", "industrialised_office_school_mail_payment_0067_portable_tray", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c4d59c07d087b60ae67a375e8e67c150ca3bd11baa250e93c9a38d49d5646aa8"),
 		new("item", "industrialised_office_school_mail_payment_0076_workshop_envelope", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "993050f585414f726d7b50c69aa7362cddce9d7d371a563c68f67d3602d3c52f"),
-		new("item", "industrialised_office_school_mail_payment_0113_service_folder", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "32c1448ee9fb45f3746d8ae966f8e14ab8b5107ce4adbc5640af13536e31a0c3"),
-		new("item", "industrialised_office_school_mail_payment_0126_precision_stamp", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ccaa2ad085e33c02ab04ceec8324b8a6f11fe9009db45fe387cdd999f5d08872"),
 	];
 }

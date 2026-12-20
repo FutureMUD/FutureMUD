@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch028() =>
 	[
+		new("item", "antiquity_food_germanic_fish_sauce_relish", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "163e91d88bc12f3ef2280387c84e1a9c55be9837ec0a10f1f632654cb873c7c6"),
 		new("item", "antiquity_food_germanic_porridge", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2921ca641331d15222ef3e2b2b253ba9312038de607286ec397eaeee00aacd0f"),
 		new("item", "antiquity_food_hellenic_meat_dish", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0117467793e436795f5f17f9ed968291253555d7bff3e29e0893f034392f9151"),
 		new("item", "antiquity_food_hellenic_preserved_meat", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9bd8c6e57b37986773d6e21b85069e2ada83155c6f5045a1f7d201ec2882b06f"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "antiquity_reed_splitter", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d56d456a1f8c11fc3a76af7d209091859406bf6ba98d18976c1d4a5f59674ade"),
 		new("item", "antiquity_roman_coolus_bronze_helmet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "43ceba7424cf476f69cae6d58e7f76b5031ce1f8c978f62259b1293d826b2f60"),
 		new("item", "antiquity_roman_lorica_segmentata_banded_cuirass", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c4a592a9d88fa807c3c39b2daf71ecf8a633e7b5fd949cc3072f7a4e397034fc"),
-		new("item", "antiquity_round_coin_purse", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "20eebe815ee4785d29a7bb10280e1cd24334a5bfece3a09c27c5ae2adfd187be"),
 	];
 }

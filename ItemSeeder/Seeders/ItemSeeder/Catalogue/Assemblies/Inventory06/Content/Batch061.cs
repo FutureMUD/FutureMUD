@@ -9,6 +9,7 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch061() =>
 	[
+		new("item", "renaissance_jewellery_mea_devotional_badge_353", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a577c5facf8b325b8520600d9b2a6222b845151717743c9d8e18ef463a3c6e6a"),
 		new("item", "renaissance_jewellery_mes_prayer_beads_591", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f9f4ff9215c048a4b275a73d5e7b38510e809d757743405d990d46968539da0b"),
 		new("item", "renaissance_jewellery_msea_anklet_398", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f7b45b210884d13782600b27513904f68811d59ffad506a27c72bba4044eaacc"),
 		new("item", "renaissance_jewellery_msea_bead_necklace_394", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1539f538257da6ff7d772e9a8c03403966164a8f6153802bbd2fc26fb0be66e6"),
@@ -48,6 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "renaissance_medical_animal_bandage", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b3a51a8305ec9181db58cafd5e95bc2e2fbe4d585522cbd0e51550258ea5a121"),
 		new("item", "renaissance_medical_animal_dosing_horn", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "91a83e55b5a780c0a90f3a94fab16da3402db2e7277ba8ea8f50c2be7bd38c39"),
 		new("item", "renaissance_medical_camphor_stock", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d35734baca418cf1b4e0a968a02ef93b421ac641b3de419ce96ca668e7c1c084"),
-		new("item", "renaissance_medical_cupping_glass", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b445db95f81c59dc599eb19fae3175db237624e1f909ba912b9239f34bf2b8e9"),
 	];
 }

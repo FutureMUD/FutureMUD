@@ -31,6 +31,14 @@ public class ArenaBettingService : IArenaBettingService
         _contextFactory = contextFactory;
     }
 
+	/// <inheritdoc />
+	public bool HasActiveBet(ICharacter actor, IArenaEvent arenaEvent)
+	{
+		var id = CharacterInstanceIdentityComparer.IdentityId(actor);
+		using var scope = BeginContext(out var context);
+		return context.ArenaBets.Any(x => x.ArenaEventId == arenaEvent.Id && x.CharacterId == id && !x.IsCancelled);
+	}
+
     /// <inheritdoc />
     public (bool Truth, string Reason) CanBet(ICharacter actor, IArenaEvent arenaEvent)
     {
@@ -60,9 +68,15 @@ public class ArenaBettingService : IArenaBettingService
             return (false, "Participants cannot bet on their own bout.");
         }
 
-        using IDisposable? scope = BeginContext(out FuturemudDatabaseContext? context);
-        bool hasExisting = context.ArenaBets.Any(x => x.ArenaEventId == arenaEvent.Id && x.CharacterId == actorIdentityId && !x.IsCancelled);
-        return hasExisting ? (false, "You already have an active wager on this event.") : (true, string.Empty);
+		var bettingRooms = arenaEvent.Arena.BettingRooms;
+		if (bettingRooms.Any() && !bettingRooms.Contains(actor.Location))
+		{
+			return (false, "You must be in one of this arena's betting rooms to place a wager.");
+		}
+
+		return HasActiveBet(actor, arenaEvent)
+			? (false, "You already have an active wager on this event.")
+			: (true, string.Empty);
     }
 
     /// <inheritdoc />
@@ -89,14 +103,14 @@ public class ArenaBettingService : IArenaBettingService
             throw new InvalidOperationException(reason);
         }
 
-        BettingModel bettingModel = arenaEvent.EventType.BettingModel;
+        BettingModel bettingModel = arenaEvent.BettingModel;
         if (sideIndex.HasValue && arenaEvent.EventType.Sides.All(x => x.Index != sideIndex.Value))
         {
             throw new ArgumentOutOfRangeException(nameof(sideIndex));
         }
 
         var crimeContext =
-            $"automatic=arena-bet; arena=#{arenaEvent.Arena.Id}; event=#{arenaEvent.Id}; stake={stake}; model={arenaEvent.EventType.BettingModel.DescribeEnum()}";
+            $"automatic=arena-bet; arena=#{arenaEvent.Arena.Id}; event=#{arenaEvent.Id}; stake={stake}; model={bettingModel.DescribeEnum()}";
         if (actor.Account?.ActLawfully == true &&
             AutomaticCrimeExtensions.CheckWouldBeACrime(_gameworld, actor, CrimeTypes.Gambling, null, null,
                 crimeContext))
@@ -210,17 +224,28 @@ public class ArenaBettingService : IArenaBettingService
             return;
         }
 
+		var winningSet = winningList?.ToHashSet() ?? [];
+		var activeBets = context.ArenaBets
+			.Where(x => x.ArenaEventId == arenaEvent.Id && !x.IsCancelled)
+			.ToList();
         if (outcome == ArenaOutcome.Aborted)
         {
             RefundAll(arenaEvent, "Event ended without a result.");
         }
+		else if (activeBets.Count > 0 && arenaEvent.BettingModel == BettingModel.PariMutuel &&
+		         !activeBets.Any(x => IsWinningBet(x, outcome, winningSet)) &&
+		         _gameworld.GetStaticBool("ArenaRefundUnbackedPools"))
+		{
+			RefundAll(arenaEvent, "No tickets backed the result.");
+			activeBets.Clear();
+		}
 
         using var transaction = context.Database.IsRelational() && context.Database.CurrentTransaction is null
             ? context.Database.BeginTransaction()
             : null;
-        if (outcome != ArenaOutcome.Aborted)
+        if (outcome != ArenaOutcome.Aborted && activeBets.Count > 0)
         {
-            SettleWagers(context, arenaEvent, outcome, winningList);
+			SettleWagers(context, arenaEvent, outcome, winningSet, activeBets);
         }
 
         _financeService.AccrueAppearancePayouts(arenaEvent);
@@ -235,16 +260,9 @@ public class ArenaBettingService : IArenaBettingService
         transaction?.Commit();
     }
 
-    private void SettleWagers(FuturemudDatabaseContext context, IArenaEvent arenaEvent, ArenaOutcome outcome,
-        List<int>? winningList)
+	private void SettleWagers(FuturemudDatabaseContext context, IArenaEvent arenaEvent, ArenaOutcome outcome,
+		IReadOnlySet<int> winningSet, IReadOnlyCollection<ArenaBet> activeBets)
     {
-        List<ArenaBet> activeBets = context.ArenaBets.Where(x => x.ArenaEventId == arenaEvent.Id && !x.IsCancelled).ToList();
-        if (!activeBets.Any())
-        {
-            return;
-        }
-
-        HashSet<int> winningSet = winningList?.ToHashSet() ?? new HashSet<int>();
         List<ArenaBetPool> pools = context.ArenaBetPools.Where(x => x.ArenaEventId == arenaEvent.Id).ToList();
         List<(ICharacter Winner, decimal Amount, bool Online)> payouts = new();
 
@@ -267,9 +285,16 @@ public class ArenaBettingService : IArenaBettingService
                 continue;
             }
 
+			// Round before checking solvency, debiting the arena or recording a deferred claim.
+			payout = ArenaBetPaymentService.PayableWinnings(arenaEvent.Arena.Currency, payout, bet.Stake);
             bool isOnline = _gameworld.Characters.Has(winner);
             payouts.Add((winner, payout, isOnline));
         }
+
+		foreach (var pool in pools)
+		{
+			pool.TotalStake = 0m;
+		}
 
         if (!payouts.Any())
         {
@@ -329,12 +354,6 @@ public class ArenaBettingService : IArenaBettingService
             }
         }
 
-        foreach (ArenaBetPool? pool in pools)
-        {
-            pool.TotalStake = 0.0m;
-        }
-
-        context.SaveChanges();
     }
 
     /// <inheritdoc />
@@ -370,6 +389,11 @@ public class ArenaBettingService : IArenaBettingService
         var bets = activeBets.ToList();
         if (bets.Count == 0)
         {
+			if (cancellingBettor is not null)
+			{
+				throw new InvalidOperationException("You have no active wager on that event.");
+			}
+
             return;
         }
 
@@ -461,7 +485,7 @@ public class ArenaBettingService : IArenaBettingService
         }
 
         using IDisposable? scope = BeginContext(out FuturemudDatabaseContext? context);
-        return arenaEvent.EventType.BettingModel switch
+        return arenaEvent.BettingModel switch
         {
             BettingModel.FixedOdds => (ComputeFixedOdds(arenaEvent, sideIndex), null),
             BettingModel.PariMutuel => (null, GetPoolQuote(context, arenaEvent.Id, sideIndex)),
@@ -623,14 +647,15 @@ public class ArenaBettingService : IArenaBettingService
                 continue;
             }
 
-            if (!_paymentService.TryDisburse(actor, arena, payout.Amount))
+			if (!_paymentService.TryDisburse(actor, arena, payout.Amount) &&
+			    !TryPayLegacyWinnings(context, actor, arena, payout))
             {
                 failedCount++;
                 failedAmount += payout.Amount;
                 continue;
             }
 
-            payout.CollectedAt = DateTime.UtcNow;
+            payout.CollectedAt ??= DateTime.UtcNow;
             collectedCount++;
             collectedAmount += payout.Amount;
         }
@@ -639,6 +664,48 @@ public class ArenaBettingService : IArenaBettingService
 
         return new ArenaBetCollectionSummary(collectedCount, failedCount, blockedCount, collectedAmount, failedAmount, blockedAmount);
     }
+
+	private bool TryPayLegacyWinnings(FuturemudDatabaseContext context, ICharacter actor, ICombatArena arena, ArenaBetPayout payout)
+	{
+		// Some old funded winnings include fractions of a coin. Never discount a refund or appearance fee.
+		if (payout.PayoutType != (int)ArenaPayoutType.Bet)
+		{
+			return false;
+		}
+
+		var stake = context.ArenaBets
+			.Where(x => x.ArenaEventId == payout.ArenaEventId && x.CharacterId == payout.CharacterId && !x.IsCancelled)
+			.Select(x => x.Stake)
+			.FirstOrDefault();
+		if (stake <= 0m || payout.Amount <= stake)
+		{
+			return false;
+		}
+
+		var payable = ArenaBetPaymentService.PayableWinnings(arena.Currency, payout.Amount, stake);
+		var remainder = payout.Amount - payable;
+		if (remainder <= 0m || !arena.Currency.Coins.Any(x => x.UseForChange) ||
+		    arena.Currency.Coins.Any(x => x.UseForChange && x.Value <= remainder))
+		{
+			return false;
+		}
+
+		using var transaction = context.Database.IsRelational() && context.Database.CurrentTransaction is null
+			? context.Database.BeginTransaction()
+			: null;
+		if (!_paymentService.TryDisburse(actor, arena, payable))
+		{
+			return false;
+		}
+
+		payout.Amount = payable;
+		payout.CollectedAt = DateTime.UtcNow;
+		arena.Credit(remainder, $"Arena payout rounding for event #{payout.ArenaEventId}");
+		SaveFundingBalances(context, arena);
+		context.SaveChanges();
+		transaction?.Commit();
+		return true;
+	}
 
     private void RecordOutstandingPayout(FuturemudDatabaseContext context, IArenaEvent arenaEvent, long characterId, decimal amount)
     {
@@ -698,7 +765,7 @@ public class ArenaBettingService : IArenaBettingService
     private decimal CalculatePayout(IArenaEvent arenaEvent, ArenaBet bet, IReadOnlyCollection<ArenaBetPool> pools,
         ArenaOutcome outcome, IReadOnlySet<int> winningSides)
     {
-        switch (arenaEvent.EventType.BettingModel)
+        switch (arenaEvent.BettingModel)
         {
             case BettingModel.FixedOdds:
                 decimal odds = bet.FixedDecimalOdds ?? ComputeFixedOdds(arenaEvent, bet.SideIndex);
@@ -726,10 +793,9 @@ public class ArenaBettingService : IArenaBettingService
                 }
 
                 decimal losingPool = Math.Max(0.0m, totalPool - winningPoolTotal);
-                decimal share = bet.Stake / winningPoolTotal;
                 decimal takeRate = Clamp(pool.TakeRate, 0.0m, 1.0m);
                 decimal distributableLosingPool = losingPool * (1.0m - takeRate);
-                return bet.Stake + share * distributableLosingPool;
+				return bet.Stake + bet.Stake * distributableLosingPool / winningPoolTotal;
             default:
                 return 0.0m;
         }
@@ -855,7 +921,7 @@ public class ArenaBettingService : IArenaBettingService
     private static (decimal Pool, decimal TakeRate)? GetPoolQuote(FuturemudDatabaseContext context, long eventId, int? sideIndex)
     {
         ArenaBetPool? pool = context.ArenaBetPools.FirstOrDefault(x => x.ArenaEventId == eventId && x.SideIndex == sideIndex);
-        return pool is null ? null : (pool.TotalStake, pool.TakeRate);
+		return pool is null ? (0m, ResolveTakeRate()) : (pool.TotalStake, pool.TakeRate);
     }
 
     private ArenaBetPool GetOrCreatePool(FuturemudDatabaseContext context, long eventId, int? sideIndex)

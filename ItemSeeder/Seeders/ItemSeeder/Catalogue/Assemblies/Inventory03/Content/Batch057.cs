@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch057() =>
 	[
+		new("item", "preindustrial_kitchen_rolling_pin", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "76d9e9d1745b40f7cb22fc13540aa21d3bccc16f281d73bb77b75c6c1cb44eda"),
+		new("item", "preindustrial_kitchen_sauce_jar", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "25cc625c74fa17d80215516b0b71b933178dd1c4aabf17733f0e9780ff7972a9"),
+		new("item", "preindustrial_latin_book_of_hours", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c4451244f079972671d6fd2c45c5bccd056238aaf6d14fbd45a82d0daf45bce9"),
 		new("item", "preindustrial_leisure_dice_cup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ea3586d0cedf3f42e1dbb8c8eef160e2e006adad94a1a110de3ccc91b19be905"),
 		new("item", "preindustrial_military_support_bow_rack", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5b7a3c1dd71c1adc7fead3be707a38592013d2cd2f1b0711f16106253d19240f"),
 		new("item", "preindustrial_military_support_bronze_fitted_sword_scabbard", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9ffdfbcee691b8f8b45d9d79b31e2f0e586b6933fde45c3e0d94e6c87cc837a7"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "renaissance_container_eal_liquid_household_rundlet_03", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ca500485ae00f1ac694c8f112090d0a35cebeec073c294cd97d5fe7992ae2517"),
 		new("item", "renaissance_container_jpn_liquid_pouring_ewer_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "da4496f910c3864a5ceaa41ad0a78cd867bc36dc4ec4114c4afc4b623e20b7e4"),
 		new("item", "renaissance_container_mar_trade_small_trade_keg_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dbe3436827d59cab77916cb87919f96e22895f978feea9876d5c643bb15d7fa0"),
-		new("item", "renaissance_container_mea_trade_deep_trade_hamper_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d108cd80d79865651ef293f6ab4e5b16bbc2763ac3205cd671baee26020fa9b7"),
-		new("item", "renaissance_container_nac_trade_fitted_sample_case_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f0382f3fc283e49bead867e17b6da68c0fdeafc94cad76510138a07b2cf32570"),
-		new("item", "renaissance_container_nba_trade_locking_trade_coffer_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7dd68777b77863cb54c869c0c578af99a97d68c5874bdb3d08d42e8400921d9c"),
 	];
 }

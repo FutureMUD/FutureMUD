@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch051() =>
 	[
+		new("item", "medieval_jewellery_brooch_mother_of_pearl_brooch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f5ef0fc1008adcec1fc434babb697bf939c62333657814755b5d552c41a00a3d"),
 		new("item", "medieval_jewellery_common_small_wooden_child_ring", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5074a3fed8fe56365c4b64bc5dbba9356797e70ff32aa678af36768f474b1286"),
 		new("item", "medieval_jewellery_ear_pair_of_gilded_bronze_earrings", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "00bb5ac8df7fd357f4277d4d25feb57e51dc7f84fd1ee8c5e02baf3ea0b77900"),
 		new("item", "medieval_jewellery_ear_pair_of_lapis_bead_earrings", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4f1f607b9513ccf993817e945b23a30ea9376e5df659892dd5d17f9c3d9add62"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "medieval_medical_wool_pressure_compress", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "54825a910b9d27e9dd1e5769af531232fabbba55b9fb2f72ee9ac416d320ef69"),
 		new("item", "medieval_merchants_wool_hood", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "eec7580a21bbc14ec947d0cb60f457aee8411e5ffe64912245349770865be180"),
 		new("item", "medieval_military_balanced_military_pick", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "49329f1e84edce809564ab2b558131e775f958b2895f76471e8ed4ba8ff18f65"),
-		new("item", "medieval_military_boiled_leather_bracers", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "dbaf3e899c9d01b0bb5d372b875aed2464d6ea4952be8071ea1639fed78b902c"),
 	];
 }

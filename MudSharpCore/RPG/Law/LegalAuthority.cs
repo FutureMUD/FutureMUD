@@ -371,7 +371,12 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
                     continue;
                 }
 
-                List<ICrime> crimes = KnownCrimesForIndividual(criminal).ToList();
+                var crimes = this.AutomaticTrialCharges(criminal);
+                if (crimes.Count == 0)
+                {
+                    continue;
+                }
+
                 foreach (ICrime crime in crimes)
                 {
                     PunishmentResult crimeResult = crime.Law.PunishmentStrategy.GetResult(criminal, crime);
@@ -480,15 +485,23 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
     public void CheckCharacterForCustodyChanges(ICharacter criminal)
     {
         AwaitingSentencing effect = criminal.EffectsOfType<AwaitingSentencing>(x => x.LegalAuthority == this).FirstOrDefault();
-        if (effect is not null && !KnownCrimesForIndividual(criminal).Any())
+        if (effect is not null && !KnownCrimesForIndividual(criminal).Any(x => x.CanSupportRemand()) &&
+            !criminal.AffectedBy<OnTrial>(this) && !criminal.AffectedBy<OnBail>(this))
         {
-            ReleaseCharacterToFreedom(criminal);
+            criminal.RemoveEffect(effect, true);
+            CompleteAutomaticSentencing(criminal);
         }
     }
 
     public void IncarcerateCriminal(ICharacter criminal)
     {
-        foreach (ICrime crime in KnownCrimesForIndividual(criminal))
+        var charges = KnownCrimesForIndividual(criminal).Where(x => x.CanSupportRemand()).ToList();
+        if (charges.Count == 0)
+        {
+            return;
+        }
+
+        foreach (ICrime crime in charges)
         {
             crime.HasBeenEnforced = true;
         }
@@ -600,18 +613,23 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
         criminal.RoomLayer = RoomLayer.GroundLevel;
         PrisonReleaseLocation.Enter(criminal);
         OnPrisonerReleased?.Execute(criminal);
-        IGameItem bundle =
-            PrisonerBelongingsStorageLocation.GameItems.FirstOrDefault(x => x.AffectedBy<PrisonerBelongings>(criminal));
+        var storage = PrisonerBelongingsStorageLocation;
+        var release = PrisonReleaseLocation;
+        var bundle = storage.GameItems.FirstOrDefault(x => x.AffectedBy<PrisonerBelongings>(criminal));
         if (bundle is not null)
         {
+            // Ordinary pickup checks reach. Move the bundle out of the store first so a
+            // prisoner who cannot carry it still has exactly one bundle at the release point.
+            if (storage != release)
+            {
+                storage.Extract(bundle);
+                bundle.RoomLayer = criminal.RoomLayer;
+                release.Insert(bundle, true);
+            }
+
             if (criminal.Body.CanGet(bundle, 0))
             {
                 criminal.Body.Get(bundle, silent: true);
-            }
-            else
-            {
-                bundle.RoomLayer = criminal.RoomLayer;
-                PrisonReleaseLocation.Insert(bundle, true);
             }
         }
 
@@ -621,11 +639,11 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
 
     public void CalculateAndSetBail(ICharacter criminal)
     {
-        foreach (ICrime crime in KnownCrimesForIndividual(criminal).ToArray())
-        {
-            crime.CalculatedBail = BailCalculationProg?.Execute<decimal?>(criminal, crime) ?? 0.0M;
-            crime.BailPosted = true;
-        }
+		foreach (var (crime, amount) in this.QuoteBail(criminal))
+		{
+			crime.CalculatedBail = amount;
+			crime.BailPosted = true;
+		}
     }
 
     public void EndBail(ICharacter criminal, bool forfeited = false)

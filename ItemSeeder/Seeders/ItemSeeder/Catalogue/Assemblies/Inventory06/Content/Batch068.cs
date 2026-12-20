@@ -9,6 +9,8 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch068() =>
 	[
+		new("prog", "CrWhyKScySarTex14TTai-540", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "62cd01308fbe69c5f4377a0e474da2c2c5fdbd431ee2150330005f4795352ab7"),
+		new("prog", "CrWhyKStoandSau100TCoo-710", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ea9415da907c2e3bf5a9c820197ab30ed509470a47613f60f1a6871c76242fd0"),
 		new("prog", "HasButchering", "foundations", [], [], ItemSeederOwnershipPolicy.StockAggregate, "235efcfca999833a3f20b7b1dddb64c2db92d5c4e45797d03b09b2f6c6351809"),
 		new("prog", "ItemSeederPreIndustrialFood_EarlyModern_Intermediate_Intermediate_earlymodern_food_elastic_starch_delight_mass", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8383dd54f4dc80e82d40ba0b9a61a6ab5a53f7ea3675337dcf0050c3c12a0fa3"),
 		new("prog", "ItemSeederPreIndustrialFood_EarlyModern_Prepared_Fish_earlymodern_food_tokugawa_tempura_assortment", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ca2c18a5754513effbee088bf0e600ca97a1adf5de6333df526c1221b75afc83"),
@@ -47,7 +49,5 @@ public static partial class Inventory06Stock
 		new("tag", "Functions / Material Functions / Fire", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "043bb8f825d9d06b2698c7a443e4b5d745e8a16733102a2f4163f02be052a2ff"),
 		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Alkali Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3cc3ecd3ea35a9c38b4d2fc1f3bbc950586a4e8cc9e4cbba36a00fa79fc599d7"),
 		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Bog Iron Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "270d39bf3518e44857b8db18147353a90ade9c3f036d49917c14cf5b8624c588"),
-		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Natron Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0e1f2a96ad9971cfe5516689d5f21b05a49e911ce9111fb9e113abe1ec5f5c25"),
-		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Peat Bog Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ac1449e347ef76e737867aeac34e1f6d9b15e0a11c0ceecc8580af849c603dca"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch059() =>
 	[
+		new("item", "renaissance_food_iberian_cream_filled_fritters", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b96c1b23eddf8299d4fe9aeb704f5cce3fc41f105b0fd3949b9640952eb8512c"),
 		new("item", "renaissance_food_iberian_shipboard_escabeche_pie", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3ce6ad4a50b0a5f5167fde0f63e2497186e6e7b0f705008b18cf4e47d92d60b8"),
 		new("item", "renaissance_food_italian_artichoke_torta", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "891b92201bd4dd8218996ca1c7e08e7cb1ffa8669eefcb5d4b9f810f90ae5fb8"),
 		new("item", "renaissance_food_italian_baked_vermicelli_torte", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9aab840f2ef23052406ba1c3cb06c1f71a7650361584f10f4ff383bf158b436f"),
@@ -48,6 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "renaissance_jewellery_aca_pendant_453", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c67a4168a704dcaec734d405f09925e9da1bd021660a5b51e06c835c87b6b2b"),
 		new("item", "renaissance_jewellery_aca_pin_461", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "95efce79bbf81fa9e5aec7a81d998480a68fe26a417186c4a60eb14c9c366f4a"),
 		new("item", "renaissance_jewellery_aca_wreath_470", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "321d346f07865178c70d7c0486660e3f818a8964aec079071a7f2c10fb44f7ea"),
-		new("item", "renaissance_jewellery_and_earrings_609", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "793cd2d802aefcd3e1f94f87ecff3bdfe9065a559346a40ea831bb7f9b51cce7"),
 	];
 }

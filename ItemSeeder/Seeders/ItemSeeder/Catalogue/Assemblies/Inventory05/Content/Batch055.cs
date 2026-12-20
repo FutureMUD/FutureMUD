@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch055() =>
 	[
+		new("item", "preindustrial_food_pigeon_and_pea_pot", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "81d1d38d9865c7187ca0b4b81b227cbaaef33c2cc480853116769f1aea2111b6"),
 		new("item", "preindustrial_food_plain_boiled_broad_beans", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4cd0a7c858ea6bfb00b0180f29f5e8607027ed2aaf54e5e9807ce4588d2527f"),
 		new("item", "preindustrial_food_plain_honeycomb", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "df7c2fbcaa9cb5ff529caf2b96bce6deec8fc9d7623863221047e1b921d4a236"),
 		new("item", "preindustrial_food_plain_nut_cake", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "19b6f17673fc49dd3584e901687187db5e54cb0c3e1b3e0eda697d95aab01f90"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "preindustrial_food_smoked_meat_knuckle", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "afd2e79edefcd51da92df8092c7d654ba440e804ad6f6e3b88772dbb7426172d"),
 		new("item", "preindustrial_food_sorghum_root_potage", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "885a3dfea200d9ba09a2eed73f97a3399b082691e79c85d9ff639372df67bd8e"),
 		new("item", "preindustrial_food_sorghum_round_loaf", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fc435687c06a85ef10288fa3e0533c06371f59b0d8bb24fa9cfc056559a42208"),
-		new("item", "preindustrial_food_sour_radish_salad", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b8a8b3f47b85e9b86835a6b625650fdb0412241b48765f025abd80465dfa42db"),
 	];
 }

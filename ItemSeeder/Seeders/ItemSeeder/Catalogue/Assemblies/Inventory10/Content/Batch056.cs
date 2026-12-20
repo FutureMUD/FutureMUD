@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch056() =>
 	[
+		new("item", "preindustrial_food_stuffed_garden_leaves", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e284316761bc8fe976317bde13db3d08aaf74a4b978b91809f46927982c1aa6e"),
+		new("item", "preindustrial_food_stuffed_mushroom_flatbread", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0f0de65cb77430012ea1d0cf7b62f6530a056f5cb839b32c2f6181cd43e66174"),
+		new("item", "preindustrial_food_stuffed_squash_bowl", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b6ede3de5e086e3c0de7c2136d3e12d407276afc5ea9230654a5fe2a168ea4e6"),
 		new("item", "preindustrial_food_sugar_dusted_fritters", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0311f179859e186e0e372a72f733ec85ba24ca58df5cf084e1cd42bd2cf33df3"),
 		new("item", "preindustrial_food_sweet_nut_paste_fruits", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a0389a7c567ece1eaad8a71df4fbcac6727c8dd7b9c76842eabc5f4a91493723"),
 		new("item", "preindustrial_food_thick_cabbage_pottage", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3e87e144302f8db7a0f3a88312131c7801d882bf397d5a046877fe19dff63245"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "preindustrial_trade_sugar_hogshead", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4417c4ab1445afe3cb226456fe4a6c6c2af399224a9644438724b8f60ff95d88"),
 		new("item", "preindustrial_trade_walnut_merchant_box", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "94bf5550ec1e82291cf1368327d4b07da8da6f829cb69acb384413dfb655c2a7"),
 		new("item", "preindustrial_trade_wax_tablet_shipping_box", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b0576f4f54dc0fe1ec11bbc708b8a2913fcae99de434dac6464cdd1d647fbff4"),
-		new("item", "preindustrial_trade_willow_market_basket", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a5ff3419833680987f3f3ee6db3efe02269158761dbb31dead59dd8bf0621d15"),
-		new("item", "preindustrial_trade_wooden_powder_tub", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "267db67d15dc6894e950a3f9a7719e03924db2e2952efdb4fe6784570c13610a"),
-		new("item", "preindustrial_workshop_forge", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "13d4bf406a91f94f620f9ab9ed7561b1b1acc7dbddd34b0c469f8cdd8207229b"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch050() =>
 	[
+		new("item", "medieval_jewellery_garland_wilted_flower_neck_garland", "medieval", ["medieval"], ["item:medieval_jewellery_garland_dried_flower_neck_garland"], ItemSeederOwnershipPolicy.RequiredRelationship, "63759d5bc4e7745c6f55920fece80ec9bd5bdf58ac2079a17ab6d87ce31f09fa"),
 		new("item", "medieval_jewellery_head_marigold_head_garland", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a2e40cf46ac85e3a93786137afd7272372889f6b5030ea9ae2245ca99cb4c0a"),
 		new("item", "medieval_jewellery_head_pair_of_bead_hung_temple_rings", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "dce904eb5705f962890cf6a44af948e4a4540ee106475a92c2f54beb15a07040"),
 		new("item", "medieval_jewellery_head_pair_of_ivory_hair_combs", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "785e6993c5ce00232960f9c9768e652261b65070429b6485b3af92a61a7b8a8b"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "medieval_medical_wooden_travois", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "36e57e56758692286bbf933c762bbd33ee7563ff28e1b172f602f8ff032fb0e9"),
 		new("item", "medieval_military_bamboo_shortbow", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "043b032deade1e2f85ead1f5b836b1b4fc16d013921cce868160ff81299fdbe0"),
 		new("item", "medieval_military_bamboo_staff_sling", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7bc7e36b984081e65a33f195201d0eed105fec4c7c36e88af73af5738a44a5e4"),
-		new("item", "medieval_military_bamboo_war_dart", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "da79204b8554970465a3d9abbb5fbe9087cf57f04c28ce03e883df3ab885cf30"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch030() =>
 	[
+		new("item", "earlymodern_door_kongo_lattice_gate_463", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b83070631ef13df793d891ec880f97ec10466363b43a7cdbebaad42834b1a477"),
 		new("item", "earlymodern_door_ming_warehouse_gate_313", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "99dc053b76ac1a830559469b53908c42ac5d6005c4b8246fc23d00dccc92c9f4"),
 		new("item", "earlymodern_door_mrd_screen_253", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "05f7d9d30ce845421ef42dbc9c06e4bddf49274629cd2480e7e525397022ec1c"),
 		new("item", "earlymodern_door_msea_hinge_pair_412", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ed5eea86f30cf12cf2b950dc18d511205e27470da3e806f8c6a9dc86d408a9e9"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "earlymodern_food_company_ship_curry_pie", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "beffe17ab91080127416b1083e1f7efde851c301e6efeb2be9dafa5de6256c99"),
 		new("item", "earlymodern_food_french_entremet_spinach_custard", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "bdc9bb733c20c388968f7daacd871c6c3bf9741e78e75fb039b3af08e16858fe"),
 		new("item", "earlymodern_food_iberian_cacao_almond_turron", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0329b2846116dc7bea0ae587dccb59c0a0a84b62ac656f01b3ebfef7e8869365"),
-		new("item", "earlymodern_food_ice_cream_custard_base", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4ab345698a8a199461da8d987c8ea63311aab65cf458faa062ffe2edd5392cc1"),
 	];
 }

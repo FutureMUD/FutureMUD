@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch050() =>
 	[
+		new("item", "medieval_medical_cautery_dressing_pad", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b9a9d7e501be722004899f847da87ea63179b88e9e45f6eb6c0b12c143f1a79"),
 		new("item", "medieval_medical_fine_suturing_case", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "928871cfb5640c26a301b49389b9b95bf3223711686f0d81a6295e0e72805eda"),
 		new("item", "medieval_medical_narrow_linen_bandage_roll", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a748c713fea8061b55a186a89d34fa50061b6df4642bdfa7391e4ab20ffdfa5"),
 		new("item", "medieval_medical_padded_willow_splints", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "10387c7afc156880994fe4672844a0f3639ae6fc0479f314b56fc6040fab7c54"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "medieval_religious_glass_relic_case", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6dada94b459f5a5824600040af4e880e8b8229d76cc08eb77e67bb7e933a3781"),
 		new("item", "medieval_religious_hanging_censer", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2b0ac45b7e2d1eeb46a9a5222d5d53e5106cc334d34d51870ad9c49221ac4f93"),
 		new("item", "medieval_religious_open_devotional_shelves", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a8cc7814ce718b42cb759d124eafe223760ec67a8a3dd7bafb511de70587dbb5"),
-		new("item", "medieval_repair_joiner_repair_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "401c6923d9998b15024e9b8925245c319db153984e80eaa4c6c92c2dd0755909"),
 	];
 }

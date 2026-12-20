@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch044() =>
 	[
+		new("item", "industrialised_office_school_mail_payment_0079_workshop_tray", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e8d3ae7ad7edce870ab1cbf74dc5ad3b8f19b29dfb0f57d7bf5c458cd825cc11"),
 		new("item", "industrialised_office_school_mail_payment_0088_institutional_envelope", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "591e4e2630b9ce7bc25d7a84d972e93c9b797fadf29efdc56a82ea83bb108147"),
 		new("item", "industrialised_office_school_mail_payment_0090_institutional_stamp", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_office_school_mail_payment_0001_plain_wastepaper"], ItemSeederOwnershipPolicy.RequiredRelationship, "12cdec3e4d8f89b8a3f6e13eef797406a060a9ae58b230e337b135041a468881"),
 		new("item", "industrialised_office_school_mail_payment_0112_service_envelope", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "eb72e3d7bb55a76c9d4fb02729fc55acfa490859ded4fa11570aaab45f43d8fe"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "industrialised_science_education_0053_portable_slide", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3e7a5e0b256e6a66fdfab971fdfd1f8dee3b36616b096e2685bcd9849a10615c"),
 		new("item", "industrialised_science_education_0068_workshop_pointer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "09b99f531021f690d36e4343bf5b769632c03da9627e327c8385b7b6c3b85e58"),
 		new("item", "industrialised_science_education_0107_precision_chart", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "34f1af3a648f0c8c22d7557384ade18662f1ca957475c2562867a754d1a98468"),
-		new("item", "industrialised_sports_recreation_music_0007_plain_flute", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "00d2ea54681ea42b52cd6866eef6b9f078573b65712e298dfc85834da5be02f8"),
 	];
 }

@@ -9,6 +9,9 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch071() =>
 	[
+		new("tag", "Functions / Tools / Foodmaking Tools / Fermentation Tools", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "11525a008ffe0026d61c148a6773b7876befa43f0b23d08accd2cf9a077fd3a5"),
+		new("tag", "Functions / Tools / Foodmaking Tools / Fruit Press", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1454a25d147a013a0f4d29640b719bab2fcd0a47706222fb1039da3d1b5af32e"),
+		new("tag", "Functions / Tools / Foodmaking Tools / Grain Processing Tools", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8ab8fa68e3ee6b5afd109342dcee4cac45a4988cdf71561a76d8a71894031605"),
 		new("tag", "Functions / Tools / Foodmaking Tools / Smoking Rack", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "301934ff175b4ebc1e17a98e95ef0a555f3a3274f43ab3da757e2e71b7f74ead"),
 		new("tag", "Functions / Tools / Metalworking Tools / Anvil", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "889229f97955ad9489d9fca9e24087910a0d086209a368277463f132dcc69af8"),
 		new("tag", "Functions / Tools / Primary Production Tools / Evaporating Pan", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5dfc46db121caccbec9e5978c189f573d6a94dfd21153575764d0bf03e993457"),

@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch047() =>
 	[
+		new("item", "jewellery_gold_garnet_ring", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "99536970c053ed29715e6a3bbde58892d1d4d94664002b7ec155e83248e07090"),
+		new("item", "jewellery_gold_lapis_hair_pin", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a48cbdb74a3851021778c5198c40750adb75ba9014ea4c6f15b54720b741722"),
+		new("item", "jewellery_gold_ram_head_diadem", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1cbc051b6375869d3690933fc1b54e367351645bb4b5b433da26f5025d386610"),
 		new("item", "jewellery_gold_scarab_dress_pin", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6ac6a7dba0508efa080169426580a085479dcea174343e8373c34f41e61f1e18"),
 		new("item", "jewellery_gold_scarab_signet_ring", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1ca3c11fb1d9fc04930a9e958823fb490a9814b403eedde4e8332641fb7f60ec"),
 		new("item", "jewellery_gold_turquoise_anklets", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c30a9e307143bbcf0f93881581cc143838c1d19d006e22566b32b64defd33b56"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "medieval_domestic_under_bed_blanket_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d80154a62626a94095f09a7df66e2033863d4d2c9274dd03bdce21598b0cd628"),
 		new("item", "medieval_door_east_asian_lockable_panel_door", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c2e8f20cf09c5bbfb53d9ededa7dd7886a1c4f5064416216cf66957982e4da65"),
 		new("item", "medieval_door_mediterranean_villa_gate", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "80cfc351c9bebc50e4ddd1df14cccb9355578728a11c46eb6b32f071964036aa"),
-		new("item", "medieval_door_shared_lockable_warehouse_door", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c879009ad2ae15b910efddb1e9e98737f6f55500f6bbe36d88ba77ed5e86da2c"),
-		new("item", "medieval_door_shared_stable_door", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "94ae923152239620556a3881a4e0319c632d03add184a9074043542fe60f75a0"),
-		new("item", "medieval_drug_ephedra_brew_flask", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "00da6d34f1bafc1e91f0b424c7364f2f30d6806745c17434f499a215ae9da285"),
 	];
 }

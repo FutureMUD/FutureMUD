@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch069() =>
 	[
+		new("prog", "CrWhyKVesandRob132TTai-510", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cbfcd15e20c53851ccf6053dbb6af5255db93c67cc91013f0c4ccbb4481e2087"),
+		new("prog", "CrWhyKWesAfrCoaCoo115TCoo-710", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "297554043c31fd6a4e1c4a2c2bfaa27afb63d13c02306807e56bf33fee13607b"),
+		new("prog", "HasConstruction", "foundations", [], [], ItemSeederOwnershipPolicy.StockAggregate, "121aff88f59ca33dbeeedbbf76e5f4453453788ab30ac8d51d7ab837f1d329af"),
 		new("prog", "ItemSeederAntiquityFood_flatbread", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e58408ec48981aaff167c7b48abdeab66b8b610108e554bbee32bfc2bd3b69e2"),
 		new("prog", "ItemSeederPreIndustrialFood_EarlyModern_Intermediate_Intermediate_earlymodern_food_cassava_detox_press_cake", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4369f89991f94aae46f7046535d5760c6919435e1cc46f17dbac69afd003979e"),
 		new("prog", "ItemSeederPreIndustrialFood_EarlyModern_Prepared_Dairy_earlymodern_food_french_cheese_gougere_puffs", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1726794da2fcaff6750be3083b2c273118cef8ec4690fa9b193736a92c78fadf"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Visible Resource Deposit / Alum Deposit", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "81d119a4072a4797a7cb2e0a64d06b38b8bcf4dae6ae0e5e2d82ed25c2d0f997"),
 		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Visible Resource Deposit / Lapis Deposit", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5fa0c8f0fb5277ab2ac652d06a929780c7bec60d87ec372eb8e7710b5372bb2c"),
 		new("tag", "Functions / Tools / Construction Tools / Wheelbarrow", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cd156bee0d7c6875f695e7c79a2a48f720dc7bdc32664ed9ea9c2a7186a9b89b"),
-		new("tag", "Functions / Tools / Foodmaking Tools / Hand Quern", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f661441a11ba0208b9445604fdb3eadc4df63472f2fd8cb76d7de1244153f13d"),
-		new("tag", "Functions / Tools / Foodmaking Tools / Kneading Trough", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "08ee36935e4b2e86be62b94f002b72dbc0322b61c314853f49ad1289fdd1afef"),
-		new("tag", "Market / Lighting", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "31be365ea679c04530a724bb10693a919be60a07995422f4a531fa5617f3ce35"),
 	];
 }

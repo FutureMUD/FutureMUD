@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch044() =>
 	[
+		new("item", "industrialised_office_school_mail_payment_0113_service_folder", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "32c1448ee9fb45f3746d8ae966f8e14ab8b5107ce4adbc5640af13536e31a0c3"),
+		new("item", "industrialised_office_school_mail_payment_0126_precision_stamp", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ccaa2ad085e33c02ab04ceec8324b8a6f11fe9009db45fe387cdd999f5d08872"),
 		new("item", "industrialised_office_school_mail_payment_0135_economy_notebook", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_office_school_mail_payment_0001_plain_wastepaper"], ItemSeederOwnershipPolicy.RequiredRelationship, "cddd6f294d33df1647516e559f6502208600d21b4698ade294e41273d09e04ec"),
 		new("item", "industrialised_office_school_mail_payment_0159_ventilated_notebook", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "13587a798d5b49f5dd95eadf6007ffd7a1ec51df413c00de8ba9438f0d4e81a3"),
 		new("item", "industrialised_office_school_mail_payment_0171_stackable_notebook", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e1b9357296e2200046d483a297e1cd24c84058f6eb7f36a809d9ec903419f7ae"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "industrialised_science_education_0023_compact_slide", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "df4c38248b4e531c4be6deadb2e55dda0a3f07e60d081b2c7c4e9c6010113936"),
 		new("item", "industrialised_science_education_0051_portable_waste", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "03d5185663ee706bc4a381ef1e2368d8844a6b9557007da3a724ff0c86fd0238"),
 		new("item", "industrialised_science_education_0079_institutional_balance", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4ff0289de45e297a4095353c91a100721d9e1c4a623a416699cb53d44d4a6126"),
-		new("item", "industrialised_science_education_0098_service_pointer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "983f1ae9c298cbbbca1dc686e3be80fe2fc03b9c05f584e9ed6fd3e4193f720c"),
-		new("item", "industrialised_sports_recreation_music_0001_plain_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0e23d567f8edd0cc4344a627841007bee6987cbf111ec6ef1300ba24352056f1"),
 	];
 }

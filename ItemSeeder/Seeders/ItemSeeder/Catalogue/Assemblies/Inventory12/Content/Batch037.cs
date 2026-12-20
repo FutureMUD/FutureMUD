@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "earlymodern_military_melee_flanged_cavalry_mace_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e636243cf8af8317e2e9ab3d534bfaafc2e5f96392a5573011002f886dc20210"),
 		new("item", "earlymodern_military_melee_guisarme_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9f7183c8b4264e7180bd393a5604e21cc6a7b28c492fbfb2a10be6441c0962cd"),
 		new("item", "earlymodern_military_melee_horsemans_war_hammer_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c4567bad14247882e3447ecd284550805e2224f3e9fbb7ef34a471eb69180c27"),
 		new("item", "earlymodern_military_melee_katana_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b76adbd2bb65a172e2d46ccfb9602567a3e3c2285749fb257b58d79103613079"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "earlymodern_military_training_practice_dagger_rough", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "151c282efb97535b45003e1885becc784635a7b34a9d37ab55784b885bc3e0d1"),
 		new("item", "earlymodern_military_training_practice_halberd_rough", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "70df754097042bc6b93771d028861f27a37213f6b8745479ea5f428864a6de46"),
 		new("item", "earlymodern_ming_noble_male_court_garment", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "60dd468ace845d2ac7d7183e5829faeb55e0ee4ee727e6f24e0d86b69c29b0aa"),
-		new("item", "earlymodern_mughal_noble_male_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1f0a01dcbe0ab82c4cfbdcfdb946177553c0b2b9a6ed5518276028fda95751e6"),
 	];
 }

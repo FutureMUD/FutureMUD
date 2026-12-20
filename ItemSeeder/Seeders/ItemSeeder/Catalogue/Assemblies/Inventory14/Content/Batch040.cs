@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch040() =>
 	[
+		new("item", "industrialised_clothing_footwear_uniforms_0121_weatherproof_rag", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "753a4c242d3a4def127cbd5df13ab53b2e6e09d39211f308b8dd4117a8ef8ba1"),
 		new("item", "industrialised_clothing_footwear_uniforms_0124_weatherproof_trousers", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1743b9484e180b6e8a64b1354ebb4d64056550edb6b7bf46ef3c78f415f9e509"),
 		new("item", "industrialised_clothing_footwear_uniforms_0141_service_dress", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7feafd6220afb1c3b02cecc560df3b902b3631e74db45975bb385143da4c382c"),
 		new("item", "industrialised_clothing_footwear_uniforms_0160_precision_scarf", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0001_plain_rag"], ItemSeederOwnershipPolicy.RequiredRelationship, "4ccbcd459a00269713910ceb261ce5bea0598967b01ab5f280f53bbe9725980e"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "industrialised_clothing_footwear_uniforms_0545_countertop_boots", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0001_plain_rag"], ItemSeederOwnershipPolicy.RequiredRelationship, "c6f77c7b9eca15c2d8ec187242eddca1e4f387bdbcdf3126bb0d90e969758842"),
 		new("item", "industrialised_clothing_footwear_uniforms_0595_utility_scarf", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0001_plain_rag"], ItemSeederOwnershipPolicy.RequiredRelationship, "94dce90344d879bdc4d3caae85571a10a9b11ddda233bdf71cfcfa46691c0b80"),
 		new("item", "industrialised_computing_networking_0034_heavy_duty_switch", "shared-industrialised", ["information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "37e5cd9dce7339c30f49dbcb5bae0808c8991c26cf0ab2fd34e4f020474e9ef7"),
-		new("item", "industrialised_computing_networking_0047_folding_reader", "shared-industrialised", ["information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e227017ed818ae53f0e4d0e26a8d2253b8dde25dc6d6a90438485725e25631ac"),
 	];
 }

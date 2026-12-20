@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch032() =>
 	[
+		new("item", "earlymodern_jewellery_ina_hairpin_632", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d5c4b556478e8b96e1b8765751e7dac30dbf12d69cbfd82a17e29884cf4c363"),
+		new("item", "earlymodern_jewellery_ina_torc_639", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "aaf39b4f0818e7e58dac9dc5b140853f40f05f2e0a5ce557fb0ec9b869b384c4"),
+		new("item", "earlymodern_jewellery_it_brooch_110", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "aed6f1dc4f0c4e9de056c57f558a40872e23baa6da1cc77bb31a92f180e6e8ce"),
 		new("item", "earlymodern_jewellery_it_earrings_109", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4efc64f5d6653b95f0f1366c12072c0af0747dc4b1e31dadfa20ad40a6335ba9"),
 		new("item", "earlymodern_jewellery_jos_pendant_343", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "dcd4b7bce3cc44e0e9e5e04a504b0ab861cd43701ebb3de985dd94a65402bec5"),
 		new("item", "earlymodern_jewellery_kongo_brooch_490", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "347fbad7c9167b20c1a1a178305978ce1c606a187c6e8dc2195101be9f2acb24"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "earlymodern_maghrebi_clothing_short_fitted_caftan", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "15b6e74967afec95a05bf16d1f6f9c56658eeaa7f34537422ff218b1d0ae11c5"),
 		new("item", "earlymodern_maghrebi_clothing_sleeveless_gandoura", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a5a1da984ad310405cdf92bf6282ee42901482dc39a16c3fe8be6968f5baa10a"),
 		new("item", "earlymodern_maritimeseasia_clothing_patterned_sarong", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5273199d16938944732f98a43d719d1c76e4dcc8c98fb7b1e7c5e59516be5726"),
-		new("item", "earlymodern_maritimeseasia_noble_female_court_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2b0bcef353d397fd19bfeffb2707e4d4526937c605508bbc5712de1407947142"),
-		new("item", "earlymodern_military_accessory_armour_oil_flask_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b50b832f4242b4e6d47868acf070f7b932825e5bddb7ad83e0c64b37647f774a"),
-		new("item", "earlymodern_military_accessory_armour_polishing_kit_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9babf799751aefc4e4734b0b22e19f77975f6cfd569e9228451fe13856a13901"),
 	];
 }

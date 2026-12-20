@@ -9,6 +9,7 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch048() =>
 	[
+		new("item", "medieval_drug_ephedra_twig_packet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "790c7b5906a67bedf0185dd068684c86c2644fdb5fc5164a46d0c8899ef47a9f"),
 		new("item", "medieval_drug_foxglove_leaf_packet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6cceb8c3efa47d22ea5274b59143e74dcc246464a93e484a2d27e7518828fb5d"),
 		new("item", "medieval_drug_mandrake_fumigation_censer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bed7721a8adf7df8da5de2b96a79e906fb8896f2aa2bf38287a2e0d7ab8cf717"),
 		new("item", "medieval_drug_plain_fumigation_pastilles", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ed19b661423729914ee02bcfdfa52c0088512aa8e5e24fb7d6b90ba7b94d0001"),
@@ -48,6 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "medieval_goryeo_cross_collar_jacket", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ce80dfec5549c453fc628a58e45816cac81e577e4bddabbac126093630ca018c"),
 		new("item", "medieval_gugel_hood", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b8a9611b63bde81aef25492421474ddafa174e195c68a3d8a9885cbd9a5b8e8f"),
 		new("item", "medieval_heat_south_asian_brass_charcoal_brazier", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f151bb33730672c25c3720a76ea66b0c282339a4461284d0aa1aafcbadd1aca4"),
-		new("item", "medieval_heavy_checked_wool_mantle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "37ab9aaa3602d98a09434c27b012b978747b610677c30bc246fb3f24d385b6d7"),
 	];
 }

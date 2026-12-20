@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Linq;
 
 namespace DatabaseSeeder.Seeders;
 
@@ -53,6 +54,10 @@ internal static partial class CompiledRecipeCatalogue
 		if (eras.Contains("medieval") || eras.Contains("renaissance"))
 		{
 			foreach (var recipe in Recipes16Stock.HouseholdAndLiturgicalCrafts()) yield return recipe;
+			foreach (var recipe in Recipes16Stock.WorkshopMaintenance())
+			{
+				if (recipe.RequiredAnyEra.Any(eras.Contains)) yield return recipe;
+			}
 		}
 	}
 }

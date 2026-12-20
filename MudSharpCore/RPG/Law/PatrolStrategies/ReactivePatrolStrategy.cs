@@ -47,7 +47,7 @@ public class ReactivePatrolStrategy : CrimeTargetedPatrolStrategyBase
 		       !crime.HasBeenEnforced &&
 		       crime.CrimeLocation is not null &&
 		       crime.Law.CrimeType.IsViolentCrime() &&
-		       crime.Law.EnforcementStrategy > EnforcementStrategy.NoActiveEnforcement &&
+		       crime.Law.EffectiveEnforcementStrategy() > EnforcementStrategy.NoActiveEnforcement &&
 		       RuntimeClock.UtcNow - crime.RealTimeOfCrime <= dispatchWindow;
 	}
 

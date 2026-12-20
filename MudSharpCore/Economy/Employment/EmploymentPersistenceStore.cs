@@ -92,7 +92,7 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 
 	private sealed record ShopStockTransferStepPayload(long SourceShopId, long TargetShopId, long TargetMerchandiseId,
 		[property: JsonPropertyName("DestinationCellId")] long DestinationRoomId, long? ContainerId = null, string? ContainerTag = null,
-		ItemSelectorPayload? ContainerSelector = null);
+		ItemSelectorPayload? ContainerSelector = null, long? StallId = null);
 
 	private sealed record AuctionLotListingStepPayload(long AuctionHouseId, ItemSelectorPayload ItemSelector,
 		long ReserveCurrencyId, decimal ReserveAmount, long? BuyoutCurrencyId = null, decimal? BuyoutAmount = null,
@@ -940,6 +940,8 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 			managerGoals,
 			conditionPredicates,
 			scheduledRuleTemplates);
+		LoadEquipment(context, (EmploymentEquipmentRegister)hostState.Equipment);
+		((EmploymentEquipmentRegister)hostState.Equipment).ReconcileClaims(activeTasks);
 		ApplyDeprecatedMarketPriceCompatibility(context, hostState, registerEntries);
 		return hostState;
 	}
@@ -1675,6 +1677,8 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 				new PurchaseActionStep(record.Description ?? "purchase", amount, record.ExistingFinancialRecord),
 			EmploymentActionStepType.MoveOrDeliver =>
 				new MovementDeliveryActionStep(record.Description ?? "delivery", destination),
+			EmploymentActionStepType.Equipment when TryDeserializeActionPayload<EquipmentInstruction>(record.BoardText)
+				is { } instruction => new EquipmentActionStep(instruction),
 			EmploymentActionStepType.CraftTrigger =>
 				new CraftTriggerActionStep(record.Description ?? "craft", record.ExistingFinancialRecord),
 			EmploymentActionStepType.Command =>
@@ -2037,8 +2041,9 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 			return null;
 		}
 
-		if (_gameworld.Shops.Get(payload.SourceShopId) is not IPermanentShop sourceShop ||
-		    _gameworld.Shops.Get(payload.TargetShopId) is not IPermanentShop targetShop)
+		if (_gameworld.Shops.Get(payload.SourceShopId) is not { } sourceShop ||
+		    _gameworld.Shops.Get(payload.TargetShopId) is not { } targetShop ||
+		    (targetShop is ITransientShop) != (payload.StallId is > 0))
 		{
 			return null;
 		}
@@ -2051,7 +2056,7 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 		}
 
 		return new ShopStockTransferActionStep(sourceShop, targetShop, merchandise, destination,
-			ToItemSelector(payload.ContainerSelector, payload.ContainerId, payload.ContainerTag));
+			ToItemSelector(payload.ContainerSelector, payload.ContainerId, payload.ContainerTag), payload.StallId);
 	}
 
 	private AuctionLotListingActionStep? ToAuctionLotListingStep(DbActionStep record)
@@ -2612,6 +2617,9 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 				record.Description = delivery.DeliveryDescription;
 				record.DestinationRoomId = delivery.Destination?.Id;
 				break;
+			case EquipmentActionStep equipment:
+				record.BoardText = SerializeActionPayload(equipment.Instruction);
+				break;
 			case CraftTriggerActionStep craft:
 				record.Description = craft.CraftDescription;
 				record.ExistingFinancialRecord = craft.ExistingFinancialRecord;
@@ -2700,7 +2708,7 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 					stockTransfer.Destination.Id,
 					stockTransfer.Container?.Id,
 					stockTransfer.ContainerTag,
-					FromItemSelector(stockTransfer.ContainerSelector)));
+					FromItemSelector(stockTransfer.ContainerSelector), stockTransfer.StallId));
 				break;
 			case AuctionLotListingActionStep auctionList:
 				record.Description = $"list auction lot at {auctionList.AuctionHouse.Name}";
@@ -3186,6 +3194,7 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 					record.ThresholdDecimal),
 			EmploymentTaskConditionType.HospitalTheatreStock =>
 				HospitalTheatreStockCondition.FromRecord(record.Key ?? string.Empty, record.ThresholdInt ?? 1),
+			EmploymentTaskConditionType.Equipment => EquipmentCondition.FromRecord(record.Key),
 			EmploymentTaskConditionType.ShopStockPurchase =>
 				ShopStockPurchaseCondition.FromRecord(record.Key, record.ThresholdInt ?? 0, record.ThresholdDecimal ?? 0M),
 			EmploymentTaskConditionType.RestaurantIngredientStock =>
@@ -3281,6 +3290,9 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 			case HospitalTheatreStockCondition theatreStock:
 				record.Key = theatreStock.Key;
 				record.ThresholdInt = theatreStock.ProcedureCount;
+				break;
+			case EquipmentCondition equipment:
+				record.Key = equipment.StorageKey;
 				break;
 			case ShopStockPurchaseCondition purchase:
 				record.Key = purchase.Key;

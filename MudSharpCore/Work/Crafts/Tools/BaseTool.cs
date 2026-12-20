@@ -69,14 +69,30 @@ public abstract class BaseTool : LateInitialisingItem, ICraftTool
         return IsTool;
     }
 
-    public virtual void UseTool(IGameItem item, TimeSpan phaseLength, bool hasFailed)
-    {
-        if (!UseToolDuration)
-        {
-            return;
-        }
-        item.GetItemType<IToolItem>()?.UseTool(null, phaseLength);
-    }
+	internal virtual ITag UsageTag => null;
+
+	internal bool TryGetUsage(IGameItem item, TimeSpan phaseLength, out TimeSpan duration)
+	{
+		duration = TimeSpan.Zero;
+		if (!UseToolDuration || item.GetItemType<IToolItem>() is null)
+		{
+			return true;
+		}
+
+		var ticks = item.EffectsOfType<IMagicCraftToolEnhancementEffect>(x => x.AppliesToCraftTool(item, UsageTag))
+		                .Aggregate((double)phaseLength.Ticks, (current, effect) => current * effect.ToolUsageMultiplier);
+		if (!double.IsFinite(ticks) || ticks < 0 || ticks >= long.MaxValue) return false;
+		duration = TimeSpan.FromTicks((long)ticks);
+		return true;
+	}
+
+	public virtual void UseTool(IGameItem item, TimeSpan phaseLength, bool hasFailed)
+	{
+		if (TryGetUsage(item, phaseLength, out var duration) && duration > TimeSpan.Zero)
+		{
+			item.GetItemType<IToolItem>()?.UseTool(UsageTag, duration);
+		}
+	}
 
     public virtual double PhaseLengthMultiplier(IGameItem item)
     {

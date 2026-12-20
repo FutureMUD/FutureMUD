@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch042() =>
 	[
+		new("item", "industrialised_household_furniture_storage_0087_institutional_stool", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b882ac6c979b74ad9791b2c7a9b2b2ae2bda13a727c00c12dadcd0139dab7042"),
 		new("item", "industrialised_household_furniture_storage_0092_institutional_washstand", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "692eb2799cf9a3d49b6f3332d8db7b1035bb9f20e2ef2b56cab8d864670a1fb6"),
 		new("item", "industrialised_household_furniture_storage_0099_weatherproof_stool", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d97656583c22c589f26522fbc89bb69bc16f73844f19b0e1bc3a5e01e547f333"),
 		new("item", "industrialised_household_furniture_storage_0100_weatherproof_table", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_household_furniture_storage_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "4da2a948da7765fb043f16cabf73c4fa995b326ac80a1ce213fc7358d2b4859d"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "industrialised_logistics_retail_hospitality_0055_portable_counter", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_logistics_retail_hospitality_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "7b675d51d95396efc1f905d36bbd8c0dcef46c067552fb1157c4279bd1caba77"),
 		new("item", "industrialised_logistics_retail_hospitality_0057_portable_ticket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "700b56100aa78e20acbf72eb3cc6aa3526de4d2cedd86e1a6290f92443462a22"),
 		new("item", "industrialised_logistics_retail_hospitality_0064_workshop_tray", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6e33b6897f0e650d35838812054c858be4e5711e709128056f9c6a6808d9f743"),
-		new("item", "industrialised_logistics_retail_hospitality_0070_workshop_sign", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_logistics_retail_hospitality_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "2539eb5f1f177a0705d582c47f6e68e5023420e85e9386ca3e5e6558f26e3cef"),
 	];
 }

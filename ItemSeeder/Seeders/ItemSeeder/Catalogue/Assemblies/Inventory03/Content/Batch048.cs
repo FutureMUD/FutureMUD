@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch048() =>
 	[
+		new("item", "medieval_door_shared_lockable_warehouse_door", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c879009ad2ae15b910efddb1e9e98737f6f55500f6bbe36d88ba77ed5e86da2c"),
+		new("item", "medieval_door_shared_stable_door", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "94ae923152239620556a3881a4e0319c632d03add184a9074043542fe60f75a0"),
+		new("item", "medieval_drug_ephedra_brew_flask", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "00da6d34f1bafc1e91f0b424c7364f2f30d6806745c17434f499a215ae9da285"),
 		new("item", "medieval_drug_mint_lozenge_packet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "56a7b5a1ee57c6ad93a36053a550d56e6f00cf8e4b7867262ea05c4f2ca948f6"),
 		new("item", "medieval_drug_soporific_smoke_cone", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e30b67f414e7456512373c892c87b215a4264945c603720719b0bd75b2642bd7"),
 		new("item", "medieval_eastern_christian_iconostasis_panel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c168966550be7a94b474755463752010c43a0d5e67062520dcca5d40929b491c"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "medieval_industry_stock_glass_batch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ed52e40400490441990f4d189f1b0a601f110d0102a6ab8efd4763725648ead0"),
 		new("item", "medieval_islamic_qadi_turban", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f5b9fdbaaad529e7831d1fdffc52a53be2585d71d4d03aabb979a00ab262f913"),
 		new("item", "medieval_islamic_wooden_minbar_steps", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "569b0dd6e4a40ce9aff65f2ffdd04b71bbf6ae3bcd4fd585de493fe452e6a43d"),
-		new("item", "medieval_jewellery_brooch_gilded_copper_disc_brooch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c479a3403e44d12a60e5ce28aaeb38aa03ca590a3ece7496ce78e8a73ffb7254"),
-		new("item", "medieval_jewellery_brooch_jet_mourning_brooch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bc9b5d641f15e813b3de6f3abf4e59c9fa83bc09499d828b32bae1d5e309162b"),
-		new("item", "medieval_jewellery_brooch_niello_inlaid_silver_brooch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a14cc3c1617a1f93206762cf6d6c30215b5b114dce71fa9341f4cc8665a8da2e"),
 	];
 }

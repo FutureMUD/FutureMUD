@@ -17,6 +17,13 @@ public class ArenaParticipationService : IArenaParticipationService
         _gameworld = gameworld ?? throw new ArgumentNullException(nameof(gameworld));
     }
 
+	internal static bool TryReadEventId(XElement root, out long eventId)
+	{
+		// SaveToXml wraps the phase's Definition in Effect. Also accept the old flat form.
+		var definition = root.Element("Definition") ?? root;
+		return long.TryParse(definition.Element("ArenaEventId")?.Value, out eventId) && eventId > 0;
+	}
+
     public void EnsureParticipation(ICharacter participant, IArenaEvent arenaEvent)
     {
         if (participant is null)

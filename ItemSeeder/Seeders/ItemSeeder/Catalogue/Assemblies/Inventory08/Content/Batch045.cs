@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch045() =>
 	[
+		new("item", "industrialised_science_education_0098_service_pointer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "983f1ae9c298cbbbca1dc686e3be80fe2fc03b9c05f584e9ed6fd3e4193f720c"),
+		new("item", "industrialised_sports_recreation_music_0001_plain_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0e23d567f8edd0cc4344a627841007bee6987cbf111ec6ef1300ba24352056f1"),
 		new("item", "industrialised_sports_recreation_music_0018_reinforced_board", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "aaa5486176d8befd6b6c7f36908454ac466307a88b8f4db3ed88ac8f0e2af722"),
 		new("item", "industrialised_sports_recreation_music_0039_heavy_duty_counter", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ef2289cd35c9987af5a0916af60c58db170188b350c61357152cad96650a2bbc"),
 		new("item", "industrialised_sports_recreation_music_0047_folding_flute", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "191c8141ecba8a2afb5e87dd3c18035cc98d6923238b1d70dad28cf80524eda0"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "industrialised_tools_repair_machinery_0202_countertop_gauge", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e24718d2ab5617961b1495d761a52517c8e7dfeeb8a09549bc5d30ec4fc35ee8"),
 		new("item", "industrialised_tools_repair_machinery_0208_wall_mounted_drill", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "cad35f637e1a448c310ff6a853585f1f0369c91bdb982c7cbaed90344e30dc0e"),
 		new("item", "industrialised_tools_repair_machinery_0232_utility_drill", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0c432fee35dd53837c7cc97431c0e894c60b2a1a51338d732ab7989efaa4071d"),
-		new("item", "industrialised_tools_repair_machinery_0238_utility_gauge", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "06a841dd0546169cc481e7815bd751ebb318403df716acc94c63db31d5132a86"),
-		new("item", "industrialised_tools_repair_machinery_0242_plain_hammer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a03b9b6a7c21961a0a965efb7effcf19128701f1d3b04ab6b7ed40e9ca8ce99f"),
 	];
 }

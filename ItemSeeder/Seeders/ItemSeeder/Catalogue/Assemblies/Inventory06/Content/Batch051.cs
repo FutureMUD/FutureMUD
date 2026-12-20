@@ -9,6 +9,7 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch051() =>
 	[
+		new("item", "medieval_military_plain_shoulder_arrow_quiver", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d6c551f986d06c747eaa57a42fd439414216ab5498a31a6ad5c4ea46844cab3"),
 		new("item", "medieval_military_plain_surcoat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "055173c1fa0256a53fa68ca546c9590f7b06fd00fefa908810e394d28d44c9b4"),
 		new("item", "medieval_military_polearm_rack", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2e5d990063fb31b067470df5caac00eb889e084684624bdef252dbd4d177721d"),
 		new("item", "medieval_military_rawhide_lamellar_cuirass", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8f3bbe282062369358161100221ebfd5f641ae67c2d7ea38c6a53fc4a69c345f"),
@@ -48,6 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "medieval_tableware_shared_northern_north_sea_horn_feast_set_tray", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d16a38a9a68e31bfa8f71c923a8e765d2c434ae25cc3b2e9073c309a178c1b74"),
 		new("item", "medieval_tableware_shared_steppe_and_caravan_hide_waterskin", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "12f5d777d44345881e7e77b86839e50f5106e3bb0521b781fce5b88a363874c3"),
 		new("item", "medieval_tableware_shared_western_european_manor_wash_set_tray", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "826a6419114b4ef4e4e1be1f3794f4c60bb6f072366d32e3b99392d3db036e82"),
-		new("item", "medieval_tableware_small_oil_flask", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "0f41cdc5093af59615a939491a2bdbb0def0a356a1c44f9096f865fb9ce54c1b"),
 	];
 }

@@ -1298,15 +1298,16 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 					foreach (var component in _components) Gameworld.SaveManager.Abort(component);
 					throw;
 				}
-				// An Add observer may request an ID/flush. Queue the parent first.
-				Gameworld.SaveManager.AddInitialisation(this);
-				if (_surfaceLiquidState is { IsEmpty: false })
-				{
-					rhs.PublishStackSurfaceTransfer(this);
-				}
 			}
-            Gameworld.Add(this);
-			if (beforeExposure is null) Gameworld.SaveManager.AddInitialisation(this);
+
+			// Exposure tracking can request an ID and flush the copied components during Add.
+			Gameworld.SaveManager.AddInitialisation(this);
+			if (beforeExposure is not null && _surfaceLiquidState is { IsEmpty: false })
+			{
+				rhs.PublishStackSurfaceTransfer(this);
+			}
+
+			Gameworld.Add(this);
         }
 
 		if (preparedSplit)

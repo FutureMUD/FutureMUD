@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch050() =>
 	[
+		new("item", "medieval_islamic_incense_burner", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1b796b03c9b06839c2eda2c2dd96cac913133a57ee5d5c35f01deb0ba481b9d2"),
 		new("item", "medieval_japanese_hakama", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b45ab7586d5c98977673afb5df3b99e1567b8ce49a1e8a2f2a723b28a9cb65a9"),
 		new("item", "medieval_japanese_hemp_sandals", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "12e1613c7a985c26f280e0a85f999f83676a7a4039841bae5d6f598fd62be8df"),
 		new("item", "medieval_jewellery_badge_niello_silver_badge", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a9bf0564acd100db25ad5526543d3ac8b16f8fdfa40b2f0b28d3cd764a853431"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "medieval_locking_domestic_locking_footlocker", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "49f4dc9de77f233bba365ada2a60de6c297c135b6cac60fa700b07b6b722ebf3"),
 		new("item", "medieval_locking_personal_keepsake_lockbox", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "63825db0eaab788411b0b44d00378e096a1773802077c1e9a423ba90ff97d5af"),
 		new("item", "medieval_locking_trade_clerk_coin_lockbox", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8b787e7352ae1dfbdfc4eba6e802027fb5ff128485ef86b1249dc500b47f7d9d"),
-		new("item", "medieval_medical_aloe_burn_dressing", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6930ca6297d28c2aac565281eaee9f871a7cde25f1af44d1774932915b5719fb"),
 	];
 }

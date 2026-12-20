@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch060() =>
 	[
+		new("item", "renaissance_door_sas_lockable_door_241", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f674c565d4c15d4236f3b1522dd4e2940bac76ce08ceeacd8575abc991959593"),
+		new("item", "renaissance_door_sas_panel_door_239", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d38739088af10b0e96dd38c58b5d74df3bf69cc2f3b1e11fdb665d88e2acf731"),
 		new("item", "renaissance_door_sem_hinge_pair_364", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b16d4a895ea368ffb68d295a229ba8215c75a29b9dc25e682fadf30980ef60ad"),
 		new("item", "renaissance_door_sem_hook_latch_362", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "75392ef15464f19a7639822b50d64c00450d4b670fe43632f8ff38a0f68e6e86"),
 		new("item", "renaissance_door_sem_screen_342", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a927198a0cad8c5e3662924c4222322ee0df70b0901c96cc27df7291e062c7f"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "renaissance_furniture_ottoman_bazaar_brassware_shelves", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "548464d592a8f7c024681293a8b4ec9ae49d7039f04e349ffa559f85d7cf1550"),
 		new("item", "renaissance_furniture_pip_freestanding_weapon_rack_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "41db9efadd8e3f179d110f69fe469785c641155c0095eacefdd621a04457b9a1"),
 		new("item", "renaissance_furniture_shipboard_purser_chart_cupboard", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "aadf37ed1b7a8a9bc294cb7e5bba43874e8c0d0eecf93e0b0503d22781aeedbb"),
-		new("item", "renaissance_furniture_steppe_caravan_low_folding_table", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2c48f7959965fcc686cf96974ea1b6abe297bbb276c15ad46f5014fd43357395"),
-		new("item", "renaissance_furniture_stp_armour_tree_04", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "361d3847b9eeaefd14362d93a03327b933481578f4d0cdbf0c60e96c59b9ae1f"),
 	];
 }

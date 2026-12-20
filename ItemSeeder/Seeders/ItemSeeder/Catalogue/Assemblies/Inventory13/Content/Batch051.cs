@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch051() =>
 	[
+		new("item", "medieval_medical_aloe_burn_dressing", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6930ca6297d28c2aac565281eaee9f871a7cde25f1af44d1774932915b5719fb"),
 		new("item", "medieval_medical_bronze_arterial_clamp", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4c5db9bbf366bba260c6a4bb03de019be06bf618fefed9aac25f5b023c7017b4"),
 		new("item", "medieval_medical_bronze_cautery_iron", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "94b3920a186c7fb41c5c98d2d6f5caddd1daa56c55f1e4547c355ef7025a8038"),
 		new("item", "medieval_medical_padded_leg_splints", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "88326c633a768fd34efa6a844a1ab6c570e161a770882bf2c3e57f020c2314d4"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "medieval_shared_fresh_replacement_key", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c485c26a21217028bcb6146da348e38dae62c5fa035d2478c896188f4694265e"),
 		new("item", "medieval_shared_rusted_one_sided_latch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "16dee6c6f6c74c6125872ea083b85b2a03652a19c059d333f938000cdca5e89a"),
 		new("item", "medieval_shared_storehouse_key", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d07993c3b1f2fb8bfed0f90ede5622f2ddd01eede1c96ca6aca233e6b124ea90"),
-		new("item", "medieval_short_cotton_bodice", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f74b77fee31de3e8c21ed650ab5cc6ed0fa6171481c6d726b5e6bc59c9a5f661"),
 	];
 }

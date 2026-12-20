@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch056() =>
 	[
+		new("item", "preindustrial_food_skin_scrap_pot", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "806c88ad7a0caec6c18f387ffbc0ac09ac387bdd9acc269f382e87d61ded37c0"),
+		new("item", "preindustrial_food_smoke_cured_sausage_links", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "20976d6dabc02d1ac7fba28da5732d09614543c9c352d8bae990c59bd77a0565"),
+		new("item", "preindustrial_food_smoked_goat_strips", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dc474dc0bd0ec7ca6d6a60920c3f40201e145adb39941ed700d2fe4d7f46f482"),
 		new("item", "preindustrial_food_smoked_hard_cheese", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e24a37f8188bd87bb2d61d4b68815ec1f3182a775a784968b57e810dc9f9bacf"),
 		new("item", "preindustrial_food_smoked_mussel_skewer", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dbb46cfb4970a5ea18795933005d1236088d8093173b9aa12a464ae8869d6d8c"),
 		new("item", "preindustrial_food_sorghum_and_onion_broth", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "24d4d3eb679274df9a4dce330386bf89c0ff1a0f46987eeb145bd4e1d9918313"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "preindustrial_jewellery_pin_51", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "96eeb4319ee7d70f4e35f795e5e73324064ff83d52308f3a891851a61db162a5"),
 		new("item", "preindustrial_jewellery_ring_01", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "824b91eb32d589131da464e80c39b8a33b2a99b8b515136ea2054283b4b01d9b"),
 		new("item", "preindustrial_jewellery_signet_ring_42", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8d1d87c7ec24db2e65760c0fe1ab65d6cf1712505e072c692763bb3bc09d5f06"),
-		new("item", "preindustrial_kitchen_rolling_pin", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "76d9e9d1745b40f7cb22fc13540aa21d3bccc16f281d73bb77b75c6c1cb44eda"),
-		new("item", "preindustrial_kitchen_sauce_jar", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "25cc625c74fa17d80215516b0b71b933178dd1c4aabf17733f0e9780ff7972a9"),
-		new("item", "preindustrial_latin_book_of_hours", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c4451244f079972671d6fd2c45c5bccd056238aaf6d14fbd45a82d0daf45bce9"),
 	];
 }

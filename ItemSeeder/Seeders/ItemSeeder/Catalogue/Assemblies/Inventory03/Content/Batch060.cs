@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch060() =>
 	[
+		new("item", "renaissance_food_french_sugared_anise_comfits", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "49ae47c1c49c14ceda6f67292ca0330e5df5966ca57a3268f4ea764b38b91db3"),
+		new("item", "renaissance_food_french_truffled_like_game_pate", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9249942d2dfc8368c727b7508d87f3920510de2247658bbd5ad8ef447cb982dc"),
+		new("item", "renaissance_food_iberian_olla_podrida_feast", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9cab934b2a7362adb47c808ca237293d9aed397d3a0ab95c8107d8587ccc9468"),
 		new("item", "renaissance_food_iberian_tuna_empanada", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8cfaeb3af443bbc2c4ff03dc735646a753a9476a3c5f54b9dd18a8edc18efdd2"),
 		new("item", "renaissance_food_italian_buttered_macaroni", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b78ae344194e199a4d0e42363eff0c1062858035ad7231a5a8eb81b4af3cc2ff"),
 		new("item", "renaissance_food_italian_fish_jelly_medallions", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6e3eab131c12b93402ad28202f6f2748d3eddb2fa4d41248f74d890d428a95a0"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "renaissance_furniture_mar_matchlock_rack_03", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9cae4356cfe53fdd9d96aecaeaa9b3c6389276a20a85f3dd3b600dce34017838"),
 		new("item", "renaissance_furniture_mar_writing_desk_03", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "563f3a33a4128c43c263bf9f01df4f4d8892c18e6879abd4fb1172b645cf6e86"),
 		new("item", "renaissance_furniture_mea_lamp_stand_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e23741c28cf9532b54a0429b5b224ca9b0d00d3aaedbd3772b50d6a2198e7a8a"),
-		new("item", "renaissance_furniture_mea_lock_fitted_cupboard_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8db8af1637a21086c9fe8cc07a54905b13b9f8dfaa47866dde5e0488b33f6420"),
-		new("item", "renaissance_furniture_mes_campaign_weapon_rack_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e0d9ce6651b849931b12735b217e4ba4c553f4359824be6e6cea59b88c1671ef"),
-		new("item", "renaissance_furniture_mes_sword_rack_03", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ba9cd6739b08b5d3a01477ef4eb8eaf5bf6b38bba5f3239d534b946ebda2a9eb"),
 	];
 }

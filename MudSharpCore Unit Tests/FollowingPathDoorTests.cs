@@ -6,7 +6,10 @@ using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Effects.Concrete;
 using MudSharp.GameItems.Interfaces;
+using MudSharp.GameItems.Prototypes;
 using MudSharp.Movement;
+using MudSharp.NPC.AI;
+using System.Linq;
 
 #nullable enable
 
@@ -58,6 +61,66 @@ public class FollowingPathDoorTests
 			mustSecure: true);
 
 		fixture.Body.Verify(x => x.Close(fixture.Door!.Object, default!, default!), Times.Once);
+	}
+
+	[TestMethod]
+	public void Pathing_RequiresAUsableKeyForBothTheDoorAndAnyInstalledLock()
+	{
+		var actor = Mock.Of<ICharacter>();
+		var door = new Mock<IDoor>();
+		var builtIn = door.As<ILock>();
+		var padlock = new Mock<ILock>();
+		var ring = Mock.Of<IKeyring>();
+		var key = Mock.Of<IKey>();
+		door.Setup(x => x.Locks).Returns([]);
+		builtIn.Setup(x => x.IsLocked).Returns(true);
+		builtIn.Setup(x => x.CanUnlock(actor, ring)).Returns(true);
+		Assert.IsFalse(PathingAIBase.CanUnlockDoor(actor, door.Object, []));
+		Assert.IsFalse(PathingAIBase.CanUnlockDoor(actor, door.Object, [key]));
+		Assert.IsTrue(PathingAIBase.CanUnlockDoor(actor, door.Object, [ring]));
+
+		door.Setup(x => x.Locks).Returns([padlock.Object]);
+		padlock.Setup(x => x.IsLocked).Returns(true);
+		padlock.Setup(x => x.CanUnlock(actor, key)).Returns(true);
+		Assert.IsFalse(PathingAIBase.CanUnlockDoor(actor, door.Object, [ring]));
+		Assert.IsFalse(PathingAIBase.CanUnlockDoor(actor, door.Object, [key]));
+		Assert.IsTrue(PathingAIBase.CanUnlockDoor(actor, door.Object, [key, ring]));
+		builtIn.Setup(x => x.IsLocked).Returns(false);
+		Assert.IsTrue(PathingAIBase.CanUnlockDoor(actor, door.Object, [key]));
+	}
+
+	[TestMethod]
+	public void CloseDoorBehind_OnlySecuresTheBuiltInLockTheWorkerUnlocked()
+	{
+		var door = new Mock<IDoor>();
+		var builtIn = door.As<ILock>();
+		var padlock = Mock.Of<ILock>();
+		door.Setup(x => x.Locks).Returns([padlock]);
+		Assert.AreSame(padlock, FollowingPath.LocksToSecure(door.Object, null).Single());
+		Assert.AreSame(padlock, FollowingPath.LocksToSecure(door.Object, Mock.Of<ILock>()).Single());
+		CollectionAssert.AreEquivalent(new[] { builtIn.Object, padlock },
+			FollowingPath.LocksToSecure(door.Object, builtIn.Object).ToArray());
+	}
+
+	[TestMethod]
+	public void AccessibleKeys_TreatsHeldKeyringAsOneKey()
+	{
+		var fixture = CreateFixture(null);
+		var item = new Mock<MudSharp.GameItems.IGameItem>();
+		var ring = Mock.Of<IKeyring>();
+		item.Setup(x => x.GetItemType<IKeyring>()).Returns(ring);
+		fixture.Body.Setup(x => x.ExternalItems).Returns([item.Object]);
+		Assert.AreSame(ring, FollowingPath.AccessibleKeys(fixture.Actor.Object).Single());
+		item.Verify(x => x.ShallowAccessibleItems(fixture.Actor.Object), Times.Never);
+	}
+
+	[TestMethod]
+	[DataRow("$0 is locked from the other side.", "$1 is locked from the other side.")]
+	[DataRow("$0 is unlocked from the other side.", "$1 is unlocked from the other side.")]
+	[DataRow("$0 turns $2 in $1.", "$0 turns $2 in $1.")]
+	public void OtherSideEmote_ReplacesOnlyLegacyDoorDefaults(string saved, string expected)
+	{
+		Assert.AreEqual(expected, LockingDoorGameItemComponentProto.OtherSideEmote(saved));
 	}
 
 	private static DoorMovementFixture CreateFixture(bool? otherUsesSameExit, bool includeOpenDoor = false)

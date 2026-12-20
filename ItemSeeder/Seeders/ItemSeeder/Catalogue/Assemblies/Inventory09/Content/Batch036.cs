@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch036() =>
 	[
+		new("item", "earlymodern_military_melee_tachi_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "cdaa055f64eb9c725a7ebfacd6e3fe1549cce3dc83b8ec5f73f6ac5c9a056c67"),
+		new("item", "earlymodern_military_melee_tanto_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d766982d8b7bbcb485e4e3b7fde5be54d88743336635ce8f5045b32b6e760537"),
 		new("item", "earlymodern_military_melee_tomahawk_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "95f8f3cd4c5c39c3c6442d17de3477fc638ba2d9b77822b87de4d121b4e8d474"),
 		new("item", "earlymodern_military_naval_powder_room_box_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "30593c2340c4177db145a110b241cf463ae55ee8c81c299a2174a3d515a453bf"),
 		new("item", "earlymodern_military_ranged_balanced_throwing_dagger_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9b946ad23854a24eec46a63339ce80ab94e7ffabc67d67b4f215898d362e6b11"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "earlymodern_spanishcolonial_noble_regalia", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7493a58f2c1c48bd80fc591edd4bdb96251901ddbcff3f99edfd6503501da133"),
 		new("item", "earlymodern_steppe_noble_court_headwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f463785d079ac7c1f2cdd45bd9ee750761009edda3b20fdb1fdbc0a631151ea2"),
 		new("item", "earlymodern_steppe_noble_regalia", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a932a586b6df166335559c9540b41881e18eea9b05029ad09f0a538a18a61149"),
-		new("item", "earlymodern_swahili_military_service_turban", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e038ae83bd146c31bacba917cea494e4980b55d1ed7a95d000004d32663dcb1f"),
-		new("item", "earlymodern_westafrican_military_sleeveless_overrobe", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0823b2660af686a4280b4b76ac67f73ccab6d0dbac4e964efa34c20690959cb9"),
 	];
 }

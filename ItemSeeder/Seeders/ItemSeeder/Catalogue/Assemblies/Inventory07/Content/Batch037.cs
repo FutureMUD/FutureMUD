@@ -9,6 +9,7 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "earlymodern_military_tool_spanning_lever", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4db9ecbc363c228641991964e8afa69e7ebc1c0b7b06a8538b83cffda749fade"),
 		new("item", "earlymodern_military_training_practice_lance_sound", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "390fcf558b08e12993bd826ab721ca21a3937fe1d3b8d96ecd70d401ab722ffe"),
 		new("item", "earlymodern_military_training_practice_pike_sound", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c6238b3699cc1fe781df412d91483278b89aae805cea80e1b9c37d14541db5e5"),
 		new("item", "earlymodern_mughal_noble_female_court_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "de39a92f9fba9fc049b067ef4867a35fa6db638811d1a11fd847eda8dded7649"),
@@ -48,6 +49,5 @@ public static partial class Inventory07Stock
 		new("item", "industrial_clothing_footwear_uniforms_0069_folding_gloves", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "54c4a03e3332563859fc6c1133fe7f3cc9205fb342f55a1b0699c56eaf14f5d5"),
 		new("item", "industrial_construction_utilities_0002_reinforced_brick", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "430d02be5eb09ba7123b44e5ce6799b47f6dc789b37e7325a6568618784c35e5"),
 		new("item", "industrial_construction_utilities_0005_reinforced_valve", "industrial", ["industrial"], ["item:industrial_construction_utilities_0001_reinforced_rubble"], ItemSeederOwnershipPolicy.RequiredRelationship, "4980e8f5557a568df2c80b129069f530843fca8b678f2df99802568460a2bc50"),
-		new("item", "industrial_construction_utilities_0019_compact_grate", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "a430626c62f9feb3d05d8e5987f6e399dd2a7a47a3f37bbc1cf4e6f49e88b61a"),
 	];
 }

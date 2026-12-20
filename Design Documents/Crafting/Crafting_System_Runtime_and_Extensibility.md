@@ -335,7 +335,7 @@ The `simple`, `simplematerial`, `tag` and `tagvariable` item inputs filter shop 
 | `commoditytag` | `CommodityTagInput` | Consume a commodity pile whose material matches a tag | `material`, `weight`, optional `tag`, `characteristic`, `quality` | Uses a material tag instead of one exact solid; characteristic filters work like `commodity` inputs |
 | `liquid` | `LiquidUseInput` | Consume a specific liquid amount | `liquid`, `amount`, `quality` | Valid only with a target liquid and positive amount |
 | `tagliquid` | `LiquidTagUseInput` | Consume liquid from a tagged source item | `tag`, `amount`, `quality` | Useful for containers or apparatus tagged for the craft |
-| `repair` | `ConditionRepairInput` | Target an item to repair by condition percentage | `tag`, `repair`, `quality` | Holds the original damaged item. Successful completion adds the configured fraction of full condition once |
+| `repair` | `ConditionRepairInput` | Target an item to repair by condition percentage | `tag`, optional `proto` restriction, `repair`, `quality` | Holds the original damaged item. Successful completion adds the configured fraction of full condition once |
 | `field` | `AgricultureFieldInput` | Require the agriculture field in the crafter's current cell | `use`, `crop`, `woodland`, `condition`, `health`, `yield`, `consume` | Can require crop or woodland state and consume crop or woodland yield during input reservation |
 
 ### Tools
@@ -349,6 +349,10 @@ All tool types inherit shared builder options from `BaseTool`:
 | --- | --- | --- | --- | --- |
 | `simple` | `SimpleTool` | Require one exact item prototype | `item` | Best when the specific prototype matters |
 | `tag` | `TagTool` | Require any tool item matching a tag | `tag` | Works well with tool families such as hammers, anvils, or sewing needles |
+
+For a duration-consuming tool, the planner uses the phase duration after speed modifiers and the actual usage adjustment. It sums repeated use of the same item across the phases it plans. If the selected tool cannot last, the planner tries a spare. It checks the actual selection again before spending durability. A tag alone does not add wear to an item. The item's tool component supplies the available time.
+
+Employment reservations bind the exact tool ID by phase. Registered equipment is protected against ordinary consumable inputs, including groups containing a registered article. A liquid-use input can draw from an authorised vessel while preserving the vessel. A condition repair can use a registered target by reference. The work item stores the target ID, quality and whether the repair has been applied. It rechecks custody at resumption and release. Removing unfinished work leaves the original tool intact. See [workshop equipment](../Economy/Employment_Workshop_Logistics.md#maintain-reusable-equipment).
 
 ### Products
 | Builder alias | Runtime type | Purpose | Key builder options | Important notes |

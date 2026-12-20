@@ -26,11 +26,23 @@ public class ArenaBetPaymentService : IArenaBetPaymentService
         }
 
         ICurrency currency = arenaEvent.Arena.Currency;
+		// Paying with a larger coin and getting change does not guarantee that a refund can be made.
+		currency.FindCoinsForAmount(amount, out var refundable);
+		if (!refundable)
+		{
+			return (false, "Choose a stake that can be returned exactly in the arena's coins.");
+		}
+
         OtherCashPayment payment = new(currency, bettor);
         decimal available = payment.AccessibleMoneyForPayment();
         if (available < amount)
         {
             string requiredText = currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue();
+			if (available == 0m)
+			{
+				return (false, $"You need {requiredText} for that stake and have no cash on hand.");
+			}
+
             string availableText = currency.Describe(available, CurrencyDescriptionPatternType.ShortDecimal).ColourValue();
             return (false, $"You need {requiredText} available to stake but only have {availableText} on hand.");
         }
@@ -38,6 +50,18 @@ public class ArenaBetPaymentService : IArenaBetPaymentService
         if (!payment.TryTakePayment(amount)) return (false, "The available coins cannot settle the wager exactly.");
         return (true, string.Empty);
     }
+
+	internal static decimal PayableWinnings(ICurrency currency, decimal amount, decimal stake)
+	{
+		// Use the very same change algorithm as delivery. Some currencies have gaps between denominations.
+		var coins = currency.FindCoinsForAmount(amount, out var exact);
+		if (exact)
+		{
+			return amount;
+		}
+
+		return Math.Max(stake, coins.Sum(x => x.Key.Value * x.Value));
+	}
 
     public bool TryDisburse(ICharacter bettor, IArenaEvent arenaEvent, decimal amount)
     {

@@ -89,7 +89,7 @@ legalauthority status "Alderbridge Bench"
 | `prison` | The public prison location handles reporting, fine payment, bail and custody intake. It also receives sentenced prisoners for authorities with no jail entry configured. |
 | `cell` | These are **remand** rooms. Intake selects a registered cell and records that the prisoner is awaiting sentencing. `cell` toggles each room, so inspect the list before repeating it. |
 | `belongings` | Intake stores confiscated belongings as a character-specific bundle. Use a secure staff-only room that can return the prisoner's possessions at release. |
-| `court` and `release` | The court hosts trials. The release location is the public destination when the authority releases someone. Provide a usable exit from it. |
+| `court` and `release` | The court hosts trials. Give the release room a usable exit and some privacy. Intake removes worn items as well as carried possessions. The prisoner receives the bundle there or can collect it from the floor if unable to carry it. |
 | `jailentry` and `jail` | Set `jailentry` to the room that receives newly sentenced prisoners. Use `jail` to mark the rooms in that jail, including the entry if it is inside the secure wing. Keep sentenced housing distinct from remand. |
 
 The authority also has `heldprog`, `imprisonedprog` and `releasedprog` hooks for Void progs taking the prisoner Character. Use them for in-game notices or an authored handoff. Use each hook for the transition it represents. Provide staffed access to secure doors, drinking water and a way to ask for a hearing. A room role does not provision locks or guards.
@@ -129,11 +129,25 @@ Leave repeat suppression enabled for this example. `repeats` changes whether rep
 
 | For this policy | Configure |
 | --- | --- |
-| An offence adjudicated by roleplay | Leave `auto` off. An authorised officer uses `accuse <target> <law>`, or `accuse <jurisdiction> <target> <law>` when needed. The accusation is immediately known. |
+| An offence adjudicated by roleplay | Leave `auto` off. An authorised officer uses `accuse <target> <law>`. When the officer serves more than one local jurisdiction, put the jurisdiction before the target. The accusation is immediately known. Use `Custom` for a named offence without a matching game event. |
 | An automatically recognised offence with an exception | Bind a Boolean `prog <prog>` to the law. The shortest signature takes offender and victim as Characters. Victim may be null. Extended signatures expose the item or law ID and context. For example, a Boolean prog taking `(character offender, character victim, text crime, text context)` receives the crime name and automatic context. Match the signature exactly when binding it. |
-| A warning or a fine without pursuit | Use a policy such as `NoActiveEnforcement`, and inspect the arrest and bail switches separately. Setting the punishment alone does not authorise a patrol to arrest. |
+| A warning or a fine without pursuit | Use `NoActiveEnforcement` with arrest and bail off. Detention requires both an arrest strategy and the arrest switch. Check `Effective arrest` in the law display. |
 
 A type alone does not create a coded trigger. Some types have automatic action hooks, others need an accusation or scripted witnessing. For scripting, the runtime reference shows `reportcrime(law, criminal, witness, victim, item, context)`. A distinct present witness must see the accused and the law must apply. [Automatic offences and witnessed-crime progs](../Economy/Law_System_Runtime.md)
+
+### Check a complaint against the evidence
+
+In a jurisdiction where Alderbridge is the officer's only commission, a constable holding a suspect seal could use the following commands. Substitute visible keywords, a law on the local docket and the actual grounds for the complaint.
+
+```text
+accuse weaver list
+accuse weaver list victim merchant item seal
+accuse weaver "False Seal" victim merchant item seal reason Order 8, witnessed use at the west customs desk
+```
+
+The first command supplies no item. The second shows the laws that apply with that victim and item. A charge accepts a law ID, a quoted name or a unique prefix. Give the reason last, in at most 500 characters. Both the list and the accusation run the law's condition, including for an administrator. A successful accusation stores the contemporary item and prototype identifiers, revision, noun and statement for `crimeinfo`. An officer can omit the item or victim if the law permits it.
+
+For a prohibited-goods law, bind a Boolean prog with Character offender, Character victim and Item item parameters. Refuse a null item before calling `IsTagged(@item, <tag-id>)`. Replace the placeholder with the ID of the court's own tag. Descendant tags also match. Use a dedicated prototype for a prohibited edition or batch. Check a normal item, a restricted item and an item from another authority before enabling the hook. A shop preview can have a different item ID from the purchased article.
 
 ## Staff a patrol and report the case
 
@@ -230,7 +244,7 @@ A law's **enforcement strategy** governs the patrol's encounter with a wanted pe
 | --- | --- |
 | `fine` | Set `punishment fine <amount>` for the standard amount and `punishment maxfine <amount>` for the ceiling. Equal amounts give a fixed fine in automated sentencing. With a range, the automatic result rises with the offence's sentencing severity. The defendant pays the recorded debt at the prison desk. |
 | `jail` | Set `punishment maximum <duration>` first, then `punishment minimum <duration>`. The editor can adjust the other bound when one changes. Inspect both after editing. A custodial sentence sets or extends the term. Once the case is resolved the authority transfers the prisoner to `jailentry`, with `prison` as a fallback. |
-| `bond` | Use `punishment length <duration>` to set a good behaviour bond. The effect tracks an expiry and can be queried by another law or punishment prog. To give repeat offences a different sentence, explicitly make that policy depend on the bond. |
+| `bond` | Use `punishment length <duration>` for a fixed term. To let a judge choose between one and three months, set `punishment length 3 months` and then `punishment minimum 1 month`. Changing the length again restores a fixed term. The effect tracks an expiry and can be queried by another law or punishment prog. To give repeat offences a different sentence, explicitly make that policy depend on the bond. |
 | `execute` | Permits a death sentence. A conviction with that result creates an awaiting-execution status. The execution patrol carries out the sentence when it can dispatch. |
 | `multi` | `punishment add <type>` combines several punishments. Each contributes its part of the sentence. An empty list gives no punishment. |
 | `hierarchy` | `punishment add <type> <prog>` adds a conditional choice. The first successful Boolean predicate supplies the result and the allowed sentencing options. Put the specific case first and a catch-all last. With no matching branch, there is no punishment. The Character parameter receives the defendant. |
@@ -257,7 +271,7 @@ For a jurisdiction that distinguishes a first refusal from one on an active bond
 
 ### Record the court's decision
 
-In a player-run hearing, use `convict <defendant> <crime-id>` to inspect permitted options, then pass the sentence after that crime ID. Options are for an individual charge. Where the law permits the combination, enter more than one, as in `convict <defendant> <crime-id> fine 10cr jail "2 days"`. Quote multiword amounts and durations. Use `goodbehaviour` to apply the law's configured bond length or `death` where the options permit it. Use `nothing` alone for conviction without punishment, and `acquit <defendant> <crime-id>` for a not-guilty decision. The configured maxima apply. A selected fine or jail term below the displayed minimum prompts the judge to confirm with `accept sentence` within 60 seconds. For example, following restitution a magistrate may choose one day for a charge with a two-day minimum. Use `crimeinfo <crime-id>` to review the confirmed override alongside the sentence.
+In a player-run hearing, use `convict <defendant> <crime-id>` to inspect permitted options, then pass the sentence after that crime ID. Options are for an individual charge. Where the law permits the combination, enter more than one, as in `convict <defendant> <crime-id> fine 10cr jail "2 days"`. Quote multiword amounts and durations. Use `goodbehaviour` for the full term or `goodbehaviour "2 months"` for a permitted shorter term. A bond outside the displayed bounds is refused. Use `death` only where the options permit it. Use `nothing` alone for conviction without punishment, and `acquit <defendant> <crime-id>` for a not-guilty decision. The configured maxima apply. A selected fine or jail term below the displayed minimum prompts the judge to confirm with `accept sentence` within 60 seconds. For example, following restitution a magistrate may choose one day for a charge with a two-day minimum. Use `crimeinfo <crime-id>` to review the confirmed override alongside the sentence.
 
 Use `punishment onpunish <prog>` on a law or child punishment to run a Void prog when that penalty takes effect. The prog receives the defendant and can optionally receive the law name as Text. A compound sentence runs the hooks on the parent and the penalties it applies, once per charge. A hierarchy uses the selected branch. A sentence of `nothing` applies no penalty.
 
@@ -275,7 +289,7 @@ legalauthority set autoconvicttime 2 days
 legalauthority show "Alderbridge Bench"
 ```
 
-`autoconvicttime` also sets the bail return interval. Keep no-judge `autoconvict` off for the roleplayed hearing. The law must allow bail and the defendant must have gone through arrest first. At the prison desk an advocate can use `bailout list` and `bailout <defendant> [<bank-account>]`. A remand prisoner can use `bailout` to pay with stored belongings cash. Check the return date in `score`, then have the defendant return to the prison location and use `returnbail` before that date. On a timely return the authority pays the posted bond into the defendant’s stored belongings. If its treasury is short or the amount cannot be paid exactly in coin, the defendant still enters custody and keeps a refund claim in `score`. At the prison desk, use `returnbail claim` for cash or `returnbail claim <bank-account>` for a same-currency account. The defendant must be back in custody to be tried. A missed deadline can forfeit the deposit and can generate a `ViolateBail` charge where an applicable law provides for it.
+`autoconvicttime` also sets the bail return interval. Keep no-judge `autoconvict` off for the roleplayed hearing. The defendant must be held on remand. Each open charge that supports detention must allow bail. A summons adds nothing to the quote and cannot block bail for another charge. For example, one eligible arrest with a deposit of `10cr` and a summons together cost `10cr`. Add an arrest without bail and both payment paths must refuse. At the prison desk an advocate can use `bailout list` and `bailout <defendant> [<bank-account>]`. A remand prisoner can use `bailout` to pay with stored belongings cash. Check the return date in `score`, then have the defendant return to the prison location and use `returnbail` before that date. On a timely return the authority pays the posted bond into the defendant’s stored belongings. If its treasury is short or the amount cannot be paid exactly in coin, the defendant still enters custody and keeps a refund claim in `score`. At the prison desk, use `returnbail claim` for cash or `returnbail claim <bank-account>` for a same-currency account. The defendant must be back in custody to be tried. A missed deadline can forfeit the deposit and can generate a `ViolateBail` charge where an applicable law provides for it.
 
 ### Paid lawyers and court appointments
 

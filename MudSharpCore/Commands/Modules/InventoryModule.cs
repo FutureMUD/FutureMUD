@@ -1048,6 +1048,13 @@ On worlds enabling hostile guard challenges, #3get sword !!#0 or #3get gem chest
             else if (match.Success)
             {
                 IGameItem targetItem = container.Contents.GetFromItemListByKeyword(match.Groups[2].Value, actor);
+                if (targetItem is null)
+                {
+                    actor.OutputHandler.Send("You do not see anything like that to get in " +
+                                             containerItem.HowSeen(actor.Body) + ".");
+                    return;
+                }
+
                 actor.Body.Get(targetItem, containerItem, quantity, emote);
             }
             else

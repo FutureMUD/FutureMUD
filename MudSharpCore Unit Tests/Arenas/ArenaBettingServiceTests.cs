@@ -5,6 +5,7 @@ using Moq;
 using MudSharp.Accounts;
 using MudSharp.Arenas;
 using MudSharp.Character;
+using MudSharp.Construction;
 using MudSharp.Database;
 using MudSharp.Economy.Currency;
 using MudSharp.Framework;
@@ -21,6 +22,17 @@ namespace MudSharp_Unit_Tests.Arenas;
 [TestClass]
 public class ArenaBettingServiceTests
 {
+	private static ICurrency CashCurrency(params decimal[] denominations)
+	{
+		var model = new MudSharp.Models.Currency { Id = 1, Name = "Test coins" };
+		foreach (var value in denominations)
+		{
+			model.Coins.Add(new MudSharp.Models.Coin { Id = model.Coins.Count + 1, Value = value, UseForChange = true });
+		}
+
+		return new MudSharp.Economy.Currency.Currency(model, Mock.Of<IFuturemud>());
+	}
+
     private static FuturemudDatabaseContext BuildContext()
     {
         DbContextOptions<FuturemudDatabaseContext> options = new DbContextOptionsBuilder<FuturemudDatabaseContext>()
@@ -29,7 +41,7 @@ public class ArenaBettingServiceTests
         return new FuturemudDatabaseContext(options);
     }
 
-    private static ArenaBettingService CreateService(FuturemudDatabaseContext context, Mock<IArenaFinanceService> financeMock, Mock<IArenaBetPaymentService> paymentMock, Dictionary<long, ICharacter> characters, IEnumerable<ILegalAuthority>? legalAuthorities = null, IInfluenceService? influences = null)
+    private static ArenaBettingService CreateService(FuturemudDatabaseContext context, Mock<IArenaFinanceService> financeMock, Mock<IArenaBetPaymentService> paymentMock, Dictionary<long, ICharacter> characters, IEnumerable<ILegalAuthority>? legalAuthorities = null, bool refundUnbacked = false, ICombatArena? arena = null, IInfluenceService? influences = null)
     {
         Mock<IUneditableAll<ICharacter>> charactersSet = new();
         charactersSet.Setup(x => x.Get(It.IsAny<long>())).Returns<long>(id => characters.TryGetValue(id, out ICharacter? value) ? value : null!);
@@ -46,6 +58,11 @@ public class ArenaBettingServiceTests
             authoritySet.Add(authority);
         }
         gameworld.SetupGet(x => x.LegalAuthorities).Returns(authoritySet);
+		if (arena is not null)
+		{
+			gameworld.SetupGet(x => x.CombatArenas).Returns(new All<ICombatArena> { arena });
+		}
+		gameworld.Setup(x => x.GetStaticBool("ArenaRefundUnbackedPools")).Returns(refundUnbacked);
         return new ArenaBettingService(gameworld.Object, financeMock.Object, paymentMock.Object, () => context);
     }
 
@@ -66,6 +83,7 @@ public class ArenaBettingServiceTests
         Mock<IArenaEvent> evt = new();
         evt.Setup(x => x.Id).Returns(42L);
         evt.Setup(x => x.State).Returns(state);
+		evt.SetupGet(x => x.BettingModel).Returns(model);
         evt.Setup(x => x.Arena).Returns(arena.Object);
         evt.Setup(x => x.EventType).Returns(eventType.Object);
         evt.Setup(x => x.Participants).Returns(participants ?? new List<IArenaParticipant>());
@@ -189,6 +207,182 @@ public class ArenaBettingServiceTests
         Assert.IsFalse(result.Truth);
         StringAssert.Contains(result.Reason, "Participants cannot bet");
     }
+
+	[TestMethod]
+	public void PlaceBet_WithBettingRooms_RequiresLocalPresenceBeforeTakingCoins()
+	{
+		using var context = BuildContext();
+		var arena = new Mock<ICombatArena>();
+		var gallery = Mock.Of<IRoom>();
+		var counter = Mock.Of<IRoom>();
+		arena.SetupGet(x => x.BettingRooms).Returns([gallery, counter]);
+		var evt = BuildEvent(arena, BettingModel.PariMutuel, ArenaEventState.RegistrationOpen);
+		var actor = new Mock<ICharacter>();
+		actor.SetupGet(x => x.Id).Returns(10L);
+		actor.SetupGet(x => x.Location).Returns(Mock.Of<IRoom>());
+		var payment = new Mock<IArenaBetPaymentService>();
+		var service = CreateService(context, new(), payment, new());
+		var error = Assert.ThrowsExactly<InvalidOperationException>(() => service.PlaceBet(actor.Object, evt, 0, 24m));
+		StringAssert.Contains(error.Message, "betting rooms");
+		payment.Verify(x => x.CollectStake(It.IsAny<ICharacter>(), evt, It.IsAny<decimal>()), Times.Never);
+		Assert.IsFalse(context.ArenaBets.Any());
+		foreach (var allowed in new[] { gallery, counter })
+		{
+			actor.SetupGet(x => x.Location).Returns(allowed);
+			Assert.IsTrue(service.CanBet(actor.Object, evt).Truth);
+		}
+	}
+
+	[TestMethod]
+	[DataRow(true, ArenaOutcome.Win)]
+	[DataRow(true, ArenaOutcome.Draw)]
+	[DataRow(false, ArenaOutcome.Draw)]
+	public void Settle_UnbackedResult_UsesPoolPolicyAndKeepsContestResult(bool refund, ArenaOutcome result)
+	{
+		using var context = BuildContext();
+		var arena = new Mock<ICombatArena>();
+		arena.SetupGet(x => x.Id).Returns(1L);
+		arena.SetupGet(x => x.Currency).Returns(CashCurrency(1m));
+		var evt = BuildEvent(arena, BettingModel.PariMutuel, ArenaEventState.RegistrationOpen, sideCount: 2);
+		SeedArenaGraph(context, 1, 1, evt.Id);
+		var bettor = Mock.Of<ICharacter>(x => x.Id == 301 && x.OutputHandler == Mock.Of<IOutputHandler>());
+		var payment = new Mock<IArenaBetPaymentService>();
+		payment.Setup(x => x.CollectStake(bettor, evt, 24m)).Returns((true, string.Empty));
+		payment.Setup(x => x.TryDisburse(bettor, evt, 24m)).Returns(true);
+		var service = CreateService(context, new(), payment, new() { [301] = bettor }, refundUnbacked: refund);
+		service.PlaceBet(bettor, evt, 0, 24m);
+		Mock.Get(evt).SetupGet(x => x.State).Returns(ArenaEventState.Resolving);
+		Mock.Get(evt.EventType).SetupGet(x => x.BettingModel).Returns(BettingModel.FixedOdds);
+		int[] winners = result == ArenaOutcome.Draw ? [] : [1];
+		service.Settle(evt, result, winners);
+		context.ChangeTracker.Clear();
+		service.Settle(evt, result, winners);
+		Assert.AreEqual(refund, context.ArenaBets.Single().IsCancelled);
+		Assert.AreEqual(refund ? 24m : 0m, context.ArenaBetPayouts.Sum(x => x.Amount));
+		Assert.IsNotNull(context.ArenaEvents.Single().ResolvedAt);
+		Assert.IsNull(context.ArenaEvents.Single().CompletedAt);
+		payment.Verify(x => x.TryDisburse(bettor, evt, 24m), refund ? Times.Once() : Times.Never());
+		Mock.Get(evt).Verify(x => x.RecordOutcome(ArenaOutcome.Aborted, It.IsAny<System.Collections.Generic.IEnumerable<int>>()), Times.Never);
+	}
+
+	[TestMethod]
+	public void HasActiveBet_UsesIdentityAndEventAndClearsOnCancellation()
+	{
+		using var context = BuildContext();
+		var arena = new Mock<ICombatArena>();
+		arena.SetupGet(x => x.Currency).Returns(CashCurrency(1m));
+		var evt = BuildEvent(arena, BettingModel.PariMutuel, ArenaEventState.RegistrationOpen);
+		var bettor = Mock.Of<ICharacter>(x => x.Id == 301 && x.Identity.Id == 10 && x.OutputHandler == Mock.Of<IOutputHandler>());
+		var alternate = Mock.Of<ICharacter>(x => x.Id == 302 && x.Identity.Id == 10);
+		var payment = new Mock<IArenaBetPaymentService>();
+		payment.Setup(x => x.CollectStake(bettor, evt, 24m)).Returns((true, string.Empty));
+		var service = CreateService(context, new(), payment, new() { [10] = bettor });
+		var quote = service.GetQuote(evt, 0);
+		Assert.AreEqual((0m, 0.10m), quote.PariMutuel!.Value);
+		Assert.IsFalse(context.ArenaBetPools.Any());
+		service.PlaceBet(bettor, evt, 0, 24m);
+		context.ChangeTracker.Clear();
+		Assert.IsTrue(service.HasActiveBet(alternate, evt));
+		Assert.IsFalse(service.CanBet(alternate, evt).Truth);
+		Assert.IsFalse(service.HasActiveBet(alternate, Mock.Of<IArenaEvent>(x => x.Id == 43)));
+		service.CancelBet(bettor, evt);
+		Assert.IsFalse(service.HasActiveBet(alternate, evt));
+		Assert.ThrowsExactly<InvalidOperationException>(() => service.CancelBet(bettor, evt));
+		Assert.AreEqual(1, context.ArenaBetPayouts.Count());
+	}
+
+	[TestMethod]
+	public void CollectStake_AmountCannotBeRefundedInCoins_DeclinesBeforeTakingPayment()
+	{
+		var arena = new Mock<ICombatArena>();
+		arena.SetupGet(x => x.Currency).Returns(CashCurrency(2m, 5m));
+		var evt = BuildEvent(arena, BettingModel.PariMutuel, ArenaEventState.RegistrationOpen);
+		var result = new ArenaBetPaymentService().CollectStake(Mock.Of<ICharacter>(), evt, 3m);
+		Assert.IsFalse(result.Success);
+		StringAssert.Contains(result.Error, "returned exactly");
+	}
+
+	[TestMethod]
+	[DataRow(true, false)]
+	[DataRow(false, false)]
+	[DataRow(false, true)]
+	public void Settle_FractionalPoolShare_FundsWholeCoinsExactlyOnce(bool delivered, bool draw)
+	{
+		using var context = BuildContext();
+		var arena = new Mock<ICombatArena>();
+		arena.SetupGet(x => x.Id).Returns(1L);
+		arena.SetupGet(x => x.Currency).Returns(CashCurrency(1m, 2m, 12m, 24m));
+		var balance = 0m;
+		arena.SetupGet(x => x.CashBalance).Returns(() => balance);
+		arena.Setup(x => x.Credit(It.IsAny<decimal>(), It.IsAny<string>())).Callback<decimal, string>((amount, _) => balance += amount);
+		arena.Setup(x => x.Debit(It.IsAny<decimal>(), It.IsAny<string>())).Callback<decimal, string>((amount, _) => balance -= amount);
+		arena.Setup(x => x.EnsureFunds(45m)).Returns((true, string.Empty));
+		var evt = BuildEvent(arena, BettingModel.PariMutuel, ArenaEventState.RegistrationOpen, sideCount: 2);
+		SeedArenaGraph(context, 1, 1, evt.Id);
+		var finance = new Mock<IArenaFinanceService>();
+		finance.Setup(x => x.IsSolvent(arena.Object, 45m)).Returns((true, string.Empty));
+		var payment = new Mock<IArenaBetPaymentService>();
+		payment.Setup(x => x.CollectStake(It.IsAny<ICharacter>(), evt, 24m)).Returns((true, string.Empty));
+		var winner = Mock.Of<ICharacter>(x => x.Id == 25 && x.OutputHandler == Mock.Of<IOutputHandler>());
+		var loser = Mock.Of<ICharacter>(x => x.Id == 26);
+		payment.Setup(x => x.TryDisburse(winner, evt, 45m)).Returns(delivered);
+		var service = CreateService(context, finance, payment, new() { [25] = winner, [26] = loser });
+		service.PlaceBet(winner, evt, draw ? null : 0, 24m);
+		service.PlaceBet(loser, evt, 1, 24m);
+		var outcome = draw ? ArenaOutcome.Draw : ArenaOutcome.Win;
+		int[] winners = draw ? [] : [0];
+		service.Settle(evt, outcome, winners);
+		context.ChangeTracker.Clear();
+		service.Settle(evt, outcome, winners);
+		var payout = context.ArenaBetPayouts.Single();
+		Assert.AreEqual(45m, payout.Amount);
+		Assert.AreEqual(25L, payout.CharacterId);
+		Assert.AreEqual(delivered, payout.CollectedAt.HasValue);
+		Assert.AreEqual(3m, balance);
+		Assert.AreEqual(balance, context.Arenas.Single().VirtualBalance);
+		payment.Verify(x => x.TryDisburse(winner, evt, 45m), Times.Once);
+	}
+
+	[TestMethod]
+	[DataRow(ArenaPayoutType.Bet, false, true)]
+	[DataRow(ArenaPayoutType.Bet, true, false)]
+	[DataRow(ArenaPayoutType.Appearance, false, false)]
+	public void Collect_LegacyFraction_RepairsOnlyFundedWinningsOnce(ArenaPayoutType type, bool cancelled, bool paid)
+	{
+		using var context = BuildContext();
+		SeedArenaGraph(context, 1, 1, 42, ArenaEventState.Completed);
+		context.ArenaBets.Add(new ArenaBet
+		{
+			ArenaEventId = 42, CharacterId = 25, Stake = 24m, IsCancelled = cancelled, ModelSnapshot = "{}"
+		});
+		context.ArenaBetPayouts.Add(new ArenaBetPayout
+		{
+			ArenaEventId = 42, CharacterId = 25, Amount = 45.6m, PayoutType = (int)type, CreatedAt = DateTime.UtcNow
+		});
+		context.SaveChanges();
+		var arena = new Mock<ICombatArena>();
+		arena.SetupGet(x => x.Id).Returns(1L);
+		arena.SetupGet(x => x.Currency).Returns(CashCurrency(1m, 24m));
+		var actor = Mock.Of<ICharacter>(x => x.Id == 25);
+		var payment = new Mock<IArenaBetPaymentService>();
+		payment.Setup(x => x.TryDisburse(actor, arena.Object, 45m)).Returns(true);
+		var service = CreateService(context, new(), payment, new() { [25] = actor }, arena: arena.Object);
+		var first = service.CollectOutstandingPayouts(actor, 42);
+		Assert.AreEqual(paid ? 45m : 0m, first.CollectedAmount);
+		context.ChangeTracker.Clear();
+		Assert.AreEqual(0, service.CollectOutstandingPayouts(actor, 42).CollectedCount);
+		Assert.AreEqual(paid ? 45m : 45.6m, context.ArenaBetPayouts.Single().Amount);
+		arena.Verify(x => x.Credit(0.6m, It.IsAny<string>()), paid ? Times.Once() : Times.Never());
+		payment.Verify(x => x.TryDisburse(actor, arena.Object, 45m), paid ? Times.Once() : Times.Never());
+	}
+
+	[TestMethod]
+	public void PayableWinnings_NonDecimalChange_PreservesStakeAndUsesCurrencyDenominations()
+	{
+		var currency = CashCurrency(0.25m, 1m);
+		Assert.AreEqual(2.75m, ArenaBetPaymentService.PayableWinnings(currency, 2.98m, 2m));
+		Assert.AreEqual(2m, ArenaBetPaymentService.PayableWinnings(currency, 2m, 2m));
+	}
 
     [TestMethod]
     public void PlaceBet_FixedOdds_CreatesBetAndCreditsArena()
@@ -428,10 +622,7 @@ public class ArenaBettingServiceTests
         financeMock.Setup(x => x.IsSolvent(It.IsAny<ICombatArena>(), It.IsAny<decimal>())).Returns((true, string.Empty));
         Mock<ICombatArena> arena = new();
         arena.Setup(x => x.EnsureFunds(It.IsAny<decimal>())).Returns((true, string.Empty));
-        Mock<ICurrency> currency = new();
-        currency.Setup(x => x.Describe(It.IsAny<decimal>(), It.IsAny<CurrencyDescriptionPatternType>()))
-            .Returns<decimal, CurrencyDescriptionPatternType>((amount, _) => amount.ToString("F2"));
-        arena.SetupGet(x => x.Currency).Returns(currency.Object);
+		arena.SetupGet(x => x.Currency).Returns(CashCurrency(1m));
         Mock<ICharacter> actor = new();
         actor.Setup(x => x.Id).Returns(5L);
         Mock<IOutputHandler> outputHandler = new();
@@ -476,10 +667,7 @@ public class ArenaBettingServiceTests
         financeMock.Setup(x => x.IsSolvent(It.IsAny<ICombatArena>(), It.IsAny<decimal>())).Returns((true, string.Empty));
         Mock<ICombatArena> arena = new();
         arena.Setup(x => x.EnsureFunds(It.IsAny<decimal>())).Returns((true, string.Empty));
-        Mock<ICurrency> currency = new();
-        currency.Setup(x => x.Describe(It.IsAny<decimal>(), It.IsAny<CurrencyDescriptionPatternType>()))
-            .Returns<decimal, CurrencyDescriptionPatternType>((amount, _) => amount.ToString("F2"));
-        arena.SetupGet(x => x.Currency).Returns(currency.Object);
+		arena.SetupGet(x => x.Currency).Returns(CashCurrency(1m));
         Mock<ICharacter> actor = new();
         actor.Setup(x => x.Id).Returns(15L);
         Mock<IOutputHandler> outputHandler = new();
@@ -511,10 +699,7 @@ public class ArenaBettingServiceTests
         financeMock.Setup(x => x.IsSolvent(It.IsAny<ICombatArena>(), It.IsAny<decimal>())).Returns((true, string.Empty));
         Mock<ICombatArena> arena = new();
         arena.Setup(x => x.EnsureFunds(It.IsAny<decimal>())).Returns((true, string.Empty));
-        Mock<ICurrency> currency = new();
-        currency.Setup(x => x.Describe(It.IsAny<decimal>(), It.IsAny<CurrencyDescriptionPatternType>()))
-            .Returns<decimal, CurrencyDescriptionPatternType>((amount, _) => amount.ToString("F2"));
-        arena.SetupGet(x => x.Currency).Returns(currency.Object);
+		arena.SetupGet(x => x.Currency).Returns(CashCurrency(1m));
         Mock<IArenaBetPaymentService> paymentMock = new();
         paymentMock.Setup(x => x.CollectStake(It.IsAny<ICharacter>(), It.IsAny<IArenaEvent>(), It.IsAny<decimal>()))
             .Returns((true, string.Empty));
@@ -558,6 +743,7 @@ public class ArenaBettingServiceTests
         paymentMock.Setup(x => x.CollectStake(It.IsAny<ICharacter>(), It.IsAny<IArenaEvent>(), It.IsAny<decimal>()))
                    .Returns((true, string.Empty));
         Mock<ICombatArena> arena = new();
+		arena.SetupGet(x => x.Currency).Returns(CashCurrency(1m));
         Mock<ICharacter> actor = new();
         actor.Setup(x => x.Id).Returns(7L);
         Dictionary<long, ICharacter> characters = new()

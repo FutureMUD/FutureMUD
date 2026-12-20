@@ -41,9 +41,15 @@ internal sealed partial class EmploymentCommandService
 			var success = retry
 				? host.TaskBoard.RetryActiveTask(task, actor, reason)
 				: host.TaskBoard.RequeueActiveTask(task, actor, reason);
-			actor.OutputHandler.Send(success
-				? "Task requeued. Existing approval, completed-step and custody checks still apply."
-				: "This task cannot be requeued in its current state. Inspect its status and custody evidence.".ColourError());
+			if (!success)
+			{
+				actor.OutputHandler.Send("This task cannot be requeued in its current state. Inspect its status and custody evidence.".ColourError());
+				return;
+			}
+
+			actor.OutputHandler.Send(task.AssignedEmployee is not null
+				? "Delivery resumed with the original buyer. The completed purchase will not repeat."
+				: "Task requeued. Existing approval, completed-step and custody checks still apply.");
 		}
 		catch (DbUpdateConcurrencyException)
 		{

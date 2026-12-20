@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch047() =>
 	[
+		new("item", "industrialised_tools_repair_machinery_0214_wall_mounted_gauge", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "31d94bfe734868917cc5d490ae2c32563dd25b488bcc5c8d5822354b10dbf5dc"),
+		new("item", "industrialised_tools_repair_machinery_0215_wall_mounted_anvil", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "495e5892f794191812166031bb76be01f339988f4cd015984cb9b26509052c69"),
 		new("item", "industrialised_tools_repair_machinery_0220_travel_drill", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "77f5ca154b09e59e096b7e25c4499a515dc5bf223142ffeb0d17e81c3d11f7c9"),
 		new("item", "industrialised_tools_repair_machinery_0224_travel_saw", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7d56131379b961aa8fb4e59cef33f5dd6a2b43cae505e90bff3e1abda7d4f394"),
 		new("item", "industrialised_tools_repair_machinery_0237_utility_press", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "367845517dd47e2f01d7be5e37153551d37c58dea2c17b350d69daa4a783e1fd"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "industrialised_weapons_police_military_0269_workshop_pouch", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "08a23fcb17b1380b11e683415715eeb952ec234f7ba1e11494d751dd748a51c5"),
 		new("item", "jewellery_blue_glass_ram_amulet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "974f0559b97203caee37c8708b8df3384351eef79a1a4020c9dde80849fae708"),
 		new("item", "jewellery_bronze_pair_bracelets", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "752c9eb391e3e7b32d524ff51817e4cac0583aca575d83962607e54dd4d73df9"),
-		new("item", "jewellery_bronze_seal_ring", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "19df8a936cdac279b50f8c589519222602e03919b76a847bec5e150d5315f51b"),
-		new("item", "jewellery_bronze_winged_fibula", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2650fe31dbcd077d09320d6fe6bbcbe2a2921b040fffd3d08c1f257a0c50ca6e"),
 	];
 }

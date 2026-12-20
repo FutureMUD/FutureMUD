@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch030() =>
 	[
+		new("item", "earlymodern_container_qin_punch_bowl_15", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "52784a0b74c07f6b57e0fca3b4776e8a74ba573d532db6b875e40095dffa4e86"),
+		new("item", "earlymodern_container_rus_punch_bowl_22", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "113b440b5a3a77f708c6be2d4218efae6ad702e159162be3a11de3e3d7cf1f1c"),
 		new("item", "earlymodern_container_rus_tea_pot_21", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9176bcc0a7a7c9db8595fde9374fde5643aefd28ec538999c0f919d4ebeaef8a"),
 		new("item", "earlymodern_container_sah_purse_17", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "97486219ef2a99b68646a02ea7da1115ddf32a9ad3bc9bad0a9b4d7fbea9377a"),
 		new("item", "earlymodern_container_sah_spice_basket_15", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "fa320f9d257cf75d3ade53a6671d0d38e1be347c5d1031e73b697905a77a357d"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "earlymodern_door_sahel_lockable_door_478", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "98db1c81d4c89c94fa69eccb21484055552100d42c9b596ca66a726dd4a87926"),
 		new("item", "earlymodern_door_sic_secure_door_270", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "effddaed47c1e1d09ac7a7e589a5060a4922ee585a688623bf051ac473b08642"),
 		new("item", "earlymodern_door_spa_panel_door_533", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e093b8e394753d7c5c1080445bdf41ec106eeb2b6290f6b912af4c8624ad42fd"),
-		new("item", "earlymodern_door_spa_secure_door_536", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d08759242bd0ad2f0fbf2665ff1f0f97ebdd22b46a7a7b26e25a048696f686de"),
-		new("item", "earlymodern_door_spa_strike_plate_544", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5165b12cbb11f3933c744bca707ba5e300c60a59c89531248a9e4a41be7a668e"),
 	];
 }

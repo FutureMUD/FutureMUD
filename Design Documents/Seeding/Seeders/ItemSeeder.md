@@ -77,6 +77,8 @@ Resolving an existing tag path replays its leaf-name bindings in creation order,
 
 The original native installer suppresses a second tall leather arrow-quiver definition because both recipes share one craft key. The first registered recipe remains stock. `SuppressedLegacyRecipeVariants` preserves the hidden Kushite definition as dependency-reviewed data for a future deliberate identity decision. Thirty-six recipes found only in the earlier incomplete synthetic capture are also retained as inactive research, and their existing ownership records are protected from retirement. Neither category is silently activated or discarded.
 
+The Mirandola collection includes twenty workshop maintenance recipes. They use existing skill gates, real materials or tools and a condition repair input. The basket, document satchel and sewing chest are restricted to their medieval prototypes. Shared working tools gain wear through the selected historic hand-tool definitions. Inspect an existing world's revisions, component links and ability to service the items before upgrading live instances. The generic installer supplies recipes and prototypes. Employment requirements, ownership, purchasing and staffing are separate setting choices.
+
 ## Inventory, distribution and verification
 
 `Seeded_Item_Manifest.json` is an inspection/provenance export, not a runtime parser input. The compiled inventory spans all supported eras. It includes 44,478 identities across 23,624 items, 14,171 crafts, 2,614 components, 1,808 programs, 1,323 outfits and their supporting liquid, vehicle, knowledge, tag, material, spoilage, skin and variable records. A collection marker belongs to the installed world and is outside this inventory.

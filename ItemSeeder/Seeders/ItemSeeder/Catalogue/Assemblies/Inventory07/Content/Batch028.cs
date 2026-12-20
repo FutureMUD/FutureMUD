@@ -9,6 +9,7 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch028() =>
 	[
+		new("item", "antiquity_folding_curule_stool", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9d0891c80f751a19402ea87a08d717b233e01ac9ab1bc0ab92c8010911a669e7"),
 		new("item", "antiquity_food_anatolian_flatbread", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ac4413f4a766a01bb8975a9b96cb0b7bcc3d0b28a43828cd92f0ec660e9fb854"),
 		new("item", "antiquity_food_celtic_honeyed_pastry", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "60daa1142379462a074d8e45a45365fa456b633432f1e2cf1619a9a4889742ef"),
 		new("item", "antiquity_food_celtic_oilseed_cake", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0c4495127a39d91ea3c5b6b9e928edae8924303fab84a137300fbe1d05abae95"),
@@ -48,6 +49,5 @@ public static partial class Inventory07Stock
 		new("item", "antiquity_marver_slab", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "98f1b79ea045f180bb515613d57c581d19cdd2aa0a79816bbd19d99a15427e71"),
 		new("item", "antiquity_oak_tanning_paddle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c421c6700f6d6cca1576e4f9e3b5bb0ce1906c85dcfcdb5f645b2e234ad9644f"),
 		new("item", "antiquity_pack_travois", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "dbff1a5578412eaec1a6d79601189d3c63165b7a11b5e20e5b12d5176c2047c5"),
-		new("item", "antiquity_parchment_pumice", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e8ce869edff0a25b7a76143bb104f1ea53e16105397ac6e454636bc1520054a1"),
 	];
 }

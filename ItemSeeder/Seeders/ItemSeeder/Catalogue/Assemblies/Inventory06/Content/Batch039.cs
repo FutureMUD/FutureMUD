@@ -9,6 +9,7 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch039() =>
 	[
+		new("item", "industrialised_clothing_footwear_uniforms_0365_folding_boots", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0001_plain_rag"], ItemSeederOwnershipPolicy.RequiredRelationship, "9dabd0566bb3f6a0eaade00f87948c565516641bc3f84e234e2e129b6f79224b"),
 		new("item", "industrialised_clothing_footwear_uniforms_0387_portable_socks", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "9442be277b56ed3994859bfeaff33b56b600b37a358a571b67fe37229082172e"),
 		new("item", "industrialised_clothing_footwear_uniforms_0394_workshop_trousers", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "516bd01b957dda1740173561e7a3c7dee6dba6636709078ccba3b1242c8291a3"),
 		new("item", "industrialised_clothing_footwear_uniforms_0436_service_rag", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a139b041da81f8d5b5383c532e80245bc6c330970b5e5237719955f80d3bcfec"),
@@ -48,6 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "industrialised_construction_utilities_0181_travel_rubble", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3abf4f2ddbc647a88a9e21ae2d419473fa647f41a9d32e35b02c22d29b9a0f3a"),
 		new("item", "industrialised_construction_utilities_0183_travel_tile", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "5f6d4662a02c3bc7f213b4fca6ab024cf50e08b2d060b1f62a0b977eed600d85"),
 		new("item", "industrialised_construction_utilities_0185_travel_valve", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_construction_utilities_0001_plain_rubble"], ItemSeederOwnershipPolicy.RequiredRelationship, "049f128f2253bcc6a4911236eed2b11ae6d6eddd3bce4edb171a10c57e21c53e"),
-		new("item", "industrialised_construction_utilities_0198_utility_panel", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d62eb05156dd656baa1f888ec35b1a2f5f658edcdb343f12d919708485ac155"),
 	];
 }

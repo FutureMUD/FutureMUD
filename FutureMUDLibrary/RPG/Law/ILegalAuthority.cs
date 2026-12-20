@@ -115,6 +115,7 @@ namespace MudSharp.RPG.Law
         void ReleaseCharacterToFreedom(ICharacter criminal);
         void CheckCharacterForCustodyChanges(ICharacter criminal);
         void CalculateAndSetBail(ICharacter criminal);
+        void EndBail(ICharacter criminal, bool forfeited = false);
 
         (decimal Fine, MudDateTime DueDate) FinesOwed(ICharacter criminal);
         void PayFine(ICharacter criminal, ICrime crime);

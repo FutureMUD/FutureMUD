@@ -14,8 +14,12 @@ The following traces identify which questions an operator can answer today. The 
 | Restaurant and hotel | A restaurant tracks order payments, recognition and refunds. A hotel collects rent, security and rental tax, records the guest's claim and remits hotel tax separately. | A refund of recognised restaurant revenue reverses net sales and the allocated tax. Gross turnover for a gross-based shop tax still counts the original sale. Hotel exchange uses the room charge. Deposit and tax movements have separate records. An optional hotel profit policy assesses earned room rent less eligible paid expenses at financial close. |
 | Bank deposit, transfer and withdrawal | A deposit turns coin into a customer claim and backing reserves. A same-bank transfer changes liabilities. An interbank transfer also debits payer reserves and credits receiving reserves at the agreed rate. Fees affect the customer's account. | Bank statements reconcile individual debits, credits and fees. A cross-currency transfer records the two native amounts, applied rate and fees. Copy its ForeignExchangeTransfer reference from the journal to see both legs. Cross-zone reports count each local leg, while world movement counts principal once. |
 | Loans, auctions and estates | A loan separates principal, interest, security and recoveries. Auctions hold bids, settle proceeds and owe refunds. A probate distribution can change ownership without a cash sale. | Loan principal is a balance-sheet transfer. The zone can tax realised lending interest. A successful auction sale and a bidder refund serve different reporting purposes. An inherited house changes wealth without generating sale consideration. |
-| Bail | The cashier fixes and stores the amount posted. A voluntary return creates a refund claim and debits the authority before paying it. A cash denomination problem or empty treasury leaves the saved claim collectible at the prison desk. | The authority’s ledger records receipts and paid refunds. Case and refund references connect the receipt, liability and payout. Forfeiture releases the authority's obligation without bringing new cash into its treasury. |
+| Bail | For both payers, check physical remand, absence of existing bail and at least one charge supporting remand. All such charges must allow bail. Omit summonses from both the eligibility check and the amount. A voluntary return creates a refund claim and debits the authority before paying it. A cash denomination problem or empty treasury leaves the saved claim collectible at the prison desk. | The authority’s ledger records receipts and paid refunds. Case and refund references connect the receipt, liability and payout. Forfeiture releases the authority's obligation without bringing new cash into its treasury. |
 | Payroll | Legacy jobs, employment hosts, projects and clan paydays have different funding and claim points. | PC income measures settled or collected job, project and clan pay. An advertised wage or an adjustment to backpay is insufficient. Zones can enable withholding for job salaries and employment-host wages. Independently funded project claims and clan backpay retain their own collection rules. |
+
+### Arena wagers
+
+Arena wagers use the venue's currency and require a stake that can be refunded in change. A configured Betting room restricts new wagers at that venue. A player can cancel a wager before Live and can collect a deferred claim away from the counter. The event keeps its betting model if staff later change the template. See [arena wagers and cancellation](../Builder%20Guides/Combat_and_Arenas_Builder_Guide.md#wagers-and-a-cancelled-fixture).
 
 ### Currency issuance and retirement
 
@@ -35,6 +39,7 @@ Adding `details` shows up to 50 saved entries. Repeat the same command with the 
 ### Following a settlement
 
 - **Conveyancing.** Follow a sale order or title-transfer reference to its consideration and ownership distributions. The distributions explain how that principal was split. An inheritance without consideration has a zero-value title entry. A lease reference groups signing, prepaid rent, bond, interval charges and repayments over that lease. Applying an advance recognises rent for exchange reporting with no second cash movement.
+- **Rent after a restart.** For an annual lease signed on 19 January with two periods prepaid, the balance remains two periods through signing day. The following 19 January, at the agreed time, one period comes off the balance. A restart later that day leaves the remaining period intact. Check the lease reference for a single rent accrual.
 - **Justice.** Fines and bail posted identify the crime. A saved refund claim records the authority's obligation until the desk pays it. Forfeiture of bail already held is an informational entry. For a lawyer fee, look up `LegalClient <character-id>` and match the jurisdiction and payment time. Hiring counsel identifies the client even outside a particular crime.
 - **Banking.** A payment of 24 pennies for 48 shells records both quantities at an applied rate of two. The originating and receiving banks retain their own statement amounts and fees. Each port can measure movement in its currency. The receipt is excluded from the world principal count.
 - **Taxes.** The two new policies require explicit creation by a zone builder. Salary withholding splits the employer's gross cost between net pay and the jurisdiction. Hotel profit assessment increases the hotel's outstanding tax at close. A later remittance transfers cash to the jurisdiction. Conveyance duty and taxes on private rental income remain policy options for a future change.
@@ -380,11 +385,15 @@ Practical builder work currently includes:
 - assign the economic zone and optional market
 - set up bank accounts if the shop should hold money outside loose cash
 - define merchandise rows and their pricing behavior
+- set the merchandise list description for each named variant. `buy` refusals and `preview` headings use the same description as `list`, even when a prototype contains unexpanded characteristic markup
 - configure stocking, display containers, and restock behavior
+- for automatic supply of a commodity, set a weight target with `shop merch set reorder <cost-or-percentage> 1 <weight>`. Test a partial sale and a sale of the remaining stock. Check the restored mass in `list` and the proportional expense in `shop ledger`. A stall needs room for the refill.
 - keep public sale stock in shopfront/stockroom display paths; workshops are private operational spaces, and deeply nested private container contents are not public purchase candidates
 - use `shop reprice` for normal adjustments only; very large repricing multipliers are rejected, and bulk historical repricing should be handled as deliberate data maintenance
 - configure line-of-credit accounts if credit sales should be allowed
 - decide what payment methods the world wants players to use
+
+To check a stocked stall across a restart, record the quantities and the last entries in `shop ledger` before shutdown. After startup, run `list` twice at the stall and compare the ledger. Both lists should show the saved stock and neither should book a delivery. A genuine delivery or stock loss after startup should still appear once.
 
 Shops now expose the shared unified employment surface. Managers can use host aliases to create openings, accept or reject applications, delegate authority, compose active tasks, schedule rules, inspect task diagnostics, and manage staff-board communication. Shop purchase tasks use the native shop sale flow with employer-backed payment authorisation, and item-selector or commodity-selector purchases hand exact resolved stock items to the shop so the NPC does not rely on keyword selection. The host communication board remains separate from task routing.
 
@@ -595,13 +604,17 @@ Why this fits the current design:
 
 ### Make or buy finished merchandise
 
-Set one sourcing policy per merchandise line. In the [cottage apothecary](../Builder%20Guides/Hospital_Builder_Guide.md#open-the-apothecary-counter) the employee makes salve from workshop stock and buys finished remedies from another shop. A `craftstock` plan needs a recipe, an input check and a final `stocktransfer`. A `buystock` condition names the external supplier and sets the maximum for the whole deficit. The engine generates that order and its transfer. Each policy waits for its own conditions. A failed craft gives no authority to buy a substitute.
+Set one sourcing policy per merchandise line. In the [cottage apothecary](../Builder%20Guides/Hospital_Builder_Guide.md#open-the-apothecary-counter) the employee makes salve from workshop stock and buys finished remedies from another shop. A `craftstock` plan needs a recipe, an input check and a final `stocktransfer`. A `buystock` condition names the external supplier and sets a total spending cap per order. Counted orders cover the deficit. Weighed orders can cap each trip. The engine generates that order and its transfer. Each policy waits for its own conditions. A failed craft gives no authority to buy a substitute.
 
 For [player-supplied materials](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md#buy-workshop-supplies-from-players), enable buying and disable sales on a stockroom item profile. Check `list buying` as a player and sell a parcel. The player's receipt is a shop purchase. A worker uses business funds for the remaining shortage only when the manager has authorised a `buyinputs` goal. The matching `stock inputs` condition gates the recipe. Check both sources against the physical stockroom before and after a craft.
+
+For [weighed procurement](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md#order-goods-by-weight), compare physical mass before and after a partial delivery. Use a commodity condition for the workshop. A transient shop can order sale stock into its linked stall. Direct stock transfers between a workshop and a stall require authority at both ends and do not pay a supplier. Use a purchase for a sale between independent businesses.
 
 Keep replenishment separate from automatic reordering on merchandise and from moving existing stock to display. Commission each goal with a single missing unit, verify the physical item and both parties' balances, then check that full stock produces no further task.
 
 ### Shopkeeper display restocking
+
+Use `shop display <container>` to toggle a local fixture as a shared display. Verify the designation in `shop info` after a restart. An empty display needs no assigned merchandise to survive a restart. Setting or clearing a preferred container on one merchandise profile leaves the shared display list unchanged.
 
 A paid or virtual shopper sale can request that an on-duty Shopkeeper AI move already-stocked goods from a permanent shop stockroom to a display. Native pathing and inventory operations handle pickup and delivery. The route carrying merchandise must stay within shop rooms. Inaccessible stock or a temporarily blocked route leaves the request available to retry. An empty stockroom releases the shopkeeper to handle later sales. This movement is separate from the reorder and employment systems that acquire or produce stock.
 
@@ -652,7 +665,9 @@ Current practical guidance:
 - use supply and demand pressure when the world event should still flow through the market formula
 - use population income impacts when the event changes what households can spend rather than what goods cost
 - use combination categories when builders want a tagged roll-up sector whose price should track a weighted basket of more concrete underlying categories
-- remember that combination categories cache derived prices per market and refresh hourly or on data invalidation, so they are intentionally a little stale rather than recursively live on every lookup
+- combination categories cache derived prices per market. Data changes invalidate the cache, and the next quote across a scheduled start or end refreshes the whole basket. The regular hourly refresh also remains in place
+- to model a supply interruption with finite reserves, use separate open-ended negative influences and dated positive influences on the relevant input categories. Keep the effects on distinct instances so ending one leaves the other dates intact. Check a direct price and a dependent finished good before and after expiry
+- for commodities sharing a pile prototype, give each distinct profile a suitable commodity tag. Confirm the profile's market, buy and sell flags, pricing weight and tax with a test purchase. Budget stress does not consume physical shop inventory
 
 ### Adding New Currency Patterns
 Currency extension should generally stay pattern-driven.

@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch054() =>
 	[
+		new("item", "medieval_writing_account_roll", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9949bfa76c3ea71c8ad552a98bbc809d2acfc5513bd6e645ad0c5c94b3bee8fe"),
 		new("item", "medieval_writing_book_plough", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "94ea0b7ac1b3a9d05f2f0b7be4c986483c7f07aaf2033e59b25b49ee626048e7"),
 		new("item", "medieval_writing_bookbinders_punch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e04d8acf05f8a984e438a315be4c3a9cfa23a242fd3bc62fe71856c955eb2d1c"),
 		new("item", "medieval_writing_charcoal_stick_bundle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2a5d2ef9dc074238b4db4a5253f8ea7494c1a87600ca54577a01ca404bed009b"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "preindustrial_food_baked_berry_pudding", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f5b59849afab9127e5aef59a688218138feb71e3becd45ba6258161fe843e2d8"),
 		new("item", "preindustrial_food_barley_garlic_broth", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0f9831f1dba08aabaaa751c76b2545b252453d7ccde1be6e4a59fd48945f6c24"),
 		new("item", "preindustrial_food_bean_and_carrot_pot", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4c3ff88e0795069e9ea45012b5afd0b374894cc7fa79a0185bc32f7f2c2eb0c9"),
-		new("item", "preindustrial_food_beef_and_barley_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fbcba56d303a6aacd38c1bf1f1c16520e1cff26522280068d0ee4b9d756bada1"),
 	];
 }

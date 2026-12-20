@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch054() =>
 	[
+		new("item", "medieval_shared_plain_warded_key", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d80aac3e33fea23d3ad848efe4c5bc6282aa257b85ba1f1a2c3f34c534b1ba2b"),
+		new("item", "medieval_shared_staple_plate", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c469dafb147b633e491fc79707d50b04dd11173fc170402d83bd79c011c202c1"),
 		new("item", "medieval_shared_trunk_hasp_latch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "76e180a898253db4a6238cd1745b83569c051071a076977464ee749830aef2bf"),
 		new("item", "medieval_shared_worn_old_warded_key", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c3847f6948c2ae14d37ebf2fb8d2d8602e542eb0760e97a3038e045ee4fa8e67"),
 		new("item", "medieval_silver_mounted_leather_belt", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f50076ea9d20633bf82f447bee2888a4fc012d4834e8c1feee57ea65e466b65f"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "medieval_tool_sword_vise", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a96cd90671a6edef405a2687a75d748ed8bb450b184aaa66ea7f11c28a09efe5"),
 		new("item", "medieval_tool_warping_board", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "fb6c3a181fcd9f2eb542f397623fc983225764a607301f496530134bffe01e6c"),
 		new("item", "medieval_tool_weaving_bodkin", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1916beca3e2ea45a9a2a99a58be3ffdc9cc95689bb0cdc4f8fb5ca494e0ff083"),
-		new("item", "medieval_tool_wire_cutter", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4bc16e346702e8f7fcc33f99e3263416a17c24bce9aa77628203d99f137c122e"),
-		new("item", "medieval_trade_armorer_rivet_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "033ca55c53cdfbd762816273f4a4904d1eeac3b548440b9db3e84aa35382ff1f"),
 	];
 }

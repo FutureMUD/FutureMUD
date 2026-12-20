@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch068() =>
 	[
+		new("prog", "CrApKPunHouCra46TPot-220", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f0516df1e2e35bd6ebfb7848ad17d99b4582df92174d476d72b27bdae8af2a90"),
 		new("prog", "CrApKPunTex10TTai-520", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "01b11e5fe77f5720e797fe01db443c2c9b7aa2f793c66fde21fb55c99fda4d80"),
 		new("prog", "CrApKRusandWilWor89TBas-2310", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e181aab1ac4c8b4da9b4fa10bd489118d2d907ff4242d7767d65bfc5b33f2258"),
 		new("prog", "CrApKScySarTex14TTai-535", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "af3610255d63359e7f80bee2bfd9a7109e075bf20336f3a048efdbd91aa97cdc"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("prog", "CrUseKRenandEarModJew140TScr-2915", "crafts", ["earlymodern", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ffedf4830fbb209fc26b7dc8ba448930ff782cc024e327ffaf6b5e76b6d7c8c3"),
 		new("prog", "CrUseKRomTex6TTai-520", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e74ec48f6f412952c02a86c94721982419c2528ccd92e6ef3f466e53ec2a3ba0"),
 		new("prog", "CrWhyKAnaTex13TTai-525", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "013e79277d2a878cc9cd79ac5842110e782933061534d864bfd1b028c690fb4f"),
-		new("prog", "CrWhyKAncGla18TGla-1120", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "13bd2223ff22bb51a128f66a0558c15d91cadbbfdd5de9cf8b839c7ff4825545"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch064() =>
 	[
+		new("item", "renaissance_personal_elite_household_scent_case", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "69eda3c8eeca1d6d02a8eb309f1705ae9949278a2006e5d3d9e76f26b2097f27"),
 		new("item", "renaissance_personal_mesoamerican_market_bag", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ffe4d6ae4c393bc4bd0a8f4b20c2ac7a0e98da73652a79251867bd16784e03ad"),
 		new("item", "renaissance_personal_mesoamerican_market_codex_satchel", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f19370e6b6f198d2976279346358f67c09d7c79c4590144336907fcd22ccfbed"),
 		new("item", "renaissance_personal_persianate_court_manuscript_case", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "798450fa6fd8cb13f929659b37cc71f9c24fc6e6e7a2b9e406b19ba896ab9eef"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("knowledge", "Swahili Cookery", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "48fdf890b0bd22e532d9cf01b1ebea6a7856029409fce6e241fba6fc661a1776"),
 		new("liquid", "French court vanilla milk chocolate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3869718f0a7af04e0d23220340954c7ec0917ccec61217fc8ac858a05dd1630d"),
 		new("liquid", "Ming smoked-plum tea liquor", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d7f7b637e9d9ccf6b750aaf2a296ed1a1166448cd2663c0f0f52be6695ec4e70"),
-		new("liquid", "Spanish Atlantic cinnamon chocolate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b7e957eac2deac54cf000f154ec4d8db1020c9e914fd714233e3279ed33fca8d"),
 	];
 }

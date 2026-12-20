@@ -1,7 +1,7 @@
 {
   "manifestVersion": "2",
-  "sourceFingerprint": "8beb57b7a28ccbbbde607d3ceacbf1f654024eb8dbd35f52f6d63c5b6dea1a69",
-  "generatedAtUtc": "2026-12-16T04:49:12.247332Z",
+  "sourceFingerprint": "1029a4159ce1e3df8288d1b617cc58c86301e75659b484c55e766349fb066773",
+  "generatedAtUtc": "2026-12-20T22:19:42.9402051Z",
   "entries": [
     {
       "entityType": "commodity-spoilage",
@@ -170707,7 +170707,7 @@
         "item:medieval_tool_whetstone"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "29614b71e6a406dca046569ea7835581f647412201c31d645f3e6a303dac086e"
+      "fingerprint": "806eaaf25fead024221633168f7354b0dff4d32b052cbc5c36bd203cc9ade38d"
     },
     {
       "entityType": "craft",
@@ -218084,6 +218084,243 @@
     },
     {
       "entityType": "craft",
+      "stableKey": "maintenance/anvil",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "98fa4be7f6b6b8fb95da5e77a996282ae114d842e34c79238e38fcd9bd77961c"
+    },
+    {
+      "entityType": "craft",
+      "stableKey": "maintenance/awl",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "0a700494684928488611aed6f4ddbb0ee1ce5ce217552312ffedebcd4e5138be"
+    },
+    {
+      "entityType": "craft",
+      "stableKey": "maintenance/basket",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "43303fb17d1f61af90f8d33e312916551eccfb3ffc7daf3632da2356b0e52bd1"
+    },
+    {
+      "entityType": "craft",
+      "stableKey": "maintenance/bellows",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "d4a14cd375d8a27b5862b810b3a5ac3bb9520aa3959749fa00c5a04df9cfdf86"
+    },
+    {
+      "entityType": "craft",
+      "stableKey": "maintenance/drawknife",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "17134143b3222d50bf5bb0b24bddb83de93bef8f851e3c3ba43c5d35a041a0c7"
+    },
+    {
+      "entityType": "craft",
+      "stableKey": "maintenance/hammer",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "a6f8a296932775f3e172484cdcc460eb91dc10171c88a06d337ecc4378d2ce2f"
+    },
+    {
+      "entityType": "craft",
+      "stableKey": "maintenance/hammer_haft",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "3ff0128ef2009684982a8857cbe32ea5523ee6d362fb5569a374844599acba48"
+    },
+    {
+      "entityType": "craft",
+      "stableKey": "maintenance/needle",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "bd6909da7771998713f6ae515cee25164b458214cfc5d6fd01e6338d67ca0bba"
+    },
+    {
+      "entityType": "craft",
+      "stableKey": "maintenance/planishing",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "675c2ddd1d303c900570f9d18dfc2110e30d099bfa3ee3d6dd8230a071224051"
+    },
+    {
+      "entityType": "craft",
+      "stableKey": "maintenance/satchel",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "19e2ae13b7c5a897a23c59eff840ae5a4fd8affd0a48d67129c6a5ebc991960e"
+    },
+    {
+      "entityType": "craft",
+      "stableKey": "maintenance/saw",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "541069df0780b2e0e4fe58267ca2c102743aef4ce315921e5f868ec22f287a57"
+    },
+    {
+      "entityType": "craft",
+      "stableKey": "maintenance/scales",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "ce7437213f22d301c266bef976afaf361389678007a98fbe9472925ae1b4b9cd"
+    },
+    {
+      "entityType": "craft",
+      "stableKey": "maintenance/sewing_chest",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "a44565cd88e19b6a3a596292b326abeef25940e4018a58bd098a3f66c190e0d1"
+    },
+    {
+      "entityType": "craft",
+      "stableKey": "maintenance/shears",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "fda3db507994b575ea39014ec67306f02c747a01910c7a265ac31a389da1c8ce"
+    },
+    {
+      "entityType": "craft",
+      "stableKey": "maintenance/sieve",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "23b579d1d1ed126916963015b2f7325a28bd9ee6572bcb2adf1d0919e081733a"
+    },
+    {
+      "entityType": "craft",
+      "stableKey": "maintenance/spindle",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "acf1153c8990256d17b751ef5f04b6c24e80796c2873d890e916b501a062cc44"
+    },
+    {
+      "entityType": "craft",
+      "stableKey": "maintenance/square",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "84e46daa667f75f87059e44a791c2a88561315b5a322eab7dfa062d896c4b7c5"
+    },
+    {
+      "entityType": "craft",
+      "stableKey": "maintenance/tongs",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "029ca7ad0434aa1c0a6e87e85c2bb96182dcc307f2c0566c5662bce2cfa3b4ad"
+    },
+    {
+      "entityType": "craft",
+      "stableKey": "maintenance/whetstone",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "04aaf92a68c559b922ca9eeeda6ab020cadf3e0e16b104a2f73fba041ac7e181"
+    },
+    {
+      "entityType": "craft",
+      "stableKey": "maintenance/wood_chisel",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "cdafada8b5a3fd1f0533d61f1f49a22d182b099f60bf8f26d59e680af52ace61"
+    },
+    {
+      "entityType": "craft",
       "stableKey": "staples/baked_fresh_cheese",
       "module": "crafts",
       "eraAdmissions": [
@@ -226573,6 +226810,41 @@
     },
     {
       "entityType": "prog",
+      "stableKey": "CrApTBas-235",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "419c1a331ef470a5d7016bb03d39985dc9a1e1d65776f0f104d15b47a686d44d"
+    },
+    {
+      "entityType": "prog",
+      "stableKey": "CrApTBla-45",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "b192085f09e88ebc9605667ce4d586e2579be2946a7ec65e3e283ee666357132"
+    },
+    {
+      "entityType": "prog",
+      "stableKey": "CrApTCar-35",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "4b719e36b5e9a7608788e48a69b0ad99b10610393b0acf370f93e703f0d81f4b"
+    },
+    {
+      "entityType": "prog",
       "stableKey": "CrApTLab-80",
       "module": "crafts",
       "eraAdmissions": [
@@ -226584,6 +226856,42 @@
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
       "fingerprint": "8b4d1c34f7bc95b6c6825f21026aa2983eeec14c0c76ee821c06f7f08e49f4a7"
+    },
+    {
+      "entityType": "prog",
+      "stableKey": "CrApTLea-65",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "81ea90f8bb1b8b5b4bd1a3bf848d9dae93bc1f1e6dd3c63273ba949df1f7f2e5"
+    },
+    {
+      "entityType": "prog",
+      "stableKey": "CrApTMas-105",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "12438aff2a7d4ea03bab03ddf4680da1192957cf40474a8c93b7eb44504a996d"
+    },
+    {
+      "entityType": "prog",
+      "stableKey": "CrApTTai-55",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "2a24c0b8f4c2d9bed543c2bb45a72f05ac1a513258ed6ba142e63f4c848750ce"
     },
     {
       "entityType": "prog",
@@ -232467,6 +232775,41 @@
     },
     {
       "entityType": "prog",
+      "stableKey": "CrUseTBas-235",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "ea661a8e95a1570229e6387f2d52b281f74673066304f9c4344dca5e6ad686d3"
+    },
+    {
+      "entityType": "prog",
+      "stableKey": "CrUseTBla-45",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "53a33ef690322c8bcdd7b77b098957b0539145239db023bb5b7ee3bf213fe242"
+    },
+    {
+      "entityType": "prog",
+      "stableKey": "CrUseTCar-35",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "1e6f6710d6741907105929aa5991c56da79e4a96c38b87cb5292e515216fdf92"
+    },
+    {
+      "entityType": "prog",
       "stableKey": "CrUseTLab-80",
       "module": "crafts",
       "eraAdmissions": [
@@ -232478,6 +232821,42 @@
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
       "fingerprint": "8cd28d3a1d5dc993ce97be89032c20440ac653093292c502f70f5cc938681e74"
+    },
+    {
+      "entityType": "prog",
+      "stableKey": "CrUseTLea-65",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "d20c3664cccbcb534af1b241a7ef84a5580486a068f046ad8622b2c57363ca5b"
+    },
+    {
+      "entityType": "prog",
+      "stableKey": "CrUseTMas-105",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "3320cf3290816e97fe31e95a71e1ebf1dcaccb48a1bad9125332c85bd0fbbcb3"
+    },
+    {
+      "entityType": "prog",
+      "stableKey": "CrUseTTai-55",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "f3105f133ee32f4b34ba6b8f303b6ea0d21cd204addc484954dd434205a0ad0f"
     },
     {
       "entityType": "prog",
@@ -238361,6 +238740,41 @@
     },
     {
       "entityType": "prog",
+      "stableKey": "CrWhyTBas-235",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "8d7f439bbcf3840f9196c87436055c8239ea6c5eb5854fc0a01e125220db8ba8"
+    },
+    {
+      "entityType": "prog",
+      "stableKey": "CrWhyTBla-45",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "53d9a575ca171e72bbcf5f42d1ee86f93961cf7e42195929dccbd1fc1ea66a61"
+    },
+    {
+      "entityType": "prog",
+      "stableKey": "CrWhyTCar-35",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "433d809ff7c66148d78bb7da8a88669382335a9a8d39d3134d70c5794b51d74a"
+    },
+    {
+      "entityType": "prog",
       "stableKey": "CrWhyTLab-80",
       "module": "crafts",
       "eraAdmissions": [
@@ -238372,6 +238786,42 @@
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
       "fingerprint": "8aa281a27539502ec4e7d17c3bd95bbf84c89db37995d85312637db7052032e1"
+    },
+    {
+      "entityType": "prog",
+      "stableKey": "CrWhyTLea-65",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "0cc5b87cdab6ca270a410a8cf55cd37515933fe7b420d6a69cc3807fb377054e"
+    },
+    {
+      "entityType": "prog",
+      "stableKey": "CrWhyTMas-105",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "5657d78ec4b65582b9a7760368ae1d15bc5bba378fbe4baeb31f2909cf4a0484"
+    },
+    {
+      "entityType": "prog",
+      "stableKey": "CrWhyTTai-55",
+      "module": "crafts",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "dff2c6b6141d7d56d0cbe1b58020ad33f90c61d89b61d2dc344d50860a862043"
     },
     {
       "entityType": "prog",
@@ -539265,7 +539715,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "57450c9bafffe4dad97fe28d8022f240d11dd9f86e3a4d3f2abdc23df8502d12"
+      "fingerprint": "9474607a9a401463e01d81648d6800b2e32affcb8fa88fd41d9bd727e3e03b36"
     },
     {
       "entityType": "item",
@@ -539279,7 +539729,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e3423420ebbf7c664f55b2f5914ae07c1e784de219e3613b45347bfcfc12ffce"
+      "fingerprint": "42b6e4d2545df8d70b556886d298a6e5dd8e04b77943eff7b8cd519e7d4f1f85"
     },
     {
       "entityType": "item",
@@ -539293,7 +539743,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "be143a13608c0bf4c304de1e463f301c07675a1adfe74a5a9980b2c1f54c4e66"
+      "fingerprint": "fd9e9c0fb174a317c9e0135d0d9feb156acf6470015bb8f99ccf08f3405de6dd"
     },
     {
       "entityType": "item",
@@ -539321,7 +539771,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "7bcf50080cf88ef34ef72993fae5a5388b08852fbdec3c7a6a5466cb1670af60"
+      "fingerprint": "2869e0fbe586c9a0de96a17c1fdeb90e8f2e9f3727cbf7097bd773b40c3d80ac"
     },
     {
       "entityType": "item",
@@ -539411,7 +539861,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "5781b7af4f890fa5ff022b6894974ccfcd10dfc6e5bf201e7df6c2cbf324aa23"
+      "fingerprint": "bc61f35784dcc86a700945ba8031750f8033b2cebcb4881c546f98d6a43741ed"
     },
     {
       "entityType": "item",
@@ -539439,7 +539889,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "68be1f7488b82fa6fa8a3bb21424c57d082d5dad209355d2be1ab891e99f0e7f"
+      "fingerprint": "a897b096b3042e391bd754b3f86d50f38aceaf9ecf465473ace5aed041160b93"
     },
     {
       "entityType": "item",
@@ -539495,7 +539945,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4c3067e55a4db127cb0d49625c8e2db7e47064e1ab6d99ef5d1fdd482f1c6a99"
+      "fingerprint": "d26ce82ed87487ca5ae4e37ee8835f926139890333d1802f72225df866c4a851"
     },
     {
       "entityType": "item",
@@ -539509,7 +539959,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "28b8fbaaca9323bbe2e1feebf43ed1fc4336dfe1bf809d23e99a76d4eb1d52b1"
+      "fingerprint": "95623835131bbe9d8b119269474821ef282edf3702c613b072553153023ba1ce"
     },
     {
       "entityType": "item",

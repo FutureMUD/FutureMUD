@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch063() =>
 	[
+		new("item", "renaissance_military_elbow_cops_winged", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c444dd8fc82be44525a24eb2abf06f7b4b984a6eac84da290dcdec85cd7ada7b"),
 		new("item", "renaissance_military_field_point_arrows", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "678a01acfd51d2b13f7ca559bf703aad39d2a62d96c45b60ba4cf30922a72c29"),
 		new("item", "renaissance_military_longgun_sling", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e8c4c608e385108c183501d92f660eb6aba8ab96e875ffa45313f00deb86f059"),
 		new("item", "renaissance_military_matchlock_toradar", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fd0e1078634ab621d4219dcfe8453f61d0dbad6a26fe0f0184afbea493a94db9"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "renaissance_trade_shipboard_purser_medicine_store_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b67b1b367984f6a2782357bf66461beb1e688662f194e022693ae8333691ac87"),
 		new("item", "renaissance_trade_south_asian_merchant_coastal_account_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f2e7a8137ab35a3524d9cefa272cf1c8c8d0974c2158840f858d09f027f11745"),
 		new("item", "renaissance_trade_south_asian_merchant_textile_sample_trunk", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "db2cc58f3e9950c551a1d77f7e65bd48e9d948ebc329029e4c80685a99411049"),
-		new("item", "renaissance_trade_southeast_asian_port_palm_leaf_document_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5898ab90cf9247324e50883d532f9be85a84b26f8a5c1854a938c10a15b0e650"),
 	];
 }

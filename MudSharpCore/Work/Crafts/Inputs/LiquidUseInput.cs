@@ -150,9 +150,13 @@ public class LiquidUseInput : BaseInput, ICraftInputConsumeLiquid
     }
 
     public override IEnumerable<IPerceivable> ScoutInput(ICharacter character)
+		=> ScoutInput(character, _ => true);
+
+	internal IEnumerable<IPerceivable> ScoutInput(ICharacter character, Func<IGameItem, bool> eligible)
     {
         List<(ILiquidContainer Container, (bool Truth, ItemQuality Quality) CountsAs)> items = character.ContextualItems
                              .SelectNotNull(x => x.GetItemType<ILiquidContainer>())
+                             .Where(x => eligible(x.Parent))
                              .Select(x => (Container: x, CountsAs: x.LiquidMixture?.CountsAs(TargetLiquid) ?? default))
                              .Where(x => x.Container.IsOpen && x.CountsAs.Truth)
                              .OrderByDescending(x => x.Container.Parent.InInventoryOf == character.Body)

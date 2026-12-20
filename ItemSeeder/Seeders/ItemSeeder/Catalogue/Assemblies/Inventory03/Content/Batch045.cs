@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch045() =>
 	[
+		new("item", "industrialised_sports_recreation_music_0117_economy_flute", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c39673388887081a66cc678278d38fc3301aa22a432c39a6ad020b5ea7bdce2"),
+		new("item", "industrialised_sports_recreation_music_0123_lined_bat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "52894d600a115b582b131ecf21d6c04bf2a45b309f531202b2940e752a1d4910"),
+		new("item", "industrialised_sports_recreation_music_0143_stackable_bat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7f194ad38e9826656b94c96c87f25c358e9cbf11240a3de2be44913f9899d75c"),
 		new("item", "industrialised_sports_recreation_music_0152_field_ball", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "9ca97b2db263c46dd9c13ab077f551c27806825f93c8da9b51eb51de4ec3edd9"),
 		new("item", "industrialised_sports_recreation_music_0176_wall_mounted_drum", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3ca337f1945a49e2bbe33a94fad347ca6f69c72fd3ecec77e25e246444fad7f7"),
 		new("item", "industrialised_sports_recreation_music_0209_plain_counter", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a45d953f88effc170707bd2035a4c4e5bacc4a07c825cbfcfe58ff4670ef5e4"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "industrialised_tools_repair_machinery_0279_heavy_duty_wrench", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f9c99a4db1c303220a1a91c73478a77a44265e4406b72492d8a5d2d84753caa6"),
 		new("item", "industrialised_tools_repair_machinery_0288_heavy_duty_grinder", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d9d8187b73df421ef92c174d39263ea70597757941af0c4ffd6c2c1d3b11f55d"),
 		new("item", "industrialised_tools_repair_machinery_0370_precision_gauge", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "71d3b906d5479048573d42771f8f98bc5f9fe920db676f21b789119d6016d7b1"),
-		new("item", "industrialised_tools_repair_machinery_0377_economy_lathe", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4940b962e8e8c3dfd49085a9050440335223b86558e37600f904bb25c0d0cc76"),
-		new("item", "industrialised_transport_support_spares_0018_reinforced_jack", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "180389f7bface98afc3073fcdcbcd20b2e7dc674ec67b70d4ae967c13cd010a8"),
-		new("item", "industrialised_transport_support_spares_0021_compact_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "82e7eac9be5f403e4f8d321886fa656652b4de68fe2d5cd19a9b120f473e4f2a"),
 	];
 }

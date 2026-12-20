@@ -434,6 +434,62 @@ public class AutomaticCrimeExtensionsTests
 			It.IsAny<ICharacter>(), It.IsAny<IGameItem>(), It.IsAny<string>(), It.IsAny<IRoom>()), Times.Never);
 	}
 
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void CheckGrievousWound_FriendlyBout_RequiresExplicitSetting(bool enabled)
+	{
+		var gameworld = CreateGameworld(out var authority, out _, out _);
+		gameworld.Setup(x => x.GetStaticConfiguration(AutomaticCrimeExtensions.GreviousBodilyHarmIncludeFriendlyWoundsSetting))
+			.Returns(enabled.ToString());
+		var room = CreateRoom(1, CreateZone(1).Object);
+		var attacker = CreateCharacter(7, gameworld.Object, room.Object);
+		var victim = CreateCharacter(8, gameworld.Object, room.Object);
+		var glove = CreateItem(13, "glove");
+		var wound = CreateMurderWound(attacker.Object, glove.Object, WoundSeverity.Grievous, DateTime.UtcNow, true);
+		wound.SetupGet(x => x.Parent).Returns(victim.Object);
+
+		AutomaticCrimeExtensions.CheckGreviousBodilyHarmForWound(wound.Object);
+
+		authority.Verify(x => x.CheckPossibleCrime(attacker.Object, CrimeTypes.GreviousBodilyHarm, victim.Object,
+			glove.Object, It.IsAny<string>(), null!, true, room.Object), enabled ? Times.Once() : Times.Never());
+	}
+
+	[TestMethod]
+	public void Contraband_OverlappingJurisdictions_ChecksOnlyTheBoundaryActuallyCrossed()
+	{
+		var gameworld = CreateGameworld(out var incumbent, out _, out var authorities);
+		var entered = new Mock<ILegalAuthority>();
+		entered.SetupGet(x => x.Id).Returns(101);
+		entered.SetupGet(x => x.Name).Returns("New authority");
+		authorities.Add(entered.Object);
+		var origin = CreateRoom(1, CreateZone(10).Object);
+		var destination = CreateRoom(2, CreateZone(11).Object);
+		var exit = CreateExit(origin.Object, destination.Object);
+		incumbent.SetupGet(x => x.EnforcementZones).Returns([origin.Object.Zone, destination.Object.Zone]);
+		entered.SetupGet(x => x.EnforcementZones).Returns([destination.Object.Zone]);
+		var actor = CreateCharacter(20, gameworld.Object, origin.Object);
+		actor.SetupGet(x => x.Account).Returns(Mock.Of<IAccount>(x => x.ActLawfully));
+		var parcel = CreateItem(40, "parcel");
+		actor.SetupGet(x => x.Inventory).Returns([parcel.Object, parcel.Object]);
+		incumbent.Setup(x => x.WouldBeACrimeAtLocation(actor.Object, CrimeTypes.TrafficingContraband, null!,
+			parcel.Object, It.IsAny<string>(), destination.Object)).Returns(true);
+
+		Assert.IsFalse(AutomaticCrimeExtensions.CheckLawfulMovement([actor.Object], exit.Object, silent: true));
+		entered.Setup(x => x.WouldBeACrimeAtLocation(actor.Object, CrimeTypes.TrafficingContraband, null!,
+			parcel.Object, It.IsAny<string>(), destination.Object)).Returns(true);
+		Assert.IsTrue(AutomaticCrimeExtensions.CheckLawfulMovement([actor.Object], exit.Object, silent: true));
+		actor.SetupGet(x => x.Location).Returns(destination.Object);
+		AutomaticCrimeExtensions.CheckLocationEntryCrimes(actor.Object, destination.Object, exit.Object);
+
+		incumbent.Verify(x => x.WouldBeACrimeAtLocation(actor.Object, CrimeTypes.TrafficingContraband, null!,
+			parcel.Object, It.IsAny<string>(), destination.Object), Times.Never);
+		incumbent.Verify(x => x.CheckPossibleCrime(actor.Object, CrimeTypes.TrafficingContraband, null!,
+			parcel.Object, It.IsAny<string>(), null!, true, destination.Object), Times.Never);
+		entered.Verify(x => x.CheckPossibleCrime(actor.Object, CrimeTypes.TrafficingContraband, null!,
+			parcel.Object, It.IsAny<string>(), null!, true, destination.Object), Times.Once);
+	}
+
 	private static Mock<IFuturemud> CreateGameworld(out Mock<ILegalAuthority> authority,
 		out All<IProperty> properties, out All<ILegalAuthority> authorities)
 	{
@@ -534,6 +590,7 @@ public class AutomaticCrimeExtensionsTests
 	{
 		Mock<ILaw> law = new();
 		law.SetupGet(x => x.EnforcementStrategy).Returns(strategy);
+		law.SetupGet(x => x.CanBeArrested).Returns(strategy.IsArrestable());
 		Mock<ICrime> crime = new();
 		crime.SetupGet(x => x.Law).Returns(law.Object);
 		Mock<IPatrol> patrol = new();

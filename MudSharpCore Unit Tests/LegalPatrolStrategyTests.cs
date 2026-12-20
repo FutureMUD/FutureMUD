@@ -136,6 +136,7 @@ public class LegalPatrolStrategyTests
 		law.SetupGet(x => x.CrimeType).Returns(crimeType);
 		law.SetupGet(x => x.EnforcementStrategy).Returns(EnforcementStrategy.ArrestAndDetain);
 		law.SetupGet(x => x.EnforcementPriority).Returns(10);
+		law.SetupGet(x => x.CanBeArrested).Returns(true);
 
 		var room = new Mock<MudSharp.Construction.IRoom>();
 		var crime = new Mock<ICrime>();

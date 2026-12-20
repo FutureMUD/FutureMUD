@@ -9,6 +9,7 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch035() =>
 	[
+		new("item", "earlymodern_military_armour_harquebusiers_breastplate_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b45e6c712fa9a2d80a8c3b046791e14e3fe951599f5ef68d18d1b9753612bc34"),
 		new("item", "earlymodern_military_armour_hineno_kabuto_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "caedbc5218c253849ca8d473ed6b2d4f4303eb2d5aa51769eb2ff20b517bb763"),
 		new("item", "earlymodern_military_armour_lacquered_jingasa_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c0070fb4dd5ddc11454c1486cca5feb558c5e67b5125ddd4c418bdad674aedb7"),
 		new("item", "earlymodern_military_armour_metal_scale_spaulders_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0e835fdca19b92b99aa536d502a6da04933606fcb0dc3a61967fefebf82e70c8"),
@@ -48,6 +49,5 @@ public static partial class Inventory07Stock
 		new("item", "earlymodern_military_melee_bamboo_cavalry_lance_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "7efbe6a8d80d16083bc2651664a048548633a6cb3735a76193ae87c01eb61fa9"),
 		new("item", "earlymodern_military_melee_bill_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f411edad03c93bd6019ceadfd06ba5e129811aaae9b755435d570a67c9bd57c9"),
 		new("item", "earlymodern_military_melee_bill_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3fc6df0e015f632abb5e003143eb9c758f511c48fa3862d3aad85a7c710c3316"),
-		new("item", "earlymodern_military_melee_colichemarde_smallsword_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "50cb9656b780b8eb575030797e8003988b7d474098baaad714b0f0f94b67e47d"),
 	];
 }

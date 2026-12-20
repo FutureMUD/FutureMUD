@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch032() =>
 	[
+		new("item", "earlymodern_furniture_ita_bench_10", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e94feb6d5a5c860a28be1e2ffa3af225f1f1b5ee4fc6631b9fd09035f7365d8c"),
 		new("item", "earlymodern_furniture_ita_clock_case_13", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4192d88a71ef14eaf9e84d2cce74bf72d81c7f62496ed40a25b0a6c0f7cd463a"),
 		new("item", "earlymodern_furniture_ita_mirror_case_12", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "78612329787ebff423bf59fd82239291ed611e894c2771b767c05f9383bc3ac0"),
 		new("item", "earlymodern_furniture_kon_dining_table_09", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9b145fd2f3c2c3b10677aa38d36a8f358b008a4fac59dc698c015a925839da9b"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "earlymodern_jewellery_ias_badge_457", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6db322b0353abad361cb1a0b8b6bd022edeba4765efca3ea21c34bd736d9e73e"),
 		new("item", "earlymodern_jewellery_it_armlet_107", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5158cffe800ff99531e53f48ad0e64b78ac1ed0ac3afbe2199da8527ec15d38a"),
 		new("item", "earlymodern_jewellery_it_bracelet_106", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d99a27e909c71b02b5c37815b11bd80512330668e58ae4dd014e63861844113d"),
-		new("item", "earlymodern_jewellery_jos_anklet_348", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0ceeb2b9a4cce083e0cd5ae9f48db2cbb08e6ad152c4da67bcbb1bd8ae47936c"),
 	];
 }

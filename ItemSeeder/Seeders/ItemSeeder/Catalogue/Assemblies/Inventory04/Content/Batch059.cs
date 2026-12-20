@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch059() =>
 	[
+		new("item", "preindustrial_food_soured_milk_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5fa50ea2b93129ba07bc1d8479ad675c151b42f54574d81fe688c8f5d6b8ff1c"),
+		new("item", "preindustrial_food_spiced_gruel", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "722c59d64c0346c1eb7e5d1de86cf53074edb7d9bf79a51ffdb5eadcbb6f3be7"),
 		new("item", "preindustrial_food_steamed_fish_in_leaf_packet", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ae7ffa3e3a3539abd909e585b0c9de410c55c25f86674daf89b8d52ce4a13d5b"),
 		new("item", "preindustrial_food_steamed_rice_cake", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6d311d7dddb3ef842de65b145521f9b7042055a84a214bae8655299b576c5ace"),
 		new("item", "preindustrial_food_stuffed_dumpling_blanks", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b8b34a1a107df5ce865b3453bb4dce32759d6c9125a3444c461b7d00b2f87c76"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "primary_production_firing_shovel", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0b80ea1286fa7947e6e5fd5c195fa8b547349a0b69effe843cf7fadd0bf82b43"),
 		new("item", "primary_production_mine_windlass", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0616a61297e9d105e016e376a1a3af48f365222eb9e8535c641e0e27660aeb71"),
 		new("item", "primary_production_turf_knife", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f87ec6a1036500434e168020cf3117607bec7c0081363cf4832e072d25ca3b69"),
-		new("item", "renaissance_africancourt_beadwork_ceremonialapron", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5ef4ebf25432164a0d75cda974caffebfb93822a80e5ff8da2d78c4787801598"),
-		new("item", "renaissance_africancourt_raffia_shouldercape", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2ffbe528b5013a3b25a9bb07f551cae7c65747a2ec1ec688e9b49cf69ef8210f"),
 	];
 }

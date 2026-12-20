@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch056() =>
 	[
+		new("item", "preindustrial_food_saffron_rice", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "54237f3192d226799053facd2ba996880716b1de66e90794021b12a95f8f82ad"),
+		new("item", "preindustrial_food_smoke_dried_ribs", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "baf8f33a72959ef2f4c763131eba58a90894d6b03f1b197626c317b1c4bc64da"),
 		new("item", "preindustrial_food_smoked_duck", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "230d369affec71fc97aeda00b44d8b51d60a49277b7389cc238545ab2fdb1b97"),
 		new("item", "preindustrial_food_smoked_fish_belly_strips", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4efd90e3bfe1edf48e6f0eeb5451d6a7172382a1177823ef8cea0f87e9a7d477"),
 		new("item", "preindustrial_food_smoked_roasted_nuts", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ecc6bcfa952afb9b88c5b4ec97291f4334237642ab91b4d5cb55db5c2f66b60d"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "preindustrial_military_support_plain_leather_knife_sheath", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6ca5e5cd24f286ad911fd83d4f3c376fae8635b1d31844aa6ced0e76df4e4455"),
 		new("item", "preindustrial_military_support_plain_shoulder_arrow_quiver", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "74d587094d4a0a90fb06f0201b5f3a91f78019ce0852cb5939fabcf22fe93454"),
 		new("item", "preindustrial_military_support_wicker_arrow_quiver", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e9003b75b9e0d17f01c61433976f51900964495d7e9c0d20bf9dd4f11bddf7e0"),
-		new("item", "preindustrial_science_glass_specimen_jar", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "03e841d8132ab5e8e4512d10ac6fc39ca336d531a297500d2e9056647d692ff2"),
-		new("item", "preindustrial_tool_clay_knife", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0d9d71a556e0e8e25302dbb2e088be3622e6d39d70ae73d69a70ede57926c136"),
 	];
 }

@@ -50,17 +50,7 @@ public class TagTool : BaseTool
         return Math.Max(0.0, 1.0 / multiplier + enhancements.Sum(x => x.ToolFitnessBonus));
     }
 
-    public override void UseTool(IGameItem item, TimeSpan phaseLength, bool hasFailed)
-    {
-        if (!UseToolDuration)
-        {
-            return;
-        }
-        var usageMultiplier = item.EffectsOfType<IMagicCraftToolEnhancementEffect>(x =>
-            x.AppliesToCraftTool(item, TargetItemTag))
-            .Aggregate(1.0, (current, effect) => current * effect.ToolUsageMultiplier);
-        item.GetItemType<IToolItem>()?.UseTool(TargetItemTag, TimeSpan.FromTicks((long)(phaseLength.Ticks * usageMultiplier)));
-    }
+	internal override ITag UsageTag => TargetItemTag;
 
     public override double PhaseLengthMultiplier(IGameItem item)
     {

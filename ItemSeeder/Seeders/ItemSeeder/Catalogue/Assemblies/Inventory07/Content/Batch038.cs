@@ -9,6 +9,7 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch038() =>
 	[
+		new("item", "industrial_construction_utilities_0019_compact_grate", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "a430626c62f9feb3d05d8e5987f6e399dd2a7a47a3f37bbc1cf4e6f49e88b61a"),
 		new("item", "industrial_electrical_power_lighting_0007_heavy_duty_lead", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "ba901d006582eff5b2be43ae0d3ba2be1e3aeedab15fd1b66f2f780a2908a9b9"),
 		new("item", "industrial_electrical_power_lighting_0023_portable_socket", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "8e906597347b4c4d311347f42480dfeb8288dae51fa2541a354adfd1ab0aae3a"),
 		new("item", "industrial_emergency_rescue_civic_0005_lined_sign", "industrial", ["industrial"], ["item:industrial_emergency_rescue_civic_0001_lined_helmet"], ItemSeederOwnershipPolicy.RequiredRelationship, "3f242042433dd44886251a120ee171d401ad643ded3d589eb983e97c66f24bbc"),
@@ -48,6 +49,5 @@ public static partial class Inventory07Stock
 		new("item", "industrialised_agriculture_forestry_fishing_0006_plain_shears", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "9630f66c8fc6ce428db7b58820090796cfd2eddebcf4cb10aa61d8980e7f951a"),
 		new("item", "industrialised_agriculture_forestry_fishing_0016_reinforced_shears", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4b4ac1c615bcaeec001d2a2878701f13b072a0f81dad2cfc395a02bfdba1b1e7"),
 		new("item", "industrialised_agriculture_forestry_fishing_0040_heavy_duty_yoke", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_agriculture_forestry_fishing_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "fc32951b78f87c062fda4308778526944eae16e22266b8597d2d3fc35ad6c189"),
-		new("item", "industrialised_agriculture_forestry_fishing_0056_portable_shears", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6bad7cb6d251c49f1e15ec90097c88ad1793e965512a0a4918d69a4bdeaaa4db"),
 	];
 }

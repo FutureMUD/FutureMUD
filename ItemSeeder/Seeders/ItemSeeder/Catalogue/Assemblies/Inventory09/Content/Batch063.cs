@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch063() =>
 	[
+		new("item", "renaissance_military_brigandine_livery_vest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a74ee564104ee0668674f73cbd58a5ede1aad50523b7b23630cf1e866efe000e"),
+		new("item", "renaissance_military_cabasset_ridged", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d682e5ad36869319a93747198f6ef57271a929b4694e5ec55ccdee9d9ae56c54"),
 		new("item", "renaissance_military_criniere_ottoman", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "028255a2404e0640686e33e3333f1ba83a7a7eb17124f90cc470e9db7fc19c0d"),
 		new("item", "renaissance_military_falcon_cast_iron", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2278271ef0934465869cc401143ffc5c53b7a6b3d218b9148bed4295ecc1e450"),
 		new("item", "renaissance_military_infantry_colour", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "efba5c4ea705438b71ce48e97a9112fa62f15c95442b1a3e855b1dcad36cf6f5"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "renaissance_steppe_wide_ridingtrousers", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3f6b5d05e1ecadad5e927727bcf9cea353b31de95e98148c493ce3d1267201b2"),
 		new("item", "renaissance_trade_atlantic_contact_glass_bead_casket", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5c12485b269c2de93f7c114959d431a2708ed870f135f7de2f4a4a083086ba1b"),
 		new("item", "renaissance_trade_civic_guild_charter_packet_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ea543d2c16cdc557c32fe9ffc5a333bb4965565ffcb47c382647a8fc66047160"),
-		new("item", "renaissance_trade_east_asian_literati_silk_bolt_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1fc7dbbcbec18ed46b6e8fb8669c290f3ca011a2b62c8ff23a8cbb1f16ce0a3d"),
-		new("item", "renaissance_trade_elite_household_linen_travel_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b3afa182a2389f7a5758bf1b3e10daee110c082f936603217e6b79b3c7c84325"),
 	];
 }

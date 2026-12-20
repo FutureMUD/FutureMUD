@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch035() =>
 	[
+		new("item", "earlymodern_jewellery_ena_bead_necklace_604", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c945c52d272441177fe8b6a63196faddf821ba0c8078138696131478472cd42d"),
+		new("item", "earlymodern_jewellery_ena_belt_ornament_616", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "eb573405aae9a05b93fe7b43253ea9885a73ff4bb25c0289416329513a66463b"),
 		new("item", "earlymodern_jewellery_ena_chain_necklace_605", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "49cc78f0a0b21e8c603547a325f466d199723b8844de362116d9dbc00372c42f"),
 		new("item", "earlymodern_jewellery_eth_pendant_523", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "357c75b8ee289a783dddaecb2bf4fedb70620cbc31c71045912c7da468a923a9"),
 		new("item", "earlymodern_jewellery_eth_wreath_540", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "db1120730dfdb0a7aabec73a619f48491118aefad9b93446037a53fded703137"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "earlymodern_jewellery_sic_earrings_289", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "36c12142236365d93a568186fb305408a32cb3540b1ba65e1698702c7b46e4c7"),
 		new("item", "earlymodern_jewellery_spa_bracelet_566", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "eac9f41f977e6305f36f408726bb77d61188acc8d9fa83d7244294647c8b830d"),
 		new("item", "earlymodern_jewellery_swa_wreath_560", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ebfc524e81ae979d3ee30ddaf162310f72bfa8181055b3ed648b08f56c88665b"),
-		new("item", "earlymodern_jewellery_wa_anklet_468", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "01d69496f6bfed4783292455880c545dcce94b08b11ed952cbe0d100a4c5ef6e"),
-		new("item", "earlymodern_jewellery_wa_ring_461", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c117aa28ca16388fdf3da11349de17b74895ea853ebb271f2fd9c516c97f948b"),
 	];
 }

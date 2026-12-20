@@ -227,6 +227,7 @@ Why they are seed-friendly now:
 
 - categories and templates are reusable content by design
 - market category composition is serialized data, so aggregate baskets can be shipped without special code
+- a world can combine timed supply reserves with independently removable shortages and stock shops against the resulting prices. Each world's starting deadlines, household budgets, merchant inventories and production losses belong in its local setup. Installing the template does not start a shortage or grant a shop inventory
 - market population needs, stress thresholds, and flicker thresholds are already serialized data
 - shopper behavior is explicitly configured through progs rather than baked into code paths
 
@@ -288,6 +289,10 @@ The [cottage hand fitting](../Builder%20Guides/Hospital_Builder_Guide.md#fit-a-c
 So hospitals are seedable only once the seeding workflow can safely reference local medical facilities, stocked supplies, blood-product assumptions, anesthetic drug and cannulation choices, implant follow-up procedures, combined-service defaults, and procedure catalogues. Generic service templates may be useful later, but stock content should not guess which cells are public wards, theatres, recovery rooms, or supply areas.
 
 ## Poor Candidates Without More Design Work
+### Arena timetables and betting desks
+
+Builders choose Betting rooms and recurring registration times for each venue. Existing arenas retain remote betting until a Betting room is configured. The optional `ArenaRefundUnbackedPools` setting defaults to false. These options reuse arena room roles and static configuration without a new database migration.
+
 ### Shops
 Shops are feature-rich, but good stock shops are not just a matter of creating records.
 
@@ -295,8 +300,12 @@ A useful shop needs:
 
 - a location strategy
 - stockrooms and tills
+- a supply policy for each merchandise profile. Automatic refills use the existing reorder settings. A positive weight target on commodity merchandise takes precedence over the count. Enabling this remains a world or builder choice and requires no schema or seed data change.
+- explicit display fixtures for permanent shops. The `PersistShopDisplayContainers` migration adds an empty link table to existing worlds and the blank snapshot. A merchandise preference alone does not establish that a container is a general display. Recover earlier designations from known builder choices or use `shop display` after inspecting the shop.
+- for a transient shop, a linked stall with the opening stock inside it. The engine rebuilds the count from the saved goods on startup, so a seeded delivery belongs in the opening ledger only once
 - chosen item prototypes
 - merchandise setup
+- a player-facing list description for each variable stock line. Purchase messages reuse the supplied label. An unset label still falls back to the skin or prototype
 - payment-item policy
 - staffing expectations
 - optional market linkage
@@ -318,6 +327,8 @@ World builders can establish civic holdings, rent and bonds in game using the [p
 - which items count as furnishings for deposit claims
 - whether a bank account or opening virtual reserve receives room rent, deposits, and tax remittance
 - which auction house should receive abandoned lost-property bundles
+
+For an opening lease, set the property's active lease reference and preserve the payment date, interval and prepaid balance together. Historical leases have no running timers. The engine schedules future rent when it loads the property. It leaves any earlier balance errors for the operator to reconcile against the rent journal.
 
 ### Estates and Morgues
 Estates and morgues remain a poor seeder candidate, but for a different reason than before: the runtime exists and is operational, yet the configuration is highly institutional and map-specific.
@@ -402,7 +413,7 @@ When extending the seeder side of the economy:
 
 ### Shop ingredients
 
-[Buying workshop supplies](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md#buy-workshop-supplies-from-players) uses existing merchandise settings, stock records and employment condition fields. There is no additional migration or automatic seed data. Builders choose the stockroom, profiles, recipe, workers, prices and optional supplier in each world.
+[Buying workshop supplies](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md#buy-workshop-supplies-from-players) uses existing merchandise settings, stock records and employment condition fields. There is no additional migration or automatic seed data. Builders choose the stockroom, profiles, recipe, workers, prices and optional supplier in each world. Weighed orders save material, tag and mass limits in the versioned condition. A stock transfer can save the approved stall item ID alongside its destination room. Existing goals retain their terms. Neither new order type enables a worker or changes automatic merchandise reordering.
 
 ### Hospital persistence note
 

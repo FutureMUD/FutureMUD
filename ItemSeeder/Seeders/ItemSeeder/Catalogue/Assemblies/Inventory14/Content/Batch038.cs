@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch038() =>
 	[
+		new("item", "earlymodern_religious_sikh_kara", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f3c8b98a4496e08512cc9f8a1fb2e47f74d0fd8e6ec4868a2d7b0f9da631758c"),
 		new("item", "earlymodern_religious_western_short_clerical_cape", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ec60d57e70a68c63aa514aa63587a510f3f664e60e7af71e73873fce4e76a953"),
 		new("item", "earlymodern_science_celestial_globe", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "7e8b33dfea8be76a1b50c811f2f0ceff84385632a57fab08ae351d6a5104cc4c"),
 		new("item", "earlymodern_shared_clothing_broad_wrapped_sash", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c9554e0d95bcf7e71829de4a5c3d7a82efb69134d03627d3f8745136be347563"),
@@ -20,8 +21,8 @@ public static partial class Inventory14Stock
 		new("item", "earlymodern_western_military_cocked_uniform_hat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e7a68b65fe381001f2b58eedd22f10d38d61f2a16ac8c8d3f6ced43f81cfbc30"),
 		new("item", "earlymodern_western_naval_officer_undress_frock", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "87dc1bd7f058f000cfb5dbce2cf71adffec1275ab41f97a0f0efc344e9a54205"),
 		new("item", "earlymodern_writing_passport", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2f7d59c8a7ef7b6c9f371a671f9df7c7ecbe93a6291254bfc163278cb0a484ea"),
-		new("item", "historic_bellows", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e3423420ebbf7c664f55b2f5914ae07c1e784de219e3613b45347bfcfc12ffce"),
-		new("item", "historic_workshop_hammer", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "28b8fbaaca9323bbe2e1feebf43ed1fc4336dfe1bf809d23e99a76d4eb1d52b1"),
+		new("item", "historic_bellows", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "42b6e4d2545df8d70b556886d298a6e5dd8e04b77943eff7b8cd519e7d4f1f85"),
+		new("item", "historic_workshop_hammer", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "95623835131bbe9d8b119269474821ef282edf3702c613b072553153023ba1ce"),
 		new("item", "industrial_agriculture_forestry_fishing_0001_field_scrap", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "bad2d7375da609de0a2218e8ae4b24265f40e6d6db23cab4f9a7452268b8edd1"),
 		new("item", "industrial_agriculture_forestry_fishing_0007_field_net", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "3e27532965b7ade07093d29a233e896d529e92a2c1eca3fb23c961556bbb2ac5"),
 		new("item", "industrial_agriculture_forestry_fishing_0013_countertop_rake", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "4ec8e0875cc666552c7995a5eed2954825ee7450bb81ceee2f1d8d91296b362f"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "industrial_tools_repair_machinery_0002_lined_saw", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "75d5a82e8b06af2dfdc94212fb50a3a1068d844894524dd582b5a3155842273d"),
 		new("item", "industrial_tools_repair_machinery_0006_lined_grinder", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "73c5aada08ae10e567cbd672b0fbf8faed31d1b4636a8e40fd3f32a23dc39e61"),
 		new("item", "industrial_tools_repair_machinery_0024_stackable_vise", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "9c1340399c6481b57cae6eedef5ed95c160be9285da8fa834b9dada1dc232a24"),
-		new("item", "industrial_tools_repair_machinery_0050_countertop_saw", "industrial", ["industrial"], ["item:industrial_tools_repair_machinery_0001_lined_plane"], ItemSeederOwnershipPolicy.RequiredRelationship, "49113c1aac5e9a37ee39e613a760a26648818aa7b562ade951d7822956fa81d4"),
 	];
 }

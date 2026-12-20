@@ -27,10 +27,9 @@ public class UnlockDoor : Effect, IEffectSubtype
 
     public override void RemovalEffect()
     {
-        IKey key = Character.Body.ExternalItems
-                            .SelectMany(x => x.ShallowAccessibleItems(Character))
-                            .SelectNotNull(x => x.GetItemType<IKey>())
-                            .FirstOrDefault(x => Door.Locks.Any(y => y.IsLocked && y.CanUnlock(Character, x)));
+		var locks = Door.LocksIncludingBuiltIn().Where(x => x.IsLocked).ToList();
+		var key = FollowingPath.AccessibleKeys(Character)
+			.FirstOrDefault(x => locks.Any(y => y.CanUnlock(Character, x)));
 
         if (key != null)
         {
@@ -45,23 +44,18 @@ public class UnlockDoor : Effect, IEffectSubtype
             if (plan.PlanIsFeasible() == InventoryPlanFeasibility.Feasible)
             {
                 plan.ExecuteWholePlan();
-                var unlockedDoor = false;
-                foreach (ILock theLock in Door.Locks)
-                {
-                    if (theLock.CanUnlock(Character, key))
-                    {
-                        theLock.Unlock(Character, key, Door.Parent, null);
-                        unlockedDoor = true;
-                    }
-                }
+				var path = Character.EffectsOfType<FollowingPath>()
+					.FirstOrDefault(x => x.Exits.Any(y => ReferenceEquals(y.Exit, Exit.Exit)));
+				foreach (var doorLock in locks)
+				{
+					if (doorLock.IsLocked && doorLock.CanUnlock(Character, key) &&
+					    doorLock.Unlock(Character, key, ReferenceEquals(doorLock, Door) ? null : Door.Parent, null))
+					{
+						path?.RecordUnlockedExit(Exit, doorLock);
+					}
+				}
 
-                plan.FinalisePlan();
-                if (unlockedDoor)
-                {
-                    Character.EffectsOfType<FollowingPath>()
-                             .FirstOrDefault(x => x.Exits.Any(y => ReferenceEquals(y.Exit, Exit.Exit)))
-                             ?.RecordUnlockedExit(Exit);
-                }
+				plan.FinalisePlan();
             }
 
             if (Door.CanOpen(Character.Body))

@@ -9,6 +9,7 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch044() =>
 	[
+		new("item", "industrialised_raw_materials_chemicals_waste_0091_service_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0d65b54db8aab514c33ddff5461cedbfce0029f7fd367e37a2e828e66b87d00c"),
 		new("item", "industrialised_raw_materials_chemicals_waste_0095_service_rod", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_raw_materials_chemicals_waste_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "84e463e36af8419c0054ce303ee7ff693e6c84c058644465621e01d723f1ead3"),
 		new("item", "industrialised_raw_materials_chemicals_waste_0124_lined_wire", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "55f43fe1fa67a4e519ed9c02f61537e76f4a51bbf6e771959651b13cd48f84a2"),
 		new("item", "industrialised_raw_materials_chemicals_waste_0127_lined_pellet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "26578260e777122bc1073b5c015c70f041fed52273b090ae65e5bf711e41d4f8"),
@@ -48,6 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "industrialised_telecom_media_photography_0011_reinforced_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "784f90e36da50275477ef99a17d55e870c499857a2e587243d0bed4f5c8a6587"),
 		new("item", "industrialised_telecom_media_photography_0018_reinforced_projector", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "eaf6fcceacb41331fdf87e4d012917f493a4ee752f4438494032dc5751557237"),
 		new("item", "industrialised_telecom_media_photography_0024_compact_camera", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f5da9a72f02796b3b8dee5c1dd9f64d37d7d26258aed3f4fdddaf230038aaf00"),
-		new("item", "industrialised_telecom_media_photography_0034_heavy_duty_camera", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4b6aa213d71889b754b25d2c5c1affe715927ef8a7f8aa435040ae75cfe5cd63"),
 	];
 }

@@ -20,6 +20,14 @@ public static class SeederQuestionRegistry
     private static readonly IReadOnlyDictionary<string, SeederQuestionEnhancement> Enhancements =
         new Dictionary<string, SeederQuestionEnhancement>(StringComparer.OrdinalIgnoreCase)
         {
+			[BuildKey(nameof(LawSeeder), "existing")] = new(
+				DefaultAnswerResolver: (_, _) => "preview", PersistAnswer: false),
+			[BuildKey(nameof(LawSeeder), "capitaloffences")] = new(
+				DefaultAnswerResolver: (_, _) => "none", PersistAnswer: false),
+			[BuildKey(nameof(LawSeeder), "lethalforce")] = new(
+				DefaultAnswerResolver: (_, _) => "none", PersistAnswer: false),
+			[BuildKey(nameof(LawSeeder), "attemptedmurder")] = new(
+				DefaultAnswerResolver: (_, _) => "yes"),
 			[BuildKey(nameof(WeatherSeeder), "weathercelestial")] = new(
                 DefaultAnswerResolver: (context, _) => SeederWeatherTiming.Eligible(context).FirstOrDefault()?.CelestialId.ToString(),
                 DisplayResolver: SeederWeatherTiming.Display

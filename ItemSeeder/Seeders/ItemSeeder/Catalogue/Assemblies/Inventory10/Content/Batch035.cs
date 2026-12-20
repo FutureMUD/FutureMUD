@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch035() =>
 	[
+		new("item", "earlymodern_military_armour_surviving_armet_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3acb43a9395db6a483018c19ec3089550223d1854f96073dd0665ab4cfa7297f"),
+		new("item", "earlymodern_military_armour_zischagge_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "bcf243945cc286ab47a57cc1823ce3e6994194d8a4bfdf5efa4442a0fd2ecdcd"),
+		new("item", "earlymodern_military_artillery_ammunition_heavy_stone_shot", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a654079bc792ea329b428b728a8a4143d1dc3c0e1eaf50a2a22dee1ef387f08"),
 		new("item", "earlymodern_military_artillery_breech_loading_peterero_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "722ebb71e44a77a270f08d1627c47278cb86b2c4dda79b2d4d648d4b58b1d3dd"),
 		new("item", "earlymodern_military_artillery_demi_culverin_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "df7d765b5068b5e28972e6fbfd269123cc43e8db431fb7a077a5004d806206cb"),
 		new("item", "earlymodern_military_artillery_light_field_mortar_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "290a16fdb139a567c64a582faf62dedddd428de87bbceb1320664ca7074a393b"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "earlymodern_military_ranged_bamboo_throwing_spear_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c4cd7b5cbf65ebb7d112ab54318d64c86d7ef3535ea683705ef79cc5e35ac6c7"),
 		new("item", "earlymodern_military_ranged_bamboo_war_blowgun_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "96ef6fbbe596a316f32b5dfecacd33fdfa81bdf9bde99d7e1dc5dfeba21b354f"),
 		new("item", "earlymodern_military_ranged_cane_blowgun_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5a70c43738abf83af786a1ba81ebdd423eaf5a1d4ba54327faec9bc51880ea89"),
-		new("item", "earlymodern_military_ranged_chakram_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "769b4235e8ce98e3f2cfd128f4b1b164c8544f89d37b24f68acd9d9b38fd20b2"),
-		new("item", "earlymodern_military_ranged_light_composite_bow_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "39ceb0a10dd6fa70e363fc5754f4b0932c64e34e717d917f20b190b54b9f1ccc"),
-		new("item", "earlymodern_military_ranged_manchu_war_bow_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6722b03bb53bfcb5276623198cba9d45c10e320db1007ce9cf544945ba9f2bc2"),
 	];
 }

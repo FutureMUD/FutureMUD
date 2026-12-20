@@ -391,6 +391,7 @@ In the market price formula, you can use the following variables:
 	private Dictionary<long, IReadOnlyCollection<ExpandedMarketImpact>> _expandedImpactLookup = [];
 	private bool _pricingCacheDirty = true;
 	private DateTime? _pricingCacheLastUpdatedUtc;
+	private MudDateTime? _nextInfluenceBoundary;
 	private bool _rebuildingPricingCache;
 	private static readonly TimeSpan PricingCacheRefreshInterval = TimeSpan.FromMinutes(60);
 	private static readonly CategoryPricingSnapshot DefaultPricingSnapshot = new(1.0, 1.0, 0.0m, 1.0m);
@@ -416,7 +417,9 @@ In the market price formula, you can use the following variables:
 		if (!force &&
 		    !_pricingCacheDirty &&
 		    _pricingCacheLastUpdatedUtc.HasValue &&
-		    now - _pricingCacheLastUpdatedUtc.Value < PricingCacheRefreshInterval)
+		    now - _pricingCacheLastUpdatedUtc.Value < PricingCacheRefreshInterval &&
+		    (_nextInfluenceBoundary is null ||
+		     EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime < _nextInfluenceBoundary))
 		{
 			return;
 		}
@@ -449,6 +452,19 @@ In the market price formula, you can use the following variables:
 	{
 		Dictionary<long, List<ExpandedMarketImpact>> lookup = [];
 		MudDateTime now = EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime;
+		// A timed grant or shortage can change between hourly refreshes. Follow the
+		// market calendar even when the game runs faster than wall time.
+		_nextInfluenceBoundary = null;
+		foreach (var influence in _marketInfluences)
+		{
+			var boundary = influence.AppliesFrom > now ? influence.AppliesFrom : influence.AppliesUntil;
+			if (boundary is not null && boundary > now &&
+			    (_nextInfluenceBoundary is null || boundary < _nextInfluenceBoundary))
+			{
+				_nextInfluenceBoundary = boundary;
+			}
+		}
+
 		foreach (var impact in _marketInfluences
 			             .Where(x => x.Applies(null, now))
 			             .SelectMany(x => x.MarketImpacts))
@@ -629,6 +645,36 @@ In the market price formula, you can use the following variables:
 		                       .Select(PriceMultiplierForCategory)
 		                       .DefaultIfEmpty(1.0M)
 		                       .Max();
+	}
+
+	/// <inheritdoc />
+	public decimal FlatPriceAdjustmentForMerchandise(IMerchandise merchandise)
+	{
+		return CategoriesForMerchandise(merchandise)
+			.Select(FlatPriceAdjustmentForCategory)
+			.DefaultIfEmpty(0.0M)
+			.Max();
+	}
+
+	public decimal PriceMultiplierForMerchandise(IMerchandise merchandise)
+	{
+		return CategoriesForMerchandise(merchandise)
+			.Select(PriceMultiplierForCategory)
+			.DefaultIfEmpty(1.0M)
+			.Max();
+	}
+
+	private IEnumerable<IMarketCategory> CategoriesForMerchandise(IMerchandise merchandise)
+	{
+		if (merchandise.IgnoreMarketPricing)
+		{
+			return [];
+		}
+
+		// Many commodities share a pile prototype. Quote from the profile even when the shelf is empty.
+		var tag = merchandise.MerchandiseType == MerchandiseType.Commodity ? merchandise.CommodityTag : null;
+		return MarketCategories.Where(x => x.BelongsToCategory(merchandise.Item) ||
+		                                   tag is not null && x.BelongsToCategory(tag));
 	}
 
 	/// <inheritdoc />

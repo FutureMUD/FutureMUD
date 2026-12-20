@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch036() =>
 	[
+		new("item", "earlymodern_jewellery_wa_anklet_468", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "01d69496f6bfed4783292455880c545dcce94b08b11ed952cbe0d100a4c5ef6e"),
+		new("item", "earlymodern_jewellery_wa_ring_461", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c117aa28ca16388fdf3da11349de17b74895ea853ebb271f2fd9c516c97f948b"),
 		new("item", "earlymodern_jewellery_wa_wreath_480", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b7c6f3f167b9a4184ff8c42d7e03cf60b51a95e7dc40aab52e8952614ffd8172"),
 		new("item", "earlymodern_joseon_noble_court_headwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fa48a4d5b11b4a83025fd2630b70b0801f87c8ebd83c5b661990d3dccd7d76bc"),
 		new("item", "earlymodern_maghrebi_noble_female_formal_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "16134573fdc5c637d437a11272c9b7937263ff165eea626f29c76f75a2f0554d"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "earlymodern_military_armour_padded_chausses_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8df1ac8e46b50e77a4600be131a9c4a8d07467a6688a0d89a798e6f90d32de11"),
 		new("item", "earlymodern_military_armour_padded_fighting_gloves_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "71de74475080a5e5a17e8dd2a6340e8ca84f8bf85b5bed5dfc70758183b325b4"),
 		new("item", "earlymodern_military_armour_peascod_breastplate_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9349d406ba7544d2b23c59947bdd7b5170991633aac387ca241f3f63f3cf146c"),
-		new("item", "earlymodern_military_armour_pikemans_breastplate_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "fdcaaf835d0ea3688aa5015ccdc1620ea88a30136a85fa592d962247db713d8d"),
-		new("item", "earlymodern_military_armour_plate_brassarts_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "125907dbbfb31a99fe8f755f2392d267e3517ff3f27010f9fb13d79bcdc28fa0"),
 	];
 }

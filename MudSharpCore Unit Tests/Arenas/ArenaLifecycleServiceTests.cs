@@ -52,6 +52,17 @@ public class ArenaLifecycleServiceTests
         _scheduler.Verify(x => x.Schedule(arenaEvent.Object), Times.Once);
     }
 
+	[TestMethod]
+	public void Transition_AbortedDuringPreparation_DoesNotForceStagingOrCombat()
+	{
+		var bout = BuildEvent(ArenaEventState.RegistrationOpen);
+		bout.Setup(x => x.StartPreparation()).Callback(() => bout.Object.EnforceState(ArenaEventState.Aborted));
+		_service.Transition(bout.Object, ArenaEventState.Live);
+		bout.Verify(x => x.Stage(), Times.Never);
+		bout.Verify(x => x.StartLive(), Times.Never);
+		_scheduler.Verify(x => x.Cancel(bout.Object), Times.Once);
+	}
+
     [TestMethod]
     public void Transition_BackwardOrSameState_NoAction()
     {

@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch057() =>
 	[
+		new("item", "preindustrial_food_honey_baked_apple", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d7ab141e2d42da2fd86db932f8e6ccd133ed7e9a45c8e5a1101590c7035fa2ef"),
 		new("item", "preindustrial_food_honey_bound_parched_grain_bar", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "10c3315dce30a8f08e0d17ece54b8107149afcb45ac10bfda0de86c023a6c78d"),
 		new("item", "preindustrial_food_honey_braised_meat", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0e84fecd3f9b5c36602973a2f88026d2d8bb011fd8a44f11fd0430529dda4114"),
 		new("item", "preindustrial_food_honey_spice_spread", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "841f979efe24a4d9ecc6b9da5ff067924207d974bbcbf8d45417784337dfcb2b"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "preindustrial_food_pressed_mixed_grain_block", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "14adc5ef0ad7bc539e09b45feb2a6c9651797738148a714b48a7bc608ff0b83b"),
 		new("item", "preindustrial_food_quince_fruit_paste", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "02d9cff4087685c0ea927cea7804ef4811cb50a0d89d303e1d9c802e51f3332f"),
 		new("item", "preindustrial_food_rennet_curdling_tablet", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "38ec063e06a96211dbb2a49bf936a044b255914be4cb88c800a68a6cb7b6e6a0"),
-		new("item", "preindustrial_food_rice_and_fish_soup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ac45b419c69d63eaae7b656860700928da740db75fce3c467d7da82d096510d6"),
 	];
 }

@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch033() =>
 	[
+		new("item", "earlymodern_jewellery_ias_brooch_450", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d1a7d59e320cfddbb5d8a49bcb5d27d7493d1bad69b56d1247e1724d73055ef"),
+		new("item", "earlymodern_jewellery_ina_pendant_623", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ae8f68720bebc4e1704f8d85dc9832211f6a62ce306ab98780b00fff8c52c06b"),
 		new("item", "earlymodern_jewellery_it_temple_ring_118", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f982eee5d1ca9096a413f4abfe102bf16ff4825d982331258560abc8f1aea8bb"),
 		new("item", "earlymodern_jewellery_mag_armlet_207", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0d1c3dac08bf2f6f7e2dc946cb040add60aca1384a96ba8a1637b63ea386eba8"),
 		new("item", "earlymodern_jewellery_mag_bracelet_206", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5b2f39c40ec48f78d25ee6b01003c2a876eeada6b5e92d80fcfe54310a4d43cb"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "earlymodern_military_accessory_lance_pennant_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0b1b72312e137ec6bb5f300c93a4e7c9715bdd3261109e68f56da4e5fc49c215"),
 		new("item", "earlymodern_military_accessory_long_gun_stock_cover_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "28f40db26247a6ec738b1d688559e84a7e41521f559aabca8f8ac997f6b32dfa"),
 		new("item", "earlymodern_military_accessory_officers_field_writing_case_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b0404628bab14bdf7030962b92ed6d8f9ac59a7b512b5884de524432933c461f"),
-		new("item", "earlymodern_military_accessory_paired_saddle_holsters_reinforced", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "bea1284acd32120a0c359a0c8c3ee994478c71c77a815c945dff097f46689caf"),
-		new("item", "earlymodern_military_accessory_repeating_crossbow_bolt_box_reinforced", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "23654341ae4a39b599ca7319ebf55e44038a8d90df7b40ffaac52c60bcdbb9c8"),
 	];
 }

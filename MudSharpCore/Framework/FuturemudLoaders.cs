@@ -947,6 +947,12 @@ For information on the syntax to use in emotes (such as those included in bracke
         {
             influence.ResolvePopulationImpacts();
         }
+
+        // Income impacts refer to populations and can only be resolved after all of them exist.
+        foreach (var population in _marketPopulations.OfType<Economy.Markets.MarketPopulation>())
+        {
+            population.RefreshStressPreview();
+        }
 #if DEBUG
         sw.Stop();
         ConsoleUtilities.WriteLine($"Duration: #2{sw.ElapsedMilliseconds}ms#0");
@@ -1247,6 +1253,7 @@ For information on the syntax to use in emotes (such as those included in bracke
                         .Include(x => x.Merchandises)
                         .Include(x => x.ShopTransactionRecords)
                         .Include(x => x.ShopsTills)
+						.Include(x => x.DisplayContainers)
                         .Include(x => x.ShopsStoreroomRooms)
                         .Include(x => x.LineOfCreditAccounts)
                         .ThenInclude(x => x.AccountUsers)
@@ -2462,6 +2469,7 @@ For information on the syntax to use in emotes (such as those included in bracke
     void IFuturemudLoader.LoadWorldItems()
     {
         ConsoleUtilities.WriteLine("\nLoading #5World Items#0...");
+        EmploymentEquipmentRegister.LoadIndex(this);
 #if DEBUG
         Stopwatch sw = new();
         sw.Start();

@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch060() =>
 	[
+		new("item", "renaissance_furniture_sai_slant_front_desk_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d944f2785068eeb48a751d4f68c1b9c412540a94ffc3357902b1c0ddc71119ee"),
+		new("item", "renaissance_furniture_sai_vessel_display_stand_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e55e22a34ab68db050e9d52695a067d35d9487f4a22014966e2e3ee7866c5bdb"),
+		new("item", "renaissance_furniture_sas_large_storage_cabinet_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "62ff73ebc27a2c511ffbb1587c53b0b05846b4d7b2519046828b3b5d7a09d4e9"),
 		new("item", "renaissance_furniture_sas_offering_stand_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d9bd98c937cd97f7c9f74fa9fa60f6913c35ac70e84b07d4269cd61df966dcd0"),
 		new("item", "renaissance_furniture_sas_scroll_display_cabinet_02_lockable", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "97be3f3fc71328dae2ce4153bdc585503b29e1a2e691c15dc4bfc6a0b13d7d7f"),
 		new("item", "renaissance_furniture_sas_tall_drawer_cabinet_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0712ba3f161ca7ee5c7f0c636a7e785fc5d05c67e74ebdacf844999a33472786"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "renaissance_jewellery_common_processional_ornament_90", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5be808c3013e25e5b428973984064d0b8bfc05116802f53ff0c320707859d5af"),
 		new("item", "renaissance_jewellery_common_temple_ring_198", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b9af39ce5181a84b67bf882155811380a0047682cb052aec795ed8f6ac54ab4c"),
 		new("item", "renaissance_jewellery_common_torc_19", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "12bfbe519f7747d95dbf1f4424346125eddd17a87a66a8ec8811b932e8be3e28"),
-		new("item", "renaissance_jewellery_common_waist_chain_75", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "69230c896266dbe22359c684d38c99623647f97ab793e6fe8111143f8e86f200"),
-		new("item", "renaissance_jewellery_common_wreath_50", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5434c056a51403121637b7e83f164a250cd88a3db7fcf62763869e382ca5cb1a"),
-		new("item", "renaissance_jewellery_eal_circlet_283", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "26a9f45f0313092840660c1e60291bcf8c4fe1c334872f22450aa75674fbc939"),
 	];
 }

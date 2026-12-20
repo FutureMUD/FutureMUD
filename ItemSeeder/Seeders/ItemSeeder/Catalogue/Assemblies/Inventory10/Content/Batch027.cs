@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch027() =>
 	[
+		new("craft", "maintenance/scales", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ce7437213f22d301c266bef976afaf361389678007a98fbe9472925ae1b4b9cd"),
+		new("craft", "maintenance/square", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "84e46daa667f75f87059e44a791c2a88561315b5a322eab7dfa062d896c4b7c5"),
+		new("craft", "staples/baked_fresh_cheese", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_baked_fresh_cheese"], ItemSeederOwnershipPolicy.StockAggregate, "17aa90c852c82cfbfa4394ccc93974ac0e435cf0e186665f650757efa4e825ba"),
 		new("craft", "staples/brined_white_cheese", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_brined_white_cheese"], ItemSeederOwnershipPolicy.StockAggregate, "e220df7b965627d6bfcd8e381ae4e434b42ce8abafd4f647d21598c3a50d3a5b"),
 		new("craft", "staples/cheese_curd_portion", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_cheese_curd_portion"], ItemSeederOwnershipPolicy.StockAggregate, "cd37098aaa68b5d200df5f3c4d9cdb4e820f813cfb467ae4b447f0ecfc8ffacf"),
 		new("craft", "staples/salted_pork_pot", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_salted_pork_pot"], ItemSeederOwnershipPolicy.StockAggregate, "a891714247159164a8082397556201d89bc1f70f718dfebbe4a4424fece9dd6c"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "antiquity_food_punic_spiced_meat_stew", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c6a6a71baa0af71136a756c1e86af16c7f9dbae35a5f294a1b567b078ca1130"),
 		new("item", "antiquity_food_roman_porridge", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "711fc01fb3d0d7c07bae5a1b34f8caefb8143ddad6ff88ef83d103a193139071"),
 		new("item", "antiquity_funeral_offering_tray", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a5bbb745a079b7b80c7aa3187f0c0e03ab69635ed22c2f1d77f9dd18cfdc037d"),
-		new("item", "antiquity_glass_usekh_collar", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4efcb68a4090c958c3ab68b9ec9b65cdcef9295e1b744cfabb04ea046622cc4d"),
-		new("item", "antiquity_hellenic_corinthian_bronze_helmet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "588bf8c15e53ded3c0c3cd79f60685024da462c0da86252bc847f57298a251ce"),
-		new("item", "antiquity_ink_brush", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7a35d5f747fc8f172bb2bfc390134dc13d6ddb809c9884d75cf87deca2d54dc9"),
 	];
 }

@@ -9,6 +9,8 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch069() =>
 	[
+		new("tag", "Functions / Household Items / Household Religious Items / Incense Fuel", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e52fb6e69bf45b6a8c7d6cbf102c22674aa3f2fa7a4f7fe52e4e639c6159c48d"),
+		new("tag", "Functions / Joining / Sewing", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "67f81c07ec82898e3823afb1912b58d050343086f43d830fc4cd56485e4f6507"),
 		new("tag", "Functions / Material Functions / Hot Fire", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4eb6821d3a943c27531eda88d0e67cf8138e80a34da02a5cda600cd81c80770"),
 		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Evaporite Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6510a0f77be037ede1af1279d8bb70474eb5b90cb908826052d9472a938fa631"),
 		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Lapis Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2e0334fe0fce79c10106f66a11efc796424993d32de6be6e46c794c2cbf59002"),

@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +26,142 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class AutomaticSentencingTests
 {
+	[TestMethod]
+	[DataRow(false, false)]
+	[DataRow(true, true)]
+	public void LegalHeartbeat_OnlyChargeBecomesSummons_ReleasesOnceAndPreservesCharge(bool automatic, bool changeStrategy)
+	{
+		var remand = new RemandCase(automatic);
+		remand.Authority.LegalHeartbeat();
+		remand.VerifyRelease(Times.Never());
+
+		if (changeStrategy)
+		{
+			remand.Law.SetupGet(x => x.EnforcementStrategy).Returns(EnforcementStrategy.NoActiveEnforcement);
+		}
+		else
+		{
+			remand.Law.SetupGet(x => x.CanBeArrested).Returns(false);
+		}
+
+		remand.Authority.LegalHeartbeat();
+		remand.Authority.LegalHeartbeat();
+
+		remand.VerifyRelease(Times.Once());
+		Assert.AreSame(remand.Charge.Object, remand.Authority.KnownCrimesForIndividual(remand.Actor.Object).Single());
+		remand.Charge.Verify(x => x.Convict(It.IsAny<ICharacter>(), It.IsAny<PunishmentResult>(), It.IsAny<string>()), Times.Never);
+	}
+
+	[TestMethod]
+	public void LegalHeartbeat_AnotherChargeStillPermitsArrest_KeepsRemand()
+	{
+		var remand = new RemandCase(false);
+		var other = Mock.Of<ILaw>(x => x.CanBeArrested && x.EnforcementStrategy == EnforcementStrategy.ArrestAndDetain);
+		remand.Authority.AccuseCrime(Mock.Of<ICrime>(x => x.CriminalId == 100 && x.Law == other));
+		remand.Law.SetupGet(x => x.CanBeArrested).Returns(false);
+
+		remand.Authority.LegalHeartbeat();
+
+		remand.VerifyRelease(Times.Never());
+	}
+
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void LegalHeartbeat_DetentionPermissionRemovedDuringBailOrTrial_PreservesProceedings(bool onBail)
+	{
+		var remand = new RemandCase(false);
+		remand.Law.SetupGet(x => x.CanBeArrested).Returns(false);
+		remand.Actor.Setup(x => x.AffectedBy<OnBail>(remand.Authority)).Returns(onBail);
+		remand.Actor.Setup(x => x.AffectedBy<OnTrial>(remand.Authority)).Returns(!onBail);
+
+		remand.Authority.LegalHeartbeat();
+
+		remand.VerifyRelease(Times.Never());
+	}
+
+	[TestMethod]
+	public void LegalHeartbeat_PrisonerMovedOutOfRemand_DoesNotReleaseRemotely()
+	{
+		var remand = new RemandCase(false);
+		remand.Law.SetupGet(x => x.CanBeArrested).Returns(false);
+		remand.Actor.SetupGet(x => x.Location).Returns(Mock.Of<IRoom>());
+
+		remand.Authority.LegalHeartbeat();
+
+		remand.VerifyRelease(Times.Never());
+	}
+
+	[TestMethod]
+	public void LegalHeartbeat_NoBelongingsStore_DefersReleaseUntilConfigured()
+	{
+		var remand = new RemandCase(false);
+		remand.Law.SetupGet(x => x.CanBeArrested).Returns(false);
+		remand.Authority.PrisonerBelongingsStorageLocation = null;
+		remand.Authority.LegalHeartbeat();
+		remand.VerifyRelease(Times.Never());
+
+		remand.Authority.PrisonerBelongingsStorageLocation = Mock.Of<IRoom>();
+		remand.Authority.LegalHeartbeat();
+
+		remand.VerifyRelease(Times.Once());
+	}
+
+	private sealed class RemandCase
+	{
+		public LegalAuthority Authority { get; }
+		public Mock<ICharacter> Actor { get; } = new();
+		public Mock<ICrime> Charge { get; } = new();
+		public Mock<ILaw> Law { get; } = new();
+		private readonly AwaitingSentencing _waiting;
+		private readonly Mock<IRoom> _release = new();
+
+		public RemandCase(bool automatic)
+		{
+			var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock };
+			Actor.SetupGet(x => x.Id).Returns(100);
+			var calendar = new Mock<ICalendar>();
+			calendar.SetupGet(x => x.Id).Returns(1);
+			calendar.SetupGet(x => x.CurrentDateTime).Returns(MudDateTime.Never);
+			world.SetupGet(x => x.Calendars).Returns(new All<ICalendar> { calendar.Object });
+			world.SetupGet(x => x.Actors).Returns(new All<ICharacter> { Actor.Object });
+			world.SetupGet(x => x.FutureProgs).Returns(new All<MudSharp.FutureProg.IFutureProg>());
+			var holding = new Mock<IRoom>();
+			holding.SetupGet(x => x.Id).Returns(7);
+			var occupants = new List<ICharacter> { Actor.Object };
+			holding.SetupGet(x => x.Characters).Returns(occupants);
+			holding.Setup(x => x.Leave(Actor.Object)).Callback(occupants.Clear);
+			world.SetupGet(x => x.Rooms).Returns(new All<IRoom> { holding.Object });
+			Authority = new LegalAuthority(new MudSharp.Models.LegalAuthority
+			{
+				Id = 1, Name = "Guard", AutomaticallyConvict = automatic,
+				LegalAuthorityRooms = { new MudSharp.Models.LegalAuthorityRooms { RoomId = 7 } }
+			}, world.Object)
+			{
+				PrisonReleaseLocation = _release.Object,
+				PrisonerBelongingsStorageLocation = Mock.Of<IRoom>()
+			};
+			Actor.SetupGet(x => x.Location).Returns(holding.Object);
+			Actor.SetupGet(x => x.Body).Returns(Mock.Of<IBody>());
+			_waiting = new AwaitingSentencing(Actor.Object, Authority, MudDateTime.Never);
+			Actor.Setup(x => x.EffectsOfType<AwaitingSentencing>(It.IsAny<Predicate<AwaitingSentencing>>()))
+				.Returns([_waiting]);
+			Law.SetupGet(x => x.CanBeArrested).Returns(true);
+			Law.SetupGet(x => x.EnforcementStrategy).Returns(EnforcementStrategy.ArrestAndDetain);
+			Charge.SetupGet(x => x.CriminalId).Returns(100);
+			Charge.SetupGet(x => x.Criminal).Returns(Actor.Object);
+			Charge.SetupGet(x => x.Law).Returns(Law.Object);
+			Charge.SetupGet(x => x.HasBeenEnforced).Returns(true);
+			Authority.AccuseCrime(Charge.Object);
+		}
+
+		public void VerifyRelease(Times count)
+		{
+			Actor.Verify(x => x.RemoveEffect(_waiting, true), count);
+			_release.Verify(x => x.Enter(Actor.Object, null, false, RoomLayer.GroundLevel), count);
+		}
+	}
+
 	[TestMethod]
 	public void AutomaticTrialCharges_SheriffAndHeartbeatExcludeSummonsAndUnenforcedCases()
 	{

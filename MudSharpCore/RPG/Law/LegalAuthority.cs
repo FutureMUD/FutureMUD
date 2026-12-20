@@ -288,10 +288,32 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
     public void LegalHeartbeat()
     {
         MudDateTime now = EnforcementZones.FirstOrDefault()?.DateTime() ?? Gameworld.Calendars.First().CurrentDateTime;
+		CheckRemandHolds();
         SentencingHeartbeat(now);
         BailHeartbeat(now);
         CustodialSentencesHeartbeat(now);
     }
+
+	private void CheckRemandHolds()
+	{
+		if (PrisonReleaseLocation is null || PrisonerBelongingsStorageLocation is null)
+		{
+			return;
+		}
+
+		// A law edit can leave only summonses, even in a court with no automated sentencing.
+		// Take a snapshot because a release prog can also move other occupants.
+		foreach (var prisoner in RoomLocations.SelectMany(room => room.Characters).ToList())
+		{
+			if (!this.IsInRemandRoom(prisoner) ||
+			    (JailLocation is null && PrisonLocation is null && prisoner.AffectedBy<ServingCustodialSentence>(this)))
+			{
+				continue;
+			}
+
+			CheckCharacterForCustodyChanges(prisoner);
+		}
+	}
 
     private void CustodialSentencesHeartbeat(MudDateTime now)
     {

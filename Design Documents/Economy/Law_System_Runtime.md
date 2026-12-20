@@ -201,6 +201,8 @@ An arrest strategy requires the law's arrest permission. If either is missing th
 
 A manual hearing can include a summons and a remand charge together. A person with only summonses can appear voluntarily in court. The sheriff's automated collection and the authority's no-judge conviction check both require charges eligible for automatic conviction that can support remand. A summons cannot hold a person after the last custodial basis is resolved.
 
+On each legal heartbeat, an authority with a release room and belongings store checks its occupied remand rooms before automatic sentencing. If a law edit removes the last basis for remand, the prisoner leaves remand and the charges stay open. The check respects bail, current trials, custodial sentences and execution orders. It also runs in manual courts.
+
 ## Bail and Automatic Trials
 
 Bail follows an arrest-first policy. A defendant on bail is not eligible for automatic court pickup, no-judge automatic sentencing, defendant-initiated `requesttrial`, or PC judge `trial summon`. They must return to remand custody before any trial path can proceed.

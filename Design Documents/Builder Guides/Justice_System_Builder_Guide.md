@@ -133,6 +133,8 @@ Leave repeat suppression enabled for this example. `repeats` changes whether rep
 | An automatically recognised offence with an exception | Bind a Boolean `prog <prog>` to the law. The shortest signature takes offender and victim as Characters. Victim may be null. Extended signatures expose the item or law ID and context. For example, a Boolean prog taking `(character offender, character victim, text crime, text context)` receives the crime name and automatic context. Match the signature exactly when binding it. |
 | A warning or a fine without pursuit | Use `NoActiveEnforcement` with arrest and bail off. Detention requires both an arrest strategy and the arrest switch. Check `Effective arrest` in the law display. |
 
+If you change the last arrestable charge to a summons, the next legal heartbeat releases the prisoner from remand unless another hold or an active trial applies. The charge stays on the docket. Configure the release room and belongings store first.
+
 A type alone does not create a coded trigger. Some types have automatic action hooks, others need an accusation or scripted witnessing. For scripting, the runtime reference shows `reportcrime(law, criminal, witness, victim, item, context)`. A distinct present witness must see the accused and the law must apply. [Automatic offences and witnessed-crime progs](../Economy/Law_System_Runtime.md)
 
 ### Check a complaint against the evidence

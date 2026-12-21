@@ -1299,7 +1299,7 @@ public class InventoryPlanTemplate : IInventoryPlanTemplate
             case DesiredItemState.WieldedTwoHandedOnly:
                 return WieldItem(actor, item, silent, action?.OriginalReference, AttackHandednessOptions.TwoHandedOnly);
             case DesiredItemState.Worn:
-                return WearItem(actor, item, silent, action?.OriginalReference, ((InventoryPlanActionWear)action).DesiredProfile);
+                return WearItem(actor, item, silent, action?.OriginalReference, (action as InventoryPlanActionWear)?.DesiredProfile);
             case DesiredItemState.Sheathed:
                 return SheatheItem(actor, item, target, silent, action?.OriginalReference);
             case DesiredItemState.Attached:

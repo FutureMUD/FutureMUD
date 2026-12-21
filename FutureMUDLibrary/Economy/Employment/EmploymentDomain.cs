@@ -360,12 +360,16 @@ public sealed record AICapabilityRequirement(EmploymentAICapability Capability);
 
 public sealed record TagRequirement(string TagName);
 
+public sealed record CraftRequirement(long CraftId);
+
 public sealed record JobRequirementSet(
 	IReadOnlyCollection<SkillRequirement> Skills,
 	IReadOnlyCollection<KnowledgeRequirement> Knowledges,
 	IReadOnlyCollection<AICapabilityRequirement> Capabilities,
 	IReadOnlyCollection<TagRequirement> Tags)
 {
+	public IReadOnlyCollection<CraftRequirement> Crafts { get; init; } = Array.Empty<CraftRequirement>();
+
 	public static JobRequirementSet None { get; } = new(
 		Array.Empty<SkillRequirement>(),
 		Array.Empty<KnowledgeRequirement>(),
@@ -406,7 +410,9 @@ public enum EmploymentLedgerEntryType
 	TaxPayment,
 	PaymentAuthorisation,
 	ExistingFinancialRecordReuse,
-	BankAccountCredit
+	BankAccountCredit,
+	TillToWorkingFunds,
+	TillFunding
 }
 
 public interface IEmploymentLedgerEntry

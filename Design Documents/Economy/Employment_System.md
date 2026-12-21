@@ -65,6 +65,10 @@ Terminology note: this document uses **employment opening** for the new host-lev
 - Sophisticated labour economics, worker unions, employment law, morale systems, or probationary employment beyond a basic reservation wage and market-rate linkage.
 - Unbounded task scripting. Arbitrary command execution must be permissioned, auditable, and constrained.
 
+### Opening qualifications
+
+Host openings can require named skills with minimum values, knowledge, AI capabilities, tags and specific crafts. Player-facing opening commands provide visibility-filtered discovery and a preview. Skill and knowledge names are matched case-insensitively. Craft requirements retain the craft identity across revisions and require a craft-capable employment worker with current recipe visibility and permission to use it. Qualification checks do not reserve resources or require tools, materials or free hands. The manager must still accept the application, and acceptance rechecks current skills, knowledge and craft eligibility. Existing openings and scheduled definitions without craft requirements continue to load. Task-based opening definitions support `requires craft "name"` alongside the existing requirement kinds.
+
 ## 4. Legacy data stance
 
 Legacy employment data does not need to be migrated into the new contract model. Existing MUDs using the engine are not relying on the current employment-like mechanics in a way that should constrain this redesign. It is acceptable for legacy employment records to be discarded, ignored, or made obsolete by the new system.
@@ -762,6 +766,10 @@ Initial manager goal types should include the catalogue-backed families below. O
 
 The manager monitors supported physical register/till/float cash through two explicit catalogue-backed goals: `cashfloatlow` restores cash when a float falls below a configured minimum, and `cashfloathigh` reduces cash when a float rises above a configured maximum. A complete target band is represented by one low-float goal plus one high-float goal so the current flat AND-composed goal conditions remain meaningful.
 
+An approved `float skim` transfers the requested net amount from physical tills into virtual working capital. It selects matching tills only and requires exact change. Expected cash falls by the same amount as the ledger credit. There is no requirement to reserve that amount in the receiving ledger first. The reverse transfer retains the normal funds reservation. [Example register transfer](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md#move-takings-into-working-capital)
+
+A permanent shop can instead set a single `sweepfloat` goal with a change reserve, a trigger at least as high as the reserve, a destination and an optional per-transfer cap. `shop float auto` creates it with an hourly game-time cadence. A draft can set its own cadence. A manager evaluation compares eligible till cash with the trigger and issues one capped authorisation and transfer when cash is strictly above it. The normal outstanding-task and permission checks apply. Execution uses the smaller of the original approval and the current surplus, subject to the cap. A cancelled rule or depleted surplus results in no transfer. A changed bank link blocks the task. Manual preview and transfer use the same calculation and need no worker.
+
 ### Pay taxes
 
 The manager monitors supported tax liabilities and creates tax-payment tasks or warnings when configured owing thresholds are reached.
@@ -773,6 +781,10 @@ The manager monitors store-account balances and due dates, then creates payment 
 ### Maintain shop stock levels by crafting merchandise
 
 Use `craftstock` to require a merchandise shortfall and enough input at a reachable workshop. The employee reserves the station, runs the configured native craft and collects its recorded item products. Finish with `stocktransfer to self merch <line> destination <shopfront-room-id>` to offer the goods for sale. A plain delivery leaves the items at the destination without registering them as merchandise.
+
+A permanent shop includes active craft batches in the purchase cap for a retail item. Both the player’s buying list and the sale check allow for work ending in a transfer to the same shop and exact merchandise profile. Count all batches carried forward to that transfer. Before release, use the matching item prototypes and applicable skins from `ICountedItemCraftProduct` definitions. A script-only quantity is unknown until release. Then count the matching units in transit, excluding spoiled work and intermediate products already consumed. Completed, cancelled and failed orders release the reservation. A trip to fetch raw materials alone leaves the finished article’s offer open.
+
+The `craftmaterials` and `craftstock` manager goals use the same count for a `stock merch … below …` shortfall. This avoids another trip when the last inputs have just been consumed and a replacement is already in production. Conditions requiring goods on hand, ordinary stocktakes and the stock reported to a customer still use physical goods.
 
 The task stores the craft ID, revision, work item and release evidence. An unrelated item dropped in the workshop or a returned input cannot substitute for a product. A blocked step can still record completion of its own native run, preserving the hold until the manager addresses it. [Craft and purchase recovery](Employment_Restart_and_Recovery.md#shop-production-and-purchasing) covers interrupted work.
 
@@ -816,9 +828,11 @@ The manager monitors accrued payroll liabilities, total outstanding wage amounts
 
 The manager monitors supported host cash, bank, or available-funds balances through two explicit catalogue-backed goals: `bankbalancelow` creates withdrawal or review work when business funds fall below a configured minimum, and `bankbalancehigh` creates deposit or review work when virtual cash rises above a configured maximum.
 
-### Adjust prices to keep shop profitable
+### Protect replacement cost or set a catalogue price
 
-The manager reviews purchase costs, market prices, sales velocity, and configured margin targets. In the current implementation, `pricemargin` can create executable `price` action steps that set exact shop merchandise base prices and native `sale` action steps that create, modify, or cancel shop-owned `ShopDeal` sale or volume deals. Employment automation must not create or modify `MarketInfluence` rows; regional market policy remains a separate privileged market/government workflow rather than a shop employee action.
+The `profitability` shop goal requires `CreateManagerGoals` and `AdjustPrices`. Each `margin` condition protects one merchandise profile. Add a fixed cost per batch attempt, one or more supplier `input` conditions, or both. Each target can specify a different markup, yield and output. A worker does not need to reprice stock. Every checkout evaluates the policy against current quotes. A manager evaluation reports whether the sources still resolve. A broken source leaves the sale protected until repaired or cancelled. [Calculation and checkout order](Economy_System_Runtime.md#replacement-costs-at-checkout)
+
+The existing `pricemargin` goal can issue explicit `price` changes and native `sale` actions. Use it for deliberate catalogue edits and deals. Neither goal changes regional market influences.
 
 ### Maintain hospital procedure supplies
 

@@ -1,5 +1,7 @@
-﻿using MudSharp.Economy;
-using MudSharp.Economy.Employment;
+﻿using MudSharp.Body.Traits;
+using MudSharp.NPC;
+using MudSharp.NPC.AI;
+using MudSharp.RPG.Knowledge;
 
 #nullable enable
 
@@ -44,7 +46,8 @@ public static class EmploymentCandidateMatcher
 
 		foreach (var requirement in opening.Requirements.Skills)
 		{
-			if (!TryGetSkill(candidate, requirement.SkillName, out var value) || value < requirement.MinimumValue)
+			if (!TryGetSkill(candidate, requirement.SkillName, out var value) || !double.IsFinite(value) ||
+			    value < requirement.MinimumValue)
 			{
 				reason = $"Candidate lacks required skill {requirement.SkillName}.";
 				return false;
@@ -65,6 +68,20 @@ public static class EmploymentCandidateMatcher
 			if (!candidate.Capabilities.Contains(requirement.Capability))
 			{
 				reason = $"Candidate lacks required AI capability {requirement.Capability}.";
+				return false;
+			}
+		}
+
+		foreach (var requirement in opening.Requirements.Crafts)
+		{
+			var craft = candidate.Candidate.Gameworld.Crafts.Get(requirement.CraftId);
+			if (!candidate.Capabilities.Contains(EmploymentAICapability.CanCraft) ||
+			    candidate.Candidate is not IArtificialIntelligenceControlledCharacter npc ||
+			    !npc.AIs.OfType<EmploymentWorkerAI>().Any(ai => ai.Capabilities.Contains(EmploymentAICapability.CanCraft)) ||
+			    craft is null || !craft.CraftIsValid || !craft.AppearInCraftsList(candidate.Candidate) ||
+			    craft.CanUseProg?.ExecuteBool(candidate.Candidate) == false)
+			{
+				reason = "Candidate cannot currently use a required craft.";
 				return false;
 			}
 		}
@@ -93,6 +110,26 @@ public static class EmploymentCandidateMatcher
 
 		reason = string.Empty;
 		return true;
+	}
+
+	internal static EmploymentCandidateProfile RefreshQualifications(EmploymentCandidateProfile profile)
+	{
+		var (skills, knowledges) = QualificationsFor(profile.Candidate);
+		return profile with { Skills = skills, Knowledges = knowledges };
+	}
+
+	internal static (Dictionary<string, double> Skills, HashSet<string> Knowledges) QualificationsFor(ICharacter candidate)
+	{
+		var skills = (candidate.CharacterTraits ?? Array.Empty<ITrait>())
+			.Where(x => x.Definition is not null && !x.Hidden && !x.Definition.Hidden)
+			.Where(x => x.Definition.TraitType is TraitType.Skill or TraitType.DerivedSkill or TraitType.TheoreticalSkill)
+			.GroupBy(x => x.Definition.Name, StringComparer.InvariantCultureIgnoreCase)
+			.ToDictionary(x => x.Key, x => x.Max(y => y.Value), StringComparer.InvariantCultureIgnoreCase);
+		var knowledges = (candidate.Knowledges ?? Array.Empty<IKnowledge>())
+			.Where(x => !string.IsNullOrWhiteSpace(x.Name))
+			.Select(x => x.Name.Trim())
+			.ToHashSet(StringComparer.InvariantCultureIgnoreCase);
+		return (skills, knowledges);
 	}
 
 	private static bool TryGetSkill(EmploymentCandidateProfile candidate, string skillName, out double value)

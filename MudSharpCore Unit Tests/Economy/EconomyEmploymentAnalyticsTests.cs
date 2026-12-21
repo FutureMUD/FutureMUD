@@ -28,6 +28,68 @@ namespace MudSharp_Unit_Tests.Economy;
 public class EconomyEmploymentAnalyticsTests
 {
 	[TestMethod]
+	public void ShopWorkReport_UsesCurrentBoardsAndColdRowsWithinZoneWithoutCountingPastAttempts()
+	{
+		using var db = new InMemoryDatabaseTestScope(new DbContextOptionsBuilder<FuturemudDatabaseContext>()
+			.UseInMemoryDatabase(Guid.NewGuid().ToString(), options => options.EnableNullChecks(false)).Options);
+		var context = db.Context;
+		foreach (var (id, kind) in new[] { (1, "Shop"), (2, "Shop"), (3, "Shop"), (1, "Bank") })
+		{
+			context.EmploymentHostStates.Add(new()
+			{
+				HostId = id, HostType = kind,
+				ActiveTasks =
+				{
+					new() { Status = (int)EmploymentTaskStatus.Blocked },
+					new() { Status = (int)EmploymentTaskStatus.InProgress },
+					new() { Status = (int)EmploymentTaskStatus.Failed }
+				},
+				ManagerGoals =
+				{
+					new() { RuntimeId = 7, Status = (int)ManagerGoalStatus.Failed },
+					new() { RuntimeId = 9, Status = (int)ManagerGoalStatus.Satisfied }
+				}
+			});
+		}
+		context.SaveChanges();
+		context.ChangeTracker.Clear();
+
+		static Mock<IShop> Shop(long id, long zone, bool cold)
+		{
+			var result = new Mock<IShop>();
+			result.SetupGet(x => x.Id).Returns(id);
+			result.SetupGet(x => x.Name).Returns($"Shop {id}");
+			result.SetupGet(x => x.EconomicZone).Returns(Mock.Of<IEconomicZone>(x => x.Id == zone));
+			result.SetupGet(x => x.HasUnloadedEmployment).Returns(cold);
+			return result;
+		}
+
+		var cold = Shop(1, 2, true);
+		var live = Shop(2, 2, false);
+		var other = Shop(3, 1, true);
+		live.SetupGet(x => x.TaskBoard.ActiveTasks).Returns(new[]
+		{
+			EmploymentTaskStatus.Pending, EmploymentTaskStatus.Assigned, EmploymentTaskStatus.Completed,
+			EmploymentTaskStatus.Cancelled, EmploymentTaskStatus.Failed
+		}.Select(s => Mock.Of<IEmploymentActiveTask>(x => x.Status == s)).ToList());
+		live.SetupGet(x => x.ManagerGoalBoard.Goals).Returns([Mock.Of<IManagerGoal>(x => x.Status == ManagerGoalStatus.Active)]);
+		var report = ShopWorkReport.Capture([live.Object, cold.Object, cold.Object, other.Object], 2);
+		Assert.HasCount(2, report);
+		Assert.IsTrue(report[0].NeedsReview);
+		Assert.AreEqual(1L, report[0].ShopId);
+		Assert.AreEqual(1, report[0].Working);
+		Assert.AreEqual(1, report[0].Blocked);
+		Assert.AreEqual(7L, report[0].ReviewGoals.Single());
+		Assert.IsFalse(report[1].NeedsReview);
+		Assert.AreEqual(1, report[1].Queued);
+		Assert.AreEqual(1, report[1].Working);
+		Assert.AreEqual(0, report[1].Blocked);
+		cold.VerifyGet(x => x.TaskBoard, Times.Never);
+		cold.VerifyGet(x => x.ManagerGoalBoard, Times.Never);
+		Assert.IsEmpty(context.ChangeTracker.Entries());
+	}
+
+	[TestMethod]
 	public void EmploymentMarket_UninitialisedHotelsAcrossBatches_LeavesEmploymentAndAmbientWritesAlone()
 	{
 		using var db = new InMemoryDatabaseTestScope();

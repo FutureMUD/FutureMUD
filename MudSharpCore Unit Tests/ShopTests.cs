@@ -118,12 +118,15 @@ public partial class ShopTests
         _shop.Currency = _currency.Object;
     }
 
-    private TestShop LoadTestShop(long? marketId)
-    {
-        MudSharp.Models.Shop model = new()
+	private TestShop LoadTestShop(long? marketId, long shopId = 1) =>
+		new(TestShopModel(marketId, shopId), _gameworld.Object);
+
+	private static MudSharp.Models.Shop TestShopModel(long? marketId, long shopId = 1)
+	{
+		return new MudSharp.Models.Shop
         {
             MarketId = marketId,
-            Id = 1,
+            Id = shopId,
             Name = "Test Shop",
             CashBalance = 0m,
             ExpectedCashBalance = 0m,
@@ -140,8 +143,6 @@ public partial class ShopTests
             ShopsStoreroomRooms = new List<MudSharp.Models.ShopsStoreroomRoom>(),
             ShopsTills = new List<MudSharp.Models.ShopsTill>()
         };
-
-        return new TestShop(model, _gameworld.Object);
     }
 
 	[TestMethod]
@@ -987,6 +988,7 @@ public partial class ShopTests
         EnableBuyback(merch, actor.Object, item);
         _shop.Sell(actor.Object, merch, payment.Object, item.Object);
 
+        Assert.IsTrue(_shop.HasUnloadedEmployment, "A routine buyback must not create an employment board.");
         ITransactionRecord transaction = _shop.TransactionRecords.Last();
         Assert.AreEqual(ShopTransactionType.Purchase, transaction.TransactionType);
         Assert.AreEqual(-9m, transaction.PretaxValue);

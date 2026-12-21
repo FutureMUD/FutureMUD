@@ -55,6 +55,18 @@ Quotes, affordability, payment, float, tax and transaction records consume the s
 
 A cash purchase total or buyback payout that the currency's cash denominations cannot represent exactly is refused before item, cash or transaction mutation. Bank and credit payments retain fractional totals. Credit-account deal eligibility uses the account owner while terms use the actual customer, including commodity purchases and restaurant orders. Stock, ownership, condition, payment, trading and lawfulness checks remain in their normal paths. `HaggleResult` and `WitnessHaggleResult` expose customer, shop, scope, outcome, both signed adjustments and optional issuer for builder hooks or optional AI responses.
 
+### Replacement costs at checkout
+
+An active or satisfied `profitability` manager goal sets a minimum for each named merchandise line. The shop evaluates the highest applicable minimum after deals and negotiated terms and before calculating sales tax. The same protection covers counted sales, weighed purchases, menu merchandise, employment purchases and virtual shoppers. Buybacks, the catalogue price, automatic reorder costs and the regional market retain their own settings.
+
+Expected unit cost is the fixed cost per attempt plus the supplier bill per attempt, divided by the product of normal batch output and expected yield. Multiply that cost by one plus the target markup. Counted articles round the resulting minimum up to a base currency unit. For bulk goods the target applies to the configured pricing weight and the usual commodity rounding and proration apply. A supplier bill uses the public tax-inclusive quote for the requested count or mass. This includes public volume deals and the supplier’s own protected prices. It assumes no individual bargaining terms, employee discount or credit arrangement.
+
+Quotes bind the currency, merchandise and goods. Changing the output pricing weight requires review. Supplier weights can change because the input records an actual mass. Missing or mismatched sources, cycles and excessive recursion make a protected quote unavailable. Inspect `shop goals show <id>` for the reason. A quote neither orders nor reserves stock. The ordinary purchase path still checks stock and access. [Set a markup on replacement cost](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md#protect-the-cost-of-replacing-goods)
+
+### Surplus till cash
+
+A permanent shop can move registered till coins into its virtual working funds or deposit them into its own linked account. The bank destination requires an active account in the same currency. A transfer reduces expected register cash, returns any change to a debited pile, records the transfer and updates either the working ledger or the account and bank reserves. The settlement uses the same transaction for the coin components, expected balance, destination and audit entries. If the commit result is uncertain, the engine checks for the transfer’s unique ledger entry in a fresh transaction. [Manage till cash](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md#move-takings-into-working-capital)
+
 FutureMUD's economy is not implemented as a single module with a single entry point. It is a distributed subsystem with one dominant runtime namespace and a supporting ring of contracts, persistence, commands, and item integrations.
 
 | Layer | Current responsibility | Typical locations |
@@ -266,6 +278,8 @@ For commodity merchandise with a positive `MinimumStockLevelsByWeight`, both sho
 
 For a permanent shop, `buyinputs` orders missing materials into the stockroom and `craftstock` runs a native craft. A permanent shop or a transient stall can use `buystock` for retail goods. For a weighed order the worker buys the lesser of the missing mass and the trip limit. The inventory plan preserves the identities of purchased items during pickup and placement. At a stall the worker must place the batch in the originally approved stall before registering merchandise. Existing display restocking moves goods the shop already owns.
 
+A shop may allow one or two new attempts after confirmed spoilage on a single-recipe stock goal. The default is zero. The shop checks the low retail stock condition, available inputs and approvals again before each task. Linked material orders wait for the current batch to settle and check for a hold again before purchase. See [workshop operations](Employment_Workshop_Logistics.md).
+
 Manager checks use the signed `MudInstant` for the interval between checks, including in worlds dated before the economic zone calendar's epoch. A new order needs both an elapsed interval and a current shortfall. The compatibility timestamp remains available to business conditions, scheduled rules and payroll. See [manager timing and restart](Employment_Restart_and_Recovery.md#manager-goal-timing).
 
 Shop cash, coins in registers and the virtual ledger are separate figures in `shop info`. Employee purchases draw on available business funds, excluding other tasks' reservations. The current order can spend its own reservation once. The sale checks cash, bank or employment payment acceptance before removing stock. A successful employment purchase credits the supplier's bank or virtual balance. An uncertain settlement requires [financial reconciliation](Employment_Restart_and_Recovery.md#operator-workflow).
@@ -314,6 +328,7 @@ Verified current parts:
 - `MarketPopulation`
 - `ShopperBase`
 - `SimpleShopper`
+- `PopulationShopper`
 
 The current model works roughly like this:
 
@@ -325,7 +340,7 @@ The current model works roughly like this:
 - builder-facing `show` output for market influences and market influence templates now includes a leaf-expansion preview for any combination-targeted impacts, listing the normalized weight and redistributed supply, demand, and flat-price effect for each leaf category
 - market influences and influence templates can also target specific market populations with additive and multiplicative income-factor adjustments
 - market populations define spending needs, base income, savings reserves, savings caps, stress thresholds, and a hysteresis / flicker threshold for stress-point demotion
-- shoppers choose shops and items using FutureProg-driven selection rules
+- simple shoppers use FutureProg selection rules. Population shoppers use explicit retail lines, a shared visit budget, a unit cap and a reserve per line
 - shops can point at a market for pricing purposes
 
 This gives FutureMUD two different but connected economic layers:
@@ -546,6 +561,8 @@ The system is integrated with job-finding cells on economic zones and with comma
 ### Unified Employment Hosts and Task Dispatch
 
 Automatic rule, manager-goal and payroll work shares a world-thread queue that rotates between pending operations. The dispatcher checks the time between individual decisions and bounded accrual batches. Manual evaluation still returns a complete result synchronously. See [execution limits and measurements](../Core/World_Callback_Execution.md#employment-and-management).
+
+For a step with one destination in a permanent shop’s workshop or stockroom, a worker who cannot yet check the door lock can approach the public counter first. Stock transfers use the receiving shop. Other tasks use their own employer. At the counter the worker must still find a route, use their own keys and reach the actual room before delivery.
 Unified employment is the newer host-facing employment and operations layer. It is intentionally independent from `IJobListing`, `IActiveJob`, job-finding cells, job coffers, and the `job` command.
 
 Verified runtime parts include:
@@ -737,6 +754,10 @@ Verified current active behavior:
 - stress thresholds can execute progs on entry or exit
 - falling stress uses a per-population hysteresis buffer so a threshold stays active until stress drops below `threshold - flicker threshold`, preventing rapid on/off oscillation around the boundary
 - shoppers can choose shops and items according to scripted weights and buy items through the shop-facing virtual shopper path
+- an opt-in population shopper checks current stress to limit discretionary units after buying essentials. It reads the population's existing stress without settling savings again. A visit can only use the selected market's shops in the shopper's zone
+- the population shopper rechecks eligible physical stock, the reserve and the tax-inclusive quote at checkout. A sale uses the shop's usual virtual sale, tax and restocking records. One-shot visits pause at the appointment even if nothing is bought
+
+An administrator can use `shopper run <id|exact name>` to request one additional visit. The shopper uses its normal eligibility and budget checks. Paused shoppers refuse. The extra visit leaves the scheduled listener, next date, interval and pending one-shot pause intact. The log identifies the staff character. A simple shopper uses the actual total charged for a stack or a whole commodity pile. A population shopper buys one item or one complete priced portion of a commodity at a time. The stored portion must still match the merchandise. A partial sale leaves the remainder of the original pile on display.
 
 ### Verified current market-price and income calculation shape
 - category price multipliers are now calculated as the market formula result plus the summed flat percentage price adjustments for that category, clamped to zero or above
@@ -837,11 +858,11 @@ That sequence is inferred from current implementation style rather than enforced
 
 The service builds the header and entries outside EF tracking until collection is complete. A nested save through the ambient database context cannot publish the unfinished capture. The service attaches the complete graph at the write stage and updates its last-capture timestamps only after `SaveChanges` returns. A caller's surrounding transaction can still determine the final commit.
 
-`IEconomyAnalyticsService` is the canonical runtime entry point for economy-wide reporting. It deliberately keeps monetary layers separate: physical currency, positive customer bank deposits, overdraft debt, virtual host balances, bank backing reserves, and property equity are separate holding metrics. Bank reserves are backing assets and are never added to broad liquid supply. Starting role allowances enter the physical money supply on delivery, with a source posting for the receiving character. An outstanding allowance is an entitlement and does not increase physical cash. The census counts each zone's spendable `TotalRevenueHeld` once and excludes its mirrored virtual-cash row. Remittance moves value into the jurisdiction even in worlds whose older treasury balances predate the virtual ledger.
+`IEconomyAnalyticsService` is the canonical runtime entry point for economy-wide reporting. It deliberately keeps monetary layers separate: physical currency, positive customer bank deposits, overdraft debt, virtual host balances, bank backing reserves, and property equity are separate holding metrics. Bank reserves are backing assets and are never added to broad liquid supply. Starting role allowances enter the physical money supply on delivery, with a source posting for the receiving character. An outstanding allowance is an entitlement and does not increase physical cash. The census counts each zone's spendable `TotalRevenueHeld` once and excludes its mirrored virtual-cash row. Remittance moves value into the jurisdiction even in worlds whose older treasury balances predate the virtual ledger. A shop’s rounding balance, its separate ledger of working funds and its physical take are all counted. Moving cash from the till into working funds changes the distribution between those layers and preserves their combined value.
 
 Holding and ledger records retain native values and contemporaneous global-base values for calculation, filtering, and cross-currency comparison, but reports never expose those raw decimal base units. Native values are rendered through their own `ICurrency.Describe(..., ShortDecimal)` pattern. Cross-currency totals first convert the stored global-base value into the base units of `EconomyAnalyticsGlobalDisplayCurrencyId`, then use that currency's same description path. An unset value of `0`, a missing currency, or a currency with no usable global conversion falls back to the world's first currency; if that legacy currency has a zero conversion, the first usable currency is selected instead. This setting is available through static configuration and through `economy config currency <currency>`; changing it affects presentation only, not stored analytics values.
 
-The physical-currency census reads every persisted currency component so offline PC inventories remain visible, walks container ancestry to its root, and classifies custody in this order: explicit item ownership, body custody, shop till, clan treasury, property, or unclaimed cell. An ancestry walk fetches only currency piles and their actual parent chains; custody lookups are then restricted to those root items and relevant cells rather than loading the complete item-location tables. Character control is resolved in bounded batches from persisted owner references, so bank-account reporting does not materialise offline characters or issue a query per account. Body-custody attribution excludes archived canonical tombstones and requires a non-null physical body pointer. A loaded currency component overlays its current in-memory value on the persisted row so unsaved coin changes are reflected without counting the same pile twice. Malformed component XML and conflicting treasury/property claims are reported as ambiguous rather than silently assigned.
+The physical-currency census reads both current `Currency Pile` and legacy `Currency` components so offline PC inventories remain visible, walks container ancestry to its root, and classifies custody in this order: explicit ownership of the pile, ownership of the outer container, body custody, shop till, clan treasury, property, or unclaimed cell. An ancestry walk fetches only currency piles and their actual parent chains; custody lookups are then restricted to those root items and relevant cells rather than loading the complete item-location tables. Character control is resolved in bounded batches from persisted owner references, so bank-account reporting does not materialise offline characters or issue a query per account. Body-custody attribution excludes archived canonical tombstones and requires a non-null physical body pointer. A loaded currency component overlays its current in-memory value on the persisted row so unsaved coin changes are reflected without counting the same pile twice. Malformed component XML and conflicting treasury/property claims are reported as ambiguous rather than silently assigned.
 
 PC control means effective access by an ordinary account-backed, non-admin-avatar character. Direct character holdings remain individually attributable. Clan, shop, property, leased-property, bodyguard, and controllable-instance paths are reported as shared PC-controlled wealth when their effective access resolves to such a character. Shared organisational wealth is not attributed to a single PC for inequality calculations. Property equity uses an active visible sale reserve or otherwise the last sale value, multiplied by each owner's share; leaseholders control cash in the leased property but do not receive its equity.
 

@@ -104,3 +104,44 @@ After the trip, run `shopper log "Harbour Weekly Buyer"`. Look for the selected 
 | The shopper logs `noshop` | Check whether the shop is trading, ready, eligible and stocked. After correcting a failed run, inspect the next scheduled time and use `shopper set next` to schedule another trial. |
 | A shop is selected but there is no `buy` entry | Inspect its available merchandise, shopper budget, quoted prices, and item selection or weighting progs. Test a single unstacked item first. |
 | Cash changes but population stress does not | Inspect the population's own needs, savings, effective income and thresholds through `marketpopulation show`. Shopper spending and household budget evaluations run independently. |
+
+## Schedule a population shopper
+
+The optional `population` shopper buys only the merchandise you list. Choose a market population and shops in the same economic zone. Each shop must also use that population's market for pricing.
+
+```text
+shopper edit new population <zone-id> "Harbour Household Buyer"
+shopper set population <population-id>
+shopper set budget <amount-in-zone-currency>
+shopper set units 3
+shopper set line <shop-id> <merchandise-id> essential 5
+shopper set line <other-shop-id> <other-merchandise-id> discretionary 2
+shopper set preview
+shopper set interval every 1 day
+shopper set next <local-date> <local-time>
+shopper show "Harbour Household Buyer"
+shopper close
+```
+
+The budget is a maximum for the entire visit, in the zone currency. The unit cap is also shared across all lines. A new shopper has a zero budget and no lines, so it cannot buy until configured. A line's final number is the minimum number of retail units to leave in that line. For example, a reserve of 5 permits a purchase from a stock of 6 and stops at 5. Registered equipment is never purchased. Use `shopper set line` again to replace the classification or reserve for the same shop and merchandise IDs. Use `shopper set remove <shop-id> <merchandise-id>` to remove a line.
+
+For goods sold by weight, one unit is the pricing weight shown when you add the line. If onions are priced per 250 g, a reserve of 3 protects 750 g in whole portions. A visit can take one portion from a 1 kg pile, leaving 750 g. The portion must fit in one pile. Check the saved weight with `shopper show <id>`. If a builder changes how much a unit weighs, review the budget and reserve and set that line again before purchases resume.
+
+Essentials are considered first, in configured order. The remaining unit allowance for discretionary goods is reduced by the population's current stress. At 25% stress, for example, four remaining units give an allowance of three. A fractional allowance is rounded up with that fraction's probability, so a single discretionary unit still has a 75% chance at 25% stress. At 100% stress or above, discretionary purchases stop. Essentials still obey the budget, unit cap and stock reserve. The shopper does not draw population savings or apply another population or price multiplier.
+
+`shopper set preview` reports the maximum possible visit using current stock and quotes. It does not buy, advance the schedule or draw the discretionary random roll. Actual visits can differ as prices and stock change. A scheduled visit with no eligible stock makes no purchase and retries at the next interval. Inspect `shopper log <shopper>` and the shop's transactions after a visit. For a visit with no purchases, the log and preview explain any stock reserve, price, availability or stress limit that blocked the order. Only a real visit can report a checkout refusal. Use `shopper set pause` to suspend purchases and `shopper set resume` to resume recurring visits. For one trial, set the next date with `shopper set next <local-date> <local-time>`, then use `shopper set once`. The shopper pauses before purchasing on that visit, even if no stock is available. Resume or arm another trial explicitly. A restart during a visit can skip its remaining purchases, and the persisted appointment prevents replaying the visit.
+
+## Run an extra visit
+
+An administrator can test one shopper immediately. Use its ID or exact name. Check the appointment and stock first.
+
+```text
+shopper show "Harbour Household Buyer"
+shopper run "Harbour Household Buyer"
+shopper log "Harbour Household Buyer"
+shopper show "Harbour Household Buyer"
+```
+
+This makes real purchases. It changes stock, takings, tax and normal restocking where a purchase succeeds. Each invocation gives the shopper its normal per-visit budget. A population shopper still checks protected stock, unit limits and stress. A simple shopper still uses its selection progs. The report shows the outcome and next scheduled visit. The log records the requesting staff character.
+
+The command leaves the clock, interval and next appointment alone. A one-shot appointment stays armed, and a paused shopper refuses the extra visit. Use `shopper set preview` on a population shopper for a read-only estimate. To inspect the resulting workshop orders, use `shop goals evaluate` and `shop tasks` at the shop with the appropriate authority. A manager evaluation still respects its cadence and outstanding work.

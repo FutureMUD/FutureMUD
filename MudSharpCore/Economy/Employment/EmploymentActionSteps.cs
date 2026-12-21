@@ -1589,6 +1589,16 @@ public sealed class ShopFloatAdjustmentActionStep : EmploymentActionStepBase
 		RegisterSelector = registerSelector;
 	}
 
+	internal ShopFloatAdjustmentActionStep(MoneyAmount approved, ShopFloatSweep sweep)
+		: base(EmploymentActionStepType.ShopFloatAdjustment, EmploymentAuthority.WithdrawBusinessCash |
+			(sweep.AccountId.HasValue ? EmploymentAuthority.DepositBusinessCash : EmploymentAuthority.None),
+			[EmploymentAICapability.CanHandleCash], true, true)
+	{
+		Amount = approved;
+		Sweep = sweep;
+	}
+
+	internal ShopFloatSweep? Sweep { get; }
 	public bool FillRegister { get; }
 	public MoneyAmount Amount { get; }
 	public EmploymentItemSelector? RegisterSelector { get; }
@@ -1599,11 +1609,32 @@ public sealed class ShopFloatAdjustmentActionStep : EmploymentActionStepBase
 			return false;
 		}
 
+		if (Sweep is not null)
+		{
+			if (context is not EmploymentTaskContext taskContext)
+			{
+				reason = "Only an approved standing rule can sweep register takings.";
+				return false;
+			}
+
+			if (!Sweep.TryRecheck(taskContext, Amount, out var excess, out reason)) return false;
+			return excess == 0 || context.CanAdjustShopFloat(new MoneyAmount(Amount.Currency, excess), false, null, out reason);
+		}
+
 		return context.CanAdjustShopFloat(Amount, FillRegister, RegisterSelector, out reason);
 	}
 
 	public override EmploymentActionStepResult Execute(IEmploymentTaskContext context, ICharacter actor)
 	{
+		if (Sweep is not null)
+		{
+			if (!CanExecute(context, actor, out var check)) return EmploymentActionStepResult.Blocked(check);
+			return EmploymentFinanceService.TryScheduledSweep((EmploymentTaskContext)context, actor, Amount, Sweep,
+				out var message, out var state)
+				? new EmploymentActionStepResult(true, message, true, state)
+				: EmploymentActionStepResult.Blocked(message);
+		}
+
 		return context.TryAdjustShopFloat(actor, Amount, FillRegister, RegisterSelector, out var reason, out var operationalState)
 			? new EmploymentActionStepResult(true,
 				$"{(FillRegister ? "Filled" : "Skimmed")} shop cash-register float.", true, operationalState)

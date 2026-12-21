@@ -2,6 +2,7 @@
 
 using MudSharp.Character;
 using MudSharp.Economy;
+using MudSharp.Economy.Analytics;
 using MudSharp.Framework;
 
 namespace MudSharp.Commands.Modules;
@@ -56,7 +57,39 @@ internal partial class EconomyModule
 				new[] { "ID", "System", "Employer", "Job/Role", "Applicants", "Vacancies" }, actor.LineFormatLength,
 				colour: Telnet.Yellow, unicodeTable: actor.Account.UseUnicode));
 		}
+		AppendShopWork(actor, zoneId, details, sb);
 		actor.OutputHandler.Send(sb.ToString());
+	}
+
+	private static void AppendShopWork(ICharacter actor, long? zoneId, bool details, StringBuilder sb)
+	{
+		var work = ShopWorkReport.Capture(actor.Gameworld.Shops, zoneId);
+		var review = work.Count(x => x.NeedsReview);
+		sb.AppendLine($"Shop work — {work.Sum(x => x.Queued).ToString("N0", actor).ColourValue()} queued, " +
+		              $"{work.Sum(x => x.Working).ToString("N0", actor).ColourValue()} assigned or underway, " +
+		              $"{work.Sum(x => x.Blocked).ToString("N0", actor).ColourValue()} blocked. " +
+		              $"Shops needing review: {review.ToString("N0", actor).ColourValue()}.");
+		var rows = details ? work : work.Where(x => x.NeedsReview).ToList();
+		if (rows.Count == 0) return;
+
+		var limit = details ? 100 : 10;
+		if (rows.Count > limit)
+		{
+			sb.AppendLine($"Showing the first {limit.ToString("N0", actor).ColourValue()} of {rows.Count.ToString("N0", actor).ColourValue()} shops, starting with those needing review.");
+		}
+
+		sb.AppendLine(StringUtilities.GetTextTable(rows.Take(limit).Select(x => new[]
+		{
+			x.ShopId.ToString("N0", actor), x.Name, x.Queued.ToString("N0", actor),
+			x.Working.ToString("N0", actor), x.Blocked.ToString("N0", actor),
+			x.ReviewGoals.Count == 0 ? "-" : x.ReviewGoals.Take(5).Select(id => id.ToString("N0", actor)).ListToCommaSeparatedValues() +
+				(x.ReviewGoals.Count > 5 ? $" (+{(x.ReviewGoals.Count - 5).ToString("N0", actor)})" : string.Empty)
+		}), new[] { "ID", "Shop", "Queued", "Working", "Blocked", "Failed/Blocked Goals" }, actor.LineFormatLength,
+			colour: Telnet.Yellow, unicodeTable: actor.Account.UseUnicode));
+		if (review > 0)
+		{
+			sb.AppendLine($"Inspect {"employment shop <id> tasks diagnose".ColourCommand()} or {"employment shop <id> goals show <goal>".ColourCommand()}. Goal numbers are local to each shop.");
+		}
 	}
 
 	private static void EconomyAnalyticsIncome(ICharacter actor, EconomyVolumeResult result, EconomyQueryWindowKind window,

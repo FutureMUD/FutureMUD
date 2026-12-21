@@ -252,6 +252,29 @@ Use `EmploymentWorker` for planned shop work such as buying ingredients, craftin
 
 For a disposable fixture, an administrator can attach and configure the AI, then assign the NPC directly with `shop contracts assign #<npc-id> crafter`. Confirm the actual worker's role, capability and employment authority before finalising a task. If nothing claims it, `shop tasks diagnose` shows why.
 
+### Protect the cost of replacing goods
+
+A shop manager with `CreateManagerGoals` and `AdjustPrices` can set a minimum selling price on selected lines. First decide what one production attempt consumes, how many goods a successful batch produces and how often it succeeds. Include paid labour or tool wear in the fixed cost if you want these covered.
+
+Suppose a scarf workshop uses two bundles of yarn and 100 g of cloth per attempt. It adds 2d for labour and expects four of every five attempts to succeed. Each successful batch yields two scarves. The example uses a different markup for a second line, a cap bought for a fixed 6d. Substitute your sale lines, supplier shop, input lines, currency and weight units.
+
+```text
+shop goals types profitability
+shop goals draft new profitability "Workshop prices"
+shop goals condition margin scarf 50% batch 2 yield 80% cost 2d
+shop goals condition input scarf 22 yarn 2
+shop goals condition input scarf 22 cloth 100g
+shop goals condition margin cap 25% cost 6d
+shop goals draft show
+shop goals draft finalise
+```
+
+Use exact names or IDs. Quote names and amounts that contain spaces. Enter each input once with the full amount per attempt. The supplier must be another shop using the same currency. Use a whole count for articles or a mass for weighed material. If you omit `batch` and `yield` they default to one sale unit and 100%. On a weighed output, one sale unit means its configured pricing weight.
+
+If the yarn and cloth together cost 14d including tax, each attempt costs 16d. Two scarves at 80% yield give an average of 1.6 scarves per attempt. Expected cost is 10d each. A 50% markup sets a minimum of 15d before the shop’s own sales tax. A higher ordinary price stays in place. A sale or negotiated discount can bring it down to 15d.
+
+The shop applies these terms as soon as you finalise. Supplier prices update at checkout. The goal uses the highest applicable minimum and leaves base prices and player buyback settings alone. It never orders supplies. If a supplier line disappears or the quotes depend on each other in a loop, the affected sale stops. Check `shop goals show <id>` for the current costs and minimum. Use `shop goals cancel <id> <reason>` to remove the policy. The older `pricemargin` goal is available for specific base-price edits and deal actions.
+
 ### Test one materials purchase and delivery
 
 Choose a small cap in your shop currency that covers the total price of five inputs, including tax. Use it for `authorise`, `reserve` and the purchase's `max`. Finalising under the proper authority issues the plan's bounded approval. During execution, the reservation sets aside funds for the purchase and `release all` frees any unused part of that task's reservation. Check the approval and source funds before running the plan.
@@ -318,6 +341,12 @@ shop goals draft finalise
 
 If you switched to a specific input bin or display cabinet in the one-off test, carry that selector into the goal's conditions and steps. The two conditions on the scarf goal are both required by default. The quantity ordered and the production recipe are authored explicitly. This setup makes one scarf per craft task. The cadence and repeated stock checks control when it makes more.
 
+To allow an occasional lost batch, add `shop goals draft risk spoilage 2` before finalising the scarf goal. The first attempt and up to two retries can each consume fresh wool. Keep one active task, include the input check and set a spending cap on each purchase in the matching supply goal. The same retail shortage condition ties the two goals together. An order waits for the current batch to finish.
+
+Use `0` to keep the default or `1` for a single retry. When a confirmed loss leaves no products or equipment outstanding, the shop may authorise a fresh task if the shelf is still short. A successful delivery restores the allowance. After the last loss, or if there is salvage, uncertain payment or missing property, check `shop goals show <id>` and `shop tasks diagnose`.
+
+If another approved batch already needs the same input, the maker waits and checks stock again after that batch. Allow a free hand for each loose item or stack bought on an errand. For example, a stationer can collect one sheet per order until there are four sheets in the workshop.
+
 Use `shop goals show` with the goal's ID or name to inspect both goals. `shop goals evaluate` evaluates the host's goals, so check what else is active before using it. Verify a low-material evaluation produces a capped order and that delivery makes the craft condition eligible. Verify the finished-stock goal stops producing work once the shelf threshold is met. Inspect `shop tasks`, `shop register` and `shop employmentledger` alongside the native merchandise and supplier records. The budget limits the generated work. Review repeated orders over time when deciding which cadence and quantities the business can afford.
 
 When a supplier cannot satisfy the order, inspect the blocked task before replacing it. Change to `from any` only if the goal is meant to shop across eligible reachable suppliers. Keep the maximum price and material selector. Use `shop tasks actions supplier` or the action catalogue to find the supplier-selection preview your build exposes. If a payment was interrupted, reconcile it from the real ledger and custody evidence before retrying. [Employment task approvals and recovery](Employment_Hosts_Builder_Guide.md#approve-spending-and-handle-interruptions)
@@ -351,6 +380,8 @@ sell parcel
 The list shows a one-unit offer, the minimum condition and the quantity still wanted. Deals and quantity can change the final price. If more than one offer matches, use `sell <held-item> <profile>`, for example `sell parcel parcel`. Quote names containing spaces. If a profile name also appears in the description of another offer, the exact name takes priority. An ineligible named profile is refused. Split a stack first if it exceeds the remaining demand. The shop accepts the whole held stack or declines it. Cash is the default. Append `credit <account>` or `with <card>` where supported.
 
 Check the seller's funds, the shop's purchase record and the actual goods in the stockroom. A purchase for internal use goes straight there. It should be absent from the sales list and unavailable through `preview` and `buy`. If the shop is full, a second seller keeps the goods. The offer opens again as the workshop uses stock.
+
+For a shop that sells the same item, set a purchase limit before inviting player suppliers. Suppose you want two chisels, one is in stock and the smith has only gone to buy iron. The offer still wants one. When an active craft order ends with a transfer back to this line, its expected batch counts against the limit. Both `list buying` and `sell` check it. A successful craft reserves the actual items on the way to the counter. Spoiled work and cancelled orders free the space. An order with no limit can still buy any quantity.
 
 ### Order only the missing workshop inputs
 
@@ -387,7 +418,7 @@ The target is three **in total**. The 3d limit covers the **whole order**, inclu
 
 The shop generates an authorisation, a reservation for the quote, a native purchase and a stock transfer to the first shopfront or the approved stall. Leave the steps to the goal. A price increase or a smaller shortfall while the worker is travelling needs another check before payment. If an item goes missing after payment, inspect the existing task and recover the goods before ordering again.
 
-Use a separate `craftstock` goal for goods you make. A missing ingredient or failed craft leaves that recipe waiting for attention. The shop buys only the lines you explicitly approve. Turn off automatic merchandise reordering on those profiles while testing.
+Use a separate `craftstock` goal for goods you make. The maker waits for ingredients. A failed craft normally needs attention unless you allowed a retry for spoilage. The shop buys only the lines you explicitly approve. Turn off automatic merchandise reordering on those profiles while testing.
 
 ### Order goods by weight
 
@@ -446,6 +477,8 @@ shop goals draft finalise
 
 The goal has a single equipment condition and generates its own steps. Create a separate goal for each requirement. Start with `shop goals show 1`, `shop tasks`, `shop tasks show 1` and `shop tasks diagnose`, substituting the actual numbers. The last command checks worker eligibility, authority, capabilities and why a worker cannot take the next step. Give the worker the actual skill, recipe, supplies, access, light and free hands for the job. A sole proprietor can manage and work on the same contract.
 
+A worker using a registered tool from a bin may put it down at the end of a craft. The worker picks the same tool up and returns it to the bin before collecting the goods. Keep the bin accessible and leave a hand free. If the return is blocked, inspect the task and restore access before retrying it. A personal sign-out stays with the employee.
+
 If equipment is missing, inspect the register, check the last custodian and search the permitted workrooms. A late loan alone cannot be confirmed lost. After the configured grace period, an authorised manager can use `shop equipment lost 3454`. If the original turns up, bring it home and use `shop equipment review 3454` to reconcile it. Review also clears a service hold after inspection. If the article still needs maintenance, the existing goal can schedule another attempt. Check the supplies and the previous failure first. Use `release` to stop tracking a returned item or confirmed loss. Ownership remains unchanged. See [workshop rules](../Economy/Employment_Workshop_Logistics.md#maintain-reusable-equipment) and [recovery after a restart](../Economy/Employment_Restart_and_Recovery.md#workshop-equipment).
 
 ### Stock a linked stall
@@ -453,6 +486,47 @@ If equipment is missing, inspect the register, check the last custodian and sear
 A stall can buy sale goods by count or weight. It has no separate workshop store. Set up the linked stall on the ground, open it and check its capacity. A `buystock` order automatically targets that stall. For goods the business already controls, finish a task with `shop tasks step stocktransfer to self merch baskets`. A nearby workshop can use `stocktransfer to <stall-shop-id> merch baskets` when the issuer has delivery rights at both businesses. Omit the container option. The receiving stall is the container.
 
 Check `list` and the physical contents after delivery. A direct transfer records a movement of goods with no payment. Use a supplier order to pay a separate merchant. A closed, replaced, moved or full stall blocks handoff. Restore access and verify the buyer still has the whole parcel. For either type of shop, use `shop tasks retry <task> <reason>` to resume a blocked final delivery with that buyer. The purchase stays complete. See [interrupted purchases](../Economy/Employment_Restart_and_Recovery.md#shop-production-and-purchasing).
+
+### Move takings into working capital
+
+A permanent shop can leave change in its registered tills and move surplus coins to its virtual working funds. Check the till contents, tax liability and change needed at the counter. Preview first.
+
+```text
+shop float
+shop float preview 20d above 40d to funds max 50d
+shop float sweep 20d above 40d to funds max 50d
+```
+
+With 90d in the tills this transfers 50d and leaves 40d. At 40d or less it moves nothing. The first amount is the total change to keep across all tills. Omit `above` to use the same amount as the trigger. Omit `max` to move the entire surplus. Use `0` only when you intend to leave no change. Quote amounts containing spaces. The shop must be able to make exact change.
+
+The default destination is `funds`. Use `to bank` to deposit into the shop’s own active linked account in the same currency. There is no fallback to another destination if the account link changes. A manual transfer is available to the proprietor, an administrator or an employee with `ApprovePurchases` and `WithdrawBusinessCash`. A delegated bank transfer also needs `DepositBusinessCash`. The register and employment ledger show the latest 25 entries in reverse booking order. In a game set before the calendar epoch, some stored dates have lost their time. These entries show `Time unavailable`. Use the shop and virtual transaction searches for dated receipts.
+
+Use `shop empledger` to distinguish a transfer to working funds (`TillToWorkingFunds`) from a deposit into a linked account (`BankDeposit`). `TillFunding` records money put into the tills. Older ledger entries retain their original labels. Check the destination and the matching cash records before counting a transfer as bank activity.
+
+For repeat transfers, choose **one** of the following rules.
+
+```text
+shop float auto 20d above 40d to funds
+shop float auto 20d above 40d to bank max 50d
+```
+
+This creates an hourly manager goal. Its issuer needs `CreateManagerGoals` and the relevant cash permissions. A manager evaluates the rule and a worker with `CanHandleCash` and the proper grants carries out the approved transfer. The proprietor can do both jobs. No immediate transfer occurs on creation. The worker checks the surplus again and cannot exceed the approved amount. Inspect `shop tasks`, `shop empledger` and `shop info`. A manager with `ModifyManagerGoals` can use `shop float off` to stop the rule, including an unexecuted transfer. Cancel it before changing terms.
+
+For a different cadence, use `shop goals draft new sweepfloat "Bank takings"`, `shop goals draft cadence 4h` and `shop goals condition sweep 20d above 40d to bank max 50d`. Review and finalise the draft. The goal generates its own approval and transfer steps.
+
+#### Delegate a fixed amount
+
+An authorised manager can still create a one-off task for a worker. For example, a shop with at least 16d to spare could issue the following order.
+
+```text
+shop tasks draft new "Move sales proceeds into workshop funds"
+shop tasks step authorise 16d for workshop inputs
+shop tasks step float skim 16d
+shop tasks draft show
+shop tasks draft finalise
+```
+
+The skim takes coins from matching tills and returns any exact change there. It reduces expected register cash and credits the virtual ledger by the same amount. It needs payment approval and sufficient physical cash. A reserve of existing ledger funds is unnecessary for a skim. Filling a till in the other direction still requires reserved funds. Compare the new balances in `shop info` and check the actual coin pile before authorising another transfer.
 
 ### Fund a worker from a separate coin pile
 

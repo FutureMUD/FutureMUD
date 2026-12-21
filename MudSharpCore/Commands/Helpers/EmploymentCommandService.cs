@@ -334,6 +334,12 @@ internal sealed partial class EmploymentCommandService
 	public bool TryCreateOpening(ICharacter actor, IEmploymentHost host, EmploymentRole role, decimal hourlyRate,
 		int maxPositions, out IJobOpening? opening, out string message)
 	{
+		return TryCreateOpening(actor, host, role, hourlyRate, maxPositions, null, out opening, out message);
+	}
+
+	private bool TryCreateOpening(ICharacter actor, IEmploymentHost host, EmploymentRole role, decimal hourlyRate,
+		int maxPositions, JobRequirementSet? requirements, out IJobOpening? opening, out string message)
+	{
 		opening = null;
 		if (!TryRequireAuthority(actor, host, EmploymentAuthority.CreateJobOpenings, out message))
 		{
@@ -369,7 +375,7 @@ internal sealed partial class EmploymentCommandService
 		{
 			opening = host.Employment.CreateJobOpening(new JobOpeningDefinition(
 				role,
-				DefaultOpeningRequirements(role),
+				requirements ?? DefaultOpeningRequirements(role),
 				pay,
 				WorkSchedule.AnyTime,
 				EmploymentDuration.Indefinite,
@@ -869,10 +875,11 @@ internal sealed partial class EmploymentCommandService
 		foreach (var opening in openings)
 		{
 			var capabilities = EffectiveOpeningCapabilities(opening);
+			var requirementText = DescribeOpeningRequirements(actor, opening.Requirements);
 			var capabilityText = capabilities.Any()
 				? $" - AI {capabilities.Select(x => x.DescribeEnum().ColourName()).ListToString()}"
 				: string.Empty;
-			sb.AppendLine($"\t#{opening.Id.ToString("N0", actor)} - {opening.Role.DescribeEnum().ColourName()} - {opening.Status.DescribeEnum().ColourValue()} - {DescribeCompensation(opening.Compensation, actor)} - {opening.MaxPositions.ToString("N0", actor)} position{(opening.MaxPositions == 1 ? string.Empty : "s")} - authority {DescribeAuthoritySet(opening.Authority)}{capabilityText}");
+			sb.AppendLine($"\t#{opening.Id.ToString("N0", actor)} - {opening.Role.DescribeEnum().ColourName()} - {opening.Status.DescribeEnum().ColourValue()} - {DescribeCompensation(opening.Compensation, actor)} - {opening.MaxPositions.ToString("N0", actor)} position{(opening.MaxPositions == 1 ? string.Empty : "s")} - authority {DescribeAuthoritySet(opening.Authority)}{capabilityText} {requirementText}");
 		}
 
 		return sb.ToString();
@@ -1192,6 +1199,13 @@ internal sealed partial class EmploymentCommandService
 		return sb.ToString();
 	}
 
+	private static string DescribeEntryTime(IEmploymentHost host, DateTimeOffset time, ICharacter actor)
+	{
+		// A date before the game's epoch is clamped in legacy ledger and register fields.
+		// Showing the epoch as the transaction date would be misleading.
+		return time == DateTimeOffset.MinValue ? "Time unavailable" : EmploymentClock.DescribeInstant(host, time, actor);
+	}
+
 	public string RenderRegister(ICharacter actor, IEmploymentHost host)
 	{
 		if (!host.EmploymentRegister.Entries.Any())
@@ -1201,9 +1215,9 @@ internal sealed partial class EmploymentCommandService
 
 		var sb = new StringBuilder();
 		sb.AppendLine($"Employment register for {host.EmploymentHostName.ColourName()}:");
-		foreach (var entry in host.EmploymentRegister.Entries.OrderByDescending(x => x.RecordedAt).Take(25))
+		foreach (var entry in host.EmploymentRegister.Entries.TakeLast(25).Reverse())
 		{
-			sb.AppendLine($"\t{EmploymentClock.DescribeInstant(host, entry.RecordedAt, actor).ColourValue()} - {entry.EntryType.DescribeEnum().ColourName()} - {entry.Actor?.HowSeen(actor, colour: false).ColourName() ?? "System".ColourName()} - {entry.Description}");
+			sb.AppendLine($"\t{DescribeEntryTime(host, entry.RecordedAt, actor).ColourValue()} - {entry.EntryType.DescribeEnum().ColourName()} - {entry.Actor?.HowSeen(actor, colour: false).ColourName() ?? "System".ColourName()} - {entry.Description}");
 		}
 
 		return sb.ToString();
@@ -1218,9 +1232,9 @@ internal sealed partial class EmploymentCommandService
 
 		var sb = new StringBuilder();
 		sb.AppendLine($"Employment ledger for {host.EmploymentHostName.ColourName()}:");
-		foreach (var entry in host.BusinessLedger.Entries.OrderByDescending(x => x.RecordedAt).Take(25))
+		foreach (var entry in host.BusinessLedger.Entries.TakeLast(25).Reverse())
 		{
-			sb.AppendLine($"\t{EmploymentClock.DescribeInstant(host, entry.RecordedAt, actor).ColourValue()} - {entry.EntryType.DescribeEnum().ColourName()} - {DescribeMoney(entry.Amount, actor)} - {entry.Actor?.HowSeen(actor, colour: false).ColourName() ?? "System".ColourName()} - {entry.Description}");
+			sb.AppendLine($"\t{DescribeEntryTime(host, entry.RecordedAt, actor).ColourValue()} - {entry.EntryType.DescribeEnum().ColourName()} - {DescribeMoney(entry.Amount, actor)} - {entry.Actor?.HowSeen(actor, colour: false).ColourName() ?? "System".ColourName()} - {entry.Description}");
 		}
 
 		return sb.ToString();
@@ -1480,6 +1494,34 @@ internal sealed partial class EmploymentCommandService
 			case "show":
 				actor.OutputHandler.Send(RenderOpenings(actor, host));
 				return;
+			case "criteria":
+				if (!TryRequireAuthority(actor, host, EmploymentAuthority.CreateJobOpenings, out var authorityError))
+				{
+					actor.OutputHandler.Send(authorityError);
+					return;
+				}
+				var kind = input.PopSpeech().ToLowerInvariant();
+				if (kind is not ("skill" or "knowledge" or "craft"))
+				{
+					actor.OutputHandler.Send("Use openings criteria skill|knowledge|craft.");
+					return;
+				}
+				if (kind == "skill" && !input.IsFinished)
+				{
+					actor.OutputHandler.Send(EmploymentOpeningCriteria.TryResolve(actor, kind,
+						input.SafeRemainingArgument, out var skill, out var error)
+						? EmploymentOpeningCriteria.DescribeLevels(actor, skill)
+						: error);
+					return;
+				}
+
+				var names = EmploymentOpeningCriteria.Names(actor, kind).OrderBy(x => x).ToList();
+				actor.OutputHandler.Send(names.Count == 0 ? $"No available {kind} choices." :
+					$"Available {kind} choices: {names.Select(x => x.ColourName()).ListToString()}.");
+				return;
+			case "preview":
+				CreateOpening(actor, host, input, preview: true);
+				return;
 			case "create":
 			case "new":
 				CreateOpening(actor, host, input);
@@ -1489,8 +1531,14 @@ internal sealed partial class EmploymentCommandService
 		actor.OutputHandler.Send(EmploymentHelp.SubstituteANSIColour());
 	}
 
-	private void CreateOpening(ICharacter actor, IEmploymentHost host, StringStack input)
+	private void CreateOpening(ICharacter actor, IEmploymentHost host, StringStack input, bool preview = false)
 	{
+		if (!TryRequireAuthority(actor, host, EmploymentAuthority.CreateJobOpenings, out var authorityError))
+		{
+			actor.OutputHandler.Send(authorityError);
+			return;
+		}
+
 		if (input.IsFinished)
 		{
 			actor.OutputHandler.Send("Which employment role should this opening be for?");
@@ -1510,13 +1558,93 @@ internal sealed partial class EmploymentCommandService
 			return;
 		}
 
-		if (!TryParseOpeningCompensation(input, currency, out var hourlyRate, out var maxPositions, out var error))
+		var payTokens = new List<string>();
+		while (!input.IsFinished && input.PeekSpeech().ToLowerInvariant() is not ("skill" or "knowledge" or "craft"))
+		{
+			payTokens.Add(input.PopSpeech());
+		}
+		if (!TryParseOpeningCompensation(new StringStack(string.Join(" ", payTokens)), currency, out var hourlyRate, out var maxPositions, out var error))
 		{
 			actor.OutputHandler.Send(error);
 			return;
 		}
 
-		TryCreateOpening(actor, host, role, hourlyRate, maxPositions, out _, out var message);
+		var skills = new List<SkillRequirement>();
+		var knowledges = new List<KnowledgeRequirement>();
+		var crafts = new List<CraftRequirement>();
+		while (!input.IsFinished)
+		{
+			var kind = input.PopSpeech().ToLowerInvariant();
+			if (kind is not ("skill" or "knowledge" or "craft") || input.IsFinished)
+			{
+				actor.OutputHandler.Send("Use skill \"name\" <minimum>, knowledge \"name\", or craft \"name\".");
+				return;
+			}
+			var name = input.PopSpeech();
+			if (string.IsNullOrWhiteSpace(name))
+			{
+				actor.OutputHandler.Send("A requirement name cannot be empty.");
+				return;
+			}
+			if (kind == "craft")
+			{
+				if (!EmploymentOpeningCriteria.TryCraftId(actor, name, out var id, out error))
+				{
+					actor.OutputHandler.Send(error);
+					return;
+				}
+				if (crafts.Any(x => x.CraftId == id))
+				{
+					actor.OutputHandler.Send("That craft is already required.");
+					return;
+				}
+				crafts.Add(new CraftRequirement(id));
+				continue;
+			}
+			if (!EmploymentOpeningCriteria.TryResolve(actor, kind, name, out var resolved, out error))
+			{
+				actor.OutputHandler.Send(error);
+				return;
+			}
+			if (kind == "skill")
+			{
+				var threshold = input.PopSpeech();
+				if (!EmploymentOpeningCriteria.TryMinimum(actor, resolved, threshold, out var minimum))
+				{
+					actor.OutputHandler.Send(EmploymentOpeningCriteria.DescribeLevels(actor, resolved));
+					return;
+				}
+				if (skills.Any(x => x.SkillName.Equals(resolved, StringComparison.InvariantCultureIgnoreCase)))
+				{
+					actor.OutputHandler.Send("That skill is already required.");
+					return;
+				}
+				skills.Add(new SkillRequirement(resolved, minimum));
+			}
+			else
+			{
+				if (knowledges.Any(x => x.KnowledgeName.Equals(resolved, StringComparison.InvariantCultureIgnoreCase)))
+				{
+					actor.OutputHandler.Send("That knowledge is already required.");
+					return;
+				}
+				knowledges.Add(new KnowledgeRequirement(resolved));
+			}
+		}
+
+		if (hourlyRate <= 0 || maxPositions <= 0)
+		{
+			actor.OutputHandler.Send("The hourly rate and number of positions must be positive.");
+			return;
+		}
+
+		var requirements = DefaultOpeningRequirements(role) with { Skills = skills, Knowledges = knowledges, Crafts = crafts };
+		if (preview)
+		{
+			actor.OutputHandler.Send($"{role.DescribeEnum().ColourName()} opening: {currency.Describe(hourlyRate, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} hourly, {maxPositions} position(s). {DescribeOpeningRequirements(actor, requirements)}");
+			return;
+		}
+		TryCreateOpening(actor, host, role, hourlyRate, maxPositions, requirements, out _, out var message);
 		actor.OutputHandler.Send(message);
 	}
 
@@ -2470,6 +2598,18 @@ internal sealed partial class EmploymentCommandService
 		           .FirstOrDefault(x => x is not null);
 	}
 
+	private static string DescribeOpeningRequirements(ICharacter actor, JobRequirementSet requirements)
+	{
+		var labels = requirements.Skills.Select(x => EmploymentOpeningCriteria.DescribeSkill(actor, x))
+			.Concat(requirements.Knowledges.Select(x => $"knowledge {x.KnowledgeName}"))
+			.Concat(requirements.Crafts.Select(x =>
+			{
+				var craft = actor.Gameworld.Crafts.Get(x.CraftId);
+				return craft is not null && craft.AppearInCraftsList(actor) ? $"craft {craft.Name}" : "a restricted craft";
+			})).ToList();
+		return labels.Count == 0 ? "No named requirements." : $"Requirements: {string.Join(", ", labels)}.";
+	}
+
 	private static EmploymentAuthoritySet DefaultOpeningAuthority(EmploymentRole role)
 	{
 		return DefaultRoleAuthority(role);
@@ -3044,7 +3184,9 @@ Employment records:
 	#3employment <host type> <host> contracts fire <##>#0 - terminates an active employment contract
 	#3employment <host type> <host> contracts delegate <##> show|grant|revoke|set ...#0 - views or changes delegated authority
 	#3employment <host type> <host> openings#0 - lists visible job openings
-	#3employment <host type> <host> openings create <role> <hourly rate> [positions]#0 - creates an NPC-facing opening
+	#3employment <host type> <host> openings create|preview <role> <hourly rate> [positions] [skill ""name"" <minimum number or level>] [knowledge ""name""] [craft ""name""]#0 - creates or previews an NPC-facing opening
+	#3employment <host type> <host> openings criteria skill|knowledge|craft#0 - lists available requirement names
+	#3employment <host type> <host> openings criteria skill <name>#0 - shows the minimum skill levels you can use
 	#3employment <host type> <host> applications#0 - lists applications
 	#3employment <host type> <host> applications accept|reject <##> [reason]#0 - accepts or rejects a pending application
 	#3employment <host type> <host> payroll#0 - lists wage payables and overdue days

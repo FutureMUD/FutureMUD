@@ -178,7 +178,7 @@ internal sealed class EmploymentManagerGoalAuthoringService
 		var sb = new StringBuilder();
 		selector = selector.Trim();
 		sb.AppendLine("Employment Manager Goal Types".GetLineWithTitle(actor, Telnet.Cyan, Telnet.BoldWhite));
-		sb.AppendLine("Use these with ".ColourCommand() + "goals draft new <type> <description>".ColourCommand() + " and then add ".ColourCommand() + "goals condition".ColourCommand() + " and ".ColourCommand() + "goals step".ColourCommand() + " entries before finalising.");
+		sb.AppendLine($"Start with {"goals draft new <type> <description>".ColourCommand()} and add {"goals condition".ColourCommand()} entries. Use {"goals step".ColourCommand()} only for goals with explicit actions.");
 		sb.AppendLine();
 
 		if (!string.IsNullOrWhiteSpace(selector) && !selector.EqualTo("all"))
@@ -402,6 +402,12 @@ internal sealed class EmploymentManagerGoalAuthoringService
 			return false;
 		}
 
+		if (draft.GoalType is ManagerGoalType.EnsureProfitability or ManagerGoalType.SweepExcessFloat)
+		{
+			message = "This goal uses all of its settings together. It does not use a condition expression.";
+			return false;
+		}
+
 		if (!EmploymentScheduledRuleAuthoringService.TryParseConditionExpression(text, draft.Conditions, host.TaskBoard,
 				out var expression, out message))
 		{
@@ -473,7 +479,7 @@ internal sealed class EmploymentManagerGoalAuthoringService
 
 		if (input.IsFinished)
 		{
-			message = "Manager goal risk limits use: goals draft risk tasks <count|none>, goals draft risk steps <count|none>, or goals draft risk unbounded <on|off>.";
+			message = "Use goals draft risk tasks <count|none>, steps <count|none>, unbounded <on|off> or spoilage <0|1|2>.";
 			return false;
 		}
 
@@ -504,6 +510,17 @@ internal sealed class EmploymentManagerGoalAuthoringService
 
 				updated = risk with { MaximumActionSteps = maximumActionSteps };
 				break;
+			case "spoilage":
+				if (!int.TryParse(input.PopSpeech(), NumberStyles.None, actor, out var retries) ||
+				    retries is < 0 or > 2 || !input.IsFinished ||
+				    retries > 0 && draft.GoalType != ManagerGoalType.MaintainCraftedMerchandiseStock)
+				{
+					message = "Use goals draft risk spoilage 0, 1 or 2. Only a craftstock goal may retry ordinary losses.";
+					return false;
+				}
+
+				updated = risk with { MaximumSpoilageRetries = retries };
+				break;
 			case "unbounded":
 			case "unboundedfinancial":
 			case "financial":
@@ -516,7 +533,7 @@ internal sealed class EmploymentManagerGoalAuthoringService
 				updated = risk with { AllowsUnboundedFinancialSteps = allowsUnbounded };
 				break;
 			default:
-				message = "Manager goal risk limits use: tasks, steps, or unbounded.";
+				message = "Choose tasks, steps, unbounded or spoilage.";
 				return false;
 		}
 
@@ -576,7 +593,25 @@ internal sealed class EmploymentManagerGoalAuthoringService
 		}
 
 		IEmploymentTaskCondition condition;
-		if (draft.GoalType == ManagerGoalType.MaintainEquipment && input.PeekSpeech().EqualTo("equipment"))
+		if (draft.GoalType == ManagerGoalType.SweepExcessFloat)
+		{
+			if (host is not IPermanentShop shop || draft.Conditions.Count != 0 || !input.PopSpeech().EqualTo("sweep"))
+			{
+				message = "Specify one sweep condition for this shop.";
+				return false;
+			}
+
+			if (!ShopFloatCommands.TryParse(shop, input, out var sweep, out message)) return false;
+			condition = sweep;
+		}
+		else if (draft.GoalType == ManagerGoalType.EnsureProfitability)
+		{
+			if (!ShopReplacementCommands.TryParse(actor, host, draft, input, out condition, out message))
+			{
+				return false;
+			}
+		}
+		else if (draft.GoalType == ManagerGoalType.MaintainEquipment && input.PeekSpeech().EqualTo("equipment"))
 		{
 			input.PopSpeech();
 			var key = input.PopSpeech();
@@ -725,6 +760,18 @@ internal sealed class EmploymentManagerGoalAuthoringService
 			return false;
 		}
 
+		if (draft.GoalType == ManagerGoalType.EnsureProfitability)
+		{
+			message = "A profitability goal protects each sale automatically. Add margins and inputs as conditions.";
+			return false;
+		}
+
+		if (draft.GoalType == ManagerGoalType.SweepExcessFloat)
+		{
+			message = "The sweep condition generates a capped authorisation and till transfer.";
+			return false;
+		}
+
 		if (draft.GoalType == ManagerGoalType.MaintainEquipment)
 		{
 			message = "Equipment goals generate recovery, service and replacement work from the approved requirement.";
@@ -861,7 +908,8 @@ internal sealed class EmploymentManagerGoalAuthoringService
 			return false;
 		}
 
-		if (!draft.Steps.Any() && !IsNativeStockGoal(draft.GoalType))
+		if (!draft.Steps.Any() && draft.GoalType is not (ManagerGoalType.EnsureProfitability or ManagerGoalType.SweepExcessFloat) &&
+		    !IsNativeStockGoal(draft.GoalType))
 		{
 			message = "You cannot finalise a manager goal draft with no action steps.";
 			return false;
@@ -936,7 +984,14 @@ internal sealed class EmploymentManagerGoalAuthoringService
 		sb.AppendLine();
 		AppendConditionList(sb, actor, host, draft.Conditions);
 		sb.AppendLine();
-		AppendStepList(sb, actor, draft.Steps);
+		if (draft.GoalType == ManagerGoalType.EnsureProfitability)
+		{
+			ShopReplacementCommands.AppendReview(sb, actor, host, draft.ToDefinition().Configuration);
+		}
+		else
+		{
+			AppendStepList(sb, actor, draft.Steps);
+		}
 		return sb.ToString();
 	}
 
@@ -966,7 +1021,14 @@ internal sealed class EmploymentManagerGoalAuthoringService
 		sb.AppendLine();
 		AppendConditionList(sb, actor, host, goal.Configuration.Conditions?.ToList() ?? []);
 		sb.AppendLine();
-		AppendStepList(sb, actor, goal.Configuration.ActionPlan?.Steps ?? []);
+		if (goal.GoalType == ManagerGoalType.EnsureProfitability)
+		{
+			ShopReplacementCommands.AppendReview(sb, actor, host, goal.Configuration);
+		}
+		else
+		{
+			AppendStepList(sb, actor, goal.Configuration.ActionPlan?.Steps ?? []);
+		}
 		return sb.ToString();
 	}
 
@@ -1034,6 +1096,10 @@ internal sealed class EmploymentManagerGoalAuthoringService
 		var sb = new StringBuilder();
 		sb.AppendLine($"You create manager goal #{goal.Id.ToString("N0", actor).ColourValue()} {goal.Configuration.Description.ColourName()} with {conditionCount.ToString("N0", actor).ColourValue()} condition{(conditionCount == 1 ? string.Empty : "s")} and {stepCount.ToString("N0", actor).ColourValue()} step{(stepCount == 1 ? string.Empty : "s")}.");
 		sb.AppendLine($"Type: {goal.GoalType.DescribeEnum().ColourName()} | Priority: {goal.Priority.ToString("N0", actor).ColourValue()} | Cadence: {goal.EvaluationCadence.Describe(actor).ColourValue()}");
+		if (goal.GoalType == ManagerGoalType.EnsureProfitability)
+			sb.AppendLine($"The selling price is protected at checkout. Review supplier costs with {($"goals show {goal.Id}").ColourCommand()}.");
+		if (goal.GoalType == ManagerGoalType.SweepExcessFloat)
+			sb.AppendLine("When takings exceed the trigger, an eligible cash handler can carry out the approved transfer.");
 		sb.AppendLine($"Budget Limits: {DescribeBudgetLimits(goal.Policy.BudgetLimits)} | Risk Limits: {DescribeRiskLimits(goal.Policy.RiskLimits)}");
 		return sb.ToString();
 	}
@@ -1057,6 +1123,18 @@ internal sealed class EmploymentManagerGoalAuthoringService
 	private static bool TryValidateGoalTypeForHost(IEmploymentHost host, EmploymentManagerGoalDefinition definition,
 		out string message)
 	{
+		if (definition.GoalType == ManagerGoalType.SweepExcessFloat && host is not IPermanentShop)
+		{
+			message = "A standing sweep requires a permanent shop with registered tills.";
+			return false;
+		}
+
+		if (definition.GoalType == ManagerGoalType.EnsureProfitability && host is not IShop)
+		{
+			message = "Only shops can protect merchandise prices.";
+			return false;
+		}
+
 		if (definition.GoalType == ManagerGoalType.MaintainPurchasedMerchandiseStock && host is not (IPermanentShop or ITransientShop))
 		{
 			message = "Only permanent shops or stalls can create stock purchase goals.";
@@ -1081,6 +1159,24 @@ internal sealed class EmploymentManagerGoalAuthoringService
 
 	private static void EnsureNativeStockDefaults(EmploymentManagerGoalDraft draft)
 	{
+		if (draft.GoalType == ManagerGoalType.SweepExcessFloat)
+		{
+			draft.RemoveConditions(x => x is not ShopFloatSweep);
+			draft.SetConditionExpression(null);
+			draft.ClearSteps();
+			return;
+		}
+
+		draft.RemoveConditions(x => x is ShopFloatSweep);
+		if (draft.GoalType == ManagerGoalType.EnsureProfitability)
+		{
+			draft.RemoveConditions(x => x is not (ShopReplacementMargin or ShopReplacementInput));
+			draft.SetConditionExpression(null);
+			draft.ClearSteps();
+			return;
+		}
+
+		draft.RemoveConditions(x => x is ShopReplacementMargin or ShopReplacementInput);
 		if (draft.GoalType == ManagerGoalType.MaintainEquipment)
 		{
 			draft.RemoveConditions(x => x is ShopStockPurchaseCondition);
@@ -1488,7 +1584,10 @@ internal sealed class EmploymentManagerGoalAuthoringService
 			? risk.MaximumActionSteps.Value.ToString("N0", CultureInfo.InvariantCulture)
 			: "unlimited";
 		var unboundedFinancial = risk.AllowsUnboundedFinancialSteps ? "allowed" : "blocked";
-		return $"active tasks {activeTasks.ColourValue()}, action steps {actionSteps.ColourValue()}, unbounded financial {unboundedFinancial.ColourValue()}";
+		var losses = risk.MaximumSpoilageRetries > 0
+			? $", spoilage retries {risk.MaximumSpoilageRetries.ToString(CultureInfo.InvariantCulture).ColourValue()}"
+			: string.Empty;
+		return $"active tasks {activeTasks.ColourValue()}, action steps {actionSteps.ColourValue()}, unbounded financial {unboundedFinancial.ColourValue()}{losses}";
 	}
 
 	private static string DescribeCapabilities(IReadOnlySet<EmploymentAICapability> capabilities)

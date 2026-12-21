@@ -168,12 +168,80 @@ public partial class UnifiedEmploymentDispatchTests
 	{
 		var shop = WeighedOrder(true);
 		var step = (ShopStockTransferActionStep)shop.Order().ActionPlan.Steps[3];
-		Assert.AreSame(shop.Store, EmploymentWorkerAI.StockTransferPathTarget(step, shop.Market, _ => true));
-		Assert.AreSame(shop.Floor, EmploymentWorkerAI.StockTransferPathTarget(step, shop.Market, room => room == shop.Floor));
-		Assert.IsNull(EmploymentWorkerAI.StockTransferPathTarget(step, shop.Market, _ => false));
-		Assert.IsNull(EmploymentWorkerAI.StockTransferPathTarget(step, shop.Floor, room => room == shop.Floor));
-		Assert.AreSame(shop.Store, EmploymentWorkerAI.StockTransferPathTarget(step, shop.Floor, _ => true));
-		Assert.AreSame(shop.Store, EmploymentWorkerAI.StockTransferPathTarget(step, shop.Store, _ => false));
+		var worker = shop.Worker.Object;
+		Assert.AreSame(shop.Store, EmploymentWorkerAI.StepPathTarget(step, shop.Context, worker, _ => true));
+		Assert.AreSame(shop.Floor, EmploymentWorkerAI.StepPathTarget(step, shop.Context, worker, room => room == shop.Floor));
+		Assert.IsNull(EmploymentWorkerAI.StepPathTarget(step, shop.Context, worker, _ => false));
+		shop.Worker.SetupGet(x => x.Location).Returns(shop.Floor);
+		Assert.IsNull(EmploymentWorkerAI.StepPathTarget(step, shop.Context, worker, room => room == shop.Floor));
+		Assert.AreSame(shop.Store, EmploymentWorkerAI.StepPathTarget(step, shop.Context, worker, _ => true));
+		shop.Worker.SetupGet(x => x.Location).Returns(shop.Store);
+		Assert.AreSame(shop.Store, EmploymentWorkerAI.StepPathTarget(step, shop.Context, worker, _ => false));
+	}
+
+	[TestMethod]
+	public void DeliveryFromSupplier_LockedWorkshopApproachesCounterThenRequiresAccess()
+	{
+		var shop = WeighedOrder(true);
+		var workshop = Room(13, "Smithy").Object;
+		shop.Buyer.SetupGet(x => x.WorkshopRoom).Returns(workshop);
+		var delivery = new DeliverItemsActionStep(workshop);
+		var worker = shop.Worker.Object;
+		Assert.AreSame(workshop, EmploymentWorkerAI.StepPathTarget(delivery, shop.Context, worker, _ => true));
+		Assert.AreSame(shop.Floor, EmploymentWorkerAI.StepPathTarget(delivery, shop.Context, worker, x => x == shop.Floor));
+		Assert.IsNull(EmploymentWorkerAI.StepPathTarget(delivery, shop.Context, worker, _ => false));
+		Assert.IsNull(EmploymentWorkerAI.StepPathTarget(new DeliverItemsActionStep(Room(14, "Other").Object),
+			shop.Context, worker, x => x == shop.Floor));
+
+		shop.Worker.SetupGet(x => x.Location).Returns(shop.Floor);
+		Assert.IsNull(EmploymentWorkerAI.StepPathTarget(delivery, shop.Context, worker, x => x == shop.Floor));
+		Assert.AreSame(workshop, EmploymentWorkerAI.StepPathTarget(delivery, shop.Context, worker, x => x == workshop));
+	}
+
+	[TestMethod]
+	public void DeliveryFromSupplier_RetryRequiresOriginalParcelAfterReservationRelease()
+	{
+		var shop = new StockOrder(hands: 1, pickups: 1);
+		var buyer = shop.Buyer.Object;
+		var manager = shop.Manager.Object;
+		var worker = shop.Worker.Object;
+		var budget = new MoneyAmount(shop.Money.Object, 3M);
+		var plan = new EmploymentActionPlan([
+			new CataloguedActionShellStep("authorise", "inputs", budget),
+			new CataloguedActionShellStep("reserve", "inputs", budget),
+			new PurchaseActionStep(1, EmploymentItemSelector.ForPrototype(701), "402", shop.Money.Object, budget),
+			new CataloguedActionShellStep("release", "all"),
+			new DeliverItemsActionStep(shop.Store)
+		]);
+		shop.Shelf = 2; // The fixture's retail order is already satisfied.
+		buyer.ManagerGoalBoard.CreateGoal(new ManagerGoalDefinition(ManagerGoalType.MaintainCraftMaterialSupply,
+			plan.RequiredAuthority, new ManagerGoalConfiguration("Workshop inputs", plan), 1, TimeSpan.Zero), manager);
+		var task = shop.Order();
+		for (var i = 0; i < 2; i++)
+		{
+			var result = shop.Dispatcher.AdvanceTask(task, new EmploymentTaskContext(buyer, true));
+			Assert.IsTrue(result.Success, result.Message);
+		}
+
+		Assert.IsFalse(shop.Dispatcher.AdvanceTask(task, new EmploymentTaskContext(buyer, true)).Success);
+		Assert.AreEqual(EmploymentTaskStatus.Blocked, task.Status);
+		Assert.IsFalse(buyer.TaskBoard.RequeueActiveTask(task, manager, "Do not lose the parcel"));
+		var body = Mock.Get(worker.Body);
+		body.SetupGet(x => x.HeldOrWieldedItems).Returns([]);
+		Assert.IsFalse(buyer.TaskBoard.RetryActiveTask(task, manager, "Missing paid goods"));
+		body.SetupGet(x => x.HeldOrWieldedItems).Returns([shop.Pill.Object]);
+		Assert.IsTrue(buyer.TaskBoard.RetryActiveTask(task, manager, "Access restored"), task.BlockedReason);
+		Assert.AreSame(worker, task.AssignedEmployee);
+		Assert.AreEqual(4, ((EmploymentActiveTask)task).NextStepIndex);
+		shop.Worker.SetupGet(x => x.Location).Returns(shop.Store);
+		var resumed = new EmploymentTaskContext(buyer, true);
+		resumed.SetAvailableItems(shop.Store, []);
+		var resultAtStore = shop.Dispatcher.AdvanceTask(task, resumed);
+		Assert.IsTrue(resultAtStore.Success, resultAtStore.Message);
+		Assert.AreSame(shop.Pill.Object, resumed.AvailableItems(shop.Store).Single());
+		Assert.AreEqual(EmploymentTaskStatus.Completed, task.Status);
+		Assert.AreEqual(1, shop.Sold);
+		Assert.IsFalse(buyer.TaskBoard.RetryActiveTask(task, manager, "Already delivered"));
 	}
 
 	[TestMethod]

@@ -9,6 +9,7 @@ using MudSharp.Accounts;
 using MudSharp.Arenas;
 using MudSharp.RPG.Knowledge;
 using MudSharp.Body.Traits;
+using MudSharp.Body.Traits.Decorators;
 using MudSharp.Body;
 using MudSharp.Character;
 using MudSharp.Character.Name;
@@ -33,6 +34,9 @@ using MudSharp.NPC.AI;
 using MudSharp.NPC;
 using MudSharp.Commands.Helpers;
 using MudSharp.PerceptionEngine;
+using MudSharp.Framework.Revision;
+using MudSharp.FutureProg;
+using MudSharp.Work.Crafts;
 
 #nullable enable
 
@@ -295,6 +299,129 @@ public class EmploymentWorkerAITests
 
 		var application = host.State.Applications.Single();
 		Assert.AreEqual(JobApplicationStatus.Pending, application.Status);
+	}
+
+	[TestMethod]
+	public void PlayerOpening_UsesTheSkillsOwnDisplayedLevelAndRetainsNumericThresholds()
+	{
+		var currency = Currency();
+		var room = Room(23, "workshop").Object;
+		var host = Shop(23, "workshop", currency.Object, room);
+		host.Shop.SetupGet(x => x.EmploymentHostName).Returns("workshop");
+		var world = Gameworld(shops: [host.Shop.Object], currencies: [currency.Object]);
+		var manager = Character(3, "Owner", world.Object, room);
+		host.State.Hire(manager.Object, Offer(currency.Object, EmploymentRole.Proprietor, EmploymentAuthoritySet.All.Authorities), null);
+		var skill = Trait("Metalcraft", 40);
+		var ranges = new RankedRange<string>();
+		ranges.Add("Apprentice", 0, 30);
+		ranges.Add("Journeyman", 30, 60);
+		ranges.Add("Grand Master", 60, 100);
+		var decorator = new RangeDecorator(ranges, "(", ")", false, false, false);
+		Mock.Get(skill.Definition).SetupGet(x => x.Decorator).Returns(decorator);
+		Mock.Get(skill.Definition).SetupGet(x => x.Id).Returns(18);
+		world.SetupGet(x => x.Traits).Returns(new All<ITraitDefinition> { skill.Definition });
+
+		var service = new EmploymentCommandService();
+		void Command(string text) => service.ExecuteForHost(manager.Object, host.Shop.Object,
+			new StringStack($"openings {text}"));
+		Command("criteria skill Metalcraft");
+		Command("create crafter 10 skill Metalcraft Unknown");
+		Command("preview crafter 10 skill Metalcraft Journeyman");
+		Assert.IsEmpty(host.State.JobOpenings);
+		Mock.Get(manager.Object.OutputHandler).Verify(x => x.Send(It.Is<string>(s =>
+				s.Contains("Grand Master") && s.Contains("Apprentice")),
+			It.IsAny<bool>(), It.IsAny<bool>()), Times.Exactly(2));
+		Command("create crafter 10 skill Metalcraft \"Grand Master\"");
+		var minimum = host.State.JobOpenings.Single().Requirements.Skills.Single().MinimumValue;
+		Assert.AreEqual("(Journeyman)", decorator.Decorate(60.0));
+		Assert.AreEqual("(Grand Master)", decorator.Decorate(minimum));
+		Assert.AreEqual(60.0, Math.BitDecrement(minimum));
+		Assert.IsTrue(EmploymentOpeningCriteria.TryMinimum(manager.Object, "Metalcraft", "30", out var numeric));
+		Assert.AreEqual(30.0, numeric);
+		Assert.IsTrue(EmploymentOpeningCriteria.TryMinimum(manager.Object, "Metalcraft", "apprentice", out var first));
+		Assert.AreEqual(0.0, first);
+	}
+
+	[TestMethod]
+	[DataRow("skill")]
+	[DataRow("knowledge")]
+	[DataRow("craft")]
+	[DataRow("capability")]
+	public void HiringPass_PlayerOpeningChecksCurrentQualificationsBeforeManagerApproval(string revoked)
+	{
+		var currency = Currency();
+		var room = Room(23, "workshop").Object;
+		var host = Shop(23, "workshop", currency.Object, room);
+		host.Shop.SetupGet(x => x.EmploymentHostName).Returns("workshop");
+		var world = Gameworld(shops: [host.Shop.Object], currencies: [currency.Object]);
+		var manager = Character(3, "Owner", world.Object, room);
+		host.State.Hire(manager.Object, Offer(currency.Object, EmploymentRole.Proprietor, EmploymentAuthoritySet.All.Authorities), null);
+		var worker = Character(23, "Artisan", world.Object, room);
+		var skill = Trait("Metalcraft", 38);
+		Mock.Get(skill.Definition).SetupGet(x => x.Id).Returns(18);
+		world.SetupGet(x => x.Traits).Returns(new All<ITraitDefinition> { skill.Definition });
+		manager.SetupGet(x => x.Knowledges).Returns([Knowledge("Iron Working"), Knowledge("Iron Smelting")]);
+		worker.SetupGet(x => x.CharacterTraits).Returns([skill]);
+		worker.SetupGet(x => x.Knowledges).Returns([Knowledge("Iron Working")]);
+		var craft = new Mock<ICraft>();
+		craft.SetupGet(x => x.Id).Returns(60);
+		craft.SetupGet(x => x.Name).Returns("Forge chisels");
+		craft.SetupGet(x => x.CraftIsValid).Returns(true);
+		craft.SetupGet(x => x.Status).Returns(RevisionStatus.Current);
+		craft.Setup(x => x.AppearInCraftsList(It.IsAny<ICharacter>())).Returns(true);
+		var access = new Mock<IFutureProg>();
+		access.Setup(x => x.ExecuteBool(worker.Object)).Returns(true);
+		craft.SetupGet(x => x.CanUseProg).Returns(access.Object);
+		var crafts = new RevisableAll<ICraft>();
+		crafts.Add(craft.Object);
+		world.SetupGet(x => x.Crafts).Returns(crafts);
+		var ai = LoadAI(world.Object, """
+			<Definition>
+			  <AcceptedPaymentMethods><Method>Cash</Method></AcceptedPaymentMethods>
+			  <Capabilities><Capability>CanCraft</Capability></Capabilities>
+			</Definition>
+			""");
+		RegisterWorkers(world, (worker.Object, ai));
+		var service = new EmploymentCommandService();
+		void Command(string text) => service.ExecuteForHost(manager.Object, host.Shop.Object,
+			new StringStack($"openings {text}"));
+		const string terms = "crafter 10 2 skill Metal 38 knowledge \"Iron Working\" craft \"Forge chisels\"";
+		Command("create crafter 10 skill Metal -1");
+		Command("create crafter 10 skill Metal NaN");
+		Command("create crafter 10 knowledge Iron");
+		Command("create crafter 10 craft Unknown");
+		Command($"create {terms} skill Metalcraft 5");
+		Command($"preview {terms}");
+		Assert.IsEmpty(host.State.JobOpenings);
+		Mock.Get(manager.Object.OutputHandler).Verify(x => x.Send(It.Is<string>(s =>
+				s.Contains("Metalcraft") && s.Contains("Forge chisels") && s.Contains("Iron Working")),
+			It.IsAny<bool>(), It.IsAny<bool>()), Times.Once);
+		Command($"create {terms}");
+		var opening = host.State.JobOpenings.Single();
+		Assert.AreEqual(2, opening.MaxPositions);
+		Assert.AreEqual(60L, opening.Requirements.Crafts.Single().CraftId);
+		Assert.AreEqual("Metalcraft", opening.Requirements.Skills.Single().SkillName);
+		Assert.AreEqual("Iron Working", opening.Requirements.Knowledges.Single().KnowledgeName);
+		EmploymentHiringPass.For(world.Object).Run(world.Object);
+		var application = host.State.Applications.Single();
+		Assert.AreEqual(JobApplicationStatus.Pending, application.Status);
+		switch (revoked)
+		{
+			case "skill": worker.SetupGet(x => x.CharacterTraits).Returns([Trait("Metalcraft", 37)]); break;
+			case "knowledge": worker.SetupGet(x => x.Knowledges).Returns([]); break;
+			case "craft": access.Setup(x => x.ExecuteBool(worker.Object)).Returns(false); break;
+			case "capability": worker.As<INPC>().SetupGet(x => x.AIs).Returns([LoadAI(world.Object)]); break;
+		}
+		Assert.ThrowsExactly<InvalidOperationException>(() => host.State.AcceptApplication(application, manager.Object));
+		Assert.AreEqual(JobApplicationStatus.Pending, application.Status);
+		Assert.IsFalse(host.State.EmploymentContracts.Any(x => x.Employee == worker.Object));
+		worker.SetupGet(x => x.CharacterTraits).Returns([skill]);
+		worker.SetupGet(x => x.Knowledges).Returns([Knowledge("Iron Working")]);
+		worker.As<INPC>().SetupGet(x => x.AIs).Returns([ai]);
+		access.Setup(x => x.ExecuteBool(worker.Object)).Returns(true);
+		host.State.AcceptApplication(application, manager.Object);
+		Assert.AreEqual(JobApplicationStatus.Accepted, application.Status);
+		Assert.AreSame(worker.Object, host.State.EmploymentContracts.Single(x => x.Employee == worker.Object).Employee);
 	}
 
 	[TestMethod]

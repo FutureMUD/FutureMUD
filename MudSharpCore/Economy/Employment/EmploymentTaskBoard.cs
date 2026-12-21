@@ -1696,6 +1696,7 @@ public sealed record StockThresholdCondition(string StockKey, int Threshold, boo
 {
 	public EmploymentTaskConditionType ConditionType => EmploymentTaskConditionType.StockThreshold;
 	public EmploymentAuthoritySet RequiredAuthority => EmploymentAuthority.ManageStockRules;
+	internal bool IncludeWorkshopOrders { get; init; }
 
 	public bool IsSatisfied(IEmploymentTaskContext context, DateTimeOffset now, out string reason)
 	{
@@ -1717,7 +1718,7 @@ public sealed record StockThresholdCondition(string StockKey, int Threshold, boo
 		return false;
 	}
 
-	private static bool TryGetStockLevel(IEmploymentTaskContext context, string stockKey, out int current,
+	private bool TryGetStockLevel(IEmploymentTaskContext context, string stockKey, out int current,
 		out string name, out string reason)
 	{
 		name = stockKey;
@@ -1767,7 +1768,17 @@ public sealed record StockThresholdCondition(string StockKey, int Threshold, boo
 
 		name = merchandise.Name;
 		var stocktake = shop.StocktakeMerchandise(merchandise);
-		current = stocktake.OnFloorCount + stocktake.InStockroomCount;
+		var onHand = (long)stocktake.OnFloorCount + stocktake.InStockroomCount;
+		var incoming = IncludeWorkshopOrders && shop is IPermanentShop source &&
+		               merchandise is { WillSell: true, MerchandiseType: MerchandiseType.Item }
+			? EmploymentCraftService.IncomingRetailUnits(source, merchandise)
+			: 0L;
+		if (incoming > 0)
+		{
+			name += FormattableString.Invariant($" (including {incoming} in production)");
+		}
+
+		current = (int)Math.Min(int.MaxValue, onHand + incoming);
 		reason = string.Empty;
 		return true;
 	}
@@ -3377,6 +3388,8 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 			TaxPaymentActionStep => new EmploymentFinancialAuthorisationScopes(
 				HostScope(employer, "available-funds"),
 				$"tax-authority:{employer.FrameworkItemType}:{employer.Id}"),
+			ShopFloatAdjustmentActionStep { Sweep.AccountId: { } accountId } => new EmploymentFinancialAuthorisationScopes(
+				HostScope(employer, "cash-register"), $"bank-account:{accountId}"),
 			ShopFloatAdjustmentActionStep shopFloat => shopFloat.FillRegister
 				? new EmploymentFinancialAuthorisationScopes(HostScope(employer, "virtual-cash"), HostScope(employer, "cash-register"))
 				: new EmploymentFinancialAuthorisationScopes(HostScope(employer, "cash-register"), HostScope(employer, "virtual-cash")),
@@ -3646,6 +3659,33 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 		return true;
 	}
 
+	private bool IsPaidDeliveryRetry(EmploymentActiveTask task)
+	{
+		if (task.Status != EmploymentTaskStatus.Blocked || task.SourceGoalId is not { } goalId)
+		{
+			return false;
+		}
+
+		var type = _host.ManagerGoalBoard.Goals.FirstOrDefault(x => x.Id == goalId)?.GoalType;
+		return type switch
+		{
+			ManagerGoalType.MaintainPurchasedMerchandiseStock or ManagerGoalType.MaintainEquipment =>
+				task.NextStepIndex == 3 &&
+				task.ActionPlan.Steps is [_, _, PurchaseActionStep, ShopStockTransferActionStep or EquipmentActionStep { Instruction.Operation: EquipmentOperation.Receive }] &&
+				task.StepStates is [EmploymentActionStepStatus.Completed, EmploymentActionStepStatus.Completed,
+					EmploymentActionStepStatus.Completed, EmploymentActionStepStatus.Blocked],
+			ManagerGoalType.MaintainCraftMaterialSupply =>
+				task.NextStepIndex == 4 &&
+				task.ActionPlan.Steps is [CataloguedActionShellStep { ActionKey: "authorise" },
+					CataloguedActionShellStep { ActionKey: "reserve" }, PurchaseActionStep,
+					CataloguedActionShellStep { ActionKey: "release" }, DeliverItemsActionStep] &&
+				task.StepStates is [EmploymentActionStepStatus.Completed, EmploymentActionStepStatus.Completed,
+					EmploymentActionStepStatus.Completed, EmploymentActionStepStatus.Completed,
+					EmploymentActionStepStatus.Blocked],
+			_ => false
+		};
+	}
+
 	public bool RetryActiveTask(IEmploymentActiveTask task, ICharacter? retriedBy, string reason)
 	{
 		if (!IsAuthorised(retriedBy, EmploymentAuthority.AssignTasks))
@@ -3665,26 +3705,26 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 
 		// A completed purchase must never be requeued with another worker. A retry
 		// can resume the delivery in place while the buyer holds the entire parcel.
-		if (task.Status == EmploymentTaskStatus.Blocked && concrete.NextStepIndex == 3 &&
-		    task.ActionPlan.Steps is [_, _, PurchaseActionStep, ShopStockTransferActionStep or EquipmentActionStep { Instruction.Operation: EquipmentOperation.Receive }] &&
-		    task.StepStates is [EmploymentActionStepStatus.Completed, EmploymentActionStepStatus.Completed,
-			    EmploymentActionStepStatus.Completed, EmploymentActionStepStatus.Blocked] &&
-		    task.SourceGoalId is { } goalId &&
-		    _host.ManagerGoalBoard.Goals.Any(x => x.Id == goalId &&
-			    x.GoalType is ManagerGoalType.MaintainPurchasedMerchandiseStock or ManagerGoalType.MaintainEquipment))
+		if (IsPaidDeliveryRetry(concrete))
 		{
 			if (!EmploymentApprovalPolicy.CanExecute(concrete, out _) || task.AssignedEmployee is not { } buyer ||
 			    !EmploymentTaskContext.TryParseTaskItemCustody(task.StepOperationalStates[2].SelectedResources,
-				    out var operation, out var actorId, out _, out var bundles, out var managed) ||
+				    out var operation, out var actorId, out var items, out var bundles, out var managed) ||
 			    !operation.EqualTo("collect") || actorId != CharacterInstanceIdentityComparer.PhysicalInstanceKey(buyer) ||
-			    bundles.Length != 0 || managed.Length != 0)
+			    items.Length == 0 || bundles.Length != 0 || managed.Length != 0 ||
+			    TryGetResourceCustodyAuditReason(concrete, out _))
 			{
 				return false;
 			}
 
-			// Assignment rechecks the active contract and authority. The transfer step
-			// audits physical custody, the approved line and the original destination.
+			// The original approved plan and the buyer stay attached. Assignment still
+			// checks the employment contract, authority and destination.
 			return AssignActiveTask(task, buyer, new EmploymentTaskContext(_host, true), retriedBy, reason);
+		}
+
+		if (EmploymentCraftService.CanResumeDelivery(concrete))
+		{
+			return AssignActiveTask(task, task.AssignedEmployee!, new EmploymentTaskContext(_host, true), retriedBy, reason);
 		}
 
 		if (task.Status == EmploymentTaskStatus.Blocked && task.AssignedEmployee is { } current &&
@@ -5076,7 +5116,8 @@ public sealed class EmploymentTaskDispatcher
 		var step = task.ActionPlan.Steps[index];
 		ApplyDurablePaymentAuthorisations(concrete, context, index);
 		context.HydrateTaskState(task, index);
-		if (!step.CanExecute(context, task.AssignedEmployee, out var reason))
+		var reason = ShopCraftRetry.ExecutionHold(task, step, index);
+		if (reason is not null || !step.CanExecute(context, task.AssignedEmployee, out reason))
 		{
 			concrete.MarkStep(index, EmploymentActionStepStatus.Blocked,
 				concrete.StepOperationalStates[index].WithFailure(reason));
@@ -5189,7 +5230,7 @@ public sealed class EmploymentTaskDispatcher
 		ApplyDurablePaymentAuthorisations(task, context, nextStepIndex);
 		context.HydrateTaskState(task, nextStepIndex);
 		var nextStep = task.ActionPlan.Steps[nextStepIndex];
-		if (nextStep.CanExecute(context, previousEmployee, out _))
+		if (nextStep.CanExecute(context, previousEmployee, out var stepReason))
 		{
 			return false;
 		}
@@ -5202,8 +5243,12 @@ public sealed class EmploymentTaskDispatcher
 			return false;
 		}
 
-		reason =
-			$"Released {previousEmployee.Name} from task {task.Name} after step {nextStepIndex:N0} because step {nextStepIndex + 1:N0} requires another worker.";
+		reason = $"Released {previousEmployee.Name} from task {task.Name} after step {nextStepIndex:N0}. Step {nextStepIndex + 1:N0} could not start.";
+		if (!string.IsNullOrWhiteSpace(stepReason))
+		{
+			reason += $" {stepReason}";
+		}
+
 		task.ReleaseAssignment(reason);
 		return true;
 	}
@@ -5358,7 +5403,29 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 			throw new InvalidOperationException("A manager cannot create a goal that requires authority they do not possess.");
 		}
 
+		if (definition.GoalType == ManagerGoalType.SweepExcessFloat)
+		{
+			if (definition.Configuration.ActionPlan is not null || definition.Configuration.ConditionExpression is not null ||
+			    conditions is not [ShopFloatSweep sweep] || _goals.Any(ShopFloatSweep.IsStanding))
+			{
+				throw new InvalidOperationException("Use one till sweep with no extra steps or expressions. Cancel any previous standing sweep first.");
+			}
+
+			if (!sweep.TryInspect(_host, out _, out _, out var issue)) throw new InvalidOperationException(issue);
+		}
+
+		if (definition.GoalType == ManagerGoalType.EnsureProfitability &&
+		    !ShopReplacementPricing.Validate(_host, definition.Configuration, out var priceReason))
+		{
+			throw new InvalidOperationException(priceReason);
+		}
+
 		var policy = definition.Policy ?? ManagerGoalPolicy.Default;
+		if (!ShopCraftRetry.ValidPlan(_host, definition.GoalType, definition.Configuration, policy.RiskLimits))
+		{
+			throw new InvalidOperationException(ShopCraftRetry.InvalidPlan);
+		}
+
 		if (!TryValidateGoalPolicy(definition.Configuration.ActionPlan, policy, out var policyReason))
 		{
 			throw new InvalidOperationException(policyReason);
@@ -5483,14 +5550,52 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 			return [];
 		}
 
-		if (TryGetFailedTaskForGoal(concrete, out var failedTask))
+		var losses = 0;
+		string? failure = null;
+		if (concrete.Policy.RiskLimits.MaximumSpoilageRetries != 0)
 		{
-			concrete.RecordEvaluation(time, ManagerGoalStatus.Failed,
-				$"Spawned task {failedTask.Name} failed: {TerminalTaskDiagnostic(failedTask)}");
+			failure = ShopCraftRetry.Review(concrete, out losses);
+		}
+		else if (TryGetFailedTaskForGoal(concrete, out var failedTask))
+		{
+			failure = $"Spawned task {failedTask.Name} failed: {TerminalTaskDiagnostic(failedTask)}";
+		}
+
+		if (failure is not null)
+		{
+			concrete.RecordEvaluation(time, ManagerGoalStatus.Failed, failure);
 			_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ManagerGoalEvaluated, null,
 				concrete.LastEvaluationResult!, concrete.CorrelationId);
 			_host.DebugEmployment($"Manager goal #{concrete.Id:N0} failed: {concrete.LastEvaluationResult}");
 			return [];
+		}
+
+		var wait = concrete.Policy.RiskLimits.MaximumSpoilageRetries > 0
+			? ShopCraftRetry.ProductionHold(concrete, _goals, context, time.Timestamp)
+			: concrete.GoalType == ManagerGoalType.MaintainCraftMaterialSupply
+				? ShopCraftRetry.SupplyHold(concrete, _goals)
+				: null;
+		if (wait is { } hold)
+		{
+			concrete.RecordEvaluation(time, ManagerGoalStatus.Active, hold);
+			return [];
+		}
+
+		if (concrete.GoalType == ManagerGoalType.EnsureProfitability)
+		{
+			// The sale quote enforces the policy immediately. A supplier problem should
+			// remain visible and recoverable without ever disabling the protection.
+			var valid = ShopReplacementPricing.Validate(_host, concrete.Configuration, out var review);
+			concrete.RecordEvaluation(time, valid ? ManagerGoalStatus.Satisfied : ManagerGoalStatus.Active, review);
+			_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ManagerGoalEvaluated, null,
+				review, concrete.CorrelationId);
+			return [];
+		}
+
+		if (concrete.GoalType == ManagerGoalType.SweepExcessFloat)
+		{
+			return EvaluateNativeStockGoal(concrete, context, time,
+				ShopFloatSweep.IsConfigurationBlocker, (_, _) => false, ShopFloatSweep.TryBuildActionPlan);
 		}
 
 		if (HospitalSupplyStockGoalPlanner.IsHospitalStockGoal(concrete.GoalType))
@@ -5593,7 +5698,9 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 				sourceGoalId: concrete.Id,
 				authorityPrincipal: concrete.AuthorisingPrincipal,
 				issuanceAuthority: concrete.RequiredAuthority.Authorities | EmploymentAuthority.CreateManagerGoals));
-		concrete.RecordEvaluation(time, concrete.Status, $"Created active task {task.Name}.");
+		var attempt = losses == 0 ? string.Empty :
+			$" Spoilage retry {losses} of {concrete.Policy.RiskLimits.MaximumSpoilageRetries}.";
+		concrete.RecordEvaluation(time, concrete.Status, $"Created active task {task.Name}.{attempt}");
 		_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ManagerGoalEvaluated, null,
 			concrete.LastEvaluationResult!, concrete.CorrelationId);
 		_host.DebugEmployment($"Manager goal #{concrete.Id:N0} created active task {task.Name}.");
@@ -5744,6 +5851,19 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 		out string reason)
 	{
 		var conditions = goal.Configuration.Conditions?.ToList() ?? [];
+		if (goal.GoalType is ManagerGoalType.MaintainCraftMaterialSupply or ManagerGoalType.MaintainCraftedMerchandiseStock)
+		{
+			// Only shop replenishment shortfalls include work in progress. A test
+			// for goods actually on hand must still wait for physical delivery.
+			for (var i = 0; i < conditions.Count; i++)
+			{
+				if (conditions[i] is StockThresholdCondition { BelowThreshold: true } stock)
+				{
+					conditions[i] = stock with { IncludeWorkshopOrders = true };
+				}
+			}
+		}
+
 		var result = EmploymentConditionExpressionEvaluator.Evaluate(
 			goal.Configuration.ConditionExpression,
 			conditions,

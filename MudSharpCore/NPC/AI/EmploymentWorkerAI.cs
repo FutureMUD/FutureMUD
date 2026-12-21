@@ -1,6 +1,4 @@
 ﻿using MudSharp.Arenas;
-using MudSharp.Body.Traits;
-using MudSharp.RPG.Knowledge;
 using MudSharp.CharacterCreation.Roles;
 using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
@@ -982,17 +980,7 @@ public class EmploymentWorkerAI : PathingAIBase
 
 	internal EmploymentCandidateProfile BuildCandidateProfile(ICharacter candidate)
 	{
-		var skills = (candidate.CharacterTraits ?? Array.Empty<ITrait>())
-		             .Where(x => x.Definition is not null)
-		             .Where(x => !x.Hidden && !x.Definition.Hidden)
-		             .Where(x => x.Definition.TraitType is TraitType.Skill or TraitType.DerivedSkill or TraitType.TheoreticalSkill)
-		             .GroupBy(x => x.Definition.Name, StringComparer.InvariantCultureIgnoreCase)
-		             .ToDictionary(x => x.Key, x => x.Max(y => y.Value), StringComparer.InvariantCultureIgnoreCase);
-		var knowledges = new HashSet<string>(StringComparer.InvariantCultureIgnoreCase);
-		foreach (var knowledge in candidate.Knowledges ?? Array.Empty<IKnowledge>())
-		{
-			AddCandidateToken(knowledges, knowledge.Name);
-		}
+		var (skills, knowledges) = EmploymentCandidateMatcher.QualificationsFor(candidate);
 
 		var tags = new HashSet<string>(StringComparer.InvariantCultureIgnoreCase);
 		AddCandidateTag(tags, "race", candidate.Race);
@@ -1049,16 +1037,6 @@ public class EmploymentWorkerAI : PathingAIBase
 		var trimmed = value.Trim();
 		tags.Add(trimmed);
 		tags.Add($"{category}:{trimmed}");
-	}
-
-	private static void AddCandidateToken(ISet<string> tokens, string? value)
-	{
-		if (string.IsNullOrWhiteSpace(value))
-		{
-			return;
-		}
-
-		tokens.Add(value.Trim());
 	}
 
 	private ICurrency? DefaultCurrency()
@@ -1161,31 +1139,30 @@ public class EmploymentWorkerAI : PathingAIBase
 			return null;
 		}
 
-		if (hint is ShopStockTransferActionStep transfer)
-		{
-			return StockTransferPathTarget(transfer, worker.Location, room => CanReach(worker, room));
-		}
-
-		return hint.ExecutionLocationHints(context, worker)
-		           .Where(x => x is not null)
-		           .Where(x => SameRoom(x, worker.Location) || CanReach(worker, x))
-		           .OrderBy(x => SameRoom(x, worker.Location) ? 0 : 1)
-		           .ThenBy(x => x.Id)
-		           .FirstOrDefault();
+		return StepPathTarget(hint, context, worker, room => CanReach(worker, room));
 	}
 
-	internal static IRoom? StockTransferPathTarget(ShopStockTransferActionStep transfer, IRoom? current,
-		Func<IRoom, bool> canReach)
+	internal static IRoom? StepPathTarget(IEmploymentActionStepLocationHint hint, IEmploymentTaskContext context,
+		ICharacter worker, Func<IRoom, bool> canReach)
 	{
-		if (SameRoom(current, transfer.Destination) || canReach(transfer.Destination))
+		var destinations = hint.ExecutionLocationHints(context, worker);
+		var current = worker.Location;
+		var target = destinations
+			.Where(x => x is not null && (SameRoom(x, current) || canReach(x)))
+			.OrderBy(x => SameRoom(x, current) ? 0 : 1)
+			.ThenBy(x => x.Id)
+			.FirstOrDefault();
+		if (target is not null || destinations.Count != 1)
 		{
-			return transfer.Destination;
+			return target;
 		}
 
-		// A key check may require the worker to stand beside the locked door. Approach
-		// the counter once, then let normal pathing and door checks handle the store.
-		if (transfer.TargetShop is not IPermanentShop shop ||
-		    !SameRoom(transfer.Destination, shop.StockroomRoom) ||
+		// A lock may only accept a key from beside the door. Approach the counter
+		// once, then require an ordinary route into the actual work or storage room.
+		var host = hint is ShopStockTransferActionStep transfer ? transfer.TargetShop : context.Employer;
+		var destination = destinations.First();
+		if (host is not IPermanentShop shop ||
+		    (!SameRoom(destination, shop.StockroomRoom) && !SameRoom(destination, shop.WorkshopRoom)) ||
 		    shop.ShopfrontRooms.Any(room => SameRoom(current, room)))
 		{
 			return null;

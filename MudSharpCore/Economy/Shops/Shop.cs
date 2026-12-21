@@ -53,20 +53,20 @@ public abstract partial class Shop : SaveableItem, IShop
         }
     }
 
-    public static IShop LoadShop(Models.Shop shop, IFuturemud gameworld)
-    {
-        switch (shop.ShopType)
-        {
-            case "Permanent":
-                return new PermanentShop(shop, gameworld);
-            case "Restaurant":
-                return new Restaurant(shop, gameworld);
-            case "Transient":
-                return new TransientShop(shop, gameworld);
-            default:
-                throw new ApplicationException($"Invalid shop type {shop.ShopType} for shop {shop.Id} ({shop.Name})");
-        }
-    }
+	private bool HadPriceGoalsAtStartup { get; init; }
+	internal bool HadUnfinishedTasksAtStartup { get; private init; }
+
+	public static IShop LoadShop(Models.Shop shop, IFuturemud gameworld, bool hasUnfinishedTasks = false,
+		bool hasPriceGoals = false)
+	{
+		return shop.ShopType switch
+		{
+			"Permanent" => new PermanentShop(shop, gameworld) { HadUnfinishedTasksAtStartup = hasUnfinishedTasks, HadPriceGoalsAtStartup = hasPriceGoals },
+			"Restaurant" => new Restaurant(shop, gameworld) { HadUnfinishedTasksAtStartup = hasUnfinishedTasks, HadPriceGoalsAtStartup = hasPriceGoals },
+			"Transient" => new TransientShop(shop, gameworld) { HadPriceGoalsAtStartup = hasPriceGoals },
+			_ => throw new ApplicationException($"Invalid shop type {shop.ShopType} for shop {shop.Id} ({shop.Name})")
+		};
+	}
 
     protected Shop(IEconomicZone zone, IRoom originalShopFront, string name, string type)
     {
@@ -867,14 +867,17 @@ public abstract partial class Shop : SaveableItem, IShop
             }
         }
 
-        decimal price = 0.0M;
+        var pricingActor = method is LineOfCreditPayment credit && !credit.Account.IsAccountOwner(actor)
+            ? Gameworld.TryGetCharacter(credit.Account.AccountOwnerId, true) : actor;
+        var quote = GetPriceCalculation(pricingActor, merchandise, quantity, negotiatingCustomer: actor);
+        if (quote.UnavailableReason is not null) return (false, ShopReplacementPricing.Unavailable);
+        var price = quote.TotalPrice;
 
         switch (method)
         {
             case null:
                 break;
             case ShopCashPayment cash:
-                price = PriceForMerchandise(actor, merchandise, quantity);
 				if (!CanSettleExactlyInCash(method, price))
 					return (false, "that total cannot be paid exactly with this currency's cash denominations; use bank or credit payment");
                 decimal cashonhand = cash.AccessibleMoneyForPayment();
@@ -885,11 +888,6 @@ public abstract partial class Shop : SaveableItem, IShop
 
                 break;
             case LineOfCreditPayment loc:
-                price = GetPriceCalculation(
-                    loc.Account.IsAccountOwner(actor)
-                        ? actor
-                        : Gameworld.TryGetCharacter(loc.Account.AccountOwnerId, true), merchandise, quantity,
-					negotiatingCustomer: actor).TotalPrice;
                 switch (loc.Account.IsAuthorisedToUse(actor, price))
                 {
                     case LineOfCreditAuthorisationFailureReason.NotAuthorisedAccountUser:
@@ -912,7 +910,6 @@ public abstract partial class Shop : SaveableItem, IShop
                     return (false, $"{paymentItemDescription} is not tied to an actual bank account.");
                 }
 
-                price = PriceForMerchandise(actor, merchandise, quantity);
                 if (!bp.Item.BankAccount.IsAuthorisedPaymentItem(bp.Item))
                 {
                     return (false, $"{paymentItemDescription} is no longer valid for payment.");
@@ -932,7 +929,6 @@ public abstract partial class Shop : SaveableItem, IShop
 
                 break;
             default:
-                price = PriceForMerchandise(actor, merchandise, quantity);
                 if (method.Currency != Currency)
                 {
                     return (false, $"that payment method is for a different currency than this shop uses.");
@@ -1039,7 +1035,11 @@ public abstract partial class Shop : SaveableItem, IShop
                 $"the store only has {Gameworld.UnitManager.DescribeExact(availableWeight, Framework.Units.UnitType.Mass, actor)} of that commodity in stock.");
         }
 
-        var price = PriceForMerchandiseWeight(actor, merchandise, weight);
+        var pricingActor = method is LineOfCreditPayment credit && !credit.Account.IsAccountOwner(actor)
+            ? Gameworld.TryGetCharacter(credit.Account.AccountOwnerId, true) : actor;
+        var quote = PriceAndTaxForMerchandiseWeight(pricingActor, merchandise, weight, negotiatingCustomer: actor);
+        if (quote.UnavailableReason is not null) return (false, ShopReplacementPricing.Unavailable);
+        var price = quote.Price;
         switch (method)
         {
             case null:
@@ -1055,10 +1055,6 @@ public abstract partial class Shop : SaveableItem, IShop
 
                 break;
             case LineOfCreditPayment loc:
-                price = PriceForMerchandiseWeight(
-                    loc.Account.IsAccountOwner(actor)
-                        ? actor
-                        : Gameworld.TryGetCharacter(loc.Account.AccountOwnerId, true), merchandise, weight, actor);
                 switch (loc.Account.IsAuthorisedToUse(actor, price))
                 {
                     case LineOfCreditAuthorisationFailureReason.NotAuthorisedAccountUser:
@@ -1130,18 +1126,121 @@ public abstract partial class Shop : SaveableItem, IShop
             {
                 var merch = item.EffectsOfType<ItemOnDisplayInShop>()
                     .FirstOrDefault(x => x.Shop == this)?.Merchandise;
-                if (merch is not { WillSell: true }) continue;
-                decimal price = PriceForMerchandise(null, merch, 1);
-                items.Add((item, merch, price));
+            if (merch is not { WillSell: true } || !EligibleVirtualStockItem(item, merch)) continue;
+                var quote = VirtualSaleQuote(merch, item, 1);
+                if (quote is { UnavailableReason: null }) items.Add((item, merch, quote.TotalPrice));
             }
 
             return items;
         }
     }
 
+    // A simple shopper buys a whole commodity pile. Display and charge its actual mass,
+	// including any prorated sales tax.
+    private IShopPriceCalculation VirtualSaleQuote(IMerchandise merchandise, IGameItem item, int quantity)
+    {
+        if (merchandise.MerchandiseType != MerchandiseType.Commodity)
+            return GetPriceCalculation(null, merchandise, quantity);
+
+        if (quantity != 1 || item.GetItemType<ICommodity>() is not { Weight: > 0 } commodity ||
+            !merchandise.IsMerchandiseForCommodity(commodity)) return null;
+        var units = commodity.Weight / PricingWeightFor(merchandise);
+        if (!double.IsFinite(units) || units > int.MaxValue || units.ToAccountingDecimal() <= 0M) return null;
+        return QuoteMerchandise(null, merchandise, Math.Max(1, (int)Math.Ceiling(units)), null,
+            ShopDealApplicability.Sell, null, units.ToAccountingDecimal());
+    }
+
     public void BuyVirtualShopper(IMerchandise merchandise, IGameItem item, int quantity, IShopper shopper = null)
     {
-        if (!merchandise.WillSell) return;
+        if (!merchandise.WillSell || quantity <= 0) return;
+        var calculation = VirtualSaleQuote(merchandise, item, quantity);
+        if (calculation is not { UnavailableReason: null }) return;
+        SettleVirtualShopper(merchandise, item, quantity, shopper, calculation);
+    }
+
+	// Preview and checkout must count the same saleable units. Items in a
+	// customer's hands and equipment cannot satisfy a protected reserve.
+    private static bool EligibleVirtualStockItem(IGameItem item, IMerchandise merchandise) =>
+        !item.Deleted && !item.Destroyed && item.Quantity > 0 && item.InInventoryOf is null &&
+        (merchandise.MerchandiseType == MerchandiseType.Commodity) == (item.GetItemType<ICommodity>() is not null) &&
+        !EmploymentEquipmentRegister.ContainsRegistered(item);
+
+    internal static List<IGameItem> AvailableVirtualStock(IShop shop, IMerchandise merchandise) =>
+        shop.StockedItems(merchandise)
+            .Where(x => EligibleVirtualStockItem(x, merchandise))
+			.DistinctBy(x => x.Id)
+			.ToList();
+
+    public bool TryBuyVirtualShopper(IMerchandise merchandise, IGameItem item, int quantity,
+        decimal maximumPrice, int protectedStock, IShopper shopper, out decimal price)
+    {
+        price = 0M;
+        if (merchandise is not { WillSell: true } ||
+            merchandise.MerchandiseType == MerchandiseType.Commodity && protectedStock != 0 ||
+		    merchandise.Shop != this || !IsTrading || !IsReadyToDoBusiness ||
+		    item is null || protectedStock < 0 || quantity <= 0 || quantity > item.Quantity)
+		{
+			return false;
+		}
+
+        var calculation = VirtualSaleQuote(merchandise, item, quantity);
+        if (calculation is not { UnavailableReason: null } || calculation.TotalPrice < 0M || calculation.TotalPrice > maximumPrice)
+		{
+			return false;
+		}
+
+		var stock = AvailableVirtualStock(this, merchandise);
+		if (!stock.Any(x => ReferenceEquals(item, x)) || stock.Sum(x => (long)x.Quantity) - quantity < protectedStock)
+		{
+			return false;
+		}
+        price = calculation.TotalPrice;
+        SettleVirtualShopper(merchandise, item, quantity, shopper, calculation);
+        return true;
+    }
+
+	internal static int VirtualUnits(IMerchandise line, IGameItem item)
+	{
+		if (line.MerchandiseType != MerchandiseType.Commodity) return item.Quantity;
+		if (item.GetItemType<ICommodity>() is not { Weight: > 0 } pile || !double.IsFinite(pile.Weight) ||
+		    line.CommodityPricingWeight <= 0 || !double.IsFinite(line.CommodityPricingWeight) || !line.IsMerchandiseForCommodity(pile)) return 0;
+		return (int)Math.Min(int.MaxValue, Math.Floor(pile.Weight / line.CommodityPricingWeight));
+	}
+
+	public bool TryBuyVirtualCommodityUnit(IMerchandise merchandise, IGameItem pile, double pricingWeight,
+		decimal maximumPrice, int protectedUnits, IShopper shopper, out decimal price)
+	{
+		price = 0M;
+		if (merchandise is not { WillSell: true, MerchandiseType: MerchandiseType.Commodity } ||
+		    merchandise.Shop != this || !IsTrading || !IsReadyToDoBusiness || protectedUnits < 0 ||
+		    pricingWeight != merchandise.CommodityPricingWeight || pile?.GetItemType<ICommodity>() is not { } commodity)
+		{
+			return false;
+		}
+
+		var quote = QuoteMerchandise(null, merchandise, 1, null, ShopDealApplicability.Sell, null, 1M);
+		if (quote.UnavailableReason is not null || quote.TotalPrice < 0 || quote.TotalPrice > maximumPrice) return false;
+		var stock = AvailableVirtualStock(this, merchandise);
+		if (!stock.Any(x => ReferenceEquals(x, pile)) || VirtualUnits(merchandise, pile) < 1 ||
+		    stock.Sum(x => (long)VirtualUnits(merchandise, x)) <= protectedUnits) return false;
+
+		price = quote.TotalPrice;
+		if (commodity.Weight == pricingWeight)
+		{
+			SettleVirtualShopper(merchandise, pile, 1, shopper, quote);
+			return true;
+		}
+
+		// The sale consumes mass but no inventory object disappears. Counting a lost
+		// object here would manufacture an extra Stock entry in the shop ledger.
+		commodity.Weight -= pricingWeight;
+		RecordVirtualSale(merchandise, 1, 0, shopper, quote, [(pile, pile.ContainedIn)]);
+		return true;
+	}
+
+    private void SettleVirtualShopper(IMerchandise merchandise, IGameItem item, int quantity,
+        IShopper shopper, IShopPriceCalculation calculation)
+    {
 
         List<(IGameItem Item, IGameItem Container)> restockInfo = new();
         if (item.DropsWhole(quantity))
@@ -1160,7 +1259,12 @@ public abstract partial class Shop : SaveableItem, IShop
             item.GetItemType<IStackable>().Quantity -= quantity;
         }
 
-        IShopPriceCalculation calculation = GetPriceCalculation(null, merchandise, quantity);
+		RecordVirtualSale(merchandise, quantity, quantity, shopper, calculation, restockInfo);
+	}
+
+	private void RecordVirtualSale(IMerchandise merchandise, int quantity, int removed, IShopper shopper,
+		IShopPriceCalculation calculation, List<(IGameItem Item, IGameItem Container)> restockInfo)
+	{
         decimal price = calculation.TotalPrice;
         decimal tax = calculation.IncludedTax;
         var takings = Currency.FindCoinsForAmount(price, out var exact);
@@ -1176,7 +1280,7 @@ public abstract partial class Shop : SaveableItem, IShop
         AddTransaction(new TransactionRecord(ShopTransactionType.Sale, Currency, this, CurrentLocations.First().DateTime(), null, calculation.TotalPretaxPrice, tax, merchandise), shopper, true);
         EconomicZone.ReportSalesTaxCollected(this, tax);
 
-        RecalculateStockedItems(merchandise, quantity);
+		RecalculateStockedItems(merchandise, removed);
 		RestockAfterSale(merchandise, restockInfo);
 
         foreach (ICharacter employee in EmployeesOnDuty)
@@ -1310,6 +1414,7 @@ public abstract partial class Shop : SaveableItem, IShop
             ? Gameworld.TryGetCharacter(credit.Account.AccountOwnerId, true)
             : actor;
         var quote = GetPriceCalculation(pricingActor, merchandise, quantity, negotiatingCustomer: actor);
+        if (quote.UnavailableReason is not null) return [];
         var price = quote.TotalPrice;
         var tax = quote.IncludedTax;
         var pretax = quote.TotalPretaxPrice;
@@ -1347,6 +1452,7 @@ public abstract partial class Shop : SaveableItem, IShop
 		var dealCustomer = method is LineOfCreditPayment accountPayment && !accountPayment.Account.IsAccountOwner(actor)
 			? Gameworld.TryGetCharacter(accountPayment.Account.AccountOwnerId, true) : actor;
         var calculation = PriceAndTaxForMerchandiseWeight(dealCustomer, merchandise, weight, negotiatingCustomer: actor);
+        if (calculation.UnavailableReason is not null) return [];
         var price = calculation.Price;
         var tax = calculation.Tax;
         var pretax = calculation.Pretax;
@@ -1753,25 +1859,10 @@ public abstract partial class Shop : SaveableItem, IShop
             }
         }
 
-        decimal price = 0.0M;
-        switch (method)
-        {
-            case ShopCashPayment cash:
-                price = PriceForMerchandise(actor, merchandise, quantity);
-                break;
-            case LineOfCreditPayment loc:
-                price = GetPriceCalculation(
-                    loc.Account.IsAccountOwner(actor)
-                        ? actor
-                        : Gameworld.TryGetCharacter(loc.Account.AccountOwnerId, true), merchandise, quantity,
-					negotiatingCustomer: actor).TotalPrice;
-                break;
-			default:
-				price = PriceForMerchandise(actor, merchandise, quantity);
-				break;
-        }
-
-        return (price, boughtItems);
+        var pricingActor = method is LineOfCreditPayment credit && !credit.Account.IsAccountOwner(actor)
+            ? Gameworld.TryGetCharacter(credit.Account.AccountOwnerId, true) : actor;
+        var quote = GetPriceCalculation(pricingActor, merchandise, quantity, negotiatingCustomer: actor);
+        return quote.UnavailableReason is null ? (quote.TotalPrice, boughtItems) : (0M, []);
     }
 
     public decimal PriceForMerchandise(ICharacter actor, IMerchandise merchandise, int quantity)
@@ -1789,7 +1880,10 @@ public abstract partial class Shop : SaveableItem, IShop
 	private (decimal Price, decimal Tax, decimal Pretax) BuybackPriceForItem(ICharacter actor, IMerchandise merchandise, IGameItem item)
 	{
 		if (merchandise.MerchandiseType == MerchandiseType.Commodity && item.GetItemType<ICommodity>() is { } commodity)
-			return PriceAndTaxForMerchandiseWeight(actor, merchandise, commodity.Weight, ShopDealApplicability.Buy);
+		{
+			var quote = PriceAndTaxForMerchandiseWeight(actor, merchandise, commodity.Weight, ShopDealApplicability.Buy);
+			return (quote.Price, quote.Tax, quote.Pretax);
+		}
 		var calculation = GetPriceCalculation(actor, merchandise, item.Quantity, ShopDealApplicability.Buy);
 		return (calculation.TotalPrice, calculation.IncludedTax, calculation.TotalPretaxPrice);
 	}
@@ -1806,12 +1900,7 @@ public abstract partial class Shop : SaveableItem, IShop
 		return PriceAndTaxForMerchandiseWeight(dealCustomer, merchandise, weight, negotiatingCustomer: actor).Price;
 	}
 
-	private decimal PriceForMerchandiseWeight(ICharacter actor, IMerchandise merchandise, double weight, ICharacter customer)
-	{
-		return PriceAndTaxForMerchandiseWeight(actor, merchandise, weight, negotiatingCustomer: customer).Price;
-	}
-
-    private (decimal Price, decimal Tax, decimal Pretax) PriceAndTaxForMerchandiseWeight(ICharacter actor,
+    private (decimal Price, decimal Tax, decimal Pretax, string UnavailableReason) PriceAndTaxForMerchandiseWeight(ICharacter actor,
         IMerchandise merchandise, double weight, ShopDealApplicability applicability = ShopDealApplicability.Sell,
 		ICharacter negotiatingCustomer = null)
     {
@@ -1822,7 +1911,7 @@ public abstract partial class Shop : SaveableItem, IShop
 		var weightMultiplier = units.ToAccountingDecimal();
 		var pretax = quote.AdjustedUnitPrice * weightMultiplier;
 		var tax = quote.UnitTax * weightMultiplier;
-		return (pretax + tax, tax, pretax);
+		return (pretax + tax, tax, pretax, quote.Protection.Failure);
     }
 
     private static double PricingWeightFor(IMerchandise merchandise)
@@ -1930,8 +2019,8 @@ public abstract partial class Shop : SaveableItem, IShop
         {
             sb.AppendLine(StringUtilities.GetTextTable(
             from merch in stockTake
-            let priceInfo = GetDetailedPriceInfo(purchaser, merch.Key)
-            where merch.Value.InStockroomCount + merch.Value.OnFloorCount > 0 &&
+            let priceInfo = GetPriceCalculation(purchaser, merch.Key, 1)
+            where priceInfo.UnavailableReason is null && merch.Value.InStockroomCount + merch.Value.OnFloorCount > 0 &&
                   (merch.Key.ListDescription.Contains(keyword, StringComparison.InvariantCultureIgnoreCase) ||
                    merch.Key.Name.Contains(keyword, StringComparison.InvariantCultureIgnoreCase)) &&
                   merchIndexes.ContainsKey(merch.Key)
@@ -1944,7 +2033,7 @@ public abstract partial class Shop : SaveableItem, IShop
                     DescribeMerchandiseFits(merch.Key, actor),
                     DescribeMerchandisePrice(merch.Key, priceInfo.TotalPrice, actor),
                     Currency.Describe(priceInfo.IncludedTax, CurrencyDescriptionPatternType.Short),
-                    DescribeDealSummary(merch.Key, purchaser, actor),
+                    DescribeDealSummary(merch.Key, purchaser, actor, priceInfo),
                     DescribeMerchandiseVariants(merch.Key, actor),
                     DescribeMerchandiseStock(merch.Key, merch.Value, actor)
             },
@@ -1970,8 +2059,8 @@ public abstract partial class Shop : SaveableItem, IShop
         {
             sb.AppendLine(StringUtilities.GetTextTable(
             from merch in stockTake
-            let priceInfo = GetDetailedPriceInfo(purchaser, merch.Key)
-            where merch.Value.InStockroomCount + merch.Value.OnFloorCount > 0 &&
+            let priceInfo = GetPriceCalculation(purchaser, merch.Key, 1)
+            where priceInfo.UnavailableReason is null && merch.Value.InStockroomCount + merch.Value.OnFloorCount > 0 &&
                   merchIndexes.ContainsKey(merch.Key)
             orderby merch.Key.Name
             select new[]
@@ -1981,7 +2070,7 @@ public abstract partial class Shop : SaveableItem, IShop
                     merch.Key.ListDescription.ColourObject(),
                     DescribeMerchandiseFits(merch.Key, actor),
                     DescribeMerchandisePrice(merch.Key, priceInfo.TotalPrice, actor),
-                    DescribeDealSummary(merch.Key, purchaser, actor),
+                    DescribeDealSummary(merch.Key, purchaser, actor, priceInfo),
                     DescribeMerchandiseVariants(merch.Key, actor),
                     DescribeMerchandiseStock(merch.Key, merch.Value, actor)
             },
@@ -2047,8 +2136,8 @@ public abstract partial class Shop : SaveableItem, IShop
             {
                 sb.AppendLine(StringUtilities.GetTextTable(
                 from merch in stockTake
-                let priceInfo = GetDetailedPriceInfo(purchaser, merch.Key)
-                where merch.Value.InStockroomCount + merch.Value.OnFloorCount > 0
+                let priceInfo = GetPriceCalculation(purchaser, merch.Key, 1)
+                where priceInfo.UnavailableReason is null && merch.Value.InStockroomCount + merch.Value.OnFloorCount > 0
                       && merchIndexes.ContainsKey(merch.Key)
                 orderby merch.Key.Name
                 select new[]
@@ -2059,7 +2148,7 @@ public abstract partial class Shop : SaveableItem, IShop
                     DescribeMerchandiseFits(merch.Key, actor),
                     DescribeMerchandisePrice(merch.Key, priceInfo.TotalPrice, actor),
                     Currency.Describe(priceInfo.IncludedTax, CurrencyDescriptionPatternType.Short),
-                    DescribeDealSummary(merch.Key, purchaser, actor),
+                    DescribeDealSummary(merch.Key, purchaser, actor, priceInfo),
                     DescribeMerchandiseVariants(merch.Key, actor),
                     DescribeMerchandiseStock(merch.Key, merch.Value, actor)
                 },
@@ -2085,8 +2174,8 @@ public abstract partial class Shop : SaveableItem, IShop
             {
                 sb.AppendLine(StringUtilities.GetTextTable(
                 from merch in stockTake
-                let priceInfo = GetDetailedPriceInfo(purchaser, merch.Key)
-                where merch.Value.InStockroomCount + merch.Value.OnFloorCount > 0 &&
+                let priceInfo = GetPriceCalculation(purchaser, merch.Key, 1)
+                where priceInfo.UnavailableReason is null && merch.Value.InStockroomCount + merch.Value.OnFloorCount > 0 &&
                       merchIndexes.ContainsKey(merch.Key)
                 orderby merch.Key.Name
                 select new[]
@@ -2096,7 +2185,7 @@ public abstract partial class Shop : SaveableItem, IShop
                     merch.Key.ListDescription.ColourObject(),
                     DescribeMerchandiseFits(merch.Key, actor),
                     DescribeMerchandisePrice(merch.Key, priceInfo.TotalPrice, actor),
-                    DescribeDealSummary(merch.Key, purchaser, actor),
+                    DescribeDealSummary(merch.Key, purchaser, actor, priceInfo),
                     DescribeMerchandiseVariants(merch.Key, actor),
                     DescribeMerchandiseStock(merch.Key, merch.Value, actor)
                 },

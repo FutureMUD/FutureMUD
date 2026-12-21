@@ -10,6 +10,20 @@ The existing goal board supplies priorities, conditions and evaluation cadence. 
 
 Start with a single approved product and a stock target. Verify a shortage creates one task, the owner takes it, the goods reach the intended destination, and an adequate supply stops further orders. Disable management to check that a worker cannot initiate a new goal evaluation solely by virtue of their title. Check the owner's other obligations, especially a service counter that needs someone physically present.
 
+For direct workshop delivery, combine a low retail stock condition with an input shortage at the workshop. Authorise and reserve a capped amount, purchase one parcel, release unused funds and deliver it to the workroom. Gate the craft on the inputs being present there. When a key is only usable near the shop, the worker can approach the front before retrying the route to its workshop or stockroom. The worker still needs a valid key and a traversable route. A manager can retry a blocked final delivery of this paid order with the original buyer and intact recorded parcel. Do not place another order for the same goods.
+
+When the shop also buys the finished article from players, align the buying limit with the retail target. A pending craft batch counts against that limit when the order ends with a stock transfer to this shop and line. This includes a worker waiting to take the batch or blocked partway through it. Buying raw materials alone leaves the offer open. The workshop’s low retail stock conditions count the pending batch when deciding whether to buy more materials or begin another craft. A stocktake still shows only goods already for sale. At startup, the engine records which shops have unfinished tasks. Checking a player offer can then account for those orders without creating staff boards in shops with no work. Review stalled batches with `shop tasks diagnose`.
+
+Use a [replacement-cost goal](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md#protect-the-cost-of-replacing-goods) to cover ingredients, failed attempts and any allowance for labour or wear. Check the actual yield and the supplier’s current public prices. A [till transfer](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md#move-takings-into-working-capital) can fund later orders. Leave change and allow for taxes. The proprietor needs `CanHandleCash` and the corresponding grants to carry out a standing sweep.
+
+### Spoiled batches
+
+For simple retail production, set `shop goals draft risk spoilage 1` or `2` before approval. Allow one active task. Use a retail shortage, an input requirement, an optional station, a single craft and a stock transfer back to the same shop. The default of zero leaves a failed task for a manager.
+
+The worker must first finish collecting the result and return borrowed tools. Only a confirmed loss without salvage, outstanding assets or uncertain payment can lead to a fresh task. Each new task checks the current conditions. Material orders with a matching retail shortage wait while the maker works and stop at the retry limit. Their purchases need individual caps. An earlier receipt stays on the original task. A completed delivery resets the allowance.
+
+With retries enabled, a maker also waits for matching deliveries and for any other production goal using the same workshop input to finish. For example, two stationery recipes cannot both start on the same sheet of paper. Check outstanding tasks before buying more. An order that is still unpaid checks the hold again at checkout. A payment or custody hold pauses new work without cancelling unrelated approvals. If an input disappears while a job is still unassigned and has no recorded work, the maker withdraws that queue entry on the next evaluation. The supplier can then cover the shortfall under its normal cap. This does not use a spoilage retry.
+
 An owner does not independently invent merchandise, recipes, suppliers, business strategy or opening hours. If a business later needs a rule about leaving the counter, add a configurable availability condition, such as a permitted errands period or a minimum number of staff remaining. Keep manager approval for new employment. The evidence so far does not justify a new proprietor AI.
 
 ## Maintain reusable equipment
@@ -22,7 +36,7 @@ The working quantity and spare quantity set the total to keep. A smith with thre
 | --- | --- |
 | Item at home and serviceable | Available to issue or reserve for work. |
 | Issued to an employee or reserved for work | Exclude it from other workers' selections. An overdue loan prompts a recall. |
-| Left in a permitted workroom | Recover it and put it in its registered room or bin. |
+| Left in a permitted workroom | On completion the worker returns a tool put down in its home room to its assigned bin, subject to normal access and handling. Recover other misplaced tools through the register. |
 | Due for maintenance | Offer a matching approved condition repair. A serviceable item remains usable until the withdrawal threshold. |
 | Withdrawn or physically damaged | Exclude from production. Service wear, or request a repair kit for damage. |
 | Unaccounted for | Record the first absence. A manager must confirm the loss after the grace period. |

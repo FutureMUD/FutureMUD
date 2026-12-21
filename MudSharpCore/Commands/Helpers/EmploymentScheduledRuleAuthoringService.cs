@@ -1042,6 +1042,10 @@ internal sealed class EmploymentScheduledRuleAuthoringService
 			HospitalTheatreStockCondition theatreStock =>
 				HospitalTheatreStockCondition.Describe(theatreStock, actor).ColourName(),
 			EquipmentCondition equipment => $"review equipment {equipment.Key.ColourName()} with replacement procurement {equipment.Purchases.ToColouredString()}",
+			ShopFloatSweep sweep when host is IPermanentShop shop => ShopFloatCommands.Describe(shop, sweep),
+			ShopReplacementMargin margin =>
+				$"line #{margin.Line.Id.ToString("N0", actor)} with {margin.Markup.ToString("P2", actor).ColourValue()} markup, fixed cost {DescribeConditionAmount(host, margin.Cost)}, output {margin.Batch.ToString("N0", actor)} and yield {margin.Yield.ToString("P2", actor).ColourValue()}",
+			ShopReplacementInput input => ShopReplacementCommands.Describe(input, actor),
 			ShopStockPurchaseCondition order when host is IShop shop =>
 				DescribeShopOrder(order, shop, actor),
 			RestaurantIngredientStockCondition restaurantStock =>

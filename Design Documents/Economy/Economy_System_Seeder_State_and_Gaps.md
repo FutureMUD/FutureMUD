@@ -222,6 +222,7 @@ Feasible seed content:
 - income-focused templates that target specific household archetypes without changing supply or demand
 - sample populations representing commoners, merchants, martial households, priestly households, monastic households, literate middling households in later eras, and elites across multiple historical eras
 - reusable `SimpleShopper` templates seeded as live stock shoppers with scale-adjusted budgets
+- the optional `PopulationShopper` is configured after installation against actual local shops and merchandise. Seeding populations does not enable these buyers or change existing simple shoppers into population shoppers. Adding a commodity line captures its pricing weight. Shops also opt into spoilage retries separately on each suitable production goal. Existing goals default to zero retries.
 
 Why they are seed-friendly now:
 
@@ -364,14 +365,9 @@ The subsystem is now live enough for ordinary runtime use:
 
 The remaining seeder problem is not runtime viability. It is that probate and morgue setup still depend on world-specific cells, institutions, legal authorities, and auction-house choices.
 
-### Shop deals and volume pricing are placeholder-only
-The current shop runtime exposes deal-related surfaces, but:
+### Shop prices and transfers need local decisions
 
-- `ShowDeals()` currently reports "Coming soon."
-- native shop-deal price methods now support volume deals; remaining seeded-content work is richer default examples and regression coverage for authored deal catalogues
-- detailed price info should be re-audited against live native volume deals so builder-facing reporting stays in sync with the implemented `ShopDeal` runtime
-
-This matters because the API and UI shape imply a capability that the runtime does not yet actually provide.
+The runtime supports volume deals and optional replacement-cost floors. A shop manager chooses the goods, supplier profiles, quantities, batch costs, yields and markup targets. A permanent shop can also set a standing transfer from its tills to working funds or its linked bank account. Neither option is enabled by the economy seeder. Setting a transfer requires a local change reserve and a destination. The seeder makes no assumptions about the shop’s bank arrangements or who can handle cash.
 
 ### Seeder coverage is much narrower than runtime coverage
 The codebase still contains more economy runtime than stock seeding. That gap matters because:

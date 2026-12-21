@@ -128,6 +128,56 @@ public class EconomyAnalyticsTests
 	}
 
 	[TestMethod]
+	public void Holdings_TillAndWorkingFundsRemainInTheShopAcrossASweep()
+	{
+		using var database = new InMemoryDatabaseTestScope(new DbContextOptionsBuilder<FuturemudDatabaseContext>()
+			.UseInMemoryDatabase(Guid.NewGuid().ToString(), options => options.EnableNullChecks(false)).Options);
+		var db = database.Context;
+		var currency = Mock.Of<ICurrency>(x => x.Id == 1 && x.BaseCurrencyToGlobalBaseCurrencyConversion == 2m);
+		var zone = Mock.Of<IEconomicZone>(x => x.Id == 4 && x.Currency == currency);
+		var shop = Mock.Of<IShop>(x => x.Id == 8 && x.FrameworkItemType == "Shop" && x.EconomicZone == zone &&
+			x.Currency == currency && x.CashBalance == 0.25m);
+		Mock.Get(shop).SetupGet(x => x.EmploymentContracts).Returns(Array.Empty<MudSharp.Economy.Employment.IEmploymentContract>());
+		var world = new Mock<IFuturemud>();
+		world.SetupGet(x => x.EconomicZones).Returns(new All<IEconomicZone> { zone });
+		world.SetupGet(x => x.Shops).Returns(new All<IShop> { shop });
+		world.SetupGet(x => x.Currencies).Returns(new All<ICurrency> { currency });
+		world.SetupGet(x => x.Items).Returns(new All<IGameItem>());
+		world.SetupGet(x => x.Properties).Returns(new All<MudSharp.Economy.Property.IProperty>());
+		world.SetupGet(x => x.Characters).Returns(new All<ICharacter>());
+		world.SetupGet(x => x.BankAccounts).Returns(new All<IBankAccount>());
+		world.SetupGet(x => x.Banks).Returns(new All<IBank>());
+		db.Coins.Add(new() { Id = 5, CurrencyId = 1, Value = 1 });
+		db.GameItemComponentProtos.Add(new() { Id = 10, RevisionNumber = 1, Type = "Currency Pile" });
+		db.GameItems.Add(new() { Id = 50 });
+		db.ShopsTills.Add(new() { ShopId = 8, GameItemId = 50 });
+		db.GameItems.Add(new() { Id = 51, ContainerId = 50 });
+		db.GameItems.Add(new() { Id = 60, OwnerType = "Character", OwnerId = 99 });
+		db.GameItems.Add(new() { Id = 61, ContainerId = 60, OwnerType = "Shop", OwnerId = 8 });
+		static string PileXml(int count) => $"<Definition Currency='1'><Coins><Coin Id='5' Count='{count}'/></Coins></Definition>";
+		var till = db.GameItemComponents.Add(new() { Id = 1, GameItemId = 51, GameItemComponentProtoId = 10,
+			GameItemComponentProtoRevision = 1, Definition = PileXml(90) }).Entity;
+		db.GameItemComponents.Add(new() { Id = 2, GameItemId = 61, GameItemComponentProtoId = 10,
+			GameItemComponentProtoRevision = 1, Definition = PileXml(3) });
+		var funds = db.VirtualCashBalances.Add(new() { OwnerType = "Shop", OwnerId = 8, CurrencyId = 1, Balance = 30m }).Entity;
+		db.SaveChanges();
+
+		var service = new EconomyAnalyticsService(world.Object);
+		var before = service.GetCurrentHoldings(4, 1);
+		Assert.AreEqual(93m, before.Where(x => x.Metric == EconomyHoldingMetric.PhysicalCash).Sum(x => x.Amount));
+		Assert.AreEqual(30.25m, before.Where(x => x.Metric == EconomyHoldingMetric.VirtualBalance).Sum(x => x.Amount));
+		Assert.IsTrue(before.All(x => x.ControllerType == "Shop" && x.ControllerId == 8));
+		till.Definition = PileXml(20);
+		funds.Balance += 70m;
+		db.SaveChanges();
+		var after = service.GetCurrentHoldings(4, 1);
+		Assert.AreEqual(23m, after.Where(x => x.Metric == EconomyHoldingMetric.PhysicalCash).Sum(x => x.Amount));
+		Assert.AreEqual(246.50m, after.Sum(x => x.GlobalBaseValue));
+		Assert.AreEqual(before.Sum(x => x.Amount), after.Sum(x => x.Amount));
+		Assert.IsEmpty(service.GetCurrentHoldings(5, 1));
+	}
+
+	[TestMethod]
 	public void Trends_KeepWorldAndZoneApartAndUseActualCurrencyForFilteredTotals()
 	{
 		using var database = new InMemoryDatabaseTestScope();

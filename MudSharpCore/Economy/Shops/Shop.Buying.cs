@@ -1,5 +1,6 @@
 using System.Text;
 using MudSharp.Economy.Currency;
+using MudSharp.Economy.Employment;
 using MudSharp.Framework;
 using MudSharp.GameItems;
 
@@ -30,6 +31,11 @@ public abstract partial class Shop
 			}
 
 			goods = goods.Concat(ShopIngredientStock.InStore(shop, line));
+		}
+		else if (limit.HasValue && buyer is IPermanentShop workshop &&
+		         line is { MerchandiseType: MerchandiseType.Item, WillSell: true })
+		{
+			incoming = EmploymentCraftService.IncomingRetailUnits(workshop, line);
 		}
 
 		return limit is { } maximum

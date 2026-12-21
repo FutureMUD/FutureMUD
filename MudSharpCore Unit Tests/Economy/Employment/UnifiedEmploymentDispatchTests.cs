@@ -6697,6 +6697,13 @@ public partial class UnifiedEmploymentDispatchTests
 			var manager = Character(181, "Manager").Object;
 			var first = Character(182, "First Applicant").Object;
 			var second = Character(183, "Second Applicant").Object;
+			var haggling = Mock.Of<ITraitDefinition>(x => x.Name == "Haggling" && x.TraitType == TraitType.Skill);
+			foreach (var candidate in new[] { first, second })
+			{
+				Mock.Get(candidate).SetupGet(x => x.CharacterTraits)
+					.Returns([Mock.Of<ITrait>(x => x.Definition == haggling && x.Value == 40.0)]);
+			}
+
 			var characters = new Dictionary<long, ICharacter>
 			{
 				[manager.Id] = manager,

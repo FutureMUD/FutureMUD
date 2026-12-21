@@ -1902,6 +1902,12 @@ Use the profile name from #3list buying#0 when several offers match. Quote names
             case "proprietor":
                 ShopProprietor(actor, ss);
                 return;
+            case "float":
+                if (DoShopCommandFindShop(actor, out var tillShop))
+                {
+                    actor.OutputHandler.Send(ShopFloatCommands.Execute(actor, tillShop, ss));
+                }
+                return;
             case "till":
                 ShopTill(actor, ss);
                 return;
@@ -2090,6 +2096,7 @@ Shop scheduled rules:
 Shop employment communication and audit:
 
 	#3shop goals#0 - lists and manages manager goals
+	#3shop goals types profitability#0 - protect selling prices using replacement costs and a markup per line
 	#3shop register#0 - shows employment register entries
 	#3shop employmentledger|empledger#0 - shows employment ledger entries
 	#3shop board [read <##>|write <title>]#0 - uses the staff board
@@ -2097,6 +2104,9 @@ Shop employment communication and audit:
 Use #3shop tasks actions#0 and #3shop tasks conditions#0 for the full action and condition catalogues.
 
 	#3shop till <target>#0 - toggles an item being used as a till for the store
+	#3shop float#0 - view registered till cash and any standing sweep
+	#3shop float preview|sweep|auto <keep> [above <trigger>] [to funds|bank] [max <amount>]#0 - preview a transfer, move surplus now or set a standing rule
+	#3shop float off#0 - cancel the standing sweep
 	#3shop display <target>#0 - toggles an item being used as a display cabinet for the store
 	#3shop info#0 - shows detailed information about the shop
 	#3shop stock <target>#0 - adds an item as shop inventory
@@ -2169,6 +2179,7 @@ Shop scheduled rules:
 Shop employment communication and audit:
 
 	#3shop goals#0 - lists and manages manager goals
+	#3shop goals types profitability#0 - protect selling prices using replacement costs and a markup per line
 	#3shop register#0 - shows employment register entries
 	#3shop employmentledger|empledger#0 - shows employment ledger entries
 	#3shop board [read <##>|write <title>]#0 - uses the staff board
@@ -2176,6 +2187,9 @@ Shop employment communication and audit:
 Use #3shop tasks actions#0 and #3shop tasks conditions#0 for the full action and condition catalogues.
 
 	#3shop till <target>#0 - toggles an item being used as a till for the store
+	#3shop float#0 - view registered till cash and any standing sweep
+	#3shop float preview|sweep|auto <keep> [above <trigger>] [to funds|bank] [max <amount>]#0 - preview a transfer, move surplus now or set a standing rule
+	#3shop float off#0 - cancel the standing sweep
 	#3shop display <target>#0 - toggles an item being used as a display cabinet for the store
 	#3shop info#0 - shows detailed information about the shop
 	#3shop stock <target>#0 - adds an item as shop inventory
@@ -11760,6 +11774,7 @@ The syntax for this command is as follows:
 	#3shopper types#0 - view a list of types
 	#3shopper typehelp <type>#0 - show the help file for a type
 	#3shopper log <which>#0 - view a log of activity for a particular shopper
+	#3shopper run <id|exact name>#0 - run one extra purchase visit now without changing the schedule
 	#3shopper set name <name>#0 - renames the shopper
 	#3shopper set economiczone <which>#0 - changes the economic zone
 	#3shopper set interval every <x> hours|days|weekdays|weeks|months|years <offset>#0 - sets the interval
@@ -11772,6 +11787,32 @@ The syntax for this command is as follows:
     protected static void Shopper(ICharacter actor, string command)
     {
         StringStack ss = new(command.RemoveFirstWord());
+        if (ss.PeekSpeech().EqualTo("run"))
+        {
+            ss.PopSpeech();
+            var which = ss.SafeRemainingArgument;
+            var matches = long.TryParse(which, out var id)
+                ? actor.Gameworld.Shoppers.Where(x => x.Id == id).Take(2).ToList()
+                : actor.Gameworld.Shoppers.Where(x => x.Name.EqualTo(which)).Take(2).ToList();
+            if (matches.Count > 1)
+            {
+                actor.OutputHandler.Send("More than one shopper has that name. Use the shopper ID.".ColourError());
+                return;
+            }
+
+            var shopper = matches.SingleOrDefault();
+            if (shopper is null)
+            {
+                actor.OutputHandler.Send($"Specify the ID or full name of a shopper using {"shopper run <id|exact name>".ColourCommand()}.");
+                return;
+            }
+
+            var result = shopper.RunExtraVisit(actor);
+            var next = shopper.NextShop?.ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Immortal) ?? "None";
+            actor.OutputHandler.Send($"{shopper.Name.ColourName()} - {result}\nNext scheduled visit is unchanged at {next.ColourValue()}.");
+            return;
+        }
+
         if (ss.PeekSpeech().EqualTo("log"))
         {
             ss.PopSpeech();
@@ -11807,7 +11848,9 @@ The syntax for this command is as follows:
             sb.AppendLine();
             using (new FMDB())
             {
-                List<Models.ShopperLog> logs = FMDB.Context.ShopperLogs.Where(x => x.ShopperId == shopper.Id).ToList();
+                var query = FMDB.Context.ShopperLogs.Where(x => x.ShopperId == shopper.Id);
+                if (since != DateTime.MinValue) query = query.Where(x => x.DateTime >= since);
+                var logs = query.ToList();
                 sb.AppendLine(
                     StringUtilities.GetTextTable(
                         from item in logs
@@ -11816,7 +11859,7 @@ The syntax for this command is as follows:
                         {
                             item.DateTime.GetLocalDateString(actor, true),
                             MudDateTime.FromStoredStringOrFallback(item.MudDateTime, actor.Gameworld,
-                                StoredMudDateTimeFallback.CurrentDateTime, "ShopTransactionRecord", item.Id, null,
+                                StoredMudDateTimeFallback.CurrentDateTime, "ShopperLog", item.Id, null,
                                 "MudDateTime").ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short),
                             item.LogType,
                             item.LogEntry

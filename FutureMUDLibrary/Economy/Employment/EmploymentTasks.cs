@@ -41,7 +41,10 @@ public enum EmploymentTaskConditionType
 	HospitalTheatreStock,
 	RestaurantIngredientStock,
 	ShopStockPurchase,
-	Equipment
+	Equipment,
+	ShopReplacementMargin,
+	ShopReplacementInput,
+	ShopFloatSweep
 }
 
 public enum EmploymentScheduledRuleStatus
@@ -793,7 +796,9 @@ public enum ManagerGoalType
 	MaintainHospitalTheatreReusableEquipmentStock,
 	MaintainRestaurantIngredientStock,
 	MaintainPurchasedMerchandiseStock,
-	MaintainEquipment
+	MaintainEquipment,
+	EnsureProfitability,
+	SweepExcessFloat
 }
 
 public enum ManagerGoalStatus
@@ -813,6 +818,9 @@ public sealed record ManagerGoalRiskLimits(
 	bool AllowsUnboundedFinancialSteps = false)
 {
 	public static ManagerGoalRiskLimits Default { get; } = new();
+
+	/// <summary>Fresh attempts after a confirmed, salvage-free workshop loss. Zero requires review.</summary>
+	public int MaximumSpoilageRetries { get; init; }
 }
 
 public sealed record ManagerGoalPolicy

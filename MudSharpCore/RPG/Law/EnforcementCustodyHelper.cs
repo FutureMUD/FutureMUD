@@ -16,7 +16,7 @@ public static class EnforcementCustodyHelper
 		                      .Where(x => CrimeAppliesToVisibleCriminal(x, criminal))
 		                      .Where(x => !x.HasBeenFinalised)
 		                      .Where(x => !x.BailPosted)
-		                      .Where(x => x.Law.EnforcementStrategy.IsArrestable())
+		                      .Where(x => x.Law.EffectiveEnforcementStrategy().IsArrestable())
 		                      .ToList();
 
 		if (!crimes.Any())
@@ -25,7 +25,7 @@ public static class EnforcementCustodyHelper
 		}
 
 		return crimes
-		       .WhereMax(x => x.Law.EnforcementStrategy)
+		       .WhereMax(x => x.Law.EffectiveEnforcementStrategy())
 		       .OrderByDescending(x => x.Law.EnforcementPriority)
 		       .First();
 	}

@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch050() =>
 	[
+		new("item", "medieval_jewellery_common_wooden_bead_necklace", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa6ecb62762957ca97fb00c672658da58fec6c3a2e712b00d330698c8d43f15e"),
+		new("item", "medieval_jewellery_ear_pair_of_pearl_drop_earrings", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e2d93d882ec1c47adde7d290e33ccc9efbd00404abaceec37b3128e4894228e5"),
 		new("item", "medieval_jewellery_ear_pair_of_silver_ear_studs", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "26c60caa53c2e2fa3b3a07682601b3979f5c2be13c154b8f6ecb1cabf57d5a0d"),
 		new("item", "medieval_jewellery_ear_pair_of_silver_hoop_earrings", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ca06267624e79a365a30bcb297ff51ff3670656e378c389d074eca269a44b73c"),
 		new("item", "medieval_jewellery_ear_single_silver_earring", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "39067c443fe1a85980d327cceb291b4ec4ec530a9db2f5977c4e8aa150327e59"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "medieval_locking_trade_guild_strong_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "09e7a822c9d1f5431a6b3aabe5b633f9182040957611a829e57be2113099b4d0"),
 		new("item", "medieval_medical_apothecary_sorting_tray", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "243ab8e1cffb98e7bd5037d12f5c63154232a2334d3c946b258b941d8efbd476"),
 		new("item", "medieval_medical_left_glass_eye", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b000f6d30b20946fcc31606df79188c401d73effc8063cb12ff134490abfa085"),
-		new("item", "medieval_medical_shipboard_wound_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a29cfd764ceec05201573f039d6c02e45b86a92dbb1e62e40f3469d59b1030a8"),
-		new("item", "medieval_medical_staff_crutch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5f19630d6ece50c93d7ee2b465e78a461a88e933c07a605d22006443841fa16f"),
 	];
 }

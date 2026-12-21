@@ -9,14 +9,15 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "earlymodern_science_weight_set", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "df69376cfbf6a0b282a5b8def3a18f597e01cfcaf812edb76da74e25d3fe9225"),
 		new("item", "earlymodern_spanishcolonial_noble_jewellery", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1da7e4689c962d081fcacdab6376d9f766cb4ad68716411b44b933faa04fa4ba"),
 		new("item", "earlymodern_steppe_noble_jewellery", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "34896c0db675d3f4d3705a7e7583381c35ac3ab2e719a816d9b0e9234965c607"),
 		new("item", "earlymodern_western_clothing_full_wool_cloak", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d17adc202122f7a573ae2a02e0d28094c137a9cb98e0bb3d6b14bcd0be96a0f"),
 		new("item", "earlymodern_western_clothing_plain_linen_shirt", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "195180c317c0ad95fd3d44218d576bae2fb58a3d0b75409692e2173572087b1b"),
 		new("item", "earlymodern_western_clothing_wool_bonnet", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6f00b098135d4f4ddb3728a05698dd289242f72d36a03f07ab84487dd0f7e800"),
 		new("item", "earlymodern_writing_company_ledger", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8887284453840c141723965aba2cacfa15af5807256362189b6311a86786f411"),
-		new("item", "historic_awl_punch", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "57450c9bafffe4dad97fe28d8022f240d11dd9f86e3a4d3f2abdc23df8502d12"),
-		new("item", "historic_forge_tongs", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7bcf50080cf88ef34ef72993fae5a5388b08852fbdec3c7a6a5466cb1670af60"),
+		new("item", "historic_awl_punch", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9474607a9a401463e01d81648d6800b2e32affcb8fa88fd41d9bd727e3e03b36"),
+		new("item", "historic_forge_tongs", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2869e0fbe586c9a0de96a17c1fdeb90e8f2e9f3727cbf7097bd773b40c3d80ac"),
 		new("item", "historic_hand_quern", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4dff7afd335f1bf5a81cc1533511b8e884a7a1970e415d1f382a5bf73023371c"),
 		new("item", "industrial_agriculture_forestry_fishing_0020_countertop_yoke", "industrial", ["industrial"], ["item:industrial_agriculture_forestry_fishing_0001_field_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "daa302bb753ec346394085e114b639a53ee71ac78a717f35ddb5b13ef4607bf5"),
 		new("item", "industrial_clothing_footwear_uniforms_0044_compact_coat", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "9e33981a55819c5ccd2c93bc7be5712807275a8d8ad0ecf09cb1ef6ec1a731b4"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "industrial_telecom_media_photography_0027_folding_recorder", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "cce143d94d86cc07ad343d4a6ebb8f1dbd7000e5d5763608dc5015b4467c0e57"),
 		new("item", "industrial_telecom_media_photography_0029_folding_microphone", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4cad59eb18f8fd80784595bd164cfb72794cd1864a7f89ab609303562ab406d"),
 		new("item", "industrial_tools_repair_machinery_0012_ventilated_vise", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "5662817edd7554ad198aba0a93bb5c092a59cf7d874302e9146204162906f987"),
-		new("item", "industrial_tools_repair_machinery_0034_field_drill", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "a7ebaf82b85a4dc300c7055b5ca7482bfaef07137b1b3c3c887b3f4244d59cfc"),
 	];
 }

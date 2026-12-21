@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch051() =>
 	[
+		new("item", "medieval_repair_joiner_repair_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "401c6923d9998b15024e9b8925245c319db153984e80eaa4c6c92c2dd0755909"),
 		new("item", "medieval_rus_novgorod_winter_fur_purse", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c21d1ebb5aec987287927a1d384156b268a540a14649b4f605a7b81c646e13d"),
 		new("item", "medieval_shared_brass_keyring", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "0e2e004a5cf98b5b5c63dea6033d7feaa40bb68cd14f4376e67b14baabf0064a"),
 		new("item", "medieval_shared_coffer_hasp_latch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f4dd7ae7620bceb47a793637a656a9191736a34438d7cab3259acb17fbdf004a"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "medieval_tool_wood_chisel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4142fc26fcbdd8726a294b2c273b8ab81148548768c6dcd0ba30fdc7eeb49c91"),
 		new("item", "medieval_trade_apothecary_ingredient_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "aff12484d2663f7511c32061d5f4fd9cbf31adbc03448441d4c9e35f5c2e1b6c"),
 		new("item", "medieval_trade_ash_lime_bin", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9185b6ee334870935eba1074284180f36221905e4fdff3313e02d8d123a993e4"),
-		new("item", "medieval_trade_bamboo_tea_tube", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb5a3e1cdaf36d2d8f86cceb7924b365d9df9de367af1fb5b74ee8d62761a806"),
 	];
 }

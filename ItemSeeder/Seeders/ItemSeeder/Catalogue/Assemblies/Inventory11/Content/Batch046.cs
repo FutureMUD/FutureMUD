@@ -9,6 +9,7 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch046() =>
 	[
+		new("item", "industrialised_transport_support_spares_0118_economy_jack", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "41ad97f183cf94f4b1f8b37547ee7ce3f66ab3ba57cf865e63d49b44842ffd2b"),
 		new("item", "industrialised_transport_support_spares_0126_lined_lamp", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "54a69e29f76a539c98b52bb682ffccf478e330a593ad48bf7cec481ac45a7f51"),
 		new("item", "industrialised_transport_support_spares_0132_ventilated_wheel", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "5338c2c0bf976891e1bd04f8f83b9bed9e01e746bd137293948b79b6dafb85a7"),
 		new("item", "industrialised_transport_support_spares_0145_stackable_spring", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_transport_support_spares_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "bd8a41e64344bf9f2f89bd4255a32bbfc63cb18d8d29132984a00b033d7a1e06"),
@@ -48,6 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "medieval_decor_east_asian_paper_room_divider", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a3161c973d45ec8ab94ae66f0103d5291b8a5cca53a8b7372fd5a42ad609e9d"),
 		new("item", "medieval_decor_east_asian_pine_display_panel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "0a29f10285a9d8f8fa6b029cf3a9f077b1429a95accd3cf4577769cdcb26e391"),
 		new("item", "medieval_decor_glass_wall_mirror", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7f2eac178454db113aeb02b3177f169ca90b87e0d3b444b5b1b0514c5b54caa8"),
-		new("item", "medieval_decor_plaster_wall_plaque", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "dc76ccb70f3ae4acfad290c5bf948d3471fded8aefab4df77b930407c3e3ba8e"),
 	];
 }

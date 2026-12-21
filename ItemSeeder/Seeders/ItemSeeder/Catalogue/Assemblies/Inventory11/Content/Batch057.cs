@@ -9,6 +9,7 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch057() =>
 	[
+		new("item", "preindustrial_food_wine_poached_shellfish", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "125317246a26e56263b4a88bb6093d2e37103a847dc1de511f768a5481b7b6b8"),
 		new("item", "preindustrial_jewellery_anklet_28", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9dc179cceecf21d00f504f716fe5db49e2e705ead120d7c66e9e50c3265eee83"),
 		new("item", "preindustrial_jewellery_badge_37", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "97f53cfac85acd5ac565ff6244d10c640135c80b0f3c9ebe3bbc3fff4f501b87"),
 		new("item", "preindustrial_jewellery_pendant_43", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d947352d47cdf0aaf5e7fba5e931dbdd33a1cdd458f891ff692c2087e3de869"),
@@ -48,6 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "renaissance_container_eal_personal_waterskin_sling_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "59a6f633229287b16ed574023123185a52c3113804d2a63f1ef310007f25f528"),
 		new("item", "renaissance_container_eon_personal_shoulder_basket_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a7e7a73253480217b25191cd397f685a9bab5af5f02d42cf0f5e3aa03238d6ea"),
 		new("item", "renaissance_container_ind_domestic_utensil_case_03", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f8fca4dfc646b3cd121fd1c340c3e8be34bfc007ec802639210ea5bdf45ad0b3"),
-		new("item", "renaissance_container_pip_domestic_serving_tray_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d4e5725374236315a6ce944261525e71c5a3e2c7109ea751c45a0282e3477239"),
 	];
 }

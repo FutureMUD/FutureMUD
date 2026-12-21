@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch053() =>
 	[
+		new("item", "preindustrial_door_warded_lock_76", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "81507e94c543b96c309e6f2a5e9775bb8cc75140535be2097591adbcc7c8f0ba"),
 		new("item", "preindustrial_food_aged_hard_cheese", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6370b2faeb07e8cef06b6cce96b596bcdda094e8f896ea3c76dd4aa92b380fc9"),
 		new("item", "preindustrial_food_baked_yoghurt_dish", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "62555205fd5dff1b742ee5e5be9f5d986bacebd39718d0701f0ad0b987a08092"),
 		new("item", "preindustrial_food_barley_fish_cake", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e30913bca9ee665fad32016cc92ace0b68d0e2d4c677fb13c403ff374793b7f6"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "preindustrial_food_flaky_wheat_flatbread", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5e1cae6664f055c7f56cb266dde1946485f61514c045ad570237ff57efc0d198"),
 		new("item", "preindustrial_food_fowl_and_mushroom_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9c95b0d3ceb96d2f65ccd0151c31dc0c37a3fe99c67c2cbdc642f39e650e59dc"),
 		new("item", "preindustrial_food_fresh_grape_bunch", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a1ef065c97fab2eadb99ef7c86f5396481fd525520050630becadfffd68d7d6e"),
-		new("item", "preindustrial_food_fresh_pineapple_slices", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9abf852ce34c8714fb143463543d32ee7b361e7459c8d09fdb7e43e5ab416b37"),
 	];
 }

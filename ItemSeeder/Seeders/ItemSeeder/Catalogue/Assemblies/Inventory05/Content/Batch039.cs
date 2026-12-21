@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch039() =>
 	[
+		new("item", "industrialised_clothing_footwear_uniforms_0406_institutional_rag", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "fed101547d780ff66d456c5759bd4b21b881a922b65be96fcbfa0155447a08e3"),
 		new("item", "industrialised_clothing_footwear_uniforms_0426_weatherproof_dress", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e980bd6eef48fd4f872ee52dce9859550552f4b69b222ba9473e3da7d54791b8"),
 		new("item", "industrialised_clothing_footwear_uniforms_0428_weatherproof_hat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "20b37503ebdd39568abab97b29ef399668bbc28a6d1efcf5b3bc4d0f2bebf899"),
 		new("item", "industrialised_clothing_footwear_uniforms_0448_service_vest", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a195eb7f28ce43fe269072d71b042bd50fc9e9a9d284ca77585fb7857044bfff"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "industrialised_electrical_power_lighting_0156_field_lantern", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8f7a130019465122cda7753c7fd05b6378ebd7c7790b8cd88bd93cf99dd5e7ba"),
 		new("item", "industrialised_electrical_power_lighting_0161_countertop_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "5be94216fc2ee706aab95bf98cec9992932c8fe8c039e48dcb8507fe702bd992"),
 		new("item", "industrialised_electrical_power_lighting_0177_wall_mounted_lead", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4791c71fde2291373b031c51fcf242102d72c724f8af879e1811a803afb61579"),
-		new("item", "industrialised_electrical_power_lighting_0205_plain_fuse", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_electrical_power_lighting_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "721ebb4e3418a64dbc727325d1f55e1813505ef85d4584241947c7bd69a7a8b3"),
 	];
 }

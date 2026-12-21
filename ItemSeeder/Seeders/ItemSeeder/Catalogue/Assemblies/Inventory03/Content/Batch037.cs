@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "industrial_clothing_footwear_uniforms_0016_reinforced_rag", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "3be8f3d15a8fc345c493e14590cf5626e946a2ddff99b22c879164d709e6cd17"),
+		new("item", "industrial_clothing_footwear_uniforms_0018_reinforced_shirt", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "724b633eae2cec95b6cb4dbb96be26678885056f5540895405ba61f6d4359731"),
+		new("item", "industrial_clothing_footwear_uniforms_0019_reinforced_trousers", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "f80538295a96bd44a6f2ead0b12df6cda614175e96626abb92ba0319fc12bebd"),
 		new("item", "industrial_clothing_footwear_uniforms_0020_reinforced_boots", "industrial", ["industrial"], ["item:industrial_clothing_footwear_uniforms_0001_plain_rag"], ItemSeederOwnershipPolicy.RequiredRelationship, "e93668019260d3d1f72a176eb9ae0f1ab4aaa7888734f0faa976a36e1da734ba"),
 		new("item", "industrial_clothing_footwear_uniforms_0049_heavy_duty_trousers", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "a22e7027fe9458bb0464744d3659f4f00a1ed3931399ac57830206b792661e3b"),
 		new("item", "industrial_electrical_power_lighting_0024_portable_switch", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "4a9066bda747abcf4eead67374ea2ba2fcde548ee4e7f5a1348c5ec19e430090"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "industrialised_agriculture_forestry_fishing_0012_reinforced_hoe", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d45210ce8e8a6ef407e40eed49a67db15e794e8bd882bc4511f434d26078ea02"),
 		new("item", "industrialised_agriculture_forestry_fishing_0048_folding_trap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "89dd8dcbee4e62126c0f16b9ad28afd04cd52592d560768a1b343b4730a41c43"),
 		new("item", "industrialised_agriculture_forestry_fishing_0085_weatherproof_spade", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_agriculture_forestry_fishing_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "eeea1a6049ca7687fe6c19d3c93540bdc4cbd1c1cb126c6fa007df91a619c255"),
-		new("item", "industrialised_agriculture_forestry_fishing_0093_service_rake", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "61a9b2a4a240d70ca05b11d186c69ef6085ab68599f4011e3f57480ef23c4624"),
-		new("item", "industrialised_agriculture_forestry_fishing_0131_ventilated_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "588f7c758757ddbd1b475fa67f5a9153c35e956e9628cb989b5d4469765805dc"),
-		new("item", "industrialised_automation_access_control_0023_compact_reader", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "5ce7f41ee642d0e65d7094f2fadc9cdb912082e13b8c5cd1952e8b261fd2aa5a"),
 	];
 }

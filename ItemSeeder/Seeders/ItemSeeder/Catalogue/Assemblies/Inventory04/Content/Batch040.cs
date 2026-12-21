@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch040() =>
 	[
+		new("item", "industrial_food_drink_packaged_0016_field_cake", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "7f250b99327e5c38f33a028710e4d0e0f4450da4df00e7f480890faa39558e4a"),
+		new("item", "industrial_household_furniture_storage_0001_lined_bedstead", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "06827f8dccbdbc81a9b855d6fad28dfc628a19b92180fd1b39bb292d4ee442ab"),
 		new("item", "industrial_household_furniture_storage_0017_ventilated_chest", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "83c4baf09dcf73331f67c8166edf25ccb38497ac9158fb23adc6a55ff2cbcc00"),
 		new("item", "industrial_household_furniture_storage_0019_stackable_scrap", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "306146755caa1a44aaa64cc0e7f9445fa3279644781f4b87870685ea8b6380ea"),
 		new("item", "industrial_household_furniture_storage_0020_stackable_chair", "industrial", ["industrial"], ["item:industrial_household_furniture_storage_0001_lined_bedstead"], ItemSeederOwnershipPolicy.RequiredRelationship, "15b60431df8dd6c1bca555c907943a4513f8617956bc799858503a5c5418bbbc"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "industrialised_automation_access_control_0055_portable_alarm", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_automation_access_control_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "8b3841ca1cbf066b3006fb6353d672300dfacc1009fb729627f69c43b8b17cb1"),
 		new("item", "industrialised_automation_access_control_0075_institutional_alarm", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_automation_access_control_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "288c1bfa4ff3a773d103b81526b6e5de9961b6267f71b5349a44f1514fb7314a"),
 		new("item", "industrialised_automation_access_control_0093_service_reader", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "96362bafe6df3b73fae5d173bf1a5850670b2a2d2d6b14d2e7c759485b738290"),
-		new("item", "industrialised_cleaning_personal_care_0010_plain_soapdish", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_cleaning_personal_care_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "27d6860613a04fbf665dd10a9ea272a91046f27e5bd4ddb6842c9b8c32ff4ddb"),
-		new("item", "industrialised_cleaning_personal_care_0031_heavy_duty_waste", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "005584413b46dc243207db133f9803c77a33ecc1704b14512c3f4db88f4e9938"),
 	];
 }

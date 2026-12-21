@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch058() =>
 	[
+		new("item", "renaissance_domestic_south_asian_merchant_water_pot", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "41e0d11032acd413880eea8fa74aef5b1e5b2c75fff990d0fdd5cecc799c50d9"),
 		new("item", "renaissance_domestic_urban_kitchen_serving_board", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8ae2217b8615c9bd50cde6e1a46244779d600ada1dcb03cb35bff441e912468c"),
 		new("item", "renaissance_domestic_west_african_court_brass_bowl", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "720f9a4ea8d4690fe3afce3a59a9dbf25587048d4917116aa30607f034fe45a9"),
 		new("item", "renaissance_domestic_west_african_court_woven_basket", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ad9f02bb270bf04dba744896a8f4be226a73c14050feb1d898dc91d836d08d5c"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "renaissance_door_iba_screen_34", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e89360816f47abe0bc01d29ee23b7e398d5d8bb3d5643bb8b3d5914c37398272"),
 		new("item", "renaissance_door_iba_shutter_33", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0eb41589252c7677d6b81deeb6c305775bbc944466882fa23acc8e649651c5c7"),
 		new("item", "renaissance_door_iba_wicket_42", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0a9983a330467abd72c7dcbb1cbcb1b07198f305d49b6de6bbfefaeaf0291e05"),
-		new("item", "renaissance_door_ind_door_bar_527", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "909a8e41e094d3e2f40853f27b699791b921dda055223a1ad3016cd8877aba22"),
 	];
 }

@@ -704,6 +704,25 @@ namespace MudSharp.Database
                     .HasConstraintName("FK_Shops_StoreroomRooms_Shops");
             });
 
+			modelBuilder.Entity<ShopDisplayContainer>(entity =>
+			{
+				entity.ToTable("ShopDisplayContainers");
+				entity.HasKey(e => new { e.ShopId, e.GameItemId }).HasName("PRIMARY");
+				entity.Property(e => e.ShopId).HasColumnType("bigint(20)");
+				entity.Property(e => e.GameItemId).HasColumnType("bigint(20)");
+				entity.HasIndex(e => e.GameItemId).HasDatabaseName("IX_ShopDisplayContainers_GameItemId");
+				entity.HasOne(e => e.Shop)
+					.WithMany(e => e.DisplayContainers)
+					.HasForeignKey(e => e.ShopId)
+					.OnDelete(DeleteBehavior.Cascade)
+					.HasConstraintName("FK_ShopDisplayContainers_Shops");
+				entity.HasOne(e => e.GameItem)
+					.WithMany()
+					.HasForeignKey(e => e.GameItemId)
+					.OnDelete(DeleteBehavior.Cascade)
+					.HasConstraintName("FK_ShopDisplayContainers_GameItems");
+			});
+
             modelBuilder.Entity<ShopsTill>(entity =>
             {
                 entity.HasKey(e => new { e.ShopId, e.GameItemId })

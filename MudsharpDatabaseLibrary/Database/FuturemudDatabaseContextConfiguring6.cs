@@ -222,6 +222,8 @@ public partial class FuturemudDatabaseContext
             entity.Property(e => e.TimeLimitSeconds).HasColumnType("int(11)");
             entity.Property(e => e.AutoScheduleIntervalSeconds).HasColumnType("int(11)");
             entity.Property(e => e.AutoScheduleReferenceTime).HasColumnType("datetime");
+			entity.Property(e => e.AutoScheduleGameDays).HasColumnType("int(11)");
+			entity.Property(e => e.AutoScheduleGameStart).HasMaxLength(255).IsRequired(false);
             entity.Property(e => e.BettingModel).HasColumnType("int(11)");
             entity.Property(e => e.EliminationMode).HasColumnType("int(11)");
             entity.Property(e => e.AllowSurrender)
@@ -366,6 +368,7 @@ public partial class FuturemudDatabaseContext
                 .HasDefaultValueSql("b'0'");
             entity.Property(e => e.CreatedAt).HasColumnType("datetime");
             entity.Property(e => e.ScheduledAt).HasColumnType("datetime");
+			entity.Property(e => e.GameStart).HasMaxLength(255).IsRequired(false);
             entity.Property(e => e.RegistrationOpensAt).HasColumnType("datetime");
             entity.Property(e => e.StartedAt).HasColumnType("datetime");
             entity.Property(e => e.ResolvedAt).HasColumnType("datetime");

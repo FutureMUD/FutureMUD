@@ -9,6 +9,7 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch041() =>
 	[
+		new("item", "industrialised_food_drink_packaged_0252_plain_packet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d10732c486952ce9012cbcba8829803dd52b7d2970c8fd6ae5936d718ac72ce"),
 		new("item", "industrialised_food_drink_packaged_0257_reinforced_loaf", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "fd78fefaa802316124df789c033cb40f0d5a4063bba80c3998ac35e972b654b2"),
 		new("item", "industrialised_food_drink_packaged_0264_reinforced_packet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b758c817b245c7400baa1b142508dd97bae2b73152d88af2bed16db065a15b9b"),
 		new("item", "industrialised_food_drink_packaged_0293_folding_loaf", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "76902e9fe7693f9cc4dd737d7f12d4203cd2f4f77288b2e98137ffc4b6701563"),
@@ -48,6 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "industrialised_household_furniture_storage_0290_folding_chair", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_household_furniture_storage_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "5f924302c233a63b4b02d0e1043a787530f6704619f10d3c441869cfa5be0a51"),
 		new("item", "industrialised_household_furniture_storage_0308_portable_washstand", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "99bed013f33be9cd045bd4e75957c00d9f0b51cb07e4cf8ba7f60c63036c558d"),
 		new("item", "industrialised_household_furniture_storage_0320_workshop_washstand", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_household_furniture_storage_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "8f7b1b890dde7f6cd5dec92d0e45e5809430719944434a337c2454f8ff5e95ec"),
-		new("item", "industrialised_kitchen_appliances_0021_reinforced_toaster", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ce5ec5d57a63334ba27a07b492c5c5506f189d8262d7513d1cb35612b7fc5ab3"),
 	];
 }

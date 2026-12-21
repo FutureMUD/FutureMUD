@@ -9,6 +9,7 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch045() =>
 	[
+		new("item", "industrialised_telecom_media_photography_0034_heavy_duty_camera", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4b6aa213d71889b754b25d2c5c1affe715927ef8a7f8aa435040ae75cfe5cd63"),
 		new("item", "industrialised_telecom_media_photography_0046_folding_speaker", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "14221bd6417c4d0f8054d0e66ac338181df5a7b9064c6e4c9670422c9c32855f"),
 		new("item", "industrialised_telecom_media_photography_0058_portable_projector", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8c8e8204b6bf387f806db41cf25db641e0526fed254d042b5b7418ad5578668b"),
 		new("item", "industrialised_telecom_media_photography_0060_portable_cable", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_telecom_media_photography_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "fb39a0a8b0d45e301b086a917fa38716800730278375baf1ac0b40ad788be743"),
@@ -48,6 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "industrialised_transport_support_spares_0194_utility_bearing", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6daae1b87667dead1992ce60da450e71b09d96e6264fc0e1f6ca60887c52e8f2"),
 		new("item", "industrialised_transport_support_spares_0200_utility_tyre", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_transport_support_spares_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "1bee211a72eae84d9998a862d12a880456ba5bcd58607df35006b3b6dd5090ce"),
 		new("item", "industrialised_weapons_police_military_0005_plain_cartridge", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_weapons_police_military_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "9137ef9c1981c8a809b579cfd260442e6e76adf3b8b5490ba70396998bc0af9f"),
-		new("item", "industrialised_weapons_police_military_0011_reinforced_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "681db48f2c0abe4ff1f2ca01d436b3eee89d3081803b4cf9df8445d77c9d5c6b"),
 	];
 }

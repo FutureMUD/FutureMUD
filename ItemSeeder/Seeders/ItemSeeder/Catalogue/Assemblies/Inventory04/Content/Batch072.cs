@@ -9,6 +9,10 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch072() =>
 	[
+		new("tag", "Functions / Household Items / Leisure Goods", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d0fe4f927004201513d30e35858fa3308b0f46e023f1111b1678e5aa535ec47d"),
+		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Pigment Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d2d5339d1975e95b5e9fa95c3f4dd9e4422f4d27a0bdbd11c9754c65326881e7"),
+		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Salt Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b5119985748d2f8f814358a5aa56af0e947e1c19f46b1140034e756fb147bab2"),
+		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Visible Resource Deposit / Chalcopyrite Deposit", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0c64740a1165d28c6e93229c4d56ce6ac9ccc92982c6b8f6bee7126b92ba4cc8"),
 		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Visible Resource Deposit / Placer Gold Deposit", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "75a58788197e8b9aa20622786e4c98c210758bc4461f2a1c1fa97eff2cc8df54"),
 		new("tag", "Functions / Military Equipment", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "859726dc3efafcb19157a3e4d4d7ecbcc11b12385b724952320f5a64768c9c2e"),
 		new("tag", "Functions / Tools / Foodmaking Tools / Threshing Flail", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9125f279b53180b395dab58717cc2240623ca9eb0d089cc986d243ffe598849b"),

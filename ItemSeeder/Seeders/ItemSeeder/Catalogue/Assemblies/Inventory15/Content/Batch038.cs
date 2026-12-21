@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch038() =>
 	[
+		new("item", "industrial_tools_repair_machinery_0046_countertop_drill", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "b2455bdcf799c0f6889064799c30f672003151ab5d59584384274e81d3cb90cb"),
 		new("item", "industrial_transport_support_spares_0024_heavy_duty_bearing", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "7773c084f8d55f512afd7a2521b7c5d2a2c2bed7110e20686cf289b92623155b"),
 		new("item", "industrial_transport_support_spares_0039_folding_chain", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "be1e7688ef3a83b867c01dab37ff652e8395137aff3cd15b7f8a95d8658c718e"),
 		new("item", "industrial_weapons_police_military_0010_institutional_signal", "industrial", ["industrial"], ["item:industrial_weapons_police_military_0001_institutional_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "b40a8fa53c4676c7524fb64d09e04a41e270ec0f89d69789d800f3bb94735eb0"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "industrialised_clothing_footwear_uniforms_0054_heavy_duty_gloves", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "fe63a9c9c109e1957f69c306542df61c6e28d2e27e86bb9cfd677452cfd7409a"),
 		new("item", "industrialised_clothing_footwear_uniforms_0074_folding_coat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "fb6fb49de0982b90ca4ae9a63e7e04c6b10f6b4136bb8a31d374dfdd6379ba97"),
 		new("item", "industrialised_clothing_footwear_uniforms_0114_institutional_gloves", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2b06494b726070fc24d84ce9deaf031de51a89cce7c5a3c981fb264021077ecf"),
-		new("item", "industrialised_clothing_footwear_uniforms_0117_institutional_socks", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0fd0843c5926e1a2bfdd73f4c5360f30530111bc11cdacb69c01f72fc1e1c5f1"),
 	];
 }

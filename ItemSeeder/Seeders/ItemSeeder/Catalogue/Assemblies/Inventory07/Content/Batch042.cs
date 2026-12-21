@@ -9,6 +9,7 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch042() =>
 	[
+		new("item", "industrialised_food_drink_packaged_0242_plain_biscuit", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "80ab6dc5f5e09e878b0ceeb3229c2c1769b35dd88d3408ab9b9147ac2c830ff4"),
 		new("item", "industrialised_food_drink_packaged_0267_compact_ration", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b4db789a6d0508b9b76577880cfb83e91d29e27aa6e8be9d0a3102338921bc21"),
 		new("item", "industrialised_food_drink_packaged_0297_folding_pickle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "218a1864d11f0cb4bd9a3884dccf110c8db8eae7d6b19ad5d2aa7f4c1cc6880f"),
 		new("item", "industrialised_food_drink_packaged_0302_portable_biscuit", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "de94058d132cefb3dbe783a2ae9f227323f50cd7bd21e7aa58fb8b169dafc6ac"),
@@ -48,6 +49,5 @@ public static partial class Inventory07Stock
 		new("item", "industrialised_household_furniture_storage_0064_portable_table", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ca4bfd9c5d3b8f63a2ce171369a8c2072319b46f94fe72ed25aa16d0c121e438"),
 		new("item", "industrialised_household_furniture_storage_0088_institutional_table", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2270ceafcb8a925e017d39b3361d114cc129579af47e23e578e398663c583923"),
 		new("item", "industrialised_household_furniture_storage_0102_weatherproof_shelf", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1a9cadea228f3eaaeb9c4a0c8fad6e388d731ff637fddeb8af6c7d4a71d5bc08"),
-		new("item", "industrialised_household_furniture_storage_0108_weatherproof_bench", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ab9a5c42a9b8fc8624fe78df1a094345be111e5a0eeee022e3dcbaade21a105a"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch036() =>
 	[
+		new("item", "earlymodern_military_ranged_straight_throwing_knife_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a6c1cd628af32de9573878e540750d37342b88a153c55b8d4209a749882f844"),
 		new("item", "earlymodern_military_rank_broad_officer_sash", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "819b38070e8d2a310903049f5ba30686e5dbdf902d2b80f2cdc6da3b34d568c2"),
 		new("item", "earlymodern_military_shield_leather_adarga_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8c5b08cf3f54a6942b2250d1a8c3846621727b563a9591a1076f9bd99a5f9a12"),
 		new("item", "earlymodern_military_shield_leather_adarga_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "41c1eee8b85a0c5e3aa22e390cc1609d712a0385ec82c1d25371b3fb0226e6d0"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "earlymodern_western_military_dragoon_cap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c231ea7b210990f8cce35119d4af988b2ba28cdbe939c6742dc373e483beb9e1"),
 		new("item", "earlymodern_western_military_long_uniform_coat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c98176a754ff1088929e8b02e024c3cd2dff63b37f00eea0019a9d80f45461ab"),
 		new("item", "earlymodern_writing_archive_shelving", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "19994bd373a6b8394e70ccd3b0d2e5fbeb91320b50e21f083201f07664fe0c4e"),
-		new("item", "earlymodern_writing_insurance_policy", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b9f80f172a501b02095d88d589d1e935a468b510675f0266cf62828553964897"),
 	];
 }

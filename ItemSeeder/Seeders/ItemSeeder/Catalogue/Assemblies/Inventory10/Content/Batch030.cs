@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch030() =>
 	[
+		new("item", "earlymodern_deccan_noble_male_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5c04903e862d1296735f9a1cbe3d3088f431c71fb32ad6d76022fd32c0d88812"),
+		new("item", "earlymodern_door_and_garden_gate_637", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3dd309eaed3599a14baf548381366048188b9c9864aa42b92d295ad32036a46a"),
+		new("item", "earlymodern_door_car_hinge_pair_659", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a038f165db3f3edadea35b41f0b8b71d22a4f7e2e974ad22cc849f1945365d7"),
 		new("item", "earlymodern_door_edo_lockable_door_345", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b49c49f9f9c50cf90ae15f56186cfd3c7c4d2f91c4e4177c6320cb4fb9ef9d95"),
 		new("item", "earlymodern_door_ena_panel_door_571", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0501d463359238b9add947527bb002ac389077cf43a56ac7b37040ec2d440d86"),
 		new("item", "earlymodern_door_fr_screen_06", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b0f879ab04b90634e8914a0aef69dad6e28f316890fd8a863c6bebc82cf0da32"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "earlymodern_door_swa_courtyard_gate_521", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0cd57cfc14730ac8e978e4386d192ee5fea4d318e1acb517ff40001ad95e147e"),
 		new("item", "earlymodern_door_swa_garden_gate_523", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "bc9197a8a800a66462cdcd55e0c76db107b0882d587834366f9b35b681cdb6af"),
 		new("item", "earlymodern_door_swa_warded_lock_529", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "159da50a1b3f9ffba38d7bdf8c41703fceb0ad37dcba95b46728642dae3d43e5"),
-		new("item", "earlymodern_door_wa_lockable_door_440", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "12531fe57286ba6c2798fa597896597c50af5ab5a980e5326c843b4a607db537"),
-		new("item", "earlymodern_door_wa_strike_plate_449", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "58eabecdbc3d689d383166cc1a45fb720e72339afdae1d047202478ba8813480"),
-		new("item", "earlymodern_food_british_chocolate_puff", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "47197e57c575f4a9876c0dc1bc20e0d686591ae79f8b7553a17c36992a712757"),
 	];
 }

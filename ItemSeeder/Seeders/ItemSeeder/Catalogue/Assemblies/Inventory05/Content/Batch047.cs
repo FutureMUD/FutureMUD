@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch047() =>
 	[
+		new("item", "medieval_domestic_coin_and_weight_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b3a3d1014d6a82bf05512804d8a5559491c31ead2a786fa800f66dbb04e888c6"),
 		new("item", "medieval_domestic_dish_wall_shelf", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a036764524d2bf3de797086df97d6c8e5469e010c5a121043177b2f290a2075"),
 		new("item", "medieval_domestic_forager_pack", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b08c02ff8fa7646dec553b32245e16773e55ada0e64e3f780cbc8749b3ec857d"),
 		new("item", "medieval_domestic_glass_fronted_cabinet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c197491239f47c4b264624e568078a3317ae809e5ade6b15d7a8bd3047f8ef10"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "medieval_food_cameline_sauce_spice_cake", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "91e4bb6ed898432b1219476f1b6ca31413b6d7facbc405307fe2f3d05eea57b0"),
 		new("item", "medieval_food_coloured_blancmanger_quarters", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "cac60ac85a46ac65c1a7b4b0155e608149285a78c90cca786907063cfce89be5"),
 		new("item", "medieval_food_fasting_couscous_fruit_mound", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8d4f04cbb343546610d05b617b685d82571e1f08b061161ee0c472f3bcf6c5f8"),
-		new("item", "medieval_food_filled_unbaked_fish_coffin", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "643fb6c58e97d6a5353572286da3aea59dd29670d330b16e98fc0147478b4162"),
 	];
 }

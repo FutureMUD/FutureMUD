@@ -9,6 +9,7 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch042() =>
 	[
+		new("item", "industrialised_kitchen_appliances_0111_service_pan", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "9070d37af26a4471f62a30aeab6001ba15db53cd8d0e9638f9f0292100247108"),
 		new("item", "industrialised_kitchen_appliances_0119_service_press", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "fccde7174de92a56e36e4b2aa88c7402c602743aa4cd11f3773d517ee913159a"),
 		new("item", "industrialised_kitchen_appliances_0130_precision_mixer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "af16c835c841d8662276983dd3565b2c28ef33514f3ce454baf8e8d62a6e02a2"),
 		new("item", "industrialised_kitchen_appliances_0151_lined_ladle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "9e31c59dc66eaad192a7204650e0c29f68b5116de4adaf0c3c205923e4c43c62"),
@@ -48,6 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "industrialised_medical_mobility_0250_folding_brace", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_medical_mobility_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "92ad1570bc9792e61bf7501e14e88bb0e80268f4d38668fcafa1eae234bd15bb"),
 		new("item", "industrialised_medical_mobility_0270_workshop_brace", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_medical_mobility_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "46b702feea8fa3db32a44356130ea7165c222caa2fd3322d845c208a950af36c"),
 		new("item", "industrialised_medical_mobility_0273_institutional_splint", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "87ec7c22904f88443efe3efd2c60736d6335b824a19d4c2d8e39d22a0b5a2a22"),
-		new("item", "industrialised_medical_mobility_0284_weatherproof_crutch", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e7c360c2e3a7df163ff91398a7af3c7ff910d541b0072804a56d7503414c8411"),
 	];
 }

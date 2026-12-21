@@ -721,13 +721,10 @@ public abstract class PathingAIBase : ArtificialIntelligenceBase
                     return true;
                 }
 
-                if (UseKeys && x.Exit.Door.Locks.Any())
-                {
-                    if (x.Exit.Door.Locks.All(y => !y.IsLocked || keys.Any(z => y.CanUnlock(ch, z))))
-                    {
-                        return true;
-                    }
-                }
+				if (UseKeys && CanUnlockDoor(ch, x.Exit.Door, keys))
+				{
+					return true;
+				}
             }
 
 			if (SmashLockedDoors && CanSmashDoor(ch, x))
@@ -743,6 +740,27 @@ public abstract class PathingAIBase : ArtificialIntelligenceBase
             return false;
         };
     }
+
+	internal static bool CanUnlockDoor(ICharacter actor, IDoor door, IReadOnlyList<IKey> keys)
+	{
+		var locked = false;
+		foreach (var doorLock in door.LocksIncludingBuiltIn())
+		{
+			if (!doorLock.IsLocked)
+			{
+				continue;
+			}
+
+			if (!keys.Any(key => doorLock.CanUnlock(actor, key)))
+			{
+				return false;
+			}
+
+			locked = true;
+		}
+
+		return locked;
+	}
 
     protected virtual void OnBeginPathing(ICharacter ch, IRoom target, IEnumerable<IRoomExit> exits)
     {

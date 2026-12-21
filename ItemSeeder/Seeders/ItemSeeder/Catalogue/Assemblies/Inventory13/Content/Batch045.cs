@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch045() =>
 	[
+		new("item", "industrialised_sports_recreation_music_0007_plain_flute", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "00d2ea54681ea42b52cd6866eef6b9f078573b65712e298dfc85834da5be02f8"),
 		new("item", "industrialised_sports_recreation_music_0019_reinforced_counter", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a6c11534e719049c4ba7e43d670455752635246fc6db591047aa69ff06f5a005"),
 		new("item", "industrialised_sports_recreation_music_0028_compact_board", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8fd77eee5dd67a5fd0b722cda4d0e8fca4d6e4b4218f767afa04a473e97ae565"),
 		new("item", "industrialised_sports_recreation_music_0034_heavy_duty_racket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f23d0d612c0fcbc83d46b5044ff2d026cc9e17e2ec7a3705533f9bbfaa1b83dc"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "industrialised_tools_repair_machinery_0137_economy_lathe", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "070cd1919c7495508f42bf8641febc6d2636d2ccc69fd61e04a19a505e8d665d"),
 		new("item", "industrialised_tools_repair_machinery_0154_lined_gauge", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "76cf4c548a615e57dca2080e95d78f3406811ac554dd90262445075fa76ae693"),
 		new("item", "industrialised_tools_repair_machinery_0156_lined_grinder", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6b3e9fd465a5cb8700f29b15c9161b8f2b5743217fb90b40d480286a62d98731"),
-		new("item", "industrialised_tools_repair_machinery_0183_field_wrench", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "373d7541de63d3fb82cf1e3196d70c4e097409081e38d491b0489f0c00cf630f"),
 	];
 }

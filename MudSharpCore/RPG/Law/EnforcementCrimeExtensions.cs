@@ -6,6 +6,29 @@ namespace MudSharp.RPG.Law;
 
 public static class EnforcementCrimeExtensions
 {
+	// Use the same selection for a sheriff bringing a defendant before an NPC
+	// judge and for a court that resolves overdue cases without a judge.
+	internal static List<ICrime> AutomaticTrialCharges(this ILegalAuthority authority, ICharacter defendant) =>
+		authority.KnownCrimesForIndividual(defendant)
+			.Where(x => x.EligableForAutomaticConviction() && x.CanSupportRemand())
+			.ToList();
+
+	// The persisted case flags protect an existing deposit even when the character's
+	// OnBail effect is missing. A zero-value quote still has one entry per eligible charge.
+	internal static Dictionary<ICrime, decimal> QuoteBail(this ILegalAuthority authority, ICharacter prisoner)
+	{
+		var charges = authority.KnownCrimesForIndividual(prisoner)
+			.Where(x => x.CanSupportRemand())
+			.ToList();
+		if (charges.Count == 0 || charges.Any(x => x.BailPosted || !x.Law.CanBeOfferedBail))
+		{
+			return [];
+		}
+
+		return charges.ToDictionary(x => x,
+			x => Math.Max(0M, authority.BailCalculationProg?.Execute<decimal?>(prisoner, x) ?? 0M));
+	}
+
 	public static bool IsLawfulEnforcementActionAgainst(this ICharacter actor, ICharacter victim, CrimeTypes crime)
 	{
 		if (actor is null ||
@@ -25,7 +48,7 @@ public static class EnforcementCrimeExtensions
 			}
 
 			if (IsActiveEnforcementTarget(victim, patrol) &&
-			    IsAuthorisedByEnforcementStrategy(crime, patrol.ActiveEnforcementCrime!.Law.EnforcementStrategy))
+			    IsAuthorisedByEnforcementStrategy(crime, patrol.ActiveEnforcementCrime!.Law.EffectiveEnforcementStrategy()))
 			{
 				return true;
 			}

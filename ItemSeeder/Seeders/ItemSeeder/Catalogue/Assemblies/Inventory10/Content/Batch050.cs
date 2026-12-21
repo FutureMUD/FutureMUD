@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch050() =>
 	[
+		new("item", "medieval_jewellery_limb_leather_cord_bracelet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "353fce313881bb00445b042489df1a02fa227acbc177e2b6c8219fd2447d55f0"),
+		new("item", "medieval_jewellery_limb_shell_set_toe_ring", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f990359d1e6b0332ffda32ce4ec2524193b9d2a606fa56b0465260f9ca1b0b5d"),
+		new("item", "medieval_jewellery_neck_bone_bead_necklace", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "cd537a5bc8a992de4e20bce18b0ffeba0dc19434bbfc7a514ec36318288ed57f"),
 		new("item", "medieval_jewellery_neck_brass_merchant_chain", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d40641caec2087428d36b0dff96d9a7abd1e96a913eca7fefd1a12068c1ec3e"),
 		new("item", "medieval_jewellery_neck_quartz_bead_string", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d5959f5f9d774262990673e0f04f2fe715ba1cc945a1e39cb34f9c46261240c9"),
 		new("item", "medieval_jewellery_neck_silver_gilt_collar_chain", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "547bfb35eafd5d99cf4703ffba69aa24ae2a4e92c0ec16c9b60fe06cc7e061bd"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "medieval_military_fine_greathelm", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "eefb7955e2e83d29f4b8fac33ac51244b831afc1839c6923cbc5855159502814"),
 		new("item", "medieval_military_fine_pointed_kite_shield", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "fdd646e69604150a9bd31efec5cacb3a606086ac7e0dac803bc21c67c1add8e2"),
 		new("item", "medieval_military_fine_sword_belt", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "25722e2f6d70b9589f6d178a8ca855f17f7227be47d6456f68f204a450a33c25"),
-		new("item", "medieval_military_fine_throwing_axe", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bbce2a29d4e9d342e09a327e9d93c7152870586fda4b65c14b28cf227da72ec6"),
-		new("item", "medieval_military_flanged_steel_mace", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ff9c81260ff94a07b0b4eea185f65421f25d296ee7d5a701b46c2ba28c7fdacc"),
-		new("item", "medieval_military_flat_topped_greathelm", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9e345395aeb0ccee8fbcdbc20abc8f7dde9f135fdd572e598d1ddf5e224bde96"),
 	];
 }

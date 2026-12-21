@@ -525,6 +525,15 @@ public partial class Crime : LateInitialisingItem, ICrime
 
     private string DescribeCrimeInternal(IPerceiver voyeur, string victimDesc, string locationAddendum, string thirdPartyDesc)
     {
+		// A local charge can be narrower than the built-in action (for example
+		// running an unlicensed game as distinct from placing a bet).
+		if (Law.CrimeType == CrimeTypes.Custom || (!Law.CanBeAppliedAutomatically && AccuserId.HasValue))
+		{
+			var subject = ThirdPartyId.HasValue ? $" involving {thirdPartyDesc}" : "";
+			var against = VictimId.HasValue ? $" against {victimDesc}" : "";
+			return $"committed the offence of {Law.Name}{against}{subject}{locationAddendum}";
+		}
+
         switch (Law.CrimeType)
         {
             case CrimeTypes.Assault:
@@ -689,6 +698,8 @@ public partial class Crime : LateInitialisingItem, ICrime
                 return $"unlawfully used psionics{locationAddendum}";
             case CrimeTypes.IllegalConsumption:
                 return $"illegally consumed {thirdPartyDesc}{locationAddendum}";
+            case CrimeTypes.BoobyTrapping:
+                return $"set a dangerous trap{locationAddendum}";
             case CrimeTypes.SkippingBill:
                 return $"left a restaurant without paying a bill{locationAddendum}";
             default:
@@ -794,7 +805,8 @@ public partial class Crime : LateInitialisingItem, ICrime
         sb.AppendLine($"Third Party / Object: {ThirdParty?.HowSeen(enforcer, flags: PerceiveIgnoreFlags.TrueDescription) ?? "None".ColourError()}");
         if (!string.IsNullOrWhiteSpace(AdditionalInformation))
         {
-            sb.AppendLine(AutomaticCrimeContext.DescribeForCrimeInfo(AdditionalInformation, enforcer, ThirdParty,
+            sb.AppendLine(ManualCrimeEvidence.Describe(AdditionalInformation, enforcer) ??
+                          AutomaticCrimeContext.DescribeForCrimeInfo(AdditionalInformation, enforcer, ThirdParty,
                 enforcer.IsAdministrator()));
         }
 
@@ -967,12 +979,7 @@ public partial class Crime : LateInitialisingItem, ICrime
             return false;
         }
 
-        if (HasBeenEnforced)
-        {
-            return true;
-        }
-
-        return false;
+        return HasBeenEnforced && this.CanSupportRemand();
     }
 
     public string DescribePunishment(ICharacter voyeur)
@@ -1112,9 +1119,9 @@ public partial class Crime : LateInitialisingItem, ICrime
             case "ismajorcrime":
                 return new BooleanVariable(Law.CrimeType.IsMajorCrime());
             case "isarrestable":
-                return new BooleanVariable(Law.EnforcementStrategy.IsArrestable());
+                return new BooleanVariable(Law.EffectiveEnforcementStrategy().IsArrestable());
             case "iskillable":
-                return new BooleanVariable(Law.EnforcementStrategy.IsKillable());
+                return new BooleanVariable(Law.EffectiveEnforcementStrategy().IsKillable());
             default:
                 throw new ApplicationException($"Invalid property {property} requested in Crime.GetProperty");
         }

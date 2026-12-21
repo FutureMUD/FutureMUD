@@ -795,7 +795,13 @@ public sealed partial class EmploymentTaskContext : IEmploymentTaskContext
 	public bool TryDeliverTaskItems(ICharacter actor, IRoom destination, IGameItem? container, string? containerTag,
 		out string reason)
 	{
-		if (!TryRequireHostLogisticsLocation(destination, "deliver task items", out reason))
+		// Only the approved stock-transfer step may deliver to a linked stall outside
+		// this host. This does not extend collection or general delivery permissions.
+		var stallDelivery = _currentTask?.ActionPlan.Steps.ElementAtOrDefault(_currentStepIndex) is
+			ShopStockTransferActionStep { TargetShop: ITransientShop, StallId: { } stallId } transfer &&
+			transfer.SourceShop.Id == Employer.Id && transfer.Destination.Id == destination.Id &&
+			container?.Id == stallId && transfer.CheckDestination(out _, out _);
+		if (!stallDelivery && !TryRequireHostLogisticsLocation(destination, "deliver task items", out reason))
 		{
 			return false;
 		}
@@ -2556,7 +2562,7 @@ public sealed record MarketPriceCondition(string PriceKey, decimal Threshold, bo
 						return false;
 					}
 
-					value = market.PriceMultiplierForItem(merchandise.Item);
+					value = market.PriceMultiplierForMerchandise(merchandise);
 					return true;
 				case "flat":
 					market ??= shop.MarketForPricingPurposes;
@@ -2566,7 +2572,7 @@ public sealed record MarketPriceCondition(string PriceKey, decimal Threshold, bo
 						return false;
 					}
 
-					value = market.FlatPriceAdjustmentForItem(merchandise.Item);
+					value = market.FlatPriceAdjustmentForMerchandise(merchandise);
 					return true;
 			}
 		}
@@ -3633,6 +3639,7 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 		concrete.Cancel(reason);
 		assigned?.RemoveAllEffects<EmploymentWorkerTaskContextEffect>(x => x.Matches(_host, concrete), true);
 		EmploymentCraftService.ReleaseCraftReservations(concrete, cancelledBy?.Gameworld);
+		EmploymentEquipmentRegister.For(_host)?.FinishTask(concrete);
 		_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ActiveTaskCancelled, cancelledBy,
 			$"Cancelled active task {task.Name}: {reason}", task.CorrelationId);
 		_host.DebugEmployment($"Cancelled active task {task.Name}: {reason}", cancelledBy?.Gameworld);
@@ -3654,6 +3661,36 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 		if (task.Status is not EmploymentTaskStatus.Blocked and not EmploymentTaskStatus.Failed)
 		{
 			return false;
+		}
+
+		// A completed purchase must never be requeued with another worker. A retry
+		// can resume the delivery in place while the buyer holds the entire parcel.
+		if (task.Status == EmploymentTaskStatus.Blocked && concrete.NextStepIndex == 3 &&
+		    task.ActionPlan.Steps is [_, _, PurchaseActionStep, ShopStockTransferActionStep or EquipmentActionStep { Instruction.Operation: EquipmentOperation.Receive }] &&
+		    task.StepStates is [EmploymentActionStepStatus.Completed, EmploymentActionStepStatus.Completed,
+			    EmploymentActionStepStatus.Completed, EmploymentActionStepStatus.Blocked] &&
+		    task.SourceGoalId is { } goalId &&
+		    _host.ManagerGoalBoard.Goals.Any(x => x.Id == goalId &&
+			    x.GoalType is ManagerGoalType.MaintainPurchasedMerchandiseStock or ManagerGoalType.MaintainEquipment))
+		{
+			if (!EmploymentApprovalPolicy.CanExecute(concrete, out _) || task.AssignedEmployee is not { } buyer ||
+			    !EmploymentTaskContext.TryParseTaskItemCustody(task.StepOperationalStates[2].SelectedResources,
+				    out var operation, out var actorId, out _, out var bundles, out var managed) ||
+			    !operation.EqualTo("collect") || actorId != CharacterInstanceIdentityComparer.PhysicalInstanceKey(buyer) ||
+			    bundles.Length != 0 || managed.Length != 0)
+			{
+				return false;
+			}
+
+			// Assignment rechecks the active contract and authority. The transfer step
+			// audits physical custody, the approved line and the original destination.
+			return AssignActiveTask(task, buyer, new EmploymentTaskContext(_host, true), retriedBy, reason);
+		}
+
+		if (task.Status == EmploymentTaskStatus.Blocked && task.AssignedEmployee is { } current &&
+		    EmploymentEquipmentRegister.For(_host)?.Items.Any(x => x.TaskId == task.Id) == true)
+		{
+			return AssignActiveTask(task, current, new EmploymentTaskContext(_host, true), retriedBy, reason);
 		}
 
 		if (TryBlockAdministrativeCustodyRisk(concrete, retriedBy, "retry", out _))
@@ -4394,6 +4431,12 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 
 	private bool TryGetUnsecuredTaskItemCustodyReason(EmploymentActiveTask task, out string reason)
 	{
+		if (EmploymentEquipmentRegister.For(_host)?.Items.Any(x => x.TaskId == task.Id) == true)
+		{
+			reason = "The original employee must finish or reconcile registered equipment before reassignment.";
+			return true;
+		}
+
 		if (TryBuildCustodySnapshot(task, out var carriedIds, out var contextManagedCarriedIds,
 			    out var loadedItemIds, out var inferredCarried) &&
 		    (inferredCarried || carriedIds.Except(contextManagedCarriedIds).Any() ||
@@ -5112,6 +5155,7 @@ public sealed class EmploymentTaskDispatcher
 		if (concrete.Status == EmploymentTaskStatus.Completed)
 		{
 			EmploymentCraftService.ReleaseCraftReservations(concrete, task.AssignedEmployee.Gameworld);
+			EmploymentEquipmentRegister.For(task.Employer)?.FinishTask(concrete);
 			context.RecordRegister(EmploymentRegisterEntryType.ActiveTaskCompleted, task.AssignedEmployee,
 				$"Completed active task {task.Name}.", task.CorrelationId);
 			context.Employer.DebugEmployment($"Completed active task {task.Name}.", task.AssignedEmployee.Gameworld);
@@ -5119,6 +5163,7 @@ public sealed class EmploymentTaskDispatcher
 		else if (concrete.Status == EmploymentTaskStatus.Failed)
 		{
 			EmploymentCraftService.ReleaseCraftReservations(concrete, task.AssignedEmployee.Gameworld);
+			EmploymentEquipmentRegister.For(task.Employer)?.FinishTask(concrete);
 		}
 
 		return result;
@@ -5150,6 +5195,7 @@ public sealed class EmploymentTaskDispatcher
 		}
 
 		if (context.CarriedTaskItems(previousEmployee).Any() ||
+		    EmploymentEquipmentRegister.For(task.Employer)?.Items.Any(x => x.TaskId == task.Id) == true ||
 		    nextStep is ShopStockTransferActionStep && context is EmploymentTaskContext { UsesPhysicalItemMovement: true } &&
 		    EmploymentTaskBoard.TryGetResourceCustodyAuditReason(task, out _))
 		{
@@ -5455,6 +5501,14 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 				HospitalSupplyStockGoalPlanner.TryBuildActionPlan);
 		}
 
+		if (concrete.GoalType == ManagerGoalType.MaintainEquipment)
+		{
+			return EvaluateNativeStockGoal(concrete, context, time,
+				reason => reason == EquipmentCondition.Invalid,
+				(_, reason) => reason != EquipmentCondition.Invalid,
+				EquipmentCondition.TryBuildActionPlan);
+		}
+
 		if (concrete.GoalType == ManagerGoalType.MaintainPurchasedMerchandiseStock)
 		{
 			return EvaluateNativeStockGoal(concrete, context, time,
@@ -5658,7 +5712,9 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 	private bool TryGetFailedTaskForGoal(IManagerGoal goal, out IEmploymentActiveTask failedTask)
 	{
 		failedTask = _host.TaskBoard.ActiveTasks
-			.Where(x => x.SourceGoalId == goal.Id && x.Status == EmploymentTaskStatus.Failed)
+			.Where(x => x.SourceGoalId == goal.Id && x.Status == EmploymentTaskStatus.Failed &&
+			            !(goal.GoalType == ManagerGoalType.MaintainEquipment &&
+			              EmploymentEquipmentRegister.HasServiceInspectionGate(x)))
 			.OrderByDescending(x => x.CreatedAt)
 			.FirstOrDefault()!;
 		return failedTask is not null;
@@ -5680,7 +5736,7 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 	// A shop can be waiting for an ingredient as well as having enough stock.
 	// Keep the scheduling state distinct from the explanation shown to its manager.
 	private static string NoWorkMessage(IManagerGoal goal, string reason) =>
-		goal.GoalType is ManagerGoalType.MaintainCraftedMerchandiseStock or ManagerGoalType.MaintainPurchasedMerchandiseStock
+		goal.GoalType is ManagerGoalType.MaintainCraftedMerchandiseStock or ManagerGoalType.MaintainPurchasedMerchandiseStock or ManagerGoalType.MaintainEquipment
 			? $"No task created. {reason}"
 			: $"Goal is satisfied: {reason}";
 

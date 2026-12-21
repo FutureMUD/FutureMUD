@@ -9,6 +9,7 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch068() =>
 	[
+		new("prog", "CrWhyKHouSun148TPer-4610", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "883fa6379edb8e2a342c18270246dbe12d4b5a27ddfd817ab483d5fd7a250037"),
 		new("prog", "CrWhyKItaSwe124TCoo-710", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8f7f8a5d013a21c7ff8f4c65a5f12d40bb59d7a37faa39d5264170a05a0d3f31"),
 		new("prog", "CrWhyKKusTex9TTai-510", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d1ad9659bc84b9793ac3dc88e35a39e02982e956ab126f48dcb1aba2419ee1f8"),
 		new("prog", "CrWhyKMedEquCra76TWea-1810", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "367c9c57903e5dc5a42b05c9f73fda8edda70dab0a1e6163a1d94767b00b2ecb"),
@@ -23,6 +24,8 @@ public static partial class Inventory01Stock
 		new("prog", "CrWhyKRenandEarModJew140TGla-1115", "crafts", ["earlymodern", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3b55ad82d8a5b361b00a441f6639a0a2668e29490c2e582ecf101660822897e5"),
 		new("prog", "CrWhyKVesandRob132TTai-520", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0b7398e33527e259f57d96be7fc5fc877acf15116338254c33ad94c81e012a40"),
 		new("prog", "CrWhyKWesAfrCoaCoo115TCoo-720", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f92378720ed3813a2b2741d94330c463a0f0c89426e557fdc5321741f80d8dea"),
+		new("prog", "CrWhyTBla-45", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "53d9a575ca171e72bbcf5f42d1ee86f93961cf7e42195929dccbd1fc1ea66a61"),
+		new("prog", "CrWhyTTai-55", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dff2c6b6141d7d56d0cbe1b58020ad33f90c61d89b61d2dc344d50860a862043"),
 		new("prog", "HasArmourcrafting", "foundations", [], [], ItemSeederOwnershipPolicy.StockAggregate, "f6d223a0465070c8c99f3137d52446b2e232115c4b5fbc092d5f62528a688d9b"),
 		new("prog", "HasBasicPharmacology", "foundations", [], [], ItemSeederOwnershipPolicy.StockAggregate, "7e13476925634632e650b6b229bfeda7da2b06205a29ea3a54db1c485d06a9f1"),
 		new("prog", "HasCarpentryAdept", "foundations", [], [], ItemSeederOwnershipPolicy.StockAggregate, "d7c81fcaa647332ba94db0885515129e191d99a510515cf44d76d4de31c26df2"),
@@ -46,8 +49,5 @@ public static partial class Inventory01Stock
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Fruit_preindustrial_food_baked_quince", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6732a2281a7e5c4b0e14c53e23336824c35d317ece0287023006b6875e5ea920"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Soup_preindustrial_food_famine_husk_gruel", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb3787f03c9a2a9a3072f786f402d72c08f5d95bba4c7af8af282245407ee4bc"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Sweet_preindustrial_food_honey_yoghurt_sweet", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f72f364e3cc212d30779f5156be4387fd28ff284fc26c48dab8b57d7ff4b340a"),
-		new("tag", "Era / Information Age Era", "vehicles", ["antiquity", "earlymodern", "medieval", "renaissance", "revolution"], [], ItemSeederOwnershipPolicy.StockAggregate, "9e38bf24fdce8d01748ac574d00306313f03ad45ad0bfa1c03cdd15e23e39449"),
-		new("tag", "Food and Drink / Antiquity Food", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7d49879b2d2a65ec7714afd8bf7bb98ec998f2649213d5b71bb9dee3c1743e3c"),
-		new("tag", "Food and Drink / Food Liquids / Pre-Industrial Catalogue / Family / Chocolate", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "42cc7f9eaf17d204034cf0cfef4bf76ee63cadfa406e4757d23154c5bf3e1b8e"),
 	];
 }

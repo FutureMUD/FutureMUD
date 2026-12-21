@@ -26,6 +26,8 @@ public interface IMarket : ISaveable, IEditableItem, IProgVariable
     decimal PriceMultiplierForItem(IGameItem item);
     decimal FlatPriceAdjustmentForItem(IGameItemProto item);
     decimal PriceMultiplierForItem(IGameItemProto item);
+    decimal FlatPriceAdjustmentForMerchandise(IMerchandise merchandise);
+    decimal PriceMultiplierForMerchandise(IMerchandise merchandise);
     void ApplyMarketInfluence(IMarketInfluence influence);
     void RemoveMarketInfluence(IMarketInfluence influence);
     IMarket Clone(string newName);

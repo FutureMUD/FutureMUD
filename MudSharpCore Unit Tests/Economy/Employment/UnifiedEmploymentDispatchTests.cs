@@ -9288,9 +9288,12 @@ public partial class UnifiedEmploymentDispatchTests
 		       .ToHashSet(StringComparer.InvariantCultureIgnoreCase);
 	}
 	private static (Mock<IShop> Shop, IEmploymentHostState State) ShopHost(long id, string name, ICurrency currency,
-		IBankAccount? bankAccount)
+		IBankAccount? bankAccount) => ShopHost<IShop>(id, name, currency, bankAccount);
+
+	private static (Mock<T> Shop, IEmploymentHostState State) ShopHost<T>(long id, string name, ICurrency currency,
+		IBankAccount? bankAccount) where T : class, IShop
 	{
-		var shop = new Mock<IShop>();
+		var shop = new Mock<T>();
 		shop.SetupGet(x => x.Id).Returns(id);
 		shop.SetupGet(x => x.Name).Returns(name);
 		shop.SetupGet(x => x.FrameworkItemType).Returns("Shop");

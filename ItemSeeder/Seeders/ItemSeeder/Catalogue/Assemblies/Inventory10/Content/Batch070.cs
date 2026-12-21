@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch070() =>
 	[
+		new("tag", "Functions / Tools / Foodmaking Tools / Hand Quern", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f661441a11ba0208b9445604fdb3eadc4df63472f2fd8cb76d7de1244153f13d"),
+		new("tag", "Functions / Tools / Foodmaking Tools / Kneading Trough", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "08ee36935e4b2e86be62b94f002b72dbc0322b61c314853f49ad1289fdd1afef"),
+		new("tag", "Market / Lighting", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "31be365ea679c04530a724bb10693a919be60a07995422f4a531fa5617f3ce35"),
 		new("tag", "Materials / Food Products / Antiquity Food Commodities / Broth Base Commodity", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b4af41f473a01274fc9305816851d957d9f85d1bd38fb3d72b07ec4858cb08f0"),
 		new("tag", "Materials / Food Products / Antiquity Food Commodities / Prepared Meat Commodity", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d8a952ef59fe2713bfd3e99a84d2e23daffe6839f3f74e113238b174c9c25d43"),
 		new("tag", "Materials / Food Products / Antiquity Food Commodities / Vegetable Prep Commodity", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cc844ea08a11f736a1d82ebb1caec7aaf76a6fc3fc93a3879fce2b88edad78a2"),

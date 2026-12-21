@@ -2,6 +2,7 @@
 using MudSharp.GameItems;
 using MudSharp.Form.Shape;
 using MudSharp.PerceptionEngine.Lists;
+using MudSharp.Economy.Employment;
 
 namespace MudSharp.Work.Crafts.Inputs;
 
@@ -10,6 +11,8 @@ public class ConditionRepairInput : BaseInput, ICraftInputOnSuccessfulCompletion
     public override string InputType => "ConditionRepair";
     public ITag TargetTag { get; set; }
     public double RepairAmount { get; set; }
+	public long? TargetItemId { get; private set; }
+	public override bool RefersToItemProto(long id) => TargetItemId == id;
 
     public override bool RefersToTag(ITag tag)
     {
@@ -20,7 +23,8 @@ public class ConditionRepairInput : BaseInput, ICraftInputOnSuccessfulCompletion
     {
         XElement root = XElement.Parse(input.Definition);
         TargetTag = gameworld.Tags.Get(long.Parse(root.Element("TargetTagId").Value));
-        RepairAmount = double.Parse(root.Element("RepairAmount").Value);
+        RepairAmount = (double)root.Element("RepairAmount");
+		TargetItemId = (long?)root.Element("TargetItemId");
     }
 
     protected ConditionRepairInput(ICraft craft, IFuturemud gameworld) : base(craft, gameworld)
@@ -38,6 +42,7 @@ public class ConditionRepairInput : BaseInput, ICraftInputOnSuccessfulCompletion
     {
         return new XElement("Definition",
             new XElement("TargetTagId", TargetTag?.Id ?? 0),
+			TargetItemId is { } id ? new XElement("TargetItemId", id) : null,
             new XElement("RepairAmount", RepairAmount)
         ).ToString();
     }
@@ -48,7 +53,8 @@ public class ConditionRepairInput : BaseInput, ICraftInputOnSuccessfulCompletion
 
 	#3quality <weighting>#0 - sets the weighting of this input in determining overall quality
 	#3tag <id|name>#0 - sets the tag required
-	#3quantity <amount>#0 - sets the amount required";
+	#3prototype <id|name|none>#0 - optionally narrow the target to a single prototype
+	#3repair <percentage>#0 - sets how much condition is restored";
 
     public override bool BuildingCommand(ICharacter actor, StringStack command)
     {
@@ -57,6 +63,22 @@ public class ConditionRepairInput : BaseInput, ICraftInputOnSuccessfulCompletion
             case "tag":
             case "item":
                 return BuildingCommandTag(actor, command);
+			case "prototype":
+			case "proto":
+				var argument = command.SafeRemainingArgument;
+				var proto = Gameworld.ItemProtos.GetByIdOrUniqueNameOrName(argument);
+				if (proto is null && !argument.EqualTo("none"))
+				{
+					actor.Send("Specify a prototype or use " + "none".ColourCommand() + " to remove the restriction.");
+					return false;
+				}
+
+				TargetItemId = argument.EqualTo("none") ? null : proto.Id;
+				InputChanged = true;
+				actor.Send(TargetItemId.HasValue
+					? $"Repair is restricted to {proto.ShortDescription.ColourObject()} in addition to the tag."
+					: "Repair can target any item with the required tag.");
+				return true;
             case "repair":
             case "repairamount":
             case "amount":
@@ -120,12 +142,13 @@ public class ConditionRepairInput : BaseInput, ICraftInputOnSuccessfulCompletion
 
     public override bool IsValid()
     {
-        return TargetTag != null;
+		return TargetTag is not null && RepairAmount is > 0 and <= 1 &&
+		       (TargetItemId is null || Gameworld.ItemProtos.Get(TargetItemId.Value) is not null);
     }
 
     public override string WhyNotValid()
     {
-        return "You must first set a target tag for this input.";
+		return "Set a target tag, a valid optional prototype and a repair percentage above zero and at most 100%.";
     }
     #endregion
 
@@ -139,7 +162,7 @@ public class ConditionRepairInput : BaseInput, ICraftInputOnSuccessfulCompletion
                 return $"{RepairAmount.ToString("P2").ColourValue()} repair of an item with {"an unspecified tag".Colour(Telnet.Red)}";
             }
 
-            return $"{RepairAmount.ToString("P2").ColourValue()} repair of an item with the {TargetTag.FullName.Colour(Telnet.Cyan)} tag";
+            return $"{RepairAmount.ToString("P2").ColourValue()} repair of an item with the {TargetTag.FullName.Colour(Telnet.Cyan)} tag" + PrototypeDescription(null);
         }
     }
 
@@ -150,35 +173,19 @@ public class ConditionRepairInput : BaseInput, ICraftInputOnSuccessfulCompletion
             return $"{RepairAmount.ToString("P2").ColourValue()} repair of an item with {"an unspecified tag".Colour(Telnet.Red)}";
         }
 
-        return $"{RepairAmount.ToString("P2").ColourValue()} repair of an item with the {TargetTag.FullName.Colour(Telnet.Cyan)} tag";
+        return $"{RepairAmount.ToString("P2").ColourValue()} repair of an item with the {TargetTag.FullName.Colour(Telnet.Cyan)} tag" + PrototypeDescription(voyeur);
     }
 
-    public override IEnumerable<IPerceivable> ScoutInput(ICharacter character)
-    {
-        List<IGameItem> foundItems = new();
-        foreach (IGameItem item in character.DeepContextualItems
-            .Except(character.Body.WornItems)
-        )
-        {
-            if (item.Tags.All(y => !y.IsA(TargetTag)))
-            {
-                continue;
-            }
+	private string PrototypeDescription(IPerceiver voyeur) => TargetItemId is not { } id ? string.Empty :
+		$" ({Gameworld.ItemProtos.Get(id)?.ShortDescription ?? "unknown prototype"} #{id.ToString("N0", voyeur)})";
 
-            if (item.Condition >= 1.0)
-            {
-                continue;
-            }
-
-            foundItems.Add(item);
-        }
-
-        return foundItems;
-    }
+	public override IEnumerable<IPerceivable> ScoutInput(ICharacter character) =>
+		character.DeepContextualItems.Except(character.Body.WornItems).Where(IsInput).ToList();
 
     public override bool IsInput(IPerceivable item)
     {
         return item is IGameItem gi &&
+               (!TargetItemId.HasValue || gi.Prototype.Id == TargetItemId) &&
                gi.Tags.Any(x => x.IsA(TargetTag)) &&
                gi.Condition < 1.0;
     }
@@ -197,6 +204,12 @@ public class ConditionRepairInput : BaseInput, ICraftInputOnSuccessfulCompletion
 
     public void CompleteInput(IPerceivable item, ICraftInputData data)
     {
+		if (data is EquipmentRepairData equipment)
+		{
+			equipment.Apply(RepairAmount);
+			return;
+		}
+
         if (data is not NonDeletingItemInputData repairData || repairData.RepairApplied)
         {
             return;
@@ -211,15 +224,56 @@ public class ConditionRepairInput : BaseInput, ICraftInputOnSuccessfulCompletion
 
     public override ICraftInputData ReserveInput(IPerceivable input)
     {
-        return new NonDeletingItemInputData([(IGameItem)input]);
+		var item = (IGameItem)input;
+		if (EmploymentEquipmentRegister.Registered(item))
+		{
+			SpellOwnedItemValuePolicy.RequireOrdinaryValue(item, "equipment maintenance");
+			return new EquipmentRepairData(item.Gameworld, item.Id, item.Quality);
+		}
+
+		return new NonDeletingItemInputData([item]);
     }
 
     public override ICraftInputData LoadDataFromXml(XElement root, IFuturemud gameworld)
     {
-        return new NonDeletingItemInputData(root, gameworld);
+		return root.Element("EquipmentId") is { } id
+			? new EquipmentRepairData(gameworld, (long)id, (ItemQuality)(int)root.Element("Quality"))
+			{
+				Applied = (bool?)root.Element("RepairApplied") == true
+			}
+			: new NonDeletingItemInputData(root, gameworld);
     }
 
     #endregion
+
+	// The register controls custody. The workpiece owns only the reference,
+	// so deleting or cancelling it cannot delete a signed-out tool or an installed station.
+	internal sealed class EquipmentRepairData(IFuturemud world, long itemId, ItemQuality quality) : ICraftInputData
+	{
+		internal bool Applied { get; set; }
+		internal IGameItem Target => world.Items.Get(itemId);
+		public IPerceivable Perceivable => (IPerceivable)Target ?? new PerceivableGroup([]);
+		public ItemQuality InputQuality => quality;
+
+		public XElement SaveToXml() => new("Data", new XElement("EquipmentId", itemId),
+			new XElement("Quality", (int)quality), new XElement("RepairApplied", Applied));
+
+		internal bool Available(ICharacter actor, ICraftInput input, CraftEmploymentSelection selection) =>
+			Target is { Deleted: false, Destroyed: false } target && EmploymentEquipmentRegister.Registered(target) &&
+			CraftEmploymentSelection.PermitsInput(actor, input, target, selection) &&
+			(Applied || input.IsInput(target));
+
+		internal void Apply(double amount)
+		{
+			if (Applied || Target is not { } target || !EmploymentEquipmentRegister.Registered(target)) return;
+			target.Condition = Math.Min(1.0, target.Condition + amount);
+			Applied = true;
+		}
+
+		public void FinaliseLoadTimeTasks() { }
+		public void Delete() { }
+		public void Quit() { }
+	}
 
     internal class NonDeletingItemInputData : ICraftInputDataWithItems
     {

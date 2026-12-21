@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch048() =>
 	[
+		new("item", "industrialised_transport_support_spares_0033_heavy_duty_axle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0a684851f881f4f492371b81775d7bf9b1bf99286435cec05eb90af196510657"),
 		new("item", "industrialised_transport_support_spares_0037_heavy_duty_pump", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8b57cb86a31855bbc978a3b592e629b5dedf5f24a16a1d981354343febdce54a"),
 		new("item", "industrialised_transport_support_spares_0051_portable_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b36e236d59e7e1b7bb7f121490eea96d5c09d2bf2678f8a90b64d9d5fb3cd710"),
 		new("item", "industrialised_transport_support_spares_0056_portable_lamp", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b9e01c1f022f8d1befaaca5811b5ee140eee0b88ffdec74aad38e440da0879c0"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "jewellery_gold_snake_head_armlet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a680809f4ba03a89cfee8e1250211207a24ec050a628cd003c9aabde524af02"),
 		new("item", "jewellery_gold_turquoise_drop_earrings", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ddf8e11de08371678b237bd24562b3049979378547f1ca147fae0b3367ab09ee"),
 		new("item", "jewellery_gold_turquoise_pendant_necklace", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c02dc5dc4db2b8523f1be7c1d4da0ea9991db75918f3677b99cc653045f6871d"),
-		new("item", "jewellery_shell_disc_headband", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b8dbb4a803483728c1de2227f1a9bd99ab9177a2f8acdd8bc56125b904638ce6"),
 	];
 }

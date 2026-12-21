@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch028() =>
 	[
+		new("item", "antiquity_germanic_fur_cuffed_high_boots", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ee5a18834dbf10c73bf97d84655d10fe05e94795bda8d3f1de565cd651089867"),
+		new("item", "antiquity_germanic_hide_war_bracers", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "009526b439d187ca73dd3fb09e86cf02b1ce73a0df660109bd34aa9e60ea0a0e"),
 		new("item", "antiquity_germanic_iron_mail_coat", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "76528e992c2ffeba581cab6252f5aa4147f8faa81c6b3651b96eaa24c68867af"),
 		new("item", "antiquity_hellenic_bronze_greaves", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "69d77f22b26556a4586dc5d7756b5c39d7c7dbc647f65c3b646cf7072cb04ed1"),
 		new("item", "antiquity_honey_knife", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2109b9c46a1a7bf9903331a3a4237a1cc56be2663d025585b1f2b9125d552142"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "antiquity_tableware_nubian_redware_plate", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a17b2160bacf1d5eacd17a21e837be67aafd60113f5936be61263577c63f17bb"),
 		new("item", "antiquity_tableware_persian_silver_footed_bowl", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d363e033451709bcda06211b8f398fa872a225b879da33efe6049c13831d3d5c"),
 		new("item", "antiquity_tableware_punic_red_slip_bowl", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "174659dc2d4332bad05de09b7d481fc8ad2d96e9a7b122a961d05a687aa39989"),
-		new("item", "antiquity_tall_hooped_trade_barrel", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ffb20a506018b5674a411c86236e9b19b2621e18df6fb4d34b08f729fe3f8519"),
-		new("item", "antiquity_tall_lamp_stand", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d486ccf6b44d1698851d9e2b66cdd9d8ce6b4b53b79b38e55f53e3abe9c57acd"),
 	];
 }

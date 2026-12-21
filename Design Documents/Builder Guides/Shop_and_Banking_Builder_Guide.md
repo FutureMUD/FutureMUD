@@ -129,7 +129,11 @@ shop merch show scarf
 shop merch close
 ```
 
-You can supply a fixed cost in the shop currency in place of `50%`. Quote a price with spaces. `shop merch set reorder <cost-or-percentage> <minimum-quantity> [<minimum-weight>]` also accepts a weight threshold for goods sold by weight. The minimum quantity is the refill count used when generating replacement items.
+You can supply a fixed cost in the shop currency in place of `50%`. Quote a price with spaces. For counted items, the minimum quantity sets the number to keep in stock.
+
+For a commodity sold by weight, use `shop merch set reorder 50% 1 10kg` to keep 10 kg for sale. The command requires a positive count. The weight target takes precedence for this profile, even when several piles remain. If a customer buys 250 g from a full bin, the shop replaces 250 g. With a pricing unit of 1 kg, the expense is one quarter of the reorder cost. An empty bin can be refilled from the profile's material, tag and specified characteristics. If the profile requires a characteristic without specifying its value, enable preservation to reuse the sold variety or supply a concrete value.
+
+A single order still needs enough stock on hand. Replenishment happens after checkout. A market can change the selling price while stock returns to the same target.
 
 Stock the initial five scarves manually or run `shop autostock` as an administrator to fill the configured minimum. Then buy one as a test customer. With reorder enabled, an ordinary sale that reduces stock below the minimum generates replacements from the authored merchandise. Check the counts with `shop merch list` and look for the restock expense in `shop ledger`. This is built-in replenishment and runs independently of the shopkeeper AI.
 
@@ -205,6 +209,8 @@ The `Shopkeeper` AI is intended to react to sales in permanent shops and move **
 ### Build and assign a test shopkeeper
 
 Use a disposable permanent shop with a shopfront, an adjoining stockroom and a container that has room for the example merchandise. Stand in the shopfront to designate a local cabinet and optionally choose it for this merchandise.
+
+Check `shop info` first. `shop display` toggles a cabinet on or off and the choice survives a restart, even for an empty cabinet. A till cannot also be a display. The preferred container for an individual merchandise line is a separate setting. To retire a cabinet completely, check which lines still prefer it. If upgrading a world that used in-memory display designations, register any missing cabinets once.
 
 ```text
 shop display <cabinet-keyword>
@@ -364,7 +370,7 @@ For the associated `craftstock` goal, use `shop goals condition stock inputs par
 
 ### Buy finished stock from a supplier
 
-Use `buystock` on a permanent shop when you sell something the workshop does not make. Choose one **item** merchandise line offered for sale. Give the worker `CanPurchaseCommodities` and `CanDeliverItems` and check the contract for `ManageStockRules`, `ManageDeliveryRoutes` and `ApprovePurchases`. Check the issuer's authority as well. Choose a different trading shop in the same currency and verify that it really stocks the right prototype and variant.
+Use `buystock` at a permanent shop or linked stall when you sell something the workshop does not make. Choose one sale line. The following example uses counted items. Give the worker `CanPurchaseCommodities` and `CanDeliverItems` and check the contract for `ManageStockRules`, `ManageDeliveryRoutes` and `ApprovePurchases`. Check the issuer's authority as well. Choose a different trading shop in the same currency and verify that it really stocks the right prototype and variant.
 
 Suppose you have two remedies across the counter and the stockroom. The supplier charges 3d for one. Replace the ID and price with local values.
 
@@ -379,9 +385,74 @@ shop goals draft finalise
 
 The target is three **in total**. The 3d limit covers the **whole order**, including tax. With one missing, the worker can buy one. If two are missing at 3d each, the same cap refuses the 6d order. A single supplier offer must cover the shortage, and the worker needs enough usable hands for the separate items or stacks. A closed supplier, missing stock, an excessive quote or insufficient business funds leaves the goal waiting for the next evaluation. The worker stays available for other tasks. Read `shop goals show <id>` after the next evaluation.
 
-The shop generates an authorisation, a reservation for the quote, a native purchase and a stock transfer to the first shopfront. Leave the steps to the goal. A price increase or a smaller shortfall while the worker is travelling needs another check before payment. If an item goes missing after payment, inspect the existing task and recover the goods before ordering again.
+The shop generates an authorisation, a reservation for the quote, a native purchase and a stock transfer to the first shopfront or the approved stall. Leave the steps to the goal. A price increase or a smaller shortfall while the worker is travelling needs another check before payment. If an item goes missing after payment, inspect the existing task and recover the goods before ordering again.
 
 Use a separate `craftstock` goal for goods you make. A missing ingredient or failed craft leaves that recipe waiting for attention. The shop buys only the lines you explicitly approve. Turn off automatic merchandise reordering on those profiles while testing.
+
+### Order goods by weight
+
+Choose a commodity merchandise profile with the intended material, pile tag and any required characteristics. The profile's price unit controls the quote. The **target** is the mass to keep on hand. The optional **batch** is the most to fetch in one trip. The **maximum** covers tax and the entire trip's purchase. Choose local units and currency and replace the example supplier ID.
+
+For example, keep two kilograms of unsold linen in the permanent shop's stockroom. Turn off sales and automatic merchandise reordering on that line. Keep the supplies loose in the stockroom.
+
+```text
+shop goals draft new buyinputs "Keep linen for sewing"
+shop goals draft cadence 1h
+shop goals condition buyinputs linen below 2kg batch 750g from 22 max 3s
+shop goals draft show
+shop goals draft finalise
+```
+
+With 1.6 kg in store the worker orders 400 g. With 100 g in store the worker orders 750 g and waits for another evaluation after delivery. Omit `batch` to request the full missing weight. The employee checks the remaining need at checkout. If a delivery has reduced it below the agreed batch, review the order before paying. A separate commodity condition can gate a craft by the mass at its station. Counting piles loses information when a craft takes part of one.
+
+For goods sold by weight, use a sale profile and `buystock` in both commands, for example `shop goals condition buystock flour below 5kg batch 1kg from 22 max 2s`. The sale price and cap are separate. Check the supplier's quote at the planned amount. Sufficient cash does not guarantee enough free hands for multiple piles.
+
+For a locked stockroom, give the worker the right key and check access from the shopfront. When a worker cannot plan the last part of the journey from the supplier, they approach the counter and try the door locally. A locked door still requires a usable key.
+
+### Keep a workshop supplied with tools
+
+Use `shop equipment help` at the business or `employment <host type> <host> equipment help` from the shared employment command. A requirement describes the tools to keep. Each registration names one actual item. A requirement alone cannot give the business ownership of an item. Use equipment the business already owns, clear any sale listing, and put it in its home room or designated bin before registration.
+
+For example, a stationer keeps a working chisel and a spare. Substitute the local prototype, room, craft and game item numbers. Omit creation and registration when these already exist.
+
+```text
+shop equipment new chisel proto 738 1 1 561
+shop equipment set chisel function tool
+shop equipment set chisel thresholds 50 20
+shop equipment set chisel sites 562
+shop equipment set chisel crafts 2077
+shop equipment register chisel 3454
+shop equipment register chisel 3455
+shop equipment inspect chisel
+```
+
+Use `tag` instead of `proto` to allow equivalent items. A minimum quality is optional. Use `function container 10kg` for the minimum carrying capacity of a basket or `function liquidcontainer 5L` for a bucket. Volume is the capacity of an empty vessel. Its contents can supply liquid to a recipe. Use `bin <item id>` for a business-owned chest in the home room or `installed yes` for fixed equipment serviced in place. Keep that chest accessible and empty the actual repair target before service.
+
+An employee goes to the workshop and uses `shop equipment issue 3454`, undertakes normal work and uses `shop equipment return 3454` at the home location. For manual maintenance, sign out the worn article with `shop equipment service 3454`, issue any registered hand tools needed for the work, and use `craft preview "hone a wood chisel"` followed by `craft begin "hone a wood chisel"`. Return both the article and the tools. A returned chisel keeps the same item number. A repair kit is needed for physical damage.
+
+Sign out one article for service at a time. The repair craft selects that article ahead of a matching personal tool, even when the personal tool is more worn. Return it before using it in production again. If the craft finds multiple service targets from different employers, return the others first.
+
+#### Enable management when the business is ready
+
+A register works without a goal, AI, purchasing or a bank account. Setting stock policy requires `ManageStockRules`. Approving service recipes also requires `ManageCraftRules`. To allow replacement orders, have someone with purchase authority configure `shop equipment set chisel source 14 145 4s` before creating the goal. Supply a trading shop, matching merchandise line and maximum cost for one item in the supplier's currency. Use `source none` to clear it. Review the proposed spending authority on the draft. Cancel the existing goal and finish any outstanding work before changing policy.
+
+```text
+shop goals draft new equipment "Keep the chisels sharp"
+shop goals draft cadence 1h
+shop goals condition equipment chisel
+shop goals draft show
+shop goals draft finalise
+```
+
+The goal has a single equipment condition and generates its own steps. Create a separate goal for each requirement. Start with `shop goals show 1`, `shop tasks`, `shop tasks show 1` and `shop tasks diagnose`, substituting the actual numbers. The last command checks worker eligibility, authority, capabilities and why a worker cannot take the next step. Give the worker the actual skill, recipe, supplies, access, light and free hands for the job. A sole proprietor can manage and work on the same contract.
+
+If equipment is missing, inspect the register, check the last custodian and search the permitted workrooms. A late loan alone cannot be confirmed lost. After the configured grace period, an authorised manager can use `shop equipment lost 3454`. If the original turns up, bring it home and use `shop equipment review 3454` to reconcile it. Review also clears a service hold after inspection. If the article still needs maintenance, the existing goal can schedule another attempt. Check the supplies and the previous failure first. Use `release` to stop tracking a returned item or confirmed loss. Ownership remains unchanged. See [workshop rules](../Economy/Employment_Workshop_Logistics.md#maintain-reusable-equipment) and [recovery after a restart](../Economy/Employment_Restart_and_Recovery.md#workshop-equipment).
+
+### Stock a linked stall
+
+A stall can buy sale goods by count or weight. It has no separate workshop store. Set up the linked stall on the ground, open it and check its capacity. A `buystock` order automatically targets that stall. For goods the business already controls, finish a task with `shop tasks step stocktransfer to self merch baskets`. A nearby workshop can use `stocktransfer to <stall-shop-id> merch baskets` when the issuer has delivery rights at both businesses. Omit the container option. The receiving stall is the container.
+
+Check `list` and the physical contents after delivery. A direct transfer records a movement of goods with no payment. Use a supplier order to pay a separate merchant. A closed, replaced, moved or full stall blocks handoff. Restore access and verify the buyer still has the whole parcel. For either type of shop, use `shop tasks retry <task> <reason>` to resume a blocked final delivery with that buyer. The purchase stays complete. See [interrupted purchases](../Economy/Employment_Restart_and_Recovery.md#shop-production-and-purchasing).
 
 ### Fund a worker from a separate coin pile
 

@@ -9,6 +9,7 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch046() =>
 	[
+		new("item", "industrialised_weapons_police_military_0011_reinforced_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "681db48f2c0abe4ff1f2ca01d436b3eee89d3081803b4cf9df8445d77c9d5c6b"),
 		new("item", "industrialised_weapons_police_military_0015_reinforced_cartridge", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_weapons_police_military_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "24adda64099a3228155acb0ba78213b7c6ebda757a3b96feb16532ce3c3914f8"),
 		new("item", "industrialised_weapons_police_military_0022_compact_holster", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "9e961eb51b5ff5b0a9d1c9b1f8c5a9f38d7f4d0dbdc4cd4bf5793d56bb376bf3"),
 		new("item", "industrialised_weapons_police_military_0030_compact_signal", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_weapons_police_military_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "7ef8faddfe31e61f52f8e524a15b181f1650b84908d278954082f6acd0bb26f2"),
@@ -48,6 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "medieval_decor_islamicate_pierced_brass_screen", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8f56e3ece0a07683ae36aa3ce4423fe71981dbe7c3e41076a02f447e13e772e0"),
 		new("item", "medieval_decor_linen_pillow_cover", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8932882fdd3481150d45a498891aa1ea77ce7e568bc3b2cc57aa4caaba17524c"),
 		new("item", "medieval_decor_mediterranean_mosaic_tile_panel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e97bc4040c4cfbfecd1b36cbbbf0f5d2051aa1c1198b0ce436aeb6187f2fbc8b"),
-		new("item", "medieval_decor_mediterranean_painted_plaster_panel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e370c4bc83b779f1defd30187ac8e65a8b0f170036b4e93c05b63d7f656b91cb"),
 	];
 }

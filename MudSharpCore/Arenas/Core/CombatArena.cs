@@ -8,6 +8,7 @@ using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
 using MudSharp.Framework.Save;
 using MudSharp.Models;
+using MudSharp.TimeAndDate;
 
 namespace MudSharp.Arenas;
 
@@ -18,13 +19,15 @@ internal enum ArenaRoomRole
     Observation = 2,
     Infirmary = 3,
     NpcStables = 4,
-    AfterFight = 5
+    AfterFight = 5,
+	Betting = 6
 }
 
 public sealed partial class CombatArena : SaveableItem, ICombatArena
 {
     private readonly HashSet<long> _managerIds = new();
-    private readonly Dictionary<ArenaRoomRole, List<IRoom>> _rooms = new();
+	private readonly Dictionary<ArenaRoomRole, List<IRoom>> _rooms =
+		Enum.GetValues<ArenaRoomRole>().ToDictionary(role => role, _ => new List<IRoom>());
     private readonly List<ICombatantClass> _combatantClasses = new();
     private readonly List<IArenaEventType> _eventTypes = new();
     private readonly List<IArenaEvent> _events = new();
@@ -51,11 +54,6 @@ public sealed partial class CombatArena : SaveableItem, ICombatArena
         foreach (ArenaManager? manager in arena.ArenaManagers)
         {
             _managerIds.Add(manager.CharacterId);
-        }
-
-        foreach (ArenaRoomRole role in Enum.GetValues(typeof(ArenaRoomRole)))
-        {
-            _rooms[role] = new List<IRoom>();
         }
 
         foreach (ArenaRoom? room in arena.ArenaRooms)
@@ -164,6 +162,7 @@ public sealed partial class CombatArena : SaveableItem, ICombatArena
     public IEnumerable<IRoom> InfirmaryRooms => _rooms[ArenaRoomRole.Infirmary];
     public IEnumerable<IRoom> NpcStablesRooms => _rooms[ArenaRoomRole.NpcStables];
     public IEnumerable<IRoom> AfterFightRooms => _rooms[ArenaRoomRole.AfterFight];
+	public IEnumerable<IRoom> BettingRooms => _rooms[ArenaRoomRole.Betting];
 
     public IEnumerable<IArenaEventType> EventTypes => _eventTypes;
     public IEnumerable<IArenaEvent> ActiveEvents =>
@@ -216,15 +215,26 @@ public sealed partial class CombatArena : SaveableItem, ICombatArena
         return (true, string.Empty);
     }
 
-    public IArenaEvent CreateEvent(IArenaEventType eventType, DateTime scheduledFor,
-        IEnumerable<IArenaReservation>? reservations = null)
-    {
-        if (eventType is not ArenaEventType concrete || !ReferenceEquals(concrete.Arena, this))
-        {
-            throw new InvalidOperationException("Event type did not belong to this arena.");
-        }
+	public IArenaEvent CreateEvent(IArenaEventType eventType, DateTime scheduledFor,
+		IEnumerable<IArenaReservation>? reservations = null)
+	{
+		return CreateEvent(eventType, scheduledFor, reservations, null);
+	}
 
-        ArenaEvent newEvent = new(concrete, this, scheduledFor, reservations);
+	internal IArenaEvent CreateGameEvent(ArenaEventType type, MudDateTime gameStart, DateTime projectedStartUtc)
+	{
+		return CreateEvent(type, projectedStartUtc, null, gameStart);
+	}
+
+	private IArenaEvent CreateEvent(IArenaEventType eventType, DateTime scheduledFor,
+		IEnumerable<IArenaReservation>? reservations, MudDateTime? gameStart)
+	{
+		if (eventType is not ArenaEventType concrete || !ReferenceEquals(concrete.Arena, this))
+		{
+			throw new InvalidOperationException("Event type did not belong to this arena.");
+		}
+
+		ArenaEvent newEvent = new(concrete, this, scheduledFor, reservations, gameStart);
         _events.Add(newEvent);
         Gameworld.ArenaScheduler.Schedule(newEvent);
         return newEvent;
@@ -238,6 +248,7 @@ public sealed partial class CombatArena : SaveableItem, ICombatArena
         }
 
         concrete.Abort(reason);
+		Gameworld.ArenaScheduler.Cancel(concrete);
     }
 
     public decimal AvailableFunds()
@@ -464,10 +475,7 @@ public sealed partial class CombatArena : SaveableItem, ICombatArena
         sb.AppendLine("Active Event Types:");
         foreach (IArenaEventType type in EventTypes)
         {
-            string autoSchedule = type.AutoScheduleEnabled && type.AutoScheduleInterval.HasValue &&
-                               type.AutoScheduleReferenceTime.HasValue
-                ? $"Every {type.AutoScheduleInterval.Value.Describe(actor).ColourValue()} from {type.AutoScheduleReferenceTime.Value.ToString("g", actor).ColourValue()}"
-                : "Disabled".ColourError();
+			var autoSchedule = ArenaScheduleCommands.Describe(type, actor);
             sb.AppendLine($"\t#{type.Id.ToStringN0(actor)} - {type.Name.ColourName()} ({autoSchedule})");
         }
 
@@ -485,6 +493,7 @@ public sealed partial class CombatArena : SaveableItem, ICombatArena
 	#3manager add <character id>#0 - adds a manager by character id
 	#3manager remove <character id>#0 - removes a manager by character id
 	#3cell <role> add <room id>#0 - adds a room in a particular role
+	#3cell Betting add <room id>#0 - restricts new wagers to the arena's betting rooms
 	#3cell <role> remove <room id>#0 - removes a room from a particular role
 
 The phase transition prog is executed once for each side and passes in the following parameters:
@@ -891,6 +900,10 @@ The valid phases are #6Draft#0, #6Scheduled#0, #6RegistrationOpen#0, #6Preparing
     internal void AddEventType(ArenaEventType eventType)
     {
         _eventTypes.Add(eventType);
+		if (eventType.AutoScheduleEnabled)
+		{
+			Gameworld.ArenaScheduler.SyncRecurringSchedule(eventType);
+		}
     }
 
     internal void RemoveEvent(ArenaEvent arenaEvent)

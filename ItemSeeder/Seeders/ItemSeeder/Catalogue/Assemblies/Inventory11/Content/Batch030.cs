@@ -9,6 +9,7 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch030() =>
 	[
+		new("item", "earlymodern_door_ina_master_warded_lock_607", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "93eca0445a8f47599269488a6d4ddc6a0644d77e552d45c4871ba00ff2f563b3"),
 		new("item", "earlymodern_door_ina_screen_595", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "13a22538b0eaf6e9d7cf64aea448a28b68520720885b2e3f5fb140b76d4bf0fb"),
 		new("item", "earlymodern_door_it_braced_door_97", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "14f59e9c5608adb8d6f2ba84c48fd5860f88d78a074dc4cd3399a6f6333f8a0c"),
 		new("item", "earlymodern_door_jos_lockable_door_326", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9b87667ccd5602de8481cbd455b1cf6e9e6b42652f99df3fd57f76f1e0ca1e69"),
@@ -48,6 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "earlymodern_food_laminated_puff_pastry_block", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2fe5a85264c47983845d9c64b9ffe762d2c585a4a94328b3f2822cf2d010d953"),
 		new("item", "earlymodern_food_lowcountry_enslaved_rice_peas", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f84c6ff1c71aabf3f07872ed6fe56fdfc7bbfa797b1fac3ee8905f95be73c442"),
 		new("item", "earlymodern_food_mughal_pistachio_like_kulfi", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b7a6d1d2156864d6a7a0b33937bdf7fe447a9ff845003cda12d83f34e429719"),
-		new("item", "earlymodern_food_pale_roux_working_ball", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1cc093e83829f150806b08becc34a4c1bf3f1f10fd8bcc8c01a429ea61a4c080"),
 	];
 }

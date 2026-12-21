@@ -468,6 +468,7 @@ namespace MudSharp.Database
         public virtual DbSet<Shop> Shops { get; set; }
         public virtual DbSet<Shopper> Shoppers { get; set; }
         public virtual DbSet<ShopperLog> ShopperLogs { get; set; }
+		public virtual DbSet<ShopDisplayContainer> ShopDisplayContainers { get; set; }
         public virtual DbSet<ShopsStoreroomRoom> ShopsStoreroomRooms { get; set; }
         public virtual DbSet<ShopsTill> ShopsTills { get; set; }
         public virtual DbSet<Hospital> Hospitals { get; set; }

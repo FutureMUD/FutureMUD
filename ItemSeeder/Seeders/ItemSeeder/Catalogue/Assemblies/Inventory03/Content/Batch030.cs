@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch030() =>
 	[
+		new("item", "earlymodern_door_nl_hinge_pair_32", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "21fb51e0cc4b4e23a056b7c2ce0028a9a6bd9a8dfda0bd3cf2908f42df782cc6"),
+		new("item", "earlymodern_door_plh_courtyard_gate_141", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0f520624f1a7b3f1e0392cffc3f25df87d23d31ddf894aad53190b4d8b18f8d5"),
+		new("item", "earlymodern_door_plh_screen_139", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c2ad33cb244926e02c95dfa1730eaffe152118264cf979008c58a80745491b8c"),
 		new("item", "earlymodern_door_plh_shutter_138", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "49651d423453fb057be5209d194f3570ceef9356e90152f03fc2277c7039b922"),
 		new("item", "earlymodern_door_qing_warehouse_gate_294", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c9e72355573aec5ba1d32228b5cdbb276a452b723d516b84b8daf46c132bb4ab"),
 		new("item", "earlymodern_door_ryu_grille_372", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ffcd990e6fcc8d34aacd1196be3d65717933a357838ddc2185fa92b6267aa69b"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "earlymodern_food_tea_smoking_cured_duck", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e3ba67ad87d001571c7be9eb8bb838bc7dd002d87f07e818732e3e1739c28e56"),
 		new("item", "earlymodern_frontier_military_fur_trimmed_pelisse", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a57ffae06282019ef5f6028f0d4d6d1ae91b906b4d1e423e5d336dd7939d26ff"),
 		new("item", "earlymodern_furniture_and_archive_wall_05", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2b2c4552a198b8caa0087941bdfc19f4fce3208e6ca25f7af8d708ad71ae8612"),
-		new("item", "earlymodern_furniture_car_archive_wall_04", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "68e0a277bb70b7c6a0c8c5cc73c1e2ec8401a2e680d6c93035aee9de65d6a026"),
-		new("item", "earlymodern_furniture_car_display_plinth_14", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "cd86b3b69fe2d6231b249a36163fe4564447c201b1ec71e3a3b3ddc3e4012dd7"),
-		new("item", "earlymodern_furniture_cna_dining_table_03", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "82366653193fe72e796a8d2b986536c8d1764071fbfcc3f513107d30a0b7fd81"),
 	];
 }

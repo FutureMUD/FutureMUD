@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch060() =>
 	[
+		new("item", "renaissance_africancourt_beadwork_ceremonialapron", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5ef4ebf25432164a0d75cda974caffebfb93822a80e5ff8da2d78c4787801598"),
+		new("item", "renaissance_africancourt_raffia_shouldercape", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2ffbe528b5013a3b25a9bb07f551cae7c65747a2ec1ec688e9b49cf69ef8210f"),
 		new("item", "renaissance_andean_straight_sleevelesstunic", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cf5ce6a9b1e483cae5fd5f0bfbcadb91796da404f481b797f2f9f98be7dde1db"),
 		new("item", "renaissance_andean_woven_earflapcap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2afb5b833e765058b971c92c7d7a355a5096258e584e0971551a94d4372081e9"),
 		new("item", "renaissance_caribbean_cotton_wrapskirt", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6907144188e29ce220fbf0b8c4c428b475e4e785b157140b967335f1cf36b18d"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "renaissance_door_common_lockable_door_115", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "369a65e70262e785a0b9a74ef8d614d7b6c92c3b5b2b6647a2994460f7c4acd6"),
 		new("item", "renaissance_door_common_lockable_door_45", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3450953cea610613cce1b27f9633591e4c77106f90faf885c328a7d580467866"),
 		new("item", "renaissance_door_common_panel_door_15", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "23255a522c61ae2edcb9292a67cdac41432e38cc82be6e4ff2edb95fe47bebef"),
-		new("item", "renaissance_door_common_screen_34", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b5f76e3502a32eeb20e2b602e180e222327f2f53a5cab0a8e164d9dc37271533"),
-		new("item", "renaissance_door_common_secure_door_144", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2f8777e12cdaec4164a9396cc81349ee03c76ceb8f8112448355839263cb4b3e"),
 	];
 }

@@ -1298,6 +1298,7 @@ public static partial class Historical03Stock
 			],
 		Components = [
 				"Holdable",
+				"Tool_Textilecraft_General",
 				"Destroyable_Misc"
 			],
 		MorphToStableReference = null,
@@ -1330,6 +1331,7 @@ public static partial class Historical03Stock
 			],
 		Components = [
 				"Holdable",
+				"Tool_Textilecraft_General",
 				"Destroyable_Misc"
 			],
 		MorphToStableReference = null,
@@ -1361,6 +1363,7 @@ public static partial class Historical03Stock
 			],
 		Components = [
 				"Holdable",
+				"Tool_Textilecraft_General",
 				"Destroyable_Misc"
 			],
 		MorphToStableReference = null,
@@ -1392,6 +1395,7 @@ public static partial class Historical03Stock
 			],
 		Components = [
 				"Holdable",
+				"Tool_Leatherworking_General",
 				"Destroyable_Misc"
 			],
 		MorphToStableReference = null,
@@ -1581,6 +1585,7 @@ public static partial class Historical03Stock
 			],
 		Components = [
 				"Holdable",
+				"Tool_Blacksmithing_General",
 				"Destroyable_HeavyMetal"
 			],
 		MorphToStableReference = null,
@@ -1612,6 +1617,7 @@ public static partial class Historical03Stock
 			],
 		Components = [
 				"Holdable",
+				"Tool_Blacksmithing_General",
 				"Destroyable_Misc"
 			],
 		MorphToStableReference = null,
@@ -1644,6 +1650,7 @@ public static partial class Historical03Stock
 			],
 		Components = [
 				"Holdable",
+				"Tool_Blacksmithing_General",
 				"Melee_Improvised Bludgeon",
 				"Destroyable_Weapon"
 			],
@@ -1676,6 +1683,7 @@ public static partial class Historical03Stock
 			],
 		Components = [
 				"Holdable",
+				"Tool_Leatherworking_General",
 				"Destroyable_Misc"
 			],
 		MorphToStableReference = null,

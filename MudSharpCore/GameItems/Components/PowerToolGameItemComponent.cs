@@ -80,7 +80,7 @@ public class PowerToolGameItemComponent : GameItemComponent, IToolItem, IConsume
 
     public bool CanUseTool(ITag toolTag, TimeSpan baseUsage)
     {
-        if (!CountAsTool(toolTag))
+        if (toolTag is not null && !CountAsTool(toolTag))
         {
             return false;
         }

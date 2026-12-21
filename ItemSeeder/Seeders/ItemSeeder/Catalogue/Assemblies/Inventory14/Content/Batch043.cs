@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch043() =>
 	[
+		new("item", "industrialised_household_furniture_storage_0068_portable_washstand", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f5923d31461b70b3ffb6cedbc29c887a0b2640fd56df2056e0898f981d4f87a0"),
 		new("item", "industrialised_household_furniture_storage_0090_institutional_shelf", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_household_furniture_storage_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "f2a4b404718cdc88cdd4f0429e4c828436a34435f7fd744fa162fad32cb0037b"),
 		new("item", "industrialised_household_furniture_storage_0096_institutional_bench", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "97960f80a71a7bed6de7592f41cedf9b96a6ec4d0cc01794623a9b5b9f6c9c12"),
 		new("item", "industrialised_household_furniture_storage_0098_weatherproof_chair", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e6a9db391c32dab27112505e0d0e5ad2ce27f7201c69c4755f2e144914d0cf92"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "industrialised_kitchen_appliances_0178_stackable_mixer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1ac658291e230fa57de7b8c54f33f6c784235a5ccf8928154919dde0b8759c59"),
 		new("item", "industrialised_kitchen_appliances_0181_field_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "def2193d8b976c09b5d10f005a9fcf726caf30acf74778fe25062cbdf2372697"),
 		new("item", "industrialised_kitchen_appliances_0183_field_pan", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b227ef52caf1c209ba25d88657d2278e051bf1e41b006d84104cd28952280209"),
-		new("item", "industrialised_kitchen_appliances_0211_wall_mounted_ladle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d362ee1ffe5fd591ee9763908d59a4af4b165a15af79ddd683a5cedf9bd895a6"),
 	];
 }

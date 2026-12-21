@@ -38,6 +38,31 @@ public class ItemSplitAccessTests
 	}
 
 	[TestMethod]
+	public void CommoditySplit_QueuesParentBeforeWorldObserverCanFlushCopiedComponents()
+	{
+		var (item, world) = CreateItem();
+		AddCommodity(item);
+		AddShopDisplay(item);
+		var save = Mock.Get(world.Object.SaveManager);
+		var queued = new List<ILateInitialisingItem>();
+		save.Setup(x => x.AddInitialisation(It.IsAny<ILateInitialisingItem>()))
+			.Callback<ILateInitialisingItem>(queued.Add);
+		world.Setup(x => x.Add(It.IsAny<IGameItem>())).Callback<IGameItem>(copy =>
+		{
+			// Environmental exposure can request a room item's ID during registration.
+			Assert.IsTrue(queued.Any(x => ReferenceEquals(x, copy.GetItemType<ICommodity>())));
+			Assert.IsTrue(queued.Any(x => ReferenceEquals(x, copy)));
+			_ = copy.Id;
+		});
+
+		var split = item.GetByWeight(null!, 2.5);
+
+		world.Verify(x => x.Add(split), Times.Once);
+		Assert.AreEqual(1, queued.Count(x => ReferenceEquals(x, split)));
+		save.Verify(x => x.Flush(), Times.AtLeastOnce);
+	}
+
+	[TestMethod]
 	public void CommoditySplit_PreservesShopStockIdentityAndOnlyDebitsRequestedWeight()
 	{
 		var (item, _) = CreateItem();

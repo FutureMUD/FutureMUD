@@ -80,7 +80,7 @@ public class HandToolGameItemComponent : GameItemComponent, IToolItem
 
     public bool CanUseTool(ITag toolTag, TimeSpan baseUsage)
     {
-        if (!CountAsTool(toolTag))
+        if (toolTag is not null && !CountAsTool(toolTag))
         {
             return false;
         }

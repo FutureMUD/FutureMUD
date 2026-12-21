@@ -14,6 +14,7 @@ public static partial class Inventory15Stock
 		new("craft", "household/preindustrial_latin_corporal", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_corporal"], ItemSeederOwnershipPolicy.StockAggregate, "770bf37902d171674a04317ebfa33a33bcb81244b0f77b7cee71598d3a1f2792"),
 		new("craft", "household/preindustrial_latin_pax_brede", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_pax_brede"], ItemSeederOwnershipPolicy.StockAggregate, "c399ee3645eb18908d5053aa65881ef30a06663805f7e017b732701aa295ac99"),
 		new("craft", "household/preindustrial_latin_pilgrim_badge", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_pilgrim_badge"], ItemSeederOwnershipPolicy.StockAggregate, "1e5a365963635b7b77db414a61048b637b8dc80aa05402ecd59c43df7196836f"),
+		new("craft", "maintenance/wood_chisel", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cdafada8b5a3fd1f0533d61f1f49a22d182b099f60bf8f26d59e680af52ace61"),
 		new("craft", "staples/famine_husk_loaf", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_famine_husk_loaf"], ItemSeederOwnershipPolicy.StockAggregate, "15e5a31f92906971908cbd34871bd380ae41c75b3a71001bab3801bb69fac441"),
 		new("craft", "staples/grilled_fish_fillet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_grilled_fish_fillet"], ItemSeederOwnershipPolicy.StockAggregate, "580a716ae5bb624b425a4288b52f7da4e45ee4e4e21f65fe9abcecc4ea7809da"),
 		new("craft", "staples/lentil_and_mushroom_stew", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_lentil_and_mushroom_stew"], ItemSeederOwnershipPolicy.StockAggregate, "7aa9b7b2be129bd6cbd57768172e70f398561a9b55715712a2fd04018afb67d9"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "antiquity_food_egyptian_pulse_stew", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5f39c85fff61b2715467db17c6fb151ed07d3869e78c6109c5025a08fcbaa639"),
 		new("item", "antiquity_food_etruscan_fruit_platter", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0948e5f9b6dc51b696f05f508ca5b9a2f8434709080fd3e8a55d60e639790a9d"),
 		new("item", "antiquity_food_finished_red_wine_amphora", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0b0a2c19e5ce277d1fa78df7f03d8dc77c08d1c0ead0269f9d06ecff4fee241f"),
-		new("item", "antiquity_food_germanic_fish_sauce_relish", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "163e91d88bc12f3ef2280387c84e1a9c55be9837ec0a10f1f632654cb873c7c6"),
 	];
 }

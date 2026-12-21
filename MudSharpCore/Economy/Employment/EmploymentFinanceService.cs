@@ -458,7 +458,8 @@ internal static class EmploymentFinanceService
 
 		// Exact purchases stay separate, even from an identical personal stack.
 		// Each physical item or split stack needs its own usable hand at checkout.
-		if (context.UsesPhysicalItemMovement && purchase.TargetKind == EmploymentPurchaseTargetKind.Item &&
+		if (context.UsesPhysicalItemMovement &&
+		    purchase.TargetKind is EmploymentPurchaseTargetKind.Item or EmploymentPurchaseTargetKind.Commodity &&
 		    (actor.Body?.FunctioningFreeHands.Count() ?? 0) < target.ExactStockItems.Count)
 		{
 			reason = "The assigned employee needs more free hands to carry the entire order. Free their hands or order a smaller batch.";
@@ -466,6 +467,15 @@ internal static class EmploymentFinanceService
 		}
 
 		var reference = TransactionReference(context, $"employment purchase at {target.Shop.Name}");
+		if (context.UsesPhysicalItemMovement && context.CurrentTask?.ActionPlan.Steps.LastOrDefault() is
+		    EquipmentActionStep { Instruction.Operation: EquipmentOperation.Receive } &&
+		    actor.Body is MudSharp.Body.Implementations.Body body &&
+		    (target.ExactStockItems is not [var equipmentItem] || !body.CanReceivePurchase(equipmentItem)))
+		{
+			reason = "The employee cannot receive this piece of equipment. Check its weight, size and handling restrictions.";
+			return false;
+		}
+
 		var payment = new EmploymentFundsPayment(finance, actor, target.Shop, target.Price, reference,
 			EmploymentClock.CurrentDateTime(context.Employer));
 		var canBuy = target.CommodityWeight.HasValue
@@ -501,6 +511,13 @@ internal static class EmploymentFinanceService
 		}
 
 		ItemOwnershipService.AssignOwner(items, context.Employer);
+		if (context.CurrentTask is { } task && task.ActionPlan.Steps.LastOrDefault() is
+		    EquipmentActionStep { Instruction: { Operation: EquipmentOperation.Receive } receipt })
+		{
+			var register = EmploymentEquipmentRegister.For(context.Employer) ??
+			               throw new InvalidOperationException("Paid equipment could not be registered.");
+			register.RecordPurchase(receipt, task, actor, items);
+		}
 		context.RecordLedger(EmploymentLedgerEntryType.Purchase, actor, amount,
 			$"Purchased {items.Count:N0} item(s) from {target.Shop.Name}: {reference}.",
 			context.CurrentTask?.CorrelationId);
@@ -1520,7 +1537,8 @@ internal static class EmploymentFinanceService
 	}
 
 	internal static bool TryPreviewPurchaseTarget(EmploymentTaskContext context, PurchaseActionStep purchase,
-		out EmploymentPurchaseTargetPreview preview, out string reason, IMerchandise? stockLine = null)
+		out EmploymentPurchaseTargetPreview preview, out string reason, IMerchandise? stockLine = null,
+		EquipmentRequirement? equipment = null)
 	{
 		preview = null!;
 		if (!purchase.IsExecutablePurchase)
@@ -1529,7 +1547,7 @@ internal static class EmploymentFinanceService
 			return false;
 		}
 
-		if (!TryResolvePurchaseTarget(context, null, purchase, out var target, out reason, stockLine))
+		if (!TryResolvePurchaseTarget(context, null, purchase, out var target, out reason, stockLine, equipment))
 		{
 			return false;
 		}
@@ -1545,7 +1563,8 @@ internal static class EmploymentFinanceService
 		return true;
 	}
 	private static bool TryResolvePurchaseTarget(EmploymentTaskContext context, ICharacter? actor,
-		PurchaseActionStep purchase, out PurchaseTarget target, out string reason, IMerchandise? stockLine = null)
+		PurchaseActionStep purchase, out PurchaseTarget target, out string reason, IMerchandise? stockLine = null,
+		EquipmentRequirement? equipment = null)
 	{
 		target = null!;
 		var gameworld = (context.Employer as IHaveFuturemud)?.Gameworld ?? actor?.Gameworld;
@@ -1555,6 +1574,18 @@ internal static class EmploymentFinanceService
 			return false;
 		}
 
+		if (equipment is null && context.CurrentTask is { } task &&
+		    task.ActionPlan.Steps.LastOrDefault() is EquipmentActionStep { Instruction.Operation: EquipmentOperation.Receive })
+		{
+			if (task.SourceGoalId is not { } source ||
+			    context.Employer.ManagerGoalBoard.Goals.FirstOrDefault(x => x.Id == source) is not { } approved ||
+			    !EquipmentCondition.ValidatePurchase(context, purchase, approved, out equipment, out stockLine))
+			{
+				reason = "The equipment shortage, approval, supplier or destination changed. Review this order.";
+				return false;
+			}
+		}
+
 		if (stockLine is null && context.CurrentTask?.SourceGoalId is { } goalId &&
 		    context.Employer.ManagerGoalBoard.Goals.FirstOrDefault(x => x.Id == goalId) is
 			    { GoalType: ManagerGoalType.MaintainPurchasedMerchandiseStock } goal)
@@ -1562,7 +1593,9 @@ internal static class EmploymentFinanceService
 			// A shelf can be replenished or a line changed between dispatch and the worker reaching the supplier.
 			if (goal.Configuration.Conditions?.OfType<ShopStockPurchaseCondition>().ToArray() is not [var rule] ||
 			    !rule.TryGetShortfall(context.Employer, out stockLine, out var missing, out _) ||
-			    purchase.Quantity is not > 0 || purchase.Quantity > missing ||
+			    !rule.MatchesOrder(purchase, missing) ||
+			    context.CurrentTask.ActionPlan.Steps.LastOrDefault() is not ShopStockTransferActionStep delivery ||
+			    !delivery.CheckDestination(out _, out _) ||
 			    purchase.SupplierSelector != rule.SupplierId.ToString(CultureInfo.InvariantCulture) ||
 			    purchase.MaximumAmount is null || purchase.MaximumAmount.Amount > rule.Maximum)
 			{
@@ -1577,7 +1610,7 @@ internal static class EmploymentFinanceService
 		                 .Where(shop => actor is null ||
 		                                shop.CurrentLocations.Any(location => actor.Location?.Id == location.Id))
 		                 .Where(shop => stockLine is null || shop.IsTrading)
-			.Select(shop => ResolvePurchaseTargetInShop(context, actor, shop, purchase, stockLine))
+			.Select(shop => ResolvePurchaseTargetInShop(context, actor, shop, purchase, stockLine, equipment))
 		                 .Where(x => x is not null)
 		                 .Cast<PurchaseTarget>()
 		                 .OrderBy(x => x.Price)
@@ -1586,6 +1619,13 @@ internal static class EmploymentFinanceService
 		if (candidates.Any())
 		{
 			target = candidates.First();
+			if (equipment is null && stockLine is not null && context.Employer is ITransientShop { CurrentStall: { } stall } &&
+			    !OrderFitsStall(stall, target.ExactStockItems, target.Quantity, target.CommodityWeight))
+			{
+				reason = "The receiving stall does not have room for this order.";
+				return false;
+			}
+
 			if (purchase.MaximumAmount is not null && purchase.MaximumAmount.Amount < target.Price)
 			{
 				reason =
@@ -1603,6 +1643,35 @@ internal static class EmploymentFinanceService
 		return false;
 	}
 
+	internal static bool OrderFitsStall(IShopStall stall, IReadOnlyList<IGameItem> stock, int quantity, double? weight)
+	{
+		// The stall weighs physical items, including anything attached to a whole pile.
+		// Preview the same whole items and splits as the checkout before spending.
+		var remaining = weight ?? quantity;
+		var load = 0.0;
+		foreach (var item in stock)
+		{
+			var available = weight.HasValue ? item.GetItemType<ICommodity>()?.Weight ?? 0.0 : item.Quantity;
+			var taking = Math.Min(remaining, available);
+			if (!double.IsFinite(taking) || taking <= 0)
+			{
+				return false;
+			}
+
+			var parcel = taking == available ? item
+				: weight.HasValue ? item.PeekSplitByWeight(taking) : item.PeekSplit((int)taking);
+			if (!stall.CanPut(parcel))
+			{
+				return false;
+			}
+
+			load += parcel.Weight;
+			remaining -= taking;
+		}
+
+		return remaining == 0 && load <= stall.RemainingContentsWeight;
+	}
+
 	private static IEnumerable<IShop> SupplierShops(IFuturemud gameworld, IEmploymentHost employer,
 		PurchaseActionStep purchase)
 	{
@@ -1615,15 +1684,15 @@ internal static class EmploymentFinanceService
 	}
 
 	private static PurchaseTarget? ResolvePurchaseTargetInShop(EmploymentTaskContext context, ICharacter? actor,
-		IShop shop, PurchaseActionStep purchase, IMerchandise? stockLine)
+		IShop shop, PurchaseActionStep purchase, IMerchandise? stockLine, EquipmentRequirement? equipment)
 	{
 		return purchase.TargetKind switch
 		{
 			EmploymentPurchaseTargetKind.Item when purchase.ItemSelector is not null =>
-				ResolveItemPurchaseTarget(context, actor, shop, purchase, stockLine),
+				ResolveItemPurchaseTarget(context, actor, shop, purchase, stockLine, equipment),
 			EmploymentPurchaseTargetKind.Commodity when purchase.CommodityWeight.HasValue &&
 			                                       !string.IsNullOrWhiteSpace(purchase.CommodityDescriptor) =>
-				ResolveCommodityPurchaseTarget(context, actor, shop, purchase),
+				ResolveCommodityPurchaseTarget(context, actor, shop, purchase, stockLine),
 			_ => ResolveMerchandisePurchaseTarget(actor, shop, purchase)
 		};
 	}
@@ -1665,13 +1734,14 @@ internal static class EmploymentFinanceService
 	}
 
 	private static PurchaseTarget? ResolveItemPurchaseTarget(EmploymentTaskContext context, ICharacter? actor,
-		IShop shop, PurchaseActionStep purchase, IMerchandise? stockLine)
+		IShop shop, PurchaseActionStep purchase, IMerchandise? stockLine, EquipmentRequirement? equipment)
 	{
 		var quantity = purchase.Quantity ?? 1;
 		PurchaseTarget? best = null;
 		foreach (var merchandise in shop.Merchandises)
 		{
 			if (!merchandise.WillSell || merchandise.MerchandiseType == MerchandiseType.Commodity ||
+			    equipment is not null && merchandise.Id != equipment.SupplierLineId ||
 			    (stockLine is not null && merchandise.Item?.Id != stockLine.Item.Id))
 			{
 				continue;
@@ -1679,6 +1749,7 @@ internal static class EmploymentFinanceService
 
 			var matching = shop.StockedItems(merchandise)
 				.Where(x => ItemThresholdCondition.MatchesSelector(context, x, purchase.ItemSelector!) &&
+				            (equipment is null || EmploymentEquipmentRegister.CanSource(equipment, x)) &&
 				            (stockLine is null || stockLine.IsMerchandiseFor(x, true)))
 				.ToList();
 			if (matching.Sum(x => x.Quantity) < quantity)
@@ -1699,7 +1770,7 @@ internal static class EmploymentFinanceService
 	}
 
 	private static PurchaseTarget? ResolveCommodityPurchaseTarget(EmploymentTaskContext context, ICharacter? actor,
-		IShop shop, PurchaseActionStep purchase)
+		IShop shop, PurchaseActionStep purchase, IMerchandise? stockLine)
 	{
 		var descriptor = ParseCommodityDescriptor(purchase.CommodityDescriptor!);
 		foreach (var merchandise in shop.Merchandises.Where(x => x.WillSell && x.MerchandiseType == MerchandiseType.Commodity))
@@ -1714,7 +1785,8 @@ internal static class EmploymentFinanceService
 			foreach (var item in shop.StockedItems(merchandise))
 			{
 				var weight = context.CommodityWeight(item, descriptor.Material, descriptor.Tag, descriptor.Characteristics);
-				if (weight <= 0.0)
+				if (!double.IsFinite(weight) || weight <= 0.0 ||
+				    stockLine is not null && !stockLine.IsMerchandiseFor(item, true))
 				{
 					continue;
 				}
@@ -1734,8 +1806,13 @@ internal static class EmploymentFinanceService
 
 			var pricingWeight = merchandise.CommodityPricingWeight > 0.0 ? merchandise.CommodityPricingWeight : 1.0;
 			var quantity = Math.Max(1, (int)Math.Ceiling(purchase.CommodityWeight!.Value / pricingWeight));
-			return new PurchaseTarget(shop, merchandise,
-				shop.PriceForMerchandiseWeight(actor, merchandise, purchase.CommodityWeight.Value),
+			var price = shop.PriceForMerchandiseWeight(actor, merchandise, purchase.CommodityWeight.Value);
+			if (stockLine is not null && price <= 0M)
+			{
+				continue;
+			}
+
+			return new PurchaseTarget(shop, merchandise, price,
 				quantity, null, selected, purchase.CommodityWeight.Value);
 		}
 

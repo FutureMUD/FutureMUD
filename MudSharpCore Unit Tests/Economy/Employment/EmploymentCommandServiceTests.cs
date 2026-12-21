@@ -30,8 +30,10 @@ using MudSharp.Economy.Shops;
 using MudSharp.Economy.Stables;
 using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
+using MudSharp.Form.Material;
 using MudSharp.Form.Shape;
 using MudSharp.Framework;
+using MudSharp.Framework.Units;
 using MudSharp.Framework.Save;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Interfaces;
@@ -3451,8 +3453,8 @@ public class EmploymentCommandServiceTests
 			x.EntryType == EmploymentRegisterEntryType.ScheduledRuleCancelled));
 	}
 
-	[TestMethod]
-	public void ShopStockOrder_DraftRequiresOneNamedExternalSupplierAndABoundedOrder()
+	private static (Mock<IPermanentShop> Shop, Mock<IShop> Supplier, Mock<IMerchandise> Line, Mock<IFuturemud> World,
+		ICharacter Manager, EmploymentManagerGoalAuthoringService Author) StockDraft()
 	{
 		var currency = Currency();
 		var gameworld = Gameworld();
@@ -3479,6 +3481,47 @@ public class EmploymentCommandServiceTests
 			EmploymentAuthority.ManageStockRules | EmploymentAuthority.ManageDeliveryRoutes |
 			EmploymentAuthority.ApprovePurchases), null);
 		var author = new EmploymentManagerGoalAuthoringService();
+		return (shop, supplier, line, gameworld, manager, author);
+	}
+
+	[TestMethod]
+	[DataRow("buyinputs", true)]
+	[DataRow("buystock", false)]
+	public void ShopStockOrder_DraftResolvesMassAndOptionalBatchInGameUnits(string type, bool inputs)
+	{
+		var (shop, _, line, world, manager, author) = StockDraft();
+		line.SetupGet(x => x.WillSell).Returns(!inputs);
+		line.SetupGet(x => x.MerchandiseType).Returns(MerchandiseType.Commodity);
+		line.SetupGet(x => x.CommodityMaterial).Returns(Mock.Of<ISolid>(x => x.Id == 64));
+		var units = new Mock<IUnitManager>();
+		world.SetupGet(x => x.UnitManager).Returns(units.Object);
+		var target = 2000.0;
+		var batch = 750.0;
+		units.Setup(x => x.TryGetBaseUnits("2kg", UnitType.Mass, manager, out target)).Returns(true);
+		units.Setup(x => x.TryGetBaseUnits("750g", UnitType.Mass, manager, out batch)).Returns(true);
+		units.Setup(x => x.DescribeExact(target, UnitType.Mass, manager)).Returns("2kg");
+		units.Setup(x => x.DescribeExact(batch, UnitType.Mass, manager)).Returns("750g");
+		Assert.IsTrue(author.TryStartDraft(manager, shop.Object, type, "Stock linen", out var reason), reason);
+		foreach (var invalid in new[] { "2s", "2kg batch 0g", "2kg batch 1l", "2kg from 2" })
+		{
+			Assert.IsFalse(author.TryAddCondition(manager, shop.Object,
+				new StringStack($"{type} remedy below {invalid} from 2 max 3"), out _), invalid);
+		}
+
+		var limit = inputs ? " batch 750g" : string.Empty;
+		Assert.IsTrue(author.TryAddCondition(manager, shop.Object,
+			new StringStack($"{type} remedy below 2kg{limit} from 2 max 3"), out reason), reason);
+		Assert.IsTrue(author.TryFinaliseDraft(manager, shop.Object, out var goal, out reason), reason);
+		var order = goal!.Configuration.Conditions!.OfType<ShopStockPurchaseCondition>().Single();
+		Assert.AreEqual(new ShopPurchaseWeight(64, null, 2000, inputs ? 750 : 2000), order.Weight);
+		Assert.AreEqual(inputs ? 8L : (long?)null, order.IngredientRoomId);
+		Assert.AreEqual(order, ShopStockPurchaseCondition.FromRecord(order.Key, 0, 3M));
+	}
+
+	[TestMethod]
+	public void ShopStockOrder_DraftRequiresOneNamedExternalSupplierAndABoundedOrder()
+	{
+		var (shop, supplier, line, _, manager, author) = StockDraft();
 		Assert.IsFalse(author.TryStartDraft(manager, supplier.Object, "buystock", "Order", out _));
 		Assert.IsTrue(author.TryStartDraft(manager, shop.Object, "buystock", "Order", out var reason), reason);
 		Assert.IsFalse(author.TryFinaliseDraft(manager, shop.Object, out _, out _));

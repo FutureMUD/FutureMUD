@@ -9,6 +9,7 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch047() =>
 	[
+		new("item", "medieval_decor_plaster_wall_plaque", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "dc76ccb70f3ae4acfad290c5bf948d3471fded8aefab4df77b930407c3e3ba8e"),
 		new("item", "medieval_decor_silk_wall_hanging", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9d3ce529b45acd9eeaab325e778a82200632f337b9527b6bc4e75da49239aa8b"),
 		new("item", "medieval_decor_steppe_wool_tent_band", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e8023a0b6334be5bbc680f9c7ec8934fc0f6d49cf957dc7fe8169a85dc9604af"),
 		new("item", "medieval_decor_striped_wool_carpet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1f144d373b9ee69030cbbbbdbdf0a55f87754a229f421a5fb4e10d6677a8583f"),
@@ -48,6 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "medieval_door_shared_lockable_yard_gate", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d2829e426aa4aac8899c9571de7ba45fa39f451efe550b13ec8704bdf56ea62e"),
 		new("item", "medieval_door_shared_treasure_room_door", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4ef465cd217fde7f24811a9e765c29ae03e1c55377047046c3c6f9737bb70606"),
 		new("item", "medieval_door_south_asian_carved_teak_gate", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d63c92bca6cd3394dc3de29775d9f94268376e8f9e32f8a6e788b91502cecc8"),
-		new("item", "medieval_drug_ephedra_twig_packet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "790c7b5906a67bedf0185dd068684c86c2644fdb5fc5164a46d0c8899ef47a9f"),
 	];
 }

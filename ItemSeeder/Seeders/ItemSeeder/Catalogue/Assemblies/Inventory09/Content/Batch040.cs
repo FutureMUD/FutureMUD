@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch040() =>
 	[
+		new("item", "industrialised_clothing_footwear_uniforms_0590_utility_boots", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0001_plain_rag"], ItemSeederOwnershipPolicy.RequiredRelationship, "1ef7c84a714edde6affd3e99c68cdcc852df3d77e38a42c4d33ed5ec77e2c489"),
+		new("item", "industrialised_computing_networking_0014_reinforced_switch", "shared-industrialised", ["information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4cad9a2cf5a7b59ec6e18565b8c1d830c45db58e491e4d2c3599b770f05ff1ed"),
 		new("item", "industrialised_computing_networking_0039_heavy_duty_monitor", "shared-industrialised", ["information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "68c0b9502609b33011e854839b728f11092600ea1ff8473f205c446ef4956e3a"),
 		new("item", "industrialised_computing_networking_0046_folding_console", "shared-industrialised", ["information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b1377722725ed51ec8f6ad94391dea2ed38087127b288e9439585e70379799e1"),
 		new("item", "industrialised_computing_networking_0073_institutional_adapter", "shared-industrialised", ["information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "977045180b2afaf93add86685a77f44bf9598af88ff2dc16e3d3ddcf9fd85d53"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "industrialised_electrical_power_lighting_0083_weatherproof_socket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "35a4c2aab0ea168ceec4fc7852f5cd1bc506ed8558e9506e2b9d9610ca00412f"),
 		new("item", "industrialised_electrical_power_lighting_0115_economy_fuse", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_electrical_power_lighting_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "7b8e5ed3ec122612c18b1a6819524b6b7df4172ad4ea8b8be333b5845d66fea4"),
 		new("item", "industrialised_electrical_power_lighting_0119_economy_meter", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "86fe320e6a2d287368a8e8cec7536ea2938987a43be6edcefdcbc04025afaaf6"),
-		new("item", "industrialised_electrical_power_lighting_0133_ventilated_socket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "279f479f6ac52384fb2ab6bbb8747e170d57f066b5c3e28b904e1f1046791d86"),
-		new("item", "industrialised_electrical_power_lighting_0154_field_switch", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e74b9a5be66e42e063155d7fa58326e5ebd748d56c742dbf7acafe666db40a76"),
 	];
 }

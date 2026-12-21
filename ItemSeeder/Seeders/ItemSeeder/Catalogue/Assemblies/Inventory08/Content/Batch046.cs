@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch046() =>
 	[
+		new("item", "industrialised_tools_repair_machinery_0238_utility_gauge", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "06a841dd0546169cc481e7815bd751ebb318403df716acc94c63db31d5132a86"),
+		new("item", "industrialised_tools_repair_machinery_0242_plain_hammer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a03b9b6a7c21961a0a965efb7effcf19128701f1d3b04ab6b7ed40e9ca8ce99f"),
 		new("item", "industrialised_tools_repair_machinery_0251_plain_anvil", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6084027a5194e7d999a4f84173d19900d6b3688368f68474af3e826fa266b31c"),
 		new("item", "industrialised_tools_repair_machinery_0273_compact_press", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a15b273265db3ab6c0eb45f24204556642f10691e12500cc9c6d8397b35cf3e3"),
 		new("item", "industrialised_tools_repair_machinery_0291_folding_wrench", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "94ae1db625e12b278dbd8dc8aa8446f91ad935c5fd0c0c96804e9a921f9ad665"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "industrialised_weapons_police_military_0248_folding_helmet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d529facdc9b379bceb0453ba46977d1266d8bf78beffa2ef960f73258b13724"),
 		new("item", "industrialised_weapons_police_military_0251_portable_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3ae2f213be71b24b7cdcd9be63dda4deaa2316dcde55652a9f79d5d24ad99f05"),
 		new("item", "industrialised_weapons_police_military_0268_workshop_helmet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "39b0bf2e5912a817e1fd5ead1a6e9479042091dc19c1ef33f46e561985c9303c"),
-		new("item", "jewellery_agate_bead_necklace", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "edcaab103fbd3c9855ba489047097938e87dfc102d18cc938f0205f884ef898e"),
-		new("item", "jewellery_bronze_crossbar_fibula", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "74be3f6009308e9bbaaa166cc0adcb49f4a0f7f78d331722f7dd5be13fc288fa"),
 	];
 }

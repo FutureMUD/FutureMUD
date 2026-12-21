@@ -188,6 +188,33 @@ public class ArenaSchedulerTests
         _scheduler.Verify(x => x.AddSchedule(It.IsAny<ISchedule>()), Times.Once);
     }
 
+	[TestMethod]
+	public void RecurringTrigger_UsesTheProjectedStartAfterRegistrationAndPreparation()
+	{
+		var template = BuildEventType();
+		var arena = new Mock<ICombatArena>();
+		var reference = DateTime.UtcNow.Date.AddDays(1);
+		template.SetupGet(x => x.Arena).Returns(arena.Object);
+		template.SetupGet(x => x.AutoScheduleEnabled).Returns(true);
+		template.SetupGet(x => x.AutoScheduleInterval).Returns(TimeSpan.FromHours(12));
+		template.SetupGet(x => x.AutoScheduleReferenceTime).Returns(reference);
+		template.SetupGet(x => x.RegistrationDuration).Returns(TimeSpan.FromMinutes(10));
+		template.SetupGet(x => x.PreparationDuration).Returns(TimeSpan.FromMinutes(1));
+		arena.Setup(x => x.IsReadyToHost(template.Object)).Returns((true, string.Empty));
+		ISchedule? trigger = null;
+		_scheduler.Setup(x => x.AddSchedule(It.IsAny<ISchedule>())).Callback<ISchedule>(x => trigger = x);
+		_service.SyncRecurringSchedule(template.Object);
+		Assert.IsNotNull(trigger);
+		var first = ArenaScheduler.NextOccurrence(template.Object, reference.AddMinutes(-1));
+		Assert.AreEqual(reference, first!.Value.OpensAt);
+		Assert.AreEqual(reference.AddMinutes(11), first.Value.StartsAt);
+		trigger.Fire();
+		template.Verify(x => x.CreateInstance(reference.AddMinutes(11), null), Times.Once);
+		_scheduler.Verify(x => x.AddSchedule(It.IsAny<ISchedule>()), Times.Exactly(2));
+		var afterDowntime = ArenaScheduler.NextOccurrence(template.Object, reference.AddHours(13));
+		Assert.AreEqual(reference.AddDays(1).AddMinutes(11), afterDowntime!.Value.StartsAt);
+	}
+
     [TestMethod]
     public void SyncRecurringSchedule_DisabledTemplate_OnlyClearsRecurringSchedule()
     {

@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch027() =>
 	[
+		new("item", "antiquity_celtic_riveted_iron_mail_shirt", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "90bdd23251c99d430316c7964b3673b00e4d8e1e2bc72e816e5052cb09e119c5"),
 		new("item", "antiquity_clay_bulla", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "baf15e081e3d9920b9a6a3aa1f9e3581a85282999546f8e240a30c76b920c851"),
 		new("item", "antiquity_deer_leather_game_bag", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cb7752f110fb1400d260fa89917d240bf0bf785277dcc4df89cf56afe3486aaf"),
 		new("item", "antiquity_earthenware_brazier", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "fca417e0cd490636d169ad4f22bc0bdcdccb010afee4fb6f913fe7d39650d786"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "antiquity_oak_weapon_rack", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "17b32bb53485ba77712661e63d66f98a48e8a820c79a386562942aa584dcdf51"),
 		new("item", "antiquity_open_willow_carrying_basket", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "615bbb6ca44db4b85c5840b1672d38dccb9c4a0dc6832b5ead19561d86177d6d"),
 		new("item", "antiquity_ox_yoke", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2a4831d7ae3acf17d8a5c9b3123264952641fabd122ce9fbaa4aa7a6fdd2eb77"),
-		new("item", "antiquity_packing_bone", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "715b91494d0bf1d415dbe7525e64f4ae6015d7c3eae118acde2047909ec53c1b"),
 	];
 }

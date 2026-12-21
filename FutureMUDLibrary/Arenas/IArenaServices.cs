@@ -41,6 +41,7 @@ public interface IArenaObservationService
 /// </summary>
 public interface IArenaBettingService
 {
+	bool HasActiveBet(ICharacter actor, IArenaEvent arenaEvent);
     (bool Truth, string Reason) CanBet(ICharacter actor, IArenaEvent arenaEvent);
     void PlaceBet(ICharacter actor, IArenaEvent arenaEvent, int? sideIndex, decimal stake);
     void CancelBet(ICharacter actor, IArenaEvent arenaEvent);

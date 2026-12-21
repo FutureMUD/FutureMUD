@@ -6,6 +6,7 @@ using MudSharp.Economy.Currency;
 using MudSharp.Economy.Payment;
 using MudSharp.Effects.Concrete;
 using MudSharp.Events;
+using MudSharp.Framework.Save;
 using MudSharp.FutureProg.Variables;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Components;
@@ -16,7 +17,7 @@ using System.Numerics;
 
 namespace MudSharp.Economy.Shops;
 
-public class PermanentShop : Shop, IPermanentShop
+public class PermanentShop : Shop, IPermanentShop, IRecoverableSaveFailure
 {
     public PermanentShop(Models.Shop shop, IFuturemud gameworld) : base(shop, gameworld)
     {
@@ -42,6 +43,8 @@ public class PermanentShop : Shop, IPermanentShop
             _tillItemIds.Add(item.GameItemId);
         }
 
+		_displayContainerIds.UnionWith(shop.DisplayContainers.Select(x => x.GameItemId));
+
         Changed = false;
 
         InitialiseShop();
@@ -65,23 +68,16 @@ public class PermanentShop : Shop, IPermanentShop
         }
     }
 
-    public override void PostLoadInitialisation()
-    {
-        foreach (IMerchandise merchandise in Merchandises)
-        {
-            List<IGameItem> stocked = StockedItems(merchandise).ToList();
-            _stockedMerchandiseCounts[merchandise] = stocked.Sum(x => x.Quantity);
-            foreach (IGameItem item in stocked)
-            {
-                _stockedMerchandise.Add(merchandise, item.Id);
-            }
-        }
-    }
-
     protected override void Save(Models.Shop dbitem)
     {
         dbitem.StockroomId = StockroomRoom?.Id;
         dbitem.WorkshopRoomId = WorkshopRoom?.Id;
+		if (_displayContainersChanged)
+		{
+			SaveDisplayContainers(FMDB.Context);
+			_displayContainersChanged = false;
+		}
+
         FMDB.Context.ShopsTills.RemoveRange(dbitem.ShopsTills);
         foreach (long item in _tillItemIds)
         {
@@ -98,6 +94,36 @@ public class PermanentShop : Shop, IPermanentShop
             dbitem.ShopsStoreroomRooms.Add(new ShopsStoreroomRoom { Shop = dbitem, RoomId = room.Id });
         }
     }
+
+	void IRecoverableSaveFailure.RecoverFromSaveFailure()
+	{
+		// Save staged the links in a discarded context. Reconcile them on the next attempt.
+		_displayContainersChanged = true;
+	}
+
+	private void SaveDisplayContainers(FuturemudDatabaseContext db)
+	{
+		// A designated fixture can be temporarily outside the shop. Its ID remains registered until
+		// explicitly removed or deleted, independently of any preferred merchandise destinations.
+		var links = db.ShopDisplayContainers.Where(x => x.ShopId == Id).ToList();
+		db.ShopDisplayContainers.RemoveRange(links.Where(x => !_displayContainerIds.Contains(x.GameItemId)));
+
+		var additions = _displayContainerIds.Except(links.Select(x => x.GameItemId)).ToArray();
+		if (additions.Length == 0)
+		{
+			return;
+		}
+
+		// A deleted display may have cascaded out of the database since this shop loaded.
+		var existingItems = db.GameItems
+			.Where(x => additions.Contains(x.Id))
+			.Select(x => x.Id)
+			.ToList();
+		foreach (var id in existingItems)
+		{
+			db.ShopDisplayContainers.Add(new ShopDisplayContainer { ShopId = Id, GameItemId = id });
+		}
+	}
 
     private void RemoveRoomFromStore(IRoom room)
     {
@@ -178,14 +204,20 @@ public class PermanentShop : Shop, IPermanentShop
 
     public void AddDisplayContainer(IGameItem item)
     {
-        _displayContainerIds.Add(item.Id);
-        Changed = true;
+		if (_displayContainerIds.Add(item.Id))
+		{
+			_displayContainersChanged = true;
+			Changed = true;
+		}
     }
 
     public void RemoveDisplayContainer(IGameItem item)
     {
-        _displayContainerIds.Remove(item.Id);
-        Changed = true;
+		if (_displayContainerIds.Remove(item.Id))
+		{
+			_displayContainersChanged = true;
+			Changed = true;
+		}
     }
 
     private readonly List<IRoom> _shopfrontRooms = new();
@@ -242,12 +274,18 @@ public class PermanentShop : Shop, IPermanentShop
         AllShopRooms.SelectMany(x => x.GameItems).Where(x => _tillItemIds.Contains(x.Id));
 
     private readonly HashSet<long> _displayContainerIds = new();
+	private bool _displayContainersChanged;
 
     public IEnumerable<IGameItem> DisplayContainers => AllShopRooms.SelectMany(x => x.GameItems)
                                                                    .Where(x => _displayContainerIds.Contains(x.Id));
 
     public override IEnumerable<IGameItem> DoAutoRestockForMerchandise(IMerchandise merchandise, List<(IGameItem Item, IGameItem Container)> purchasedItems = null)
     {
+		if (HasWeightTarget(merchandise))
+		{
+			return RestockCommodityByWeight(merchandise, purchasedItems);
+		}
+
         int quantityToRestock = merchandise.MinimumStockLevels - _stockedMerchandiseCounts[merchandise];
         int originalQuantity = quantityToRestock;
         List<IGameItem> newItems = new();

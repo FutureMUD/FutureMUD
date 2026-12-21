@@ -37,7 +37,7 @@ public class PropertyLease : SaveableItem, IPropertyLease
             StoredMudDateTimeFallback.CurrentDateTime, "PropertyLease", dbitem.Id, null, "LastLeasePayment");
         _autoRenew = dbitem.AutoRenew;
         _interval = RecurringInterval.Parse(dbitem.Interval);
-        SetupListeners();
+		// Property loads historical leases too. It starts listeners only for the active lease.
     }
 
     public PropertyLease(IProperty property, IFrameworkItem leaseholder, MudDateTime startDate, MudDateTime endDate,
@@ -159,27 +159,79 @@ public class PropertyLease : SaveableItem, IPropertyLease
 
     public void SetupListeners()
     {
-        _leaseEndListener = new DateListener(_leaseEnd, 0, DoLeaseEnd, [], $"End of Lease for Property #{Property.Id} {Property.Name.ColourName()}");
-        Gameworld.Add(_leaseEndListener);
-        _paymentIntervalListener = _interval.CreateRecurringListenerFromInterval(_lastLeasePayment, DoLeaseInterval, [], $"Lease Payment for Property #{_property.Id} {_property.Name.ColourName()}");
+		ReleaseListeners();
+		_leaseEndListener = new DateListener(_leaseEnd, 1, DoLeaseEnd, [], $"End of Lease for Property #{Property.Id} {Property.Name.ColourName()}");
+		Gameworld.Add(_leaseEndListener);
+
+		// Signing establishes the interval's origin. Loading a world must neither bill that
+		// instant (even if the clock precedes signing) nor replay an elapsed instalment.
+		var firstDue = _interval.GetNextDateTimeAfter(_lastLeasePayment);
+		ScheduleRent(_interval.GetNextDateTime(firstDue));
     }
 
     private void ReleaseListeners()
     {
-        _leaseEndListener?.CancelListener();
-        _paymentIntervalListener?.CancelListener();
+		_leaseEndListener?.CancelListener();
+		_paymentIntervalListener?.CancelListener();
+		_leaseEndListener = null;
+		_paymentIntervalListener = null;
     }
 
-    private void DoLeaseInterval(object[] objects)
-    {
-        // Don't charge if this listener fires after the lease has ended
-        if (_leaseEnd.Calendar.CurrentDateTime >= LeaseEnd)
-        {
-            return;
-        }
+	private void ScheduleRent(MudDateTime due)
+	{
+		if (due >= _leaseEnd)
+		{
+			return;
+		}
 
-        _paymentBalance -= PricePerInterval;
-        Changed = true;
+		// Keep the current registration cancellable even after the date rolls over to
+		// a clock listener. Only this lease's active registration may debit the balance.
+		var target = due.GetByTimeZone(due.Clock.PrimaryTimezone);
+		ITemporalListener registration = null;
+		void Wake(object[] _)
+		{
+			if (_paymentIntervalListener != registration || _property.Lease != this)
+			{
+				return;
+			}
+
+			_paymentIntervalListener = null;
+			var now = due.Calendar.CurrentDateTime;
+			if (now >= _leaseEnd)
+			{
+				return;
+			}
+
+			if (now < due)
+			{
+				ScheduleRent(due);
+				return;
+			}
+
+			DoLeaseInterval();
+			ScheduleRent(_interval.GetNextDateTime(due));
+		}
+
+		if (target.Date.Equals(target.Calendar.CurrentDate))
+		{
+			registration = new TimeListener(target.Clock, target.Time.Seconds, target.Time.Minutes,
+				target.Time.Hours, 1, Wake, []);
+		}
+		else
+		{
+			var midnight = MudTime.FromLocalTime(0, 0, 0, target.TimeZone, target.Clock);
+			registration = new DateListener(new MudDateTime(target.Date, midnight, target.TimeZone), 1, Wake, [],
+				$"Lease Payment for Property #{_property.Id} {_property.Name.ColourName()}");
+		}
+
+		_paymentIntervalListener = registration;
+		Gameworld.Add(registration);
+	}
+
+	private void DoLeaseInterval()
+	{
+		_paymentBalance -= PricePerInterval;
+		Changed = true;
 		_property.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
 			EconomicActivityType.Rent, EconomicVolumeClassification.AccruedExchange,
 			_property.EconomicZone.Currency.Id, PricePerInterval, _property.EconomicZone.Id,
@@ -348,6 +400,7 @@ public class PropertyLease : SaveableItem, IPropertyLease
 
     public void Delete()
     {
+		ReleaseListeners();
         Gameworld.SaveManager.Abort(this);
         if (_id != 0)
         {

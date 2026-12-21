@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch049() =>
 	[
+		new("item", "medieval_food_monastery_tofu_skin_parcel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "373f64930ca708082ae4ea3cd1039b80216dc08693e6e4b90709edcaafb94a72"),
+		new("item", "medieval_food_monastic_almond_pottage", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5ae23708748e7e443d13b44152bfdf9b2c5089d05f1af9221e6790a97f8a0810"),
 		new("item", "medieval_food_new_year_crescent_jiaozi", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "47c68b222f1ed571775dae74159aa03f9e2f10b13d3672bfedc98a653ddb8cef"),
 		new("item", "medieval_food_peacock_revested_feast", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "cb5f1ad6971c5a69264bd4ce86255f00d6355e2ac6b729354b48d4672d22a9ff"),
 		new("item", "medieval_food_persianate_fruit_meatballs", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "900aeeb7a1831205a4a3ade7cc34f06c3e00b4c1f841edc65d1578adee14121c"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "medieval_industry_stock_rawhide_cord_bundle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "de0ca1318c4885180aa1f919687ea37ee10e2470856fad72a796be47ca98b8ec"),
 		new("item", "medieval_japanese_kariginu", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "75fa01346b613d94d3f53e266db2873228308ed7282caaa2ed69f039206aedd5"),
 		new("item", "medieval_jewellery_brooch_little_copper_dress_brooch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "aabea27bcc2243796fd3705cfcbc6b737d6e982785a8798795401fa385a2cf26"),
-		new("item", "medieval_jewellery_common_wooden_bead_necklace", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa6ecb62762957ca97fb00c672658da58fec6c3a2e712b00d330698c8d43f15e"),
-		new("item", "medieval_jewellery_ear_pair_of_pearl_drop_earrings", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e2d93d882ec1c47adde7d290e33ccc9efbd00404abaceec37b3128e4894228e5"),
 	];
 }

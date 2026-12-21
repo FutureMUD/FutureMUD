@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "earlymodern_military_armour_pikemans_breastplate_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "fdcaaf835d0ea3688aa5015ccdc1620ea88a30136a85fa592d962247db713d8d"),
+		new("item", "earlymodern_military_armour_plate_brassarts_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "125907dbbfb31a99fe8f755f2392d267e3517ff3f27010f9fb13d79bcdc28fa0"),
 		new("item", "earlymodern_military_armour_plate_croupiere_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "92cf387f99f89c1762f114a0ff6a4a82eed6b00abdbbfcd244bf3dc42e25cc51"),
 		new("item", "earlymodern_military_armour_plate_cuirass_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0578ea5529a3f581796fff045761ff5915c96b35643ae6b9fb7651127da60ad7"),
 		new("item", "earlymodern_military_armour_plate_cuisses_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "df7985b189f057a12e66a32d0012a96c8367a3b50dec979852e97132364bd0cc"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "earlymodern_military_melee_curved_hanger_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d65f59a1430c170dffdd8268baa38523d147785a095359e1f80fcb7f8daf8345"),
 		new("item", "earlymodern_military_melee_execution_sword_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "325997eb0a2f144a9f62f3bc4e1cf82f3460470765a08986b4572a9ad403964c"),
 		new("item", "earlymodern_military_melee_firangi_sword_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "fdb2a9f0f91225b8b87b0c2322e2f48483b57d635aef9f4c7c82b17665a0dcfc"),
-		new("item", "earlymodern_military_melee_glaive_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "50739df2ec9d8c05a72b8e11aa0ffe9f71cefc64ad3c99a7689239b8dd4a7cde"),
-		new("item", "earlymodern_military_melee_heavy_cavalry_lance_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a948ce8bae722552c4431510266fc00ddac8b0b47161574a6ff113dd1633955e"),
 	];
 }

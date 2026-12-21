@@ -466,12 +466,13 @@ The syntax for this command is as follows:
     [PlayerCommand("Accuse", "accuse")]
     [MustBeAnEnforcer]
     [RequiredCharacterState(CharacterState.Able)]
-    [HelpInfo("accuse", @"The #3accuse#0 command is used by enforcers to accuse someone of a crime. Accused crimes are automatically reported and known.
+    [HelpInfo("accuse", @"Enforcers can lay a charge against someone. The law must apply to the accused and any evidence you supply. The charge is immediately known to the authority.
 
-The syntax to use this command is:
+	#3accuse [<jurisdiction>] <target>#0 - list charges that apply without evidence
+	#3accuse [<jurisdiction>] <target> list item <item>#0 - list charges that apply with evidence
+	#3accuse [<jurisdiction>] <target> <law> [victim <person>] [item <item>] [reason <statement>]#0
 
-	#3accuse <target> <crime>#0 - accuses a target of a crime
-	#3accuse <jurisdiction> <target> <crime>#0 - accuses a target of a crime (use when jurisdiction is unclear)", AutoHelp.HelpArg)]
+Use a law ID, its full name or a unique prefix. Quote names with spaces. Specify the jurisdiction when you serve more than one here. Identify an item you can target and put any statement last. The court retains a record of the item and statement.", AutoHelp.HelpArg)]
     protected static void Accuse(ICharacter actor, string input)
     {
         List<ILegalAuthority> legals = actor.Gameworld.LegalAuthorities
@@ -537,51 +538,78 @@ The syntax to use this command is:
             }
         }
 
-        if (ss.IsFinished)
+        var lawName = ss.IsFinished ? "" : ss.PopSpeech();
+        var list = string.IsNullOrEmpty(lawName) || lawName.EqualTo("list");
+        var law = list ? null : ResolveAccusationLaw(legal.Laws, lawName);
+        if (!list && law is null)
         {
-            IEnforcementAuthority enf = legal.GetEnforcementAuthority(actor);
-            actor.OutputHandler.Send($"What crime do you want to accuse {who.HowSeen(actor)} of?\nYou could accuse the following crimes: {legal.Laws
-                     .Where(x => x.IsCrime(who, null, null) && enf?.CanAccuseOfCrime(actor, who, x) != false)
-                     .Select(x => x.Name)
-                     .ListToColouredString()}");
+            actor.OutputHandler.Send($"No single law matches {lawName.ColourCommand()} in {legal.Name.ColourName()}. Specify its ID or full name.");
             return;
         }
 
-        ILaw law = legal.Laws
-                       .GetByNameOrAbbreviation(ss.PopSpeech());
-        if (law == null)
+        ICharacter victim = null;
+        IGameItem item = null;
+        string reason = null;
+        while (!ss.IsFinished)
         {
-            actor.OutputHandler.Send(
-                $"There is no law on the books of the {legal.Name.ColourName()} enforcement zone called {ss.Last.ColourCommand()}.");
-            return;
-        }
-
-        if (!law.OffenderClasses.Contains(legal.GetLegalClass(who)))
-        {
-            actor.OutputHandler.Send(
-                $"{who.HowSeen(actor, true)} is not one of the legal classes that can be accused of breaking the {law.Name.ColourName()} law.");
-            return;
-        }
-
-        if (!actor.IsAdministrator())
-        {
-            IEnforcementAuthority enforcer = legal.GetEnforcementAuthority(actor);
-            if (!enforcer.CanAccuse)
+            switch (ss.PopForSwitch())
             {
-                actor.OutputHandler.Send(
-                    "Your level of enforcement authority does not allow you to accuse anyone of crimes.");
-                return;
-            }
+                case "item" when item is null:
+                    if (ss.IsFinished || (item = actor.TargetItem(ss.PopSpeech())) is null)
+                    {
+                        actor.OutputHandler.Send("Which accessible item is your evidence?");
+                        return;
+                    }
 
-            if (!enforcer.AccusableClasses.Contains(legal.GetLegalClass(who)))
-            {
-                actor.OutputHandler.Send(
-                    $"Your level of enforcement authority does not allow you to accuse members of the {legal.GetLegalClass(who).Name.ColourName()} legal class.");
-                return;
+                    break;
+                case "victim" when victim is null:
+                    if (ss.IsFinished || (victim = actor.TargetActor(ss.PopSpeech())) is null)
+                    {
+                        actor.OutputHandler.Send("Which person here was the victim?");
+                        return;
+                    }
+
+                    break;
+                case "reason" when !list:
+                    reason = ss.SafeRemainingArgument;
+                    if (string.IsNullOrWhiteSpace(reason) || reason.Length > 500 || reason.Any(char.IsControl))
+                    {
+                        actor.OutputHandler.Send("Supply an explanation of up to 500 characters.");
+                        return;
+                    }
+
+                    ss.PopAll();
+                    break;
+                default:
+                    actor.OutputHandler.Send("Use item <item>, victim <person> and optionally reason <statement> last.".ColourCommand());
+                    return;
             }
         }
 
-        Crime crime = new(who, null, Enumerable.Empty<ICharacter>(), law, null)
+        var role = legal.GetEnforcementAuthority(actor);
+        var admin = actor.IsAdministrator();
+        if (list)
+        {
+            var possible = legal.Laws.ToList()
+                .Where(x => CanLayCharge(x, role, admin, actor, who, victim, item))
+                .Select(x => $"#{x.Id.ToString("F0", actor)} {x.Name}")
+                .ToList();
+            actor.OutputHandler.Send(possible.Count == 0
+                ? $"No charges are available against {who.HowSeen(actor)} with that evidence."
+                : $"Available charges against {who.HowSeen(actor)} with that evidence: {possible.ListToColouredString()}");
+            return;
+        }
+
+        if (!CanLayCharge(law, role, admin, actor, who, victim, item) ||
+            !legal.Laws.Contains(law) || !legal.EnforcementZones.Contains(actor.Location.Zone) ||
+            !CommandExecutionScope.TryContinue())
+        {
+            actor.OutputHandler.Send($"You cannot bring a charge of {law.Name.ColourName()} against {who.HowSeen(actor)} with that evidence.");
+            return;
+        }
+
+        CommandExecutionScope.MarkCommitted();
+        Crime crime = new(who, victim, Enumerable.Empty<ICharacter>(), law, item, ManualCrimeEvidence.Capture(item, reason))
         {
             AccuserId = CharacterInstanceIdentityComparer.IdentityId(actor),
             CriminalIdentityIsKnown = true,
@@ -589,9 +617,33 @@ The syntax to use this command is:
             CrimeLocation = null
         };
         legal.AccuseCrime(crime);
-        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ accuse|accuses $1 of the crime of $2.", actor, actor,
-            who, new DummyPerceivable(voyeur => crime.DescribeCrime(voyeur)))));
+        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ accuse|accuses $1 of $2.", actor, actor,
+            who, new DummyPerceivable(_ => law.Name))));
     }
+
+#nullable enable annotations
+	internal static ILaw? ResolveAccusationLaw(IEnumerable<ILaw> laws, string text)
+	{
+		if (long.TryParse(text.TrimStart('#'), out var id))
+		{
+			return laws.Get(id);
+		}
+
+		if (string.IsNullOrWhiteSpace(text))
+		{
+			return null;
+		}
+
+		var candidates = laws.Where(x => x.Name.StartsWith(text, StringComparison.InvariantCultureIgnoreCase)).ToList();
+		var exact = candidates.Where(x => x.Name.EqualTo(text)).ToList();
+		return exact.Count == 1 ? exact[0] : candidates.Count == 1 ? candidates[0] : null;
+	}
+
+	internal static bool CanLayCharge(ILaw law, IEnforcementAuthority? role, bool admin, ICharacter accuser,
+		ICharacter accused, ICharacter? victim, IGameItem? item) =>
+		(admin || role?.CanAccuseOfCrime(accuser, accused, law) == true) &&
+		law.IsCrime(accused, victim, item, "manual");
+#nullable restore annotations
 
     [PlayerCommand("Forgive", "forgive")]
     [MustBeAnEnforcer]
@@ -703,8 +755,8 @@ The syntax is as follows:
         }
 
         forgivencrime.Forgive(actor, ss.SafeRemainingArgument);
-        actor.OutputHandler.Handle(new QuickEmote("@ forgive|forgives $1 of the crime of $2.", actor, actor, who,
-            new DummyPerceivable(x => forgivencrime.DescribeCrime(x))));
+        actor.OutputHandler.Handle(new QuickEmote("@ forgive|forgives $1 for $2.", actor, actor, who,
+            new DummyPerceivable(_ => forgivencrime.Law.Name)));
         forgivencrime.LegalAuthority.CheckCharacterForCustodyChanges(who);
     }
 
@@ -873,7 +925,9 @@ The syntax for this command is simply #3argue defense#0 or #3argue prosecution#0
 
     private static void ResolveManualJudgementIfComplete(ICharacter target, ILegalAuthority jurisdiction)
     {
-        if (jurisdiction.KnownCrimesForIndividual(target).Any())
+        if (jurisdiction.KnownCrimesForIndividual(target).Any(x => x.CanSupportRemand()) ||
+            target.EffectsOfType<OnTrial>(x => x.LegalAuthority == jurisdiction)
+                .Any(x => x.Crimes.Any(charge => !charge.HasBeenFinalised)))
         {
             // A later charge needs its own hearing and opportunity to answer.
             var finished = target.EffectsOfType<OnTrial>(hearing => hearing.LegalAuthority == jurisdiction).FirstOrDefault(x =>
@@ -909,9 +963,9 @@ The syntax for this command is simply #3argue defense#0 or #3argue prosecution#0
     [PlayerCommand("Convict", "convict")]
     [RequiredCharacterState(CharacterState.Able)]
     [MustBeAnEnforcer]
-    [HelpInfo("convict", @"The #3convict#0 command is used to manually record a conviction of guilty and assign a punishment to a criminal who is being held in custody. This would be intended to be used by PC or NPC Enforcers when a trial is being roleplayed, in lieu of using the automated systems for these things.
+    [HelpInfo("convict", @"Use #3convict#0 to record a guilty verdict and select a sentence at a hearing. A defendant may appear voluntarily or be brought to court in custody.
 
-Typically this command would be used on a prisoner who another enforcer has used the #3takecustody#0 command over, or on a defendant in a PC-held trial started with #3trial summon#0. Otherwise, NPC enforcers might drag them back to prison and any convictions for multiple crimes would be applied immediately rather than at a time of your choosing.
+Use #3trial summon#0 for a PC-held trial. An officer may use #3takecustody#0 if a charge permits arrest. Outside a trial a verdict can take effect immediately.
 
 Both you and the criminal need to be in the court room of the legal jurisdiction you're convicting them for.
 
@@ -927,12 +981,12 @@ There are the following syntaxes for this command:
 	#3convict <target> <crime ID>#0 - see what punishments you could apply for a specified crime
 	#3convict <target> <crime ID> <options>#0 - convict them of the crime, and apply the listed punishments
 
-You can use the following options for punishments, can can include multiples in your conviction:
+You can combine these options when the law allows them:
 
 	#6death#0 - sentences them to death
 	#6jail <time>#0 - sentences them to a custodial sentence
 	#6fine <amount>#0 - sentences them to have a fine
-	#6goodbehaviour#0 - sentences them to a good behaviour bond
+	#6goodbehaviour [<length>]#0 - impose a good behaviour bond. Quote a term with spaces. Omitting it uses the full term.
 	#6nothing#0 - record a conviction, but apply no punishment (must be only argument)", AutoHelp.HelpArgOrNoArg)]
     protected static void Convict(ICharacter actor, string input)
     {
@@ -1015,7 +1069,7 @@ You can use the following options for punishments, can can include multiples in 
                 Telnet.Red
             ));
             sb.AppendLine();
-            sb.AppendLine("You can use the #3crimeinfo <id>#0 command to see more details about each of the crimes.");
+            sb.AppendLine($"Use {"crimeinfo <id>".ColourCommand()} for the details of a charge.");
             actor.OutputHandler.Send(sb.ToString());
             return;
         }
@@ -1039,7 +1093,10 @@ You can use the following options for punishments, can can include multiples in 
 
             if (options.GoodBehaviourBondLength > MudTimeSpan.Zero)
             {
-                optionTexts.Add($"{index++.ToStringN0(actor)}) #BGood Behaviour#0 for #2{options.GoodBehaviourBondLength.Describe(actor)}#0".SubstituteANSIColour());
+				var duration = options.MinimumGoodBehaviourBondLength < options.GoodBehaviourBondLength
+					? $"{options.MinimumGoodBehaviourBondLength.Describe(actor)} to {options.GoodBehaviourBondLength.Describe(actor)}"
+					: options.GoodBehaviourBondLength.Describe(actor);
+				optionTexts.Add($"{index++.ToStringN0(actor)}) Good Behaviour for {duration.ColourValue()}");
             }
 
             if (options.MaximumFine > 0.0M)
@@ -1058,7 +1115,7 @@ You can use the following options for punishments, can can include multiples in 
                 return;
             }
 
-            actor.OutputHandler.Send($"For the crime of {targetCrime.DescribeCrimeAtTrial(actor)}, you could sentence the offender to any combination of the following options:\n\n{optionTexts.ListToLines(true)}");
+            actor.OutputHandler.Send($"For {targetCrime.Law.Name.ColourName()}, you may choose any combination of the following options:\n\n{optionTexts.ListToLines(true)}");
             return;
         }
 
@@ -1102,7 +1159,27 @@ You can use the following options for punishments, can can include multiples in 
                 case "behavior":
                 case "goodbehaviour":
                 case "goodbehavior":
-                    punishment += new PunishmentResult { GoodBehaviourBondLength = options.GoodBehaviourBondLength };
+					if (selected.HasFlag(PunishmentKind.GoodBehaviourBond))
+					{
+						actor.OutputHandler.Send("Choose only one good behaviour bond for this charge.");
+						return;
+					}
+
+					var term = options.GoodBehaviourBondLength;
+					if (!ss.IsFinished && MudTimeSpan.TryParse(ss.PeekSpeech(), actor, out var chosenTerm))
+					{
+						ss.PopSpeech();
+						term = chosenTerm;
+					}
+
+					if (!options.AllowsBondLength(term))
+					{
+						actor.OutputHandler.Send("That bond term is outside the options for this charge.");
+						return;
+					}
+
+					selected |= PunishmentKind.GoodBehaviourBond;
+					punishment += new PunishmentResult { GoodBehaviourBondLength = term };
                     break;
                 case "jail":
                 case "goal":
@@ -1111,7 +1188,7 @@ You can use the following options for punishments, can can include multiples in 
                 case "imprisonment":
                     if (ss.IsFinished)
                     {
-                        actor.OutputHandler.Send("How long do you want to sent them to prison for?");
+                        actor.OutputHandler.Send("How long do you want to send them to prison for?");
                         return;
                     }
 
@@ -1194,6 +1271,7 @@ You can use the following options for punishments, can can include multiples in 
                     options.MaximumCustodialSentence != currentOptions.MaximumCustodialSentence ||
                     options.CanBeExecuted != currentOptions.CanBeExecuted ||
                     options.GoodBehaviourBondLength != currentOptions.GoodBehaviourBondLength ||
+					options.MinimumGoodBehaviourBondLength != currentOptions.MinimumGoodBehaviourBondLength ||
                     !options.OnPunishHooks.SequenceEqual(currentOptions.OnPunishHooks))
                 {
                     actor.OutputHandler.Send("The sentencing options changed. Enter the conviction command again to review the current terms.");
@@ -1265,10 +1343,10 @@ You can use the following options for punishments, can can include multiples in 
 
     internal static void RecordConviction(ICharacter actor, ICharacter target, ILegalAuthority jurisdiction, ICrime targetCrime, PunishmentResult punishment)
     {
-        actor.OutputHandler.Handle(new EmoteOutput(new Emote($"@ convict|convicts $1 of the charge that #1 $2, and sentences &1 to $3", actor,
+        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ convict|convicts $1 of $2 and sentence|sentences &1 to $3", actor,
             actor,
             target,
-            new DummyPerceivable(x => targetCrime.DescribeCrimeAtTrial(x), customColour: Telnet.White),
+            new DummyPerceivable(_ => targetCrime.Law.Name, customColour: Telnet.White),
             new DummyPerceivable(x => punishment.Describe(x, jurisdiction), customColour: Telnet.White)
             )));
         targetCrime.Convict(actor, punishment, "Manually convicted");
@@ -1407,7 +1485,7 @@ There are the following syntaxes for this command:
                 Telnet.Red
             ));
             sb.AppendLine();
-            sb.AppendLine("You can use the #3crimeinfo <id>#0 command to see more details about each of the crimes.");
+            sb.AppendLine($"Use {"crimeinfo <id>".ColourCommand()} for the details of a charge.");
             actor.OutputHandler.Send(sb.ToString());
             return;
         }
@@ -1487,7 +1565,9 @@ The target must remain close to their custodian. Use #3transfercustody#0 to hand
             return;
         }
 
-        jurisdictions.RemoveAll(x => !x.KnownCrimesForIndividual(target).Any() && !target.AffectedBy<ServingCustodialSentence>(x));
+        jurisdictions.RemoveAll(x =>
+            (!target.AffectedBy<ServingCustodialSentence>(x) && EnforcementCustodyHelper.SelectArrestableCrime(x, target) is null) ||
+            (!actor.IsAdministrator() && x.GetEnforcementAuthority(actor)?.ArrestableClasses.Contains(x.GetLegalClass(target)) != true));
         if (!jurisdictions.Any())
         {
             actor.OutputHandler.Send(
@@ -1603,8 +1683,9 @@ The syntax is #3transfercustody <prisoner> <enforcer>#0.", AutoHelp.HelpArg)]
         }
 
         List<InCustodyOfEnforcer> transferable = effects
-                                                .Where(x => x.LegalAuthority.GetEnforcementAuthority(newEnforcer) is not null ||
-                                                            newEnforcer.IsAdministrator())
+                                                .Where(x => newEnforcer.IsAdministrator() ||
+                                                            x.LegalAuthority.GetEnforcementAuthority(newEnforcer)?.ArrestableClasses
+                                                                .Contains(x.LegalAuthority.GetLegalClass(target)) == true)
                                                 .ToList();
         if (!transferable.Any())
         {
@@ -2010,7 +2091,9 @@ The syntax is as follows:
         if (ss.IsFinished || ss.Peek().EqualTo("me"))
         {
             ss.PopSpeech();
-            AwaitingSentencing effect = actor.EffectsOfType<AwaitingSentencing>().FirstOrDefault();
+            // Bail leaves the remand effect in place until the case is heard.
+            var effect = actor.EffectsOfType<AwaitingSentencing>().FirstOrDefault(x =>
+                x.LegalAuthority.IsInRemandRoom(actor) && !actor.AffectedBy<OnBail>(x.LegalAuthority));
             if (effect is null)
             {
                 actor.OutputHandler.Send("You are not being held in custody on remand by any legal authorities.");
@@ -2020,15 +2103,14 @@ The syntax is as follows:
             ILegalAuthority authority = effect.LegalAuthority;
             ICurrency currency = authority.Currency;
 
-            List<ICrime> crimes = authority.KnownCrimesForIndividual(actor).ToList();
-            if (crimes.Any(x => !x.Law.CanBeOfferedBail))
-            {
-                actor.OutputHandler.Send("Some of the crimes you are accused of do not permit bail.");
-                return;
-            }
+			var quote = authority.QuoteBail(actor);
+			if (quote.Count == 0)
+			{
+				actor.OutputHandler.Send("You cannot post bail for these charges at present.");
+				return;
+			}
 
             string bailText = string.Empty;
-            var quote = QuoteBail(authority, actor, crimes);
             decimal bail = quote.Values.Sum();
             if (bail > 0.0M)
             {
@@ -2138,7 +2220,8 @@ The syntax is as follows:
         }
 
         List<ICharacter> prisoners = jurisdiction.RoomLocations.SelectMany(x => x.Characters)
-                                    .Where(x => x.AffectedBy<AwaitingSentencing>(jurisdiction)).ToList();
+                                    .Where(x => x.AffectedBy<AwaitingSentencing>(jurisdiction) &&
+                                                !x.AffectedBy<OnBail>(jurisdiction)).ToList();
         string whoText = ss.PopSpeech();
         if (whoText.EqualTo("list"))
         {
@@ -2153,9 +2236,8 @@ The syntax is as follows:
             sb.AppendLine();
             foreach (ICharacter prisoner in prisoners)
             {
-                List<ICrime> crimes = jurisdiction.KnownCrimesForIndividual(prisoner).ToList();
-                decimal prisonerBail = QuoteBail(jurisdiction, prisoner, crimes).Values.Sum();
-                if (crimes.Any(x => !x.Law.CanBeOfferedBail) || prisonerBail <= 0.0M)
+				decimal prisonerBail = jurisdiction.QuoteBail(prisoner).Values.Sum();
+				if (prisonerBail <= 0.0M)
                 {
                     sb.AppendLine(
                         $"\t{prisoner.HowSeen(actor, flags: PerceiveIgnoreFlags.IgnoreCanSee)} ({prisoner.PersonalName.GetName(NameStyle.FullName).ColourName()}) - {"Not Eligible".Colour(Telnet.Red)}");
@@ -2178,15 +2260,7 @@ The syntax is as follows:
             return;
         }
 
-        List<ICrime> bailableCrimes = jurisdiction.KnownCrimesForIndividual(who).ToList();
-        if (bailableCrimes.Any(x => !x.Law.CanBeOfferedBail))
-        {
-            actor.OutputHandler.Send(
-                $"Some of the crimes {who.HowSeen(actor, flags: PerceiveIgnoreFlags.IgnoreCanSee)} is accused of do not permit bail.");
-            return;
-        }
-
-        var quoteForPrisoner = QuoteBail(jurisdiction, who, bailableCrimes);
+		var quoteForPrisoner = jurisdiction.QuoteBail(who);
         decimal calculatedBail = quoteForPrisoner.Values.Sum();
         if (calculatedBail <= 0.0M)
         {
@@ -2265,9 +2339,6 @@ The syntax is as follows:
             flags: OutputFlags.SuppressSource));
         who.AddEffect(new OnBail(who, jurisdiction, BailReturnDueDate(who, jurisdiction), calculatedBail, quoteForPrisoner));
     }
-
-    internal static Dictionary<ICrime, decimal> QuoteBail(ILegalAuthority authority, ICharacter prisoner, IEnumerable<ICrime> crimes) =>
-        crimes.ToDictionary(crime => crime, crime => Math.Max(0M, authority.BailCalculationProg?.Execute<decimal?>(prisoner, crime) ?? 0M));
 
 	private static string BailSettlementCases(IEnumerable<ICrime> crimes) =>
 		string.Join(", ", crimes.Select(x => $"#{x.Id}"));
@@ -2377,8 +2448,19 @@ Use #3returnbail#0 to surrender. Use #3returnbail claim [<bank account>]#0 at th
 				}
 			}
         }
-        jurisdiction.IncarcerateCriminal(actor);
-        if (claimDue is not null) PayBailRefund(actor, jurisdiction, claimDue, null, true);
+		var returningToRemand = jurisdiction.KnownCrimesForIndividual(actor).Any(x => x.CanSupportRemand());
+        if (returningToRemand)
+        {
+            jurisdiction.IncarcerateCriminal(actor);
+        }
+        else
+        {
+            // The underlying charge may have been changed to a summons since the deposit was paid.
+            jurisdiction.EndBail(actor);
+            actor.RemoveAllEffects<AwaitingSentencing>(x => x.LegalAuthority == jurisdiction, true);
+        }
+
+        if (claimDue is not null) PayBailRefund(actor, jurisdiction, claimDue, null, returningToRemand);
     }
 
     internal static void PayBailRefund(ICharacter actor, ILegalAuthority jurisdiction, BailRefundDue claim, IBankAccount account, bool intoBelongings)

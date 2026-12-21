@@ -11,7 +11,7 @@ using System.Linq;
 
 namespace DatabaseSeeder.Seeders;
 
-public class LawSeeder : IFoundationSeeder
+public partial class LawSeeder : IFoundationSeeder, ISeederAnswerNormalizer
 {
     private static readonly string[] StockAuthorityMarkers =
     [
@@ -38,51 +38,45 @@ public class LawSeeder : IFoundationSeeder
                 {
                     if (string.IsNullOrWhiteSpace(answer)) { return (false, "You must give a name to the enforcement authority."); } return (true, string.Empty);
                 }),
-            ("currency",
-                @"Which currency do you want to use for the payment of fines? Please specify the name or ID of the currency: 
-
-Note: The ID is most likely to be 1 if you have only installed 1 currency. ", (context, answers) => true,
-                (answer, context) =>
-                {
-                    if (long.TryParse(answer, out long id))
-                    {
-                        if (context.Currencies.Any(x => x.Id == id)) { return (true, string.Empty); } return (false, $"There is no currency with an id of {id}.");
-                    }
-
-                    if (context.Currencies.AsEnumerable().Any(x =>
-                            x.Name.StartsWith(answer, StringComparison.InvariantCultureIgnoreCase))) { return (true, string.Empty); } return (false, $"There is no currency called '{answer}'.");
-                }),
+			("existing",
+				@"This authority exists. Preview reports risks and proposed changes without writing them.
+Repair only adjusts safety flags on unchanged laws with a recorded stock baseline.
+Custom or unverified laws, offices, programs and court settings are preserved.
+Choose #3preview#F or #3repair#F. Preview before choosing repair. ",
+				(context, answers) => !IsNewAuthority(context, answers),
+				(answer, _) => answer.EqualToAny("preview", "repair")
+					? (true, string.Empty) : (false, "Choose preview or repair.")),
+			("currency", "Which currency should this court use for fines? Enter an ID, name or unique prefix. ",
+				IsNewAuthority, (answer, context) => ResolveCurrency(context, answer) is null
+					? (false, "Enter an existing currency ID, name or unambiguous prefix.")
+					: (true, string.Empty)),
             ("createai", @"Would you like to create a set of generic AI for enforcers to go with this legal authority?
 
-Please answer #3yes#F or #3no#F: ", (context, answers) => true,
+Please answer #3yes#F or #3no#F: ", IsNewAuthority,
                 (answer, context) =>
                 {
                     if (!answer.EqualToAny("yes", "y", "no", "n")) { return (false, "Please choose yes or no."); } return (true, string.Empty);
                 }),
             ("separatepowers",
-                @"Would you like to separate the power to accuse someone of a crime and arrest them from the power to convinct or pardon a person of a crime?
+                @"Would you like to separate the power to accuse someone of a crime and arrest them from the power to convict or pardon a person of a crime?
 
 For example, if you select yes, there will be separate 'police' and 'judge' enforcement roles created. Otherwise, they will be the same.
 
-Please answer #3yes#F or #3no#F: ", (context, answers) => true,
+Please answer #3yes#F or #3no#F: ", IsNewAuthority,
                 (answer, context) =>
                 {
                     if (!answer.EqualToAny("yes", "y", "no", "n")) { return (false, "Please choose yes or no."); } return (true, string.Empty);
                 }),
             ("punishmentlevel",
-                @"The suite of possible crimes will be set up by this seeder with a number of default punishments, which can include good behaviour bonds, fines, prison time, mutilation (blinding, cutting off hands, etc) and execution.
+				@"Choose the initial punishment scheme. All include a non-capital sentence.
+#BTiered#F - fines when offenders outrank victims
+#BWeregild#F - financial penalties in place of prison
+#BWestern#F - fines and prison terms
+#BLiberal#F - fines and prison terms with no option for capital sentences
+#BTheocracy#F - western penalties with a separate choice of religious laws
 
-You can change all of these values yourself later but the starting values will be determined by your choice.
-
-You can choose from the following ""themes"" of punishment styles, as per below:
-
-#BTiered#F - mostly fines for crimes against lower classes, capital punishment for lower classes
-#BWeregild#F - all but the most serious punishments come with a fine
-#BWestern#F - fines for misdemeanours, prison time for serious crimes, capital punishment for the worst
-#BLiberal#F - fines for misdemeanours, prison time for serious crimes, no capital punishment
-#BTheocracy#F - similar to the western option, but with capital punishment for religious crimes
-
-What is your choice? ", (context, answers) => true,
+Religious offences, execution and lethal arrest each have separate settings.
+What is your choice? ", IsNewAuthority,
                 (answer, context) =>
                 {
                     if (!answer.EqualToAny("tiered", "weregild", "western", "liberal", "theocracy")) { return (false, $"The option '{answer.ToLowerInvariant()}' is not a valid selection."); } return (true, string.Empty);
@@ -110,7 +104,7 @@ Each of the following legal classes can be created by this seeder:
 
 Please enter the classes that you want to be created, separated by spaces. The #BOther#F option is always required and so is included by default.
 
-What is your choice? ", (context, answers) => true,
+What is your choice? ", IsNewAuthority,
                 (text, context) =>
                 {
                     string[] split = text.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
@@ -139,13 +133,25 @@ What is your choice? ", (context, answers) => true,
                         } } return (true, string.Empty);
                 }
             ),
-            ("religiouslaws", @"Would you like to include religious laws, for example apostacy, blasphemy, etc?
+            ("religiouslaws", @"Would you like to include religious laws, for example apostasy, blasphemy, etc?
 
-Please answer #3yes#F or #3no#F: ", (context, answers) => true,
+Please answer #3yes#F or #3no#F: ", IsNewAuthority,
                 (answer, context) =>
                 {
                     if (!answer.EqualToAny("yes", "y", "no", "n")) { return (false, "Please choose yes or no."); } return (true, string.Empty);
                 }),
+			("attemptedmurder",
+				"Include a manual attempted murder charge? Intent must be established separately. Choose #3yes#F or #3no#F. ",
+				IsNewAuthority, (answer, _) => answer.EqualToAny("yes", "y", "no", "n")
+					? (true, string.Empty) : (false, "Choose yes or no.")),
+			("capitaloffences",
+				"Which offences should also allow execution? An automatic judge can impose ALL listed punishments. " +
+				"Keep automatic sentencing off for discretionary sentences. " + OffencePrompt,
+				(context, answers) => IsNewAuthority(context, answers) && !answers["punishmentlevel"].EqualTo("liberal"),
+				ValidateOffences),
+			("lethalforce",
+				"Which offences should allow lethal force after an arrest warning, regardless of sentence? " + OffencePrompt,
+				IsNewAuthority, ValidateOffences),
             ("penaltyunits",
                 @"All punishments with fines will have an initial value that is determined by a value you specify called penalty units.
 
@@ -162,10 +168,10 @@ The number that you enter will be multiplied by various amounts between 1 and 10
 
 As an example, the fine for trespassing is going to be #51 * units#0 whereas manslaughter might be #510 * units#0 and treason could run as high as #550 * units#0.
 
-Please enter your penalty unit: ", (context, answers) => true,
+Please enter your penalty unit: ", IsNewAuthority,
                 (answer, context) =>
                 {
-                    if (!uint.TryParse(answer, out _)) { return (false, "Please enter a positive integer."); } return (true, string.Empty);
+                    if (!uint.TryParse(answer, out var units) || units == 0) { return (false, "Please enter a positive integer."); } return (true, string.Empty);
                 })
         };
 
@@ -194,7 +200,7 @@ Please enter your penalty unit: ", (context, answers) => true,
     {
         FutureProg prog = SeederRepeatabilityHelper.EnsureProg(
             Context,
-            functionName,
+            UniqueName(functionName, _progNames, $"Court{Authority.Id}"),
             "Law",
             AuthorityName.CollapseString(),
             returnType,
@@ -216,7 +222,7 @@ Please enter your penalty unit: ", (context, answers) => true,
     {
         return SeederRepeatabilityHelper.EnsureProg(
             Context,
-            functionName,
+            UniqueName(functionName, _progNames, $"Court{Authority.Id}"),
             "AI",
             "Law",
             returnType,
@@ -230,18 +236,8 @@ Please enter your penalty unit: ", (context, answers) => true,
 
     private ArtificialIntelligence EnsureArtificialIntelligence(string name, string type, string definition)
     {
-        ArtificialIntelligence ai = SeederRepeatabilityHelper.EnsureNamedEntity(
-            Context.ArtificialIntelligences,
-            name,
-            x => x.Name,
-            () =>
-            {
-                ArtificialIntelligence created = new();
-                Context.ArtificialIntelligences.Add(created);
-                return created;
-            });
-
-        ai.Name = name;
+		var ai = new ArtificialIntelligence { Name = UniqueName(name, _aiNames, $"Court{Authority.Id}") };
+		Context.ArtificialIntelligences.Add(ai);
         ai.Type = type;
         ai.Definition = definition;
         return ai;
@@ -379,20 +375,6 @@ return {(offenderOutranksVictim ? "false" : "true")}");
         return legalClass;
     }
 
-    private WitnessProfile EnsureWitnessProfile(string name)
-    {
-        return SeederRepeatabilityHelper.EnsureNamedEntity(
-            Context.WitnessProfiles,
-            name,
-            x => x.Name,
-            () =>
-            {
-                WitnessProfile created = new();
-                Context.WitnessProfiles.Add(created);
-                return created;
-            });
-    }
-
     private EnforcementAuthority EnsureEnforcementAuthority(
         string name,
         bool canAccuse,
@@ -439,35 +421,46 @@ return {(offenderOutranksVictim ? "false" : "true")}");
     public string Tagline => "Sets up Legal Enforcement, Laws, and some related AI.";
 
     public string FullDescription =>
-        "This seeder will set up a legal authority with some laws, legal classes, enforcer setups and AI. It is strongly recommended that you use this seeder to set up a new enforcement zone over doing it manually.";
+        "Create a new court with laws, classes, enforcement roles and optional AI. Choose an existing court to preview or explicitly repair unchanged stock safety settings without reinstalling it.";
 
     public string SeedData(FuturemudDatabaseContext context, IReadOnlyDictionary<string, string> questionAnswers)
     {
         Context = context;
         QuestionAnswers = questionAnswers;
-        AuthorityName = questionAnswers["name"];
-        context.Database.BeginTransaction();
-		Currency currency;
-		if (long.TryParse(questionAnswers["currency"], out long id))
+		AuthorityName = questionAnswers["name"].Trim();
+		ProgLookup.Clear();
+		using var transaction = context.Database.BeginTransaction();
+		var matches = ExistingAuthorities(context, AuthorityName);
+		_reviewingAuthority = matches.Count > 0;
+		if (matches.Count > 1)
 		{
-			currency = context.Currencies.Find(id) ??
-				throw new ApplicationException($"Could not find a currency with ID {id}.");
+			return "Ambiguous legal authority name. No changes made.";
 		}
-        else
-        {
-            currency = context.Currencies.First(x => x.Name == questionAnswers["currency"]);
-        }
 
-        LegalAuthority authority = SeederRepeatabilityHelper.EnsureNamedEntity(
-            context.LegalAuthorities,
-            AuthorityName,
-            x => x.Name,
-            () =>
-            {
-                LegalAuthority created = new();
-                context.LegalAuthorities.Add(created);
-                return created;
-            });
+		if (matches.Count == 1)
+		{
+			Authority = matches.Single();
+			var report = ReviewExisting(questionAnswers.GetValueOrDefault("existing", "preview").EqualTo("repair"));
+			transaction.Commit();
+			return report;
+		}
+
+		if (questionAnswers.GetValueOrDefault("existing")?.EqualTo("repair") == true)
+		{
+			throw new InvalidOperationException("That authority no longer exists. Nothing was repaired.");
+		}
+
+		var currency = ResolveCurrency(context, questionAnswers["currency"])
+			?? throw new ApplicationException("Select one existing currency by name, unique prefix or ID.");
+		_capitalOffences = ParseOffences(questionAnswers.GetValueOrDefault("capitaloffences", "none"));
+		_lethalForce = ParseOffences(questionAnswers.GetValueOrDefault("lethalforce", "none"));
+		if (_capitalOffences.Count > 0 && questionAnswers["punishmentlevel"].EqualTo("liberal"))
+		{
+			throw new ArgumentException("The liberal theme excludes execution.");
+		}
+
+		var authority = new LegalAuthority();
+		context.LegalAuthorities.Add(authority);
         authority.Name = AuthorityName;
         authority.CurrencyId = currency.Id;
         authority.AutomaticallyConvict = false;
@@ -475,6 +468,9 @@ return {(offenderOutranksVictim ? "false" : "true")}");
         authority.PlayersKnowTheirCrimes = true;
         context.SaveChanges();
         Authority = authority;
+		_witnessNames = context.WitnessProfiles.Select(x => x.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		_progNames = context.FutureProgs.Select(x => x.FunctionName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		_aiNames = context.ArtificialIntelligences.Select(x => x.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         #region Progs
 
@@ -576,7 +572,9 @@ end if
         #endregion
 
         context.SaveChanges();
-        context.Database.CommitTransaction();
+		RecordLawBaselines();
+		context.SaveChanges();
+		transaction.Commit();
 
         return "Successfully set up a legal authority.";
     }
@@ -584,7 +582,9 @@ end if
     private void AddWitnessProfile(string name, double reliability, double baseReportChance,
         IEnumerable<TimeOfDay> activeTimes, IEnumerable<string> ignoreOffenders, IEnumerable<string> ignoreVictims)
     {
-        WitnessProfile profile = EnsureWitnessProfile(name);
+		name = UniqueName(name, _witnessNames, $" {Authority.Id}");
+		var profile = new WitnessProfile();
+		Context.WitnessProfiles.Add(profile);
         profile.Name = name;
         profile.MinimumSkillToDetermineBiases = 30;
         profile.MinimumSkillToDetermineTimeOfDay = 30;
@@ -610,21 +610,6 @@ return 1.0",
             (ProgVariableTypes.Character, "criminal"),
             (ProgVariableTypes.Character, "victim"),
             (ProgVariableTypes.Crime, "crime"));
-
-        foreach (WitnessProfilesCooperatingAuthorities? existing in profile.WitnessProfilesCooperatingAuthorities.ToList())
-        {
-            Context.WitnessProfilesCooperatingAuthorities.Remove(existing);
-        }
-
-        foreach (WitnessProfilesIgnoredCriminalClasses? existing in profile.WitnessProfilesIgnoredCriminalClasses.ToList())
-        {
-            Context.WitnessProfilesIgnoredCriminalClasses.Remove(existing);
-        }
-
-        foreach (WitnessProfilesIgnoredVictimClasses? existing in profile.WitnessProfilesIgnoredVictimClasses.ToList())
-        {
-            Context.WitnessProfilesIgnoredVictimClasses.Remove(existing);
-        }
 
         profile.WitnessProfilesCooperatingAuthorities.Add(new WitnessProfilesCooperatingAuthorities
         { LegalAuthority = Authority, WitnessProfile = profile });
@@ -1627,12 +1612,7 @@ return true",
         string punishmentStrategy;
         if (context.BondLength > MudTimeSpan.Zero)
         {
-            if (context.UseCapitalPunishment && context.Execute)
-            {
-                punishmentStrategy =
-                    $"<Strategy type=\"hierarchy\"><Member prog=\"{ProgLookup["isgood"].Id}\"><Strategy type=\"execute\"></Strategy></Member><Member prog=\"1\"><Strategy type=\"bond\"><Length>{context.BondLength.GetRoundTripParseText}</Length></Strategy></Member></Strategy>";
-            }
-            else if (context.UseImprisonment && context.MinimumImprisonmentLength > MudTimeSpan.Zero)
+            if (context.UseImprisonment && context.MinimumImprisonmentLength > MudTimeSpan.Zero)
             {
                 punishmentStrategy =
                     $"<Strategy type=\"hierarchy\"><Member prog=\"{ProgLookup["isgood"].Id}\"><Strategy type=\"jail\"><Minimum>{context.MinimumImprisonmentLength.GetRoundTripParseText}</Minimum><Maximum>{context.MaximumImprisonmentLength.GetRoundTripParseText}</Maximum></Strategy></Member><Member prog=\"1\"><Strategy type=\"bond\"><Length>{context.BondLength.GetRoundTripParseText}</Length></Strategy></Member></Strategy>";
@@ -1640,21 +1620,17 @@ return true",
             else if (context.PenaltyUnitMultiplier > 0)
             {
                 punishmentStrategy =
-                    $"<Strategy type=\"hierarchy\"><Member prog=\"{ProgLookup["isgood"].Id}\"><Strategy type=\"fine\"><DefaultFineAmount>{context.BasePenaltyUnits * context.PenaltyUnitMultiplier}</DefaultFineAmount><MaximumFineAmount>{context.BasePenaltyUnits * context.PenaltyUnitMultiplier * 2}</MaximumFineAmount></Strategy></Member><Member prog=\"1\"><Strategy type=\"bond\"><Length>{context.BondLength.GetRoundTripParseText}</Length></Strategy></Member></Strategy>";
+                    $"<Strategy type=\"hierarchy\"><Member prog=\"{ProgLookup["isgood"].Id}\"><Strategy type=\"fine\"><DefaultFineAmount>{(long)context.BasePenaltyUnits * context.PenaltyUnitMultiplier}</DefaultFineAmount><MaximumFineAmount>{(long)context.BasePenaltyUnits * context.PenaltyUnitMultiplier * 2}</MaximumFineAmount></Strategy></Member><Member prog=\"1\"><Strategy type=\"bond\"><Length>{context.BondLength.GetRoundTripParseText}</Length></Strategy></Member></Strategy>";
             }
             else
             {
                 punishmentStrategy =
-                    $"<Strategy type=\"bond\"><Length>{context.BondLength.GetRoundTripParseText}</Length></Strategy></Member></Strategy>";
+                    $"<Strategy type=\"bond\"><Length>{context.BondLength.GetRoundTripParseText}</Length></Strategy>";
             }
         }
         else
         {
-            if (context.UseCapitalPunishment && context.Execute)
-            {
-                punishmentStrategy = "<Strategy type=\"execute\"></Strategy>";
-            }
-            else if (context.UseImprisonment && context.MinimumImprisonmentLength > MudTimeSpan.Zero)
+            if (context.UseImprisonment && context.MinimumImprisonmentLength > MudTimeSpan.Zero)
             {
                 punishmentStrategy =
                     $"<Strategy type=\"jail\"><Minimum>{context.MinimumImprisonmentLength.GetRoundTripParseText}</Minimum><Maximum>{context.MaximumImprisonmentLength.GetRoundTripParseText}</Maximum></Strategy>";
@@ -1662,7 +1638,7 @@ return true",
             else if (context.PenaltyUnitMultiplier > 0)
             {
                 punishmentStrategy =
-                    $"<Strategy type=\"fine\"><DefaultFineAmount>{context.BasePenaltyUnits * context.PenaltyUnitMultiplier}</DefaultFineAmount><MaximumFineAmount>{context.BasePenaltyUnits * context.PenaltyUnitMultiplier * 2}</MaximumFineAmount></Strategy>";
+                    $"<Strategy type=\"fine\"><DefaultFineAmount>{(long)context.BasePenaltyUnits * context.PenaltyUnitMultiplier}</DefaultFineAmount><MaximumFineAmount>{(long)context.BasePenaltyUnits * context.PenaltyUnitMultiplier * 2}</MaximumFineAmount></Strategy>";
             }
             else
             {
@@ -1670,6 +1646,11 @@ return true",
             }
         }
 
+
+		if (context.CanBeArrested && _capitalOffences.Contains(type))
+		{
+			punishmentStrategy = $"<Strategy type=\"multi\"><Member>{punishmentStrategy}</Member><Member><Strategy type=\"execute\"/></Member></Strategy>";
+		}
 
         Law law = SeederRepeatabilityHelper.EnsureEntity(
             Context.Set<Law>(),
@@ -1723,9 +1704,12 @@ return true",
         }
     }
 
-    private void CreateLaw(string name, CrimeTypes type, EnforcementStrategy enforcement, IEnumerable<string> victims,
+    private void CreateLaw(string name, CrimeTypes type, IEnumerable<string> victims,
         IEnumerable<string> offenders, CrimeContext context)
     {
+		var enforcement = !context.CanBeArrested ? EnforcementStrategy.NoActiveEnforcement :
+			_lethalForce.Contains(type) ? EnforcementStrategy.LethalForceArrestAndDetain :
+			EnforcementStrategy.ArrestAndDetain;
         if (UseTieredLawVariants(type))
         {
             FutureProg standardProg = EnsureLawApplicabilityProg(
@@ -1749,7 +1733,6 @@ return true",
                 context with
                 {
                     UseImprisonment = false,
-                    UseCapitalPunishment = false,
                     BondLength = MudTimeSpan.Zero,
                     MinimumImprisonmentLength = MudTimeSpan.Zero,
                     MaximumImprisonmentLength = MudTimeSpan.Zero,
@@ -1765,52 +1748,28 @@ return true",
             name,
             "Default",
             BuildDefaultApplicabilityComment(name),
-            "return true");
+            IsContraband(type) ? ContrabandCondition(_contrabandTagId) : "return true");
         CreateLawCore(name, type, enforcement, victims, offenders, context, defaultProg);
     }
 
-    private void SetupTieredLaws(uint penaltyUnits)
-    {
-        SetupFlatLaws(new CrimeContext(
-            penaltyUnits,
-            false,
-            true,
-            true,
-            MudTimeSpan.Zero,
-            MudTimeSpan.Zero,
-            MudTimeSpan.Zero));
-    }
+	protected void SetupLaws()
+	{
+		var penaltyUnits = uint.Parse(QuestionAnswers["penaltyunits"]);
+		var theme = QuestionAnswers["punishmentlevel"].ToLowerInvariant();
+		if (theme is not ("tiered" or "liberal" or "western" or "weregild" or "theocracy") || penaltyUnits == 0)
+		{
+			throw new ArgumentException("Choose a valid sentencing theme and positive penalty unit.");
+		}
 
-    protected void SetupLaws()
-    {
-        uint penaltyUnits = uint.Parse(QuestionAnswers["penaltyunits"]);
-        string punishmentLevel = QuestionAnswers["punishmentlevel"];
-
-        switch (punishmentLevel.ToLowerInvariant())
-        {
-            case "tiered":
-                SetupTieredLaws(penaltyUnits);
-                break;
-            case "weregild":
-                SetupFlatLaws(new CrimeContext(penaltyUnits, false, false, true, MudTimeSpan.Zero, MudTimeSpan.Zero,
-                    MudTimeSpan.Zero));
-                break;
-            case "western":
-                SetupFlatLaws(new CrimeContext(penaltyUnits, false, true, true, MudTimeSpan.Zero, MudTimeSpan.Zero,
-                    MudTimeSpan.Zero));
-                break;
-            case "liberal":
-                SetupFlatLaws(new CrimeContext(penaltyUnits, false, true, false, MudTimeSpan.Zero, MudTimeSpan.Zero,
-                    MudTimeSpan.Zero));
-                break;
-            case "theocracy":
-                SetupFlatLaws(new CrimeContext(penaltyUnits, true, true, true, MudTimeSpan.Zero, MudTimeSpan.Zero,
-                    MudTimeSpan.Zero));
-                break;
-        }
-
-        Context.SaveChanges();
-    }
+		var tagNames = Context.Tags.Select(x => x.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		var tag = new Tag { Name = UniqueName($"{AuthorityName} Contraband", tagNames, $" Court {Authority.Id}") };
+		Context.Tags.Add(tag);
+		Context.SaveChanges();
+		_contrabandTagId = tag.Id;
+		SetupFlatLaws(new CrimeContext(penaltyUnits, QuestionAnswers["religiouslaws"].EqualToAny("yes", "y"),
+			theme != "weregild", MudTimeSpan.Zero, MudTimeSpan.Zero, MudTimeSpan.Zero));
+		Context.SaveChanges();
+	}
 
     private void SetupFlatLaws(CrimeContext crimeContext)
     {
@@ -1830,7 +1789,7 @@ return true",
             .ToList();
         List<string> soldiers = Classes
             .Select(x => x.Key)
-            .Where(x => x.EqualToAny("soldier", "officer", "slave"))
+            .Where(x => x.EqualToAny("soldier", "officer"))
             .ToList();
         List<string> nobles = Classes
             .Select(x => x.Key)
@@ -1842,7 +1801,7 @@ return true",
             switch (crime)
             {
                 case CrimeTypes.Assault:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.ArrestAndDetain, sophontVictims,
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims,
                         sophontPerps, crimeContext with
                         {
                             Automatic = true,
@@ -1856,8 +1815,7 @@ return true",
 
                     break;
                 case CrimeTypes.AssaultWithADeadlyWeapon:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.LethalForceArrestAndDetain,
-                        sophontVictims, sophontPerps, crimeContext with
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims, sophontPerps, crimeContext with
                         {
                             Automatic = true,
                             CanBeArrested = true,
@@ -1869,7 +1827,7 @@ return true",
                         });
                     break;
                 case CrimeTypes.Battery:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.ArrestAndDetain, sophontVictims,
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims,
                         sophontPerps, crimeContext with
                         {
                             Automatic = true,
@@ -1881,11 +1839,21 @@ return true",
                             PenaltyUnitMultiplier = 5
                         });
                     break;
-                case CrimeTypes.AttemptedMurder:
-                    break;
+				case CrimeTypes.AttemptedMurder:
+					if (QuestionAnswers.GetValueOrDefault("attemptedmurder", "yes").EqualToAny("yes", "y"))
+					{
+						CreateLaw(crime.DescribeEnum(true), crime, sophontVictims, sophontPerps, crimeContext with
+						{
+							CanBeArrested = true,
+							MinimumImprisonmentLength = MudTimeSpan.FromWeeks(4),
+							MaximumImprisonmentLength = MudTimeSpan.FromMonths(12),
+							PenaltyUnitMultiplier = 25
+						});
+					}
+
+					break;
                 case CrimeTypes.Murder:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.LethalForceArrestAndDetain,
-                        sophontVictims, sophontPerps, crimeContext with
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims, sophontPerps, crimeContext with
                         {
                             Automatic = true,
                             CanBeArrested = true,
@@ -1897,7 +1865,7 @@ return true",
                         });
                     break;
                 case CrimeTypes.Manslaughter:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.ArrestAndDetain, sophontVictims,
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims,
                         sophontPerps, crimeContext with
                         {
                             Automatic = true,
@@ -1908,7 +1876,7 @@ return true",
                             MaximumImprisonmentLength = MudTimeSpan.FromMonths(6),
                             PenaltyUnitMultiplier = 20
                         });
-                    CreateLaw("Involuntary Manslaughter", crime, EnforcementStrategy.ArrestAndDetain, sophontVictims,
+                    CreateLaw("Involuntary Manslaughter", crime, sophontVictims,
                         sophontPerps, crimeContext with
                         {
                             Automatic = false,
@@ -1921,7 +1889,7 @@ return true",
                         });
                     break;
                 case CrimeTypes.Torture:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.ArrestAndDetain, sophontVictims,
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims,
                         sophontPerps, crimeContext with
                         {
                             Automatic = true,
@@ -1935,8 +1903,7 @@ return true",
                     break;
                 case CrimeTypes.GreviousBodilyHarm:
                 case CrimeTypes.Mayhem:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.LethalForceArrestAndDetain,
-                        sophontVictims, sophontPerps, crimeContext with
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims, sophontPerps, crimeContext with
                         {
                             Automatic = true,
                             CanBeArrested = true,
@@ -1957,7 +1924,7 @@ return true",
                 case CrimeTypes.PossessingStolenGoods:
                 case CrimeTypes.TaxEvasion:
 				case CrimeTypes.SkippingBill:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.ArrestAndDetain, sophontVictims,
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims,
                         sophontPerps, crimeContext with
                         {
                             Automatic = true,
@@ -1972,10 +1939,11 @@ return true",
                 case CrimeTypes.SellingContraband:
                 case CrimeTypes.PossessingContraband:
                 case CrimeTypes.TrafficingContraband:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.ArrestAndDetain, sophontVictims,
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims,
                         sophontPerps, crimeContext with
                         {
-                            Automatic = true,
+                            Automatic = _contrabandTagId > 0,
+                            NoRepeats = true,
                             CanBeArrested = true,
                             CanBeOfferedBail = true,
                             BondLength = MudTimeSpan.FromMonths(3),
@@ -1989,7 +1957,7 @@ return true",
                 case CrimeTypes.DestructionOfProperty:
                 case CrimeTypes.Arson:
                 case CrimeTypes.Negligence:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.ArrestAndDetain, sophontVictims,
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims,
                         sophontPerps, crimeContext with
                         {
                             Automatic = true,
@@ -2002,7 +1970,7 @@ return true",
                         });
                     break;
                 case CrimeTypes.BoobyTrapping:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.ArrestAndDetain, sophontVictims,
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims,
                         sophontPerps, crimeContext with
                         {
                             Automatic = true,
@@ -2019,7 +1987,7 @@ return true",
                 case CrimeTypes.Trespassing:
                 case CrimeTypes.Vagrancy:
                 case CrimeTypes.Gambling:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.ArrestAndDetain, sophontVictims,
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims,
                         sophontPerps, crimeContext with
                         {
                             Automatic = false,
@@ -2033,7 +2001,7 @@ return true",
                     break;
                 case CrimeTypes.Libel:
                 case CrimeTypes.Slander:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.ArrestAndDetain, sophontVictims,
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims,
                         sophontPerps, crimeContext with
                         {
                             Automatic = true,
@@ -2047,8 +2015,7 @@ return true",
                     break;
                 case CrimeTypes.Treason:
                 case CrimeTypes.Rebellion:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.LethalForceArrestAndDetainNoWarning,
-                        sophontVictims, sophontPerps, crimeContext with
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims, sophontPerps, crimeContext with
                         {
                             Automatic = true,
                             CanBeArrested = true,
@@ -2056,15 +2023,14 @@ return true",
                             BondLength = MudTimeSpan.Zero,
                             MinimumImprisonmentLength = MudTimeSpan.FromYears(10),
                             MaximumImprisonmentLength = MudTimeSpan.FromYears(100),
-                            PenaltyUnitMultiplier = 50,
-                            Execute = true
+                            PenaltyUnitMultiplier = 50
                         });
                     break;
 
                 case CrimeTypes.Rioting:
                 case CrimeTypes.Conspiracy:
                 case CrimeTypes.Sedition:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.ArrestAndDetain, sophontVictims,
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims,
                         sophontPerps, crimeContext with
                         {
                             Automatic = true,
@@ -2081,7 +2047,7 @@ return true",
                 case CrimeTypes.Extortion:
                 case CrimeTypes.Harassment:
                 case CrimeTypes.Smuggling:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.ArrestAndDetain, sophontVictims,
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims,
                         sophontPerps, crimeContext with
                         {
                             Automatic = true,
@@ -2101,7 +2067,7 @@ return true",
                 case CrimeTypes.Bribery:
                 case CrimeTypes.Perjury:
                 case CrimeTypes.ObstructionOfJustice:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.ArrestAndDetain, sophontVictims,
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims,
                         sophontPerps, crimeContext with
                         {
                             Automatic = true,
@@ -2114,8 +2080,7 @@ return true",
                         });
                     break;
                 case CrimeTypes.EscapeCaptivity:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.LethalForceArrestAndDetainNoWarning,
-                        sophontVictims, sophontPerps, crimeContext with
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims, sophontPerps, crimeContext with
                         {
                             Automatic = true,
                             CanBeArrested = true,
@@ -2123,16 +2088,16 @@ return true",
                             BondLength = MudTimeSpan.Zero,
                             MinimumImprisonmentLength = MudTimeSpan.FromYears(5),
                             MaximumImprisonmentLength = MudTimeSpan.FromYears(20),
-                            PenaltyUnitMultiplier = 100,
-                            Execute = true
+                            PenaltyUnitMultiplier = 100
                         });
                     break;
                 case CrimeTypes.Indecency:
                 case CrimeTypes.PublicIntoxication:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.ArrestAndDetain, sophontVictims,
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims,
                         sophontPerps, crimeContext with
                         {
-                            Automatic = true,
+                            Automatic = crime != CrimeTypes.PublicIntoxication,
+                            NoRepeats = crime == CrimeTypes.PublicIntoxication,
                             CanBeArrested = true,
                             CanBeOfferedBail = true,
                             BondLength = MudTimeSpan.FromMonths(6),
@@ -2150,7 +2115,7 @@ return true",
                         continue;
                     }
 
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.ArrestAndDetain, sophontVictims,
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims,
                         sophontPerps, crimeContext with
                         {
                             Automatic = true,
@@ -2171,8 +2136,7 @@ return true",
                         continue;
                     }
 
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.LethalForceArrestAndDetain,
-                        sophontVictims, sophontPerps, crimeContext with
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims, sophontPerps, crimeContext with
                         {
                             Automatic = true,
                             CanBeArrested = true,
@@ -2180,14 +2144,13 @@ return true",
                             BondLength = MudTimeSpan.Zero,
                             MinimumImprisonmentLength = MudTimeSpan.FromYears(1),
                             MaximumImprisonmentLength = MudTimeSpan.FromYears(10),
-                            PenaltyUnitMultiplier = 50,
-                            Execute = true
+                            PenaltyUnitMultiplier = 50
                         });
                     break;
                 case CrimeTypes.Aiding:
                 case CrimeTypes.Abetting:
                 case CrimeTypes.Accessory:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.ArrestAndDetain, sophontVictims,
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims,
                         sophontPerps, crimeContext with
                         {
                             Automatic = true,
@@ -2205,8 +2168,7 @@ return true",
                         continue;
                     }
 
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.LethalForceArrestAndDetain,
-                        sophontVictims, nobles, crimeContext with
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims, nobles, crimeContext with
                         {
                             Automatic = true,
                             CanBeArrested = true,
@@ -2214,31 +2176,32 @@ return true",
                             BondLength = MudTimeSpan.Zero,
                             MinimumImprisonmentLength = MudTimeSpan.FromYears(10),
                             MaximumImprisonmentLength = MudTimeSpan.FromYears(100),
-                            PenaltyUnitMultiplier = 1000,
-                            Execute = true
+                            PenaltyUnitMultiplier = 1000
                         });
                     break;
                 case CrimeTypes.Rape:
                 case CrimeTypes.SexualAssault:
                 case CrimeTypes.Kidnapping:
                 case CrimeTypes.Slavery:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.LethalForceArrestAndDetain,
-                        sophontVictims, soldiers.Any() ? soldiers : sophontPerps, crimeContext with
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims, sophontPerps, crimeContext with
                         {
-                            Automatic = true,
+                            Automatic = crime != CrimeTypes.Kidnapping,
                             CanBeArrested = true,
                             CanBeOfferedBail = false,
                             BondLength = MudTimeSpan.Zero,
                             MinimumImprisonmentLength = MudTimeSpan.FromYears(1),
                             MaximumImprisonmentLength = MudTimeSpan.FromYears(10),
-                            PenaltyUnitMultiplier = 30,
-                            Execute = true
+                            PenaltyUnitMultiplier = 30
                         });
                     break;
                 case CrimeTypes.Desertion:
                 case CrimeTypes.Mutiny:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.LethalForceArrestAndDetain,
-                        sophontVictims, soldiers.Any() ? soldiers : sophontPerps, crimeContext with
+					if (soldiers.Count == 0)
+					{
+						continue;
+					}
+
+                    CreateLaw(crime.DescribeEnum(true), crime, sophontVictims, soldiers, crimeContext with
                         {
                             Automatic = true,
                             CanBeArrested = true,
@@ -2246,12 +2209,11 @@ return true",
                             BondLength = MudTimeSpan.Zero,
                             MinimumImprisonmentLength = MudTimeSpan.FromYears(10),
                             MaximumImprisonmentLength = MudTimeSpan.FromYears(100),
-                            PenaltyUnitMultiplier = 1000,
-                            Execute = true
+                            PenaltyUnitMultiplier = 1000
                         });
                     break;
                 case CrimeTypes.AnimalCruelty:
-                    CreateLaw(crime.DescribeEnum(true), crime, EnforcementStrategy.ArrestAndDetain, animalsAndOther,
+                    CreateLaw(crime.DescribeEnum(true), crime, animalsAndOther,
                         sophontPerps, crimeContext with
                         {
                             Automatic = false,
@@ -2268,7 +2230,7 @@ return true",
     }
 
     private record CrimeContext(uint BasePenaltyUnits, bool UseReligiousLaws, bool UseImprisonment,
-        bool UseCapitalPunishment, MudTimeSpan BondLength, MudTimeSpan MinimumImprisonmentLength,
+        MudTimeSpan BondLength, MudTimeSpan MinimumImprisonmentLength,
         MudTimeSpan MaximumImprisonmentLength, uint PenaltyUnitMultiplier = 0, bool CanBeArrested = false,
-        bool CanBeOfferedBail = false, bool Automatic = false, bool NoRepeats = false, bool Execute = false);
+        bool CanBeOfferedBail = false, bool Automatic = false, bool NoRepeats = false);
 }

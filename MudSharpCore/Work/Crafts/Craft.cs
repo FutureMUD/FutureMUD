@@ -22,7 +22,7 @@ using TraitExpression = MudSharp.Body.Traits.TraitExpression;
 
 namespace MudSharp.Work.Crafts;
 
-public class Craft : Framework.Revision.EditableItem, ICraft
+public partial class Craft : Framework.Revision.EditableItem, ICraft
 {
     private const string DefaultQualityFormula = "5 + (outcome/3) + (variable/20)";
     private const string LegacyQualityFormulaPlaceholder = "ExpressionEngine.Expression";
@@ -392,9 +392,6 @@ public class Craft : Framework.Revision.EditableItem, ICraft
 
     private readonly List<ICraftProduct> _orderedFailProducts = new();
 
-    private readonly Dictionary<int, IInventoryPlanTemplate> _phaseInventoryPlans = new();
-    private readonly Dictionary<int, IInventoryPlanTemplate> _failPhaseInventoryPlans = new();
-
     public Outcome FailThreshold { get; set; }
     public ITraitDefinition CheckTrait { get; set; }
     public Difficulty CheckDifficulty { get; set; }
@@ -492,8 +489,6 @@ public class Craft : Framework.Revision.EditableItem, ICraft
         HashSet<int> phaseNumbers = new();
         _invalidEchoReferences.Clear();
         _craftIsValid = true;
-        _phaseInventoryPlans.Clear();
-        _failPhaseInventoryPlans.Clear();
         _craftFailProductProducedPhases.Clear();
         _craftProductProducedPhases.Clear();
         _craftToolUsageFailPhases.Clear();
@@ -675,50 +670,6 @@ public class Craft : Framework.Revision.EditableItem, ICraft
             }
         }
 
-        List<string> phaseEchoes = _craftPhases.Select(x => x.Echo).ToList();
-        if (phaseEchoes.Count > 0)
-        {
-            foreach (int phasenum in 1.GetIntRange(phaseEchoes.Count))
-            {
-                _phaseInventoryPlans[phasenum] = new InventoryPlanTemplate(Gameworld, new[]
-                {
-                    new InventoryPlanPhaseTemplate(1,
-                        from toolId in _craftToolUsagePhases[phasenum]
-                        let tool = _tools[toolId]
-                        select InventoryPlanAction.LoadAction(
-                            Gameworld,
-                            tool.DesiredState,
-                            0,
-                            0,
-                            tool.EvaluateToolFunction(this, phasenum),
-                            null,
-                            1,
-                            tool.ToolFitness,
-                            true,
-                            tool
-                        ))
-                });
-
-                _failPhaseInventoryPlans[phasenum] = new InventoryPlanTemplate(Gameworld, new[]
-                {
-                    new InventoryPlanPhaseTemplate(1,
-                        from toolId in _craftToolUsageFailPhases[phasenum]
-                        let tool = _tools[toolId]
-                        select InventoryPlanAction.LoadAction(
-                            Gameworld,
-                            tool.DesiredState,
-                            0,
-                            0,
-                            tool.EvaluateToolFunction(this, phasenum),
-                            null,
-                            1,
-                            tool.ToolFitness,
-                            true,
-                            tool
-                        ))
-                });
-            }
-        }
     }
 
     private EmoteOutput ProduceEmoteOutput(string echo, IActiveCraftGameItemComponent component,
@@ -782,7 +733,8 @@ public class Craft : Framework.Revision.EditableItem, ICraft
 
     private (bool Success, IEnumerable<(ICraftInput Input, IPerceivable Target)> Inputs, Dictionary<int, IInventoryPlan>
         InventoryPlan, IEnumerable<ICraftInput> missingInputs) ScoutToolsAndInputs(ICharacter character,
-            IActiveCraftGameItemComponent component, int fromPhase = 1, int toPhase = int.MaxValue)
+            IActiveCraftGameItemComponent component, int fromPhase = 1, int toPhase = int.MaxValue,
+			CraftEmploymentSelection selection = null, Action<string> toolFailure = null)
     {
         // Sanity Check Max Phase
         if (toPhase > PhaseEchoes.Count())
@@ -790,19 +742,19 @@ public class Craft : Framework.Revision.EditableItem, ICraft
             toPhase = PhaseEchoes.Count();
         }
 
-        Dictionary<int, IInventoryPlan> plans = new();
-        // First check to see if the tool plan can work
-        foreach (KeyValuePair<int, IInventoryPlanTemplate> plan in _phaseInventoryPlans)
-        {
-            if (plan.Key > toPhase || plan.Key < fromPhase)
-            {
-                continue;
-            }
-
-            IInventoryPlanTemplate template = component?.HasFailed == true ? _failPhaseInventoryPlans[plan.Key] : plan.Value;
-            IInventoryPlan phasePlan = template.CreatePlan(character);
-            plans[plan.Key] = phasePlan;
-        }
+		var activeWork = component as ActiveCraftGameItemComponent;
+		selection ??= activeWork?.EmploymentSelection;
+		Dictionary<int, IInventoryPlan> plans = new();
+		var spent = new Dictionary<IGameItem, TimeSpan>(ReferenceEqualityComparer.Instance);
+		foreach (var phase in fromPhase.GetIntRange(toPhase))
+		{
+			plans[phase] = PlanTools(character, component?.HasFailed == true, phase, selection, spent, out var blocked);
+			if (blocked is not null)
+			{
+				toolFailure?.Invoke(blocked);
+				return (false, [], plans, null);
+			}
+		}
 
         if (plans.Any(x => x.Value.PlanIsFeasible() != InventoryPlanFeasibility.Feasible))
         {
@@ -823,7 +775,7 @@ public class Craft : Framework.Revision.EditableItem, ICraft
 
             if (_craftInputConsumedPhases[input.Id] < fromPhase)
             {
-                List<IPerceivable> makeup = input.ScoutInput(character).Where(x => !SpellOwnedItemValuePolicy.ContainsTemporaryValue(x)).ToList();
+                List<IPerceivable> makeup = CraftEmploymentSelection.ScoutInputs(character, input, selection).ToList();
                 if (!makeup.Any())
                 {
                     missingInputs.Add(input);
@@ -839,7 +791,7 @@ public class Craft : Framework.Revision.EditableItem, ICraft
                 continue;
             }
 
-            List<IPerceivable> targets = input.ScoutInput(character).Where(x => !SpellOwnedItemValuePolicy.ContainsTemporaryValue(x)).ToList();
+            List<IPerceivable> targets = CraftEmploymentSelection.ScoutInputs(character, input, selection).ToList();
             if (!targets.Any())
             {
                 missingInputs.Add(input);
@@ -886,14 +838,20 @@ public class Craft : Framework.Revision.EditableItem, ICraft
     }
 
     public (bool Success, string Error, CraftResourceReservation Reservation) CreateResourceReservation(
-        ICharacter character, IActiveCraftGameItemComponent component, int fromPhase = 1, int toPhase = int.MaxValue)
+        ICharacter character, IActiveCraftGameItemComponent component, int fromPhase = 1, int toPhase = int.MaxValue) =>
+		CreateResourceReservation(character, component, fromPhase, toPhase, null);
+
+	internal (bool Success, string Error, CraftResourceReservation Reservation) CreateResourceReservation(
+		ICharacter character, IActiveCraftGameItemComponent component, int fromPhase, int toPhase,
+		CraftEmploymentSelection selection)
     {
         var actualToPhase = Math.Min(toPhase, PhaseEchoes.Count());
+		string toolFailure = null;
         (bool success, IEnumerable<(ICraftInput Input, IPerceivable Target)> inputs, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missingInput) =
-            ScoutToolsAndInputs(character, component, fromPhase, actualToPhase);
+            ScoutToolsAndInputs(character, component, fromPhase, actualToPhase, selection, error => toolFailure = error);
         if (!success)
         {
-            return (false, DescribeScoutFailure(character, plans, missingInput), null);
+            return (false, toolFailure ?? DescribeScoutFailure(character, plans, missingInput), null);
         }
 
         var inputReservations = inputs
@@ -975,7 +933,11 @@ public class Craft : Framework.Revision.EditableItem, ICraft
     }
 
     public (bool Success, string Error) CanDoCraft(ICharacter character, IActiveCraftGameItemComponent component,
-        bool allowStartOnly, bool ignoreToolAndMaterialFailure)
+        bool allowStartOnly, bool ignoreToolAndMaterialFailure) =>
+		CanDoCraft(character, component, allowStartOnly, ignoreToolAndMaterialFailure, null);
+
+	internal (bool Success, string Error) CanDoCraft(ICharacter character, IActiveCraftGameItemComponent component,
+		bool allowStartOnly, bool ignoreToolAndMaterialFailure, CraftEmploymentSelection selection)
     {
         if (!CharacterState.Able.HasFlag(character.State))
         {
@@ -1001,7 +963,9 @@ public class Craft : Framework.Revision.EditableItem, ICraft
             return (false, refusal);
         }
 
-        (bool success, IEnumerable<(ICraftInput Input, IPerceivable Target)> _, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missingInput) = ScoutToolsAndInputs(character, component);
+		string toolFailure = null;
+        (bool success, IEnumerable<(ICraftInput Input, IPerceivable Target)> _, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missingInput) = ScoutToolsAndInputs(character, component, selection: selection, toolFailure: error => toolFailure = error);
+		if (toolFailure is not null && !ignoreToolAndMaterialFailure) return (false, toolFailure);
         if (success)
         {
             return (true, string.Empty);
@@ -1009,7 +973,7 @@ public class Craft : Framework.Revision.EditableItem, ICraft
 
         if (allowStartOnly && Interruptable)
         {
-            (success, _, plans, missingInput) = ScoutToolsAndInputs(character, component, 1, 1);
+            (success, _, plans, missingInput) = ScoutToolsAndInputs(character, component, 1, 1, selection);
             if (success)
             {
                 return (true, string.Empty);
@@ -1182,9 +1146,11 @@ public class Craft : Framework.Revision.EditableItem, ICraft
         return sb.ToString();
     }
 
-    public void BeginCraft(ICharacter character)
+    public void BeginCraft(ICharacter character) => BeginCraft(character, null);
+
+	internal void BeginCraft(ICharacter character, CraftEmploymentSelection selection)
     {
-        var feasibility = CanDoCraft(character, null, true, false);
+        var feasibility = CanDoCraft(character, null, true, false, selection);
         if (!feasibility.Success)
         {
             character.Send(feasibility.Error);
@@ -1194,6 +1160,8 @@ public class Craft : Framework.Revision.EditableItem, ICraft
         var influence = InfluenceWorkChecks.Craft(this, character, true, null);
         if (!influence.Allowed) { character.Send(influence.Reason); return; }
         ActiveCraftGameItemComponent craftItem = ActiveCraftGameItemComponentProto.LoadActiveCraft(this);
+		craftItem.EmploymentSelection = selection;
+		craftItem.EmploymentTaskId = selection?.Task.Id;
         if (influence.BindSite) craftItem.BoundRoomId = character.Location?.Id;
         craftItem.Parent.RoomLayer = character.RoomLayer;
         craftItem.Parent.InsertAtSource(character);
@@ -1246,6 +1214,15 @@ public class Craft : Framework.Revision.EditableItem, ICraft
 
     public (bool Success, string Error) CanResumeCraft(ICharacter character, IActiveCraftGameItemComponent active)
     {
+		if (active is ActiveCraftGameItemComponent { EmploymentTaskId: { } id } job &&
+		    job.EmploymentSelection?.Current(character, id) != true)
+		{
+			return (false, "Resume this work through the original employment task.");
+		}
+
+		if (active is ActiveCraftGameItemComponent work && !work.HasRepairTargets(character))
+			return (false, "Recover the original equipment before resuming this craft.");
+
         var influence = InfluenceWorkChecks.Craft(this, character, false, (active as ActiveCraftGameItemComponent)?.BoundRoomId);
         if (!influence.Allowed) return (false, influence.Reason);
         if (GetCraftAccessRefusal(character) is { } refusal)
@@ -1254,7 +1231,9 @@ public class Craft : Framework.Revision.EditableItem, ICraft
         }
 		if (active is ActiveCraftGameItemComponent { AwaitingRelease: true }) return (true, string.Empty);
 
-        (bool success, IEnumerable<(ICraftInput Input, IPerceivable Target)> _, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missingInput) = ScoutToolsAndInputs(character, active, active.Phase);
+		string toolFailure = null;
+        (bool success, IEnumerable<(ICraftInput Input, IPerceivable Target)> _, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missingInput) = ScoutToolsAndInputs(character, active, active.Phase, toolFailure: error => toolFailure = error);
+		if (toolFailure is not null) return (false, toolFailure);
         if (!success)
         {
             if (Interruptable)
@@ -1310,6 +1289,19 @@ public class Craft : Framework.Revision.EditableItem, ICraft
     public bool HandleCraftPhase(ICharacter character, IActiveCraftEffect effect,
         IActiveCraftGameItemComponent component, int phase)
     {
+		if (component is ActiveCraftGameItemComponent { EmploymentTaskId: { } id } job &&
+		    job.EmploymentSelection?.Current(character, id) != true)
+		{
+			character.Send("This employment assignment is no longer available to you.");
+			return false;
+		}
+
+		if (component is ActiveCraftGameItemComponent work && !work.HasRepairTargets(character))
+		{
+			character.Send("Recover the original equipment before continuing this craft.");
+			return false;
+		}
+
         var influence = InfluenceWorkChecks.Craft(this, character, false, (component as ActiveCraftGameItemComponent)?.BoundRoomId);
         if (!influence.Allowed)
         {
@@ -1340,22 +1332,15 @@ public class Craft : Framework.Revision.EditableItem, ICraft
         }
 
         ICraftPhase craftPhase = _craftPhases[phase - 1];
-        if (craftPhase.StaminaUsage > 0.0)
+        if (craftPhase.StaminaUsage > 0.0 && !character.CanSpendStamina(craftPhase.StaminaUsage))
         {
-            if (!character.CanSpendStamina(craftPhase.StaminaUsage))
-            {
-                character.OutputHandler.Handle(new EmoteOutput(
-                    new Emote(
-                        $"@ stop|stops {ActionDescription} because #0 $0|are|is too exhausted to continue.",
-                        character, character)));
-                PauseCraft(character, component, effect);
-                return false;
-            }
-
-            character.SpendStamina(craftPhase.StaminaUsage);
+            character.OutputHandler.Handle(new EmoteOutput(
+                new Emote(
+                    $"@ stop|stops {ActionDescription} because #0 $0|are|is too exhausted to continue.",
+                    character, character)));
+            PauseCraft(character, component, effect);
+            return false;
         }
-
-        character.SetExertionToMinimumLevel(craftPhase.ExertionLevel);
 
         IInventoryPlan plan = plans.Single().Value;
         List<InventoryPlanActionResult> results = plan.ExecuteWholePlan().ToList();
@@ -1372,6 +1357,7 @@ public class Craft : Framework.Revision.EditableItem, ICraft
 
         if (!TryGetPhaseLength(phaseLengthSeconds, out var phaseLength))
         {
+			plan.FinalisePlanNoRestore();
             character.OutputHandler.Handle(new EmoteOutput(
                 new Emote($"@ stop|stops {ActionDescription} because this craft has an invalid phase duration.",
                     character, character)));
@@ -1379,6 +1365,21 @@ public class Craft : Framework.Revision.EditableItem, ICraft
             return false;
         }
 
+		if (!CheckToolUsage(tools, phaseLength, new(ReferenceEqualityComparer.Instance), out _) ||
+		    tools.Any(x => !CraftEmploymentSelection.PermitsTool(character, x.Tool, phase, x.Item,
+			    (component as ActiveCraftGameItemComponent)?.EmploymentSelection)))
+		{
+			plan.FinalisePlanNoRestore();
+			character.Send("A reserved tool is unavailable or cannot last through this phase.");
+			return false;
+		}
+
+		if (craftPhase.StaminaUsage > 0.0)
+		{
+			character.SpendStamina(craftPhase.StaminaUsage);
+		}
+
+		character.SetExertionToMinimumLevel(craftPhase.ExertionLevel);
         foreach ((IGameItem item, ICraftTool tool) in tools)
         {
             tool.UseTool(item, phaseLength, component.HasFailed);

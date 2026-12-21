@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch027() =>
 	[
+		new("item", "antiquity_barracks_roster_board", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6155d4638150241969cac66d3654d6d4540b231d0955eb790252b65efa644a80"),
+		new("item", "antiquity_beaded_kohl_pouch", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ef8d7c638c08a165307c55f2d6bd338c70d1927aeb31ca723e435a0c4b0b0f3b"),
 		new("item", "antiquity_bronze_balance_scale", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c62e07f72bbad8bc6b47b3e39372145c9859f907965282221b676fa70761a017"),
 		new("item", "antiquity_bronze_brazier", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d07265dbaff70aad1d4ab840d9b9e3243c440a345545b0f251f40261160b5d09"),
 		new("item", "antiquity_bronze_hide_scraper", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9424cb5ca91d6b00073ff08bde2bb361f6e336762b1a0dad65c99cea2d9b4700"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "antiquity_low_box_stool", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b964a1f9b4c57970b8f9d61453256b06402856b67ac6dddb1332498e6ec677f8"),
 		new("item", "antiquity_low_display_stand", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "bebac6a43606f82dc182d0d247aec40c66b2003304ad529c7441a3ee2b5b3ebb"),
 		new("item", "antiquity_massive_barred_gateway", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "283c310343bd3e89b4d50197b8caf25624c2ef2ee46ffd5ca9a76a3b90186ffa"),
-		new("item", "antiquity_oracular_tripod", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c83f40759c72132a5a787bfe6c27fb914a036d574a07222e72dbb338889c66f9"),
-		new("item", "antiquity_persian_scale_anaxyrides", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2544068e308ee60a68d99d86af3124ba6a880bbb027c09014794be4ef49e03cd"),
 	];
 }

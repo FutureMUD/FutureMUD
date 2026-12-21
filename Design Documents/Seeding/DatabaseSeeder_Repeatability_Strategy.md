@@ -132,7 +132,7 @@ Mythical and Supernatural person-word eligibility uses a narrow legacy repair: o
 | `RobotSeeder` | 305 | Requires humanoid and animal body frameworks, characteristic profiles, corpse models, tool tags, progs, and prerequisite attacks | `MayAlreadyBeInstalled` only when all tracked robot content exists | None | Installs incrementally and skips existing stock robot records | Install-missing only | `Idempotent` / `InstallMissing` | Medium | Document exact skip behavior and preserve as repeatable package |
 | `ItemSeeder` | 400 | Requires Useful item component prerequisites | Provenance-backed fresh/current/update status | Recalls installed eras; reruns retain installed eras and may add implemented eras | Reconciles manifest-owned aggregate graphs by stable identity and last-applied fingerprint | Repairs untouched stock, restores required links, preserves builder-customized aggregates, retires removed definitions without deletion | `Idempotent` / `FullReconcile` | High | Keep every persistence path behind the manifest registry and check the generated manifest in CI |
 | `PrimaryProductionSeeder` | 420 | Requires account, `AlwaysTrue`, primary-production tags/materials, primary-production visible resource props, bloomery apparatus, and stock labour traits | Deterministic stock-key check on `Stock Primary Production: ` project names | None | Upserts stock prospecting, extraction, quarrying, kiln, smelting, salt, tar, peat, pigment, and coal local project templates by deterministic names | Repairs stock-owned project definitions, labour, material requirements, and actions in place | `Idempotent` / `RepairExisting` | Medium | Keep resource-site placement builder-owned and expand database-backed rerun coverage after more primary-production chains ship |
-| `LawSeeder` | 5000 | Requires account and currency | Deterministic stock-key check within legal authorities | None | Upserts named authorities, legal classes, witness profiles, enforcement groups, and stock laws by stable names | Repairs seeded package in place | `Idempotent` / `RepairExisting` | Medium | Add same-authority rerun tests and confirm live runtime references stay intact |
+| `LawSeeder` | 5000 | Requires account and currency | Named authority, managed law ID and exact stock baseline | Generated restriction tag per new court | New court installation or existing court preview and explicit safety repair | Changes only automatic and repeat flags on verified unchanged stock laws | `Idempotent` / `RepairExisting` | Medium | [Review existing laws and preview limitations](Seeders/LawSeeder.md#declared-rerun-and-ownership-contract) |
 
 ## Current Buckets
 ### Explicit rerunnable baseline
@@ -279,7 +279,8 @@ Core bootstrap installs only missing mandatory static configurations, preserving
 - Update contributor guidance and record the audit.
 
 ### Phase 2: quick wins and medium conversions
-- Convert `TimeSeeder`, `WeatherSeeder`, `HealthSeeder`, `CultureSeeder`, `SkillPackageSeeder`, `SkillSeeder`, `ChargenSeeder`, `ArenaSeeder`, and `LawSeeder` to deterministic lookup-and-upsert behavior where practical.
+- Convert `TimeSeeder`, `WeatherSeeder`, `HealthSeeder`, `CultureSeeder`, `SkillPackageSeeder`, `SkillSeeder`, `ChargenSeeder` and `ArenaSeeder` to deterministic lookup-and-upsert behavior where practical.
+- Keep `LawSeeder` on its separate preview and explicit repair path. Removed laws and authority customisations must survive.
 - Keep the default rule for this wave:
   - install missing stock records
   - update canonical stock-owned records when safe

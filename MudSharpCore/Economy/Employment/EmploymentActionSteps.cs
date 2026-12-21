@@ -2609,7 +2609,7 @@ public sealed class DeliverItemsActionStep : EmploymentActionStepBase, IEmployme
 
 public sealed class ShopStockTransferActionStep : EmploymentActionStepBase, IEmploymentActionStepLocationHint
 {
-	public ShopStockTransferActionStep(IPermanentShop sourceShop, IPermanentShop targetShop,
+	public ShopStockTransferActionStep(IShop sourceShop, IShop targetShop,
 		IMerchandise targetMerchandise, IRoom destination, IGameItem? container = null, string? containerTag = null)
 		: this(sourceShop, targetShop, targetMerchandise, destination,
 			container is not null
@@ -2618,8 +2618,8 @@ public sealed class ShopStockTransferActionStep : EmploymentActionStepBase, IEmp
 	{
 	}
 
-	public ShopStockTransferActionStep(IPermanentShop sourceShop, IPermanentShop targetShop,
-		IMerchandise targetMerchandise, IRoom destination, EmploymentItemSelector? containerSelector)
+	public ShopStockTransferActionStep(IShop sourceShop, IShop targetShop,
+		IMerchandise targetMerchandise, IRoom destination, EmploymentItemSelector? containerSelector, long? stallId = null)
 		: base(
 			EmploymentActionStepType.ShopStockTransfer,
 			EmploymentAuthority.ManageDeliveryRoutes,
@@ -2632,10 +2632,12 @@ public sealed class ShopStockTransferActionStep : EmploymentActionStepBase, IEmp
 		TargetMerchandise = targetMerchandise;
 		Destination = destination;
 		ContainerSelector = containerSelector;
+		StallId = stallId ?? (targetShop as ITransientShop)?.CurrentStall?.Parent.Id;
 	}
 
-	public IPermanentShop SourceShop { get; }
-	public IPermanentShop TargetShop { get; }
+	public long? StallId { get; }
+	public IShop SourceShop { get; }
+	public IShop TargetShop { get; }
 	public IMerchandise TargetMerchandise { get; }
 	public IRoom Destination { get; }
 	public EmploymentItemSelector? ContainerSelector { get; }
@@ -2645,6 +2647,24 @@ public sealed class ShopStockTransferActionStep : EmploymentActionStepBase, IEmp
 	public override bool CanExecute(IEmploymentTaskContext context, ICharacter actor, out string reason)
 	{
 		return TryPrepareTransfer(context, actor, out _, out _, out reason);
+	}
+
+	internal bool CheckDestination(out IShopStall? stall, out string reason)
+	{
+		stall = null;
+		if (!ShopStockDestination.Contains(TargetShop, Destination))
+		{
+			reason = "The stock destination no longer belongs to the receiving shop.";
+			return false;
+		}
+
+		if (TargetShop is ITransientShop && (ContainerSelector is not null || !TargetMerchandise.WillSell))
+		{
+			reason = "Stall deliveries must place sale merchandise directly inside the linked stall.";
+			return false;
+		}
+
+		return ShopStockDestination.TryStall(TargetShop, Destination, StallId, out stall, out reason);
 	}
 
 	private bool TryPrepareTransfer(IEmploymentTaskContext context, ICharacter actor,
@@ -2683,19 +2703,26 @@ public sealed class ShopStockTransferActionStep : EmploymentActionStepBase, IEmp
 		    SourceShop.ManagerGoalBoard.Goals.FirstOrDefault(x => x.Id == goalId) is
 			    { GoalType: ManagerGoalType.MaintainPurchasedMerchandiseStock } goal &&
 		    (goal.Configuration.Conditions?.OfType<ShopStockPurchaseCondition>().ToArray() is not [var order] ||
-		     TargetShop.Id != SourceShop.Id || TargetMerchandise.Id != order.MerchandiseId ||
-		     TargetMerchandise.Item?.Id != order.PrototypeId ||
+		     TargetShop.Id != SourceShop.Id || !order.MatchesLine(TargetMerchandise) ||
 		     (order.IngredientRoomId is { } room
-			     ? Destination.Id != room || TargetShop.StockroomRoom?.Id != room || TargetMerchandise.WillSell
+			     ? Destination.Id != room || (TargetShop as IPermanentShop)?.StockroomRoom?.Id != room || TargetMerchandise.WillSell
 			     : !TargetMerchandise.WillSell)))
 		{
 			reason = "The paid order no longer matches the approved merchandise and destination. Check the goods before retrying delivery.";
 			return false;
 		}
 
-		if (!TargetShop.AllShopRooms.Any(x => x.Id == Destination.Id))
+		if (!CheckDestination(out var stall, out reason))
 		{
-			reason = "The stock destination no longer belongs to the receiving shop.";
+			return false;
+		}
+
+		if (stall is not null && TargetShop.Id != SourceShop.Id &&
+		    (context is not EmploymentTaskContext { CurrentTask.AuthorisationGrant.AuthorityPrincipal.CharacterId: { } issuerId } ||
+		     actor.Gameworld.TryGetCharacter(issuerId, true) is not { } issuer ||
+		     !TargetShop.HasAuthority(issuer, EmploymentAuthority.ManageDeliveryRoutes)))
+		{
+			reason = "The person authorising this delivery needs delivery authority at the receiving stall.";
 			return false;
 		}
 
@@ -2718,7 +2745,7 @@ public sealed class ShopStockTransferActionStep : EmploymentActionStepBase, IEmp
 		// Check the whole batch before moving anything or changing ownership and display effects.
 		foreach (var item in transferItems)
 		{
-			if (item.Deleted || item.Destroyed || !TargetMerchandise.IsMerchandiseFor(item, true))
+			if (EmploymentEquipmentRegister.Registered(item) || item.Deleted || item.Destroyed || !TargetMerchandise.IsMerchandiseFor(item, true))
 			{
 				reason = $"{item.Name} cannot be stocked as {TargetMerchandise.Name}.";
 				return false;
@@ -2738,7 +2765,15 @@ public sealed class ShopStockTransferActionStep : EmploymentActionStepBase, IEmp
 			}
 		}
 
-		container = ResolveContainer(context, actor);
+		if (stall is not null &&
+		    (transferItems.Any(item => !stall.CanPut(item)) ||
+		     transferItems.Sum(item => item.Weight) > stall.RemainingContentsWeight))
+		{
+			reason = "The linked stall cannot take the whole delivery. Make room before trying again.";
+			return false;
+		}
+
+		container = stall?.Parent ?? ResolveContainer(context, actor);
 		if (ContainerSelector is not null && container is null)
 		{
 			reason = $"There is no destination container matching {EmploymentItemSelectorResolver.Describe(ContainerSelector)}.";
@@ -2769,6 +2804,14 @@ public sealed class ShopStockTransferActionStep : EmploymentActionStepBase, IEmp
 			return EmploymentActionStepResult.Blocked(reason);
 		}
 
+		// Weighed workshop supplies are loose, employer-owned piles. A display effect
+		// would survive a partial craft reservation and misreport retail inventory.
+		var bulkInput = context is EmploymentTaskContext { CurrentTask.SourceGoalId: { } goalId } &&
+		                SourceShop.ManagerGoalBoard.Goals.FirstOrDefault(x => x.Id == goalId)?.GoalType ==
+		                ManagerGoalType.MaintainPurchasedMerchandiseStock &&
+		                TargetMerchandise is { WillSell: false, MerchandiseType: MerchandiseType.Commodity } &&
+		                SourceShop.Id == TargetShop.Id &&
+		                (TargetShop as IPermanentShop)?.StockroomRoom?.Id == Destination.Id;
 		foreach (var item in transferItems)
 		{
 			var sourceEffect = item.EffectsOfType<ItemOnDisplayInShop>()
@@ -2783,7 +2826,7 @@ public sealed class ShopStockTransferActionStep : EmploymentActionStepBase, IEmp
 				alreadyTargetStock = false;
 			}
 
-			if (!alreadyTargetStock)
+			if (!alreadyTargetStock && !bulkInput)
 			{
 				TargetShop.AddToStock(actor, item, TargetMerchandise);
 			}

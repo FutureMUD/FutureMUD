@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch035() =>
 	[
+		new("item", "earlymodern_mesoamerican_noble_jewellery", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "129fa3d5694436d4e9e914445de010e6e886e583ea4f9696b129edc6ba724afa"),
 		new("item", "earlymodern_mesoamerican_noble_male_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "38a725f95f6972694d0f6b5d4f9e7098d6bafae87df0e839147c73f608859ef2"),
 		new("item", "earlymodern_military_accessory_campaign_eating_kit_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0594979c3ba22af1fa60788dc77a4cb444f6754cfd5165e9da200c35f544de7e"),
 		new("item", "earlymodern_military_accessory_cutlass_scabbard_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d3ad96fd2143306616b42eb291591cb693060f05ae0cdd3d0227b86a66fd967"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "earlymodern_military_armour_sappers_breastplate_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "cc1929e9584e07069d4c931720f5074683d38a10194901ae034c7393048f1181"),
 		new("item", "earlymodern_military_armour_sleeveless_quilted_jack_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c18b85d9cbaa5a0b993652ac73444d66e6b7267b5a96fde9f3f908f7c6a9020b"),
 		new("item", "earlymodern_military_armour_swept_brim_morion_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6e1a209170524c0a4537bd292bdde25583c0a43832fffb36aa9a6a5e6b73db52"),
-		new("item", "earlymodern_military_armour_tasseted_breastplate_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "305fca05a365486bcd3524cd324863ae4a84fbcc69367b23a15f2f82ff2e2556"),
 	];
 }

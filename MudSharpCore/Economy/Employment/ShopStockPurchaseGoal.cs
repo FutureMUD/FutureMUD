@@ -2,23 +2,39 @@ using System.Globalization;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy.Shops;
 using MudSharp.Framework;
+using MudSharp.Framework.Units;
+using MudSharp.GameItems.Interfaces;
 
 #nullable enable
 
 namespace MudSharp.Economy.Employment;
 
-/// <summary>
-/// One permanent shop buys finished goods or replenishes a stockroom input. The cap is for the whole
-/// shortfall. Both the destination line and the supplier are pinned by ID across restarts.
-/// </summary>
+/// <summary>Base mass units, independent of the builder's display units or the supplier's pricing unit.</summary>
+public sealed record ShopPurchaseWeight(long MaterialId, long? TagId, double Target, double Batch)
+{
+	internal bool IsValid => MaterialId > 0 && TagId is null or > 0 &&
+	                         double.IsFinite(Target) && Target > 0 && double.IsFinite(Batch) && Batch > 0;
+
+	internal string Descriptor => TagId is { } tag
+		? FormattableString.Invariant($"{MaterialId}|{tag}")
+		: MaterialId.ToString(CultureInfo.InvariantCulture);
+
+	internal bool Matches(IMerchandise line) =>
+		IsValid && line.MerchandiseType == MerchandiseType.Commodity &&
+		line.CommodityMaterial?.Id == MaterialId && line.CommodityTag?.Id == TagId;
+}
+
+/// <summary>One capped order for counted or weighed goods. Only permanent shops have a private input store.</summary>
 public sealed record ShopStockPurchaseCondition(long MerchandiseId, long PrototypeId, long SupplierId, long CurrencyId,
-	int Target, decimal Maximum, long? IngredientRoomId = null) : IEmploymentTaskCondition
+	int Target, decimal Maximum, long? IngredientRoomId = null, ShopPurchaseWeight? Weight = null) : IEmploymentTaskCondition
 {
 	public EmploymentTaskConditionType ConditionType => EmploymentTaskConditionType.ShopStockPurchase;
 	public EmploymentAuthoritySet RequiredAuthority => new(EmploymentAuthority.ManageStockRules |
 		EmploymentAuthority.ApprovePurchases | EmploymentAuthority.ManageDeliveryRoutes);
 
-	internal string Key => IngredientRoomId is { } room
+	internal string Key => Weight is { } weight
+		? FormattableString.Invariant($"buyweight:v1:{MerchandiseId}:{PrototypeId}:{SupplierId}:{CurrencyId}:{IngredientRoomId ?? 0}:{weight.MaterialId}:{weight.TagId ?? 0}:{weight.Target:R}:{weight.Batch:R}")
+		: IngredientRoomId is { } room
 		? FormattableString.Invariant($"buyinputs:v1:{MerchandiseId}:{PrototypeId}:{SupplierId}:{CurrencyId}:{room}")
 		: FormattableString.Invariant($"buystock:v1:{MerchandiseId}:{PrototypeId}:{SupplierId}:{CurrencyId}");
 
@@ -38,6 +54,20 @@ public sealed record ShopStockPurchaseCondition(long MerchandiseId, long Prototy
 				roomId > 0 ? roomId : null);
 		}
 
+		if (target == 0 && parts is ["buyweight", "v1", _, _, _, _, var location, var material, var tag, var mass, var batch] &&
+		    ReadId(parts[2], out var line) && ReadId(parts[3], out var proto) &&
+		    ReadId(parts[4], out var supplier) && ReadId(parts[5], out var currency) &&
+		    long.TryParse(location, NumberStyles.None, CultureInfo.InvariantCulture, out var store) && store >= 0 &&
+		    ReadId(material, out var materialId) &&
+		    long.TryParse(tag, NumberStyles.None, CultureInfo.InvariantCulture, out var tagId) && tagId >= 0 &&
+		    double.TryParse(mass, NumberStyles.Float, CultureInfo.InvariantCulture, out var weight) &&
+		    double.TryParse(batch, NumberStyles.Float, CultureInfo.InvariantCulture, out var limit) &&
+		    new ShopPurchaseWeight(materialId, tagId == 0 ? null : tagId, weight, limit) is { IsValid: true } order)
+		{
+			return new ShopStockPurchaseCondition(line, proto, supplier, currency, 0, maximum,
+				store == 0 ? null : store, order);
+		}
+
 		// Keep an unreadable condition visible and blocked. Never broaden it to any supplier.
 		return new ShopStockPurchaseCondition(0, 0, 0, 0, 0, 0M);
 	}
@@ -45,78 +75,135 @@ public sealed record ShopStockPurchaseCondition(long MerchandiseId, long Prototy
 	public bool IsSatisfied(IEmploymentTaskContext context, DateTimeOffset now, out string reason) =>
 		TryGetShortfall(context.Employer, out _, out _, out reason);
 
-	internal bool TryGetShortfall(IEmploymentHost employer, out IMerchandise merchandise, out int quantity,
+	internal bool MatchesLine(IMerchandise line) =>
+		line.Id == MerchandiseId && line.Item?.Id == PrototypeId &&
+		(Weight?.Matches(line) ?? line.MerchandiseType == MerchandiseType.Item);
+
+	internal bool MatchesOrder(PurchaseActionStep step, double missing) => Weight is { } weight
+		? step.TargetKind == EmploymentPurchaseTargetKind.Commodity &&
+		  step.CommodityDescriptor == weight.Descriptor && step.CommodityWeight is > 0 &&
+		  step.CommodityWeight <= missing
+		: step.TargetKind == EmploymentPurchaseTargetKind.Item && step.Quantity is > 0 && step.Quantity <= missing;
+
+	internal bool TryGetShortfall(IEmploymentHost employer, out IMerchandise merchandise, out double quantity,
 		out string reason)
 	{
 		quantity = 0;
 		merchandise = null!;
-		if (employer is not IPermanentShop shop || shop.Currency.Id != CurrencyId || SupplierId <= 0 ||
-		    SupplierId == shop.Id || Maximum <= 0M || Target <= 0 || PrototypeId <= 0 ||
-		    shop.Merchandises.FirstOrDefault(x => x.Id == MerchandiseId) is not
-			    { MerchandiseType: MerchandiseType.Item } line || line.Item?.Id != PrototypeId ||
-		    !shop.ShopfrontRooms.Any())
+		reason = InvalidConfiguration;
+		if (employer is not IShop shop || shop.Currency.Id != CurrencyId || SupplierId <= 0 ||
+		    SupplierId == shop.Id || Maximum <= 0M || PrototypeId <= 0 ||
+		    (Weight is null ? Target <= 0 : Target != 0) ||
+		    shop.Merchandises.FirstOrDefault(MatchesLine) is not { } line ||
+		    line.WillSell == IngredientRoomId.HasValue)
 		{
-			reason = InvalidConfiguration;
 			return false;
 		}
 
 		merchandise = line;
+		double current;
 		if (IngredientRoomId is { } roomId)
 		{
-			if (roomId <= 0 || shop.StockroomRoom?.Id != roomId || line.WillSell)
+			if (roomId <= 0 || shop is not IPermanentShop workshop || workshop.StockroomRoom?.Id != roomId)
 			{
-				reason = InvalidConfiguration;
 				return false;
 			}
 
-			var units = ShopIngredientStock.InStore(shop, line).Sum(x => (long)x.Quantity);
-			quantity = (int)Math.Max(0L, Target - units);
-			reason = quantity == 0
-				? FormattableString.Invariant($"Stockroom quantity for {line.Name} is {units}. The target is {Target}.")
-				: string.Empty;
-			return quantity > 0;
+			var items = ShopIngredientStock.InStore(workshop, line);
+			current = Weight is null
+				? items.Sum(x => (long)x.Quantity)
+				: items.Sum(x => x.GetItemType<ICommodity>()?.Weight ?? 0.0);
+		}
+		else if (Weight is not null)
+		{
+			var stock = shop.StocktakeMerchandiseWeight(line);
+			current = stock.OnFloorWeight + stock.InStockroomWeight;
+		}
+		else
+		{
+			var stock = shop.StocktakeMerchandise(line);
+			current = (long)stock.OnFloorCount + stock.InStockroomCount;
 		}
 
-		if (!line.WillSell)
+		if (!double.IsFinite(current) || current < 0.0)
 		{
-			reason = InvalidConfiguration;
 			return false;
 		}
 
-		var stock = shop.StocktakeMerchandise(line);
-		var current = (long)stock.OnFloorCount + stock.InStockroomCount;
-		quantity = (int)Math.Max(0L, Target - current);
-		reason = quantity == 0
-			? FormattableString.Invariant($"Stock for {line.Name} is {current}. The target is {Target}.")
-			: string.Empty;
-		return quantity > 0;
+		var target = Weight?.Target ?? Target;
+		quantity = Math.Clamp(target - current, 0.0, Weight?.Batch ?? Target);
+		if (quantity <= 0)
+		{
+			var label = IngredientRoomId.HasValue ? "Stockroom quantity" : "Stock";
+			reason = $"{label} for {line.Name} is {DescribeAmount(shop, current)}. The target is {DescribeAmount(shop, target)}.";
+			return false;
+		}
+
+		reason = string.Empty;
+		return true;
+	}
+
+	private string DescribeAmount(IShop shop, double amount)
+	{
+		if (Weight is null)
+		{
+			return amount.ToString("G", CultureInfo.InvariantCulture);
+		}
+
+		// This diagnostic is saved on the goal without a viewing character.
+		var units = (shop as IHaveFuturemud)?.Gameworld?.UnitManager;
+		return units?.Units.FirstOrDefault(x => x.Type == UnitType.Mass)?.System is { } system
+			? units.DescribeExact(amount, UnitType.Mass, system, CultureInfo.InvariantCulture)
+			: FormattableString.Invariant($"{amount} base weight units");
 	}
 
 	internal const string InvalidConfiguration =
-		"Check the shopfront, stockroom, merchandise sale setting, prototype, quantity, supplier, currency and order cap for this stock goal.";
+		"Check the stockroom, merchandise sale setting, prototype or material, target, supplier, currency and order cap for this goal.";
 
 	internal static bool TryBuildActionPlan(IManagerGoal goal, IEmploymentTaskContext context,
 		out EmploymentActionPlan? plan, out string reason)
 	{
 		plan = null;
 		reason = InvalidConfiguration;
-		if (context is not EmploymentTaskContext concrete || context.Employer is not IPermanentShop shop ||
+		if (context is not EmploymentTaskContext concrete || context.Employer is not IShop shop ||
 		    goal.Configuration.Conditions?.OfType<ShopStockPurchaseCondition>().ToArray() is not [var rule] ||
 		    !rule.TryGetShortfall(shop, out var line, out var quantity, out reason))
 		{
 			return false;
 		}
 
-		if (rule.IngredientRoomId.HasValue && ShopIngredientStock.Orders(shop, line).Any())
+		var destination = rule.IngredientRoomId.HasValue
+			? (shop as IPermanentShop)?.StockroomRoom
+			: ShopStockDestination.Counter(shop);
+		if (destination is null)
+		{
+			reason = "Set up the shopfront or stall before ordering stock.";
+			return false;
+		}
+
+		var transfer = new ShopStockTransferActionStep(shop, shop, line, destination);
+		if (!transfer.CheckDestination(out _, out reason))
+		{
+			return false;
+		}
+
+		if (shop.TaskBoard.ActiveTasks.Any(task => task.SourceGoalId is not null &&
+			    task.Status is EmploymentTaskStatus.Pending or EmploymentTaskStatus.Assigned or
+				    EmploymentTaskStatus.InProgress or EmploymentTaskStatus.Blocked &&
+			    task.ActionPlan.Steps is [_, _, PurchaseActionStep, ShopStockTransferActionStep previous] &&
+			    previous.TargetShop.Id == shop.Id && previous.TargetMerchandise.Id == line.Id))
 		{
 			reason = $"An existing order for {line.Name} must finish before another can be placed.";
 			return false;
 		}
 
 		var supplier = rule.SupplierId.ToString(CultureInfo.InvariantCulture);
-		var selector = EmploymentItemSelector.ForPrototype(rule.PrototypeId);
-		var maximum = new MoneyAmount(shop.Currency, rule.Maximum);
-		var order = new PurchaseActionStep(quantity, selector, supplier, shop.Currency, maximum);
+		PurchaseActionStep Order(MoneyAmount limit) => rule.Weight is { } weight
+			? new PurchaseActionStep(quantity, weight.Descriptor, supplier, shop.Currency, limit)
+			: new PurchaseActionStep((int)quantity, EmploymentItemSelector.ForPrototype(rule.PrototypeId),
+				supplier, shop.Currency, limit);
+
+		var order = Order(new MoneyAmount(shop.Currency, rule.Maximum));
 		if (!EmploymentFinanceService.TryPreviewPurchaseTarget(concrete, order, out var quote, out reason, line))
 		{
 			return false;
@@ -141,12 +228,11 @@ public sealed record ShopStockPurchaseCondition(long MerchandiseId, long Prototy
 		plan = new EmploymentActionPlan([
 			new CataloguedActionShellStep("authorise", description, cost),
 			new CataloguedActionShellStep("reserve", description, cost),
-			new PurchaseActionStep(quantity, selector, supplier, shop.Currency, cost),
-			new ShopStockTransferActionStep(shop, shop, line, rule.IngredientRoomId.HasValue
-				? shop.StockroomRoom
-				: shop.ShopfrontRooms.First())
+			Order(cost),
+			transfer
 		]);
-		reason = $"Prepared a purchase of {quantity.ToString("N0", CultureInfo.InvariantCulture)} units of {line.Name} from {quote.Shop.Name}.";
+		var amount = rule.DescribeAmount(shop, quantity);
+		reason = $"Prepared a purchase of {amount}{(rule.Weight is null ? " units" : "")} of {line.Name} from {quote.Shop.Name}.";
 		return true;
 	}
 }

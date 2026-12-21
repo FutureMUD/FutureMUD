@@ -12,7 +12,7 @@ Use the shared commands in this guide to build the employment layer. Host-specif
 
 ## Find and inspect the host
 
-Use `employment <host-type> <host-id-or-name> <command>` from wherever you have access. Quote multiword names and prefer IDs when names overlap. At a permanent shop, `shop contracts` and `shop tasks` are examples of local shortcuts. The explicit `employment` prefix is useful when your test involves several businesses.
+Use `employment <host-type> <host-id-or-name> <command>` from wherever you have access. Quote multiword names and prefer IDs when names overlap. At a permanent shop or a linked stall, `shop contracts` and `shop tasks` are examples of local shortcuts. The explicit `employment` prefix is useful when your test involves several businesses.
 
 | Host type | Which record to identify |
 | --- | --- |
@@ -170,6 +170,10 @@ Look for the generated task with `tasks`, then confirm its register entry after 
 Use `goals types <type>` to inspect authority, conditions and suggested actions for a goal. Draft it, inspect it, and set a deliberate priority, cadence and budget where appropriate before finalising. `goals show <goal>` explains the current target and evaluation state. For the shared stages applied to real shop stock, see [the shop employment walkthrough](Shop_and_Banking_Builder_Guide.md#run-a-shop-with-employment-hosts).
 
 A shop can use the same employee to [make one line and purchase another](Shop_and_Banking_Builder_Guide.md#buy-finished-stock-from-a-supplier). The person authorising the goal and the employee doing the job can be different people. A worker with ordinary delegated duties can execute the order. For worker-driven goal evaluation, use an active manager or proprietor with tasking enabled and `CanManageEmploymentHost`. An authorised player can use `shop goals evaluate` to check the shop's goals manually.
+
+For a one-person operation, put `CanManageEmploymentHost` and the specific worker capabilities on **one** Employment Worker AI. Enable tasking, retain the proprietor contract and grant only the duties the shop needs. Assigning the role alone does not grant the capabilities. Use [the shop guide](Shop_and_Banking_Builder_Guide.md#order-goods-by-weight) to test the funds, route, merchandise and destination. The proprietor will leave the counter during a supply trip. See [workshop logistics](../Economy/Employment_Workshop_Logistics.md) for the distinction between buying supplies and maintaining equipment.
+
+For reusable tools, use `employment <host type> <host> equipment inspect`. The [equipment walkthrough](Shop_and_Banking_Builder_Guide.md#keep-a-workshop-supplied-with-tools) shows how to register employer-owned items, set a spare quantity and approve service crafts. Substitute the host's employment command for the local `shop` prefix. Equipment can be signed out and returned by hand before enabling workers or manager goals.
 
 For an automatic test, give each goal a short cadence such as `1m` and leave the worker on duty. Check `shop goals show <id>` for a new evaluation time and result after a few worker ticks. The cadence uses game time. The worker also has a real-time cooldown, so several game minutes may pass between checks. If a price exceeds the order cap or the shop lacks funds, the next eligible check can try again.
 

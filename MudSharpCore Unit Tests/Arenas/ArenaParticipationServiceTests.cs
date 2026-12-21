@@ -4,10 +4,13 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Arenas;
 using MudSharp.Character;
+using MudSharp.Construction;
 using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
 using MudSharp.Framework;
+using MudSharp.FutureProg;
 using System;
+using System.Xml.Linq;
 
 namespace MudSharp_Unit_Tests.Arenas;
 
@@ -23,6 +26,65 @@ public class ArenaParticipationServiceTests
         _gameworld = new Mock<IFuturemud>();
         _service = new ArenaParticipationService(_gameworld.Object);
     }
+
+	[TestMethod]
+	[DoNotParallelize]
+	[DataRow(ArenaEventState.RegistrationOpen)]
+	[DataRow(ArenaEventState.Preparing)]
+	[DataRow(ArenaEventState.Live)]
+	public void SavedPhaseEffect_CharacterCanReconnectWithOriginalEvent(ArenaEventState state)
+	{
+		ArenaStagingEffect.InitialiseEffectType();
+		ArenaPreparingEffect.InitialiseEffectType();
+		ArenaParticipationEffect.InitialiseEffectType();
+		_gameworld.SetupGet(x => x.FutureProgs).Returns(new All<IFutureProg>());
+		var room = Mock.Of<IRoom>();
+		var arena = new Mock<ICombatArena>();
+		arena.SetupGet(x => x.Id).Returns(1);
+		arena.SetupGet(x => x.WaitingRooms).Returns([room]);
+		var bout = Mock.Of<IArenaEvent>(x => x.Id == 4200000001L && x.State == state && x.Arena == arena.Object);
+		arena.SetupGet(x => x.ActiveEvents).Returns([bout]);
+		_gameworld.SetupGet(x => x.CombatArenas).Returns(new All<ICombatArena> { arena.Object });
+		var player = Mock.Of<ICharacter>(x => x.Gameworld == _gameworld.Object);
+		Effect effect = state switch
+		{
+			ArenaEventState.RegistrationOpen => new ArenaStagingEffect(player, bout),
+			ArenaEventState.Preparing => new ArenaPreparingEffect(player, bout),
+			_ => new ArenaParticipationEffect(player, bout)
+		};
+
+		var xml = effect.SaveToXml([]);
+		Assert.AreEqual(bout.Id, (long)xml.Element("Definition")!.Element("ArenaEventId")!);
+		var returning = new Mock<ICharacter>();
+		returning.SetupGet(x => x.Gameworld).Returns(_gameworld.Object);
+		returning.SetupGet(x => x.Location).Returns(room);
+		foreach (var flat in new[] { false, true })
+		{
+			var saved = new XElement(xml);
+			if (flat)
+			{
+				saved.Element("Definition")!.ReplaceWith(new XElement("ArenaEventId", bout.Id));
+			}
+
+			var loaded = Effect.LoadEffect(saved, returning.Object);
+			Assert.IsFalse(loaded.LoadErrors);
+			Assert.AreEqual(effect.GetType(), loaded.GetType());
+			loaded.Login();
+			Assert.AreSame(bout, loaded switch
+			{
+				ArenaStagingEffect staging => staging.ArenaEvent,
+				ArenaPreparingEffect preparing => preparing.ArenaEvent,
+				ArenaParticipationEffect participant => participant.ArenaEvent,
+				_ => null
+			});
+			returning.Verify(x => x.RemoveEffect(loaded, true), Times.Never);
+			Mock.Get(bout).Verify(x => x.Withdraw(It.IsAny<ICharacter>()), Times.Never);
+			loaded.RemovalEffect();
+		}
+
+		xml.Element("Definition")!.RemoveNodes();
+		Assert.IsTrue(Effect.LoadEffect(xml, returning.Object).LoadErrors);
+	}
 
     [TestMethod]
     public void EnsureParticipation_AddsEffectAndRemovesLinkdead()

@@ -26,6 +26,10 @@ Climbing aids advertise the exclusive `IClimbingAidPrototype` capability. Equipm
 Locksmithing tools retain their existing integer difficulty adjustment. The optional `checkbonus <number>` sets a separate flat target-number bonus for picking and relocking; missing `CheckBonus` XML means zero. It does not affect installation, fabrication, inspection or configuration permissions. Both tool families use `CheckEvaluationContext.FlatBonusParameterName` in check custom parameters, applied before any optional maximum-target cap. An absent value means zero, and the parameter does not bypass native timebound outcome retention. Ordinary weather/effect difficulty bonuses remain separate.
 
 
+### Locking doors
+
+For `LockingDoor` emotes with an actor, including `olock` and `ounlock` on the opposite side, `$0` is the actor, `$1` the door and `$2` the key. In the separate no-actor emotes, `$0` is the door. On load, the two old default messages that described the actor as locked or unlocked use `$1` to describe the door. Other custom emotes are preserved.
+
 ## Actor-driven physical operations
 
 Use `ItemManipulationGuard.CanManipulate` in actorful feasibility, diagnostic and execution methods before resource use or mutation. Include the component parent and any separately manipulated tool, connector or target. Delayed work must recheck before each step. Generic operation requires a usable manipulator, not an empty hand; component-specific plans and lawful-action checks still apply. Actorful `Empty` preflights every source item with `CanTake` before clearing anything.

@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch033() =>
 	[
+		new("item", "earlymodern_jewellery_ib_signet_ring_62", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e29f1b3e394f5d794981f68900a3769b4c7e5b6f5a141da7ef71f5c82bdb9f2e"),
+		new("item", "earlymodern_jewellery_jos_bead_necklace_344", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b1ee045722a1e8bb71c12efae31f3c1aca9375b1e26bcb049f082920adc4e367"),
 		new("item", "earlymodern_jewellery_jos_chain_necklace_345", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "01f8e37275ad828035485dd6d6497eb38d602c2f847c5c02b0b16d234c98c0d3"),
 		new("item", "earlymodern_jewellery_jos_diadem_354", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d16cbce929a667721e95c5ae3c3d40f418fa341691096a5d813fd6ec138685ce"),
 		new("item", "earlymodern_jewellery_jos_temple_ring_358", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "05e0e4ef8991068ddadfd0e1df3ab80b78d4f19ce57b48905c213225073eefa8"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "earlymodern_military_accessory_gunflint_pouch_reinforced", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f9486ee20320778b081903ebed66ed28011ee07b6529808c06fecc28b63397e9"),
 		new("item", "earlymodern_military_accessory_horse_pistol_holster_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0bf9770a065bac49275ddf8949f68bb9a164827a6f431a380d88fda8fa48bf8b"),
 		new("item", "earlymodern_military_accessory_horse_pistol_holster_reinforced", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ada8e8807c22afdfc67c1f52fc337329cf399c6fb98221a33ec65e9154945eb9"),
-		new("item", "earlymodern_military_accessory_leather_cartridge_box_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "27fccc3bee10f8cc1bfcffb851c66b01ff433a7a673638672b9d9f2c98960f08"),
-		new("item", "earlymodern_military_accessory_metal_field_canteen_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2144ecb3ead06966a0f071df28fa73fbc539c1e1611b62717ab49ebecf805dc6"),
 	];
 }

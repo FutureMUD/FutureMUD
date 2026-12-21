@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch030() =>
 	[
+		new("item", "earlymodern_door_ias_keyring_432", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ab5f9c046a78a3ba217f63aef06fcc8fc1c0359f0da4cd423109df4f12e07496"),
+		new("item", "earlymodern_door_ias_warded_lock_434", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "307d21928c4b42ee9de4e25602a36bb2b26f31386e596083d0b592049761922a"),
 		new("item", "earlymodern_door_ib_strike_plate_69", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2f00e4a4a135250168cd42e87e2f89bca0b5a5ded716441a5f23730b2c47f380"),
 		new("item", "earlymodern_door_jos_escutcheon_338", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2d5593af1e225a9f34ed6cdca6383c0e890bfd183342e9119014b04c6440b767"),
 		new("item", "earlymodern_door_jos_grille_334", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "424d2bd1e018b56f442ea4ac01fdeb7eec95651edd912934be214e1369cee661"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "earlymodern_food_caribbean_enslaved_saltfish_cornmeal", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b3392f72e483b784c66a5843ccd3350ea8eba1dd2a33af18218fbd58241cb03b"),
 		new("item", "earlymodern_food_caribbean_molasses_tamarind_sweet", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "df8328060d97795bdfe39bd84a298bdfe5bb028de3dab2657340265c48853744"),
 		new("item", "earlymodern_food_caribbean_rum_fruit_pudding", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0a78a5de07ca5dddb1057bbd433ee28da20142c7cfae5a384d452c3557a49fb8"),
-		new("item", "earlymodern_food_dutch_spiced_speculaas", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a61bce0075d9c51062f6f1f2c014268050df88f9cab49a71de05b8ae65af7ba5"),
-		new("item", "earlymodern_food_french_coffee_house_brioche", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e5070bbc6a968775c1e7240de4d370bf32424152882c8089104cd0ffa52822aa"),
 	];
 }

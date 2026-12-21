@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch061() =>
 	[
+		new("item", "renaissance_furniture_steppe_caravan_low_folding_table", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2c48f7959965fcc686cf96974ea1b6abe297bbb276c15ad46f5014fd43357395"),
+		new("item", "renaissance_furniture_stp_armour_tree_04", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "361d3847b9eeaefd14362d93a03327b933481578f4d0cdbf0c60e96c59b9ae1f"),
 		new("item", "renaissance_furniture_stp_mail_stand_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0f3259c95307a070bf966239078ece2afc3cc57b8ab5c42f086253fff7e91149"),
 		new("item", "renaissance_furniture_urban_kitchen_dresser", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "92243a8f7ae12703f8e88b03f5c244095a0303e5ee558025b446b7189280da69"),
 		new("item", "renaissance_furniture_wer_secretary_cabinet_03", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e044180029096bd83c97a813335828441c5cf2ce85b0ed3ea1e92e1b032b1a87"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "renaissance_jewellery_mea_offering_bowl_357", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0d53f9fea4cb921963aed72b5e618b02d98f0760100806f155c4970025f30290"),
 		new("item", "renaissance_jewellery_mes_brooch_580", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8f821dd98db671084d7069e6dea31860e5723ada41824be8dee1ba209105db9b"),
 		new("item", "renaissance_jewellery_mes_offering_bowl_597", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "01c8526d4c1a209e9faead5a0f09c6bc54b30f2079a40b595e788f6a3bb55acf"),
-		new("item", "renaissance_jewellery_mes_torc_589", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6e180258535d4b595db968085ffc8ac58dbe2f2c02e2c775919cd0095aa035e6"),
-		new("item", "renaissance_jewellery_msea_offering_bowl_417", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9e3adf961ab5cfabd0d9a47347593056872d2677bb80b0e2a7734c0dcc36cb69"),
 	];
 }

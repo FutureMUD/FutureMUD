@@ -9,6 +9,7 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch056() =>
 	[
+		new("item", "preindustrial_food_oat_round_biscuit", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "420a243598b2a68b6bb14955f11ef152aa2b3007262efb79ae82ccd524dc64fe"),
 		new("item", "preindustrial_food_oat_slab_cracker", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c36cba7e70686807b26a264bb406e53eda49eda15eecedf942dc71056a33fcf3"),
 		new("item", "preindustrial_food_onion_and_cabbage_soup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4e464d8a424d44b9250cfbbec4c2d7e44fae7853c9355779c8e12b66a029d8c1"),
 		new("item", "preindustrial_food_onion_folded_loaf", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dd40bc9bb262f3647e8d5ffcd20736fb6bf18577e2e4e6b6858b3cdcd413502e"),
@@ -48,6 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "preindustrial_food_wheat_and_onion_soup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bc6fa95387ecaeb856c434355dcdb33722eb84c59a6602bf192b93ab8f9c2269"),
 		new("item", "preindustrial_food_wheat_and_pulse_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5ed112493b98332eac9aa8fd622914d44cbc7a863366c35639140ac4bcf0268c"),
 		new("item", "preindustrial_food_whole_ember_roasted_fish", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b6b756418d632ae9f899bd195ef05b960ffd15dd6f7d9fe2847491ba344d423"),
-		new("item", "preindustrial_food_wine_poached_shellfish", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "125317246a26e56263b4a88bb6093d2e37103a847dc1de511f768a5481b7b6b8"),
 	];
 }

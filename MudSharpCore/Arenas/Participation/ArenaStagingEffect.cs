@@ -31,8 +31,12 @@ public sealed class ArenaStagingEffect : Effect
             throw new ArgumentNullException(nameof(root));
         }
 
-        _arenaEventId = long.Parse(root.Element("ArenaEventId")?.Value
-                                  ?? throw new ArgumentException("ArenaEventId element missing."));
+		if (!ArenaParticipationService.TryReadEventId(root, out _arenaEventId))
+		{
+			LoadErrors = true;
+			return;
+		}
+
         _arenaEvent = ResolveEvent();
         SubscribeEvents();
     }

@@ -9,6 +9,7 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch036() =>
 	[
+		new("item", "earlymodern_military_rank_brass_officer_gorget", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cb48c3a8e94da9e3b08c8c7c3c39a016b9d2c2fd5a41618a28ce08ca0c349166"),
 		new("item", "earlymodern_military_shield_infantry_target_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "323137b93bf4e1f76cc0b1586316200d5b52973709728a47f18a001ebf7ec5ec"),
 		new("item", "earlymodern_military_shield_woven_wicker_shield_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a15a7e831cf4811e8c2968a0b7353569694e19edec4c95a8e3bd960ed301cad"),
 		new("item", "earlymodern_military_training_practice_broadsword_rough", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "044970b29db20b9afb2989a05187cd0fdf626cbb41f82974074fb356c26fa152"),
@@ -48,6 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "industrial_logistics_retail_hospitality_0025_folding_counter", "industrial", ["industrial"], ["item:industrial_logistics_retail_hospitality_0001_compact_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "6ad7ab7330f640dfb583ea6ab6042ce0edfe60f276295edbfd3db5f89583c319"),
 		new("item", "industrial_logistics_retail_hospitality_0027_folding_ticket", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "2e6467e64da1273c386d8b34c5822834b546a6cf4d031e1513dac651f4da56e2"),
 		new("item", "industrial_logistics_retail_hospitality_0034_portable_tray", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "8082e7fa9e9906a3af301b2d5a07388117fe99cd93f2477bb8e2a5fd8657f3f6"),
-		new("item", "industrial_medical_mobility_0018_precision_thermometer", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "d84a83d4dcd60c2ee0e426a71970b3e55a2ec0c8b730bf9f9d714b148853aa1b"),
 	];
 }

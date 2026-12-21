@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch053() =>
 	[
+		new("item", "medieval_writing_clay_sealable_document", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "cc70848e8bb5ae71fb6f5364a003d9aa78ee76ed2130299868d6093e80a8d7ec"),
+		new("item", "medieval_writing_folded_rag_paper_letter", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f2a13d7ac58ce062197ba09e280905e9b397a08169c48f8d7bf9132a13d889f6"),
 		new("item", "medieval_writing_gesso_pot", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7ad1f1e0f66eb25174796c2e1e08e6948a28f20c757b6a76aafb7929abdba476"),
 		new("item", "medieval_writing_inked_printing_pad", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d9294e981808fffb930663df46fe20ad4134afac0499f0709bbd394ce8104739"),
 		new("item", "medieval_writing_leather_paring_knife", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb1a479ef19c41c31c99612784458eb1fe2a720408adc0b77a62bcf4b1e9a175"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "preindustrial_food_berry_meat_travel_cake", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2eb99912a66816ae652ec65f6b7ec259f9736da96293c7dd6bfa9630c0831a54"),
 		new("item", "preindustrial_food_bitter_fisher_gruel", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dec1501a5422c3fe28e6765fc9bc44f7925ed4ea8fde4618f96f4d1a8821a411"),
 		new("item", "preindustrial_food_black_bean_broth", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f7dc8de431b503be467c15c24f32924dcea9d0a505cd15faefd70cf91c112b58"),
-		new("item", "preindustrial_food_boiled_bone_meat", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9915b68798ea17a2ff368e2947b5e75eea7701076f36cef145b5e79fcf50f3a9"),
-		new("item", "preindustrial_food_boiled_grain_with_mushrooms", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f5c651da5435c28a81435004e0e787c82cadb09b16029eaa9760640ccfabc66a"),
 	];
 }

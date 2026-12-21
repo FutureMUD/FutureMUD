@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch067() =>
 	[
+		new("prog", "CrApKAncLeaCon37TLea-620", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "53345bbaa2305cd2f171c8fc6a3ee5bec7bc3807337885c742e38fe2359ba823"),
+		new("prog", "CrApKAncMetVes39TSil-2415", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "11b8714295b1cc25991e4131e38a4e26d267b2cdd25e4e2d3a58b81e063f70ec"),
 		new("prog", "CrApKAncStoBonandHorCar40TMas-1030", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8f6602ba11980b137010c5f0e1c491ea3493046d922003e2b0bafca9f2544d9b"),
 		new("prog", "CrApKAncTexPro3TDye-1710", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7832fbc12d1b049329b3b1b660be33367fc61745189bee8b66566c5bc66caa28"),
 		new("prog", "CrApKAncToo17TBla-418", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cf7b098b1dc192fa33d4e7f4dcf98fa8f3db46ebbc37a7404964674e5b699e74"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("prog", "CrUseKAncScrandCodBin29TLea-630", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "00f6c7b46b1b2b1cc28a351b4c070e04e90d14498b0cdff263cd81adda9b8e73"),
 		new("prog", "CrUseKAncScrandCodBin29TTai-515", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9e10fe0e163e23fb4983ffd16e91bcfe7ff96fa08f5722f6ccfa53251c240900"),
 		new("prog", "CrUseKAncScrandCodBin29TTai-520", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "06d25d53a4db015e5c99d0b7701b1e7e9ed14a0791476ceadb27372eddb21789"),
-		new("prog", "CrUseKAncTexPro3TWea-1515", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6bc6004e6130631f9eda9e3cd28da8acc454aa03bd8edd8519f3166e0306d2df"),
-		new("prog", "CrUseKAncToo17TLea-615", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "bd56edaa2a2a2ad0b120cbc22fe1cef8d709b54fae183bd8a1322c0fa295ee50"),
 	];
 }

@@ -25,6 +25,7 @@ public class Merchandise : LateInitialisingItem, IMerchandise
         _name = newName;
         Shop = rhs.Shop;
         _itemId = rhs.Item.Id;
+		_skinId = rhs._skinId;
         MerchandiseType = rhs.MerchandiseType;
         _commodityMaterialId = rhs._commodityMaterialId;
         _commodityTagId = rhs._commodityTagId;
@@ -36,6 +37,8 @@ public class Merchandise : LateInitialisingItem, IMerchandise
         _listDescription = rhs._listDescription;
         AutoReorderPrice = rhs.AutoReorderPrice;
         AutoReordering = rhs.AutoReordering;
+		MinimumStockLevels = rhs.MinimumStockLevels;
+		MinimumStockLevelsByWeight = rhs.MinimumStockLevelsByWeight;
         PreserveVariablesOnReorder = rhs.PreserveVariablesOnReorder;
         LoadArguments = rhs.LoadArguments;
         WillBuy = rhs.WillBuy;
@@ -98,6 +101,7 @@ public class Merchandise : LateInitialisingItem, IMerchandise
         _listDescription = merch.ListDescription;
         _preferredDisplayContainerId = merch.PreferredDisplayContainerId;
         _itemId = merch.ItemProtoId;
+		_skinId = merch.SkinId;
         MerchandiseType = (MerchandiseType)merch.MerchandiseType;
         _commodityMaterialId = merch.CommodityMaterialId;
         _commodityTagId = merch.CommodityTagId;
@@ -242,7 +246,7 @@ public class Merchandise : LateInitialisingItem, IMerchandise
 	#3shop merch set container clear#0 - clears a preferred display container
 	#3shop merch set container <target>#0 - sets a preferred display container
 	#3shop merch set reorder off#0 - turns auto-reordering off
-	#3shop merch set reorder <price>|<percentage> <quantity> [<weight>]#0 - enables auto-reordering with the specified price, quantity and optional minimum weight
+	#3shop merch set reorder <price>|<percentage> <quantity> [<weight>]#0 - sets reorder cost and count. A weight target takes precedence for commodities
 	#3shop merch set preserve#0 - toggles preservation of item variables when reordering
 	#3shop merch set loadargs <arguments|clear>#0 - sets item load arguments for new or restocked items
 	#3shop merch set decay#0 - toggles morph/decay timers being paused on this item".SubstituteANSIColour());
@@ -725,6 +729,11 @@ public class Merchandise : LateInitialisingItem, IMerchandise
         return true;
     }
 
+	private string DescribeReorderTarget(ICharacter actor) =>
+		MerchandiseType == MerchandiseType.Commodity && MinimumStockLevelsByWeight > 0.0
+			? Gameworld.UnitManager.DescribeExact(MinimumStockLevelsByWeight, Framework.Units.UnitType.Mass, actor)
+			: MinimumStockLevels.ToString("N0", actor);
+
     private bool BuildingCommandReorder(ICharacter actor, StringStack command)
     {
         if (command.IsFinished)
@@ -790,11 +799,11 @@ public class Merchandise : LateInitialisingItem, IMerchandise
         Changed = true;
         if (AutoReorderPrice < 0)
         {
-            actor.OutputHandler.Send($"This merchandise is now auto-reordering at {AutoReorderPrice.Abs().ToString("P2", actor).ColourValue()} of the sell price with minimum quantity {MinimumStockLevels.ToString("N0", actor).ColourValue()}{(MinimumStockLevelsByWeight > 0.0 ? $" and minimum weight {Gameworld.UnitManager.DescribeExact(MinimumStockLevelsByWeight, Framework.Units.UnitType.Mass, actor).ColourValue()}" : "")}.");
+            actor.OutputHandler.Send($"This merchandise is now auto-reordering at {AutoReorderPrice.Abs().ToString("P2", actor).ColourValue()} of the sell price with a stock target of {DescribeReorderTarget(actor).ColourValue()}.");
         }
         else
         {
-            actor.OutputHandler.Send($"This merchandise is now auto-reordering at {Shop.Currency.Describe(AutoReorderPrice, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} with minimum quantity {MinimumStockLevels.ToString("N0", actor).ColourValue()}{(MinimumStockLevelsByWeight > 0.0 ? $" and minimum weight {Gameworld.UnitManager.DescribeExact(MinimumStockLevelsByWeight, Framework.Units.UnitType.Mass, actor).ColourValue()}" : "")}.");
+            actor.OutputHandler.Send($"This merchandise is now auto-reordering at {Shop.Currency.Describe(AutoReorderPrice, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} with a stock target of {DescribeReorderTarget(actor).ColourValue()}.");
         }
         return true;
     }
@@ -964,7 +973,7 @@ public class Merchandise : LateInitialisingItem, IMerchandise
         }
 
         sb.AppendLine($"Default for Item Proto: {DefaultMerchandiseForItem.ToColouredString()}");
-        sb.AppendLine($"Skin: {(_skinId.HasValue ? Gameworld.ItemSkins.Get(_skinId.Value).Name.MXPSend($"itemskin show {_skinId.Value}") : "Default".ColourCommand())}");
+        sb.AppendLine($"Skin: {(Skin is { } skin ? skin.Name.MXPSend($"itemskin show {skin.Id}") : "Default".ColourCommand())}");
         if (MerchandiseType == MerchandiseType.Commodity)
         {
             sb.AppendLine($"Commodity Material: {CommodityMaterial?.Name.ColourName() ?? "None".ColourError()}");
@@ -1031,7 +1040,7 @@ public class Merchandise : LateInitialisingItem, IMerchandise
                         $"Auto Reorder Price: {Shop.Currency.Describe(AutoReorderPrice, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
                 }
                 sb.AppendLine(
-                    $"Minimum Stock Levels: {MinimumStockLevels.ToString("N0", actor).ColourValue()}{(MinimumStockLevelsByWeight > 0.0 ? $" by quantity or {Gameworld.UnitManager.DescribeExact(MinimumStockLevelsByWeight, Framework.Units.UnitType.Mass, actor).ColourValue()} by weight" : "")}");
+                    $"Minimum Stock Levels: {DescribeReorderTarget(actor).ColourValue()}");
                 sb.AppendLine($"Preserve Variables: {PreserveVariablesOnReorder.ToString(actor).ColourValue()}");
             }
         }
@@ -1052,7 +1061,7 @@ public class Merchandise : LateInitialisingItem, IMerchandise
     private long _itemId;
     public IGameItemProto Item => Gameworld.ItemProtos.Get(_itemId);
     private long? _skinId;
-    public IGameItemSkin Skin => Gameworld.ItemSkins.Get(_skinId ?? 0);
+    public IGameItemSkin Skin => _skinId is > 0 ? Gameworld.ItemSkins.Get(_skinId.Value) : null;
     public decimal BasePrice { get; private set; }
     public MerchandiseType MerchandiseType { get; private set; }
     private long? _commodityMaterialId;
@@ -1118,7 +1127,7 @@ public class Merchandise : LateInitialisingItem, IMerchandise
         return EffectivePrice * (weight / CommodityPricingWeight).ToAccountingDecimal();
     }
 
-    public decimal MarketPriceMultiplier => Shop.MarketForPricingPurposes?.PriceMultiplierForItem(Item) ?? 1.0M;
+    public decimal MarketPriceMultiplier => Shop.MarketForPricingPurposes?.PriceMultiplierForMerchandise(this) ?? 1.0M;
 
     public IGameItem PreferredDisplayContainer
     {
@@ -1158,7 +1167,7 @@ public class Merchandise : LateInitialisingItem, IMerchandise
                     : $"{CommodityMaterial?.MaterialDescription ?? "unknown commodity"} {CommodityTag.Name.ToLowerInvariant().Pluralise()}";
             }
 
-            return Skin?.ShortDescription ?? Item.ShortDescription;
+            return Skin?.ShortDescription ?? Item?.ShortDescription ?? Name;
         }
     }
 

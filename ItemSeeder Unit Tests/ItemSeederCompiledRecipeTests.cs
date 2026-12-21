@@ -18,6 +18,30 @@ namespace MudSharp_Unit_Tests;
 public class ItemSeederCompiledRecipeTests
 {
 	[TestMethod]
+	public void Maintenance_ReturnsOneNamedTargetWithoutCreatingAnother()
+	{
+		var selection = ItemCollection.Load("collection:mirandola-1511");
+		foreach (var recipe in Recipes16Stock.WorkshopMaintenance())
+		{
+			var key = recipe.Metadata.StableKey;
+			Assert.IsTrue(selection.Crafts.Contains(key), key);
+			var repair = recipe.Inputs.OfType<CatalogueConditionRepairRecipeInput>().Single();
+			Assert.IsTrue(repair.RepairAmount is > 0 and <= 1, key);
+			Assert.IsFalse(recipe.Products.Concat(recipe.FailProducts).Any(), key);
+			Assert.IsTrue(recipe.Phases.Take(recipe.FailPhase).Any(x => x.Echo.Contains("$i1")), key);
+			Assert.IsTrue(recipe.Tools.Any() || recipe.Inputs.Count > 1, key);
+			Assert.ThrowsExactly<InvalidDataException>(() => CatalogueValidator.Validate(recipe with
+			{
+				Inputs = [repair with { RepairAmount = double.NaN }]
+			}));
+			Assert.ThrowsExactly<InvalidDataException>(() => selection.ValidateRecipe(recipe with
+			{
+				Inputs = [repair with { ItemStableReference = "missing_target" }]
+			}, _ => true));
+		}
+	}
+
+	[TestMethod]
 	[TestCategory("Integration")]
 	public void CompiledRecipes_EveryChildSerializesLikeTheIndependentLegacyParser()
 	{

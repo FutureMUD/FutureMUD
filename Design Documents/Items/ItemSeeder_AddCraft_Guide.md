@@ -682,7 +682,9 @@ Products do not currently have a runtime quality-weight contract. Per-product qu
 | `CommodityTag` | `CommodityTag - 500 grams of a material tagged as Fabric` | Consumes commodity whose material has the tag. |
 | `LiquidUse` | `LiquidUse - 1 litre of Water` | Consumes a specific liquid. Alias: `Liquid`. |
 | `LiquidTagUse` | `LiquidTagUse - 250 millilitres of a liquid tagged Cooking Oil` | Consumes a liquid from a tagged source. Alias: `TagLiquid`. |
-| `ConditionRepair` | `ConditionRepair - 15.00% repair of an item with the Damaged Tool tag` | Repairs condition rather than deleting the input. Alias: `Repair`. |
+| `ConditionRepair` | `ConditionRepair - 15.00% repair of an item with the Damaged Tool tag` | Raises condition on the original item. Alias `Repair`. |
+
+For a narrow target, give `CatalogueConditionRepairRecipeInput` the target's stable item reference as its third argument. Declare the item dependency, admit the recipe only for eras that install it, and include the prototype in any selected collection. For the compatibility text append ` (@stable_reference)` after the tag. The importer resolves that reference to a prototype ID. Keep the input in the work echo and omit any product that would duplicate the repaired item. See `Recipes16/Content/WorkshopMaintenance.cs`.
 
 Commodity inputs additionally support:
 

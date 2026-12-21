@@ -21,6 +21,7 @@ public interface IEmploymentHost : IFrameworkItem
 
 	IEmploymentLedger BusinessLedger => Employment.BusinessLedger;
 	IEmploymentRegister EmploymentRegister => Employment.EmploymentRegister;
+	IEmploymentEquipmentRegister Equipment => Employment.Equipment;
 	IBoard Board => Employment.Board;
 	IEmploymentTaskBoard TaskBoard => Employment.TaskBoard;
 	IManagerGoalBoard ManagerGoalBoard => Employment.ManagerGoalBoard;
@@ -59,6 +60,7 @@ public interface IEmploymentHostState
 	IEmploymentHost Host { get; }
 	IEmploymentLedger BusinessLedger { get; }
 	IEmploymentRegister EmploymentRegister { get; }
+	IEmploymentEquipmentRegister Equipment { get; }
 	IBoard Board { get; }
 	IEmploymentTaskBoard TaskBoard { get; }
 	IManagerGoalBoard ManagerGoalBoard { get; }

@@ -1120,6 +1120,18 @@ The syntax is as follows:
         actor.Style(target, definition, style);
     }
 
+    internal static bool ShouldCheckAbduction(ICharacter actor, ICharacter target, bool ally)
+    {
+        if (ally || target.CombinedEffectsOfType<InCustodyOfEnforcer>().Any(x => x.Enforcer == actor))
+        {
+            return false;
+        }
+
+        // Moving an unconscious, unrestrained casualty is ambiguous. Leave intent to a witnessed charge.
+        return !target.State.HasFlag(CharacterState.Unconscious) ||
+               target.Body.EffectsOfType<IRestraintEffect>().Any(x => x.Applies());
+    }
+
     [PlayerCommand("Drag", "drag")]
     [RequiredCharacterState(CharacterState.Able)]
     [DelayBlock("general", "You must first stop {0} before you can do that.")]
@@ -1371,10 +1383,18 @@ Note - you can use the #3stop#0 command to stop dragging someone", AutoHelp.Help
             return;
         }
 
+        var checkAbduction = ShouldCheckAbduction(actor, tChar, ally);
+        if (checkAbduction && actor.Account?.ActLawfully == true && !actor.IsAdministrator() &&
+            CrimeTypes.Kidnapping.CheckWouldBeACrime(actor, tChar))
+        {
+            actor.OutputHandler.Send($"That action would be a crime.\n{CrimeExtensions.StandardDisableIllegalFlagText}");
+            return;
+        }
+
         actor.AddEffect(new Dragging(actor, aid, target));
         actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ begin|begins to drag $1$?2| by $2||$", actor, actor,
                 target, aid?.Parent)));
-        if (!ally)
+        if (checkAbduction)
         {
             CrimeExtensions.CheckPossibleCrimeAllAuthorities(actor, CrimeTypes.Kidnapping, tChar, null, "");
         }

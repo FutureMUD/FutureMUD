@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch044() =>
 	[
+		new("item", "industrialised_kitchen_appliances_0211_wall_mounted_ladle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d362ee1ffe5fd591ee9763908d59a4af4b165a15af79ddd683a5cedf9bd895a6"),
 		new("item", "industrialised_kitchen_appliances_0233_utility_grater", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "aaaca8018a24084ab11d4ed11d6ea0c4659140c5638f4963d79bd03b86363887"),
 		new("item", "industrialised_kitchen_appliances_0234_utility_whisk", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d1132398fef2b3d89ab729ea3b934fd1fc9b46a5acf079dffc409988c676d8eb"),
 		new("item", "industrialised_kitchen_appliances_0244_plain_pot", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "54d0a71f5b97d6c41d93a0969c1979b973bc8f04e617379c2ba822df4ebd332e"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "industrialised_medical_mobility_0255_portable_stretcher", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_medical_mobility_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "ac22037aa8647856b96fc4a1457afa2b75decd8d9544834e15ccbfb79c837a88"),
 		new("item", "industrialised_medical_mobility_0256_portable_syringe", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "415d6b34232d9d729c8e0a6b90f612d3d98cc20747af290eb14e380e696633df"),
 		new("item", "industrialised_medical_mobility_0276_institutional_syringe", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b0ae62a4cf695a3af075da42049e7a3735428225253307216329f5c30b98eaa7"),
-		new("item", "industrialised_medical_mobility_0279_institutional_case", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "60e3b977fc1c77d907b17c7bbabe169a6b32efc089b4c94f459d933f0911aedd"),
 	];
 }

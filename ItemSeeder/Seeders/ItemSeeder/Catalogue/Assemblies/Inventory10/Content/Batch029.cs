@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch029() =>
 	[
+		new("item", "antiquity_weapon_punic_socketed_infantry_spear", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa4e9a0144972f44b36df15faa4ea61c636af0c60a2b11a71ed26b9b0e09a8d4"),
+		new("item", "antiquity_weapon_scythian_sagaris", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7149aeb3b34e5bfe8190990db00685ebbccf8c26d1b5fa0a7aaef2f0b1dc491f"),
+		new("item", "antiquity_willow_bark_packets", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "72b8700e92f8b4fc1609b93d9b7dec562263242e3627cbe8afb9248a208f522f"),
 		new("item", "antiquity_wool_braccae", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "462a47f8dd7b21b80fc5b22ca80e0b55176fac8352b5248babff695c330b80a7"),
 		new("item", "antiquity_wool_travel_leg_wraps", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cd75628ec50266ab96c550cf62f08b391773e89527f17109536f2b4a1b9931e2"),
 		new("item", "antiquity_woollen_bedroll", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "932075c681df4cae63b6ab729ba0213346433b287942abab1d0ca493cf9a3c38"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "earlymodern_container_spa_bottle_21", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c0e27d45bb39ac8b5c3e5aed596eb1387646ced5c492351a5215029681b64580"),
 		new("item", "earlymodern_container_spa_tankard_20", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "28fd238d6533964e9950b22d6a6d334c287676a70a1e4ed485957d31f92638e4"),
 		new("item", "earlymodern_container_waf_linen_hamper_18", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d019fa87b363c30103b06ff549b33471ddead2a95bddebbb6704e85b071c3220"),
-		new("item", "earlymodern_deccan_noble_male_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5c04903e862d1296735f9a1cbe3d3088f431c71fb32ad6d76022fd32c0d88812"),
-		new("item", "earlymodern_door_and_garden_gate_637", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3dd309eaed3599a14baf548381366048188b9c9864aa42b92d295ad32036a46a"),
-		new("item", "earlymodern_door_car_hinge_pair_659", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a038f165db3f3edadea35b41f0b8b71d22a4f7e2e974ad22cc849f1945365d7"),
 	];
 }

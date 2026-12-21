@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch062() =>
 	[
+		new("item", "renaissance_food_ottoman_janissary_rice_meat_bowl", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4bd85f6d8cd6dc75fb6ab26c6e631f16b363c9d5003d09738f50ca0741cc4714"),
+		new("item", "renaissance_food_ottoman_manti_garlic_yogurt", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c3294b04a76ecf51d9abea47eb507037383bb3770645967c33324d086908ec9d"),
 		new("item", "renaissance_food_ottoman_quince_stuffed_meat", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ced4be5307c108feede4cda198e7595cbd47e220959e26aba3b90eba34025928"),
 		new("item", "renaissance_food_rolled_sugar_plate_sheet", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "64b3f116d6127dea83c9e0cea720839df1ec4996e50c90898d0bf44fdee5fbd3"),
 		new("item", "renaissance_food_safavid_spinach_plum_stew", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8bbda91a03662db79d7a28ebb5f6ee29ea15aafdfb1035dd30bfc12db270dd82"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "renaissance_furniture_stp_lock_fitted_nightstand_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9db3f2518eb40a48e6fd8695cec48691321a9296df37e3b662cd83f8c500c2b8"),
 		new("item", "renaissance_furniture_wer_coin_drawer_cabinet_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1da537a5b8fdf04ecf412be4785df587217020a69998d0148c77f8c9f44c1efc"),
 		new("item", "renaissance_furniture_wer_stepped_plinth_03", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5fcc45d96d60ae8207016730dcc0c9900d842f10ecab5fa24deb9de3d670cb78"),
-		new("item", "renaissance_furniture_west_african_court_palace_store_cupboard", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a99a2bba073762bf928cdf6d96721bab6f6ef40ac1af601864a8585f874af43"),
-		new("item", "renaissance_furniture_west_african_court_regalia_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "de3995e05290759434d2852339a6a226826cc6a7aeae951646e94a19d82aac75"),
 	];
 }

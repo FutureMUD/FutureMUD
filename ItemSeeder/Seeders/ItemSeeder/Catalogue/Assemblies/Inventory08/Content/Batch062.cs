@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch062() =>
 	[
+		new("item", "renaissance_jewellery_mes_torc_589", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6e180258535d4b595db968085ffc8ac58dbe2f2c02e2c775919cd0095aa035e6"),
+		new("item", "renaissance_jewellery_msea_offering_bowl_417", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9e3adf961ab5cfabd0d9a47347593056872d2677bb80b0e2a7734c0dcc36cb69"),
 		new("item", "renaissance_jewellery_msea_processional_ornament_420", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "518d53133a11d2052e361e99c9f7f7579770d2cb43c27edd56325604b2ca3f0f"),
 		new("item", "renaissance_jewellery_nac_bead_necklace_664", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "77e013d1733d4ace6703af4d721aeace6a0b417dbdc49de14d4869d23dd76e15"),
 		new("item", "renaissance_jewellery_nac_scripture_box_686", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "711366b3feb8c92ff5d875b5024199200d4674536323c9483b67e1cd34bd7150"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "renaissance_military_lead_ball_060", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ee2d6cf3d765c251881d42847de3f8e244e392199bd677ebbbfaf647da6a1242"),
 		new("item", "renaissance_military_leather_sling", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ca0b7c1310e04b76c19cbc16a4a6306e61278a96d2743e8c27e72c339a8fafa7"),
 		new("item", "renaissance_military_macuahuitl_obsidian_edge", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c312b5993fa5602524ac8de43c9678e569c99722263c864a78788a0aa1bfc4d5"),
-		new("item", "renaissance_military_mail_standard_riveted", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4eaa931dd710f757b4e72d9a60c4351c18414e2276763c068e46015dad646bf0"),
-		new("item", "renaissance_military_matchlock_tanegashima", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "59da2ce3c99b528f442ccf01ef1ab3d88e20723b768bfc064e51d93ac5856719"),
 	];
 }

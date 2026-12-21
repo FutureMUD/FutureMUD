@@ -9,6 +9,7 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch061() =>
 	[
+		new("item", "renaissance_door_sai_door_latch_469", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ebea5ffacdc8e070293914a1a05fd40ff104c4ff157e56a7d49fde5b5c87b19b"),
 		new("item", "renaissance_door_sas_hatch_237", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e5e89c0997307f4f21084443aea207cd3d0530da137a8400d2bb636dcb7b8d68"),
 		new("item", "renaissance_door_stp_grille_403", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "43a11bdf2bdde775669dde02f14e8eb95f36762e1092386e72ab4061499c94b8"),
 		new("item", "renaissance_drug_camphorated_balm_pot", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d446f1ba82caa3547685c91adee7728d0923152f74280fd1e6a51db3cc1cb166"),
@@ -48,6 +49,5 @@ public static partial class Inventory07Stock
 		new("item", "renaissance_furniture_persianate_court_garden_service_table", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e79f0d12bb39a0817962da5a71799291474d0c5a177c52c350c09537042ff4ab"),
 		new("item", "renaissance_furniture_pip_metal_armour_display_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8512af8ec968515db166aedd63e5a067ab968ede5937823662c021d1574cb777"),
 		new("item", "renaissance_furniture_rse_matchlock_rack_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ef53866b2e2e9947454b339396a28f70a046b1e51f98fe52bbea0c87801073ba"),
-		new("item", "renaissance_furniture_sas_folding_display_stand_03", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a3c1c366dadbb9e3fc5c01e496671745f3c3740aa8935de10a628b33253da414"),
 	];
 }

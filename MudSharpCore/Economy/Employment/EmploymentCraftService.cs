@@ -4,6 +4,7 @@ using MudSharp.Construction;
 using MudSharp.Economy.Shops;
 using MudSharp.Effects.Concrete;
 using MudSharp.GameItems;
+using MudSharp.GameItems.Components;
 using MudSharp.Work.Crafts;
 
 #nullable enable
@@ -68,7 +69,9 @@ internal static class EmploymentCraftService
 			return false;
 		}
 
-		var (success, error) = craft.CanDoCraft(actor, null!, true, false);
+		var (success, error) = craft is Craft native && context.CurrentTask is { } task
+			? native.CanDoCraft(actor, null!, true, false, new CraftEmploymentSelection(task, context.CurrentStepIndex, null))
+			: craft.CanDoCraft(actor, null!, true, false);
 		if (success)
 		{
 			reason = string.Empty;
@@ -126,6 +129,17 @@ internal static class EmploymentCraftService
 					return false;
 				}
 
+				if (activeComponent is ActiveCraftGameItemComponent work && context.CurrentTask is { } resuming)
+				{
+					if (work.EmploymentTaskId.HasValue && work.EmploymentTaskId != resuming.Id)
+					{
+						reason = "The unfinished craft belongs to a different employment task.";
+						return false;
+					}
+
+					work.EmploymentSelection = new CraftEmploymentSelection(resuming, context.CurrentStepIndex, priorState.Reservation);
+				}
+
 				var canResume = craft.CanResumeCraft(actor, activeComponent);
 				if (!canResume.Success)
 				{
@@ -168,10 +182,20 @@ internal static class EmploymentCraftService
 			return false;
 		}
 
-		craft.BeginCraft(actor);
+		if (craft is Craft native && context.CurrentTask is { } task)
+		{
+			native.BeginCraft(actor, new CraftEmploymentSelection(task, context.CurrentStepIndex, reservedState.Reservation));
+		}
+		else
+		{
+			craft.BeginCraft(actor);
+		}
+
 		if (MatchingActiveCraft(actor, craft) is not { } started)
 		{
 			ReleaseReservationLocks(context.CurrentTask, actor.Gameworld, reservedState);
+			if (context.CurrentTask is { } abandoned)
+				EmploymentEquipmentRegister.For(context.Employer)?.ReturnCraftTools(abandoned, actor, true, out _);
 			reason = $"The craft {craft.Name} did not create a native active craft effect.";
 			return false;
 		}
@@ -282,6 +306,17 @@ internal static class EmploymentCraftService
 			if (TryParseCraftState(state.CraftJobReference, null, out var craftState))
 			{
 				itemIds.UnionWith(ReservationItemIds(craftState));
+				if (task.Status == EmploymentTaskStatus.Cancelled && craftState.Release is null &&
+				    craftState.ActiveItemId > 0 && gameworld.Items?.Get(craftState.ActiveItemId) is { Location: { } site } progress &&
+				    progress.GetItemType<IActiveCraftGameItemComponent>() is ActiveCraftGameItemComponent work &&
+				    work.EmploymentTaskId == task.Id && !work.HasFinished && work.Craft.Id == craftState.CraftId &&
+				    work.Craft.RevisionNumber == craftState.Revision)
+				{
+					// Revoke only this task's native work. Never release products from unfinished work.
+					task.AssignedEmployee?.RemoveAllEffects<IActiveCraftEffect>(x => x.Component == work, true);
+					work.ReturnInputs(site, progress.RoomLayer);
+					progress.Delete();
+				}
 			}
 
 			if (TryParseStationState(state.CraftJobReference, out var stationState) &&
@@ -422,7 +457,10 @@ internal static class EmploymentCraftService
 		if (shouldRefresh)
 		{
 			var fromPhase = component?.Phase ?? 1;
-			var reservationResult = craft.CreateResourceReservation(actor, component!, fromPhase);
+			var reservationResult = craft is Craft native && context.CurrentTask is { } task
+				? native.CreateResourceReservation(actor, component!, fromPhase, int.MaxValue,
+					new CraftEmploymentSelection(task, context.CurrentStepIndex, priorState?.Reservation))
+				: craft.CreateResourceReservation(actor, component!, fromPhase);
 			if (!reservationResult.Success)
 			{
 				state = null!;
@@ -568,6 +606,13 @@ internal static class EmploymentCraftService
 		    CharacterInstanceIdentityComparer.IdentityId(actor) != release.WorkerId)
 		{
 			reason = "The original employee must return to the workshop to collect the craft products.";
+			return false;
+		}
+
+		if (context.CurrentTask is { } current && EmploymentEquipmentRegister.For(context.Employer) is { } equipment &&
+		    (!equipment.ReturnCraftTools(current, actor, false, out reason) ||
+		     !release.Failed && !equipment.VerifyService(current, actor, out reason)))
+		{
 			return false;
 		}
 
@@ -752,9 +797,22 @@ internal static class EmploymentCraftService
 			reservedItems.Add((item, DescribeReservedItem(state, itemId)));
 		}
 
+		var toolIds = (state.Reservation?.Tools ?? []).Where(x => component is null || x.Phase >= component.Phase)
+		                                            .Select(x => x.ItemId).ToHashSet();
+		if (EmploymentEquipmentRegister.For(task.Employer) is { } register &&
+		    !register.TryClaimTools(task, toolIds.Concat(currentResourceIds.Where(id =>
+			    register.Find(id) is { } entry && register.Requirement(entry.Key)?.Function == EquipmentFunction.LiquidContainer &&
+			    EmploymentEquipmentRegister.Service(task)?.ItemId != id)), out reason))
+		{
+			return false;
+		}
+
 		foreach (var item in reservedItems)
 		{
-			RefreshReservationEffect(item.Item, task, item.Description, state.ExpiresAt, duration);
+			// An unconditional no-get effect also prevents the assigned worker's inventory plan
+			// from picking up a tool. Registered tools have a persistent, worker-aware claim.
+			RefreshReservationEffect(item.Item, task, item.Description, state.ExpiresAt, duration,
+				!toolIds.Contains(item.Item.Id) || !EmploymentEquipmentRegister.Registered(item.Item));
 		}
 
 		return true;
@@ -836,6 +894,7 @@ internal static class EmploymentCraftService
 		if (state.Reservation is not null)
 		{
 			ids.AddRange(state.Reservation.Inputs
+			                  .Where(x => component?.ConsumedInputs?.Keys.Any(input => input.Id == x.InputId) != true)
 			                  .Where(x => component is null ||
 			                              x.ConsumedPhase <= 0 ||
 			                              x.ConsumedPhase >= component.Phase)

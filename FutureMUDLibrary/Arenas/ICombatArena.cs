@@ -34,6 +34,8 @@ public interface ICombatArena : IEditableItem, IEmploymentHost
     IEnumerable<IRoom> InfirmaryRooms { get; }
     IEnumerable<IRoom> NpcStablesRooms { get; }
     IEnumerable<IRoom> AfterFightRooms { get; }
+	/// <summary>Optional rooms for placing cash wagers. An empty set permits remote wagers.</summary>
+	IEnumerable<IRoom> BettingRooms { get; }
 
     IEnumerable<ICombatantClass> CombatantClasses { get; }
     IEnumerable<IArenaEventType> EventTypes { get; }

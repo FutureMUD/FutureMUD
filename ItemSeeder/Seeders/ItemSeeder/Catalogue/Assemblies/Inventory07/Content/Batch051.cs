@@ -9,6 +9,7 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch051() =>
 	[
+		new("item", "medieval_jewellery_ring_heavy_gold_thumb_ring", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d070ea9db9f06e9b60614fc560e54115051f2818f605749553d2ea08d59540a8"),
 		new("item", "medieval_jewellery_ring_moonstone_gold_ring", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "149195b0108abc48cd200178d89c97770325b116a635b4d4b7e9434a40680329"),
 		new("item", "medieval_jewellery_waist_motif_girdle_ornament", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "51425de9e9623d9db9795d22359d2465bdb69b9fab9ded432b2e009f7bde504d"),
 		new("item", "medieval_jewellery_waist_silver_waist_chain", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1182d93a44741750fb57a54c0ace05e5d46000845ed771e5bce31b4d00e0068c"),
@@ -48,6 +49,5 @@ public static partial class Inventory07Stock
 		new("item", "medieval_military_chipped_sling_stone", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c195f2a6550dc142b1293da7cd41a7b413748a09158ef76f0701aec997a513b6"),
 		new("item", "medieval_military_fine_knightly_heater_shield", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "06490c5581275051ae4e7e7a1dab989f87ff72f2effa49b710c126f55e0243ff"),
 		new("item", "medieval_military_fine_livery_caparison", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f63a7ec930ff20ea751463495249188065b53837c664d5b73886cfadbbf1c0b5"),
-		new("item", "medieval_military_fine_steel_throwing_knife", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a8849f10a697df6a1e9c17fea6deb74a0f19a42dece0aa3caffdee455d47bbfd"),
 	];
 }

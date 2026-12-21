@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch058() =>
 	[
+		new("item", "renaissance_container_mar_trade_segmented_packing_crate_03", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6cd04c64a282be5a7d4b0de9232547a1bc60288f9b68e2c7c0d45acbe8ed756f"),
+		new("item", "renaissance_container_nba_domestic_bread_basket_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "339a7cb9990b6efb9c8dac1ba36fb7aaec47cc0eeeeaa169ce00224d11bc5c8b"),
 		new("item", "renaissance_container_nba_liquid_large_pitcher_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "81ef03b11b001069077bbbdfbe3c1669953d3d7674ceff3f65c90b4f79d36014"),
 		new("item", "renaissance_container_sai_trade_liquid_transport_rundlet_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b7032040fd443ace01927df1b00d07128e69d884b6223e2e50533616570c4d9c"),
 		new("item", "renaissance_domestic_andean_storehouse_wooden_platter", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "82370df2bb9569d9e796751bcd45248b3610c9f4484abd1291010b3c0d58a386"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "renaissance_door_common_keyring_209", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d3dcfd3f2877564d2009d55f574e34ba5b1218ad5099f013c9db545da14fa3c2"),
 		new("item", "renaissance_door_common_lattice_gate_77", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d1a1ac0506b58fc6c831f838c406ab7fe2fd2ce0eae6fc86423dd5d8f2fd4b8b"),
 		new("item", "renaissance_door_common_lockable_door_73", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa4a7ea50eab6dab1ffb37bef6aba04dbb407f4878e780f3e2f3c55178aa954b"),
-		new("item", "renaissance_door_common_portcullis_pawl_174", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e63c67eae135e099132268f34c399c09f8114d1bb30687ebcca9c83765b3a709"),
-		new("item", "renaissance_door_common_warded_key_184", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c43ed81c1f81a413b418b840b2fe7e87b177bc4bd89a3826fe629b27385cca7"),
 	];
 }

@@ -33,6 +33,22 @@ Read `shop goals show <goal>` and `shop tasks show <task>` before repeating work
 
 The existing condition fields store merchandise, prototype, supplier and currency IDs in a versioned key. `buystock:v1` retains its original format. `buyinputs:v1` also binds the destination stockroom. Quantity and amount hold the target and total cap. A `stock inputs` threshold saves the profile, prototype and room in an `inputs:v1` stock key. A malformed key or changed binding cannot silently select a replacement.
 
+A weighed order uses `buyweight:v1` with merchandise, prototype, supplier, currency, stockroom (zero for sale stock), material, optional tag (zero for none), target and trip limit in base mass units. It stores zero in the counted quantity field and the per-order ceiling in the amount field. An invalid or non-finite weight blocks the order. Check the actual remaining mass of loose workshop supplies after a partial craft reservation.
+
+A stall transfer saves `StallId` with the existing `DestinationCellId` wire field. If the original stall moved, closed, filled or lost its link, reopen it at the approved location and check capacity for the entire delivery. A replacement stall in that room cannot take the original order. Inspect the paid items and assignment before retrying. Do not pay twice. Historical permanent-shop steps have no stall ID.
+
+For a purchase goal blocked on its last stock transfer, use `shop tasks retry <task> <reason>` after resolving the obstruction. This keeps the original buyer and the completed payment. The manager needs assignment authority, the approval must remain valid, and the same active employee must still hold all the physical item IDs from the purchase. The transfer rechecks the destination and merchandise. An incomplete handoff, an uncertain payment or a missing item still requires investigation. Requeue and reassignment cannot release the employee while carrying these goods.
+
+## Workshop equipment
+
+`EmploymentEquipmentRequirements` records policy by employment host state and key. `EmploymentEquipmentItems` uses the game item ID as its primary key. A destroyed or missing game item leaves an auditable record until explicitly reconciled. Boot loads the set of registered IDs before a shop or craft can use them. A signed-out item in a saved character inventory remains on loan while that character is offline. Inspection and grace periods use signed game seconds with the source calendar and clock. On a changed clock or rollback, re-establish a baseline before confirming any loss.
+
+- **Issue or return.** Compare `equipment inspect <key>`, the physical location, the named custodian and `tasks show <number>`. If a tool was left in a permitted workroom, take it home. A manager can use `review <id>` at its home to reconcile a recovered item. A withdrawal due to low condition still applies.
+- **Service.** A work item records its employment task ID and the registered repair target by reference. Resume the original task with the original worker. A craft reserves its exact tools and any registered vessel supplying liquid. Recheck that the same article improved and look for one service recorded on its return. A cancelled or failed service may require recovery and review. Removing the work in progress cannot delete the registered target.
+- **Purchase.** The ledger, task custody and register identify the original paid item. Restore access for that buyer and retry the delivery. Do not place a new order. If evidence of payment and custody disagree, reconcile it before retrying. A missing or recovered article still belongs to its original owner. Check the actual supplier shelf and the buyer's hands if checkout was interrupted. A payment without an equipment receipt needs manual reconciliation. A separate customer purchase on a line of credit only bills for the quantity successfully released at the agreed rate.
+
+An interrupted task that already has a terminal status releases lingering equipment claims on load. An unknown task ID still requires investigation. See the [builder walkthrough](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md#keep-a-workshop-supplied-with-tools).
+
 ## Hospital bookings
 
 A new hospital request, its immediate payment or patient debt, action plan, active task and `ActiveTaskCreated` register entry commit together. The hospital and staff register publish the new work after commit. An unanswered treatment offer is transient and creates none of those records. A failed booking can be retried with a fresh offer.

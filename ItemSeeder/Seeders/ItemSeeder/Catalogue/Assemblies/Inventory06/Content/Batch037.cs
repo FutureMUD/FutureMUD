@@ -9,6 +9,7 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "industrial_food_drink_packaged_0039_wall_mounted_loaf", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "1fa6a8f2899bfa8871e954f737d63c6de805ba051cc7252120798627d48f45f3"),
 		new("item", "industrial_household_furniture_storage_0002_lined_washstand", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "914f2afd12653c86c734a1abdb4f250f978c34086f14338f7f8393bcb09ad45f"),
 		new("item", "industrial_household_furniture_storage_0010_ventilated_table", "industrial", ["industrial"], ["item:industrial_household_furniture_storage_0001_lined_bedstead"], ItemSeederOwnershipPolicy.RequiredRelationship, "ac55a44a072ab35a93a07b47831364ba8bac0ef77b03a7afeac8210f91488bc9"),
 		new("item", "industrial_kitchen_appliances_0024_service_scrap", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "4c6983719d15d0861735e97f740523c7ca3d9736acb2729fbeba53aabf403ba3"),
@@ -48,6 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "industrialised_agriculture_forestry_fishing_0067_workshop_net", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "25313a2ad6d8e81ce4ccee1edd6cc205e359b97672000df8f97912e5cffbb5ad"),
 		new("item", "industrialised_agriculture_forestry_fishing_0118_economy_trap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e7605177385d4c7d0377a9b2b53fae082899ebc3ecd4f51655b0465d5437fdf5"),
 		new("item", "industrialised_agriculture_forestry_fishing_0144_stackable_fork", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "09dff2ba4c0115314551a623a0fafa32e7fefecf038d86175cfe3a1420c4c8c6"),
-		new("item", "industrialised_automation_access_control_0006_plain_sensor", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2a8232c284b617b298329b7403f8b7bdcca0e12202a53720c7c46ff86dbc77ab"),
 	];
 }

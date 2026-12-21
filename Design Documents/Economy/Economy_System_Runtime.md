@@ -51,7 +51,9 @@ Per-shop `HaggleSettings` persist in `Shops.HagglingConfiguration`; missing conf
 
 Pricing applies existing deals first, then the signed percentage to the pretax unit (or commodity pricing-weight unit). Negative sale adjustments discount customer purchases; positive buyback adjustments increase customer payouts. Negotiated pricing has a one-base-currency-unit positive floor. With haggling enabled, non-excluded buybacks also remain below the lowest possible tax-exclusive resale price, considering all active merchandise-compatible sale/volume deals, other customers' eligibility, the shop's maximum allowed discount, integer truncation and `HaggleMinimumSpread` (default 5%, constrained positive). If no positive safe buyback remains, the sale is refused. Catalogue prices and global deals are never mutated.
 
-Quotes, affordability, payment, float, tax and transaction records consume the same adjusted calculations. A cash purchase total or buyback payout that the currency's cash denominations cannot represent exactly is refused before item, cash or transaction mutation; bank and credit payments retain fractional totals. Credit-account deal eligibility uses the account owner while terms use the actual customer, including commodity purchases and restaurant orders. Stock, ownership, condition, payment, trading and lawfulness checks remain in their normal paths. `HaggleResult` and `WitnessHaggleResult` expose customer, shop, scope, outcome, both signed adjustments and optional issuer for builder hooks or optional AI responses.
+Quotes, affordability, payment, float, tax and transaction records consume the same adjusted calculations. For goods sold by weight, `list` and checkout round the combined sales tax once per configured pricing unit to the nearest base currency unit, with midpoint ties away from zero. Checkout prorates both the adjusted pretax unit price and that unit tax by the actual weight. Only deal eligibility rounds the number of pricing units up. For example, a price of 12 per kilogram with a 5% tax costs 13 for a kilogram or 6.5 for half a kilogram.
+
+A cash purchase total or buyback payout that the currency's cash denominations cannot represent exactly is refused before item, cash or transaction mutation. Bank and credit payments retain fractional totals. Credit-account deal eligibility uses the account owner while terms use the actual customer, including commodity purchases and restaurant orders. Stock, ownership, condition, payment, trading and lawfulness checks remain in their normal paths. `HaggleResult` and `WitnessHaggleResult` expose customer, shop, scope, outcome, both signed adjustments and optional issuer for builder hooks or optional AI responses.
 
 FutureMUD's economy is not implemented as a single module with a single entry point. It is a distributed subsystem with one dominant runtime namespace and a supporting ring of contracts, persistence, commands, and item integrations.
 
@@ -120,6 +122,8 @@ Important consequences of the current implementation:
 - display is pattern-driven rather than hard-coded to one notation
 - currencies support a global-base conversion factor, so worlds can compare values across multiple currencies without forcing a single in-character denomination
 - shops, appraise logic, legal systems, arena finance, chargen roles, and craft products all consume currency data outside the economy namespace
+
+Arena stakes must be repayable in the currency's enabled change denominations. Settlement determines the payable coins before reserving or spending funds. The same value is used for immediate delivery and a deferred claim. See [arena settlement](../Combat/Combat_Arenas_System.md).
 
 ### Economic Zones and Financial Periods
 `IEconomicZone` is the main administrative hub of the economy runtime.
@@ -209,7 +213,7 @@ Bank transaction history presentation is intentionally bounded at 100 most recen
 
 Cash withdrawals and external payments check available currency backing as well as the account limit and applicable fees. A card purchase or merchant payout between banks moves principal between both reserve pools. Within one bank the principal moves between account balances and the reserve pool stays constant. Legacy job payday also credits backing when it deposits earned wages at a bank. Cash settlement checks the selected tender, the payable amount where coins must be created, and any change before committing debits or clearing claims. Overdraft fees and daily overdraft interest debit the customer.
 
-Ordinary bail refunds draw on the authority’s funds. The bond is fixed at posting. Timely surrender retains a saved claim when a refund cannot settle, and the prison desk accepts a later claim to cash or a same-currency account.
+Ordinary bail refunds draw on the authority’s funds. The quote includes only known, unfinalised charges that support remand. A summons contributes nothing and any remand charge without bail blocks the entire deposit. Each posted amount stays fixed for settlement, including earlier deposits on laws subsequently changed. Only a defendant physically on remand with no active bail in that jurisdiction can receive a deposit. Timely surrender retains a saved claim when a refund cannot settle, and the prison desk accepts a later claim to cash or a same-currency account.
 
 ### Retention and settlement history
 
@@ -227,6 +231,8 @@ Active-project payment reserves are funded and withdrawn through physical charac
 Ledger review is intentionally bounded. Command surfaces can request fewer rows, but large requested counts are clamped before database materialisation and text-table generation.
 
 ### Shops, Merchandise, and Payments
+Purchase refusals, confirmation rechecks and preview headings use the merchandise's `ListDescription`. This respects a shop's variant label or skin. Individual preview lines still describe the actual stock.
+
 Shops are one of the largest and most integrated pieces of the economy runtime.
 
 The current abstraction is:
@@ -256,7 +262,9 @@ Verified shop responsibilities include:
 
 A shop advertises its buying profiles through `list buying`. The player's `sell` uses the matching purchase profile, the shop's normal settlement methods and a whole-stack capacity check. Profiles with sales disabled are excluded from customer checkout, virtual shopping and employee supplier selection.
 
-For a permanent shop, `buyinputs` can order missing materials into the stockroom, `craftstock` can run a native craft and `buystock` can order finished items from another shop. These plans use a real employee and a final stock transfer. The inventory plan preserves the identities of task items during pickup and placement. Existing display restocking still moves items the shop already owns.
+For commodity merchandise with a positive `MinimumStockLevelsByWeight`, both shop types refill only the shortfall in matching sale stock. The target is independent of the number of physical piles. Sale-triggered refills require `AutoReordering`. Administrative `shop autostock` can refill a saved minimum separately. The shop reconstructs the material, tag and characteristics from the merchandise or preserves matching sold variants up to the deficit. It rechecks the resulting physical stock after insertion, including any merged piles. The restock entry charges `EffectiveAutoReorderPrice` per `CommodityPricingWeight` actually added, with no expense for rejected stock.
+
+For a permanent shop, `buyinputs` orders missing materials into the stockroom and `craftstock` runs a native craft. A permanent shop or a transient stall can use `buystock` for retail goods. For a weighed order the worker buys the lesser of the missing mass and the trip limit. The inventory plan preserves the identities of purchased items during pickup and placement. At a stall the worker must place the batch in the originally approved stall before registering merchandise. Existing display restocking moves goods the shop already owns.
 
 Manager checks use the signed `MudInstant` for the interval between checks, including in worlds dated before the economic zone calendar's epoch. A new order needs both an elapsed interval and a current shortfall. The compatibility timestamp remains available to business conditions, scheduled rules and payroll. See [manager timing and restart](Employment_Restart_and_Recovery.md#manager-goal-timing).
 
@@ -352,6 +360,8 @@ The current implementation ties property to:
 - approved hotel-room rental workflows through the `roomrent` command
 
 A full divestment removes the surrendered owner from the active ownership list before lease and sale order consent is recalculated. At lease signing the rent portion of the payment is persisted as the opening lease balance. The bond is tracked separately. Renewal carries the existing balance forward. A landlord may terminate for arrears only while the active lease balance is strictly negative, including when accepting a pending termination.
+
+When a property loads, only its active lease schedules rent and expiry. The first rent interval begins at the stored payment time. The next charge must fall after that time and the current game time, and before the lease ends. Reloading skips elapsed intervals. It preserves the balance on record. Replacing a schedule or terminating the lease cancels the pending charge, including a charge due later that day.
 
 Verified load-time constraint:
 
@@ -675,6 +685,14 @@ Output path:
 This design is why FutureMUD can support very different notation schemes without rewriting higher-level systems.
 
 ### Shop Pricing, Taxes, and Transactions
+After world items load, `Shop.PostLoadInitialisation` rebuilds each merchandise line's item IDs and quantities from the shop's physical stock. This includes the contents of a linked market stall. Loading saved stock creates no transaction. Subsequent stocktakes compare the observed quantity with that opening count and account for any unexplained gain or loss.
+
+Permanent shops, including restaurants, save explicit display designations in `ShopDisplayContainers`. Each row links one shop to one physical game item. Startup loads the IDs with the shop, before it needs to resolve the fixtures. A fixture appears in `DisplayContainers` only while it is a top-level item in a room belonging to that shop. Moving it away temporarily preserves the link. Removing the designation deletes the link, and deleting either the shop or the item cascades to its links. Merchandise preferences and tills retain their separate records.
+
+Shops persist the selected market ID independently of the resolved object. The economy loads before markets, so a shop resolves its market on demand and retains its selection through a save during startup. A merchandise quote checks tags on its prototype and, for a commodity, the tag on the profile. A physical pile also supplies its own commodity tag. Tag matching includes descendants. The highest matching multiplier applies once, including for an empty shelf. A profile with `IgnoreMarketPricing` supplies a neutral multiplier and zero flat adjustment to the shop and employment purchase estimates.
+
+For a commodity sale, the adjusted price of one pricing unit at or above one base currency unit rounds up to a whole base unit before tax. Listing, settlement and volume pricing use that rate. This keeps whole units payable in a currency with a base coin and avoids paying a higher fractional buyback than the sale price solely through truncation. Rates below one unit and buybacks retain their precision. Partial weights can still require non-cash payment.
+
 Commodity quotes convert the weight ratio to 15 significant decimal digits before multiplying by the decimal unit price and tax. Market pricing uses the same precision when a formula returns a `double` or when summed flat price pressure enters the decimal multiplier.
 
 The current shop price flow is:
@@ -711,11 +729,11 @@ Markets are not only static price tables.
 Verified current active behavior:
 
 - market populations receive a heartbeat on the scheduler
-- markets rebuild cached category-pricing snapshots hourly and also invalidate those caches immediately when category, market, or influence data changes
+- markets refresh cached prices hourly and invalidate them when pricing inputs change. The first quote at or after a scheduled start or end also refreshes prices using the market's game calendar. An influence takes effect at its start and ceases at its end. Ending an active influence preserves a copy of that instant, even if the calendar advances or staff repeat the action
 - populations recalculate stress against configured needs and thresholds
 - population stress is now the uncovered budget shortfall after applying both income and any accumulated savings
 - populations can accumulate savings when their effective income exceeds current market-adjusted costs, up to a per-population savings cap
-- populations consume savings before any remaining shortfall becomes stress
+- populations consume savings before any remaining shortfall becomes stress. Only the budget heartbeat settles that change. Loading, linking population income impacts and editing a population preview the budget without crediting or spending reserves
 - stress thresholds can execute progs on entry or exit
 - falling stress uses a per-population hysteresis buffer so a threshold stays active until stress drops below `threshold - flicker threshold`, preventing rapid on/off oscillation around the boundary
 - shoppers can choose shops and items according to scripted weights and buy items through the shop-facing virtual shopper path
@@ -896,7 +914,7 @@ Prepared purchase participants also support empty-vehicle relocation. Native can
 
 ## Merchandise load arguments
 
-`Merchandise.LoadArguments` is persisted text, default empty for existing merchandise. Builders configure it with `shop merch set loadargs <arguments|clear>`. Both permanent and transient shop auto-restocking create replacement items through the shared string-based item factory with this payload and skin. Preserve-variable reordering continues to copy surviving variables/fitting, applying an explicit configured `wearsize` override when present. Target fitting arguments are converted to an invariant fit snapshot at configuration time, so automatic restocking needs no character target context. Listings report actual stocked fit variants, while preview continues to inspect an actual item.
+`Merchandise.LoadArguments` is persisted text, default empty for existing merchandise. Builders configure it with `shop merch set loadargs <arguments|clear>`. Reloading a profile restores its saved skin. Cloning it copies the skin and both reorder targets. Both permanent and transient shop auto-restocking create replacement items through the shared string-based item factory with this payload and skin. Preserve-variable reordering continues to copy surviving variables/fitting, applying an explicit configured `wearsize` override when present. Target fitting arguments are converted to an invariant fit snapshot at configuration time, so automatic restocking needs no character target context. Listings report actual stocked fit variants, while preview continues to inspect an actual item.
 
 
 ### Paid parcel custody and generic stored-item delivery

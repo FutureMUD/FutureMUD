@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch055() =>
 	[
+		new("item", "medieval_tool_wire_cutter", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4bc16e346702e8f7fcc33f99e3263416a17c24bce9aa77628203d99f137c122e"),
+		new("item", "medieval_trade_armorer_rivet_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "033ca55c53cdfbd762816273f4a4904d1eeac3b548440b9db3e84aa35382ff1f"),
 		new("item", "medieval_trade_balance_weight_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ee23d223ff4d999cc5a60465f24ab58b9845b2179d9b23c1f122c2e55ccada08"),
 		new("item", "medieval_trade_bamboo_storage_tube", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "64f5dbd06f7bcbd726df12139e135023fd83c0de7110667a130456fb9ba129bf"),
 		new("item", "medieval_trade_bean_sack", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "800adc5710ef5aba86aa5966dee2886ce2ce14ea0a81dd479eec62fd446b6a48"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "preindustrial_door_hinge_pair_58", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c5e91c3190ed08dc69d4f9893880eb47650123145261ca38387d64658bcdf8d6"),
 		new("item", "preindustrial_door_keyring_59", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f384bd25f31eb0d6258d8317a17730cb90029ba0de75b07bb77ed597276bb0d4"),
 		new("item", "preindustrial_door_portcullis_pawl_69", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8dc412a77c6783a5d5519a33c99e96174f263200ba16678afd483cb02edfed75"),
-		new("item", "preindustrial_door_shutter_19", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "91b426c8dba05bfd610da9a709bf69a9b2104304e7d083b52dc05e3498afa66f"),
-		new("item", "preindustrial_door_shutter_33", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9b5652905a0811e72617cd0db6c90b05efaa72112347505ce6c842af86e1fc31"),
 	];
 }

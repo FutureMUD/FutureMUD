@@ -9,6 +9,7 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch062() =>
 	[
+		new("item", "renaissance_medical_cupping_glass", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b445db95f81c59dc599eb19fae3175db237624e1f909ba912b9239f34bf2b8e9"),
 		new("item", "renaissance_medical_hospital_screen", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d1574618bc63e0a6d668eaca725869c16220213a667e4313ebbdf8943ea4870"),
 		new("item", "renaissance_medical_leech_jar", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb2bef3415c2dc5bfe7c9febf25e9b9d007da7dc8f85e61affec44a168f7a88e"),
 		new("item", "renaissance_medical_peg_leg", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c6fbf4a3c5fd268fc24cd3082722aac2b4ba82c16ceecdc245fe321ddd21be50"),
@@ -48,6 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "renaissance_western_trunk_hose", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9fbbc7051d0a570148f4457cb90135667982c7553200cb62e0f3bcac759c9f11"),
 		new("item", "renaissance_writing_port_customs_register", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bed1414ec7548bf9da2ff467dc97f6e37014763ced659d6530f145da30dd7c92"),
 		new("knowledge", "Ancient Hide and Leatherworking", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "3ce16dff9fc8405f7b9d1d1727cc9e5364549abb158ff2d3350269320dccd8cf"),
-		new("knowledge", "Ancient Prosthetics and Mobility Aids", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f89abcc5a5774fd9f75e1f1bb7d84d5e71b5a29e3684bffb5339844612861b3e"),
 	];
 }

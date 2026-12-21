@@ -2,6 +2,8 @@
 
 namespace MudSharp.Effects.Concrete;
 
+#nullable enable annotations
+
 public class LockDoor : Effect, IEffectSubtype
 {
     public override IEnumerable<string> Blocks => new[] { "movement" };
@@ -21,10 +23,13 @@ public class LockDoor : Effect, IEffectSubtype
     public IDoor Door { get; set; }
     public Queue<Tuple<IKey, IInventoryPlan>> Plans { get; set; }
 
-    public LockDoor(ICharacter actor, IDoor door, IEnumerable<Tuple<IKey, IInventoryPlan>> plans) : base(actor)
+	private readonly ILock? _builtIn;
+
+	public LockDoor(ICharacter actor, IDoor door, IEnumerable<Tuple<IKey, IInventoryPlan>> plans, ILock? builtIn = null) : base(actor)
     {
         Actor = actor;
         Door = door;
+		_builtIn = builtIn;
         Plans = new Queue<Tuple<IKey, IInventoryPlan>>(plans);
     }
 
@@ -46,11 +51,11 @@ public class LockDoor : Effect, IEffectSubtype
         if (next.Item2.PlanIsFeasible() == InventoryPlanFeasibility.Feasible)
         {
             next.Item2.ExecuteWholePlan();
-            foreach (ILock theLock in Door.Locks)
-            {
-                if (theLock.CanLock(Actor, next.Item1))
-                {
-                    theLock.Lock(Actor, next.Item1, Door.Parent, null);
+			foreach (var theLock in FollowingPath.LocksToSecure(Door, _builtIn))
+			{
+				if (!theLock.IsLocked && theLock.CanLock(Actor, next.Item1))
+				{
+					theLock.Lock(Actor, next.Item1, ReferenceEquals(theLock, Door) ? null : Door.Parent, null);
                 }
             }
 

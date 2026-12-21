@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch057() =>
 	[
+		new("item", "preindustrial_trade_warehouse_strong_chest", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e58caed597775893cd0ed181d61586f2844be0fc66686ea654be12b93c097ad9"),
 		new("item", "preindustrial_workshop_bake_oven", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "db91a02410d5e79a4455416e769cbbc7fa7baff18a2a17bc89f507e6eff5d002"),
 		new("item", "preindustrial_workshop_bookbinders_sewing_frame", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "331e62496366debe9ecf9ec96f66753acfb9393fc6a77f2ddf0e7379f119d566"),
 		new("item", "preindustrial_workshop_lime_kiln", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "07f9f4dc6b7046aea023c51cbaec6f43917c20477f7e866e3f49415a45f0410a"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "renaissance_domestic_west_african_court_gourd_bowl", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "57c6481efa0635e6c086edc408e9d33dcb95c50046d7ac437b8de7de39b1a270"),
 		new("item", "renaissance_door_aca_braced_door_422", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fe3902b0ae0656b771c1945fd4633ec289eee8eab93065bf0e2fdbefa0c67715"),
 		new("item", "renaissance_door_aca_ring_key_440", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "773159971c70783024cfbca6cbeed84d89979a55144f1edf16e28de494f6a683"),
-		new("item", "renaissance_door_and_braced_door_576", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2f18912598e7ebb71157f294937406a0cd0549eb583254bee423b4d70a7bfb6d"),
 	];
 }

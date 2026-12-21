@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch070() =>
 	[
+		new("prog", "CrApKCelTex7TTai-540", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "04885dc0e77ea3dda19fca954dfaf36a25c8cc7f4cb204f447eabb2b3f308e3d"),
 		new("prog", "CrApKDaiWor98TCoo-720", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4fd244f32da57cca43aff3e846ca15a250bcab2addce8ca0a8bb0bc72e5ab5e1"),
 		new("prog", "CrApKEngCoo121TCoo-720", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e17505b304fa269186bbc7d59a46c93639cb1cb8747aa5f945d5670f6a8f4a83"),
 		new("prog", "CrApKGerCoo113TCoo-710", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "843683df8935ea8ef18454d6c21f5f4545f2ddfdbf13bb92b215abab60c3f44d"),
@@ -24,6 +25,7 @@ public static partial class Inventory12Stock
 		new("prog", "CrApKPriProHisComWor2TPot-225", "crafts", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "11c16054e0212390c8b41a2ec815b31ae8c187f32a6a073a2443dd53f352a2dd"),
 		new("prog", "CrApKRenFinIteCra141TLab-815", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d72e2ff84bb4e3c1dcfe6b8038b4170a5b469dbd9ef98b43461b44a82a185ffb"),
 		new("prog", "CrApKStoandSau100TCoo-720", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6f55e4d7dee437e53172aa0a1ba4dfc1cb6143e3a2b9f7004a6b8ca9bbd8ac91"),
+		new("prog", "CrApTBla-45", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b192085f09e88ebc9605667ce4d586e2579be2946a7ec65e3e283ee666357132"),
 		new("prog", "CrUseKAncGla18TGla-1120", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8b37b3f46e65d4bc181f2628e7389600a67421580ca20dbd9f2cb6f22df05e3f"),
 		new("prog", "CrUseKAncProandMobAid32TBla-425", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6214561f19ebddc9e4508cdbb0e3cfc62cd68816ac29d53939bb01c4018b4b85"),
 		new("prog", "CrUseKAncTabMak26TPot-215", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "37653e77220b5e27ce86bc923b148b06c44d4e9ab48c2cce76e2fe36026228d8"),
@@ -47,7 +49,5 @@ public static partial class Inventory12Stock
 		new("prog", "CrWhyKAncArm20TArm-1920", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e85a8318d9f7ceecb56d73ddcc8aa7d1b52db988db7c55e18685e1810a6a2899"),
 		new("prog", "CrWhyKAncCerVes16TPot-220", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d794ae4b0e260e79d8ce59de9dd4eb308ac1a4ddfd55fe1216006bfd7b85af80"),
 		new("prog", "CrWhyKAncHidandLea52TLea-61", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9b5c32d237d359cb4191461d6b5c91870aab4a0d46b240703adaaefe7664b52d"),
-		new("prog", "CrWhyKAncHouCra38TTai-515", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8c94649c5760793916a6da70ea9443282c48c71f512ee98fe72e830048de3a55"),
-		new("prog", "CrWhyKAncJewCra23TBon-2215", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a9cb331889402fed51ddfd6e25f425204f9f0ca4a2cb64d4ce9ccad6ed6e5811"),
 	];
 }

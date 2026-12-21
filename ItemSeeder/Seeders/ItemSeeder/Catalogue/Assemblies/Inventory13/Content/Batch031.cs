@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch031() =>
 	[
+		new("item", "earlymodern_food_ice_cream_custard_base", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4ab345698a8a199461da8d987c8ea63311aab65cf458faa062ffe2edd5392cc1"),
 		new("item", "earlymodern_food_ottoman_hunkar_style_aubergine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "896213ee432a4f376185c5949353836426155c8462112627298619194db9c97d"),
 		new("item", "earlymodern_food_ottoman_ramadan_pide_loaf", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d52972d1865a0627e11662adfc9b775462f6d1cc9c0bc48cc752e0bc4487ecf"),
 		new("item", "earlymodern_food_tokugawa_buckwheat_noodle_stall", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "79e2102726423030354acea3aeb09b9104d3e0c6d58a9b5894e088939fb96fa3"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "earlymodern_furniture_sic_armoire_07", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d6740c7e546bd36a947f1ae6f7c8b08dab2ca33e51d9c17c2e36325f822d32f2"),
 		new("item", "earlymodern_furniture_sic_display_cabinet_09", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "710f6f1fe9bb5575c641afe169c019daf41ef4ad3eb2e7d683b59ec6cd387636"),
 		new("item", "earlymodern_furniture_sic_linen_press_08", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8bce7eb4049fb2eac7cee47d93a4a9e7941de274c96c3fe6a87fcc0d00c6796e"),
-		new("item", "earlymodern_furniture_waf_screen_12", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c3f8bad43d7a378281d0657cecf6ce0cb800e023ed1f13f4f0c5a5ba7fb374d2"),
 	];
 }

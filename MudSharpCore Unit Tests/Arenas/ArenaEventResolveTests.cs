@@ -8,6 +8,7 @@ using MudSharp.Economy;
 using MudSharp.Economy.Currency;
 using MudSharp.Framework;
 using MudSharp.Framework.Save;
+using MudSharp.Framework.Scheduling;
 using MudSharp.FutureProg;
 using System;
 using System.Collections.Generic;
@@ -66,7 +67,49 @@ public class ArenaEventResolveTests
         betting.Verify(x => x.RefundAll(arenaEvent, It.IsAny<string>()), settled ? Times.Never() : Times.Once());
     }
 
-    private static ArenaEvent LoadEvent(Mock<IFuturemud> gameworld, ArenaEventState state, bool settled = false, bool interruptedAbort = false)
+	[TestMethod]
+	public void StartPreparation_NoEntrantsForContestedBout_AbortsAndRefundsOnce()
+	{
+		var betting = new Mock<IArenaBettingService>();
+		var world = BuildGameworld(betting.Object, Mock.Of<IArenaFinanceService>());
+		var bout = LoadEvent(world, ArenaEventState.RegistrationOpen, contested: true);
+		var lifecycle = new ArenaLifecycleService(world.Object);
+		lifecycle.Transition(bout, ArenaEventState.Live);
+		lifecycle.Transition(bout, ArenaEventState.Live);
+		Assert.AreEqual(ArenaEventState.Aborted, bout.State);
+		Assert.IsNull(bout.StartedAt);
+		betting.Verify(x => x.RefundAll(bout, It.IsAny<string>()), Times.Once);
+		betting.Verify(x => x.Settle(bout, It.IsAny<ArenaOutcome>(), It.IsAny<IEnumerable<int>>()), Times.Never);
+	}
+
+	[TestMethod]
+	public void Schedule_SecondBoutWaitsPastOriginalStart_RetainsFullSignupWindow()
+	{
+		var world = BuildGameworld(Mock.Of<IArenaBettingService>(), Mock.Of<IArenaFinanceService>());
+		var queue = new Mock<IScheduler>();
+		world.SetupGet(x => x.Scheduler).Returns(queue.Object);
+		ISchedule? pending = null;
+		queue.Setup(x => x.AddSchedule(It.IsAny<ISchedule>())).Callback<ISchedule>(x => pending = x);
+		var scheduler = new ArenaScheduler(world.Object, new ArenaLifecycleService(world.Object));
+		var bout = LoadEvent(world, ArenaEventState.Scheduled, contested: true, busy: true);
+		var current = bout.Arena.ActiveEvents.Single(x => x.Id != bout.Id);
+		scheduler.Schedule(bout);
+		Assert.IsNotNull(pending);
+		var retry = pending;
+		retry.Fire();
+		Assert.AreNotSame(retry, pending);
+		Assert.AreEqual(ArenaEventState.Scheduled, bout.State);
+		current.EnforceState(ArenaEventState.Completed);
+		var before = DateTime.UtcNow;
+		pending.Fire();
+		Assert.AreEqual(ArenaEventState.RegistrationOpen, bout.State);
+		Assert.IsTrue(bout.RegistrationOpensAt >= before);
+		Assert.AreEqual(bout.RegistrationOpensAt!.Value.AddMinutes(11), bout.ScheduledAt);
+		Assert.IsTrue(pending.Duration > TimeSpan.FromMinutes(9));
+	}
+
+    private static ArenaEvent LoadEvent(Mock<IFuturemud> gameworld, ArenaEventState state, bool settled = false,
+		bool interruptedAbort = false, bool contested = false, bool busy = false)
     {
         MudSharp.Models.Arena arenaModel = new()
         {
@@ -114,12 +157,30 @@ public class ArenaEventResolveTests
             ScheduledAt = DateTime.UtcNow
         };
 
+		if (contested)
+		{
+			eventTypeModel.ArenaEventTypeSides.Add(new MudSharp.Models.ArenaEventTypeSide { Index = 0, Capacity = 1 });
+			eventTypeModel.ArenaEventTypeSides.Add(new MudSharp.Models.ArenaEventTypeSide { Index = 1, Capacity = 1 });
+		}
+
         arenaModel.ArenaEventTypes.Add(eventTypeModel);
+		if (busy)
+		{
+			eventModel.RegistrationOpensAt = DateTime.UtcNow.AddMinutes(-15);
+			eventModel.ScheduledAt = eventModel.RegistrationOpensAt.Value.AddMinutes(11);
+			eventModel.RegistrationDurationSeconds = 600;
+			eventModel.PreparationDurationSeconds = 60;
+			arenaModel.ArenaEvents.Add(new MudSharp.Models.ArenaEvent
+			{
+				Id = 301, ArenaId = 100, ArenaEventTypeId = 200, State = (int)ArenaEventState.Live
+			});
+		}
+
         arenaModel.ArenaEvents.Add(eventModel);
         var arena = new CombatArena(arenaModel, gameworld.Object);
         var arenas = new All<ICombatArena> { arena };
         gameworld.SetupGet(x => x.CombatArenas).Returns(arenas);
-        return (ArenaEvent)arena.ActiveEvents.Single();
+        return (ArenaEvent)arena.ActiveEvents.Single(x => x.Id == eventModel.Id);
     }
 
     private static Mock<IFuturemud> BuildGameworld(IArenaBettingService bettingService,

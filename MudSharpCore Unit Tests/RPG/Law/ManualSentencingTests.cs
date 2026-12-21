@@ -3,6 +3,7 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Character;
@@ -16,6 +17,7 @@ using MudSharp.Framework.Save;
 using MudSharp.FutureProg;
 using MudSharp.PerceptionEngine;
 using MudSharp.RPG.Law;
+using MudSharp.RPG.Law.PunishmentStrategies;
 using MudSharp.TimeAndDate;
 
 namespace MudSharp_Unit_Tests.RPG.Law;
@@ -23,6 +25,27 @@ namespace MudSharp_Unit_Tests.RPG.Law;
 [TestClass]
 public class ManualSentencingTests
 {
+	[TestMethod]
+	public void BondStrategy_FixedAndRangedTermsRoundTripAndKeepTheDefaultSentence()
+	{
+		var world = new Mock<IFuturemud>();
+		world.SetupGet(x => x.FutureProgs).Returns(new All<IFutureProg>());
+		var actor = Mock.Of<ICharacter>();
+		var charge = Mock.Of<ICrime>();
+		var fixedTerm = new PunishmentStrategyGoodBehaviourBond(world.Object,
+			XElement.Parse("<Strategy type='bond'><Length>3 months</Length></Strategy>"));
+		Assert.IsNull(fixedTerm.SaveResultXElement().Element("MinimumLength"));
+		Assert.AreEqual(MudTimeSpan.FromMonths(3), fixedTerm.GetOptions(actor, charge).MinimumGoodBehaviourBondLength);
+
+		var range = new PunishmentStrategyGoodBehaviourBond(world.Object,
+			XElement.Parse("<Strategy type='bond'><Length>3 months</Length><MinimumLength>1 month</MinimumLength></Strategy>"));
+		var reloaded = new PunishmentStrategyGoodBehaviourBond(world.Object, range.SaveResultXElement());
+		var options = reloaded.GetOptions(actor, charge);
+		Assert.AreEqual(MudTimeSpan.FromMonths(1), options.MinimumGoodBehaviourBondLength);
+		Assert.AreEqual(MudTimeSpan.FromMonths(3), options.GoodBehaviourBondLength);
+		Assert.AreEqual(MudTimeSpan.FromMonths(3), reloaded.GetResult(actor, charge).GoodBehaviourBondLength);
+	}
+
 	[TestMethod]
 	[DataRow("confirm")]
 	[DataRow("reject")]

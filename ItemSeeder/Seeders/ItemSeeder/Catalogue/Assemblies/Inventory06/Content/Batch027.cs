@@ -15,6 +15,7 @@ public static partial class Inventory06Stock
 		new("craft", "household/medieval_heat_islamicate_charcoal_scent_brazier", "crafts", ["medieval", "renaissance"], ["item:medieval_heat_islamicate_charcoal_scent_brazier"], ItemSeederOwnershipPolicy.StockAggregate, "05f57f4a02a7a47db58b6ff65e6369a8b375fd9e83f14f9d1a591297bba01167"),
 		new("craft", "household/preindustrial_household_thread_spool", "crafts", ["medieval", "renaissance"], ["item:preindustrial_household_thread_spool"], ItemSeederOwnershipPolicy.StockAggregate, "a6c7d1d5f6c234e64d06b5445470436eb1264f8b3c13b83f8dff614fffe47c06"),
 		new("craft", "household/preindustrial_kitchen_ewer", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_kitchen_ewer"], ItemSeederOwnershipPolicy.StockAggregate, "09e0cdf51c651f489db3cbf008ec1068accb1ebcb6ac76d668a33e35eb3fa788"),
+		new("craft", "maintenance/needle", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bd6909da7771998713f6ae515cee25164b458214cfc5d6fd01e6338d67ca0bba"),
 		new("craft", "staples/barley_and_mushroom_soup", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_barley_and_mushroom_soup"], ItemSeederOwnershipPolicy.StockAggregate, "a215562c6face5aaeb78a51b0120c9d6917da97bacfd8ea6fdea3517bf7ce92e"),
 		new("item", "adjacent_antiquity_fine_ritual_cotton_mantle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "252e018e74be8f5d951eeee3383a5efca99fe2ef4237ff0c00bab94d7176858e"),
 		new("item", "adjacent_antiquity_linen_shoulder_cloth", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa0b83df4e5f8f1a5368f307707030ee17dc977ff14a3d19a0ed11d4aeede600"),
@@ -48,6 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "antiquity_kushite_leather_archer_bracer", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2d1856286d28ec1a51fffaaf380bf3967de33d4e2a1cc88835ec45dccf7489e8"),
 		new("item", "antiquity_leather_dispatch_satchel", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2e02b42165b72bad60dfe0aae92b18b727b3d146b64bd7387258eebfc8842a6d"),
 		new("item", "antiquity_leather_edge_beveller", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2005aa3af3f5e62870ce4d9c8ab0d9a135b6a35964721b7c9cbf9e5def2d131d"),
-		new("item", "antiquity_light_linen_head_veil", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "45b7100a3c72fe1d18185069948c3b480479f9af468efec6e90c3157bf2cb9b3"),
 	];
 }

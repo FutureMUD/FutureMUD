@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch039() =>
 	[
+		new("item", "industrialised_clothing_footwear_uniforms_0267_wall_mounted_socks", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e140c159af737d604cf4b46b4e16fa7ce14c7418d780ff3b3986fbdb788d788d"),
 		new("item", "industrialised_clothing_footwear_uniforms_0283_travel_vest", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "dfaa8c081d2c6d574c67b8607f9efbda0bd51ad164680c79e2fdaf46c5961b7b"),
 		new("item", "industrialised_clothing_footwear_uniforms_0294_utility_gloves", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d35f8b2ac34ece330cae6e6f932c0dabff36f033296f04f3c2f8ff22e41a4c5d"),
 		new("item", "industrialised_clothing_footwear_uniforms_0298_utility_vest", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "baae8debf7c657d5b3ee5fd553aefc1323b06be091b5a494bb4870fcca8487ea"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "industrialised_computing_networking_0131_ventilated_scrap", "shared-industrialised", ["information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "df0eec7d7e582f9eaf41e7854c32e9209b2865f6841c761014ff66c826f869c1"),
 		new("item", "industrialised_computing_networking_0133_ventilated_adapter", "shared-industrialised", ["information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "823a172fe8c8ac721c271ae7b7d59e5ec5650b76c491acb33de24917ae6c252d"),
 		new("item", "industrialised_computing_networking_0140_ventilated_cable", "shared-industrialised", ["information", "modern", "nuclear"], ["item:industrialised_computing_networking_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "8d91114bb4528c7d21f6d55c211f7660ca99a94e22db287d209c04a547efe17c"),
-		new("item", "industrialised_computing_networking_0148_stackable_keyboard", "shared-industrialised", ["information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "af298cb11af70460259ef6b50773f6579755358eef6f43b6012487458d40d624"),
 	];
 }

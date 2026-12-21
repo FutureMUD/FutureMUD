@@ -25,6 +25,7 @@ public sealed record CatalogueCommodityRecipeInput(double Grams, string Material
 public sealed record CatalogueCommodityTagRecipeInput(double Grams, string MaterialTag, string? PileTag,
 	CatalogueCharacteristicMode CharacteristicMode, IReadOnlyList<CatalogueCharacteristicRequirement> Characteristics) : CatalogueRecipeInput;
 public sealed record CatalogueTagRecipeInput(string Tag, int Quantity) : CatalogueRecipeInput;
+public sealed record CatalogueConditionRepairRecipeInput(string Tag, double RepairAmount, string? ItemStableReference = null) : CatalogueRecipeInput;
 public sealed record CatalogueItemRecipeInput(string ItemStableReference, int Quantity) : CatalogueRecipeInput
 {
 	public bool RequireEmptyLiquidContainer { get; init; }

@@ -1161,12 +1161,37 @@ public class EmploymentWorkerAI : PathingAIBase
 			return null;
 		}
 
+		if (hint is ShopStockTransferActionStep transfer)
+		{
+			return StockTransferPathTarget(transfer, worker.Location, room => CanReach(worker, room));
+		}
+
 		return hint.ExecutionLocationHints(context, worker)
 		           .Where(x => x is not null)
 		           .Where(x => SameRoom(x, worker.Location) || CanReach(worker, x))
 		           .OrderBy(x => SameRoom(x, worker.Location) ? 0 : 1)
 		           .ThenBy(x => x.Id)
 		           .FirstOrDefault();
+	}
+
+	internal static IRoom? StockTransferPathTarget(ShopStockTransferActionStep transfer, IRoom? current,
+		Func<IRoom, bool> canReach)
+	{
+		if (SameRoom(current, transfer.Destination) || canReach(transfer.Destination))
+		{
+			return transfer.Destination;
+		}
+
+		// A key check may require the worker to stand beside the locked door. Approach
+		// the counter once, then let normal pathing and door checks handle the store.
+		if (transfer.TargetShop is not IPermanentShop shop ||
+		    !SameRoom(transfer.Destination, shop.StockroomRoom) ||
+		    shop.ShopfrontRooms.Any(room => SameRoom(current, room)))
+		{
+			return null;
+		}
+
+		return shop.ShopfrontRooms.FirstOrDefault(canReach);
 	}
 
 	internal bool HostMatchesFilter(IEmploymentHost host)

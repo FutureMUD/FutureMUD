@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch032() =>
 	[
+		new("item", "earlymodern_door_gb_master_warded_lock_56", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c4e9200e5d6a1b712db33abff0bf7951179e00d1922c720ee14bff6a1b959eca"),
+		new("item", "earlymodern_door_ias_lattice_gate_425", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "092d53ba5ac79af80bc6b124f43342dd60fbcf6124e53e396a8d08c3d41a3dbc"),
 		new("item", "earlymodern_door_ib_grille_68", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5e9004ac9787d97929844b7082661910a4db19971c7130154dc0f131cefd1a94"),
 		new("item", "earlymodern_door_jos_garden_gate_333", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0ee95a3c6c81d6c662dadbe983e0cf4e0bae15866b3d4f74b5e83c69ca4a5633"),
 		new("item", "earlymodern_door_jos_good_warded_lock_340", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3bc2c145078b7f18c55b51af443d318378f2eb9f5f936245c37ee9cab32e6e3f"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "earlymodern_drug_godfrey_s_cordial_bottle", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4ef5bf3476fd88cb4b2a375fcb6771d81b75ba4325a8b197c11532e117319b2a"),
 		new("item", "earlymodern_drug_rhubarb_tincture_vial", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "58a26c11408cf832e41bb0a4215f0eb3898372dc767adf506c55198ff4e5b168"),
 		new("item", "earlymodern_dutch_clothing_white_linen_cap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "40b521d052d7bc16bf079f48111e12f2fb2fc477bf63a415d1abe7345432afe2"),
-		new("item", "earlymodern_edo_clothing_tied_cotton_headcloth", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a7b5a50c3d2d9a26bd0839bdae66317e77c16fa9944f770b9679b8d00037b3c7"),
-		new("item", "earlymodern_edo_noble_jewellery", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ac3460ff6c2c32ea00b0afe203096903e65059e6ebd5cc2d0e334f23dd9c311f"),
 	];
 }

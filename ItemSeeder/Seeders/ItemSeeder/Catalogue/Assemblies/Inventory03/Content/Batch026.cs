@@ -27,6 +27,9 @@ public static partial class Inventory03Stock
 		new("craft", "household/medieval_heat_wrought_iron_brazier", "crafts", ["medieval", "renaissance"], ["item:medieval_heat_wrought_iron_brazier"], ItemSeederOwnershipPolicy.StockAggregate, "37c30dfbfeccd0852d8022dad58c93c68e5e3c8de8d955c9ab72691f38f12949"),
 		new("craft", "household/preindustrial_household_washing_soap", "crafts", ["medieval", "renaissance"], ["item:preindustrial_household_washing_soap"], ItemSeederOwnershipPolicy.StockAggregate, "44710f96856dd6cdcc345f8c2195608bbc3b716bb03517d29920de87245c5a1d"),
 		new("craft", "household/preindustrial_latin_friar_girdle", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_friar_girdle"], ItemSeederOwnershipPolicy.StockAggregate, "082a49995400a34307daa4ab181dd8126d6f3028a397c3df126dd6037f4e75a1"),
+		new("craft", "maintenance/awl", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0a700494684928488611aed6f4ddbb0ee1ce5ce217552312ffedebcd4e5138be"),
+		new("craft", "maintenance/bellows", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d4a14cd375d8a27b5862b810b3a5ac3bb9520aa3959749fa00c5a04df9cfdf86"),
+		new("craft", "maintenance/hammer", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a6f8a296932775f3e172484cdcc460eb91dc10171c88a06d337ecc4378d2ce2f"),
 		new("craft", "staples/boiled_cabbage_wedges", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_boiled_cabbage_wedges"], ItemSeederOwnershipPolicy.StockAggregate, "9c3437effa8a081926ab3c5037d2cb249e8a6347e052210cd11c4122f47fd4a9"),
 		new("craft", "staples/boiled_eel_coils", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_boiled_eel_coils"], ItemSeederOwnershipPolicy.StockAggregate, "758927b6e9697190f36cedbbcf88d7f93df1f7c98f63ae88e75066ca27e3d9ff"),
 		new("craft", "staples/chickpea_and_lentil_stew", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_chickpea_and_lentil_stew"], ItemSeederOwnershipPolicy.StockAggregate, "572f9aa23b951db0f1fe0b9f951957a8dd1a3c88af968ae204691e128fa974d8"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "antiquity_bronze_surgical_probe", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b2ff16751f205d8acc38339ebd3fcbc84a9baa693e696246496606b5231e78bd"),
 		new("item", "antiquity_celtic_fine_riveted_mail_shirt", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d1c7f54b501bb3fcd7c957da6ff4f16175922710faf04b6e65afc0f7b0c481f"),
 		new("item", "antiquity_dye_vat", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f44350398990b47fed467ddae15491b835d8c6e632befd77c6bf1cfc17481521"),
-		new("item", "antiquity_felt_riding_mittens", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a14fffeff1d87508c2c1d99d91a2a77fc08a77da8bc5169f2bdc1e5ef21ccef3"),
-		new("item", "antiquity_felt_tent_door_flap", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e7142fc61051848bdd0875be43c4762a0b3483041c553a44c64586d9bcc0d972"),
-		new("item", "antiquity_fine_tapered_wool_trousers", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d254815834bb357ccb881e64f7dc925f527c4f74c43c41027f16cd5ebc80891"),
 	];
 }

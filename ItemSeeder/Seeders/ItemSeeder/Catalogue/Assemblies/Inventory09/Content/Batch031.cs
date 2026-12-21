@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch031() =>
 	[
+		new("item", "earlymodern_food_dutch_spiced_speculaas", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a61bce0075d9c51062f6f1f2c014268050df88f9cab49a71de05b8ae65af7ba5"),
+		new("item", "earlymodern_food_french_coffee_house_brioche", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e5070bbc6a968775c1e7240de4d370bf32424152882c8089104cd0ffa52822aa"),
 		new("item", "earlymodern_food_goan_vindaloo_like_pork", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5649b9b35eb545bea849e40eee14b6accfcb7bd3b7d76c8175e769bf03dfb940"),
 		new("item", "earlymodern_food_louisiana_african_rice_fritter", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2584e4a8563b4cc0277b8f5a40df21fc31f2a5493a767a344db1f06794241164"),
 		new("item", "earlymodern_food_ottoman_preserved_cherry_meat", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "08c0907a99c2ffc97e4605f78f2c75706166a5a23a29c8cb713b94ff3688c307"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "earlymodern_furniture_rus_wardrobe_12", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a7a400b5ee679dd39b32b27c40429208fecd5d739db59d4fbfd087610c29ae0f"),
 		new("item", "earlymodern_furniture_ryu_display_cabinet_04", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "dfc32407304bd2e54f422a623e0bd2195912c5cbd04bead4a145b1658bf4263b"),
 		new("item", "earlymodern_furniture_saf_screen_05", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2d2e0978111deb7ec91c4da6bf1d9676e3c7a49be1b75861065f773be3575434"),
-		new("item", "earlymodern_furniture_sah_side_table_07", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6fc4fd6cbb2765c64cfa96bfa59172f2ef8cd7169bdb72ae876008a22c87ba7e"),
-		new("item", "earlymodern_furniture_sca_counting_desk_03", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a517b9e42dfe9f55c9f0242d361f6507ad9727ec5036136e67784203505de11f"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch059() =>
 	[
+		new("item", "renaissance_door_ind_door_bar_527", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "909a8e41e094d3e2f40853f27b699791b921dda055223a1ad3016cd8877aba22"),
 		new("item", "renaissance_door_ind_lockable_door_521", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "62b61c66456bdd7e2778fc2a84faa8bf809f2faf7f377acabcca05f417be1ec7"),
 		new("item", "renaissance_door_jpn_braced_door_296", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ddbb3abddcc0d97d0223e61d49d377a6a27d7332311ca7eefefb8916c30a9bab"),
 		new("item", "renaissance_door_mes_courtyard_gate_540", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "20315955e718002f4c0b7a35c870e78b1a0ca2eca3c466284f2ee242aa220015"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "renaissance_food_italian_capon_pomegranate_torta", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "81adee0a89fc6388a8c3225f1fc0b7c5a469509a74826a275c74c4b1a2c75add"),
 		new("item", "renaissance_food_italian_cold_capon_jelly_mosaic", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "14d1a054836f440d718259c96e52e3af7b6bb201acf0c741b0d3be3ceefdfbfb"),
 		new("item", "renaissance_food_italian_fruit_must_mostarda", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "abb780e0e2352db53e2f138ffd39f90b234a5951210e68885f3a7b151695168c"),
-		new("item", "renaissance_food_italian_layered_eggplant_torta", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c6134f79a8608fbf153d4777f9a6c48934a43a121b01b49ba3a9a06e3ab0e584"),
 	];
 }

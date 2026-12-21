@@ -37,6 +37,7 @@ public partial class FuturemudDatabaseContext
 	private static void ConfigureEmployment(ModelBuilder modelBuilder)
 	{
 		ConfigureEmploymentHostState(modelBuilder);
+		ConfigureEmploymentEquipment(modelBuilder);
 		ConfigureEmploymentContracts(modelBuilder);
 		ConfigureEmploymentJobOpenings(modelBuilder);
 		ConfigureEmploymentApplications(modelBuilder);

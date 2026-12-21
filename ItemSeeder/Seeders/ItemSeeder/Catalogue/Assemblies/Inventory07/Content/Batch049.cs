@@ -9,6 +9,7 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch049() =>
 	[
+		new("item", "medieval_domestic_loom_accessory_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b07089ed45a36a4f925534b17d8bed17fa62092bfadf7f87645518917710229a"),
 		new("item", "medieval_domestic_narrow_oak_shelf_rack", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "014f7884d6a512ac46a75f9500eaa5acf218bad2123d7d80f89137919284658b"),
 		new("item", "medieval_domestic_oak_footlocker", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1ea0727c4a53d15cf2778d3c08b42b137b6c7db5609782f609896c96b4c3aaa6"),
 		new("item", "medieval_domestic_pantry_token_pouch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "24691ff8edaf69fd627248fd1e9344836dc0a4bd79f5ecc6641bc62100c5ed9d"),
@@ -48,6 +49,5 @@ public static partial class Inventory07Stock
 		new("item", "medieval_food_sultanate_spiced_meat_skewer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e387a3674acca0c3470313a90d38dd1c63beffd00b3fa9208ea38f6d9978cc6c"),
 		new("item", "medieval_food_temple_ghee_rice_offering", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "cd234f2fe9a709e719e4d5389b1f805ccebf055d01a27a4833a9da0449a93a17"),
 		new("item", "medieval_furniture_dyer_sorting_table", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2c0678a5c75b126fa6dcd34f9a8cf2f265bdf5c3f34d0749e25ab10278758b77"),
-		new("item", "medieval_furniture_east_asian_silk_cushion", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf3da01c452894e2ca849e7278e3695185ea409d73fc202746e5a992112b088e"),
 	];
 }

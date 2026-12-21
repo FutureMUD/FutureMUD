@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch063() =>
 	[
+		new("item", "renaissance_furniture_col_sword_rack_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f35fc880694c4f4343dd06cc446c60f8cf02bb1c93e4454df374df6dd3f68b76"),
 		new("item", "renaissance_furniture_eal_chest_of_drawers_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c8d7deef8b4a91deb22b875c41cad79f7da48002397ff895b66a6975ef9a88ec"),
 		new("item", "renaissance_furniture_eal_plate_display_cabinet_04", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "17589829f98a1356dd0a1e84bb0777ad772cb95645d15acc972363cb7154140b"),
 		new("item", "renaissance_furniture_elite_household_glass_display_cabinet", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "94156043a7cf0fec49b9c778ebf86641368938528238221eb802890f681717ac"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "renaissance_jewellery_aca_signet_ring_452", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6d285f409bd3f39dd79451cd2f5fdb0938151f6bcb9ad4852f57759f3918587f"),
 		new("item", "renaissance_jewellery_and_votive_token_625", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c077454297a5a210ad2175376e39730a27298bff1829658143831cbb4acb968"),
 		new("item", "renaissance_jewellery_car_devotional_badge_653", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f8c1a1b07d254d4868a3e7176725bec394bbc078fc9f99f49b2960375d3c6edd"),
-		new("item", "renaissance_jewellery_car_processional_ornament_660", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e7083f7fb9be611d3bd2237b89c2b274032295ba97d1ff37161f6d3ecd0d6e80"),
 	];
 }

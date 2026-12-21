@@ -26,6 +26,7 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
 	private readonly HashSet<long> _surrenderedParticipantIds = new();
 	private ArenaEventState _state;
 	private ArenaOutcome? _outcome;
+	private string? _cancellationReason;
 	private IReadOnlyCollection<int>? _winningSides;
 
     public ArenaEvent(MudSharp.Models.ArenaEvent model, CombatArena arena, ArenaEventType eventType)
@@ -38,10 +39,16 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
         _state = (ArenaEventState)model.State;
         CreatedAt = model.CreatedAt;
         ScheduledAt = model.ScheduledAt;
+		if (model.GameStart is not null)
+		{
+			GameStart = MudDateTime.FromStoredStringOrFallback(model.GameStart, Gameworld,
+				StoredMudDateTimeFallback.Never, FrameworkItemType, Id, Name, nameof(model.GameStart));
+		}
         RegistrationOpensAt = model.RegistrationOpensAt;
         StartedAt = model.StartedAt;
         ResolvedAt = model.ResolvedAt;
         CompletedAt = model.CompletedAt;
+		_cancellationReason = model.CancellationReason;
         BringYourOwn = model.BringYourOwn;
         RegistrationDuration = TimeSpan.FromSeconds(model.RegistrationDurationSeconds);
         PreparationDuration = TimeSpan.FromSeconds(model.PreparationDurationSeconds);
@@ -63,7 +70,7 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
     }
 
     public ArenaEvent(ArenaEventType template, CombatArena arena, DateTime scheduledFor,
-        IEnumerable<IArenaReservation>? reservations)
+        IEnumerable<IArenaReservation>? reservations, MudDateTime? gameStart = null)
     {
         Gameworld = arena.Gameworld;
         Arena = arena;
@@ -72,6 +79,7 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
         _state = ArenaEventState.Draft;
         CreatedAt = DateTime.UtcNow;
         ScheduledAt = scheduledFor;
+		GameStart = gameStart;
         BringYourOwn = template.BringYourOwn;
         RegistrationDuration = template.RegistrationDuration;
         PreparationDuration = template.PreparationDuration;
@@ -100,6 +108,7 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
                 PayNpcAppearanceFee = PayNpcAppearanceFee,
                 CreatedAt = CreatedAt,
                 ScheduledAt = ScheduledAt,
+				GameStart = GameStart?.GetDateTimeString(),
                 RegistrationOpensAt = RegistrationOpensAt,
                 StartedAt = StartedAt,
                 ResolvedAt = ResolvedAt,
@@ -127,6 +136,24 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
     public ArenaEventState State => _state;
     public DateTime CreatedAt { get; private set; }
     public DateTime ScheduledAt { get; private set; }
+	public MudDateTime? GameStart { get; private set; }
+
+	public void RefreshGameSchedule(DateTime projectedStartUtc)
+	{
+		if (GameStart is null || ScheduledAt == projectedStartUtc || State >= ArenaEventState.Live)
+		{
+			return;
+		}
+
+		ScheduledAt = projectedStartUtc;
+		if (State <= ArenaEventState.Scheduled)
+		{
+			RegistrationOpensAt = projectedStartUtc - RegistrationDuration - PreparationDuration;
+		}
+
+		Changed = true;
+	}
+
     public DateTime? RegistrationOpensAt { get; private set; }
     public DateTime? StartedAt { get; private set; }
     public DateTime? ResolvedAt { get; private set; }
@@ -153,12 +180,12 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
         sb.AppendLine($"Arena: {Arena.Name.ColourName()}");
         sb.AppendLine($"Event Type: {EventType.Name.ColourName()}");
         sb.AppendLine($"State: {State.DescribeEnum().ColourValue()}");
-        sb.AppendLine($"Created: {CreatedAt.ToString("g", actor).ColourValue()}");
-        sb.AppendLine($"Scheduled: {ScheduledAt.ToString("g", actor).ColourValue()}");
-        sb.AppendLine($"Registration Opens: {(RegistrationOpensAt?.ToString("g", actor) ?? "Not Set").ColourValue()}");
-        sb.AppendLine($"Started: {(StartedAt?.ToString("g", actor) ?? "Not Started").ColourValue()}");
-        sb.AppendLine($"Resolved: {(ResolvedAt?.ToString("g", actor) ?? "Not Resolved").ColourValue()}");
-        sb.AppendLine($"Completed: {(CompletedAt?.ToString("g", actor) ?? "Not Completed").ColourValue()}");
+        sb.AppendLine($"Created: {CreatedAt.GetLocalDate(actor).ToString("g", actor).ColourValue()}");
+		sb.AppendLine($"Scheduled: {ArenaGameTiming.DescribeStart(GameStart, ScheduledAt, actor, "g").ColourValue()}");
+		sb.AppendLine($"Registration Opens: {ArenaGameTiming.DescribeOpening(this, actor, "g").ColourValue()}");
+        sb.AppendLine($"Started: {(StartedAt?.GetLocalDate(actor).ToString("g", actor) ?? "Not Started").ColourValue()}");
+        sb.AppendLine($"Resolved: {(ResolvedAt?.GetLocalDate(actor).ToString("g", actor) ?? "Not Resolved").ColourValue()}");
+        sb.AppendLine($"Completed: {(CompletedAt?.GetLocalDate(actor).ToString("g", actor) ?? "Not Completed").ColourValue()}");
         sb.AppendLine($"Outcome: {(Outcome?.DescribeEnum() ?? "Unknown").ColourName()}");
         if (WinningSides != null)
         {
@@ -194,7 +221,7 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
                         ? Gameworld.Clans.Get(reservation.ClanId.Value)?.FullName ?? $"Clan #{reservation.ClanId.Value}"
                         : "Unknown";
                 sb.AppendLine(
-                    $"\tSide {ArenaSideIndexUtilities.ToDisplayString(actor, reservation.SideIndex).ColourValue()} - {who.ColourName()} (expires {reservation.ExpiresAt.ToString("g", actor).ColourValue()})");
+                    $"\tSide {ArenaSideIndexUtilities.ToDisplayString(actor, reservation.SideIndex).ColourValue()} - {who.ColourName()} (expires {reservation.ExpiresAt.GetLocalDate(actor).ToString("g", actor).ColourValue()})");
             }
         }
 
@@ -233,8 +260,20 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
 
     public void OpenRegistration()
     {
+		var now = DateTime.UtcNow;
+		if (GameStart is null && _state == ArenaEventState.Scheduled && (RegistrationOpensAt is null || RegistrationOpensAt < now))
+		{
+			// A delayed venue must still give entrants the whole advertised signup window.
+			RegistrationOpensAt = now;
+			var earliestStart = now + RegistrationDuration + PreparationDuration;
+			if (ScheduledAt < earliestStart)
+			{
+				ScheduledAt = earliestStart;
+			}
+		}
+
         EnforceState(ArenaEventState.RegistrationOpen);
-        RegistrationOpensAt ??= DateTime.UtcNow;
+        RegistrationOpensAt ??= now;
         Changed = true;
         TryAdvanceToPreparation();
     }
@@ -255,6 +294,13 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
         }
 
         AutoFillNpcParticipants();
+		// Check turnout after any permitted backfill and before taking the entrants' equipment.
+		if (EventType.Sides.Skip(1).Any() &&
+		    !_participants.Select(x => x.SideIndex).Distinct().Skip(1).Any())
+		{
+			Abort("Fewer than two sides entered the bout.");
+			return;
+		}
 
         EnforceState(ArenaEventState.Preparing);
         Changed = true;
@@ -439,7 +485,15 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
 
         EnforceState(ArenaEventState.Resolving);
         Changed = true;
-        ExecuteResolutionOverrideProg();
+		// A scorecard can decide a timed bout, but cannot overturn a concession.
+		if (!TryDetermineConcession(out var concession, out var remainingSides))
+		{
+			ExecuteResolutionOverrideProg();
+		}
+		else
+		{
+			RecordOutcome(concession, remainingSides);
+		}
         EnsureResolvedOutcome();
         Gameworld.ArenaBettingService.Settle(this, Outcome ?? ArenaOutcome.Aborted, WinningSides ?? Array.Empty<int>());
         ResolvedAt = DateTime.UtcNow;
@@ -475,6 +529,7 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
         }
 
         RecordOutcome(ArenaOutcome.Aborted, null);
+		_cancellationReason = reason;
         CompletedAt = DateTime.UtcNow;
         EnforceState(ArenaEventState.Aborted);
         Changed = true;
@@ -526,6 +581,11 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
         {
             return (false, "NPC signups are not allowed for that side.");
         }
+
+		if (Gameworld.ArenaBettingService.HasActiveBet(character, this))
+		{
+			return (false, "You must cancel your wager on this event before signing up.");
+		}
 
         if (EligibilityFailed(combatantClass, character))
         {
@@ -849,6 +909,7 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
     {
         return Arena.WaitingRooms
                     .Concat(Arena.ArenaRooms)
+					.Concat(Arena.BettingRooms)
                     .Concat(Arena.ObservationRooms)
                     .Concat(Arena.InfirmaryRooms)
                     .Concat(Arena.AfterFightRooms)
@@ -895,10 +956,16 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
 
             dbEvent.State = (int)_state;
             dbEvent.ScheduledAt = ScheduledAt;
+			dbEvent.GameStart = GameStart?.GetDateTimeString();
             dbEvent.RegistrationOpensAt = RegistrationOpensAt;
             dbEvent.StartedAt = StartedAt;
             dbEvent.ResolvedAt = ResolvedAt;
             dbEvent.CompletedAt = CompletedAt;
+			if (_state == ArenaEventState.Aborted)
+			{
+				dbEvent.AbortedAt = CompletedAt;
+				dbEvent.CancellationReason = _cancellationReason;
+			}
             dbEvent.PayNpcAppearanceFee = PayNpcAppearanceFee;
             FMDB.Context.SaveChanges();
         }
@@ -993,6 +1060,7 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
             ? values.Skip(1).Select(Convert.ToInt32).ToList()
             : values.Select(Convert.ToInt32).ToList();
 
+		winningSides.RemoveAll(SideHasConceded);
         if (outcome == ArenaOutcome.Win && winningSides.Count == 0)
         {
             return;
@@ -1001,6 +1069,36 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
         RecordOutcome(outcome, outcome == ArenaOutcome.Win ? winningSides : null);
     }
 
+	private bool SideHasConceded(int sideIndex)
+	{
+		return _surrenderedParticipantIds.Count > 0 &&
+		       _participants.Any(x => x.SideIndex == sideIndex) &&
+		       _participants.Where(x => x.SideIndex == sideIndex).All(x => _surrenderedParticipantIds.Contains(x.CharacterId));
+	}
+
+	private bool TryDetermineConcession(out ArenaOutcome outcome, out IReadOnlyCollection<int>? winningSides)
+	{
+		outcome = ArenaOutcome.Draw;
+		winningSides = null;
+		if (_surrenderedParticipantIds.Count == 0 || EventType.EliminationMode != ArenaEliminationMode.PointsElimination)
+		{
+			return false;
+		}
+
+		var remaining = _participants
+			.Where(x => !_surrenderedParticipantIds.Contains(x.CharacterId))
+			.Select(x => x.SideIndex)
+			.Distinct()
+			.ToList();
+		if (remaining.Count == 1)
+		{
+			outcome = ArenaOutcome.Win;
+			winningSides = remaining;
+		}
+
+		return remaining.Count <= 1;
+	}
+
     private bool TryDetermineEliminationOutcome(out ArenaOutcome outcome, out IReadOnlyCollection<int>? winningSides)
     {
         outcome = ArenaOutcome.Draw;
@@ -1008,7 +1106,8 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
 
         if (EventType.EliminationMode == ArenaEliminationMode.PointsElimination)
         {
-            return TryDeterminePointsOutcome(requireUniqueWinner: true, out outcome, out winningSides);
+			return TryDetermineConcession(out outcome, out winningSides) ||
+			       TryDeterminePointsOutcome(requireUniqueWinner: true, out outcome, out winningSides);
         }
 
         List<int> sideIndices = EventType.Sides
@@ -1085,7 +1184,12 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
             // A score per side (in side index order).
             var scores = sideIndices
                 .Select((side, index) => new { Side = side, Score = values[index] })
+				.Where(x => !SideHasConceded(x.Side))
                 .ToList();
+			if (scores.Count == 0)
+			{
+				return false;
+			}
             decimal bestScore = scores.Max(x => x.Score);
             List<int> bestSides = scores
                 .Where(x => x.Score == bestScore)
@@ -1102,7 +1206,7 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
                 return false;
             }
 
-            if (bestSides.Count == sideIndices.Count)
+            if (bestSides.Count == scores.Count)
             {
                 outcome = ArenaOutcome.Draw;
                 winningSides = null;
@@ -1119,6 +1223,7 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
             .Select(x => Convert.ToInt32(x))
             .Select(TryNormaliseSideIndex)
             .OfType<int>()
+			.Where(x => !SideHasConceded(x))
             .Distinct()
             .OrderBy(x => x)
             .ToList();
@@ -1127,7 +1232,7 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
             return false;
         }
 
-        if (directWinners.Count == sideIndices.Count)
+        if (directWinners.Count == sideIndices.Count(x => !SideHasConceded(x)))
         {
             outcome = ArenaOutcome.Draw;
             winningSides = null;
@@ -1561,6 +1666,7 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
 		}
 
 		return Arena.WaitingRooms.Contains(location) ||
+		       Arena.BettingRooms.Contains(location) ||
 		       Arena.ArenaRooms.Contains(location) ||
 		       Arena.ObservationRooms.Contains(location) ||
 		       Arena.InfirmaryRooms.Contains(location) ||
@@ -2194,6 +2300,8 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
             return false;
         }
 
+		// An explicit real-time booking replaces the clock anchor on this card only.
+		GameStart = null;
         ScheduledAt = when;
         DateTime regOpens = ScheduledAt - PreparationDuration - RegistrationDuration;
         if (regOpens > CreatedAt)
@@ -2202,13 +2310,19 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
         }
 
         Changed = true;
-        actor.OutputHandler.Send($"This event is now scheduled for {ScheduledAt.ToString("f", actor).ColourValue()}.");
+        actor.OutputHandler.Send($"This event is now scheduled for {ScheduledAt.GetLocalDate(actor).ToString("f", actor).ColourValue()}.");
         RescheduleTransitions();
         return true;
     }
 
     private bool BuildingCommandRegistration(ICharacter actor, StringStack command)
     {
+		if (GameStart is not null)
+		{
+			actor.OutputHandler.Send("This event's entry window follows its game-time start. Set a real-time schedule first to override it.".ColourError());
+			return false;
+		}
+
         if (command.IsFinished)
         {
             actor.OutputHandler.Send("When should registration open? Use #3none#0 to clear.".SubstituteANSIColour());
@@ -2232,7 +2346,7 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
 
         RegistrationOpensAt = when;
         Changed = true;
-        actor.OutputHandler.Send($"Registration will open at {RegistrationOpensAt.Value.ToString("f", actor).ColourValue()}.");
+        actor.OutputHandler.Send($"Registration will open at {RegistrationOpensAt.Value.GetLocalDate(actor).ToString("f", actor).ColourValue()}.");
         RescheduleTransitions();
         return true;
     }

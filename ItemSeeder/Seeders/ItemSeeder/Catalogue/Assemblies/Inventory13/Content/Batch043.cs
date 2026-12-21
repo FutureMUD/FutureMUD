@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch043() =>
 	[
+		new("item", "industrialised_logistics_retail_hospitality_0070_workshop_sign", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_logistics_retail_hospitality_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "2539eb5f1f177a0705d582c47f6e68e5023420e85e9386ca3e5e6558f26e3cef"),
 		new("item", "industrialised_logistics_retail_hospitality_0089_weatherproof_case", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b748b699089c678050c5778bccfea5fe259ac421595edf37d6c4f86e580e1e6c"),
 		new("item", "industrialised_logistics_retail_hospitality_0091_service_waste", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "88752bdfe78067d225dbba88fa993cb835a9427991e2ace4054e94b548d848c3"),
 		new("item", "industrialised_logistics_retail_hospitality_0103_precision_trolley", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "9dccfa32535d7f705b2415aaa9a02b8ad347ec2c436062db3b86eb9f50361a1f"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "industrialised_office_school_mail_payment_0046_heavy_duty_pencil", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf7daa669f7618b94e6d04c559172d58dd9a2a34eb099c7b11c0630aa0eec9db"),
 		new("item", "industrialised_office_school_mail_payment_0050_folding_ledger", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_office_school_mail_payment_0001_plain_wastepaper"], ItemSeederOwnershipPolicy.RequiredRelationship, "54997bee4c53031a37d4b839509d5c949c0b426699e288db2070eead7b20e7b4"),
 		new("item", "industrialised_office_school_mail_payment_0064_portable_envelope", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6c5addbaf35298fbbe9ad89e8d72348e6b871f8344c19abc09b07796d345b55e"),
-		new("item", "industrialised_office_school_mail_payment_0079_workshop_tray", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e8d3ae7ad7edce870ab1cbf74dc5ad3b8f19b29dfb0f57d7bf5c458cd825cc11"),
 	];
 }

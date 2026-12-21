@@ -9,6 +9,7 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch028() =>
 	[
+		new("item", "antiquity_liquid_oak_hogshead", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a9d6843c3750f63d5b4fd861470c5e2008d8e4e5706299b0cfa2c515084ae8fd"),
 		new("item", "antiquity_liquid_steppe_milk_skin", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cec80d4b6caa36ef2d5efb31c87a003e72ef5501deedea41739977d806128b3a"),
 		new("item", "antiquity_liquid_white_ground_lekythos", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c327a50632b963ba15419c5aa391d2eb605f6c2aa38905c44fc2ae8a08d08b6"),
 		new("item", "antiquity_lit_clay_smelting_furnace", "antiquity", ["antiquity"], ["item:antiquity_clay_smelting_furnace"], ItemSeederOwnershipPolicy.RequiredRelationship, "bcb22e77520c6c94878e05cb04250f0c45cb11f5f93549f8b5a462d268941e08"),
@@ -48,6 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "earlymodern_container_car_spice_basket_23", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f805983fdde3fd0a3eca60fb8d722ddf0cd6011f2d1df157a68d2018b291c346"),
 		new("item", "earlymodern_container_cna_bottle_19", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5d84008712588d2ff99acb94aa27ebca4b991c7732be7849b5a3ef5f376807df"),
 		new("item", "earlymodern_container_eng_spice_basket_21", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "31a3cc6f03a105c829a185438e598a3f53711b743d042b34308d22b0d11b1b87"),
-		new("item", "earlymodern_container_eng_tankard_29", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2fe16aa8f49d4147f46982cdd2fe018c0d09549c898e72294d6fcbf5992bc137"),
 	];
 }

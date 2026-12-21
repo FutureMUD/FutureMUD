@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch038() =>
 	[
+		new("item", "industrialised_automation_access_control_0033_heavy_duty_reader", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3252abc7452652e455e25851e2f22ca4854132a0784dcef655464e8094a14a68"),
 		new("item", "industrialised_automation_access_control_0077_institutional_latch", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "525ef60ca104c968c000bb8cfd0da9a0791ad329facb37ffb4a7478d82d21eef"),
 		new("item", "industrialised_automation_access_control_0094_service_relay", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a30b84692e126831764ed6cbf9accb9be5397364fa46bc46dd1f949336d7ab39"),
 		new("item", "industrialised_cleaning_personal_care_0032_heavy_duty_brush", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "bc41c3d888ef7877287a0450941f7754fbc3be1dc99cfc221f21d7a7b11b9808"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "industrialised_clothing_footwear_uniforms_0252_countertop_socks", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "47f4e2074e85caf29e38b35493a8d6a45c6944e6ea78a4b52b7258c690f4dbf5"),
 		new("item", "industrialised_clothing_footwear_uniforms_0253_countertop_vest", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "46227d8235f453fb598290fa50eb2e2950960c6ae454d6b3107292a6d887fab0"),
 		new("item", "industrialised_clothing_footwear_uniforms_0263_wall_mounted_hat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d9b2e1f67d2c1fe1f45204c7c18a89707fcdfa4d705b7de1a3d631beb3a1a51c"),
-		new("item", "industrialised_clothing_footwear_uniforms_0267_wall_mounted_socks", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e140c159af737d604cf4b46b4e16fa7ce14c7418d780ff3b3986fbdb788d788d"),
 	];
 }

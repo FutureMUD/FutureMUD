@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch039() =>
 	[
+		new("item", "industrial_clothing_footwear_uniforms_0059_heavy_duty_coat", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "e64d73a2cbaa1b29f535ed49d1fb7a22f57bc57e5b362a74c3d5c381890b701f"),
 		new("item", "industrial_electrical_power_lighting_0001_heavy_duty_scrap", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "43d0859bcdf64b3d629daeb2b04ba203b50fadc49dec318c4065601572a2e108"),
 		new("item", "industrial_electrical_power_lighting_0009_heavy_duty_meter", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "c7f4267afc5bfe2017315471de43df5cd982fe8661db3bb42caef2b684c33ad3"),
 		new("item", "industrial_electrical_power_lighting_0013_folding_socket", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "7fd3fe5e79e49959ccbdc6a6457cf696ab5fcf6489370bfa3da0aba831f79988"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "industrialised_agriculture_forestry_fishing_0046_folding_shears", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2a00f32c859708f14c0ce3e9fbc9497c25bc447f076a8f3e5cbd13b1621184e8"),
 		new("item", "industrialised_agriculture_forestry_fishing_0060_portable_yoke", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_agriculture_forestry_fishing_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "4c6653491c8c5af65a91aeec252aa38687fd2f21d1e274f4520b3508e3060c9d"),
 		new("item", "industrialised_agriculture_forestry_fishing_0102_precision_hoe", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6c236fe106886050e42e3c2bbc7ddfb7ecff5508e6bfc634337aa6cbe150935d"),
-		new("item", "industrialised_agriculture_forestry_fishing_0125_lined_spade", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_agriculture_forestry_fishing_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "e2ef67f579c9028abf210b1d0130af53ea8d974445f7cfe3ecc92597cc8bb8a4"),
 	];
 }

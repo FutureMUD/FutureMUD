@@ -86,8 +86,8 @@ public abstract class PatrolStrategyBase : IPatrolStrategy
                                            .Where(x => !x.HasBeenFinalised)
                                            .Where(x => !x.BailPosted)
                                            .Where(x => beingDraggedByPatrol
-                                               ? x.Law.EnforcementStrategy.IsArrestable()
-                                               : x.Law.EnforcementStrategy >= MinimumEnforcementStrategyToAct)
+                                               ? x.Law.EffectiveEnforcementStrategy().IsArrestable()
+                                               : x.Law.EffectiveEnforcementStrategy() >= MinimumEnforcementStrategyToAct)
                                            .ToList();
             var candidateAction = PatrolEnforcementPolicy.SelectCandidateAction(beingDraggedByPatrol, crimes.Any());
             if (candidateAction == PatrolCandidateAction.None)
@@ -96,7 +96,7 @@ public abstract class PatrolStrategyBase : IPatrolStrategy
             }
 
             ICrime targetCrime = crimes
-                              .WhereMax(x => x.Law.EnforcementStrategy)
+                              .WhereMax(x => x.Law.EffectiveEnforcementStrategy())
                               .OrderByDescending(x => x.Law.EnforcementPriority)
                               .First();
             patrol.ActiveEnforcementTarget = person;
@@ -168,7 +168,7 @@ public abstract class PatrolStrategyBase : IPatrolStrategy
 
         if (member.CombatTarget == criminal)
         {
-            switch (crime.Law.EnforcementStrategy)
+            switch (crime.Law.EffectiveEnforcementStrategy())
             {
                 case EnforcementStrategy.ArrestAndDetainedUnarmedOnly:
                     if (member.CombatSettings.PreferredMeleeMode.In(CombatStrategyMode.GrappleForControl,
@@ -273,6 +273,7 @@ public abstract class PatrolStrategyBase : IPatrolStrategy
             criminal.State.IsDead() ||
             criminal.State.IsInStatis() ||
             crime.HasBeenFinalised ||
+            crime.Law.EffectiveEnforcementStrategy() == EnforcementStrategy.NoActiveEnforcement ||
             crime.BailPosted)
         {
             patrol.InvalidateActiveCrime();
@@ -354,7 +355,7 @@ public abstract class PatrolStrategyBase : IPatrolStrategy
         }
 
         // Is criminal incapacitated?
-        if (PatrolEnforcementPolicy.ShouldBeginCustody(crime.Law.EnforcementStrategy.IsArrestable(), criminal.IsHelpless) &&
+        if (PatrolEnforcementPolicy.ShouldBeginCustody(crime.Law.EffectiveEnforcementStrategy().IsArrestable(), criminal.IsHelpless) &&
             TryStartDraggingHelplessCriminal(patrol, criminal))
         {
             return;

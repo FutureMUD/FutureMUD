@@ -1338,7 +1338,19 @@ public partial class Body
     public bool CanGet(IGameItem item, int quantity, ItemCanGetIgnore ignoreFlags = ItemCanGetIgnore.None)
         => CanGet(item, quantity, ignoreFlags, true);
 
-    private bool CanGet(IGameItem item, int quantity, ItemCanGetIgnore ignoreFlags, bool requireReach)
+	// An approved seller hands over stock at the counter. Check the receiving body
+	// before payment without requiring the buyer to reach into the seller's stockroom.
+	internal bool CanReceivePurchase(IGameItem item) =>
+		CanGet(item, 0, ItemCanGetIgnore.None, requireReach: false, counterHandoff: true);
+
+	// The remote shelf, route and shopkeeper's containers are not part of the
+	// handoff. Ordinary pickups, including internal container checks, still use them.
+	internal static bool SourceAllowsPickup(MudSharp.Character.ICharacter actor, IGameItem item, bool counterHandoff) =>
+		counterHandoff || ((item.Location?.RouteDefinition is null || actor.GetProximity(item) <= Proximity.Immediate) &&
+		                   actor.MountedCanRetrieve(item, out _) && item.Location?.CanGet(item, actor) != false);
+
+	private bool CanGet(IGameItem item, int quantity, ItemCanGetIgnore ignoreFlags, bool requireReach,
+		bool counterHandoff = false)
     {
         if (requireReach && item is not null && (item.Location is not null || item.ContainedIn is not null || item.InInventoryOf is not null))
         {
@@ -1354,29 +1366,14 @@ public partial class Body
             return false;
         }
 
-		if (item?.Location?.RouteDefinition is not null && Actor.GetProximity(item) > Proximity.Immediate)
+		if (item.GetItemType<IDoor>()?.InstalledExit is not null || !SourceAllowsPickup(Actor, item, counterHandoff))
 		{
 			return false;
 		}
 
-        if (item.GetItemType<IDoor>()?.InstalledExit != null)
-        {
-            return false;
-        }
-
-        if (!Actor.MountedCanRetrieve(item, out _))
-        {
-            return false;
-        }
-
-        if (item.Location?.CanGet(item, Actor) == false)
-        {
-            return false;
-        }
-
         if (!ignoreFlags.HasFlag(ItemCanGetIgnore.IgnorePickupRestrictions) &&
             !item.Permits(ItemInteractionRestriction.Pickup) &&
-            !(item.ContainedIn is null && item.InInventoryOf is not null)) return false;
+            (counterHandoff || item.ContainedIn is not null || item.InInventoryOf is null)) return false;
 
         if (item.EffectsOfType<IItemTakeInterdictionEffect>().Any(x => !x.AllowsTake(Actor)))
         {
@@ -1416,7 +1413,7 @@ public partial class Body
             }
         }
 
-        if (HeldOrWieldedItems.All(x => !x.CanMerge(actualItem)))
+        if (counterHandoff || HeldOrWieldedItems.All(x => !x.CanMerge(actualItem)))
         {
             if (HoldLocs.All(x =>
                 {

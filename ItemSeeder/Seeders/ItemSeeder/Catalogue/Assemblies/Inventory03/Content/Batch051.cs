@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch051() =>
 	[
+		new("item", "medieval_pair_oval_brooches", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "844251b5447ba159b1df9cab84f4c08df7144c95a7eb5931efb8b13f1bd7a601"),
+		new("item", "medieval_rectangular_wool_cloak", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4547f8e27508bbc5b988e4b654c8d7cd4d17b201227297bb8cd8f2edf1a70292"),
+		new("item", "medieval_regional_goryeo_pine_merchant_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4e5f1fb8afb78b652ebf5d72b8055fd1d94744b3a37a1c08748c5886b26e5457"),
 		new("item", "medieval_regional_magyar_bronze_mounted_saddle_crate", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "11522af41594584d3f00a1442701d417bd14e228f25156a1720048cc8e372986"),
 		new("item", "medieval_religious_painted_screen_panel", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8b60b2add8057651639ba1baeaae45190d588e8616dcf75f06dc63035149af61"),
 		new("item", "medieval_religious_water_ewer", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ba214fabf0ccaf3c41e732fd5bc5e05296fb4d6a14ffd9e74b0b16f71f781d42"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "medieval_tool_planishing_hammer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bec1eab5f53a54191f7c940f8de4ecc1c7152e9c910ee67ddff683be62783327"),
 		new("item", "medieval_tool_plate_snips", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "241d16b0d122e69ecb6babde97f1744eed92e341e84cafee9c97732d8d30157c"),
 		new("item", "medieval_tool_rope_hook", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d07878d888ebec5593d824138a8b3e78c1ce1d3691ee9511a03fc8e7969ece52"),
-		new("item", "medieval_trade_charcoal_sack", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "746b43b9b2510576e690468c635669cb1e8899d67ed5dda738c44f6e9945143e"),
-		new("item", "medieval_trade_earthenware_seed_jar", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6f5c5ea22849b58d0adc89e1f89e6bfd8b577e1d2734eeb5e704f25e7e917d23"),
-		new("item", "medieval_trade_glassmaker_cullet_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b5637b937ab8657149d95e59185a017a2412b78b821fc18c12dc345134b9974c"),
 	];
 }

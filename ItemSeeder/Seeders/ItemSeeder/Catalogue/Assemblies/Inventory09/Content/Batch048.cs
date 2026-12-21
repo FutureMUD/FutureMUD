@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch048() =>
 	[
+		new("item", "jewellery_bronze_seal_ring", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "19df8a936cdac279b50f8c589519222602e03919b76a847bec5e150d5315f51b"),
+		new("item", "jewellery_bronze_winged_fibula", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2650fe31dbcd077d09320d6fe6bbcbe2a2921b040fffd3d08c1f257a0c50ca6e"),
 		new("item", "jewellery_copper_wire_earrings", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7333deb92618db3b9aa0ee12ae9fe7e93077d0953ae9d22ecb2b17e4dd2d8b78"),
 		new("item", "jewellery_gold_carnelian_bracelet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a002b1f6ae6a59a5efb080e895703c6547fac8363ca7b7a7325156b751d40551"),
 		new("item", "jewellery_gold_spiral_anklets", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "38f455bb025140c9585064d08bb0479a5461b9d53043fe54eda5f613acc65c55"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "medieval_domestic_hemp_work_pouch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1b3aa8c8f6bdd2b64e06731678e09ea71642fb705a69f0e055748d73dc529909"),
 		new("item", "medieval_domestic_herder_pack", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8bdbd70e294e96c4ce4a16a536d612416353f327a6eab004820fe561a87288f3"),
 		new("item", "medieval_domestic_large_oak_cabinet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b24cae82f1bd151c83ac9886d296ddef87df47b23af3c90b98bd6547932bacbc"),
-		new("item", "medieval_domestic_leather_tool_roll", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "cb1b91cd9a65cba1bf635286d52af31753f4044fefa6c85b38ffbeaf84ff41a9"),
-		new("item", "medieval_domestic_leather_travel_pack", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ad0568e03594864d93dec893c94ac724726cedc17ab42a615a7b42452bb51c88"),
 	];
 }

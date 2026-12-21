@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch031() =>
 	[
+		new("item", "earlymodern_door_ina_courtyard_gate_597", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "11b58eac4214a87aba64cb3ce4698cc91437e129f84fa876562ba206bbea1576"),
 		new("item", "earlymodern_door_ina_hinge_pair_602", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d66196554fa656943691f1e987946d19534fb7271a7a16d0d4727f463971b796"),
 		new("item", "earlymodern_door_ina_lattice_gate_596", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d40411b1a525ccb7223556d3fea1ae1b69b5b8f45a0844b1995e2b64a69f6f1"),
 		new("item", "earlymodern_door_it_escutcheon_110", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "272fb78f0e82d0977aeffff03fb63c71704099fcbbb96171ea2147d46f4b1069"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "earlymodern_door_sea_strike_plate_392", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "900da7c47c955421e4dc6e2edf323d191eef75855dd11d0a93107c4efd89440f"),
 		new("item", "earlymodern_door_spa_master_warded_lock_550", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "92b1115f5a1619cfcb2725a10a470105da75febbfbed50ef71860963c0c62e22"),
 		new("item", "earlymodern_door_swa_good_warded_lock_530", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "982990830690751ccd43660ff83edbabb51de9287ff5429abf3452cc37012d3a"),
-		new("item", "earlymodern_door_swa_screen_519", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "cab768570d2e6056bbaff71320279cd3f8555ceefb35081e86057a8acfaa4a17"),
 	];
 }

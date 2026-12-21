@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch062() =>
 	[
+		new("item", "renaissance_jewellery_mes_belt_ornament_586", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bab2b27da46d511c90e418f10a856049acbaf11a503a4d0a7b2ad4ed7e1d00e0"),
 		new("item", "renaissance_jewellery_mes_chain_necklace_575", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4a01487bb5913b0fedefcdd0887fc2e0ed91b6d301604c6409701520257208e7"),
 		new("item", "renaissance_jewellery_mes_processional_ornament_600", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bba1effa97469e577ad0750c226ed2abf57dba56cb2852b46f58a970537fac00"),
 		new("item", "renaissance_jewellery_mes_ring_571", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c0cbac96bc05640c8497d3a073d3626a0442c14833bfd0aaf798e3ec1121a6bf"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "renaissance_medical_cautery_iron", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0a84ec6ba0d2ec87ec019c508146d4fc589c7ba641aec88259978a5c98a3b30b"),
 		new("item", "renaissance_medical_isolation_placard", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "591c51199b11d1b08e11cf7f0fceb646fdac2df6016814dfa6a6e05161172ec9"),
 		new("item", "renaissance_medical_wound_probe", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dd6497d4173c86bfca36d40bc28ce62358e409a1120e5698f784f8c1351be206"),
-		new("item", "renaissance_mesoamerican_spottedhide_mantle", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "23baec7e25c0b3fe48dfd075b6d044b5f1b5612fd0e47432daf7686f11a6efbd"),
 	];
 }

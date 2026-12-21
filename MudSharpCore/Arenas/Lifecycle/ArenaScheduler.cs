@@ -1,5 +1,7 @@
 ﻿#nullable enable
 using MudSharp.Framework.Scheduling;
+using MudSharp.TimeAndDate;
+using MudSharp.TimeAndDate.Listeners;
 
 namespace MudSharp.Arenas;
 
@@ -16,6 +18,7 @@ public class ArenaScheduler : IArenaScheduler
 
     private readonly IFuturemud _gameworld;
     private readonly IArenaLifecycleService _lifecycleService;
+	private readonly Dictionary<object, Action> _gameTimers = new(ReferenceEqualityComparer.Instance);
 
     public ArenaScheduler(IFuturemud gameworld, IArenaLifecycleService lifecycleService)
     {
@@ -48,6 +51,12 @@ public class ArenaScheduler : IArenaScheduler
             return;
         }
 
+		if (arenaEvent.GameStart is { } start && arenaEvent.State is >= ArenaEventState.Scheduled and < ArenaEventState.Live)
+		{
+			ScheduleGameTransition(arenaEvent, start);
+			return;
+		}
+
         if (!TryGetNextTransition(arenaEvent, out ArenaEventState nextState, out DateTime trigger))
         {
             return;
@@ -60,7 +69,17 @@ public class ArenaScheduler : IArenaScheduler
         }
 
         ArenaEventState pendingState = nextState;
-        Schedule<IArenaEvent> schedule = new(arenaEvent, evt => _lifecycleService.Transition(evt, pendingState),
+		Schedule<IArenaEvent> schedule = new(arenaEvent, evt =>
+		{
+			if (pendingState == ArenaEventState.RegistrationOpen)
+			{
+				// Recheck the room at opening time and on every retry while another bout occupies it.
+				Schedule(evt);
+				return;
+			}
+
+			_lifecycleService.Transition(evt, pendingState);
+		},
             ScheduleType.ArenaEvent, trigger - DateTime.UtcNow,
             $"ArenaEvent #{arenaEvent.Id} -> {pendingState}");
         _gameworld.Scheduler.AddSchedule(schedule);
@@ -74,6 +93,7 @@ public class ArenaScheduler : IArenaScheduler
             return;
         }
 
+		CancelGameTimer(arenaEvent);
         _gameworld.Scheduler.Destroy(arenaEvent, ScheduleType.ArenaEvent);
     }
 
@@ -85,20 +105,125 @@ public class ArenaScheduler : IArenaScheduler
             return;
         }
 
+		CancelGameTimer(eventType);
         _gameworld.Scheduler.Destroy(eventType, ScheduleType.ArenaRecurringEvent);
-        if (!IsRecurringEnabled(eventType))
-        {
-            return;
-        }
+		var now = DateTime.UtcNow;
+		if (NextOccurrence(eventType, now) is not { } next)
+		{
+			return;
+		}
 
-        DateTime now = DateTime.UtcNow;
-        DateTime trigger = ResolveNextRecurringTrigger(eventType, now);
-        TimeSpan delay = trigger > now ? trigger - now : TimeSpan.Zero;
-        DateTime scheduledFor = trigger;
-        Schedule<IArenaEventType> schedule = new(eventType, template => HandleRecurringTrigger(template, scheduledFor),
+		if (next.GameOpening is { } opening)
+		{
+			WatchGameTime(eventType, opening, () => HandleRecurringTrigger(eventType, next),
+				() => SyncRecurringSchedule(eventType));
+			return;
+		}
+
+		var delay = next.OpensAt - now;
+		Schedule<IArenaEventType> schedule = new(eventType, template => HandleRecurringTrigger(template, next),
             ScheduleType.ArenaRecurringEvent, delay, $"ArenaEventType #{eventType.Id} recurring trigger");
         _gameworld.Scheduler.AddSchedule(schedule);
     }
+
+	private void ScheduleGameTransition(IArenaEvent evt, MudDateTime start)
+	{
+		if (start.Date is null || start.Calendar.CurrentInstant.IsNever)
+		{
+			evt.Abort("The game's date or clock could not be restored.");
+			return;
+		}
+
+		var current = start.Calendar.CurrentInstant;
+		var due = MudInstant.FromMudDateTime(start);
+		if (due < current || due == current && evt.State <= ArenaEventState.RegistrationOpen && evt.PreparationDuration > TimeSpan.Zero)
+		{
+			evt.Abort("The scheduled game time has passed.");
+			return;
+		}
+
+		evt.RefreshGameSchedule(ArenaGameTiming.Project(start, DateTime.UtcNow));
+		var (phase, target) = evt.State switch
+		{
+			ArenaEventState.Scheduled => (ArenaEventState.RegistrationOpen,
+				ArenaGameTiming.Before(start, evt.RegistrationDuration + evt.PreparationDuration)),
+			ArenaEventState.RegistrationOpen => (ArenaEventState.Preparing,
+				ArenaGameTiming.Before(start, evt.PreparationDuration)),
+			ArenaEventState.Preparing => (ArenaEventState.Staged, start),
+			ArenaEventState.Staged => (ArenaEventState.Live, start),
+			_ => throw new InvalidOperationException("Unexpected pre-fight phase.")
+		};
+
+		if (phase == ArenaEventState.Preparing && IsEventFull(evt))
+		{
+			_lifecycleService.Transition(evt, phase);
+			return;
+		}
+
+		if (MudInstant.FromMudDateTime(target) > current)
+		{
+			WatchGameTime(evt, target, () => Schedule(evt), () => Schedule(evt));
+			return;
+		}
+
+		if (phase == ArenaEventState.RegistrationOpen && HasConcurrentCurrentEvent(evt))
+		{
+			evt.Abort("The arena was occupied at the scheduled opening.");
+			return;
+		}
+
+		_lifecycleService.Transition(evt, phase);
+	}
+
+	private void CancelGameTimer(object owner)
+	{
+		if (_gameTimers.Remove(owner, out var cancel))
+		{
+			cancel();
+		}
+	}
+
+	// TimeListener checks the primary clock without doing calendar arithmetic on every tick.
+	// On intervening days and administrative clock changes, re-evaluate the anchored date.
+	private void WatchGameTime(object owner, MudDateTime target, Action fire, Action resync)
+	{
+		var clock = target.Clock;
+		var primary = target.GetByTimeZone(clock.PrimaryTimezone);
+		var instant = MudInstant.FromMudDateTime(target);
+		void OnClockChanged()
+		{
+			CancelGameTimer(owner);
+			resync();
+		}
+
+		void OnTime(object[] _)
+		{
+			if (clock.IsTimeBeingSet)
+			{
+				return;
+			}
+
+			CancelGameTimer(owner);
+			if (target.Calendar.CurrentInstant == instant)
+			{
+				fire();
+			}
+			else
+			{
+				resync();
+			}
+		}
+
+		var listener = new TimeListener(clock, primary.Time.Seconds, primary.Time.Minutes, primary.Time.Hours,
+			1, OnTime, [owner]);
+		clock.TimeChanged += OnClockChanged;
+		_gameTimers.Add(owner, () =>
+		{
+			clock.TimeChanged -= OnClockChanged;
+			listener.CancelListener();
+		});
+		_gameworld.Add(listener);
+	}
 
     private void ScheduleLiveMonitoring(IArenaEvent arenaEvent)
     {
@@ -144,7 +269,7 @@ public class ArenaScheduler : IArenaScheduler
 
     private static DateTime? ResolveLiveDeadline(IArenaEvent arenaEvent, DateTime now)
     {
-        if (arenaEvent.EventType.TimeLimit is not { } limit)
+        if (arenaEvent.TimeLimit is not { } limit)
         {
             return null;
         }
@@ -160,7 +285,7 @@ public class ArenaScheduler : IArenaScheduler
 
     private static bool RequiresLiveMonitoring(IArenaEvent arenaEvent)
     {
-        return arenaEvent.EventType.TimeLimit.HasValue ||
+        return arenaEvent.TimeLimit.HasValue ||
                arenaEvent.EventType.EliminationMode != ArenaEliminationMode.NoElimination;
     }
 
@@ -192,24 +317,23 @@ public class ArenaScheduler : IArenaScheduler
                 break;
             case ArenaEventState.Scheduled:
                 nextState = ArenaEventState.RegistrationOpen;
-                if (HasConcurrentCurrentEvent(arenaEvent))
+				trigger = ResolveRegistrationOpen(arenaEvent);
+                if (trigger <= now && HasConcurrentCurrentEvent(arenaEvent))
                 {
                     // Keep retrying while another event is already in progress in this arena.
                     trigger = now.AddMinutes(1);
-                    break;
                 }
 
-                trigger = ResolveRegistrationOpen(arenaEvent);
                 break;
             case ArenaEventState.RegistrationOpen:
                 nextState = ArenaEventState.Preparing;
                 trigger = IsEventFull(arenaEvent)
                     ? now
-                    : ResolveRegistrationOpen(arenaEvent) + arenaEvent.EventType.RegistrationDuration;
+                    : ResolveRegistrationOpen(arenaEvent) + arenaEvent.RegistrationDuration;
                 break;
             case ArenaEventState.Preparing:
                 nextState = ArenaEventState.Staged;
-                trigger = ResolveRegistrationOpen(arenaEvent) + arenaEvent.EventType.RegistrationDuration + arenaEvent.EventType.PreparationDuration;
+                trigger = ResolveRegistrationOpen(arenaEvent) + arenaEvent.RegistrationDuration + arenaEvent.PreparationDuration;
                 break;
             case ArenaEventState.Staged:
                 nextState = ArenaEventState.Live;
@@ -242,22 +366,32 @@ public class ArenaScheduler : IArenaScheduler
             return arenaEvent.RegistrationOpensAt.Value;
         }
 
-        DateTime fallback = arenaEvent.ScheduledAt - arenaEvent.EventType.PreparationDuration - arenaEvent.EventType.RegistrationDuration;
+        DateTime fallback = arenaEvent.ScheduledAt - arenaEvent.PreparationDuration - arenaEvent.RegistrationDuration;
         return fallback > arenaEvent.CreatedAt ? fallback : arenaEvent.CreatedAt;
     }
 
-    private void HandleRecurringTrigger(IArenaEventType eventType, DateTime scheduledFor)
-    {
-        if (!IsRecurringEnabled(eventType))
-        {
-            return;
-        }
+	private void HandleRecurringTrigger(IArenaEventType eventType, ArenaOccurrence occurrence)
+	{
+		if (!eventType.AutoScheduleEnabled)
+		{
+			return;
+		}
 
-        TryCreateRecurringEvent(eventType, scheduledFor);
-        SyncRecurringSchedule(eventType);
-    }
+		try
+		{
+			TryCreateRecurringEvent(eventType, occurrence);
+		}
+		catch (Exception ex)
+		{
+			_gameworld.SystemMessage($"Could not create a recurring arena event for {eventType.Name} (#{eventType.Id}): {ex.Message}", true);
+		}
+		finally
+		{
+			SyncRecurringSchedule(eventType);
+		}
+	}
 
-    private void TryCreateRecurringEvent(IArenaEventType eventType, DateTime scheduledFor)
+	private void TryCreateRecurringEvent(IArenaEventType eventType, ArenaOccurrence occurrence)
     {
         ICombatArena arena = eventType.Arena;
         (bool ready, string _) = arena.IsReadyToHost(eventType);
@@ -266,21 +400,24 @@ public class ArenaScheduler : IArenaScheduler
             return;
         }
 
-        if (arena.ActiveEvents.Any(evt =>
-                ReferenceEquals(evt.EventType, eventType) &&
-                Math.Abs((evt.ScheduledAt - scheduledFor).TotalSeconds) < 1.0))
-        {
-            return;
-        }
+		if (occurrence.GameStart is { } start)
+		{
+			// Missing a fixed clock slot must not push a daylight bout into darkness.
+			if (arena.ActiveEvents.Any(evt => evt.State is > ArenaEventState.Scheduled and < ArenaEventState.Completed ||
+			                                   evt.EventType == eventType && start.Equals(evt.GameStart)))
+			{
+				return;
+			}
 
-        try
-        {
-            eventType.CreateInstance(scheduledFor);
-        }
-        catch
-        {
-            // Keep the recurring schedule running even if one instantiation attempt fails.
-        }
+			eventType.CreateGameInstance(start, ArenaGameTiming.Project(start, DateTime.UtcNow));
+			return;
+		}
+
+		if (!arena.ActiveEvents.Any(evt => ReferenceEquals(evt.EventType, eventType) &&
+		                                  Math.Abs((evt.ScheduledAt - occurrence.StartsAt).TotalSeconds) < 1.0))
+		{
+			eventType.CreateInstance(occurrence.StartsAt);
+		}
     }
 
     private static bool IsRecurringEnabled(IArenaEventType eventType)
@@ -291,6 +428,29 @@ public class ArenaScheduler : IArenaScheduler
                eventType.AutoScheduleInterval.Value <= MaximumRecurringInterval &&
                eventType.AutoScheduleReferenceTime.HasValue;
     }
+
+	internal static ArenaOccurrence? NextOccurrence(IArenaEventType eventType, DateTime now)
+	{
+		if (eventType.GameSchedule is { } game)
+		{
+			return ArenaGameTiming.Next(game, eventType.RegistrationDuration, eventType.PreparationDuration, now);
+		}
+
+		if (!IsRecurringEnabled(eventType))
+		{
+			return null;
+		}
+
+		// The recurring reference is the meeting time. CreateInstance expects the live start.
+		var opensAt = ResolveNextRecurringTrigger(eventType, now);
+		var lead = eventType.RegistrationDuration + eventType.PreparationDuration;
+		if (lead < TimeSpan.Zero || DateTime.MaxValue - opensAt < lead)
+		{
+			return null;
+		}
+
+		return new ArenaOccurrence(opensAt, opensAt + lead);
+	}
 
     private static DateTime ResolveNextRecurringTrigger(IArenaEventType eventType, DateTime now)
     {

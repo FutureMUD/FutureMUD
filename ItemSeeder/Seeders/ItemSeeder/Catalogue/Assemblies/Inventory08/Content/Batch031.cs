@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch031() =>
 	[
+		new("item", "earlymodern_door_spa_secure_door_536", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d08759242bd0ad2f0fbf2665ff1f0f97ebdd22b46a7a7b26e25a048696f686de"),
+		new("item", "earlymodern_door_spa_strike_plate_544", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5165b12cbb11f3933c744bca707ba5e300c60a59c89531248a9e4a41be7a668e"),
 		new("item", "earlymodern_door_spa_warded_lock_548", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a6f9db7efc45f518bea894ba5281f5da07ecf9b28fa5930f62d190fadac6a1a4"),
 		new("item", "earlymodern_door_swa_hinge_pair_526", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e1e770ce84d383f09046c779aeab2b7f29c09be18d00dc34cb719225fce3739a"),
 		new("item", "earlymodern_door_wa_braced_door_439", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "760d3ba3481e16099c8385b4fc1fbe4ae57d5e6c5cfbccb6510cf754c6c86857"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "earlymodern_furniture_ita_armour_stand_07", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e844a5bb32ca62d74ef17c8d833894d15a9031ecb87728c217d64d059a1ae132"),
 		new("item", "earlymodern_furniture_jos_cupboard_08", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "dcc96beddfa71b8af837aa07848fba8d2792e2f37990bb4b224ebeb6deed3bdb"),
 		new("item", "earlymodern_furniture_mrd_dining_table_01", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3a0c277008158667b66a908c7ed6277d98aae73498294beddc3ccd7b8e12587b"),
-		new("item", "earlymodern_furniture_mug_clock_case_06", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2fbeac84f2d58e2a67249b555cf5089ff82dd5410a709ed028eeab034529a0b5"),
-		new("item", "earlymodern_furniture_ott_dining_table_05", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "43ea858021a3cd763554c1106608a2c4a2c2482302e18c7e911a128487e9be70"),
 	];
 }

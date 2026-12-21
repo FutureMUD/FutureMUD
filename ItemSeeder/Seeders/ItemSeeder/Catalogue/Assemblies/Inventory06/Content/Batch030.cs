@@ -9,6 +9,7 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch030() =>
 	[
+		new("item", "earlymodern_door_hre_warded_key_95", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0a9bc9563c3af7e07be9f48dd8349f58ee81d0dfe89d33ba0a07b38a49419189"),
 		new("item", "earlymodern_door_ib_warehouse_gate_66", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1013d88ccdf359b8ca5e0650185d6f92a808377c28d1ef64dbec52f3e1c936a8"),
 		new("item", "earlymodern_door_it_courtyard_gate_103", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e98c58bd2bcdc84f30b6c4125bb2a0b1bf2fbe4ba2730ee1bd0231152c2651cc"),
 		new("item", "earlymodern_door_it_good_warded_lock_112", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ca5773cd6a002eab3bcc834af3149cbc6313c7a885826ff41e7783dd63deef4f"),
@@ -48,6 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "earlymodern_food_mexican_barbacoa_consomme_bowl", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "460681ca51ad074b5f51937a7320338b39369d7fcdb1a261331e9a75506a6c0f"),
 		new("item", "earlymodern_food_mughal_kofta_nut_sauce", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e1b1549984e9e40333618450b0b45578c83693e2bf6065a00761818e397459aa"),
 		new("item", "earlymodern_food_mughal_tomato_meat_qorma", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "00b2249e29a1b065e4990b8ba7e1488ec7f9fa849735838391defb3999d003cf"),
-		new("item", "earlymodern_food_naval_lobscouse_pot", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "87ed174601110d24ccdd52137ee32b1e8ff4823d3c361a30afffd049dc55fa69"),
 	];
 }

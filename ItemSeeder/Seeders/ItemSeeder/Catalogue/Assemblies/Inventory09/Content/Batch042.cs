@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch042() =>
 	[
+		new("item", "industrialised_food_drink_packaged_0184_field_preserve", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2f58cca610f8e64569dc6f97dee6115080a2f99260c0bac83d94e004c3dbd1b3"),
+		new("item", "industrialised_food_drink_packaged_0202_countertop_sweet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "335665b2388e20ec0adcc1daa788be7382b62b5b30d299043423af4c1f7c6fac"),
 		new("item", "industrialised_food_drink_packaged_0203_countertop_cracker", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "36b065f7f54c75b89e7e60dce89a65316723065532349cda9602d54dc6529ba6"),
 		new("item", "industrialised_food_drink_packaged_0212_wall_mounted_sausage", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "cae807bb016a0875b8e8549600bb226406901f5eebe27cf177f840954b4189d7"),
 		new("item", "industrialised_food_drink_packaged_0310_portable_sweet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_food_drink_packaged_0001_plain_crumbs"], ItemSeederOwnershipPolicy.RequiredRelationship, "9a4dc096bd18aa0a039005e640ddc0ed2f4ffdf9c75e6c6bd2516ec48af1f63b"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "industrialised_household_furniture_storage_0084_workshop_bench", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6f14df4414c2fa7b946785ce2a00d7ad48f6d340a85c32d83e77705919390d44"),
 		new("item", "industrialised_household_furniture_storage_0091_institutional_bedstead", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d807c5b82b58630880e183a52113abd3d89aa56513feb8179e96a3975cc70643"),
 		new("item", "industrialised_household_furniture_storage_0111_service_stool", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a2cf5b6587f3fe2a45359d796bb663f18f62c663c35352cfc248b0dfc58d7028"),
-		new("item", "industrialised_household_furniture_storage_0134_economy_chair", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "955f24fb76311652b8e0aa32857944386d8c589f20e753669f960cf9ff1de5db"),
-		new("item", "industrialised_household_furniture_storage_0183_field_stool", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "44fb71fd5c169201f192b3a8d739dc172fac3aaf87df43650092f562fe2fec04"),
 	];
 }

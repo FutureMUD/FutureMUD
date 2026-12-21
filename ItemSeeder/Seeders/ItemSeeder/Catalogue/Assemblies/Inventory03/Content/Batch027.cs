@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch027() =>
 	[
+		new("item", "antiquity_felt_riding_mittens", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a14fffeff1d87508c2c1d99d91a2a77fc08a77da8bc5169f2bdc1e5ef21ccef3"),
+		new("item", "antiquity_felt_tent_door_flap", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e7142fc61051848bdd0875be43c4762a0b3483041c553a44c64586d9bcc0d972"),
+		new("item", "antiquity_fine_tapered_wool_trousers", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d254815834bb357ccb881e64f7dc925f527c4f74c43c41027f16cd5ebc80891"),
 		new("item", "antiquity_fine_temple_linen_veil", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b7e82663748aadafedc6f62b0025e409fe92ed7638874bc6d3b838a5761fcb44"),
 		new("item", "antiquity_food_anatolian_stuffed_flatbread", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "094286803540bac69ac6dcab6060b04663256df1668c4959fde3246214f71b66"),
 		new("item", "antiquity_food_brined_fruit", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "37c5b37fb63bbcf5a28049add8048709b9e3e2e012617be5a588a96619288fc3"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "antiquity_plain_slide_key", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "72f26c8c11a6de4bd3040dc3ea1406fa4407c5e015be4c2e3f989dfe3f90f80f"),
 		new("item", "antiquity_roman_leather_field_boots", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5dacb82d36f2f8e568365b93527e6037a90121b0e05da45883d963f91b08ab91"),
 		new("item", "antiquity_roman_plated_military_belt", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "757cf4aae8c8eeadcade7e9fa3872badb3e63b3abda1498488d809f9afba7bab"),
-		new("item", "antiquity_roman_reinforced_caligae", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ea0d15dd53fa4a457e25d7f53f49dcba3e17482cab6fc81f68f67fb30694f9fa"),
-		new("item", "antiquity_shield_anatolian_tall_hide_shield", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2222be2a031fefef920003f9615fa4ad55f70ca2c4310e8099e6c881f551e790"),
-		new("item", "antiquity_shield_anatolian_wicker_pelta", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "aac2372d261ba5518ccfec62caee4dc6a3869bdbe592b5dedab7ffe4833129db"),
 	];
 }

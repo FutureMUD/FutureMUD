@@ -20,6 +20,7 @@ public static partial class Inventory14Stock
 		new("craft", "household/preindustrial_kitchen_rolling_pin", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_kitchen_rolling_pin"], ItemSeederOwnershipPolicy.StockAggregate, "1f2bab81758c5a99e248c4890a11f28447678a86b765b1308a632277aff608d8"),
 		new("craft", "household/preindustrial_latin_book_of_hours", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_book_of_hours"], ItemSeederOwnershipPolicy.StockAggregate, "39802331c6bb88952d5bd644205410a24c0999a0949cfe7c5140b0ccb39584b1"),
 		new("craft", "household/preindustrial_latin_missal", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_missal"], ItemSeederOwnershipPolicy.StockAggregate, "2ec1fb7fe079999234f93407188ffb3c892980fd4fd060a4036b0c9a5cf07e93"),
+		new("craft", "maintenance/saw", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "541069df0780b2e0e4fe58267ca2c102743aef4ce315921e5f868ec22f287a57"),
 		new("craft", "staples/boiled_chard_with_garlic", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_boiled_chard_with_garlic"], ItemSeederOwnershipPolicy.StockAggregate, "082bff1cc89292c75ea040af7b43c5c9f63010b506ddd4babc0662d4ce022250"),
 		new("item", "adjacent_antiquity_felt_boot_liners", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c48a0e14c4fb5c79f7ff1d3a2fa7a48400210e5cf0490b9b09f2ae074ca6bdd"),
 		new("item", "adjacent_antiquity_fine_curved_tebenna", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2942102bcec37da4fbd3de7a3b63ee6e811e784a961191660f29bcab9d486996"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "antiquity_fine_linen_chiton", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4c5502c365776daff369bd6fa9f8dc5db8256d2a1e76d557c2eb48e3c02e2f49"),
 		new("item", "antiquity_flat_wooden_carrying_tray", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d66dd86b7bc93c7e36ffbc40046ff9bcc8d6ac733eab2ed7ce768becc8170bc"),
 		new("item", "antiquity_food_aging_spiced_kumis_amphora", "antiquity", ["antiquity"], ["item:antiquity_food_finished_spiced_kumis_amphora"], ItemSeederOwnershipPolicy.RequiredRelationship, "23072f162a27a2f47ddac0ba2ce631eddc41235bb7680f09f253e757339bcece"),
-		new("item", "antiquity_food_anatolian_honeyed_pastry", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "70da86b512a08fe9104db7a14df5cb6655a27f8a05c0f225a5aff085b226cad7"),
 	];
 }

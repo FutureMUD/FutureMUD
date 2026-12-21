@@ -3,6 +3,7 @@ using MudSharp.Framework.Save;
 using MudSharp.FutureProg.Functions.DateTime;
 using MudSharp.FutureProg.Variables;
 using MudSharp.GameItems;
+using MudSharp.GameItems.Interfaces;
 using MudSharp.Models;
 using System.Globalization;
 
@@ -526,13 +527,19 @@ public class MarketCategory : SaveableItem, IMarketCategory
 	/// <inheritdoc />
 	public bool BelongsToCategory(IGameItem item)
 	{
-		return _tags.Any(x => item.Tags.Any(y => y.IsA(x)));
+		return item.Tags.Any(BelongsToCategory) ||
+		       item.GetItemType<ICommodity>()?.Tag is { } tag && BelongsToCategory(tag);
 	}
 
 	/// <inheritdoc />
 	public bool BelongsToCategory(IGameItemProto proto)
 	{
-		return _tags.Any(x => proto.Tags.Any(y => y.IsA(x)));
+		return proto.Tags.Any(BelongsToCategory);
+	}
+
+	public bool BelongsToCategory(ITag tag)
+	{
+		return _tags.Any(x => tag.IsA(x));
 	}
 
 	/// <inheritdoc />

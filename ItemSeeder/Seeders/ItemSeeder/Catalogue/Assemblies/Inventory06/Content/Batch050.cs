@@ -9,6 +9,7 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch050() =>
 	[
+		new("item", "medieval_lined_wool_hose", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a9ef2bedcc08b064117e0e3d02afeb820213f4e73bbf995dddb14e0cc21d5148"),
 		new("item", "medieval_linen_chainse", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa03d58a8c0c8298635dcd36236257b9bbfe51fc23270f3c9493c0ad0f12f710"),
 		new("item", "medieval_locking_church_offertory_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a59fd52deb6a8b6162162be3d114927c33126adb56729346dcdb4c180c60c343"),
 		new("item", "medieval_locking_domestic_bedchamber_coin_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ddff44fed07ac494dcd0f3ad705471e0e6bd621cc0122ac85c40210882f29793"),
@@ -48,6 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "medieval_military_leather_faced_round_shield", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9d9ad8672693b6eab9115bcaae800511ca3a52662726edee765da1082980cc6b"),
 		new("item", "medieval_military_leather_gorget", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ac34ac93a7883ae4510a41034fba94af4af1c7aba0ab4cfbf5f7355a597c93f0"),
 		new("item", "medieval_military_mounted_weapon_harness", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "51f2e5928aef19dc706e69ad95777a58387228f15c5a6110b23700b19255762f"),
-		new("item", "medieval_military_plain_shoulder_arrow_quiver", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d6c551f986d06c747eaa57a42fd439414216ab5498a31a6ad5c4ea46844cab3"),
 	];
 }

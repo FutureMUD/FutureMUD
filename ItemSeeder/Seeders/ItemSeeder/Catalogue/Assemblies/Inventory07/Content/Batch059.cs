@@ -9,6 +9,7 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch059() =>
 	[
+		new("item", "renaissance_caribbean_sleeveless_cottontunic", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ba92cdb87d5ff82ae8f43a59259c1741b6739b52f0850be934457f7534abd138"),
 		new("item", "renaissance_container_cef_liquid_small_footed_cup_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a5c0bf21872d984ae3ab27e2e365b9e0ca21258cb323dc70be5afb22f0429eee"),
 		new("item", "renaissance_container_cef_personal_portable_writing_box_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "61410ede28072318ed2502cf3e4b9bffd19e9885bf8fe080c569da7071c57ac1"),
 		new("item", "renaissance_container_cen_personal_waterskin_sling_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c0e1daa58c1e47bd1103f096fb56c22d27b0f6b9d8dab6035a0106c7fdfee116"),
@@ -48,6 +49,5 @@ public static partial class Inventory07Stock
 		new("item", "renaissance_door_common_keyring_179", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8bf4e9d683a1d4d4831ca8cafb9690dae0c630cbea90510942d2fce4871f715d"),
 		new("item", "renaissance_door_common_lattice_gate_35", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b8e383fc0e4de49a0d26a6100f9ffea2cf1ee747f9c6817e2869dcc8cead1f69"),
 		new("item", "renaissance_door_common_lockable_door_31", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "96a3541f6e74bc1c6cabc6c0605cf6f89e5482b67041fe3143687a71dbfb5c00"),
-		new("item", "renaissance_door_common_ring_key_185", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "995549e89cca9dbadf5a34ffa6d0ab8a5bec2e85510fa79df4387f1e61bc5b46"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch047() =>
 	[
+		new("item", "industrialised_telecom_media_photography_0065_workshop_tripod", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_telecom_media_photography_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "8d9555a947ccf5cc205df655696913b465923c8e328a6c51bcc61609c030c75c"),
 		new("item", "industrialised_telecom_media_photography_0112_economy_telephone", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "59709a9f32fb146f91ec50cb451ce5e815693c2e10c44e0453c2ca972f282314"),
 		new("item", "industrialised_telecom_media_photography_0127_lined_recorder", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e25e007aaa2df88e89804a38e1784fdf8e821f0cef8c9694c0eb0818679a8b90"),
 		new("item", "industrialised_telecom_media_photography_0133_ventilated_receiver", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c270a62739d11a5048695af31be2fd5e9138446c63158cd56911e2e8cc40bab"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "industrialised_tools_repair_machinery_0340_weatherproof_drill", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "4c6ecec0aeb54a5277636cc00615c6772a86759fc995a71adadc2b629730c2a5"),
 		new("item", "industrialised_tools_repair_machinery_0368_precision_saw", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d99f16501214ea742874e5a26fd1793693a22932bc980c9bb1a3fc47405b25fb"),
 		new("item", "industrialised_tools_repair_machinery_0389_lined_lathe", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "5b6ab6971791bad304a0731cba360f45941947fa3bbee072150cd2d5ed789edf"),
-		new("item", "industrialised_transport_support_spares_0033_heavy_duty_axle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0a684851f881f4f492371b81775d7bf9b1bf99286435cec05eb90af196510657"),
 	];
 }

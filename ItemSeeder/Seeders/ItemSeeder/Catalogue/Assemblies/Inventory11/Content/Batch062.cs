@@ -9,6 +9,7 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch062() =>
 	[
+		new("item", "renaissance_jewellery_stp_wreath_440", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "737370a54cf73ccf6622acc1e1558ff3a7947ae84d90258d2b0056b2090e7b9c"),
 		new("item", "renaissance_jewellery_wer_incense_holder_28", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "03aa2bdd6b1fff61c08c9d2543a1f5d0e7b84815e6f0ccaa0e4edba36d2c7753"),
 		new("item", "renaissance_joseon_straw_everydayshoes", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b96e4f8dff69e5db2b7c8cfa515ec69580918b0a7c54be0871751593bca4b75"),
 		new("item", "renaissance_medical_chamomile_stock", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "befd20e59e037d8bd6fb4be59cdda9b69b2f207be7eb4739506e020b416cc232"),
@@ -48,6 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "renaissance_trade_apothecary_perfumer_vial_transport_case", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a1d087ae470d3e6b5f479bb6a4d67fba29d71bc2266c233da7a39a34e3a93aaf"),
 		new("item", "renaissance_trade_japanese_ryukyuan_merchant_cash_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c45179cdf74e076ab93181ed5893bf284231362f8632ef074246cf6104afc09c"),
 		new("item", "renaissance_trade_mesoamerican_market_codex_transport_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a969975088b6813d442738f7bbf2bb0a570643784c7890622f83b8a38a519253"),
-		new("item", "renaissance_trade_mesoamerican_market_tribute_textile_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "75ee5eab95c870c20829d78e487be63551201a5338e0d13d668ed68ac9450526"),
 	];
 }

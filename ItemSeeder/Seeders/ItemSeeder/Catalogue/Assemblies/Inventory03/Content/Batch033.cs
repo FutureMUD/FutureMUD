@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch033() =>
 	[
+		new("item", "earlymodern_maritimeseasia_noble_female_court_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2b0bcef353d397fd19bfeffb2707e4d4526937c605508bbc5712de1407947142"),
+		new("item", "earlymodern_military_accessory_armour_oil_flask_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b50b832f4242b4e6d47868acf070f7b932825e5bddb7ad83e0c64b37647f774a"),
+		new("item", "earlymodern_military_accessory_armour_polishing_kit_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9babf799751aefc4e4734b0b22e19f77975f6cfd569e9228451fe13856a13901"),
 		new("item", "earlymodern_military_accessory_armour_rivet_pouch_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "617256fc697f7eb1b19376d337a61d615573f4f510aa95e8e4514edfd9ddf955"),
 		new("item", "earlymodern_military_accessory_backsword_scabbard_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5d4a19f4b1376ba2451cb1939a351d508179d68c70e9a210a246727d4baabd2a"),
 		new("item", "earlymodern_military_accessory_gun_lock_weather_cover_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "871f4050cb2dce62d8f97741d8147e4d78936c1726a767772f710d6ebb343de2"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "earlymodern_military_armour_plate_and_mail_torso_harness_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "97d02953028112d66325fc43c19bc861bcd48637bf8c5616f6f76c89328e7b96"),
 		new("item", "earlymodern_military_armour_plate_culet_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d4bd4516e92ea8a420aed4e6338574ea7cc69a7270d8a0580ef1c7bafec40969"),
 		new("item", "earlymodern_military_armour_plate_tassets_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2344e508327234baff2c17b68cf6c9b6831d7c78c0012e4ec51713d71dea910c"),
-		new("item", "earlymodern_military_armour_plated_buff_coat_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f3e992970f00ca3c6c9b3d4ae339f3c7fcc0f072a0f0a565b3a91ce7fbc17a69"),
-		new("item", "earlymodern_military_armour_proofed_breastplate_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d1e1096f6c6ca15540f04f62217143b8b4ad048da585c6a63dfc785cad27ffe"),
-		new("item", "earlymodern_military_armour_proofed_breastplate_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3cd5191ce2162479a091f1ec25a6cf47ef21d96a9d83701836bf40fc64a7a925"),
 	];
 }

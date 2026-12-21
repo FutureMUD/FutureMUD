@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch063() =>
 	[
+		new("item", "renaissance_southasian_chintied_ridingturban", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "32f1423bbfed37c250e21dbde54125d33788627e740935f191db06c9036c64aa"),
 		new("item", "renaissance_southasian_fancrested_turban", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8ef99114204e40c8151fdeddceb7d5b8def98e15550a8a95422c9e31e7e58bdd"),
 		new("item", "renaissance_southasian_gathered_longskirt", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "515c36e0a61f1ec92236ed68a052d56be53b37ed5bee466c3caccbc5a9100806"),
 		new("item", "renaissance_southasian_long_sideslit_tunic", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "11b8343b762a607aee5d0ed580ee271e0d56554d7a6e73b23a849448bb4cc753"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("liquid", "apple reduction syrup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1046f1701002ae17a182229255f2b52b835203b6323aede7a7b2219703a1ddb8"),
 		new("liquid", "apple vinegar", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e9ea3fc4dc0966dba8d1ef0419868b4bd7908802fd46a78c15783171e4606648"),
 		new("liquid", "barley water drink", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9faa0004f2eb29eb18525b051ea328bf64ab8f272d46302fe1a0a1b300d47d4d"),
-		new("liquid", "berry reduction syrup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fb70f030d7c786a9c18db81f0ae8b1f2833b4967dd8f6216f70c801a5f365ab2"),
 	];
 }

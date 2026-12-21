@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch046() =>
 	[
+		new("item", "industrialised_tools_repair_machinery_0377_economy_lathe", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4940b962e8e8c3dfd49085a9050440335223b86558e37600f904bb25c0d0cc76"),
+		new("item", "industrialised_transport_support_spares_0018_reinforced_jack", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "180389f7bface98afc3073fcdcbcd20b2e7dc674ec67b70d4ae967c13cd010a8"),
+		new("item", "industrialised_transport_support_spares_0021_compact_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "82e7eac9be5f403e4f8d321886fa656652b4de68fe2d5cd19a9b120f473e4f2a"),
 		new("item", "industrialised_transport_support_spares_0029_compact_chain", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "745725032abef0b4af4242ae540e9d9dc082081e8b258b3e2c05c71cc5297796"),
 		new("item", "industrialised_transport_support_spares_0036_heavy_duty_lamp", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2ca4fca2edfe02c7410a7d6ee71fc1200e55d00f92b5440624237d0ae8388188"),
 		new("item", "industrialised_transport_support_spares_0053_portable_axle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "22db0e92dbb3edca2e56d84ece526c9d8c8155f923bb11f608183d15b560e15a"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "jewellery_electrum_ankle_rings", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6c5cb48cc945ac60c1abc1d82a13df64c5f10157dd3b3c537b970ec2419e97bf"),
 		new("item", "jewellery_electrum_spiral_bracelets", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7938f52aa19eba927ee1007d4e21f880a38380eb7a0f9e75a5be8fcdd71a580b"),
 		new("item", "jewellery_gold_cage_ball_earrings", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b3aa2510b6014a6eb5289d306d286b26605a16dad46aaf99e95de7b5c4e9d8b8"),
-		new("item", "jewellery_gold_garnet_ring", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "99536970c053ed29715e6a3bbde58892d1d4d94664002b7ec155e83248e07090"),
-		new("item", "jewellery_gold_lapis_hair_pin", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a48cbdb74a3851021778c5198c40750adb75ba9014ea4c6f15b54720b741722"),
-		new("item", "jewellery_gold_ram_head_diadem", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1cbc051b6375869d3690933fc1b54e367351645bb4b5b433da26f5025d386610"),
 	];
 }

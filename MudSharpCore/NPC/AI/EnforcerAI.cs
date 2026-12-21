@@ -493,7 +493,7 @@ public class EnforcerAI : ArtificialIntelligenceBase, IOverrideAlertEmote
 		if (patrol is not null &&
 		    CharacterInstanceIdentityComparer.SamePhysicalInstanceOrBody(victim, patrol.ActiveEnforcementTarget))
 		{
-			if (patrol.ActiveEnforcementCrime?.Law.EnforcementStrategy.ShowMercyToIncapacitatedTarget() == false)
+			if (patrol.ActiveEnforcementCrime?.Law.EffectiveEnforcementStrategy().ShowMercyToIncapacitatedTarget() == false)
 			{
 				return false;
 			}

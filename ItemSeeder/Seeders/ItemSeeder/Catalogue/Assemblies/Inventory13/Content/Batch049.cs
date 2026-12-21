@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch049() =>
 	[
+		new("item", "medieval_food_ethiopian_spiced_meat_trencher", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "766071aad635ca115d7ed446e02c9d4666501bcff37aa2d02d63ad6eac0c95fc"),
 		new("item", "medieval_food_fish_mortrews_for_fast_day", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b25a65146a9b0d58c8ef4af6e11db1de1019a705cee9273b0a59879741ec2d28"),
 		new("item", "medieval_food_galantine_of_fish", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "afd476ac8f9dc32db57f668afe3c8b3b0e4ca24467809d417babb1146c72cc38"),
 		new("item", "medieval_food_galantine_of_game", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1bda1c3694708f17476e73addb0591f078036f7c294aa9393aa264e208c5b44c"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "medieval_industry_stock_fired_brick_stack", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d77ba401efc1b63be1d90c3320823977e05f674eed809fa1e1289879531289d1"),
 		new("item", "medieval_industry_stock_rivet_packet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "46f66e87b6942fac5f06aadbd682ebdebf72c22674b27c906c74a6facb8fdaed"),
 		new("item", "medieval_iron_cloak_pin", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d9823a3a248b554b0c38bf26c1d209e195c07a991978918488ea5c440191868"),
-		new("item", "medieval_islamic_incense_burner", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1b796b03c9b06839c2eda2c2dd96cac913133a57ee5d5c35f01deb0ba481b9d2"),
 	];
 }

@@ -534,7 +534,7 @@ public partial class EditableItemHelper
                 proto.Arena.Name,
                 proto.EventType.Name,
                 proto.State.DescribeEnum(),
-                proto.ScheduledAt.ToString("g", character)
+				ArenaGameTiming.DescribeStart(proto.GameStart, proto.ScheduledAt, character, "g")
             },
         CustomSearch = null,
         GetEditHeader = item => $"Arena Event #{item.Id:N0} ({item.Name})",

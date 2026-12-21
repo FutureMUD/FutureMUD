@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch046() =>
 	[
+		new("item", "industrialised_science_education_0042_folding_specimen", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ec9b491cda88c751edcbe8a9cc7a85d478cba72c6b3376165cec6439719ff092"),
 		new("item", "industrialised_science_education_0059_portable_balance", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8b3c5a6e71cd2a07873fbeac3bff35ff2d0e0287c0f724266f7ba3bd97643e2f"),
 		new("item", "industrialised_science_education_0084_weatherproof_flask", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "65a668665b43f0a6e1c1349ac36fe8a24b8fd1e3a2440b5d9455c99d05011767"),
 		new("item", "industrialised_science_education_0085_weatherproof_beaker", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_science_education_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "18052ec6a4d1b5b446e7c544f531c2e5260e54de6a367cee727bd49d79042848"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "industrialised_tools_repair_machinery_0093_institutional_press", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "5bd360870f2d4ad31fe7fefb2b380d7373400421f4a561e7c55f38dfb3c48985"),
 		new("item", "industrialised_tools_repair_machinery_0102_weatherproof_vise", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "de16447caf202eba074306fdbf9b988ec86d12c9826ca18245069593b3bd1ae6"),
 		new("item", "industrialised_tools_repair_machinery_0104_weatherproof_saw", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "55a42b4eaa09d30f3c67ebf1a8154994012d7732d2fa2823cb123450a1780b07"),
-		new("item", "industrialised_tools_repair_machinery_0124_precision_drill", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b9cb32d812826771cdb8877472ccb23eae65d6faad1129eaacbf246a1ced401"),
 	];
 }

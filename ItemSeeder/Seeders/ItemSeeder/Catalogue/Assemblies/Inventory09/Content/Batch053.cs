@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch053() =>
 	[
+		new("item", "medieval_trade_blacksmith_scrap_bin", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6c071ca3719d4137d9d59e1326c2d78ad870c94af40d4206740cddc443b7194a"),
+		new("item", "medieval_trade_bolt_cloth_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "48526ea161138c88e00c5837d40b8fa438faf53f37d13e8ca6cd619837929805"),
 		new("item", "medieval_trade_dyers_pigment_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "84099cacb53f0b9dde738380d8af1a2fa03694e7223d7dc5fba2d9ea61af0bd1"),
 		new("item", "medieval_trade_grain_cask", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "3a5dff161cfeeb7345effe2b84c24b23803396071c9c6f1f1fb2962f359b0226"),
 		new("item", "medieval_trade_lime_cask", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "86470858e146245c492e53d5e2de554ffa0fcb8e0918e04fd97560b85002c052"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "preindustrial_food_boiled_carrot_rounds", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0190a3d37764d83ce63206c51469a8852e961b340ab3583931f62db372597594"),
 		new("item", "preindustrial_food_boiled_eel_coils", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c99387778b6e60d0835808578bd22f2de44adf76bba2687dde89456b28c8bcd"),
 		new("item", "preindustrial_food_boiled_garlic_cloves", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d66feadc00cc1eb9a63c6b2c7b75ba88e2654c7851168b48c1000572fb0a328"),
-		new("item", "preindustrial_food_boiled_grain_with_greens", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "beef43ea00cb93a6d768b5d45e4f522c0985ee2bd35daf81f5b22a7811bc8e86"),
-		new("item", "preindustrial_food_boiled_sorghum", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6ad42419be28e1db8f97b387f0030ff719a5648ff6bd3c7e6dfd7babfda3e6eb"),
 	];
 }

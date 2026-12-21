@@ -17,7 +17,7 @@ namespace MudSharp.Effects.Concrete;
 public class FollowingPath : Effect, IEffectSubtype, IRemoveOnCombatStart
 {
 	private const double CoordinateToleranceMetres = 0.0005;
-    private readonly HashSet<IExit> _unlockedExits = new();
+	private readonly Dictionary<IExit, ILock?> _unlockedExits = new(ReferenceEqualityComparer.Instance);
 	private readonly Queue<ISpatialPathStep>? _spatialSteps;
 	private readonly Func<IRoomExit, bool>? _spatialExitSuitability;
 	private readonly Dictionary<IRoom, RouteTopologyPin> _routeTopologyPins =
@@ -165,7 +165,8 @@ public class FollowingPath : Effect, IEffectSubtype, IRemoveOnCombatStart
 		        Exits.Dequeue();
 		        if (CloseDoorsBehind)
 		        {
-			        CloseDoorBehind(ch, exit, UseKeys, ConsumeUnlockedExit(exit));
+					var opened = _unlockedExits.Remove(exit.Exit, out var builtIn);
+					CloseDoorBehind(ch, exit, UseKeys, opened, builtIn);
 		        }
 
 		        if (Exits.Count == 0 && RemoveWhenExitsEmpty)
@@ -525,10 +526,10 @@ public class FollowingPath : Effect, IEffectSubtype, IRemoveOnCombatStart
 			return;
 		}
 
-		var mustSecure = ConsumeUnlockedExit(exit);
+		var mustSecure = _unlockedExits.Remove(exit.Exit, out var builtIn);
 		if (ch.Location == exit.Destination)
 		{
-			CloseDoorBehind(ch, exit, UseKeys, mustSecure);
+			CloseDoorBehind(ch, exit, UseKeys, mustSecure, builtIn);
 			return;
 		}
 
@@ -540,22 +541,28 @@ public class FollowingPath : Effect, IEffectSubtype, IRemoveOnCombatStart
 		{
 			if (ch.Location == exit.Destination)
 			{
-				CloseDoorBehind(ch, exit, UseKeys, mustSecure);
+				CloseDoorBehind(ch, exit, UseKeys, mustSecure, builtIn);
 			}
 		}, "closing a door behind them"), delay);
 	}
 
-	public void RecordUnlockedExit(IRoomExit exit)
+	public void RecordUnlockedExit(IRoomExit exit, ILock? unlocked = null)
 	{
-		if (exit?.Exit is not null)
+		if (exit?.Exit is not { } underlying)
 		{
-			_unlockedExits.Add(exit.Exit);
+			return;
 		}
-	}
 
-	private bool ConsumeUnlockedExit(IRoomExit exit)
-	{
-		return exit?.Exit is not null && _unlockedExits.Remove(exit.Exit);
+		// A shop's unlocked front door must stay accessible. Only secure the
+		// built-in lock when this traversal actually unlocked that same lock.
+		if (unlocked is not null && ReferenceEquals(underlying.Door, unlocked))
+		{
+			_unlockedExits[underlying] = unlocked;
+		}
+		else
+		{
+			_unlockedExits.TryAdd(underlying, null);
+		}
 	}
 
 	internal static bool HasOtherWalkers(ICharacter ch, IRoomExit exit)
@@ -573,7 +580,8 @@ public class FollowingPath : Effect, IEffectSubtype, IRemoveOnCombatStart
 		           .Any(x => ReferenceEquals(x.Exit.Exit, exit.Exit));
 	}
 
-	public static void CloseDoorBehind(ICharacter ch, IRoomExit exit, bool useKeys, bool mustSecure = false)
+	public static void CloseDoorBehind(ICharacter ch, IRoomExit exit, bool useKeys, bool mustSecure = false,
+		ILock? builtIn = null)
 	{
 		var door = exit?.Exit.Door;
 		if (door is null)
@@ -600,12 +608,14 @@ public class FollowingPath : Effect, IEffectSubtype, IRemoveOnCombatStart
 			return;
 		}
 
-		var keys = ch.Body.ExternalItems
-		             .SelectMany(x => x.ShallowAccessibleItems(ch))
-		             .SelectNotNull(x => x.GetItemType<IKey>())
-		             .ToList();
-		var usableKeys = keys
-		                 .Where(x => door.Locks.Any(y => !y.IsLocked && y.CanLock(ch, x)))
+		var locks = LocksToSecure(door, builtIn).Where(x => !x.IsLocked).ToList();
+		if (locks.Count == 0)
+		{
+			return;
+		}
+
+		var usableKeys = AccessibleKeys(ch)
+		                 .Where(x => locks.Any(y => y.CanLock(ch, x)))
 		                 .Select(x => Tuple.Create(x, GetHoldPlanForItem(ch, x.Parent)))
 		                 .Where(x => x.Item2.PlanIsFeasible() == InventoryPlanFeasibility.Feasible)
 		                 .ToList();
@@ -614,10 +624,32 @@ public class FollowingPath : Effect, IEffectSubtype, IRemoveOnCombatStart
 			return;
 		}
 
-		LockDoor effect = new(ch, door, usableKeys);
+		LockDoor effect = new(ch, door, usableKeys, builtIn);
 		ch.AddEffect(effect);
 		ch.RemoveEffect(effect, true);
 	}
+
+	internal static IEnumerable<IKey> AccessibleKeys(ICharacter actor)
+	{
+		foreach (var item in actor.Body.ExternalItems)
+		{
+			// A ring is itself a key. Removing a key from it can cost a second free
+			// hand while carrying stock and would duplicate the plan.
+			if (item.GetItemType<IKeyring>() is { } ring)
+			{
+				yield return ring;
+				continue;
+			}
+
+			foreach (var key in item.ShallowAccessibleItems(actor).SelectNotNull(x => x.GetItemType<IKey>()))
+			{
+				yield return key;
+			}
+		}
+	}
+
+	internal static IEnumerable<ILock> LocksToSecure(IDoor door, ILock? builtIn) =>
+		ReferenceEquals(door, builtIn) ? door.LocksIncludingBuiltIn() : door.Locks;
 
 	private static IInventoryPlan GetHoldPlanForItem(ICharacter ch, IGameItem item)
 	{

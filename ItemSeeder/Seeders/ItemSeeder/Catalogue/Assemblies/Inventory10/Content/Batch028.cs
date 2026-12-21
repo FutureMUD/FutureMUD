@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch028() =>
 	[
+		new("item", "antiquity_glass_usekh_collar", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4efcb68a4090c958c3ab68b9ec9b65cdcef9295e1b744cfabb04ea046622cc4d"),
+		new("item", "antiquity_hellenic_corinthian_bronze_helmet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "588bf8c15e53ded3c0c3cd79f60685024da462c0da86252bc847f57298a251ce"),
+		new("item", "antiquity_ink_brush", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7a35d5f747fc8f172bb2bfc390134dc13d6ddb809c9884d75cf87deca2d54dc9"),
 		new("item", "antiquity_kushite_leather_scale_breastguard", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "69b5f2a90978b675eaf377962811074de5d5d711b6d186a36c1035e3b0f1d15a"),
 		new("item", "antiquity_linen_bandage_roll", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "32cf53120a56436560998b180a0cf27201d94880197a87c7404129d8e52bff1c"),
 		new("item", "antiquity_linen_tending_kit", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7bf6a673785e5a7f31d206404a1cde96050af1ef75291c724bf7b8930390d82b"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "antiquity_weapon_etruscan_light_javelin", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9581fbc2f9fac3abf9a439d63023fcb2d27cf65e2664d35f6e3f3b50cb42e931"),
 		new("item", "antiquity_weapon_kushite_iron_spear", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c54375361deb2d6f022d49ef958d7b4f6cbcc28c129a233e00f0abb98e58f0e4"),
 		new("item", "antiquity_weapon_kushite_light_javelin", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "403d998c3f914ae4bb8cf2c1dd0e00d23c1d7da07ddc7ed58024acc3c7a8d031"),
-		new("item", "antiquity_weapon_punic_socketed_infantry_spear", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa4e9a0144972f44b36df15faa4ea61c636af0c60a2b11a71ed26b9b0e09a8d4"),
-		new("item", "antiquity_weapon_scythian_sagaris", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7149aeb3b34e5bfe8190990db00685ebbccf8c26d1b5fa0a7aaef2f0b1dc491f"),
-		new("item", "antiquity_willow_bark_packets", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "72b8700e92f8b4fc1609b93d9b7dec562263242e3627cbe8afb9248a208f522f"),
 	];
 }

@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch047() =>
 	[
+		new("item", "industrialised_transport_support_spares_0177_wall_mounted_pump", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6189a6767d6810684eb7f2f3f54998abf16abb020f5049b207816f0dbb289879"),
+		new("item", "industrialised_weapons_police_military_0004_plain_scabbard", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "837c92f988c1f9ba4d67d37211ac12b40e49fd7bc16a5be540d09c1bfdecd358"),
+		new("item", "industrialised_weapons_police_military_0007_plain_shield", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a811b80ef8347a8e9d88e218337f78b08d9373aef73f4751c357eee6fb83c5fd"),
 		new("item", "industrialised_weapons_police_military_0016_reinforced_magazine", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "57b0bcc55e03ac00da599b60c9370f93c0aa9315f554f3a4e686a2b9c9ee6846"),
 		new("item", "industrialised_weapons_police_military_0040_heavy_duty_signal", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_weapons_police_military_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "f2d878a0bc8cc24009c122d27e0e817d1e08ff90036534d360d99d8be2f39647"),
 		new("item", "industrialised_weapons_police_military_0057_portable_shield", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d1a5613f147535a0e8696e3ba51b881a10a7552f7936927c51d43a12ad4f132f"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "medieval_domestic_canvas_tool_roll", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a50118c57b426d6cf928af45d6b4f60de24126ddc7a287513faa36aff4228418"),
 		new("item", "medieval_domestic_dried_herb_sachet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "be1b1ab018a5198d8f248251993df4b0538b2e7a74b6a9bcbc1b49186ce0ff8d"),
 		new("item", "medieval_domestic_fur_storage_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "054a6df8568d8ee975bf77c49020248f449259a790eebfc3bf86978c9c92ba60"),
-		new("item", "medieval_domestic_keepsake_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "075dc4484e3241d69e173e947bbbe9532398e544282c953f83e6fb7bc1c682a0"),
-		new("item", "medieval_domestic_kitchen_hutch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ed54737dc2efabb7b8de3a54a2763a19ae8a99486502744dc75f0b0e6144291d"),
-		new("item", "medieval_domestic_leather_coin_purse", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "250b26e0d5714bef51037e7a32818abf9d6f7eef1335d14be1cd54c6d550f422"),
 	];
 }

@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch065() =>
 	[
+		new("item", "renaissance_medical_fumigation_brazier", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6d62210862ff04dcba49cef80f31c8ae3fa684e9b61e985900a2cf1b6a7312a0"),
+		new("item", "renaissance_medical_horse_fleam", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1730986b41802ae592d0ff0cfaf55ed703662788c25939f480f8a80ebed78d56"),
 		new("item", "renaissance_medical_mummy_powder_jar", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9969dd919df5322901af751f8060d1aa7d77bcb61db35a053461a4abccdc770d"),
 		new("item", "renaissance_medical_neck_support", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0455222dc194abac854bc30fc7013080f2931f2162c394d75b1c20253c841bec"),
 		new("item", "renaissance_medical_sarsaparilla_root_stock", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4b33c0f56c978d5085eca2964c96f1062cd971624dd04d1e2834f790358e2518"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "renaissance_ryukyu_pleated_wrapskirt", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "65197294eb2933406287faa6d22d3279d1bfc2bf98870d732cc9b9768ac10adf"),
 		new("item", "renaissance_sahel_narrow_longtunic", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9cca6bf90713e58cd71f915c5be02906e6a0f0b134bd5386c8518a32cba69e8b"),
 		new("item", "renaissance_sahel_soft_ridingboots", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e8e258f39fab193923b089502bfc4e62e14860aef543a42ab18eb1d55d1a0f30"),
-		new("item", "renaissance_seasia_full_ceremonialskirt", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "36478dc47cc2ad6241906ada51f0a11da71210624328f8d07b61af93f99f6cff"),
-		new("item", "renaissance_seasia_short_collarless_jacket", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ee9e747db99f55d6140d26dc9b7d4274078d1bbc60df4a262ff886ca6cd0d74a"),
 	];
 }

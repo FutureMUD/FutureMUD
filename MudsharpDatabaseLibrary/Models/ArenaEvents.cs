@@ -31,6 +31,9 @@ public class ArenaEvent
     public bool PayNpcAppearanceFee { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime ScheduledAt { get; set; }
+#nullable enable
+	public string? GameStart { get; set; }
+#nullable restore
     public DateTime? RegistrationOpensAt { get; set; }
     public DateTime? StartedAt { get; set; }
     public DateTime? ResolvedAt { get; set; }

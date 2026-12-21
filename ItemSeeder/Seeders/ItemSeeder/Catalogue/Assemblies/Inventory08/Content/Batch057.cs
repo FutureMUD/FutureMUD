@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch057() =>
 	[
+		new("item", "preindustrial_food_tail_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "115b085b7ef2764199e75547b1bacc42d820530a7be0723aaae208c99ed892a7"),
+		new("item", "preindustrial_food_thick_onion_pottage", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1243b46edf238707f7189b98a3f45024c32fe3ce13dbb4f6aad2f2db38ffc8ac"),
 		new("item", "preindustrial_food_turnip_soup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fbcce6b7b9a101a283a8627fede2d40c1c28fb20fbbda43985eee655a473c945"),
 		new("item", "preindustrial_food_vinegar_cabbage_salad", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "778bf36aa1ff91fbcce51bd0b34c6563793862dc319d2f07323979e705090f85"),
 		new("item", "preindustrial_food_vinegar_onion_relish", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0c748624decc719ff1b68fa059ddd51f33821fb1118bd2a22d8c8fbd24d42ad5"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "preindustrial_trade_tanner_bark_barrel", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c219226f2993e4c9f7f74bff7662840c8785991f62fc037f87dbd461d8d13175"),
 		new("item", "preindustrial_workshop_lit_forge", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:preindustrial_workshop_forge"], ItemSeederOwnershipPolicy.RequiredRelationship, "3b3caad17e53e6fca42f3bc2115c43c2bef2711ad141bd29e8f0211a9f7e77ea"),
 		new("item", "preindustrial_writing_fine_quill_pen", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "18c6395ddafaa1540ac54fa2f1119098718f62e2aef744deb3d5c5d9bca3906a"),
-		new("item", "preindustrial_writing_ruled_rag_paper_sheet", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "55e8e1d698f4159603e51e1e0eb19f7e6dc92a4547694ce1a009f62765f3d371"),
-		new("item", "primary_production_charcoal_clamp_site", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2c724caff4fd3e19447baf91f1fc5a1e757598b34702380cd94cf5181486ddd1"),
 	];
 }

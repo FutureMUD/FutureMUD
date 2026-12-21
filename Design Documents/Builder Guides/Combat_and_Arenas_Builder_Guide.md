@@ -134,9 +134,9 @@ Substitute `ArenaAlwaysEligible` for `ReedbankOpenEntry` if using the seeded pro
 
 ### Supply reserve entrants and set the schedule
 
-In Reedbank's ready room, load one or two approved reserves with `npc load <reserve-template-id>`. Give them the Yard Reserve global setting through their NPC template, usable kit and an AI that leaves them available there. A manager standing at the arena can inspect the roster with `arena manager stable`. An NPC must be able, eligible for the class and rating range, and available to this bout. A player who signs up first gets the seat. At preparation, autofill first looks in the stables for empty seats and can then call a side's optional `npcloader` prog for the remaining places. No loader is needed for a ready reserve. A shortage does **not** enforce a minimum turnout. Check the roster if the town promises a two-person contest.
+In Reedbank's ready room, load one or two approved reserves with `npc load <reserve-template-id>`. Give them the Yard Reserve global setting through their NPC template, usable kit and an AI that leaves them available there. A manager standing at the arena can inspect the roster with `arena manager stable`. An NPC must be able, eligible for the class and rating range, and available to this bout. A player who signs up first gets the seat. At preparation, autofill first looks in the stables for empty seats and can then call a side's optional `npcloader` prog for the remaining places. No loader is needed for a ready reserve. After backfill, a contest with several sides needs entrants on at least two of them. Otherwise the arena calls it off and returns the stakes before issuing kit.
 
-For a recurring fixture, the **player marshal** stands at the venue and enters the following. Supply a real Saturday date and time in the marshal's account format. The reference anchors a fixed interval of seven real days. The recurrence creates an instance at its trigger, so advertise it as the meeting time and allow for registration and preparation. `arena events` distinguishes the projected next occurrence from an actual event with an ID.
+For a recurring fixture, the **player marshal** stands at the venue and enters the following. Supply a real Saturday date and time in the marshal's account format. The reference anchors registration at a fixed interval of seven real days. With ten minutes of registration and one minute of preparation, a meeting at 19:49 gives a live start of 20:00. `arena events` shows the live start in the viewer's time zone. An Auto row becomes a numbered fixture when registration opens.
 
 ```text
 arena manager autoschedule "Saturday Staff Bout" every 7d from <Saturday date and time>
@@ -146,6 +146,23 @@ arena events
 
 To open advance registration for a separately planned inaugural match, an Admin can use `arenaevent edit new "Reedbank Yard" "Saturday Staff Bout" <future date and time>` and `arenaevent close` ahead of time. Use the following Saturday as the first recurring reference if the opening match is already booked. `arena manager autoschedule "Saturday Staff Bout" off` stops future creation. An existing fixture has its own event ID and lifecycle.
 
+#### Starting at the same in-game hour
+
+For a daylight bout choose `game` and give the local **fight start** on the venue's economic-zone calendar. The following examples are alternatives for a manager at the yard and an admin editing the event type. Replace the date with one on your calendar.
+
+```text
+arena manager autoschedule "Saturday Staff Bout" game every 7 days from 19/january/1511 09:00
+
+arenaeventtype edit "Saturday Staff Bout"
+arenaeventtype set autoschedule game every 7 days from 19/january/1511 09:00
+arenaeventtype close
+arena events
+```
+
+Give two formats an interval of two days each and first dates one day apart to alternate them. With a clock running at four times real speed, ten real minutes of registration and one minute of preparation, a 09:00 fight opens at 08:16 and closes entries by 08:56. Both places can fill earlier. A three-minute bout ends by 09:12. The interval must leave room for the entry and preparation windows.
+
+Set the schedule before registration is due. The arena skips missed openings and those when the venue is in use. `arena events` marks the local game date and time with `(game)`. After a restart the next opening still follows that calendar. A bout already open for entries keeps its number and wagers. A restart after preparation begins cancels an unfinished fight and returns unsettled stakes. Changing the template affects future bookings only.
+
 ### Follow a Saturday from registration to results
 
 1. **The novice enters.** At the venue use `arena events`, then `arena signup <event-id> 1 "Reedbank Novice"`. A second player can take side 2, or the stable reserve can fill the vacancy when registration closes. `arena withdraw <event-id>` withdraws an entry while withdrawal is allowed. Full sides can move to preparation early.
@@ -154,6 +171,14 @@ To open advance registration for a separately planned inaugural match, an Admin 
 4. **The result is settled.** A knockdown or concession gives the remaining side the win. At the time limit a bout without a winner can draw. Resolving handles the result and wagers. Cleanup disengages fighters, returns tracked equipment, routes PCs to their after-fight room and returns reserves to the stables when configured. A combatant class can separately enable stable recovery or NPC resurrection. Neither policy heals the PC novice. Entrants can use `arena ratings "Reedbank Novice"` and the marshal can use `arena manager ratings` to follow the season.
 
 ### Wagers and a cancelled fixture
+
+To sell tickets at specific rooms, edit the arena and use `combatarena set cell Betting add <room id>` for each counter or gallery. An observation room can also take bets. Removing the last Betting role with `combatarena set cell Betting remove <room id>` restores remote betting. Cancellation and collection work away from the counter.
+
+If nobody backed the winning side or a draw, the house normally keeps the pool. Set `editstaticconfiguration ArenaRefundUnbackedPools` to `true` to return stakes in this case at every pari-mutuel venue in the world. The result still counts. Fixed-odds bets are unaffected.
+
+A fighter conceding a points bout gives the win to the last remaining side, regardless of the score so far. The time-limit scorecard still decides a bout that goes the distance. A spectator who decides to fight must cancel any wager on that event before signing up. Opening another body for the same character leaves that restriction in place.
+
+The clerk accepts stakes that can be refunded in the arena's change coins. Winnings are rounded down to payable coin amounts, with the original winning stake guaranteed. The arena keeps the remainder. The same payable amount applies to immediate cash, blocked payouts and collection after a restart.
 
 Fixed odds quote a price when the bet is placed. Pari-mutuel bets share a pool whose return depends on the distribution of stakes. Choose with `arenaeventtype set betting fixed` or `arenaeventtype set betting parimutuel`. Before Live, a spectator can use `arena bet odds 1 <event-id>`, then `arena bet place 1 "<amount in local currency>" <event-id>`. The stake is collected immediately. An entrant cannot bet on their own bout. Keep funds available for winning bets. Managers can deposit physical cash with `arena manager deposit <amount>`, and bettors can inspect `arena bet list`, `arena bet history` and `arena bet collect <event-id>` for money owed. [Economic foundations](Economic_Foundations_Builder_Guide.md)
 

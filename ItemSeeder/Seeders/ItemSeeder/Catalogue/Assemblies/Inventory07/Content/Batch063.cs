@@ -9,6 +9,7 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch063() =>
 	[
+		new("item", "renaissance_jewellery_mes_anklet_578", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "30701c8c1770f8a3d3e91230f43d69026ec3a54408e216e92286da2e838a90ac"),
 		new("item", "renaissance_jewellery_mes_pin_581", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fbd35c60699b99cb4d83ccd5e51cbb2744f6bb3cfa33f2d5aa87d04d635d81a2"),
 		new("item", "renaissance_jewellery_mes_temple_ring_588", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "838ac1af9dd2ac662ac38e1eb69cd54801db5fa7ca6a14a1dab3a10188468351"),
 		new("item", "renaissance_jewellery_mes_wreath_590", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7a2a71b065a2c29bf6146573e8e49efbf04249858b4f90139865763095b2f562"),
@@ -48,6 +49,5 @@ public static partial class Inventory07Stock
 		new("item", "renaissance_military_poleyns_rounded", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "58dc9474420dab72e43c54b7e66903ed1e191e92e773eb4e3cbc64850e10b4a2"),
 		new("item", "renaissance_military_wheellock_pistol", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "20ef898ae1fd45110f2f566b4fc1fefe126c7e26c0e347542bd18a46476c79d4"),
 		new("item", "renaissance_ming_widesleeve_scholarrobe", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e71c42d19406e27ff133da5c101ee58361b6869107414eb76fcb6921833afb23"),
-		new("item", "renaissance_ottoman_broad_sleeve_outerrobe", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a8271c4135f2720629176e52d810aaa5f4e430fc81f424a9ad1d90260d29fd0d"),
 	];
 }

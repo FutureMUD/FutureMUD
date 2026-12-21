@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch069() =>
 	[
+		new("outfit", "earlymodern_outfit_0881", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:earlymodern_religious_zoroastrian_kusti", "item:earlymodern_religious_zoroastrian_prayer_cap", "item:earlymodern_religious_zoroastrian_sudreh", "item:renaissance_persianate_close_ankle_trousers", "item:renaissance_persianate_long_fitted_coat", "item:renaissance_persianate_pointed_slippers"], ItemSeederOwnershipPolicy.StockAggregate, "d63f1eaead8632c0e076086a16f58aa72809ade049e719b41242d8a87eedef56"),
 		new("outfit", "industrialised_outfit_001", "outfits", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0002_plain_apron", "item:industrialised_clothing_footwear_uniforms_0003_plain_shirt", "item:industrialised_clothing_footwear_uniforms_0004_plain_trousers", "item:industrialised_clothing_footwear_uniforms_0005_plain_boots"], ItemSeederOwnershipPolicy.StockAggregate, "d0367fb0e5aa97bd51acdb87683248635e7c423a55c3a3054e8c2e68203eac0c"),
 		new("outfit", "industrialised_outfit_016", "outfits", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0066_folding_dress", "item:industrialised_clothing_footwear_uniforms_0067_folding_jacket", "item:industrialised_clothing_footwear_uniforms_0068_folding_hat", "item:industrialised_clothing_footwear_uniforms_0069_folding_gloves"], ItemSeederOwnershipPolicy.StockAggregate, "3e803db150cc6e03e94b18afac6289a123e42cfac43cd42433577b65ef5ecd06"),
 		new("outfit", "industrialised_outfit_038", "outfits", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0160_precision_scarf", "item:industrialised_clothing_footwear_uniforms_0161_precision_skirt", "item:industrialised_clothing_footwear_uniforms_0162_precision_socks", "item:industrialised_clothing_footwear_uniforms_0163_precision_vest"], ItemSeederOwnershipPolicy.StockAggregate, "c0fe495d3d7c99b3f890dede0c4db7d11252818eea3e76ab90e49b00bcb6acd9"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("prog", "CrApKAncToo17TCar-315", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0b8c1d09248b62bd833aab0cb766029c7e82dac1837fb2612524015f7e6e66b9"),
 		new("prog", "CrApKAndCoo109TCoo-710", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "846af1b86b85051f89bdb9bfd73778505e35feec57b852b21cfa4f2a39a2f9b0"),
 		new("prog", "CrApKCelTex7TTai-535", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "28a4384b0ce0f8301a9f9c3f43de8a62d9285e15be33e82bceeadb9324a83016"),
-		new("prog", "CrApKCelTex7TTai-540", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "04885dc0e77ea3dda19fca954dfaf36a25c8cc7f4cb204f447eabb2b3f308e3d"),
 	];
 }

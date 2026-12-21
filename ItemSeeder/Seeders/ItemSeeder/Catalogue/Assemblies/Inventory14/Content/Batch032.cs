@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch032() =>
 	[
+		new("item", "earlymodern_door_swa_screen_519", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "cab768570d2e6056bbaff71320279cd3f8555ceefb35081e86057a8acfaa4a17"),
 		new("item", "earlymodern_door_swa_secure_door_517", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "cdd94507423932d0c93909c7998f674475d59653ac29e92f9b35b77138ad9bc7"),
 		new("item", "earlymodern_dutch_clothing_short_wool_overjacket", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "93ea6e7c93f9d68093819b5af7d06d06f47f6d67d99df6151385f8fd307297ac"),
 		new("item", "earlymodern_dutch_clothing_short_wool_work_jacket", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d16ddf77b862a2f2650f6a23aa496e2eb3008fcd648398891db6f585bb33807d"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "earlymodern_furniture_mag_clock_case_08", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a0c81405aa0c33c1dc0255fe073e522a10547002f4d91c228eeb3a0d3c906a7d"),
 		new("item", "earlymodern_furniture_mag_side_table_03", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "cbf8ac809f7e1667f50c9b3aa5d47269ea3cd6aafda76a555e23dddec5aba695"),
 		new("item", "earlymodern_furniture_mes_writing_desk_14", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "be382f6d67ebf45882f6c914d5af70df4e08d268fae4d089e859469d5546e939"),
-		new("item", "earlymodern_furniture_mrd_archive_wall_06", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b529dc446b295c8965c8f1ea9bc8fb3f7122fa8684a5b015168a6e5c4d74bcc9"),
 	];
 }

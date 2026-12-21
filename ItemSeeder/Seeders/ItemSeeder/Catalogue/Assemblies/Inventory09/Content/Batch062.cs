@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch062() =>
 	[
+		new("item", "renaissance_jewellery_eon_hairpin_162", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1dcbd3cc37655f3c6f91b4d7d6d755805089a9a7401c086be3706edffd339147"),
+		new("item", "renaissance_jewellery_iba_devotional_medal_52", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "77a624abb3262234dded4e4455f83ed32aa4d4e89fdc224bdeba5ac7e4db98b2"),
 		new("item", "renaissance_jewellery_ind_armlet_547", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b92bc23af0043396eede8c46d51283c42806b0d526dca78f1b1d7ae7f9f0db75"),
 		new("item", "renaissance_jewellery_ind_bracelet_546", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "08be5c1c2549d6892ee6459334a77325882ea743b6fadc4b8276ff76d41d920e"),
 		new("item", "renaissance_jewellery_ind_circlet_553", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dc33cf03624b9ef66da912e28dab4204cfde2c6125bf0dab354ac2ac1a4ef61c"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "renaissance_medical_suture_needle", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d60ca9b8aa8ea1429ddf86a607467b1214e05fc45828c187b34d94afb8565eb9"),
 		new("item", "renaissance_medical_weapon_salve_pot", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "acea60fdc719fbc91356c2cdecc1c55db5bd6e5c7388e7e8dcbf4286cca35e38"),
 		new("item", "renaissance_military_barbute_open", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a0bc935951a0627a66120af6b33c4fb2fd44a5a6d7d64bad576fbf48b5521828"),
-		new("item", "renaissance_military_brigandine_livery_vest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a74ee564104ee0668674f73cbd58a5ede1aad50523b7b23630cf1e866efe000e"),
-		new("item", "renaissance_military_cabasset_ridged", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d682e5ad36869319a93747198f6ef57271a929b4694e5ec55ccdee9d9ae56c54"),
 	];
 }

@@ -54,6 +54,7 @@ public class CraftToolUsageTests
         gameworld.Setup(x => x.DebugMessage(It.IsAny<string>()));
 
         Mock<IToolItem> toolItemComponent = new();
+        toolItemComponent.Setup(x => x.CanUseTool(It.IsAny<ITag>(), It.IsAny<TimeSpan>())).Returns(true);
 
         Mock<IGameItemProto> proto = new();
         proto.SetupGet(x => x.Id).Returns(1L);
@@ -262,6 +263,7 @@ public class CraftToolUsageTests
         gameworld.Setup(x => x.DebugMessage(It.IsAny<string>()));
 
         Mock<IToolItem> toolItemComponent = new();
+        toolItemComponent.Setup(x => x.CanUseTool(It.IsAny<ITag>(), It.IsAny<TimeSpan>())).Returns(true);
         toolItemComponent.Setup(x => x.CountAsTool(toolTag.Object)).Returns(true);
         toolItemComponent.Setup(x => x.ToolTimeMultiplier(toolTag.Object)).Returns(0.8);
 
@@ -386,6 +388,17 @@ public class CraftToolUsageTests
 
         Mock<IActiveCraftEffect> effect = new();
         effect.SetupProperty(x => x.NextPhaseDuration);
+
+		// Both phases need four seconds after the speed modifier. A five-second
+		// tool can complete one phase, but cannot be reserved for the entire run.
+		toolItemComponent.Setup(x => x.CanUseTool(toolTag.Object, It.IsAny<TimeSpan>()))
+			.Returns((ITag _, TimeSpan duration) => duration.TotalSeconds <= 5);
+		var shortTool = craft.CreateResourceReservation(character.Object, craftComponent.Object);
+		Assert.IsFalse(shortTool.Success);
+		StringAssert.Contains(shortTool.Error, "durability");
+		Assert.AreEqual(1.0, toolItem.Object.Condition);
+		toolItemComponent.Verify(x => x.UseTool(It.IsAny<ITag>(), It.IsAny<TimeSpan>()), Times.Never);
+		toolItemComponent.Setup(x => x.CanUseTool(toolTag.Object, It.IsAny<TimeSpan>())).Returns(true);
 
         Assert.IsTrue(craft.HandleCraftPhase(character.Object, effect.Object, craftComponent.Object, 1));
         Assert.AreEqual(1.0 - 4.0 / 60.0, toolItem.Object.Condition, 0.000001);

@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch058() =>
 	[
+		new("item", "renaissance_door_common_braced_door_142", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0e013ace9e1b1f57f16ce04a688f2084c5740fee5263d87900a7313891cc20d1"),
+		new("item", "renaissance_door_common_courtyard_gate_134", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1fe3ceaa06d35b0e062173576f27a3ab0a5222c4663c7e21f0ce48d0d0a7dca7"),
+		new("item", "renaissance_door_common_garden_gate_136", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c265f77e666aca6d09e6074b3085f3dd80cbb8aecebdd8fa5dac537bbfcc3b99"),
 		new("item", "renaissance_door_common_grille_109", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf5c0d619a56a26e34bedc2769caee34763aa1b316c237ec82c91d25e9ff4728"),
 		new("item", "renaissance_door_common_grille_123", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e3ca480516e96428b6df13fd2b35b27c67fea05968a858a40db7c78cda88ebfd"),
 		new("item", "renaissance_door_common_grille_39", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cf33e84a125879fadf2539e447e00002476d3ca4e61018374c5074ff40b2ecab"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "renaissance_door_sai_secure_door_452", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8e353a92c31029e074e2b853c2b3d3477379be3d7ffe6d40ce1dfb5f2302c735"),
 		new("item", "renaissance_door_sai_strike_plate_475", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1e6c9046f6d5901deb25cdca3c6589c0a9699885106a3be92b1670aeb912e43e"),
 		new("item", "renaissance_door_sem_door_bar_359", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "51d228f288379d126a56f6174bfc2ba5ba2455ecdbacc0c6aba2743fe2cda6e1"),
-		new("item", "renaissance_door_stp_courtyard_gate_400", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7377d3841094e64ed4fdb58c3f6cf8e533d17ea25fa2f04bcd76d1dc63ce997e"),
-		new("item", "renaissance_door_stp_lockable_door_409", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "138dcb87aa4882d897dd926e0e49aaf828913078fae7fb005f62b7ec7c2be59b"),
-		new("item", "renaissance_door_wer_braced_door_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "238d33f926fb831e81668ba7904c078287e48cd6b0c73c00f0407aa7f8f60c29"),
 	];
 }

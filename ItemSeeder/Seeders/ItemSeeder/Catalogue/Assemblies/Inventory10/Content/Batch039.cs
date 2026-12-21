@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch039() =>
 	[
+		new("item", "industrialised_clothing_footwear_uniforms_0207_ventilated_socks", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "108ef861b035659520d63467535e16a1e896c09d2c97c8aac66030232ee0d140"),
+		new("item", "industrialised_clothing_footwear_uniforms_0228_field_shirt", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6f25e6afcbb8379618d6c253e1e181716f1f914ec11462d240476eb529a95462"),
+		new("item", "industrialised_clothing_footwear_uniforms_0260_wall_mounted_boots", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0001_plain_rag"], ItemSeederOwnershipPolicy.RequiredRelationship, "343e6f960f613c572a76c51249e58e60c444e1a90f9f4db24992b4ea5ea119a8"),
 		new("item", "industrialised_clothing_footwear_uniforms_0276_travel_dress", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "421b5468af54d4d8765d1c747b753f7f99f0c395ebe033470f999e87ecee73b4"),
 		new("item", "industrialised_clothing_footwear_uniforms_0278_travel_hat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ab558a37e8582369caee03dcc29bb6588cfa0bbbf27bfd7b4a614303caa37461"),
 		new("item", "industrialised_clothing_footwear_uniforms_0315_plain_smock", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0001_plain_rag"], ItemSeederOwnershipPolicy.RequiredRelationship, "f0edbb50feaf38fa4c303e253b1a0153f836f9702257d6e7d771dea6d19a721a"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "industrialised_construction_utilities_0057_portable_beam", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "95797fc4ee64d49bf06d5bdcfd612dcc16e66170ecc5dfe3e6c0241192459e5a"),
 		new("item", "industrialised_construction_utilities_0059_portable_grate", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c5c56f79f9a1a8fd474d4a920e3b0681d58a05e5f2b367ea2ba7482515e27eb0"),
 		new("item", "industrialised_construction_utilities_0079_institutional_grate", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e8fb3f6b52420e5df3950881a4ab02d56b65b8cd037246ac965ec6e2ff7f5798"),
-		new("item", "industrialised_construction_utilities_0084_weatherproof_pipe", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "5302e2307edb3c948d728c077c39859f24246ed7e337210f4486465784ca1049"),
-		new("item", "industrialised_construction_utilities_0098_service_panel", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "65362768bf1bababad84369822026da2cac0ec57fa9ab8d36d25921db1af1770"),
-		new("item", "industrialised_construction_utilities_0142_stackable_brick", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8bf402a2723c8c1eaecd3e5d1f7a8bd895efdead387e9f550f4b15fb43d58a96"),
 	];
 }

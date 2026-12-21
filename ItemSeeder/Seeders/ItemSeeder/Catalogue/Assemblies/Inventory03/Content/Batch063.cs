@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch063() =>
 	[
+		new("item", "renaissance_military_helmet_uzbek_lamellar", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c22ffd5ba4d92e17da997def00c0469955651a38d8fe61ffae1515592344a10"),
+		new("item", "renaissance_military_mail_plate_shirt_ottoman", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "11c5e10f131acfa7c8ac4368c55c00afe6d91d91c22e367ef993426ce84173b3"),
+		new("item", "renaissance_military_matchlock_heavy_musket", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "07bb8b104e154f7a75fc147dff7afbf6dc9f5b99c6e3f075c1246e3c0ae87cd5"),
 		new("item", "renaissance_military_padded_jack", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8d3b40df1cee81a0e0c27b5a01bef87d12ca0942dc3c05e4adc5252fefb911ef"),
 		new("item", "renaissance_military_tassets_scrolled", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ae9990f6390623d467c9200c39692bd2681f1a69319f6e7d6125e4af0fa954d7"),
 		new("item", "renaissance_ming_horseface_panelskirt", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "db402044c00a716577d996832b90c16eebe73ed08a2a09333e384bb7d1ad3724"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("liquid", "Ottoman cardamom coffee liquor", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fb62e2ace9a5092d5d124309b8493628f5d61f9c29b0001254ad1d73d7e94039"),
 		new("liquid", "Vernon naval rum-water", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "50ce48f38117acc44690b3c9cb2d7f5a280ec7de0b736c95b16cf8b1adccdb9d"),
 		new("liquid", "anchovy-lemon table essence", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6fa0b09eea5c332ab30b253bcddd0822ef97c1e4bdba9f83082be8ceec318bd7"),
-		new("liquid", "honeyed grape wine", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c37e2f1430ddf62c3ffe11687bb8c9081f25a301021d2e5c131c7386187e1bef"),
-		new("liquid", "honeyed pomegranate table draught", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ff9bb2eae0a2308939a3bbd2f2e57ba706faff2d480a6771ff1b09631702b9d9"),
-		new("liquid", "marrow-rich broth", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4a53f230ebfa0a068f434e011d8d69a9de2875360600d34aa28b455d32b9ebd4"),
 	];
 }

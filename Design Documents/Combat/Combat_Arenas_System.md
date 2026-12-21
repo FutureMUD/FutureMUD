@@ -57,7 +57,7 @@ This feature must remain **data-driven**, **extensible**, and **safe under failu
 - **Event Types**: immutable templates (multi-side, multi-room support); define side capacities (fixed at type), eligible classes per side, optional per-side rating gates, fees (appearance/victory), BYO toggle, per-side outfit prog, scoring prog, elimination mode, surrender policy, NPC signup/auto-fill flags, and registration/prep/time-limit durations. Managers can **clone** types for quick variants (for example, different capacities).
 - **Seeded Formats**: the stock arena package provides open-entry gladiator duels/skirmishes, regulated boxing and wrestling 1v1s, rating-gated champion challenges, and animal-only bohort examples as editable templates rather than hard-coded runtime special cases.
 - **Elimination Terms**: event types define explicit elimination modes (`NoElimination`, `PointsElimination`, `KnockDown`, `Knockout`, `Death`). Higher-severity outcomes still count (for example, death satisfies knockout/knockdown conditions).
-- **Surrender**: event types can explicitly enable/disable surrender. Combatants can surrender with `arena surrender`.
+- **Surrender** — When permitted, `arena surrender` removes the active fighter from contention. In points bouts a team stays in contention while it has a fighter who has yet to yield. Fully conceded sides drop out of the score comparison. A sole remaining side wins immediately, even if the time-limit scorecard would have named a different winner.
 - **Events (instances)**: created from an Event Type, optionally with **reserved slots** for characters/clans when **manually launched**; progress via a lifecycle (below).
 - **Observation**: **remote viewing only**, via an arena-scoped watcher effect mirroring in-arena output with appropriate audio "quietening" and notice checks for subtle actions.
 - **Betting**: **custodied** wagers (stake moved immediately). Two selectable models: **Fixed-Odds** (snapshot at bet time) and **Pari-Mutuel** (pool). **Draw** outcome supported. If arena lacks payout funds, **payout is blocked** and can be collected later.
@@ -84,9 +84,9 @@ Draft -> Scheduled -> RegistrationOpen -> Preparing -> Staged -> Live -> Resolvi
                           \-> (Abort) -> Aborted
 ```
 - **Draft**: instance created from type; capacities fixed by type; optional reserved slots configured on manual launch.
-- **Scheduled**: waiting for registration open time.
+- **Scheduled** — A real-time recurrence uses the reference instant as registration opening. Both the projected start and the created event's live start include the registration and preparation durations. The scheduler checks that the venue is free when it opens registration and on subsequent retries. A later opening preserves a full registration and preparation window. Durations, time limit and betting model come from the event snapshot.
 - **RegistrationOpen**: PCs/NPCs sign up (per-side policies). Bets accepted. Reserved slots enforced. If NPC auto-fill is enabled but the side has **no loader prog**, auto-fill is prohibited.
-- **Preparing**: close registration; NPC backfill; inventory bundle/strip; outfit progs; signature colour; teleport to waiting rooms (per side).
+- **Preparing** — Close registration and run any configured backfill. If a multi-side event has entrants on fewer than two sides, abort and refund wagers before stripping or issuing kit. Otherwise proceed to preparation, outfit progs and waiting rooms.
 - **Staged**: intro prog/echoes; teleport to arena rooms (teams start separately when available); countdown.
 - **Live**: combat proceeds; scoring and elimination receive combat callbacks; observers see mirrored output with hearing/notice rules.
 - **Live (termination)**: scheduler polling checks elimination conditions continuously; time limit remains a fallback/end-cap.
@@ -95,7 +95,17 @@ Draft -> Scheduled -> RegistrationOpen -> Preparing -> Staged -> Live -> Resolvi
 - **Completed**: immutable record.
 - **Aborted**: manual stop or pre-live failure; default: refund wagers, no appearance/victory fees unless arena policy says otherwise.
 
-**Timers/Drivers**: use the game scheduler/heartbeat; arenas may attach schedules (for example via `IProgSchedule` or equivalent). No cross-reboot restoration.
+### Game-clock fixtures and recovery
+
+An event type can use one of two clocks. The existing `AutoScheduleIntervalSeconds` and `AutoScheduleReferenceTime` describe real-time registration openings. Alternatively, `AutoScheduleGameDays` and `AutoScheduleGameStart` describe the number of game days between bouts and the first **live start** as a stored `MudDateTime`. Selecting one mode clears the other. Turning off a template stops future bookings. Already issued events keep their own settings.
+
+The game-time editor uses the arena economic zone's calendar, feed clock and local time zone. The scheduler uses `MudInstant` and the clock's own day length to calculate future occurrences. Registration opens early enough for both entry and preparation. Each duration is entered in real time and converted using the clock rate, rounding the lead up to a whole game second. A full card can close early and wait for the published start. A fixed game-time slot is skipped if another event occupies the venue at the opening. The next date stays on the original cycle.
+
+Each issued game-time card stores its own `GameStart`. Game clock listeners govern opening, cutoff, staging and the start. `ScheduledAt` supplies a UTC estimate for sorting and compatibility. Live combat limits and cleanup still use elapsed real time. Players see game dates for these cards in `arena events`. Ordinary real-time listings use the viewer's account time zone.
+
+On boot the engine reattaches listeners to scheduled and open cards, refreshes the UTC estimate and schedules future openings from the saved game date. An open card retains its ID, entries and stakes. Expired cards do not start late. The engine cancels interrupted preparation, staging and combat and recovers equipment and unsettled wagers. A settled event does not pay again.
+
+The staging, preparation and participation effects on a character save the event ID in `Definition/ArenaEventId`. Their loaders also accept an ID directly under the effect. A missing or invalid ID causes the character loader to discard that effect so the player can log in.
 
 **Phase Transition Hook**: after each successful state transition announcement, optionally execute the arena phase prog with `(arenaId, eventId, eventName, phaseName)` and swallow/log hook exceptions so transitions remain reliable.
 
@@ -145,9 +155,11 @@ Current scoring prog contract:
 - **Pari-Mutuel**: pool per outcome; dynamic payouts at close with a guaranteed stake floor for winners. Arena takeout is applied to losing pool contributions (not winner stake principal), preventing winner payouts below stake.
 
 **Solvency & Settlement**:
-- Custody stake to arena account immediately.
+- A character identity may enter or hold a wager on an event. The same identity check applies in both directions, including alternative bodies and reserved signups. Cancelling a wager before Live removes that restriction. If the arena has rooms assigned the Betting role, place wagers there. Cancellation and collection remain available elsewhere.
+- The world setting `ArenaRefundUnbackedPools` defaults to false. When enabled, a completed pari-mutuel event with no winning tickets refunds each active stake. This includes an unbacked draw. The sporting result, ratings and any appearance fees stand. Fixed odds keep their normal settlement.
+- Stakes must be refundable in the currency's change coins. Both fixed and pooled payouts use the change algorithm before checking solvency, debiting the arena or posting a claim. Each winner receives at least their stake. Any unpayable fraction stays in the arena. For two opposing stakes of 24 base units with a one-unit coin, a 10% take from the losing stake gives 45 payable units and leaves 3 in the arena.
 - Settlement **blocks payouts** if insolvent; players may collect later when funds exist.
-- Appearance fees are accrued as payout liabilities at resolve, using the same blocked/unblocked collection model.
+- Appearance fees are accrued as payout liabilities at resolve, using the same blocked/unblocked collection model. When collecting an old, unpayable winning ticket, the clerk may return a remainder smaller than the smallest change coin to the arena after successfully delivering the payable coins. Refunds and appearance claims remain at face value.
 - Maintain a **withholding ledger** for unsettled liabilities to avoid taxing phantom profit.
 - Unclaimed money reporting is based on unblocked, uncollected payouts for both bet and appearance liability types.
 
@@ -194,7 +206,7 @@ This is the target accounting policy. Current snapshot periods and the unimpleme
 
 
 ## 12) Failure Modes & Policy
-- **Reboot mid‑event**: cancel event; refund wagers and run safe inventory recovery; do not resume the interrupted event.
+- **Reboot during preparation or combat** — Cancel the interrupted event, return unsettled wagers and recover equipment. Scheduled and open cards follow the recovery rules above.
 - **Disconnect**: participants remain; quitting/linkdead prevention effects applied.
 - **Under-capacity start**: registration-close preparation attempts configured NPC backfill and then proceeds even if a side remains short. There is currently no event-type minimum-capacity switch.
 
@@ -277,7 +289,7 @@ Treat the following as **storage shape suggestions**; map to existing EF convent
 2. Wire them into the gameworld registry (`All`/`IUneditableAll` patterns) and loading/saving flow.  
 3. Add persistence models & migrations; serialize strategy configs and tallies.  
 4. Implement **ArenaModule** commands (list/view/status/signup/surrender/bet/spectate first; creation/edit next).  
-5. Integrate scheduler/heartbeat to drive lifecycle transitions; **no** cross‑reboot restore—cancel & refund instead.  
+5. Drive transitions from the selected clock. Keep open registrations across reboot and cancel interrupted fights.
 6. Hook combat events to strategy engines; enforce elimination/score rules and mercy stoppage by incapacitation.  
 7. Build arena‑scoped watcher effect honoring hearing/notice/privacy rules.  
 8. Implement inventory flows (bundle/restore), outfit progs, signature gear reclaim.  

@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "earlymodern_western_military_fitted_waistcoat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6ed6ff2681bf1ace78f6f642b9c5b1239448727e7b157986809239e97e5b766d"),
+		new("item", "earlymodern_western_military_fur_grenadier_cap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a7ed063229909a9e28acd46227917bc3766e7114badfe369d2cb9da3bf1e9a02"),
+		new("item", "earlymodern_western_military_leather_neck_stock", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c02a882266ed4caed4ca5c49888f2b7b4480d1f88785f82ce09f4cc6d7bd44bb"),
 		new("item", "earlymodern_western_military_short_service_coat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "67391c216a6b347663b9f994e0b4c0d9a1cb5d0b9f210429516313cd5ca82151"),
 		new("item", "industrial_agriculture_forestry_fishing_0003_field_rake", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "4dcdf3d80f219c90bce07169d05885d71dcac2a391c77702f370f96442c3c6be"),
 		new("item", "industrial_agriculture_forestry_fishing_0014_countertop_fork", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "9896692c6f047b60d2b3ff7bf83a2580b81e2378811d741ecb1295940a3ef4f0"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "industrial_science_education_0019_field_balance", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "021e01562308ad1567dfc5bfdde77f23bfdc149c6aa75d3aeef46a7560a0d9a2"),
 		new("item", "industrial_sports_recreation_music_0006_heavy_duty_scrap", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "57127447bf2e85a4fdf20517f41eea308435f31b273151eb95afac189580e970"),
 		new("item", "industrial_telecom_media_photography_0012_heavy_duty_telephone", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "6296ccf0a15b86ecefd93b79e65d19faba6f955dc2280a768265d28c065be107"),
-		new("item", "industrial_telecom_media_photography_0022_folding_telephone", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "74d04d1306fb7a3f650f012e3a982e57371f611cdb184180f93e6cec06fb91a5"),
-		new("item", "industrial_telecom_media_photography_0023_folding_receiver", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "df18faa56bdb5baa8e512cc07f440d2ab8dc2b665cf97fb2e799139efa8ed044"),
-		new("item", "industrial_tools_repair_machinery_0026_stackable_saw", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "d516826fb0037703354d82d140f8d04e403005053c10d53ab6dbb2f5d783fc74"),
 	];
 }

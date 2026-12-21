@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch036() =>
 	[
+		new("item", "earlymodern_ming_military_brimmed_hat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b3de5e54b7c51a4270484fddab11631f01adaa65cf5b116ef5cb7e90451a3f70"),
+		new("item", "earlymodern_ming_naval_officer_overrobe", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "411e9a45d2cd45b44c03b4a1353df12f93d0ada4fa1398e1a4c8b03aa69c69d3"),
+		new("item", "earlymodern_mughal_noble_male_court_garment", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6c813fa391636c0ecb80cca5971427cfa79e5e4375035e2fa00f4125976f2ad5"),
 		new("item", "earlymodern_noble_jewellery_hair_ornament", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "84b363ec4082e766d7fda08b424d4996d8aff8317f11850b3930ccb61c8f33e1"),
 		new("item", "earlymodern_noble_jewellery_pearl_necklace", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "18a046fbd569c8c568a5e9b99fd8db9e3d012dcb03094a842806f8402ed01afa"),
 		new("item", "earlymodern_noble_shared_fine_leather_sandals", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9f3398a325c1eb584ed48754b128b326ba8aa4fed4088a45522340a5d8318ce4"),
@@ -41,13 +44,10 @@ public static partial class Inventory03Stock
 		new("item", "earlymodern_western_naval_officer_dress_coat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f1b415f44bef4a01871971572a0ff812f0555d238131fe2550db8b96ed7213ed"),
 		new("item", "earlymodern_writing_atlas", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "59c7d02b3ce740fa837f25eab1d5e289548cd3b0475e83b12a59d6717aacb5a4"),
 		new("item", "earlymodern_writing_ship_log", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ddccdd4667aaf7cd7f2460f7c817389388f2b4daa502ee0f09cf6a5677a92ffa"),
-		new("item", "historic_drop_spindle", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "be143a13608c0bf4c304de1e463f301c07675a1adfe74a5a9980b2c1f54c4e66"),
+		new("item", "historic_drop_spindle", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fd9e9c0fb174a317c9e0135d0d9feb156acf6470015bb8f99ccf08f3405de6dd"),
 		new("item", "historic_lit_updraft_kiln", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:historic_updraft_kiln"], ItemSeederOwnershipPolicy.RequiredRelationship, "e9e354aae76656e2ca73582e3315ad6670763a44871eb546707c3b3357eb3837"),
 		new("item", "industrial_agriculture_forestry_fishing_0010_field_yoke", "industrial", ["industrial"], ["item:industrial_agriculture_forestry_fishing_0001_field_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "2b3295182ae8ff916fbcb09ce33e3ad64af9f433c877d8feb3ec496534550d17"),
 		new("item", "industrial_automation_access_control_0005_precision_alarm", "industrial", ["industrial"], ["item:industrial_automation_access_control_0001_precision_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "8e36eca0793ee183bfbe400d3519a11c197807ab43f024752aac2defdb8e95eb"),
 		new("item", "industrial_clothing_footwear_uniforms_0010_plain_scarf", "industrial", ["industrial"], ["item:industrial_clothing_footwear_uniforms_0001_plain_rag"], ItemSeederOwnershipPolicy.RequiredRelationship, "ad16ede16c7d6071a4e3e0a24da1959dfa51b9d7d4401ddf0bb93852b8d6c01f"),
-		new("item", "industrial_clothing_footwear_uniforms_0016_reinforced_rag", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "3be8f3d15a8fc345c493e14590cf5626e946a2ddff99b22c879164d709e6cd17"),
-		new("item", "industrial_clothing_footwear_uniforms_0018_reinforced_shirt", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "724b633eae2cec95b6cb4dbb96be26678885056f5540895405ba61f6d4359731"),
-		new("item", "industrial_clothing_footwear_uniforms_0019_reinforced_trousers", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "f80538295a96bd44a6f2ead0b12df6cda614175e96626abb92ba0319fc12bebd"),
 	];
 }

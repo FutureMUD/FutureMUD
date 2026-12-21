@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch029() =>
 	[
+		new("item", "earlymodern_container_ita_punch_bowl_25", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d6bf9f09a30f2d28474ac6e545c379a67d026656f10072a5bf25126670087cb0"),
+		new("item", "earlymodern_container_mag_linen_hamper_14", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "15694f8d0a9db022d757a1ec7effe1f4703d3282eec7d4298c72a8839ad13282"),
+		new("item", "earlymodern_container_mag_purse_15", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "af03f1a9aece445f50fbcb87737efde34a33f841ec57ef5de94f3878ec4974c6"),
 		new("item", "earlymodern_container_mrd_tea_pot_16", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9959a603c9b6178150adc3be006531685504f2c21fd0cbe58c1f208d761b4e7a"),
 		new("item", "earlymodern_container_ott_bottle_23", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8e2b693c2a799bedd1f201c12f57df2ff93cc712e92045de3de44ff373b16c42"),
 		new("item", "earlymodern_container_ott_ewer_24", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c94a71ea58c9ea26a0e895ba604a60c3733b32b57fb8162bce70ff5077258841"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "earlymodern_door_mca_panel_door_609", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ce1725480815bf2fdfa999591d572dcda0d75285deb889b3c027a19ca6bf2a14"),
 		new("item", "earlymodern_door_ming_grille_315", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ecbf8d27177ab9a9d92835d1775cae0b8f93f9a666181e2f5c1d11188d54054d"),
 		new("item", "earlymodern_door_nl_braced_door_21", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "09ba096f4cf2563372352110f9be7de8791981412f2feb92e5d1163c8f015d36"),
-		new("item", "earlymodern_door_nl_hinge_pair_32", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "21fb51e0cc4b4e23a056b7c2ce0028a9a6bd9a8dfda0bd3cf2908f42df782cc6"),
-		new("item", "earlymodern_door_plh_courtyard_gate_141", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0f520624f1a7b3f1e0392cffc3f25df87d23d31ddf894aad53190b4d8b18f8d5"),
-		new("item", "earlymodern_door_plh_screen_139", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c2ad33cb244926e02c95dfa1730eaffe152118264cf979008c58a80745491b8c"),
 	];
 }

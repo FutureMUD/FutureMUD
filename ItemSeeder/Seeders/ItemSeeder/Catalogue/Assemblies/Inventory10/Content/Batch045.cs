@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch045() =>
 	[
+		new("item", "industrialised_science_education_0081_weatherproof_waste", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "74369c41c239f7a675b12e1e76ee004e676556452f5f8ab7d017a62fb653d6c3"),
+		new("item", "industrialised_science_education_0094_service_flask", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "eee82fe1db6ededd645b219b5cbd098c5c045f8ff1266a08e8f19db5cc4a691f"),
+		new("item", "industrialised_science_education_0119_economy_balance", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "24d108eb194329248aada364dcee2b2c7479e78622176b507e6990e6297c19b3"),
 		new("item", "industrialised_science_education_0134_ventilated_flask", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a0b8cc7b5eca318916b49cdc1194873132be92c6820bfdfc27c67e0180550c01"),
 		new("item", "industrialised_science_education_0135_ventilated_beaker", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_science_education_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "2589a4193e10fbb6ca81c36579177e2386b3d3d92f7d90d8f0358ea1f91b0f45"),
 		new("item", "industrialised_science_education_0137_ventilated_chart", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b80de19b4157d6e9dfd53dc54dea6cda4bbd8b0f6537a145e7c99921e9ce7019"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "industrialised_telecom_media_photography_0158_field_projector", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0e3713dce6616d3d94c104cbaea6fd654a7e26ae09270e3cf757b18a037da4b4"),
 		new("item", "industrialised_telecom_media_photography_0163_countertop_receiver", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c7adeb306cef0866227e8f2676a31f0159aa2327e22615bf282dc47429d7633"),
 		new("item", "industrialised_telecom_media_photography_0185_travel_tripod", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_telecom_media_photography_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "cab99ff3521515eeca39a626f25c05eb2355cff2662e9b7fa463501336ce4a3f"),
-		new("item", "industrialised_telecom_media_photography_0198_utility_projector", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "fb266b5c28a60c11b7c77d630cf69153d56713b624d6295f026d3b0fa403e33d"),
-		new("item", "industrialised_telecom_media_photography_0208_plain_projector", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "80ed27c6723c9ceccb37536fb6de55ab20e9e76262334b9decd7659c74603244"),
-		new("item", "industrialised_telecom_media_photography_0212_reinforced_telephone", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d38374e166e3b88af17f7d00a03ec95ad4ef9fe15c13fa66a573f3c41ce10ee5"),
 	];
 }

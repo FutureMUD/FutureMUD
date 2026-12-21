@@ -30,6 +30,18 @@ public sealed class ArenaEventType : SaveableItem, IArenaEventType
             ? TimeSpan.FromSeconds(model.AutoScheduleIntervalSeconds.Value)
             : null;
         AutoScheduleReferenceTime = model.AutoScheduleReferenceTime;
+		if (model.AutoScheduleGameDays is > 0 && model.AutoScheduleGameStart is not null)
+		{
+			var start = MudDateTime.FromStoredStringOrFallback(model.AutoScheduleGameStart, Gameworld,
+				StoredMudDateTimeFallback.Never, FrameworkItemType, Id, Name, nameof(model.AutoScheduleGameStart));
+			if (start.Date is not null)
+			{
+				GameSchedule = new ArenaGameSchedule(model.AutoScheduleGameDays.Value, start);
+			}
+
+			AutoScheduleInterval = null;
+			AutoScheduleReferenceTime = null;
+		}
         BettingModel = (BettingModel)model.BettingModel;
         AppearanceFee = model.AppearanceFee;
         VictoryFee = model.VictoryFee;
@@ -65,9 +77,9 @@ public sealed class ArenaEventType : SaveableItem, IArenaEventType
     public TimeSpan? TimeLimit { get; private set; }
     public TimeSpan? AutoScheduleInterval { get; private set; }
     public DateTime? AutoScheduleReferenceTime { get; private set; }
-    public bool AutoScheduleEnabled => AutoScheduleInterval.HasValue &&
-                                      AutoScheduleInterval.Value > TimeSpan.Zero &&
-                                      AutoScheduleReferenceTime.HasValue;
+	public ArenaGameSchedule? GameSchedule { get; private set; }
+	public bool AutoScheduleEnabled => GameSchedule is not null ||
+	                                   (AutoScheduleInterval > TimeSpan.Zero && AutoScheduleReferenceTime.HasValue);
     public BettingModel BettingModel { get; private set; }
     public decimal AppearanceFee { get; private set; }
     public decimal VictoryFee { get; private set; }
@@ -98,7 +110,7 @@ public sealed class ArenaEventType : SaveableItem, IArenaEventType
         sb.AppendLine($"Appearance Fee: {Arena.Currency.Describe(AppearanceFee, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
         sb.AppendLine($"Victory Fee: {Arena.Currency.Describe(VictoryFee, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
         sb.AppendLine($"Pay NPC Appearance Fee: {PayNpcAppearanceFee.ToColouredString()}");
-        sb.AppendLine($"Auto Schedule: {DescribeAutoSchedule(actor)}");
+		sb.AppendLine($"Auto Schedule: {ArenaScheduleCommands.Describe(this, actor)}");
         sb.AppendLine($"Intro Prog: {IntroProg?.MXPClickableFunctionName() ?? "None".ColourError()}");
         sb.AppendLine($"Scoring Prog: {ScoringProg?.MXPClickableFunctionName() ?? "None".ColourError()}");
         sb.AppendLine($"Resolution Override Prog: {ResolutionOverrideProg?.MXPClickableFunctionName() ?? "None".ColourError()}");
@@ -129,7 +141,9 @@ public sealed class ArenaEventType : SaveableItem, IArenaEventType
 	#3registration <timespan>#0 - sets the registration duration
 	#3preparation <timespan>#0 - sets the preparation duration
 	#3timelimit <timespan>|none#0 - sets or clears the time limit
-	#3autoschedule <interval> <reference>|off#0 - sets or clears recurring event creation
+	#3autoschedule every <interval> from <reference>#0 - opens registration on a real-time schedule
+	#3autoschedule game every <number> days from <date> <time>#0 - sets fight starts by the arena's game clock
+	#3autoschedule off#0 - stops future bookings
 		#3betting <fixed|parimutuel>#0 - sets the betting model
 		#3appearance <amount>#0 - sets the appearance fee
 		#3victory <amount>#0 - sets the victory fee
@@ -257,8 +271,13 @@ public sealed class ArenaEventType : SaveableItem, IArenaEventType
             return false;
         }
 
-        RegistrationDuration = mts;
-        Changed = true;
+		if (!ValidateGameDurations(actor, mts, PreparationDuration))
+		{
+			return false;
+		}
+
+		RegistrationDuration = mts;
+		DurationChanged();
         actor.OutputHandler.Send($"Registration duration is now {RegistrationDuration.Describe(actor).ColourValue()}.");
         return true;
     }
@@ -277,8 +296,13 @@ public sealed class ArenaEventType : SaveableItem, IArenaEventType
             return false;
         }
 
-        PreparationDuration = mts;
-        Changed = true;
+		if (!ValidateGameDurations(actor, RegistrationDuration, mts))
+		{
+			return false;
+		}
+
+		PreparationDuration = mts;
+		DurationChanged();
         actor.OutputHandler.Send($"Preparation duration is now {PreparationDuration.Describe(actor).ColourValue()}.");
         return true;
     }
@@ -311,83 +335,30 @@ public sealed class ArenaEventType : SaveableItem, IArenaEventType
         return true;
     }
 
-    private bool BuildingCommandAutoSchedule(ICharacter actor, StringStack command)
-    {
-        if (command.IsFinished)
-        {
-            actor.OutputHandler.Send(
-                $"Current auto-schedule: {DescribeAutoSchedule(actor)}\nUse #3autoschedule every <interval> [from] <reference>#0 or #3autoschedule off#0."
-                    .SubstituteANSIColour());
-            return false;
-        }
+	private bool ValidateGameDurations(ICharacter actor, TimeSpan registration, TimeSpan preparation)
+	{
+		if (GameSchedule is null || ArenaGameTiming.IsValid(GameSchedule, registration, preparation))
+		{
+			return true;
+		}
 
-        string firstToken = command.PopForSwitch();
-        if (firstToken.EqualToAny("none", "off", "clear", "remove", "disable"))
-        {
-            ConfigureAutoSchedule(null, null);
-            actor.OutputHandler.Send("Automatic scheduling is now disabled for this event type.".Colour(Telnet.Green));
-            return true;
-        }
+		actor.OutputHandler.Send("Allow time for registration and preparation between scheduled game starts.".ColourError());
+		return false;
+	}
 
-        string intervalText = firstToken;
-        if (firstToken.EqualTo("every"))
-        {
-            if (command.IsFinished)
-            {
-                actor.OutputHandler.Send("You must specify a recurrence interval.".ColourError());
-                return false;
-            }
+	private void DurationChanged()
+	{
+		Changed = true;
+		if (AutoScheduleEnabled)
+		{
+			Gameworld.ArenaScheduler.SyncRecurringSchedule(this);
+		}
+	}
 
-            intervalText = command.PopSpeech();
-        }
-
-        if (!MudTimeSpan.TryParse(intervalText, actor, out MudTimeSpan? intervalMud))
-        {
-            actor.OutputHandler.Send(
-                "That is not a valid interval. Examples: #36h#0, #390m#0, #31d 2h#0.".SubstituteANSIColour());
-            return false;
-        }
-
-        TimeSpan interval = intervalMud.AsTimeSpan();
-        if (interval <= TimeSpan.Zero)
-        {
-            actor.OutputHandler.Send("The interval must be greater than zero.".ColourError());
-            return false;
-        }
-
-        if (interval > ArenaScheduler.MaximumRecurringInterval)
-        {
-            actor.OutputHandler.Send(
-                $"The interval cannot be longer than {ArenaScheduler.MaximumRecurringInterval.Describe(actor).ColourValue()}."
-                    .ColourError());
-            return false;
-        }
-
-        if (!command.IsFinished && command.PeekSpeech().EqualToAny("from", "at", "start", "starting"))
-        {
-            command.PopSpeech();
-        }
-
-        if (command.IsFinished)
-        {
-            actor.OutputHandler.Send("What reference date/time should this recurrence use?".ColourCommand());
-            return false;
-        }
-
-        if (!DateUtilities.TryParseDateTimeOrRelative(command.SafeRemainingArgument, actor.Account, false,
-                out DateTime referenceUtc))
-        {
-            actor.OutputHandler.Send(
-                "That is not a valid reference date/time. Examples: #310:00#0 or #32026-02-18 10:00#0."
-                    .SubstituteANSIColour());
-            return false;
-        }
-
-        ConfigureAutoSchedule(interval, referenceUtc);
-        actor.OutputHandler.Send(
-            $"Automatic scheduling is now {DescribeAutoSchedule(actor)} for this event type.".Colour(Telnet.Green));
-        return true;
-    }
+	private bool BuildingCommandAutoSchedule(ICharacter actor, StringStack command)
+	{
+		return ArenaScheduleCommands.Configure(this, actor, command);
+	}
 
     private bool BuildingCommandBetting(ICharacter actor, StringStack command)
     {
@@ -680,17 +651,6 @@ public sealed class ArenaEventType : SaveableItem, IArenaEventType
         return side.BuildingCommand(actor, command);
     }
 
-    private string DescribeAutoSchedule(ICharacter actor)
-    {
-        if (!AutoScheduleEnabled)
-        {
-            return "Disabled".ColourError();
-        }
-
-        return
-            $"Every {AutoScheduleInterval!.Value.Describe(actor).ColourValue()} from {AutoScheduleReferenceTime!.Value.ToString("f", actor).ColourValue()}";
-    }
-
     private static bool TryParseEliminationMode(string text, out ArenaEliminationMode mode)
     {
         mode = ArenaEliminationMode.NoElimination;
@@ -742,8 +702,28 @@ public sealed class ArenaEventType : SaveableItem, IArenaEventType
         return Arena.CreateEvent(this, scheduledTime, reservations);
     }
 
+	public IArenaEvent CreateGameInstance(MudDateTime gameStart, DateTime projectedStartUtc)
+	{
+		return Arena.CreateGameEvent(this, gameStart, projectedStartUtc);
+	}
+
+	public void ConfigureGameSchedule(ArenaGameSchedule schedule)
+	{
+		if (!ArenaGameTiming.IsValid(schedule, RegistrationDuration, PreparationDuration))
+		{
+			throw new ArgumentException("Invalid game clock or interval for this event type.", nameof(schedule));
+		}
+
+		AutoScheduleInterval = null;
+		AutoScheduleReferenceTime = null;
+		GameSchedule = schedule;
+		Changed = true;
+		Gameworld.ArenaScheduler.SyncRecurringSchedule(this);
+	}
+
     public void ConfigureAutoSchedule(TimeSpan? interval, DateTime? referenceTime)
     {
+		GameSchedule = null;
         bool isEnabled = interval.HasValue &&
                          interval.Value > TimeSpan.Zero &&
                          interval.Value <= ArenaScheduler.MaximumRecurringInterval &&
@@ -777,6 +757,8 @@ public sealed class ArenaEventType : SaveableItem, IArenaEventType
                     ? (int)AutoScheduleInterval.Value.TotalSeconds
                     : null,
                 AutoScheduleReferenceTime = AutoScheduleReferenceTime,
+				AutoScheduleGameDays = GameSchedule?.IntervalDays,
+				AutoScheduleGameStart = GameSchedule?.FirstStart.GetDateTimeString(),
                 BettingModel = (int)BettingModel,
                 EliminationMode = (int)EliminationMode,
                 AllowSurrender = AllowSurrender,
@@ -848,6 +830,8 @@ public sealed class ArenaEventType : SaveableItem, IArenaEventType
                 ? (int)AutoScheduleInterval.Value.TotalSeconds
                 : null;
             dbType.AutoScheduleReferenceTime = AutoScheduleReferenceTime;
+			dbType.AutoScheduleGameDays = GameSchedule?.IntervalDays;
+			dbType.AutoScheduleGameStart = GameSchedule?.FirstStart.GetDateTimeString();
             dbType.BettingModel = (int)BettingModel;
             dbType.EliminationMode = (int)EliminationMode;
             dbType.AllowSurrender = AllowSurrender;

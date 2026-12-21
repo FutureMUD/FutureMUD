@@ -200,7 +200,7 @@ public class MovementStrategyFactory
             {
                 if (!ch.Body.CanOpen(exit.Exit.Door) && ch.Body.CouldOpen(exit.Exit.Door))
                 {
-                    if (exit.Exit.Door.Locks.Any(x => x.IsLocked))
+                    if (exit.Exit.Door.LocksIncludingBuiltIn().Any(x => x.IsLocked))
                     {
                         UnlockDoor effect = new(ch, exit.Exit.Door, exit);
                         ch.AddEffect(effect);
@@ -320,7 +320,7 @@ public class MovementStrategyFactory
 
                     if (result == MovementStrategyResult.Failed)
                     {
-                        if (exit.Exit.Door.Locks.Any(x => x.IsLocked))
+                        if (exit.Exit.Door.LocksIncludingBuiltIn().Any(x => x.IsLocked))
                         {
                             UnlockDoor effect = new(ch, exit.Exit.Door, exit);
                             ch.AddEffect(effect);

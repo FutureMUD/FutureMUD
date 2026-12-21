@@ -9,6 +9,10 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch069() =>
 	[
+		new("prog", "HasThreshing", "foundations", [], [], ItemSeederOwnershipPolicy.StockAggregate, "02168a39505f6583e06abc379f433352946d7c18badfbefb1e4a9bf22328ab3e"),
+		new("prog", "ItemSeederAntiquityFood_fish_sauce_relish", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6cecbb29d19ea7808e12bbf028981db897f049f33f09b4474f558cbed21b8683"),
+		new("prog", "ItemSeederAntiquityFood_porridge", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "23e9f5be60333c641255eccb3bcecd6b5c200a445a6ab5569860c0896517dcc7"),
+		new("prog", "ItemSeederPreIndustrialFood_EarlyModern_Prepared_Fish_earlymodern_food_brazilian_cassava_fish_pirao", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d5fddda61ef2143b0b0f0385c8fe9f46ca5de48677e2c440809dfd4025ce1a58"),
 		new("prog", "ItemSeederPreIndustrialFood_EarlyModern_Prepared_Sweet_earlymodern_food_british_bath_sugar_bun", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fedc8129fb7a453d988bebc8cd1b7a30fcf030ae13309da7e664705681922e48"),
 		new("prog", "ItemSeederPreIndustrialFood_Medieval_Prepared_Preserved_medieval_food_sahel_royal_roasted_meat_powder", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "95e71d29762d7a35ea2370ce42b38d849471c7ea12e12f52dbf1d1841f932edb"),
 		new("prog", "ItemSeederPreIndustrialFood_Medieval_Prepared_Sweet_medieval_food_court_spice_wafer_roll", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7e18e1698ed82c2c2f185ad924ff48ce53756d748689df984c5e71aff2bbee48"),
@@ -45,9 +49,5 @@ public static partial class Inventory03Stock
 		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Family / Fruit Drink", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ff1653dfe0f45a150f662536c581adc0532d7e27de1e74113d3c96fd0f5d613b"),
 		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Family / Offal", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "32620a38e283e9dee115f61b2e20c9439c1368e2441b7f19ed431c8c15da6d58"),
 		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Family / Shellfish", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "667259bd3539c5962aa4ff2a891b99b34161e92713cfdd063f936b9d31b1d593"),
-		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Malted Grain Commodity", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "04bd6f995cf9a7b4983667b2de4c642e220372214d86fb992fe31ee5179f9cc0"),
-		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Wort Commodity", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e908a11b25e192ee656cc7172d84023f9ee343199bceb94b2a4c89fec14a9327"),
-		new("tag", "Materials / Liquids / Ritual Offerings / Lamp Oil", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "88f08d6073e30f8cc9363c570ebad42aaa16f514e9a563148228a7949d5a4c49"),
-		new("vehicle", "vehicle_medieval_trading_cog", "vehicles", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6634e5b843e824103b2f6a9dbff3c8aa817fd03e69d447326b0de36684516347"),
 	];
 }

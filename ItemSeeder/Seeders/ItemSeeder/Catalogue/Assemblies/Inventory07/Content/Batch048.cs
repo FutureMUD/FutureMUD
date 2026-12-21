@@ -9,6 +9,7 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch048() =>
 	[
+		new("item", "industrialised_weapons_police_military_0147_stackable_shield", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "088b6153061075afd044212ae432f96d2e6c50cd096ebe04bf116a24b5895c13"),
 		new("item", "industrialised_weapons_police_military_0149_stackable_pouch", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c76054ec8e0ce77aca82346c53f8a74eba17b1803d69825433a3f80399ce5793"),
 		new("item", "industrialised_weapons_police_military_0158_field_helmet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4668b898d306edf03e25d9f75e7cdccf0a195f6fa7d18eb92b9dd31a5da54337"),
 		new("item", "industrialised_weapons_police_military_0198_utility_helmet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e42eec188e2df4dff17ae3086cb75d24fea3d3b098fc922c189ac49ebcf390b8"),
@@ -48,6 +49,5 @@ public static partial class Inventory07Stock
 		new("item", "medieval_domestic_hanging_garment_cupboard", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c5b01c7d87589344bdff41caed9df60f05c4248dabe124c195089d2a299cbc72"),
 		new("item", "medieval_domestic_ivory_comb_case", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f4e7c692ae8ede4983eb322bdd785b25c3282c3eaa37f00597cc9889c8c20d6a"),
 		new("item", "medieval_domestic_large_bedding_ark", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c3c4ae1f83f5f651d4af38369e7fed1deaf8e42ccb1a09620af9baa08aaf3921"),
-		new("item", "medieval_domestic_loom_accessory_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b07089ed45a36a4f925534b17d8bed17fa62092bfadf7f87645518917710229a"),
 	];
 }

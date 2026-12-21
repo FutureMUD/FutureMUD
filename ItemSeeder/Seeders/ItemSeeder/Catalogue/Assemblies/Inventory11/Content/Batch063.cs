@@ -9,6 +9,7 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch063() =>
 	[
+		new("item", "renaissance_trade_mesoamerican_market_tribute_textile_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "75ee5eab95c870c20829d78e487be63551201a5338e0d13d668ed68ac9450526"),
 		new("item", "renaissance_trade_sahel_redsea_indianocean_customs_seal_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "72cef01bef2bf41665e3347058775d199f596c611302d46afa64f1ca59dfd230"),
 		new("item", "renaissance_trade_shipboard_purser_provision_rundlet", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f99dffe43b1ca100f0667a39d9aca0bd0e8d26c17d48534115108c7a1549a473"),
 		new("item", "renaissance_trade_tavern_inn_tavern_till_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6c12f3df72da80659b187c48d68b86d7ba0006179b968255308eabc107e168f8"),
@@ -48,6 +49,5 @@ public static partial class Inventory11Stock
 		new("liquid", "tart citrus pressing", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4bf949d96075a50717379c2f5052fff9892d71aa410057eef11e9e5cf12b6863"),
 		new("material", "clay", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "17d550177f91903e8a6db3618dc1bf8d2ecfde21a7174257623114902e8c1f15"),
 		new("material", "copperas", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "af219be3cb0d8617ec0fcc50ef6c758fd1ebdb4e64db22dc054f752a9f6c05cd"),
-		new("material", "ivory", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ed96a090528118b56162bf3a0bae6e5ce70683e56cf5b1a97d988604936a7678"),
 	];
 }

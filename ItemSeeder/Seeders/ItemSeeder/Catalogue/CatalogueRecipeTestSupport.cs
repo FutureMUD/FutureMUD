@@ -38,6 +38,7 @@ public partial class ItemSeeder
 					case CatalogueCommodityRecipeInput value: Material(value.Material); Tag(value.PileTag); break;
 					case CatalogueCommodityTagRecipeInput value: Tag(value.MaterialTag); Tag(value.PileTag); break;
 					case CatalogueTagRecipeInput value: Tag(value.Tag); break;
+					case CatalogueConditionRepairRecipeInput value: Tag(value.Tag); break;
 					case CatalogueLiquidRecipeInput value: Liquid(value.Liquid); break;
 					case CatalogueLiquidTagRecipeInput value: Tag(value.LiquidTag); break;
 				}

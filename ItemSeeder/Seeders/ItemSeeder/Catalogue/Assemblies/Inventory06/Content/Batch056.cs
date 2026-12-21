@@ -9,6 +9,7 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch056() =>
 	[
+		new("item", "preindustrial_food_squash_blossom_parcels", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0c7e5faabe4eba63f7ea8f3496dbdf91963b392a65a91c7761824385bdd996a6"),
 		new("item", "preindustrial_food_steamed_bread_pudding", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8cdc4973364f78fd46f69daba4007101f50bbda5212091fd5c937436f67aec87"),
 		new("item", "preindustrial_food_sugar_crusted_bread", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fb9309e8f096e713ca7bf08552adb212f7039869593d0c1ca103b866e449eabd"),
 		new("item", "preindustrial_food_thick_mutton_pottage", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d72435408f2df574c75700336930a8a829b193c70fdea8fd65937dab06bf1ca5"),
@@ -48,6 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "preindustrial_trade_spice_sample_lockbox", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "115cb57bc91d3b604feb4355b8564c4a6acb3bc0246b2bb639d131882d63db84"),
 		new("item", "preindustrial_trade_wax_block_crate", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6103a1ed62111e466d75a9579c57df41e00cec7dd6e55c34774d6710bddceaca"),
 		new("item", "preindustrial_trade_waxed_canvas_spice_sack", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8fca5ed0d44260b3deeb4965b21734843ee8b41444382f27abb86b32b2d2367f"),
-		new("item", "preindustrial_trade_weights_lockbox", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c61336904dbe755cd55c7f400c6cfd9cdb8270ee63eacdda68967ad3677f79fa"),
 	];
 }

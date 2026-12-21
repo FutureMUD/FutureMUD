@@ -29,6 +29,7 @@ public sealed class EmploymentHostState : IEmploymentHostState
 	{
 		Host = host;
 		EmploymentRegister = new EmploymentRegister(host);
+		Equipment = new EmploymentEquipmentRegister(host);
 		BusinessLedger = new EmploymentLedger(host);
 		Board = board ?? new EmploymentHostBoard(host);
 		TaskBoard = new EmploymentTaskBoard(host);
@@ -55,6 +56,7 @@ public sealed class EmploymentHostState : IEmploymentHostState
 		_nextApplicationId = _applications.Select(x => x.Id).DefaultIfEmpty().Max();
 		_nextPayableId = payables.Select(x => x.Id).DefaultIfEmpty().Max();
 		EmploymentRegister = new EmploymentRegister(host, persistence, registerEntries);
+		Equipment = new EmploymentEquipmentRegister(host, persistence as EmploymentPersistenceStore);
 		BusinessLedger = new EmploymentLedger(host, persistence, ledgerEntries);
 		Board = board;
 		TaskBoard = new EmploymentTaskBoard(host, persistence, scheduledRules, activeTasks, conditionPredicates,
@@ -66,6 +68,7 @@ public sealed class EmploymentHostState : IEmploymentHostState
 	public IEmploymentHost Host { get; }
 	public IEmploymentLedger BusinessLedger { get; }
 	public IEmploymentRegister EmploymentRegister { get; }
+	public IEmploymentEquipmentRegister Equipment { get; }
 	public IBoard Board { get; }
 	public IEmploymentTaskBoard TaskBoard { get; }
 	public IManagerGoalBoard ManagerGoalBoard { get; }

@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch043() =>
 	[
+		new("item", "industrialised_medical_mobility_0012_reinforced_bandage", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f30629cc0a42d6481894e234dc5ba5cd0304f4eb911a566188a83dbbe08a2b11"),
+		new("item", "industrialised_medical_mobility_0027_compact_forceps", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "fea0cb645f4f2ca74c2994a0be1bbfd3e12d62d181e5f3c5b92fc0727ef48c41"),
+		new("item", "industrialised_medical_mobility_0061_workshop_waste", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "67f082c70d3ce529ac3f790e3544d275c6d44c0bf39bad99b274d9faec4a9a12"),
 		new("item", "industrialised_medical_mobility_0063_workshop_splint", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "cfa05fba1f1caa492bb3e0b5b228bf9b2ce58f14fbc634d48e1cb2202a75b6e8"),
 		new("item", "industrialised_medical_mobility_0080_institutional_brace", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_medical_mobility_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "223340d769a6bfded61c020cecbd26127f65a9749de93cb6859b919d1ce06721"),
 		new("item", "industrialised_medical_mobility_0104_precision_crutch", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e76bf026e6ed7ec83d00a0f7bc01b52c5d2177f3d6ad535d744f9d3965052c22"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "industrialised_ppe_ballistic_0092_service_apron", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "de989161088dc1000571cf292a228cb406d55e632b457dd54d2a6b85419ca76c"),
 		new("item", "industrialised_ppe_ballistic_0107_precision_mask", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "eb2c27eb260f48cb369d9da4288dffd7cc0dd0698115394bfdcf04da5baaf4f2"),
 		new("item", "industrialised_ppe_ballistic_0108_precision_visor", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b38039452008fcba34f99f131febb5c6310329852344cb45ec5b9172b53fe229"),
-		new("item", "industrialised_ppe_ballistic_0109_precision_vest", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6713fed33ec8551f473cda0b757aca144e03d3031d96c573da529b9c94240f92"),
-		new("item", "industrialised_ppe_ballistic_0129_lined_vest", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "880300725be511b2fe8226df9e3f34e07ce0a64aa54910a0bb1d959daebda03f"),
-		new("item", "industrialised_ppe_ballistic_0140_ventilated_coat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_ppe_ballistic_0001_plain_liner"], ItemSeederOwnershipPolicy.RequiredRelationship, "00170e781c630c4dfde07425c6cacd78e1416f88b4fbcf0e77c2ce295d644586"),
 	];
 }

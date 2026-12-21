@@ -68,7 +68,7 @@ internal class IsWantedFunction : BuiltInFunction
         foreach (ILegalAuthority item in authorities)
         {
             List<ICrime> crimes = item.KnownCrimesForIndividual(character).ToList();
-            if (crimes.Any(x => !x.BailPosted && x.Law.EnforcementStrategy >= EnforcementStrategy.ArrestAndDetain))
+            if (crimes.Any(x => !x.BailPosted && x.Law.EffectiveEnforcementStrategy() >= EnforcementStrategy.ArrestAndDetain))
             {
                 Result = new BooleanVariable(true);
                 return StatementResult.Normal;

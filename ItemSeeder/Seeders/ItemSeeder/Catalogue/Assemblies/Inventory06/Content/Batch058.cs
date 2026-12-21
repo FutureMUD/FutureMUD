@@ -9,6 +9,7 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch058() =>
 	[
+		new("item", "renaissance_door_common_hatch_41", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c3058499d1ebb2b221bf628e4a4ce325f0d62c1180f21f51f4e5df3eb1a65bfd"),
 		new("item", "renaissance_door_common_keyring_194", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "525abb093a8956fd2f073c5bf1fba318ae07bfc5ef9ce978d88631e3f39dad52"),
 		new("item", "renaissance_door_common_panel_door_57", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ea4c78c6d5928cabb369d9f0fad2369c93635c39f88c8a18a5033c6cf137daeb"),
 		new("item", "renaissance_door_common_screen_76", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "80fd3c7a4284fbb2dffcdfad16cffbcb5a5d14a99a1519666dfbb8deaa1dfb91"),
@@ -48,6 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "renaissance_food_andean_seaweed_tuber_packet", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "57b7285aa9b98a0851a445ead5fd8763c7449afe3fcfcb28d5a038d54784b498"),
 		new("item", "renaissance_food_aztec_royal_turkey_mole", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2fc164338a4aef8f67e7c2887296597b5458d9d92aaa0ba47d485d333f38cde1"),
 		new("item", "renaissance_food_iberian_chicken_manjar_blanco", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "18993415b21857e3956ceed1ccc16e488e45ac96791fc4075dc3f5e21a8d4d39"),
-		new("item", "renaissance_food_iberian_cream_filled_fritters", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b96c1b23eddf8299d4fe9aeb704f5cce3fc41f105b0fd3949b9640952eb8512c"),
 	];
 }

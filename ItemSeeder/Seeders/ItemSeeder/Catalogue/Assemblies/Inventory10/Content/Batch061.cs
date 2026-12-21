@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch061() =>
 	[
+		new("item", "renaissance_jewellery_common_waist_chain_75", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "69230c896266dbe22359c684d38c99623647f97ab793e6fe8111143f8e86f200"),
+		new("item", "renaissance_jewellery_common_wreath_50", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5434c056a51403121637b7e83f164a250cd88a3db7fcf62763869e382ca5cb1a"),
+		new("item", "renaissance_jewellery_eal_circlet_283", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "26a9f45f0313092840660c1e60291bcf8c4fe1c334872f22450aa75674fbc939"),
 		new("item", "renaissance_jewellery_eon_badge_167", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fa284eb7e7d6f8b9fef44ae0e53a4f00071fe66272e44ca86d3f8a465d517b7c"),
 		new("item", "renaissance_jewellery_iba_bracelet_36", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0f86d1d027e13d56eced601a389a1a88528db84e8e6d57a3d7f0a9284adfe325"),
 		new("item", "renaissance_jewellery_iba_circlet_43", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "63bfb280f395d45581eb4f9daf50c243175d42f5a28ee9515c3bdf38033ff680"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "renaissance_jewellery_stp_processional_ornament_450", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f2b937ea29d2206289a9e8d230040bd1cda4f38c969cc5912b813af58533da9d"),
 		new("item", "renaissance_jewellery_wer_devotional_medal_22", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "777eef14b5142dbef5a947f22693c9f33a9dc1d9ef1cebad74fd2118ad4b9471"),
 		new("item", "renaissance_joseon_padded_winterhood", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "26e0d9dccb2cda4720917d4e43e3895674a487c699b7ff29b53680d5d84f57db"),
-		new("item", "renaissance_medical_ginger_stock", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "656a0492ba6f1f776d9acd06db6ea94c4315e0a90a41b06876e5edff2221eee0"),
-		new("item", "renaissance_medical_nested_weight_set", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "693b378ff25fa88b18e535733bf3a2170a6d0ba27dab2095a49a8bf40e5d6e7f"),
-		new("item", "renaissance_medical_rosemary_stock", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4bd89aeaef9de08e759ed790688d6e493de761c03a8aba87103df0ef72096a4a"),
 	];
 }

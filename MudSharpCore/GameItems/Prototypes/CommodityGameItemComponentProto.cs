@@ -35,19 +35,25 @@ public class CommodityGameItemComponentProto : GameItemComponentProto, ICommodit
     public static IGameItem CreateNewCommodity(ISolid material, double weight, ITag? tag, bool useIndirect = false,
         IEnumerable<(ICharacteristicDefinition Definition, ICharacteristicValue Value)>? characteristics = null)
     {
-        IGameItem newItem = ItemPrototype.CreateNew();
-        ICommodity commodity = newItem.GetItemType<ICommodity>();
-        commodity.Material = material;
-        commodity.Weight = weight;
-        commodity.Tag = tag;
-        commodity.UseIndirectQuantityDescription = useIndirect;
-        foreach (var characteristic in characteristics ?? Enumerable.Empty<(ICharacteristicDefinition Definition, ICharacteristicValue Value)>())
-        {
-            commodity.SetCommodityCharacteristic(characteristic.Definition, characteristic.Value);
-        }
-        commodity.EvaluateSpoilageRule();
-        return newItem;
-    }
+		var newItem = ItemPrototype.CreateNew();
+		InitialiseCommodity(newItem.GetItemType<ICommodity>(), material, weight, tag, useIndirect, characteristics);
+		return newItem;
+	}
+
+	internal static void InitialiseCommodity(ICommodity commodity, ISolid material, double weight, ITag? tag,
+		bool useIndirect, IEnumerable<(ICharacteristicDefinition Definition, ICharacteristicValue Value)>? characteristics)
+	{
+		commodity.Material = material;
+		commodity.Weight = weight;
+		commodity.Tag = tag;
+		commodity.UseIndirectQuantityDescription = useIndirect;
+		foreach (var (definition, value) in characteristics ?? [])
+		{
+			commodity.SetCommodityCharacteristic(definition, value);
+		}
+
+		commodity.EvaluateSpoilageRule();
+	}
 
     public static void CreateGlobalHeartbeatEvent()
     {

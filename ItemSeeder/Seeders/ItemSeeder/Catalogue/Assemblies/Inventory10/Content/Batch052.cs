@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch052() =>
 	[
+		new("item", "medieval_tableware_small_glass_goblet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2948597c58cfdb18dff53ceb3ca4a4266908e3cbe86d0cac057b22c81ae33a14"),
+		new("item", "medieval_tableware_small_taster_cup", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ed3cd682b0af0ba0037b996b681efdd9a4dd14f686c4c5df1434ae21b9760b02"),
+		new("item", "medieval_tableware_vinegar_cruet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d1dfb24c731b223ef33702ce4883a9f088e2704e6705bc73dac58e523d8acfb0"),
 		new("item", "medieval_tableware_wine_amphora", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d940bb1673aaffd82f6ce5d666f4bd7233db1e07366a5e3cc264ad3a27ded35"),
 		new("item", "medieval_tableware_wooden_table_jug", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "54fd004534d0c59f42a76b718f191ab06a90297235fbcc995a03b21932acdb54"),
 		new("item", "medieval_tool_coopers_jointer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c93f7a363fc1679ce9ea55929ddc2d1844304b22bb484d2d7d813ef76056218f"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "medieval_writing_rag_beating_trough", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f02f769bfe82363bf4529d6f04cfb503c37980243dd06df63556caf5b5e68783"),
 		new("item", "medieval_writing_slate_inkstone", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "36a3ea19984672ac9cf215affcd1c45a7735a3f8e566e5d6bc2f83cf39a57ca2"),
 		new("item", "medieval_writing_tablet_wrap", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "0306efc1755086af35c719bbf89f47ba0ad798dd1e5a60b30a3b98f982eac4d7"),
-		new("item", "medieval_writing_wax_seal_cake", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9c480f04d594232c3f465484c5e9dc13ec97456d64ae7aaf2fa7cfd843e27e81"),
-		new("item", "preindustrial_door_grille_11", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c42c4e9bdb8a8405e726bfd06e179fb9a9b45e63618afe93c29bfdfbd699bc43"),
-		new("item", "preindustrial_door_hasp_70", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "914c4e5456aa0b6838b900388d5ba2442d3525e24c074fe29b494e86a1d1bae4"),
 	];
 }

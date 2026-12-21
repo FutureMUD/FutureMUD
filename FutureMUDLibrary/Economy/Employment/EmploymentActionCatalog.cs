@@ -86,7 +86,7 @@ public static class EmploymentActionCatalog
 			EmploymentActionStepType.ShopStockTransfer,
 			EmploymentAuthority.ManageDeliveryRoutes,
 			Caps(EmploymentAICapability.CanDeliverItems),
-			"Delivers carried source-shop stock into a permanent shop destination and retags it through native shop stock records.",
+			"Deliver carried goods to a permanent shop or directly into its linked stall. Omit the container selector for a stall.",
 			Aliases("transferstock", "stockmove")),
 		Executable("auctionlist", EmploymentActionCategory.Administration,
 			"tasks step auctionlist <prototype id|*item id|&tag|keyword> reserve <amount> [buyout <amount>] [duration <timespan>]",

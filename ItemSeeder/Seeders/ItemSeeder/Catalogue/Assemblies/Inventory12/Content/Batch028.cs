@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch028() =>
 	[
+		new("item", "antiquity_egyptian_leather_archer_bracer", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "dbb7b91aff05f3544c80f02e522d7a8d4ba5225791739b584252cc4dfc713465"),
 		new("item", "antiquity_etruscan_silver_inlaid_bronze_cuirass", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e12fb8e5d64431c549c0e293fc9550f6bfb5c608e0ea0b0abf36eb469e480c3c"),
 		new("item", "antiquity_false_weight_set", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa2507e96ee02a45dded3c6ddd60e01c80ad631b875ba2a2fbff262f239bc755"),
 		new("item", "antiquity_field_repair_bundle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0fca1ff4b5c859891f151f7e941c1ec47f0d342951028778fae7288250fd9607"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "antiquity_lockable_palisade_camp_gate", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ca0572973fa0f6e84c1f5bacf58834042131ff9334af883b2a4f03400eec1b47"),
 		new("item", "antiquity_lockable_studded_plank_door", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "62e963c0694f8f48a744bd260572dd8e5bd437027302f853eb5d9e0dc5a0b948"),
 		new("item", "antiquity_long_store_table", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f58b5bb4c44fe8bbb73e4fe84a79bf477c65c54681bd868ab465dfb7cee54863"),
-		new("item", "antiquity_low_backed_chair", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cc82bc18eef54d880ca588ec2db70d2d7ad84a7d41d1e4acffc0dc4424adfb5d"),
 	];
 }

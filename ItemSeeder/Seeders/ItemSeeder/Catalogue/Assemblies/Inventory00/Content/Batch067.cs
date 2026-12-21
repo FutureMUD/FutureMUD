@@ -9,6 +9,7 @@ public static partial class Inventory00Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch067() =>
 	[
+		new("prog", "CrWhyKScySarTex14TTai-520", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ebee4f4f4ccf05ad35bcab5b6f48271412d32baa56d5c416de2f8d75d42fa41d"),
 		new("prog", "CrWhyKTheSti105TDis-4430", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c3bae4884261c57df44eeeb07fdd9238f93df4bb234f11d47bd71196a1e6c76b"),
 		new("prog", "ItemSeederPreIndustrialFood_EarlyModern_Prepared_Stew_earlymodern_food_woodlands_succotash_bowl", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "24386fe3cc637bbe090f8b1c535198d48860e433577cd2c2d9a324295ac2df90"),
 		new("prog", "ItemSeederPreIndustrialFood_EarlyModern_Prepared_Sweet_earlymodern_food_british_syllabub_cream", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "26db38ac2c349211315c72761192d2bdbbcba2506d8a4331c67551cbf987bc1d"),
@@ -48,6 +49,5 @@ public static partial class Inventory00Stock
 		new("tag", "Materials / Food Products / Antiquity Food Commodities / Bone Stock Commodity", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "94e1f3e211b400f7a17372a962de039185bb4ff505eb9ab11b5745eb793b7bbe"),
 		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Cleaned Grain Commodity", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a9808a6e1272b472f34e80ccc6edbc3e063eeb8986558fb3b07c7ef464f3279"),
 		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Family / Dairy", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7e565078b83b0c9db12a44c7d87e48e78482181a69cd7cd7e781ef6f9fb46ee1"),
-		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Family / Syrup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "889d68a1fa512227f6c5fca4aa9226c928c5e5cc6b8430f37fb73fd2871802a1"),
 	];
 }

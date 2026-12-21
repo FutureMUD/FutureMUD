@@ -9,6 +9,8 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch071() =>
 	[
+		new("prog", "CrWhyKAncHouCra38TTai-515", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8c94649c5760793916a6da70ea9443282c48c71f512ee98fe72e830048de3a55"),
+		new("prog", "CrWhyKAncJewCra23TBon-2215", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a9cb331889402fed51ddfd6e25f425204f9f0ca4a2cb64d4ce9ccad6ed6e5811"),
 		new("prog", "CrWhyKAncMedTreSup30TMed-2615", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6fbddaf9ca0b04ff3f2160b4d467b80559ae93a8dcdc21efafb210e1c3709aa2"),
 		new("prog", "CrWhyKAncMetVes39TBla-425", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7d5dc560dbba8f45ef23a2a4d735033c8785bae6800b90aa2a117361a936a187"),
 		new("prog", "CrWhyKAncScrandCodBin29TLea-630", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a848673d5d7904104c83e51cfedff077fa0c7b3badcb09ef1c168e3142117dfb"),
@@ -47,7 +49,5 @@ public static partial class Inventory12Stock
 		new("prog", "ItemSeederPreIndustrialFood_Medieval_Prepared_Sweet_medieval_food_jaggery_like_millet_payasa", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "759c12f99b317f6db4fe12494e8eb7033a8c2905ad940b32eef9240729fecc38"),
 		new("prog", "ItemSeederPreIndustrialFood_Medieval_Prepared_Sweet_medieval_food_malt_sugar_animal_figure", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1125bf28c526921355e7349885e47639e0c76d95326b1f9e7d76aa21e75ac4a1"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Intermediate_Intermediate_preindustrial_food_brined_meat_joint", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6b75c3f87f87d8903a400807c37101a49665b818308e8792591dcb890243d274"),
-		new("prog", "ItemSeederPreIndustrialFood_Shared_Intermediate_Intermediate_preindustrial_food_grain_fermentation_starter_cake", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "705f3ca96eb1de6e530d0471f3ed932a24e7b54e428def50d43e3ff517f30d9e"),
-		new("prog", "ItemSeederPreIndustrialFood_Shared_Intermediate_Noodle_preindustrial_food_rice_noodle_sheet", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d31f093f3f842366f3c08fedcbdd226e377077a9f9ef5baca24106da06091709"),
 	];
 }

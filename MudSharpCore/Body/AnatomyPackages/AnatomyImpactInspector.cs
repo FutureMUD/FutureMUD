@@ -765,5 +765,6 @@ public static class AnatomyImpactInspector
 		db.BodiesImplants.Any(x => x.ImplantId == itemId) || db.BodiesProsthetics.Any(x => x.ProstheticId == itemId) ||
 		db.RoomsGameItems.Any(x => x.GameItemId == itemId) || db.GameItemsMagicResources.Any(x => x.GameItemId == itemId) ||
 		db.ShopsTills.Any(x => x.GameItemId == itemId) ||
+		db.ShopDisplayContainers.Any(x => x.GameItemId == itemId) ||
 		db.HooksPerceivables.Any(x => x.GameItemId == itemId);
 }

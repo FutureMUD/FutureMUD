@@ -8,17 +8,17 @@ namespace MudSharp.Economy.Employment;
 
 public sealed class ShopEmploymentTaskService
 {
-	public EmploymentTaskContext CreatePhysicalContext(IPermanentShop shop)
+	public EmploymentTaskContext CreatePhysicalContext(IShop shop)
 	{
 		return new EmploymentTaskContext(shop, usePhysicalItemMovement: true);
 	}
-	public EmploymentTaskContext CreatePhysicalTransferContext(IPermanentShop sourceShop, IPermanentShop targetShop)
+	public EmploymentTaskContext CreatePhysicalTransferContext(IPermanentShop sourceShop, IShop targetShop)
 	{
-		return new EmploymentTaskContext(sourceShop, usePhysicalItemMovement: true, targetShop.AllShopRooms);
+		return new EmploymentTaskContext(sourceShop, usePhysicalItemMovement: true, targetShop.EmploymentHostLocations());
 	}
 
 	public bool TryCreateStockTransferTask(ICharacter authorisedBy, IPermanentShop sourceShop,
-		IMerchandise sourceMerchandise, int itemCount, IPermanentShop targetShop, IMerchandise targetMerchandise,
+		IMerchandise sourceMerchandise, int itemCount, IShop targetShop, IMerchandise targetMerchandise,
 		out IEmploymentActiveTask? task, out string message, IRoom? destination = null, IGameItem? container = null,
 		string? containerTag = null)
 	{
@@ -65,6 +65,13 @@ public sealed class ShopEmploymentTaskService
 			return false;
 		}
 
+		if (targetShop is ITransientShop && (container is not null || !string.IsNullOrWhiteSpace(containerTag) ||
+		                                  !targetMerchandise.WillSell))
+		{
+			message = "Stall transfers must deliver sale stock into the linked stall itself.";
+			return false;
+		}
+
 		var resolvedDestination = ResolveTransferDestination(targetShop, destination, container);
 		if (resolvedDestination is null)
 		{
@@ -72,7 +79,7 @@ public sealed class ShopEmploymentTaskService
 			return false;
 		}
 
-		if (!targetShop.AllShopRooms.Any(x => x.Id == resolvedDestination.Id))
+		if (!ShopStockDestination.Contains(targetShop, resolvedDestination))
 		{
 			message = "Stock transfer tasks must deliver to one of the target shop's locations.";
 			return false;
@@ -84,7 +91,8 @@ public sealed class ShopEmploymentTaskService
 			return false;
 		}
 
-		if (!string.IsNullOrWhiteSpace(containerTag) && !DestinationHasContainerTag(targetShop, resolvedDestination, containerTag))
+		if (!string.IsNullOrWhiteSpace(containerTag) && (targetShop is not IPermanentShop receivingShop ||
+		    !DestinationHasContainerTag(receivingShop, resolvedDestination, containerTag)))
 		{
 			message = $"No display container tagged {containerTag.ColourCommand()} is available at the selected stock-transfer destination.";
 			return false;
@@ -228,15 +236,15 @@ public sealed class ShopEmploymentTaskService
 		}
 	}
 
-	private static IRoom? ResolveTransferDestination(IPermanentShop targetShop, IRoom? destination, IGameItem? container)
+	private static IRoom? ResolveTransferDestination(IShop targetShop, IRoom? destination, IGameItem? container)
 	{
 		if (destination is not null)
 		{
 			return destination;
 		}
 
-		var containerLocation = container?.TrueLocations.FirstOrDefault(x => targetShop.AllShopRooms.Any(y => y.Id == x.Id));
-		return containerLocation ?? targetShop.StockroomRoom ?? targetShop.ShopfrontRooms.FirstOrDefault();
+		var containerLocation = container?.TrueLocations.FirstOrDefault(x => ShopStockDestination.Contains(targetShop, x));
+		return containerLocation ?? (targetShop as IPermanentShop)?.StockroomRoom ?? ShopStockDestination.Counter(targetShop);
 	}
 	private static IRoom? ResolveDestination(IPermanentShop shop, IRoom? destination, IGameItem? container)
 	{

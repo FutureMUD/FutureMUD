@@ -40,7 +40,8 @@ public enum EmploymentTaskConditionType
 	HospitalSupplyStock,
 	HospitalTheatreStock,
 	RestaurantIngredientStock,
-	ShopStockPurchase
+	ShopStockPurchase,
+	Equipment
 }
 
 public enum EmploymentScheduledRuleStatus
@@ -146,7 +147,8 @@ public enum EmploymentActionStepType
 	HospitalService,
 	HospitalSupplyPreparation,
 	HospitalAdministration,
-	HospitalPatientPreparation
+	HospitalPatientPreparation,
+	Equipment
 }
 
 public enum EmploymentActionStepStatus
@@ -790,7 +792,8 @@ public enum ManagerGoalType
 	MaintainHospitalTheatreConsumableStock,
 	MaintainHospitalTheatreReusableEquipmentStock,
 	MaintainRestaurantIngredientStock,
-	MaintainPurchasedMerchandiseStock
+	MaintainPurchasedMerchandiseStock,
+	MaintainEquipment
 }
 
 public enum ManagerGoalStatus

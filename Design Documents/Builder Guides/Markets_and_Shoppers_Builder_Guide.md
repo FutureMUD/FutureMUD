@@ -14,7 +14,11 @@ A **market** sets price multipliers for categories of goods. A **market influenc
 
 Use an Admin character, a test economic zone, and a permanent shop that already sells a single unstacked, tagged item, such as a sack of grain. Have a customer run `list` at the shop and record its ordinary price. For an easy comparison, use one sale item, a fixed base price and no promotional deal. Record the shop, zone and existing grain tag IDs. [Shop setup and merchandising](Shop_and_Banking_Builder_Guide.md)
 
-Create a category for the grain and a market in the shop's economic zone. These are separate records. Creating a category needs an existing item tag. The tag belongs on the goods' item prototype. Use `item set tag <tag-id>` on an item revision if needed, approve it, and check the actual goods you stock.
+Create a category for the grain and a market in the shop's economic zone. These are separate records. Creating a category needs an existing item tag. For ordinary goods, use `item set tag <tag-id>` on an item revision if needed, approve it, and check the actual goods you stock.
+
+For commodities such as grain, flour and bran that use the same pile prototype, set the relevant tag on each commodity profile and stock piles with the corresponding tag. The market checks the profile tag even when the shelf is empty. A broad tag on the shared prototype can apply to every pile. `shop merch set marketprice` toggles a listing's exemption. Check **Ignore Market Pricing** before toggling it.
+
+If a commodity tag is solely for pricing, set its visibility prog to `AlwaysFalse`. The short and full descriptions will show the material without the internal tag name. Tags with a visibility prog are shown only to characters who pass it. Pile matching, crafting and prices still use the tag.
 
 ```text
 mc new <grain-tag-id> Harbour Staples
@@ -51,7 +55,9 @@ Use `eunder` for shortages, when demand exceeds supply, and `eover` for gluts, w
 
 A flat price impact adds to the computed multiplier. For example, `mit set impact "Harbour Staples" 0% 0% 10%` describes a ten-percentage-point adjustment with neutral supply and demand. Each setting replaces the impact row for that category. Use distinct templates for events you want to overlap. Check the market's actual `formula` before using the example arithmetic in a customised economy.
 
-For a future event, use `mi begin <market-id> <template-id> "<start date and time>" "<end date and time>"` with dates valid in the zone. To edit a running instance select it with `mi edit <influence-id>`. Use `mi set impact` on that instance, `mi set until` to change its expiry, or `mi end <influence-id>` to end it early. Verify the baseline quote returns when no other active influence applies.
+For a future event, use `mi begin <market-id> <template-id> "<start date and time>" "<end date and time>"` with dates valid in the zone. To edit a running instance select it with `mi edit <influence-id>`. Use `mi set impact` on that instance, `mi set until` to change its expiry, or `mi end <influence-id>` to end it early. Confirm the proposal and verify the baseline quote returns when no other active influence applies. The start is inclusive and the end is exclusive. A quote at the boundary uses the new prices even between hourly updates.
+
+For a town living on reserves, keep the interruption and the reserves separate. Put an open-ended supply reduction on grain and add two smaller positive supply influences with different end dates. Add flour as a weighted combination of grain and milling, then use flour in a bread category. Tag the loaves with the bread category. Compare the prices for grain, flour and bread as each reserve expires. Ending one interruption leaves all the other instances alone. These influences change prices. A merchant still needs physical stock.
 
 ## Model household pressure
 
@@ -68,7 +74,7 @@ marketpopulation show Harbour Households
 marketpopulation close
 ```
 
-The need is an expenditure in the zone currency. Savings are measured in budget cycles. To model lost wages during an event, edit the live influence and use `mi set popimpact <population-id> -10% 1`. This applies a negative additive income impact with a neutral multiplier. Check the population's effective income and stress as its budget updates. Use `marketpopulation set stress add <threshold> <name> <start-prog-or-none> <end-prog-or-none>` when crossing a threshold should trigger a response. `set flicker` on the population configures the margin for leaving a stress state.
+The need is an expenditure in the zone currency. Savings are measured in budget cycles. The hourly budget update adds to or draws on savings. Restarting the server or editing the population previews its current budget without spending another cycle. To model lost wages during an event, edit the live influence and use `mi set popimpact <population-id> -10% 1`. This applies a negative additive income impact with a neutral multiplier. Check the population's effective income and stress as its budget updates. Use `marketpopulation set stress add <threshold> <name> <start-prog-or-none> <end-prog-or-none>` when crossing a threshold should trigger a response. `set flicker` on the population configures the margin for leaving a stress state.
 
 ## Give a virtual shopper one shop and one purchase
 

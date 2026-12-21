@@ -21,6 +21,7 @@ public static partial class Inventory11Stock
 		new("craft", "household/preindustrial_household_ward_cup", "crafts", ["medieval", "renaissance"], ["item:preindustrial_household_ward_cup"], ItemSeederOwnershipPolicy.StockAggregate, "eacd7b24c06c940ae826660322fa30991d811b8c900572464b86d256490d8d30"),
 		new("craft", "household/preindustrial_household_wax_taper", "crafts", ["medieval", "renaissance"], ["item:preindustrial_household_wax_taper"], ItemSeederOwnershipPolicy.StockAggregate, "cd90bff5d610f645229023ea5cef2065c4da7c7ca8553c8e4fa2f6f6bc134c3c"),
 		new("craft", "household/preindustrial_latin_paten", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_paten"], ItemSeederOwnershipPolicy.StockAggregate, "35a3f1b502b4c8aad6cd072b0ee1085dc5e42154163093412da0b6519001bc70"),
+		new("craft", "maintenance/shears", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fda3db507994b575ea39014ec67306f02c747a01910c7a265ac31a389da1c8ce"),
 		new("item", "adjacent_antiquity_forward_pointing_felt_cap", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f654d8bc39a60ce4c3cfe38f897056f7d093a200555536e393f4a2ca53714470"),
 		new("item", "adjacent_antiquity_wool_craftsman_tunic", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c70632207fa41b77d3bb514d702b5b4fe2bb448c8ae996f180d08ba84f67ac65"),
 		new("item", "antiquity_accessory_scythian_axe_loop", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2639084c7e2a9bfcb0aa87b9a2c35cb51d6802760fc3d44b3c8d622980e9c78b"),
@@ -48,6 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "antiquity_linen_door_curtain", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6bd7a5c000a1be34e3c7d05c0a922882683fd29e7f7ca4feb05942c9bfca29fd"),
 		new("item", "antiquity_liquid_glazed_wine_ewer", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5c54bc4296b93d2df96a153de0a488340bdc7dae7b519df55a9dc721ed912bd0"),
 		new("item", "antiquity_liquid_hooped_trade_barrel", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ef1335a0ebaf03b4c364557fb2ecbaa23536a655b3c4853839166aed13dda32c"),
-		new("item", "antiquity_liquid_oak_hogshead", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a9d6843c3750f63d5b4fd861470c5e2008d8e4e5706299b0cfa2c515084ae8fd"),
 	];
 }

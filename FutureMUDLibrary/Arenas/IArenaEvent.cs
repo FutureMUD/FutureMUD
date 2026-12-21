@@ -4,6 +4,7 @@ using MudSharp.Character;
 using MudSharp.Framework;
 using MudSharp.Framework.Revision;
 using MudSharp.Framework.Save;
+using MudSharp.TimeAndDate;
 using System;
 using System.Collections.Generic;
 
@@ -30,12 +31,19 @@ public interface IArenaEvent : IEditableItem, ISaveable
     ArenaEventState State { get; }
     DateTime CreatedAt { get; }
     DateTime ScheduledAt { get; }
+	/// <summary>Fixed game-clock start, or null for an ordinary real-time booking.</summary>
+	MudDateTime? GameStart { get; }
+	void RefreshGameSchedule(DateTime projectedStartUtc);
     DateTime? RegistrationOpensAt { get; }
+	TimeSpan RegistrationDuration { get; }
+	TimeSpan PreparationDuration { get; }
+	TimeSpan? TimeLimit { get; }
     DateTime? StartedAt { get; }
     DateTime? ResolvedAt { get; }
     DateTime? CompletedAt { get; }
     ArenaOutcome? Outcome { get; }
     IReadOnlyCollection<int>? WinningSides { get; }
+	BettingModel BettingModel { get; }
     decimal AppearanceFee { get; }
     decimal VictoryFee { get; }
     bool PayNpcAppearanceFee { get; }

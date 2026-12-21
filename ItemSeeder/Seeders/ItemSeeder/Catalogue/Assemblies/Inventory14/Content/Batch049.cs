@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch049() =>
 	[
+		new("item", "medieval_decor_round_floor_mat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "80b8eb2cfc3727f3dfbd3522a443e57a74482a64ab5a6d2e05ee4b8a1bdd6ab2"),
 		new("item", "medieval_decor_south_asian_sandalwood_panel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c82d0b2a346ade0760121f7d3b022fa45e4e9abdba932f1fdf5e017958b4a2aa"),
 		new("item", "medieval_decor_south_asian_silk_canopy_cloth", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7cde2ed66ee1e24849b944b885f7cdfeee2ad2787a9fa7ea1b8febbc8670d753"),
 		new("item", "medieval_decor_western_flowered_tapestry", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "376d14d39839156d62f6b2eea914f9aedecf85604d2f1edbf0f32ff6a18d3baa"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "medieval_drug_portable_fumigation_casket", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4bd4ecb441f3df755863683a1cfad27ac795231629aa749ed9e247692d81d377"),
 		new("item", "medieval_drug_willow_bark_lozenge_packet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "820735433a50aed09fa04e64b1e81b728e0fbd817639b3c0c2f8dbbc583ed053"),
 		new("item", "medieval_eastern_christian_incense_casket", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "28b5dfef1af1875cd406c5f48ca59e660421705b079c5a40c8284aae78a52721"),
-		new("item", "medieval_fine_magyar_coat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5ccb8d82fb7d573d755563ed529f0e4c04ec08c8c37959f6a9827bb9730c6192"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch047() =>
 	[
+		new("item", "jewellery_copper_ankle_rings", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9d6deae1a8daaed4d9361fd0b5259b66266ba48a7874474e8ca643cf1842a2f7"),
 		new("item", "jewellery_copper_ram_ring", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "934ad0962bd5d72833a091fbb9544adab7ba9a8f979b6a84125a2be5c68f784e"),
 		new("item", "jewellery_gold_carnelian_seal_ring", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8ee535f3cdd583b8c96aa397f7126ef69a9770af24d07995fe6e7d90c17b161b"),
 		new("item", "jewellery_gold_cobra_frontlet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c2817b38408ab3336ea75693ae7f65a2c9157aac246fc3695b681393044e6110"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "medieval_domestic_relic_sachet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ca48b2b0e84a09e38b6b5899ad89eef35f1909cf4424c5e87820eee62b5cbb78"),
 		new("item", "medieval_domestic_silk_gift_purse", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c212a9e09ad855503074b6f98f1452b48aff03725de485e908bfdbf837671f55"),
 		new("item", "medieval_domestic_skin_bundle_pack", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "3bae2e6df4801e9f89e6a0308690ea363afd0c1df88a9ca3eaa719bdf493b29e"),
-		new("item", "medieval_domestic_small_food_wallet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "66b579bdbebe52e61ff0df3227549b36df52d191720ef79e1182ce18bc464aa7"),
 	];
 }

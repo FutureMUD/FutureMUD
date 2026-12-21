@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch028() =>
 	[
+		new("item", "antiquity_liquid_terracotta_water_jar", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5a4079ba2e9f76b257eca695e19f017215eef6c9a7a6f52c5342a7a43f9a2ff7"),
 		new("item", "antiquity_liquid_tooled_leather_flask", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e3ff6c9113c7e7521b387f0b5578d7818b0ba6a2fd34eca9fec4769372e0cc82"),
 		new("item", "antiquity_lit_workshop_hearth", "antiquity", ["antiquity"], ["item:antiquity_workshop_hearth"], ItemSeederOwnershipPolicy.RequiredRelationship, "1fa7160042e8eeab026e867d36b6fbbce5dcf71e7ff91012007ae7b1ef4b722e"),
 		new("item", "antiquity_mandrake_draught_vial", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f0b80ccfaa93379358ffe427374ab1e21fc1f09d6231e522080284387aa8760e"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "earlymodern_caribbean_noble_jewellery", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "57594fa55501f4802e92d2b65fa691e519f8e5409d93a5e0d7d95a6ff860e997"),
 		new("item", "earlymodern_colonial_clothing_loose_canvas_trousers", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2c6e8786f6b6cde5383a64112adf41236b2142d9d3fe033c43254d7277e50526"),
 		new("item", "earlymodern_colonial_clothing_plain_wool_bodice", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d98cd12ad2eba721f12c71c912d6edd98437e2cac1d3ca211230555d4f45964d"),
-		new("item", "earlymodern_container_and_spice_basket_24", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "41b167bc1fd0c9b68f38199bbb64f201b704ad7f84f6ca68d67d09724b820d2e"),
 	];
 }

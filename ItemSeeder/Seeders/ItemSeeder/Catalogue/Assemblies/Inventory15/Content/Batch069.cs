@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch069() =>
 	[
+		new("prog", "ItemSeederPreIndustrialFood_Medieval_Prepared_Sweet_medieval_food_royal_betel_spice_sweet", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d1f88d133045a9b81aae1ba595c4ad20ee2db4385b82ea3ce5df3c5bdeb3f6b9"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Condiment_preindustrial_food_yoghurt_herb_spread", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5cbe60a86e9d646bcd364fc1e77be81b1ea78e232abc246a1a2663df67117e9c"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Meat_preindustrial_food_ale_braised_beef", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "deea2e33c321c670334648f9c3ee0abb52ee070c879005fbdaa7a793bda59004"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Noodle_preindustrial_food_millet_noodles", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7c2d9f23e705b2c6f8716289dc10b979a113bd50a30e54bb147acaa298cf59ac"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("tag", "Functions / Tools / Textilecraft Tools / Loom", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "94fe3d46c635710669373237a96ec85ac22bdec381b504735c1a6a1c75e1fea9"),
 		new("tag", "Functions / Tools / Textilecraft Tools / Spinning Tools", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "868249b742efe9f742281638733650da3fb9f062bfe813e080ebd8d711aeda8f"),
 		new("tag", "Market", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f0e9fbb5dca44960946a93aa68578a6095bc8963c481a1f4d56035adaad36b83"),
-		new("tag", "Market / Religious Goods", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cfebcfa1f9c93c80ae90f2eb192ffc3a60f986170286f58cacc1deff6e7c906b"),
 	];
 }

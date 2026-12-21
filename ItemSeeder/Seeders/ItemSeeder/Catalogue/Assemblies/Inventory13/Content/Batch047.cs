@@ -9,6 +9,7 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch047() =>
 	[
+		new("item", "industrialised_weapons_police_military_0227_compact_shield", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "31b0826df336fba82fef80a5ead5a024ace6f6410e2c516c95a90643ecc5d312"),
 		new("item", "industrialised_weapons_police_military_0231_heavy_duty_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "898fdca71ac4bd771e6222409ff979631cb6dea06892601e774849c66cb4636b"),
 		new("item", "industrialised_weapons_police_military_0234_heavy_duty_scabbard", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ee223f3853b12e01fb7ff3a2cde6e38c38fb905e4c13679bc8691712a1f48ecd"),
 		new("item", "industrialised_weapons_police_military_0258_portable_helmet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c289427792f6cc86e23a8ed77e4f30762e6f3e003bebba5d5ea3d7d59941793"),
@@ -48,6 +49,5 @@ public static partial class Inventory13Stock
 		new("item", "medieval_domestic_cedar_scent_case", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d820265de5f4b94bf6a53825a95f2e8f3fe358feedbc2a0aa27d410179208be8"),
 		new("item", "medieval_domestic_comb_case", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "addad91374112d221ce2ed0734bd2ec01bdbab98c457d882c9326691559ad1fb"),
 		new("item", "medieval_domestic_corner_cupboard", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1e01d01c1f00fb5e17a03ea6b95273a334cf0e9665d7eca9fc2af76579600ef1"),
-		new("item", "medieval_domestic_egg_basket", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c97dbfcd88b30c03af6b35f5909ce3cf6cf837443727756d9ad265dadeda8def"),
 	];
 }

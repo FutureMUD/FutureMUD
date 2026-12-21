@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch045() =>
 	[
+		new("item", "industrialised_logistics_retail_hospitality_0014_reinforced_tray", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "855b4ad8fd54d8505543af3de09eef0699b62ee62802a04ec2e2df564e9e6dbd"),
+		new("item", "industrialised_logistics_retail_hospitality_0027_compact_ticket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6fdb4b46c878ee421f9864cab0742366b723314075c24f3b000cd6a05a770751"),
 		new("item", "industrialised_logistics_retail_hospitality_0032_heavy_duty_crate", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7e8876eb05c1affdf5b6aff53ebea201dae655e836b7fa2d2b1cd0d17334ec4c"),
 		new("item", "industrialised_logistics_retail_hospitality_0035_heavy_duty_counter", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_logistics_retail_hospitality_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "9a40470f7825c41acfaa4dd85ee4cdf591c9694c73458372801e39a233b5c9ec"),
 		new("item", "industrialised_logistics_retail_hospitality_0045_folding_counter", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_logistics_retail_hospitality_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "96bcef9c09cb2f9aae277694ae3112ba15973e90f3db9be5391191d8f1778d8f"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "industrialised_office_school_mail_payment_0033_compact_pen", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "06164112c2b8712d6be258458aa6daba96a4b5d0320a453cc57a1689109e48d2"),
 		new("item", "industrialised_office_school_mail_payment_0075_workshop_notebook", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_office_school_mail_payment_0001_plain_wastepaper"], ItemSeederOwnershipPolicy.RequiredRelationship, "3b130dc5c33b57ed7daef3185b90ea75dd15e33441f24aeaa1a9f3cf6e3db7a7"),
 		new("item", "industrialised_office_school_mail_payment_0097_weatherproof_wastepaper", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "02028bf6dfe43cc74f0aaf0d4bc0f91a591606d49c427eff1eed891b8a7fcbc8"),
-		new("item", "industrialised_office_school_mail_payment_0127_precision_tray", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d48ccc56eb52895df603737682f659acaf5ad7e1cc5e55072fb6e96984480fe"),
-		new("item", "industrialised_office_school_mail_payment_0163_ventilated_tray", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "13b6b4565ca594972dd0a6a08aba877b8868e5bcf36def6c52841aff156257b4"),
 	];
 }

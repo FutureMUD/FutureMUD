@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch049() =>
 	[
+		new("item", "industrialised_weapons_police_military_0194_utility_scabbard", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e846af957506de33744df254a95647be9400d8b99a87a08fb2372ee98015259f"),
+		new("item", "industrialised_weapons_police_military_0222_compact_holster", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "412dc054711371368f252bb9e7042d81b600ce816c47977a9bbdbff490af9b35"),
 		new("item", "industrialised_weapons_police_military_0230_compact_signal", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_weapons_police_military_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "f13059fd815555c628d61a31e9485a0a735877d443eea6dfa89cfaaeb3fe4c31"),
 		new("item", "industrialised_weapons_police_military_0240_heavy_duty_signal", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_weapons_police_military_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "547dce1ebd754e28626c103435456037d7f211741de208fb9f6452c85dcad0e1"),
 		new("item", "industrialised_weapons_police_military_0243_folding_baton", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a7a7ea3f85239feed44c8aac8f60bf271a64014532161da671409cfd6cd743bb"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "medieval_domestic_drinking_vessel_sideboard", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5f26b9d0ccc0243083a672e1cbf19b83ef6601fe09a3f24b90931783a3b7188f"),
 		new("item", "medieval_domestic_firewood_niche_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d01527581cb110abd72b49efd58ce9f53e4e5654f0d31b3ddba988cc78f4709a"),
 		new("item", "medieval_domestic_folding_sewing_wallet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f171851a9660baa0533730809e4828dd35f523227044c476e390ee3bdbc57d11"),
-		new("item", "medieval_domestic_foraging_shoulder_bag", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ec1ab76b2e91e9eaf150115a923dfe7be522f333dd43460bf7d40570fd7648bb"),
-		new("item", "medieval_domestic_hall_service_sideboard", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "42387cafbd3e361f77795266745ede0184fb6ce379904a8a27ce7e3dce272304"),
 	];
 }

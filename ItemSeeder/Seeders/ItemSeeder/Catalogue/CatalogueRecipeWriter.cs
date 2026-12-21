@@ -116,6 +116,10 @@ public partial class ItemSeeder
 				value.Grams, value.PileTag, value.CharacteristicMode, value.Characteristics)),
 			CatalogueTagRecipeInput value => ("Tag", new XElement("Definition",
 				new XElement("TargetTagId", LookupTag(value.Tag).Id), new XElement("Quantity", value.Quantity))),
+			CatalogueConditionRepairRecipeInput value => ("ConditionRepair", new XElement("Definition",
+				new XElement("TargetTagId", LookupTag(value.Tag).Id),
+				value.ItemStableReference is { } key ? new XElement("TargetItemId", LookupReworkItem(key).Id) : null,
+				new XElement("RepairAmount", value.RepairAmount))),
 			CatalogueItemRecipeInput value => ("SimpleItem", SimpleItemInputDefinition(
 				LookupReworkItem(value.ItemStableReference).Id, value.Quantity, value.RequireEmptyLiquidContainer)),
 			CatalogueLiquidRecipeInput value => ("LiquidUse", new XElement("Definition",
@@ -241,6 +245,7 @@ public partial class ItemSeeder
 		{
 			var type = input switch { CatalogueCommodityRecipeInput => "Commodity", CatalogueCommodityTagRecipeInput => "CommodityTag",
 				CatalogueTagRecipeInput => "Tag", CatalogueItemRecipeInput => "SimpleItem", CatalogueLiquidRecipeInput => "LiquidUse",
+				CatalogueConditionRepairRecipeInput => "ConditionRepair",
 				CatalogueLiquidTagRecipeInput => "LiquidTagUse", _ => throw new InvalidOperationException() };
 			var projection = RecipeProjection(type, input.Compatibility);
 			return new(projection.Text, type, projection.Details, projection.Options, input.QualityWeight) { RecipeInput = input };

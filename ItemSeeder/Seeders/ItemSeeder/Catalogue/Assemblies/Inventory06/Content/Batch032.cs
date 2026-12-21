@@ -9,6 +9,7 @@ public static partial class Inventory06Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch032() =>
 	[
+		new("item", "earlymodern_german_noble_jewellery", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "934df44a6bda674258fe21a67089ff5f430016f46e1248f2a97112e9daca02e8"),
 		new("item", "earlymodern_german_noble_male_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2573c8d194c7d393386d95356ed908e7c985e6f4b7b368d22055f2dba25a1565"),
 		new("item", "earlymodern_globalmaritime_noble_female_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "319915904b17c974e0df4679ff132fa54f40cbd75deb1abc17403cca5327ef63"),
 		new("item", "earlymodern_headwear_edo_black_silk_townhood", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4e48ca4cfb4d3526da95ec4ae212c522829e57728a15009418a899219dcfecf"),
@@ -48,6 +49,5 @@ public static partial class Inventory06Stock
 		new("item", "earlymodern_jewellery_rus_waist_chain_175", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e689f0b400582101030466470b66d63ea629074dc6fedb3ee7beac15e88644ad"),
 		new("item", "earlymodern_jewellery_saf_chain_necklace_225", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "441fc59223bd67b60cd42e708661eaa96829ae8e055eb047409c4d8e38262801"),
 		new("item", "earlymodern_jewellery_saf_temple_ring_238", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5dac1df69a472a546463ae34038d6e56fca442202385f4b6b6eb9165a9ce28f7"),
-		new("item", "earlymodern_jewellery_spa_brooch_570", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "801d9dd612ec668f2683c6a80d112829c0f374cdc4aa547eb5eba48df5cfef69"),
 	];
 }

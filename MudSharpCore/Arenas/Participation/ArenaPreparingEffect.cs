@@ -31,15 +31,12 @@ public sealed class ArenaPreparingEffect : Effect, INoQuitEffect, INoTimeOutEffe
             throw new ArgumentNullException(nameof(root));
         }
 
-        string? idText = root.Element("ArenaEventId")?.Value;
-        if (!long.TryParse(idText, out long arenaEventId))
-        {
-            _arenaEventId = 0;
-            LoadErrors = true;
-            return;
-        }
+		if (!ArenaParticipationService.TryReadEventId(root, out _arenaEventId))
+		{
+			LoadErrors = true;
+			return;
+		}
 
-        _arenaEventId = arenaEventId;
         _arenaEvent = ResolveEvent();
         if (_arenaEvent is null)
         {

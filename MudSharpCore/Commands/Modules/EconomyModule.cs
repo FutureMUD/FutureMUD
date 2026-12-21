@@ -1371,7 +1371,7 @@ The syntax is as follows:
         if (!truth)
         {
             actor.OutputHandler.Send(
-                $"You cannot buy {quantity}x {merch.Item.ShortDescription.Colour(merch.Item.CustomColour ?? Telnet.Green)} because {reason}.");
+                $"You cannot buy {quantity.ToString("N0", actor)}x {merch.ListDescription.ColourObject()} because {reason}".Fullstop());
             return;
         }
 
@@ -1400,7 +1400,7 @@ The syntax is as follows:
 
         StringBuilder sb = new();
         sb.AppendLine(
-            $"Previewing the purchase of {quantity}x {merch.Item.ShortDescription.Colour(merch.Item.CustomColour ?? Telnet.Green)}:");
+            $"Previewing the purchase of {quantity.ToString("N0", actor)}x {merch.ListDescription.ColourObject()}:");
         sb.AppendLine(
             $"The price would be {shop.Currency.Describe(price, CurrencyDescriptionPatternType.ShortDecimal).Colour(Telnet.Green)}.");
         sb.AppendLine($"You would get the following specific items:");
@@ -1633,7 +1633,7 @@ The syntax for this command is as follows:
             actor.OutputHandler.Send(
                 commodityWeight.HasValue
                     ? $"You cannot buy {actor.Gameworld.UnitManager.DescribeExact(commodityWeight.Value, Framework.Units.UnitType.Mass, actor)} of {merch.ListDescription.ColourObject()} because {reason}"
-                    : $"You cannot buy {quantity}x {merch.Item.ShortDescription.Colour(merch.Item.CustomColour ?? Telnet.Green)} because {reason}");
+                    : $"You cannot buy {quantity.ToString("N0", actor)}x {merch.ListDescription.ColourObject()} because {reason}");
             return;
         }
 
@@ -1672,7 +1672,7 @@ The syntax for this command is as follows:
                     {
                         actor.OutputHandler.Send(commodityWeight.HasValue
                             ? $"You cannot buy {actor.Gameworld.UnitManager.DescribeExact(commodityWeight.Value, Framework.Units.UnitType.Mass, actor)} of {merch.ListDescription.ColourObject()} because {recheck.Reason}"
-                            : $"You cannot buy {quantity}x {merch.Item.ShortDescription.Colour(merch.Item.CustomColour ?? Telnet.Green)} because {recheck.Reason}");
+                            : $"You cannot buy {quantity.ToString("N0", actor)}x {merch.ListDescription.ColourObject()} because {recheck.Reason}");
                         return;
                     }
 
@@ -1968,7 +1968,8 @@ Use the profile name from #3list buying#0 when several offers match. Quote names
                 return;
         }
 
-        if (new EmploymentCommandService().TryExecuteShortcut(actor, actor.Location.Shop, "shop", subcommand, ss))
+        if (EmploymentCommandService.IsEmploymentShortcut(subcommand) &&
+            new EmploymentCommandService().TryExecuteShortcut(actor, LocalShop(actor), "shop", subcommand, ss))
         {
             return;
         }
@@ -2019,12 +2020,7 @@ Use the profile name from #3list buying#0 when several offers match. Quote names
 
     private static bool CanSeeShopManagerHelp(ICharacter actor)
     {
-        if (actor.Location is null)
-        {
-            return false;
-        }
-
-        var shop = actor.Location.Shop;
+        var shop = LocalShop(actor);
         return EmploymentCommandService.CanViewManagerAliasHelp(actor, shop,
             shop?.IsManager(actor) == true || shop?.IsProprietor(actor) == true);
     }
@@ -2514,28 +2510,25 @@ Additionally, you can use the following shop admin subcommands:
         actor.OutputHandler.Send($"{item.HowSeen(actor, true)} is now affiliated with the {shop.Name.TitleCase().ColourName()} shop.");
     }
 
-    private static bool DoShopCommandFindShop(ICharacter actor, out IShop shop)
-    {
-        if (actor.Location.Shop is not null)
-        {
-            shop = actor.Location.Shop;
-            return true;
-        }
+	internal static IShop? LocalShop(ICharacter actor)
+	{
+		var location = actor.Location;
+		return (IShop?)location?.Shop ?? location?.GameItemsInImmediateVicinity(actor)
+			.SelectNotNull(x => x.GetItemType<IShopStall>()?.Shop)
+			.FirstOrDefault();
+	}
 
-		IShopStall stall = actor.Location
-			.GameItemsInImmediateVicinity(actor)
-			.SelectNotNull(x => x.GetItemType<IShopStall>())
-			.FirstOrDefault(x => x.Shop is not null);
-        if (stall is null)
-        {
-            actor.OutputHandler.Send("You are not currently at a shop or in the presence of a market stall.");
-            shop = null;
-            return false;
-        }
+	private static bool DoShopCommandFindShop(ICharacter actor, out IShop shop)
+	{
+		shop = LocalShop(actor);
+		if (shop is not null)
+		{
+			return true;
+		}
 
-        shop = stall.Shop;
-        return true;
-    }
+		actor.OutputHandler.Send("You are not currently at a shop or in the presence of a market stall.");
+		return false;
+	}
 
     private static void ShopBank(ICharacter actor, StringStack ss)
     {

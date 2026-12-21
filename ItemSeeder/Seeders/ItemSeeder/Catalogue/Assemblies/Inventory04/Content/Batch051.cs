@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch051() =>
 	[
+		new("item", "medieval_food_buddhist_mushroom_noodle_bowl", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a1e91f12da249cf5abee2b4563bfb17bd5ace82bbddb4af93eff4daf09cf13c9"),
+		new("item", "medieval_food_buddhist_vegetable_baozi", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e02f3fd20d7db82cdf6a7d48a9b200d77f4d625a64c038e3f1954a72e7d554de"),
 		new("item", "medieval_food_byzantine_court_stuffed_fowl", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "0bc23919f9827e8e790e2bade845977957ef22b1f1389da826b26ec31058d27b"),
 		new("item", "medieval_food_chicken_harisa_feast_bowl", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "271b26d0c036dd072d8f1bbc5a5136fea920f3afd28790c83efa97066ba57d02"),
 		new("item", "medieval_food_curd_rice_temple_bowl", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f9a6671f3e07a87669d759c45567d0848f1066028816a34d0d33a6245be5d211"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "medieval_goryeo_po_robe", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "808dbdca1712379584b3361403f9fca9c959c2467f901e888f96f97cdde9be5e"),
 		new("item", "medieval_goryeo_shop_po", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "56c04c44d7800d90a93cf83853efc9df4f2f0ec135ca7deb0919b6ca41392b2c"),
 		new("item", "medieval_heat_bedchamber_ember_pot", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cb0f66f6693e3a2aa01fa6cdc13e3618d88d576dcdfbf0196425f8d08acf22d5"),
-		new("item", "medieval_heian_kamakura_japan_cypress_document_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "75607576389e3ee513650f7e0951b46aab590d344a0525fea5a09867255d228d"),
-		new("item", "medieval_high_leather_boots", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a2af3d1a03c7d4ce6cce8c2ae20115c543e6505f959ea20b1e58b044c4d1ba22"),
 	];
 }

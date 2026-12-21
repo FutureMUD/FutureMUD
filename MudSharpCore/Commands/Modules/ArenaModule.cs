@@ -33,7 +33,7 @@ internal class ArenaModule : Module<ICharacter>
 	#3arena withdraw [<event>]#0 - withdraw from an event
 	#3arena surrender [<event>]#0 - surrender your current bout
 	#3arena bet odds [<side>|draw] [<event>]#0 - view betting quotes
-	#3arena bet place <side|draw> <amount> [<event>]#0 - place a wager
+	#3arena bet place <side|draw> <amount> [<event>]#0 - stake coins before Live, at a betting room if configured
 	#3arena bet cancel [<event>]#0 - cancel your wager
 	#3arena bet pools [<event>]#0 - view pari-mutuel pools
 	#3arena bet list#0 - list active wagers and payouts
@@ -50,7 +50,8 @@ Arena operations:
 	#3arena manager phase <event> <state>#0 - force an event to a phase using normal transitions
 	#3arena manager autoschedule <eventtype> show#0 - show recurring settings
 	#3arena manager autoschedule <eventtype> off#0 - disable recurring creation
-	#3arena manager autoschedule <eventtype> every <interval> [from] <reference>#0 - enable recurring creation
+	#3arena manager autoschedule <eventtype> every <interval> [from] <reference>#0 - set recurring registration opening times
+	#3arena manager autoschedule <eventtype> game every <number> days from <date> <time>#0 - set fight starts in local game time
 	#3arena manager deposit [<arena>] <amount>#0 - deposit physical cash into arena cash reserve
 	#3arena manager withdraw [<arena>] <amount>#0 - withdraw physical cash from arena cash reserve
 	#3arena manager stable [<arena>] [class <class>] [search <text>] [top <count>]#0 - show stable NPC roster by class
@@ -112,7 +113,7 @@ Use #3arena tasks actions#0 and #3arena tasks conditions#0 for the full action a
 	#3arena withdraw [<event>]#0 - withdraw from an event
 	#3arena surrender [<event>]#0 - surrender your current bout
 	#3arena bet odds [<side>|draw] [<event>]#0 - view betting quotes
-	#3arena bet place <side|draw> <amount> [<event>]#0 - place a wager
+	#3arena bet place <side|draw> <amount> [<event>]#0 - stake coins before Live, at a betting room if configured
 	#3arena bet cancel [<event>]#0 - cancel your wager
 	#3arena bet pools [<event>]#0 - view pari-mutuel pools
 	#3arena bet list#0 - list active wagers and payouts
@@ -282,7 +283,7 @@ Use #3arena tasks actions#0 and #3arena tasks conditions#0 for the full task act
         }
 
         List<IArenaEvent> concreteEvents = arena.ActiveEvents.ToList();
-        List<(IArenaEventType EventType, DateTime ScheduledFor)> projectedEvents = GetProjectedAutoScheduledEvents(arena, concreteEvents).ToList();
+		var projectedEvents = GetProjectedAutoScheduledEvents(arena, concreteEvents).ToList();
         if (!concreteEvents.Any() && !projectedEvents.Any())
         {
             actor.OutputHandler.Send("There are no active or scheduled events for that arena.".ColourError());
@@ -298,7 +299,7 @@ Use #3arena tasks actions#0 and #3arena tasks conditions#0 for the full task act
                 Name = evt.Name.ColourName(),
                 Type = evt.EventType.Name.ColourName(),
                 State = evt.State.DescribeEnum().ColourValue(),
-                Scheduled = evt.ScheduledAt.GetLocalDate(actor).ToString("f", actor).ColourValue()
+				Scheduled = ArenaGameTiming.DescribeStart(evt.GameStart, evt.ScheduledAt, actor).ColourValue()
             })
             .Concat(projectedEvents.Select(evt => new
             {
@@ -307,7 +308,7 @@ Use #3arena tasks actions#0 and #3arena tasks conditions#0 for the full task act
                 Name = $"{evt.EventType.Name} Event".ColourName(),
                 Type = evt.EventType.Name.ColourName(),
                 State = "Scheduled (Auto)".ColourCommand(),
-                Scheduled = evt.ScheduledFor.GetLocalDate(actor).ToString("f", actor).ColourValue()
+				Scheduled = ArenaGameTiming.DescribeStart(evt.GameStart, evt.ScheduledFor, actor).ColourValue()
             }))
             .OrderBy(x => x.ScheduledAt)
             .ThenBy(x => x.Name)
@@ -453,76 +454,11 @@ Use #3arena tasks actions#0 and #3arena tasks conditions#0 for the full task act
             }
 
             actor.OutputHandler.Send(
-                $"Auto scheduling for {eventType.Name.ColourName()} is {DescribeAutoSchedule(eventType, actor)}.");
+                $"Auto scheduling for {eventType.Name.ColourName()} is {ArenaScheduleCommands.Describe(eventType, actor)}.");
             return;
         }
 
-        string firstToken = ss.PopForSwitch();
-        if (firstToken.EqualToAny("off", "none", "disable", "clear", "remove"))
-        {
-            eventType.ConfigureAutoSchedule(null, null);
-            actor.OutputHandler.Send(
-                $"Auto scheduling is now disabled for {eventType.Name.ColourName()}.".Colour(Telnet.Green));
-            return;
-        }
-
-        string intervalText = firstToken;
-        if (firstToken.EqualTo("every"))
-        {
-            if (ss.IsFinished)
-            {
-                actor.OutputHandler.Send("You must specify a recurrence interval.".ColourError());
-                return;
-            }
-
-            intervalText = ss.PopSpeech();
-        }
-
-        if (!MudTimeSpan.TryParse(intervalText, actor, out MudTimeSpan? intervalMud))
-        {
-            actor.OutputHandler.Send(
-                "That is not a valid interval. Examples: #36h#0, #390m#0, #31d 2h#0.".SubstituteANSIColour());
-            return;
-        }
-
-        TimeSpan interval = intervalMud.AsTimeSpan();
-        if (interval <= TimeSpan.Zero)
-        {
-            actor.OutputHandler.Send("The interval must be greater than zero.".ColourError());
-            return;
-        }
-
-        if (interval > ArenaScheduler.MaximumRecurringInterval)
-        {
-            actor.OutputHandler.Send(
-                $"The interval cannot be longer than {ArenaScheduler.MaximumRecurringInterval.Describe(actor).ColourValue()}."
-                    .ColourError());
-            return;
-        }
-
-        if (!ss.IsFinished && ss.PeekSpeech().EqualToAny("from", "at", "start", "starting"))
-        {
-            ss.PopSpeech();
-        }
-
-        if (ss.IsFinished)
-        {
-            actor.OutputHandler.Send("What reference date/time should this recurrence use?".ColourCommand());
-            return;
-        }
-
-        if (!DateUtilities.TryParseDateTimeOrRelative(ss.SafeRemainingArgument, actor.Account, false, out DateTime referenceUtc))
-        {
-            actor.OutputHandler.Send(
-                "That is not a valid reference date/time. Examples: #310:00#0 or #32026-02-18 10:00#0."
-                    .SubstituteANSIColour());
-            return;
-        }
-
-        eventType.ConfigureAutoSchedule(interval, referenceUtc);
-        actor.OutputHandler.Send(
-            $"Auto scheduling for {eventType.Name.ColourName()} is now {DescribeAutoSchedule(eventType, actor)}."
-                .Colour(Telnet.Green));
+		ArenaScheduleCommands.Configure(eventType, actor, ss);
     }
 
     private static void ArenaManagerDeposit(ICharacter actor, StringStack ss)
@@ -1470,7 +1406,10 @@ Use #3arena tasks actions#0 and #3arena tasks conditions#0 for the full task act
 
         if (quote.PariMutuel is { } pool)
         {
-            sb.AppendLine($"Pool: {DescribeCurrency(arenaEvent.Arena, pool.Pool)}, Take Rate: {pool.TakeRate:P0}");
+			sb.AppendLine(pool.Pool > 0m
+				? $"Pool: {DescribeCurrency(arenaEvent.Arena, pool.Pool)}"
+				: "No stakes have been placed on this outcome.");
+			sb.AppendLine($"The arena keeps {pool.TakeRate.ToString("P0", actor).ColourValue()} of the losing stakes.");
         }
 
         if (quote.FixedOdds is null && quote.PariMutuel is null)
@@ -1620,8 +1559,6 @@ Use #3arena tasks actions#0 and #3arena tasks conditions#0 for the full task act
         try
         {
             actor.Gameworld.ArenaBettingService.CancelBet(actor, arenaEvent);
-            actor.OutputHandler.Send(
-                    $"You cancel your wager on {arenaEvent.Name.ColourName()} and receive your stake back.".Colour(Telnet.Green));
         }
         catch (Exception ex)
         {
@@ -1645,7 +1582,7 @@ Use #3arena tasks actions#0 and #3arena tasks conditions#0 for the full task act
             return;
         }
 
-        if (arenaEvent.EventType.BettingModel != BettingModel.PariMutuel)
+        if (arenaEvent.BettingModel != BettingModel.PariMutuel)
         {
             actor.OutputHandler.Send("That event does not use pari-mutuel pools.".ColourError());
             return;
@@ -1701,7 +1638,7 @@ Use #3arena tasks actions#0 and #3arena tasks conditions#0 for the full task act
                                 DescribeBetSide(bet.SideIndex, actor),
                                 DescribeCurrency(actor, bet.ArenaId, bet.Stake),
                                 bet.EventState.DescribeEnum().ColourValue(),
-                                bet.PlacedAt.ToString("g", actor).ColourValue()
+                                bet.PlacedAt.GetLocalDate(actor).ToString("g", actor).ColourValue()
                         }).ToList();
 
             sb.AppendLine(StringUtilities.GetTextTable(rows, header, actor, Telnet.Yellow));
@@ -1723,7 +1660,7 @@ Use #3arena tasks actions#0 and #3arena tasks conditions#0 for the full task act
                         payout.PayoutType.DescribeEnum().ColourValue(),
                         DescribeCurrency(actor, payout.ArenaId, payout.Amount),
                         DescribePayoutStatus(payout),
-                        payout.CreatedAt.ToString("g", actor).ColourValue()
+                        payout.CreatedAt.GetLocalDate(actor).ToString("g", actor).ColourValue()
                         }).ToList();
 
             sb.AppendLine(StringUtilities.GetTextTable(rows, header, actor, Telnet.Green));
@@ -1767,7 +1704,7 @@ Use #3arena tasks actions#0 and #3arena tasks conditions#0 for the full task act
                         DescribeBetSide(bet.SideIndex, actor),
                         DescribeCurrency(actor, bet.ArenaId, bet.Stake),
                         DescribeBetResult(actor, bet),
-                        bet.PlacedAt.ToString("g", actor).ColourValue()
+                        bet.PlacedAt.GetLocalDate(actor).ToString("g", actor).ColourValue()
                 }).ToList();
 
         actor.OutputHandler.Send(StringUtilities.GetTextTable(rows, header, actor, Telnet.Cyan));
@@ -1903,6 +1840,7 @@ Use #3arena tasks actions#0 and #3arena tasks conditions#0 for the full task act
         return actor.Gameworld.CombatArenas
             .FirstOrDefault(arena =>
                 arena.WaitingRooms.Contains(room) ||
+				arena.BettingRooms.Contains(room) ||
                 arena.ArenaRooms.Contains(room) ||
                 arena.ObservationRooms.Contains(room) ||
                 arena.InfirmaryRooms.Contains(room) ||
@@ -2128,25 +2066,13 @@ Use #3arena tasks actions#0 and #3arena tasks conditions#0 for the full task act
         return false;
     }
 
-    private static string DescribeAutoSchedule(IArenaEventType eventType, ICharacter actor)
-    {
-        if (!eventType.AutoScheduleEnabled || !eventType.AutoScheduleInterval.HasValue ||
-            !eventType.AutoScheduleReferenceTime.HasValue)
-        {
-            return "disabled".ColourError();
-        }
-
-        return
-            $"every {eventType.AutoScheduleInterval.Value.Describe(actor).ColourValue()} from {eventType.AutoScheduleReferenceTime.Value.ToString("f", actor).ColourValue()}";
-    }
-
     private static bool IsCurrentArenaEvent(IArenaEvent arenaEvent)
     {
         return arenaEvent.State > ArenaEventState.Scheduled &&
                arenaEvent.State < ArenaEventState.Completed;
     }
 
-    private static IEnumerable<(IArenaEventType EventType, DateTime ScheduledFor)> GetProjectedAutoScheduledEvents(
+	private static IEnumerable<(IArenaEventType EventType, DateTime ScheduledFor, MudDateTime? GameStart)> GetProjectedAutoScheduledEvents(
         ICombatArena arena,
         IEnumerable<IArenaEvent> existingEvents)
     {
@@ -2154,12 +2080,12 @@ Use #3arena tasks actions#0 and #3arena tasks conditions#0 for the full task act
         List<IArenaEvent> concreteEvents = existingEvents.ToList();
         foreach (IArenaEventType eventType in arena.EventTypes)
         {
-            if (!IsRecurringEnabled(eventType))
+			if (ArenaScheduler.NextOccurrence(eventType, now) is not { } next)
             {
                 continue;
             }
 
-            DateTime scheduledFor = ResolveNextRecurringTrigger(eventType, now);
+			var scheduledFor = next.StartsAt;
             if (concreteEvents.Any(evt =>
                     ReferenceEquals(evt.EventType, eventType) &&
                     Math.Abs((evt.ScheduledAt - scheduledFor).TotalSeconds) < 1.0))
@@ -2167,48 +2093,8 @@ Use #3arena tasks actions#0 and #3arena tasks conditions#0 for the full task act
                 continue;
             }
 
-            yield return (eventType, scheduledFor);
+			yield return (eventType, scheduledFor, next.GameStart);
         }
-    }
-
-    private static bool IsRecurringEnabled(IArenaEventType eventType)
-    {
-        return eventType.AutoScheduleEnabled &&
-               eventType.AutoScheduleInterval.HasValue &&
-               eventType.AutoScheduleInterval.Value > TimeSpan.Zero &&
-               eventType.AutoScheduleInterval.Value <= ArenaScheduler.MaximumRecurringInterval &&
-               eventType.AutoScheduleReferenceTime.HasValue;
-    }
-
-    private static DateTime ResolveNextRecurringTrigger(IArenaEventType eventType, DateTime now)
-    {
-        DateTime reference = eventType.AutoScheduleReferenceTime!.Value;
-        TimeSpan interval = eventType.AutoScheduleInterval!.Value;
-        if (reference >= now)
-        {
-            return reference;
-        }
-
-        long elapsedTicks = now.Ticks - reference.Ticks;
-        long intervalTicks = interval.Ticks;
-        if (intervalTicks <= 0)
-        {
-            return now;
-        }
-
-        long cycles = elapsedTicks / intervalTicks;
-        long nextTicks = reference.Ticks + cycles * intervalTicks;
-        if (nextTicks < now.Ticks)
-        {
-            if (DateTime.MaxValue.Ticks - nextTicks < intervalTicks)
-            {
-                return DateTime.MaxValue;
-            }
-
-            nextTicks += intervalTicks;
-        }
-
-        return new DateTime(nextTicks, reference.Kind);
     }
 
     private static bool TryParseSideSpecifier(string? text, out int? sideIndex)

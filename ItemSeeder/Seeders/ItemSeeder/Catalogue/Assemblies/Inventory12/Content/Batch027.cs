@@ -27,6 +27,7 @@ public static partial class Inventory12Stock
 		new("craft", "household/preindustrial_kitchen_mortar", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_kitchen_mortar"], ItemSeederOwnershipPolicy.StockAggregate, "2e1eb3d493c2d5e1271bf5f62d24e7399a93ecb56def37b2e6d4147d4be0b63c"),
 		new("craft", "household/preindustrial_latin_boxwood_rosary", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_boxwood_rosary"], ItemSeederOwnershipPolicy.StockAggregate, "f04af65492d6a96cf1bea32b7298088f2bc078769fd11f8a17ba00deb2f2f17e"),
 		new("craft", "household/preindustrial_latin_chalice", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_chalice"], ItemSeederOwnershipPolicy.StockAggregate, "1e0012b23fd209a3c54aff86f795d06b1421acf93d186cb805d7fc5252dc521d"),
+		new("craft", "maintenance/whetstone", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "04aaf92a68c559b922ca9eeeda6ab020cadf3e0e16b104a2f73fba041ac7e181"),
 		new("craft", "staples/dried_figs", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_dried_figs"], ItemSeederOwnershipPolicy.StockAggregate, "cb550e56d50a5e299fef6e9c8e18b9dbc07ad3791851067a19345896592cb43b"),
 		new("craft", "staples/roasted_chestnut_bowl", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_roasted_chestnut_bowl"], ItemSeederOwnershipPolicy.StockAggregate, "c4c55b3ac87fbe56619acc6af19b34298865a039e1cfdf8c893fd81d831ebaf7"),
 		new("item", "adjacent_antiquity_felt_mittens", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4495afc317913514dfa1a5b76cc43824300848bbcd7408d0dbf7b967a50976fc"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "antiquity_canvas_travel_pack", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c99814a37849917fec55a83f83031672ee9e04ca5c16703502a9fcdd19122759"),
 		new("item", "antiquity_cedar_panel_door", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cc7901ed0c2d1c27066bf1ead76c5ee83ac711969dd0bc92827b9649f896756a"),
 		new("item", "antiquity_coarse_hemp_grain_sack", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0282af9fa2fd3aa11d173ee9acc8239a84c3809adc2d84b79a28fcff9971e304"),
-		new("item", "antiquity_egyptian_leather_archer_bracer", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "dbb7b91aff05f3544c80f02e522d7a8d4ba5225791739b584252cc4dfc713465"),
 	];
 }

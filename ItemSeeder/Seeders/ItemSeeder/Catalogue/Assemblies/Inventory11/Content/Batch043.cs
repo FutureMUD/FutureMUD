@@ -9,6 +9,7 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch043() =>
 	[
+		new("item", "industrialised_medical_mobility_0064_workshop_crutch", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3f9653642c361a3a46c05151909c9be2bab8f862168914f58146e30287db93dc"),
 		new("item", "industrialised_medical_mobility_0066_workshop_syringe", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6d76bd4d0b05005b60ad7799eaf4bb15b2bb2509115b97559022139fcc21bed3"),
 		new("item", "industrialised_medical_mobility_0069_workshop_case", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "76e19aa60417f60c826aadafd24252061a751259d4d85db124a39e2c8d1a68ab"),
 		new("item", "industrialised_medical_mobility_0072_institutional_bandage", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb37beaa07c49d8d361c37b9fe04c772ec865cb888fcc5cdf458cc688de7f2f0"),
@@ -48,6 +49,5 @@ public static partial class Inventory11Stock
 		new("item", "industrialised_printed_media_signage_0085_weatherproof_map", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_printed_media_signage_0001_plain_wastepaper"], ItemSeederOwnershipPolicy.RequiredRelationship, "1521c28e72f919a187fd52a8f3d39bebfceefdc4d91d48395dbc7b1b3432e794"),
 		new("item", "industrialised_raw_materials_chemicals_waste_0004_plain_wire", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b2b84b92608db50d51925d3cfe0775ae8807c47f495bd05d80720b239930cd27"),
 		new("item", "industrialised_raw_materials_chemicals_waste_0017_reinforced_pellet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "5c37e09aad1fd6a4570ad65f0705a32add72b087d725bfcbac393479bf509674"),
-		new("item", "industrialised_raw_materials_chemicals_waste_0058_portable_offcut", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b22829f1ca0cd90a68346d65633eaa1009ad7d337c7a2617368018dbce70ae0e"),
 	];
 }

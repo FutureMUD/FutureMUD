@@ -7,7 +7,6 @@ using MudSharp.Effects.Interfaces;
 using MudSharp.Framework;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Interfaces;
-using MudSharp.GameItems.Inventory;
 using MudSharp.GameItems.Inventory.Plans;
 using MudSharp.RPG.Checks;
 using MudSharp.RPG.Influences;
@@ -82,16 +81,9 @@ public class CraftPhaseProductRoutingTests
 			CraftPhases = [new MudSharp.Models.CraftPhase { PhaseNumber = 1, PhaseLengthInSeconds = 1, Echo = "The work succeeds.", FailEcho = "The work fails." }]
 		};
 		var craft = new Craft(row, world.Object);
-		var plan = new Mock<IInventoryPlan>();
-		plan.Setup(value => value.PlanIsFeasible()).Returns(InventoryPlanFeasibility.Feasible);
-		plan.Setup(value => value.ExecuteWholePlan()).Returns(Array.Empty<InventoryPlanActionResult>());
-		var template = new Mock<IInventoryPlanTemplate>();
 		var character = new Mock<MudSharp.Character.ICharacter> { DefaultValue = DefaultValue.Mock };
 		world.SetupGet(x => x.Influences).Returns((IInfluenceService?)null);
 		character.SetupGet(x => x.Gameworld).Returns(world.Object);
-		template.Setup(value => value.CreatePlan(character.Object)).Returns(plan.Object);
-		Field<Dictionary<int, IInventoryPlanTemplate>>(craft, "_phaseInventoryPlans")[1] = template.Object;
-		Field<Dictionary<int, IInventoryPlanTemplate>>(craft, "_failPhaseInventoryPlans")[1] = template.Object;
 		var component = new Mock<IActiveCraftGameItemComponent> { DefaultValue = DefaultValue.Mock };
 		component.SetupProperty(value => value.HasFailed, failed);
 		component.SetupProperty(value => value.QualityCheckOutcome, Outcome.Pass);

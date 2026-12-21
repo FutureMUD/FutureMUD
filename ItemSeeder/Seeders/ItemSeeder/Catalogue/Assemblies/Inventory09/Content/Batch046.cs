@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch046() =>
 	[
+		new("item", "industrialised_religious_institutional_0063_workshop_kneeler", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "55b343b48b3c74c64cd063180536a03ac851d443cbfe3833364b20abf41c7709"),
+		new("item", "industrialised_science_education_0002_plain_specimen", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6f9db92acd243846b38876d55e8b6b88646930844df7f7b3741c3a6e9fc68dd6"),
 		new("item", "industrialised_science_education_0013_reinforced_slide", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c11b683bfef5dc9b84ff32c9891c1556e231186eb42a4b4445b4cd1fbf791587"),
 		new("item", "industrialised_science_education_0044_folding_flask", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "84367d79f5f3d1aa28098f69243e62e19c85eac3dd3e2fe5922cf23f02ffe071"),
 		new("item", "industrialised_science_education_0046_folding_model", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0591acce3ffc96101870788dd7ba96c6c9a18179b0aec67cc148c34b0317fa26"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "industrialised_tools_repair_machinery_0105_weatherproof_press", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "a71ac79de1f5d3910b6b010eaee0a6591c9e3e56cc3a511cd711434a7c425b5c"),
 		new("item", "industrialised_tools_repair_machinery_0121_precision_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3aa2b182793be0c229cb7152fc34b3d744efba23d418b560c9766b4b65f2afe5"),
 		new("item", "industrialised_tools_repair_machinery_0176_stackable_saw", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "880b130a59543fd20c7aba6327d3b9a690d4b6285d102585e049444de9478b56"),
-		new("item", "industrialised_tools_repair_machinery_0214_wall_mounted_gauge", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "31d94bfe734868917cc5d490ae2c32563dd25b488bcc5c8d5822354b10dbf5dc"),
-		new("item", "industrialised_tools_repair_machinery_0215_wall_mounted_anvil", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "495e5892f794191812166031bb76be01f339988f4cd015984cb9b26509052c69"),
 	];
 }

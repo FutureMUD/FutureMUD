@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch033() =>
 	[
+		new("item", "earlymodern_footwear_edo_straw_snowboots", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f57bdbad0e29395f21cd858831abbede6850d4e82f28678b05d0edbfe72702e4"),
 		new("item", "earlymodern_footwear_hobnailed_work_shoes", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "37b748739cc75d0a03affdd5f83f8bc183c360a0d7eb08873c4258b1b0f42642"),
 		new("item", "earlymodern_footwear_maghrebi_stitched_ankle_shoes", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2265b7fd888011b21bb4342ea2ffe402eb7d7c7f6ae5da3346789fb74f2fcd79"),
 		new("item", "earlymodern_footwear_russian_woven_bast_shoes", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a6c89484842e45b711b141fcbe1e52f2e606e43f293e3c8ba0e5b8271bb487ce"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "earlymodern_furniture_sca_bench_09", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6315d91406fa94938d5d24056c77ab2d27b30f954e7dce71c0459a08cbd979f8"),
 		new("item", "earlymodern_furniture_sca_screen_10", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d5701f49ed36d69390fd2029448b532c8fe1892cc5903605f186c869239260a"),
 		new("item", "earlymodern_furniture_sca_side_table_07", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b100805d49018db1dde03c12fb65a36239cee1a90a9e906e7401c979c2168b89"),
-		new("item", "earlymodern_furniture_sca_wardrobe_14", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "18d1658179e6a4f0614a4bb4bce57388f9d2e5289ed3c881ecba596be969f261"),
 	];
 }

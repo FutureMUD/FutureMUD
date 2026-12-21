@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch036() =>
 	[
+		new("item", "earlymodern_military_ranged_chakram_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "769b4235e8ce98e3f2cfd128f4b1b164c8544f89d37b24f68acd9d9b38fd20b2"),
+		new("item", "earlymodern_military_ranged_light_composite_bow_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "39ceb0a10dd6fa70e363fc5754f4b0932c64e34e717d917f20b190b54b9f1ccc"),
+		new("item", "earlymodern_military_ranged_manchu_war_bow_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6722b03bb53bfcb5276623198cba9d45c10e320db1007ce9cf544945ba9f2bc2"),
 		new("item", "earlymodern_military_ranged_ottoman_composite_bow_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "56bcee6f23fd1c33101a2a3e13feb7fa6b614720bf55882ef4aaa45af2277636"),
 		new("item", "earlymodern_military_ranged_short_hunting_blowgun_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f7f577d3c36e6ec35dd7aa206314639d0590194435f1352684d46b10a23410dd"),
 		new("item", "earlymodern_military_ranged_steel_prod_crossbow_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "88a48ac2a66667cd86dbb8ea9c0161fd3e91019e8c92c2e7e8c35e43c4a71f00"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "earlymodern_westafrican_military_short_guard_jacket", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1ae8b00e0749d4e0ba0eafc8fe526f643c0f010df0380b13c4a2c08db4dd39a4"),
 		new("item", "earlymodern_westafrican_noble_female_formal_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c70d07dd1b13ef582f0a0079dc498f17e2a2064a7795ea488adba6087c521083"),
 		new("item", "earlymodern_westcentralafrica_military_service_cap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e6d8aabe10a8df9dc3325fbd7648fb3bba1aabdc4b86f52a0698482dd511d5c4"),
-		new("item", "earlymodern_western_military_fitted_waistcoat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6ed6ff2681bf1ace78f6f642b9c5b1239448727e7b157986809239e97e5b766d"),
-		new("item", "earlymodern_western_military_fur_grenadier_cap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a7ed063229909a9e28acd46227917bc3766e7114badfe369d2cb9da3bf1e9a02"),
-		new("item", "earlymodern_western_military_leather_neck_stock", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c02a882266ed4caed4ca5c49888f2b7b4480d1f88785f82ce09f4cc6d7bd44bb"),
 	];
 }

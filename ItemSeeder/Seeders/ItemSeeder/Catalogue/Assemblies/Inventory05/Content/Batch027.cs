@@ -16,6 +16,7 @@ public static partial class Inventory05Stock
 		new("craft", "Writing and administration/bind woven palm-fibre document satchel", "crafts", ["renaissance"], ["item:renaissance_personal_southeast_asian_port_document_satchel"], ItemSeederOwnershipPolicy.StockAggregate, "ca05ee9887bd54905133da3a82414d4443f37f186cfec198e210f8b851aaa7b5"),
 		new("craft", "household/medieval_heat_mediterranean_low_bronze_brazier", "crafts", ["medieval", "renaissance"], ["item:medieval_heat_mediterranean_low_bronze_brazier"], ItemSeederOwnershipPolicy.StockAggregate, "e2b621bcb2fb962a6cedebea455961301e0c52e4ade36ff0b407cdbe33433976"),
 		new("craft", "household/medieval_heat_small_charcoal_brazier", "crafts", ["medieval", "renaissance"], ["item:medieval_heat_small_charcoal_brazier"], ItemSeederOwnershipPolicy.StockAggregate, "945c9b82d9fcd840247f39ba8f72222fbcce293c1c63583aa3340cda94ebf7cb"),
+		new("craft", "maintenance/sieve", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "23b579d1d1ed126916963015b2f7325a28bd9ee6572bcb2adf1d0919e081733a"),
 		new("craft", "staples/broth_poached_eggs", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_broth_poached_eggs"], ItemSeederOwnershipPolicy.StockAggregate, "6c54810620e0bd310590a7349008182fe0ef49675c167228454c4ea81f57149f"),
 		new("craft", "staples/cabbage_and_leek_broth", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_cabbage_and_leek_broth"], ItemSeederOwnershipPolicy.StockAggregate, "33311e8e2d9686060569724bbc93f18a8bd7f1d3cf003f6d0fff6105bbfa5b2a"),
 		new("craft", "staples/herb_omelette", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_herb_omelette"], ItemSeederOwnershipPolicy.StockAggregate, "ba60ce8b56c87b558c16b54f9a6ad0e57fa973e5300952dcece35f953c05ece1"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "antiquity_liquid_oinochoe_wine_jug", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5df8a8a85dd00ac9bb5f6dd2207b459c5cda0a00ac020afdbb3c7df6097bb537"),
 		new("item", "antiquity_liquid_painted_kushite_libation_bowl", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8d9abfad5c196bad43cb63e38c1fb28a168ceb1d70064f0241c1268dd312695d"),
 		new("item", "antiquity_liquid_slender_alabastron", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a44ea37909ea7335ddb23760eecbeae70d87f4f3f28c835329888c9c39ded73e"),
-		new("item", "antiquity_liquid_terracotta_water_jar", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5a4079ba2e9f76b257eca695e19f017215eef6c9a7a6f52c5342a7a43f9a2ff7"),
 	];
 }

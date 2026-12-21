@@ -49,6 +49,10 @@ public class ArenaEventType
     public int? TimeLimitSeconds { get; set; }
     public int? AutoScheduleIntervalSeconds { get; set; }
     public DateTime? AutoScheduleReferenceTime { get; set; }
+	public int? AutoScheduleGameDays { get; set; }
+#nullable enable
+	public string? AutoScheduleGameStart { get; set; }
+#nullable restore
     public int BettingModel { get; set; }
     public int EliminationMode { get; set; }
     public bool AllowSurrender { get; set; }

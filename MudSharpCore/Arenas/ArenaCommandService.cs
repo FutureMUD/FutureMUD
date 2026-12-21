@@ -50,22 +50,22 @@ public class ArenaCommandService : IArenaCommandService
         sb.AppendLine($"Event {arenaEvent.Name.ColourName()} ({arenaEvent.EventType.Name.ColourName()})");
         sb.AppendLine($"Arena: {arenaEvent.Arena.Name.ColourName()}");
         sb.AppendLine($"State: {arenaEvent.State.DescribeEnum().ColourValue()}");
-        sb.AppendLine($"Scheduled: {arenaEvent.ScheduledAt.ToString("f", actor).ColourValue()}");
-        if (arenaEvent.RegistrationOpensAt is { } reg)
-        {
-            sb.AppendLine($"Registration Opens: {reg.ToString("f", actor).ColourValue()}");
-        }
+		sb.AppendLine($"Scheduled: {ArenaGameTiming.DescribeStart(arenaEvent.GameStart, arenaEvent.ScheduledAt, actor).ColourValue()}");
+		if (arenaEvent.RegistrationOpensAt.HasValue || arenaEvent.GameStart?.Date is not null)
+		{
+			sb.AppendLine($"Registration Opens: {ArenaGameTiming.DescribeOpening(arenaEvent, actor).ColourValue()}");
+		}
         if (arenaEvent.StartedAt is { } started)
         {
-            sb.AppendLine($"Started: {started.ToString("f", actor).ColourValue()}");
+            sb.AppendLine($"Started: {started.GetLocalDate(actor).ToString("f", actor).ColourValue()}");
         }
         if (arenaEvent.ResolvedAt is { } resolved)
         {
-            sb.AppendLine($"Resolved: {resolved.ToString("f", actor).ColourValue()}");
+            sb.AppendLine($"Resolved: {resolved.GetLocalDate(actor).ToString("f", actor).ColourValue()}");
         }
         if (arenaEvent.CompletedAt is { } completed)
         {
-            sb.AppendLine($"Completed: {completed.ToString("f", actor).ColourValue()}");
+            sb.AppendLine($"Completed: {completed.GetLocalDate(actor).ToString("f", actor).ColourValue()}");
         }
 
         sb.AppendLine();
@@ -121,7 +121,7 @@ public class ArenaCommandService : IArenaCommandService
         sb.AppendLine($"Appearance Fee: {DescribeCurrency(eventType.Arena, eventType.AppearanceFee)}");
         sb.AppendLine($"Victory Fee: {DescribeCurrency(eventType.Arena, eventType.VictoryFee)}");
         sb.AppendLine($"Pay NPC Appearance Fee: {eventType.PayNpcAppearanceFee.ToColouredString()}");
-        sb.AppendLine($"Auto Schedule: {DescribeAutoSchedule(eventType, actor)}");
+		sb.AppendLine($"Auto Schedule: {ArenaScheduleCommands.Describe(eventType, actor)}");
         sb.AppendLine($"Elimination: {eventType.EliminationMode.DescribeEnum().ColourValue()}");
         sb.AppendLine($"Allow Surrender: {eventType.AllowSurrender.ToColouredString()}");
 
@@ -150,18 +150,6 @@ public class ArenaCommandService : IArenaCommandService
     private static string DescribeCurrency(ICombatArena arena, decimal amount)
     {
         return arena.Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue();
-    }
-
-    private static string DescribeAutoSchedule(IArenaEventType eventType, ICharacter actor)
-    {
-        if (!eventType.AutoScheduleEnabled || !eventType.AutoScheduleInterval.HasValue ||
-            !eventType.AutoScheduleReferenceTime.HasValue)
-        {
-            return "Disabled".ColourError();
-        }
-
-        return
-            $"Every {eventType.AutoScheduleInterval.Value.Describe(actor).ColourValue()} from {eventType.AutoScheduleReferenceTime.Value.ToString("f", actor).ColourValue()}";
     }
 
     private static string DescribeRatingRange(IArenaEventTypeSide side, ICharacter actor)

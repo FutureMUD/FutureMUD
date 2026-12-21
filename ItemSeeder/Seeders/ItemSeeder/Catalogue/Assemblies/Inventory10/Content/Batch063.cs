@@ -9,6 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch063() =>
 	[
+		new("item", "renaissance_steppe_pointed_feltcap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d1a6f2bd4dadeb625606415f7e3d1c3d57235e38540b03671ac4f4575e6a0b9a"),
+		new("item", "renaissance_trade_andean_storehouse_textile_bale_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "afa50ef94f2986c694deb5e5a19aaf0da85eb6301276e3c74c9643c9215e29e4"),
+		new("item", "renaissance_trade_apothecary_perfumer_dispensary_till_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "10ad94c7f793ba3d47aeb1db33e595efc3055eeee3253271b87a059e88dd9b6b"),
 		new("item", "renaissance_trade_elite_household_plate_transport_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "baf134e4d34a840ce4331b915388d2f75925453986dad8036c764cda1935d80c"),
 		new("item", "renaissance_trade_southeast_asian_port_betel_merchants_box", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa1b6d794a1145f2a35f183ff8b6c95525b89f93ff6ddda0b7c9f0dcf0714e83"),
 		new("item", "renaissance_trade_southeast_asian_port_maritime_storage_jar", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3f54128dbed487d8e06604cb20a49d17408560d951d2bd41e8c20cb4df6381b0"),
@@ -46,8 +49,5 @@ public static partial class Inventory10Stock
 		new("liquid", "honeyed cacao drink", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dc8f2f220c425c0eb26fc7e13cd21182c550686f82fecffe887aece54784591b"),
 		new("liquid", "infirmary barley water", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d75a48a5a258b3134c461791f97d91143d8db42624076b719c8e80ceafb25878"),
 		new("liquid", "rose grape wine", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5091510b4a8004b61e085f19c22b4caf1f7bede51b7ad1f8e348c43c25b7491e"),
-		new("liquid", "rosewater verjuice emulsion", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "74ee1a48c5cd54c91ac01848373901f68a1f74df9152ca1badbd2c1fa3b8583a"),
-		new("liquid", "sprouted grain ale", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3cbcfa15b5a874696f581a58619e42fa985b6e91e5f137ec0cde6d7269550188"),
-		new("liquid", "tamarind water drink", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d4e1fab3a13190a3d7508f16502fdc8a9a6be42758dc06ffa418dcbe933e5f27"),
 	];
 }

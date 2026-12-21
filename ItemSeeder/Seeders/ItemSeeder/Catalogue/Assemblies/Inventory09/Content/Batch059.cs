@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch059() =>
 	[
+		new("item", "renaissance_door_common_portcullis_pawl_174", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e63c67eae135e099132268f34c399c09f8114d1bb30687ebcca9c83765b3a709"),
+		new("item", "renaissance_door_common_warded_key_184", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c43ed81c1f81a413b418b840b2fe7e87b177bc4bd89a3826fe629b27385cca7"),
 		new("item", "renaissance_door_common_warded_key_214", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8d8bf07414a024089ec4d91ed2bd5a69b0690b76051b876005698636b3bc1d0b"),
 		new("item", "renaissance_door_common_warded_key_229", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f1b2b3cf6ba705e1cc765c453a7e642daedb7234ba32795a4a383e06048c781c"),
 		new("item", "renaissance_door_common_warded_lock_166", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4431f5d12977ea21cd87ee9eb4f20ecf8985ab865083ba0c2f059a259652d56b"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "renaissance_door_sem_master_warded_lock_354", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5d08c6551604635e153ee81dd8bbac9641b7aca0ce50a93ebc3cab40c9c97e33"),
 		new("item", "renaissance_drug_benzoin_fumigant_cone", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "14aa909c4e5fd211c6a477f378d084f5ee83e99bb20db7f032c9e4a2a72a3240"),
 		new("item", "renaissance_food_aztec_filled_turkey_tamales", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2c23c834fdfcf9034f09f2922ff9c8606d8da85f609eadfca9a5511a0c4c1c95"),
-		new("item", "renaissance_food_french_cotignac_quince_box", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c2c7867181032ad44d4b94ad5ab83e05a6a942f0c5c97b6ef86853747a359070"),
-		new("item", "renaissance_food_iberian_escabeche_game_bird", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "830eb4830e7587a5da71f610a3c89321d411aa4fb03cf8a7d1da63860660dfa3"),
 	];
 }

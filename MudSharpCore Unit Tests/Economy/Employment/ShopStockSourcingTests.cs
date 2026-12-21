@@ -53,7 +53,8 @@ public partial class UnifiedEmploymentDispatchTests
 		public int Sold;
 		public readonly List<IGameItem> WorkshopItems = new();
 
-		public StockOrder(int quantity = 1, int? hands = null, int pickups = 0, TimeSpan cadence = default, bool inputs = false)
+		public StockOrder(int quantity = 1, int? hands = null, int pickups = 0, TimeSpan cadence = default,
+			bool inputs = false, ShopPurchaseWeight? weight = null)
 		{
 			VirtualCashLedger.ClearInMemoryForTests();
 			var stock = Enumerable.Range(0, quantity)
@@ -150,8 +151,8 @@ public partial class UnifiedEmploymentDispatchTests
 				AddWorkshopGoods(2);
 			}
 
-			var rule = new ShopStockPurchaseCondition(601, 701, 402, Money.Object.Id, 2 + quantity, 3M,
-				inputs ? Store.Id : null);
+			var rule = new ShopStockPurchaseCondition(601, 701, 402, Money.Object.Id, weight is null ? 2 + quantity : 0,
+				3M, inputs ? Store.Id : null, weight);
 			Goal = Buyer.Object.ManagerGoalBoard.CreateGoal(new ManagerGoalDefinition(
 				ManagerGoalType.MaintainPurchasedMerchandiseStock, rule.RequiredAuthority,
 				new ManagerGoalConfiguration("Stock remedies", null, [rule]), 1, cadence), Manager.Object);
@@ -219,6 +220,124 @@ public partial class UnifiedEmploymentDispatchTests
 		Assert.IsNull(ai.ResolvePathTarget(employee), "An arrival event must not send the worker away before the next tick.");
 		((EmploymentActiveTask)task).MarkStep(0, EmploymentActionStepStatus.Completed);
 		Assert.AreSame(shop.Floor, ai.ResolvePathTarget(employee));
+	}
+
+	[TestMethod]
+	public void ShopStockOrder_SourceRestrictionsApplyToOrdinaryPickupOnly()
+	{
+		var room = Room(42, "Locked stockroom");
+		var item = Item(51, "chisel");
+		var buyer = Character(6, "Buyer");
+		item.SetupGet(x => x.Location).Returns(room.Object);
+		room.Setup(x => x.CanGet(item.Object, buyer.Object)).Returns(false);
+		Assert.IsTrue(MudSharp.Body.Implementations.Body.SourceAllowsPickup(buyer.Object, item.Object, true));
+		room.Verify(x => x.CanGet(item.Object, buyer.Object), Times.Never);
+		Assert.IsFalse(MudSharp.Body.Implementations.Body.SourceAllowsPickup(buyer.Object, item.Object, false));
+		room.Verify(x => x.CanGet(item.Object, buyer.Object), Times.Once);
+		room.SetupGet(x => x.RouteDefinition).Returns(Mock.Of<IRouteRoomDefinition>());
+		room.Setup(x => x.CanGet(item.Object, buyer.Object)).Returns(true);
+		buyer.Setup(x => x.GetProximity(item.Object)).Returns(Proximity.Distant);
+		Assert.IsFalse(MudSharp.Body.Implementations.Body.SourceAllowsPickup(buyer.Object, item.Object, false));
+		Assert.IsTrue(MudSharp.Body.Implementations.Body.SourceAllowsPickup(buyer.Object, item.Object, true));
+	}
+
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void ShopStockOrder_OnlyTheOriginalHolderOrContainerMayReleaseAPurchase(bool inContainer)
+	{
+		var stock = Item(301, "hatchet");
+		var box = Item(311, "toolbox");
+		var holder = new Mock<IBody>();
+		stock.SetupGet(x => x.InInventoryOf).Returns(holder.Object);
+		if (inContainer)
+		{
+			stock.SetupGet(x => x.ContainedIn).Returns(box.Object);
+			box.Setup(x => x.Take(stock.Object)).Callback(() =>
+			{
+				stock.SetupGet(x => x.ContainedIn).Returns((IGameItem)null!);
+				stock.SetupGet(x => x.InInventoryOf).Returns((IBody)null!);
+			});
+		}
+		else
+		{
+			holder.Setup(x => x.Take(stock.Object)).Callback(() =>
+				stock.SetupGet(x => x.InInventoryOf).Returns((IBody)null!));
+		}
+
+		Assert.AreSame(stock.Object, new Shop.PurchaseLine(stock.Object).Release());
+		box.Verify(x => x.Take(stock.Object), inContainer ? Times.Once() : Times.Never());
+		holder.Verify(x => x.Take(stock.Object), inContainer ? Times.Never() : Times.Once());
+	}
+
+	[TestMethod]
+	[DataRow("payment")]
+	[DataRow("move")]
+	[DataRow("destroy")]
+	[DataRow("owner")]
+	[DataRow("container")]
+	public void ShopStockOrder_InterruptedHandoverNeverSeizesOrReinsertsDivertedStock(string change)
+	{
+		var source = Room(42, "Stockroom");
+		var destination = Room(43, "New location");
+		var item = Item(51, "iron chisel");
+		item.SetupGet(x => x.Location).Returns(source.Object);
+		item.Setup(x => x.Get(null!)).Returns(() =>
+		{
+			item.SetupGet(x => x.Location).Returns((IRoom)null!);
+			switch (change)
+			{
+				case "move": item.SetupGet(x => x.Location).Returns(destination.Object); break;
+				case "destroy": item.SetupGet(x => x.Destroyed).Returns(true); break;
+				case "owner": item.SetupGet(x => x.OwnershipReference).Returns(new ItemOwnershipReference("Character", 2)); break;
+				case "container": item.SetupGet(x => x.ContainedIn).Returns(Item(72, "basket").Object); break;
+			}
+
+			return item.Object;
+		});
+		var line = new Shop.PurchaseLine(item.Object);
+		if (change == "payment") item.SetupGet(x => x.Location).Returns(destination.Object);
+		Assert.IsNull(line.Release());
+		item.Verify(x => x.Get(null!), change == "payment" ? Times.Never() : Times.Once());
+		item.Verify(x => x.SetOwner(It.IsAny<IFrameworkItem>()), Times.Never);
+	}
+
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void ShopStockOrder_OnlyAStillDetachedSplitMayBeHandedOver(bool weighed)
+	{
+		var source = Item(51, "stock");
+		var split = Item(53, "split");
+		source.Setup(x => x.Get(null!, 2)).Returns(split.Object);
+		source.Setup(x => x.GetByWeight(null!, 25)).Returns(split.Object);
+		var line = weighed ? new Shop.PurchaseLine(source.Object, weight: 25) :
+			new Shop.PurchaseLine(source.Object, quantity: 2);
+		Assert.AreSame(split.Object, line.Release());
+		split.SetupGet(x => x.Location).Returns(Room(81, "New location").Object);
+		Assert.IsNull(line.Release());
+		split.Verify(x => x.Get(null!), Times.Never);
+	}
+
+	[TestMethod]
+	public void ShopStockOrder_CounterReceiptDetachesTheExactItemFromItsStockroom()
+	{
+		var source = Room(42, "Stockroom");
+		var item = Item(51, "iron chisel");
+		IRoom? location = source.Object;
+		item.SetupGet(x => x.Location).Returns(() => location!);
+		item.Setup(x => x.Get(null!)).Returns(() =>
+		{
+			source.Object.Extract(item.Object);
+			location = null;
+			return item.Object;
+		});
+
+		Assert.AreSame(item.Object, new Shop.PurchaseLine(item.Object).Release());
+
+		item.Verify(x => x.Get(null!), Times.Once);
+		source.Verify(x => x.Extract(item.Object), Times.Once);
+		Assert.IsNull(item.Object.Location);
 	}
 
 	[TestMethod]
@@ -506,6 +625,9 @@ public partial class UnifiedEmploymentDispatchTests
 		Assert.IsFalse(transfer.Success, transfer.Message);
 		Assert.AreEqual(EmploymentTaskStatus.Blocked, task.Status);
 		StringAssert.Contains(transfer.Message, "custody");
+		Assert.IsFalse(shop.Buyer.Object.TaskBoard.RetryActiveTask(task, shop.Manager.Object, "Inspect missing parcel"));
+		Assert.AreSame(shop.Worker.Object, task.AssignedEmployee);
+		Assert.AreEqual(EmploymentTaskStatus.Blocked, task.Status);
 		Assert.AreEqual(1, shop.Shelf);
 		Assert.AreEqual(0M, VirtualCashLedger.Balance(shop.Buyer.Object, shop.Money.Object));
 		Assert.AreEqual(3M, VirtualCashLedger.Balance(shop.Supplier.Object, shop.Money.Object));

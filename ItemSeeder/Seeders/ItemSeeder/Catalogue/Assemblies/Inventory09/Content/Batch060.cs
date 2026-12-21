@@ -9,6 +9,8 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch060() =>
 	[
+		new("item", "renaissance_food_french_cotignac_quince_box", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c2c7867181032ad44d4b94ad5ab83e05a6a942f0c5c97b6ef86853747a359070"),
+		new("item", "renaissance_food_iberian_escabeche_game_bird", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "830eb4830e7587a5da71f610a3c89321d411aa4fb03cf8a7d1da63860660dfa3"),
 		new("item", "renaissance_food_iberian_escabeche_shellfish", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "de1fc3b9fe039334278e1af8053d9a5cdc3dffdf27afb0b1af9e07847433dd0d"),
 		new("item", "renaissance_food_iberian_first_turkey_pie", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7feea372969be930a6f1ca389beb3b8a3804234ea1abadcb2c8fb254550bcd3a"),
 		new("item", "renaissance_food_iberian_lenten_manjar_blanco", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e929c0e7f0847f81d63db0a4be3fbf8c0c51dd5e1e73a683a52e991bb197e412"),
@@ -47,7 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "renaissance_furniture_msea_folding_display_stand_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cb08004535d1a60f6db9784a1cca3eb606b605a11803b4af823c4a12a779252c"),
 		new("item", "renaissance_furniture_msea_hanging_cabinet_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c7b73cfe7996c2a4e99bbbb0d8d252d531bcf702bd440864be5e97da05163971"),
 		new("item", "renaissance_furniture_msea_harness_stand_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "19cd6e2e8fbb44af700cfa25e39315684db8f1694f6a209870e403392970b94d"),
-		new("item", "renaissance_furniture_msea_two_door_wardrobe_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "37c0d6f53cd1c2e6ec58059e090bfc1254582ea0f909eecef85f2fee7ed78f48"),
-		new("item", "renaissance_furniture_nac_open_display_cabinet_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b50d0bc28154c1c0cfc0fe1063c5a13150614bb80156c0e8f9c0484c5d12a77"),
 	];
 }

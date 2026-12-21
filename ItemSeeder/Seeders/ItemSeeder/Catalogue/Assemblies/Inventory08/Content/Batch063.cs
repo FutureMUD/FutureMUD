@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch063() =>
 	[
+		new("item", "renaissance_military_mail_standard_riveted", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4eaa931dd710f757b4e72d9a60c4351c18414e2276763c068e46015dad646bf0"),
+		new("item", "renaissance_military_matchlock_tanegashima", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "59da2ce3c99b528f442ccf01ef1ab3d88e20723b768bfc064e51d93ac5856719"),
 		new("item", "renaissance_military_ming_arm_guards", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1fe4c37892b7f7db9079a31063c81886e26faff142e7358a11620fbe23b75e04"),
 		new("item", "renaissance_military_paper_cartridge_075", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "be238da4188dc18b4642f7bc8119f0d6c8e14de9f3c69dfa0cf6cbcdfcac0cb2"),
 		new("item", "renaissance_military_rotella_steel", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c00a168e49fcc54ebf49eec303f6a3d2259aa6c5e3871c88621ff13c55fc4a5"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "renaissance_western_front_opening_kirtle", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "de8957dd3eccb291e2131319d476a07dfbdbb3ff0bd9420c11e7dfccaab2e674"),
 		new("item", "renaissance_western_netted_caul", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4ebbd8b7968756f25d1d918cd61d8242fa79d58827202390993afc8f04260196"),
 		new("item", "renaissance_western_slashed_doublet", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c8d92b67c2dc9395f42409f1bb45b2853be0d3e31f74857a32449494b67bc1cc"),
-		new("item", "renaissance_western_slashed_puffed_cap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a523880100559f86edd53cf06a47ff7f035b76d29d34449e4e90c1496c14314"),
-		new("item", "renaissance_western_stomachered_bodice", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9747f98bfad63c73f9da0217acf008b4e1400eb7a13b99d2da21798286ef2144"),
 	];
 }

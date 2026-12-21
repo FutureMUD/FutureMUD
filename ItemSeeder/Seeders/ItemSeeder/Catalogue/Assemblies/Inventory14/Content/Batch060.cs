@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch060() =>
 	[
+		new("item", "renaissance_door_eon_hasp_165", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9604ee2b7e7fafb29c27ac09598d1c894b1a630a7a42dbe41c1784e93054b21c"),
 		new("item", "renaissance_door_eon_lattice_gate_147", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0ad1f1f075062fb78d78b0bb1c5cbbe99f70257a6f51e354c85622f4f6f7d80a"),
 		new("item", "renaissance_door_eon_warded_key_159", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a7fb886f7ecad1641ea6e15e9e0e3c4dcc89f5b8d9825124a93a855a2dee2acf"),
 		new("item", "renaissance_door_ind_barrier_516", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "eb6da0e7ce4cbb729fadff355aa8d2a1c9fcece7fad4a9e8c3c4cc74ab2dd6c2"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "renaissance_food_empanada_filled_raw_round", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "85bf079313cdb8e246c1b44a324ceb41069de15b763231aff40854b6b02052ff"),
 		new("item", "renaissance_food_french_fish_pate_fast_day", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cca5dea9bdcd8936962b7430ecd4a02e0e9d99f266bf8e8f007e3660dda2143e"),
 		new("item", "renaissance_food_german_fruit_stollen_loaf", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "22ae53dd5772b9c5b8c26b2c73dd32bccd837a0bfe7c0a8ff8a815095f65000d"),
-		new("item", "renaissance_food_iberian_quince_membrillo", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d5b9f54bfecced197599de6f3d8c8d2ecc4a95c84c657385910e8e8ff78a3252"),
 	];
 }

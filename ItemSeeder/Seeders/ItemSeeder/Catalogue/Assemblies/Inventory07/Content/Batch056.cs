@@ -9,6 +9,7 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch056() =>
 	[
+		new("item", "preindustrial_food_lidded_bread", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2669a6385683ea3472015ee89c2621266aee98348b2b9ffa869f1953e0326283"),
 		new("item", "preindustrial_food_maize_dumpling_dough", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5ba02473a505aacbcd3388b04359f326aa293280b8e90d688115c1af2094787e"),
 		new("item", "preindustrial_food_maize_honey_sweet", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7520a1242264b6abd40db9f979de3997042df5e2f539d421845e8a5b495051be"),
 		new("item", "preindustrial_food_meat_and_onion_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "75df0dd45a698c7444cf17cf3ac46734032b665712dc5996e1e95318aa040466"),
@@ -48,6 +49,5 @@ public static partial class Inventory07Stock
 		new("item", "preindustrial_food_sieved_porridge", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b6a851585bd613d45b297b57d711461bbbc06e07472e520e77953c0cbf14b6d8"),
 		new("item", "preindustrial_food_sliced_fresh_pears", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9546fb9fc89c2b81e38c4a7334a1aef1b2be26ae8b7e0aff7df26386adb730d2"),
 		new("item", "preindustrial_food_small_table_loaf", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c81468cf3e9088059cbb15be36407d8b70fbc1253698823ab6791035d2621238"),
-		new("item", "preindustrial_food_smoked_chicken", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3eaa2fac65033882bc0a356c412b6193db76bfd22013ea598019660fa230b27a"),
 	];
 }

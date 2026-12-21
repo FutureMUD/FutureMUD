@@ -9,6 +9,9 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch034() =>
 	[
+		new("item", "earlymodern_military_armour_plated_buff_coat_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f3e992970f00ca3c6c9b3d4ae339f3c7fcc0f072a0f0a565b3a91ce7fbc17a69"),
+		new("item", "earlymodern_military_armour_proofed_breastplate_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d1e1096f6c6ca15540f04f62217143b8b4ad048da585c6a63dfc785cad27ffe"),
+		new("item", "earlymodern_military_armour_proofed_breastplate_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3cd5191ce2162479a091f1ec25a6cf47ef21d96a9d83701836bf40fc64a7a925"),
 		new("item", "earlymodern_military_armour_quilted_arming_doublet_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6c75aecade269580c6f6122e57776e0fb6118e48e81c2cc1b4ee4ebe927930fb"),
 		new("item", "earlymodern_military_armour_quilted_arming_doublet_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "30e692c982338f5a92b11ff6e423d04be09a6af3351edad44560d000056ecd3f"),
 		new("item", "earlymodern_military_armour_rattan_armour_vest_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a982e730b6196e48217c942c3670bbcef73ff8b76daf482e3d95eb45049397e1"),
@@ -46,8 +49,5 @@ public static partial class Inventory03Stock
 		new("item", "earlymodern_military_melee_shamshir_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d086b9076a22774adbd8d367edbbcde66fcea3eec3d3c362fbef36297c516f95"),
 		new("item", "earlymodern_military_melee_shamshir_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "13b9c3f4c041a6fd7ac6f14e5c264e51853be83735ce660c7ea992c9e35f3e90"),
 		new("item", "earlymodern_military_melee_steppe_cavalry_sabre_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4af9c4ecb884d0df0476766350d633ed4b446d9cb638681f25fbe6f7e3e0823b"),
-		new("item", "earlymodern_military_melee_tulwar_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b55fe96afc087ea8b4304afe1e823a1eacddc50ff043ba56edc563bd1c05fb61"),
-		new("item", "earlymodern_military_melee_tulwar_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b79ce68bd603579ff2fb460438dca1eb98d294ee51e1d5cc92e569784b51d55e"),
-		new("item", "earlymodern_military_naval_boarding_barricade_panel_reinforced", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "01421783de7b451dc5b0c0eb510f033cc54bf8331b539426beb7a78ede4e874c"),
 	];
 }

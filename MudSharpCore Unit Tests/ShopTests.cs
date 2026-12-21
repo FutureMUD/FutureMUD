@@ -112,8 +112,17 @@ public partial class ShopTests
         _currentRoom.Setup(x => x.DateTime(It.IsAny<ICalendar>())).Returns(MudDateTime.Never);
         _currentRoom.SetupGet(x => x.EventHandlers).Returns(new List<IHandleEvents>());
 
+        _shop = LoadTestShop(null);
+        _shop.CurrentLocationsOverride = new[] { _currentRoom.Object };
+        _shop.EconomicZone = _zone.Object;
+        _shop.Currency = _currency.Object;
+    }
+
+    private TestShop LoadTestShop(long? marketId)
+    {
         MudSharp.Models.Shop model = new()
         {
+            MarketId = marketId,
             Id = 1,
             Name = "Test Shop",
             CashBalance = 0m,
@@ -132,11 +141,53 @@ public partial class ShopTests
             ShopsTills = new List<MudSharp.Models.ShopsTill>()
         };
 
-        _shop = new TestShop(model, _gameworld.Object);
-        _shop.CurrentLocationsOverride = new[] { _currentRoom.Object };
-        _shop.EconomicZone = _zone.Object;
-        _shop.Currency = _currency.Object;
+        return new TestShop(model, _gameworld.Object);
     }
+
+	[TestMethod]
+	public void MarketPricing_ShopLoadedBeforeMarket_ResolvesCommodityTagsAndRespectsFixedPrices()
+	{
+		var shop = LoadTestShop(17);
+		Assert.IsNull(shop.MarketForPricingPurposes);
+		var grain = RegisterTag(1101, "Grain");
+		var wheat = RegisterTag(1102, "Wheat");
+		wheat.Setup(x => x.IsA(grain.Object)).Returns(true);
+		var fish = RegisterTag(1103, "Fish");
+		var staple = new MudSharp.Economy.Markets.MarketCategory(_gameworld.Object,
+			new MudSharp.Models.MarketCategory { Id = 21, Name = "Staples", Tags = "<Tags><Tag>1101</Tag></Tags>" });
+		var categories = new Mock<IUneditableAll<IMarketCategory>>();
+		categories.Setup(x => x.Get(staple.Id)).Returns(staple);
+		_gameworld.SetupGet(x => x.MarketCategories).Returns(categories.Object);
+		var calendar = new Mock<ICalendar>();
+		calendar.SetupGet(x => x.CurrentDateTime).Returns(MudDateTime.Never);
+		_zone.SetupGet(x => x.FinancialPeriodReferenceCalendar).Returns(calendar.Object);
+		var market = new MudSharp.Economy.Markets.Market(_gameworld.Object, new MudSharp.Models.Market
+		{
+			Id = 17, Name = "Harbour", EconomicZoneId = 1, MarketPriceFormula = "1.5",
+			MarketCategories = [new MudSharp.Models.MarketCategory { Id = staple.Id }]
+		});
+		_markets.Setup(x => x.Get(17)).Returns(market);
+		Assert.AreSame(market, shop.MarketForPricingPurposes);
+
+		var pile = RegisterPrototype(721);
+		var grainLine = new Merchandise(shop, "wheat", pile.Object, RegisterMaterial(75, "wheat").Object,
+			wheat.Object, 10m, 1000, true, null, null);
+		var fishLine = new Merchandise(shop, "fish", pile.Object, RegisterMaterial(76, "fish").Object,
+			fish.Object, 10m, 1000, true, null, null);
+		Assert.AreEqual(15m, grainLine.EffectivePrice);
+		Assert.AreEqual(7.5m, grainLine.EffectivePriceForWeight(500));
+		Assert.AreEqual(10m, fishLine.EffectivePrice);
+
+		var loaf = RegisterPrototype(722, grain.Object);
+		var relief = new Merchandise(new MudSharp.Models.Merchandise
+		{
+			ItemProtoId = loaf.Object.Id, Name = "relief", BasePrice = 10m, IgnoreMarketPricing = true,
+			SalesMarkupMultiplier = 1.2m
+		}, shop, _gameworld.Object);
+		Assert.AreEqual(1.5m, market.PriceMultiplierForItem(loaf.Object));
+		Assert.AreEqual(12m, relief.EffectivePrice);
+		Assert.AreEqual(0m, market.FlatPriceAdjustmentForMerchandise(relief));
+	}
 
     [TestMethod]
     public void DisposeFromStock_StackedItem_RecordsStockRemovalCredit()
@@ -532,6 +583,34 @@ public partial class ShopTests
 		bank.PlayerAccount.Verify(x => x.WithdrawFromTransaction(It.IsAny<decimal>(), It.IsAny<string>()), Times.Never);
 		bank.Body.Verify(x => x.Get(It.IsAny<IGameItem>(), 0, It.IsAny<IEmote>(), true, ItemCanGetIgnore.None), Times.Never);
 		CollectionAssert.AreEqual(new[] { stock.Contaminated.Object, stock.Clean.Object }, _shop.StockedItems(stock.Merchandise).ToList());
+	}
+
+	[TestMethod]
+	[DataRow("Buy", "buy 3 1")]
+	[DataRow("Preview", "preview 3 1")]
+	public void PurchaseCommand_InsufficientVariantStock_UsesListingInsteadOfPrototype(string method, string command)
+	{
+		var proto = RegisterPrototype(42);
+		proto.SetupGet(x => x.ShortDescription).Returns("&a_an[$colour light aketon]");
+		var merchandise = new Merchandise(_shop, "blue", proto.Object, 10m, false, null, "a dark blue light aketon");
+		_shop.AddMerchandise(merchandise);
+		var item = CreateStackedItem(420, 1, proto.Object);
+		_shop.AddToStock(null, item.Object, merchandise);
+		var bank = CreateBankPaymentActor();
+		bank.Actor.SetupGet(x => x.Gameworld).Returns(_gameworld.Object);
+		bank.Actor.SetupGet(x => x.Location).Returns(_currentRoom.Object);
+		_currentRoom.SetupGet(x => x.Shop).Returns(_shop);
+		var before = _shop.TransactionRecords.Count();
+
+		typeof(EconomyModule)
+			.GetMethod(method, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!
+			.Invoke(null, [bank.Actor.Object, command]);
+
+		Mock.Get(bank.Actor.Object.OutputHandler).Verify(x => x.Send(
+			It.Is<string>(s => s.Contains("You cannot buy 3x") && s.Contains("a dark blue light aketon") &&
+			                   !s.Contains("$colour") && !s.Contains("&a_an") && !s.Contains("..")), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once);
+		Assert.AreSame(item.Object, _shop.StockedItems(merchandise).Single());
+		Assert.AreEqual(before, _shop.TransactionRecords.Count());
 	}
 
 	[TestMethod]

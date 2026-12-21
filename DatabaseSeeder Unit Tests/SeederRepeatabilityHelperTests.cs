@@ -411,7 +411,7 @@ public class SeederRepeatabilityHelperTests
         string secondResult = SeedLawSeeder(context, createAi: "yes");
 
         Assert.AreEqual("Successfully set up a legal authority.", firstResult);
-        Assert.AreEqual("Successfully set up a legal authority.", secondResult);
+        StringAssert.Contains(secondResult, "Preview for TestAuthority. 0 safety changes.");
         Assert.AreEqual(3, context.ArtificialIntelligences.Count());
         Assert.AreEqual(1, context.ArtificialIntelligences.Count(x => x.Name == "EnforcerTestAuthority"));
         Assert.AreEqual(1, context.ArtificialIntelligences.Count(x => x.Name == "JudgeTestAuthority"));
@@ -437,6 +437,217 @@ public class SeederRepeatabilityHelperTests
         StringAssert.Contains(lawyerAi.Definition, $"<BankAccountProg>{bankProg.Id}</BankAccountProg>");
     }
 
+
+	[TestMethod]
+	[DoNotParallelize]
+	[DataRow("western")]
+	[DataRow("tiered")]
+	public void LawSeeder_ContrabandRequiresTheCourtsOwnItemTag(string theme)
+	{
+		using var context = BuildContext();
+		AddLawSeederPrerequisites(context);
+		context.Tags.Add(new MudSharp.Models.Tag { Name = "TestAuthority Contraband" });
+		context.SaveChanges();
+		var original = context.Tags.Single().Id;
+		SeedLawSeeder(context, theme);
+		var restrictionId = context.Tags.Single(x => x.Id != original).Id;
+		Assert.AreEqual(0, context.Set<GameItemProtosTags>().Count());
+		var gates = context.Laws.AsEnumerable().Where(x => (CrimeTypes)x.CrimeType is
+			CrimeTypes.SellingContraband or CrimeTypes.PossessingContraband or CrimeTypes.TrafficingContraband).ToList();
+		Assert.AreEqual(3, gates.Count);
+		MudSharp.FutureProg.FutureProg.Initialise();
+		var world = new Mock<IFuturemud>();
+		var restriction = new Mock<ITag>();
+		restriction.SetupGet(x => x.Id).Returns(restrictionId);
+		var tags = new All<ITag> { restriction.Object };
+		world.SetupGet(x => x.Tags).Returns(tags);
+		var item = new Mock<MudSharp.GameItems.IGameItem>();
+		item.SetupGet(x => x.GetObject).Returns(item.Object);
+		item.SetupGet(x => x.Type).Returns(ProgVariableTypes.Item);
+		var marked = false;
+		item.Setup(x => x.IsA(restriction.Object)).Returns(() => marked);
+		foreach (var law in gates)
+		{
+			Assert.IsTrue(law.CanBeAppliedAutomatically && law.DoNotAutomaticallyApplyRepeats);
+			var model = law.LawAppliesProg;
+			var prog = new MudSharp.FutureProg.FutureProg(world.Object, model.FunctionName,
+				(ProgVariableTypes)model.ReturnType, model.FutureProgsParameters.OrderBy(x => x.ParameterIndex)
+					.Select(x => Tuple.Create((ProgVariableTypes)x.ParameterType, x.ParameterName)), model.FunctionText);
+			Assert.IsTrue(prog.Compile(), prog.CompileError);
+			Assert.AreEqual(false, prog.Execute<bool?>(null, null, null, law.Id, law.Name));
+			marked = false;
+			Assert.AreEqual(false, prog.Execute<bool?>(null, null, item.Object, law.Id, law.Name));
+			marked = true;
+			Assert.AreEqual(true, prog.Execute<bool?>(null, null, item.Object, law.Id, law.Name));
+		}
+	}
+
+	[TestMethod]
+	public void LawSeeder_SafeDefaultsAndSeparateCapitalLethalAndReligiousOptions()
+	{
+		using var context = BuildContext();
+		AddLawSeederPrerequisites(context);
+		SeedLawSeeder(context, "theocracy", classes: "enforcer citizen slave pet other");
+		var first = context.LegalAuthorities.Single();
+		var defaults = context.Laws.Where(x => x.LegalAuthorityId == first.Id).ToList();
+		Assert.IsFalse(defaults.Any(x => (CrimeTypes)x.CrimeType is CrimeTypes.Blasphemy or CrimeTypes.Apostasy
+			or CrimeTypes.Desertion or CrimeTypes.Mutiny));
+		Assert.IsTrue(defaults.All(x => !x.PunishmentStrategy.Contains("execute") &&
+			!x.EnforcementStrategy.Contains("Lethal")));
+		foreach (var law in defaults)
+		{
+			System.Xml.Linq.XElement.Parse(law.PunishmentStrategy);
+		}
+
+		foreach (var type in new[] { CrimeTypes.Kidnapping, CrimeTypes.AttemptedMurder, CrimeTypes.PublicIntoxication })
+		{
+			Assert.IsFalse(defaults.Single(x => x.CrimeType == (int)type).CanBeAppliedAutomatically);
+		}
+
+		Assert.IsTrue(defaults.Single(x => x.CrimeType == (int)CrimeTypes.PublicIntoxication).DoNotAutomaticallyApplyRepeats);
+		var choices = BuildLawSeederAnswers("tiered", classes: "noble officer soldier citizen enforcer slave other");
+		choices["name"] = "Test Authority";
+		choices["religiouslaws"] = "yes";
+		choices["capitaloffences"] = "murder";
+		choices["lethalforce"] = "Treason";
+		choices["attemptedmurder"] = "no";
+		var seeder = new LawSeeder();
+		var validate = seeder.SeederQuestions.Single(x => x.Id == "lethalforce").Validator;
+		Assert.IsFalse(validate("1", context).Success);
+		Assert.IsFalse(validate("none, murder", context).Success);
+		Assert.IsTrue(validate("treason, Murder", context).Success);
+		seeder.SeedData(context, choices);
+		var selected = context.Laws.Where(x => x.LegalAuthorityId != first.Id).ToList();
+		Assert.AreEqual(2, context.Tags.Count());
+		Assert.IsTrue(context.WitnessProfiles.AsEnumerable().All(x => x.WitnessProfilesCooperatingAuthorities.Count == 1));
+		Assert.IsTrue(context.WitnessProfiles.Any(x => x.WitnessProfilesCooperatingAuthorities.Any(y => y.LegalAuthorityId == first.Id)));
+		Assert.AreEqual(context.FutureProgs.Count(), context.FutureProgs.Select(x => x.FunctionName).Distinct().Count());
+		Assert.IsTrue(selected.Any(x => x.CrimeType == (int)CrimeTypes.Blasphemy));
+		Assert.IsFalse(selected.Any(x => x.CrimeType == (int)CrimeTypes.AttemptedMurder));
+		var capital = selected.Single(x => x.PunishmentStrategy.Contains("execute"));
+		Assert.AreEqual("Murder", capital.Name);
+		StringAssert.Contains(capital.PunishmentStrategy, "type=\"jail\"");
+		Assert.AreEqual(EnforcementStrategy.ArrestAndDetain.DescribeEnum(), capital.EnforcementStrategy);
+		Assert.AreEqual("Treason", selected.Single(x => x.EnforcementStrategy.Contains("Lethal")).Name);
+		foreach (var type in new[] { CrimeTypes.Desertion, CrimeTypes.Mutiny })
+		{
+			var service = selected.Single(x => x.CrimeType == (int)type);
+			CollectionAssert.AreEquivalent(new[] { "Officer", "Soldier" },
+				service.LawsOffenderClasses.Select(x => x.LegalClass.Name).ToList());
+		}
+
+		foreach (var type in new[] { CrimeTypes.Rape, CrimeTypes.SexualAssault, CrimeTypes.Slavery, CrimeTypes.Kidnapping })
+		{
+			var personal = selected.First(x => x.CrimeType == (int)type);
+			Assert.IsTrue(personal.LawsOffenderClasses.Any(x => x.LegalClass.Name == "Citizen"));
+		}
+	}
+
+	[TestMethod]
+	public void LawSeeder_RepairPreservesMovedRenamedDeletedAndEditedRowsAndOffices()
+	{
+		using var context = BuildContext();
+		AddLawSeederPrerequisites(context);
+		var answers = BuildLawSeederAnswers();
+		answers["religiouslaws"] = "yes";
+		var seeder = new LawSeeder();
+		seeder.SeedData(context, answers);
+		var original = context.LegalAuthorities.Single();
+		var second = new LegalAuthority { Name = "Other court", CurrencyId = original.CurrencyId };
+		context.LegalAuthorities.Add(second);
+		original.AutomaticallyConvict = true;
+		context.EnforcementAuthorities.First().Name = "Custom bench";
+		context.Laws.First(x => x.CrimeType == (int)CrimeTypes.Blasphemy).LegalAuthority = second;
+		var renamed = context.Laws.Single(x => x.Name == "Murder");
+		renamed.Name = "Homicide";
+		context.Laws.Remove(context.Laws.First(x => x.CrimeType == (int)CrimeTypes.AttemptedMurder));
+		var item = context.Laws.First(x => x.CrimeType == (int)CrimeTypes.PossessingContraband);
+		item.LawAppliesProg.FunctionText = "return false";
+		item.DoNotAutomaticallyApplyRepeats = false;
+		var unknown = context.Laws.First(x => x.CrimeType == (int)CrimeTypes.Kidnapping);
+		unknown.CanBeAppliedAutomatically = true;
+		context.SeederManagedRecords.Remove(context.SeederManagedRecords.Single(x => x.LogicalId == unknown.Id));
+		context.SaveChanges();
+		context.ChangeTracker.Clear();
+		var repair = new Dictionary<string, string> { ["name"] = " TESTAUTHORITY ", ["existing"] = "repair" };
+		var result = seeder.SeedData(context, repair);
+		StringAssert.Contains(result, "removed or reassigned");
+		StringAssert.Contains(result, "edited or unverified");
+		StringAssert.Contains(result, "0 safety changes");
+		context.ChangeTracker.Clear();
+		Assert.AreEqual(2, context.LegalAuthorities.Count());
+		Assert.IsTrue(context.LegalAuthorities.Find(original.Id)!.AutomaticallyConvict);
+		Assert.IsTrue(context.EnforcementAuthorities.Any(x => x.Name == "Custom bench"));
+		Assert.AreEqual(second.Id, context.Laws.Single(x => x.CrimeType == (int)CrimeTypes.Blasphemy).LegalAuthorityId);
+		Assert.AreEqual("Homicide", context.Laws.Find(renamed.Id)!.Name);
+		Assert.IsFalse(context.Laws.Any(x => x.CrimeType == (int)CrimeTypes.AttemptedMurder));
+		Assert.IsFalse(context.Laws.Find(item.Id)!.DoNotAutomaticallyApplyRepeats);
+		Assert.AreEqual("return false", context.FutureProgs.Find(item.LawAppliesProgId)!.FunctionText);
+		Assert.IsTrue(context.Laws.Find(unknown.Id)!.CanBeAppliedAutomatically);
+		Assert.AreEqual(1, context.Tags.Count());
+	}
+
+	[TestMethod]
+	public void LawSeeder_ExecutionService_PreviewAndHighImpactOptionsDoNotOverwriteAnswerHistory()
+	{
+		using var context = BuildContext();
+		AddLawSeederPrerequisites(context);
+		IDatabaseSeeder seeder = new LawSeeder();
+		var questions = seeder.Questions.ToList();
+		var answers = BuildLawSeederAnswers();
+		answers["capitaloffences"] = "Murder";
+		answers["lethalforce"] = "Treason";
+		var version = new Version(1, 0);
+		var install = SeederExecutionService.Execute(context, seeder, questions, answers, version);
+		Assert.IsTrue(install.Success, install.Exception?.ToString());
+		var history = context.SeederChoices.Count();
+		Assert.IsGreaterThan(0, history);
+		foreach (var key in new[] { "existing", "capitaloffences", "lethalforce" })
+		{
+			var question = questions.Single(x => x.Id == key);
+			Assert.IsFalse(question.PersistAnswer);
+			Assert.IsFalse(context.SeederChoices.Any(x => x.Choice == key));
+			Assert.AreEqual(key == "existing" ? "preview" : "none",
+				SeederAnswerMemory.GetRememberedAnswer(context, seeder, question, answers));
+		}
+
+		var preview = SeederExecutionService.Execute(context, seeder, questions,
+			new Dictionary<string, string> { ["name"] = "TestAuthority", ["existing"] = "preview" }, version);
+		Assert.IsTrue(preview.Success, preview.Exception?.ToString());
+		Assert.AreEqual(history, context.SeederChoices.Count());
+		StringAssert.Contains(preview.Message!, "Preview for TestAuthority");
+	}
+
+	[TestMethod]
+	public void LawSeeder_RepairRequiresExplicitSelectionAndExactBaseline()
+	{
+		using var context = BuildContext();
+		AddLawSeederPrerequisites(context);
+		var seeder = new LawSeeder();
+		var answers = BuildLawSeederAnswers();
+		seeder.SeedData(context, answers);
+		var charge = context.Laws.Single(x => x.CrimeType == (int)CrimeTypes.PublicIntoxication);
+		var record = context.SeederManagedRecords.Single(x => x.LogicalId == charge.Id);
+		// Simulate a previous installer owning the unsafe defaults.
+		var fields = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(record.SeedBaseline!)!;
+		fields["automatic"] = "True";
+		fields["suppress"] = "False";
+		SeederManagedRecordReconciler.Reconcile(record, fields, fields, true, new List<string>());
+		charge.CanBeAppliedAutomatically = true;
+		charge.DoNotAutomaticallyApplyRepeats = false;
+		context.SaveChanges();
+		context.ChangeTracker.Clear();
+		CollectionAssert.AreEquivalent(new[] { "name", "existing" },
+			seeder.SeederQuestions.Where(x => x.Filter(context, answers)).Select(x => x.Id).ToList());
+		StringAssert.Contains(seeder.SeedData(context, answers), "1 safety changes");
+		Assert.IsTrue(context.Laws.Find(charge.Id)!.CanBeAppliedAutomatically);
+		answers["existing"] = "repair";
+		StringAssert.Contains(seeder.SeedData(context, answers), "1 safety changes");
+		context.ChangeTracker.Clear();
+		Assert.IsFalse(context.Laws.Find(charge.Id)!.CanBeAppliedAutomatically);
+		Assert.IsTrue(context.Laws.Find(charge.Id)!.DoNotAutomaticallyApplyRepeats);
+		StringAssert.Contains(seeder.SeedData(context, answers), "0 safety changes");
+	}
     [TestMethod]
     public void LawSeeder_SeedData_AssignsLawAppliesProgToEverySeededLaw()
     {
@@ -562,7 +773,7 @@ public class SeederRepeatabilityHelperTests
         FutureProg murderAgainstInferiorApplicabilityProg =
             context.FutureProgs.Single(x => x.Id == murderAgainstInferiorLaw.LawAppliesProgId);
 
-        Assert.AreEqual(EnforcementStrategy.LethalForceArrestAndDetain.DescribeEnum(), murderLaw.EnforcementStrategy);
+        Assert.AreEqual(EnforcementStrategy.ArrestAndDetain.DescribeEnum(), murderLaw.EnforcementStrategy);
         Assert.AreEqual(EnforcementStrategy.NoActiveEnforcement.DescribeEnum(), murderAgainstInferiorLaw.EnforcementStrategy);
         Assert.IsFalse(murderAgainstInferiorLaw.CanBeArrested);
         Assert.IsFalse(murderAgainstInferiorLaw.CanBeOfferedBail);

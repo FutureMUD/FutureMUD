@@ -40,8 +40,8 @@ public class LockingDoorGameItemComponentProto : DoorGameItemComponentProtoBase,
 	public string UnlockEmote { get; private set; } = string.Empty;
 	public string LockEmoteNoActor { get; private set; } = string.Empty;
 	public string UnlockEmoteNoActor { get; private set; } = string.Empty;
-	public string LockEmoteOtherSide { get; private set; } = string.Empty;
-	public string UnlockEmoteOtherSide { get; private set; } = string.Empty;
+	public string LockEmoteOtherSide { get; private set; } = "$1 is locked from the other side.";
+	public string UnlockEmoteOtherSide { get; private set; } = "$1 is unlocked from the other side.";
 	public string LockType { get; private set; } = string.Empty;
 
 	protected LockingDoorGameItemComponentProto(IFuturemud gameworld, IAccount originator)
@@ -53,8 +53,6 @@ public class LockingDoorGameItemComponentProto : DoorGameItemComponentProtoBase,
 		UnlockEmote = "@ unlock|unlocks $1$?2| with $2||$";
 		LockEmoteNoActor = "@ lock|locks";
 		UnlockEmoteNoActor = "@ unlock|unlocks";
-		LockEmoteOtherSide = "$0 is locked from the other side.";
-		UnlockEmoteOtherSide = "$0 is unlocked from the other side.";
 		LockType = "Lever Lock";
 	}
 
@@ -82,10 +80,19 @@ public class LockingDoorGameItemComponentProto : DoorGameItemComponentProtoBase,
 		UnlockEmote = root.Element("UnlockEmote")?.Value ?? UnlockEmote;
 		LockEmoteNoActor = root.Element("LockEmoteNoActor")?.Value ?? LockEmoteNoActor;
 		UnlockEmoteNoActor = root.Element("UnlockEmoteNoActor")?.Value ?? UnlockEmoteNoActor;
-		LockEmoteOtherSide = root.Element("LockEmoteOtherSide")?.Value ?? LockEmoteOtherSide;
-		UnlockEmoteOtherSide = root.Element("UnlockEmoteOtherSide")?.Value ?? UnlockEmoteOtherSide;
+		LockEmoteOtherSide = OtherSideEmote(root.Element("LockEmoteOtherSide")?.Value ?? LockEmoteOtherSide);
+		UnlockEmoteOtherSide = OtherSideEmote(root.Element("UnlockEmoteOtherSide")?.Value ?? UnlockEmoteOtherSide);
 		LockType = root.Element("LockType")?.Value ?? LockType;
 	}
+
+	// Earlier defaults named the actor through a closed door. Preserve builder
+	// emotes with the documented $0 actor, $1 door, $2 key argument order.
+	internal static string OtherSideEmote(string emote) => emote switch
+	{
+		"$0 is locked from the other side." => "$1 is locked from the other side.",
+		"$0 is unlocked from the other side." => "$1 is unlocked from the other side.",
+		_ => emote
+	};
 
 	protected override string SaveToXml()
 	{

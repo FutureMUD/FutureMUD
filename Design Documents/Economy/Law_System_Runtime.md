@@ -23,6 +23,12 @@ Splits preserve `ItemOnDisplayInShop` for existing shoplifting hooks. Shop split
 
 See [Building the justice system](../Builder%20Guides/Justice_System_Builder_Guide.md) for the Alderbridge walkthrough. Create a legal class with `legalauthority set class add <name> <prog>`. Quote a class name containing spaces, and supply a Boolean prog that accepts one Character. New laws start with no punishment, no active enforcement and automatic application disabled. Choose and inspect the law's punishment strategy before enabling the law in play. Newly created laws and legal classes are immediately available to global lookups. Changing a law's crime type refreshes the authority's automatic crime lookup immediately. Membership evaluates higher-priority legal classes first and uses ascending ID for ties.
 
+## Manual accusations and evidence
+
+Use `accuse [<authority>] <target> list [victim <person>] [item <item>]` to test the facts. Replace `list` with the law ID, quoted name or an unambiguous prefix to charge someone. An officer needs authority over that defendant. The listing and the actual accusation both evaluate `Law.IsCrime` with the supplied victim and object and the context `manual`, even for administrators. A missing item is null. A condition can require positive evidence, such as an item with a designated tag. Turning automatic checks off still permits an authorised complaint.
+
+An officer may add `reason <statement>` last. The statement can contain up to 500 characters. The charge records the accuser, victim and evidence reference. When the officer supplies an item or statement, the crime's additional information also preserves the item ID, prototype ID and revision, noun and statement as available. `crimeinfo` can show that snapshot after the object changes or disappears. The statement is recorded after the applicability check and cannot satisfy the prog by itself. `Custom` gives a setting its own offence name for manual proceedings without borrowing an unrelated automatic event.
+
 ## Automatic Crime Application
 
 Automatic enforcement is opt-in per law. A law only applies from coded hooks when `law auto` is enabled, the offender and victim legal-class filters pass, and the optional law prog returns true. `law repeat` controls whether repeated automatic applications against the same law, target, object, and location are suppressed for the short repeat window. Violent victim-targeted automatic crimes are additionally treated as encounter repeats for the same offender and victim during that window, so a single fight does not create fresh assault or grievous-bodily-harm counts for every blow, weapon, or room transition.
@@ -32,12 +38,15 @@ Automatic crime hooks now pass a context text string to the crime record and to 
 Currently supported automatic hooks include:
 
 - `Murder`: applied when a character dies with recent qualifying wounds from another character. Each responsible attacker is checked separately. By default the wound must be at least `Severe`, no more than `7200` real-time seconds old, have a recorded wound time, and not be a friendly-combat wound. Builders can tune this with `AutomaticMurderMinimumWoundSeverity`, `AutomaticMurderWoundAttributionWindowSeconds`, and `AutomaticMurderIncludeFriendlyWounds`. Context includes victim id, wound count, maximum wound severity, damage type, bodypart, wound age, friendly status, and whether the accused was present at the death scene.
-- `GreviousBodilyHarm`: applied when a wound caused by another character meets or exceeds `AutomaticGreviousBodilyHarmMinimumSeverity`, defaulting to `Grievous`. Context includes victim id, severity, damage type, and bodypart.
+- `GreviousBodilyHarm`: applied when a wound caused by another character meets or exceeds `AutomaticGreviousBodilyHarmMinimumSeverity`, defaulting to `Grievous`. Context includes victim id, severity, damage type, and bodypart. The wound's friendly-combat flag excludes it by default. Set `AutomaticGreviousBodilyHarmIncludeFriendlyWounds` to opt in. The death setting is independent.
+- `AttemptedMurder` checks a coup de grâce only after a usable attack has been selected. Lawful protection previews the act without making a record. Preparing the attack invokes the recording check once.
+- `Kidnapping` on dragging skips allies, a prisoner moved by their own custodian and an unconscious person without an active restraint. A witness can still report an abduction. A restraint on an unconscious person makes the automatic check possible.
+- `SellingContraband` checks a sale to a shop. `PossessingContraband` checks items bought from a shop. A protected transaction can evaluate temporary preview items before the completed trade checks actual goods. A policy for purchases must handle that difference. Neither hook scans possessions generally.
 - `Trespassing`: applied when a character enters a property cell without owner, leaseholder, tenant, hotel-room, or `PermitWork` authorisation and the property has criminal-code enforcement enabled. Context includes property and cell ids.
 - `Gambling`: applied after an arena wager validates, collects the stake, persists the bet, and credits the arena. Lawful-action protection blocks the wager before money changes hands. Context includes arena id, event id, stake, and betting model.
 - `TrafficingContraband`: applied when a character enters a legal-authority enforcement zone from outside that authority while carrying an item that satisfies a `TrafficingContraband` automatic law. The enum spelling is preserved for compatibility. Context includes item, origin cell, destination cell, and actor ids.
 
-Automatic movement hooks evaluate voluntary movers before the movement begins, so a party member with lawful-action protection can block the whole movement before they enter. Dragged movement targets are not charged for automatic entry crimes.
+Automatic movement hooks evaluate voluntary movers before the movement begins, so a party member with lawful-action protection can block the whole movement before they enter. Dragged movement targets are not charged for automatic entry crimes. For contraband, both preview and recording consider only the authorities newly entered on that journey. A continuing jurisdiction cannot charge an import when someone enters an overlapping one. The inventory walk includes nested contents and visits each item once.
 
 Crime records retain the raw automatic context for administrator diagnostics. `crime info` presents non-admin judges and enforcers with a summarised automatic-evidence block instead of raw context ids, for example an automatic murder record shows the death-investigation source, wound basis, injury details, timing, scene presence, any implement, and a note that this is mechanical evidence rather than an automatic guilty verdict.
 
@@ -52,6 +61,8 @@ Characters are added to `Crime.WitnessIds` when they actually view that video ev
 ## Death Sentences
 
 Automatic conviction snapshots the eligible criminal list before resolving crimes. After the last sentence, execution cases remain in custody, custodial cases transfer to `jailentry` (or `prison` if no jail entry is set), and fine/bond-only cases use the normal release path, returning belongings. Fine severity interpolates from the configured standard amount at severity zero to the maximum at severity one; equal amounts give a fixed fine, including for automatic conviction.
+
+A `bond` strategy has a `Length` and an optional `MinimumLength`. With no minimum, the full term is fixed. Set the length first, then the minimum for a range. A manual judge can select a term inside the inclusive bounds with `goodbehaviour "2 months"`. Omitting the term and automated sentencing both use the full length. Out-of-range bonds are rejected.
 
 Manual sentencing prompts for `accept sentence` when an explicitly selected fine or jail term is below the displayed minimum. Acceptance rechecks jurisdiction, authority, the pending charge and sentencing options. The crime record retains which minimums were overridden so `crimeinfo` can show the decision after restart or edits to the law. Same-kind fine and jail ranges are additive in compound strategies. When multiple punishments are combined, the execution flag is preserved alongside fines, custodial sentences, and good-behaviour bonds.
 
@@ -184,11 +195,23 @@ While any `OnTrial` exists in the court for a legal authority, sheriff patrols w
 
 A builder can give an embodied NPC a native conviction rank and specific [manual court tools](../AI/Embodied_Court.md). Its summons records the physical presider on the manual trial. It invites actual pleas, seats ordinary lawyers and hears their separate legal checks. A guilty finding on a charge remains pending until its native sentence is recorded. A qualified human judge can still use the manual judgement commands if the presider is unavailable.
 
+## Arrest, remand and summons
+
+An arrest strategy requires the law's arrest permission. If either is missing the law cannot support detention. The law editor shows the effective result and warns on mismatched settings. Patrols, enforcers, custody commands, wanted checks and law prog properties use the effective strategy. `KillOnSight` remains a separate policy with no remand path.
+
+A manual hearing can include a summons and a remand charge together. A person with only summonses can appear voluntarily in court. The sheriff's automated collection and the authority's no-judge conviction check both require charges eligible for automatic conviction that can support remand. A summons cannot hold a person after the last custodial basis is resolved.
+
+On each legal heartbeat, an authority with a release room and belongings store checks its occupied remand rooms before automatic sentencing. If a law edit removes the last basis for remand, the prisoner leaves remand and the charges stay open. The check respects bail, current trials, custodial sentences and execution orders. It also runs in manual courts.
+
 ## Bail and Automatic Trials
 
 Bail follows an arrest-first policy. A defendant on bail is not eligible for automatic court pickup, no-judge automatic sentencing, defendant-initiated `requesttrial`, or PC judge `trial summon`. They must return to remand custody before any trial path can proceed.
 
-When bail is posted, the `OnBail` effect records a return deadline. The deadline uses the legal authority's automatic-conviction timeframe from the current jurisdiction time. The original remand effect remains on the character, but trial systems also require the defendant to be physically held in one of the authority's remand cells.
+Both payment paths take the same set of known, unfinalised charges that can support remand. The set must be nonempty. Every such charge must permit bail and have no bail already posted. An existing deposit on a remand charge blocks a second quote even if the character’s bail effect is missing. Check eligibility before running any pricing prog. Calculate and store a deposit for each of those charges only. A summons adds nothing, cannot block another charge's deposit and remains available at a manual hearing. Existing recorded deposits still count for return and forfeiture if the law subsequently changes.
+
+When bail is posted, the `OnBail` effect records a return deadline. The deadline uses the legal authority's automatic-conviction timeframe from the current jurisdiction time. The original remand effect remains on the character. Both self-payment and payment by another person require a defendant in that authority's remand cells with no active bail for that authority. This prevents a second deposit against a prisoner already released on bail.
+
+On release, the authority moves the prisoner's marked bundle from the belongings store to the release room before checking whether the prisoner can pick it up. If both locations are the same, the bundle stays in place for that check. A prisoner who can carry the bundle receives it in hand. Otherwise it remains in the release room for collection.
 
 When the return deadline expires, the bail heartbeat attempts to record a `ViolateBail` crime, revokes the bail effect, and forfeits the recorded bail on the pending crimes. The defendant becomes arrestable again through ordinary enforcement because the underlying crimes are no longer marked as bailed, but the system does not teleport, summon, try, or convict them while they are at large.
 

@@ -9,6 +9,9 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch069() =>
 	[
+		new("prog", "CrWhyKHouWea73TWea-1530", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "685ebf8c20160d2d8ec58efd2545d65762dc7de572845530133a6dbc7d0b3241"),
+		new("prog", "CrWhyKInfSto90TApo-3815", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6b8310e9cc80e6fff14940cd8955dfaf761ec664af0d7d027e58a35ccb19831c"),
+		new("prog", "CrWhyKKorCoo117TCoo-710", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b348d7c53ed24536af4e27dabd79502ffaeb4afb4b0eee6d3cd32f907efc65fb"),
 		new("prog", "CrWhyKMedIndFou68TPot-210", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5f2aaa30c5ad843c9f8805b1603bb5e885f161a595a6fff821bbd171ed7bc8b7"),
 		new("prog", "CrWhyKMedIndFou68TPot-225", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c148fad8acf33c6bb75cedbebaa89ce2fec6a5b910912e12a6f4df169c582f81"),
 		new("prog", "CrWhyKMinCoo143TCoo-735", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d1decfdc2a147ca233fd4b41a4786c5baa997c0175a732991ef68e1613ea026"),
@@ -46,8 +49,5 @@ public static partial class Inventory09Stock
 		new("tag", "Functions / Separation / Shearing", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "219633fd1583d200f8105a90090746038654a72a6e87bf5e92a6f37bc5764310"),
 		new("tag", "Functions / Tools / Hauling Tool", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7f6e2ca23cc7683b174a3219e0bf9aea9ee6076033c6de9ed2b8f997cc1446c1"),
 		new("tag", "Functions / Tools / Metalworking Tools / Forge Tongs", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b64375f4d30b103de9c1e7a531b5a3530a034caaf5d9093e08fbe86b4213fba6"),
-		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Family / Fermented Drink", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2077339eb2171baeedd6836b3d99b5e556f3cbea77e149f5a2e5df691f15b160"),
-		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Family / Porridge", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9ca2fc0e531ad84f1608f298334e9aac31ec758cf387efd81a728fe783b28a01"),
-		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Family / Vinegar", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a6b5a757465f7f990adeb1f576580b46d1a28fda3f898d911b9fc71184d21aac"),
 	];
 }

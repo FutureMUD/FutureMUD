@@ -48,6 +48,6 @@ public static partial class Inventory10Stock
 		new("craft", "household/preindustrial_kitchen_sauce_jar", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_kitchen_sauce_jar"], ItemSeederOwnershipPolicy.StockAggregate, "1e7f157d250676986cbb6f99ef0c54b9d5494caf47b13b50540c98d92565e597"),
 		new("craft", "household/preindustrial_kitchen_stew_pot", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_kitchen_stew_pot"], ItemSeederOwnershipPolicy.StockAggregate, "d8fe61913814d96aa9c5427bc16c51e836909a95963a114189a07fd329640b5f"),
 		new("craft", "household/preindustrial_latin_altar_cloth", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_altar_cloth"], ItemSeederOwnershipPolicy.StockAggregate, "aa2f757f5fac853cb9b10caea2a1084b6f224b88b25c6dd9acc6aa5a9f2d4257"),
-		new("craft", "staples/baked_fresh_cheese", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_baked_fresh_cheese"], ItemSeederOwnershipPolicy.StockAggregate, "17aa90c852c82cfbfa4394ccc93974ac0e435cf0e186665f650757efa4e825ba"),
+		new("craft", "maintenance/planishing", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "675c2ddd1d303c900570f9d18dfc2110e30d099bfa3ee3d6dd8230a071224051"),
 	];
 }

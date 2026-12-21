@@ -871,6 +871,49 @@ public class EmploymentWorkerAITests
 	}
 
 	[TestMethod]
+	public void EmploymentWorkerAI_SoleProprietorEvaluatesIssuesAndCompletesTheirOwnStockTask()
+	{
+		var currency = Currency();
+		var workplace = Room(132, "workshop");
+		var item = Item(1302, "flour sack");
+		var items = new List<IGameItem> { item.Object };
+		workplace.SetupGet(x => x.GameItems).Returns(() => items);
+		workplace.Setup(x => x.Extract(It.IsAny<IGameItem>())).Callback<IGameItem>(_ => items.Clear());
+		var host = Shop(132, "bakery", currency.Object, workplace.Object);
+		var gameworld = Gameworld(shops: [host.Shop.Object], currencies: [currency.Object]);
+		var owner = Character(132, "Baker", gameworld.Object, workplace.Object).Object;
+		var authority = EmploymentAuthority.CreateManagerGoals | EmploymentAuthority.AssignTasks |
+		                EmploymentAuthority.ManageStockRules | EmploymentAuthority.ManageDeliveryRoutes;
+		host.State.Hire(owner, Offer(currency.Object, EmploymentRole.Proprietor, authority), null);
+		var ai = LoadAI(gameworld.Object, """
+			<Definition>
+			  <AcceptedPaymentMethods><Method>Cash</Method></AcceptedPaymentMethods>
+			  <Capabilities>
+			    <Capability>CanManageEmploymentHost</Capability>
+			    <Capability>CanDeliverItems</Capability>
+			  </Capabilities>
+			</Definition>
+			""");
+		RegisterWorkers(gameworld, (owner, ai));
+		var goal = host.State.ManagerGoalBoard.CreateGoal(new ManagerGoalDefinition(
+			ManagerGoalType.MaintainMinimumStock,
+			EmploymentAuthority.ManageDeliveryRoutes,
+			new ManagerGoalConfiguration("Collect flour", new EmploymentActionPlan([
+				new GetItemsByIdActionStep(1, [item.Object.Prototype.Id], [workplace.Object])
+			])), 1, TimeSpan.FromHours(1)), owner);
+
+		Assert.IsFalse(LoadAI(gameworld.Object).CanEvaluateManagerGoals(owner, host.Shop.Object));
+		Assert.IsTrue(ai.CanContinueManagerWork(owner, host.Shop.Object));
+		Assert.IsTrue(ai.HandleMinuteTick(owner));
+		var task = host.State.TaskBoard.ActiveTasks.Single();
+		Assert.AreEqual(goal.Id, task.SourceGoalId);
+		Assert.AreEqual(owner.Id, task.AssignedEmployee?.Id);
+		Assert.AreEqual(EmploymentTaskStatus.Completed, task.Status);
+		Assert.AreEqual(1, host.State.EmploymentContracts.Count());
+		Assert.IsEmpty(items);
+	}
+
+	[TestMethod]
 	public void EmploymentWorkerAI_EvaluatesScheduledRulesBeforeClaimingTasks()
 	{
 		var currency = Currency();

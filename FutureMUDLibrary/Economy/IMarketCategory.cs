@@ -1,4 +1,5 @@
 ﻿using MudSharp.Framework.Revision;
+using MudSharp.Framework;
 using MudSharp.Framework.Save;
 using MudSharp.FutureProg;
 using MudSharp.GameItems;
@@ -13,6 +14,7 @@ public interface IMarketCategory : ISaveable, IEditableItem, IProgVariable
     IEnumerable<MarketCategoryComponent> CombinationComponents { get; }
     bool BelongsToCategory(IGameItem item);
     bool BelongsToCategory(IGameItemProto proto);
+    bool BelongsToCategory(ITag tag);
     double ElasticityFactorAbove { get; }
     double ElasticityFactorBelow { get; }
     IMarketCategory Clone(string newName);

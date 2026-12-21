@@ -9,6 +9,8 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch072() =>
 	[
+		new("prog", "ItemSeederPreIndustrialFood_Shared_Intermediate_Intermediate_preindustrial_food_grain_fermentation_starter_cake", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "705f3ca96eb1de6e530d0471f3ed932a24e7b54e428def50d43e3ff517f30d9e"),
+		new("prog", "ItemSeederPreIndustrialFood_Shared_Intermediate_Noodle_preindustrial_food_rice_noodle_sheet", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d31f093f3f842366f3c08fedcbdd226e377077a9f9ef5baca24106da06091709"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Bread_preindustrial_food_barley_campaign_biscuit", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f942420dd6ae1a8f1df34f904da9cb4588b6df2285481f0dcba69e8470422c96"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Bread_preindustrial_food_fermented_rice_flatbread", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8fa9dd8a8d962418c68dee460c62207ff9bb5da006dc466a4c96b90df3d52487"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Condiment_preindustrial_food_cabbage_relish", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a79b3ba483e2e58055e36d3063ad5d819c84e57ccbacc1987cfb110b196a6cc"),
@@ -47,7 +49,5 @@ public static partial class Inventory12Stock
 		new("tag", "Functions / Tools / Textilecraft Tools / Weaving Tools", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1ae1851acec6c92e0d594d2a9c302d0651ff0d94d9e81bcb404d58b80d082233"),
 		new("tag", "Market / Transportation", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "103ba6a5c8406cb171039dcc9b491d1b00201a9dc0cc5e853157bb8bdba78b9c"),
 		new("tag", "Market / Writing Materials", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "364e0f3af1dba813ec4034eb9779764a4fdc76de6a09b830e4362398f129dd43"),
-		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Dried Meat Commodity", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c125eed8352e8e3506e3f2887cb45dfe0d6f5c64dd41519e9a9ace835238ecde"),
-		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Family / Nut", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6de844a3e34ff0e965c86defd1bb627229119d94334233db8a9c2a0ea97107bd"),
 	];
 }

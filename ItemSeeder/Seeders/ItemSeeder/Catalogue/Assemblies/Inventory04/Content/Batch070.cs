@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch070() =>
 	[
+		new("prog", "CrUseKAncApi53TCar-315", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d805ce70c20281e320f40d04400f1e9e13842e4f2917617601127e5f423c3cb9"),
+		new("prog", "CrUseKAncArm20TArm-1930", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "65db20b263113086e798867360bc2f89e0187aa478269802cd3633bcd09be6d2"),
 		new("prog", "CrUseKAncComCloCra22TBas-2310", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9cefdf950b012241f49233fd197c5d930473ddec28ac28e29e251833b3001739"),
 		new("prog", "CrUseKAncComCloCra22TTai-525", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "3a36bd259eab053e6eb68ba0111b408fa56ddb10e3e2203d3d9427b32795863a"),
 		new("prog", "CrUseKAncHerRem31TMed-2620", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "bc9f8127c25a91fcc8a3d9a519f0b4c4180a2f975f88cc0de0a83dc2a7b85293"),
@@ -47,7 +49,5 @@ public static partial class Inventory04Stock
 		new("prog", "CrWhyKAncAgrPro54TDye-1720", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "89b06ebfc1bc2ca0209cc8e70248660d45c4fceba3d8bb8c4a336c9031d540ac"),
 		new("prog", "CrWhyKAncHidandLea52TLea-610", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "85b7f86e17b84223cd1c4fcfdc7086441ed3d73098d0bcaaf9cf0fc77d8baac0"),
 		new("prog", "CrWhyKAncMetVes39TSil-2415", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c601a4d138534135fdb50018d9abf7e82b6f2072f3bc47038706536fe423e204"),
-		new("prog", "CrWhyKAncProandMobAid32TCar-320", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "efead385c78949c1fffb4afc1e5c55ceff18e18d46efcca0cb169eb7f6d6b20d"),
-		new("prog", "CrWhyKAncSurIns33TBla-425", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "01da520cda751b8f76aa60f5cb1f80a80341d05e9bc930178ab623b929781604"),
 	];
 }

@@ -9,6 +9,10 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch071() =>
 	[
+		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Turquoise Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1a217e46bec39f00b27123b68695c5a982003227bcce6082aafbb2734cf60200"),
+		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Visible Resource Deposit / Azurite Deposit", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e25586f848c544ba205878a307076392d065877e33f71be203c3eaa0e94d9a9d"),
+		new("tag", "Functions / Tools / Agricultural Tools / Beekeeping Tools / Bee Smoke Pot", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "71d966248f76562a9890b9f6e6bdb547c3b938f61b87bf11dc6668c3b6be910a"),
+		new("tag", "Functions / Tools / Foodmaking Tools", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "82edfdad696589f4ca7baf3fb41a3a1fe0b4a41d2fca4d6d60115a3c6c3958b9"),
 		new("tag", "Functions / Tools / Foodmaking Tools / Fermentation Tools", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "11525a008ffe0026d61c148a6773b7876befa43f0b23d08accd2cf9a077fd3a5"),
 		new("tag", "Functions / Tools / Foodmaking Tools / Fruit Press", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1454a25d147a013a0f4d29640b719bab2fcd0a47706222fb1039da3d1b5af32e"),
 		new("tag", "Functions / Tools / Foodmaking Tools / Grain Processing Tools", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8ab8fa68e3ee6b5afd109342dcee4cac45a4988cdf71561a76d8a71894031605"),

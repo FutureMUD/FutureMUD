@@ -9,6 +9,8 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch071() =>
 	[
+		new("prog", "CrWhyKAncProandMobAid32TCar-320", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "efead385c78949c1fffb4afc1e5c55ceff18e18d46efcca0cb169eb7f6d6b20d"),
+		new("prog", "CrWhyKAncSurIns33TBla-425", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "01da520cda751b8f76aa60f5cb1f80a80341d05e9bc930178ab623b929781604"),
 		new("prog", "CrWhyKAncToo17TCar-316", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "90de26e6ecb6fb0bb8094e2c06d56f813e10e12fe63360b770000e75e39f9400"),
 		new("prog", "CrWhyKAncToo17TPot-225", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4166aa39f853c1d24f1d383dd6fb4538ab13c015783b9451882a5ea341e0479"),
 		new("prog", "CrWhyKAndCoo109TCoo-720", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "755a7a3cc83879adf189c941dcf0dd037be2d4f26b6ee316fede2f4b5bbe29b8"),
@@ -25,6 +27,8 @@ public static partial class Inventory04Stock
 		new("prog", "CrWhyKKorCoo117TCoo-735", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "adfe6ce7c46e7719b334ac27d40b560bceee0e96062d587f60cebe65ecf77e0b"),
 		new("prog", "CrWhyKMedFooPro94TCoo-715", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "db2f0444adb0d376adb01e498140d7ff43353d61b57870bc2577e1d92e276dad"),
 		new("prog", "CrWhyKMedFooPro94TMil-4015", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2f761459353f04842a26ff2fe906bec4f92342eda26da08c77d380f453f5e08f"),
+		new("prog", "CrWhyKMedResStoCra128TMil-4010", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cff1b9689c2f4b573896b1ac59a8d66899f536947ce35c82ac7a4fa943bcc3ac"),
+		new("prog", "CrWhyKRenFinIteCra141TGem-2515", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cd7943217dbd0fda8c0516060c5025d00615d1dc5de61cf6421b8b3ed0178c4c"),
 		new("prog", "CrWhyKRomTex6TTai-520", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6414b3d009624233d9829bec067d6d20ab1c1523baf02aa13af7f8ecbb04e659"),
 		new("prog", "CrWhyKScySarHouCra47TCar-325", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "aeec82794253dcbb518791579624ea77a1b78a03b1fe505b2bd472cafd1a5f33"),
 		new("prog", "CrWhyTMas-105", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5657d78ec4b65582b9a7760368ae1d15bc5bba378fbe4baeb31f2909cf4a0484"),
@@ -45,9 +49,5 @@ public static partial class Inventory04Stock
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Shellfish_preindustrial_food_baked_stuffed_clams", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dc66cb05c7ca39c697ecc901cf071a5e1c60e452988b6a132bec413ca8fc0103"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Vegetable_preindustrial_food_asparagus_and_herb_mash", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "291c06df4a70b1c6201cc15a6007594b124699c0a7fc4073abc86d95239d3e06"),
 		new("tag", "Food and Drink / Food Liquids / Pre-Industrial Catalogue / Family / Dairy", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "eff39ed37fb63417f3fc2f42b17dbdc0a551e45a1c9552106d54f17f376c453d"),
-		new("tag", "Food and Drink / Food Liquids / Pre-Industrial Catalogue / Family / Grain", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1ea4582b6689ad178aeab1914fd443ebba6c0ca55a7cd6f246e45bbb6c257beb"),
-		new("tag", "Food and Drink / Food Liquids / Pre-Industrial Catalogue / Family / Syrup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8974955534b4613f35a6a1f1237115b8d41049588c683b5717a5afd059c72dc3"),
-		new("tag", "Food and Drink / Prepared Foods / Pre-Industrial Catalogue", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ed4272aac1caa19c613b50eb0f8703344224515c63fb5aaa27e43c176f548367"),
-		new("tag", "Food and Drink / Prepared Foods / Pre-Industrial Catalogue / Family / Fruit", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fe6231abc8b8601c08547bdb43f23d66f9a8493bb1a5966a5d219e09e38fa9e6"),
 	];
 }

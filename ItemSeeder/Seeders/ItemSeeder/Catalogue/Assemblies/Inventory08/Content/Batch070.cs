@@ -9,6 +9,14 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch070() =>
 	[
+		new("tag", "Food and Drink", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b724dc9fdf9fca46984da85d01e39cb7c4c1dee8117fd287a09c63a5fcbefbaf"),
+		new("tag", "Food and Drink / Food Liquids / Pre-Industrial Catalogue / Family / Condiment", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a97edca02ce934d4ed76796c6879fd99ee33f2d28e4ec377bf4ea78acc11bdd6"),
+		new("tag", "Food and Drink / Food Liquids / Pre-Industrial Catalogue / Family / Sauce", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b43c881590614bbdb9f3d85eb706a3df03297b8c568e89ebd0c859e74c101742"),
+		new("tag", "Food and Drink / Prepared Foods / Pre-Industrial Catalogue / Family / Bread", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "89de147c1f03ce835e20a7ae19b25107c365d262e4ab26038c5e104a6e66830c"),
+		new("tag", "Food and Drink / Prepared Foods / Pre-Industrial Catalogue / Family / Dumpling", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3e1a74f0671cb90fcd6052201458895c74c0f0bf766a50a68f737791e8f1f869"),
+		new("tag", "Food and Drink / Prepared Foods / Pre-Industrial Catalogue / Family / Fermented Drink", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f852d366a1625d85a00efdc0668efbe5dfc81f8e5a61e6bc0e64cdbb78f200cf"),
+		new("tag", "Food and Drink / Prepared Foods / Pre-Industrial Catalogue / Family / Fish", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1e32ff77753b2c02352729bd8896f4e3e0f2495f241c945bf6e65b5b41a432f7"),
+		new("tag", "Food and Drink / Vessels / Fermenting Vessel", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a2350e76698b7584f81e8bde14d3092ba8cef9518e4017f430051025d33d0104"),
 		new("tag", "Functions", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f2b210eaabeb67c679900a8a97d552da950cfd06cae4ef2afc0421cb569fca22"),
 		new("tag", "Functions / Animal Equipment / Draft Gear", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8077527d92481149ff2ba9503e8957ab8a027114777c3a37fb04918a64f374c4"),
 		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Clay Pit Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8f1b6508c3db953fdf21d7954af710afa25986772a999b1588bbaae1ef51e9b9"),

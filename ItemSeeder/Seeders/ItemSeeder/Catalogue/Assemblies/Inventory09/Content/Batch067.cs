@@ -30,11 +30,14 @@ public static partial class Inventory09Stock
 		new("prog", "CrApKMedIndFou68TBla-415", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "31aafaf7635c0869a342dc24a6600e80a450ef4946eee756497c845042fd7959"),
 		new("prog", "CrApKMedIndFou68TBla-420", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a3c2eccfbfdca0dee10dda84c49e70bc55ea1585f854ae8756492c0a9107afc0"),
 		new("prog", "CrApKMedIndFou68TGol-3525", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "041f1a5842636c8f72f90360c4d872d14f7b405e286c432cfb317a7e626304aa"),
+		new("prog", "CrApKMedResStoCra128TMil-4010", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f3221ae0315c192d5f973049051ae871c7c33666eaff64ab3bdc6cdebe7bef85"),
+		new("prog", "CrApKMedResStoCra128TPai-1310", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "91ac168bc299b37c94eaf48f1a0a0a2a76700a7853c38904f6eed0aaad1b4e74"),
 		new("prog", "CrApKMedWriandAdm78TBoo-3410", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "adbf15292a6a67b60e8e9d24eeb5a2869cd9ef74577a0d62612ebac3e9db0954"),
 		new("prog", "CrApKOrcandVin102TMil-4010", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2aa04ce9d3356ab52d26362723c965f3a097ca65b5312b098aef0c0cf2c2c541"),
 		new("prog", "CrApKPerTex11TTai-525", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9ecadd1db642bc28bcacb7b2c4a9c82804ef67ab95c64d998474c6411d1d7690"),
 		new("prog", "CrApKPriProHisComWor2TLab-815", "crafts", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a565b61e45ef42f9a9299d5f89d19a2c7e96e41ba87c1f0213d8c3acc475fa45"),
 		new("prog", "CrApKRenFinIteCra141TGla-1115", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5c76c796433d528215281c477af2e562d774edbbea92a936d67997a452e5dabb"),
+		new("prog", "CrApKRenFinIteCra141TWea-1815", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a088015b106ac1fe534b25e6511dace6977ad800add4597f19c7f744c0a44931"),
 		new("prog", "CrApKRenandEarModJew140TWea-1515", "crafts", ["earlymodern", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "80b22f462132f77e21fd0e269073fced790015a7645f2e8eea3d1d2930c65281"),
 		new("prog", "CrApKRomTex6TTai-540", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5cd4b31880c15c1ef1ce9b90d262288536bc8cd2425972bffddfaf7dba1c399d"),
 		new("prog", "CrApKSahCoo111TCoo-735", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4c209cbee1b6e4aa1175a25112391216d57b041edce5a48e6a07d97d51cd7547"),
@@ -46,8 +49,5 @@ public static partial class Inventory09Stock
 		new("prog", "CrUseKAncCoo35TBla-415", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "31c31d2fdd3178bf1495ae3a666f9b9ab847c44d0e8959f375059074c156da22"),
 		new("prog", "CrUseKAncHidandLea52TLea-645", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "86990b84c7951d9410d6ed81484a276103665fea50b694aaa8cd8277f504f58a"),
 		new("prog", "CrUseKAncHouCra38TTai-515", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c70938624622b78c9638996541eddbca1cc7a5ddee78d915ef04cd64c9457efc"),
-		new("prog", "CrUseKAncScrandCodBin29TLea-630", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "00f6c7b46b1b2b1cc28a351b4c070e04e90d14498b0cdff263cd81adda9b8e73"),
-		new("prog", "CrUseKAncScrandCodBin29TTai-515", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9e10fe0e163e23fb4983ffd16e91bcfe7ff96fa08f5722f6ccfa53251c240900"),
-		new("prog", "CrUseKAncScrandCodBin29TTai-520", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "06d25d53a4db015e5c99d0b7701b1e7e9ed14a0791476ceadb27372eddb21789"),
 	];
 }

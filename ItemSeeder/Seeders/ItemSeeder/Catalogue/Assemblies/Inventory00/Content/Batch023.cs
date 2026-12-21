@@ -10,7 +10,7 @@ public static partial class Inventory00Stock
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch023() =>
 	[
 		new("craft", "Residual Stock/prepare wooden drinking cup", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_wooden_drinking_cup"], ItemSeederOwnershipPolicy.StockAggregate, "f33667681ae68ed70048ff011724790734c130af2039fcf87c7bb90fbb0dfb09"),
-		new("craft", "Residual Stock/prepare wooden powder tub", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_trade_wooden_powder_tub"], ItemSeederOwnershipPolicy.StockAggregate, "08c79a44b031ea6b567c4a10cc32a2a5de509697bc6b553174bcc1c923cf3e08"),
+		new("craft", "Residual Stock/prepare wooden powder tub", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_trade_wooden_powder_tub"], ItemSeederOwnershipPolicy.StockAggregate, "74b0c015fe5ec33300016786b3dc45705b2c4646cae0aac7960e0aeb4aa7d3e4"),
 		new("craft", "Residual Stock/prepare wooden table jug", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_wooden_table_jug"], ItemSeederOwnershipPolicy.StockAggregate, "f867aaf849b272b3a36eafe4e9d161ea732bd811dba526cfdf99b7c4a77774ba"),
 		new("craft", "Residual Stock/prepare woven bed coverlet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_decor_woven_bed_coverlet"], ItemSeederOwnershipPolicy.StockAggregate, "533b8bb1da9803be050082f12f5973a5839e5c9cc4b9d5ea46ad8e1a171acd38"),
 		new("craft", "Residual Stock/prepare wrought-iron nail bin", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_trade_wrought_iron_nail_bin"], ItemSeederOwnershipPolicy.StockAggregate, "b838c3df3a0fab5cf958622e4b5c52d318c6d2d90d046cbf1d71fdcd46567ecb"),

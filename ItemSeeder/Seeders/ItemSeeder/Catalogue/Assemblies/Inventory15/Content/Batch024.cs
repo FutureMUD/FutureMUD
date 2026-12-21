@@ -9,8 +9,8 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch024() =>
 	[
-		new("craft", "Residual Stock/prepare wooden skein rack", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_skein_rack"], ItemSeederOwnershipPolicy.StockAggregate, "6803e623d6e45a407895e0ed0b2a06c30a8522da642983dde35a2974a58e6f82"),
-		new("craft", "Residual Stock/prepare wooden spool case", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_wooden_spool_case"], ItemSeederOwnershipPolicy.StockAggregate, "0863eb0e4574ff789233c16d56b51565730d307504fc173d2f305e60487bcbf0"),
+		new("craft", "Residual Stock/prepare wooden skein rack", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_skein_rack"], ItemSeederOwnershipPolicy.StockAggregate, "4040a0f61f6afcae69d89c83936cef343c77b075947e06f5f4e570ebfc90913e"),
+		new("craft", "Residual Stock/prepare wooden spool case", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_wooden_spool_case"], ItemSeederOwnershipPolicy.StockAggregate, "c846e218f730961ddebc1a0c0ed56bd3526a2a5cbf329db95d05bc4182474eef"),
 		new("craft", "Residual Stock/prepare wool dais carpet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_decor_western_wool_dais_carpet"], ItemSeederOwnershipPolicy.StockAggregate, "6a8731d414b7338f3e40444089929c86ce7bcc6f6cb76b125be929cad292ccaa"),
 		new("craft", "Residual Stock/prepare wool drawstring pouch", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_wool_drawstring_pouch"], ItemSeederOwnershipPolicy.StockAggregate, "912c214b7f12ff1b3d4cdacee1645c1e31b80746d0cee4293b7799e0cc85f0fb"),
 		new("craft", "Residual Stock/prepare wool fleece sack", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_trade_wool_fleece_sack"], ItemSeederOwnershipPolicy.StockAggregate, "53f7feca51e960f28799f214499aca5120c3726aaba4041486a09732e735ad8c"),

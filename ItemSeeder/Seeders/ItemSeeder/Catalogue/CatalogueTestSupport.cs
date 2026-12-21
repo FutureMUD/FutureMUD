@@ -53,6 +53,12 @@ public partial class ItemSeeder
 		return InstallCatalogueCraft(definition);
 	}
 
+	internal Craft InstallCatalogueRecipeForTesting(FuturemudDatabaseContext context, CatalogueRecipeDefinition recipe)
+	{
+		InitialiseCraftAuthoringForTesting(context);
+		return InstallCatalogueRecipe(recipe);
+	}
+
 	internal object RepresentativeVehicleForTesting(bool unified) => unified ? RepresentativeHandcart() :
 		VehicleExampleSpecs.Single(x => x.StableReference == "vehicle_antiquity_two_wheeled_handcart");
 

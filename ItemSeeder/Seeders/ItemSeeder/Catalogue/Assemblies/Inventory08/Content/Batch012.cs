@@ -9,7 +9,7 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch012() =>
 	[
-		new("craft", "General craftwork/make wide red-lacquered pine open display cabinet", "crafts", ["renaissance"], ["item:renaissance_furniture_jpn_open_display_cabinet_03"], ItemSeederOwnershipPolicy.StockAggregate, "4cf6f19c91b3ddf557b2b4c8304ab6e326a9ec723988feb12cdd8b857a68e95a"),
+		new("craft", "General craftwork/make wide red-lacquered pine open display cabinet", "crafts", ["renaissance"], ["item:renaissance_furniture_jpn_open_display_cabinet_03"], ItemSeederOwnershipPolicy.StockAggregate, "9a307a1b709c9dc1c83eea9901a53860f6a5a04936378601be94b3a92e094047"),
 		new("craft", "Glassworking/make blue glass goblet", "crafts", ["antiquity"], ["item:antiquity_tableware_egyptian_blue_glass_goblet"], ItemSeederOwnershipPolicy.StockAggregate, "950bd66e864c3a97ef14749ea296ed2c6513e7c7f7be603ed7f9e51f17ba19e2"),
 		new("craft", "Household furniture and storage/make compact oak bench for domestic furnishing [craft_industrialised_household_furniture_storage_0036_compact_bench]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_household_furniture_storage_0036_compact_bench"], ItemSeederOwnershipPolicy.StockAggregate, "83d9a10767e645728879e426f0570e7c3e4a4293d3ce45b677e28f4e42847484"),
 		new("craft", "Household furniture and storage/make economy cast iron cabinet for domestic furnishing [craft_industrialised_household_furniture_storage_0137_economy_cabinet]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_household_furniture_storage_0137_economy_cabinet"], ItemSeederOwnershipPolicy.StockAggregate, "63a041e96bfd4892aa38f40c9aff66b6639692d85c8083a934dde349e5f4833c"),

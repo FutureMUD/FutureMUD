@@ -1,5 +1,6 @@
 #nullable enable
 
+using DatabaseSeeder;
 using DatabaseSeeder.Seeders;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -7,6 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MudSharp.Body;
 using MudSharp.Database;
 using MudSharp.FutureProg;
+using MudSharp.GameItems.Inventory.Plans;
 using MudSharp.Models;
 using MudSharp.RPG.Checks;
 using MudSharp.RPG.Knowledge;
@@ -475,6 +477,106 @@ public class ItemSeederAddCraftTests
 		Assert.AreEqual("3", failure.Element("FixedVariable")!.Value);
 		Assert.AreEqual("4", failure.Element("FixedVariable")!.Attribute("value")!.Value);
 		Assert.AreEqual(0, failure.Elements("Variable").Count());
+	}
+
+	[TestMethod]
+	public void CatalogueRecipe_ReassigningATradeKeepsOwnershipAndBindsAccessToTheInstalledSkill()
+	{
+		using var context = BuildContext();
+		SeedPrerequisites(context);
+		AddSkillTrait(context, 17, "Cookery");
+		context.GameItemProtos.Single(x => x.Id == 101).UniqueName = "sample";
+		context.Tags.Add(Tag(10, "Baking Tool"));
+		context.SaveChanges();
+
+		const string key = "Workshop/make sample";
+		var gate = new CatalogueKnowledgeRecipeGate("Crafting", 12, "Workshop Practice", "Crafting", "Workshop",
+			"Practice", "Practice in the workshop.", 1, Difficulty.Normal, Difficulty.Normal, LearnableType.LearnableFromTeacher);
+		var original = new CatalogueRecipeDefinition
+		{
+			Metadata = new(key, "crafts", ["medieval"], ["item:sample"], ItemSeederOwnershipPolicy.StockAggregate,
+				CatalogueReadiness.ProductionReady, "test", []),
+			RequiredAnyEra = ["medieval"],
+			Name = "make sample",
+			Category = "Workshop",
+			Blurb = "Make a sample.",
+			Action = "making a sample",
+			ActiveCraftItemSdesc = "an unfinished sample",
+			Gate = gate,
+			Difficulty = Difficulty.Easy,
+			Threshold = Outcome.Fail,
+			FailPhase = 2,
+			Phases = [
+				new(10, "$0 prepare|prepares $i1 with $t1.", "$0 prepare|prepares $i1 with $t1.", ExertionLevel.Stasis, 0),
+				new(10, "$0 finish|finishes $p1.", "$0 stop|stops work.", ExertionLevel.Stasis, 0)
+			],
+			Inputs = [new CatalogueTagRecipeInput("Ingredient", 1) { Compatibility = new("1x an item with the Ingredient tag", []) }],
+			Tools = [Tool("Tool Tag")],
+			Products = [new CatalogueItemRecipeProduct("sample", 1, null) { Compatibility = new("1x a simple test product (@sample)", []) }],
+			FailProducts = []
+		};
+
+		static CatalogueTagRecipeTool Tool(string tag) => new(tag, DesiredItemState.InRoom)
+		{
+			Compatibility = new($"InRoom - an item with the {tag} tag", [])
+		};
+
+		Craft Install(CatalogueRecipeDefinition recipe)
+		{
+			context.ChangeTracker.Clear();
+			var craft = new ItemSeeder().InstallCatalogueRecipeForTesting(context, recipe);
+			context.SaveChanges();
+			return craft;
+		}
+
+		var before = Install(original);
+		var knowledgeId = context.Knowledges.Single().Id;
+		var revised = original with
+		{
+			UseExplicitStableReference = true,
+			Category = "Baking",
+			Gate = gate with { Trait = "Baking" },
+			CheckTraitChoices = ["Baking", "Cooking"],
+			Tools = [Tool("Baking Tool")]
+		};
+
+		void VerifyTrade(Craft craft, long traitId, string name)
+		{
+			Assert.AreEqual(before.Id, craft.Id);
+			Assert.AreEqual("Baking", craft.Category);
+			Assert.AreEqual(traitId, craft.CheckTraitId);
+			Assert.AreEqual(knowledgeId, context.Knowledges.Single().Id);
+			Assert.AreEqual(key, context.SeederManagedRecords.Single(x => x.EntityType == "craft").StableKey);
+			Assert.AreEqual("10", XElement.Parse(craft.CraftTools.Single().Definition).Element("TargetItemTag")!.Value);
+			foreach (var id in new[] { craft.AppearInCraftsListProgId, craft.CanUseProgId })
+			{
+				var text = context.FutureProgs.Single(x => x.Id == id).FunctionText;
+				StringAssert.Contains(text, $"@x.Id == {knowledgeId}");
+				StringAssert.Contains(text, $"GetTrait(@ch, ToTrait({traitId})) >= 12");
+			}
+
+			var why = context.FutureProgs.Single(x => x.Id == craft.WhyCannotUseProgId).FunctionText;
+			StringAssert.Contains(why, "at least 12");
+			StringAssert.Contains(why, name);
+		}
+
+		// Both trades use package aliases. The installed specialist must take precedence
+		// even after the related trade has already been recorded for this same recipe.
+		VerifyTrade(Install(revised), 17, "Cookery");
+		AddSkillTrait(context, 18, "Baker");
+		var specialist = Install(revised);
+		VerifyTrade(specialist, 18, "Baker");
+		Assert.AreNotEqual(before.CanUseProgId, specialist.CanUseProgId);
+		var count = context.FutureProgs.Count();
+		VerifyTrade(Install(revised), 18, "Baker");
+		Assert.AreEqual(count, context.FutureProgs.Count());
+
+		context.Crafts.Single().Blurb = "Our own workshop instructions.";
+		context.SaveChanges();
+		var preserved = Install(revised with { Category = "Changed again", CheckTraitChoices = ["Cooking"] });
+		VerifyTrade(preserved, 18, "Baker");
+		Assert.AreEqual("Our own workshop instructions.", preserved.Blurb);
+		Assert.AreEqual(1, context.Crafts.Count());
 	}
 
 	[TestMethod]

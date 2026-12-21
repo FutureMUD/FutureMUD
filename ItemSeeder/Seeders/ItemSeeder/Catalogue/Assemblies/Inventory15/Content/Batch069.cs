@@ -9,6 +9,11 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch069() =>
 	[
+		new("prog", "CrWhyKScySarTex14TTai-525", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7251bf042d6f7627a88cc4082247092cacdd7ccadca71a9d3418a1eb5a852c84"),
+		new("prog", "HasLeatherworking", "foundations", [], [], ItemSeederOwnershipPolicy.StockAggregate, "433a94fea115b1e3c74144eccc0823f48476612677fba618703c13b7f3b3fc2a"),
+		new("prog", "ItemSeederPreIndustrialFood_EarlyModern_Prepared_Soup_earlymodern_food_benin_chile_pepper_soup", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cfcc3e29c89f102e23f5212bc3514168e8b91d81d4550eeb01071709fac9124d"),
+		new("prog", "ItemSeederPreIndustrialFood_Medieval_Intermediate_Intermediate_medieval_food_dosa_fermenting_batter_crock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "03bb8d94aaaa09a69cf75512de531fed840e55b0a9fc4359d213858454b70f79"),
+		new("prog", "ItemSeederPreIndustrialFood_Medieval_Prepared_Noodle_medieval_food_medieval_pulse_flour_noodle_bowl", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "321c68b7ce3ec7752ba211656086b759e8190868cfae856248f8d055dd0056c9"),
 		new("prog", "ItemSeederPreIndustrialFood_Medieval_Prepared_Sweet_medieval_food_royal_betel_spice_sweet", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d1f88d133045a9b81aae1ba595c4ad20ee2db4385b82ea3ce5df3c5bdeb3f6b9"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Condiment_preindustrial_food_yoghurt_herb_spread", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5cbe60a86e9d646bcd364fc1e77be81b1ea78e232abc246a1a2663df67117e9c"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Meat_preindustrial_food_ale_braised_beef", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "deea2e33c321c670334648f9c3ee0abb52ee070c879005fbdaa7a793bda59004"),
@@ -44,10 +49,5 @@ public static partial class Inventory15Stock
 		new("tag", "Functions / Tools / Construction Tools", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c9162f23216dbc2827dc74864b6f3b5bb2f7a3eaa7f5d5ea373ea71a1444fc94"),
 		new("tag", "Functions / Tools / Peat Cutting Tool", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "24403a75a25337f48370a6aeebb7c229a4c9ff615712df3649009f485b87b635"),
 		new("tag", "Functions / Tools / Primary Production Tools", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "321ee40117c9f9ea32b158fb8e46a325377bcb12af9f60267407829237c6e71c"),
-		new("tag", "Functions / Tools / Primary Production Tools / Tatara Furnace", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9f9565304435cca18b5165f8444ac24b8a85451a52c9636f78ef7c6e2cc5d923"),
-		new("tag", "Functions / Tools / Textilecraft Tools / Dyeing Tools", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a78f838f2900f9f396bceb155c39ef9d1aa90a486de6311d3a1e8965c703da8e"),
-		new("tag", "Functions / Tools / Textilecraft Tools / Loom", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "94fe3d46c635710669373237a96ec85ac22bdec381b504735c1a6a1c75e1fea9"),
-		new("tag", "Functions / Tools / Textilecraft Tools / Spinning Tools", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "868249b742efe9f742281638733650da3fb9f062bfe813e080ebd8d711aeda8f"),
-		new("tag", "Market", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f0e9fbb5dca44960946a93aa68578a6095bc8963c481a1f4d56035adaad36b83"),
 	];
 }

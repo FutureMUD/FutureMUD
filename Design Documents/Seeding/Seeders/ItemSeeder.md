@@ -104,6 +104,8 @@ Choose the trade from the work involved. A cabinet that holds armour uses Carpen
 
 For a trade that some worlds combine with another skill, list the specialist first in `CheckTraitChoices` followed by the appropriate broader trade. For example, a warded lock uses Locksmithing where available and Blacksmithing on a world without a separate locksmith skill. The installer selects the first configured trait, including package aliases. It binds the craft check, listing, permission and failure message to that same trait. This choice applies to the whole world. A character without the specialist skill cannot switch to the broader skill when both exist.
 
+Check that an item in the selected eras can supply each required tool tag. The tag tree alone cannot establish this. The block carving knife, leather creaser and whetstone are shared by Medieval and Renaissance installations. The bronze and iron medieval penknives also supply the generic `Knife` tag. The era integration tests check tool availability against the items admitted by each selection.
+
 The historical prefixes `Residual Stock/` and `General craftwork/` remain part of the stable keys for collection membership and ownership. Keep `UseExplicitStableReference` enabled when changing the displayed category. Reinstalling updates owned stock in place and preserves builder customisations. Check workers' skills, access and available tools before upgrading a world that uses these recipes. The current Mirandola collection selects the grooved sharpening whetstone from this group. It requires Masonry, a stone chisel and a hammer.
 
 ## Inventory, distribution and verification

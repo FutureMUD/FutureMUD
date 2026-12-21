@@ -790,7 +790,7 @@ What is your choice? ",
 				}));
 		}
 		var tagList = BuildReworkItemTagList(tags);
-		if (_manifestCaptureOnly && _collection?.Items.Contains(stableReference) == true)
+		if (_manifestCaptureOnly && IncludesItem(stableReference))
 			_capturedToolTags.UnionWith(tagList.SelectMany(CaptureTagNames));
 		_definitionCapture?.Supplement("item", stableReference, new { BuilderNotes = builderNotes, AllowLegacyShortDescriptionMatch = allowLegacyShortDescriptionMatch });
 		var componentList = EnsureBeltCapacityComponent(noun, sdesc, tagList, components);
@@ -2081,6 +2081,10 @@ What is your choice? ",
 			RunSeedStage("Creating renaissance items", () =>
 			{
 				using var manifestModule = UseManifestModule("renaissance", "renaissance");
+				if (!HasAnyEra(eras, "medieval"))
+				{
+					SeedMedievalHouseholdCraftTools(sharedOnly: true);
+				}
 				SeedRenaissanceItems();
 			});
 		}

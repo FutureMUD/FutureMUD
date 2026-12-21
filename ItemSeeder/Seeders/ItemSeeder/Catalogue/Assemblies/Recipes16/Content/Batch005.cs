@@ -1048,7 +1048,7 @@ public static partial class Recipes16Stock
 			new CatalogueCommodityRecipeInput(Grams: 60.0, Material: "gourd shell", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("60 grams of gourd shell", []), QualityWeight = 1 },
 		],
 		Tools = [
-			new CatalogueTagRecipeTool(Tag: "Knife", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Knife tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Block Carving Knife", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Block Carving Knife tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
 			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_domestic_atlantic_contact_caribbean_gourd_cup", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x a polished Caribbean gourd cup (@renaissance_domestic_atlantic_contact_caribbean_gourd_cup)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },
@@ -2500,7 +2500,7 @@ public static partial class Recipes16Stock
 			new CatalogueCommodityRecipeInput(Grams: 60.0, Material: "gourd shell", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("60 grams of gourd shell", []), QualityWeight = 1 },
 		],
 		Tools = [
-			new CatalogueTagRecipeTool(Tag: "Knife", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Knife tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Block Carving Knife", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Block Carving Knife tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
 			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_domestic_mesoamerican_market_gourd_cup", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x a polished Mesoamerican gourd cup (@renaissance_domestic_mesoamerican_market_gourd_cup)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },

@@ -10,7 +10,7 @@ public static partial class Inventory14Stock
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch012() =>
 	[
 		new("craft", "General craftwork/make plain-joined boxwood slant-front desk", "crafts", ["renaissance"], ["item:renaissance_furniture_iba_slant_front_desk_03"], ItemSeederOwnershipPolicy.StockAggregate, "058bbd7f29b4d119fd2d3257d079475e2ef1023d98dadbdf0c8431d814f2eb24"),
-		new("craft", "General craftwork/make polished Mesoamerican gourd cup", "crafts", ["renaissance"], ["item:renaissance_domestic_mesoamerican_market_gourd_cup"], ItemSeederOwnershipPolicy.StockAggregate, "df1ba3eb09c14fdd607a23223a64a0934bce6c818b4e97efa220259cdd10b0ce"),
+		new("craft", "General craftwork/make polished Mesoamerican gourd cup", "crafts", ["renaissance"], ["item:renaissance_domestic_mesoamerican_market_gourd_cup"], ItemSeederOwnershipPolicy.StockAggregate, "736f103b7d9fe814d3de3d4a88cfd2db668a96f2bb0c96c8a433cabf8e0a16c0"),
 		new("craft", "General craftwork/make reinforced jousting breastplate", "crafts", ["renaissance"], ["item:renaissance_military_jousting_breastplate_reinforce"], ItemSeederOwnershipPolicy.StockAggregate, "8703b6e239dbb439e0032b990a6297807c7d84ab7adb44e91c9a16a0842d097b"),
 		new("craft", "General craftwork/make round steel buckler", "crafts", ["renaissance"], ["item:renaissance_military_buckler_fist_grip"], ItemSeederOwnershipPolicy.StockAggregate, "0f8e88123548413282edb287f0770377449bb3a407cf663dee9b1b13605477dc"),
 		new("craft", "General craftwork/make rounded brass household water pot", "crafts", ["renaissance"], ["item:renaissance_domestic_south_asian_merchant_water_pot"], ItemSeederOwnershipPolicy.StockAggregate, "c5f68b5814c56d28e5a18f92a4f593577b2816768b355179ea936cf9118c62ed"),

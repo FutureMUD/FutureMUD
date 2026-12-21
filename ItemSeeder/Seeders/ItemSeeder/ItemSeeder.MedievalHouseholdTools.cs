@@ -9,7 +9,7 @@ public partial class ItemSeeder
 {
 	// Previous source-shape audit marker retained until the medieval no-op audit is retired:
 	// private void SeedMedievalHouseholdCraftTools() { }
-	private void SeedMedievalHouseholdCraftTools()
+	private void SeedMedievalHouseholdCraftTools(bool sharedOnly = false)
 	{
 		(string StableReference, string Noun, string Sdesc, string Fdesc, SizeCategory Size, ItemQuality Quality, double Weight, decimal Cost, string Material, string[] Tags, string[] Components, string? MorphTo, string? MorphEmote, TimeSpan? MorphTimer)[] items =
 		[
@@ -191,6 +191,16 @@ public partial class ItemSeeder
 			("medieval_tool_forceps", "forceps", "a pair of bronze medical forceps", "These slim bronze forceps have narrow jaws and a springy grip for lifting dressings, removing splinters, handling sutures, or holding small medical stock.", SizeCategory.Tiny, ItemQuality.Good, 42.0, 16.0m, "bronze", [ "Market / Professional Tools / Standard Tools", "Functions / Tools / Surgical Tools / Forceps" ], [ "Holdable", "Tool_Medical_General", "Destroyable_Misc" ], null, null, null)
 		];
 
-		Array.ForEach(items, item => InstallCatalogueItem(CompiledAuthoredItemCatalogue.Get(item.StableReference, "SeedMedievalHouseholdCraftTools")));
+		// Keep these tools in their original order. Moving them to the earlier shared
+		// batch renumbers unrelated item references during full manifest capture.
+		foreach (var item in items)
+		{
+			var shared = item.StableReference is "medieval_tool_block_carving_knife" or "medieval_tool_leather_creaser"
+				or "medieval_tool_whetstone";
+			if (sharedOnly && !shared) continue;
+
+			using var module = shared ? UseManifestModule("shared-preindustrial", "medieval", "renaissance") : null;
+			InstallCatalogueItem(CompiledAuthoredItemCatalogue.Get(item.StableReference, nameof(SeedMedievalHouseholdCraftTools)));
+		}
 	}
 }

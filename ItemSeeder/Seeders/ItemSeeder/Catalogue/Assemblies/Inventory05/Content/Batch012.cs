@@ -9,8 +9,8 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch012() =>
 	[
-		new("craft", "General craftwork/make polished Caribbean gourd cup", "crafts", ["renaissance"], ["item:renaissance_domestic_atlantic_contact_caribbean_gourd_cup"], ItemSeederOwnershipPolicy.StockAggregate, "9653681129c3dd94ae2a50ca34090462d7f1394945287dfab4a0285253ebceeb"),
-		new("craft", "General craftwork/make polished South-east Asian gourd cup", "crafts", ["renaissance"], ["item:renaissance_domestic_southeast_asian_port_gourd_cup"], ItemSeederOwnershipPolicy.StockAggregate, "d224fd536fd0bbb5f5a17cdec1a0f51faf5fe1b07b1ab69facd36aa8a4691145"),
+		new("craft", "General craftwork/make polished Caribbean gourd cup", "crafts", ["renaissance"], ["item:renaissance_domestic_atlantic_contact_caribbean_gourd_cup"], ItemSeederOwnershipPolicy.StockAggregate, "f3c94c558c7adf181ab565917cb3c845556387f740bd6fff2ef55fc3aa3b130a"),
+		new("craft", "General craftwork/make polished South-east Asian gourd cup", "crafts", ["renaissance"], ["item:renaissance_domestic_southeast_asian_port_gourd_cup"], ItemSeederOwnershipPolicy.StockAggregate, "efbad54a2690917013220536b8960fcb7776ba14334c91545a610b2cf92bf462"),
 		new("craft", "General craftwork/make reed-bound reed arrow-fitting shoulder basket", "crafts", ["renaissance"], ["item:renaissance_container_stp_personal_shoulder_basket_02"], ItemSeederOwnershipPolicy.StockAggregate, "c47d8f5b9de3896875692ba7741c4fdad2dea30bfe52d710d3549364a36147ca"),
 		new("craft", "General craftwork/make riveted copper banquet utensil case", "crafts", ["renaissance"], ["item:renaissance_container_ind_domestic_utensil_case_03"], ItemSeederOwnershipPolicy.StockAggregate, "7d8ab2ad8fe05c393a44e3adc0d328c22011515e08f468a347d21b1c99eb6afd"),
 		new("craft", "General craftwork/make shallow pewter inn plate", "crafts", ["renaissance"], ["item:renaissance_domestic_tavern_inn_plate"], ItemSeederOwnershipPolicy.StockAggregate, "331365b8380c8d319a3d5eff96dc415f38a5daff06920488a961f57674b34025"),

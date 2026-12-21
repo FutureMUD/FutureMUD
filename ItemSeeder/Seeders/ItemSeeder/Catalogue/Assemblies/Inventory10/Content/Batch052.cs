@@ -24,7 +24,7 @@ public static partial class Inventory10Stock
 		new("item", "medieval_tool_press_felt", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "17fdb49d8df3e98a5cfa7b8c4327e5331ff1b720e351a7756b8409ca6d576e44"),
 		new("item", "medieval_tool_tanning_beam", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8d87b4c665ab9c303a3059d083259b739077308999b8b3eae039a5f25bdf1020"),
 		new("item", "medieval_tool_tap_rod", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ba4bc7a98ce35fe9d5ae5ecfc91eab23d3a769ad0175635b5c335ee5dba9bb6d"),
-		new("item", "medieval_tool_whetstone", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "837d0bd0397a8041359c7695fa4222687f918ac676ca09a5a26bc2038eb5d010"),
+		new("item", "medieval_tool_whetstone", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "837d0bd0397a8041359c7695fa4222687f918ac676ca09a5a26bc2038eb5d010"),
 		new("item", "medieval_trade_cotton_sample_bag", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "0493a14f7d0006026c588eaaae2dfd49278de123de94564e265701f97395342f"),
 		new("item", "medieval_trade_dyestuff_sachet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "fe5b6336cb366bcfa6ff83a759c837534a03fd63d3aaa5c0fef49c01cf5b9c0b"),
 		new("item", "medieval_trade_flour_barrel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2698d7704f10f9032b21f0e1d4d42ff05a13e0fd4c35dffdd5fe0ec1d11909aa"),

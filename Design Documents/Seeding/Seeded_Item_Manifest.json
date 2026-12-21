@@ -1,7 +1,7 @@
 {
   "manifestVersion": "2",
-  "sourceFingerprint": "3fa69a96c2c8b6c41e2a47eedf9c6da675ea193c60e5f61e64a1425b04037171",
-  "generatedAtUtc": "2026-12-21T22:45:03.7073925Z",
+  "sourceFingerprint": "da8edbc72c9276f1045cb143709424ec1944d296fee0cd4463d91d98a64f3e12",
+  "generatedAtUtc": "2026-12-21T23:36:09.0450685Z",
   "entries": [
     {
       "entityType": "commodity-spoilage",
@@ -77659,7 +77659,7 @@
         "item:renaissance_domestic_atlantic_contact_caribbean_gourd_cup"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "9653681129c3dd94ae2a50ca34090462d7f1394945287dfab4a0285253ebceeb"
+      "fingerprint": "f3c94c558c7adf181ab565917cb3c845556387f740bd6fff2ef55fc3aa3b130a"
     },
     {
       "entityType": "craft",
@@ -77672,7 +77672,7 @@
         "item:renaissance_domestic_mesoamerican_market_gourd_cup"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "df1ba3eb09c14fdd607a23223a64a0934bce6c818b4e97efa220259cdd10b0ce"
+      "fingerprint": "736f103b7d9fe814d3de3d4a88cfd2db668a96f2bb0c96c8a433cabf8e0a16c0"
     },
     {
       "entityType": "craft",
@@ -77698,7 +77698,7 @@
         "item:renaissance_domestic_southeast_asian_port_gourd_cup"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d224fd536fd0bbb5f5a17cdec1a0f51faf5fe1b07b1ab69facd36aa8a4691145"
+      "fingerprint": "efbad54a2690917013220536b8960fcb7776ba14334c91545a610b2cf92bf462"
     },
     {
       "entityType": "craft",
@@ -77711,7 +77711,7 @@
         "item:renaissance_domestic_west_african_court_gourd_bowl"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "59941fce0120d7c902441cdde149feadba91243efbfc4558e8d94f546417ee88"
+      "fingerprint": "540424a9d0708061674ed3eb32e71dfa3df173593e5ef050999e6a38a906c321"
     },
     {
       "entityType": "craft",
@@ -337296,17 +337296,6 @@
     },
     {
       "entityType": "item",
-      "stableKey": "medieval_tool_block_carving_knife",
-      "module": "medieval",
-      "eraAdmissions": [
-        "medieval"
-      ],
-      "dependencies": [],
-      "ownershipPolicy": "stockAggregate",
-      "fingerprint": "7729834d6331c29461826177cd5b5988a783ad54557a0103610bb23c14174796"
-    },
-    {
-      "entityType": "item",
       "stableKey": "medieval_tool_block_clearing_chisel",
       "module": "medieval",
       "eraAdmissions": [
@@ -338019,17 +338008,6 @@
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
       "fingerprint": "34065299668eba44ecbd56b0fd90ff6a8ca0749743103089a1c7b5aeb4acbb94"
-    },
-    {
-      "entityType": "item",
-      "stableKey": "medieval_tool_leather_creaser",
-      "module": "medieval",
-      "eraAdmissions": [
-        "medieval"
-      ],
-      "dependencies": [],
-      "ownershipPolicy": "stockAggregate",
-      "fingerprint": "3c70e847623c6cfbf5bab71d7417635c591da9ad96ce3177a7ccee9a2a240954"
     },
     {
       "entityType": "item",
@@ -338778,17 +338756,6 @@
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
       "fingerprint": "b444c08dd346bfd37a26d14af6dfc93b6aba5dfb65882f2248a8d1b27304eb91"
-    },
-    {
-      "entityType": "item",
-      "stableKey": "medieval_tool_whetstone",
-      "module": "medieval",
-      "eraAdmissions": [
-        "medieval"
-      ],
-      "dependencies": [],
-      "ownershipPolicy": "stockAggregate",
-      "fingerprint": "837d0bd0397a8041359c7695fa4222687f918ac676ca09a5a26bc2038eb5d010"
     },
     {
       "entityType": "item",
@@ -341938,7 +341905,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "42b6baf353fbb0c48a6a4bdca56e638a4e351953148efcc1549d8f1fe15fafd8"
+      "fingerprint": "f84e21e3197e8e07b163f8dda9cf26dc7527a00dcfecc33ba25dfd4dc43c0774"
     },
     {
       "entityType": "item",
@@ -342675,7 +342642,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a3dd4045ef53f704782e2df4da5bfbb14ad81c1246bde03b0f8d7294833972f5"
+      "fingerprint": "cd76e29d95a6c1d0c1062840f24d87cc6704b58a1fb7fa023ade51d89e8a2af6"
     },
     {
       "entityType": "item",
@@ -543532,6 +543499,30 @@
     },
     {
       "entityType": "item",
+      "stableKey": "medieval_tool_block_carving_knife",
+      "module": "shared-preindustrial",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "7729834d6331c29461826177cd5b5988a783ad54557a0103610bb23c14174796"
+    },
+    {
+      "entityType": "item",
+      "stableKey": "medieval_tool_leather_creaser",
+      "module": "shared-preindustrial",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "3c70e847623c6cfbf5bab71d7417635c591da9ad96ce3177a7ccee9a2a240954"
+    },
+    {
+      "entityType": "item",
       "stableKey": "medieval_tool_napping_shears",
       "module": "shared-preindustrial",
       "eraAdmissions": [
@@ -543577,6 +543568,18 @@
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
       "fingerprint": "e3e1f3c7fbf107552a3535ed0ab3540913285cb5209a4800a04b9b3e796b3154"
+    },
+    {
+      "entityType": "item",
+      "stableKey": "medieval_tool_whetstone",
+      "module": "shared-preindustrial",
+      "eraAdmissions": [
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "837d0bd0397a8041359c7695fa4222687f918ac676ca09a5a26bc2038eb5d010"
     },
     {
       "entityType": "item",

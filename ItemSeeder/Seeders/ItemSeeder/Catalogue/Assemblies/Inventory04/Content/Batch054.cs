@@ -38,7 +38,7 @@ public static partial class Inventory04Stock
 		new("item", "medieval_tool_forest_saw", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "de143d1e4ed75ecf0b3c8927757f0ecb16ba63c77e0ce44b67d6a7201d8077e1"),
 		new("item", "medieval_tool_fuller_tool", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "14d1eabed91d42cdae1cd42b049387a2f45f7d21883e95c1002f0ed4c8278750"),
 		new("item", "medieval_tool_glass_blocks", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa7aa1406a7634bcad29c452881df197264276748562fe69e5d69615ceb3f061"),
-		new("item", "medieval_tool_leather_creaser", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c70e847623c6cfbf5bab71d7417635c591da9ad96ce3177a7ccee9a2a240954"),
+		new("item", "medieval_tool_leather_creaser", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c70e847623c6cfbf5bab71d7417635c591da9ad96ce3177a7ccee9a2a240954"),
 		new("item", "medieval_tool_lye_leaching_barrel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7358f18208307848dd2b3ab20765d98f18cdc185d3c0a483b097302ecc0da097"),
 		new("item", "medieval_tool_manuscript_pricker", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "481f7757c0d20b92a946fe1021307429c5f12828bc94125767506919e8ff4c8e"),
 		new("item", "medieval_tool_masons_trowel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "33e180907e094407b8dfa5547b7e771f58d851fab5b0e59ff12b812a6c3b7bfe"),

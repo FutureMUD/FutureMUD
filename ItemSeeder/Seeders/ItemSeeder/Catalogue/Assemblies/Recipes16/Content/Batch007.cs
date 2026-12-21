@@ -319,7 +319,7 @@ public static partial class Recipes16Stock
 			new CatalogueCommodityRecipeInput(Grams: 190.0, Material: "gourd shell", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("190 grams of gourd shell", []), QualityWeight = 1 },
 		],
 		Tools = [
-			new CatalogueTagRecipeTool(Tag: "Knife", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Knife tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Block Carving Knife", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Block Carving Knife tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
 			new CatalogueItemRecipeProduct(ItemStableReference: "renaissance_domestic_west_african_court_gourd_bowl", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x a polished court gourd bowl (@renaissance_domestic_west_african_court_gourd_bowl)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },

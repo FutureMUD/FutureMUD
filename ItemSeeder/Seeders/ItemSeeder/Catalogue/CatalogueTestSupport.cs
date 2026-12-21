@@ -2,6 +2,7 @@
 
 using MudSharp.Database;
 using MudSharp.Models;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace DatabaseSeeder.Seeders;
@@ -9,6 +10,7 @@ namespace DatabaseSeeder.Seeders;
 public partial class ItemSeeder
 {
 	internal double CapturedItemWeightForTesting(string stableKey) => _itemsByStableReference[stableKey].Weight;
+	internal IReadOnlySet<string> CapturedToolTagsForTesting => _capturedToolTags;
 
 	internal CommoditySpoilageRule InstallCatalogueSpoilageForTesting(FuturemudDatabaseContext context, bool flush = true)
 	{

@@ -41,7 +41,7 @@ public static partial class Inventory09Stock
 		new("item", "medieval_tableware_shared_western_european_pewter_salt_cellar", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "77d0c7687df76c01510b972401bd3f1b20cfcfc5a0a4a94d61935eaccd540d14"),
 		new("item", "medieval_tableware_stoneware_beaker", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "dfdb8ef6cb464569b4758188f48629cda6441860443498b4e35c31051225b448"),
 		new("item", "medieval_tableware_wooden_canteen", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5a015328975e30e0e2a7f93557d4fd9a9330726f475cc4c9deefab35b0410aa6"),
-		new("item", "medieval_tool_block_carving_knife", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7729834d6331c29461826177cd5b5988a783ad54557a0103610bb23c14174796"),
+		new("item", "medieval_tool_block_carving_knife", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7729834d6331c29461826177cd5b5988a783ad54557a0103610bb23c14174796"),
 		new("item", "medieval_tool_felling_axe", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "736e7ef61670c43ecfa15b5c2863482279140c4bd5419b368c946c278ea26087"),
 		new("item", "medieval_tool_fine_saw", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4721b3a848fa54a508e0a43dce1c3e38b16b15f085fbf5732bcd7b834209280b"),
 		new("item", "medieval_tool_locksmithing_installation_kit", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "40719e84ca256e329989a0ba4e04131ca0198a4d32099db245e34f839cd67766"),

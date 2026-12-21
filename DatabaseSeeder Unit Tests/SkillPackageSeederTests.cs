@@ -1,6 +1,8 @@
 #nullable enable
 
 using DatabaseSeeder.Seeders;
+using ExpressionEngine;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MudSharp.Models;
 using MudSharp.RPG.Checks;
@@ -12,6 +14,35 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class SkillPackageSeederTests
 {
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void CraftChecks_UseTheRecipeSkillForOutcomeAndKeepQualityIndependent(bool useSkillPackage)
+	{
+		using var context = SkillCheckSeederFixture.CreateContext();
+		SkillCheckSeederFixture.SeedChecks(context, useSkillPackage);
+		context.ChangeTracker.Clear();
+		var checks = context.Checks
+			.Include(x => x.TraitExpression)
+			.Include(x => x.CheckTemplate)
+			.Where(x => x.Type == (int)CheckType.CraftOutcomeCheck || x.Type == (int)CheckType.CraftQualityCheck)
+			.ToDictionary(x => (CheckType)x.Type);
+		var outcome = checks[CheckType.CraftOutcomeCheck];
+		var quality = checks[CheckType.CraftQualityCheck];
+		Assert.AreNotEqual(outcome.TraitExpressionId, quality.TraitExpressionId);
+
+		var target = new Expression(outcome.TraitExpression.Expression);
+		var qualityTarget = new Expression(quality.TraitExpression.Expression);
+		foreach (var skill in new[] { 20.0, 60.0, 85.0 })
+		{
+			Assert.AreEqual(1.5 * skill, target.EvaluateDoubleWith(("variable", skill)), 1e-8);
+			Assert.AreEqual(useSkillPackage ? skill : 50.0, qualityTarget.EvaluateDoubleWith(("variable", skill)), 1e-8);
+		}
+
+		Assert.IsTrue(outcome.CheckTemplate.ImproveTraits);
+		Assert.IsTrue(outcome.MaximumDifficultyForImprovement >= (int)Difficulty.Insane);
+	}
+
 	[TestMethod]
 	public void ResolveSeededSkillName_NonGerundEndurance_PreservesArmAttribute()
 	{

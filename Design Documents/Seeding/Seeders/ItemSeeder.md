@@ -79,9 +79,28 @@ The original native installer suppresses a second tall leather arrow-quiver defi
 
 The Mirandola collection includes twenty workshop maintenance recipes. They use existing skill gates, real materials or tools and a condition repair input. The basket, document satchel and sewing chest are restricted to their medieval prototypes. Shared working tools gain wear through the selected historic hand-tool definitions. Inspect an existing world's revisions, component links and ability to service the items before upgrading live instances. The generic installer supplies recipes and prototypes. Employment requirements, ownership, purchasing and staffing are separate setting choices.
 
+## Recipe difficulty and training
+
+Active stock recipes use `Outcome.Fail` for spoilage. Set `Difficulty` on each typed recipe according to the work required. A change of colour or decorative motif alone generally leaves the grade unchanged. Minimum skills and required knowledge control access independently. Keep the single-roll target positive at the recipe's entry skill under the intended check system.
+
+The following progression uses the [standard craft check](../../Crafting/Crafting_System_Runtime_and_Extensibility.md#skill-and-quality-model) and a classic improver with ten points per difficulty step and no offset. The training column is the next boundary. A character at or above that skill stops gaining from work at that grade. Personal caps, delays and improvement conditions still apply.
+
+| Difficulty | Work examples | Training below | Success at skill 60 |
+| --- | --- | ---: | ---: |
+| Extremely Easy | Cut bandage rolls, fold an envelope | 30 | 100% |
+| Very Easy | Trim a quill, weave a bread basket | 40 | 100% |
+| Easy | Rule rag paper, bake a hearth loaf | 50 | 100% |
+| Normal | Forge a chisel, weave a market basket | 60 | 99% |
+| Hard | Make a hand saw or textile shears | 70 | 96% |
+| Very Hard | Bind a large parchment codex, make a fine warded lock | 80 | 91% |
+| Extremely Hard | Make a twisted-stem goblet, carve a pulpit | 90 | 81.51% |
+| Insane | Bind a choir antiphonary, build a screw press | 100 | 64% |
+
+The skill seeders own the outcome expression. Item Seeder owns each recipe's grade and failure threshold. When updating an existing world, inspect both. Verify any shop replacement yields and intermediate input allowances independently after changing either. Builder-edited recipes retain their existing ownership protection.
+
 ## Inventory, distribution and verification
 
-`Seeded_Item_Manifest.json` is an inspection/provenance export, not a runtime parser input. The compiled inventory spans all supported eras. It includes 44,478 identities across 23,624 items, 14,171 crafts, 2,614 components, 1,808 programs, 1,323 outfits and their supporting liquid, vehicle, knowledge, tag, material, spoilage, skin and variable records. A collection marker belongs to the installed world and is outside this inventory.
+`Seeded_Item_Manifest.json` is an inspection and provenance export. The compiled inventory spans all supported eras. It includes 44,516 identities across 23,624 items, 14,191 crafts, 2,614 components, 1,826 programs, 1,323 outfits and their supporting liquid, vehicle, knowledge, tag, material, spoilage, skin and variable records. A collection marker belongs to the installed world and is outside this inventory.
 
 After changing catalogue definitions, run `--export-compiled-item-inventory`, rebuild, run `--capture-item-manifest-in-memory`, and run `--check-item-manifest`. The first command writes checked-in bounded inventory C# from the selected definitions; the second captures the inspection JSON with the current source fingerprint. These are explicit developer refresh operations, not build or installation prerequisites. Review both diffs and source/identity parity. Relational capture uses the protected `FUTUREMUD_ITEM_MANIFEST_CONNECTION_STRING` environment variable; positional credentials are rejected.
 

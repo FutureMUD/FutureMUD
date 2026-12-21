@@ -9,12 +9,12 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch027() =>
 	[
-		new("craft", "maintenance/scales", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ce7437213f22d301c266bef976afaf361389678007a98fbe9472925ae1b4b9cd"),
-		new("craft", "maintenance/square", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "84e46daa667f75f87059e44a791c2a88561315b5a322eab7dfa062d896c4b7c5"),
-		new("craft", "staples/baked_fresh_cheese", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_baked_fresh_cheese"], ItemSeederOwnershipPolicy.StockAggregate, "17aa90c852c82cfbfa4394ccc93974ac0e435cf0e186665f650757efa4e825ba"),
-		new("craft", "staples/brined_white_cheese", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_brined_white_cheese"], ItemSeederOwnershipPolicy.StockAggregate, "e220df7b965627d6bfcd8e381ae4e434b42ce8abafd4f647d21598c3a50d3a5b"),
-		new("craft", "staples/cheese_curd_portion", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_cheese_curd_portion"], ItemSeederOwnershipPolicy.StockAggregate, "cd37098aaa68b5d200df5f3c4d9cdb4e820f813cfb467ae4b447f0ecfc8ffacf"),
-		new("craft", "staples/salted_pork_pot", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_salted_pork_pot"], ItemSeederOwnershipPolicy.StockAggregate, "a891714247159164a8082397556201d89bc1f70f718dfebbe4a4424fece9dd6c"),
+		new("craft", "maintenance/scales", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb18e6d8e8ada25f97cb4e9f49a144a7b72fe227fb28dea66c5d9b338ec5dd70"),
+		new("craft", "maintenance/square", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "01ea688e42894b041658b85e221d78dac4834abb82e7544efa31ff10b1c087c9"),
+		new("craft", "staples/baked_fresh_cheese", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_baked_fresh_cheese"], ItemSeederOwnershipPolicy.StockAggregate, "ce0b22bc7365e1c31a129ae18c5051473b1d859ecf7599b8a954d1532dbed568"),
+		new("craft", "staples/brined_white_cheese", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_brined_white_cheese"], ItemSeederOwnershipPolicy.StockAggregate, "62b12f97b8e422c9611fea46fa5c9ffb71b32bb8694dc77a012ac98ac0569aa4"),
+		new("craft", "staples/cheese_curd_portion", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_cheese_curd_portion"], ItemSeederOwnershipPolicy.StockAggregate, "c5c520a8568136a9a8375b395aca02fdebe3060331ba89f708812ca70e09c1e1"),
+		new("craft", "staples/salted_pork_pot", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_salted_pork_pot"], ItemSeederOwnershipPolicy.StockAggregate, "ab55a37e6401924096e0d9e4b167e204934416b38ebf790eddf17c75c59c97dc"),
 		new("item", "adjacent_antiquity_cotton_draped_dress", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "227f8e47873e3537c46979b3dfd5fd984bea6f89fa939f817305db3dc6922850"),
 		new("item", "adjacent_antiquity_pointed_leather_shoes", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cdaa8557fe5bb01737934015e480c0c48899188fc28c57be18f46cbb707539a2"),
 		new("item", "adjacent_antiquity_wrapped_linen_skirt", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "438dd0c069d7bad2eb7881c6e27fb5e8a4b14deb93333145ed81948a3de3f880"),

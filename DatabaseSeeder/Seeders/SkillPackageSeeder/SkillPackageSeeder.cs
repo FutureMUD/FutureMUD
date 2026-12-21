@@ -1110,7 +1110,7 @@ Choose #6simple#0, #6complex#0, #6rpi#0 or #6armageddon#0 (approved setting pack
                         templates["Skill Check"].Id, Difficulty.Impossible);
                     continue;
                 case CheckType.CraftOutcomeCheck:
-                    AddCheck(check, new TraitExpression { Expression = "variable" }, templates["Skill Check"].Id,
+                    AddCheck(check, new TraitExpression { Expression = CraftOutcomeExpression }, templates["Skill Check"].Id,
                         Difficulty.Impossible);
                     continue;
                 case CheckType.CraftQualityCheck:

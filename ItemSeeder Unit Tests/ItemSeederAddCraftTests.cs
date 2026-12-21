@@ -517,16 +517,26 @@ public class ItemSeederAddCraftTests
 		var manifest = seeder.GetCapturedManifestEntriesForTesting().Single(x => x.EntityType == "craft");
 		Assert.AreEqual("sew_coat", manifest.StableKey);
 		CollectionAssert.Contains(manifest.Dependencies.ToArray(), "item:coat");
-		var renamed = new ItemSeeder().AddCraftForTesting(context, spec with { Name = "sew fitted coat" });
+		var retuned = spec with { Difficulty = Difficulty.VeryHard, Threshold = Outcome.Fail };
+		var updated = new ItemSeeder().AddCraftForTesting(context, retuned);
+		context.SaveChanges();
+		Assert.AreEqual(first.Id, updated.Id);
+		Assert.AreEqual((int)Difficulty.VeryHard, updated.CheckDifficulty);
+		Assert.AreEqual((int)Outcome.Fail, updated.FailThreshold);
+		var renamed = new ItemSeeder().AddCraftForTesting(context, retuned with { Name = "sew fitted coat" });
 		context.SaveChanges();
 		Assert.AreEqual(first.Id, renamed.Id);
 		Assert.AreEqual("sew fitted coat", renamed.Name);
 		renamed.Blurb = "A builder's custom recipe description.";
+		renamed.CheckDifficulty = (int)Difficulty.Easy;
+		renamed.FailThreshold = (int)Outcome.MajorFail;
 		context.SaveChanges();
-		var preserved = new ItemSeeder().AddCraftForTesting(context, spec with { Name = "sew revised coat" });
+		var preserved = new ItemSeeder().AddCraftForTesting(context, retuned with { Name = "sew revised coat" });
 		Assert.AreEqual(first.Id, preserved.Id);
 		Assert.AreEqual("sew fitted coat", preserved.Name);
 		Assert.AreEqual("A builder's custom recipe description.", preserved.Blurb);
+		Assert.AreEqual((int)Difficulty.Easy, preserved.CheckDifficulty);
+		Assert.AreEqual((int)Outcome.MajorFail, preserved.FailThreshold);
 		Assert.AreEqual(1, context.Crafts.Count());
 	}
 

@@ -10,6 +10,8 @@ namespace DatabaseSeeder.Seeders;
 
 public abstract class SkillSeederBase : IFoundationSeeder
 {
+	protected const string CraftOutcomeExpression = "1.5 * variable";
+
 	public virtual bool SafeToRunMoreThanOnce => true;
 
     private static readonly (Difficulty Difficulty, int Modifier)[] StandardSkillModifiers =

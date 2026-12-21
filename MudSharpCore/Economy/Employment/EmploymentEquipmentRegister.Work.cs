@@ -81,18 +81,38 @@ internal sealed partial class EmploymentEquipmentRegister
 		foreach (var entry in Items.Where(x => x.TaskId == task.Id && x.ItemId != service).ToArray())
 		{
 			var item = Resolve(entry);
+			var rule = _rules[entry.Key];
+			var workerId = CharacterInstanceIdentityComparer.IdentityId(worker);
 			// Preserve a personal sign-out. Only return tools drawn specifically for this job.
-			if (!abort && !entry.CustodianId.HasValue && item is not null &&
-			    Holder(item) == CharacterInstanceIdentityComparer.IdentityId(worker) &&
-			    worker.Location.Id == _rules[entry.Key].RoomId)
+			if (!abort && !entry.CustodianId.HasValue && item is not null && worker.Location.Id == rule.RoomId)
 			{
-				if (!TryReturn(entry.ItemId, worker, out reason, task.Id)) return false;
-				continue;
+				// A native craft can put its tools down before releasing its products.
+				// An item on the workshop floor is still out of place if it lives in a bin.
+				var needsPickup = rule.BinId.HasValue && !rule.Installed && item.ContainedIn is null &&
+				                  item.InInventoryOf is null && item.Location == worker.Location;
+				if (needsPickup)
+				{
+					if (!CanHandle(_host, worker) || !item.IsOwnedBy(_host) ||
+					    item.RoomLayer != worker.RoomLayer || !worker.CanSee(item) ||
+					    rule.Function != EquipmentFunction.LiquidContainer && InUse(item) || !worker.Body.CanGet(item, 0))
+					{
+						reason = $"Cannot retrieve equipment #{item.Id} for its return bin. Check ownership, access and free hands.";
+						return false;
+					}
+
+					worker.Body.Get(item);
+				}
+
+				if (needsPickup || Holder(item) == workerId)
+				{
+					if (!TryReturn(entry.ItemId, worker, out reason, task.Id)) return false;
+					continue;
+				}
 			}
 
 			var holder = item is null ? null : Holder(item);
 			Save(Observe(entry with { TaskId = null, CustodianId = entry.CustodianId ??
-				(holder == CharacterInstanceIdentityComparer.IdentityId(worker) ? holder : null) }, item, now));
+				(holder == workerId ? holder : null) }, item, now));
 		}
 
 		reason = string.Empty;

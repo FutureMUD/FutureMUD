@@ -556,9 +556,11 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 
 		using (new FMDB())
 		{
+			// Revenue is mirrored in the zone. Shop working funds are separate from
+			// the shop's rounding balance and the physical coins in its registers.
 			var virtualBalanceQuery = FMDB.Context.VirtualCashBalances
 				.AsNoTracking()
-				.Where(x => x.Balance != 0.0M && x.OwnerType != "EconomicZone" && x.OwnerType != "Shop");
+				.Where(x => x.Balance != 0.0M && x.OwnerType != "EconomicZone");
 			if (currencyId.HasValue)
 			{
 				virtualBalanceQuery = virtualBalanceQuery.Where(x => x.CurrencyId == currencyId);
@@ -576,7 +578,9 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 				var zoneId = ResolveEconomicZone(balance.OwnerType, balance.OwnerId);
 				holdings.Add(CreateHolding(zoneId, currency, EconomyHoldingMetric.VirtualBalance,
 					ResolveControl(balance.OwnerType, balance.OwnerId, characterControlCache), balance.Balance, balance.OwnerId,
-					balance.OwnerType, $"{balance.OwnerType} #{balance.OwnerId:N0}"));
+					balance.OwnerType, balance.OwnerType.EqualTo("Shop")
+						? $"Shop #{balance.OwnerId:N0} working funds"
+						: $"{balance.OwnerType} #{balance.OwnerId:N0}"));
 			}
 		}
 
@@ -635,7 +639,7 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 					on new { Id = component.GameItemComponentProtoId, Revision = component.GameItemComponentProtoRevision }
 					equals new { prototype.Id, Revision = prototype.RevisionNumber }
 				join item in FMDB.Context.GameItems.AsNoTracking() on component.GameItemId equals item.Id
-				where prototype.Type == "Currency"
+				where prototype.Type == "Currency Pile" || prototype.Type == "Currency"
 				select new
 				{
 					component.GameItemId,
@@ -778,8 +782,11 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 				var component = currencyComponents[i];
 				var rootId = roots[i];
 				var rootOwner = itemCustody.GetValueOrDefault(rootId);
+				// A shop can own the takings in a stall that belongs to its proprietor.
+				// Use the complete ownership pair on the cash before the outer container.
+				var ownedPile = component.OwnerId.HasValue && !string.IsNullOrWhiteSpace(component.OwnerType);
 				var (ownerType, ownerId, bucket, zoneId, description) = ResolvePhysicalCustody(
-					rootOwner.OwnerType ?? component.OwnerType, rootOwner.OwnerId ?? component.OwnerId,
+					ownedPile ? component.OwnerType : rootOwner.OwnerType, ownedPile ? component.OwnerId : rootOwner.OwnerId,
 					rootId, bodyItems, bodyCustodians, cellItems, tillItems,
 					treasuryRooms, propertyRooms, characterControlCache);
 				var loaded = _gameworld.Items.Get(component.GameItemId)

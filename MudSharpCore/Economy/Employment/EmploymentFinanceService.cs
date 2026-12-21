@@ -4,6 +4,7 @@ using MudSharp.Community;
 using MudSharp.Construction;
 using MudSharp.Economy;
 using MudSharp.Economy.Currency;
+using MudSharp.Economy.Lending;
 using MudSharp.Economy.Property;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Components;
@@ -95,8 +96,11 @@ internal static class EmploymentFinanceService
 			return true;
 		}
 
-		reason =
-			$"{context.Employer.EmploymentHostName} only has {amount.Currency.Describe(available, CurrencyDescriptionPatternType.ShortDecimal)} available after active employment reservations, but {amount.Currency.Describe(amount.Amount, CurrencyDescriptionPatternType.ShortDecimal)} is required.";
+		var balance = available == 0M
+			? "no funds"
+			: amount.Currency.Describe(available, CurrencyDescriptionPatternType.ShortDecimal);
+		var required = amount.Currency.Describe(amount.Amount, CurrencyDescriptionPatternType.ShortDecimal);
+		reason = $"{context.Employer.EmploymentHostName} needs {required} but has {balance} available after other reservations.";
 		return false;
 	}
 
@@ -686,39 +690,107 @@ internal static class EmploymentFinanceService
 	public static bool CanAdjustShopFloat(EmploymentTaskContext context, MoneyAmount amount, bool fillRegister,
 		EmploymentItemSelector? registerSelector, out string reason)
 	{
+		return TryPlanShopFloat(context, amount, fillRegister, registerSelector, out _, out _, out reason);
+	}
+
+	internal static List<ICurrencyPile> TillCoins(IPermanentShop shop, IEnumerable<IGameItem> tills) =>
+		tills.RecursiveGetItems<ICurrencyPile>()
+			.Where(x => x.Currency == shop.Currency && !SpellOwnedItemValuePolicy.ContainsTemporaryValue(x.Parent))
+			.DistinctBy(x => x.Parent.Id)
+			.ToList();
+
+	internal static bool MaySweep(IPermanentShop shop, ICharacter actor, ShopFloatSweep rule) =>
+		actor.IsAdministrator() || shop.IsProprietor(actor) || shop.HasAuthority(actor, rule.RequiredAuthority.Authorities);
+
+	internal static bool TryManualSweep(IPermanentShop shop, ICharacter actor, ShopFloatSweep rule, bool preview,
+		out decimal balance, out decimal moved, out string reason)
+	{
+		balance = moved = 0M;
+		if (!MaySweep(shop, actor, rule))
+		{
+			reason = "You do not have permission to approve this transfer of shop takings.";
+			return false;
+		}
+
+		if (!rule.TryInspect(shop, out balance, out var excess, out reason)) return false;
+		if (excess == 0M) return true;
+
+		var context = new EmploymentTaskContext(shop);
+		var amount = new MoneyAmount(shop.Currency, excess);
+		if (preview
+			    ? !TryPlanShopFloat(context, amount, false, null, out _, out _, out reason, manual: true)
+			    : !SettleShopFloat(context, actor, amount, false, null, rule, out reason, out _))
+		{
+			return false;
+		}
+
+		moved = excess;
+		return true;
+	}
+
+	private static bool TryPlanShopFloat(EmploymentTaskContext context, MoneyAmount amount, bool fillRegister,
+		EmploymentItemSelector? registerSelector, out Dictionary<ICurrencyPile, Dictionary<ICoin, int>> payment,
+		out Dictionary<ICoin, int> change, out string reason, bool manual = false)
+	{
+		payment = [];
+		change = [];
 		if (context.Employer is not IPermanentShop shop)
 		{
 			reason = $"{context.Employer.EmploymentHostName} is not a permanent shop with cash registers.";
 			return false;
 		}
 
-		if (shop.Currency.Id != amount.Currency.Id)
+		if (amount.Amount <= 0 || context.CurrentTask is null && (!manual || fillRegister))
 		{
-			reason = $"{shop.Name} uses {shop.Currency.Name}, but this step is for {amount.Currency.Name}.";
+			reason = "Adjusting a register requires an active task and a positive amount.";
 			return false;
 		}
 
-		if (!HasReservedFunds(context, amount, out reason))
-		{
-			return false;
-		}
-
-		if (fillRegister && !TryResolveFinanceHost(context.Employer, amount, out _, out reason))
+		if (!TryResolveFinanceHost(context.Employer, amount, out _, out reason))
 		{
 			return false;
 		}
 
-		if (!fillRegister && shop.AvailableCashFromAllSources() < amount.Amount)
-		{
-			reason =
-				$"{shop.Name} has only {shop.Currency.Describe(shop.AvailableCashFromAllSources(), CurrencyDescriptionPatternType.ShortDecimal)} in physical cash to skim.";
-			return false;
-		}
-
-		if (registerSelector is not null && !shop.TillItems.Any(x => ItemThresholdCondition.MatchesSelector(context, x, registerSelector)))
+		var tills = shop.TillItems
+			.Where(x => registerSelector is null || ItemThresholdCondition.MatchesSelector(context, x, registerSelector))
+			.ToList();
+		if (registerSelector is not null && tills.Count == 0)
 		{
 			reason = $"{shop.Name} does not have a till matching {EmploymentItemSelectorResolver.Describe(registerSelector)}.";
 			return false;
+		}
+
+		if (fillRegister)
+		{
+			return HasReservedFunds(context, amount, out reason);
+		}
+
+		// A skim moves existing coins into working capital. Reserving the same
+		// amount of working capital first would strand a shop with an empty ledger.
+		var piles = TillCoins(shop, tills);
+		var balance = piles.Sum(x => x.TotalValue);
+		if (balance < amount.Amount)
+		{
+			reason = $"{shop.Name} has only {shop.Currency.Describe(balance, CurrencyDescriptionPatternType.ShortDecimal)} in matching tills.";
+			return false;
+		}
+
+		payment = shop.Currency.FindCurrency(piles, amount.Amount);
+		var excess = payment.TotalValue() - amount.Amount;
+		if (excess < 0)
+		{
+			reason = "The register does not contain enough usable coins.";
+			return false;
+		}
+
+		if (excess > 0)
+		{
+			change = shop.Currency.FindCoinsForAmount(excess, out var exact);
+			if (!exact)
+			{
+				reason = "The register cannot make exact change for this transfer.";
+				return false;
+			}
 		}
 
 		reason = string.Empty;
@@ -727,21 +799,84 @@ internal static class EmploymentFinanceService
 
 	public static bool TryAdjustShopFloat(EmploymentTaskContext context, ICharacter actor, MoneyAmount amount,
 		bool fillRegister, EmploymentItemSelector? registerSelector, out string reason,
+		out EmploymentActionStepOperationalState operationalState) =>
+		SettleShopFloat(context, actor, amount, fillRegister, registerSelector, null, out reason, out operationalState);
+
+	internal static bool TryScheduledSweep(EmploymentTaskContext context, ICharacter actor, MoneyAmount approved,
+		ShopFloatSweep sweep, out string reason, out EmploymentActionStepOperationalState state)
+	{
+		state = EmploymentActionStepOperationalState.Empty;
+		if (!sweep.TryRecheck(context, approved, out var amount, out reason)) return false;
+		if (amount == 0) return true;
+		var actual = new MoneyAmount(approved.Currency, amount);
+		if (!SettleShopFloat(context, actor, actual, false, null, sweep, out reason, out state)) return false;
+		reason = $"Transferred {actual.Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal)} to {sweep.Destination}.";
+		return true;
+	}
+
+	private static bool SettleShopFloat(EmploymentTaskContext context, ICharacter actor, MoneyAmount amount,
+		bool fillRegister, EmploymentItemSelector? registerSelector, ShopFloatSweep? sweep, out string reason,
+		out EmploymentActionStepOperationalState operationalState)
+	{
+		var correlation = context.CurrentTask?.CorrelationId ?? Guid.NewGuid();
+		var reference = TransactionReference(context, fillRegister ? "employment cash float fill" :
+			sweep is null ? "employment cash float skim" : $"Till transfer to {sweep.Destination}");
+		if (!fillRegister) reference += $" ({Guid.NewGuid():D})";
+		var ledgerText = $"{(fillRegister ? "Filled" : "Skimmed")} shop register float: {reference}.";
+		if (fillRegister || context.Employer is not IPermanentShop shop || shop.Gameworld?.SaveManager is null)
+		{
+			return SettleFloatCore(context, actor, amount, fillRegister, registerSelector, sweep,
+				correlation, reference, ledgerText, out reason, out operationalState);
+		}
+
+		// Commit partial coin piles, expected cash, the destination and both audit rows
+		// together. An earlier working-funds credit must never survive a rolled-back debit.
+		operationalState = EmploymentActionStepOperationalState.Empty;
+		if (shop.Gameworld.SaveManager.Flushing || LoanService.GuardingSettlement)
+		{
+			reason = "Finish the current settlement before moving till cash.";
+			return false;
+		}
+
+		_ = shop.Employment;
+		try
+		{
+			var result = LoanService.GuardedTransaction(shop.Gameworld, () =>
+			{
+				var success = SettleFloatCore(context, actor, amount, false, registerSelector, sweep,
+					correlation, reference, ledgerText, out var message, out var state);
+				return (success, message, state);
+			}, x => x.success && EmploymentPersistenceStore.TillTransferCommitted(correlation, ledgerText));
+			operationalState = result.state;
+			reason = result.message;
+			return result.success;
+		}
+		catch (Exception ex) when (LoanService.IsDatabaseFailure(ex))
+		{
+			reason = "The till transfer could not be saved. No cash was moved.";
+			return false;
+		}
+	}
+
+	private static bool SettleFloatCore(EmploymentTaskContext context, ICharacter actor, MoneyAmount amount,
+		bool fillRegister, EmploymentItemSelector? registerSelector, ShopFloatSweep? sweep,
+		Guid correlation, string reference, string ledgerText, out string reason,
 		out EmploymentActionStepOperationalState operationalState)
 	{
 		operationalState = EmploymentActionStepOperationalState.Empty;
-		if (!CanAdjustShopFloat(context, amount, fillRegister, registerSelector, out reason))
+		if (!TryPlanShopFloat(context, amount, fillRegister, registerSelector, out var payment, out var change, out reason,
+			    manual: sweep is not null && context.CurrentTask is null))
 		{
 			return false;
 		}
 
 		var shop = (IPermanentShop)context.Employer;
-		if (!TryBuildReservationConsumption(context, amount, out var consumptionPayload, out reason))
+		string? consumptionPayload = null;
+		if (fillRegister && !TryBuildReservationConsumption(context, amount, out consumptionPayload, out reason))
 		{
 			return false;
 		}
 
-		var reference = TransactionReference(context, fillRegister ? "employment cash float fill" : "employment cash float skim");
 		if (fillRegister)
 		{
 			var coins = amount.Currency.FindCoinsForAmount(amount.Amount, out var exact);
@@ -771,17 +906,61 @@ internal static class EmploymentFinanceService
 				return false;
 			}
 
-			shop.TakeCashFromAllSources(amount.Amount, reference);
-			CreditVirtual(finance, amount.Amount, actor, shop, "CashFloat", reference,
-				EmploymentClock.CurrentDateTime(context.Employer));
+			var deposit = sweep?.AccountId is null ? null : finance.BankAccount;
+			if (sweep?.AccountId is { } accountId && (deposit is not { AccountStatus: BankAccountStatus.Active } ||
+			    deposit.Id != accountId || deposit.Currency.Id != amount.Currency.Id || deposit.Bank is null))
+			{
+				reason = "The approved bank account is no longer available.";
+				return false;
+			}
+
+			if (LoanService.GuardingSettlement)
+			{
+				var expected = shop.ExpectedCashBalance;
+				LoanService.OnRollback(() => shop.ExpectedCashBalance = expected);
+				LoanService.ApplyCoinDebits(payment, change, payment.Keys.First());
+			}
+			else
+			{
+				// Keep any change in a selected till. Never draw from a linked bank
+				// account, the storeroom or another register to make up a shortfall.
+				foreach (var (pile, coins) in payment)
+				{
+					var remains = pile.RemoveCoins(coins);
+					if (change.Count > 0)
+					{
+						pile.AddCoins(change);
+						change = [];
+					}
+					else if (!remains)
+					{
+						pile.Parent.Delete();
+					}
+				}
+			}
+			shop.ExpectedCashBalance -= amount.Amount;
+			if (deposit is null)
+			{
+				CreditVirtual(finance, amount.Amount, actor, shop, "CashFloat", reference,
+					EmploymentClock.CurrentDateTime(context.Employer));
+			}
+			else
+			{
+				deposit.DepositFromTransaction(amount.Amount, reference);
+				LoanService.AdjustReserves(deposit.Bank, amount.Currency, amount.Amount);
+			}
 		}
 
-		context.RecordLedger(fillRegister ? EmploymentLedgerEntryType.BankWithdrawal : EmploymentLedgerEntryType.BankDeposit,
-			actor, amount, $"{(fillRegister ? "Filled" : "Skimmed")} shop register float: {reference}.",
-			context.CurrentTask?.CorrelationId);
+		var entryType = fillRegister
+			? EmploymentLedgerEntryType.TillFunding
+			: sweep?.AccountId is null
+				? EmploymentLedgerEntryType.TillToWorkingFunds
+				: EmploymentLedgerEntryType.BankDeposit;
+		context.RecordLedger(entryType, actor, amount, ledgerText, correlation);
 		context.RecordRegister(EmploymentRegisterEntryType.PaymentAuthorisationUsed, actor,
-			$"{(fillRegister ? "Filled" : "Skimmed")} {amount.Currency.Describe(amount.Amount, CurrencyDescriptionPatternType.ShortDecimal)} of shop register float.",
-			context.CurrentTask?.CorrelationId);
+			$"{(fillRegister ? "Filled" : "Skimmed")} {amount.Currency.Describe(amount.Amount, CurrencyDescriptionPatternType.ShortDecimal)} of shop register float" +
+			(sweep is null ? "." : $" to {sweep.Destination}."),
+			correlation);
 		operationalState = new EmploymentActionStepOperationalState(
 			TransactionReference: reference,
 			ReservationReference: consumptionPayload);

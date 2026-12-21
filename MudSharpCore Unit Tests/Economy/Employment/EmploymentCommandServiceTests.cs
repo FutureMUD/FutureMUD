@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -628,6 +629,29 @@ public class EmploymentCommandServiceTests
 				text.Contains("Cancel or complete", StringComparison.OrdinalIgnoreCase)),
 			It.IsAny<bool>(),
 			It.IsAny<bool>()), Times.Once);
+	}
+
+	[TestMethod]
+	public void EmploymentCommandService_PreEpochReportsShowLatestEntriesWithoutInventingADate()
+	{
+		var host = new Mock<IEmploymentHost>();
+		host.SetupGet(x => x.EmploymentHostName).Returns("Workshop");
+		host.SetupGet(x => x.EmploymentRegister.Entries).Returns(Enumerable.Range(1, 26)
+			.Select(i => (IEmploymentRegisterEntry)new EmploymentRegisterEntry(Guid.NewGuid(),
+				EmploymentRegisterEntryType.ContractHired, host.Object, null, $"Receipt [{i}]", DateTimeOffset.MinValue)).ToList());
+		host.SetupGet(x => x.BusinessLedger.Entries).Returns(Enumerable.Range(1, 26)
+			.Select(i => (IEmploymentLedgerEntry)new EmploymentLedgerEntry(Guid.NewGuid(),
+				EmploymentLedgerEntryType.TillToWorkingFunds, host.Object, null, null, $"Receipt [{i}]", DateTimeOffset.MinValue)).ToList());
+		var actor = Character(10, "Manager").Object;
+		var service = new EmploymentCommandService();
+		foreach (var text in new[] { service.RenderLedger(actor, host.Object), service.RenderRegister(actor, host.Object) })
+		{
+			StringAssert.Contains(text, "Time unavailable");
+			StringAssert.Contains(text, "Receipt [2]");
+			StringAssert.Contains(text, "Receipt [26]");
+			Assert.IsFalse(text.Contains("Receipt [1]"));
+			Assert.IsTrue(text.IndexOf("Receipt [26]", StringComparison.Ordinal) < text.IndexOf("Receipt [2]", StringComparison.Ordinal));
+		}
 	}
 
 	[TestMethod]
@@ -3454,7 +3478,7 @@ public class EmploymentCommandServiceTests
 	}
 
 	private static (Mock<IPermanentShop> Shop, Mock<IShop> Supplier, Mock<IMerchandise> Line, Mock<IFuturemud> World,
-		ICharacter Manager, EmploymentManagerGoalAuthoringService Author) StockDraft()
+		ICharacter Manager, EmploymentManagerGoalAuthoringService Author) StockDraft(EmploymentAuthority extraAuthority = EmploymentAuthority.None)
 	{
 		var currency = Currency();
 		var gameworld = Gameworld();
@@ -3479,9 +3503,63 @@ public class EmploymentCommandServiceTests
 		var manager = Character(7, "Owner", gameworld: gameworld.Object).Object;
 		state.Hire(manager, Offer(currency.Object, EmploymentRole.Manager, EmploymentAuthority.CreateManagerGoals |
 			EmploymentAuthority.ManageStockRules | EmploymentAuthority.ManageDeliveryRoutes |
-			EmploymentAuthority.ApprovePurchases), null);
+			EmploymentAuthority.ApprovePurchases | extraAuthority), null);
 		var author = new EmploymentManagerGoalAuthoringService();
 		return (shop, supplier, line, gameworld, manager, author);
+	}
+
+	[TestMethod]
+	public void ReplacementCost_ManagerDraftPricesWeighedIngredientsAndReviewsTheResult()
+	{
+		var (shop, supplier, output, world, manager, author) = StockDraft(EmploymentAuthority.AdjustPrices);
+		shop.As<IHaveFuturemud>().SetupGet(x => x.Gameworld).Returns(world.Object);
+		var currency = Mock.Get(shop.Object.Currency);
+		var division = new Mock<ICurrencyDivision>();
+		division.SetupGet(x => x.BaseUnitConversionRate).Returns(1M);
+		division.SetupGet(x => x.Patterns).Returns([new Regex(@"(\d+)d$")]);
+		currency.SetupGet(x => x.CurrencyDivisions).Returns([division.Object]);
+		var weight = 205.0;
+		var units = new Mock<IUnitManager>();
+		world.SetupGet(x => x.UnitManager).Returns(units.Object);
+		units.Setup(x => x.TryGetBaseUnits("205g", UnitType.Mass, manager, out weight)).Returns(true);
+		units.Setup(x => x.DescribeExact(weight, UnitType.Mass, manager)).Returns("205g");
+		var cloth = Mock.Of<IMerchandise>(x => x.Id == 27 && x.Name == "cloth" && x.WillSell &&
+			x.Item == Mock.Of<IGameItemProto>(p => p.Id == 99) && x.MerchandiseType == MerchandiseType.Commodity &&
+			x.CommodityMaterial == Mock.Of<ISolid>(m => m.Id == 63) && x.CommodityPricingWeight == 200.0);
+		supplier.SetupGet(x => x.Merchandises).Returns([cloth]);
+		supplier.Setup(x => x.GetPriceCalculation(null, cloth, 2, ShopDealApplicability.Sell))
+			.Returns(Mock.Of<IShopPriceCalculation>(x => x.AdjustedUnitPrice == 13M && x.UnitTax == 1M && x.TotalPrice == 28M));
+		shop.Setup(x => x.GetPriceCalculation(null, output.Object, 1, ShopDealApplicability.Sell))
+			.Returns(Mock.Of<IShopPriceCalculation>(x => x.TotalPretaxPrice == 10M));
+		var service = new EmploymentCommandService();
+		void Run(string command) => service.ExecuteForHost(manager, shop.Object, new StringStack(command));
+		Run("goals draft new profitability Cover replacement");
+		Run("goals condition margin remedy 50% cost 2d batch 2 yield 80%");
+		Run("goals condition input 25 Supplier cloth 205g");
+		var review = author.RenderDraft(manager, shop.Object);
+		StringAssert.Contains(review, "205g");
+		StringAssert.Contains(review, "minimum before tax");
+		StringAssert.Contains(review, "16.00 test dollars");
+		Run("goals draft finalise");
+		var goal = shop.Object.ManagerGoalBoard.Goals.Single();
+		Assert.AreEqual(ManagerGoalType.EnsureProfitability, goal.GoalType);
+		Assert.IsNull(goal.Configuration.ActionPlan);
+		Assert.IsTrue(goal.RequiredAuthority.Contains(EmploymentAuthority.AdjustPrices));
+		Assert.HasCount(2, goal.Configuration.Conditions!);
+		StringAssert.Contains(author.RenderGoalDetail(manager, shop.Object, "1"), "16.00 test dollars");
+	}
+
+	[TestMethod]
+	public void ReplacementCost_GoalCreationAloneGrantsNeitherPriceNorTillAuthority()
+	{
+		var (shop, _, _, _, manager, author) = StockDraft();
+		Assert.IsTrue(author.TryStartDraft(manager, shop.Object, "profitability", "Cover cost", out var result), result);
+		Assert.IsFalse(author.TryAddCondition(manager, shop.Object, new StringStack("margin remedy 10%"), out _));
+		Assert.IsFalse(author.TryFinaliseDraft(manager, shop.Object, out _, out _));
+		Assert.IsTrue(author.TryStartDraft(manager, shop.Object, "sweepfloat", "Move takings", out result), result);
+		Assert.IsFalse(author.TryAddCondition(manager, shop.Object, new StringStack("sweep 0"), out _));
+		Assert.IsFalse(author.TryFinaliseDraft(manager, shop.Object, out _, out _));
+		Assert.IsEmpty(shop.Object.ManagerGoalBoard.Goals);
 	}
 
 	[TestMethod]

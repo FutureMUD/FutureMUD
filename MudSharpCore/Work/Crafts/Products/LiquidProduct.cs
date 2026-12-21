@@ -12,7 +12,7 @@ using MudSharp.Models;
 
 namespace MudSharp.Work.Crafts.Products;
 
-public class LiquidProduct : BaseProduct
+public class LiquidProduct : BaseProduct, ICountedItemCraftProduct
 {
 	protected LiquidProduct(CraftProduct product, ICraft craft, IFuturemud gameworld) : base(product, craft, gameworld)
 	{

@@ -12,6 +12,8 @@ public class ShopPriceCalculation : IShopPriceCalculation
     public int Quantity { get; init; }
     public decimal BaseUnitPrice { get; init; }
     public decimal AdjustedUnitPrice { get; init; }
+    public decimal? MinimumUnitPrice { get; init; }
+    public string? UnavailableReason { get; init; }
     public decimal UnitTax { get; init; }
     public decimal TotalPretaxPrice { get; init; }
     public decimal IncludedTax { get; init; }

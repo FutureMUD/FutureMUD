@@ -14,6 +14,7 @@ using MudSharp.Economy.Shops;
 using MudSharp.Effects.Concrete;
 using MudSharp.Effects.Interfaces;
 using MudSharp.Framework;
+using MudSharp.Framework.Revision;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Interfaces;
 using MudSharp.TimeAndDate.Time;
@@ -338,6 +339,163 @@ public partial class UnifiedEmploymentDispatchTests
 		item.Verify(x => x.Get(null!), Times.Once);
 		source.Verify(x => x.Extract(item.Object), Times.Once);
 		Assert.IsNull(item.Object.Location);
+	}
+
+	[TestMethod]
+	public void ShopStock_CappedBuyingFindsOnlyShopsWithUnfinishedTasksOnReload()
+	{
+		using var context = BuildContext();
+		void AddTask(long hostId, EmploymentHostType type, EmploymentTaskStatus status)
+		{
+			var host = new MudSharp.Models.EmploymentHostState { HostType = type.ToString(), HostId = hostId };
+			host.ActiveTasks.Add(new MudSharp.Models.EmploymentActiveTaskRecord
+			{
+				PublicId = Guid.NewGuid().ToString("D"), Status = (int)status
+			});
+			context.EmploymentHostStates.Add(host);
+		}
+
+		AddTask(10, EmploymentHostType.Shop, EmploymentTaskStatus.Pending);
+		AddTask(11, EmploymentHostType.Shop, EmploymentTaskStatus.Assigned);
+		AddTask(12, EmploymentHostType.Shop, EmploymentTaskStatus.InProgress);
+		AddTask(13, EmploymentHostType.Shop, EmploymentTaskStatus.Blocked);
+		AddTask(14, EmploymentHostType.Shop, EmploymentTaskStatus.Completed);
+		AddTask(15, EmploymentHostType.Shop, EmploymentTaskStatus.Failed);
+		AddTask(16, EmploymentHostType.Shop, EmploymentTaskStatus.Cancelled);
+		AddTask(17, EmploymentHostType.Bank, EmploymentTaskStatus.Pending);
+		context.SaveChanges();
+		context.ChangeTracker.Clear();
+
+		Assert.IsTrue(EmploymentPersistenceStore.ShopIdsWithUnfinishedTasks(context).SetEquals([10L, 11L, 12L, 13L]));
+	}
+
+	private static IFuturemud SetRetailRecipe(StockOrder order)
+	{
+		static ICraftProduct Product(long proto, int quantity) =>
+			Mock.Of<ICountedItemCraftProduct>(p => p.Quantity == quantity && p.ProductProducedId == proto);
+		var world = ((IHaveFuturemud)order.Buyer.Object).Gameworld;
+		Mock.Get(world).SetupGet(x => x.Items).Returns(new All<IGameItem> { order.Pill.Object });
+		var recipe = new Mock<ICraft>();
+		recipe.SetupGet(x => x.Id).Returns(123);
+		recipe.SetupGet(x => x.Status).Returns(RevisionStatus.Current);
+		recipe.SetupGet(x => x.Name).Returns("Make tablets");
+		recipe.SetupGet(x => x.Products).Returns([
+			Product(701, 2),
+			Product(702, 4)
+		]);
+		var recipes = new RevisableAll<ICraft> { recipe.Object };
+		Mock.Get(world).SetupGet(x => x.Crafts).Returns(recipes);
+		return world;
+	}
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void ShopStock_CappedPlayerBuyingReservesOnlyThePendingRetailCraftBatch(bool spoiled)
+	{
+		var order = new StockOrder();
+		var shop = order.Buyer.Object;
+		var line = order.Retail.Object;
+		SetRetailRecipe(order);
+		order.Retail.SetupGet(x => x.MaximumStockLevelsToBuy).Returns(3);
+		order.Buyer.Setup(x => x.StockedItems(line)).Returns([order.AddWorkshopGoods(1).Object]);
+		long? Remaining() => Shop.RemainingPurchaseCapacity(shop, line);
+		Assert.AreEqual(2L, Remaining());
+		var task = (EmploymentActiveTask)shop.TaskBoard.CreateActiveTask("Make tablets", new EmploymentActionPlan([
+			new CraftTriggerActionStep("123"),
+			new ShopStockTransferActionStep(shop, shop, line, order.Floor)
+		]), order.Manager.Object);
+		Assert.AreEqual(0L, Remaining());
+		order.Retail.SetupGet(x => x.MaximumStockLevelsToBuy).Returns(0);
+		Assert.IsNull(Remaining(), "An unlimited player offer remains unlimited.");
+		order.Retail.SetupGet(x => x.MaximumStockLevelsToBuy).Returns(4);
+		Assert.AreEqual(1L, Remaining(), "An unrelated by-product cannot occupy this line.");
+		var receipt = JsonSerializer.Serialize(new
+		{
+			Version = "craft-v2", CraftId = 123, Revision = 0, CraftName = "Make tablets",
+			OutputItemIds = new[] { order.Pill.Object.Id }, Release = new { RoomId = 11, WorkerId = 2, Failed = spoiled }
+		});
+		task.MarkStep(0, EmploymentActionStepStatus.Completed, new EmploymentActionStepOperationalState(CraftJobReference: receipt));
+		Assert.AreEqual(spoiled ? 3L : 2L, Remaining(), "Only successful outputs in transit reserve space.");
+		task.Cancel("The manager redirected the parcel.");
+		Assert.AreEqual(3L, Remaining());
+	}
+
+	[TestMethod]
+	[DataRow(ManagerGoalType.MaintainCraftMaterialSupply)]
+	[DataRow(ManagerGoalType.MaintainCraftedMerchandiseStock)]
+	public void ShopStock_CappedChainedOrdersCoverReplenishmentWhileTheWorkerIsOffline(ManagerGoalType type)
+	{
+		var order = new StockOrder { Reserve = 0 };
+		var shop = order.Buyer.Object;
+		var line = order.Retail.Object;
+		var world = SetRetailRecipe(order);
+		order.Retail.SetupGet(x => x.MaximumStockLevelsToBuy).Returns(5);
+		order.Buyer.Setup(x => x.StockedItems(line)).Returns([order.AddWorkshopGoods(1).Object]);
+		var task = (EmploymentActiveTask)shop.TaskBoard.CreateActiveTask("Stock two batches", new EmploymentActionPlan([
+			new CraftTriggerActionStep("123"), new CraftTriggerActionStep("123"),
+			new ShopStockTransferActionStep(shop, shop, line, order.Floor)
+		]), order.Manager.Object);
+		Assert.AreEqual(0L, Shop.RemainingPurchaseCapacity(shop, line));
+
+		static EmploymentActionStepOperationalState Released(long output, int quantity, params long[] consumed)
+		{
+			var receipt = JsonSerializer.Serialize(new
+			{
+				Version = "craft-v2", CraftId = 123, Revision = 0, CraftName = "Make tablets",
+				OutputItemIds = new[] { output },
+				Release = new
+				{
+					RoomId = 11, WorkerId = 2, Failed = false, ConsumedItemIds = consumed,
+					RetailQuantities = new Dictionary<long, int> { [output] = quantity }
+				}
+			});
+			return new EmploymentActionStepOperationalState(CraftJobReference: receipt);
+		}
+
+		var id = order.Pill.Object.Id;
+		order.Pill.SetupGet(x => x.Quantity).Returns(2);
+		task.Assign(order.Worker.Object);
+		task.MarkStep(0, EmploymentActionStepStatus.Completed, Released(id, 2));
+		Assert.AreEqual(0L, Shop.RemainingPurchaseCapacity(shop, line));
+		Mock.Get(world).SetupGet(x => x.Items).Returns(new All<IGameItem>());
+		Assert.AreEqual(0L, Shop.RemainingPurchaseCapacity(shop, line), "Logging out does not free the first two units.");
+		var low = new StockThresholdCondition("merch:601", 5, true);
+		Assert.IsTrue(low.IsSatisfied(order.Context, default, out _), "A physical stock check counts only the counter.");
+		var plan = new EmploymentActionPlan([new DeliverItemsActionStep(order.Store)]);
+		var goal = shop.ManagerGoalBoard.CreateGoal(new ManagerGoalDefinition(type, plan.RequiredAuthority,
+			new ManagerGoalConfiguration("Replace sold goods", plan, [low]), 1, TimeSpan.Zero), order.Manager.Object);
+		var time = DateTimeOffset.UtcNow;
+		Assert.IsEmpty(shop.ManagerGoalBoard.EvaluateGoal(goal, order.Context, time));
+		StringAssert.Contains(goal.LastEvaluationResult, "4 in production");
+		Assert.IsFalse((low with { BelowThreshold = false }).IsSatisfied(order.Context, time, out _),
+			"The worker cannot pick up goods still in production.");
+
+		var workshopItem = Item(9001, "tablets in progress").Object;
+		var component = new Mock<IActiveCraftGameItemComponent>();
+		component.SetupGet(x => x.Parent).Returns(workshopItem);
+		component.SetupGet(x => x.Craft).Returns(world.Crafts.Get(123, 0)!);
+		var consumed = new Dictionary<ICraftInput, (IPerceivable, ICraftInputData)>();
+		component.SetupGet(x => x.ConsumedInputs).Returns(consumed);
+		var effect = Mock.Of<IActiveCraftEffect>(x => x.Component == component.Object);
+		order.Worker.Setup(x => x.EffectsOfType<IActiveCraftEffect>(null)).Returns([effect]);
+		task.MarkStep(1, EmploymentActionStepStatus.InProgress, new EmploymentActionStepOperationalState(
+			CraftJobReference: JsonSerializer.Serialize(new
+			{
+				Version = "craft-v2", CraftId = 123, Revision = 0, ActiveItemId = workshopItem.Id,
+				TaskInputItemIds = new[] { id }
+			})));
+		Assert.AreEqual(0L, Shop.RemainingPurchaseCapacity(shop, line), "A reservation alone does not consume a batch.");
+		var data = new Mock<ICraftInputDataWithItems>();
+		data.SetupGet(x => x.ConsumedItems).Returns([order.Pill.Object]);
+		consumed[Mock.Of<ICraftInput>()] = (order.Pill.Object, data.Object);
+		Assert.AreEqual(2L, Shop.RemainingPurchaseCapacity(shop, line),
+			"The active work item consumed the earlier batch. Only its own forecast remains.");
+
+		task.MarkStep(1, EmploymentActionStepStatus.Completed, Released(id + 1, 1, id));
+		Assert.AreEqual(3L, Shop.RemainingPurchaseCapacity(shop, line),
+			"The first batch was consumed and only one finished unit is on its way.");
+		Assert.HasCount(1, shop.ManagerGoalBoard.EvaluateGoal(goal, order.Context, time.AddMinutes(1)));
 	}
 
 	[TestMethod]
@@ -688,6 +846,37 @@ public partial class UnifiedEmploymentDispatchTests
 		Assert.AreEqual(1, shop.Sold);
 		Assert.AreEqual(0M, VirtualCashLedger.Balance(shop.Buyer.Object, shop.Money.Object));
 		Assert.AreEqual(3M, VirtualCashLedger.Balance(shop.Supplier.Object, shop.Money.Object));
+	}
+
+	[TestMethod]
+	[DataRow(1)]
+	[DataRow(3)]
+	public void ShopStockOrder_LostFundingAtHandoffReportsTheShortfallAndRemainsClaimable(int spent)
+	{
+		var shop = new StockOrder();
+		var task = shop.Evaluate().Single();
+		Assert.IsTrue(shop.Dispatcher.TryAssignTask(task, [shop.Profile], shop.Context, out var reason), reason);
+		Assert.IsTrue(VirtualCashLedger.Debit(shop.Buyer.Object, shop.Money.Object, spent, null, null,
+			"Supplies", "Earlier order", null, null, out var error), error);
+
+		var approval = shop.Dispatcher.AdvanceTask(task, shop.Context);
+		Assert.IsTrue(approval.Success, approval.Message);
+		Assert.AreEqual(EmploymentTaskStatus.Pending, task.Status);
+		Assert.IsNull(task.AssignedEmployee);
+		var required = shop.Money.Object.Describe(3M, CurrencyDescriptionPatternType.ShortDecimal);
+		var available = spent == 3 ? "no funds" : shop.Money.Object.Describe(3M - spent, CurrencyDescriptionPatternType.ShortDecimal);
+		StringAssert.Contains(task.BlockedReason!, $"needs {required} but has {available} available after other reservations");
+		Assert.IsFalse(task.BlockedReason!.Contains("requires another worker"));
+		Assert.IsEmpty(shop.Evaluate());
+		Assert.AreEqual(0, shop.Sold);
+
+		VirtualCashLedger.Credit(shop.Buyer.Object, shop.Money.Object, spent, null, null, "Funding", "Top up");
+		Assert.IsTrue(shop.Dispatcher.TryAssignTask(task, [shop.Profile], shop.Context, out reason), reason);
+		Assert.AreSame(shop.Worker.Object, task.AssignedEmployee);
+		Assert.IsTrue(shop.Dispatcher.AdvanceTask(task, shop.Context).Success);
+		Assert.IsTrue(shop.Dispatcher.AdvanceTask(task, shop.Context).Success);
+		Assert.AreEqual(1, shop.Sold);
+		Assert.AreEqual(0M, VirtualCashLedger.Balance(shop.Buyer.Object, shop.Money.Object));
 	}
 
 	[TestMethod]

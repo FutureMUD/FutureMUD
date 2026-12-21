@@ -106,14 +106,33 @@ internal abstract class ShopperBase : SaveableItem, IShopper
         SetupListener();
     }
 
-    protected ShopperBase(ShopperBase rhs, string name, string type)
+    protected ShopperBase(ShopperBase rhs, string name)
     {
         Gameworld = rhs.Gameworld;
         _name = name;
         EconomicZone = rhs.EconomicZone;
         ShoppingInterval = RecurringInterval.Parse(rhs.ShoppingInterval.ToString());
         NextShop = new MudDateTime(rhs.NextShop);
-        LoadFromDefinition(XElement.Parse(DoDatabaseInsert(type).Definition));
+    }
+
+    protected void FinishClone(ShopperBase source)
+    {
+        LoadFromDefinition(source.SaveDefinition());
+        DoDatabaseInsert(ShopperType);
+        SetupListener();
+    }
+
+    // Persist the next appointment before making any virtual purchases. A restart
+    // during a visit may skip its remainder, but cannot replay the visit.
+    protected void AdvanceVisit()
+    {
+        var following = ShoppingInterval.GetNextDateTimeAfter(NextShop);
+        NextShop = ShoppingInterval.GetNextDateTime(following);
+        using (new FMDB())
+        {
+            Save();
+            FMDB.Context.SaveChanges();
+        }
         SetupListener();
     }
 
@@ -171,7 +190,7 @@ internal abstract class ShopperBase : SaveableItem, IShopper
 
     #region Implementation of IEditableItem
 
-    public string HelpText => $@"You can use the following options with this commnand:
+    public string HelpText => $@"You can use the following options with this command:
 
 	#3name <name>#0 - update the name
 	#3ez <which>#0 - changes the economic zone
@@ -338,7 +357,7 @@ internal abstract class ShopperBase : SaveableItem, IShopper
 
     #region Implementation of IShopper
     public abstract string ShopperType { get; }
-    protected void ReleaseListener()
+    protected internal void ReleaseListener()
     {
         if (_listener is null)
         {
@@ -359,7 +378,7 @@ internal abstract class ShopperBase : SaveableItem, IShopper
         NextShop ??= ShoppingInterval.GetNextDateTime(EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime);
         if (NextShop <= EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime)
         {
-            NextShop = ShoppingInterval.GetNextAdjacentToCurrent(NextShop);
+            NextShop = ShoppingInterval.GetNextDateTime(NextShop);
         }
 
         _listener = ListenerFactory.CreateDateTimeListener(NextShop, _ => DoShop(), [], $"Shopper #{Id} - {Name}");
@@ -376,8 +395,38 @@ internal abstract class ShopperBase : SaveableItem, IShopper
     /// <inheritdoc />
     public MudDateTime NextShop { get; private set; }
 
-    /// <inheritdoc />
-    public abstract void DoShop();
+    protected virtual bool Paused => false;
+
+    protected virtual void BeforeScheduledVisit() { }
+
+    protected abstract string PerformVisit();
+
+    public void DoShop()
+    {
+        if (Paused)
+        {
+            AdvanceVisit();
+            return;
+        }
+
+        BeforeScheduledVisit();
+        AdvanceVisit();
+        PerformVisit();
+        FlushLogEntries();
+    }
+
+    public string RunExtraVisit(ICharacter staff)
+    {
+        if (Paused)
+        {
+            return "This shopper is paused. Resume shopping before running an extra visit.".ColourError();
+        }
+
+        DoLogEntry("manual", $"Extra visit requested by character #{staff.Id}.");
+        var result = PerformVisit();
+        FlushLogEntries();
+        return result;
+    }
 
     public abstract IShopper Clone(string name);
     #endregion

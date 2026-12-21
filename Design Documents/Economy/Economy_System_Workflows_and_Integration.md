@@ -353,9 +353,12 @@ Current builder steps usually include:
 - add market influence templates or live influences
 - define or tune market populations and their spending needs, base income factor, current savings, savings cap, and stress flicker threshold
 - create or tune shoppers, usually `SimpleShopper`, with scripted selection behavior. For item selection and weighting, author Item first and optionally add Merchandise and Number (price). Older saved item callbacks with a Shop first parameter receive the selected shop.
+- for predictable demand on named lines, [configure a population shopper](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md#schedule-a-population-shopper). Choose the population, shops and listed items, set a total budget and unit cap, and leave a reserve on each line. Preview the quotes and request one scheduled visit before enabling repeat purchases
 - point relevant shops at a market for pricing purposes
 
-The population and shopper layers are where FutureProg dependence becomes especially important.
+Population thresholds and simple shopper filters can call FutureProgs. A population shopper needs no selection prog. Its purchases affect retail stock and proceeds. The market heartbeat retains responsibility for household savings and stress.
+
+To test demand without advancing the clock, [run an extra visit](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md#run-an-extra-visit). Compare the shopper log, stock and takings before and after. A visit can consume real stock and trigger restocking. It leaves the regular appointment in place.
 
 Practical note on the stock seeder package:
 
@@ -604,7 +607,7 @@ Why this fits the current design:
 
 ### Make or buy finished merchandise
 
-Set one sourcing policy per merchandise line. In the [cottage apothecary](../Builder%20Guides/Hospital_Builder_Guide.md#open-the-apothecary-counter) the employee makes salve from workshop stock and buys finished remedies from another shop. A `craftstock` plan needs a recipe, an input check and a final `stocktransfer`. A `buystock` condition names the external supplier and sets a total spending cap per order. Counted orders cover the deficit. Weighed orders can cap each trip. The engine generates that order and its transfer. Each policy waits for its own conditions. A failed craft gives no authority to buy a substitute.
+Set one sourcing policy per merchandise line. In the [cottage apothecary](../Builder%20Guides/Hospital_Builder_Guide.md#open-the-apothecary-counter) the employee makes salve from workshop stock and buys finished remedies from another shop. A `craftstock` plan needs a recipe, an input check and a final `stocktransfer`. A `buystock` condition names the external supplier and sets a total spending cap per order. Counted orders cover the deficit. Weighed orders can cap each trip. The engine generates that order and its transfer. Each policy waits for its own conditions. A failed craft gives no authority to buy a substitute. A maker can opt into a limited number of fresh attempts after a spoiled batch. Give the corresponding material order the same retail shortage check and cap every purchase. Check the [recovery record](Employment_Restart_and_Recovery.md#shop-production-and-purchasing) before authorising further work.
 
 For [player-supplied materials](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md#buy-workshop-supplies-from-players), enable buying and disable sales on a stockroom item profile. Check `list buying` as a player and sell a parcel. The player's receipt is a shop purchase. A worker uses business funds for the remaining shortage only when the manager has authorised a `buyinputs` goal. The matching `stock inputs` condition gates the recipe. Check both sources against the physical stockroom before and after a craft.
 
@@ -697,8 +700,9 @@ Private-property access is evaluated independently of criminal law. Property con
 ## Verified Current Limits That Matter During Integration
 These are not hypothetical concerns. They affect how safe it is to integrate new features right now.
 
-### Volume deals are not live
-The shop API shape anticipates deals, but the runtime does not currently implement them. New shop-adjacent work should not assume that `ShowDeals()` or deal-specific price flags reflect live behavior.
+### Check sale terms and replacement costs together
+
+Volume deals use the actual order quantity. A [replacement-cost goal](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md#protect-the-cost-of-replacing-goods) can limit the resulting discount. Compare the final net price with the supplier bill including tax. Allow for the expected batch yield. Decide separately how much change to leave before [transferring till receipts](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md#move-takings-into-working-capital) to fund the next order.
 
 ### Estates and morgues are zone-shaped workflows
 Current economy-world setup now needs to account for both probate and morgue access points:
@@ -772,13 +776,15 @@ Administrators use `economy` as the reporting umbrella:
 - `economy` with no subcommand displays help and never starts a live census. The help warns that live reports include persisted offline holdings and can take noticeable time on very large worlds, keeping an exploratory or accidental command from running the most expensive report on the game loop.
 - `economy summary [<zone>|all]` explicitly requests current broad supply, PC-controlled share, last-day exchange and movement, snapshot state, trend direction, coverage, warning count, PC-accessible job postings, employed/free NPC totals and last-day PC employment income.
 - `economy employment [<zone>|all] [details]` reports open PC-accessible jobs across legacy listings and host openings, finite vacancies and unlimited postings, unique employed NPCs, free job-seeking NPCs and host vacancy totals. Role rows cover host employment; free-worker capability rows can overlap. `details` adds up to 100 hosts and 100 openings, including employer, role, system, posting ID, applicant restrictions and remaining positions. A free worker is a loaded, living NPC configured to search for work with no current job; it does not mean every employer can hire them immediately.
+- The staff employment report also counts queued, assigned or running, and blocked shop tasks. Shops needing review have a blocked task or a failed or blocked manager goal. A past spoiled batch can already have a replacement, so historical failed tasks do not contribute. The first ten affected shops appear by default. Use `details` for up to 100 shops with outstanding work, with affected shops first. Goal IDs are local to a shop. Use `employment shop <id> goals show <goal>` and `employment shop <id> tasks diagnose` to investigate. A failed goal can remain after the last task has ended.
+- Staff reports use the current boards for loaded shops and read persisted statuses in batches for unopened shops. Taking a snapshot or producing a background digest does not scan shop boards for these warnings.
 - `economy income real <day|week|month> [<zone>|all] [<currency>]` and `economy income mud <zone> <day|week|month|period> [<currency>]` use the existing volume windows and show PC job pay, project pay, clan paydays and their total. These are collected/settled payments, including host cash wages made claimable, rather than projected salary or unpaid accruals. Amounts count direct PC recipients, not PC-controlled employers or institutions. MUD windows mean the current calendar day, seven-day year bucket, month or financial period, as with `volume`.
 - Additional `economy trends` metrics are `jobincome`, `projectincome`, `clanincome`, `pcjobs`, `employed`, `free`, `vacancies`, `positions`, `doctors`, `managers`, `freedoctors` and `freemanagers`. Income points are rolling real-day totals; count points are current census values. `pcjobs` counts PC-accessible postings, `vacancies` counts host postings and `positions` counts host vacant positions. `doctors` means the MedicalWorker role; free specialists use the corresponding medical/manager AI capabilities. Count trends reject currency filters. Global employment/income trends use only global snapshots; a zone requires snapshots taken for that zone. These metrics begin with new captures and have no historical backfill.
 - `economy money [<zone>|all] [<currency>] [details]` reports each money layer and control bucket; `details` adds the largest custody records and malformed/ambiguous entries.
 - `economy volume real <day|week|month> [...]` uses UTC ranges. `economy volume mud <zone> <day|week|month|period> [...]` uses persisted zone calendar and financial-period keys and therefore requires a zone.
 - `economy trends <supply|exchange|movement|pcwealth|reserves> [...]` reads durable snapshots. When collection is disabled it still displays retained history and explicitly reports the disabled state.
 - `economy wealth [...] [top <count>]` keeps directly attributable PC wealth separate from shared PC-controlled institutions/property and reports median direct wealth, top-decile share, and the Gini coefficient.
-- `economy risks [<zone>|all]` flags reserve shortfalls, overdraft liabilities, ambiguous/unclaimed physical cash, stale history, and disabled collection.
+- `economy risks [<zone>|all]` flags reserve shortfalls, overdraft liabilities, ambiguous/unclaimed physical cash, stale history, and disabled collection. It and the warning count in `economy summary` include a single `shop-work` warning if any shops in scope need review.
 - Linked Admins can use `/economy digest enabled:true` in Discord for private alerts on reserve shortfalls, restored coverage and overdue scheduled snapshots. See [Discord Remote Operations](../Core/Discord_Remote_Operations.md#economy-risk-digest).
 - `economy snapshot [<zone>|all]` takes a labelled manual snapshot only while collection is enabled.
 - Checking employment or taking a snapshot leaves unused employers uninitialised. An employer without saved employment records still appears with zero jobs. A staff board can be created later when gameplay first needs the full employment state.

@@ -1,6 +1,7 @@
 ﻿#nullable enable
 
 using MudSharp.Economy;
+using MudSharp.Economy.Employment;
 using MudSharp.TimeAndDate;
 using MudSharp.TimeAndDate.Date;
 using MudSharp.TimeAndDate.Time;
@@ -31,9 +32,10 @@ public abstract partial class Shop
 		return GetPriceCalculation(actor, merchandise, quantity, actor, applicability);
 	}
 
-	private (decimal BaseUnitPrice, decimal AdjustedUnitPrice, decimal UnitTax, decimal Adjustment, List<IShopDeal> SelectedDeals)
-		CalculateUnitPrice(ICharacter actor, IMerchandise merchandise, int quantity, ICharacter negotiatingCustomer,
-			ShopDealApplicability applicability, MudDateTime now)
+	private (decimal BaseUnitPrice, decimal AdjustedUnitPrice, decimal UnitTax, decimal Adjustment,
+		List<IShopDeal> SelectedDeals, ReplacementPrice Protection) CalculateUnitPrice(
+			ICharacter actor, IMerchandise merchandise, int quantity, ICharacter negotiatingCustomer,
+			ShopDealApplicability applicability, MudDateTime now, ReplacementQuotePath? path = null)
 	{
         decimal baseUnitPrice = applicability switch
         {
@@ -61,8 +63,21 @@ public abstract partial class Shop
         decimal totalAdjustment = selectedDeals.Sum(x => x.PriceAdjustmentPercentage);
         decimal adjustedUnitPrice = Math.Max(0.0M, baseUnitPrice * (1.0M + totalAdjustment));
 		adjustedUnitPrice = ApplyHagglePrice(negotiatingCustomer ?? actor, merchandise, applicability, adjustedUnitPrice);
+		ReplacementPrice protection = default;
+		if (applicability == ShopDealApplicability.Sell && (HadPriceGoalsAtStartup || !HasUnloadedEmployment))
+		{
+			protection = ShopReplacementPricing.Quote(this, merchandise, Employment.ManagerGoalBoard.Goals, path);
+			if (protection.Minimum is { } minimum)
+			{
+				adjustedUnitPrice = Math.Max(adjustedUnitPrice, minimum);
+			}
+		}
+
 		// Show actual deals and negotiated terms separately from currency rounding.
-		var adjustment = baseUnitPrice == 0M ? 0M : adjustedUnitPrice / baseUnitPrice - 1M;
+		// A very small catalogue price can make the percentage unrepresentable even
+		// though the monetary quote is valid. The minimum is displayed separately.
+		var adjustment = baseUnitPrice <= 0M || baseUnitPrice < 1M && adjustedUnitPrice >= decimal.MaxValue * baseUnitPrice
+			? 0M : adjustedUnitPrice / baseUnitPrice - 1M;
 		// Quote one whole commodity pricing unit consistently for LIST and settlement.
 		// Rounding down can make a fractional buyback pay more than the sale price.
 		// Preserve subunit rates for bulk orders and prorate the actual weight afterwards.
@@ -80,17 +95,24 @@ public abstract partial class Shop
                     .Sum(x => x.TaxValue(merchandise, actor, adjustedUnitPrice)),
                 0,
                 MidpointRounding.AwayFromZero);
-		return (baseUnitPrice, adjustedUnitPrice, unitTax, adjustment, selectedDeals);
+		return (baseUnitPrice, adjustedUnitPrice, unitTax, adjustment, selectedDeals, protection);
 	}
 
 	public IShopPriceCalculation GetPriceCalculation(ICharacter actor, IMerchandise merchandise, int quantity,
-		ICharacter negotiatingCustomer, ShopDealApplicability applicability = ShopDealApplicability.Sell)
+		ICharacter negotiatingCustomer, ShopDealApplicability applicability = ShopDealApplicability.Sell) =>
+		QuoteMerchandise(actor, merchandise, quantity, negotiatingCustomer, applicability, null);
+
+	internal IShopPriceCalculation GetSupplierQuote(IMerchandise merchandise, int quantity, ReplacementQuotePath path) =>
+		QuoteMerchandise(null!, merchandise, quantity, null!, ShopDealApplicability.Sell, path);
+
+	private IShopPriceCalculation QuoteMerchandise(ICharacter actor, IMerchandise merchandise, int quantity,
+		ICharacter negotiatingCustomer, ShopDealApplicability applicability, ReplacementQuotePath? path, decimal? weightUnits = null)
 	{
 		var now = EconomicZone.ZoneForTimePurposes.DateTime();
-		var (baseUnitPrice, adjustedUnitPrice, unitTax, adjustment, selectedDeals) =
-			CalculateUnitPrice(actor, merchandise, quantity, negotiatingCustomer, applicability, now);
-        decimal totalPretax = Math.Truncate(adjustedUnitPrice * quantity);
-        decimal includedTax = Math.Truncate(unitTax * quantity);
+		var (baseUnitPrice, adjustedUnitPrice, unitTax, adjustment, selectedDeals, protection) =
+			CalculateUnitPrice(actor, merchandise, quantity, negotiatingCustomer, applicability, now, path);
+        decimal totalPretax = weightUnits.HasValue ? adjustedUnitPrice * weightUnits.Value : Math.Truncate(adjustedUnitPrice * quantity);
+        decimal includedTax = weightUnits.HasValue ? unitTax * weightUnits.Value : Math.Truncate(unitTax * quantity);
         decimal totalPrice = totalPretax + includedTax;
 
         return new ShopPriceCalculation
@@ -100,6 +122,8 @@ public abstract partial class Shop
             Applicability = applicability,
             Quantity = quantity,
             BaseUnitPrice = baseUnitPrice,
+            MinimumUnitPrice = protection.Minimum,
+            UnavailableReason = protection.Failure,
             AdjustedUnitPrice = adjustedUnitPrice,
             UnitTax = unitTax,
             TotalPretaxPrice = totalPretax,
@@ -122,11 +146,15 @@ public abstract partial class Shop
         return deal.Applies(merchandise, actor, Math.Max(2, deal.MinimumQuantity), applicability, now);
     }
 
-    private string DescribeDealSummary(IMerchandise merchandise, ICharacter purchaser, IPerceiver voyeur)
+    private string DescribeDealSummary(IMerchandise merchandise, ICharacter purchaser, IPerceiver voyeur,
+        IShopPriceCalculation calculation)
     {
-        IShopPriceCalculation calculation = GetPriceCalculation(purchaser, merchandise, 1);
         List<string> summary = new();
-        if (calculation.AppliedDeals.Any() || calculation.TotalPriceAdjustmentPercentage != 0M)
+        if (calculation.MinimumUnitPrice is { } floor && calculation.AdjustedUnitPrice == floor)
+        {
+            summary.Add("Minimum price".ColourValue());
+        }
+        else if (calculation.AppliedDeals.Any() || calculation.TotalPriceAdjustmentPercentage != 0M)
         {
             summary.Add(ShopDeal.DescribePercentage(calculation.TotalPriceAdjustmentPercentage, voyeur));
         }

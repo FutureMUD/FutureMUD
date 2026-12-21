@@ -118,6 +118,11 @@ public class WaterSourceGameItemComponent : GameItemComponent, ILiquidContainer,
 
     private void LiquidHeartbeat()
     {
+        if (!_liquidHeartbeatSubscribed)
+        {
+            return;
+        }
+
         CheckHeartbeat();
         if (!_liquidHeartbeatSubscribed)
         {
@@ -126,7 +131,7 @@ public class WaterSourceGameItemComponent : GameItemComponent, ILiquidContainer,
 
         if (LiquidMixture == null)
         {
-            LiquidMixture = new LiquidMixture(_prototype.DefaultLiquid, _prototype.RefillRate, Gameworld);
+            LiquidMixture = new LiquidMixture(_prototype.DefaultLiquid, Math.Min(_prototype.LiquidCapacity, _prototype.RefillRate), Gameworld);
             Changed = true;
             return;
         }
@@ -151,20 +156,21 @@ public class WaterSourceGameItemComponent : GameItemComponent, ILiquidContainer,
     {
         CheckOnOff();
 
-        if (_liquidHeartbeatSubscribed)
+        // Finite reservoirs have zero refill. Rechecking a slow refill must never add a second callback.
+        if (!SwitchedOn || !double.IsFinite(_prototype.RefillRate) || _prototype.RefillRate <= 0.0 ||
+            LiquidVolume >= _prototype.LiquidCapacity)
         {
-            if ((LiquidMixture?.TotalVolume ?? 0.0) >= _prototype.LiquidCapacity || !SwitchedOn)
-            {
-                EndHeartbeat();
-                return;
-            }
+            EndHeartbeat();
+            return;
         }
 
-        if ((LiquidMixture?.TotalVolume ?? 0.0) < _prototype.LiquidCapacity && SwitchedOn)
+        if (_liquidHeartbeatSubscribed)
         {
-            Gameworld.HeartbeatManager.FuzzyFiveSecondHeartbeat += LiquidHeartbeat;
-            _liquidHeartbeatSubscribed = true;
+            return;
         }
+
+        Gameworld.HeartbeatManager.FuzzyFiveSecondHeartbeat += LiquidHeartbeat;
+        _liquidHeartbeatSubscribed = true;
     }
 
     private void EndHeartbeat()
@@ -286,6 +292,7 @@ public class WaterSourceGameItemComponent : GameItemComponent, ILiquidContainer,
     public override void Delete()
     {
         base.Delete();
+        EndHeartbeat();
         foreach (ILock item in Locks.ToList())
         {
             _locks.Remove(item);

@@ -20,8 +20,9 @@ internal class SimpleShopper : ShopperBase
     {
     }
 
-    protected SimpleShopper(SimpleShopper rhs, string name) : base(rhs, name, "simple")
+    protected SimpleShopper(SimpleShopper rhs, string name) : base(rhs, name)
     {
+        FinishClone(rhs);
     }
 
     protected SimpleShopper(IFuturemud gameworld, string name, IEconomicZone ez) : base(gameworld, name, ez)
@@ -244,14 +245,12 @@ internal class SimpleShopper : ShopperBase
         return sb.ToString();
     }
 
-    /// <inheritdoc />
-    public override void DoShop()
+    protected override string PerformVisit()
     {
         if (WillShopAtShopProg is null || ShopSelectionWeightProg is null || WillBuyItemProg is null || ItemBuyWeightProg is null)
         {
             DoLogEntry("noshop", "One or more of the required progs (WillShopAtShopProg, ShopSelectionWeightProg, WillBuyItemProg, ItemBuyWeightProg) are not set. Skipped shopping.");
-            FlushLogEntries();
-            return;
+            return "Skipped shopping because one or more required progs are missing.";
         }
 
         IShop shop = Gameworld.Shops
@@ -263,8 +262,7 @@ internal class SimpleShopper : ShopperBase
         if (shop is null)
         {
             DoLogEntry("noshop", "Couldn't find a valid shop to shop at. Skipped shopping.");
-            FlushLogEntries();
-            return;
+            return "No eligible shop was open for business.";
         }
 
         // Previously the editor accepted Shop as the first parameter. Honour saved progs with that signature.
@@ -275,6 +273,7 @@ internal class SimpleShopper : ShopperBase
                        .Where(x => WillBuyItemProg.ExecuteBool(eligibilityUsesShop ? shop : (object)x.Item, x.Merchandise, x.Price))
                        .ToList();
         decimal budget = BudgetPerShop;
+        long purchased = 0;
 
         DoLogEntry("shop", $"Selected the shop {shop.Name} with a budget of {EconomicZone.Currency.Describe(budget, CurrencyDescriptionPatternType.ShortDecimal)} and {allItems.Count:N0} valid {"item".Pluralise(allItems.Count != 1)}");
         while (budget > 0.0M)
@@ -294,32 +293,33 @@ internal class SimpleShopper : ShopperBase
 
             // Work out how many to buy
             int quantity = 1;
-            if (item.Item.Quantity > 1)
+            if (item.Merchandise.MerchandiseType != MerchandiseType.Commodity && item.Item.Quantity > 1)
             {
-                int maxQuantity = (int)Math.Floor(item.Price / item.Item.Quantity);
+                int maxQuantity = item.Price <= 0M || item.Price <= budget / item.Item.Quantity
+                    ? item.Item.Quantity
+                    : (int)decimal.Floor(budget / item.Price);
                 if (maxQuantity > 1)
                 {
                     quantity = RandomUtilities.Random(1, maxQuantity);
                 }
             }
 
-            // Write to the log
-            DoLogEntry("buy", $"Bought {quantity:N0}x {item.Item.HowSeen(null, colour: false, flags: PerceiveIgnoreFlags.IgnoreCanSee)} for {EconomicZone.Currency.Describe(item.Price, CurrencyDescriptionPatternType.ShortDecimal)}");
-
-            // Buy the item
-            shop.BuyVirtualShopper(item.Merchandise, item.Item, quantity, this);
+            // Rounding and volume deals apply to the whole order. Charge the actual
+            // settlement and only describe a purchase after the shop accepts it.
             allItems.RemoveAll(x => x.Item == item.Item);
-            if (item.Price <= 0.0M)
+            var description = item.Item.HowSeen(null, colour: false, flags: PerceiveIgnoreFlags.IgnoreCanSee);
+            if (!shop.TryBuyVirtualShopper(item.Merchandise, item.Item, quantity, budget, 0, this, out var paid))
             {
+                DoLogEntry("skipped", $"Could not buy {quantity:N0}x {description} within the remaining budget.");
                 continue;
             }
 
-            budget -= quantity * item.Price;
+            DoLogEntry("buy", $"Bought {quantity:N0}x {description} for {EconomicZone.Currency.Describe(paid, CurrencyDescriptionPatternType.ShortDecimal)}");
+            purchased += quantity;
+            budget -= paid;
         }
         DoLogEntry("finish", "Finished shopping (ran out of budget or valid items)");
-        FlushLogEntries();
-
-        SetupListener();
+        return $"Bought {purchased:N0} {"item".Pluralise(purchased != 1)} at {shop.Name} for {EconomicZone.Currency.Describe(BudgetPerShop - budget, CurrencyDescriptionPatternType.ShortDecimal)}.";
     }
 
     /// <inheritdoc />

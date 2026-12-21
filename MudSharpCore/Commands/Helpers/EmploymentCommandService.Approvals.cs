@@ -48,7 +48,7 @@ internal sealed partial class EmploymentCommandService
 			}
 
 			actor.OutputHandler.Send(task.AssignedEmployee is not null
-				? "Delivery resumed with the original buyer. The completed purchase will not repeat."
+				? "Task resumed with the original worker. Completed steps will not repeat."
 				: "Task requeued. Existing approval, completed-step and custody checks still apply.");
 		}
 		catch (DbUpdateConcurrencyException)

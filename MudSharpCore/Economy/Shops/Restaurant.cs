@@ -493,12 +493,14 @@ public sealed class Restaurant : PermanentShop, IRestaurant
 					: !isCraftedMenuItem && !StockedItems(item.Merchandise).Any()
 						? "Unavailable: out of stock"
 						: $"{(item.DineInAvailable ? "Dine-in" : "")} {(item.TakeawayAvailable ? "Takeaway" : "")}".Trim();
+					var price = GetPriceCalculation(actor, item.Merchandise, 1);
+					if (price.UnavailableReason is not null) available = "Unavailable for sale";
 				return new[]
 				{
 					entry.Index.ToString("N0", actor),
 					item.Name.ColourName(),
 					item.Description,
-					Currency.Describe(GetPriceCalculation(actor, item.Merchandise, 1).TotalPrice, CurrencyDescriptionPatternType.Short).ColourValue(),
+					price.UnavailableReason is null ? Currency.Describe(price.TotalPrice, CurrencyDescriptionPatternType.Short).ColourValue() : "Unavailable".ColourError(),
 					available,
 					EstimateWait(actor, item).Describe(actor).ColourValue()
 				};
@@ -1478,6 +1480,10 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 			? Gameworld.TryGetCharacter(lineOfCredit.Account.AccountOwnerId, true) ?? orderer
 			: orderer;
 		var calculation = GetPriceCalculation(pricingActor, menuItem.Merchandise, quantity, negotiatingCustomer: orderer);
+		if (calculation.UnavailableReason is not null)
+		{
+			return RestaurantOperationResult.Fail($"You cannot order this because {ShopReplacementPricing.Unavailable}.");
+		}
 		if (orderType == RestaurantOrderType.Takeaway && !CanTakePayment(paymentMethod, calculation.TotalPrice, out var paymentReason))
 		{
 			return RestaurantOperationResult.Fail(paymentReason);

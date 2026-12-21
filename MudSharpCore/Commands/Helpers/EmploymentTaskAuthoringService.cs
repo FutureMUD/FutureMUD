@@ -4133,6 +4133,7 @@ internal sealed class EmploymentTaskAuthoringService
 		var requirementKnowledges = requirements.Knowledges.ToList();
 		var requirementCapabilities = requirements.Capabilities.ToList();
 		var requirementTags = requirements.Tags.ToList();
+		var requirementCrafts = requirements.Crafts.ToList();
 		var requirementsExplicit = false;
 
 		if (existing is null && !input.IsFinished && !IsJobOpeningDefinitionKeyword(input.PeekSpeech()) &&
@@ -4227,11 +4228,12 @@ internal sealed class EmploymentTaskAuthoringService
 						requirementKnowledges.Clear();
 						requirementCapabilities.Clear();
 						requirementTags.Clear();
+						requirementCrafts.Clear();
 						requirementsExplicit = true;
 					}
 
-					if (!TryParseJobRequirement(input, requirementSkills, requirementKnowledges,
-						    requirementCapabilities, requirementTags, out message))
+					if (!TryParseJobRequirement(actor, input, requirementSkills, requirementKnowledges,
+						    requirementCapabilities, requirementTags, requirementCrafts, out message))
 					{
 						return false;
 					}
@@ -4264,7 +4266,7 @@ internal sealed class EmploymentTaskAuthoringService
 		authority ??= DefaultOpeningAuthority(role.Value);
 		definition = new JobOpeningDefinition(
 			role.Value,
-			new JobRequirementSet(requirementSkills, requirementKnowledges, requirementCapabilities, requirementTags),
+			new JobRequirementSet(requirementSkills, requirementKnowledges, requirementCapabilities, requirementTags) { Crafts = requirementCrafts },
 			compensation,
 			schedule,
 			duration,
@@ -5210,9 +5212,9 @@ internal sealed class EmploymentTaskAuthoringService
 		return TryParseAuthoritySet(tokens, out authority, out message, allowNone: true);
 	}
 
-	private static bool TryParseJobRequirement(StringStack input, List<SkillRequirement> skills,
+	private static bool TryParseJobRequirement(ICharacter actor, StringStack input, List<SkillRequirement> skills,
 		List<KnowledgeRequirement> knowledges, List<AICapabilityRequirement> capabilities,
-		List<TagRequirement> tags, out string message)
+		List<TagRequirement> tags, List<CraftRequirement> crafts, out string message)
 	{
 		if (input.IsFinished)
 		{
@@ -5226,7 +5228,7 @@ internal sealed class EmploymentTaskAuthoringService
 			case "skill":
 			{
 				var tokens = PopTokensUntilAny(input, JobOpeningDefinitionKeywords).ToList();
-				if (tokens.Count < 2 || !double.TryParse(tokens[^1], out var minimum))
+				if (tokens.Count < 2 || !double.TryParse(tokens[^1], out var minimum) || !double.IsFinite(minimum) || minimum < 0)
 				{
 					message = "Skill requirements use the syntax: requires skill <name> <minimum>.";
 					return false;
@@ -5246,6 +5248,22 @@ internal sealed class EmploymentTaskAuthoringService
 				}
 
 				knowledges.Add(new KnowledgeRequirement(name));
+				message = string.Empty;
+				return true;
+			}
+			case "craft":
+			{
+				var name = string.Join(" ", PopTokensUntilAny(input, JobOpeningDefinitionKeywords)).Trim();
+				if (!EmploymentOpeningCriteria.TryCraftId(actor, name, out var id, out message))
+				{
+					return false;
+				}
+				if (crafts.Any(x => x.CraftId == id))
+				{
+					message = "That craft is already required.";
+					return false;
+				}
+				crafts.Add(new CraftRequirement(id));
 				message = string.Empty;
 				return true;
 			}
@@ -5755,6 +5773,8 @@ internal sealed class EmploymentTaskAuthoringService
 				$"settle payroll payables matching {payroll.Selector.ColourCommand()}",
 			ShopCashReconciliationActionStep cashReconciliation =>
 				DescribeCashReconciliationStep(cashReconciliation),
+			ShopFloatAdjustmentActionStep { Sweep: { } sweep } scheduled =>
+				$"transfer at most {DescribeMoney(scheduled.Amount)} from the tills to {sweep.Destination} and recheck the change reserve",
 			ShopFloatAdjustmentActionStep shopFloat =>
 				$"{(shopFloat.FillRegister ? "fill" : "skim")} shop cash-register float by {DescribeMoney(shopFloat.Amount)}{(shopFloat.RegisterSelector is null ? string.Empty : $" at {DescribeItemSelector(shopFloat.RegisterSelector, actor)}")}",
 			PhysicalFloatActionStep physicalFloat =>

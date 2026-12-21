@@ -552,7 +552,7 @@ internal static class EmploymentCraftService
 			{
 				ActiveItemId = 0,
 				Release = new CraftRelease(roomId, CharacterInstanceIdentityComparer.IdentityId(actor), component.HasFailed,
-					ConsumedTaskInputs(component, state)),
+					ConsumedTaskInputs(component, state), RetailQuantities(task, products)),
 				OutputItemIds = products.Select(x => x.Id).Distinct().ToArray()
 			};
 			task.MarkStep(index, task.Status == EmploymentTaskStatus.Blocked
@@ -578,9 +578,155 @@ internal static class EmploymentCraftService
 			.ToArray();
 	}
 
+	private static IReadOnlyDictionary<long, int>? RetailQuantities(IEmploymentActiveTask task,
+		IEnumerable<IGameItem> products)
+	{
+		if (task.ActionPlan.Steps.LastOrDefault() is not ShopStockTransferActionStep transfer)
+		{
+			return null;
+		}
+
+		// A worker can log out before delivery. Persist the product counts with the
+		// existing release receipt, so listing an offer never has to load inventory.
+		return products
+			.Where(x => x.Quantity > 0 && transfer.TargetMerchandise.IsMerchandiseFor(x, true))
+			.DistinctBy(x => x.Id)
+			.ToDictionary(x => x.Id, x => x.Quantity);
+	}
+
+	internal static bool ConfirmedSpoilage(EmploymentActionStepOperationalState step, ICraft recipe, long worker)
+	{
+		// A failed roll alone is insufficient. The collection step records this marker
+		// only after product custody and the return of the workshop tools are settled.
+		return step.OperationalPayload == "craft-status=failed" && worker > 0 &&
+		       TryParseCraftState(step.CraftJobReference, recipe, out var state) &&
+		       state.Release is { Failed: true, ConsumedItemIds.Count: 0 } receipt &&
+		       receipt.WorkerId == worker && receipt.RetailQuantities is not { Count: > 0 } &&
+		       state.TaskInputItemIds.Count == 0 && state.OutputItemIds.Count == 0;
+	}
+
+	// Only the final move can be resumed. Match every carried ID to the native
+	// receipt and keep this worker, this approval and this exact destination.
+	internal static bool CanResumeDelivery(EmploymentActiveTask task)
+	{
+		var steps = task.ActionPlan.Steps;
+		if (task.Status != EmploymentTaskStatus.Blocked || task.AssignedEmployee is not { } worker ||
+		    steps.Count is not (2 or 3) || task.NextStepIndex != steps.Count - 1 ||
+		    // A startup audit can suspend the job before the display step is attempted.
+		    task.StepStates[^1] is not (EmploymentActionStepStatus.Blocked or EmploymentActionStepStatus.Pending) ||
+		    !task.StepOperationalStates[^1].WithoutFailure().IsEmpty ||
+		    steps.Count == 3 && (steps[0] is not CraftStationActionStep || task.StepStates[0] != EmploymentActionStepStatus.Completed) ||
+		    steps[^2] is not CraftTriggerActionStep trigger || task.StepStates[^2] != EmploymentActionStepStatus.Completed ||
+		    steps[^1] is not ShopStockTransferActionStep transfer ||
+		    transfer.SourceShop != task.Employer || transfer.TargetShop != task.Employer ||
+		    task.StepOperationalStates[^2] is not { OperationalPayload: "craft-status=complete" } step ||
+		    !EmploymentTaskContext.TryParseTaskItemCustody(step.SelectedResources, out var operation,
+			    out var actorId, out var items, out var bundles, out var managed) ||
+		    !operation.EqualTo("collect") || actorId != CharacterInstanceIdentityComparer.PhysicalInstanceKey(worker) ||
+		    items.Length == 0 || bundles.Length != 0 || managed.Length != 0 ||
+		    worker.Gameworld.Crafts.GetByIdOrName(trigger.CraftDescription) is not { } recipe ||
+		    !TryParseCraftState(step.CraftJobReference, recipe, out var state) ||
+		    state.Release is not { Failed: false } release || release.WorkerId != CharacterInstanceIdentityComparer.IdentityId(worker))
+		{
+			return false;
+		}
+
+		return state.OutputItemIds.Count == items.Length && state.OutputItemIds.ToHashSet().SetEquals(items) &&
+		       EmploymentApprovalPolicy.CanExecute(task, out _) && !EmploymentTaskBoard.TryGetResourceCustodyAuditReason(task, out _);
+	}
+
+	internal static long IncomingRetailUnits(IPermanentShop shop, IMerchandise line)
+	{
+		if (shop is Shop { HasUnloadedEmployment: true, HadUnfinishedTasksAtStartup: false } ||
+		    EmploymentPersistenceStore.ResolveGameworld(shop) is not { } world)
+		{
+			return 0;
+		}
+
+		long incoming = 0;
+		foreach (var task in shop.TaskBoard.ActiveTasks)
+		{
+			// An unmet goal or a trip for raw materials is not a committed retail batch.
+			if (task.Status is not (EmploymentTaskStatus.Pending or EmploymentTaskStatus.Assigned or
+				    EmploymentTaskStatus.InProgress or EmploymentTaskStatus.Blocked) ||
+			    task.ActionPlan.Steps is not [.., ShopStockTransferActionStep transfer] ||
+			    transfer.SourceShop.Id != shop.Id || transfer.TargetShop.Id != shop.Id ||
+			    transfer.TargetMerchandise.Id != line.Id)
+			{
+				continue;
+			}
+
+			// The transfer takes all carried batches. Walk back from it so that an
+			// intermediate product consumed in a later craft is counted only once.
+			var accounted = new HashSet<long>();
+			for (var i = task.ActionPlan.Steps.Count - 2; i >= 0; i--)
+			{
+				var step = task.ActionPlan.Steps[i];
+				if (step is ShopStockTransferActionStep or DeliverItemsActionStep) break;
+				if (step is not CraftTriggerActionStep craft) continue;
+
+				if (!TryParseCraftState(task.StepOperationalStates[i].CraftJobReference, null, out var state))
+				{
+					incoming += ExpectedRetailUnits(world.Crafts.GetByIdOrName(craft.CraftDescription), line);
+					continue;
+				}
+
+				if (state.Release is not { } receipt)
+				{
+					accounted.UnionWith(ConsumedTaskInputs(task.AssignedEmployee, state, loadMissing: false));
+					incoming += ExpectedRetailUnits(world.Crafts.Get(state.CraftId, state.Revision), line);
+					continue;
+				}
+
+				if (receipt.ConsumedItemIds is { } consumed) accounted.UnionWith(consumed);
+				if (receipt.Failed) continue;
+				long released = 0;
+				var legacyUnloaded = false;
+				foreach (var id in state.OutputItemIds.Where(accounted.Add))
+				{
+					if (world.Items.Get(id) is { } item)
+					{
+						if (!item.Deleted && !item.Destroyed && item.Quantity > 0 && line.IsMerchandiseFor(item, true))
+						{
+							released += item.Quantity;
+						}
+					}
+					else if (receipt.RetailQuantities is { } quantities)
+					{
+						released += Math.Max(0, quantities.GetValueOrDefault(id));
+					}
+					else
+					{
+						legacyUnloaded = true;
+					}
+				}
+
+				incoming += legacyUnloaded
+					? Math.Max(released, ExpectedRetailUnits(world.Crafts.Get(state.CraftId, state.Revision), line))
+					: released;
+			}
+		}
+
+		return incoming;
+	}
+
+	// Never run a product prog or create an item to predict a quantity.
+	private static long ExpectedRetailUnits(ICraft? recipe, IMerchandise line) =>
+		recipe?.Products.OfType<ICountedItemCraftProduct>()
+			.Where(product => product.Quantity > 0 && product.ProductProducedId == line.Item.Id &&
+			                  (line.Skin is null || line.Skin.Id == product.Skin?.Id))
+			.Sum(product => (long)product.Quantity) ?? 0;
+
 	internal static IReadOnlyCollection<long> ConsumedTaskInputs(ICharacter? worker, string? reference)
 	{
-		if (!TryParseCraftState(reference, null, out var state) || state.TaskInputItemIds.Count == 0) return [];
+		return TryParseCraftState(reference, null, out var state)
+			? ConsumedTaskInputs(worker, state, loadMissing: true)
+			: [];
+	}
+
+	private static IReadOnlyCollection<long> ConsumedTaskInputs(ICharacter? worker, CraftState state, bool loadMissing)
+	{
+		if (state.TaskInputItemIds.Count == 0) return [];
 		if (state.Release is { } receipt)
 		{
 			return receipt.ConsumedItemIds?.Intersect(state.TaskInputItemIds).ToArray() ?? [];
@@ -590,7 +736,9 @@ internal static class EmploymentCraftService
 		var component = worker.EffectsOfType<IActiveCraftEffect>()
 			.Select(x => x.Component)
 			.FirstOrDefault(x => x.Parent.Id == state.ActiveItemId) ??
-			worker.Gameworld?.TryGetItem(state.ActiveItemId, true)?.GetItemType<IActiveCraftGameItemComponent>();
+			(loadMissing
+				? worker.Gameworld?.TryGetItem(state.ActiveItemId, true)
+				: worker.Gameworld?.Items.Get(state.ActiveItemId))?.GetItemType<IActiveCraftGameItemComponent>();
 		return component is not null && component.Parent.Id == state.ActiveItemId &&
 		       component.Craft.Id == state.CraftId && component.Craft.RevisionNumber == state.Revision
 			? ConsumedTaskInputs(component, state)
@@ -1093,7 +1241,7 @@ internal static class EmploymentCraftService
 		CraftRelease? Release = null);
 
 	private sealed record CraftRelease(long RoomId, long WorkerId, bool Failed,
-		IReadOnlyCollection<long>? ConsumedItemIds = null);
+		IReadOnlyCollection<long>? ConsumedItemIds = null, IReadOnlyDictionary<long, int>? RetailQuantities = null);
 
 	private sealed record CraftStationReservation(
 		string Version,

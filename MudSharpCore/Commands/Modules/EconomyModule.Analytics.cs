@@ -12,7 +12,7 @@ namespace MudSharp.Commands.Modules;
 
 internal partial class EconomyModule
 {
-	private const string EconomyAnalyticsHelp = @"The #3economy#0 command gives administrators a live view of money supply, exchange, movement, PC-controlled wealth, trends, and risks. Employment reports cover legacy player listings and host openings; details show individual employers and postings. Income reports count settled job/project pay and collected clan paydays to ordinary PCs. Income trends are rolling real-day totals, while employment trends are counts at capture time. New metrics have no backfill. Historical volume begins when the analytics ledger is deployed; old shop and bank histories are not treated as a complete backfill.
+	private const string EconomyAnalyticsHelp = @"The #3economy#0 command gives administrators a live view of money supply, exchange, movement, PC-controlled wealth, trends, and risks. Employment reports cover job openings, current shop work and shops needing review. Details include individual employers, postings and shops with work underway. Income reports count settled job/project pay and collected clan paydays to ordinary PCs. Income trends are rolling real-day totals, while employment trends are counts at capture time. New metrics have no backfill. Historical volume begins when the analytics ledger is deployed; old shop and bank histories are not treated as a complete backfill.
 
 	#3economy issuance [days <1-365>] [zone <zone>] [account <id>|prog <id>] [details [before <row-id>]]#0
 	#3economy history from <yyyy-MM-dd> to <yyyy-MM-dd> [zone <zone>] [currency <currency>]#0
@@ -139,7 +139,7 @@ Running #3economy#0 without a subcommand only displays this help. Transaction se
 			.Sum(x => x.GlobalBaseValue);
 		var deposits = holdings.Where(x => x.Metric == EconomyHoldingMetric.BankDeposits).Sum(x => x.GlobalBaseValue);
 		var reserves = holdings.Where(x => x.Metric == EconomyHoldingMetric.BankReserves).Sum(x => x.GlobalBaseValue);
-		var risks = service.GetRisks(holdings, zoneId);
+		var risks = IncludeShopWarnings(actor, service.GetRisks(holdings, zoneId), zoneId);
 		var trends = service.GetTrends(EconomyHoldingMetric.BroadMoneySupply, null, zoneId, count: 2);
 		var direction = trends.Count < 2
 			? "insufficient history"
@@ -522,6 +522,17 @@ Running #3economy#0 without a subcommand only displays this help. Transaction se
 		actor.OutputHandler.Send(sb.ToString());
 	}
 
+	private static IReadOnlyList<EconomyRisk> IncludeShopWarnings(ICharacter actor,
+		IReadOnlyList<EconomyRisk> risks, long? zoneId)
+	{
+		var review = ShopWorkReport.Capture(actor.Gameworld.Shops, zoneId).Count(x => x.NeedsReview);
+		if (review == 0) return risks;
+
+		return [.. risks, new EconomyRisk("shop-work",
+			$"{review.ToString("N0", actor)} shop(s) need review. See economy employment.",
+			EconomicZoneId: zoneId)];
+	}
+
 	private static void EconomyAnalyticsRisks(ICharacter actor, StringStack command)
 	{
 		if (!TryParseAnalyticsZone(actor, command, true, out var zoneId))
@@ -531,7 +542,7 @@ Running #3economy#0 without a subcommand only displays this help. Transaction se
 
 		var service = actor.Gameworld.EconomyAnalytics;
 		var globalDisplayCurrency = service.GlobalDisplayCurrency;
-		var risks = service.GetRisks(zoneId);
+		var risks = IncludeShopWarnings(actor, service.GetRisks(zoneId), zoneId);
 		if (risks.Count == 0)
 		{
 			actor.OutputHandler.Send("No economy analytics risks are currently detected.".Colour(Telnet.Green));

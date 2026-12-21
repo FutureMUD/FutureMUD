@@ -49,6 +49,23 @@ employment shop "Workshop Market" contracts
 
 Check the opening's description before waiting for applications. Review requirements and available places. `applications reject <id> [reason]` declines a particular request. A changed opening can require a fresh application. Use a direct host offer for the player-facing employment example above.
 
+### Advertise specific qualifications
+
+A manager with `CreateJobOpenings` can add skill, knowledge and named craft requirements to an opening. List available names first. Skills exclude hidden definitions, knowledge lists what the acting character knows, and crafts list only recipes visible to that character. A partial name must identify one choice. Quote names containing spaces.
+
+```text
+employment shop "Workshop Market" openings criteria skill
+employment shop "Workshop Market" openings criteria skill Carpentry
+employment shop "Workshop Market" openings criteria knowledge
+employment shop "Workshop Market" openings criteria craft
+employment shop "Workshop Market" openings preview crafter 12 2 skill "Carpentry" 25 knowledge "Joinery" craft "Wooden stool"
+employment shop "Workshop Market" openings create crafter 12 2 skill "Carpentry" 25 knowledge "Joinery" craft "Wooden stool"
+```
+
+Use `openings criteria skill Carpentry` to see the levels defined for Carpentry. If the list includes Journeyman, `skill Carpentry Journeyman` sets the minimum to the start of that band on the skills display. Put multi-word names and levels in quotes. A number sets the exact minimum. The opening keeps that threshold even if the world’s skill labels change.
+
+Use names available in your world and a positive hourly rate in the host's currency. Each criterion is optional and can be repeated for different names. Preview checks the same inputs without posting. The opening list shows the requirements. A named craft requires a worker with `CanCraft` who can currently see and use the recipe. Matching does not require tools, materials or free hands at application time. The worker still needs them when starting the craft. Qualifications are checked again when a manager accepts an application. Acceptance remains a separate manager action.
+
 ### Give an NPC the EmploymentWorker AI
 
 Author a dedicated AI in a test world. `EmploymentWorker` handles job searching and task execution. The character still needs ordinary movement, usable hands, training, tools and permission to do the work itself.
@@ -94,6 +111,8 @@ Use `contracts delegate <contract-id> show` to inspect actual grants. `grant` an
 
 Inspect both the issuer and worker when a task is refused. For an NPC, a matching AI capability is also required. A capability lets the NPC attempt that kind of action. The contract and task approval still control its permission to act.
 
+Shop managers can [protect specific selling prices](Shop_and_Banking_Builder_Guide.md#protect-the-cost-of-replacing-goods) with `CreateManagerGoals` and `AdjustPrices`. A [standing till transfer](Shop_and_Banking_Builder_Guide.md#move-takings-into-working-capital) also uses manager goals. The issuer needs authority to approve and withdraw the funds, plus deposit authority for the bank option. The worker must be able to handle cash.
+
 ## Communicate and pay staff
 
 The staff board is for messages. Use `board` to list them, `board read <number>` to read a post and `board write <title>` to open the message editor. Posting requires `PostToHostBoard`. Submit with `@` on its own line. To make an NPC do work, create a task on the task board.
@@ -129,7 +148,7 @@ employment shop "Workshop Market" tasks diagnose
 
 Use an active worker who can retrieve and deliver items, has access to the source, and can reach the destination. Finalising creates live work. Inspect it with `tasks show <id-or-name>` and verify it completes and the item reaches the destination. Keep the item in its expected location until the task claims it. Ordinary delivery moves the item. A shop's stock profile changes only when the workflow also uses its native stocking action.
 
-Use `tasks diagnose` to check the authority and AI capabilities needed for the **next step**. Use `tasks show <id-or-name>` for the whole plan. For example, a hospital doctor can escort a patient, hand supply collection to an orderly and then perform the examination. Each worker needs permission for their own part.
+Use `tasks diagnose` to check the authority and AI capabilities needed for the **next step**. Use `tasks show <id-or-name>` for the whole plan. If a worker finishes one step and cannot start the next, the handoff records the reason at that point. Check the current conditions with `tasks diagnose` before recruiting anyone. For example, the same worker can continue once the business has enough funds to reserve the purchase price. For example, a hospital doctor can escort a patient, hand supply collection to an orderly and then perform the examination. Each worker needs permission for their own part.
 
 Use `tasks cancel <id-or-name> [reason]` to stop active work. Check the completed steps and any item or financial records before cancelling or creating replacement work. A cancelled delivery may already have collected the goods.
 

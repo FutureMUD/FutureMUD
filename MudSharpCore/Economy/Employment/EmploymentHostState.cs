@@ -528,9 +528,14 @@ public sealed class EmploymentHostState : IEmploymentHostState
 		}
 
 		var paymentMethod = opening.PaymentMethod;
+		if (concrete.CandidateProfile is null &&
+		    (opening.Requirements.Skills.Count > 0 || opening.Requirements.Knowledges.Count > 0 || opening.Requirements.Crafts.Count > 0))
+		{
+			throw new InvalidOperationException("This application lacks qualification evidence. The candidate must apply again.");
+		}
 		if (concrete.CandidateProfile is not null)
 		{
-			if (!EmploymentCandidateMatcher.IsMatch(opening, concrete.CandidateProfile, out var reason))
+			if (!EmploymentCandidateMatcher.IsMatch(opening, EmploymentCandidateMatcher.RefreshQualifications(concrete.CandidateProfile), out var reason))
 			{
 				throw new InvalidOperationException($"The candidate no longer matches that employment opening: {reason}");
 			}
@@ -1345,7 +1350,7 @@ public sealed class EmploymentLedger : IEmploymentLedger
 			amount,
 			description,
 			EmploymentClock.CurrentInstant(_host));
-		_entries.Add(entry);
+		Lending.LoanService.PublishOnCommit(() => _entries.Add(entry));
 		_persistence?.SaveLedgerEntry(entry);
 		return entry;
 	}

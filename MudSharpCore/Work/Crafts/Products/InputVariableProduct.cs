@@ -12,7 +12,7 @@ using System.Reflection.PortableExecutable;
 
 namespace MudSharp.Work.Crafts.Products;
 
-internal class InputVariableProduct : BaseProduct
+internal class InputVariableProduct : BaseProduct, ICountedItemCraftProduct
 {
     public static void RegisterCraftProduct()
     {

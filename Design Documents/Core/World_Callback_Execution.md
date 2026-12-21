@@ -261,6 +261,8 @@ Removing a registration cancels its pending call. Reattaching it waits for a lat
 
 Staff-triggered heartbeats remain synchronous. They cause additional work and do not drain a suspended automatic pass. The cursor and waiting seconds are transient. After restart, each subsystem reconstructs its subscriptions from loaded state. Native exceptions still stop the pass and propagate with cadence and method context. A callback is never automatically retried by its continuation.
 
+A water source with a positive refill rate keeps one five-second subscription while it is switched on and below capacity. Filling it, unloading it or deleting it releases the subscription. A finite cistern with a zero refill rate needs no callback, even after withdrawal. When investigating refill costs with `debug performance`, check the fuzzy five-second subscriber count as well as the automatic heartbeat backlog.
+
 ### Interpreting performance reports
 
 Enable `debug performance on` before reproducing the workload. Inspect the scheduler and effect scheduler separately. The report lists up to ten slowest heartbeat methods by cadence and ten slowest expiry types. Each category retains 32 identities. A slower new sample can displace a faster entry into the aggregate for other callbacks. Totals for a named identity cover its current stay in the table. Timing retains no owner or delegate instances. `debug performance reset` clears timing statistics. The heartbeat backlog and lifetime counters remain available independently of the timing session.

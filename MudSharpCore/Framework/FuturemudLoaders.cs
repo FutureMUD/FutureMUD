@@ -1275,10 +1275,13 @@ For information on the syntax to use in emotes (such as those included in bracke
                         .AsSplitQuery()
                         .AsNoTracking()
                         .ToList();
-        foreach (Shop shop in shops)
-        {
-            _shops.Add(Economy.Shops.Shop.LoadShop(shop, this));
-        }
+		var shopsWithTasks = EmploymentPersistenceStore.ShopIdsWithUnfinishedTasks(FMDB.Context);
+		var shopsWithPriceGoals = EmploymentPersistenceStore.ShopIdsWithPriceGoals(FMDB.Context);
+		foreach (Shop shop in shops)
+		{
+			_shops.Add(Economy.Shops.Shop.LoadShop(shop, this, shopsWithTasks.Contains(shop.Id),
+				shopsWithPriceGoals.Contains(shop.Id)));
+		}
 #if DEBUG
         sw.Stop();
         ConsoleUtilities.WriteLine($"Duration: #2{sw.ElapsedMilliseconds}ms#0");

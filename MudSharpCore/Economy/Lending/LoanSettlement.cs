@@ -235,6 +235,15 @@ internal static partial class LoanService
 		var returnPile = change.Count == 0 ? null : selection.Keys.Concat(available).FirstOrDefault(x =>
 			x.Currency == currency && x.Parent.IsOwnedBy(actor) && !SpellOwnedItemValuePolicy.ContainsTemporaryValue(x.Parent));
 		if (returnPile != null) selection.TryAdd(returnPile, new Dictionary<ICoin, int>());
+		ApplyCoinDebits(selection, change, returnPile);
+		if (change.Count > 0 && returnPile == null) PrepareBorrowerChange(actor, currency, change);
+	}
+
+	// A register transfer keeps change in one of the debited piles. A personal
+	// payment may instead need to return change to a different purse.
+	internal static void ApplyCoinDebits(Dictionary<ICurrencyPile, Dictionary<ICoin, int>> selection,
+		Dictionary<ICoin, int> change, ICurrencyPile? returnPile)
+	{
 		foreach (var (source, debit) in selection)
 		{
 			var pile = (CurrencyGameItemComponent)source;
@@ -260,7 +269,6 @@ internal static partial class LoanService
 				else pile.NotifyCurrencyTransferDebit();
 			});
 		}
-		if (change.Count > 0 && returnPile == null) PrepareBorrowerChange(actor, currency, change);
 	}
 
 	private static void PrepareBorrowerChange(ICharacter actor, ICurrency currency, Dictionary<ICoin, int> change) =>

@@ -51,7 +51,8 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 		Skill,
 		Knowledge,
 		Capability,
-		Tag
+		Tag,
+		Craft
 	}
 
 	private sealed class GetItemsByIdStepPayload
@@ -150,7 +151,7 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 		double? CommodityWeight = null, string? CommodityDescriptor = null);
 
 	private sealed record ShopFloatAdjustmentStepPayload(bool FillRegister, long CurrencyId, decimal Amount,
-		ItemSelectorPayload? RegisterSelector);
+		ItemSelectorPayload? RegisterSelector, string? SweepKey = null);
 
 	private sealed record PhysicalFloatStepPayload(string Operation, long? CurrencyId, decimal? Amount,
 		string TargetKind, ItemSelectorPayload? TargetSelector);
@@ -175,7 +176,7 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 		long Authority);
 
 	private sealed record JobRequirementsPayload(string[] Skills, double[] SkillMinimums, string[] Knowledges,
-		string[] Capabilities, string[] Tags);
+		string[] Capabilities, string[] Tags, long[]? Crafts = null);
 
 	private sealed record CompensationTermsPayload(long? FixedCurrencyId, decimal? FixedAmount,
 		string? MarketBindingType, decimal? MarketBindingValue, string Cadence, long? MinimumCurrencyId,
@@ -245,6 +246,31 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 			return store.LoadState(context, host, board);
 		}
 	}
+
+	// A walk-in sale should not initialise a staff board in an unstaffed shop.
+	// Any later task creation necessarily goes through the live employment state.
+	internal static HashSet<long> ShopIdsWithUnfinishedTasks(FuturemudDatabaseContext context) =>
+		context.EmploymentActiveTasks
+			.AsNoTracking()
+			.Where(x => x.EmploymentHostState.HostType == nameof(EmploymentHostType.Shop) &&
+			            (x.Status == (int)EmploymentTaskStatus.Pending ||
+			             x.Status == (int)EmploymentTaskStatus.Assigned ||
+			             x.Status == (int)EmploymentTaskStatus.InProgress ||
+			             x.Status == (int)EmploymentTaskStatus.Blocked))
+			.Select(x => x.EmploymentHostState.HostId)
+			.Distinct()
+			.ToHashSet();
+
+	// Avoid loading an employment host on the first LIST in every shop.
+	internal static HashSet<long> ShopIdsWithPriceGoals(FuturemudDatabaseContext context) =>
+		context.EmploymentManagerGoals
+			.AsNoTracking()
+			.Where(x => x.EmploymentHostState.HostType == nameof(EmploymentHostType.Shop) &&
+			            x.GoalType == (int)ManagerGoalType.EnsureProfitability &&
+			            (x.Status == (int)ManagerGoalStatus.Active || x.Status == (int)ManagerGoalStatus.Satisfied))
+			.Select(x => x.EmploymentHostState.HostId)
+			.Distinct()
+			.ToHashSet();
 
 	internal static IReadOnlyCollection<EmploymentHostKey> LoadScheduledRuleHostKeys()
 	{
@@ -463,6 +489,18 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 		Description = entry.Description,
 		RecordedAt = entry.RecordedAt.UtcDateTime
 	};
+
+	// Read on an independent, serializable connection if the server loses the COMMIT reply.
+	// The reference includes a unique ID for this individual transfer, even for a recurring goal.
+	internal static bool TillTransferCommitted(Guid correlation, string description)
+	{
+		using var independent = FMDB.BeginIndependentScope(requireWrites: true);
+		using var handle = new FMDB();
+		using var transaction = FMDB.Context.Database.BeginTransaction(System.Data.IsolationLevel.Serializable);
+		var key = correlation.ToString("D");
+		return FMDB.Context.EmploymentLedgerEntries.AsNoTracking()
+			.Any(x => x.CorrelationId == key && x.Description == description);
+	}
 
 	public void SaveRegisterEntry(EmploymentRegisterEntry entry)
 	{
@@ -910,7 +948,8 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 		var activeTasks = context.EmploymentActiveTasks
 		                         .Include(x => x.StepStates)
 		                         .Where(x => x.EmploymentHostStateId == StateId)
-		                         .AsNoTracking()
+		                         .OrderBy(x => x.Id) // Stable attempt order even when several crafts share a game timestamp.
+			.AsNoTracking()
 		                         .ToList()
 		                         .Select(x => ToActiveTask(x, RuntimePlan(x.EmploymentActionPlanId)))
 		                         .OfType<IEmploymentActiveTask>()
@@ -1388,6 +1427,15 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 			};
 		}
 
+		foreach (var requirement in opening.Requirements.Crafts)
+		{
+			yield return new DbJobRequirement
+			{
+				RequirementType = (int)JobRequirementType.Craft,
+				Name = requirement.CraftId.ToString(System.Globalization.CultureInfo.InvariantCulture)
+			};
+		}
+
 		foreach (var requirement in opening.Requirements.Tags)
 		{
 			yield return new DbJobRequirement
@@ -1565,7 +1613,12 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 			requirements
 				.Where(x => x.RequirementType == (int)JobRequirementType.Tag)
 				.Select(x => new TagRequirement(x.Name))
-				.ToList());
+				.ToList())
+		{
+			Crafts = requirements.Where(x => x.RequirementType == (int)JobRequirementType.Craft)
+				.Select(x => long.TryParse(x.Name, out var id) ? id : 0L)
+				.Select(id => new CraftRequirement(id)).ToList()
+		};
 	}
 
 	private CompensationTerms ToCompensation(DbContract record)
@@ -1816,6 +1869,12 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 		if (amount is null)
 		{
 			return null;
+		}
+
+		if (payload?.SweepKey is not null || record.Description == "sweep excess till cash")
+		{
+			// A missing or unreadable policy must never turn into a fixed skim or fill.
+			return new ShopFloatAdjustmentActionStep(amount, ShopFloatSweep.FromKey(payload?.SweepKey));
 		}
 
 		return new ShopFloatAdjustmentActionStep(payload?.FillRegister ?? true, amount,
@@ -2455,7 +2514,10 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 				       : null)
 			       .OfType<AICapabilityRequirement>()
 			       .ToList(),
-			payload.Tags.Select(x => new TagRequirement(x)).ToList());
+			(payload.Tags ?? []).Select(x => new TagRequirement(x)).ToList())
+		{
+			Crafts = (payload.Crafts ?? []).Select(x => new CraftRequirement(x)).ToList()
+		};
 	}
 
 	private static JobOpeningDefinitionPayload FromJobOpeningDefinition(JobOpeningDefinition definition)
@@ -2467,7 +2529,8 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 				definition.Requirements.Skills.Select(x => x.MinimumValue).ToArray(),
 				definition.Requirements.Knowledges.Select(x => x.KnowledgeName).ToArray(),
 				definition.Requirements.Capabilities.Select(x => x.Capability.ToString()).ToArray(),
-				definition.Requirements.Tags.Select(x => x.TagName).ToArray()),
+				definition.Requirements.Tags.Select(x => x.TagName).ToArray(),
+				definition.Requirements.Crafts.Select(x => x.CraftId).ToArray()),
 			new CompensationTermsPayload(
 				definition.Compensation.FixedRate?.Currency.Id,
 				definition.Compensation.FixedRate?.Amount,
@@ -2904,14 +2967,14 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 				record.Description = cashReconciliation.Note;
 				break;
 			case ShopFloatAdjustmentActionStep shopFloat:
-				record.Description = shopFloat.FillRegister ? "fill shop float" : "skim shop float";
+				record.Description = shopFloat.Sweep is not null ? "sweep excess till cash" : shopFloat.FillRegister ? "fill shop float" : "skim shop float";
 				record.AmountCurrencyId = shopFloat.Amount.Currency.Id;
 				record.Amount = shopFloat.Amount.Amount;
 				record.BoardText = SerializeActionPayload(new ShopFloatAdjustmentStepPayload(
 					shopFloat.FillRegister,
 					shopFloat.Amount.Currency.Id,
 					shopFloat.Amount.Amount,
-					FromItemSelector(shopFloat.RegisterSelector)));
+					FromItemSelector(shopFloat.RegisterSelector), shopFloat.Sweep?.Key));
 				break;
 			case PhysicalFloatActionStep physicalFloat:
 				record.Description = $"{physicalFloat.Operation} physical float";
@@ -3195,6 +3258,11 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 			EmploymentTaskConditionType.HospitalTheatreStock =>
 				HospitalTheatreStockCondition.FromRecord(record.Key ?? string.Empty, record.ThresholdInt ?? 1),
 			EmploymentTaskConditionType.Equipment => EquipmentCondition.FromRecord(record.Key),
+			EmploymentTaskConditionType.ShopFloatSweep => ShopFloatSweep.FromKey(record.Key),
+			EmploymentTaskConditionType.ShopReplacementMargin =>
+				ShopReplacementMargin.FromRecord(record.Key, record.ThresholdInt, record.ThresholdDecimal),
+			EmploymentTaskConditionType.ShopReplacementInput =>
+				ShopReplacementInput.FromRecord(record.Key, record.ThresholdDecimal),
 			EmploymentTaskConditionType.ShopStockPurchase =>
 				ShopStockPurchaseCondition.FromRecord(record.Key, record.ThresholdInt ?? 0, record.ThresholdDecimal ?? 0M),
 			EmploymentTaskConditionType.RestaurantIngredientStock =>
@@ -3293,6 +3361,18 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 				break;
 			case EquipmentCondition equipment:
 				record.Key = equipment.StorageKey;
+				break;
+			case ShopFloatSweep sweep:
+				record.Key = sweep.Key;
+				break;
+			case ShopReplacementMargin margin:
+				record.Key = margin.Key;
+				record.ThresholdDecimal = margin.Cost;
+				record.ThresholdInt = margin.Batch;
+				break;
+			case ShopReplacementInput input:
+				record.Key = input.Key;
+				record.ThresholdDecimal = input.Amount;
 				break;
 			case ShopStockPurchaseCondition purchase:
 				record.Key = purchase.Key;

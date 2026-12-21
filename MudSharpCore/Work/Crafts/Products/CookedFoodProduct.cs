@@ -11,7 +11,7 @@ using MudSharp.PerceptionEngine.Lists;
 
 namespace MudSharp.Work.Crafts.Products;
 
-public class CookedFoodProduct : BaseProduct
+public class CookedFoodProduct : BaseProduct, ICountedItemCraftProduct
 {
 	private readonly List<(long InputId, string Role)> _ingredientSlots = new();
 

@@ -426,6 +426,59 @@ public partial class UnifiedEmploymentDispatchTests
 	}
 
 	[TestMethod]
+	public void Equipment_CraftPutsDownBinnedTool_ReturnRequiresPickupAndAvailableBin()
+	{
+		var f = new EquipmentFixture();
+		var job = f.Service();
+		job.SetupGet(x => x.ActionPlan).Returns(new EmploymentActionPlan([new CraftTriggerActionStep("42")]));
+		var bin = f.NewTool(86).Object;
+		var gear = f.Gear.Object;
+		f.Register.Load(f.Rule with { BinId = bin.Id });
+		f.Worker.Setup(x => x.CanSee(gear)).Returns(true);
+		f.Worker.Setup(x => x.CanSee(bin)).Returns(true);
+		f.Body.Setup(x => x.Get(gear)).Callback(f.Hold);
+		f.Body.Setup(x => x.Put(gear, bin, null, 0, null, false, false)).Callback(() =>
+		{
+			f.Gear.SetupGet(x => x.InInventoryOf).Returns((IBody)null!);
+			f.Gear.SetupGet(x => x.ContainedIn).Returns(bin);
+		});
+
+		Assert.IsTrue(f.Register.TryClaimTools(job.Object, [gear.Id], out _));
+		Assert.IsFalse(f.Register.ReturnCraftTools(job.Object, f.Worker.Object, false, out var reason));
+		StringAssert.Contains(reason, "free hands");
+		Assert.AreEqual(job.Object.Id, f.Entry.TaskId);
+		f.Body.Verify(x => x.Get(gear), Times.Never);
+		f.Body.Setup(x => x.CanGet(gear, 0)).Returns(true);
+		Assert.IsFalse(f.Register.ReturnCraftTools(job.Object, f.Worker.Object, false, out reason));
+		StringAssert.Contains(reason, "return bin");
+		Assert.AreSame(f.Body.Object, gear.InInventoryOf);
+		Assert.AreEqual(job.Object.Id, f.Entry.TaskId);
+
+		f.Body.Setup(x => x.CanPut(gear, bin, null, 0, false)).Returns(true);
+		Assert.IsTrue(f.Register.ReturnCraftTools(job.Object, f.Worker.Object, false, out reason), reason);
+		Assert.AreSame(bin, gear.ContainedIn);
+		Assert.IsNull(f.Entry.TaskId);
+		Assert.IsNull(f.Entry.CustodianId);
+		f.Body.Verify(x => x.Get(gear), Times.Once);
+		f.Body.Verify(x => x.Put(gear, bin, null, 0, null, false, false), Times.Once);
+	}
+
+	[TestMethod]
+	public void Equipment_CraftPreservesPersonalSignOutEvenIfToolWasPutDown()
+	{
+		var f = new EquipmentFixture();
+		var job = f.Service();
+		job.SetupGet(x => x.ActionPlan).Returns(new EmploymentActionPlan([new CraftTriggerActionStep("42")]));
+		f.Register.Load(f.Rule with { BinId = 86 });
+		f.Register.Load(f.Entry with { CustodianId = f.Worker.Object.Id });
+		Assert.IsTrue(f.Register.TryClaimTools(job.Object, [85], out _));
+		Assert.IsTrue(f.Register.ReturnCraftTools(job.Object, f.Worker.Object, false, out var reason), reason);
+		Assert.AreEqual(f.Worker.Object.Id, f.Entry.CustodianId);
+		Assert.IsNull(f.Entry.TaskId);
+		f.Body.Verify(x => x.Get(f.Gear.Object), Times.Never);
+	}
+
+	[TestMethod]
 	public void Equipment_LiquidCanBeDrawnWithoutConsumingOrSharingAClaimedVessel()
 	{
 		var f = new EquipmentFixture();

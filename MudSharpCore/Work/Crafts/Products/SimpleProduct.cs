@@ -8,7 +8,7 @@ using MudSharp.Models;
 
 namespace MudSharp.Work.Crafts.Products;
 
-public class SimpleProduct : BaseProduct
+public class SimpleProduct : BaseProduct, ICountedItemCraftProduct
 {
     protected SimpleProduct(CraftProduct product, ICraft craft, IFuturemud gameworld) : base(product, craft, gameworld)
     {

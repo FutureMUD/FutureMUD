@@ -96,6 +96,12 @@ public interface IShop : IFrameworkItem, ISaveable, IProgVariable, IEmploymentHo
     IEnumerable<(IGameItem Item, IMerchandise Merchandise, decimal Price)> AllMerchandiseForVirtualShoppers { get; }
 #nullable enable annotations
     void BuyVirtualShopper(IMerchandise merchandise, IGameItem item, int quantity, IShopper? shopper = null);
+    /// <summary>Settle a currently stocked sale only if its actual quote fits the maximum price.</summary>
+    bool TryBuyVirtualShopper(IMerchandise merchandise, IGameItem item, int quantity, decimal maximumPrice,
+        int protectedStock, IShopper? shopper, out decimal price);
+	/// <summary>Buy one priced mass from a single sale pile, leaving at least the requested number of whole units.</summary>
+	bool TryBuyVirtualCommodityUnit(IMerchandise merchandise, IGameItem pile, double pricingWeight, decimal maximumPrice,
+		int protectedUnits, IShopper? shopper, out decimal price);
 #nullable restore annotations
 
     (bool Truth, string Reason) CanBuy(ICharacter actor, IMerchandise merchandise, int quantity, IPaymentMethod method, string extraArguments = null);

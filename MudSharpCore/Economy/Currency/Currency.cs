@@ -3,6 +3,7 @@ using MudSharp.Database;
 using MudSharp.Effects.Concrete;
 using MudSharp.Framework.Save;
 using MudSharp.FutureProg.Variables;
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace MudSharp.Economy.Currency;
@@ -17,6 +18,43 @@ public static class CurrencyExtensions
             )
         );
     }
+
+	// A partial match or a discarded fraction of a base unit could empty a till
+	// when the manager meant to leave change. Only accept a complete amount.
+	internal static bool TryGetExactPrice(this ICurrency currency, string text, out decimal amount)
+	{
+		amount = 0M;
+		if (string.IsNullOrWhiteSpace(text) || text.Contains('-')) return false;
+		if (text == "0") return true;
+
+		var total = 0M;
+		var end = 0;
+		foreach (Match token in Currency.BaseCurrencyRegex.Matches(text))
+		{
+			if (!text.AsSpan(end, token.Index - end).IsWhiteSpace()) return false;
+			var part = currency.CurrencyDivisions
+				.SelectMany(division => division.Patterns.Select(pattern => (Division: division, Match: pattern.Match(token.Value))))
+				.FirstOrDefault(x => x.Match.Success && x.Match.Length == token.Length);
+			if (part.Division is null || part.Division.BaseUnitConversionRate <= 0 ||
+			    !decimal.TryParse(part.Match.Groups[1].Value, NumberStyles.AllowDecimalPoint,
+				    CultureInfo.InvariantCulture, out var value)) return false;
+
+			try
+			{
+				total += value * part.Division.BaseUnitConversionRate;
+			}
+			catch (OverflowException)
+			{
+				return false;
+			}
+
+			end = token.Index + token.Length;
+		}
+
+		if (end == 0 || !text.AsSpan(end).IsWhiteSpace() || decimal.Truncate(total) != total) return false;
+		amount = total;
+		return true;
+	}
 }
 
 public class Currency : SaveableItem, ICurrency
@@ -287,14 +325,14 @@ public class Currency : SaveableItem, ICurrency
     public CollectionDictionary<CurrencyDescriptionPatternType, ICurrencyDescriptionPattern> PatternDictionary { get; } =
         new();
 
-    private static readonly Regex _baseCurrencyRegex =
+    internal static readonly Regex BaseCurrencyRegex =
         new(@"([^\d\s]){0,1}(\d{1,}[\.\d]{0,})[ ]{0,1}([a-zA-Z]+)*");
 
     public decimal GetBaseCurrency(string pattern, out bool success)
     {
         decimal baseSum = 0;
         bool found = false;
-        foreach (Match match in _baseCurrencyRegex.Matches(pattern))
+        foreach (Match match in BaseCurrencyRegex.Matches(pattern))
         {
             ICurrencyDivision division =
                 CurrencyDivisions.FirstOrDefault(x => x.Patterns.Any(y => y.IsMatch(match.Groups[0].Value)));
@@ -321,7 +359,7 @@ public class Currency : SaveableItem, ICurrency
     {
         bool found = false;
         amount = 0.0M;
-        foreach (Match match in _baseCurrencyRegex.Matches(pattern))
+        foreach (Match match in BaseCurrencyRegex.Matches(pattern))
         {
             ICurrencyDivision division =
                 CurrencyDivisions.FirstOrDefault(x => x.Patterns.Any(y => y.IsMatch(match.Groups[0].Value)));

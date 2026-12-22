@@ -928,7 +928,7 @@ All of the following commands must happen with an edited clan selected:
             duration > property.LeaseOrder.MaximumLeaseDuration)
         {
             actor.OutputHandler.Send(
-                $"You may only lease for a duration between {property.LeaseOrder!.MinimumLeaseDuration.Humanize(3, actor.Account.Culture).ColourValue()} and {property.LeaseOrder!.MinimumLeaseDuration.Humanize(3, actor.Account.Culture).ColourValue()}.");
+                $"You may only lease for a duration between {property.LeaseOrder!.MinimumLeaseDuration.Humanize(3, actor.Account.Culture).ColourValue()} and {property.LeaseOrder!.MaximumLeaseDuration.Humanize(3, actor.Account.Culture).ColourValue()}.");
             return;
         }
 
@@ -985,40 +985,7 @@ All of the following commands must happen with an edited clan selected:
         actor.OutputHandler.Handle(new EmoteOutput(new Emote(
             $"@ lease|leases the property {property.Name.ColourName()} on behalf of {clan.FullName.ColourName()}.",
             actor, actor)));
-        if (property.PropertyKeys.Any())
-        {
-            IGameItem givenItem;
-            if (property.PropertyKeys.Count() == 1)
-            {
-                givenItem = property.PropertyKeys.Single().GameItem;
-                property.PropertyKeys.Single().IsReturned = false;
-                givenItem.Login();
-            }
-            else
-            {
-                List<IGameItem> list = new();
-                foreach (IPropertyKey key in property.PropertyKeys)
-                {
-                    list.Add(key.GameItem);
-                    key.IsReturned = false;
-                    key.GameItem.Login();
-                }
-
-                givenItem = PileGameItemComponentProto.CreateNewBundle(list);
-                actor.Gameworld.Add(givenItem);
-            }
-
-            if (actor.Body.CanGet(givenItem, 0))
-            {
-                actor.Body.Get(givenItem, silent: true);
-            }
-            else
-            {
-                givenItem.RoomLayer = actor.RoomLayer;
-                givenItem.InsertAtSource(actor, true);
-                actor.OutputHandler.Send($"You couldn't hold {givenItem.HowSeen(actor)}, so it is on the ground.");
-            }
-        }
+        PropertyModule.GivePropertyKeys(actor, property);
     }
 
     private static void ClanBuyProperty(ICharacter actor, StringStack ss)
@@ -1120,40 +1087,7 @@ All of the following commands must happen with an edited clan selected:
             $"@ purchase|purchases the property {property.Name.ColourName()} for $1 on behalf of {clan.FullName.ColourName()}.",
             actor, actor, new DummyPerceivable(ez.Currency.Describe(amount, CurrencyDescriptionPatternType.Short)))));
 
-        if (property.PropertyKeys.Any(x => !x.IsReturned))
-        {
-            IGameItem givenItem;
-            if (property.PropertyKeys.Count(x => !x.IsReturned) == 1)
-            {
-                givenItem = property.PropertyKeys.Single(x => !x.IsReturned).GameItem;
-                property.PropertyKeys.Single(x => !x.IsReturned).IsReturned = false;
-                givenItem.Login();
-            }
-            else
-            {
-                List<IGameItem> list = new();
-                foreach (IPropertyKey key in property.PropertyKeys.Where(x => !x.IsReturned))
-                {
-                    list.Add(key.GameItem);
-                    key.IsReturned = false;
-                    key.GameItem.Login();
-                }
-
-                givenItem = PileGameItemComponentProto.CreateNewBundle(list);
-                actor.Gameworld.Add(givenItem);
-            }
-
-            if (actor.Body.CanGet(givenItem, 0))
-            {
-                actor.Body.Get(givenItem, silent: true);
-            }
-            else
-            {
-                givenItem.RoomLayer = actor.RoomLayer;
-                givenItem.InsertAtSource(actor, true);
-                actor.OutputHandler.Send($"You couldn't hold {givenItem.HowSeen(actor)}, so it is on the ground.");
-            }
-        }
+        PropertyModule.GivePropertyKeys(actor, property);
     }
 
     private static void ClanDivestOwnership(ICharacter actor, StringStack ss)

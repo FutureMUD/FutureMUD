@@ -349,6 +349,15 @@ This gives FutureMUD two different but connected economic layers:
 - macroeconomic pressure through markets, populations, and influences
 
 ### Property
+
+`PropertyKey.IsReturned` records custody. Payment for a lease, purchase or stay can change the customer’s ability to hold an item. The office issues only returned keys, and records the change after a successful handover. Guest keys remain available to the active guest at the hotel. A current lease reserves the other keys for the leaseholder even when ownership changes. Issuing, returning and replacing a key schedule a save.
+
+On a non-renewing tenancy with `RekeyOnLeaseEnd` enabled, `PropertyRekeying` groups registered mechanical keys and matching locks by case-insensitive lock type and nonzero pattern. It assigns a fresh pattern per group to the built-in and attached door locks, property-owned fixtures and designated tills in the letting. A door reached from two rooms changes once. Returned copies receive the new cut in place. Issued copies stay where they are and the registry points to new items with the same stamps. Registration IDs, hotel associations and replacement costs survive. Updating the registration date at turnover keeps a later issue out of an outgoing tenant’s bond calculation. Renewal and stale expiry callbacks leave access intact. The renewed term carries the bond and prepaid rent forward. The expired term is marked settled so a refund against it cannot pay twice or replace live keys.
+
+Listed rooms of an approved hotel and active guest rooms keep their own keys. A missing issued key at manual checkout or automatic expiry incurs the existing replacement charge. Only its matching groups in that room change, including their assigned spares. Shared registrations and doors connecting guest rooms require separate access management. A lost registered ring is rebuilt from its remaining keys that fit the premises. Unmatched personal keys are excluded.
+
+For a guest refund, the hotel prepares a reversible coin placement in the guest's inventory. A rejected debit undoes the placement. If the guest cannot carry the coins, both the guest credit and the hotel's funds remain intact. Claimed lost property stays registered until the recipient can take the exact bundle. Checkout excludes every registered furnishing from lost property, so builders should register the entire set of permanent room fittings.
+
 Property is a distinct economy subsystem rather than an afterthought on clans or cells.
 
 Verified current property entities include:
@@ -704,7 +713,7 @@ This design is why FutureMUD can support very different notation schemes without
 ### Shop Pricing, Taxes, and Transactions
 After world items load, `Shop.PostLoadInitialisation` rebuilds each merchandise line's item IDs and quantities from the shop's physical stock. This includes the contents of a linked market stall. Loading saved stock creates no transaction. Subsequent stocktakes compare the observed quantity with that opening count and account for any unexplained gain or loss.
 
-Permanent shops, including restaurants, save explicit display designations in `ShopDisplayContainers`. Each row links one shop to one physical game item. Startup loads the IDs with the shop, before it needs to resolve the fixtures. A fixture appears in `DisplayContainers` only while it is a top-level item in a room belonging to that shop. Moving it away temporarily preserves the link. Removing the designation deletes the link, and deleting either the shop or the item cascades to its links. Merchandise preferences and tills retain their separate records.
+Permanent shops load the existing till and shopfront links before reconciling them by item or room. Saving in a fresh context preserves matching links. Permanent shops, including restaurants, save explicit display designations in `ShopDisplayContainers`. Each row links one shop to one physical game item. Startup loads the IDs with the shop, before it needs to resolve the fixtures. A fixture appears in `DisplayContainers` only while it is a top-level item in a room belonging to that shop. Moving it away temporarily preserves the link. Removing the designation deletes the link, and deleting either the shop or the item cascades to its links. Merchandise preferences and tills retain their separate records.
 
 Shops persist the selected market ID independently of the resolved object. The economy loads before markets, so a shop resolves its market on demand and retains its selection through a save during startup. A merchandise quote checks tags on its prototype and, for a commodity, the tag on the profile. A physical pile also supplies its own commodity tag. Tag matching includes descendants. The highest matching multiplier applies once, including for an empty shelf. A profile with `IgnoreMarketPricing` supplies a neutral multiplier and zero flat adjustment to the shop and employment purchase estimates.
 
@@ -907,6 +916,10 @@ Availability calculates the same explicit-equipment, implicit wound-care, and im
 Cancellation is exact-request scoped. Hospital-started `SurgicalProcedureEffect` instances carry their originating hospital request id and only matching effects are aborted. Blood cleanup uses the linked task's assigned worker plus its persisted current/used IV container ids; it moves no untracked theatre, container, employee, or cancelling-player bag.
 
 ## Restaurant and Cafe Service
+
+Restaurant saves retain room assignments by room and role, table designations by item, and kitchen storage by item within each shop. They update storage roles in place and add or remove only the links that changed. The shop and its configuration share the same save batch.
+
+Automated table and takeaway service remove a prepared item from its kitchen or serving room before delivery. Each order keeps the identity of its dish or package, including when the customer has no free hand. A change of custody during removal prevents a second placement.
 
 `RestaurantMaximumOrderQuantity` defaults to 100 servings per order and is clamped to 1–1,000. Each orderer may have at most 1,000 queued, preparing or ready servings at one restaurant, preventing repeated small orders from bypassing that bound. New requests are validated before menu pricing, payment or persistence. Persisted quantities outside 1–1,000 fail for manager recovery before stock loops, NPC crafting or automated item creation; existing payment records are preserved. Lowering the configured limit does not invalidate already accepted quantities within the hard ceiling. Wait calculations saturate without tick overflow, and ready timestamps saturate at the last valid date.
 

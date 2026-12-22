@@ -40,7 +40,7 @@ stable create "Wayfarer Inn Stables" <zone-id> none
 stable close
 ```
 
-The innkeeper then goes to the zone's conveyancing office and runs `property claimshops "Wayfarer Inn"`. This assigns the restaurant shop and stable to the innkeeper. Do this before hiring staff, since claiming can replace the existing roster. On leased premises the authorised leaseholder can claim these businesses. Use the authorised property owner for the hotel licence and room configuration. [Room building](Room_Building_Builder_Guide.md) · [Property and conveyancing](Clan_Builder_Guide.md#own-the-town-hall-and-lease-out-a-workshop)
+The innkeeper then goes to the zone's conveyancing office and runs `property claimshops "Wayfarer Inn"`. This assigns the restaurant shop and stable to the innkeeper. The shop grants an active proprietor contract. The stable resets its roster, so claim it before hiring stable staff. On leased premises the authorised leaseholder can claim these businesses. Use the authorised property owner for the hotel licence and room configuration. [Room building](Room_Building_Builder_Guide.md) · [Property and conveyancing](Clan_Builder_Guide.md#own-the-town-hall-and-lease-out-a-workshop)
 
 ## Set up the guestrooms
 
@@ -106,13 +106,19 @@ roomrent list "Wayfarer Inn"
 roomrent rent "Wayfarer Inn" "River Room" 2d
 ```
 
-The courier receives the registered key. Before checking out, they take their belongings and hold the issued key so checkout can return it automatically.
+Keep a hand free for the registered key. If the courier booked from elsewhere or cannot hold the key after paying, it remains with the hotel. The guest can collect it during the stay with `roomrent claim here` at the hotel. Checkout only charges for missing keys that were issued. Before checking out, take personal belongings and hold the issued key for automatic return.
+
+Register **every** item that should stay in a guest room with `roomrent furnish add`, including lamps and chairs. At checkout the hotel collects unregistered loose items as lost property. Test a second booking to confirm the next guest still has all the fittings.
+
+A guest refund goes into reachable coins, an open carried container with space or a free hand. If there is no room, leave the money on account and use `roomrent claim` after making space. Held belongings also stay in the hotel's custody until the recipient can take them. Their usual retention period still applies.
 
 ```text
 roomrent checkout "Wayfarer Inn" "River Room"
 ```
 
-Checkout deducts charges for missing keys and missing or damaged furnishings. If the deductions exceed the deposit, the guest can pay the balance with `roomrent pay "Wayfarer Inn"`. If a key goes missing, check whether the lock needs to be re-keyed. A replacement charge settles the bill, while physical access still depends on the lock.
+Checkout deducts charges for missing keys and missing or damaged furnishings. If the deductions exceed the deposit, the guest can pay the balance with `roomrent pay "Wayfarer Inn"`. If an issued key is missing at checkout or expiry, the hotel replaces it and recuts the matching mechanical locks in that room. Spare keys assigned to the room follow the new cut. A key returned at checkout or left at the desk costs nothing and does not trigger a change.
+
+Give each guest room a distinct lock and key registration. Use a separate key for a common entrance. The hotel leaves other rooms, connecting doors between guest rooms and shared registrations alone. Check shared access manually if a guest loses a common key.
 
 Guests can recover an unpaid refund or held belongings with `roomrent claim "Wayfarer Inn"`. The innkeeper can set the holding period with `roomrent retention "Wayfarer Inn" <timespan>` and inspect or extend individual bundles with `roomrent lost list "Wayfarer Inn"` and `roomrent lost extend "Wayfarer Inn" <bundle-id> <timespan>`. After the holding period expires, the hotel can auction or liquidate unclaimed property. Communicate the period to guests and show them where to make a claim.
 

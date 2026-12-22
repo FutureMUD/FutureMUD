@@ -78,21 +78,40 @@ public class PermanentShop : Shop, IPermanentShop, IRecoverableSaveFailure
 			_displayContainersChanged = false;
 		}
 
-        FMDB.Context.ShopsTills.RemoveRange(dbitem.ShopsTills);
-        foreach (long item in _tillItemIds)
-        {
-            Models.GameItem dbtill = FMDB.Context.GameItems.Find(item);
-            if (dbtill != null)
-            {
-                dbitem.ShopsTills.Add(new ShopsTill { Shop = dbitem, GameItemId = item });
-            }
-        }
+		var context = FMDB.Context;
+		var entry = context.Entry(dbitem);
+		entry.Collection(x => x.ShopsTills).Load();
+		var tills = _tillItemIds.ToHashSet();
+		foreach (var till in dbitem.ShopsTills.ToList())
+		{
+			if (!tills.Remove(till.GameItemId))
+			{
+				context.ShopsTills.Remove(till);
+			}
+		}
 
-        FMDB.Context.ShopsStoreroomRooms.RemoveRange(dbitem.ShopsStoreroomRooms);
-        foreach (IRoom room in ShopfrontRooms)
-        {
-            dbitem.ShopsStoreroomRooms.Add(new ShopsStoreroomRoom { Shop = dbitem, RoomId = room.Id });
-        }
+		foreach (var id in tills)
+		{
+			if (context.GameItems.Find(id) is not null)
+			{
+				context.ShopsTills.Add(new ShopsTill { ShopId = Id, GameItemId = id });
+			}
+		}
+
+		entry.Collection(x => x.ShopsStoreroomRooms).Load();
+		var rooms = ShopfrontRooms.Select(x => x.Id).ToHashSet();
+		foreach (var room in dbitem.ShopsStoreroomRooms.ToList())
+		{
+			if (!rooms.Remove(room.RoomId))
+			{
+				context.ShopsStoreroomRooms.Remove(room);
+			}
+		}
+
+		foreach (var id in rooms)
+		{
+			context.ShopsStoreroomRooms.Add(new ShopsStoreroomRoom { ShopId = Id, RoomId = id });
+		}
     }
 
 	void IRecoverableSaveFailure.RecoverFromSaveFailure()

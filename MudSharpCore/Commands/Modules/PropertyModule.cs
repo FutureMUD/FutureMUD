@@ -50,8 +50,8 @@ The options you can use with this command are as follows:
 	#3property buy <name> <bankcode>:<accn>#0 - buys a property that is for sale, paying with a bank account
 	#3property buy <name> loan <offer id> [from <account>]#0 - closes your mortgage and pays your contribution
 	#3property proceeds [clan <name>] [withdraw <amount>]#0 - collects sale proceeds held for a seller without an account
-	#3property lease <name>#0 - leases a property that is available for lease
-	#3property lease <name> <bankcode>:<accn>#0 - leases a property that is available for lease, paying with a bank account
+	#3property lease <name> <duration>#0 - leases an available property, e.g. for 4w
+	#3property lease <name> <duration> <bankcode>:<accn>#0 - leases an available property, e.g. for 4w, paying with a bank account
 	#3property tenant <name> add <target>#0 - adds someone as a listed tenant on your lease
 	#3property tenant <name> remove <name>#0 - removes someone as a listed tenant on your lease
 	#3property pay <name> <amount>#0 - pays an amount towards your rent or owing debts
@@ -80,7 +80,7 @@ The following commands are specific to those who own a property (or who are mana
 	#3property autorenewlease <name>#0 - toggles whether a lease will automatically renew (true by default)
 	#3property autorelist <name>#0 - toggles whether a lease will automatically relist (true by default)
 	#3property allownovation <name>#0 - toggles whether a lesee can novate the lease to another (true by default)
-	#3property autorekey <name>#0 - toggles whether the property will rekey all locks at the end of a lease
+	#3property autorekey <name>#0 - toggles rekeying each registered lock group when a tenancy ends
 	#3property bond <name> <bond>#0 - changes the bond required for a lease
 	#3property rent <name> <price>#0 - changes the rent per interval for the lease
 	#3property cancellease <name>#0 - cancels a lease order for the property
@@ -114,7 +114,7 @@ The options you can use with this command are as follows:
 
 	#3property preview <name>#0 - previews a property that you own, are leasing, or is for sale/lease
 	#3property buy <name>#0 - buys a property that is for sale
-	#3property lease <name>#0 - leases a property that is available for lease
+	#3property lease <name> <duration>#0 - leases an available property, e.g. for 4w
 	#3property tenant <name> add <target>#0 - adds someone as a listed tenant on your lease
 	#3property tenant <name> remove <name>#0 - removes someone as a listed tenant on your lease
 	#3property pay <name> <amount>#0 - pays an amount towards your rent or owing debts
@@ -143,7 +143,7 @@ The following commands are specific to those who own a property (or who are mana
 	#3property autorenewlease <name>#0 - toggles whether a lease will automatically renew (true by default)
 	#3property autorelist <name>#0 - toggles whether a lease will automatically relist (true by default)
 	#3property allownovation <name>#0 - toggles whether a lesee can novate the lease to another (true by default)
-	#3property autorekey <name>#0 - toggles whether the property will rekey all locks at the end of a lease
+	#3property autorekey <name>#0 - toggles rekeying each registered lock group when a tenancy ends
 	#3property bond <name> <bond>#0 - changes the bond required for a lease
 	#3property rent <name> <price>#0 - changes the rent per interval for the lease
 	#3property cancellease <name>#0 - cancels a lease order for the property
@@ -646,46 +646,7 @@ The following commands are specific to those who own a property (or who are mana
             return;
         }
 
-        List<IPropertyKey> keys = property.PropertyKeys.Where(x => x.IsReturned).ToList();
-        if (keys.Count == 0)
-        {
-            actor.OutputHandler.Send($"There are no keys to collect for the {property.Name.ColourName()} property.");
-            return;
-        }
-
-        foreach (IPropertyKey key in keys)
-        {
-            key.GameItem.Login();
-            key.GameItem.ContainedIn?.Take(key.GameItem);
-            key.GameItem.InInventoryOf?.Take(key.GameItem);
-            key.GameItem.Location?.Extract(key.GameItem);
-            key.IsReturned = false;
-        }
-
-        IGameItem givenItem;
-        if (keys.Count == 1)
-        {
-            givenItem = keys.Single().GameItem;
-        }
-        else
-        {
-            givenItem = PileGameItemComponentProto.CreateNewBundle(keys.Select(x => x.GameItem));
-            actor.Gameworld.Add(givenItem);
-        }
-
-        givenItem.RoomLayer = actor.RoomLayer;
-        if (actor.Body.CanGet(givenItem, 0))
-        {
-            actor.Body.Get(givenItem, silent: true);
-        }
-        else
-        {
-            givenItem.InsertAtSource(actor, true);
-            actor.OutputHandler.Send("You couldn't hold the keys, so they have been put on the ground.");
-        }
-
-        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ claim|claims the keys for $2, and are|is given $1.",
-            actor, actor, givenItem, new DummyPerceivable($"the property {property.Name.ColourName()}"))));
+        GivePropertyKeys(actor, property, explicitClaim: true);
     }
 
     private static void PropertyClaimBond(ICharacter actor, StringStack ss)
@@ -744,7 +705,7 @@ The following commands are specific to those who own a property (or who are mana
 
         property.Lease.BondClaimed = amount;
         actor.OutputHandler.Send(
-            $"You claim an amount of {ez.Currency.Describe(property.Lease.BondPayment, CurrencyDescriptionPatternType.Short).ColourValue()} from the bond on the current lease of {property.Name.ColourName()}. This will be extracted from the bond returned to the leaseholder at the end of the bond."
+            $"You claim {ez.Currency.Describe(amount, CurrencyDescriptionPatternType.Short).ColourValue()} from the bond on {property.Name.ColourName()}. This amount will be deducted when the lease ends."
                 .Wrap(actor.InnerLineFormatLength));
     }
 
@@ -777,14 +738,14 @@ The following commands are specific to those who own a property (or who are mana
         IPropertyLease lease = property.ExpiredLeases.First(y =>
             !y.BondReturned &&
             y.IsAuthorisedLeaseHolder(actor));
-        if (property.PropertyKeys.Any(x => !x.IsReturned && x.AddedToPropertyOnDate < lease.LeaseStart))
+        List<IPropertyKey> keys = PropertyRekeying.LeaseKeys(property).Where(x => !x.IsReturned && x.AddedToPropertyOnDate < lease.LeaseStart)
+                           .ToList();
+        if (keys.Count > 0)
         {
             actor.OutputHandler.Send(
                 $"Warning: You have unreturned keys for this property. If you proceed, the cost of replacing them will be deducted from your bond. Would like to proceed?\n{Accept.StandardAcceptPhrasing}");
         }
 
-        List<IPropertyKey> keys = property.PropertyKeys.Where(x => !x.IsReturned && x.AddedToPropertyOnDate < lease.LeaseStart)
-                           .ToList();
         decimal keyCost = keys.Sum(x => x.CostToReplace);
         decimal bondReturned = lease.BondPayment + lease.PaymentBalance - lease.BondClaimed - keyCost;
         if (bondReturned <= 0.0M)
@@ -799,7 +760,7 @@ The following commands are specific to those who own a property (or who are mana
             if (lease.BondClaimed > 0.0M)
             {
                 reasons.Add(
-                    $"your landlord's claim of {property.EconomicZone.Currency.Describe(lease.PaymentBalance.InvertSign(), CurrencyDescriptionPatternType.Short).ColourValue()}");
+                    $"your landlord's claim of {property.EconomicZone.Currency.Describe(lease.BondClaimed, CurrencyDescriptionPatternType.Short).ColourValue()}");
             }
 
             if (keyCost > 0.0M)
@@ -821,8 +782,7 @@ The following commands are specific to those who own a property (or who are mana
 			lease.Id, "PropertyRentSettlement", $"Lease bond and prepaid rent refund for {property.Name}; lease #{lease.Id}"));
         foreach (IPropertyKey key in keys)
         {
-            key.GameItem = key.GameItem.DeepCopy(true, false);
-            key.IsReturned = true;
+            PropertyRekeying.ReplaceMissingKey(key);
         }
 
         IGameItem cash = CurrencyGameItemComponentProto.CreateNewCurrencyPile(
@@ -1363,7 +1323,7 @@ The following commands are specific to those who own a property (or who are mana
 
         property.LeaseOrder!.RekeyOnLeaseEnd = !property.LeaseOrder.RekeyOnLeaseEnd;
         actor.OutputHandler.Send(
-                $"The property {property.Name.ColourName()} will {(property.LeaseOrder.RekeyOnLeaseEnd ? "now" : "no longer")} rekey all locks when a lease ends.");
+                $"The property {property.Name.ColourName()} will {(property.LeaseOrder.RekeyOnLeaseEnd ? "now" : "no longer")} rekey each registered lock group when a lease ends without renewal.");
     }
 
     private static void PropertyBond(ICharacter actor, StringStack ss)
@@ -1850,7 +1810,7 @@ The following commands are specific to those who own a property (or who are mana
             duration > property.LeaseOrder.MaximumLeaseDuration)
         {
             actor.OutputHandler.Send(
-                $"You may only lease for a duration between {property.LeaseOrder!.MinimumLeaseDuration.Humanize(3, actor.Account.Culture).ColourValue()} and {property.LeaseOrder!.MinimumLeaseDuration.Humanize(3, actor.Account.Culture).ColourValue()}.");
+                $"You may only lease for a duration between {property.LeaseOrder!.MinimumLeaseDuration.Humanize(3, actor.Account.Culture).ColourValue()} and {property.LeaseOrder!.MaximumLeaseDuration.Humanize(3, actor.Account.Culture).ColourValue()}.");
             return;
         }
 
@@ -1909,40 +1869,7 @@ The following commands are specific to those who own a property (or who are mana
         property.ClaimHospitals(actor);
         actor.OutputHandler.Handle(
             new EmoteOutput(new Emote($"@ lease|leases the property {property.Name.ColourName()}.", actor, actor)));
-        if (property.PropertyKeys.Any())
-        {
-            IGameItem givenItem;
-            if (property.PropertyKeys.Count() == 1)
-            {
-                givenItem = property.PropertyKeys.Single().GameItem;
-                property.PropertyKeys.Single().IsReturned = false;
-                givenItem.Login();
-            }
-            else
-            {
-                List<IGameItem> list = new();
-                foreach (IPropertyKey key in property.PropertyKeys)
-                {
-                    list.Add(key.GameItem);
-                    key.IsReturned = false;
-                    key.GameItem.Login();
-                }
-
-                givenItem = PileGameItemComponentProto.CreateNewBundle(list);
-                actor.Gameworld.Add(givenItem);
-            }
-
-            if (actor.Body.CanGet(givenItem, 0))
-            {
-                actor.Body.Get(givenItem, silent: true);
-            }
-            else
-            {
-                givenItem.RoomLayer = actor.RoomLayer;
-                givenItem.InsertAtSource(actor, true);
-                actor.OutputHandler.Send($"You couldn't hold {givenItem.HowSeen(actor)}, so it is on the ground.");
-            }
-        }
+        GivePropertyKeys(actor, property);
     }
 
     private static void PropertyTerminateLease(ICharacter actor, StringStack ss)
@@ -2143,40 +2070,7 @@ The following commands are specific to those who own a property (or who are mana
             $"@ purchase|purchases the property {property.Name.ColourName()} for $1.", actor, actor,
             new DummyPerceivable(ez.Currency.Describe(amount, CurrencyDescriptionPatternType.Short)))));
 
-        if (property.PropertyKeys.Any(x => !x.IsReturned))
-        {
-            IGameItem givenItem;
-            if (property.PropertyKeys.Count(x => !x.IsReturned) == 1)
-            {
-                givenItem = property.PropertyKeys.Single(x => !x.IsReturned).GameItem;
-                property.PropertyKeys.Single(x => !x.IsReturned).IsReturned = false;
-                givenItem.Login();
-            }
-            else
-            {
-                List<IGameItem> list = new();
-                foreach (IPropertyKey key in property.PropertyKeys.Where(x => !x.IsReturned))
-                {
-                    list.Add(key.GameItem);
-                    key.IsReturned = false;
-                    key.GameItem.Login();
-                }
-
-                givenItem = PileGameItemComponentProto.CreateNewBundle(list);
-                actor.Gameworld.Add(givenItem);
-            }
-
-            if (actor.Body.CanGet(givenItem, 0))
-            {
-                actor.Body.Get(givenItem, silent: true);
-            }
-            else
-            {
-                givenItem.RoomLayer = actor.RoomLayer;
-                givenItem.InsertAtSource(actor, true);
-                actor.OutputHandler.Send($"You couldn't hold {givenItem.HowSeen(actor)}, so it is on the ground.");
-            }
-        }
+        GivePropertyKeys(actor, property);
     }
 
     private static void PropertySell(ICharacter actor, StringStack ss)

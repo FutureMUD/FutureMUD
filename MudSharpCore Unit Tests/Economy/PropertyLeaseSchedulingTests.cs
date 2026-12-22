@@ -12,6 +12,8 @@ using MudSharp.Framework;
 using MudSharp.Framework.Save;
 using MudSharp.Framework.Scheduling;
 using MudSharp.FutureProg;
+using MudSharp.GameItems;
+using MudSharp.TimeAndDate;
 using MudSharp.TimeAndDate.Date;
 using MudSharp.TimeAndDate.Listeners;
 using MudSharp.TimeAndDate.Time;
@@ -38,11 +40,12 @@ public class PropertyLeaseSchedulingTests
 			_world.SetupGet(x => x.HeartbeatManager).Returns(Mock.Of<IHeartbeatManager>());
 			_world.SetupGet(x => x.FutureProgs).Returns(new All<IFutureProg>());
 			_world.SetupGet(x => x.Stables).Returns(new All<IStable>());
+			_world.SetupGet(x => x.Properties).Returns(new All<IProperty>());
 			_world.SetupGet(x => x.Hospitals).Returns(new All<IHospital>());
 			var zone = new Mock<IEconomicZone>();
 			zone.SetupGet(x => x.Id).Returns(1);
 			zone.SetupGet(x => x.FinancialPeriodReferenceCalendar).Returns(_calendar);
-			zone.SetupGet(x => x.Currency).Returns(_world.Object.Currencies.Get(1));
+			zone.SetupGet(x => x.Currency).Returns(_world.Object.Currencies.Get(1)!);
 			_world.SetupGet(x => x.EconomicZones).Returns(new All<IEconomicZone> { zone.Object });
 			_world.Setup(x => x.Add(It.IsAny<ITemporalListener>()))
 				.Callback<ITemporalListener>(listener => _listeners.Add((ListenerBase)listener));
@@ -205,12 +208,24 @@ public class PropertyLeaseSchedulingTests
 		var property = f.Load(interval: "every 1 months +000", endYear: 2001);
 		var prior = property.Lease;
 		prior.AutoRenew = true;
+		prior.BondPayment = 30M;
+		property.LeaseOrder.RekeyOnLeaseEnd = true;
+		var key = new Mock<IPropertyKey>();
+		key.SetupGet(x => x.IsReturned).Returns(true);
+		key.SetupGet(x => x.GameItem).Returns(Mock.Of<IGameItem>());
+		property.AddKey(key.Object);
 		prior.Leaseholder = Mock.Of<IClan>(x => x.Id == 7L && x.FrameworkItemType == "Clan");
 		f.Clock.CurrentTime.AddSeconds(60);
 		var renewal = property.Lease;
 		Assert.AreNotSame(prior, renewal);
+		prior.TerminateLease();
+		Assert.AreSame(renewal, property.Lease);
+		key.VerifySet(x => x.AddedToPropertyOnDate = It.IsAny<MudDateTime>(), Times.Never);
 		Assert.AreEqual(prior.LeaseEnd, renewal.LeaseStart);
 		Assert.AreEqual(prior.PricePerInterval, renewal.PricePerInterval);
+		Assert.IsTrue(prior.BondReturned);
+		Assert.IsFalse(renewal.BondReturned);
+		Assert.AreEqual(30M, renewal.BondPayment);
 		Assert.AreEqual(48m, renewal.PaymentBalance);
 		Assert.AreEqual(2, f.ActiveListeners);
 		Assert.IsEmpty(f.Activity);
@@ -221,6 +236,63 @@ public class PropertyLeaseSchedulingTests
 		Assert.AreEqual(24m, renewal.PaymentBalance);
 		Assert.AreEqual(48m, prior.PaymentBalance);
 		renewal.TerminateLease();
+		Assert.AreEqual(0, f.ActiveListeners);
+	}
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void Expiry_OnlyActualTurnoverResetsKeyRegistrationAndIgnoresRepeatedTermination(bool enabled)
+	{
+		var f = new Fixture();
+		f.At(2001, 19, 10, 55, 22);
+		var property = f.Load(endYear: 2001);
+		property.LeaseOrder.RekeyOnLeaseEnd = enabled;
+		var lease = property.Lease;
+		var key = new Mock<IPropertyKey>();
+		key.SetupGet(x => x.IsReturned).Returns(true);
+		key.SetupGet(x => x.GameItem).Returns(Mock.Of<IGameItem>());
+		key.SetupProperty(x => x.AddedToPropertyOnDate, lease.LeaseStart);
+		property.AddKey(key.Object);
+		f.Clock.CurrentTime.AddSeconds(60);
+		Assert.IsNull(property.Lease);
+		Assert.AreEqual(enabled, key.Object.AddedToPropertyOnDate > lease.LeaseStart);
+		lease.TerminateLease();
+		key.VerifySet(x => x.AddedToPropertyOnDate = It.IsAny<MudDateTime>(),
+			enabled ? Times.Once() : Times.Never());
+	}
+
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void Termination_ReplacesAnOutstandingKeyOnceAndCapsTheClaimAtTheBond(bool rekey)
+	{
+		var f = new Fixture();
+		f.At(2001, 19, 10, 55, 22);
+		var property = f.Load();
+		property.LeaseOrder.RekeyOnLeaseEnd = rekey;
+		var prior = property.Lease;
+		prior.AutoRenew = true;
+		prior.BondPayment = 20M;
+		var original = new Mock<IGameItem>();
+		var replacement = Mock.Of<IGameItem>(item => item.Gameworld == property.Gameworld);
+		var prototype = new Mock<IGameItemProto>();
+		prototype.Setup(x => x.CreateNew(null)).Returns(replacement);
+		original.SetupGet(x => x.Prototype).Returns(prototype.Object);
+		var registration = new Mock<IPropertyKey>();
+		registration.SetupProperty(x => x.IsReturned, false);
+		registration.SetupProperty(x => x.GameItem, original.Object);
+		registration.SetupGet(x => x.CostToReplace).Returns(24M);
+		property.AddKey(registration.Object);
+
+		prior.TerminateLease();
+		prior.TerminateLease();
+		Assert.IsNull(property.Lease);
+		Assert.AreEqual(20M, prior.BondClaimed);
+		Assert.AreSame(replacement, registration.Object.GameItem);
+		Assert.IsTrue(registration.Object.IsReturned);
+		prototype.Verify(x => x.CreateNew(null), Times.Once);
+		Mock.Get(replacement).Verify(x => x.Quit(), Times.Once);
 		Assert.AreEqual(0, f.ActiveListeners);
 	}
 

@@ -1375,38 +1375,62 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 		config.TakeawayBagPrototypeId = TakeawayBagPrototype?.Id ?? _takeawayBagPrototypeId;
 		config.TakeawayBagPrototypeRevisionNumber = TakeawayBagPrototype?.RevisionNumber ?? _takeawayBagPrototypeRevisionNumber;
 
-		var existingRooms = context.RestaurantRooms.Where(x => x.RestaurantShopId == Id).ToList();
-		context.RestaurantRooms.RemoveRange(existingRooms);
-		foreach (var assignment in _rooms.DistinctBy(x => (x.Room.Id, x.Role)))
+		// A save batch can already be tracking these composite keys. Keep existing links and
+		// reconcile the loaded collections, including any additions staged in this context.
+		var entry = context.Entry(config);
+		entry.Collection(x => x.Rooms).Load();
+		var rooms = _rooms.Select(x => (RoomId: x.Room.Id, Role: (int)x.Role)).ToHashSet();
+		foreach (var room in config.Rooms.ToList())
 		{
-			context.RestaurantRooms.Add(new DbRestaurantRoom
+			if (!rooms.Remove((room.RoomId, room.Role)))
 			{
-				RestaurantShopId = Id,
-				RoomId = assignment.Room.Id,
-				Role = (int)assignment.Role
-			});
+				context.RestaurantRooms.Remove(room);
+			}
 		}
 
-		var existingTables = context.RestaurantTables.Where(x => x.RestaurantShopId == Id).ToList();
-		context.RestaurantTables.RemoveRange(existingTables);
-		foreach (var tableId in _tableIds)
+		foreach (var (roomId, role) in rooms)
+		{
+			context.RestaurantRooms.Add(new DbRestaurantRoom { RestaurantShopId = Id, RoomId = roomId, Role = role });
+		}
+
+		entry.Collection(x => x.Tables).Load();
+		var tables = _tableIds.ToHashSet();
+		foreach (var table in config.Tables.ToList())
+		{
+			if (!tables.Remove(table.GameItemId))
+			{
+				context.RestaurantTables.Remove(table);
+			}
+		}
+
+		foreach (var tableId in tables)
 		{
 			context.RestaurantTables.Add(new DbRestaurantTable { RestaurantShopId = Id, GameItemId = tableId });
 		}
 
-		var existingStorage = context.RestaurantStorageContainers.Where(x => x.RestaurantShopId == Id).ToList();
-		context.RestaurantStorageContainers.RemoveRange(existingStorage);
-		foreach (var storage in _storageContainers.OfType<RestaurantStorageContainer>()
-			         .Where(x => x.Roles != RestaurantStorageRole.None))
+		entry.Collection(x => x.StorageContainers).Load();
+		var containers = _storageContainers
+			.Where(x => x.Roles != RestaurantStorageRole.None)
+			.ToDictionary(x => x.GameItemId, x => (int)x.Roles);
+		foreach (var storage in config.StorageContainers.ToList())
+		{
+			if (containers.Remove(storage.GameItemId, out var roles))
+			{
+				storage.Roles = roles;
+			}
+			else
+			{
+				context.RestaurantStorageContainers.Remove(storage);
+			}
+		}
+
+		foreach (var (itemId, roles) in containers)
 		{
 			context.RestaurantStorageContainers.Add(new DbRestaurantStorageContainer
 			{
-				RestaurantShopId = Id,
-				GameItemId = storage.GameItemId,
-				Roles = (int)storage.Roles
+				RestaurantShopId = Id, GameItemId = itemId, Roles = roles
 			});
 		}
-
 	}
 
 	private RestaurantOperationResult CreateOrder(ICharacter orderer, ICharacter recipient, RestaurantTableSession? session,
@@ -2215,6 +2239,49 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 		employee.OutputHandler.Handle(new EmoteOutput(emote));
 	}
 
+	internal static bool TryDeliverAutomatically(IRestaurant restaurant, ICharacter recipient, IGameItem item)
+	{
+		if (recipient.Location is not { } destination || item.Deleted || item.Destroyed ||
+		    item.InInventoryOf is not null || item.ContainedIn is not null)
+		{
+			return false;
+		}
+
+		// A kitchen can be in a different room. An ordinary pickup there fails reach,
+		// and inserting the same item in the dining room leaves it in both rooms.
+		if (ComponentItemTransfer.DirectLocationOf(item) is { } source)
+		{
+			if (!(restaurant.KitchenRooms.Contains(source) || restaurant.StockroomRoom == source ||
+			      restaurant.ServiceRooms.Contains(source)) || !source.GameItems.Contains(item))
+			{
+				return false;
+			}
+
+			item.Get(null);
+		}
+
+		// Removal callbacks may already have moved or consumed the prepared item.
+		if (!ComponentItemTransfer.IsDetached(item))
+		{
+			return false;
+		}
+
+		if (recipient.Location == destination && recipient.Body.GetWithoutMerge(item) == item)
+		{
+			return true;
+		}
+
+		if (!ComponentItemTransfer.IsDetached(item))
+		{
+			return false;
+		}
+
+		// Keep the order's exact item even if another identical dish is already here.
+		item.RoomLayer = recipient.RoomLayer;
+		item.InsertAtSource(destination == recipient.Location ? recipient : destination, newStack: true);
+		return ComponentItemTransfer.DirectLocationOf(item) == destination;
+	}
+
 	private bool DeliverOrder(RestaurantOrder order, ICharacter? server)
 	{
 		if (order.OrderType == RestaurantOrderType.Takeaway)
@@ -2255,13 +2322,9 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 
 		if (server is null)
 		{
-			if (recipient.Body.CanGet(root, 0))
+			if (!TryDeliverAutomatically(this, recipient, root))
 			{
-				recipient.Body.Get(root, silent: true);
-			}
-			else
-			{
-				root.InsertAtSource(recipient);
+				return false;
 			}
 		}
 		else if (table is not null && tableContainer is not null)
@@ -2402,13 +2465,9 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 		{
 			if (server is null)
 			{
-				if (recipient.Body.CanGet(root, 0))
+				if (!TryDeliverAutomatically(this, recipient, root))
 				{
-					recipient.Body.Get(root, silent: true);
-				}
-				else
-				{
-					root.InsertAtSource(recipient);
+					return false;
 				}
 			}
 			else

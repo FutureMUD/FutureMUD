@@ -233,6 +233,27 @@ public class PileGameItemComponent : GameItemComponent, IContainer
         Changed = true;
     }
 
+    // An unissued bundle has no inventory or room to receive a last item.
+    // Ordinary Take would collapse it, potentially dropping or deleting that item.
+    internal void DissolveUnissuedBundle()
+    {
+        if (!ComponentItemTransfer.IsDetached(Parent))
+        {
+            throw new InvalidOperationException("Cannot dissolve a bundle that has already been placed.");
+        }
+
+        foreach (var item in _contents.ToList())
+        {
+            _contents.Remove(item);
+            if (ReferenceEquals(item.ContainedIn, Parent))
+            {
+                item.ContainedIn = null;
+            }
+        }
+
+        Parent.Delete();
+    }
+
     public string ContentsPreposition => "in";
     public bool Transparent => true;
 

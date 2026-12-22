@@ -274,6 +274,9 @@ public class PropertyLeaseOrder : SaveableItem, IPropertyLeaseOrder
         if (oldLease.AutoRenew && oldLease.PaymentBalance >= 0.0M && oldLease.BondClaimed <= 0.0M)
         {
             Property.Lease = RenewLease(oldLease);
+            // The bond and rent credit moved to the new term. Settling the old
+            // one again would pay twice and replace keys still in active use.
+            oldLease.BondReturned = true;
             if (oldLease.Leaseholder is ICharacter leaseholder)
             {
                 Property.ClaimShops(leaseholder);

@@ -600,11 +600,9 @@ public partial class Property : SaveableItem, IProperty
 
     public void ClaimShops(ICharacter who)
     {
-        foreach (IShop shop in PropertyShops)
+        foreach (var shop in PropertyShops)
         {
-            shop.ClearEmployees();
-            shop.AddEmployee(who);
-            shop.SetProprietor(who, true);
+            TransferShopProprietorship(shop, who);
         }
     }
 
@@ -621,54 +619,9 @@ public partial class Property : SaveableItem, IProperty
 
     public void ClaimHospitals(ICharacter who)
     {
-        var whoId = CharacterInstanceIdentityComparer.IdentityId(who);
         foreach (var hospital in PropertyHospitals)
         {
-            foreach (var contract in hospital.EmploymentContracts
-                                         .Where(x => x.Role == EmploymentRole.Proprietor && x.Duration.DurationType != EmploymentDurationType.Permanent)
-                                         .Where(x => x.Status is EmploymentStatus.Active or EmploymentStatus.Suspended)
-                                         .Where(x => x.Employee.Id != whoId)
-                                         .ToList())
-            {
-                hospital.Fire(contract, EmploymentTerminationReason.Fired, null);
-            }
-
-            var existing = hospital.EmploymentContracts
-                                   .FirstOrDefault(x =>
-                                       x.Role == EmploymentRole.Proprietor &&
-                                       x.Employee.Id == whoId &&
-                                       x.Status is EmploymentStatus.Active or EmploymentStatus.Suspended);
-            if (existing?.Status == EmploymentStatus.Active || existing?.Duration.DurationType == EmploymentDurationType.Permanent)
-            {
-                continue;
-            }
-
-            if (existing is not null)
-            {
-                hospital.Fire(existing, EmploymentTerminationReason.Fired, null);
-            }
-
-            hospital.Hire(who, new EmploymentOffer(
-                EmploymentRole.Proprietor,
-                new CompensationTerms(null, null, PayCadence.Unpaid, null, PaymentSource.HostCash),
-                WorkSchedule.AnyTime,
-                EmploymentDuration.Indefinite,
-                new PaymentMethod(PaymentMethodKind.Cash),
-                EmploymentAuthoritySet.All), null);
-        }
-    }
-
-    private void ClearHospitalProprietors()
-    {
-        foreach (var hospital in PropertyHospitals)
-        {
-            foreach (var contract in hospital.EmploymentContracts
-                                         .Where(x => x.Role == EmploymentRole.Proprietor && x.Duration.DurationType != EmploymentDurationType.Permanent)
-                                         .Where(x => x.Status is EmploymentStatus.Active or EmploymentStatus.Suspended)
-                                         .ToList())
-            {
-                hospital.Fire(contract, EmploymentTerminationReason.Fired, null);
-            }
+            AssignPropertyProprietor(hospital, who);
         }
     }
 
@@ -695,16 +648,9 @@ public partial class Property : SaveableItem, IProperty
     private void TransferPropertyShopsToController()
     {
         ICharacter controller = AutomaticShopController();
-        foreach (IShop shop in PropertyShops)
+        foreach (var shop in PropertyShops)
         {
-            shop.ClearEmployees();
-            if (controller is null)
-            {
-                continue;
-            }
-
-            shop.AddEmployee(controller);
-            shop.SetProprietor(controller, true);
+            TransferShopProprietorship(shop, controller);
         }
 
         foreach (IStable stable in PropertyStables)
@@ -720,13 +666,9 @@ public partial class Property : SaveableItem, IProperty
             stable.SetManager(controller, true);
         }
 
-        if (controller is null)
+        foreach (var hospital in PropertyHospitals)
         {
-            ClearHospitalProprietors();
-        }
-        else
-        {
-            ClaimHospitals(controller);
+            AssignPropertyProprietor(hospital, controller);
         }
     }
 
@@ -742,58 +684,8 @@ public partial class Property : SaveableItem, IProperty
         Changed = true;
     }
 
-    public void RekeyAllLocks()
-    {
-        int pattern = Constants.Random.Next(0, 1000000);
-
-        foreach (IRoom room in PropertyLocations)
-        {
-            foreach (GameItems.IGameItem item in room.GameItems.SelectMany(x => x.ShallowItems))
-            {
-                if (!item.IsOwnedBy(this))
-                {
-                    continue;
-                }
-
-                foreach (ILock lockComp in item.Components.OfType<ILock>())
-                {
-                    lockComp.Pattern = pattern;
-                }
-            }
-
-            foreach (IRoomExit exit in room.ExitsFor(null, true))
-            {
-                if (exit.Exit?.Door is IDoor door)
-                {
-                    foreach (ILock lockComp in door.Locks)
-                    {
-                        lockComp.Pattern = pattern;
-                    }
-                }
-            }
-        }
-
-        List<IPropertyKey> existingKeys = _propertyKeys.ToList();
-        _propertyKeys.Clear();
-        foreach (IPropertyKey key in existingKeys)
-        {
-            GameItems.IGameItemProto proto = key.GameItem.Prototype;
-            GameItems.IGameItem newItem = proto.CreateNew();
-            IKey keyComp = newItem.GetItemType<IKey>();
-            keyComp?.Pattern = pattern;
-            PropertyKey newKey = new(Gameworld, this, key.Name, newItem,
-                                EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime, key.CostToReplace);
-            _propertyKeys.Add(newKey);
-            if (key.IsReturned)
-            {
-                key.GameItem.Delete();
-            }
-            key.Delete();
-            newItem.Quit();
-        }
-
-        Changed = true;
-    }
+    public void RekeyAllLocks() =>
+        PropertyRekeying.EndLease(this, EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime);
 
     public void ExpireLease(IPropertyLease lease)
     {

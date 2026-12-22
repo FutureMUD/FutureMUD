@@ -12,6 +12,7 @@ using MudSharp.GameItems.Prototypes;
 using MudSharp.TimeAndDate.Date;
 using MudSharp.TimeAndDate.Time;
 using TimeSpanParserUtil;
+using NativeBody = MudSharp.Body.Implementations.Body;
 
 namespace MudSharp.Commands.Modules;
 
@@ -25,7 +26,7 @@ Guest commands:
 	#3roomrent list [property]#0 - lists hotel rooms available to rent
 	#3roomrent rent <property> <room> <duration> [bankcode:account]#0 - rents a hotel room
 	#3roomrent checkout [property] [room]#0 - ends your stay and returns your deposit balance
-	#3roomrent claim [property]#0 - claims deposit refunds and held lost property
+	#3roomrent claim [property]#0 - collects pending guest keys at the hotel, refunds and held lost property
 	#3roomrent pay <property> [amount] [bankcode:account]#0 - pays an outstanding hotel balance
 
 Hotel managers standing at their hotel property can use #3roomrent help#0 to see hotel management, employment, task, finance, and scheduled-rule commands.
@@ -39,7 +40,7 @@ Guest commands:
 	#3roomrent list [property]#0 - lists hotel rooms available to rent
 	#3roomrent rent <property> <room> <duration> [bankcode:account]#0 - rents a hotel room
 	#3roomrent checkout [property] [room]#0 - ends your stay and returns your deposit balance
-	#3roomrent claim [property]#0 - claims deposit refunds and held lost property
+	#3roomrent claim [property]#0 - collects pending guest keys at the hotel, refunds and held lost property
 	#3roomrent pay <property> [amount] [bankcode:account]#0 - pays an outstanding hotel balance
 
 Hotel manager commands:
@@ -499,61 +500,109 @@ Economic zone manager commands:
 		actor.OutputHandler.Send(groundMessage);
 	}
 
-	private static bool TryPayoutHotelBalance(ICharacter actor, IProperty property)
+	private static void PayHotelBalance(ICharacter actor, IProperty property)
 	{
 		var balance = property.HotelBalanceFor(actor);
 		if (balance <= 0.0M)
 		{
-			return false;
+			return;
 		}
 
-		if (!CashPayment.TryPrepareCoins(property.EconomicZone.Currency, balance, actor, out var coins)) return false;
-		if (!VirtualCashLedger.Debit(property, property.EconomicZone.Currency, balance, actor, actor, "HotelRefund",
-			    $"Hotel balance paid to {actor.PersonalName.GetName(NameStyle.FullName)}", property.HotelBankAccount,
-			    property.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime, out var error))
-		{
-			actor.OutputHandler.Send(
-				$"The {property.Name.ColourName()} hotel owes you {property.EconomicZone.Currency.Describe(balance, CurrencyDescriptionPatternType.Short).ColourValue()}, but it cannot currently pay that out: {error}");
-			return false;
-		}
-
-		property.AdjustHotelBalance(actor, -balance);
-		actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
-			EconomicActivityType.Refund,
-			EconomicVolumeClassification.GeneralTransfer | EconomicVolumeClassification.Refund,
-			property.EconomicZone.Currency.Id, balance, property.EconomicZone.Id,
-			property.Id, property.FrameworkItemType, actor.Id, actor.FrameworkItemType,
-			null, null, $"Hotel balance refund from {property.Name}"));
-
-		var cash = CurrencyGameItemComponentProto.CreateNewCurrencyPile(property.EconomicZone.Currency,
-			coins);
-		actor.Gameworld.Add(cash);
-		GiveItemToActor(actor, cash, "You couldn't hold the money, so it is on the ground.");
-		actor.OutputHandler.Send(
-			$"You claim {property.EconomicZone.Currency.Describe(balance, CurrencyDescriptionPatternType.Short).ColourValue()} owed to you by {property.Name.ColourName()}.");
-		return true;
-	}
-
-	private static void GiveRoomKeys(ICharacter actor, IHotelRoom room)
-	{
-		var keys = room.Keys.ToList();
-		if (!keys.Any())
+		var currency = property.EconomicZone.Currency;
+		if (!CashPayment.TryPrepareCoins(currency, balance, actor, out var coins))
 		{
 			return;
 		}
 
-		IGameItem givenItem;
-		if (keys.Count == 1)
+		var placement = (actor.Body as NativeBody)?.PrepareStartingCurrency(currency, coins);
+		var amount = currency.Describe(balance, CurrencyDescriptionPatternType.Short).ColourValue();
+		if (!TrySettleHotelRefund(actor, property, balance, placement, out var error))
 		{
-			givenItem = keys.Single().GameItem;
-		}
-		else
-		{
-			givenItem = PileGameItemComponentProto.CreateNewBundle(keys.Select(x => x.GameItem));
-			actor.Gameworld.Add(givenItem);
+			actor.OutputHandler.Send(
+				$"{property.Name.ColourName()} still owes you {amount}. {error} Use {"roomrent claim".ColourCommand()} to collect it.");
+			return;
 		}
 
-		GiveItemToActor(actor, givenItem, $"You couldn't hold {givenItem.HowSeen(actor)}, so it is on the ground.");
+		actor.Gameworld.EconomyAnalytics?.RecordActivity(new EconomicActivityEvent(
+			EconomicActivityType.Refund,
+			EconomicVolumeClassification.GeneralTransfer | EconomicVolumeClassification.Refund,
+			currency.Id, balance, property.EconomicZone.Id,
+			property.Id, property.FrameworkItemType, actor.Id, actor.FrameworkItemType,
+			null, null, $"Hotel balance refund from {property.Name}"));
+		actor.OutputHandler.Send(
+			$"You claim {amount} owed to you by {property.Name.ColourName()}. The money is {placement.Destination}.");
+	}
+
+	internal static bool TrySettleHotelRefund(ICharacter actor, IProperty property, decimal balance,
+		NativeBody.StartingCurrencyPlacement placement, out string error)
+	{
+		if (placement is null)
+		{
+			error = "Free a hand, open a bag with room or lighten your load.";
+			return false;
+		}
+
+		if (balance <= 0.0M || property.HotelBalanceFor(actor) != balance)
+		{
+			error = "The balance has changed.";
+			return false;
+		}
+
+		// Apply the reversible coin placement without pickup callbacks. Only publish
+		// the coins once the ledger has accepted the matching debit.
+		var paid = false;
+		try
+		{
+			placement.Apply();
+			paid = VirtualCashLedger.Debit(property, property.EconomicZone.Currency, balance, actor, actor,
+				"HotelRefund", $"Hotel balance paid to {actor.PersonalName.GetName(NameStyle.FullName)}",
+				property.HotelBankAccount, property.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime,
+				out error);
+		}
+		finally
+		{
+			if (!paid)
+			{
+				placement.Undo();
+			}
+		}
+
+		if (!paid)
+		{
+			return false;
+		}
+
+		property.AdjustHotelBalance(actor, -balance);
+		placement.Notify();
+		return true;
+	}
+
+	internal static bool TryCollectHotelBelongings(ICharacter actor, IProperty property, IHotelLostProperty lost,
+		bool managerRelease = false)
+	{
+		var bundle = lost.Bundle;
+		if (bundle is null || lost.Status != HotelLostPropertyStatus.Held ||
+		    !property.HotelLostProperties.Contains(lost) || !ComponentItemTransfer.IsDetached(bundle) ||
+		    (!managerRelease && lost.OwnerId != CharacterInstanceIdentityComparer.IdentityId(actor) &&
+		     !bundle.IsOwnedBy(actor)))
+		{
+			return false;
+		}
+
+		bundle.RoomLayer = actor.RoomLayer;
+		if (actor.Body.GetWithoutMerge(bundle) != bundle)
+		{
+			return false;
+		}
+
+		property.ClaimHotelLostProperty(lost);
+		if (!managerRelease)
+		{
+			bundle.SetOwner(actor);
+		}
+
+		bundle.Login();
+		return true;
 	}
 
 	private static void ReturnHeldRoomKeys(ICharacter actor, IHotelRoom room)
@@ -705,18 +754,15 @@ Economic zone manager commands:
 			return;
 		}
 
-		if (!TryPayoutHotelBalance(actor, property))
-		{
-			actor.OutputHandler.Send(
-				$"Your deposit balance of {property.EconomicZone.Currency.Describe(refund, CurrencyDescriptionPatternType.Short).ColourValue()} remains claimable with {property.Name.ColourName()}.");
-		}
+		PayHotelBalance(actor, property);
 	}
 
 	private static void RoomRentClaim(ICharacter actor, StringStack ss)
 	{
 		var actorIdentityId = CharacterInstanceIdentityComparer.IdentityId(actor);
 		var properties = actor.Gameworld.Properties
-							  .Where(x => x.HotelBalanceFor(actor) > 0.0M ||
+							  .Where(x => x.HotelRooms.Any(room => CanCollectRoomKeys(room, actor)) ||
+										  x.HotelBalanceFor(actor) > 0.0M ||
 										  x.HotelLostProperties.Any(y =>
 											  y.Status == HotelLostPropertyStatus.Held &&
 											  (y.OwnerId == actorIdentityId || y.Bundle?.IsOwnedBy(actor) == true)))
@@ -736,24 +782,38 @@ Economic zone manager commands:
 
 		if (!properties.Any())
 		{
-			actor.OutputHandler.Send("You do not have any hotel balances or lost property to claim.");
+			actor.OutputHandler.Send("You have no room keys to collect here, hotel balances or lost property to claim.");
 			return;
 		}
 
 		var didAnything = false;
 		foreach (var property in properties)
 		{
-			didAnything |= TryPayoutHotelBalance(actor, property);
+			foreach (var room in property.HotelRooms.Where(x => CanCollectRoomKeys(x, actor)).ToList())
+			{
+				GiveRoomKeys(actor, room);
+				didAnything = true;
+			}
+
+			if (property.HotelBalanceFor(actor) > 0.0M)
+			{
+				PayHotelBalance(actor, property);
+				didAnything = true;
+			}
+
 			foreach (var lost in property.HotelLostProperties
 										 .Where(x => x.Status == HotelLostPropertyStatus.Held &&
 													 (x.OwnerId == actorIdentityId || x.Bundle?.IsOwnedBy(actor) == true))
 										 .ToList())
 			{
-				lost.Bundle.Login();
-				lost.Bundle.SetOwner(actor);
-				property.ClaimHotelLostProperty(lost);
-				GiveItemToActor(actor, lost.Bundle,
-					$"You couldn't hold {lost.Bundle.HowSeen(actor)}, so it is on the ground.");
+				if (!TryCollectHotelBelongings(actor, property, lost))
+				{
+					actor.OutputHandler.Send(
+						$"{property.Name.ColourName()} still holds your belongings. Make room and use {"roomrent claim".ColourCommand()} again.");
+					didAnything = true;
+					continue;
+				}
+
 				actor.OutputHandler.Send(
 					$"You claim {lost.Bundle.HowSeen(actor)} from {property.Name.ColourName()}'s lost property.");
 				didAnything = true;
@@ -1860,9 +1920,12 @@ Economic zone manager commands:
 			return;
 		}
 
-		lost.Bundle.Login();
-		property.ClaimHotelLostProperty(lost);
-		GiveItemToActor(actor, lost.Bundle, $"You couldn't hold {lost.Bundle.HowSeen(actor)}, so it is on the ground.");
+		if (!TryCollectHotelBelongings(actor, property, lost, managerRelease: true))
+		{
+			actor.OutputHandler.Send("Make room to carry the item. It remains in lost property.");
+			return;
+		}
+
 		actor.OutputHandler.Send($"You remove {lost.Bundle.HowSeen(actor)} from {property.Name.ColourName()}'s lost property.");
 	}
 }

@@ -126,7 +126,12 @@ public class PropertyKey : SaveableItem, IPropertyKey
     public IGameItem GameItem
     {
         get => _gameItem;
-        set => _gameItem = value;
+        set
+        {
+            if (ReferenceEquals(_gameItem, value)) return;
+            _gameItem = value;
+            Changed = true;
+        }
     }
 
     private MudDateTime _addedToPropertyOnDate;
@@ -134,7 +139,11 @@ public class PropertyKey : SaveableItem, IPropertyKey
     public MudDateTime AddedToPropertyOnDate
     {
         get => _addedToPropertyOnDate;
-        set => _addedToPropertyOnDate = value;
+        set
+        {
+            _addedToPropertyOnDate = value;
+            Changed = true;
+        }
     }
 
     private decimal _costToReplace;
@@ -150,7 +159,12 @@ public class PropertyKey : SaveableItem, IPropertyKey
     public bool IsReturned
     {
         get => _isReturned;
-        set => _isReturned = value;
+        set
+        {
+            if (_isReturned == value) return;
+            _isReturned = value;
+            Changed = true;
+        }
     }
 
     public void Delete()

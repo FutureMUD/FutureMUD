@@ -419,6 +419,8 @@ The blank-database snapshot and manifest include migration `20260816012516_Hospi
 
 ### Restaurant seeding posture
 
+Restaurant room, table and storage edits use the existing composite keys. No migration or reseeding is required for the save fix. Check any setup that was interrupted before a save completed and reapply missing assignments only.
+
 The runtime default registry supplies `RestaurantMaximumOrderQuantity = 100` for fresh and existing worlds without a migration or manual setup. Operators may change it through static configuration; runtime enforcement clamps it to 1–1,000 and separately limits each orderer's unserved quantity at a restaurant to 1,000.
 
 Restaurants are runtime-ready but deliberately have no stock cafe or restaurant package. A useful restaurant needs world-specific cells, physical table furniture, shop merchandise and stock sources, optionally world-specific crafts, plates, containers, bags, staff, payment instruments, service presentation, and legal policy. It should also configure real kitchen containers for ingredients, reusable tools, servingware, inner takeaway containers, and outer takeaway bags as appropriate. Seeding a generic venue would therefore create more misleading content than useful content. The current restaurant workflow migration adds restaurant-wide takeaway-bag configuration and persisted kitchen-storage roles while removing the superseded per-menu bag configuration; a fresh blank snapshot must be refreshed through the standard snapshot workflow after that migration is applied.

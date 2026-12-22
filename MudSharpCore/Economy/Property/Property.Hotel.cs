@@ -454,12 +454,7 @@ public partial class Property
 		var rental = new HotelRoomRental((HotelRoom)room, patron, now, now + duration, rentalCharge, room.SecurityDeposit, taxCharge);
 		room.ActiveRental = rental;
 		HotelOutstandingTaxes += taxCharge;
-		foreach (var key in room.Keys)
-		{
-			key.IsReturned = false;
-			key.GameItem.Login();
-		}
-
+		// Keys remain in hotel custody until the guest actually receives them.
 		Changed = true;
 		return rental;
 	}
@@ -478,14 +473,7 @@ public partial class Property
 
 		var guest = rental.Guest ?? actor;
 		var furnishingClaims = room.Furnishings.Sum(x => x.CurrentDepositClaim(room));
-		var keyClaims = 0.0M;
-		foreach (var key in room.Keys.Where(x => !x.IsReturned).ToList())
-		{
-			keyClaims += key.CostToReplace;
-			key.GameItem = key.GameItem.DeepCopy(true, false);
-			key.IsReturned = true;
-			key.GameItem.Quit();
-		}
+		var keyClaims = PropertyRekeying.ReplaceMissingRoomKeys(room);
 
 		var refund = rental.SecurityDeposit - furnishingClaims - keyClaims;
 		CompleteHotelRoomRevenue(rental, EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime);

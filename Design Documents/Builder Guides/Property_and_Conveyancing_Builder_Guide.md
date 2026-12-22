@@ -56,7 +56,11 @@ property approvelease "Market Hall"
 property preview "Market Hall"
 ```
 
-All ownership interests must consent. For an unleased property, return outstanding registered keys before offering it. A property pledged on an active loan cannot take a new lease. If the council wants a different payment frequency, set it on the order before approval, for example `property interval "Market Hall" every 1 weeks`; the quoted rent is then per new interval. Inspect automatic renewal, relisting and rekeying before signing. `property autorenewlease`, `property autorelist` and `property autorekey` each take the property name and toggle a different setting. Rekeying changes physical access at the end of an unrenewed letting.
+All ownership interests must consent. For an unleased property, return outstanding registered keys before offering it. A property pledged on an active loan cannot take a new lease. If the council wants a different payment frequency, set it on the order before approval, for example `property interval "Market Hall" every 1 weeks`; the quoted rent is then per new interval. Inspect automatic renewal, relisting and rekeying before signing. `property autorenewlease`, `property autorelist` and `property autorekey` each take the property name and toggle a different setting. Automatic rekeying takes effect when the tenancy ends, including a termination for arrears. A renewal keeps the same keys.
+
+**Set up separate access.** Give the street and workroom doors one cut, the private staircase a second and the shop till a third. Register a key for each cut. A spare for the street door should match the first key. At turnover each group gets its own new cut and both street keys still open the same doors. The office recuts keys in its custody and replaces issued keys with the same names and stamps. The outgoing tenant's copies no longer fit.
+
+The engine checks mechanical locks on doors, property-owned fixtures and designated tills in the property. A lock must match a registered key in both style and cut. Unmatched locks, blank keys, personal belongings and access controlled by a prog need separate arrangements. Register individual keys where possible. When replacing a keyring the office copies only the keys still on it that match the premises. Test access as a player without administrator privileges.
 
 At that same office, the merchant can see the terms, take a six-week lease and later make a rent payment:
 
@@ -67,7 +71,9 @@ property lease "Market Hall" "6 weeks" <merchant-bankcode>:<account-number>
 property pay "Market Hall" 20cr <merchant-bankcode>:<account-number>
 ```
 
-Signing the example costs **50 crowns** up front: the 10-crown bond plus two 20-crown rent periods. Omit the account to use accessible cash. The lease starts on the zone calendar, the registered keys are issued, and the personal lease immediately claims attached businesses. For a clan concession, an authorised officer uses `clan lease <clan> "Market Hall" "6 weeks" [<account>]`. The clan becomes the leaseholder. Arrange who will be its operating representative before taking the lease.
+Signing the example costs **50 crowns** up front, covering the 10-crown bond plus two 20-crown rent periods. Omit the account to use accessible cash. The lease starts on the zone calendar, the office offers the returned keys, and the personal lease immediately claims attached businesses. For a clan concession, an authorised officer uses `clan lease <clan> "Market Hall" "6 weeks" [<account>]`. The clan becomes the leaseholder. Arrange who will be its operating representative before taking the lease.
+
+Keep a hand free for the keys and allow for change from a cash payment. If the operator cannot take them, the office holds the keys for collection. At the same zone’s conveyancing office, use `property claimkeys "Market Hall"`. The same rule applies to a purchase by an individual or clan. While a lease runs, only the authorised leaseholder can collect. Keys reserved for listed rooms at an approved hotel or for current guests stay with the hotel.
 
 **What “exclusive” means here.** A second character cannot lease the hall while the contract is active. Even the city owner cannot use `property claimkeys` or `property claimshops` over the merchant. The city still owns its share, receives rent, can manage future offers and remains recognised for entry to property-controlled rooms. A listed tenant can enter and a keyholder can operate a matching lock. Neither of those facts gives them the merchant's power to claim the business. Selling the title during the term leaves the lease in place.
 
@@ -81,12 +87,12 @@ At the zone's conveyancing office, the eligible operator uses `property claimsho
 
 | Connection to the property | What the claim does |
 | --- | --- |
-| A shop associated with a property room | Rebuilds the shop employee roster with the claimant as proprietor. A restaurant operated through its permanent shop follows the shop connection. |
+| A shop associated with a property room | Grants or retains the claimant’s unpaid, indefinite proprietor contract. Replaces other non-permanent proprietors and preserves ordinary workers and permanent assignments. A restaurant follows its permanent shop. |
 | A stable based in a property room | Clears the stable employee roster and appoints the claimant as proprietor and manager. |
 | A hospital with any registered location in the property | Grants or retains a proprietor contract for the claimant. Other nonpermanent active or suspended proprietor contracts are ended. Permanent proprietor contracts and ordinary clinical jobs are separate. |
 | Hotel rooms, farm fields, clan facilities and keys | These use property in their own ways. There is no hotel, field or clan-office appointment in this claim. Claim returned keys separately with `property claimkeys "Market Hall"`. |
 
-A new personal lease and a personal lease renewal can run the handover automatically. On a whole-title transfer without a lease, a sole individual owner can become the operator automatically. Clan or shared title needs a deliberate choice of representative. Treat a repeat claim as a fresh staffing decision. If the merchant is taking over an existing restaurant, record the intended staff before the handover and reappoint them as needed. [Permanent shops](Shop_and_Banking_Builder_Guide.md) · [Restaurants, hotels and stables](Hospitality_Builder_Guide.md) · [Hospitals](Hospital_Builder_Guide.md)
+A new personal lease and a personal lease renewal can run the handover automatically. On a whole-title transfer without a lease, a sole individual owner can become the operator automatically. Clan or shared title needs a deliberate choice of representative. A repeat claim keeps the operator’s active shop contract. When a lease ends the owner can take control again. Check any permanent proprietor assignments with staff before a handover. [Permanent shops](Shop_and_Banking_Builder_Guide.md) · [Restaurants, hotels and stables](Hospitality_Builder_Guide.md) · [Hospitals](Hospital_Builder_Guide.md)
 
 ## Admit a clerk and a locksmith
 

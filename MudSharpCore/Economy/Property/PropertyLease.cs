@@ -243,6 +243,11 @@ public class PropertyLease : SaveableItem, IPropertyLease
 
     private void DoLeaseEnd(object[] objects)
     {
+        if (Property.Lease != this)
+        {
+            return;
+        }
+
         Console.WriteLine($"Lease #{Id:N0} expired (Lease Order #{_leaseOrder.Id:N0} @ {_leaseEnd.ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short)}");
         Property.ExpireLease(this);
         foreach (IPropertyOwner owner in Property.PropertyOwners)
@@ -267,12 +272,19 @@ public class PropertyLease : SaveableItem, IPropertyLease
 
     public void TerminateLease()
     {
-        AutoRenew = false;
-        foreach (IPropertyKey key in Property.PropertyKeys.Where(x => !x.IsReturned).ToList())
+        if (Property.Lease != this)
         {
-            key.GameItem = key.GameItem.DeepCopy(true, false);
+            return;
+        }
+
+        AutoRenew = false;
+        foreach (IPropertyKey key in PropertyRekeying.LeaseKeys(Property).Where(x => !x.IsReturned).ToList())
+        {
             _bondClaimed += key.CostToReplace;
-            key.IsReturned = true;
+            if (!_leaseOrder.RekeyOnLeaseEnd)
+            {
+                PropertyRekeying.ReplaceMissingKey(key);
+            }
         }
 
         if (_bondClaimed > _bondPayment)

@@ -395,7 +395,8 @@ public abstract partial class Shop : SaveableItem, IShop
 
     public void AddEmployee(ICharacter actor)
     {
-        if (IsEmployee(actor))
+        var identityId = CharacterInstanceIdentityComparer.IdentityId(actor);
+        if (_employeeRecords.Any(x => x.EmployeeCharacterId == identityId))
         {
             return;
         }

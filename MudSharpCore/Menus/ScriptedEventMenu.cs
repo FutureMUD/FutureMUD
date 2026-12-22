@@ -63,6 +63,11 @@ public class ScriptedEventMenu : CharacterLoginMenu
         if (_currentQuestion is IScriptedEventMultipleChoiceQuestion multipleChoiceQuestion)
         {
             sb.AppendLine(multipleChoiceQuestion.Question.SubstituteANSIColour().Wrap(Character.InnerLineFormatLength));
+			if (ScriptedEvent.BallotClosesUtc is { } closes)
+			{
+				sb.AppendLine($"Voting closes {closes.GetLocalDateString(Character).ColourValue()}. Your selection is final. Use {"back".ColourCommand()} to decide later and {"events".ColourCommand()} to return.");
+				sb.AppendLine("Ties favour the first listed of the leading options. With no votes for a priority, the caretaker response applies.");
+			}
             _visibleAnswers = EligibleAnswers(multipleChoiceQuestion);
             if (_visibleAnswers.Count == 0)
             {
@@ -340,14 +345,29 @@ public class ScriptedEventMenu : CharacterLoginMenu
         }
 
         IScriptedEventMultipleChoiceQuestionAnswer answer = answers[index - 1];
-        multipleChoiceQuestion.ChooseAnswer(answer);
-        if (answer.AfterChoiceProg is null)
+		if (ScriptedEvent.BallotClosesUtc.HasValue)
+		{
+			if (ScriptedEvent is not RPG.ScriptedEvents.ScriptedEvent ballot ||
+			    !ballot.TryVote(CharacterInstanceIdentityComparer.IdentityId(Character), multipleChoiceQuestion, answer, DateTime.UtcNow))
+			{
+				OutputHandler.Send("This ballot has closed or your vote has already been recorded.".ColourError());
+				ReturnToCaller();
+				return true;
+			}
+
+			// Ballots have a single final choice. Closing the result screen is optional.
+			ballot.SetFinished();
+			_eventFinished = true;
+		}
+        else if (answer.AfterChoiceProg is null)
         {
+            multipleChoiceQuestion.ChooseAnswer(answer);
             multipleChoiceQuestion.MarkConsequenceCompleted();
             Gameworld.SaveManager.Flush();
         }
         else
         {
+            multipleChoiceQuestion.ChooseAnswer(answer);
             multipleChoiceQuestion.MarkConsequencePending();
             Gameworld.SaveManager.Flush();
             try
@@ -385,7 +405,12 @@ public class ScriptedEventMenu : CharacterLoginMenu
         sb.AppendLine();
         sb.AppendLine(answer.DescriptionAfterChoice.SubstituteANSIColour().Wrap(Character.InnerLineFormatLength));
         sb.AppendLine();
-        if (answer.EndsEvent)
+        if (_eventFinished)
+        {
+            _awaitingDone = true;
+            sb.AppendLine($"Your vote is recorded. Type {"done".ColourCommand()} to close this result.");
+        }
+        else if (answer.EndsEvent)
         {
             _awaitingDone = true;
             sb.AppendLine($"Type {"done".ColourCommand()} to finish this event.");

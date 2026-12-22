@@ -448,6 +448,8 @@ namespace MudSharp.Database
         public virtual DbSet<RegionalClimatesSeason> RegionalClimatesSeasons { get; set; }
         public virtual DbSet<Script> Scripts { get; set; }
         public virtual DbSet<ScriptsDesignedLanguage> ScriptsDesignedLanguages { get; set; }
+        public virtual DbSet<StoryArea> StoryAreas { get; set; }
+        public virtual DbSet<StoryArc> StoryArcs { get; set; }
         public virtual DbSet<ScriptedEvent> ScriptedEvents { get; set; }
         public virtual DbSet<ScriptedEventFreeTextQuestion> ScriptedEventFreeTextQuestions { get; set; }
         public virtual DbSet<ScriptedEventMultipleChoiceQuestion> ScriptedEventMultipleChoiceQuestions { get; set; }

@@ -101,6 +101,7 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
         CharacterFilterProg = Gameworld.FutureProgs.Get(dbitem.CharacterFilterProgId ?? 0L);
         IsReady = dbitem.IsReady;
         IsFinished = dbitem.IsFinished;
+		BallotClosesUtc = dbitem.BallotClosesUtc is { } closes ? DateTime.SpecifyKind(closes, DateTimeKind.Utc) : null;
         IsTemplate = dbitem.IsTemplate;
         AssignOnChargen = IsTemplate && dbitem.AssignOnChargen;
         ChargenAssignmentUntilUtc = AssignOnChargen && dbitem.ChargenAssignmentUntilUtc is {} cutoff
@@ -176,6 +177,7 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
     public bool AssignOnChargen { get; private set; }
     public DateTime? ChargenAssignmentUntilUtc { get; private set; }
     public DateTime EarliestDate { get; private set; }
+	public DateTime? BallotClosesUtc { get; }
     public long? CharacterId => _characterId;
     public long? SourceTemplateId { get; private set; }
     public long? AudienceRoomId { get; private set; }
@@ -287,7 +289,7 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
 
         if (!IsTemplate)
         {
-            if (HasProgress || IsFinished || SourceTemplateId.HasValue)
+            if (HasProgress || IsFinished || SourceTemplateId.HasValue || BallotClosesUtc.HasValue)
             {
                 failure = "This assignment belongs to its original recipient.";
                 return false;
@@ -592,6 +594,12 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
 
     public bool BuildingCommand(ICharacter actor, StringStack command)
     {
+		if (BallotClosesUtc.HasValue)
+		{
+			actor.OutputHandler.Send("A story ballot is a frozen personal copy.".ColourError());
+			return false;
+		}
+
         switch (command.PopForSwitch())
         {
             case "name":

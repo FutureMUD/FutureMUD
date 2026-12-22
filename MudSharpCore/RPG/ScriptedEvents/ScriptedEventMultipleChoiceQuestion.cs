@@ -107,6 +107,12 @@ namespace MudSharp.RPG.ScriptedEvents
             Changed = true;
         }
 
+		internal void AcceptPersistedVote(IScriptedEventMultipleChoiceQuestionAnswer answer)
+		{
+			ChosenAnswer = answer;
+			ConsequenceState = 2;
+		}
+
         public void SetDisplayOrder(int order)
         {
             if (!CanEditStructure || DisplayOrder == order)

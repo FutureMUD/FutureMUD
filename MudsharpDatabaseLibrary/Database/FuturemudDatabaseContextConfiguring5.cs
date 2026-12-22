@@ -12,8 +12,31 @@ namespace MudSharp.Database
     {
         protected static void OnModelCreatingFive(ModelBuilder modelBuilder)
         {
+			modelBuilder.Entity<StoryArea>(entity =>
+			{
+				entity.Property(e => e.Name).HasMaxLength(120).IsRequired();
+				entity.HasIndex(e => e.Name).IsUnique();
+				entity.Property(e => e.Enabled).HasColumnType("bit(1)");
+				entity.Property(e => e.PauseReason).HasColumnType("text");
+			});
+
+			modelBuilder.Entity<StoryArc>(entity =>
+			{
+				entity.HasOne<StoryArea>().WithMany().HasForeignKey(e => e.StoryAreaId).OnDelete(DeleteBehavior.Restrict);
+				entity.Property(e => e.Phase).HasMaxLength(32).IsRequired().IsConcurrencyToken();
+				entity.Property(e => e.Definition).HasColumnType("longtext").IsRequired();
+				entity.Property(e => e.Winner).HasMaxLength(64);
+				entity.Property(e => e.Outcome).HasMaxLength(120);
+				entity.Property(e => e.Tally).HasColumnType("text");
+				entity.Property(e => e.RecoveryLog).HasColumnType("longtext");
+				entity.HasIndex(e => new { e.StoryAreaId, e.Phase });
+			});
+
             modelBuilder.Entity<ScriptedEvent>(entity =>
             {
+				entity.HasOne<StoryArc>().WithMany().HasForeignKey(e => e.StoryArcId).OnDelete(DeleteBehavior.Restrict);
+				entity.HasIndex(e => new { e.StoryArcId, e.CharacterId }).IsUnique();
+				entity.Property(e => e.BallotClosesUtc).HasColumnType("datetime(6)");
                 entity.Property(e => e.Id).HasColumnType("bigint(20)");
                 entity.Property(e => e.Name)
                     .HasColumnType("mediumtext")
@@ -64,6 +87,7 @@ namespace MudSharp.Database
 
             modelBuilder.Entity<ScriptedEventMultipleChoiceQuestion>(entity =>
             {
+				entity.Property(e => e.VotedUtc).HasColumnType("datetime(6)");
                 entity.Property(e => e.Id).HasColumnType("bigint(20)");
                 entity.Property(e => e.ScriptedEventId).HasColumnType("bigint(20)");
                 entity.Property(e => e.ChosenAnswerId).HasColumnType("bigint(20)").IsRequired(false);
@@ -85,6 +109,7 @@ namespace MudSharp.Database
 
             modelBuilder.Entity<ScriptedEventMultipleChoiceQuestionAnswer>(entity =>
             {
+				entity.Property(e => e.BallotOption).HasMaxLength(64);
                 entity.Property(e => e.Id).HasColumnType("bigint(20)");
                 entity.Property(e => e.EndsEvent).HasColumnType("bit(1)");
                 entity.Property(e => e.ScriptedEventMultipleChoiceQuestionId).HasColumnType("bigint(20)");

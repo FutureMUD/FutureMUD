@@ -5,6 +5,31 @@ namespace MudSharp.RPG.ScriptedEvents;
 #nullable enable
 internal partial class ScriptedEvent
 {
+	internal bool TryVote(long characterId, IScriptedEventMultipleChoiceQuestion question,
+		IScriptedEventMultipleChoiceQuestionAnswer answer, DateTime now)
+	{
+		if (characterId != CharacterId || question is not ScriptedEventMultipleChoiceQuestion concrete ||
+		    question.IsAnswered || BallotClosesUtc is null || now < EarliestDate || now >= BallotClosesUtc)
+		{
+			return false;
+		}
+
+		using (new FMDB())
+		{
+			// A stale menu or second instance must never replace the first accepted choice.
+			var accepted = FMDB.Context.ScriptedEventMultipleChoiceQuestions
+				.Where(q => q.Id == question.Id && q.ScriptedEventId == Id && q.ChosenAnswerId == null &&
+				            q.ScriptedEvent.CharacterId == characterId && q.ScriptedEvent.BallotClosesUtc > now &&
+				            q.Answers.Any(a => a.Id == answer.Id && a.BallotOption != null))
+				.ExecuteUpdate(update => update
+					.SetProperty(q => q.ChosenAnswerId, answer.Id)
+					.SetProperty(q => q.VotedUtc, now)
+					.SetProperty(q => q.ConsequenceState, 2)) == 1;
+			if (accepted) concrete.AcceptPersistedVote(answer);
+			return accepted;
+		}
+	}
+
     public void SetFinished()
     {
         ICharacter character = Character ?? throw new InvalidOperationException("A scripted event cannot be completed without its assigned character being loaded.");

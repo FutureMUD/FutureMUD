@@ -72,3 +72,60 @@ Choose the number beside the answer you want. Read its result and type `done`. F
 ## Recover an interrupted consequence
 
 The engine records a choice before starting its on-choice prog. If the process stops mid-prog, restarting that prog could apply a payment or another world change twice. Inspect the assigned copy with `scriptedevent show <id>` and check the affected world state. Correct any incomplete effect through the owning system. Then edit the assigned copy and use `scriptedevent set acknowledge <question-number> <reason>` to record what you verified. The player can continue from the recorded answer.
+
+## Run a series of timed decisions
+
+An Admin can use `storyarea` to give a group a sequence of timed decisions. Each area runs independently. A ballot chooses one undertaking, which runs for a fixed time. At its end a prog can determine the outcome. The next eligible ballot opens automatically. All durations are **real minutes**. An area starts disabled.
+
+### Rehearse a short ballot
+
+Create a dedicated Scripted Event template with one multiple-choice question and at least two answers. Put the question, stakes and alternatives in the prompt. Use the template's character filter for the electorate. Leave answer filters at their unconditional default and omit answer consequences. The system adds abstention. Leave chargen assignment and room attendance off. Do not manually assign the template.
+
+Suppose template 42 asks which repair to fund. Its first answer backs roads and its second backs mills. Run this example in a test world. Replace the example IDs with the area and arc IDs you receive.
+
+```text
+storyarea new Public Works
+storyarea list
+storyarea queue 1 42 3 4 none none none roads 6 mills 8
+storyarea show 1
+storyarea preview 1 1
+storyarea resume 1
+```
+
+The vote lasts three minutes. Roads gets six minutes of work, mills gets eight and the caretaker response gets four. For a week of voting use `10080`. The three `none` arguments omit the eligibility, resolution and effect progs. This lets you test assignment and timing before writing story consequences. Queue a second ballot before resuming to test automatic progression.
+
+The engine takes the first eligible queued arc in ID order. It skips ineligible entries and tries them again when selecting the next ballot. Queue specific branches before general fallbacks. If nothing qualifies the area pauses. Check `storyarea list` for the reason, add content or correct the condition and resume. Use `storyarea remove 1 2` to withdraw a queued arc before it opens.
+
+Each queue entry captures the wording, answer keys in template order, durations and prog IDs. Editing the original template affects future queue entries. Referenced progs remain live, so give changed behaviour a new prog ID when older arcs must keep their rules. A new queue entry may reuse the same template. Each gets a separate roll.
+
+### Cast and count votes
+
+The roll includes active player characters, including those offline, who satisfy the template filter. No filter admits all active PCs. Guests, retired and archived characters and NPCs are excluded. The engine scans in batches and publishes the copies together. A failed filter pauses the area. Later membership changes wait for the next ballot.
+
+Use `events` to open a ballot and `back` to defer. The area name appears before the template title so players can distinguish simultaneous ballots. The prompt gives the closing time in the player's local time, including seconds. The first accepted answer is final. It completes the ballot and creates a journal entry. Typing `done` or `back` on the result screen just closes it. The server rejects submissions at or after the closing instant, including from open menus. Expired ballots disappear from login and `events`. Normal Scripted Events keep their usual availability. Individual choices are accessible to staff.
+
+The option with most votes wins. Ties favour the first listed of the leaders. No substantive votes, including an empty roll, selects `caretaker`. Use unique keys of up to 64 ASCII letters, digits, hyphens or underscores. The keys `caretaker` and `abstain` are reserved.
+
+### Connect work and consequences
+
+```text
+storyarea queue 1 42 10080 10080 101 102 103 roads 20160 mills 30240 at 7200 14400
+```
+
+Here 101, 102 and 103 are example prog IDs. Replace any optional slot with `none`. The template's character filter is separate from the gate.
+
+| Slot | Signature | Purpose |
+| --- | --- | --- |
+| Gate | Boolean() | Read settled world conditions to decide whether the ballot can open. |
+| Resolver | Text(number arc, text winner, datetime deadline) | Return an ending key of 1 to 120 characters. Without this prog the ending is `complete`. |
+| Effect | Void(number arc, text winner, text step, text outcome, datetime deadline) | Apply the selected changes. The outcome is empty until `finish`. |
+
+Keep the gate and resolver observational. The effect receives `start` after the tally, `step1` and `step2` at the specified offsets from the start of work, and `finish` after resolution. Offsets must increase and require an effect prog. Only offsets before the winning deadline can fire. Work that has already expired proceeds directly to resolution. Cast and compare times in UTC using `now()`. The arc number identifies this occurrence across restarts.
+
+Use the start effect to publish [a board notice](Boards_and_Helpfiles_Builder_Guide.md) and store the arc ID, winner and deadline in registers. [Project hooks](Projects_System_Builder_Workflows.md) can then restrict initiation, bind a job to the arc and record timely completion. Check the stored deadline in those hooks so late work cannot change the result. The resolver can read that evidence. Use the finish effect to apply rights, retire temporary access and post the result. These actions are authored separately. A bare ballot makes no automatic changes to projects or knowledge.
+
+### Pause and recover
+
+The game checks areas at startup and approximately every ten seconds. If downtime crosses the voting deadline, work receives its full duration from when the tally runs. `storyarea pause 1` suspends dispatch. Existing deadlines and voting continue. `storyarea resume 1` re-enables dispatch.
+
+The engine saves the winning branch or ending before invoking a world-changing effect. An interrupted start, development or finish pauses its area for review. Use `storyarea show 1` and `storyarea preview 1 2` to identify the arc and step. Check the actual world state and complete any missing effects through the owning systems. Only then use `storyarea acknowledge 1 2 Verified the repair notice and access`. This logs your account and reason and advances past that effect without replaying it. Resume separately. An interrupted effect cannot be rolled back automatically.

@@ -310,6 +310,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
     {
         _needsToHalt = false;
         NpcAgentRuntime.Start(this);
+		new RPG.Stories.StoryClock(this).Start();
 
         if (!Server.IsListeningAndResponding)
         {

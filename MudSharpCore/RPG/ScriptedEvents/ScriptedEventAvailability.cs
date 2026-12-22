@@ -15,6 +15,7 @@ internal static class ScriptedEventAvailability
         DateTime now = utcNow ?? DateTime.UtcNow;
         return gameworld.ScriptedEvents
             .Where(x => x.CharacterId == characterId && x.IsReady && !x.IsFinished && x.EarliestDate <= now)
+			.Where(x => x.BallotClosesUtc is null || now < x.BallotClosesUtc)
             .Where(x => deferredEventIds is null || !deferredEventIds.Contains(x.Id));
     }
 }

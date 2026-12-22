@@ -185,7 +185,16 @@ Ordinary `Execute` and `ExecuteWithStatus` calls have no new global timeout. Som
 | `prog guarded` | Same Admin permission, argument resolver and fully static cache. The command reports a step limit, time limit or execution failure separately from a normal result. Check for completed actions before retrying. |
 | `delayprog` with a positive delay | The main scheduler removes the one-shot callback before invoking the target. It receives a fresh 50,000-step and 50 ms budget, even if the creating prog later failed. A debug message identifies a stopped target by ID, name and reason. There is no automatic replay. |
 | [Recurring calendar schedule](#recurring-calendar-progs-p1) | A durable claim precedes a guarded call. Failure or interruption pauses the schedule for review. |
+| [Story area](../Builder%20Guides/Scripted_Login_Events_Builder_Guide.md#run-a-series-of-timed-decisions) | Guard each gate, electorate check, resolver and effect independently. A failed callback pauses the area. A saved in-progress effect requires acknowledgement before dispatch resumes. |
 | `delayprog` with zero or negative delay | Immediate protected call, sharing any active budget and the same 250-level recursion counter as other user calls. |
+
+### Timed story areas
+
+Migration `20261222103613_TimedStoryAreas` adds `StoryAreas` and `StoryArcs`. The latter stores a frozen ballot definition, phase, UTC deadlines, tally, winner, next development, ending and recovery log. No areas are enabled by the migration. Ordinary Scripted Events have null ballot fields. Each personal ballot is unique by arc and character. The copied answer stores its option key. The question records the first accepted answer and UTC time in one conditional update.
+
+The game loop checks enabled areas at startup and on the ten-second heartbeat. Selection uses queue order and the first passing gate. The audience scan yields between batches of at most 32 candidates or 20 ms of filter work. An unfinished scan can restart because the roll and opening checkpoint commit together at the end. The final insertion and registration of personal copies still run synchronously. A failed electorate prog stops opening the entire ballot to avoid treating an incomplete roll as a political result.
+
+The progression is `Queued → Voting → Active → Complete`. For an effect, persist `Starting`, `Developing` or `Finishing` before invocation. A saved intermediate phase prevents replay on restart. The resolution prog must be observational. Staff repair ambiguous effects before acknowledging the step and resuming the area. Eligibility and outcome progs may read registers maintained by other systems. They must enforce the work deadline when writing evidence. The clock does not reconstruct world state as it stood before a period of downtime.
 
 The limit checks interpreter boundaries and elapsed time before accepting a result. A guarded parent and its immediate descendants spend the same allowance. The guard cannot undo an earlier transfer, message or registration of a separate callback. Positive-delay callbacks are in memory and do not survive a restart. Multiple independent registrations can still fire. Native work can exceed the allowance before returning control. The existing native exception boundary still applies.
 

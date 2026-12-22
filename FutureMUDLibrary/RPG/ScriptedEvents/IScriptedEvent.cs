@@ -22,6 +22,7 @@ public interface IScriptedEvent : IFrameworkItem, ISaveable, IEditableItem
     bool AssignOnChargen { get; }
     DateTime? ChargenAssignmentUntilUtc { get; }
     DateTime EarliestDate { get; }
+	DateTime? BallotClosesUtc { get; }
     bool CanEditStructure { get; }
     long? CharacterId { get; }
     long? SourceTemplateId { get; }

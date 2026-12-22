@@ -41,7 +41,7 @@ using TraitExpression = MudSharp.Body.Traits.TraitExpression;
 
 namespace MudSharp.Commands.Modules;
 
-internal class StorytellerModule : Module<ICharacter>
+internal partial class StorytellerModule : Module<ICharacter>
 {
 
     private StorytellerModule()

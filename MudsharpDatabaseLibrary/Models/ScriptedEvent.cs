@@ -19,6 +19,8 @@ namespace MudSharp.Models
         public long? CharacterId { get; set; }
         public long? CharacterFilterProgId { get; set; }
         public long? SourceTemplateId { get; set; }
+        public long? StoryArcId { get; set; }
+        public DateTime? BallotClosesUtc { get; set; }
         public long? AudienceRoomId { get; set; }
         public DateTime? AudienceRoomStartUtc { get; set; }
         public DateTime? AudienceRoomEndUtc { get; set; }
@@ -58,6 +60,7 @@ namespace MudSharp.Models
         public long ScriptedEventId { get; set; }
         public string Question { get; set; }
         public long? ChosenAnswerId { get; set; }
+        public DateTime? VotedUtc { get; set; }
         public int DisplayOrder { get; set; }
         public int ConsequenceState { get; set; }
 
@@ -71,6 +74,9 @@ namespace MudSharp.Models
         public long Id { get; set; }
         public long ScriptedEventMultipleChoiceQuestionId { get; set; }
         public string DescriptionBeforeChoice { get; set; }
+#nullable enable
+        public string? BallotOption { get; set; }
+#nullable restore
         public string DescriptionAfterChoice { get; set; }
         public long? AnswerFilterProgId { get; set; }
         public long? AfterChoiceProgId { get; set; }

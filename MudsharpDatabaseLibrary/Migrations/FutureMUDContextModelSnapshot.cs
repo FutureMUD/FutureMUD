@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220212635_EmploymentEquipment";
+    public override string LastMigrationId => "20261222103613_TimedStoryAreas";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -23341,6 +23341,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("AudienceRoomStartUtc")
                     .HasColumnType("datetime(6)");
 
+                b.Property<DateTime?>("BallotClosesUtc")
+                    .HasColumnType("datetime(6)");
+
                 b.Property<long?>("CharacterFilterProgId")
                     .HasColumnType("bigint(20)");
 
@@ -23371,6 +23374,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Property<long?>("SourceTemplateId")
                     .HasColumnType("bigint");
 
+                b.Property<long?>("StoryArcId")
+                    .HasColumnType("bigint");
+
                 b.HasKey("Id");
 
                 b.HasIndex("CharacterFilterProgId");
@@ -23378,6 +23384,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CharacterId");
 
                 b.HasIndex("SourceTemplateId", "CharacterId")
+                    .IsUnique();
+
+                b.HasIndex("StoryArcId", "CharacterId")
                     .IsUnique();
 
                 b.ToTable("ScriptedEvents");
@@ -23445,6 +23454,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Property<long>("ScriptedEventId")
                     .HasColumnType("bigint(20)");
 
+                b.Property<DateTime?>("VotedUtc")
+                    .HasColumnType("datetime(6)");
+
                 b.HasKey("Id");
 
                 b.HasIndex("ChosenAnswerId");
@@ -23467,6 +23479,10 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.Property<long?>("AnswerFilterProgId")
                     .HasColumnType("bigint(20)");
+
+                b.Property<string>("BallotOption")
+                    .HasMaxLength(64)
+                    .HasColumnType("varchar(64)");
 
                 var descriptionAfterChoice = b.Property<string>("DescriptionAfterChoice")
                     .HasColumnType("mediumtext")
@@ -24816,6 +24832,93 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("StaticStrings");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.StoryArc", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<DateTime?>("ClosesUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<string>("Definition")
+                    .IsRequired()
+                    .HasColumnType("longtext");
+
+                b.Property<DateTime?>("EndsUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<DateTime?>("FinishedUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<int>("NextStep")
+                    .HasColumnType("int");
+
+                b.Property<DateTime?>("OpenedUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<string>("Outcome")
+                    .HasMaxLength(120)
+                    .HasColumnType("varchar(120)");
+
+                b.Property<string>("Phase")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("varchar(32)");
+
+                b.Property<string>("RecoveryLog")
+                    .HasColumnType("longtext");
+
+                b.Property<DateTime?>("StartedUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<long>("StoryAreaId")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("Tally")
+                    .HasColumnType("text");
+
+                b.Property<string>("Winner")
+                    .HasMaxLength(64)
+                    .HasColumnType("varchar(64)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("StoryAreaId", "Phase");
+
+                b.ToTable("StoryArcs");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.StoryArea", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<ulong>("Enabled")
+                    .HasColumnType("bit(1)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("varchar(120)");
+
+                b.Property<string>("PauseReason")
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Name")
+                    .IsUnique();
+
+                b.ToTable("StoryAreas");
             });
 
         modelBuilder.Entity("MudSharp.Models.SurgicalProcedure", b =>
@@ -38040,6 +38143,11 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("CharacterId")
                     .HasConstraintName("FK_ScriptedEvents_Characters");
 
+                b.HasOne("MudSharp.Models.StoryArc", null)
+                    .WithMany()
+                    .HasForeignKey("StoryArcId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.Navigation("Character");
 
                 b.Navigation("CharacterFilterProg");
@@ -38723,6 +38831,15 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Navigation("Actor");
 
                 b.Navigation("StableStay");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.StoryArc", b =>
+            {
+                b.HasOne("MudSharp.Models.StoryArea", null)
+                    .WithMany()
+                    .HasForeignKey("StoryAreaId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("MudSharp.Models.SurgicalProcedure", b =>
